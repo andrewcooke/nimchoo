@@ -21,7 +21,7 @@ func le(s: string, o, size: int): int {.raises: [ZipError].} =
   ## The `size` bytes at `o` as a little-endian integer.
   if not s.toOpenArrayByte(0, s.high).canRead(o, size):
     raiseZip("truncated zip file")
-  int(getUint(s.toOpenArrayByte(0, s.high), o, size))
+  int(s.getUint(o, size))
 
 func u16(s: string, o: int): int {.raises: [ZipError].} =
   le(s, o, 2)

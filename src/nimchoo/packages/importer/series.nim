@@ -12,6 +12,7 @@
 import std/[math, options]
 import ../../core/errors
 import ../fit/time
+import ../util/bytes/bytes
 import ./coord
 
 {.push raises: [].}
@@ -25,24 +26,6 @@ const
   noAlt = 0xFFFF
   altOffsetM = 500.0
   altPerM = 5.0
-
-func put32*(s: var string, at: int, v: int32) =
-  let u = cast[uint32](v)
-  for k in 0 .. 3:
-    s[at + k] = char((u shr (8 * k)) and 0xFF)
-
-func get32*(s: string, at: int): int32 =
-  var u = 0'u32
-  for k in 0 .. 3:
-    u = u or (uint32(ord(s[at + k])) shl (8 * k))
-  cast[int32](u)
-
-func put16*(s: var string, at: int, v: uint16) =
-  s[at] = char(v and 0xFF)
-  s[at + 1] = char(v shr 8)
-
-func get16*(s: string, at: int): uint16 =
-  uint16(ord(s[at])) or (uint16(ord(s[at + 1])) shl 8)
 
 func semicircles(degrees: float): int32 =
   ## The file's integer for a position that came from one.
@@ -64,15 +47,15 @@ func encodePositions*(coords: seq[Coord]): Positions =
   for i, c in coords:
     doAssert c.t >= result.t0 and int64(c.t) - int64(result.t0) <= int64(high(int32)),
       "positions are in time order, within 68 years"
-    put32(result.t, 4 * i, int32(int64(c.t) - int64(result.t0)))
-    put32(result.lon, 4 * i, semicircles(c.lon))
-    put32(result.lat, 4 * i, semicircles(c.lat))
+    result.t.putInt(4 * i, 4, int64(c.t) - int64(result.t0))
+    result.lon.putInt(4 * i, 4, semicircles(c.lon))
+    result.lat.putInt(4 * i, 4, semicircles(c.lat))
     var code = noAlt
     if c.alt.isSome:
       let units = round((c.alt.get + altOffsetM) * altPerM)
       if units >= 0.0 and units < float(noAlt):
         code = int(units)
-    put16(result.alt, 2 * i, uint16(code))
+    result.alt.putUint(2 * i, 2, uint64(code))
 
 func decodePositions*(p: Positions): seq[Coord] {.raises: [StoreError].} =
   ## The positions back, as `Coord`s without a speed.  A StoreError if the arrays are not the lengths the count says.
@@ -81,11 +64,11 @@ func decodePositions*(p: Positions): seq[Coord] {.raises: [StoreError].} =
     raiseStore("the position arrays of an activity are not the length their count says")
   result = newSeq[Coord](p.count)
   for i in 0 ..< p.count:
-    let code = int(get16(p.alt, 2 * i))
+    let code = int(p.alt.getUint(2 * i, 2))
     result[i] = Coord(
-      t: UnixTime(int64(p.t0) + int64(get32(p.t, 4 * i))),
-      lon: float(get32(p.lon, 4 * i)) * semicircleDegrees,
-      lat: float(get32(p.lat, 4 * i)) * semicircleDegrees,
+      t: UnixTime(int64(p.t0) + p.t.getInt(4 * i, 4)),
+      lon: float(p.lon.getInt(4 * i, 4)) * semicircleDegrees,
+      lat: float(p.lat.getInt(4 * i, 4)) * semicircleDegrees,
       alt:
         if code == noAlt:
           none(float)

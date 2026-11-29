@@ -1,5 +1,6 @@
-## Reading numbers out of bytes: the one place for it.  Also reading a whole
-## file as bytes.
+## Numbers in bytes, read out and written in: the one place for it.  Also
+## reading a whole file as bytes.  Writing is little-endian only (what every
+## format written here uses: our arrays, WKB).
 ##
 ## The `get` functions do not check bounds beyond the usual (reading outside
 ## `data` is a bug and raises an IndexDefect).  Where an offset or length comes
@@ -38,6 +39,38 @@ func getInt*(
   if size < 8 and (u and (1'u64 shl (8 * size - 1))) != 0:
     u = u or (high(uint64) shl (8 * size))
   cast[int64](u)
+
+func getUint*(
+    s: string, offset, size: int, endian: Endianness = littleEndian
+): uint64 {.raises: [].} =
+  ## The same, from the bytes of a string.
+  getUint(s.toOpenArrayByte(0, s.high), offset, size, endian)
+
+func getInt*(
+    s: string, offset, size: int, endian: Endianness = littleEndian
+): int64 {.raises: [].} =
+  ## The same, from the bytes of a string.
+  getInt(s.toOpenArrayByte(0, s.high), offset, size, endian)
+
+func putUint*(s: var string, offset, size: int, v: uint64) {.raises: [].} =
+  ## The lowest `size` (0 to 8) bytes of `v` at `offset`, little-endian, over what is there.
+  for i in 0 ..< size:
+    s[offset + i] = char((v shr (8 * i)) and 0xFF)
+
+func putInt*(s: var string, offset, size: int, v: int64) {.raises: [].} =
+  ## The same for a signed value (two's complement: `getInt` reads it back).
+  putUint(s, offset, size, cast[uint64](v))
+
+func addUint*(s: var string, size: int, v: uint64) {.raises: [].} =
+  ## The lowest `size` (0 to 8) bytes of `v` added at the end, little-endian.
+  let at = s.len
+  s.setLen(at + size)
+  putUint(s, at, size, v)
+
+func leBytes*(v: uint64): array[8, byte] {.raises: [].} =
+  ## The eight bytes of `v`, little-endian.
+  for i in 0 ..< 8:
+    result[i] = byte((v shr (8 * i)) and 0xFF)
 
 func getBits*(
     data: openArray[byte], endian: Endianness, start, count: int

@@ -108,10 +108,6 @@ proc initDecoder*(p: Profile): Decoder =
   for name, t in p.types:
     result.types[name] = (t.kind, t.base)
 
-func leBytes(v: uint64): array[8, byte] =
-  for i in 0 ..< 8:
-    result[i] = byte((v shr (8 * i)) and 0xff)
-
 # --- one value
 
 {.push floatChecks: off.}

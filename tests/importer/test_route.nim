@@ -4,6 +4,7 @@ import nimchoo/packages/user/session
 import nimchoo/packages/fit/time
 import nimchoo/packages/importer/extract
 import nimchoo/packages/importer/[coord, route, stretch]
+import nimchoo/packages/util/bytes/bytes
 from nimchoo/registry import allFragments, allAccess, newAllAccess
 
 func coord(t: int64, lon, lat: float): Coord =
@@ -11,14 +12,10 @@ func coord(t: int64, lon, lat: float): Coord =
 
 # a reader of the bytes, to check them (the standard form: see route.nim)
 proc u32(s: string, pos: int): int =
-  for i in 0 ..< 4:
-    result = result or (ord(s[pos + i]) shl (8 * i))
+  int(s.getUint(pos, 4))
 
 proc f64(s: string, pos: int): float =
-  var v = 0'u64
-  for i in 0 ..< 8:
-    v = v or (uint64(ord(s[pos + i])) shl (8 * i))
-  cast[float](v)
+  cast[float](s.getUint(pos, 8))
 
 proc lines(wkb: string): seq[seq[(float, float)]] =
   ## The parts of a MULTILINESTRING in little-endian WKB, as lists of (lon, lat).

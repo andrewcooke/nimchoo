@@ -6,7 +6,7 @@
 import std/[options, strformat]
 import ../../core/errors
 import ../fit/time
-import ../util/bytes/leb128
+import ../util/bytes/[bytes, leb128]
 import ./kinds
 
 {.push raises: [].}
@@ -37,8 +37,7 @@ func pack*(ch: ChannelKind, rows: seq[(UnixTime, int64)]): Packed =
     of pkI8:
       result.values.add char(cast[uint8](int8(v)))
     of pkU16:
-      result.values.add char(v and 0xFF)
-      result.values.add char(v shr 8)
+      result.values.addUint(2, uint64(v))
     of pkIncrement:
       result.values.putUleb zigzag(v - previous)
       previous = v
@@ -79,7 +78,7 @@ func unpack*(
     of pkU16:
       if at + 1 >= r.values.len:
         broken()
-      v = int64(ord(r.values[at])) or (int64(ord(r.values[at + 1])) shl 8)
+      v = int64(r.values.getUint(at, 2))
       at += 2
     of pkIncrement:
       let change = getUleb(r.values, at)
