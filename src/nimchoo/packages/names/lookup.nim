@@ -8,7 +8,7 @@ import std/math
 import ../db/statement
 import ../db/store
 import ../../core/errors
-import ../geo/box except Box
+import ../geo/box
 import ./[countries, features]
 
 {.push raises: [].}
@@ -41,22 +41,16 @@ type
     isPlace*: bool ## a populated place (class P)
     lon*, lat*: float
 
-func boxAround*(lons, lats: openArray[float], marginM: float): features.Box =
-  ## The box round the positions, widened by the margin (`geo/box`): the margin is metres, so a degree of longitude counts for
-  ## less towards the poles.  Its longitudes may pass 180 or -180 (the cells wrap: `features.cellsOf`).
-  let b = widened(lons, lats, marginM)
-  (lon0: b.minX, lat0: b.minY, lon1: b.maxX, lat1: b.maxY)
-
 proc countriesIn(
     n: Names, box: Box
 ): seq[string] {.raises: [StoreError, DownloadError].} =
   ## The countries the box touches: those of the cells it covers (a cell on a border has both countries, so a box over
   ## a border takes both).  The cells are worked out once and kept (see countries.nim).  The box is not wide
   ## (`prepare` refuses a spread over `maxSpanDeg`), so these are few.
-  let cx0 = int(floor(box.lon0 * cellsPerDegree.float))
-  let cx1 = int(floor(box.lon1 * cellsPerDegree.float))
-  let cy0 = max(-90 * cellsPerDegree, int(floor(box.lat0 * cellsPerDegree.float)))
-  let cy1 = min(90 * cellsPerDegree - 1, int(floor(box.lat1 * cellsPerDegree.float)))
+  let cx0 = int(floor(box.minX * cellsPerDegree.float))
+  let cx1 = int(floor(box.maxX * cellsPerDegree.float))
+  let cy0 = max(-90 * cellsPerDegree, int(floor(box.minY * cellsPerDegree.float)))
+  let cy1 = min(90 * cellsPerDegree - 1, int(floor(box.maxY * cellsPerDegree.float)))
   for cx in cx0 .. cx1:
     for cy in cy0 .. cy1:
       for iso in n.countriesOfCell(wrapCell(cx), cy):
@@ -70,8 +64,8 @@ proc prepare*(
   ## missing (`--offline`: what is not in the table or the cache is an OfflineError).
   if lons.len == 0:
     return Prepared(status: rdNothing)
-  let box = boxAround(lons, lats, marginM)
-  if box.lon1 - box.lon0 > maxSpanDeg or box.lat1 - box.lat0 > maxSpanDeg:
+  let box = widened(lons, lats, marginM)
+  if box.maxX - box.minX > maxSpanDeg or box.maxY - box.minY > maxSpanDeg:
     return Prepared(status: rdTooWide)
       # (the box, not the positions: a single point with a radius of thousands of km is as wide)
   n.ensureCountries()

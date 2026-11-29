@@ -6,10 +6,11 @@ import nimchoo/core/errors
 import nimchoo/packages/download/fetch
 import nimchoo/packages/names/countries
 import nimchoo/packages/names/features
+import nimchoo/packages/geo/box
 import ../support/[namesdata, zips]
 
 proc box(lon0, lat0, lon1, lat1: float): Box =
-  (lon0: lon0, lat0: lat0, lon1: lon1, lat1: lat1)
+  Box(minX: lon0, minY: lat0, maxX: lon1, maxY: lat1)
 
 suite "names: a line of a GeoNames file":
   test "every kind of feature is read, with its class, code and population":

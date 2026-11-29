@@ -44,3 +44,13 @@ suite "geo: the box round a circle or some positions":
   test "a box that starts past the date line is moved a turn":
     let b = split(Box(minX: 181.0, maxX: 182.0, minY: 0.0, maxY: 1.0))
     check b.len == 1 and b[0].minX == -179.0 and b[0].maxX == -178.0
+  test "round positions, the margin is metres: wider in degrees of longitude at high latitudes, never past the whole circle":
+    let eq = widened([0.0], [0.0], 6000.0)
+    let north = widened([0.0], [60.0], 6000.0)
+    check abs((eq.maxY - eq.minY) - (north.maxY - north.minY)) < 1e-9
+      # the same in latitude
+    check (north.maxX - north.minX) > 1.8 * (eq.maxX - eq.minX)
+      # about twice as wide in longitude at 60 degrees
+    let pole = widened([0.0], [89.95], 6000.0)
+    check pole.maxX - pole.minX >= 360.0 and pole.maxY <= 90.0
+    check widened([10.0], [-89.95], 6000.0).minY >= -90.0

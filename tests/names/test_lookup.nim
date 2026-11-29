@@ -4,7 +4,6 @@ import nimchoo/core/errors
 import ../support/shims
 import nimchoo/packages/db/store
 import nimchoo/packages/names/countries
-import nimchoo/packages/names/features
 import nimchoo/packages/names/lookup
 import ../support/[namesdata, userdata]
 
@@ -86,14 +85,3 @@ suite "names: looking things up":
       )
     check w.names.featuresNear([179.999], [-17.0]).len == 2
     check w.names.featuresNear([-179.999], [-17.0]).len == 2
-  test "the box margin is metres: wider in degrees of longitude at high latitudes, and never past the whole circle":
-    let eq = boxAround([0.0], [0.0], 6000.0)
-    let north = boxAround([0.0], [60.0], 6000.0)
-    check abs((eq.lat1 - eq.lat0) - (north.lat1 - north.lat0)) < 1e-9
-      # the same in latitude
-    check (north.lon1 - north.lon0) > 1.8 * (eq.lon1 - eq.lon0)
-      # about twice as wide in longitude at 60 degrees
-    let pole = boxAround([0.0], [89.95], 6000.0)
-    check pole.lon1 - pole.lon0 >= 360.0 and pole.lat1 <= 90.0
-    let south = boxAround([10.0], [-89.95], 6000.0)
-    check south.lat0 >= -90.0

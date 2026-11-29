@@ -15,6 +15,7 @@ import ../download/fetch
 import ../download/sources
 import ../../core/errors
 import ../util/zip/zipbytes
+import ../geo/box
 import ./countries
 
 {.push raises: [].}
@@ -29,8 +30,6 @@ type
     lon*, lat*: float
     cls*, code*: string
     population*: int
-
-  Box* = tuple[lon0, lat0, lon1, lat1: float] ## degrees
 
   Cell* = tuple[lon, lat: int] ## the whole degrees at its south-west corner
 
@@ -93,8 +92,8 @@ func cellOf*(lon, lat: float): Cell =
 
 func cellsOf*(box: Box): seq[Cell] =
   ## The cells the box touches (a box that crosses the date line has longitudes past 180 or below -180: the cells wrap).
-  for lon in int(floor(box.lon0)) .. int(floor(box.lon1)):
-    for lat in max(-90, int(floor(box.lat0))) .. min(89, int(floor(box.lat1))):
+  for lon in int(floor(box.minX)) .. int(floor(box.maxX)):
+    for lat in max(-90, int(floor(box.minY))) .. min(89, int(floor(box.maxY))):
       let c = (wrapLon(lon), lat)
       if c notin result:
         result.add c
