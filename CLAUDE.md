@@ -204,7 +204,9 @@ cache can be deleted; nothing outside the author's machine depends on anything h
   values by name, pieces joined with `&`), so that no value can fall out of step.  the prepared statements that are
   run many times (`prepareStmt`, the importer's inserts) bind by position: they are for loops over thousands of rows.
 * **a failure is never stored as a result**: raise, or warn and leave the work undone.
-* **delete dead code and stale docs in the same commit** that makes them dead.
+* **delete dead code and stale docs in the same commit** that makes them dead.  the compiler does not warn of an exported symbol that nothing
+  uses: `nimble unused` (`tools/unused.nim`, about 3 minutes, not part of `nimble test`) lists those, and those used only in
+  their own module or only by tests.
 
 ## conventions
 

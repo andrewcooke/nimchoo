@@ -101,6 +101,18 @@ task fuzz,
 task csvreport, "Compare our CSV output with the SDK CSVs (differences by group)":
   exec "nim c -r -d:release --hints:off -o:tests/csvreport tests/csvreport.nim"
 
+task unused,
+  "List the exported symbols nothing outside their module uses (tools/unused.nim, about 3 minutes): nimble unused [--jobs N]; not part of nimble test":
+  var args: seq[string]
+  var seen = false
+  for i in 1 .. paramCount():
+    if seen:
+      args.add paramStr(i)
+    elif paramStr(i) == "unused":
+      seen = true
+  exec "nim c -d:release --hints:off -o:build/unused tools/unused.nim"
+  exec "build/unused " & args.join(" ")
+
 task invariants, "Check the invariants over the author's database (or the path given), read only":
   var args: seq[string]
   var seen = false

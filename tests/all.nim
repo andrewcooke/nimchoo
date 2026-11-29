@@ -32,7 +32,8 @@ import
   ./test_introspect,
   ./test_settings,
   ./test_completion,
-  ./tools/test_dot
+  ./tools/test_dot,
+  ./tools/test_unused
 import ./cache/test_cache
 import ./subject/[test_steps, test_subjects, test_views]
 import ./util/zip/test_zipbytes
