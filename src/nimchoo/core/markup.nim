@@ -11,7 +11,7 @@
 ## Reading the markup needs no theme, and every style name is checked against `programStyles` when the program is compiled
 ## (a name no theme defines changes nothing when drawn).
 
-import std/[macros, strformat, strutils]
+import std/[macros, strformat, strutils, sugar]
 import ./[errors, line, theme]
 
 {.push raises: [].}
@@ -199,3 +199,15 @@ macro `~`*(literal: string{lit}): Line =
   if spans.len == 0:
     result = quote:
       newSeq[Span]()
+
+macro `~~`*(literal: string{lit}): seq[Line] =
+  let text = literal.strVal
+  let items = collect(newSeq):
+    # """ used across lines leaves spaces at the end
+    for line in text
+        .strip(leading = true, chars = Newlines)
+        .strip(leading = false)
+        .dedent()
+        .splitLines():
+      newCall(ident("~"), newLit(line))
+  result = prefix(newNimNode(nnkBracket).add(items), "@")

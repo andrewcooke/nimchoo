@@ -7,7 +7,6 @@
 
 import std/[options, sequtils, strformat, strutils, tables, times]
 import ./cmdname
-import ../subject/steps
 export cmdname
 import ../../core/[extension, globals]
 import ../db/statement
@@ -36,34 +35,29 @@ const synopsis =
        nch [--db PATH] [--user NAME] activities --all [--select]
        nch [--db PATH] [--user NAME] activities [CRITERIA [--within] | --all] --delete"""
 
-func intro(): seq[Line] =
-  # (the prose is wrapped to the window by `prose`: its line breaks are the source's only)
-  @[
-    ~"Show the activities of the selection: the ones that other commands (climbs, map ...) use unless they are told otherwise.  With criteria (or `--all`), what is shown is found in these steps:",
-    ~"1. Start with all your activities.",
-    ~"2. The special value `previous` is the current selection, if it is one activity.",
-    step(3, withinStep(words)),
-    step(4, placesStep()),
-    step(5, eachPlaceStep(6, 8, words)),
-    innerStep(
-      6,
-      ~"Apply the filters (criteria) that do not use `latest`, combined with \"and\".",
-    ),
-    innerStep(7, ~"The special value `latest` is the most recent activity remaining."),
-    innerStep(8, ~"Apply the filters that use `latest`, combined with \"and\"."),
-    ~"9. If `--invert`, use instead the activities of step 3 that steps 6 and 8 left out.",
-    ~"10. Apply `--newest` and `--oldest`.",
-    step(11, alsoStep(words)),
-    ~"12. If `--delete` or `--rename`, delete or rename the result, and stop.",
-    step(13, selectStep(words)),
-    step(14, displayStep(words)),
-    ~"`latest` and `previous` can be referred to in criteria (`--distance latest~10%`, `--from latest`, `--names previous` ...).  `--delete` and `--rename` cannot be used with `--also` or `--select`.",
-    ~"If no criteria are given, steps 3 to 11 are skipped and the current selection is used.  `--all` is the criterion that keeps everything: `nch activities --all` lists every activity, and `--all --delete` deletes them all.",
-  ]
+const intro = ~~"""
+  show the activities of the selection: the ones that other commands (`climbs`, `map` ...) use unless they are told otherwise.  with criteria (or `--all`), what is shown is found in these steps:
+  1. start with all your activities.
+  2. the special value previous is the current selection, if it is one activity.
+  3. if `--within`, keep only those in the current selection.
+  4. if `--from` or `--near` gives a place's name, list the places it may mean: those with that name, then those with it as a word of their name, then those with it anywhere in their name; each group the likeliest first (your landmarks, then towns, the biggest first).
+  5. for each of those places in turn, until steps 6 to 8 leave at least one of the activities (once, if there is no name; if no place does, the first is taken, and a note says so; two names are chosen one at a time, in the order given):
+     6. apply the filters (criteria) that do not use latest, combined with "and".
+     7. the special value latest is the most recent activity remaining.
+     8. apply the filters that use latest, combined with "and".
+  9. if `--invert`, use instead the activities of step 3 that steps 6 and 8 left out.
+  10. apply `--newest` and `--oldest`.
+  11. if `--also`, add the current selection.
+  12. if `--delete` or `--rename`, delete or rename the result, and stop.
+  13. if `--select`, replace the current selection with the result.
+  14. display the result (selected activities are highlighted).
+  `latest` and `previous` can be referred to in criteria (`--distance latest~10%`, `--from latest`, `--names previous` ...).  `--delete` and `--rename` cannot be used with `--also` or `--select`.
+  if no criteria are given, steps 3 to 11 are skipped and the current selection is used.  `--all` is the criterion that keeps everything: nch activities `--all` lists every activity, and `--all --delete` deletes them all.
+  """
 
-const notes = @[
-  ~"So `--tags 'sport:cycling*' --distance latest~10%` is cycling rides within 10% of the length of your latest cycling ride; select one ride with `--select`, then `--distance previous~10% --active previous~10%` finds rides like it.  `previous` is an error unless exactly one activity is selected."
-]
+const notes = ~~"""
+  so `--tags 'sport:cycling*' --distance latest~10%` is cycling rides within 10% of the length of your latest cycling ride; select one ride with `--select`, then `--distance previous~10% --active previous~10%` finds rides like it.  `previous` is an error unless exactly one activity is selected.
+  """
 
 proc options*(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
   ## The options of `nch activities`, described (for tab completion).
@@ -72,7 +66,7 @@ proc options*(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
 proc usageText*(width: int, offered: seq[Criterion] = @[]): seq[Line] =
   ## The usage: the synopsis, the introduction, the options (made from their descriptions) and the notes, all wrapped to
   ## `width` (the synopsis lines are not).
-  usageOf(synopsis, width, intro(), criteriaSpec(offered).docs, notes)
+  usageOf(synopsis, width, intro, criteriaSpec(offered).docs, notes)
 
 func radiusText(x: float): string =
   ## 100.0 -> "100", 2.5 -> "2.5"

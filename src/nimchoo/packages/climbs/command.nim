@@ -13,7 +13,6 @@ import ../ui/live
 import ../ui/[style, vocabulary]
 import ../util/args/[args, usage]
 import ./params
-import ../subject/steps
 import ./attempts
 import ./[chosen, found]
 import ./duplicates
@@ -42,24 +41,26 @@ const
        nch climbs --edit NAME --unretire
        nch climbs --retired
        nch climbs --duplicates"""
-  intro = @[
-    ~"Show the climbs selection (with criteria, or `--all`, the climbs they find among all of them; `--select` keeps those as the selection, which `nch map climbs` and `nch calendar climbs` show too; an import selects the climbs of what it imported), each the standard way (name, category by the height gained, length, gain, gradient), then how you did on it: your best time and when, your best time on the selected rides (see `nch activities --select`; in the selection's colour) and when, where that one ranks among your own attempts, and how many times you rode it; \"manual\" marks a name given by hand.  All your attempts count in the best and the rank, not only those of the selected rides.  Times are from the bottom to the top, stops included.",
-    ~"With criteria (or `--all`), the climbs listed are found in these steps:",
-    ~"1. Start with all the climbs (those not retired).",
-    step(2, withinStep(words)),
-    step(3, placesStep()),
-    step(4, eachPlaceStep(5, 5, words)),
-    innerStep(5, ~"Apply the filters (criteria), combined with \"and\"."),
-    ~"6. If `--invert`, use instead the climbs of step 2 that step 5 left out.",
-    step(7, alsoStep(words)),
-    step(8, selectStep(words)),
-    step(9, displayStep(words)),
-    ~"If no criteria are given, the steps are skipped and the climbs selection is listed.  `--all` is the criterion that keeps everything: it runs the steps above.",
-    ~"The climbs are found in the rides, once: an import works out those of every activity that has not been looked at (about a minute for two thousand rides), and keeps them; this command works out any that are still lacking.  A ride that goes over part of a climb but not all of it makes a climb of its own.",
-  ]
-  notes = @[
-    ~"The climbs are shared by all users.  (`--user` says whose selection is used, and whose attempts are \"yours\".)"
-  ]
+
+  intro = ~~"""
+  show the climbs selection (with criteria, or `--all`, the climbs they find among all of them; `--select` keeps those as the selection; an import selects the climbs of what it imported).
+  with criteria (or `--all`), the climbs listed are found in these steps:
+  1. start with all the climbs (those not retired).
+  2. if `--within`, keep only those in the current climbs selection.
+  3. if `--from` or `--near` gives a place's name, list the places it may mean: those with that name, then those with it as a word of their name, then those with it anywhere in their name; each group the likeliest first (your landmarks, then towns, the biggest first).
+  4. for each of those places in turn, until step 5 leaves at least one of the climbs (once, if there is no name; if no place does, the first is taken, and a note says so; two names are chosen one at a time, in the order given):
+     5. apply the filters (criteria), combined with "and".
+  6. if `--invert`, use instead the climbs of step 2 that step 5 left out.
+  7. if `--also`, add the current climbs selection.
+  8. if `--select`, replace the current climbs selection with the result.
+  9. display the result (selected climbs are highlighted).
+  if no criteria are given, the steps are skipped and the climbs selection is listed.  `--all` is the criterion that keeps everything: it runs the steps above.
+  the climbs are found in the rides, once: an import works out those of every activity that has not been looked at (about a minute for two thousand rides), and keeps them; this command works out any that are still lacking.  a ride that goes over part of a climb but not all of it makes a climb of its own.
+  """
+
+const notes = ~~"""
+  The climbs are shared by all users (`--user` says whose selection is used, and whose attempts are "yours").
+  """
 
 proc usageText*(width: int): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to `width`.
