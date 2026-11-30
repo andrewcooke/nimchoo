@@ -57,8 +57,6 @@ func takeSubject*(subjects: var seq[string], arg: string): Problem =
   subjects.add arg
   fine
 
-const tooManySubjects* = ~"expected at most one SUBJECT"
-
 func findSubject*(
     all: seq[Subject], asked: Option[string], default: string
 ): Option[Subject] =

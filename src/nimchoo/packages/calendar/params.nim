@@ -1,4 +1,4 @@
-## The command line of `nch calendar`, parsed.  Pure.  `nch calendar [SUBJECT] [--detail N] [--shade NAME]`: the subject is
+## The command line of `nch calendar`, parsed.  Pure.  One mode, `[SUBJECT] [--detail N] [--shade NAME]`: the subject is
 ## what the calendar is of (the view's default, its command's `defaultSubject`, if it is left out); which subjects and shades exist is the registry's to say
 ## (`subject/subjects`, `calendar/shades`), so the command checks the names, not the parser.
 
@@ -17,11 +17,14 @@ type
     shade*: Option[string] ## `--shade NAME`
     subject*: Option[string] ## none: the default subject
 
+  CalendarMode = enum ## its one mode
+    cmShow
+
   Raw = object ## what the options fill in
     help: bool
     detail: Option[Detail]
     shade: string
-    subjects: seq[string]
+    subject: seq[string] ## (at most one: the mode says so)
 
 func completeShades(g: Globals, typed: string): seq[string] {.nimcall, raises: [].} =
   ## The names of the shades that start with what is typed.
@@ -36,8 +39,10 @@ proc completeSubjects(
   subjectsWith(g, calendarFramePoint, typed)
 
 func calendarSpec*(): Spec[Raw] =
-  ## The options of `nch calendar`.
+  ## The options of `nch calendar`, and its mode.
   Spec[Raw](
+    modes:
+      @[mode("[SUBJECT] [--detail N] [--shade NAME]", ~"the subject on a calendar")],
     opts: @[
       custom(
         Raw,
@@ -71,25 +76,24 @@ func calendarSpec*(): Spec[Raw] =
       helpFlag(Raw),
     ],
     positionalDoc:
-      PositionalDoc(completion: completesFrom(completeSubjects), most: some(1)),
+      PositionalDoc(name: "SUBJECT", completion: completesFrom(completeSubjects)),
     positional: proc(p: var Raw, arg: string): Problem {.nimcall, raises: [].} =
-      takeSubject(p.subjects, arg),
+      takeSubject(p.subject, arg),
   )
 
-func finish(raw: Raw): Parsed[Params] =
-  if raw.subjects.len > 1:
-    return problemWith[Params](tooManySubjects)
+func finish(mode: CalendarMode, raw: Raw): Parsed[Params] =
+  ## The parameters (of the one mode).
   if raw.shade.len > 0 and not isWord(raw.shade):
     return problemWith[Params](~"'{raw.shade}' is not a name of a shade")
   parsedOk(
     Params(
       detail: raw.detail,
       shade: (if raw.shade.len > 0: some(raw.shade) else: none(string)),
-      subject: (if raw.subjects.len == 1: some(raw.subjects[0])
+      subject: (if raw.subject.len == 1: some(raw.subject[0])
       else: none(string)),
     )
   )
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
-  ## `nch calendar [SUBJECT] [--detail N] [--shade NAME]`.
-  parseCommand(args, calendarSpec(), Raw(), finish)
+  ## The command line, in its one mode.
+  parseModes(args, calendarSpec(), Raw(), finish)

@@ -152,12 +152,8 @@ proc scan(args: ArgsDoc, g: Globals, done: seq[string], typed: string): Offer =
   else:
     let p = args.positional
     let room =
-      p.completion.kind != ckNone and (
-        if grammar.isSome:
-          grammar.get.positionalOpen(seen)
-        else:
-          p.most.isNone or given < p.most.get
-      )
+      p.completion.kind != ckNone and
+      (grammar.isNone or grammar.get.positionalOpen(seen))
     if not room:
       docs.optionNames(typed, offered)
     elif typed.len > 0 or p.completion.kind == ckFile:

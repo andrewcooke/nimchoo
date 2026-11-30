@@ -52,7 +52,6 @@ type
     name*: string ## as the modes write it ("SUBJECT"); "" if the command takes none
     completion*: Completion
       ## `ckNone`: nothing is offered (nothing is known, or the command takes none)
-    most*: Option[int] ## how many there may be; none: any number
 
   Mode* = object
     ## A mode of a command, as its synopsis shows it: what may be given together (read by `core/modes`, dev/parser.md).

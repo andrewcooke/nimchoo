@@ -24,12 +24,9 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch calendar`, described (for tab completion).
   calendarSpec().argsDoc
 
-const
-  synopsis =
-    "usage: nch [--db PATH] [--user NAME] calendar [SUBJECT] [--detail N] [--shade NAME]"
-  intro = @[
-    ~"A subject (by default the activities of the selection: see `nch activities --select`) on a calendar: a row for each month that has a marked day, the days in columns by weekday (weeks start on Monday).  In the selection's colour: a marked day (for the activities, one when an activity started); dimmed: none.  The months either side of a gap are marked (a name in the warning colour, or a * without colour), as are the months that were left out (see `--detail`).  With `--shade NAME` the background of each day shows a value (each third of a day for a curve), by the theme's stops, NAME-0 for the lowest shown to NAME-1 for the highest, with any between (default-0 ... default-1 if the theme has none of its own), and a last line says what and how much."
-  ]
+const intro = @[
+  ~"A subject (by default the activities of the selection: see `nch activities --select`) on a calendar: a row for each month that has a marked day, the days in columns by weekday (weeks start on Monday).  In the selection's colour: a marked day (for the activities, one when an activity started); dimmed: none.  The months either side of a gap are marked (a name in the warning colour, or a * without colour), as are the months that were left out (see `--detail`).  With `--shade NAME` the background of each day shows a value (each third of a day for a curve), by the theme's stops, NAME-0 for the lowest shown to NAME-1 for the highest, with any between (default-0 ... default-1 if the theme has none of its own), and a last line says what and how much."
+]
 
 const defaultSubject* = "activities" ## the subject when none is given
 
@@ -59,10 +56,11 @@ func shadeLines(shades: seq[CalendarShade], room: Room): seq[Line] =
 proc usageText*(g: Globals, room: Room): seq[Line] =
   ## The usage: the introduction, the options and the subjects that have a calendar, wrapped to the room.
   usageOf(
-    synopsis,
+    commandName,
+    dbAndUser,
+    calendarSpec().argsDoc,
     room,
     intro,
-    calendarSpec().docs,
     sections = @[
       (
         "subjects",

@@ -47,8 +47,7 @@ proc viewDocs(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ArgsDoc(
     options: sizeOptions(),
     positional: PositionalDoc(
-      completion: Completion(kind: ckWords, words: @["apples", "apricots", "pears"]),
-      most: some(1),
+      completion: Completion(kind: ckWords, words: @["apples", "apricots", "pears"])
     ),
   )
 
@@ -187,7 +186,7 @@ suite "tab completion: the options of a command":
   test "a command that declares no options offers nothing":
     check offered("undeclared", "--") == newSeq[string]()
 
-  test "a positional is offered what its command says, with the options when nothing is typed, until it has its most":
+  test "a positional is offered what its command says, with the options when nothing is typed":
     check offered("view", "ap") == @["apples", "apricots"]
     check offered("view", "") ==
       @[
@@ -195,8 +194,6 @@ suite "tab completion: the options of a command":
         "--force",
       ]
     check offered("view", "--force", "p") == @["pears"]
-    check offered("view", "pears", "") ==
-      @["--newest", "--kind", "--delete", "--profile", "--force"] # (one only)
     check offered("view", "--newest", "3", "a") ==
       @["apples", "apricots"] # (the value of an option is no positional)
     check offered("view", "--delete", "all", "") ==
@@ -251,7 +248,6 @@ suite "tab completion: by the modes":
       positional: PositionalDoc(
         name: "SUBJECT",
         completion: Completion(kind: ckWords, words: @["apples", "pears"]),
-        most: some(1),
       ),
       modes: @[
         mode("[SUBJECT] [--kind K] [--names N...]", plain("list")),
@@ -271,3 +267,5 @@ suite "tab completion: by the modes":
     check modeOffered("shown", "--stop", "--") == newSeq[string]()
     check modeOffered("shown", "--stop", "") == newSeq[string]() # (no subject)
     check modeOffered("shown", "apples", "--") == @["--kind", "--names"]
+    check modeOffered("shown", "apples", "") ==
+      @["--kind", "--names"] # (one subject at most: the options that still fit)

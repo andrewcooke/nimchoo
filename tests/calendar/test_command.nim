@@ -79,7 +79,7 @@ suite "nch calendar: the command line":
   test "a subject, at most one; no criteria, no other options":
     check parseArgs(@["activities"]).params.subject.get == "activities"
     check parseArgs(@[]).params.subject.isNone
-    check parseArgs(@["a", "b"]).problem.len > 0
+    check parseArgs(@["a", "b"]).problem == "one subject at most"
     check parseArgs(@["Not-a-word"]).problem.len > 0
     check parseArgs(@["--sports", "cycling"]).problem.len > 0
   test "the subject is the registry's: the default is the activities, and an unknown one says what there is":
