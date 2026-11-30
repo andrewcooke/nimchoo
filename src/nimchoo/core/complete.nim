@@ -1,18 +1,20 @@
 ## Tab completion: what a shell may offer for the word being typed, given the words before it.  Everything here is made
 ## from the options' descriptions (`OptDoc`: names, whether a value follows, what completes it), so the shell offers what
 ## the parser accepts and no list is kept twice.  The command line is `nch [HEAD OPTIONS] COMMAND [OPTIONS]`: the head
-## options (`--db`, `--user`) come first, then a command, whose options are those it declares (`CommandDecl.options`).
+## options (`--db`, `--user`) come first, then a command, whose arguments are those it declares (`CommandDecl.args`).
 ##
 ## What is offered: the commands, the options (names; the long ones unless the word starts with a single `-`), the words
-## of an option whose values are a fixed list, and file names for an option that takes a file (said to the shell, which
-## knows files better than we do).  Nothing is offered where nothing is known (a positional word, an unknown option, an
-## unknown command): the shell then has nothing to say, and that is not an error.  The values that come from the
+## of an option whose values are a fixed list, file names for an option that takes a file (said to the shell, which
+## knows files better than we do), and for a word that is not an option what the command's positional says (the subjects
+## of a view, files for `nch import`), with the options too when nothing is typed yet, until it has as many as it may.
+## Nothing is offered where nothing is known (an unknown option, an unknown command): the shell then has nothing to say,
+## and that is not an error.  The values that come from the
 ## database are the option's own (`Completion.provide`): it is asked, with the `Globals` the caller made (read-only), and
 ## an error from it is no offer.
 ##
 ## No printing and no files of its own (`completion.nim` is the command); the providers read the database.
 
-import std/[algorithm, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils]
 import ./[errors, globals, manifest, optdoc]
 
 {.push raises: [].}
@@ -46,21 +48,25 @@ func findDoc(docs: seq[OptDoc], name: string): int =
       return k
   -1
 
-proc valueOffer(d: OptDoc, g: Globals, typed: string): Offer =
-  ## What may be the value of this option.  A provider that cannot say (no database, a database of another version, a
-  ## lock) offers nothing: that is the one place the tab key turns an error into silence.
-  case d.completion.kind
+proc offerOf(c: Completion, g: Globals, typed: string): Offer =
+  ## What a completion offers for the word typed.  A provider that cannot say (no database, a database of another version,
+  ## a lock) offers nothing: that is the one place the tab key turns an error into silence.
+  case c.kind
   of ckNone:
     nothing()
   of ckDynamic:
     try:
-      Offer(kind: okWords, words: d.completion.provide(g, typed).deduplicate)
+      Offer(kind: okWords, words: c.provide(g, typed).deduplicate)
     except StoreError:
       nothing()
   of ckFile:
     Offer(kind: okFiles)
   of ckWords:
-    d.completion.words.withPrefix(typed)
+    c.words.withPrefix(typed)
+
+proc valueOffer(d: OptDoc, g: Globals, typed: string): Offer =
+  ## What may be the value of this option.
+  d.completion.offerOf(g, typed)
 
 func takesNext(d: OptDoc, word: string): bool =
   ## Whether `word`, right after the option `d`, is its value.
@@ -92,18 +98,23 @@ func normalise(words: seq[string]): seq[string] =
     else:
       result.add w
 
-proc scan(docs: seq[OptDoc], g: Globals, done: seq[string], typed: string): Offer =
-  ## What the word being typed may be, after these words of a command: an option, or the value of the option before it.
-  ## A word that is not an option is the value the option before it wants, else a positional (nothing is known about
-  ## those) or one more value of a list option.
+proc scan(args: ArgsDoc, g: Globals, done: seq[string], typed: string): Offer =
+  ## What the word being typed may be, after these words of a command: an option, the value of the option before it, or a
+  ## positional.  A word that is not an option is the value the option before it wants, else one more value of a list
+  ## option, else a positional.
+  let docs = args.options
   var
     waiting = -1 ## the option that must have its value next
     listing = -1 ## the option whose list of values we are in
+    given = 0 ## the positionals typed already
   for w in done:
     let was = waiting
     waiting = -1
     if was >= 0 and docs[was].takesNext(w):
       discard # (the value)
+    elif not w.isOption:
+      if listing < 0:
+        inc given
     elif w.isOption:
       listing = -1
       let k = docs.findDoc(w)
@@ -122,7 +133,16 @@ proc scan(docs: seq[OptDoc], g: Globals, done: seq[string], typed: string): Offe
   elif listing >= 0:
     docs[listing].valueOffer(g, typed)
   else:
-    docs.optionNames(typed)
+    let p = args.positional
+    let room = p.completion.kind != ckNone and (p.most.isNone or given < p.most.get)
+    if not room:
+      docs.optionNames(typed)
+    elif typed.len > 0 or p.completion.kind == ckFile:
+      p.completion.offerOf(g, typed)
+    else:
+      # (nothing typed: what may come here, then the options)
+      let here = p.completion.offerOf(g, typed)
+      Offer(kind: okWords, words: here.words & docs.optionNames(typed).words)
 
 proc complete*(
     head: seq[OptDoc], commands: seq[CommandDecl], g: Globals, line: seq[string]
@@ -161,6 +181,6 @@ proc complete*(
       return head.optionNames(typed)
     return commands.mapIt(it.name).sorted.withPrefix(typed)
   let named = commands.filterIt(it.name == done[at])
-  if named.len == 0 or named[0].options.isNil:
+  if named.len == 0 or named[0].args.isNil:
     return nothing()
-  named[0].options(g).scan(g, done[at + 1 .. ^1], typed)
+  named[0].args(g).scan(g, done[at + 1 .. ^1], typed)

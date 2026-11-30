@@ -25,7 +25,7 @@ const package* = Package(
       name: command.commandName,
       summary: "a subject (by default the selected activities) over time",
       run: command.run,
-      options: command.options,
+      args: command.args,
     )
   ],
   defines: @[

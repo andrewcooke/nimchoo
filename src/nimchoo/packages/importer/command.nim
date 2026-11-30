@@ -22,9 +22,9 @@ const
     ~"A PATH can be a template that gives tags: in a part of it (between two /), `{{name}}` catches text that becomes the tag `name:TEXT`, `{{}}` text that is the tag itself, and `*` matches any text and gives no tag.  `nch import ~/fit/bike/{{bike}}` imports every file under ~/fit/bike/cotic with the tag `bike:cotic`, and so on for each directory there; `nch import '~/fit/{{bike}}/*/{{}}.fit'` gives `bike:...` from the directory and the file's name as a tag (quoted, so that the shell leaves the `*` alone).  What cannot be a tag (a space, a dot) is a warning, and the file is imported without it.  Every activity also has its sport as a tag (`sport:cycling:road`).  Tags are given only to files imported for the first time: a file already in the database keeps the tags it has.",
   ]
 
-proc options*(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
-  ## The options of `nch import`, described (for tab completion).
-  importSpec().docs
+proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## The arguments of `nch import`, described (for tab completion).
+  importSpec().argsDoc
 
 proc usageText*(width: int): seq[Line] =
   ## The usage: the synopsis, the introduction and the options, wrapped to `width`.

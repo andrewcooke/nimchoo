@@ -38,7 +38,7 @@ const package* = Package(
       name: command.commandName,
       summary: "the tags of the activities: show them, add, remove and rename them",
       run: command.run,
-      options: command.options,
+      args: command.args,
     )
   ],
   contributes: contributions,

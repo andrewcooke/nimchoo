@@ -1,5 +1,5 @@
 ## What an option is, for people (the usage) and for the shell (tab completion).  It is in `core` so that a command's
-## declaration (`CommandDecl.options`) can carry the descriptions of its options and `nch __complete` can read them from the
+## declaration (`CommandDecl.args`) can carry the descriptions of its options and `nch __complete` can read them from the
 ## registry; the parser that makes them (`util/args`) re-exports these types.
 
 import std/options
@@ -47,6 +47,18 @@ type
     completion*: Completion
     level*: int
       ## 0, or 1 for an option that goes with the one before it (`--rename` under `--edit`): indented
+
+type
+  PositionalDoc* = object
+    ## What may be typed where an option is not (the subject of a view, the paths of `nch import`), for the shell.
+    completion*: Completion
+      ## `ckNone`: nothing is offered (nothing is known, or the command takes none)
+    most*: Option[int] ## how many there may be; none: any number
+
+  ArgsDoc* = object
+    ## what a command's arguments are: its options, and what is not an option
+    options*: seq[OptDoc]
+    positional*: PositionalDoc
 
 func completesFrom*(provide: Provider): Completion =
   ## A completion from the program's data.

@@ -28,9 +28,9 @@ import ../user/session
 
 const commandName* = "map" ## what the user types after `nch`
 
-proc options*(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
-  ## The options of `nch map`, described (for tab completion).
-  mapSpec().docs
+proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## The arguments of `nch map`, described (for tab completion).
+  mapSpec().argsDoc
 
 const
   synopsis =

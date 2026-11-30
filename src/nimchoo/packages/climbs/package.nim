@@ -51,7 +51,7 @@ const package* = Package(
       name: command.commandName,
       summary: "the climbs selection (or the climbs found), with times and ranks",
       run: command.run,
-      options: command.options,
+      args: command.args,
     )
   ],
   contributes: contributions,

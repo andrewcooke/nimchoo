@@ -59,9 +59,9 @@ const notes = ~~"""
   so `--tags 'sport:cycling*' --distance latest~10%` is cycling rides within 10% of the length of your latest cycling ride; select one ride with `--select`, then `--distance previous~10% --active previous~10%` finds rides like it.  `previous` is an error unless exactly one activity is selected.
   """
 
-proc options*(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
-  ## The options of `nch activities`, described (for tab completion).
-  criteriaSpec(g.extensions.get(activityCriterion)).docs
+proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## The arguments of `nch activities`, described (for tab completion).
+  criteriaSpec(g.extensions.get(activityCriterion)).argsDoc
 
 proc usageText*(width: int, offered: seq[Criterion] = @[]): seq[Line] =
   ## The usage: the synopsis, the introduction, the options (made from their descriptions) and the notes, all wrapped to

@@ -7,7 +7,8 @@
 import std/[options, strutils, times]
 import ../../core/[extension, globals]
 import ../util/args/args
-import ../subject/subjects
+import ../subject/[subjects, views]
+import ../../core/errors
 import ../web/[request, webopts]
 import ./frames
 
@@ -65,6 +66,12 @@ proc takeFrames(p: var Raw, name: string, values: seq[string]): Problem {.nimcal
       return refuse(~"'{v}' is not a name of a frame")
   p.frames.add values
   fine
+
+proc completeSubjects(
+    g: Globals, typed: string
+): seq[string] {.nimcall, raises: [StoreError].} =
+  ## The subjects that have frames for a plot: what the shell may offer for SUBJECT.
+  subjectsWith(g, plotFramePoint, typed)
 
 func plotSpec*(): Spec[Raw] =
   ## The options of `nch plot`, with the web options.
@@ -133,6 +140,8 @@ func plotSpec*(): Spec[Raw] =
         ),
       ] & webOptions(Raw, web, "the plot", "a CSV file for each frame") &
       @[helpFlag(Raw)],
+    positionalDoc:
+      PositionalDoc(completion: completesFrom(completeSubjects), most: some(1)),
     positional: proc(p: var Raw, arg: string): Problem {.nimcall, raises: [].} =
       takeSubject(p.subjects, arg),
   )

@@ -17,9 +17,9 @@ import ./[holding, params, store]
 
 const commandName* = "db" ## what the user types after `nch`
 
-proc options*(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
-  ## The options of `nch db`, described (for tab completion).
-  dbSpec().docs
+proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## The arguments of `nch db`, described (for tab completion).
+  dbSpec().argsDoc
 
 const
   synopsis = """usage: nch [--db PATH] db

@@ -94,6 +94,8 @@ type
   Spec*[P] = object
     opts*: seq[Opt[P]]
     positional*: Positional[P] ## nil: only options are allowed
+    positionalDoc*: PositionalDoc
+      ## what the shell may offer for a positional (with `positional` only): by default nothing
     hint*: proc(arg: string): Line {.nimcall, raises: [].}
       ## nil, or extra words for "unexpected argument X" (like " (to add a model: --add X)")
     noYes*: bool
@@ -325,6 +327,12 @@ func docs*[P](spec: Spec[P]): seq[OptDoc] =
       help: ~"answer every question (what would be deleted, a unit filled in) at once: yes, or no with `--no`; the question is still shown, and the answer; with neither and no terminal, the answer is no",
       arity: aFlag,
     )
+
+func argsDoc*[P](spec: Spec[P]): ArgsDoc =
+  ## The descriptions of the options, and of the positionals, for the shell.
+  doAssert spec.positional != nil or spec.positionalDoc.completion.kind == ckNone,
+    "a completion for a positional that is not taken"
+  ArgsDoc(options: spec.docs, positional: spec.positionalDoc)
 
 func listOption*[P](
     nameList: openArray[string],

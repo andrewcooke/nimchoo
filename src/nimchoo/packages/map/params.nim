@@ -7,7 +7,8 @@
 import std/[options, strutils]
 import ../../core/[extension, globals]
 import ../util/args/args
-import ../subject/subjects
+import ../subject/[subjects, views]
+import ../../core/errors
 import ../web/webopts
 import ./frames
 
@@ -44,6 +45,12 @@ proc takeFrames(p: var Raw, name: string, values: seq[string]): Problem {.nimcal
   p.frames.add values
   fine
 
+proc completeSubjects(
+    g: Globals, typed: string
+): seq[string] {.nimcall, raises: [StoreError].} =
+  ## The subjects that have frames for a map: what the shell may offer for SUBJECT.
+  subjectsWith(g, mapFramePoint, typed)
+
 func mapSpec*(): Spec[Raw] =
   ## The options of `nch map`, with the web options.
   Spec[Raw](
@@ -68,6 +75,8 @@ func mapSpec*(): Spec[Raw] =
         ),
       ] & webOptions(Raw, web, "the map", "a GeoJSON file for each frame") &
       @[helpFlag(Raw)],
+    positionalDoc:
+      PositionalDoc(completion: completesFrom(completeSubjects), most: some(1)),
     positional: proc(p: var Raw, arg: string): Problem {.nimcall, raises: [].} =
       takeSubject(p.subjects, arg),
   )

@@ -4,13 +4,23 @@
 ## view's own type (`MapFrame`, `PlotFrame`): anything with `subject`, `name`, `summary` and `shown`.
 
 import std/[options, sequtils, strutils]
-import ../../core/[errors, globals, line]
+import ../../core/[errors, extension, globals, line]
 import ../../core/markup
 import ../util/args/[args, usage]
 import ../user/session
 import ./subjects
 
 {.push raises: [].}
+
+func subjectsWith*[T](
+    g: Globals, point: ExtensionPoint[T], typed: string
+): seq[string] =
+  ## The subjects that have frames contributed to a view's `point`, whose names start with `typed`: what the shell may
+  ## offer for the SUBJECT of that view (each view's spec says so, from the registry in `g`).
+  let frames = g.extensions.get(point)
+  for s in g.extensions.get(subjectPoint):
+    if s.name.startsWith(typed) and frames.anyIt(it.subject == s.name):
+      result.add s.name
 
 proc chooseSubject*(
     all: seq[Subject], asked: Option[string], view, default: string

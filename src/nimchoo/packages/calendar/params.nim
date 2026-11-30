@@ -5,7 +5,8 @@
 import std/[options, strutils]
 import ../../core/[extension, globals]
 import ../util/args/args
-import ../subject/subjects
+import ../subject/[subjects, views]
+import ../../core/errors
 import ./[calendar, frames]
 
 {.push raises: [].}
@@ -27,6 +28,12 @@ func completeShades(g: Globals, typed: string): seq[string] {.nimcall, raises: [
   for s in g.extensions.get(calendarShadePoint):
     if s.name.startsWith(typed):
       result.add s.name
+
+proc completeSubjects(
+    g: Globals, typed: string
+): seq[string] {.nimcall, raises: [StoreError].} =
+  ## The subjects that have frames for a calendar: what the shell may offer for SUBJECT.
+  subjectsWith(g, calendarFramePoint, typed)
 
 func calendarSpec*(): Spec[Raw] =
   ## The options of `nch calendar`.
@@ -63,6 +70,8 @@ func calendarSpec*(): Spec[Raw] =
       ),
       helpFlag(Raw),
     ],
+    positionalDoc:
+      PositionalDoc(completion: completesFrom(completeSubjects), most: some(1)),
     positional: proc(p: var Raw, arg: string): Problem {.nimcall, raises: [].} =
       takeSubject(p.subjects, arg),
   )

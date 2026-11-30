@@ -32,9 +32,9 @@ import ./[frames, page, params]
 
 const commandName* = "plot" ## what the user types after `nch`
 
-proc options*(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
-  ## The options of `nch plot`, described (for tab completion).
-  plotSpec().docs
+proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## The arguments of `nch plot`, described (for tab completion).
+  plotSpec().argsDoc
 
 const
   synopsis =

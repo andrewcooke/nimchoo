@@ -14,16 +14,17 @@ type
   CommandProc* = proc(g: Globals, args: seq[string]): int {.nimcall, raises: [].}
     ## A command: given the options before its name and its own arguments, it returns the exit status.
 
-  OptionsProc* = proc(g: Globals): seq[OptDoc] {.nimcall, raises: [].}
-    ## The options a command takes, described.  It is given `g` because some options are offered by other packages
-    ## (`nch activities` takes the criteria that `g.extensions` holds).
+  ArgsProc* = proc(g: Globals): ArgsDoc {.nimcall, raises: [].}
+    ## The arguments a command takes, described: its options and its positionals.  It is given `g` because some options
+    ## are offered by other packages (`nch activities` takes the criteria that `g.extensions` holds), and some positionals
+    ## are names from the registry (the subjects of a view).
 
   CommandDecl* = object ## a command that a package provides
     name*: string ## what the user types after `nch`
     summary*: string ## one line, for the usage text
     run*: CommandProc
-    options*: OptionsProc
-      ## its options, for tab completion (`nch __complete`); they come from the same specification that parses them
+    args*: ArgsProc
+      ## its arguments, for tab completion (`nch __complete`); they come from the same specification that parses them
 
   PointDecl* = object
     ## An extension point a package defines (`core/extension.nim`), so that it can be listed even with no contributor.

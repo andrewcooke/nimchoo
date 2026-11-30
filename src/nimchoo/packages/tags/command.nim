@@ -12,9 +12,9 @@ import ./[found, params, tag]
 
 const commandName* = "tags" ## what the user types after `nch`
 
-proc options*(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
-  ## The options of `nch tags`, described (for tab completion).
-  tagSpec().docs
+proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## The arguments of `nch tags`, described (for tab completion).
+  tagSpec().argsDoc
 
 const
   synopsis =

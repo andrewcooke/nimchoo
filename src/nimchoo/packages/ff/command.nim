@@ -20,9 +20,9 @@ import ./[calc, models, params]
 
 const commandName* = "ff" ## what the user types after `nch`
 
-proc options*(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
-  ## The options of `nch ff`, described (for tab completion).
-  modelSpec().docs
+proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## The arguments of `nch ff`, described (for tab completion).
+  modelSpec().argsDoc
 
 const synopsis =
   """usage: nch [--db PATH] [--user NAME] ff [--names PATTERN... [--within | --also]] [--select]

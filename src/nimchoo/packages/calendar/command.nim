@@ -20,9 +20,9 @@ import ../ui/units
 
 const commandName* = "calendar" ## what the user types after `nch`
 
-proc options*(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
-  ## The options of `nch calendar`, described (for tab completion).
-  calendarSpec().docs
+proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## The arguments of `nch calendar`, described (for tab completion).
+  calendarSpec().argsDoc
 
 const
   synopsis =

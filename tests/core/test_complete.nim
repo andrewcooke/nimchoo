@@ -3,7 +3,7 @@
 
 import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/[complete, errors, globals, manifest, optdoc]
-from nimchoo/registry import commands
+from nimchoo/registry import commands, extensions
 
 func opt(
     names: openArray[string], arity = aFlag, completion = Completion(), level = 0
@@ -32,7 +32,7 @@ proc headDocs(): seq[OptDoc] =
     opt(["-h", "--help"]),
   ]
 
-proc sizeDocs(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
+func sizeOptions(): seq[OptDoc] =
   @[
     opt(["-n", "--newest"], aOne),
     opt(["--kind"], aOne, Completion(kind: ckWords, words: @["big", "small", "bigger"])),
@@ -41,11 +41,33 @@ proc sizeDocs(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
     opt(["--force"]),
   ]
 
+proc sizeDocs(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ArgsDoc(options: sizeOptions())
+
+proc viewDocs(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## a command with one positional, from a list (as a view's subject)
+  ArgsDoc(
+    options: sizeOptions(),
+    positional: PositionalDoc(
+      completion: Completion(kind: ckWords, words: @["apples", "apricots", "pears"]),
+      most: some(1),
+    ),
+  )
+
+proc pathDocs(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## a command with any number of positionals, files (as `import`)
+  ArgsDoc(
+    options: sizeOptions(),
+    positional: PositionalDoc(completion: Completion(kind: ckFile)),
+  )
+
 proc sizeCommands(): seq[CommandDecl] =
   @[
-    CommandDecl(name: "size", options: sizeDocs),
-    CommandDecl(name: "sort", options: sizeDocs),
-    CommandDecl(name: "map", options: sizeDocs),
+    CommandDecl(name: "size", args: sizeDocs),
+    CommandDecl(name: "sort", args: sizeDocs),
+    CommandDecl(name: "map", args: sizeDocs),
+    CommandDecl(name: "view", args: viewDocs),
+    CommandDecl(name: "load", args: pathDocs),
     CommandDecl(name: "undeclared"),
   ]
 
@@ -59,7 +81,7 @@ proc filesOffered(line: varargs[string]): bool =
 
 suite "tab completion: commands and the options before them":
   test "nothing typed offers the commands, in order":
-    check offered("") == @["map", "size", "sort", "undeclared"]
+    check offered("") == @["load", "map", "size", "sort", "undeclared", "view"]
 
   test "the start of a command offers the commands that start so":
     check offered("s") == @["size", "sort"]
@@ -71,7 +93,8 @@ suite "tab completion: commands and the options before them":
     check offered("--o") == @["--offline"]
 
   test "after head options the commands are offered again":
-    check offered("--offline", "") == @["map", "size", "sort", "undeclared"]
+    check offered("--offline", "") ==
+      @["load", "map", "size", "sort", "undeclared", "view"]
     check offered("--user", "bob", "s") == @["size", "sort"]
 
   test "the value of a head option is not a command, and a file option offers files":
@@ -101,9 +124,9 @@ suite "tab completion: values from the program's data":
     let cmds = @[
       CommandDecl(
         name: "x",
-        options: (
-          proc(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
-            @[opt(["--name"], aOne, completesFrom(failingProvider))]
+        args: (
+          proc(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+            ArgsDoc(options: @[opt(["--name"], aOne, completesFrom(failingProvider))])
         ),
       )
     ]
@@ -166,17 +189,40 @@ suite "tab completion: the options of a command":
   test "a command that declares no options offers nothing":
     check offered("undeclared", "--") == newSeq[string]()
 
+  test "a positional is offered what its command says, with the options when nothing is typed, until it has its most":
+    check offered("view", "ap") == @["apples", "apricots"]
+    check offered("view", "") ==
+      @[
+        "apples", "apricots", "pears", "--newest", "--kind", "--delete", "--profile",
+        "--force",
+      ]
+    check offered("view", "--force", "p") == @["pears"]
+    check offered("view", "pears", "") ==
+      @["--newest", "--kind", "--delete", "--profile", "--force"] # (one only)
+    check offered("view", "--newest", "3", "a") ==
+      @["apples", "apricots"] # (the value of an option is no positional)
+    check offered("view", "--delete", "all", "") ==
+      @["all", "some"] # (after a list option, its values)
+    check offered("size", "x") == newSeq[string]()
+      # (a command that says nothing of its positionals)
+
+  test "positionals that are files are the shell's, any number of them":
+    check filesOffered("load", "")
+    check filesOffered("load", "a.fit", "b")
+    check offered("load", "a.fit", "-") ==
+      @["-n", "--newest", "--kind", "--delete", "--profile", "--force"]
+
   test "no words offers nothing":
     check complete(headDocs(), sizeCommands(), Globals(), @[]).words.len == 0
 
 suite "tab completion: the real commands":
   test "every command of every package says what its options are":
     for c in commands:
-      check not c.options.isNil
+      check not c.args.isNil
 
   test "every option the commands describe has a name, and a value placeholder when it takes one":
     for c in commands:
-      for d in c.options(Globals()):
+      for d in c.args(Globals()).options:
         check d.names.len > 0
         check (d.arity == aFlag) == d.metavar.isNone
 
@@ -184,3 +230,13 @@ suite "tab completion: the real commands":
     let o = complete(headDocs(), commands, Globals(), @[""])
     check o.kind == okWords
     check commands.mapIt(it.name).allIt(it in o.words)
+
+  test "a view's SUBJECT is offered the subjects that have frames for it":
+    let g = Globals(extensions: extensions)
+    check complete(headDocs(), commands, g, @["plot", "act"]).words ==
+      @["activities", "activity"]
+    check complete(headDocs(), commands, g, @["map", "act"]).words ==
+      @["activities"] # (the inside of an activity is no map)
+    check complete(headDocs(), commands, g, @["calendar", "c"]).words == @["climbs"]
+    check complete(headDocs(), commands, g, @["plot", "activity", "act"]).words.len == 0
+    check complete(headDocs(), commands, g, @["import", ""]).kind == okFiles

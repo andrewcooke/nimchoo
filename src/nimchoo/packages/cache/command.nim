@@ -14,9 +14,9 @@ import ./[files, params]
 
 const commandName* = "cache" ## what the user types after `nch`
 
-proc options*(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
-  ## The options of `nch cache`, described (for tab completion).
-  cacheSpec().docs
+proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## The arguments of `nch cache`, described (for tab completion).
+  cacheSpec().argsDoc
 
 const
   synopsis = """usage: nch cache

@@ -231,13 +231,13 @@ proc packagesMain(g: Globals, args: seq[string]): int {.raises: [].} =
       g.show(osOut, ~"{prefix}<code {name}>")
   exitOk
 
-proc packagesOptions(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
-  ## The options of `nch packages`, described (for tab completion).
-  packagesSpec().docs
+proc packagesArgs(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## The arguments of `nch packages`, described (for tab completion).
+  packagesSpec().argsDoc
 
 const packagesCommand* = CommandDecl(
   name: "packages",
   summary: "the packages: what each is for, their dependencies and extension points",
   run: packagesMain,
-  options: packagesOptions,
+  args: packagesArgs,
 )

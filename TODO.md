@@ -12,10 +12,16 @@ channel of the list), and a run's cadence is its own frame, `steps` (2026-11-26)
 
 ## Soon (asked 2026-11-30: as soon as the altitude questions are done)
 
-* **Tab completion of a view's subject** (`nch plot act<TAB>`: nothing is offered; the same for map and calendar; already in
-  "the display architecture" below, now wanted soon).  `core/complete` knows only options: a command declares a positional
-  and what completes it (here the subjects with frames for the view, from the registry through `Globals`), with a test
-  that every view completes its subjects.
+* **`--stop` of a view ignores the rest of the line** (the author, 2026-11-30): `nch plot activity --stop` stops the server
+  and does nothing more.  Wanted: stop first, then go on with a new server (as if `--stop` were a restart).  Check `web/view`
+  (the web options are done once for every view) and what `--start` means beside it.
+* **The blend inside a glitch: explain or change** (the author, 2026-11-30, on 2020-10-13 with the clip): the ride's line
+  shows structure that is in neither the device's nor the terrain's; expected was a fixed offset from the terrain while
+  the device is high.  Why (to confirm on the ride): inside a glitch the detail is the device less its own smoothed line,
+  and the smoothed line follows the glitch, so the detail is the device's short-range wiggles inside the glitch (GPS
+  altitude mixed in, noisy) plus the clipped edges of the glitch (+15 m going up, -15 m coming down), not +15 m
+  throughout.  If that is it, the options: drop the detail where it is clipped nearby (a window: the author did not want
+  smoothing at climbs' ends), or detect the glitch (dev/terrain.md, decision 2: option B), or accept it.
 
 ## Next: consistency (proposed 2026-11-20; each decision open, to be taken one at a time with the author)
 
@@ -109,8 +115,7 @@ next instance, and write the visual rules down in one place (C).  Every item is 
    2026-11-17); **the cache manifest**.
 5. **The display architecture** (live views, subjects, frames; designed 2026-11-14): `dev/display-arch/plan.md` has the steps, each one done
     only with the author's approval; it replaces the old "Addresses, what is left" (wrapper page, climbs as a layer, the plot command) and
-    "`map` criteria of its own".  Steps 0 to 3 and 3c (the fixes from the review, `dev/display-arch/review-after-step-3-findings.md`) are done; step 4 decided no caching and step 5 done (2026-11-16); 6a done (providers draw their frames, D7); 6 done (the climbs subject, 2026-11-18: D8 to D10); next: 7 (FF statistics, after a design note: D5).  Left over from steps 3 and 5: tab completion of the subject of `map` and `calendar` (a positional word:
-    `core/complete` knows only options, so it needs the completion framework to learn them).
+    "`map` criteria of its own".  Steps 0 to 3 and 3c (the fixes from the review, `dev/display-arch/review-after-step-3-findings.md`) are done; step 4 decided no caching and step 5 done (2026-11-16); 6a done (providers draw their frames, D7); 6 done (the climbs subject, 2026-11-18: D8 to D10); next: 7 (FF statistics, after a design note: D5).  (Tab completion of the subject of a view: done 2026-11-30.)
 6. **Large countries and `ensureCells`** (low priority; idea, measured 2026-11-11 on Chile only): a batch of new cells
   unzips and parses the whole country file (Chile: 75-140 ms per batch, 2 s for the whole country; `countriesOfCell` 0.15 ms
   per cell, `missingCells` under 1 ms, both fine).  A cell already loaded is never read again (`coverage`).  The cost is

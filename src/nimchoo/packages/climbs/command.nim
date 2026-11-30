@@ -28,9 +28,9 @@ import ../../core/line
 
 const commandName* = "climbs" ## what the user types after `nch`
 
-proc options*(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
-  ## The options of `nch climbs`, described (for tab completion).
-  climbSpec().docs
+proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## The arguments of `nch climbs`, described (for tab completion).
+  climbSpec().argsDoc
 
 const
   synopsis = """usage: nch [--db PATH] [--user NAME] climbs [-v] [--everyone]

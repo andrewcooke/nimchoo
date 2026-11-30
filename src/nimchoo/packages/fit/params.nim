@@ -33,6 +33,7 @@ func fitSpec*(): Spec[Raw] =
       ),
       helpFlag(Raw),
     ],
+    positionalDoc: PositionalDoc(completion: Completion(kind: ckFile)),
     positional: proc(p: var Raw, arg: string): Problem {.nimcall, raises: [].} =
       p.files.add arg
       fine,

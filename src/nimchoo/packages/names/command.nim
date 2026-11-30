@@ -22,9 +22,9 @@ import ./suggest
 
 const commandName* = "landmarks" ## what the user types after `nch`
 
-proc options*(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
-  ## The options of `nch landmarks`, described (for tab completion).
-  landmarkSpec().docs
+proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## The arguments of `nch landmarks`, described (for tab completion).
+  landmarkSpec().argsDoc
 
 const
   synopsis = """usage: nch landmarks

@@ -21,9 +21,9 @@ const
   synopsis = "usage: nch fit [--csv] [--profile PATH] FILE"
   intro = @[~"Read a FIT file and print its messages."]
 
-proc options*(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
-  ## The options of `nch fit`, described (for tab completion).
-  fitSpec().docs
+proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## The arguments of `nch fit`, described (for tab completion).
+  fitSpec().argsDoc
 
 proc usageText*(width: int): seq[Line] =
   ## The usage: the synopsis, the introduction and the options, wrapped to `width`.

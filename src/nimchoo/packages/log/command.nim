@@ -14,9 +14,9 @@ import ./[lines, params]
 
 const commandName* = "log" ## what the user types after `nch`
 
-proc options*(g: Globals): seq[OptDoc] {.nimcall, raises: [].} =
-  ## The options of `nch log`, described (for tab completion).
-  logSpec().docs
+proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## The arguments of `nch log`, described (for tab completion).
+  logSpec().argsDoc
 
 const
   synopsis = "usage: nch log [COMMAND...] [EVENT...] [--last] [-n N]"

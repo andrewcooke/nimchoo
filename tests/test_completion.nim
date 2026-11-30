@@ -115,7 +115,7 @@ suite "nch __complete: it changes nothing":
     )
     var asked = 0
     for c in commands:
-      for o in c.options(g):
+      for o in c.args(g).options:
         if o.arity == aOne:
           discard completeMain(@[], commands, g, @[c.name, o.names[^1], ""])
           inc asked
