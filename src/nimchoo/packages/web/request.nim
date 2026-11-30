@@ -168,10 +168,6 @@ func sameToken*(a, b: string): bool =
     diff = diff or (ord(a[i]) xor ord(b[i]))
   diff == 0
 
-func anyWord*(value: string): bool =
-  ## Anything a cache file name can hold (see `isOptionValue`).
-  isOptionValue(value)
-
 func plainNumber*(value: string): bool =
   ## Digits and at most one dot, not starting or ending with it, up to 8 characters.
   isOptionValue(value) and value.len in 1 .. 8 and value.allIt(it in {'0' .. '9', '.'}) and

@@ -85,10 +85,6 @@ func showPatterns(ps: seq[TagPattern]): Line =
 func modelNameProblem(text: string): Option[string] =
   parseTag(text).problem
 
-func isModelName*(text: string): bool =
-  ## Whether a text can be a model's name: written as a tag is.
-  modelNameProblem(text).isNone
-
 func modelPatternProblem(text: string): Option[string] =
   parsePattern(text).problem
 

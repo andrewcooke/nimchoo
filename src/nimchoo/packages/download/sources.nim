@@ -58,8 +58,6 @@ const
     label: "countries",
   ) ## The countries: ISO code, name, GeoNames id (32 KB).
 
-  allSources* = [geonamesCountry, naturalEarthCountries, geonamesCountryInfo]
-
 func fill(pattern, arg: string): string =
   var i = 0
   while i < pattern.len:
@@ -74,18 +72,22 @@ func fill(pattern, arg: string): string =
 func urlFor*(s: Source, arg = ""): string =
   ## The address, with `arg` put in where the template says.
   fill(s.url, arg)
+
 func fileFor*(s: Source, arg = ""): string =
   ## The file name, with `arg` put in.
   fill(s.file, arg)
+
 func entryFor*(s: Source, arg = ""): Option[string] =
   ## The name of the entry in the zip, with `arg` put in (none if the file is not a zip).
   if s.zipEntry.isSome:
     some(fill(s.zipEntry.get, arg))
   else:
     none(string)
+
 func whyFor*(s: Source, arg = ""): string =
   ## Why it is wanted (said when it is fetched), with `arg` put in.
   fill(s.why, arg)
+
 func labelFor*(s: Source, arg = ""): string =
   ## A short name for the screen, with `arg` put in.
   fill(s.label, arg)
