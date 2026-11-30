@@ -195,12 +195,18 @@
     const shown = frames.filter((f) => f.shown && f !== xFrame && !(f.several && ticked < 2));
     const loaded = await Promise.allSettled(shown.map(pointsOf));
     const failed = [];
+    const empty = [];             // the frames ticked that have nothing to draw
     const ready = [];
     const rules = [];
     loaded.forEach((r, i) => {
       if (r.status !== 'fulfilled') failed.push(String(r.reason));
       else if (shown[i].mark === 'rule') rules.push([shown[i], r.value]);
-      else ready.push([shown[i], r.value.filter(keptLine(shown[i], ticked))]);
+      else {
+        // (a frame with nothing to draw, for the things ticked, gets no panel: it is named on the info line)
+        const points = r.value.filter(keptLine(shown[i], ticked));
+        if (points.some((d) => !Number.isNaN(d.value))) ready.push([shown[i], points]);
+        else if (!overActivity || picks.some((p) => p.shown)) empty.push(shown[i].name);
+      }
     });
     const all = ready.flatMap(([, points]) => points).filter((d) => !Number.isNaN(d.x));
     const extent = overActivity ? [0, d3.max(all, (d) => d.x) || 0] : d3.extent(all, (d) => d.x);
@@ -249,6 +255,7 @@
     const faint = linesKey(ready.map(([f]) => f), ticked).trim();
     info.textContent = nothing + (rules.length ? ' (' + ruleKey(rules).trim() + ')' : '') +
       (faint ? ' (' + faint + ')' : '') +
+      (empty.length ? ' (nothing to draw for: ' + empty.join(', ') + ')' : '') +
       (failed.length ? ' (could not load: ' + failed.join('; ') + ')' : '') +
       (without.size ? ' (no ' + xFrame.name + ' for: ' + [...without].join('; ') + ')' : '');
   }
