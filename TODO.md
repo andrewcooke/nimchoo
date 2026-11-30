@@ -84,7 +84,8 @@ next instance, and write the visual rules down in one place (C).  Every item is 
    The device's altitude glitches (settling at switch-on, swings in mid-ride) make false climbs, as in the flat part of
    Providencia; one altitude for climbs and the plot: the terrain (SRTM, AWS Terrain Tiles) above about 100 m of
    distance, the device below.  Step 1 (the source's licence, the sea) done 2026-11-28; step 2 (the `altitude` package)
-   2026-11-30; next: step 3, the climbs and the plot on it (and the lazy fill).
+   2026-11-30; step 3 (the climbs and the plot on it, the climbs rebuilt) 2026-11-30; next: step 4, choose σ (and look
+   at the climbs that went: dev/terrain.md, step 3).
 
 2. **Arrays: what is left.**  Built and measured (2026-11-13, dev/HISTORY.md "The arrays"): the cleaning, the arrays and every reader;
    `coords` and `heartrate` are gone.  Left: (b) a **landmark for Cerro San Cristóbal** (`nch landmarks --add "Cerro San Cristóbal" --at

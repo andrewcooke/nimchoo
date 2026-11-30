@@ -1,6 +1,6 @@
 # A ride's altitude: the device's and a terrain model's, blended (the design, 2026-11-28)
 
-Steps 1 and 2 done (2026-11-30); next: step 3.  Each step is built only with the author's approval.
+Steps 1 to 3 done (2026-11-30); next: step 4, choosing σ.  Each step is built only with the author's approval.
 
 ## Why
 
@@ -175,6 +175,15 @@ done when the altitude is read, so σ can change without rewriting anything.  Th
    For now the heights are filled only after an import that brings new activities; the lazy path comes with step 3.
 3. **Climbs and the plot on it.**  `climbs/profile.nim` takes the ride's altitude from the package; the `altitude`
    frame too.  Rebuild the climbs.
+   **Done 2026-11-30** (also: `altitude/ensure.nim` fills the heights before the climbs are worked out, and
+   `ensureClimbs` stops at the first ride without them, so the catalogue does not depend on which tiles could be had
+   when; the text of step 5 that described the device's altitude was changed with the code).  The author's climbs
+   rebuilt in 19 s: 167 climbs (184 before), 3,589 efforts (4,531).  None of the 7 climbs that started in the box of
+   flat Providencia is left, and none came in their place; all the climbs named Providencia, five of six named Cerro
+   San Luis, three of five named near Providencia are gone.  Long climbs agree (Farellones 1,064 to 1,213 m before,
+   1,052 to 1,125 m after; Cuesta de Chacabuco 659 m and 677 m; Cerro El Medio 893 m and 888 m).  To look at in step 4:
+   some climbs are gone or changed whose names suggest real ones (Cerro La Botica, 327 m; Cerro Los Pirques, 122 m):
+   renamed, joined to a neighbour, or lost.
 4. **Choose σ** (decision 2): the confirmed climbs' gains, before-and-after lists of the climbs, plotted rides.
 5. **Text**: the top of `climbs/profile.nim` (its "barometric and clean"), the frame's summary ("from its positions,
    after cleaning"), the usage of `climbs` ("from the altitude"), NOTICE (the attribution), TODO.md, dev/HISTORY.md.
