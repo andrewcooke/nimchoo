@@ -10,6 +10,19 @@ Step 4 of the note (0 to 3 are done): cadence, temperature and power.  Their fra
 channel of the list), and a run's cadence is its own frame, `steps` (2026-11-26); left: look at them on real data
 (the author's runs, `~/fit/run`, are not imported yet).
 
+## Soon (asked 2026-11-30: as soon as the altitude questions are done)
+
+* **Each view its own default subject.**  `nch plot` alone draws the activities subject (the impulse a day), when what is
+  wanted is one ride (`activity`).  There is one default for every view (`subject/subjects.defaultSubject`, a test checks
+  there is exactly one).  Options offered: (a) each view names its own default (plot: `activity`; map, calendar:
+  `activities`), the test checks each view's default has frames for it, and the usage says it (recommended); (b) the first
+  subject in a fixed order with frames for the view (implicit); (c) one default, but the plot says which subject and lists
+  the others.  Also asked: whether the activities' plot (impulse a day) is worth keeping beside `nch plot ff`.
+* **Tab completion of a view's subject** (`nch plot act<TAB>`: nothing is offered; the same for map and calendar; already in
+  "the display architecture" below, now wanted soon).  `core/complete` knows only options: a command declares a positional
+  and what completes it (here the subjects with frames for the view, from the registry through `Globals`), with a test
+  that every view completes its subjects.
+
 ## Next: consistency (proposed 2026-11-20; each decision open, to be taken one at a time with the author)
 
 The presentation grew by many small requests, each done where it was asked, so similar things differ between commands.
