@@ -15,28 +15,31 @@ type
       discard
 
   Raw = object ## what the options fill in
-    help, delete: bool
+    help: bool
 
 func dbSpec*(): Spec[Raw] =
-  ## The options of `nch db`.
+  ## The options of `nch db`, and its modes (in the order of `DbAction`).
   Spec[Raw](
+    modes: @[
+      mode("", ~"say what the database holds"), mode("--delete", ~"delete the database")
+    ],
     opts: @[
-      flag(
+      custom(
         Raw,
         ["--delete"],
-        delete,
+        false,
+        "",
         ~"delete the database file, and with it the users and all their data: files, activities, climbs, landmarks, names.  (The cache survives, so nothing is downloaded again.  To delete less: `nch activities --all --delete` keeps the users, `nch climbs --all --delete` keeps the activities.)  The next command that needs a database makes a new one.",
+        body = fine, # (the mode says it)
       ),
       helpFlag(Raw),
-    ]
+    ],
   )
 
-func finish(raw: Raw): Parsed[Params] =
-  if raw.delete:
-    parsedOk(Params(action: daDelete))
-  else:
-    parsedOk(Params(action: daShow))
+func finish(mode: DbAction, raw: Raw): Parsed[Params] =
+  ## The parameters of the mode found.
+  parsedOk(Params(action: mode))
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
-  ## `nch db`, `nch db --delete`.
-  parseCommand(args, dbSpec(), Raw(), finish)
+  ## The command line, in one of the modes.
+  parseModes(args, dbSpec(), Raw(), finish)

@@ -21,16 +21,13 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch db`, described (for tab completion).
   dbSpec().argsDoc
 
-const
-  synopsis = """usage: nch [--db PATH] db
-       nch [--db PATH] db --delete"""
-  intro = @[
-    ~"Without options, say where the database is and how big, and what it holds, table by table: the package that owns each, how many rows, how much of the file it takes (with its indexes), the tables it refers to, and the other packages that may read it."
-  ]
+const intro = @[
+  ~"Without options, say where the database is and how big, and what it holds, table by table: the package that owns each, how many rows, how much of the file it takes (with its indexes), the tables it refers to, and the other packages that may read it."
+]
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction and the options, wrapped to the room.
-  usageOf(synopsis, room, intro, dbSpec().docs)
+  usageOf(commandName, dbOnly, dbSpec().argsDoc, room, intro)
 
 proc size(path: string): int64 =
   ## The database file with its journal files.
