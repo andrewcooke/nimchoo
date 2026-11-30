@@ -186,6 +186,7 @@ suite "modes":
       (0, "--frames x --stop", "`--frames` does not go with `--stop`"),
       (0, "--frame x", "`--frame` is for programs (with `--worker`)"),
       (0, "a b", "one subject at most"),
+      (0, "--stop --port 8 ff", "`--stop` takes no subject"),
       (0, "--worker --stop", "`--worker` and `--stop` cannot be used together"),
       (0, "--activity 3", "`--activity` is for programs (with `--worker`)"),
       (0, "--worker --activity 3", "`--activity` goes with `--frame FRAME`"),
@@ -253,6 +254,19 @@ suite "modes":
     check g.said(docs, "--size 1km") == "`--size` goes with `--add NAME`"
     check g.said(docs, "--pick 1") == "`--pick` goes with `--add NAME`"
     check g.said(docs, "--add x --pick 1") == "`--pick` goes with `--search TEXT`"
+
+  test "the positionals, against the mode that comes closest; with options a mode takes, by the first of them":
+    let docs = @[one("-U", "NAME"), flag("--points")] & free
+    let g = grammarOf(
+      docs,
+      "PACKAGE",
+      @[
+        mode("[-U NAME]", ~"list"), mode("PACKAGE", ~"one"), mode("--points", ~"points")
+      ],
+    )
+    check g.said(docs, "a b") == "one package at most"
+    check g.said(docs, "-U db a") == "`-U` takes no package"
+    check g.said(docs, "a --points") == "`--points` takes no package"
 
   test "no two modes overlap and every option can be given":
     for g in [plot, climbs, activities]:

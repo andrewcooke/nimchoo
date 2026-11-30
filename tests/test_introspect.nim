@@ -17,27 +17,27 @@ suite "nch packages: the command line":
     check f.view == vList and f.filter.uses == some("db") and
       f.filter.usedBy == some("climbs") and f.filter.table == some("effort")
     check parseArgs(@["-L", "1"]).problem.contains("-L")
-    check parseArgs(@["-T", "effort", "--points"]).problem.contains("narrow the list")
-    check parseArgs(@["-U", "db", "climbs"]).problem.contains("narrow the list")
+    check parseArgs(@["-T", "effort", "--points"]).problem ==
+      "`-T` does not go with `--points`"
+    check parseArgs(@["-U", "db", "climbs"]).problem == "`-U` takes no package"
     let p = parseArgs(@["importer"])
     check p.problem == "" and p.params.view == vDetail and p.params.package == "importer"
 
   test "the other views":
     check parseArgs(@["--points"]).params.view == vPoints
     check parseArgs(@["--dot"]).problem.contains("--dot") # (a tool now: tools/dot.nim)
-    check parseArgs(@["--graph"]).problem.contains("give its name")
+    check parseArgs(@["--graph"]).problem == "`--graph` needs a package"
     check parseArgs(@["--graph", "db"]).params.view == vTree
     check parseArgs(@["db", "--graph"]).params.root == "db"
     check parseArgs(@["--graph", "--reverse", "db"]).params.reverse
 
   test "combinations that mean nothing are refused":
-    check parseArgs(@["--points", "--graph", "db"]).problem.contains("choose one")
-    check parseArgs(@["importer", "--points"]).problem.contains(
-      "goes with nothing but `--graph`"
-    )
-    check parseArgs(@["--reverse"]).problem.contains("`--reverse` goes with")
-    check parseArgs(@["--graph", "--reverse"]).problem.contains("`--reverse` goes with")
-    check parseArgs(@["a", "b"]).problem.len > 0
+    check parseArgs(@["--points", "--graph", "db"]).problem ==
+      "`--points` and `--graph` cannot be used together"
+    check parseArgs(@["importer", "--points"]).problem == "`--points` takes no package"
+    check parseArgs(@["--reverse"]).problem == "`--reverse` goes with `--graph`"
+    check parseArgs(@["--graph", "--reverse"]).problem == "`--graph` needs a package"
+    check parseArgs(@["a", "b"]).problem == "one package at most"
     check parseArgs(@["--nonesuch"]).problem.len > 0
 
   test "every option has help and is in the usage, at any width":

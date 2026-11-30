@@ -579,7 +579,16 @@ func problemIn(
     else:
       ""
   if modes.allIt(not it.forms.anyIt(it.positionalsFit(t.positionals))):
-    return g.positionalProblem(modes[0], who, t.positionals).get
+    # (measured against the mode that comes closest: the most taken, or the fewest needed)
+    var closest = modes[0]
+    for m in modes:
+      let (most, least) = (m.forms.mapIt(it.most).max, m.forms.mapIt(it.least).min)
+      let (bestMost, bestLeast) =
+        (closest.forms.mapIt(it.most).max, closest.forms.mapIt(it.least).min)
+      if (t.positionals > most and most > bestMost) or
+          (t.positionals < least and least < bestLeast):
+        closest = m
+    return g.positionalProblem(closest, who, t.positionals).get
   # an option that no form of these modes allows
   for (k, spelling) in t.options:
     let o = OptId(k)
@@ -602,6 +611,13 @@ func problemIn(
       let p = g.pairProblem(m, t, given)
       if p.isSome:
         return p.get
+  # options that a mode takes, with positionals it does not
+  let taking = modes.filterIt(it.satisfiable(given))
+  if taking.len > 0 and t.options.len > 0:
+    let by = (if keyed: who else: t.options[0][1])
+    let p = g.positionalProblem(taking[0], by, t.positionals)
+    if p.isSome:
+      return p.get
   let missing = g.missingProblem(modes, t, given)
   if missing.isSome:
     return missing.get

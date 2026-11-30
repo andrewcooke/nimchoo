@@ -30,7 +30,7 @@ type
       discard
 
   Raw = object ## what the options fill in
-    help, points, graph, reverse: bool
+    help, reverse: bool
     name: string
     filter: PackageFilter
 
@@ -55,8 +55,17 @@ proc completeTables(g: Globals, typed: string): seq[string] {.nimcall, raises: [
       result.add t.name
 
 func packagesSpec*(): Spec[Raw] =
-  ## The options of `nch packages`, each with its help.
+  ## The options of `nch packages`, each with its help, and its modes (in the order of `View`).
   Spec[Raw](
+    modes: @[
+      mode("[-U NAME] [-B NAME] [-T TABLE]", ~"the packages"),
+      mode("PACKAGE", ~"one package, all about it"),
+      mode("--points", ~"the extension points"),
+      mode(
+        "PACKAGE --graph [--reverse]",
+        ~"the tree of what it uses (with `--reverse`, of what uses it)",
+      ),
+    ],
     opts: @[
       custom(
         Raw,
@@ -85,17 +94,21 @@ func packagesSpec*(): Spec[Raw] =
         completion = completesFrom(completeTables),
         body = (p.filter.table = some(value); fine),
       ),
-      flag(
+      custom(
         Raw,
         ["--points"],
-        points,
+        false,
+        "",
         ~"the extension points: who defines each, and who contributes to it, in the order the contributions are used",
+        body = fine, # (the mode says it)
       ),
-      flag(
+      custom(
         Raw,
         ["--graph"],
-        graph,
+        false,
+        "",
         ~"the tree of what package NAME depends on, breadth first: what it uses itself, then what those add, and so on",
+        body = fine, # (the mode says it)
       ),
       flag(
         Raw,
@@ -105,37 +118,24 @@ func packagesSpec*(): Spec[Raw] =
       ),
       helpFlag(Raw),
     ],
+    positionalDoc:
+      PositionalDoc(name: "PACKAGE", completion: completesFrom(completePackages)),
     positional: proc(p: var Raw, arg: string): Problem {.nimcall, raises: [].} =
-      if p.name.len > 0:
-        return refuse(~"only one package can be asked about")
       p.name = arg
       fine,
   )
 
-func finish(raw: Raw): Parsed[Params] =
-  let chosen = [raw.points, raw.graph]
-  if chosen.countIt(it) > 1:
-    return problemWith[Params](~"choose one of `--points` and `--graph`")
-  if raw.name.len > 0 and raw.points:
-    return problemWith[Params](~"a package name goes with nothing but `--graph`")
-  if raw.reverse and not (raw.graph and raw.name.len > 0):
-    return problemWith[Params](~"`--reverse` goes with `--graph` and a package name")
-  if raw.graph and raw.name.len == 0:
-    return problemWith[Params](~"`--graph` draws the tree of a package: give its name")
-  let filtered =
-    raw.filter.uses.isSome or raw.filter.usedBy.isSome or raw.filter.table.isSome
-  if filtered and (chosen.anyIt(it) or raw.name.len > 0):
-    return problemWith[Params](
-      ~"`-U`, `-B` and `-T` narrow the list of packages: they go with no package name and no other view"
-    )
-  if raw.points:
-    parsedOk(Params(view: vPoints))
-  elif raw.graph:
-    parsedOk(Params(view: vTree, root: raw.name, reverse: raw.reverse))
-  elif raw.name.len > 0:
-    parsedOk(Params(view: vDetail, package: raw.name))
-  else:
+func finish(mode: View, raw: Raw): Parsed[Params] =
+  ## The parameters of the mode found (the modes say what goes together).
+  case mode
+  of vList:
     parsedOk(Params(view: vList, filter: raw.filter))
+  of vDetail:
+    parsedOk(Params(view: vDetail, package: raw.name))
+  of vPoints:
+    parsedOk(Params(view: vPoints))
+  of vTree:
+    parsedOk(Params(view: vTree, root: raw.name, reverse: raw.reverse))
 
 func closeNames*(asked: string, names: seq[string]): seq[string] =
   ## The names that `asked` may be a misspelling of: those within two edits of it (ignoring case), or that hold it, the
@@ -150,20 +150,15 @@ func closeNames*(asked: string, names: seq[string]): seq[string] =
   scored.mapIt(it[1])
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
-  ## `nch packages [NAME] [--points | --graph [--reverse]]`.
-  parseCommand(args, packagesSpec(), Raw(), finish)
+  ## The command line, in one of the modes.
+  parseModes(args, packagesSpec(), Raw(), finish)
 
-const
-  synopsis = """usage: nch packages [-U NAME] [-B NAME] [-T TABLE]
-       nch packages NAME
-       nch packages --points
-       nch packages NAME --graph [--reverse]"""
-  intro = @[
-    ~"The program describing itself: its packages, the ones that use the fewest others first, each with how many packages it uses and is used by (U/B) and what it is for; `-U`, `-B` and `-T` keep those that use a package, are used by one, or touch a table.  With the name of a package, its documentation and everything else about it: its layer, its tables, the commands it provides, the extension points it defines and those it contributes to."
-  ]
+const intro = @[
+  ~"The program describing itself: its packages, the ones that use the fewest others first, each with how many packages it uses and is used by (U/B) and what it is for; `-U`, `-B` and `-T` keep those that use a package, are used by one, or touch a table.  With the name of a package, its documentation and everything else about it: its layer, its tables, the commands it provides, the extension points it defines and those it contributes to."
+]
 
 proc usageText*(room: Room): seq[Line] =
-  usageOf(synopsis, room, intro, packagesSpec().docs)
+  usageOf("packages", "", packagesSpec().argsDoc, room, intro)
 
 # --- the command -------------------------------------------------------------------------------------------------------
 
