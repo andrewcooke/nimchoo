@@ -47,7 +47,9 @@ attempts); efforts inherit their activity's tags.
 
 For a best time (C) or an effort on a segment (D): its place all time, this year, and in the last 12 months, among the
 user's own (and among everyone's, as `nch climbs --everyone` does).  Worked out when asked for, never stored (as the climbs'
-ranks are).
+ranks are).  Also **the rank it had when it happened** (the author): its place among the efforts up to its
+own date, the same query with an end; not stored either, so a ride imported later, or climbs worked out again, change it
+to what the data say.
 
 ### F. The summary itself
 
@@ -83,5 +85,6 @@ A suggested order, to discuss: **A** (the order, and positions; small to medium,
 3. B: which statistics, and stored or worked out.
 4. C: which distances; for runs and walks too (other distances)?
 5. D: how a segment is made by hand.
-6. E: which periods (all time, this year, the last 12 months: calendar year or a year back?).
+6. E: which periods (all time, this year, the last 12 months: calendar year or a year back?), and the rank at the
+   time beside the rank now.
 7. F: what is shown first, and how long a page may be.
