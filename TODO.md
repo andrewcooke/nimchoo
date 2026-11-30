@@ -138,6 +138,10 @@ next instance, and write the visual rules down in one place (C).  Every item is 
 * **Each ride's own time zone** (the author, 2026-11-26): from where it was (the date and the positions), not from the
   device (`utc_offset_s` is gone: 2026-11-26).  Needs a source of time-zone boundaries:
   look for one first (licence, size, whether SpatiaLite can query it).  Now every time is shown in the user's zone.
+* **The plot and the map together** (the author, 2026-11-30): either tie them (the plot's cursor shown on the map, and
+  perhaps the reverse: dev/plot-activity.md, "not now: the plot's cursor linked to the map", says how: `BroadcastChannel`
+  between the pages, and a frame with the full track and its times), or a slider of progress on the map (a marker along the
+  ride as it is moved).  To look at with the author.
 * **The map**: labels, a legend, landmarks on the map, style rules by
   property (colour by sport or year).
 * **The map: a box for each ride, as on the plot** (the author, 2026-11-26): the page lists the selected activities with a
