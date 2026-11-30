@@ -138,6 +138,9 @@ next instance, and write the visual rules down in one place (C).  Every item is 
 * **Each ride's own time zone** (the author, 2026-11-26): from where it was (the date and the positions), not from the
   device (`utc_offset_s` is gone: 2026-11-26).  Needs a source of time-zone boundaries:
   look for one first (licence, size, whether SpatiaLite can query it).  Now every time is shown in the user's zone.
+* **A spike in the speed at the start of an activity** (the author, 2026-11-30, the walk of 2024-04-07): probably GPS
+  (the device's speed from GPS before its fix settles).  Look at the records, and whether `channels` should drop or the
+  plot mark the first readings, as the cadence's doublings are undone.
 * **Pace on the plot of an activity** (the author, 2026-11-30): min/km beside the speed, for runs and walks especially.
   Options to weigh: a frame of its own (`pace`, a panel), or on the speed's panel with a second scale on the right (the
   page draws one y axis a panel now); pace is the inverse of speed, so standing still is infinite: say how it is drawn
