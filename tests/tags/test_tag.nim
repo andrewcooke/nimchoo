@@ -2,6 +2,7 @@ import std/[options, os, sequtils, strutils, unittest]
 import nimchoo/core/ids
 import nimchoo/packages/db/[sqltext, statement, store]
 import nimchoo/packages/tags/tag
+import ../support/shims
 import nimchoo/packages/user/session
 from nimchoo/registry import allFragments, allAccess
 
@@ -70,8 +71,6 @@ suite "tags: kept and matched":
     s.addTags(a, [tag("bike:Cotic"), tag("bike:cotic"), tag("Arrayán")])
     check s.tagsOf(a).mapIt($it) ==
       @["Arrayán", "bike:Cotic"] # (the first of two that fold the same)
-    s.removeTags(a, [tag("ARRAYAN")])
-    check s.tagsOf(a).mapIt($it) == @["bike:Cotic"]
     s.db.execute("delete from activity where id = :id", id = a)
     check s.db.scalar(int, "select count(*) from activity_tag") == 0
 

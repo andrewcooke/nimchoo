@@ -59,13 +59,6 @@ proc dayEnds*(first, lastCivil: int64, tz: Timezone): seq[int64] =
     result.add dayStart(civil + secondsPerDay, tz)
     civil += secondsPerDay
 
-func hourEnds*(first, last: int64): seq[int64] =
-  ## The ends of the hours of the clock (UTC), from the hour the instant `first` is in, up to `last`.
-  var h = floorDiv(first, secondsPerHour) * secondsPerHour + secondsPerHour
-  while h <= last:
-    result.add h
-    h += secondsPerHour
-
 proc sampleTimes*(
     lumps: openArray[Lump], first: Option[int64], last: int64, tz: Timezone
 ): seq[int64] =

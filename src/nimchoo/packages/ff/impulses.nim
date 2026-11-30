@@ -113,17 +113,6 @@ proc calculateMissing*(
     if dropped > 0:
       result.faults.add (id, dropped)
 
-proc hasHeartRate*(db: DbConn, userId: UserId): bool {.raises: [StoreError].} =
-  ## Whether the user has an activity with heart rate: what impulses are made from.
-  db.scalar(
-    int,
-    """select exists (select 1 from activity a join file f on f.id = a.file_id
-        where f.user_id = :userId
-          and exists (select 1 from channel_series h where h.activity_id = a.id and h.channel = :heartRate))""",
-    userId = userId,
-    heartRate = specs[chHeartRate].name,
-  ) == 1
-
 proc userLumps*(
     db: DbConn, userId: UserId, m: Model
 ): seq[Lump] {.raises: [StoreError].} =

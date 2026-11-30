@@ -7,6 +7,7 @@ import nimchoo/packages/climbs/[chosen, imported]
 import nimchoo/packages/ui/vocabulary
 import ../support/climbdata
 import nimchoo/packages/importer/after
+import ../support/shims
 import nimchoo/packages/ui/style
 import nimchoo/packages/user/session
 from nimchoo/registry import allFragments, allAccess, extensions

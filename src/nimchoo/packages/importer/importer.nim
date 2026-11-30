@@ -3,7 +3,6 @@
 ## content, same user) does nothing.
 
 import std/[options, sets, times]
-import ../util/hashing/hashing
 import ../db/multirow
 import ../db/statement
 import ../db/store
@@ -212,25 +211,3 @@ proc writeDecoded*(
   finally:
     if not committed:
       s.rollback()
-
-proc importFileWith*(
-    s: Session,
-    profile: ProfileSource,
-    name: string,
-    data: seq[byte],
-    ws: var seq[Warning],
-    steps: seq[ImportStep] = @[],
-    labels: seq[PathLabel] = @[],
-): ImportResult {.raises: [FitError, ImportError, StoreError, ProfileError, XlsxError].} =
-  ## Import the FIT file `data` (called `name` in the database) for the
-  ## store's user.  Warnings are added to `ws`.  Nothing is written unless the
-  ## whole file imports.  A file already imported (same content) is recognised
-  ## by its hash before anything is decoded, so `profile` is not called.
-  var digest = ""
-  timed "hash":
-    digest = sha256Hex(data)
-  let known = knownFile(s, digest)
-  if known.isSome:
-    return ImportResult(outcome: ioDuplicate, fileId: known.get)
-  let d = decodeFile(profile(), data, channelsOf(steps), ws)
-  writeDecoded(s, name, digest, d, steps, labels)

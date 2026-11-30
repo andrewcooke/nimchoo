@@ -124,7 +124,6 @@ suite "bundle: resolving a file":
 
 # the real files, through the cache directory of the environment (tests/support/env.nim sets one)
 import nimchoo/packages/fit/default
-import nimchoo/packages/fit/load
 
 suite "bundle: the profile and the notice":
   setup:
@@ -155,8 +154,6 @@ suite "bundle: the profile and the notice":
     check bad.problem.get.contains("cannot be used") and
       bad.problem.get.contains("using system standard")
     check bad.profile.messages.len > 0
-    expect NchError:
-      discard loadDefaultProfile() # (the other one says so as an error)
   test "NOTICE is unpacked and recorded":
     unpackNotice(top)
     check readFile(systemDir(top) / "NOTICE") == readFile("NOTICE")

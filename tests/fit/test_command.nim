@@ -24,7 +24,6 @@ func counts(p: Profile): (int, int, int) =
 
 suite "default profile":
   test "the built-in profile is the same as the file":
-    check counts(loadDefaultProfile()) == counts(p)
     check counts(defaultProfile().profile) == counts(p)
 
 suite "nch fit rendering":

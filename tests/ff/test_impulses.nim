@@ -280,26 +280,6 @@ suite "model: impulses, worked out when wanted":
     )
     check userLumps(s.db, s.userId, m).len == 0 # (no tag matches "x")
 
-suite "model: heart rate":
-  test "whether the user has an activity with heart rate":
-    let s = open(fresh("hasheart"))
-    defer:
-      s.close()
-    check not hasHeartRate(s.db, s.userId)
-    discard s.importRide()
-    check hasHeartRate(s.db, s.userId)
-    s.db.execute("delete from channel_series")
-    check not hasHeartRate(s.db, s.userId)
-  test "only the user's own activities count":
-    let s = open(fresh("hasheartowner"))
-    defer:
-      s.close()
-    discard s.importRide()
-    s.db.execute("insert into user(name) values ('bob')")
-    check not hasHeartRate(
-      s.db, UserId(s.db.scalar(int64, "select id from user where name = 'bob'"))
-    )
-
 suite "nch ff":
   test "the table":
     let s = open(fresh("list"))

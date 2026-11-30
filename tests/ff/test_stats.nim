@@ -21,24 +21,23 @@ suite "ff stats: the line":
     check top(Standing(value: 1, earlier: 1000, higher: 2)) == "top <1%"
     check top(Standing(value: 1, earlier: 1000, higher: 999)) == "top >99%"
     check top(Standing(value: 1, earlier: 0, higher: 0)) == "top 0%"
-  test "one line, with the numbers emphasised: fitness good, fatigue bad":
-    let l = statLine(
+  test "one curve of one model, its number emphasised in the curve's style":
+    let l = noteLine(
       "2026-11-03 15:00",
+      "default",
+      "fitness",
+      styleName"good",
       some(Standing(value: 71.4894, earlier: 200, higher: 8)),
-      some(Standing(value: 3.0, earlier: 200, higher: 100)),
-      1,
-      5,
     )
-    check l.text == "2026-11-03 15:00  fitness: 71.5 (top 4%),  fatigue: 15.0 (top 50%)"
-      # (scaled by 5; the share is not)
+    check l.text == "2026-11-03 15:00  default  fitness: 71.5 (top 4%)"
     var styled: seq[(string, seq[string])]
     for sp in l:
       if sp.styles.len > 0:
         styled.add (sp.text, sp.styles.mapIt($it))
-    check styled ==
-      @[("71.5 (top 4%)", @["good", "em"]), ("15.0 (top 50%)", @["bad", "em"])]
+    check styled == @[("71.5 (top 4%)", @["good", "em"])]
   test "no earlier days: the value only; no value yet: a dash":
-    let l = statLine(
-      "x", some(Standing(value: 1, earlier: 0, higher: 0)), none(Standing), 1, 1
-    )
-    check l.text == "x  fitness: 1.0,  fatigue: -"
+    let one = some(Standing(value: 1, earlier: 0, higher: 0))
+    check noteLine("x", "m", "fitness", styleName"good", one).text ==
+      "x  m  fitness: 1.0"
+    check noteLine("x", "m", "fatigue", styleName"bad", none(Standing)).text ==
+      "x  m  fatigue: -"

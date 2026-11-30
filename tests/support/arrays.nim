@@ -8,6 +8,12 @@ import nimchoo/core/ids
 import nimchoo/packages/channels/stored
 import nimchoo/packages/importer/[coord, series, track]
 
+func channelNamed(name: string): Option[ChannelKind] =
+  ## The channel stored under this name.
+  for ch in ChannelKind:
+    if specs[ch].name == name:
+      return some(ch)
+
 proc putTrack*(db: DbConn, activityId: int64, coords: seq[Coord]) =
   ## The `track` row of an activity (none if there are no positions).
   if coords.len == 0:

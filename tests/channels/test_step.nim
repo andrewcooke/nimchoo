@@ -62,8 +62,6 @@ suite "channels: the list":
       names.incl s.name
       check s.lowest <= s.highest
       check s.lowest in s.packing.range and s.highest in s.packing.range
-      check channelNamed(s.name) == some(ch)
-    check channelNamed("nonesuch").isNone
 
   test "the import step asks for every field of every channel, once each":
     var all: seq[string]

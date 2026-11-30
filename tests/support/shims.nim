@@ -1,7 +1,17 @@
 ## Small helpers that only tests need (they used to be in src/): a sink that ignores download events, a run of the
-## importer whose plain output is collected, and the import of one file with a profile already in hand.
+## importer whose plain output is collected, the import of one file with a profile already in hand, a context for a
+## contribution to `importer/after` with no display, and the tags of an activity.
 
+import std/options
 import nimchoo/packages/user/session
+import nimchoo/core/globals
+import nimchoo/core/ids
+import nimchoo/core/line
+import nimchoo/packages/db/statement
+import nimchoo/packages/db/store
+import nimchoo/packages/importer/after
+import nimchoo/packages/tags/tag
+import nimchoo/packages/util/hashing/hashing
 import nimchoo/packages/download/fetch
 import ./styles
 import nimchoo/packages/importer/channel
@@ -53,14 +63,32 @@ proc importFile*(
     steps: seq[ImportStep] = @[],
     labels: seq[PathLabel] = @[],
 ): ImportResult {.raises: [FitError, ImportError, StoreError, ProfileError, XlsxError].} =
-  ## `importFileWith` for a profile already in hand.
-  importFileWith(
-    s,
-    proc(): Profile {.closure, raises: [].} =
-      p,
-    name,
-    data,
-    ws,
-    steps,
-    labels,
+  ## Import the FIT file `data` (called `name` in the database) for the store's user, as a batch does one file: nothing is
+  ## written unless the whole file imports, and a file already imported (the same content) is recognised by its hash.
+  ## Warnings are added to `ws`.
+  let digest = sha256Hex(data)
+  let known = knownFile(s, digest)
+  if known.isSome:
+    return ImportResult(outcome: ioDuplicate, fileId: known.get)
+  writeDecoded(
+    s, name, digest, decodeFile(p, data, channelsOf(steps), ws), steps, labels
   )
+
+proc noShow(lines: seq[Line], final: bool) {.raises: [].} =
+  discard
+
+proc noSay(line: Line) {.raises: [].} =
+  discard
+
+func quietContext*(g: Globals): AfterContext =
+  ## A context with no display, for a contribution to `importer/after` run where there is none: the settings are `g`'s.
+  AfterContext(g: g, show: noShow, say: noSay)
+
+proc tagsOf*(st: Store, activity: ActivityId): seq[Tag] {.raises: [StoreError].} =
+  ## The tags of the activity, as they were given, in order.
+  for t in st.db.query(
+    string,
+    "select tag from activity_tag where activity_id = :activity order by folded",
+    activity = activity,
+  ):
+    result.add Tag(t)

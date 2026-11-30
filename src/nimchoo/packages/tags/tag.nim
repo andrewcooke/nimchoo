@@ -97,23 +97,3 @@ proc addTags*(
 ) {.raises: [StoreError].} =
   ## Give the activity these tags (one it has already, whatever its case or accents, stays as it was).
   discard st.db.addTags(activity, tags)
-
-proc removeTags*(
-    st: Store, activity: ActivityId, tags: openArray[Tag]
-) {.raises: [StoreError].} =
-  ## Take these tags from the activity (whatever their case or accents); one it does not have is no matter.
-  for t in tags:
-    st.db.execute(
-      "delete from activity_tag where activity_id = :activity and folded = :folded",
-      activity = activity,
-      folded = t.folded,
-    )
-
-proc tagsOf*(st: Store, activity: ActivityId): seq[Tag] {.raises: [StoreError].} =
-  ## The tags of the activity, as they were given, in order.
-  for t in st.db.query(
-    string,
-    "select tag from activity_tag where activity_id = :activity order by folded",
-    activity = activity,
-  ):
-    result.add Tag(t)

@@ -125,7 +125,7 @@ func elementKind*(
     return ekValue
   let sz = bt.size
   let u = getUint(data, i * sz, sz, endian)
-  if u == facts[bt].marker:
+  if u == invalid(bt):
     return ekBad
   if facts[bt].number == nkFloat:
     let exponentOnes =

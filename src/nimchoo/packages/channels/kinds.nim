@@ -4,8 +4,6 @@
 ## of a size: the speed in mm/s, as FIT has it; packed as a byte or two, or as the change from the one before) and which
 ## stored values are readings at all (the rest are dropped when they are imported, with a warning).  Pure.
 
-import std/options
-
 {.push raises: [].}
 
 type
@@ -114,12 +112,6 @@ func range*(p: Packing): Slice[int64] =
   of pkIncrement:
     -(1'i64 shl 61) .. (1'i64 shl 61)
       # (so that no change between two of them, zigzagged, overflows)
-
-func channelNamed*(name: string): Option[ChannelKind] =
-  ## The channel stored under this name.
-  for ch in ChannelKind:
-    if specs[ch].name == name:
-      return some(ch)
 
 func value*(ch: ChannelKind, stored: int64): float =
   ## A stored value in the channel's unit.

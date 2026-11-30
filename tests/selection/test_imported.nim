@@ -4,6 +4,7 @@ import nimchoo/core/extension
 import nimchoo/core/globals
 import nimchoo/packages/db/statement
 import nimchoo/packages/importer/after
+import ../support/shims
 import nimchoo/packages/selection/imported
 import nimchoo/packages/ui/vocabulary
 import nimchoo/packages/user/session

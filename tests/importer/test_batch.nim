@@ -8,7 +8,6 @@ import nimchoo/packages/importer/batch
 import nimchoo/packages/importer/command as importCommand
 import nimchoo/core/globals
 import nimchoo/packages/user/session
-import nimchoo/core/errors
 from nimchoo/registry import allFragments, allAccess, newAllAccess
 import nimchoo/packages/fit/default
 import nimchoo/packages/fit/model
@@ -23,10 +22,7 @@ const base = 900_000_000
 let dir = getTempDir() / "nch-test-import-fast"
 
 proc realProfile(): Profile {.raises: [].} =
-  try:
-    loadDefaultProfile()
-  except NchError as e:
-    raiseAssert e.msg
+  defaultProfile().profile
 
 proc bytesToFile(path: string, data: seq[byte]) =
   createDir(parentDir(path))

@@ -45,9 +45,6 @@ suite "model: the curves":
     let santiago = fixedZone("-03", -3 * 3600)
     check dayEnds(3600, -86400, santiago) ==
       @[3 * 3600'i64] # (01:00 UTC on 1 January is 22:00 on 31 December in Santiago)
-  test "the ends of the clock's hours, from the hour of the first instant":
-    check hourEnds(5000, 3 * 3600) == @[7200'i64, 10800]
-    check hourEnds(3600, 3600).len == 0 and hourEnds(3599, 3600) == @[3600'i64]
 
 suite "model: one lump a stretch is as good as a fine integration":
   test "two hours of varied heart rate, in three stretches with pauses":
