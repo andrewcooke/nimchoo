@@ -1,6 +1,6 @@
 # A ride's altitude: the device's and a terrain model's, blended (the design, 2026-11-28)
 
-Not started.  Each step is built only with the author's approval.
+Step 1 done; step 2 begun 2026-11-30.  Each step is built only with the author's approval.
 
 ## Why
 
@@ -126,24 +126,33 @@ The author's rides start in about 3 tiles.
 Everything that is Terrain Tiles' own (its `Source`, the tile of a position, the reader of `.hgt`) is in one file,
 which offers the height at a position (`Option[float]`); the rest of the package (the stored arrays, the blend) uses
 only that.  Another source (Copernicus) is another file of the same shape.  An extension point (sources contributed by
-other packages) only if two sources are ever wanted at once (a better national model for one country, say).  The
-record of which tracks have their terrain stored carries the source's version, so a change of source rebuilds the
-arrays (and then the climbs), as a change of the climbs' method does.
+other packages) only if two sources are ever wanted at once (a better national model for one country, say).  No
+version is recorded (decided 2026-11-30, as for the climbs the day before, d98effd): a change of source is a rebuild of
+the database.
 
 ### 4. Stored: the raw terrain height of each position
 
 The plot is live (made again on every request), so working out the terrain on demand would inflate a 26 MB tile per
-request.  So the terrain height of each position of a track is stored, once, as an array (the encoding of `alt_fit`,
-about 2 bytes a position, about 12 MB for the author's rides), filled at import (which already downloads place names)
-and lazily otherwise, as the climbs are.  It is raw: the blend is done when the altitude is read, so σ can change
-without rewriting anything.  The arrays are never changed once written.
+request.  So the terrain height of each position of a track is stored, once, as an array.  It is raw: the blend is
+done when the altitude is read, so σ can change without rewriting anything.  The arrays are never changed once written.
 
-Offline, or a tile that cannot be had: warn and leave the work undone (the ride has no terrain yet; its climbs wait),
-never store a failure as a result.
+* **The heights carry their own times** (decided 2026-11-30): the rule that per-second data is referred to by time,
+  never by index (dev/REVIEW.md, appendix A) holds, so the array does not depend on how `track` lays out its
+  positions.  The times are coded as `channel_series` codes them (gaps in LEB128, about a byte a position: ~6 MB for
+  the author's 6.2 M positions) and the code is shared; a position with no height (a void) is simply left out.  The
+  heights are decimetres as zigzag increments in LEB128 (about a byte each: the terrain changes slowly), which also
+  has no lower limit (`alt_fit` stops at −500 m, and over the sea a tile gives the seabed).
+* **When**: a step of `importer/after`, before the climbs' (which depend on it), and, for rides that lack them, before
+  the climbs are worked out by any command (the lazy path is given the downloads).
+* **A ride with no heights stored** (offline, or a tile that cannot be had): warn and leave the work undone, never
+  store a failure.  Its climbs wait (it is not marked done, so it is looked at again), and the plot draws no altitude
+  for it (the frame's summary says so): never the device's alone, which would be a second altitude.
+* **The tiles** are kept as they come (`.hgt.gz`, about 13 MB) in the cache (`data/terrain/`) and inflated once per run,
+  in memory while the heights are filled (26 MB a tile).
 
 ## What changes for the author
 
-* The climbs catalogue is rebuilt (`nch climbs --all --delete`, a new version of the method): numbers and names may
+* The climbs catalogue is rebuilt (`nch climbs --all --delete`): numbers and names may
   change (no name is given by hand today); the false climbs go; gains and gradients are those of the blend; the rides
   without altitude get climbs.
 * `nch plot activity` draws the blended altitude.
@@ -152,14 +161,14 @@ never store a failure as a result.
 ## Steps
 
 1. **Licence and source.**  Done 2026-11-28 (decision 3): Terrain Tiles, the whole attribution list in NOTICE.
-2. **A package that owns a ride's altitude** (`terrain`, or `altitude`): behind the interface of decision 5, a `Source`
+2. **A package that owns a ride's altitude** (`altitude`, decided 2026-11-30): behind the interface of decision 5, a `Source`
    in `download/sources.nim`, the tile of a position (the floor of latitude and longitude, `N`/`S`, `E`/`W`); a reader that refuses a file of the wrong
    size (an `NchError`) and reads -32768 as no height; `elevation(coord): Option[float]`, bilinear; its table of terrain
    heights per track, filled at import and lazily; the blend (one function: a ride's altitude, per stretch, over
    distance).  Tests on a small tile made by hand (edges, corners, the four hemispheres, missing heights) and on the
    blend (a step, a drift, a ride without altitude).
 3. **Climbs and the plot on it.**  `climbs/profile.nim` takes the ride's altitude from the package; the `altitude`
-   frame too.  A new version of the climbs' method; rebuild.
+   frame too.  Rebuild the climbs.
 4. **Choose σ** (decision 2): the confirmed climbs' gains, before-and-after lists of the climbs, plotted rides.
 5. **Text**: the top of `climbs/profile.nim` (its "barometric and clean"), the frame's summary ("from its positions,
    after cleaning"), the usage of `climbs` ("from the altitude"), NOTICE (the attribution), TODO.md, dev/HISTORY.md.
