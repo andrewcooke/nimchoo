@@ -61,6 +61,11 @@ func textWidth*(g: Globals, o: OutStream): int =
   else:
     pipedWidth
 
+func room*(g: Globals, o: OutStream): Room =
+  ## Where text is laid out on `o`: as wide as `textWidth`, and literal text drawn between backticks if there is no colour
+  ## there (what a table or wrapped text must measure: `line.drawnWidth`).
+  Room(columns: g.textWidth(o), marked: not g.colour[o])
+
 proc say*(f: File, text: string) {.raises: [].} =
   ## Write to a standard stream.  If even that fails there is nothing more
   ## that can be done about it.
@@ -117,7 +122,7 @@ proc showAll*(g: Globals, o: OutStream, lines: seq[Line]) =
 proc tell*(g: Globals, o: OutStream, line: Line) =
   ## Write a message to `o`, wrapped to its width (`width`), drawn as `o` is.
   if g.width[o] > 0:
-    g.showAll(o, line.wrapped(g.width[o]))
+    g.showAll(o, line.wrapped(g.room(o)))
   else:
     g.show(o, line)
 

@@ -197,11 +197,7 @@ func best(s: Summary, selectedOnly = false): Option[Attempt] =
       result = some(a)
 
 proc summaryLines*(
-    rows: seq[Summary],
-    everyone, verbose: bool,
-    zone: Timezone,
-    width: int,
-    marks = false,
+    rows: seq[Summary], everyone, verbose: bool, zone: Timezone, room: Room
 ): seq[Line] =
   ## A table of the climbs (`core/ruled.nim`), each the standard way, then how the user did on it:
   ##
@@ -211,7 +207,7 @@ proc summaryLines*(
   ## the best time of all the user's attempts, with its date, and (in the selection's colour) the best of those on the
   ## selected rides, with its date, and where that one ranks among all the user's own attempts, then how many there are.  Or, with `everyone`, the people: how many have ridden it, the fastest and who,
   ## and where the user's best is among them.  With `verbose` the attempts (or the people's best times) follow each
-  ## climb, the fastest first; those of the selected rides in the selection's colour and, with `marks` (where there is no
+  ## climb, the fastest first; those of the selected rides in the selection's colour and, where `room.marked` (there is no
   ## colour), in brackets.
   let header =
     if everyone:
@@ -281,7 +277,7 @@ proc summaryLines*(
       else:
         plain(h)
     )
-  let table = ruledRows(headings, styled, width, right = right, alternate = false)
+  let table = ruledRows(headings, styled, room, right = right, alternate = false)
     # (the selection's columns are a band of their own)
   for k, l in table:
     result.add l.line
@@ -322,7 +318,7 @@ proc summaryLines*(
     for e in ruledRows(
       noHeadings,
       inner.mapIt(it.mapIt(plain(it))),
-      width - 4,
+      Room(columns: room.columns - 4, marked: room.marked),
       right = {0, 1},
       rowStyles = chosen,
       alternate = false, # (the selected rides are a band of their own)
@@ -330,7 +326,7 @@ proc summaryLines*(
       # (where there is no colour, a selected ride in brackets, as everywhere: the bracket in the indent, so nothing
       # moves)
       result.add(
-        if marks:
+        if room.marked:
           ~"   " & bracketed(e.line, chosen[e.row].len > 0)
         else:
           ~"    " & e.line

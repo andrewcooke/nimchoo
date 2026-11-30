@@ -25,9 +25,9 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch fit`, described (for tab completion).
   fitSpec().argsDoc
 
-proc usageText*(width: int): seq[Line] =
-  ## The usage: the synopsis, the introduction and the options, wrapped to `width`.
-  usageOf(synopsis, width, intro, fitSpec().docs)
+proc usageText*(room: Room): seq[Line] =
+  ## The usage: the synopsis, the introduction and the options, wrapped to the room.
+  usageOf(synopsis, room, intro, fitSpec().docs)
 
 const isoFormat = "yyyy-MM-dd'T'HH:mm:ss"
 
@@ -107,10 +107,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let parsed = parseArgs(args)
   case parsed.kind
   of pkHelp:
-    g.showAll osOut, usageText(g.textWidth(osOut))
+    g.showAll osOut, usageText(g.room(osOut))
     return exitOk
   of pkProblem:
-    return usageError(g, "nch fit", usageText(g.textWidth(osErr)), parsed.why)
+    return usageError(g, "nch fit", usageText(g.room(osErr)), parsed.why)
   of pkUnit:
     return unitRetry(g, "nch fit", parsed.fix, run)
   of pkOk:

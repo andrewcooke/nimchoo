@@ -1,5 +1,6 @@
 ## `nch --config` (`settings.nim`).
 
+import support/rooms
 import std/[options, os, strutils, unittest]
 import nimchoo/core/globals
 import nimchoo/settings

@@ -49,11 +49,11 @@ const
 const defaultSubject* = "activity"
   ## the subject when none is given: one ride (the author, 2026-11-30: the activities by day is not what a plot is for)
 
-proc usageText*(g: Globals, width: int): seq[Line] =
-  ## The usage: the synopsis, the introduction, the options and the subjects with their frames, wrapped to `width`.
+proc usageText*(g: Globals, room: Room): seq[Line] =
+  ## The usage: the synopsis, the introduction, the options and the subjects with their frames, wrapped to the room.
   usageOf(
     synopsis,
-    width,
+    room,
     intro,
     plotSpec().docs,
     notes,
@@ -63,7 +63,7 @@ proc usageText*(g: Globals, width: int): seq[Line] =
         frameTable(
           g.extensions.get(subjectPoint),
           g.extensions.get(plotFramePoint),
-          width,
+          room,
           defaultSubject,
         ),
       )
@@ -251,10 +251,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let parsed = parseArgs(args)
   case parsed.kind
   of pkHelp:
-    g.showAll osOut, usageText(g, g.textWidth(osOut))
+    g.showAll osOut, usageText(g, g.room(osOut))
     return exitOk
   of pkProblem:
-    return usageError(g, "nch plot", usageText(g, g.textWidth(osErr)), parsed.why)
+    return usageError(g, "nch plot", usageText(g, g.room(osErr)), parsed.why)
   of pkUnit:
     return unitRetry(g, "nch plot", parsed.fix, run)
   of pkOk:
@@ -262,7 +262,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let p = parsed.params
   let chosen = choose(g, p)
   if chosen.kind != pkOk:
-    return usageError(g, "nch plot", usageText(g, g.textWidth(osErr)), chosen.problem)
+    return usageError(g, "nch plot", usageText(g, g.room(osErr)), chosen.problem)
   let c = chosen.params
   runView(
     g,
@@ -279,7 +279,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         let one = chooseFrames(c.listed, c.subject.name, @[name], "a plot")
         if one.kind != pkOk:
           return Made(
-            status: usageError(g, "nch plot", usageText(g, g.textWidth(osErr)), one.why)
+            status: usageError(g, "nch plot", usageText(g, g.room(osErr)), one.why)
           )
         makeFrames(g, c, one.params, p, dir),
       files: proc(dir: string): Made =

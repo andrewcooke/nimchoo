@@ -1,3 +1,4 @@
+import ../../support/rooms
 import std/[options, sequtils, strutils, unicode, unittest]
 import nimchoo/packages/util/args/[args, usage]
 import ../../support/styles
@@ -197,3 +198,25 @@ suite "usage: what is typed is in cmd":
     )
     check ls.plainText == "usage: nch a\n\nthe introduction\n\nthe notes\n\nkinds:\n  x"
     check ls[^2] == @[span("kinds:", "em")]
+
+suite "usage: laid out as it is drawn":
+  test "the help of the options starts in one column without colour too, and no line is wider than the room":
+    let docs = @[
+      doc(["-n", "--newest"], "N", "only the N newest"),
+      doc(
+        ["--all"],
+        "",
+        "every one, and a help long enough to be wrapped at least once over the room given here",
+      ),
+    ]
+    for marked in [false, true]:
+      let drawn = optionLines(docs, room(60, marked)).mapIt(it.drawnText(marked))
+      var starts: seq[int]
+      for d in drawn:
+        if d.startsWith("  `") or d.startsWith("  -"):
+          starts.add d.runeLen - d.strip(trailing = false).runeLen
+            # (not checked: the lead)
+      let helpAt = drawn.filterIt("only the" in it)[0].find("only the")
+      check drawn.filterIt("every one" in it)[0].find("every one") == helpAt
+      for d in drawn:
+        check d.runeLen <= 60

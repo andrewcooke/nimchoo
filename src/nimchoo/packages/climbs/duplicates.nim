@@ -130,7 +130,7 @@ proc duplicateGroups*(st: Store): seq[Group] {.raises: [StoreError].} =
       result = cmp(eb, ea)
   )
 
-func duplicateLines*(groups: seq[Group], width: int): seq[Line] =
+func duplicateLines*(groups: seq[Group], room: Room): seq[Line] =
   ## The groups, each a block of lines: the climbs with their length, gain and efforts (and how many of them are unique to
   ## the climb: none of its near copies was matched by that ride), the most ridden first; then, at
   ## the end, one line that shows how to hide a climb (NAME is any of those above that is a copy of one with more efforts).
@@ -156,7 +156,7 @@ func duplicateLines*(groups: seq[Group], width: int): seq[Line] =
           (if m.retired: "retired" else: ""),
         ]
     result.add ruled(
-      newSeq[string](cells[0].len), cells, width, indent = 2, right = {2, 3, 4, 5}
+      newSeq[string](cells[0].len), cells, room, indent = 2, right = {2, 3, 4, 5}
     )
     for m in g.members:
       if m.hideable and not m.retired:

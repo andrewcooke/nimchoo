@@ -1,3 +1,4 @@
+import ../support/rooms
 import nimchoo/packages/user/session
 import nimchoo/packages/db/statement
 import std/[sequtils, strutils, times, unittest]
@@ -126,7 +127,7 @@ suite "attempts: the lines":
       s.close()
     let rows = summaries(s, ridden(s))
     let lines =
-      summaryLines(rows, everyone = false, verbose = false, zone = utc(), width = 120)
+      summaryLines(rows, everyone = false, verbose = false, zone = utc(), room = 120)
     let table = lines.texts
     check table.len == 3 # (the headings, the rule, the climb)
     check table[0].startsWith("climb") and table[0].endsWith("attempts") and
@@ -163,7 +164,7 @@ suite "attempts: the lines":
     check styleOf(lines2[3][1]) == "" and styleOf(lines2[4][1]) == "select" and
       "1970-01-12" in lines2[4].text
     # (where there is no colour, in brackets in the indent, so nothing moves)
-    let marked = summaryLines(rows, false, true, utc(), 120, marks = true)
+    let marked = summaryLines(rows, false, true, utc(), room(120, marked = true))
     check marked[3].text == lines2[3].text
     check marked[4].text.startsWith("   [") and marked[4].text.endsWith("]") and
       marked[4].text[4 ..^ 2] == lines2[4].text[4 ..^ 1]

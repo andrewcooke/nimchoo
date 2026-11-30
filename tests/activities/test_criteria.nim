@@ -1,3 +1,4 @@
+import ../support/rooms
 import nimchoo/packages/ui/units
 import nimchoo/packages/db/sqltext
 import nimchoo/core/extension

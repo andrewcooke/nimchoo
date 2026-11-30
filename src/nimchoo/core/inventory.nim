@@ -234,7 +234,7 @@ func docLine(text: string, state: var DocState): Line =
       inc i
   flush()
 
-func summaryLines*(inv: Inventory, width: int, filter = PackageFilter()): seq[Line] =
+func summaryLines*(inv: Inventory, room: Room, filter = PackageFilter()): seq[Line] =
   ## One line for each package, those that use fewest first and, of those, the most used first (the more fundamental
   ## first): how many packages it uses and is used by (`U/B`, explained under the table), and what it is for, then what it provides (commands, in `code`; the extension points it defines; those it contributes to).  Only those
   ## the filter keeps.  As styled lines.
@@ -273,12 +273,12 @@ func summaryLines*(inv: Inventory, width: int, filter = PackageFilter()): seq[Li
       what.add namedList(adds, styleName"code")
       what.add span(".")
     rows.add @[pkg(p.name), plain(fmt"{p.depends.len}/{p.dependents.len}"), what]
-  result = ruled(@["package", "U/B", "meaning"], rows, width, right = {1})
+  result = ruled(@["package", "U/B", "meaning"], rows, room, right = {1})
   result.add plain("")
-  for l in wrap("U/B: how many packages the package uses / is used by.", width):
+  for l in wrap("U/B: how many packages the package uses / is used by.", room.columns):
     result.add plain(l)
 
-func detailLines*(inv: Inventory, name: string, width: int): seq[Line] =
+func detailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
   ## Everything about one package, as styled lines: the title, the documentation, and the fields in two columns (what each
   ## is, wrapped narrow, and what it holds).  `name` must be that of a package.
   let found = inv.lookup(name)
@@ -291,7 +291,7 @@ func detailLines*(inv: Inventory, name: string, width: int): seq[Line] =
   if p.doc.len > 0:
     result.add plain("")
     var state: DocState
-    for l in rst(p.doc, width).split('\n'):
+    for l in rst(p.doc, room.columns).split('\n'):
       result.add docLine(l, state)
     result.add plain("")
   fields.add field("source", ~"<file {p.path}>")
@@ -352,9 +352,9 @@ func detailLines*(inv: Inventory, name: string, width: int): seq[Line] =
     "contributes to extension points",
     (if adds.len == 0: plain("-") else: namedList(adds, styleName"code")),
   )
-  result.add ruled(@["", ""], fields, width, narrow = 20)
+  result.add ruled(@["", ""], fields, room, narrow = 20)
 
-func pointLines*(inv: Inventory, width: int): seq[Line] =
+func pointLines*(inv: Inventory, room: Room): seq[Line] =
   ## Each extension point as a row: who defines it, who contributes to it (in the order the contributions are used; a package that
   ## adds more than one is named once, "c ×2"), and what it is.  The type it holds and the priorities are in the detail of
   ## the package that defines it (`detailLines()`).
@@ -378,7 +378,7 @@ func pointLines*(inv: Inventory, width: int): seq[Line] =
   ruled(
     @["extension point", "defined by", "contributed to by (in order)", "what it is"],
     rows,
-    width,
+    room,
   )
 
 func neighbours(inv: Inventory, name: string, reverse: bool): seq[string] =

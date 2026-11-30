@@ -1,3 +1,4 @@
+import ../support/rooms
 import std/[math, options, sequtils, strutils, times, unicode, unittest]
 import nimchoo/packages/fit/time
 import nimchoo/packages/activities/table
@@ -322,7 +323,7 @@ suite "activities table: marks where there is no colour":
     picked.selected = true
     let other = row(aug27, "running", "", 3000.0, 900.0)
     let plainLines = table(@[picked, other], zone, false, 120)
-    let marked = table(@[picked, other], zone, false, 120, marks = true)
+    let marked = table(@[picked, other], zone, false, room(120, marked = true))
     check marked[0].text == " " & plainLines[0].text
     check marked[1].text == " " & plainLines[1].text # (the rule)
     check marked[2].text == "[" & plainLines[2].text & "]"

@@ -101,14 +101,14 @@ func headSpec(): Spec[Head] =
     ],
   )
 
-proc usageText(width: int): seq[Line] =
+proc usageText(room: Room): seq[Line] =
   ## The usage: the options every command takes, and the commands.
   usageOf(
     "usage: nch [--db PATH] [--user NAME] [--offline] [--theme NAME] COMMAND [ARGS]",
-    width,
+    room,
     options = headSpec().docs,
     notes = @[~"for help on a specific command: `nch COMMAND --help`"],
-    sections = @[("commands", optionLines(commandDocs(allCommands), width))],
+    sections = @[("commands", optionLines(commandDocs(allCommands), room))],
   )
 
 proc withRegistry(g: Globals): Globals =
@@ -147,27 +147,26 @@ proc main(): int {.raises: [].} =
   if chosen.warning.isSome:
     g.warn chosen.warning.get
   if why.isSome:
-    return usageError(g, "nch", usageText(g.textWidth(osErr)), why.get)
+    return usageError(g, "nch", usageText(g.room(osErr)), why.get)
   if head.help:
-    g.showAll osOut, usageText(g.textWidth(osOut))
+    g.showAll osOut, usageText(g.room(osOut))
     return exitOk
   if head.version:
     g.show(osOut, plain(versionString))
     return exitOk
   if head.config:
-    g.showAll osOut, configLines(g, g.textWidth(osOut), allCommands.mapIt(it.name))
+    g.showAll osOut, configLines(g, g.room(osOut), allCommands.mapIt(it.name))
     return exitOk
   if head.install.isSome:
     return installMain(g, head.install.get)
   if i >= args.len:
-    g.showAll osErr, usageText(g.textWidth(osErr))
+    g.showAll osErr, usageText(g.room(osErr))
     return exitUsage
   let rest = args[i + 1 .. ^1]
   let name = args[i]
   let provided = allCommands.filterIt(it.name == name)
   if provided.len == 0:
-    return
-      usageError(g, "nch", usageText(g.textWidth(osErr)), ~"unknown command {name}")
+    return usageError(g, "nch", usageText(g.room(osErr)), ~"unknown command {name}")
   g.leading = args[0 ..< i]
   g.commandNames = allCommands.mapIt(it.name)
   if name != "log": # (reading the log is not logged)

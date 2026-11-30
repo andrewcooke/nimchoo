@@ -41,11 +41,11 @@ const
     ~"Landmarks are shared by all users (as the climbs are), so `--user` goes nowhere here."
   ]
 
-proc usageText*(width: int): seq[Line] =
-  ## The usage: the synopsis, the introduction, the options and the notes, wrapped to `width`.
-  usageOf(synopsis, width, intro, landmarkSpec().docs, notes)
+proc usageText*(room: Room): seq[Line] =
+  ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
+  usageOf(synopsis, room, intro, landmarkSpec().docs, notes)
 
-func suggestionLines(rows: seq[Suggestion], withDistance: bool, width: int): seq[Line] =
+func suggestionLines(rows: seq[Suggestion], withDistance: bool, room: Room): seq[Line] =
   ## The places found, numbered, as a table (`core/ruled.nim`); how far each is, when near a point.
   var header = @["", "name", "kind", "position"]
   if withDistance:
@@ -57,14 +57,14 @@ func suggestionLines(rows: seq[Suggestion], withDistance: bool, width: int): seq
     ]
     if withDistance:
       cells[^1].add km(s.distanceM)
-  ruled(header, cells, width, right = {0, 4})
+  ruled(header, cells, room, right = {0, 4})
 
-func landmarkLines(rows: seq[Landmark], width: int): seq[Line] =
+func landmarkLines(rows: seq[Landmark], room: Room): seq[Line] =
   ## The landmarks as a table (`core/ruled.nim`).
   var cells: seq[seq[string]]
   for l in rows:
     cells.add @[l.name, positionText((lon: l.lon, lat: l.lat)), km(l.radiusM)]
-  ruled(@["landmark", "position", "radius"], cells, width, right = {2})
+  ruled(@["landmark", "position", "radius"], cells, room, right = {2})
 
 proc resolved(
     st: Store, spot: Spot
@@ -85,10 +85,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let parsed = parseArgs(args)
   case parsed.kind
   of pkHelp:
-    g.showAll osOut, usageText(g.textWidth(osOut))
+    g.showAll osOut, usageText(g.room(osOut))
     return exitOk
   of pkProblem:
-    return usageError(g, "nch landmarks", usageText(g.textWidth(osErr)), parsed.why)
+    return usageError(g, "nch landmarks", usageText(g.room(osErr)), parsed.why)
   of pkUnit:
     return unitRetry(g, "nch landmarks", parsed.fix, run)
   of pkOk:
@@ -98,7 +98,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     return usageError(
       g,
       "nch landmarks",
-      usageText(g.textWidth(osErr)),
+      usageText(g.room(osErr)),
       ~"the landmarks are shared by all users: `--user` has no part in this command",
     )
   var st: Store
@@ -180,9 +180,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           ),
         )
         return exitOk
-      g.showAll(
-        osOut, suggestionLines(found, suggest.kind == skNear, g.textWidth(osOut))
-      )
+      g.showAll(osOut, suggestionLines(found, suggest.kind == skNear, g.room(osOut)))
       g.done(listDone(found.len, none(int), "feature", "features"))
       return exitOk
     of laList:
@@ -193,7 +191,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           ~"no landmarks: `nch landmarks --search TEXT` suggests places to make one of",
         )
       else:
-        g.showAll(osOut, landmarkLines(rows, g.textWidth(osOut)))
+        g.showAll(osOut, landmarkLines(rows, g.room(osOut)))
         g.done(listDone(rows.len, none(int), "landmark", "landmarks"))
       return exitOk
   except StoreError, DownloadError:

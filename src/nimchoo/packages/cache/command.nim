@@ -25,17 +25,17 @@ const
     ~"Without options, say what is in the cache directory, by kind, and how big.  The cache holds only what is made again when it is needed (so deleting it loses nothing, and nothing in the database changes; it asks first, as every delete does)."
   ]
 
-proc usageText*(width: int): seq[Line] =
-  ## The usage: the synopsis, the introduction, the options and the kinds, wrapped to `width`.
+proc usageText*(room: Room): seq[Line] =
+  ## The usage: the synopsis, the introduction, the options and the kinds, wrapped to the room.
   var kinds: seq[OptDoc]
   for k in Kind:
     kinds.add OptDoc(names: @[$k], help: plain(kindHelp[k]), arity: aFlag)
   usageOf(
     synopsis,
-    width,
+    room,
     intro,
     cacheSpec().docs,
-    sections = @[("kinds", optionLines(kinds, width))],
+    sections = @[("kinds", optionLines(kinds, room))],
   )
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
@@ -43,10 +43,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let parsed = parseArgs(args)
   case parsed.kind
   of pkHelp:
-    g.showAll osOut, usageText(g.textWidth(osOut))
+    g.showAll osOut, usageText(g.room(osOut))
     return exitOk
   of pkProblem:
-    return usageError(g, "nch cache", usageText(g.textWidth(osErr)), parsed.why)
+    return usageError(g, "nch cache", usageText(g.room(osErr)), parsed.why)
   of pkUnit:
     return unitRetry(g, "nch cache", parsed.fix, run)
   of pkOk:
@@ -66,8 +66,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         (if u.count == 0: "-" else: humanBytes(u.bytes)),
       ]
     g.showAll(
-      osOut,
-      ruled(@["kind", "files", "size"], cells, g.textWidth(osOut), right = {1, 2}),
+      osOut, ruled(@["kind", "files", "size"], cells, g.room(osOut), right = {1, 2})
     )
     return exitOk
   var would: seq[string]

@@ -34,7 +34,7 @@ const
 const defaultSubject* = "activities" ## the subject when none is given
 
 func registryLines(
-    subjects: seq[Subject], all: seq[CalendarFrame], width: int
+    subjects: seq[Subject], all: seq[CalendarFrame], room: Room
 ): seq[Line] =
   ## The subjects that have a calendar, as a table (from the registry), and which is the default.
   var rows: seq[seq[Line]]
@@ -43,34 +43,34 @@ func registryLines(
       rows.add @[plain(s.name), plain(f.summary)]
   if rows.len == 0:
     return
-  result = tableLines(@["subject", "what is marked"], rows, width)
+  result = tableLines(@["subject", "what is marked"], rows, room)
   result.add plain("")
-  for l in wrap(fmt"The subject is {defaultSubject} when none is given.", width):
+  for l in wrap(fmt"The subject is {defaultSubject} when none is given.", room.columns):
     result.add plain(l)
 
-func shadeLines(shades: seq[CalendarShade], width: int): seq[Line] =
+func shadeLines(shades: seq[CalendarShade], room: Room): seq[Line] =
   ## The shades, as a table (from the registry).
   var rows: seq[seq[Line]]
   for s in shades:
     rows.add @[plain(s.name), plain(s.summary)]
   if rows.len > 0:
-    result = tableLines(@["shade", "what it shows"], rows, width)
+    result = tableLines(@["shade", "what it shows"], rows, room)
 
-proc usageText*(g: Globals, width: int): seq[Line] =
-  ## The usage: the introduction, the options and the subjects that have a calendar, wrapped to `width`.
+proc usageText*(g: Globals, room: Room): seq[Line] =
+  ## The usage: the introduction, the options and the subjects that have a calendar, wrapped to the room.
   usageOf(
     synopsis,
-    width,
+    room,
     intro,
     calendarSpec().docs,
     sections = @[
       (
         "subjects",
         registryLines(
-          g.extensions.get(subjectPoint), g.extensions.get(calendarFramePoint), width
+          g.extensions.get(subjectPoint), g.extensions.get(calendarFramePoint), room
         ),
       ),
-      ("shades", shadeLines(g.extensions.get(calendarShadePoint), width)),
+      ("shades", shadeLines(g.extensions.get(calendarShadePoint), room)),
     ],
   )
 
@@ -181,10 +181,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let parsed = parseArgs(args)
   case parsed.kind
   of pkHelp:
-    g.showAll osOut, usageText(g, g.textWidth(osOut))
+    g.showAll osOut, usageText(g, g.room(osOut))
     return exitOk
   of pkProblem:
-    return usageError(g, "nch calendar", usageText(g, g.textWidth(osErr)), parsed.why)
+    return usageError(g, "nch calendar", usageText(g, g.room(osErr)), parsed.why)
   of pkUnit:
     return unitRetry(g, "nch calendar", parsed.fix, run)
   of pkOk:
@@ -193,8 +193,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let chosen = choose(g, p)
   case chosen.kind
   of pkHelp, pkProblem:
-    return
-      usageError(g, "nch calendar", usageText(g, g.textWidth(osErr)), chosen.problem)
+    return usageError(g, "nch calendar", usageText(g, g.room(osErr)), chosen.problem)
   of pkUnit:
     raiseAssert "choose gives no unit to ask about"
   of pkOk:

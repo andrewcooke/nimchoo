@@ -1,3 +1,4 @@
+import ../support/rooms
 import std/[sequtils, strutils, unittest]
 import nimchoo/core/line
 import nimchoo/packages/util/args/args

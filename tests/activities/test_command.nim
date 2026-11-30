@@ -1,3 +1,4 @@
+import ../support/rooms
 import ../support/arrays
 import nimchoo/packages/importer/coord
 import nimchoo/packages/fit/time

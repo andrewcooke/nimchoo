@@ -1,5 +1,6 @@
 ## `nch packages` (src/nimchoo/introspect.nim): its command line and its views.
 
+import support/rooms
 import std/[options, sequtils, strutils, unittest]
 from std/unicode import runeLen
 import nimchoo/core/registry

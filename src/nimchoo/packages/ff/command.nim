@@ -45,9 +45,9 @@ func intro(): seq[Line] =
     ~"If no criteria are given, the steps are skipped and the models selection is used.  `--add` copies `default` unless `--base` names another model; a model keeps no tie to the one it was copied from.  An edit that changes the impulse (`--gamma`, `--zero`, `--one`, `--max-gap`, `--zones`) deletes the impulses worked out with the model, and they are worked out again when wanted.",
   ]
 
-proc usageText*(width: int): seq[Line] =
-  ## The usage: the synopsis, the introduction and the options, wrapped to `width`.
-  usageOf(synopsis, width, intro(), modelSpec().docs)
+proc usageText*(room: Room): seq[Line] =
+  ## The usage: the synopsis, the introduction and the options, wrapped to the room.
+  usageOf(synopsis, room, intro(), modelSpec().docs)
 
 proc patternsOf(names: seq[string]): seq[TagPattern] =
   for n in names:
@@ -74,8 +74,7 @@ proc list(
   let chosen = selectedModels(st.db, st.userId).mapIt(it.id)
   let marks = not g.colour[osOut]
   g.showAll(
-    osOut,
-    table(modelKind(), shown, shown.mapIt(it.id in chosen), g.textWidth(osOut), marks),
+    osOut, table(modelKind(), shown, shown.mapIt(it.id in chosen), g.room(osOut))
   )
   let isSelection = s.select or s.meansSelection(a.names.len > 0)
   let total = loadModels(st.db).len
@@ -164,10 +163,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let parsed = parseArgs(args)
   case parsed.kind
   of pkHelp:
-    g.showAll osOut, usageText(g.textWidth(osOut))
+    g.showAll osOut, usageText(g.room(osOut))
     return exitOk
   of pkProblem:
-    return usageError(g, "nch ff", usageText(g.textWidth(osErr)), parsed.why)
+    return usageError(g, "nch ff", usageText(g.room(osErr)), parsed.why)
   of pkUnit:
     return unitRetry(g, "nch ff", parsed.fix, run)
   of pkOk:

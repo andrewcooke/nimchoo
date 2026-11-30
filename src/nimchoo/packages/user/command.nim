@@ -36,9 +36,9 @@ const
   ]
   notes = @[~"Names have 1 to 32 letters, digits and _ . - (not starting with -)."]
 
-proc usageText*(width: int): seq[Line] =
-  ## The usage: the synopsis, the introduction, the options and the notes, wrapped to `width`.
-  usageOf(synopsis, width, intro, userSpec().docs, notes)
+proc usageText*(room: Room): seq[Line] =
+  ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
+  usageOf(synopsis, room, intro, userSpec().docs, notes)
 
 const recalculated = " (what is worked out from the FTHR is worked out again)"
   ## said when the FTHR changes: the packages that work things out from it (`ff`) do it again, by themselves
@@ -53,7 +53,7 @@ proc currentFthr(st: Store, id: UserId): Option[int] {.raises: [StoreError].} =
     none(int)
 
 proc userLines*(
-    st: Store, has: seq[UserHas], width: int
+    st: Store, has: seq[UserHas], room: Room
 ): seq[Line] {.raises: [StoreError].} =
   ## The users as a table (`core/ruled.nim`), one to a row: name, FTHR ("-" if not set), what the other packages say they
   ## have (`has`: how many activities, say), and "yes" for the default user.
@@ -75,7 +75,7 @@ proc userLines*(
   var right: set[0 .. 31]
   for c in 1 ..< header.high:
     right.incl c
-  ruled(header, rows, width, right = right)
+  ruled(header, rows, room, right = right)
 
 proc userCount(st: Store): int {.raises: [StoreError].} =
   st.db.scalar(int, "select count(*) from user")
@@ -85,10 +85,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let parsed = parseArgs(args)
   case parsed.kind
   of pkHelp:
-    g.showAll osOut, usageText(g.textWidth(osOut))
+    g.showAll osOut, usageText(g.room(osOut))
     return exitOk
   of pkProblem:
-    return usageError(g, "nch users", usageText(g.textWidth(osErr)), parsed.why)
+    return usageError(g, "nch users", usageText(g.room(osErr)), parsed.why)
   of pkUnit:
     return unitRetry(g, "nch users", parsed.fix, run)
   of pkOk:
@@ -98,7 +98,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     return usageError(
       g,
       "nch users",
-      usageText(g.textWidth(osErr)),
+      usageText(g.room(osErr)),
       ~"`--user` goes after the command here: nch users `--edit` {g.user.get} ... (the users are named there)",
     )
   var st: Session
@@ -109,7 +109,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   try:
     case p.action
     of uaList:
-      g.showAll(osOut, userLines(st, g.extensions.get(userHas), g.textWidth(osOut)))
+      g.showAll(osOut, userLines(st, g.extensions.get(userHas), g.room(osOut)))
       g.done(listDone(userCount(st), none(int), "user", "users"))
       return exitOk
     of uaDelete:

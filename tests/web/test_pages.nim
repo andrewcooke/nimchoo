@@ -1,3 +1,4 @@
+import ../support/rooms
 import std/[options, os, sequtils, strutils, unittest]
 import nimchoo/packages/util/args/[args, usage]
 import nimchoo/core/globals

@@ -1,3 +1,4 @@
+import ../support/rooms
 import nimchoo/packages/db/statement
 import std/[sequtils, strutils, unittest]
 import nimchoo/packages/climbs/duplicates

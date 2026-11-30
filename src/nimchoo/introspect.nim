@@ -163,8 +163,8 @@ const
     ~"The program describing itself: its packages, the ones that use the fewest others first, each with how many packages it uses and is used by (U/B) and what it is for; `-U`, `-B` and `-T` keep those that use a package, are used by one, or touch a table.  With the name of a package, its documentation and everything else about it: its layer, its tables, the commands it provides, the extension points it defines and those it contributes to."
   ]
 
-proc usageText*(width: int): seq[Line] =
-  usageOf(synopsis, width, intro, packagesSpec().docs)
+proc usageText*(room: Room): seq[Line] =
+  usageOf(synopsis, room, intro, packagesSpec().docs)
 
 # --- the command -------------------------------------------------------------------------------------------------------
 
@@ -183,17 +183,17 @@ proc packagesMain(g: Globals, args: seq[string]): int {.raises: [].} =
   let parsed = parseArgs(args)
   case parsed.kind
   of pkHelp:
-    g.showAll osOut, usageText(g.textWidth(osOut))
+    g.showAll osOut, usageText(g.room(osOut))
     return exitOk
   of pkProblem:
-    return usageError(g, "nch packages", usageText(g.textWidth(osErr)), parsed.why)
+    return usageError(g, "nch packages", usageText(g.room(osErr)), parsed.why)
   of pkUnit:
     return unitRetry(g, "nch packages", parsed.fix, packagesMain)
   of pkOk:
     discard
   let p = parsed.params
   let inv = inventory()
-  let width = g.textWidth(osOut)
+  let room = g.room(osOut)
   let asked =
     case p.view
     of vDetail: p.package
@@ -220,12 +220,12 @@ proc packagesMain(g: Globals, args: seq[string]): int {.raises: [].} =
       )
     let kept = inv.packages.countIt(inv.keeps(f, it))
     if kept > 0:
-      g.showAll(osOut, summaryLines(inv, width, f))
+      g.showAll(osOut, summaryLines(inv, room, f))
     g.done(listDone(kept, some(inv.packages.len), "package", "packages"))
   of vDetail:
-    g.showAll(osOut, detailLines(inv, p.package, width))
+    g.showAll(osOut, detailLines(inv, p.package, room))
   of vPoints:
-    g.showAll(osOut, pointLines(inv, width))
+    g.showAll(osOut, pointLines(inv, room))
   of vTree:
     for (prefix, name) in treeLines(inv, p.root, p.reverse):
       g.show(osOut, ~"{prefix}<code {name}>")

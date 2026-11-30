@@ -1,3 +1,4 @@
+import ../support/rooms
 import std/[sequtils, unittest]
 import nimchoo/core/line
 import ../support/styles

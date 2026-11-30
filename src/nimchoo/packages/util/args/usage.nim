@@ -1,7 +1,7 @@
 ## The option list of a command's usage text, made from the descriptions of its options (`OptDoc`), so that it cannot
 ## differ from what the parser accepts; and the tables a usage shows of what the registry holds (`tableLines`: the subjects
 ## and frames of `map`).  A command's usage is styled lines (`core/line.nim`): its synopsis and introduction, written by
-## hand, then this list, then any closing prose and sections, put together by `usageOf` in one order.  Pure: the width to wrap to is given.
+## hand, then this list, then any closing prose and sections, put together by `usageOf` in one order.  Pure: the room to lay out in is given (`line.Room`).
 
 import std/[options, strutils, unicode]
 import ../../../core/[line, ruled, wrap]
@@ -55,8 +55,8 @@ func stepMark(p: Line): int =
   else:
     0
 
-func proseLines*(paragraphs: seq[Line], width: int): seq[Line] =
-  ## Paragraphs (each a `~"..."` line) wrapped to `width` by words, each word keeping its style, a blank line between two.
+func proseLines*(paragraphs: seq[Line], room: Room): seq[Line] =
+  ## Paragraphs (each a `~"..."` line) wrapped to the room by words, each word keeping its style, a blank line between two.
   ## A paragraph that starts "1. ", "2. " ... is a step of a numbered list (indented, a step inside the one before): no
   ## blank line between two steps, and a step that is wrapped goes on under its text, not under its number.
   for k, p in paragraphs:
@@ -64,9 +64,11 @@ func proseLines*(paragraphs: seq[Line], width: int): seq[Line] =
     if k > 0 and not (mark > 0 and stepMark(paragraphs[k - 1]) > 0):
       result.add plain("")
     if mark == 0:
-      result.add p.wrapped(width)
+      result.add p.wrapped(room)
     else:
-      for n, l in p.wrapped(max(1, width - mark)):
+      for n, l in p.wrapped(
+        Room(columns: max(1, room.columns - mark), marked: room.marked)
+      ):
         result.add(
           if n == 0:
             l
@@ -74,20 +76,26 @@ func proseLines*(paragraphs: seq[Line], width: int): seq[Line] =
             plain(spaces(mark)) & l
         )
 
-func optionLines*(docs: seq[OptDoc], width: int): seq[Line] =
-  ## The lines for the options: two spaces, the names and the value (in `code`), the help in a column, wrapped to `width`.
+func optionLines*(docs: seq[OptDoc], room: Room): seq[Line] =
+  ## The lines for the options: two spaces, the names and the value (in `code`), the help in a column, wrapped to the room;
+  ## the names measured as they are drawn (with backticks where there is no colour), so that the help lines up.
+  func shown(d: OptDoc): Line =
+    let names = label(d).strip(trailing = false)
+    ~"`{names}`"
+
   var labelWidth = 0
   for d in docs:
-    let n = label(d).runeLen
-    if n <= maxLabel:
+    let l = label(d)
+    let n = l.runeLen - l.strip(trailing = false).runeLen + shown(d).drawnWidth(room)
+    if l.runeLen <= maxLabel:
       labelWidth = max(labelWidth, n)
   let column = indent + labelWidth + gap
-  let helpWidth = max(minHelpWidth, width - column)
+  let helpWidth = max(minHelpWidth, room.columns - column)
   for d in docs:
     let l = label(d)
     let names = l.strip(trailing = false)
     let lead = " ".repeat(indent + l.runeLen - names.runeLen)
-    let help = d.help.wrapped(helpWidth)
+    let help = d.help.wrapped(Room(columns: helpWidth, marked: room.marked))
     let pad = " ".repeat(column)
     if l.runeLen > maxLabel or d.help.len == 0:
       result.add ~"{lead}`{names}`"
@@ -97,16 +105,18 @@ func optionLines*(docs: seq[OptDoc], width: int): seq[Line] =
     else:
       for i, h in help:
         if i == 0:
-          let between = " ".repeat(labelWidth - l.runeLen + gap)
+          let between = " ".repeat(
+            labelWidth - shown(d).drawnWidth(room) + gap - (l.runeLen - names.runeLen)
+          )
           let first: Line = ~"{lead}`{names}`{between}" & h
           result.add first.stripped
         else:
           result.add ~"{pad}" & h
 
-func tableLines*(header: seq[string], rows: seq[seq[Line]], width: int): seq[Line] =
+func tableLines*(header: seq[string], rows: seq[seq[Line]], room: Room): seq[Line] =
   ## A table for a usage text, indented like the options, with lines between the columns and under the headings
   ## (`core/ruled.nim`).
-  ruled(header, rows, width, indent, alternate = false)
+  ruled(header, rows, room, indent, alternate = false)
     # (a few rows, beside text: no alternate rows)
 
 type Section* = tuple[heading: string, lines: seq[Line]]
@@ -114,7 +124,7 @@ type Section* = tuple[heading: string, lines: seq[Line]]
 
 func usageOf*(
     synopsis: string,
-    width: int,
+    room: Room,
     intro: seq[Line] = @[],
     options: seq[OptDoc] = @[],
     notes: seq[Line] = @[],
@@ -122,15 +132,15 @@ func usageOf*(
 ): seq[Line] =
   ## A usage, its parts always in this order, a blank line between each two: the synopsis (`synopsisLines`), the
   ## introduction and the options (`optionLines`), the notes (the prose a list of paragraphs, `proseLines`, wrapped to
-  ## `width`), then each section under
+  ## the room), then each section under
   ## its heading, in `em`, lower case, with a colon ("commands:").
   var parts = @[synopsisLines(synopsis)]
   if intro.len > 0:
-    parts.add proseLines(intro, width)
+    parts.add proseLines(intro, room)
   if options.len > 0:
-    parts.add optionLines(options, width)
+    parts.add optionLines(options, room)
   if notes.len > 0:
-    parts.add proseLines(notes, width)
+    parts.add proseLines(notes, room)
   for s in sections:
     parts.add @[~"<em {s.heading.toLowerAscii}:>"] & s.lines
   for k, p in parts:

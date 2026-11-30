@@ -119,7 +119,7 @@ proc environment(): seq[EnvVar] =
     ),
   ]
 
-proc environmentLines(width: int): seq[Line] =
+proc environmentLines(room: Room): seq[Line] =
   ## The variables of the environment: the value of each (or what is used when it is not set, "(default)"), and what
   ## it is for.
   var rows: seq[seq[Line]]
@@ -136,9 +136,9 @@ proc environmentLines(width: int): seq[Line] =
       else:
         plain("not set (default)")
     rows.add @[~"<code {v.name}>", value, v.what]
-  ruled(@["variable", "value", "meaning"], rows, width)
+  ruled(@["variable", "value", "meaning"], rows, room)
 
-proc configLines*(g: Globals, width: int, commands: seq[string]): seq[Line] =
+proc configLines*(g: Globals, room: Room, commands: seq[string]): seq[Line] =
   ## The settings in force, and where each came from (a path in `file`), as a table without headings; then the
   ## variables of the environment.
   var rows: seq[seq[Line]]
@@ -190,6 +190,6 @@ proc configLines*(g: Globals, width: int, commands: seq[string]): seq[Line] =
     ,
   )
   rows.add row("commands", commands.join(", "))
-  result = ruled(@["", ""], rows, width)
+  result = ruled(@["", ""], rows, room)
   result.add plain("")
-  result.add environmentLines(width)
+  result.add environmentLines(room)

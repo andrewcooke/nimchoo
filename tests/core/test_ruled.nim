@@ -1,3 +1,4 @@
+import ../support/rooms
 import std/[os, sequtils, strutils, unicode, unittest]
 import nimchoo/core/[line, ruled]
 
@@ -83,3 +84,41 @@ suite "ruled tables: alternate":
     )
     check ls[0] == @[span("a │ "), span("one", "code")]
     check ls[1] == @[span("b │ ", "alt-default"), span("two", "alt-code")]
+
+suite "ruled: laid out as it is drawn":
+  # (a code cell is drawn with its backticks where there is no colour, two columns wider than its text: the table is laid
+  # out for that, and the columns line up in what is drawn, both ways; 2026-11-30)
+  let rows = @[
+    @[@[span("nch climbs", "code")], plain("x"), plain("one")],
+    @[plain("ab"), @[span("--all", "code")], plain("two")],
+    @[plain("a longer cell"), plain("y"), @[span("ends", "code"), span(" in code")]],
+  ]
+  proc columnsOf(text: string): seq[int] =
+    ## where the lines between the columns are, in what is drawn
+    var at = 0
+    for r in text.runes:
+      if r == "│".runeAt(0):
+        result.add at
+      inc at
+
+  for marked in [false, true]:
+    test "the lines between the columns are in one place in every row, " &
+      (if marked: "without" else: "with") & " colour":
+      let ls = ruled(@["a", "b", "c"], rows, room(80, marked))
+      let drawn = ls.mapIt(it.drawnText(marked))
+      let first = columnsOf(drawn[0])
+      check first.len == 2
+      for d in drawn:
+        if "│" in d:
+          check columnsOf(d) == first
+      check drawn.anyIt("`nch climbs`" in it) == marked
+
+  test "the last column is wrapped to the room as it is drawn":
+    let long = @[
+      span("see "),
+      span("nch activities --select", "code"),
+      span(" and then a few more words"),
+    ]
+    for marked in [false, true]:
+      for l in ruled(@["a", "b"], @[@[plain("x"), long]], room(30, marked)):
+        check l.drawnWidth(marked) <= max(30, minLastWidth + 4)

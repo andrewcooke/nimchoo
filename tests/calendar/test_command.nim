@@ -1,3 +1,4 @@
+import ../support/rooms
 import std/[options, os, sequtils, strutils, times, unittest]
 from std/unicode import runeLen
 import nimchoo/core/[globals, theme]

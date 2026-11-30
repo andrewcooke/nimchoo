@@ -1,5 +1,6 @@
 ## What `nch packages` shows (core/inventory.nim), on made-up packages and on the real registry.
 
+import ../support/rooms
 import std/[algorithm, options, sequtils, strutils, unittest]
 import
   nimchoo/core/

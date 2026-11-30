@@ -27,9 +27,9 @@ const
     ~"On a terminal the event words have the styles they have in `nch import` (imported good, failed bad, advisory a warning, duplicate dimmed: their colours are the theme's, see `nch --theme`)."
   ]
 
-proc usageText*(width: int): seq[Line] =
-  ## The usage: the synopsis, the introduction, the options and the notes, wrapped to `width`.
-  usageOf(synopsis, width, intro, logSpec().docs, notes)
+proc usageText*(room: Room): seq[Line] =
+  ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
+  usageOf(synopsis, room, intro, logSpec().docs, notes)
 
 proc show*(path: string, f: Filter): tuple[lines: seq[Line], problem: string] =
   ## The lines to print for the log at `path` (the level and event words in their styles), or what is wrong.
@@ -63,10 +63,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let parsed = parseArgs(args, g.commandNames)
   case parsed.kind
   of pkHelp:
-    g.showAll osOut, usageText(g.textWidth(osOut))
+    g.showAll osOut, usageText(g.room(osOut))
     return exitOk
   of pkProblem:
-    return usageError(g, "nch log", usageText(g.textWidth(osErr)), parsed.why)
+    return usageError(g, "nch log", usageText(g.room(osErr)), parsed.why)
   of pkUnit:
     return unitRetry(g, "nch log", parsed.fix, run)
   of pkOk:

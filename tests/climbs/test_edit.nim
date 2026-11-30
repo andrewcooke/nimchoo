@@ -1,3 +1,4 @@
+import ../support/rooms
 import std/[options, os, strutils, unittest]
 import db_connector/db_sqlite
 import nimchoo/core/globals

@@ -24,6 +24,9 @@ const
   codeStyle* = "code"
     ## the style of literal text (`` `nch climbs` `` in `~"..."` is `<code nch climbs>`): in colour the style marks it;
     ## without colour, and inside a warning or a failure, backticks round it do (`text`, `theme.render`)
+  messageStyles* = ["warn", "bad"]
+    ## the styles of a warning and a failure: what is in them is drawn all in them, backticks and all (no `code` inside,
+    ## `ticked`), so that a message is one colour
   altPrefix* = "alt-"
     ## every other row of a table that asks for it (`alternated`) is in the alt version of each style: `alt-default` for
     ## plain text, `alt-code` for `code` ...; a theme defines each as the style it stands for unless it says otherwise (`theme.parseTheme`)
@@ -113,20 +116,64 @@ func isCode*(s: Span): bool =
     if string(st) == codeStyle or string(st) == altPrefix & codeStyle:
       return true
 
+func joined*(line: Line): Line =
+  ## The spans side by side that have the same styles made one; empty ones dropped.
+  for s in line:
+    if s.text.len == 0:
+      continue
+    if result.len > 0 and result[^1].styles == s.styles:
+      result[^1].text.add s.text
+    else:
+      result.add s
+
+type Room* = object
+  ## Where a line is to be drawn, as what lays it out (a table, wrapped text) needs to know: how wide it may be, and whether
+  ## literal text is drawn between backticks there (without colour), which makes it wider than its characters.
+  columns*: int
+  marked*: bool
+
+func room*(columns: int, marked = false): Room =
+  ## Room of `columns` (where literal text is not marked, unless said).
+  Room(columns: columns, marked: marked)
+
+func inMessage(s: Span): bool =
+  ## Whether the span is in a warning or a failure (`messageStyles`), which is one colour.
+  for st in s.styles:
+    if ($st).replace(altPrefix, "") in messageStyles:
+      return true
+
+func ticked*(s: Span, marked: bool): bool =
+  ## Whether the span is drawn between backticks: literal text where it is `marked` (no colour), and in a warning or a
+  ## failure always (a message is one colour, so the backticks mark it there: `theme.render`).
+  s.isCode and (marked or s.inMessage)
+
+func drawnText*(line: Line, marked: bool): string =
+  ## The line's text as it is drawn (without the codes of its colours): literal text between backticks where it is
+  ## `ticked`.  Spans of the same styles side by side are one, so a phrase of code wrapped into words has its backticks at its
+  ## ends.  What every layout measures (`drawnWidth`), so that what is drawn lines up.
+  for s in joined(line):
+    if s.ticked(marked):
+      result.add '`' & s.text & '`'
+    else:
+      result.add s.text
+
+func drawnWidth*(line: Line, marked: bool): int =
+  ## Columns the line takes as it is drawn (`drawnText`).
+  drawnText(line, marked).runeLen
+
+func drawnWidth*(line: Line, room: Room): int =
+  ## Columns the line takes as it is drawn in `room`.
+  drawnWidth(line, room.marked)
+
 func text*(line: Line): string =
   ## The line's text, without any styling (what it measures and holds).
   for s in line:
     result.add s.text
 
 func plainText*(line: Line): string =
-  ## The line as it is drawn without colour, and as it is logged: literal text (`isCode`) between backticks, its mark when
-  ## there is no colour.  (Two columns wider than `text` for each piece of literal text: a table or a usage laid out by
-  ## `width` is that much out of line without colour; decided 2026-11-20 not to matter.)
-  for s in line:
-    if s.isCode:
-      result.add '`' & s.text & '`'
-    else:
-      result.add s.text
+  ## The line as it is drawn without colour, and as it is logged: literal text between backticks, its mark when there is
+  ## no colour (`drawnText`, marked).
+  drawnText(line, true)
 
 func truncated*(line: Line, maxWidth: int): Line =
   ## The line cut to `maxWidth` columns; if it was cut, it ends in an ellipsis.
@@ -156,16 +203,6 @@ func isBetween(text: string): bool =
     if int32(r) != int32(' ') and int32(r) notin 0x2500'i32 .. 0x257F'i32:
       return false
   true
-
-func joined(line: Line): Line =
-  ## The spans side by side that have the same styles made one; empty ones dropped.
-  for s in line:
-    if s.text.len == 0:
-      continue
-    if result.len > 0 and result[^1].styles == s.styles:
-      result[^1].text.add s.text
-    else:
-      result.add s
 
 func merged*(line: Line): Line =
   ## The line with the spans that have the same styles side by side made one (empty ones dropped), and the plain spaces
@@ -213,8 +250,8 @@ func alternated*(line: Line): Line =
       styles = @[StyleName(altPrefix & "default")]
     result.add Span(text: s.text, styles: styles)
 
-func wrapped*(line: Line, width: int): seq[Line] =
-  ## The line broken into lines of at most `width` characters at spaces (a longer word has a line of its own, a newline
+func wrapped*(line: Line, room: Room): seq[Line] =
+  ## The line broken into lines that take at most `room.columns` as they are drawn there (`drawnWidth`) at spaces (a longer word has a line of its own, a newline
   ## starts a new line, two spaces after a full stop stay two unless the line ends there); each word keeps its styles, and
   ## a space between two words in the same style is in it too (a phrase in a style is not broken by plain spaces).
   var paragraphs: seq[seq[Line]] =
@@ -236,28 +273,24 @@ func wrapped*(line: Line, width: int): seq[Line] =
     paragraphs[^1][^1].add Span(text: piece, styles: s.styles)
   for words in paragraphs:
     var current: Line
-    var length = 0
     var started = false
     for word in words:
-      let n = word.text.runeLen
       if not started:
         current = word
-        length = n
         started = true
-      elif length + 1 + n <= width:
-        let between =
-          if current.len > 0 and word.len > 0 and current[^1].styles == word[0].styles:
-            current[^1].styles
-          else:
-            @[]
-        current.add Span(text: " ", styles: between)
-        current.add word
-        length += 1 + n
-      elif n == 0:
+        continue
+      let between =
+        if current.len > 0 and word.len > 0 and current[^1].styles == word[0].styles:
+          current[^1].styles
+        else:
+          @[]
+      let longer = current & @[Span(text: " ", styles: between)] & word
+      if longer.drawnWidth(room) <= room.columns:
+        current = longer
+      elif word.width == 0:
         discard
           # (the second space after a full stop, at the end of a full line: no line starts with a space)
       else:
         result.add current.stripped
         current = word
-        length = n
     result.add current.stripped

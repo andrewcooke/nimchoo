@@ -64,9 +64,9 @@ const notes = ~~"""
   The climbs are shared by all users (`--user` says whose selection is used, and whose attempts are "yours").
   """
 
-proc usageText*(width: int): seq[Line] =
-  ## The usage: the synopsis, the introduction, the options and the notes, wrapped to `width`.
-  usageOf(synopsis, width, intro, climbSpec().docs, notes)
+proc usageText*(room: Room): seq[Line] =
+  ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
+  usageOf(synopsis, room, intro, climbSpec().docs, notes)
 
 func retiredText(n: int): string =
   ## Said when a list leaves out the retired climbs.
@@ -187,10 +187,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let parsed = parseArgs(args)
   case parsed.kind
   of pkHelp:
-    g.showAll osOut, usageText(g.textWidth(osOut))
+    g.showAll osOut, usageText(g.room(osOut))
     return exitOk
   of pkProblem:
-    return usageError(g, "nch climbs", usageText(g.textWidth(osErr)), parsed.why)
+    return usageError(g, "nch climbs", usageText(g.room(osErr)), parsed.why)
   of pkUnit:
     return unitRetry(g, "nch climbs", parsed.fix, run)
   of pkOk:
@@ -205,14 +205,14 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     # the lists for tidying, and the changes, need no working out of climbs
     case p.action
     of caDuplicates:
-      g.showAll(osOut, duplicateLines(duplicateGroups(st), g.textWidth(osOut)))
+      g.showAll(osOut, duplicateLines(duplicateGroups(st), g.room(osOut)))
       return exitOk
     of caRetired:
       let rows = allSectors(st, retired = true)
       if rows.len == 0:
         g.show(osOut, ~"no climbs are retired")
       else:
-        g.showAll(osOut, sectorLines(rows, g.textWidth(osOut)))
+        g.showAll(osOut, sectorLines(rows, g.room(osOut)))
       return exitOk
     of caEdit:
       return editClimb(g, st, p.edit)
@@ -270,8 +270,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       list.attempts.everyone,
       list.attempts.verbose,
       local(),
-      g.textWidth(osOut),
-      marks = not g.colour[osOut],
+      g.room(osOut),
     ):
       g.show(osOut, l)
     # (the last line, as the activities': the count in the selection's style when the climbs listed are the selection)

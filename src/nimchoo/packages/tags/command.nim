@@ -30,9 +30,9 @@ const
     ~"To work on chosen activities, choose them with `nch activities` first: `nch activities --names toyo --select`, then `nch tags --add hard`.  An import gives each activity its sport as a tag (`sport:cycling:road`), and the tags of a template in its path (`nch import -h`).",
   ]
 
-proc usageText*(width: int): seq[Line] =
-  ## The usage: the synopsis, the introduction and the options, wrapped to `width`.
-  usageOf(synopsis, width, intro, tagSpec().docs)
+proc usageText*(room: Room): seq[Line] =
+  ## The usage: the synopsis, the introduction and the options, wrapped to the room.
+  usageOf(synopsis, room, intro, tagSpec().docs)
 
 func whatOf(scope: TagScope): string =
   ## What the scope is, said in a message.
@@ -50,7 +50,7 @@ proc table(g: Globals, rows: seq[tuple[tag: string, n: int]], total: int): seq[L
   for r in rows:
     cells.add @[~"<tag {r.tag}>", plain(count(r.n))]
   if rows.len > 0:
-    for l in ruledRows(@["tag", "activities"], cells, g.textWidth(osOut), right = {1}):
+    for l in ruledRows(@["tag", "activities"], cells, g.room(osOut), right = {1}):
       result.add l.line
   result.add doneLine(listDone(rows.len, some(total), "tag", "tags"))
 
@@ -59,10 +59,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let parsed = parseArgs(args)
   case parsed.kind
   of pkHelp:
-    g.showAll osOut, usageText(g.textWidth(osOut))
+    g.showAll osOut, usageText(g.room(osOut))
     return exitOk
   of pkProblem:
-    return usageError(g, "nch tags", usageText(g.textWidth(osErr)), parsed.why)
+    return usageError(g, "nch tags", usageText(g.room(osErr)), parsed.why)
   of pkUnit:
     return unitRetry(g, "nch tags", parsed.fix, run)
   of pkOk:

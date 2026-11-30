@@ -1,24 +1,11 @@
 # TODO
 
-Open work only, in the order agreed with the author (2026-11-30): close what is half done, then the foundations the new
+Open work only, in the order agreed with the author (2026-11-30; what was half done is closed): the foundations the new
 ideas need, a whole-system review, then the summary and its parts.  Finished work is in git and in dev/HISTORY.md (with the
 reasoning behind decisions); the reviews are in dev/REVIEW.md (the fourth on top, the others as appendices C, B and A).
 When something here is done, delete it (in the same commit).  Design steps are discussed with the author before they start.
 
-## 1. Close what is half done
-
-* **A table is measured as it is drawn** (asked 2026-11-26).  Without colour (a pipe, `NO_COLOR`) a `code` span is drawn
-  with its backticks (`line.plainText`), but `line.width` does not count them, so `ruled` puts each code cell two columns
-  out (`nch packages | less`, `nch --config`'s variables); `core/line.nim` says this was decided not to matter
-  (2026-11-20), and the author now wants it fixed.  The width a line takes depends on whether colour is on, which `ruled`
-  is not told: give it that (a flag, or a measuring function from `Globals`) and use the same one where a usage is laid
-  out (`util/args/usage.nim`: check which way it measures now), with a test that lays out a table both ways and checks the
-  columns line up in what is drawn.
-  (From "consistency" (proposed 2026-11-20): the presentation grew by many small requests, so similar things differ
-  between commands; A (cut what exists for one view) done 2026-11-26; B is to make what is left share one helper each,
-  each with a test that refuses the next instance; C is to write the visual rules down in one place.)
-
-## 2. Foundations the new ideas need
+## 1. Foundations the new ideas need
 
 1. **The command line parser: what is allowed is declared, not checked by hand** (the author, 2026-11-30: the parser is too
    accepting, again).  Now each command's `Raw` takes any option, and a hand-written step turns it into the params (a
@@ -34,12 +21,12 @@ When something here is done, delete it (in the same commit).  Design steps are d
    settles the words (`[0]` in place of `latest`, the ends of an order in place of `--newest`/`--oldest`) that what follows
    uses, and the summary pages in that order.
 
-## 3. A whole-system review
+## 2. A whole-system review
 
 In a fresh session (CLAUDE.md: at milestones; the fourth was 2026-11-20).  Since then: the terrain and the altitude
 blend, the tests in parallel, completion of positionals, each view's default subject, the cadence's correction.
 
-## 4. The summary, and what it needs
+## 3. The summary, and what it needs
 
 1. **A text summary of an activity, and what it needs** (the author, 2026-11-30: `dev/summary.md`, the ideas sorted,
    not designed).  Parts: (A) the selection in an explicit order, items by position (`[0]` in place of `latest`, words

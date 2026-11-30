@@ -57,7 +57,7 @@ func chooseFrames*[T](
   parsedOk(chosen)
 
 func frameTable*[T](
-    subjects: seq[Subject], all: seq[T], width: int, default: string
+    subjects: seq[Subject], all: seq[T], room: Room, default: string
 ): seq[Line] =
   ## The subjects and their frames, as a table for a usage (from the registry), what the marks mean, and the view's
   ## `default` subject.
@@ -69,11 +69,11 @@ func frameTable*[T](
       ]
   if rows.len == 0:
     return
-  result = tableLines(@["subject", "frame", "what it is"], rows, width)
+  result = tableLines(@["subject", "frame", "what it is"], rows, room)
   result.add plain("")
   result.add (
     ~"* drawn when `--frames` is not given; the subject is {default} when none is given."
-  ).wrapped(width)
+  ).wrapped(room)
 
 proc stopIfEmpty*(
     g: Globals, st: Session, subject: Subject, reads: bool

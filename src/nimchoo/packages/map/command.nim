@@ -44,11 +44,11 @@ const
 
 const defaultSubject* = "activities" ## the subject when none is given
 
-proc usageText*(g: Globals, width: int): seq[Line] =
-  ## The usage: the synopsis, the introduction, the options and the subjects with their frames, wrapped to `width`.
+proc usageText*(g: Globals, room: Room): seq[Line] =
+  ## The usage: the synopsis, the introduction, the options and the subjects with their frames, wrapped to the room.
   usageOf(
     synopsis,
-    width,
+    room,
     intro,
     mapSpec().docs,
     notes,
@@ -58,7 +58,7 @@ proc usageText*(g: Globals, width: int): seq[Line] =
         frameTable(
           g.extensions.get(subjectPoint),
           g.extensions.get(mapFramePoint),
-          width,
+          room,
           defaultSubject,
         ),
       )
@@ -132,10 +132,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let parsed = parseArgs(args)
   case parsed.kind
   of pkHelp:
-    g.showAll osOut, usageText(g, g.textWidth(osOut))
+    g.showAll osOut, usageText(g, g.room(osOut))
     return exitOk
   of pkProblem:
-    return usageError(g, "nch map", usageText(g, g.textWidth(osErr)), parsed.why)
+    return usageError(g, "nch map", usageText(g, g.room(osErr)), parsed.why)
   of pkUnit:
     return unitRetry(g, "nch map", parsed.fix, run)
   of pkOk:
@@ -143,7 +143,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let p = parsed.params
   let chosen = choose(g, p)
   if chosen.kind != pkOk:
-    return usageError(g, "nch map", usageText(g, g.textWidth(osErr)), chosen.problem)
+    return usageError(g, "nch map", usageText(g, g.room(osErr)), chosen.problem)
   let c = chosen.params
   runView(
     g,
@@ -162,9 +162,8 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           g.extensions.get(mapFramePoint), c.subject.name, @[name], "a map"
         )
         if one.kind != pkOk:
-          return Made(
-            status: usageError(g, "nch map", usageText(g, g.textWidth(osErr)), one.why)
-          )
+          return
+            Made(status: usageError(g, "nch map", usageText(g, g.room(osErr)), one.why))
         makeFrames(g, c, one.params, dir),
       files: proc(dir: string): Made =
         makeFrames(g, c, c.frames, dir),

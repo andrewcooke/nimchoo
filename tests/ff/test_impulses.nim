@@ -1,3 +1,4 @@
+import ../support/rooms
 import nimchoo/packages/db/statement
 import std/[os, options, sequtils, unittest]
 import ../support/shims
@@ -288,9 +289,7 @@ suite "nch ff":
     var m = defaultModel()
     m.name = "flat"
     m.patterns = @[pattern("sport:cycling*")]
-    check table(modelKind(), @[s.defaultM, m], @[true, false], 200, false).mapIt(
-      it.text
-    ) ==
+    check table(modelKind(), @[s.defaultM, m], @[true, false], 200).mapIt(it.text) ==
       @[
         "model   │ gamma │ zero │ one │ max_gap_s │ zones_%          │ ceiling_% │ fitness_decay_d │ fatigue_decay_d │ fitness_scale │ fatigue_scale │ tags",
         "────────┼───────┼──────┼─────┼───────────┼──────────────────┼───────────┼─────────────────┼─────────────────┼───────────────┼───────────────┼───────────────",

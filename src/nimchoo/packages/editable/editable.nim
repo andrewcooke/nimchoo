@@ -329,10 +329,10 @@ func edited*[T](kind: Kind[T], a: Action[T], old: T): T =
 # The table.
 
 func table*[T](
-    kind: Kind[T], things: seq[T], selected: seq[bool], width: int, marks: bool
+    kind: Kind[T], things: seq[T], selected: seq[bool], room: Room
 ): seq[Line] =
   ## The things as a table (`core/ruled`): the name, then each attribute.  A selected one is a band in the selection's
-  ## style (with `marks`, where there is no colour, in brackets too).  No lines if there are none.
+  ## style (where there is no colour, `room.marked`, in brackets too).  No lines if there are none.
   if things.len == 0:
     return
   var header = @[kind.one]
@@ -355,10 +355,10 @@ func table*[T](
         @[]
     )
   for l in ruledRows(
-    header, cells, width, right = right, rowStyles = styles, alternate = false
+    header, cells, room, right = right, rowStyles = styles, alternate = false
   ):
     result.add(
-      if marks:
+      if room.marked:
         bracketed(l.line, l.row >= 0 and selected[l.row])
       else:
         l.line

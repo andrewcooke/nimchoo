@@ -128,7 +128,7 @@ func climbOf*(
     gradient: gradient,
   )
 
-func sectorLines*(rows: seq[SectorRow], width: int): seq[Line] =
+func sectorLines*(rows: seq[SectorRow], room: Room): seq[Line] =
   ## A table of the climbs with a line of headings: each the standard way, then how often it was ridden, and "manual"
   ## against a name given by a person.  Only the climbs: how the rides went is `nch climbs` (and -v).
   var cells: seq[seq[string]]
@@ -138,7 +138,7 @@ func sectorLines*(rows: seq[SectorRow], width: int): seq[Line] =
   ruled(
     @["climb", "cat", "length", "gain", "gradient", "efforts", ""],
     cells,
-    width,
+    room,
     right = {2, 3, 4, 5, 6},
   )
 

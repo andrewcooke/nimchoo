@@ -77,17 +77,15 @@ proc activityText*(r: ListRow, zone: Timezone): string =
   ## One activity in a sentence, the standard way: "2019-05-21 14:04  running  0.0km 2s".
   activityLine(info(r), zone)
 
-proc table*(
-    rows: seq[ListRow], zone: Timezone, verbose: bool, width: int, marks = false
-): seq[Line] =
-  ## The header and a line for each row, as a table (`core/ruled.nim`, the last column wrapped to `width`; distance and
+proc table*(rows: seq[ListRow], zone: Timezone, verbose: bool, room: Room): seq[Line] =
+  ## The header and a line for each row, as a table (`core/ruled.nim`, the last column wrapped to the room; distance and
   ## active to the right): the start, the sport, the distance, the active time and "place / name" of each activity
   ## (describe.nim), and if `verbose` the sub-sport after the sport, the tags (each in `tag`), and the path of the file
   ## last.  No lines at all if there are no rows.
   ##
   ## Styles: a row in the selection is `select` all through (a band, the lines between the columns too); a transition row
   ## is `hide` all through; "-" (not recorded) is `hide`; a distance or an active time that shows as zero is `warn`.  With
-  ## `marks` (for where there is no colour) a row in the selection is also in brackets, `[...]`, as a day of the calendar
+  ## `room.marked` (where there is no colour) a row in the selection is also in brackets, `[...]`, as a day of the calendar
   ## is, and every line is one column further in.
   if rows.len == 0:
     return
@@ -133,13 +131,13 @@ proc table*(
   for l in ruledRows(
     header,
     cells,
-    width,
+    room,
     right = {2, 3},
     rowStyles = styles,
     alternate = false, # (the selection is a band of its own)
   ):
     result.add(
-      if marks:
+      if room.marked:
         bracketed(l.line, l.row >= 0 and rows[l.row].selected)
       else:
         l.line

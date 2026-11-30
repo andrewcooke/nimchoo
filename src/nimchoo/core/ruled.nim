@@ -7,7 +7,7 @@
 ##
 ## The lines are box-drawing characters, which the theme draws in its `lineStyle` wherever they are (`theme.nim`).  A cell
 ## is a styled line (`line.nim`: a command's name in `code`), wrapped by words like text.
-## Pure: the width to wrap to is given.
+## Pure: the room to lay out in is given (`line.Room`: how wide, and whether literal text is drawn with backticks there).
 
 import std/[sequtils, strutils, unicode]
 import ./line
@@ -23,7 +23,7 @@ type RuledLine* = tuple[row: int, line: Line]
 func ruledRows*(
     header: seq[Line],
     rows: seq[seq[Line]],
-    width: int,
+    room: Room,
     indent = 0,
     right: set[0 .. 31] = {},
     rowStyles: seq[seq[StyleName]] = @[],
@@ -32,7 +32,8 @@ func ruledRows*(
 ): seq[RuledLine] =
   ## The table, `indent` spaces in, as styled lines, each with the row it shows: every column but the last as wide as its
   ## widest cell (and its heading), or wrapped to `narrow` if that is not 0; those in `right` aligned to the right (the last
-  ## too); the last wrapped to what is left of `width` (but never narrower than `minLastWidth`), a
+  ## too); the last wrapped to what is left of the room (but never narrower than `minLastWidth`), every cell measured as it
+  ## is drawn there (`line.drawnWidth`: without colour literal text has its backticks), a
   ## newline in it starting a paragraph of its own.  Every row has as many cells as the header (the headings are styled
   ## lines: a column about the selection in its style).  A row with styles in `rowStyles` (by row; none: plain) is in them
   ## all through, the lines between its columns too, outside the styles of its cells: a row of the selection is one band.
@@ -46,7 +47,7 @@ func ruledRows*(
   let first = (if headed: -1 else: 0) # (the row the first of `all` is)
   func cellLines(cell: Line): seq[Line] =
     if narrow > 0:
-      cell.wrapped(narrow)
+      cell.wrapped(Room(columns: narrow, marked: room.marked))
     else:
       @[cell]
 
@@ -54,17 +55,17 @@ func ruledRows*(
   for r in all:
     for k in 0 ..< r.high:
       for l in cellLines(r[k]):
-        widths[k] = max(widths[k], l.width)
+        widths[k] = max(widths[k], l.drawnWidth(room))
   const between = " │ " # (what follows each column but the last)
 
   var column = indent
   for k in 0 ..< header.high:
     column += widths[k] + between.runeLen
-  let lastWidth = max(minLastWidth, width - column)
+  let lastWidth = max(minLastWidth, room.columns - column)
   var lastColumn = 0
     # (for a last column to the right: as wide as its widest cell, if that fits)
   for r in all:
-    lastColumn = max(lastColumn, r[^1].width)
+    lastColumn = max(lastColumn, r[^1].drawnWidth(room))
   lastColumn = min(lastColumn, lastWidth)
   var lines: seq[tuple[row: int, lead, text: Line]]
   var used = 0 # how wide the last column is
@@ -72,27 +73,27 @@ func ruledRows*(
     var cells: seq[seq[Line]]
     for k in 0 ..< r.high:
       cells.add cellLines(r[k])
-    cells.add r[^1].wrapped(lastWidth)
+    cells.add r[^1].wrapped(Room(columns: lastWidth, marked: room.marked))
     let lastEmpty = r[^1].width == 0
       # (then nothing follows the last line between columns)
     for i in 0 ..< cells.mapIt(it.len).max:
       var lead: Line
       for k in 0 ..< r.high:
         let piece = (if i < cells[k].len: cells[k][i] else: @[])
-        let room = span(" ".repeat(max(0, widths[k] - piece.width)))
+        let pad = span(" ".repeat(max(0, widths[k] - piece.drawnWidth(room))))
         lead.add(
           if k in right:
-            @[room] & piece
+            @[pad] & piece
           else:
-            piece & @[room]
+            piece & @[pad]
         )
         if not (lastEmpty and k == r.high - 1):
           lead.add span(between)
       var text = (if i < cells[^1].len: cells[^1][i] else: @[])
       if header.high in right and text.width > 0:
-        text = @[span(" ".repeat(max(0, lastColumn - text.width)))] & text
+        text = @[span(" ".repeat(max(0, lastColumn - text.drawnWidth(room))))] & text
       lines.add (n + first, lead, text)
-      used = max(used, text.width)
+      used = max(used, text.drawnWidth(room))
   for i, l in lines:
     var line = stripped(l.lead & l.text)
     if l.row >= 0 and rowStyles.len > 0 and rowStyles[l.row].len > 0:
@@ -115,7 +116,7 @@ func ruledRows*(
 func ruledRows*(
     header: seq[string],
     rows: seq[seq[Line]],
-    width: int,
+    room: Room,
     indent = 0,
     right: set[0 .. 31] = {},
     rowStyles: seq[seq[StyleName]] = @[],
@@ -124,13 +125,13 @@ func ruledRows*(
 ): seq[RuledLine] =
   ## The same, with headings of plain text.
   ruledRows(
-    header.mapIt(plain(it)), rows, width, indent, right, rowStyles, narrow, alternate
+    header.mapIt(plain(it)), rows, room, indent, right, rowStyles, narrow, alternate
   )
 
 func ruled*(
     header: seq[string],
     rows: seq[seq[Line]],
-    width: int,
+    room: Room,
     indent = 0,
     right: set[0 .. 31] = {},
     rowStyles: seq[seq[StyleName]] = @[],
@@ -138,14 +139,14 @@ func ruled*(
     alternate = true,
 ): seq[Line] =
   ## The table as `ruledRows()` makes it, without saying which row each line shows.
-  ruledRows(header, rows, width, indent, right, rowStyles, narrow, alternate).mapIt(
+  ruledRows(header, rows, room, indent, right, rowStyles, narrow, alternate).mapIt(
     it.line
   )
 
 func ruled*(
     header: seq[string],
     rows: seq[seq[string]],
-    width: int,
+    room: Room,
     indent = 0,
     right: set[0 .. 31] = {},
     narrow = 0,
@@ -155,7 +156,7 @@ func ruled*(
   ruled(
     header,
     rows.mapIt(it.mapIt(plain(it))),
-    width,
+    room,
     indent,
     right,
     narrow = narrow,

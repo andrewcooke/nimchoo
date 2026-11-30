@@ -476,13 +476,9 @@ func asStyle*(look: Look): Style =
     reverse: some(look.reverse),
   )
 
-const
-  lineStyle* = "hide"
-    ## the style that the lines of a table or a tree (the box-drawing characters, `│ ─ ┼ └`) are drawn in, wherever they
-    ## are
-  messageStyles* = ["warn", "bad"]
-    ## the styles of warnings and failures: what is in them is drawn all in them, backticks and all (no `codeStyle`
-    ## inside), so that a message is one colour
+const lineStyle* = "hide"
+  ## the style that the lines of a table or a tree (the box-drawing characters, `│ ─ ┼ └`) are drawn in, wherever they
+  ## are
 
 func isLineDrawing(r: Rune): bool =
   ## Whether `r` is a box-drawing character (U+2500 to U+257F).
@@ -593,10 +589,10 @@ func render*(line: Line, paint: Paint): string =
   if not paint.colour:
     return line.plainText.replace(noBreak, " ")
   var d: Drawer
-  for s in line:
-    # (a warning or a failure is one colour: literal text in it keeps its backticks, not its style)
-    let message = s.styles.anyIt(($it).replace(altPrefix, "") in messageStyles)
-    if message and s.isCode:
+  for s in joined(line):
+    # (a warning or a failure is one colour: literal text in it keeps its backticks, not its style: `line.ticked`, the one
+    # rule, which `drawnText` measures by)
+    if s.ticked(false):
       let own = s.styles.filterIt(($it).replace(altPrefix, "") != codeStyle)
       d.draw(
         paint.theme,

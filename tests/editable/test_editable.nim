@@ -1,3 +1,4 @@
+import ../support/rooms
 import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/line
 import nimchoo/packages/util/args/args
@@ -112,8 +113,7 @@ suite "editable: a type declared once":
       kind(),
       @[Thing(name: "a", size: 1, labels: @["p"]), Thing(name: "b")],
       @[false, true],
-      80,
-      true,
+      room(80, marked = true),
     )
     check t.mapIt(it.text) ==
       @[

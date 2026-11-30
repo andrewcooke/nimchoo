@@ -10,7 +10,7 @@ func wrap*(text: string, width: int): seq[string] =
   ## `text` broken into lines of at most `width` characters at spaces (a longer word has a line of its own).  A
   ## newline in the text starts a new line.  Two spaces after a full stop stay two, unless the line ends there.  (The one
   ## algorithm of the program, `line.wrapped`, with no styles.)
-  for l in plain(text).wrapped(width):
+  for l in plain(text).wrapped(room(width)):
     result.add l.plainText
 
 func rst*(text: string, width: int): string =

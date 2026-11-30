@@ -63,10 +63,10 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch activities`, described (for tab completion).
   criteriaSpec(g.extensions.get(activityCriterion)).argsDoc
 
-proc usageText*(width: int, offered: seq[Criterion] = @[]): seq[Line] =
+proc usageText*(room: Room, offered: seq[Criterion] = @[]): seq[Line] =
   ## The usage: the synopsis, the introduction, the options (made from their descriptions) and the notes, all wrapped to
-  ## `width` (the synopsis lines are not).
-  usageOf(synopsis, width, intro, criteriaSpec(offered).docs, notes)
+  ## `room` (the synopsis lines are not).
+  usageOf(synopsis, room, intro, criteriaSpec(offered).docs, notes)
 
 func radiusText(x: float): string =
   ## 100.0 -> "100", 2.5 -> "2.5"
@@ -91,19 +91,18 @@ proc startOf(
 proc listing(
     rows: seq[ListRow],
     zone: Timezone,
-    width: int,
+    room: Room,
     verbose: bool,
     choices: Option[int],
-    marks = false,
     isSelection = false,
 ): seq[Line] =
-  ## The table and its last line (`marks`: the selection in brackets, where there is no colour; `isSelection`: the rows
-  ## are the selection).
-  result = table(rows, zone, verbose, width, marks)
-  result.add footerLine(rows, choices, isSelection, marks)
+  ## The table and its last line (where there is no colour, `room.marked`, the selection in brackets; `isSelection`: the
+  ## rows are the selection).
+  result = table(rows, zone, verbose, room)
+  result.add footerLine(rows, choices, isSelection, room.marked)
 
 proc showSelection*(
-    st: Session, verbose: bool, zone: Timezone, width: int, marks = false
+    st: Session, verbose: bool, zone: Timezone, room: Room
 ): seq[Line] {.raises: [StoreError].} =
   ## The stored selection of the store's user, as a listing.
   let rows = selectionRows(st, verbose)
@@ -111,15 +110,8 @@ proc showSelection*(
     return @[
       ~"nothing is selected: `nch activities --all` lists every activity; with criteria and `--select` some are chosen"
     ]
-  result = listing(
-    rows,
-    zone,
-    width,
-    verbose,
-    some(activityCount(st)),
-    marks = marks,
-    isSelection = true,
-  )
+  result =
+    listing(rows, zone, room, verbose, some(activityCount(st)), isSelection = true)
 
 proc latestAmong(
     st: Store, match: Sql
@@ -449,7 +441,7 @@ proc matchingIds(
   result.ids = st.db.query(int64, query & " order by 1")
 
 proc listActivities*(
-    st: Session, request: Request, zone: Timezone, width: int, marks = false
+    st: Session, request: Request, zone: Timezone, room: Room
 ): tuple[lines: seq[Line], saved: Option[int]] {.raises: [StoreError].} =
   ## List the activities of the scope, the selection if that is what it is (and keep them as the selection if asked); `saved`
   ## is how many were kept, if they were.
@@ -457,7 +449,7 @@ proc listActivities*(
   let verbose = request.action.verbose
   if not request.scope.searches:
     # no criteria: the selection
-    result.lines = showSelection(st, verbose, zone, width, marks)
+    result.lines = showSelection(st, verbose, zone, room)
     return
   let r = resolveScope(st, request.scope, zone)
   result.lines = r.notes
@@ -492,7 +484,7 @@ proc listActivities*(
   )
   let total = activityCount(st)
   result.lines.add listing(
-    rows, zone, width, verbose, some(total), marks, isSelection = request.action.select
+    rows, zone, room, verbose, some(total), isSelection = request.action.select
   )
 
 proc renameActivities(g: Globals, st: Session, ids: seq[int64]): int {.raises: [].} =
@@ -527,12 +519,11 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let parsed = parseArgs(args, zone, offered)
   case parsed.kind
   of pkHelp:
-    g.showAll osOut, usageText(g.textWidth(osOut), offered)
+    g.showAll osOut, usageText(g.room(osOut), offered)
     return exitOk
   of pkProblem:
-    return usageError(
-      g, "nch activities", usageText(g.textWidth(osErr), offered), parsed.problem
-    )
+    return
+      usageError(g, "nch activities", usageText(g.room(osErr), offered), parsed.problem)
   of pkUnit:
     return unitRetry(g, "nch activities", parsed.fix, run)
   of pkOk:
@@ -575,7 +566,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         return exitOk
       return renameActivities(g, st, m.ids)
     of akList:
-      let r = listActivities(st, request, zone, g.textWidth(osOut), not g.colour[osOut])
+      let r = listActivities(st, request, zone, g.room(osOut))
       if r.saved.isSome:
         g.log.log(
           lvInfo, commandName, leSaved, counted(r.saved.get, "activity", "activities")

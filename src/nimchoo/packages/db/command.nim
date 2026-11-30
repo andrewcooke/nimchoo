@@ -28,9 +28,9 @@ const
     ~"Without options, say where the database is and how big, and what it holds, table by table: the package that owns each, how many rows, how much of the file it takes (with its indexes), the tables it refers to, and the other packages that may read it."
   ]
 
-proc usageText*(width: int): seq[Line] =
-  ## The usage: the synopsis, the introduction and the options, wrapped to `width`.
-  usageOf(synopsis, width, intro, dbSpec().docs)
+proc usageText*(room: Room): seq[Line] =
+  ## The usage: the synopsis, the introduction and the options, wrapped to the room.
+  usageOf(synopsis, room, intro, dbSpec().docs)
 
 proc size(path: string): int64 =
   ## The database file with its journal files.
@@ -55,7 +55,7 @@ proc freeSpace(path: string): Option[string] =
     discard
 
 proc tablesLines(
-    g: Globals, path: string, width: int
+    g: Globals, path: string, room: Room
 ): seq[Line] {.raises: [StoreError].} =
   ## What the database at `path` holds, as a table, then a line for the tables of SQLite and SpatiaLite.
   var db: DbConn
@@ -101,7 +101,7 @@ proc tablesLines(
   result = ruled(
     @["table", "owner package", "rows", "size", "refers to", "packages with access"],
     rows,
-    width,
+    room,
     right = {2, 3},
   )
   if h.others > 0:
@@ -115,10 +115,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let parsed = parseArgs(args)
   case parsed.kind
   of pkHelp:
-    g.showAll osOut, usageText(g.textWidth(osOut))
+    g.showAll osOut, usageText(g.room(osOut))
     return exitOk
   of pkProblem:
-    return usageError(g, "nch db", usageText(g.textWidth(osErr)), parsed.why)
+    return usageError(g, "nch db", usageText(g.room(osErr)), parsed.why)
   of pkUnit:
     return unitRetry(g, "nch db", parsed.fix, run)
   of pkOk:
@@ -133,7 +133,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     g.show(osOut, ~"<file {path}> ({humanBytes(size(path))}{free})")
     g.show(osOut, plain(""))
     try:
-      g.showAll(osOut, tablesLines(g, path, g.textWidth(osOut)))
+      g.showAll(osOut, tablesLines(g, path, g.room(osOut)))
     except StoreError as e:
       return failure(g, "nch db", e.msg)
     return exitOk
