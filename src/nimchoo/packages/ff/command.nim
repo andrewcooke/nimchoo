@@ -24,13 +24,6 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch ff`, described (for tab completion).
   modelSpec().argsDoc
 
-const synopsis =
-  """usage: nch [--db PATH] [--user NAME] ff [--names PATTERN... [--within | --also]] [--select]
-       nch [--db PATH] [--user NAME] ff --all [--select]
-       nch [--db PATH] [--user NAME] ff [--names PATTERN... [--within] | --all] --delete
-       nch [--db PATH] ff --add NAME [--base NAME] [VALUES]
-       nch [--db PATH] ff --edit NAME [--rename NEW] [VALUES]"""
-
 func intro(): seq[Line] =
   @[
     ~"Show the models selection: the models whose fitness, fatigue and form the views show.  A model is a named set of the variables of the training impulse and of the curves made from it, and of which activities count (by their tags).  The program makes one, `default` (the original's), selected for every user from the start; it can be edited or deleted like any other (a rebuild makes it again), or copied (`--add NAME --base default`, then the values that differ).  Models belong to no user; the selection is each user's.",
@@ -47,7 +40,12 @@ func intro(): seq[Line] =
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction and the options, wrapped to the room.
-  usageOf(synopsis, room, intro(), modelSpec().docs)
+  usageOf(
+    modeSynopsis(commandName, dbAndUser, modelSpec().modes, room, modelSpec().pieces),
+    room,
+    intro(),
+    modelSpec().docs,
+  )
 
 proc patternsOf(names: seq[string]): seq[TagPattern] =
   for n in names:

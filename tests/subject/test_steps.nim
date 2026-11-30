@@ -17,9 +17,6 @@ type Raw = object
   steps: Steps
 
 proc finish(raw: Raw): Parsed[Steps] {.nimcall, raises: [].} =
-  let wrong = stepProblem(raw.steps, raw.criteria, things)
-  if wrong.isSome:
-    return problemWith[Steps](wrong.get)
   parsedOk(raw.steps)
 
 func spec(): Spec[Raw] =
@@ -39,14 +36,6 @@ suite "subject: the steps that involve the selection":
       p.params.among == amSelection
     check parse("--criterion", "--also").params.among == amEvery
     check parse("--all", "--select").params == Steps(all: true, select: true)
-  test "the rules, each named in the subject's words":
-    check parse("--select").problem.contains("needs criteria or `--all`")
-    check parse("--also").problem.contains("adds the things selection")
-    check parse("--within", "--all").problem.contains("one or the other")
-    check parse("--criterion", "--within", "--also").problem.contains(
-      "together they are the things selection itself (`nch things`)"
-    )
-    check parse("--criterion", "--also", "--select").kind == pkOk
   test "the help and the usage's steps name the subject":
     let helps = spec().docs.mapIt(it.help.text).join("\n")
     check "every thing, not just the things selection" in helps

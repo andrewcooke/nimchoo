@@ -64,23 +64,24 @@ suite "model: the command line":
   test "a name is written as a tag is":
     check parseArgs(@["--add", "cycling:hard"]).problem == ""
     check parseArgs(@["--add", "a b"]).problem.contains("holds only")
-    check parseArgs(@["--add", "x", "--names", "a"]).problem.contains(
-      "`--names` chooses"
-    )
+    check parseArgs(@["--add", "x", "--names", "a"]).problem ==
+      "`--names` and `--add` cannot be used together"
     check parseArgs(@["--names", "a b"]).problem.contains("holds only")
   test "the values only with --add or --edit; one action at a time":
-    check parseArgs(@["--gamma", "3"]).problem.contains("--add NAME` or changed with")
-    check parseArgs(@["--add", "x", "--edit", "y"]).problem.contains("one at a time")
-    check parseArgs(@["--base", "x"]).problem.contains("goes with `--add NAME`")
-    check parseArgs(@["--rename", "x"]).problem.contains("goes with `--edit NAME`")
+    check parseArgs(@["--gamma", "3"]).problem ==
+      "`--gamma` goes with `--add NAME` or `--edit NAME`"
+    check parseArgs(@["--add", "x", "--edit", "y"]).problem ==
+      "`--add` and `--edit` cannot be used together"
+    check parseArgs(@["--base", "x"]).problem == "`--base` goes with `--add NAME`"
+    check parseArgs(@["--rename", "x"]).problem == "`--rename` goes with `--edit NAME`"
     check parseArgs(@["--edit", "x"]).problem.contains("none were given")
-    check parseArgs(@["--edit", "x", "--gamma", "2", "--within"]).problem.contains(
-      "not with `--add` or `--edit`"
-    )
-    check parseArgs(@["--select"]).problem.contains("needs criteria or `--all`")
-    check parseArgs(@["--names", "x", "--delete", "--also"]).problem.contains(
-      "`--delete` shows nothing"
-    )
+    check parseArgs(@["--edit", "x", "--gamma", "2", "--within"]).problem ==
+      "`--within` does not go with `--edit`"
+    check parseArgs(@["--select"]).problem ==
+      "`--select` goes with `--names PATTERN...` or `--all`"
+    check parseArgs(@["--names", "x", "--delete", "--also"]).problem ==
+      "`--also` does not go with `--delete`"
+    check parseArgs(@["--within"]).problem == "`--within` goes with `--names PATTERN...`"
   test "problems":
     check parseArgs(@["--add"]).problem.contains("needs a value")
     check parseArgs(@["--add", "x", "--gamma", "a"]).problem.contains("is a number")

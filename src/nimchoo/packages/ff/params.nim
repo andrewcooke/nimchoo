@@ -20,6 +20,14 @@ const words* = Words(
 type
   Raw* = editable.Raw[Model]
 
+  ModelMode = enum ## the modes of `nch ff`, in the order of `modelModes`
+    fmSelection
+    fmFound
+    fmAll
+    fmDelete
+    fmAdd
+    fmEdit
+
   Params* = object
     ## What is asked: an action, and (to list or delete) the steps of the search.
     action*: Action[Model]
@@ -226,38 +234,42 @@ func modelKind*(): Kind[Model] =
     ],
   )
 
+func modelModes(kind: Kind[Model]): seq[Mode] =
+  ## The modes, in the order of `ModelMode`: those that list and delete, then `--add` and `--edit` (`changeModes`).
+  @[
+    mode("", ~"the models selection"),
+    mode("--names PATTERN... [--within | --also] [--select]", ~"the models named"),
+    mode("--all [--select]", ~"every model"),
+    mode(
+      "[--names PATTERN... [--within] | --all] --delete",
+      ~"delete them (with neither, the selection)",
+    ),
+  ] & changeModes(kind)
+
 func modelSpec*(): Spec[Raw] =
-  ## The options of `nch ff`.
+  ## The options of `nch ff`, and its modes.
   let kind = modelKind()
   Spec[Raw](
+    modes: modelModes(kind),
+    pieces: @[valuesPiece(kind)],
     opts: options(kind) & stepOptions(Raw, words) & @[helpFlag(Raw)],
     hint: proc(arg: string): Line {.nimcall, raises: [].} =
       ~" (to add a model: `--add {arg}`; to choose models by name: `--names {arg}`)",
   )
 
-func finish(raw: Raw): Parsed[Params] =
-  let action = actionOf(raw)
+func finish(mode: ModelMode, raw: Raw): Parsed[Params] =
+  ## The parameters of the mode found (the modes say what goes together).
+  let asked =
+    case mode
+    of fmSelection, fmFound, fmAll: akList
+    of fmDelete: akDelete
+    of fmAdd: akAdd
+    of fmEdit: akEdit
+  let action = actionOf(raw, asked)
   if action.kind != pkOk:
     return Parsed[Params](kind: pkProblem, why: action.why)
-  let a = action.params
-  let s = raw.steps
-  let anyStep = s.all or s.select or s.also or s.within
-  if a.kind in {akAdd, akEdit} and anyStep:
-    return problemWith[Params](
-      ~"`--all`, `--select`, `--also` and `--within` choose models to list or delete: not with `--add` or `--edit`"
-    )
-  if a.kind == akDelete and (s.select or s.also):
-    return problemWith[Params](
-      ~"`--delete` shows nothing: it does not go with `--select` or `--also` (it is too easy to delete more than was meant)"
-    )
-  let wrong = stepProblem(s, a.names.len > 0, words)
-  if wrong.isSome:
-    return problemWith[Params](wrong.get)
-  if s.all and a.names.len > 0:
-    return problemWith[Params](~"`--all` is every model: it does not go with `--names`")
-  parsedOk(Params(action: a, steps: s))
+  parsedOk(Params(action: action.params, steps: raw.steps))
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
-  ## `nch ff` (the models selection); `--names PATTERN...` or `--all`, with the steps (`--select`, `--within`,
-  ## `--also`) or `--delete`; `--add NAME [--base NAME]` or `--edit NAME [--rename NEW]` with values.
-  parseCommand(args, modelSpec(), Raw(kind: modelKind(), draft: defaultModel()), finish)
+  ## The command line, in one of the modes (`modelModes`).
+  parseModes(args, modelSpec(), Raw(kind: modelKind(), draft: defaultModel()), finish)

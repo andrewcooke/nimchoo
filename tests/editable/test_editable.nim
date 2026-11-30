@@ -68,13 +68,24 @@ func kind(): Kind[Thing] =
     ],
   )
 
-proc finish(raw: Raw[Thing]): Parsed[Action[Thing]] {.nimcall, raises: [].} =
-  actionOf(raw)
+func finish(mode: ActionKind, raw: Raw[Thing]): Parsed[Action[Thing]] =
+  actionOf(raw, mode) # (the toy's modes are in the order of `ActionKind`)
 
 proc parse(args: varargs[string]): Parsed[Action[Thing]] =
-  parseCommand(
+  let modes = @[
+    mode("[--names PATTERN...]", plain("list them")),
+    mode("--add NAME [--base NAME] [VALUES]", plain("")),
+    mode("--edit NAME [--rename NEW] [VALUES]", plain("")),
+    mode("[--names PATTERN...] --delete", plain("delete them")),
+  ]
+  check modes[1 .. 2].mapIt(it.line) == changeModes(kind()).mapIt(it.line)
+  parseModes(
     @args,
-    Spec[Raw[Thing]](opts: options(kind()) & @[helpFlag(Raw[Thing])]),
+    Spec[Raw[Thing]](
+      opts: options(kind()) & @[helpFlag(Raw[Thing])],
+      modes: modes,
+      pieces: @[valuesPiece(kind())],
+    ),
     Raw[Thing](kind: kind()),
     finish,
   )
@@ -102,10 +113,13 @@ suite "editable: a type declared once":
       Thing(name: "y", size: 9, labels: @[])
     check edited(kind(), parse("--edit", "y", "--rename", "z").params, base).name == "z"
   test "the rules, in the type's words":
-    check parse("--size", "3").problem.contains("a value for a thing made with")
+    check parse("--size", "3").problem ==
+      "`--size` goes with `--add NAME` or `--edit NAME`"
+    check valuesPiece(kind()).line == "[--size N] [--labels L...]"
     check parse("--add", "a b").problem.contains("no spaces")
     check parse("--names", "a b").problem.contains("no spaces")
-    check parse("--add", "x", "--delete").problem.contains("one at a time")
+    check parse("--add", "x", "--delete").problem ==
+      "`--add` and `--delete` cannot be used together"
     check parse("--edit", "x").problem.contains("none were given")
     check parse("--add", "x", "--size", "200").problem.contains("a size from 0 to 100")
   test "the table: the name and each attribute; the selected in brackets where there is no colour":

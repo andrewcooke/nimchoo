@@ -20,9 +20,7 @@ type
     kind*: Kind[T]
       ## the declaration (the parse is made of plain procs: they read it here)
     add*, edit*, base*, rename*: Option[string]
-    delete*: bool
     names*: seq[string] ## `--names`: patterns of names
-    namesGiven*: bool
     draft*: T ## the values given, on a blank `T`
     given*: seq[string] ## the options of the attributes given (`--gamma`), in order
     steps*: Steps
@@ -94,8 +92,7 @@ proc takeRename[T](
 proc takeDelete[T](
     p: var Raw[T], name, value: string
 ): Problem {.nimcall, raises: [].} =
-  p.delete = true
-  fine
+  fine # (the mode says it)
 
 proc takeNames[T](
     p: var Raw[T], name: string, values: seq[string]
@@ -103,7 +100,6 @@ proc takeNames[T](
   if values.len == 0:
     return refuse(~"`{name}` needs a pattern")
   p.names.add values
-  p.namesGiven = true
   fine
 
 func one[T](
@@ -244,30 +240,29 @@ template listAttr*(
 
 # What is asked.
 
-func actionOf*[T](raw: Raw[T]): Parsed[Action[T]] =
-  ## The action the options ask for, or what is wrong with them.  (The values given are checked against the rest of the
-  ## thing only when it is made: `made`, `edited` and `Kind.check`.)
+func changeModes*[T](kind: Kind[T]): seq[Mode] =
+  ## The modes of `--add` and `--edit` (`core/modes`), for the type's command to put after those that list and delete;
+  ## `VALUES` is `valuesPiece`.
+  @[
+    mode("--add NAME [--base NAME] [VALUES]", ~"make a {kind.one}"),
+    mode("--edit NAME [--rename NEW] [VALUES]", ~"change a {kind.one}"),
+  ]
+
+func valuesPiece*[T](kind: Kind[T]): Piece =
+  ## `VALUES`: any of the attributes' options, as the lines of `changeModes` name them.
+  var parts: seq[string]
+  for a in kind.attrs:
+    parts.add "[" & a.opt.names[0] & " " & a.opt.metavar & "]"
+  piece("VALUES", parts.join(" "), ~"a value of the {kind.one}")
+
+func actionOf*[T](raw: Raw[T], asked: ActionKind): Parsed[Action[T]] =
+  ## The action of the mode found (`asked`: its modes say which options go together), or what is wrong with the names
+  ## given.  (The values given are checked against the rest of the thing only when it is made: `made`, `edited` and
+  ## `Kind.check`.)
   let kind = raw.kind
   func bad(why: Line): Parsed[Action[T]] =
     problemWith[Action[T]](why)
 
-  let actions = [raw.add.isSome, raw.edit.isSome, raw.delete].countIt(it)
-  if actions > 1:
-    return bad(~"`--add`, `--edit` and `--delete` are one at a time")
-  if raw.base.isSome and raw.add.isNone:
-    return bad(~"`--base` goes with `--add NAME`")
-  if raw.rename.isSome and raw.edit.isNone:
-    return bad(~"`--rename` goes with `--edit NAME`")
-  let changing = raw.add.isSome or raw.edit.isSome
-  if raw.given.len > 0 and not changing:
-    let first = raw.given[0]
-    return bad(
-      ~"`{first}` is a value for a {kind.one} made with `--add NAME` or changed with `--edit NAME`"
-    )
-  if raw.namesGiven and changing:
-    return bad(
-      ~"`--names` chooses the {kind.many} to list or delete: it does not go with `--add` or `--edit`"
-    )
   for n in raw.names:
     let why = kind.patternProblem(n)
     if why.isSome:
@@ -276,7 +271,8 @@ func actionOf*[T](raw: Raw[T]): Parsed[Action[T]] =
     let why = kind.nameProblem(n.get)
     if why.isSome:
       return bad(plain(why.get))
-  if raw.add.isSome:
+  case asked
+  of akAdd:
     parsedOk(
       Action[T](
         kind: akAdd,
@@ -286,7 +282,7 @@ func actionOf*[T](raw: Raw[T]): Parsed[Action[T]] =
         base: raw.base,
       )
     )
-  elif raw.edit.isSome:
+  of akEdit:
     if raw.given.len == 0 and raw.rename.isNone:
       return bad(
         ~"`--edit NAME` changes the values given after it (or `--rename NEW`): none were given"
@@ -300,9 +296,9 @@ func actionOf*[T](raw: Raw[T]): Parsed[Action[T]] =
         newName: raw.rename,
       )
     )
-  elif raw.delete:
+  of akDelete:
     parsedOk(Action[T](kind: akDelete, names: raw.names))
-  else:
+  of akList:
     parsedOk(Action[T](kind: akList, names: raw.names))
 
 func withGiven[T](kind: Kind[T], start: T, a: Action[T]): T =

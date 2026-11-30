@@ -59,27 +59,6 @@ template stepOptions*(P: typedesc, w: Words): seq[Opt[P]] =
     ),
   ]
 
-func stepProblem*(s: Steps, criteria: bool, w: Words): Problem =
-  ## What is wrong with the steps asked for, given whether there are criteria (none if nothing is).
-  let command = fmt"nch {w.command}"
-  if s.select and not (criteria or s.all):
-    return refuse(
-      ~"`--select` keeps what is listed as the {w.selection}, so it needs criteria or `--all`"
-    )
-  if s.also and not criteria:
-    return refuse(
-      ~"`--also` adds the {w.selection} to what the criteria find, so it needs criteria"
-    )
-  if s.within and s.all:
-    return refuse(
-      ~"`--within` searches the {w.selection} and `--all` {w.every}: one or the other"
-    )
-  if s.within and s.also:
-    return refuse(
-      ~"`--within` finds only selected {w.things}, and `--also` adds the {w.selection}: together they are the {w.selection} itself (<code {command}>)"
-    )
-  fine
-
 func step*(n: int, line: Line): Line =
   ## A numbered line of the usage's list of steps.
   plain(fmt"{n}. ") & line
