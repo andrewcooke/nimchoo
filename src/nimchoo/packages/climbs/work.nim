@@ -33,7 +33,7 @@ import ../ui/units
 {.push raises: [].}
 
 const
-  algorithmVersion* = 5
+  algorithmVersion = 5
     ## 5: an effort's start is measured from the start of the ride, not of its stretch.  4: a ride is read as its stretches of riding (importer/track.nim), and a climb or an effort never crosses a break.  3: the profile every 5 m and not smoothed.  2: a climb that is a repeat of a stored one but earned the ride no effort on it is a sector of its own
   ridePointLimit = 3_000_000 ## about 70 MB
 

@@ -145,7 +145,7 @@ proc table*(
         l.line
     )
 
-func footerDetail*(rows: seq[ListRow]): string =
+func footerDetail(rows: seq[ListRow]): string =
   ## ", 2,013.4km, 4d02h12m (13 running, 2 swimming)": the total distance and active time (of those that have them), and how
   ## many of each sport if there are several (a sport not recorded is "none"); "" for no rows.
   if rows.len == 0:

@@ -67,7 +67,7 @@ type
 
 const
   defaultStyle* = "default" ## the style around all text
-  shadeSeparator* = ',' ## between a shade's style and its fraction: `fitness,0.37`
+  shadeSeparator = ',' ## between a shade's style and its fraction: `fitness,0.37`
   firstStop* = "-0" ## the stop of a shade at 0: `fitness-0` (and `-1` at 1: `stopOf`)
   basicNames = [
     "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
@@ -484,7 +484,7 @@ const
     ## the styles of warnings and failures: what is in them is drawn all in them, backticks and all (no `codeStyle`
     ## inside), so that a message is one colour
 
-func isLineDrawing*(r: Rune): bool =
+func isLineDrawing(r: Rune): bool =
   ## Whether `r` is a box-drawing character (U+2500 to U+257F).
   int32(r) in 0x2500'i32 .. 0x257F'i32
 

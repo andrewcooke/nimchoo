@@ -19,7 +19,7 @@ import ./match
 {.push raises: [].}
 
 const
-  repeatLimit* = 0.5 ## a repeat if less than this fraction of each is outside the other
+  repeatLimit = 0.5 ## a repeat if less than this fraction of each is outside the other
   nearCopyLimit* = 0.2
     ## a near copy (the duplicates report) if less than this fraction of each is outside the other
   simplifyM = 2.0 ## metres of tolerance in simplifying a route before the buffer

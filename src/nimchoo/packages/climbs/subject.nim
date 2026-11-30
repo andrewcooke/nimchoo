@@ -12,7 +12,7 @@ import ./chosen
 proc selected(st: Session): int {.raises: [StoreError].} =
   chosenClimbs(st).len
 
-const climbsSubject* = Subject(
+const climbsSubject = Subject(
   name: "climbs",
   summary: ~"the climbs of the climbs selection (see `nch climbs --select`)",
   isDefault: false,

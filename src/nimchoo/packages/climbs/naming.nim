@@ -63,7 +63,7 @@ proc ensureSectorNames*(
       assignNumber(st, id)
       inc result.nothing
 
-func damagedText*(n: Named): string =
+func damagedText(n: Named): string =
   ## What to say about climbs that were not named because their route cannot be read.
   let one = n.damaged.len == 1
   let have = if one: "climb has" else: "climbs have"

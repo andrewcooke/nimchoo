@@ -49,8 +49,8 @@ type
     problem*: Option[string] ## why the log is disabled (none if it is not)
 
 const
-  defaultMaxBytes* = 5_000_000
-  defaultKeep* = 3
+  defaultMaxBytes = 5_000_000
+  defaultKeep = 3
   commandWidth = 8 ## columns of the command (longer ones push the rest along)
   eventWidth = 9 ## ... and of the event
 

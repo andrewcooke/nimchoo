@@ -68,7 +68,7 @@ static:
   # (the label holds the longest name and a mark: `calendarLines`; the year has a space before it)
   doAssert labelWidth >= monthNames.mapIt(it.len).max + 1 and yearWidth >= 5
 
-func cellWidth*(s: Screen): int =
+func cellWidth(s: Screen): int =
   ## The width of a day in the calendar: 3 with colour (the day is coloured), 5 without.
   (if s.colour: 3 else: 5)
 
@@ -100,7 +100,7 @@ func dayCell(day: int, kind: DayKind, s: Screen): Line =
     let marked = kind == dkMarked
     ~" " & bracketed(plain(text), marked) & (if marked: @[] else: ~" ")
 
-proc monthsOf*(marks: seq[UnixTime], zone: Timezone): seq[int] =
+proc monthsOf(marks: seq[UnixTime], zone: Timezone): seq[int] =
   ## The months (year * 12 + month - 1) with a mark, in order.
   for t in marks:
     let d = t.toTime.inZone(zone)

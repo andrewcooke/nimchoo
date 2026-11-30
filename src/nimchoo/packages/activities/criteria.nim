@@ -571,7 +571,7 @@ proc parseArgs*(
     args, criteriaSpec(offered), ListState(zone: zone, offered: offered), finish
   )
 
-func textSql*(
+func textSql(
     column, name: string,
     typed: seq[string],
     exact: seq[Option[string]],
@@ -603,7 +603,7 @@ func textSql*(
       result.args.add (n, arg(e.get))
   result.text = " and (" & parts.join(" or ") & ")"
 
-func pathSql*(paths: seq[string]): Sql =
+func pathSql(paths: seq[string]): Sql =
   ## " and (instr(fold(f.name), :path0) > 0 or exists (select 1 from seen_file ...))": the text found in any path the
   ## file was imported from (a file can have been seen at several), or in the file's name; whatever its case and
   ## accents (see fold.nim).
@@ -618,7 +618,7 @@ func pathSql*(paths: seq[string]): Sql =
     result.args.add (n, arg(foldText(t.strip)))
   result.text = " and (" & parts.join(" or ") & ")"
 
-func datesSql*(days: seq[Day]): Sql =
+func datesSql(days: seq[Day]): Sql =
   ## " and ((a.start_epoch >= :day0 and a.start_epoch < :dayEnd0) or ...)": the activity starts on one of the days.
   if days.len == 0:
     return

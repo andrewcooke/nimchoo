@@ -430,7 +430,7 @@ proc resolveScope(
   result.invert = scope.inverts
   result.limit = scope.limitOf
 
-proc matchingIds*(
+proc matchingIds(
     st: Session, scope: Scope, zone: Timezone
 ): tuple[ids: seq[int64], notes: seq[Line]] {.raises: [StoreError].} =
   ## The ids of the current user's activities the scope means: the selection if there are no criteria and no `--all`,

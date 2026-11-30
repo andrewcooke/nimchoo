@@ -47,7 +47,7 @@ proc pickActivities(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
 proc selected(st: Session): int {.raises: [StoreError].} =
   selectedIds(st).len
 
-const activitySubject* = Subject(
+const activitySubject = Subject(
   name: "activity",
   summary: ~"the inside of each selected activity, over its own time (tick them on the page; see `nch activities --select`)",
   isDefault: false,
@@ -137,7 +137,7 @@ template channelMaker(ch: ChannelKind): MakeActivityPlot =
       points.add (int64(t), v * factor)
     seriesOf(st, id, points)
 
-proc alongPositions*(st: Session, id: ActivityId): seq[Point] {.raises: [StoreError].} =
+proc alongPositions(st: Session, id: ActivityId): seq[Point] {.raises: [StoreError].} =
   ## The distance in metres along the activity's positions (after cleaning), at each of them, adding up within each
   ## stretch of riding and not across a break (a car, a GPS error): for an activity whose device gave no distance.
   var total = 0.0
@@ -205,7 +205,7 @@ const breakStyles = block:
     )
   styles
 
-proc makeBreaks*(
+proc makeBreaks(
     st: Session, id: ActivityId
 ): PlotData {.nimcall, raises: [StoreError].} =
   ## The breaks of the activity as rules: a series for each kind it has (drawn as `breakStyles` says), each point a

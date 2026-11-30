@@ -11,7 +11,7 @@ import ../user/session
 proc selected(st: Session): int {.raises: [StoreError].} =
   selectedIds(st).len
 
-const activitiesSubject* = Subject(
+const activitiesSubject = Subject(
   name: "activities",
   summary: ~"the activities of the selection (see `nch activities --select`)",
   isDefault: true,

@@ -99,7 +99,7 @@ func duration*(seconds: float): string =
   else:
     $m & ":" & align($s, 2, '0')
 
-const nameWidth* = 30
+const nameWidth = 30
 
 func cut*(name: string, width = nameWidth): string =
   ## A name no wider than `width` characters; a longer one ends in "...", but a trailing subscript number is kept.

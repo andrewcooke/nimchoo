@@ -178,7 +178,7 @@ func unknown(what, asked: string, names: seq[string]): Line =
     let all = names.sorted.join(" ")
     ~"no {what} is called '{asked}' (they are: {all})"
 
-proc packagesMain*(g: Globals, args: seq[string]): int {.raises: [].} =
+proc packagesMain(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch packages ARGS`; returns the exit status.
   let parsed = parseArgs(args)
   case parsed.kind

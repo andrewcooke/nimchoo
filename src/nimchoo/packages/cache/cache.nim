@@ -18,10 +18,11 @@ const
 
 func isNameChar(c: char): bool =
   c in {'a' .. 'z', '0' .. '9'}
+
 func isValueChar(c: char): bool =
   c in {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '.', '_', ',', '-'}
 
-func isCommandName*(s: string): bool =
+func isCommandName(s: string): bool =
   ## "ff": lower case letters and digits, not empty.
   s.len > 0 and s.allIt(it.isNameChar)
 
