@@ -496,8 +496,7 @@ func finish(st: ListState): Parsed[Request] =
     problemWith[Request](why)
 
   var w = st.where
-  discard w.settle(true)
-    # (--radius alone: around where the latest started; never refused here)
+  w.settle() # (--radius alone: around where the latest started; never refused here)
   let filters = filtersOf(st.c, w)
   let given = st.criteriaGiven or w.given
   if st.steps.all and filters.len > 0:

@@ -30,16 +30,14 @@ suite "near: a point, a place or a reference, and the radius":
     check startKm(none(Distance)) == 10.0 and passKm(none(Distance)) == 1.0
     check startKm(some(Distance(2500.0))) == 2.5 and
       passKm(some(Distance(2500.0))) == 2.5
-  test "a radius alone is from latest for the activities, and refused for the others":
+  test "a radius alone is from latest (for the activities: the others' modes refuse it)":
     var w = Where(radius: some(Distance(3000.0)))
-    check w.settle(true).problemText == "" and w.start.kind == nkLatest
-    var x = Where(radius: some(Distance(3000.0)))
-    check x.settle(false).problemText.contains("goes with `--from` or `--near`")
+    w.settle()
+    check w.start.kind == nkLatest
     var y =
       Where(radius: some(Distance(3000.0)), passes: Spot(kind: nkPlace, place: "a"))
-    check y.settle(false).problemText == "" and y.start.kind == nkNone
-    var z: Where
-    check z.settle(false).problemText == "" and not z.hasPlace
+    y.settle()
+    check y.start.kind == nkNone
   test "the help says what is searched, and has latest only where it is allowed":
     check nearHelp("the climbs", false)[0].plainText.startsWith("the climbs that start")
     check "latest" notin nearHelp("the climbs", false)[0].plainText

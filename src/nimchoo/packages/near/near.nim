@@ -86,19 +86,10 @@ func takeRadius*(w: var Where, v: string): Problem =
   w.radius = r
   fine
 
-func settle*(w: var Where, references: bool): Problem =
-  ## `--radius` goes with `--from` or `--near`.  Alone it means `--from latest` where there is a latest (`references`: the
-  ## activities), and is refused elsewhere.
+func settle*(w: var Where) =
+  ## `--radius` alone means `--from latest` (the activities, whose modes allow it alone: elsewhere they refuse it).
   if w.radius.isSome and w.start.kind == nkNone and w.passes.kind == nkNone:
-    if references:
-      w.start = Spot(kind: nkLatest)
-    else:
-      return refuse(~"`--radius` goes with `--from` or `--near`")
-  fine
-
-func hasPlace*(w: Where): bool =
-  ## Whether a point or a radius was given.
-  w.start.kind != nkNone or w.passes.kind != nkNone or w.radius.isSome
+    w.start = Spot(kind: nkLatest)
 
 func nearHelp*(thing: string, references: bool): array[3, Line] =
   ## The help of `--from`, `--near` and `--radius`.  `thing` is what is searched ("activities", "the climbs"); with
@@ -131,6 +122,12 @@ func nearHelp*(thing: string, references: bool): array[3, Line] =
 
 func pointMetavar(references: bool): string =
   if references: "LAT,LON|PLACE|latest" else: "LAT,LON|PLACE"
+
+func placePiece*(references: bool): Piece =
+  ## The piece `PLACE` of a command's modes (`core/modes`): `--from` and `--near`, either or both.  `--radius` is the
+  ## command's to place: with them (`[PLACE [--radius DISTANCE]]`), or alone too where it means `--from latest`.
+  let m = pointMetavar(references)
+  piece("PLACE", "[--from " & m & "] [--near " & m & "]", ~"`--from` or `--near`")
 
 template nearOptions*(
     P: typedesc, field: untyped, thing: string, references: bool, indent: int = 0

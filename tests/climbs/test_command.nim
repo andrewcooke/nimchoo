@@ -69,7 +69,6 @@ suite "nch climbs":
     check climbsCommand.run(globals(path), @["--names", "unnamed"]) == exitOk
       # (nothing is selected)
     check climbsCommand.run(globals(path), @["--names", "nonesuch"]) == exitOk
-    check climbsCommand.run(globals(path), @["--names", "unnamed", "--all"]) == exitOk
 
   test "--all --delete: nothing without -y; with -y the climbs and their efforts go, the rides stay, and they come back":
     let s = fresh("command-delete")

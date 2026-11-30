@@ -32,19 +32,7 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch climbs`, described (for tab completion).
   climbSpec().argsDoc
 
-const
-  synopsis = """usage: nch [--db PATH] [--user NAME] climbs [-v] [--everyone]
-       nch [--db PATH] [--user NAME] climbs CRITERIA [--within | --also] [--select] [-v] [--everyone]
-       nch [--db PATH] [--user NAME] climbs --all [--select] [-v] [--everyone]
-       nch climbs --all --delete
-       nch climbs --edit NAME --rename NEW
-       nch climbs --edit NAME --auto
-       nch climbs --edit NAME --retire
-       nch climbs --edit NAME --unretire
-       nch climbs --retired
-       nch climbs --duplicates"""
-
-  intro = ~~"""
+const intro = ~~"""
   show the climbs selection (with criteria, or `--all`, the climbs they find among all of them; `--select` keeps those as the selection; an import selects the climbs of what it imported).
   with criteria (or `--all`), the climbs listed are found in these steps:
   1. start with all the climbs (those not retired).
@@ -66,7 +54,13 @@ const notes = ~~"""
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
-  usageOf(synopsis, room, intro, climbSpec().docs, notes)
+  usageOf(
+    modeSynopsis(commandName, dbAndUser, climbSpec().modes, room),
+    room,
+    intro,
+    climbSpec().docs,
+    notes,
+  )
 
 func retiredText(n: int): string =
   ## Said when a list leaves out the retired climbs.

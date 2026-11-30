@@ -76,8 +76,18 @@ type
     of caDeleteAll, caRetired, caDuplicates:
       discard
 
+  ClimbMode = enum
+    ## what the command line may be: each a line of the synopsis (`modes`)
+    cmSelection
+    cmFound
+    cmAll
+    cmDelete
+    cmEdit
+    cmRetired
+    cmDuplicates
+
   Raw = object ## what the options fill in
-    help, editing, auto, retire, unretire, retired, duplicates, delete: bool
+    help, auto, retire, unretire, retired, duplicates, delete: bool
     verbose, everyone, ridden, invert: bool
     steps: Steps ## --all, --select, --also, --within
     name, rename: string
@@ -128,9 +138,38 @@ const words* = Words(
   selection: "climbs selection",
 ) ## how the climbs are named in the steps that involve the selection
 
+func climbModes(): seq[Mode] =
+  ## The modes, in the order of `ClimbMode`.
+  @[
+    mode("[-v] [--everyone]", ~"the climbs selection"),
+    mode(
+      "CRITERIA [--invert] [--within | --also] [--select] [-v] [--everyone]",
+      ~"the climbs the criteria find",
+    ),
+    mode("--all [--select] [-v] [--everyone]", ~"every climb"),
+    mode("--all --delete", ~"delete every climb"),
+    mode(
+      "--edit NAME (--rename NEW | --auto | --retire | --unretire)", ~"change one climb"
+    ),
+    mode("--retired", ~"the retired climbs"),
+    mode("--duplicates", ~"the climbs that overlap"),
+  ]
+
+func climbPieces(): seq[Piece] =
+  @[
+    placePiece(false),
+    piece(
+      "CRITERIA",
+      "[--names TEXT...] [--ridden] [PLACE [--radius DISTANCE]] [--categories CAT...]",
+      ~"criteria",
+    ),
+  ]
+
 func climbSpec*(): Spec[Raw] =
-  ## The options of `nch climbs`: the options that change a climb go under `--edit`.
+  ## The options of `nch climbs`, and its modes: the options that change a climb go under `--edit`.
   result = Spec[Raw](
+    modes: climbModes(),
+    pieces: climbPieces(),
     opts:
       @[
         listOption[Raw](
@@ -185,7 +224,15 @@ func climbSpec*(): Spec[Raw] =
           "NAME",
           ~"change that climb, with one of the following.  NAME is a climb's name as `--all` shows it, its number included where several share a name: \"Morro La Cabra₁\" (\"Morro La Cabra 1\" and \"Morro La Cabra1\" do as well).  The number is kept: it never changes",
           completion = completesFrom(completeClimbNames),
-          body = (p.editing = true; p.name = value; fine),
+          body = (
+            block:
+              if value.strip.len == 0:
+                return refuse(
+                  ~"`{name}` needs the name of a climb, as `nch climbs --all` shows it"
+                )
+              p.name = value
+              fine
+          ),
         ),
         custom(
           Raw,
@@ -249,9 +296,9 @@ func passKm*(c: ClimbCriteria): float =
   ## The radius of `--near`.
   passKm(c.radius)
 
-func criteriaOf(raw: Raw): Option[ClimbCriteria] =
-  ## The criteria given (none: there are none).
-  let c = ClimbCriteria(
+func criteriaOf(raw: Raw): ClimbCriteria =
+  ## The criteria given (none, with `--all`: every climb).
+  ClimbCriteria(
     names: raw.names,
     ridden: raw.ridden,
     start: raw.where.start,
@@ -260,72 +307,32 @@ func criteriaOf(raw: Raw): Option[ClimbCriteria] =
     categories: raw.categories,
     invert: raw.invert,
   )
-  if c.given:
-    some(c)
-  else:
-    none(ClimbCriteria)
 
-func finish(raw: Raw): Parsed[Params] =
-  func bad(why: Line): Parsed[Params] =
-    problemWith[Params](why)
-
-  let changes =
-    (if raw.rename.len > 0: 1 else: 0) + (if raw.auto: 1 else: 0) +
-    (if raw.retire: 1 else: 0) + (if raw.unretire: 1 else: 0)
-  if raw.editing:
-    if raw.name.strip.len == 0:
-      return bad(~"`--edit` needs the name of a climb, as `nch climbs --all` shows it")
-    if changes == 0:
-      return bad(
-        ~"`--edit` needs something to change: `--rename NEW`, `--auto`, `--retire` or `--unretire`"
-      )
-    if changes > 1:
-      return bad(
-        ~"`--rename`, `--auto`, `--retire` and `--unretire` cannot be used together"
-      )
-    if raw.retired or raw.duplicates or raw.steps.all:
-      return bad(
-        ~"`--all`, `--retired` and `--duplicates` list climbs: they do not go with `--edit`"
-      )
-  elif changes > 0:
-    return
-      bad(~"`--rename`, `--auto`, `--retire` and `--unretire` go with `--edit NAME`")
-  if (if raw.retired: 1 else: 0) + (if raw.duplicates: 1 else: 0) +
-      (if raw.steps.all: 1 else: 0) > 1:
-    return bad(~"`--all`, `--retired` and `--duplicates` cannot be used together")
-  if raw.delete:
-    if not raw.steps.all:
-      return bad(
-        ~"`--delete` needs `--all`: the climbs are never deleted one at a time (to hide one: `--edit NAME --retire`)"
-      )
-    if raw.editing or raw.retired or raw.duplicates:
-      return bad(~"`--delete` does not go with `--edit`, `--retired` or `--duplicates`")
-  let criteria = criteriaOf(raw)
-  let tidying = raw.editing or raw.delete or raw.retired or raw.duplicates
-  if tidying and (
-    criteria.isSome or raw.steps.select or raw.steps.also or raw.steps.within or
-    raw.invert or raw.where.hasPlace
-  ):
-    return bad(
-      ~"the criteria choose climbs to list: they do not go with `--edit`, `--delete`, `--retired` or `--duplicates`"
-    )
-  if (raw.verbose or raw.everyone) and tidying:
-    return bad(
-      ~"`-v` and `--everyone` go with the attempts: `nch climbs` (with criteria, or `--all`) shows them"
-    )
-  if raw.invert and criteria.isNone:
-    return bad(~"`--invert` needs criteria to turn round")
-  var w = raw.where
-  let radiusAlone = w.settle(false)
-  if radiusAlone.isSome:
-    return bad(radiusAlone.get)
-  let stepsWrong = stepProblem(raw.steps, criteria.isSome, words)
-  if stepsWrong.isSome:
-    return bad(stepsWrong.get)
+func finish(mode: ClimbMode, raw: Raw): Parsed[Params] =
+  ## The parameters of the mode found (the modes say what goes together).
   let attempts = Attempts(verbose: raw.verbose, everyone: raw.everyone)
-  if raw.delete:
+  case mode
+  of cmSelection:
+    parsedOk(
+      Params(action: caList, list: Listing(kind: lkSelection, attempts: attempts))
+    )
+  of cmFound, cmAll:
+    parsedOk(
+      Params(
+        action: caList,
+        list: Listing(
+          kind: lkFound,
+          attempts: attempts,
+          criteria: criteriaOf(raw),
+          select: raw.steps.select,
+          among: raw.steps.among,
+          also: raw.steps.also,
+        ),
+      )
+    )
+  of cmDelete:
     parsedOk(Params(action: caDeleteAll))
-  elif raw.editing:
+  of cmEdit:
     let change =
       if raw.rename.len > 0:
         Change(kind: ckRename, newName: raw.rename)
@@ -336,30 +343,11 @@ func finish(raw: Raw): Parsed[Params] =
       else:
         Change(kind: ckUnretire)
     parsedOk(Params(action: caEdit, edit: Edit(climb: raw.name, change: change)))
-  elif raw.retired:
+  of cmRetired:
     parsedOk(Params(action: caRetired))
-  elif raw.duplicates:
+  of cmDuplicates:
     parsedOk(Params(action: caDuplicates))
-  elif criteria.isSome or raw.steps.all:
-    parsedOk(
-      Params(
-        action: caList,
-        list: Listing(
-          kind: lkFound,
-          attempts: attempts,
-          criteria: criteria.get(ClimbCriteria()),
-          select: raw.steps.select,
-          among: raw.steps.among,
-          also: raw.steps.also,
-        ),
-      )
-    )
-  else:
-    parsedOk(
-      Params(action: caList, list: Listing(kind: lkSelection, attempts: attempts))
-    )
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
-  ## `nch climbs` (the climbs selection), criteria or `--all` (and `--select`), `--retired`, `--duplicates`,
-  ## `--delete --all -f`, `--edit NAME --rename NEW`, `--edit NAME --auto`, `--edit NAME --retire`, `--edit NAME --unretire`.
-  parseCommand(args, climbSpec(), Raw(), finish)
+  ## The command line, in one of the modes (`climbModes`).
+  parseModes(args, climbSpec(), Raw(), finish)

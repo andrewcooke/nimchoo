@@ -23,12 +23,13 @@ suite "climbs: the command line":
     let a = parseArgs(@["--edit", "X", "--auto"])
     check a.problem.len == 0 and a.params.edit.change.kind == ckAuto
   test "mistakes":
-    check parseArgs(@["--edit", "X"]).problem.contains("something to change")
+    check parseArgs(@["--edit", "X"]).problem ==
+      "`--edit` needs one of `--rename NEW`, `--auto`, `--retire`, `--unretire`"
     check parseArgs(@["--edit", "X", "--rename", "Y", "--auto"]).problem.contains(
       "cannot be used together"
     )
-    check parseArgs(@["--rename", "Y"]).problem.contains("go with `--edit NAME`")
-    check parseArgs(@["--auto"]).problem.contains("go with `--edit NAME`")
+    check parseArgs(@["--rename", "Y"]).problem == "`--rename` goes with `--edit NAME`"
+    check parseArgs(@["--auto"]).problem == "`--auto` goes with `--edit NAME`"
     check parseArgs(@["--edit", " ", "--auto"]).problem.contains("needs the name")
     check parseArgs(@["Cerro"]).problem.contains("`--edit Cerro --rename NEW`")
   test "names that are refused":
@@ -51,8 +52,8 @@ suite "climbs: retiring":
       ckUnretire
     check parseArgs(@["--retired"]).params.action == caRetired
     check parseArgs(@["--duplicates"]).params.action == caDuplicates
-    check parseArgs(@["--retire"]).problem.contains("go with `--edit NAME`")
-    check parseArgs(@["--unretire"]).problem.contains("go with `--edit NAME`")
+    check parseArgs(@["--retire"]).problem == "`--retire` goes with `--edit NAME`"
+    check parseArgs(@["--unretire"]).problem == "`--unretire` goes with `--edit NAME`"
     check parseArgs(@["--edit", "X", "--retire", "--unretire"]).problem.contains(
       "cannot be used together"
     )
@@ -64,19 +65,17 @@ suite "climbs: retiring":
       "cannot be used together"
     )
     check parseArgs(@["--all", "--retired"]).problem.contains("cannot be used together")
-    check parseArgs(@["--edit", "X", "--retire", "--retired"]).problem.contains(
-      "do not go with `--edit`"
-    )
-    check parseArgs(@["--edit", "X", "--retire", "--all"]).problem.contains(
-      "do not go with `--edit`"
-    )
+    check parseArgs(@["--edit", "X", "--retire", "--retired"]).problem ==
+      "`--edit` and `--retired` cannot be used together"
+    check parseArgs(@["--edit", "X", "--retire", "--all"]).problem ==
+      "`--all` and `--edit` cannot be used together"
 
 suite "climbs params: --delete":
   test "--delete needs --all, and -y answers it":
     let c = parseArgs(@["--all", "--delete", "-y"])
     check c.problem == "" and c.params.action == caDeleteAll and c.yOrN == ynYes
       # (twice: no pause)
-    check parseArgs(@["--delete"]).problem.contains("needs `--all`")
+    check parseArgs(@["--delete"]).problem == "`--delete` goes with `--all`"
     check parseArgs(@["--all", "--delete", "--retired"]).problem.len > 0
     check parseArgs(@["--all", "--delete", "--edit", "X", "--retire"]).problem.len > 0
 
@@ -133,9 +132,10 @@ suite "climbs params: criteria":
       check parseArgs(@["--near", "0,0", "--radius", bad]).problem.contains("radius")
 
   test "--all --radius is refused, and --radius alone":
-    check parseArgs(@["--all", "--radius", "3km"]).problem.contains(
-      "goes with `--from` or `--near`"
-    )
+    check parseArgs(@["--all", "--radius", "3km"]).problem ==
+      "`--radius` does not go with `--all`"
+    check parseArgs(@["--radius", "3km"]).problem ==
+      "`--radius` goes with `--from` or `--near`"
   test "--select keeps what --all finds too; --save is gone":
     check parseArgs(@["--all", "--select"]).params.list.select
     check parseArgs(@["--ridden", "--save"]).problem.len > 0
@@ -146,15 +146,15 @@ suite "climbs params: criteria":
     let w = parseArgs(@["--categories", "1", "--within", "--select"]).params.list
     check w.select and w.among == amSelection
     check parseArgs(@["--ridden", "--also", "--select"]).problem == ""
-    check parseArgs(@["--also"]).problem.contains("needs criteria")
-    check parseArgs(@["--within", "--all"]).problem.contains("one or the other")
-    check parseArgs(@["--ridden", "--within", "--also"]).problem.contains(
-      "the climbs selection itself"
-    )
+    check parseArgs(@["--also"]).problem == "`--also` goes with criteria"
+    check parseArgs(@["--within", "--all"]).problem ==
+      "`--within` does not go with `--all`"
+    check parseArgs(@["--ridden", "--within", "--also"]).problem ==
+      "`--within` and `--also` cannot be used together"
 
   test "mistakes":
-    check parseArgs(@["--select"]).problem.contains("needs criteria or `--all`")
-    check parseArgs(@["--invert"]).problem.contains("needs criteria")
+    check parseArgs(@["--select"]).problem == "`--select` goes with criteria or `--all`"
+    check parseArgs(@["--invert"]).problem == "`--invert` goes with criteria"
     check parseArgs(@["--radius", "3"]).problem.contains(
       "goes with `--from` or `--near`"
     )
@@ -165,7 +165,9 @@ suite "climbs params: criteria":
     check parseArgs(@["--near", "0,0", "--radius", "0"]).problem.contains("radius")
       # (a bare 0 is read as 0km, and refused: there is no use asking)
     check parseArgs(@["--categories", "5"]).problem.contains("not a category")
-    check parseArgs(@["--ridden", "--retired"]).problem.contains("do not go with")
-    check parseArgs(@["--ridden", "--edit", "X", "--retire"]).problem.contains(
-      "do not go with"
-    )
+    check parseArgs(@["--ridden", "--retired"]).problem ==
+      "`--ridden` does not go with `--retired`"
+    check parseArgs(@["--ridden", "--edit", "X", "--retire"]).problem ==
+      "`--ridden` does not go with `--edit`"
+    check parseArgs(@["--all", "--names", "x"]).problem ==
+      "`--names` does not go with `--all`"
