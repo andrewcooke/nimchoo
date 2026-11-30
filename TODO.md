@@ -64,6 +64,11 @@ blend, the tests in parallel, completion of positionals, each view's default sub
 * **A spike in the speed at the start of an activity** (the author, 2026-11-30, the walk of 2024-04-07): probably GPS
   (the device's speed from GPS before its fix settles).  Look at the records, and whether `channels` should drop or the
   plot mark the first readings, as the cadence's doublings are undone.
+* **The plot's wheel scrolls the page outside a chart** (the author, 2026-11-30): over a chart the wheel zooms, as now;
+  when a turn of the wheel starts outside every chart (between panels, the list of rides) it scrolls the page.  The
+  listener is on the panels' container (`plot/page.html`, "The wheel zooms every panel ..."), so it catches the wheel
+  everywhere there: zoom only when the pointer is over a chart, and keep a turn that started outside one a scroll, even
+  as it passes over a chart.
 * **Pace on the plot of an activity** (the author, 2026-11-30): min/km beside the speed, for runs and walks especially.
   Options to weigh: a frame of its own (`pace`, a panel), or on the speed's panel with a second scale on the right (the
   page draws one y axis a panel now); pace is the inverse of speed, so standing still is infinite: say how it is drawn
