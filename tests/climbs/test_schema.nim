@@ -77,8 +77,7 @@ suite "climbs: the tables":
         activityId = a,
       )
     s.db.execute(
-      "insert into climbs_done(activity_id, version) values (:activityId, 1)",
-      activityId = a,
+      "insert into climbs_done(activity_id) values (:activityId)", activityId = a
     )
     check s.count("effort") == 2 and s.count("climbs_done") == 1
     s.db.execute("delete from sector where id = 2")

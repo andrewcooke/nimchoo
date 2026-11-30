@@ -155,9 +155,7 @@ suite "delete: the command":
       """insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
       select 1, id, 1, 61, 60, 0 from activity"""
     )
-    s.db.execute(
-      "insert into climbs_done(activity_id, version) select id, 1 from activity"
-    )
+    s.db.execute("insert into climbs_done(activity_id) select id from activity")
     s.close()
     check run(d, "--no") == exitFailure
     let before = openSession(d, allFragments, access = allAccess)

@@ -34,7 +34,7 @@ proc fresh(name: string): Session =
   db.execute(
     "insert into sector(id, length_m, gain_m, gradient, name) values (1, 500, 40, 8, 'x')"
   )
-  db.execute("insert into climbs_done values (1, 1)")
+  db.execute("insert into climbs_done values (1)")
 
 proc effort(db: DbConn, startT, finishT: int) =
   db.execute(

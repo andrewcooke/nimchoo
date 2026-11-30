@@ -14,8 +14,8 @@
 ## did not ride.
 ##
 ## Each activity is one transaction, and is then recorded in `climbs_done` (also when nothing was
-## found), with the version of the method.  If the method changes the version does, and
-## `clearClimbs` (`nch climbs --all --delete`) starts again.
+## found), so that it is not looked at again.  When the method changes, the database is rebuilt
+## (or `clearClimbs`, `nch climbs --all --delete`, starts the climbs again).
 
 import std/[math, options, tables]
 import ../db/statement
@@ -32,10 +32,7 @@ import ../ui/units
 
 {.push raises: [].}
 
-const
-  algorithmVersion = 5
-    ## 5: an effort's start is measured from the start of the ride, not of its stretch.  4: a ride is read as its stretches of riding (importer/track.nim), and a climb or an effort never crosses a break.  3: the profile every 5 m and not smoothed.  2: a climb that is a repeat of a stored one but earned the ride no effort on it is a sector of its own
-  ridePointLimit = 3_000_000 ## about 70 MB
+const ridePointLimit = 3_000_000 ## about 70 MB
 
 type
   Worked* = object
@@ -255,9 +252,7 @@ proc workOn(
               result.efforts +=
                 insertEffort.addEfforts(sector, other, overRide(route, otherRide))
   st.db.execute(
-    "insert into climbs_done(activity_id, version) values (:activityId, :version)",
-    activityId = id,
-    version = algorithmVersion,
+    "insert into climbs_done(activity_id) values (:activityId)", activityId = id
   )
 
 proc ensureClimbs*(
@@ -265,16 +260,7 @@ proc ensureClimbs*(
     progress: proc(done, total: int, soFar: Worked) {.closure, raises: [].} = nil,
 ): Worked {.raises: [StoreError].} =
   ## Look at the activities that have not been looked at, and bring the sectors and efforts up to
-  ## date.  An error if some were looked at by another version of the method.
-  if st.db.scalar(
-    int,
-    "select count(*) from climbs_done where version != :version",
-    version = algorithmVersion,
-  ) != 0:
-    raiseStore(
-      "the climbs were worked out by another version of the method: " &
-        "run `nch climbs --all --delete` and ask for them again"
-    )
+  ## date.
   let todo = st.db.query(
     ActivityId,
     "select a.id from activity a left join climbs_done d on d.activity_id = a.id " &

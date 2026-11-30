@@ -76,9 +76,7 @@ suite "climbs frames: they only read":
     let s = openSession(w.db, allFragments, access = allAccess)
     defer:
       s.close()
-    s.db.execute(
-      "insert into climbs_done(activity_id, version) select id, 1 from activity"
-    )
+    s.db.execute("insert into climbs_done(activity_id) select id from activity")
     check frameOf("climbs").make(s).warnings.len == 0
 
 suite "climbs frames: gates and efforts":

@@ -115,7 +115,7 @@ suite "climbs: the sectors a ride may have gone over":
     let b = s.addActivity("b")
     s.visit(b, -70.600, -33.400, 100)
     s.visit(b, -70.590, -33.390, 200)
-    s.db.execute("insert into climbs_done(activity_id, version) values (:a, 4)", a = a)
+    s.db.execute("insert into climbs_done(activity_id) values (:a)", a = a)
     check s.db.query(int64, ridesThroughSql, sector = sector) ==
       @[a] # (b has not been looked at)
   test "a pass across a gap in the samples, the gate crossed between two samples 90 m apart, is found":

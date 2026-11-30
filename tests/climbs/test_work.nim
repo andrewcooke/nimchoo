@@ -2,7 +2,6 @@ import nimchoo/packages/db/statement
 import std/[strutils, unittest]
 import nimchoo/packages/climbs/work
 import nimchoo/packages/db/store
-import nimchoo/core/errors
 import ../support/[climbdata, invariants, userdata]
 
 suite "climbs: working them out":
@@ -167,18 +166,12 @@ suite "climbs: working them out":
     check describe(Counts(sectors: 9, efforts: 20, manual: 3)).endsWith(
       "; 3 names given by hand are lost"
     )
-  test "a change of the method is noticed; clearing starts again":
-    let s = fresh("version")
+  test "clearing starts again":
+    let s = fresh("clear")
     defer:
       s.close()
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
     discard ensureClimbs(s)
-    s.db.execute("update climbs_done set version = 0")
-    try:
-      discard ensureClimbs(s)
-      check false
-    except StoreError as e:
-      check "nch climbs --all --delete" in e.msg
     check countClimbs(s) == Counts(sectors: 1, efforts: 1)
     clearClimbs(s)
     check countClimbs(s) == Counts()

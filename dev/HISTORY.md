@@ -4,6 +4,29 @@ The finished tasks and the reasoning behind decisions, as TODO.md held them unti
 became open work only).  **Not current guidance**: names of commands, files and modules here are those of their
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.
 
+## No version of the climbs method; worked-out data and future users (2026-11-29, the author's)
+
+`climbs/work.nim` kept `algorithmVersion` (5), recorded in `climbs_done` for each ride looked at, and `ensureClimbs` refused
+to go on when a row had another (run `nch climbs --all --delete`).  It came from when the method kept changing and the
+climbs were worked out again without rebuilding: 2, a climb that repeats a stored one but earned the ride no effort is a
+sector of its own; 3, the profile every 5 m, not smoothed; 4, a ride read as its stretches of riding, a climb or an effort
+never crossing a break; 5, an effort's start measured from the start of the ride, not of its stretch.  Deleted
+(`climbs/002-no-version.sql` drops the column): it was the only such check, though much else is worked out and kept
+(impulses, climb names, `sector_gate_cell`, the names' cells, and everything the importer writes), and the database is
+rebuilt from the FIT files whenever the method changes.  Found by `nimble unused` (exported, used only in its module).
+
+For when there are users (not built: nothing needs it yet).  The data are of three kinds: the **source** (the FIT files),
+what is **made by hand** (users and profiles, landmarks, tags, renamed climbs, `ff` models, selections), which cannot be
+worked out again, and what is **worked out** from the source, which always can.  Most worked-out data are already made
+when first wanted and kept (climbs, impulses, names), so to work them out again is to delete the rows; what the importer
+writes needs the FIT files read again.  Options weighed: (A) each package says in its `package.nim` which of its tables are
+worked out, and a version; the `db` package, when the database is opened, empties those of a package whose version
+changed, and they are made again when wanted (the importer's: read the files again, or say which to import again); what
+is made by hand is never touched.  (B) numbered steps, like the fragments, that say what to work out again: more
+flexible, but code for each change.  (C) rebuild everything, saving and restoring what is made by hand: simplest, but a
+second list of those tables to keep in step.  Chosen for then: A.  The one version of the climbs would not have grown
+into it.  Rebuild: no (the fragment applies when the database is opened).
+
 ## A session is cut at a break of more than 12 hours (2026-11-26, the author's)
 
 `~/fit/bike/bowman/2026-01-08-tyo.fit` held two rides: 25 minutes on 8 January, the Edge switched off without saving,
