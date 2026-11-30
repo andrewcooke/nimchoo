@@ -1,6 +1,6 @@
 # A ride's altitude: the device's and a terrain model's, blended (the design, 2026-11-28)
 
-Steps 1 to 3 done (2026-11-30); next: step 4, choosing σ.  Each step is built only with the author's approval.
+Done (2026-11-30): steps 1 to 5.  σ stays 100 m (step 4).  The history is in dev/HISTORY.md.  Each step is built only with the author's approval.
 
 ## Why
 
@@ -203,10 +203,25 @@ done when the altitude is read, so σ can change without rewriting anything.  Th
    1,052 to 1,125 m after; Cuesta de Chacabuco 659 m and 677 m; Cerro El Medio 893 m and 888 m).  To look at in step 4:
    some climbs are gone or changed whose names suggest real ones (Cerro La Botica, 327 m; Cerro Los Pirques, 122 m):
    renamed, joined to a neighbour, or lost.
-4. **Choose σ** (decision 2): the confirmed climbs' gains, before-and-after lists of the climbs, plotted rides.  To help
+4. **Choose σ** (decision 2).  **Done 2026-11-30: σ stays 100 m.**  Measured on the 66 climbs with five efforts or more:
+   the spread of a climb's gain between rides (the median absolute deviation, a climb's median over the climbs, and the
+   worst climb), and the climbing on an effort divided by its net gain (above 1: up and down that cancels, which is noise
+   on a climb):
+
+   | σ | spread: median, worst | as a share of the gain | climbing ÷ net gain |
+   |---|---|---|---|
+   | 25 m | 1.1 m, 2.9 m | 0.7 % | 1.231 |
+   | 50 m | 1.1 m, 3.1 m | 0.8 % | 1.090 |
+   | 100 m | 1.1 m, 4.1 m | 0.9 % | 1.038 |
+   | 200 m | 1.3 m, 5.1 m | 1.1 % | 1.018 |
+   | 400 m | 1.7 m, 7.5 m | 1.4 % | 1.012 |
+
+   Consistent at every σ; the noise of the terrain falls steeply to 100 m and little after, while the worst spread grows.
+   With the clip a larger σ is not needed against glitches.  `blend.rideLayers` takes `sigma` (default `sigmaM`) so that
+   this can be measured again.  Originally: the confirmed climbs' gains, before-and-after lists of the climbs, plotted rides.  To help
    (the author, 2026-11-30): with one ride ticked, `nch plot activity` draws the device's altitude and the terrain's raw
    heights faint beside the ride's altitude (`LineStyle` of `plot/frames`).
-5. **Text**: the top of `climbs/profile.nim` (its "barometric and clean"), the frame's summary ("from its positions,
+5. **Text** (done with step 3, and the usage of `climbs` 2026-11-30): the top of `climbs/profile.nim` (its "barometric and clean"), the frame's summary ("from its positions,
    after cleaning"), the usage of `climbs` ("from the altitude"), NOTICE (the attribution), TODO.md, dev/HISTORY.md.
 
 The measurements above were made with throwaway Python scripts reading `nch.db` and the tile (not kept).

@@ -68,10 +68,10 @@ func onSteps(d: openArray[float], v: openArray[Option[float]], n: int): seq[floa
         let u = max(0.0, min(1.0, (x - d[i]) / (d[i + 1] - d[i])))
         v[i].get + u * (v[i + 1].get - v[i].get)
 
-func smoothed(x: openArray[float]): seq[float] =
-  ## The Gaussian of σ = `sigmaM` over the steps, leaving out the NaNs (the weights of those used make the sum); NaN where
+func smoothed(x: openArray[float], sigma: float): seq[float] =
+  ## The Gaussian of σ = `sigma` metres over the steps, leaving out the NaNs (the weights of those used make the sum); NaN where
   ## there is nothing within reach.
-  let s = sigmaM / stepM
+  let s = sigma / stepM
   let r = int(ceil(reach * s))
   var w = newSeq[float](r + 1)
   for j in 0 .. r:
@@ -104,7 +104,10 @@ func at(x: openArray[float], d: float): float =
     x[k] + u * (x[k + 1] - x[k])
 
 func blendStretch*(
-    coords: openArray[Coord], ground: openArray[Option[float]], cap = detailCapM
+    coords: openArray[Coord],
+    ground: openArray[Option[float]],
+    cap = detailCapM,
+    sigma = sigmaM,
 ): seq[Option[float]] =
   ## The altitude at each position of one stretch, from the device's (`coords[i].alt`) and the terrain's (`ground[i]`,
   ## the height of the ground there): the terrain smoothed, and the device's detail (the device less the device smoothed)
@@ -118,8 +121,8 @@ func blendStretch*(
   var device: seq[Option[float]]
   for c in coords:
     device.add c.alt
-  let terrain = smoothed(onSteps(d, ground, n))
-  let level = smoothed(onSteps(d, device, n))
+  let terrain = smoothed(onSteps(d, ground, n), sigma)
+  let level = smoothed(onSteps(d, device, n), sigma)
   result = newSeq[Option[float]](coords.len)
   for i, c in coords:
     let t = terrain.at(d[i])
@@ -154,9 +157,11 @@ type Layers* = object
   device*, ground*: seq[seq[Height]]
     ## as they are: the device's altitude and the height of the ground, at each position that has one
 
-proc rideLayers*(db: DbConn, id: ActivityId): Option[Layers] {.raises: [StoreError].} =
+proc rideLayers*(
+    db: DbConn, id: ActivityId, sigma = sigmaM
+): Option[Layers] {.raises: [StoreError].} =
   ## The activity's altitude and the two it is blended from; none if the heights of the ground have not been stored for
-  ## it (yet: `fill.nim`).
+  ## it (yet: `fill.nim`).  (`sigma` other than `sigmaM` only to measure: dev/terrain.md, step 4.)
   let heights = readHeights(db, id)
   if heights.isNone:
     return none(Layers)
@@ -171,7 +176,7 @@ proc rideLayers*(db: DbConn, id: ActivityId): Option[Layers] {.raises: [StoreErr
         terrain.add (c.t, ground[i].get)
     layers.device.add device
     layers.ground.add terrain
-    let blended = blendStretch(stretch, ground)
+    let blended = blendStretch(stretch, ground, sigma = sigma)
     for i in 0 ..< stretch.len:
       stretch[i].alt = blended[i]
   some(layers)

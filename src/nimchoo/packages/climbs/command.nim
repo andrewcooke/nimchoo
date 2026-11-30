@@ -57,7 +57,7 @@ const
   8. if `--select`, replace the current climbs selection with the result.
   9. display the result (selected climbs are highlighted).
   if no criteria are given, the steps are skipped and the climbs selection is listed.  `--all` is the criterion that keeps everything: it runs the steps above.
-  the climbs are found in the rides, once: an import works out those of every activity that has not been looked at (about a minute for two thousand rides), and keeps them; this command works out any that are still lacking.  a ride that goes over part of a climb but not all of it makes a climb of its own.
+  the climbs are found in each ride's altitude (the device's and a terrain model's blended: see `nch packages altitude`), once: an import works out those of every activity that has not been looked at (about a minute for two thousand rides), and keeps them; this command works out any that are still lacking.  a ride that goes over part of a climb but not all of it makes a climb of its own.
   """
 
 const notes = ~~"""

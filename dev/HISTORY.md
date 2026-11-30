@@ -4,6 +4,20 @@ The finished tasks and the reasoning behind decisions, as TODO.md held them unti
 became open work only).  **Not current guidance**: names of commands, files and modules here are those of their
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.
 
+## A ride's altitude: the device's and a terrain model's, blended (2026-11-28 to 2026-11-30)
+
+The device's altitude glitches (settling at switch-on, by hundreds of metres; swings in mid-ride where the GPS is poor,
+among the tall buildings of Providencia and Las Condes; a level that drifts between rides) and made false climbs in flat
+Providencia.  The design and every measurement are in dev/terrain.md.  The `altitude` package owns a ride's altitude:
+the height of the ground under each position, from AWS's Terrain Tiles (SRTM), is stored once with the positions' times
+(the rule of referring to samples by time holds), and the ride's altitude is the smoothed terrain plus the device's detail
+(the device less its smoothed self) clipped to 15 m, over distance within each stretch, σ = 100 m.  Climbs and the plot
+use it; nothing else works altitude out.  The climbs rebuilt: 184 to 166, every false climb in the flat part gone, long
+climbs within a few metres of before.  Decided on the way: no version of the source (a change of source is a rebuild);
+the download handle moved out of `names`; a clip, not a cut to the terrain (a cut makes a cliff a climb could start on);
+σ by the consistency of a climb's gain between rides against the terrain's noise.  Tried and dropped: the author's ramp
+from the terrain over the start (covers only starts, and needs about 1 km), a detector of a fast-changing difference.
+
 ## No version of the climbs method; worked-out data and future users (2026-11-29, the author's)
 
 `climbs/work.nim` kept `algorithmVersion` (5), recorded in `climbs_done` for each ride looked at, and `ensureClimbs` refused

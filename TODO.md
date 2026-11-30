@@ -7,12 +7,6 @@ When something here is done, delete it (in the same commit).  Design steps are d
 
 ## 1. Close what is half done
 
-* **A ride's altitude: the device's and a terrain model's, blended** (dev/terrain.md, designed 2026-11-28).
-   The device's altitude glitches (settling at switch-on, swings in mid-ride) make false climbs, as in the flat part of
-   Providencia; one altitude for climbs and the plot: the terrain (SRTM, AWS Terrain Tiles) above about 100 m of
-   distance, the device below.  Step 1 (the source's licence, the sea) done 2026-11-28; step 2 (the `altitude` package)
-   2026-11-30; step 3 (the climbs and the plot on it, the climbs rebuilt) 2026-11-30; next: step 4, choose σ (and look
-   at the climbs that went: dev/terrain.md, step 3).
 * **A table is measured as it is drawn** (asked 2026-11-26).  Without colour (a pipe, `NO_COLOR`) a `code` span is drawn
   with its backticks (`line.plainText`), but `line.width` does not count them, so `ruled` puts each code cell two columns
   out (`nch packages | less`, `nch --config`'s variables); `core/line.nim` says this was decided not to matter
