@@ -5,8 +5,8 @@
 ## **One server for every page.**  If a server of ours is already answering on the port (its `/status` says so, to the token
 ## in our header), the command opens its page there and returns, instead of starting another: so the first `nch map` (or
 ## `nch ff`) stays running, in a terminal of its own or with `&`, and every later one returns at once.  A server from another
-## build of nch is warned of (its pages still work: each is made by a worker run from the program as it is now); one for
-## another database or user is refused.  `--stop` stops the server, from anywhere (`/stop`).
+## build of nch (after `nimble prod`) is stopped, and the command serves in its place (decided 2026-11-30: the old one served
+## the old pages); one for another database or user is refused.  `--stop` stops the server, from anywhere (`/stop`).
 
 import std/[net, options, os, osproc, strformat, strutils]
 import ../cache/cache
@@ -118,6 +118,22 @@ proc showPage(g: Globals, url: string, start: bool) =
   if not start and not openBrowser(url):
     g.warn ~"could not open a browser; open the address above"
 
+proc stopAndWait(port: int, token: string): Option[Line] =
+  ## Ask the server of ours on the port to stop, and wait (up to 5 s) until it no longer answers; none when it has gone,
+  ## else what went wrong.
+  let r = ask(port, token, stopPath)
+  if r.isNone or r.get.code != 200:
+    return some(
+      ~"the server on port {port}, from another build, could not be stopped: `fuser -k {port}/tcp`, then try again"
+    )
+  for _ in 0 ..< 50:
+    if ask(port, token, statusPath).isNone:
+      return none(Line)
+    sleep(100)
+  some(
+    ~"the server on port {port} was asked to stop and still answers after 5 s: `fuser -k {port}/tcp`, then try again"
+  )
+
 proc serveWeb*(
     g: Globals, command: string, o: WebOptions, cacheDir, path, query: string
 ): int =
@@ -165,12 +181,19 @@ proc serveWeb*(
           name,
           ~"a server is running on port {o.port}: `{name} --stop` it before making a new token",
         )
-      if theirs[0] != mine[0]:
-        g.warn ~"the server on port {o.port} is from another build ({theirs[0]}): `{name} --stop` it and start again to use this one"
-      showPage(g, pageUrl(o.port, path, query, known.token), o.start)
-      if o.start:
-        g.show(osErr, ~"(the server was already running, on port {o.port})")
-      return exitOk
+      if theirs[0] == mine[0]:
+        showPage(g, pageUrl(o.port, path, query, known.token), o.start)
+        if o.start:
+          g.show(osErr, ~"(the server was already running, on port {o.port})")
+        return exitOk
+      # a server of another build (after `nimble prod`) serves pages of that build: it is stopped, and this one serves
+      let stopped = stopAndWait(o.port, known.token)
+      if stopped.isSome:
+        return failure(g, name, stopped.get)
+      g.show(
+        osErr,
+        ~"stopped the server on port {o.port}, which was from another build ({theirs[0]}): this one serves from now on",
+      )
   let t = loadToken(cacheDir, o.newToken)
   if not t.ok:
     return failure(g, name, t.problem)

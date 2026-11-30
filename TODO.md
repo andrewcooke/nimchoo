@@ -10,14 +10,6 @@ Step 4 of the note (0 to 3 are done): cadence, temperature and power.  Their fra
 channel of the list), and a run's cadence is its own frame, `steps` (2026-11-26); left: look at them on real data
 (the author's runs, `~/fit/run`, are not imported yet).
 
-## Soon (asked 2026-11-30: as soon as the altitude questions are done)
-
-* **A server of an old build is restarted** (the author, 2026-11-30, option c): after `nimble prod` the server already
-  running is the old program and serves old pages; `--stop` was used to get round that (and ignored the rest of the
-  line: the parser's design, below).  Each view command asks the running server which build it is (the version and the
-  commit, as `nch --version` says) and restarts it when it differs; `--stop` stays a plain stop (`--restart` only if
-  wanted).  Check `web/view` and the server's handshake.
-
 ## Next: consistency (proposed 2026-11-20; each decision open, to be taken one at a time with the author)
 
 The presentation grew by many small requests, each done where it was asked, so similar things differ between commands.
@@ -130,7 +122,7 @@ next instance, and write the visual rules down in one place (C).  Every item is 
    (the variants it has: serve, `--file`, `--worker`, `--stop`; list, edit, delete ...), each with the options it takes and
    how many positionals; the parser finds the mode and refuses what it does not list (forgetting is an error, not
    silence), single-value options at most once, and the usage and completion say what goes with each mode; (C) only the
-   generic rules.  First a design note with two commands (a view and `climbs`), agreed before the others are converted.
+   generic rules.  **B chosen** (the author, 2026-11-30), for later: more pressing work first.  First a design note with two commands (a view and `climbs`), agreed before the others are converted.
 
 ## Features and ideas, unordered
 
