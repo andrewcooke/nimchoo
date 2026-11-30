@@ -4,6 +4,18 @@ The finished tasks and the reasoning behind decisions, as TODO.md held them unti
 became open work only).  **Not current guidance**: names of commands, files and modules here are those of their
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.
 
+## The command line's modes, declared as the synopsis's lines (2026-11-30)
+
+Each command's `Raw` took any option and a hand-written `finish` checked the combinations it thought of; one it forgot was
+silently ignored (`--stop` with a subject; a repeated option kept the last).  No library fitted.  Now each command declares
+its modes as the lines of its synopsis (`--edit NAME (--rename NEW | --auto)`, with named pieces such as `CRITERIA`), read
+by `core/modes`; the parser finds the mode or says what is wrong in generated words, an option is given at most once, the
+synopsis, its "where:" lines and the option list's groups are made from the same lines, completion offers what can still
+fit, and a page's address is its worker mode's options.  The design, the review that reshaped it (nesting, one search,
+the messages) and the decisions: dev/parser.md.  Decided on the way: `--within` alone is refused (it would only show the
+selection); `--all` with `--names` etc. are refused by the modes, not by hand; an option's hand-set indent (`level`)
+went, for the pieces' headings; "goes with" names a mode's key; the options before the command are not modes.
+
 ## A ride's altitude: the device's and a terrain model's, blended (2026-11-28 to 2026-11-30)
 
 The device's altitude glitches (settling at switch-on, by hundreds of metres; swings in mid-ride where the GPS is poor,

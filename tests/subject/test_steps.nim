@@ -16,18 +16,22 @@ type Raw = object
   help, criteria: bool
   steps: Steps
 
-proc finish(raw: Raw): Parsed[Steps] {.nimcall, raises: [].} =
+type StepMode = enum
+  smOnly
+
+proc finish(mode: StepMode, raw: Raw): Parsed[Steps] {.nimcall, raises: [].} =
   parsedOk(raw.steps)
 
 func spec(): Spec[Raw] =
   Spec[Raw](
+    modes: @[mode("[--criterion] [--all] [--select] [--also] [--within]", plain(""))],
     opts:
       @[flag(Raw, ["--criterion"], criteria, plain("a criterion"))] &
-      stepOptions(Raw, things) & @[helpFlag(Raw)]
+      stepOptions(Raw, things) & @[helpFlag(Raw)],
   )
 
 proc parse(args: varargs[string]): Parsed[Steps] =
-  parseCommand(@args, spec(), Raw(), finish)
+  parseModes(@args, spec(), Raw(), finish)
 
 suite "subject: the steps that involve the selection":
   test "each option sets its step; --within searches the selection":

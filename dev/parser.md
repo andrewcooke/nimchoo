@@ -1,8 +1,10 @@
 # The command line parser: modes declared, not checked by hand (the design, 2026-11-30)
 
-Done: step 1 (`core/modes`, `parseModes`, completion by mode, the synopsis from the modes), step 2 (plot and map,
-the pages' addresses from the worker's mode), step 3 (climbs; `near.placePiece`) and step 4 (activities, tags, ff:
-the editable package gives the modes of `--add`/`--edit` and the piece `VALUES`, made from the attributes; tags' rename mode is `--names PATTERN... [--within] --rename NEW`, as it needs one tag named; the synopsis ends with "where:" lines, what each piece named stands for; the options are listed under the pieces, `level` gone).  Step 5 begun: calendar (with it `PositionalDoc.most` and `tooManySubjects` went).  `--within` alone is refused in activities and climbs (the author, 2026-11-30: it would only show the selection).  Agreed by the author (2026-11-30), with the decisions at the end; revised the same day after a critical review (a fresh
+Done (2026-11-30): every step; every command has modes and `parseCommand` is gone (the options before the command are
+not modes).  Beyond the plan: the synopsis's "where:" lines and the option list grouped under the pieces (an option's
+`level` gone); `--within` alone refused (the author); tags' rename mode is `--names PATTERN... [--within] --rename NEW`;
+the editable package gives the modes of `--add`/`--edit` and the piece `VALUES`; "goes with" names a mode's key; the
+positionals are measured against the closest mode.  Agreed by the author (2026-11-30), with the decisions at the end; revised the same day after a critical review (a fresh
 reader: the flat lines did not fit activities, the overlap test and the messages were wrong; section "The review").
 TODO.md, "Foundations" 1; option B chosen: each command declares its modes, and the parser refuses what no mode
 lists.

@@ -87,7 +87,7 @@ type
   Spec*[P] = object
     modes*: seq[Mode]
       ## what may be given together, as the synopsis's lines (`core/modes`, dev/parser.md): parsed with `parseModes`, in the
-      ## order of the command's enum of modes; none for a command not yet given them (`parseCommand`: any option with any)
+      ## order of the command's enum of modes (every command has at least one)
     pieces*: seq[Piece] ## the named parts of the modes' lines
     opts*: seq[Opt[P]]
     positional*: Positional[P] ## nil: only options are allowed
@@ -559,29 +559,6 @@ template optionalValue*(
 template helpFlag*(B: typedesc): Opt[B] =
   ## `-h, --help`, for a builder `B` that has a `help` field.
   flag(B, ["-h", "--help"], help, ~"show this help")
-
-proc parseCommand*[B, T](
-    args: seq[string],
-    spec: Spec[B],
-    start: B,
-    finish: proc(raw: B): Parsed[T] {.nimcall, raises: [].},
-): Parsed[T] =
-  ## Read the arguments into a builder `B` (which has a `help` field, set by `helpFlag`), then `finish` it: the
-  ## command's own step that turns what was read into valid parameters, or says what is wrong with the combination.
-  doAssert spec.modes.len == 0, "a spec with modes is parsed with parseModes"
-  var raw = start
-  var fix: UnitFix
-  var yOrN: YesOrNo
-  var typed: Typed
-  let why = parseOptionsFixing(args, spec, raw, fix, yOrN, typed)
-  if why.isSome:
-    return problemWith[T](why.get)
-  if raw.help:
-    return helpAsked[T]()
-  result = finish(raw)
-  if result.kind == pkOk and fix.missing.len > 0:
-    result = Parsed[T](kind: pkUnit, fix: fix)
-  result.yOrN = yOrN
 
 proc parseModes*[B, M, T](
     args: seq[string],

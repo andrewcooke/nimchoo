@@ -132,7 +132,8 @@ proc scan(args: ArgsDoc, g: Globals, done: seq[string], typed: string): Offer =
         of aList:
           listing = k
   seen.positionals = given
-  # with modes, only what can still fit a mode that is shown, and not an option given already (but a list)
+  # a command's modes: only what can still fit a mode that is shown, and not an option given already (but a list); the
+  # options before the command have none
   let grammar =
     if args.modes.len > 0:
       some(grammarOf(args))

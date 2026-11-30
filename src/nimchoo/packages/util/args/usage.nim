@@ -1,7 +1,7 @@
 ## The option list of a command's usage text, made from the descriptions of its options (`OptDoc`), so that it cannot
 ## differ from what the parser accepts; and the tables a usage shows of what the registry holds (`tableLines`: the subjects
 ## and frames of `map`).  A command's usage is styled lines (`core/line.nim`): its synopsis (made from its modes and
-## pieces, `modeSynopsis`, or written by hand by a command not yet given modes) and introduction, written by hand, then this list, then any closing prose and sections, put together by `usageOf` in one order.  Pure: the room to lay out in is given (`line.Room`).
+## pieces, `modeSynopsis`; written by hand only for `nch` itself) and introduction, written by hand, then this list, then any closing prose and sections, put together by `usageOf` in one order.  Pure: the room to lay out in is given (`line.Room`).
 
 import std/[options, sequtils, strutils, unicode]
 import ../../../core/[line, ruled, wrap]
@@ -333,17 +333,6 @@ func usageOf*(
   )
 
 func usageOf*(
-    synopsis: seq[Line],
-    room: Room,
-    intro: seq[Line] = @[],
-    options: seq[OptDoc] = @[],
-    notes: seq[Line] = @[],
-    sections: seq[Section] = @[],
-): seq[Line] =
-  ## A usage with a synopsis already made, and no pieces (as `assembled` lays it out).
-  assembled(synopsis, room, intro, notes, options, @[], sections)
-
-func usageOf*(
     synopsis: string,
     room: Room,
     intro: seq[Line] = @[],
@@ -351,5 +340,6 @@ func usageOf*(
     notes: seq[Line] = @[],
     sections: seq[Section] = @[],
 ): seq[Line] =
-  ## The same, with a synopsis written by hand (`synopsisLines`): for a command not yet given modes.
-  usageOf(synopsisLines(synopsis), room, intro, options, notes, sections)
+  ## A usage with a synopsis written by hand (`synopsisLines`), and no pieces: for `nch` itself, whose options before the
+  ## command are not modes (dev/parser.md).
+  assembled(synopsisLines(synopsis), room, intro, notes, options, @[], sections)

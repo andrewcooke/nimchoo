@@ -71,7 +71,7 @@ type
     options*: seq[OptDoc]
     positional*: PositionalDoc
     modes*: seq[Mode]
-      ## none: any option goes with any (the commands not yet given modes)
+      ## none: any option goes with any (the options before the command, `nch`'s own; every command has modes)
     pieces*: seq[Piece]
 
 func mode*(line: string, summary: Line, hidden = false): Mode =

@@ -7,17 +7,7 @@ When something here is done, delete it (in the same commit).  Design steps are d
 
 ## 1. Foundations the new ideas need
 
-1. **The command line parser: what is allowed is declared, not checked by hand** (the author, 2026-11-30: the parser is too
-   accepting, again).  Now each command's `Raw` takes any option, and a hand-written step turns it into the params (a
-   variant on the action), checking the combinations it thinks of; one it forgets is silently ignored (`--stop` with a
-   subject; a repeated single-value option keeps the last).  No library fits (std/parseopt only splits words; cligen,
-   nim-argparse and docopt have none of our styled help, completion, units or variant params).  Options: (A) relations in
-   the spec (`exclusive`, `requires`, at most once); (B, recommended) **modes in the spec**: each command declares its modes
-   (the variants it has: serve, `--file`, `--worker`, `--stop`; list, edit, delete ...), each with the options it takes and
-   how many positionals; the parser finds the mode and refuses what it does not list (forgetting is an error, not
-   silence), single-value options at most once, and the usage and completion say what goes with each mode; (C) only the
-   generic rules.  **B chosen** (the author, 2026-11-30); the design, with plot and climbs worked out, agreed: `dev/parser.md` (its steps; each built with the author's approval).
-2. **The summary's part A: the selection in an explicit order, and items by position** (`dev/summary.md`, part A): it
+1. **The summary's part A: the selection in an explicit order, and items by position** (`dev/summary.md`, part A): it
    settles the words (`[0]` in place of `latest`, the ends of an order in place of `--newest`/`--oldest`) that what follows
    uses, and the summary pages in that order.
 

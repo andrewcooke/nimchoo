@@ -293,19 +293,15 @@ suite "modes":
     expect AssertionDefect:
       discard grammarOf(free, "", @[mode("[--help", ~"")])
 
-suite "modes: the commands that have them":
+suite "modes: every command has them":
   test "their lines name only their options, no two modes overlap, and every option can be given":
-    var withModes = 0
     for c in commands:
       if c.args.isNil:
         continue
       let args = c.args(Globals(offline: true))
-      if args.modes.len == 0:
-        continue
-      inc withModes
-      let g = grammarOf(args) # (a line that names what is not there fails here)
       checkpoint c.name
+      check args.modes.len > 0
+      let g = grammarOf(args) # (a line that names what is not there fails here)
       check g.overlaps.len == 0
       check g.unused.len == 0
       check g.hiddenMode.isNone or args.modes.countIt(it.hidden) == 1
-    check withModes >= 2

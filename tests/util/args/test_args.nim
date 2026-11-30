@@ -138,22 +138,26 @@ suite "cli args: what a command line comes to":
     help: bool
     n: int
 
+  type One = enum
+    oneMode
+
   let qspec = Spec[Q](
-    opts: @[whole(Q, ["-n"], n, 1, 9, "a digit", "N", ~"a number"), helpFlag(Q)]
+    modes: @[mode("[-n N]", ~"")],
+    opts: @[whole(Q, ["-n"], n, 1, 9, "a digit", "N", ~"a number"), helpFlag(Q)],
   )
-  func finishQ(raw: Q): Parsed[int] =
+  func finishQ(mode: One, raw: Q): Parsed[int] =
     if raw.n == 5:
       return problemWith[int](~"five is too many")
     parsedOk(raw.n)
 
   test "valid parameters, a request for help, or a problem":
-    let ok = parseCommand(@["-n", "3"], qspec, Q(), finishQ)
+    let ok = parseModes(@["-n", "3"], qspec, Q(), finishQ)
     check ok.kind == pkOk and ok.params == 3 and ok.problem == "" and not ok.help
-    let help = parseCommand(@["-h"], qspec, Q(), finishQ)
+    let help = parseModes(@["-h"], qspec, Q(), finishQ)
     check help.kind == pkHelp and help.help
-    let bad = parseCommand(@["-n", "x"], qspec, Q(), finishQ)
+    let bad = parseModes(@["-n", "x"], qspec, Q(), finishQ)
     check bad.kind == pkProblem and bad.problem == "`-n` is a digit (not 'x')"
-    let combination = parseCommand(@["-n", "5"], qspec, Q(), finishQ)
+    let combination = parseModes(@["-n", "5"], qspec, Q(), finishQ)
     check combination.problem == "five is too many"
 
 suite "cli args: an option whose value may be left out":
@@ -202,6 +206,7 @@ type D = object
   name: string
 
 let dspec = Spec[D](
+  modes: @[mode("[--far DISTANCE] [--name NAME]", ~"")],
   opts: @[
     custom(
       D,
@@ -220,32 +225,35 @@ let dspec = Spec[D](
       .withUnit("km"),
     text(D, ["--name"], name, "NAME", ~"the name"),
     helpFlag(D),
-  ]
+  ],
 )
 
-func finishD(raw: D): Parsed[D] =
+type DMode = enum
+  dmOnly
+
+func finishD(mode: DMode, raw: D): Parsed[D] =
   parsedOk(raw)
 
 suite "args: a number given without its unit":
   test "with its unit it is valid and nothing is corrected":
-    let r = parseCommand(@["--far", "3km"], dspec, D(), finishD)
+    let r = parseModes(@["--far", "3km"], dspec, D(), finishD)
     check r.kind == pkOk and r.params.far == 3.0
   test "without it is read with the default unit, and the corrected arguments are carried":
-    let r = parseCommand(@["--name", "a b", "--far", "3", "-h"], dspec, D(), finishD)
+    let r = parseModes(@["--name", "a b", "--far", "3", "-h"], dspec, D(), finishD)
     check r.kind == pkHelp # (help wins, as for any other)
-    let u = parseCommand(@["--name", "a b", "--far", "3"], dspec, D(), finishD)
+    let u = parseModes(@["--name", "a b", "--far", "3"], dspec, D(), finishD)
     check u.kind == pkUnit
     check u.fix.args == @["--name", "a b", "--far", "3km"]
     check u.fix.missing == @[Unitless(option: "--far", value: "3", unit: "km")]
   test "the --name=value form is corrected in place":
-    let u = parseCommand(@["--far=2.5", "--name", "x"], dspec, D(), finishD)
+    let u = parseModes(@["--far=2.5", "--name", "x"], dspec, D(), finishD)
     check u.kind == pkUnit and u.fix.args == @["--far=2.5km", "--name", "x"]
   test "a problem is still a problem, with or without a unit":
-    check parseCommand(@["--far", "3", "--bogus"], dspec, D(), finishD).kind == pkProblem
-    check parseCommand(@["--far", "-3"], dspec, D(), finishD).kind == pkProblem
-    check parseCommand(@["--far", "0"], dspec, D(), finishD).kind == pkProblem
-    check parseCommand(@["--far", "nan"], dspec, D(), finishD).kind == pkProblem
-    check parseCommand(@["--far", "3mi"], dspec, D(), finishD).kind == pkProblem
+    check parseModes(@["--far", "3", "--bogus"], dspec, D(), finishD).kind == pkProblem
+    check parseModes(@["--far", "-3"], dspec, D(), finishD).kind == pkProblem
+    check parseModes(@["--far", "0"], dspec, D(), finishD).kind == pkProblem
+    check parseModes(@["--far", "nan"], dspec, D(), finishD).kind == pkProblem
+    check parseModes(@["--far", "3mi"], dspec, D(), finishD).kind == pkProblem
 
 suite "args: an option's arity is one fact":
   test "each kind of option says its arity, and the description has the same":
@@ -265,16 +273,15 @@ suite "args: an option's arity is one fact":
 
 suite "args: -y is accepted by every command":
   test "anywhere among the options, and the parse says so":
-    let a = parseCommand(@["--far", "3km", "-y"], dspec, D(), finishD)
+    let a = parseModes(@["--far", "3km", "-y"], dspec, D(), finishD)
     check a.kind == pkOk and a.yOrN == ynYes
-    check parseCommand(@["--yes", "--name", "x"], dspec, D(), finishD).yOrN == ynYes
-    check parseCommand(@["--no", "--name", "x"], dspec, D(), finishD).yOrN == ynNo
-    check parseCommand(@["-y", "--no", "--name", "x"], dspec, D(), finishD).kind ==
+    check parseModes(@["--yes", "--name", "x"], dspec, D(), finishD).yOrN == ynYes
+    check parseModes(@["--no", "--name", "x"], dspec, D(), finishD).yOrN == ynNo
+    check parseModes(@["-y", "--no", "--name", "x"], dspec, D(), finishD).kind ==
       pkProblem
-    check parseCommand(@["-y", "--yes", "--name", "x"], dspec, D(), finishD).yOrN ==
-      ynYes
-    check parseCommand(@["--name", "x"], dspec, D(), finishD).yOrN == ynAsk
-    check parseCommand(@["-y", "--far", "3"], dspec, D(), finishD).fix.yOrN == ynYes
+    check parseModes(@["-y", "--yes", "--name", "x"], dspec, D(), finishD).yOrN == ynYes
+    check parseModes(@["--name", "x"], dspec, D(), finishD).yOrN == ynAsk
+    check parseModes(@["-y", "--far", "3"], dspec, D(), finishD).fix.yOrN == ynYes
   test "the spec describes it, so help and completion have it; the options before the command do not":
     check "-y" in dspec.docs[^1].names and "--yes" in dspec.docs[^1].names
     check dspec.docs[^1].arity == aFlag

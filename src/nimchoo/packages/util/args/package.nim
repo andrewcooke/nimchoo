@@ -14,8 +14,7 @@
 ## not go together), and the command's own `finish()` turns the builder into the answer, knowing the mode: a `Parsed[T]`,
 ## which is valid parameters (a variant on the action, so that a combination of options that means nothing cannot be
 ## represented), a request for help, or a problem (a sentence that does not name the option).  An option's `apply` returns
-## `fine` or `refuse("...")`; an option is given at most once (a list given twice is one list).  A command not yet given
-## modes uses `parseCommand()`, its `finish()` checking the combinations by hand.  What the page of a command may be given in
+## `fine` or `refuse("...")`; an option is given at most once (a list given twice is one list).  What the page of a command may be given in
 ## its address is its hidden mode's options (its worker's), each with a check of its value (`valid`).
 
 import ../../../core/manifest
