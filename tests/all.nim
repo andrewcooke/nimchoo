@@ -33,6 +33,7 @@ import
   ./test_settings,
   ./test_completion,
   ./tools/test_dot,
+  ./tools/test_testrun,
   ./tools/test_unused
 import ./cache/test_cache
 import ./altitude/[test_blend, test_fill, test_stored, test_terraintiles]

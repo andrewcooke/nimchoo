@@ -30,7 +30,7 @@ task fmt, "Format the sources with nph":
   requireNph()
   exec "nph " & formatted
 
-task fmtcheck, "Stop if a file is not in nph's format (nimble test runs this first)":
+task fmtcheck, "Stop if a file is not in nph's format (the git hook checks what is committed)":
   requireNph()
   exec "nph --check " & formatted
 
@@ -46,13 +46,15 @@ task docs, "Write the generated documentation to doc/ (git-ignored); it must end
   writeFile "doc/index.html", "<meta http-equiv=\"refresh\" content=\"0; url=nimchoo/registry.html\">\n"
 
 task test,
-  "Run all tests (optimised, with run-time checks on: about 5x faster than a debug build)":
+  "Run all tests (optimised, with run-time checks on; in parallel shards: about 40 s on 4 cores)":
   # (some tests run a program: built like the tests, and kept apart from ./nch so that a test build never
   # replaces the one you use)
-  exec "nimble fmtcheck"
+  # (not the format: the git hook, .githooks/pre-commit, refuses to commit an unformatted file; the author, 2026-11-30)
   exec "nimble registry"
-  exec "nim c -d:release -d:ssl --checks:on --hints:off -o:build/nch-test src/nch.nim"
-  exec "nim c -r -d:release -d:ssl --checks:on --hints:off tests/all.nim"
+  # (both builds at once, then the tests in parallel shards, each with a temporary directory of its own:
+  # tools/testrun.nim)
+  exec "nim c --hints:off -o:build/testrun tools/testrun.nim"
+  exec "build/testrun"
 
 task prod,
   "Build ./nch for use: optimised (-d:release); this is the build the author runs":

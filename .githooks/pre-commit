@@ -1,5 +1,5 @@
 #!/bin/sh
-# Refuse a commit that has a .nim file not in nph's format (nimble test checks it too).  Switch it on once per clone:
+# Refuse a commit that has a .nim file not in nph's format (the one check of it: nimble test does not).  Switch it on once per clone:
 #   git config core.hooksPath .githooks
 files=$(git diff --cached --name-only --diff-filter=ACM | grep '\.nim$')
 [ -z "$files" ] && exit 0

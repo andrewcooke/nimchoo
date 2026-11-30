@@ -238,7 +238,7 @@ four kinds of things go wrong, and each has one mechanism:
 * Nim 2.2 or later; the standard library first.  third-party: zippy (inflate), db_connector, checksums; C:
   SQLite, with SpatiaLite loaded as an extension.  compiler-checked is better than convention (`raises`, `case`
   over enums with no `else`, distinct types).
-* formatted with `nph` (`nimble fmt`; nothing formats files as they are edited, so run it before `nimble test`, which refuses unformatted files, and a git hook, `.githooks/pre-commit`, refuses to commit them: switch it on once per clone with `git config core.hooksPath .githooks`).  every module opens with a `##` comment saying what it is for, and `##` documents each
+* formatted with `nph` (`nimble fmt`; nothing formats files as they are edited, so run it before committing: a git hook, `.githooks/pre-commit`, refuses to commit unformatted files (`nimble test` does not check: decided 2026-11-30, to keep the test loop quick): switch it on once per clone with `git config core.hooksPath .githooks`).  every module opens with a `##` comment saying what it is for, and `##` documents each
   exported thing (not the borrowed operators of a distinct type).  comments say *why*, not what the next line does.
 * `camelCase` for procs, variables, fields and constants; `PascalCase` for types; lower-case one-word module
   names.  enum members carry a short tag of their type (`wkDataSize`, `vkInt`).
@@ -294,7 +294,8 @@ four kinds of things go wrong, and each has one mechanism:
 
 * `std/unittest`, mirroring the source tree (`tests/<dir>/test_<file>.nim`, all imported by `tests/all.nim`; **when source moves, its tests move with it in the same commit**; a test file may cover its neighbouring files, and a
   module that only wires others together (`package.nim`, a command that is tested through its parts) may have none);
-  test names are plain sentences.  `nimble test` (optimised, with run-time checks) is the one to run often;
+  test names are plain sentences.  `nimble test` (optimised, with run-time checks; the two builds at once and the tests in
+  parallel shards, each suite run by name: `tools/testrun.nim`, so a `suite` name is a plain literal) is the one to run often;
   `nimble testdebug` for tracking down a failure.
 * small cases are built by hand (`tests/support/`); behaviour that must match the FIT SDK uses real files
   (`../choochoo/data/test`; `nimble csvreport` compares our CSV with the SDK's).  error paths are tested; a bug fix

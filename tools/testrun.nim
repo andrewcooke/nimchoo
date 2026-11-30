@@ -1,0 +1,127 @@
+## Runs the tests (`nimble test`) in parallel: builds the program the tests run (`build/nch-test`) and the tests
+## (`build/nch-tests`) at the same time, then runs the tests in shards, each a process of the same binary given the names
+## of its suites (std/unittest runs only those) and a temporary directory of its own (`TMPDIR`: the tests' files and their
+## cache are under it, so the shards cannot meet).  Measured 2026-11-30 on 4 cores: the builds from 28 s to 16 s (each is
+## mostly Nim's front end, which uses one core and reads the whole program however little changed), the run from 54 s to
+## 19 s.
+##
+## Every suite is run in exactly one shard.  The names are read from the test files (`suite "NAME":`); a `suite` whose name
+## cannot be run by name stops the run, as it would never run.  A shard that fails has its whole output shown; the others
+## only their counts.  `nimble testdebug` still runs everything in one process (a debug build, for tracking a failure down).
+
+import std/[os, osproc, sequtils, streams, strformat, strutils, times]
+
+const
+  programArgs = @[
+    "c", "-d:release", "-d:ssl", "--checks:on", "--hints:off", "-o:build/nch-test",
+    "src/nch.nim",
+  ]
+  testArgs = @[
+    "c", "-d:release", "-d:ssl", "--checks:on", "--hints:off", "-o:build/nch-tests",
+    "tests/all.nim",
+  ]
+  testBinary = "build/nch-tests"
+  shardsPerCore {.intdefine.} = 3
+    ## more shards than cores, so that the slow suites (the fuzzers, the servers) are not all in one: on 4 cores, 25.9 s
+    ## with one a core, 21.9 s with two, 19.1 s with three (2026-11-30)
+
+type Shard = object
+  suites: seq[string]
+  output: string
+  code: int
+
+func suitesOf*(path, text: string): tuple[names, problems: seq[string]] =
+  ## The names of the suites in a test file's text, and what is wrong with any that cannot be run by its name: one that is
+  ## not a plain string literal (it would never run), or that holds `::` or `*` (std/unittest's filters read them).
+  for n, line in text.splitLines.toSeq:
+    let s = line.strip
+    if not s.startsWith("suite "):
+      continue
+    if not (
+      s.startsWith("suite \"") and s.endsWith("\":") and s.count('"') == 2 and
+      '{' notin s
+    ):
+      result.problems.add fmt"{path}:{n + 1}: a suite's name must be a plain literal, or it would never run: {s}"
+      continue
+    let name = s["suite \"".len ..^ 3]
+    if "::" in name or '*' in name:
+      result.problems.add fmt"{path}:{n + 1}: a suite's name cannot hold `::` or `*`: {s}"
+    else:
+      result.names.add name
+
+proc suiteNames(dir: string): seq[string] =
+  ## The names of every suite in the test files under `dir`, each once; stops (quits) at a suite that cannot be run by name.
+  for path in walkDirRec(dir):
+    if path.endsWith(".nim"):
+      let (names, problems) = suitesOf(path, readFile(path))
+      for p in problems:
+        quit "testrun: " & p, 1
+      for name in names:
+        if name notin result:
+          result.add name
+
+proc build(): bool =
+  ## Both builds at once; false (said) if either fails.
+  let started = now()
+  createDir("build")
+  let ps = [
+    startProcess("nim", args = programArgs, options = {poUsePath, poStdErrToStdOut}),
+    startProcess("nim", args = testArgs, options = {poUsePath, poStdErrToStdOut}),
+  ]
+  result = true
+  for p in ps:
+    let output = p.outputStream.readAll()
+    if p.waitForExit() != 0:
+      stderr.write output
+      result = false
+    p.close()
+  echo fmt"built in {(now() - started).inSeconds} s"
+
+proc main(): int =
+  if not build():
+    return 1
+  let suites = suiteNames("tests")
+  let k = max(1, min(shardsPerCore * countProcessors(), suites.len))
+  var shards = newSeq[Shard](k)
+  for i, name in suites:
+    shards[i mod k].suites.add name
+  let started = now()
+  var ps: seq[Process]
+  for i, sh in shards:
+    let tmp = getTempDir() / fmt"nch-test-shard-{i}"
+    removeDir(tmp)
+    createDir(tmp)
+    # (the output to a file, so that no shard waits on a full pipe while another is read; the names as arguments of the
+    # shell, so that nothing in them is read by it)
+    ps.add startProcess(
+      "sh",
+      args =
+        @[
+          "-c",
+          "d=\"$1\"; b=\"$2\"; o=\"$3\"; shift 3; TMPDIR=\"$d\" exec \"$b\" \"$@\" > \"$o\" 2>&1",
+          "sh",
+          tmp & "/",
+          testBinary,
+          tmp / "output.txt",
+        ] & sh.suites.mapIt(it & "::*"),
+      options = {poUsePath},
+    )
+  var ran, failed = 0
+  for i, p in ps:
+    shards[i].code = p.waitForExit()
+    p.close()
+    shards[i].output = readFile(getTempDir() / fmt"nch-test-shard-{i}" / "output.txt")
+    let bad = shards[i].output.count("[FAILED]")
+    ran += shards[i].output.count("[OK]") + bad + shards[i].output.count("[SKIPPED]")
+    failed += bad
+    if shards[i].code != 0 or bad > 0:
+      echo fmt"--- shard {i} (exit {shards[i].code}):"
+      echo shards[i].output
+  let secs = (now() - started).inMilliseconds.float / 1000
+  echo fmt"{ran} tests in {k} shards, {failed} failed, in {secs:.1f} s"
+  if ran == 0 or shards.anyIt(it.code != 0) or failed > 0:
+    return 1
+  0
+
+when isMainModule:
+  quit main()
