@@ -46,7 +46,7 @@ const intro = ~~"""
   12. if `--delete` or `--rename`, delete or rename the result, and stop.
   13. if `--select`, replace the current selection with the result.
   14. display the result (selected activities are highlighted).
-  `latest` and `previous` can be referred to in criteria (`--distance latest~10%`, `--from latest`, `--names previous` ...).  `--delete` and `--rename` cannot be used with `--also` or `--select`.
+  `latest` and `previous` can be referred to in criteria (`--distance latest~10%`, `--from latest`, `--names previous` ...).
   if no criteria are given, steps 3 to 11 are skipped and the current selection is used.  `--all` is the criterion that keeps everything: nch activities `--all` lists every activity, and `--all --delete` deletes them all.
   """
 

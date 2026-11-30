@@ -16,23 +16,25 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch tags`, described (for tab completion).
   tagSpec().argsDoc
 
-const
-  synopsis =
-    """usage: nch [--db PATH] [--user NAME] tags [--all | --names PATTERN... [--within]] [--add TAG... | --delete | --rename NEW]"""
-  intro = @[
-    ~"Show the tags of your activities, with how many have each; add, remove and rename them.  What it works on is found in these steps:",
-    ~"1. Start with the tags of all your activities.",
-    ~"2. If `--within`, keep only those of the selected activities.",
-    ~"3. If `--names`, keep only the tags matching.",
-    ~"4. If `--delete`, remove those tags; if `--rename NEW`, rename the one tag found; if `--add TAG...`, add the tags to the activities that have the tags found.",
-    ~"5. Display the result: each tag with how many activities have it.",
-    ~"If no criteria are given, steps 2 and 3 are skipped and the tags of the current selection are used (with `--add`, the selected activities).  `--all` is the criterion that keeps everything.",
-    ~"To work on chosen activities, choose them with `nch activities` first: `nch activities --names toyo --select`, then `nch tags --add hard`.  An import gives each activity its sport as a tag (`sport:cycling:road`), and the tags of a template in its path (`nch import -h`).",
-  ]
+const intro = @[
+  ~"Show the tags of your activities, with how many have each; add, remove and rename them.  What it works on is found in these steps:",
+  ~"1. Start with the tags of all your activities.",
+  ~"2. If `--within`, keep only those of the selected activities.",
+  ~"3. If `--names`, keep only the tags matching.",
+  ~"4. If `--delete`, remove those tags; if `--rename NEW`, rename the one tag found; if `--add TAG...`, add the tags to the activities that have the tags found.",
+  ~"5. Display the result: each tag with how many activities have it.",
+  ~"If no criteria are given, steps 2 and 3 are skipped and the tags of the current selection are used (with `--add`, the selected activities).  `--all` is the criterion that keeps everything.",
+  ~"To work on chosen activities, choose them with `nch activities` first: `nch activities --names toyo --select`, then `nch tags --add hard`.  An import gives each activity its sport as a tag (`sport:cycling:road`), and the tags of a template in its path (`nch import -h`).",
+]
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction and the options, wrapped to the room.
-  usageOf(synopsis, room, intro, tagSpec().docs)
+  usageOf(
+    modeSynopsis(commandName, dbAndUser, tagSpec().modes, room),
+    room,
+    intro,
+    tagSpec().docs,
+  )
 
 func whatOf(scope: TagScope): string =
   ## What the scope is, said in a message.

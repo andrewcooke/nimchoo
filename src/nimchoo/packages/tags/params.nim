@@ -46,6 +46,12 @@ type
     scope*: TagScope
     action*: TagAction
 
+  TagMode = enum ## the modes of `nch tags`, in the order of `tagModes`
+    tmList
+    tmAdd
+    tmDelete
+    tmRename
+
   Raw = object ## what the options fill in
     help, all, within, delete: bool
     names: seq[TagPattern]
@@ -72,9 +78,22 @@ proc takeAdd(p: var Raw, name: string, values: seq[string]): Problem {.nimcall.}
     return refuse(~"`{name}` needs a tag")
   fine
 
+func tagModes(): seq[Mode] =
+  ## The modes, in the order of `TagMode`.
+  @[
+    mode("[SCOPE]", ~"the tags found (with no SCOPE, those of the selection)"),
+    mode("[SCOPE] --add TAG...", ~"add tags to the activities that have them"),
+    mode("[SCOPE] --delete", ~"remove the tags found"),
+    mode("--names PATTERN... [--within] --rename NEW", ~"rename the one tag found"),
+  ]
+
 func tagSpec*(): Spec[Raw] =
-  ## The options of `nch tags`, in the order the usage lists them.
+  ## The options of `nch tags`, in the order the usage lists them, and its modes.
   Spec[Raw](
+    modes: tagModes(),
+    pieces: @[
+      piece("SCOPE", "--all | --names PATTERN... [--within]", ~"`--all` or `--names`")
+    ],
     opts: @[
       flag(
         Raw, ["--all"], all, ~"the tags of all your activities, not just the selection"
@@ -119,24 +138,11 @@ func tagSpec*(): Spec[Raw] =
         ),
       ),
       helpFlag(Raw),
-    ]
+    ],
   )
 
-func finish(raw: Raw): Parsed[Params] =
-  func bad(why: Line): Parsed[Params] =
-    problemWith[Params](why)
-
-  let actions =
-    (if raw.add.len > 0: 1 else: 0) + (if raw.delete: 1 else: 0) +
-    (if raw.rename.isSome: 1 else: 0)
-  if actions > 1:
-    return bad(~"`--add`, `--delete` and `--rename` cannot be used together")
-  if raw.all and (raw.names.len > 0 or raw.within):
-    return bad(~"`--all` is every tag: it does not go with `--names` or `--within`")
-  if raw.within and raw.names.len == 0:
-    return bad(
-      ~"`--within` narrows `--names` to the selection (`nch tags` alone shows the tags of the selection)"
-    )
+func finish(mode: TagMode, raw: Raw): Parsed[Params] =
+  ## The parameters of the mode found (the modes say what goes together).
   let scope =
     if raw.all:
       TagScope(kind: tsAll)
@@ -145,22 +151,23 @@ func finish(raw: Raw): Parsed[Params] =
     else:
       TagScope(kind: tsSelection)
   let action =
-    if raw.add.len > 0:
+    case mode
+    of tmList:
+      TagAction(kind: taList)
+    of tmAdd:
       TagAction(kind: taAdd, tags: raw.add)
-    elif raw.delete:
+    of tmDelete:
       TagAction(kind: taDelete)
-    elif raw.rename.isSome:
+    of tmRename:
       if raw.names.len != 1 or '*' in $raw.names[0]:
-        return bad(
+        return problemWith[Params](
           ~"`--rename` renames one tag: name it whole with `--names` (`--names bike:uk --rename bike:hybrid`)"
         )
       TagAction(
         kind: taRename, old: parseTag($raw.names[0]).tag.get, new: raw.rename.get
       )
-    else:
-      TagAction(kind: taList)
   parsedOk(Params(scope: scope, action: action))
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
-  ## `nch tags [--all | --names PATTERN... [--within]] [--add TAG... | --delete | --rename NEW]`.
-  parseCommand(args, tagSpec(), Raw(), finish)
+  ## The command line, in one of the modes (`tagModes`).
+  parseModes(args, tagSpec(), Raw(), finish)
