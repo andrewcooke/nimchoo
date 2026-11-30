@@ -106,7 +106,6 @@ func landmarkSpec*(): Spec[Raw] =
         true,
         "N",
         ~"the number of the suggestion to make the landmark at",
-        level = 1,
         body = (
           block:
             try:
@@ -124,7 +123,6 @@ func landmarkSpec*(): Spec[Raw] =
         true,
         "LAT,LON|PLACE",
         ~"the position of the landmark, if not at a suggestion: a position, or a place's name (as `--near`)",
-        level = 1,
         body = (
           block:
             p.at = parseSpot(value, false)
@@ -141,7 +139,6 @@ func landmarkSpec*(): Spec[Raw] =
         true,
         "DISTANCE",
         ~"the radius of the landmark's own circle, with its unit (`500m`, `1.5km`; a bare number is taken as metres, after asking)",
-        level = 1,
         body = (
           block:
             let d = parseDistance(value)

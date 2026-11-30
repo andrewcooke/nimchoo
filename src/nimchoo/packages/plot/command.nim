@@ -50,10 +50,11 @@ const defaultSubject* = "activity"
 proc usageText*(g: Globals, room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the subjects with their frames, wrapped to the room.
   usageOf(
-    modeSynopsis(commandName, dbAndUser, plotSpec().modes, room),
+    commandName,
+    dbAndUser,
+    plotSpec().argsDoc,
     room,
     intro,
-    plotSpec().docs,
     notes,
     @[
       (

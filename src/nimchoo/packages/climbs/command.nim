@@ -54,13 +54,7 @@ const notes = ~~"""
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
-  usageOf(
-    modeSynopsis(commandName, dbAndUser, climbSpec().modes, room, climbSpec().pieces),
-    room,
-    intro,
-    climbSpec().docs,
-    notes,
-  )
+  usageOf(commandName, dbAndUser, climbSpec().argsDoc, room, intro, notes)
 
 func retiredText(n: int): string =
   ## Said when a list leaves out the retired climbs.

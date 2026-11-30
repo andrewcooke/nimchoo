@@ -110,7 +110,6 @@ func userSpec*(): Spec[Raw] =
         true,
         "BPM",
         ~"the user's functional threshold heart rate: the highest rate they can sustain for about an hour (80 to 230).  Heart-rate zones, and so training impulse, are worked out from it.",
-        level = 1,
         body = (
           block:
             p.fthr = parseFthr(value)
@@ -121,14 +120,13 @@ func userSpec*(): Spec[Raw] =
             fine
         ),
       ),
-      flag(Raw, ["--clear-fthr"], clearFthr, ~"forget it", level = 1),
+      flag(Raw, ["--clear-fthr"], clearFthr, ~"forget the user's threshold heart rate"),
       custom(
         Raw,
         ["--rename"],
         true,
         "NEW",
         ~"change the user's name",
-        level = 1,
         body = (
           block:
             if not validUserName(value):
@@ -144,7 +142,6 @@ func userSpec*(): Spec[Raw] =
         ["--default"],
         makeDefault,
         ~"make the user the default: the one used when there is no `--user`",
-        level = 1,
       ),
       custom(
         Raw,

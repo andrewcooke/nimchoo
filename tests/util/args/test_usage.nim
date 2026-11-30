@@ -124,12 +124,10 @@ suite "usage: from a spec":
       opts: @[
         flag(P, ["-y", "--yes"], yes, ~"say yes"),
         whole(P, ["-n"], n, 1, 9, "a digit", "N", ~"a number"),
-        flag(P, ["--deep"], yes, ~"goes with the one before", level = 1),
       ]
     )
     let shown = shownOptionLines(spec.docs, 80).join("\n")
     check "-y, --yes" in shown and "-n N" in shown and "say yes" in shown
-    check "\n    --deep" in shown # (indented under the one before it)
     check spec.docs[1].arity == aOne and spec.docs[0].arity == aFlag
 
 suite "wrap: documentation":
@@ -270,3 +268,36 @@ suite "usage: the synopsis made from the modes":
     # (in colour, the backticks are not drawn: the rest is under the definition's first word)
     let at = narrow[^1].len - narrow[^1].strip(trailing = false).len
     check at == "       PLACE    is ".len
+
+suite "usage: the options under the pieces":
+  func o(name: string): OptDoc =
+    OptDoc(names: @[name], arity: aFlag, help: plain("help of " & name))
+
+  let pieces = @[
+    piece("PLACE", "[--from] [--near]", plain("")),
+    piece("CRITERIA", "[--names] [PLACE] [--radius]", plain("")),
+    piece("LIMIT", "-n | --oldest", plain("")),
+  ]
+
+  test "a piece's options listed together are under its name; one inside another, under the outer":
+    let docs = @[
+      o("--names"),
+      o("--from"),
+      o("--near"),
+      o("--radius"),
+      o("--select"),
+      o("-n"),
+      o("--oldest"),
+    ]
+    check groupsOf(docs, pieces) == @[1, 1, 1, 1, -1, 2, 2]
+    let lines = optionLines(docs, room(80, marked = true), pieces).mapIt(it.plainText)
+    check lines[0] == "  `CRITERIA`:"
+    check lines[1].startsWith("    `--names`")
+    check lines[5].startsWith("  `--select`")
+    check lines[6] == "  `LIMIT`:"
+    let column = lines[1].find("help of")
+    check lines.filterIt("help of" in it).allIt(it.find("help of") == column)
+
+  test "a nested piece's options apart from the outer's keep their own heading":
+    let docs = @[o("--from"), o("--select"), o("--names")]
+    check groupsOf(docs, pieces) == @[0, -1, 1]

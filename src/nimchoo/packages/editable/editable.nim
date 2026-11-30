@@ -132,7 +132,7 @@ func options*[T](kind: Kind[T]): seq[Opt[Raw[T]]] =
       ["--add"],
       takeAdd[T],
       "NAME",
-      ~"make a {kind.one} called NAME, with the values given below",
+      ~"make a {kind.one} called NAME, with the values given (`VALUES`)",
     ),
     one[T](
       ["--base"],
@@ -145,7 +145,7 @@ func options*[T](kind: Kind[T]): seq[Opt[Raw[T]]] =
       ["--edit"],
       takeEdit[T],
       "NAME",
-      ~"change that {kind.one}: the values given below, or `--rename`",
+      ~"change that {kind.one}: the values given (`VALUES`), or `--rename`",
       kind.names,
     ),
     one[T](["--rename"], takeRename[T], "NEW", ~"(with `--edit`) the new name"),
@@ -189,7 +189,6 @@ template valueAttr*(
         fine,
       metavar: metavarText,
       help: helpLine,
-      level: 1,
       unit: unitText,
     ),
     copy: proc(dst: var T, src: T) {.nimcall, noSideEffect, raises: [].} =
@@ -228,7 +227,6 @@ template listAttr*(
         fine,
       metavar: metavarText,
       help: helpLine,
-      level: 1,
     ),
     copy: proc(dst: var T, src: T) {.nimcall, noSideEffect, raises: [].} =
       dst.field = src.field,

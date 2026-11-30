@@ -701,7 +701,7 @@ if the default is deleted another becomes it.  Deleting a user deletes everythin
 
 A command describes its options as a list (`Opt`s made with `flag()`, `text()`, `number()`, `whole()`, `custom()` and
 `listOption()`).  Each option carries its description, which the compiler requires: its names, the placeholder for its
-value, its help, whether it is indented under the option before it (`level`: `--rename` under `--edit`), and what could
+value, its help, and what could
 complete it (`OptDoc`).  The option list of a command's usage is made from the descriptions (`usage.nim`), wrapped to the
 width of the terminal (`ui/live.helpWidth`), so it cannot differ from what the parser accepts; only the introduction and
 the notes are written by hand.  A package that offers an option to another command (the criteria of `activities`) hands

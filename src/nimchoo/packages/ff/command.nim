@@ -40,12 +40,7 @@ func intro(): seq[Line] =
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction and the options, wrapped to the room.
-  usageOf(
-    modeSynopsis(commandName, dbAndUser, modelSpec().modes, room, modelSpec().pieces),
-    room,
-    intro(),
-    modelSpec().docs,
-  )
+  usageOf(commandName, dbAndUser, modelSpec().argsDoc, room, intro())
 
 proc patternsOf(names: seq[string]): seq[TagPattern] =
   for n in names:

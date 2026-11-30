@@ -5,10 +5,8 @@ import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/[complete, errors, globals, line, manifest, optdoc]
 from nimchoo/registry import commands, extensions
 
-func opt(
-    names: openArray[string], arity = aFlag, completion = Completion(), level = 0
-): OptDoc =
-  OptDoc(names: @names, arity: arity, completion: completion, level: level)
+func opt(names: openArray[string], arity = aFlag, completion = Completion()): OptDoc =
+  OptDoc(names: @names, arity: arity, completion: completion)
 
 proc userProvider(
     g: Globals, typed: string

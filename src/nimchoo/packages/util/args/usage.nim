@@ -3,7 +3,7 @@
 ## and frames of `map`).  A command's usage is styled lines (`core/line.nim`): its synopsis (made from its modes and
 ## pieces, `modeSynopsis`, or written by hand by a command not yet given modes) and introduction, written by hand, then this list, then any closing prose and sections, put together by `usageOf` in one order.  Pure: the room to lay out in is given (`line.Room`).
 
-import std/[options, strutils, unicode]
+import std/[options, sequtils, strutils, unicode]
 import ../../../core/[line, ruled, wrap]
 import ./args
 export wrap, line
@@ -17,8 +17,8 @@ const
   minHelpWidth = 30
 
 func label(d: OptDoc): string =
-  ## The names and the value, indented two more for each level (an option that goes with the one before it).
-  result = " ".repeat(2 * d.level) & d.names.join(", ")
+  ## The names and the value.
+  result = d.names.join(", ")
   if d.metavar.isSome:
     result.add(
       if d.arity == aOptional:
@@ -61,6 +61,12 @@ func wrappedCode(text: string, columns, indent: int): seq[string] =
       piece = w
   if piece.len > 0:
     result.add piece
+
+func words(line: string): seq[string] =
+  ## The words of a mode's or a piece's line: options, values and names, without the brackets and bars.
+  strutils.splitWhitespace(
+    line.multiReplace(("[", " "), ("]", " "), ("(", " "), (")", " "), ("|", " "))
+  )
 
 func named(line: string, pieces: seq[Piece]): seq[int] =
   ## The pieces a line names, in the order it names them.
@@ -187,39 +193,86 @@ func proseLines*(paragraphs: seq[Line], room: Room): seq[Line] =
             plain(spaces(mark)) & l
         )
 
-func optionLines*(docs: seq[OptDoc], room: Room): seq[Line] =
-  ## The lines for the options: two spaces, the names and the value (in `code`), the help in a column, wrapped to the room;
-  ## the names measured as they are drawn (with backticks where there is no colour), so that the help lines up.
-  func shown(d: OptDoc): Line =
-    let names = label(d).strip(trailing = false)
-    ~"`{names}`"
-
-  var labelWidth = 0
+func groupsOf*(docs: seq[OptDoc], pieces: seq[Piece]): seq[int] =
+  ## The piece each option is listed under (-1: none): the piece whose line writes it; then a run of options of a piece
+  ## named inside another (`PLACE` in `CRITERIA`) beside a run of that other is taken into it, so that a piece's options
+  ## that are listed together are under one heading, the outermost.
+  var inside = newSeq[seq[bool]](pieces.len)
+    # inside[a][b]: b is named in a, or in a piece named in a ...
+  for a in 0 ..< pieces.len:
+    inside[a] = newSeq[bool](pieces.len)
+    var todo = named(pieces[a].line, pieces)
+    while todo.len > 0:
+      let b = todo.pop
+      if not inside[a][b]:
+        inside[a][b] = true
+        todo.add named(pieces[b].line, pieces)
   for d in docs:
-    let l = label(d)
-    let n = l.runeLen - l.strip(trailing = false).runeLen + shown(d).drawnWidth(room)
-    if l.runeLen <= maxLabel:
-      labelWidth = max(labelWidth, n)
+    var g = -1
+    for k, p in pieces:
+      if g < 0 and d.names.anyIt(it in words(p.line)):
+        g = k
+    result.add g
+  var changed = true
+  while changed:
+    changed = false
+    for i in 1 ..< result.len:
+      let (a, b) = (result[i - 1], result[i])
+      if a >= 0 and b >= 0 and a != b:
+        let (src, dst) =
+          if inside[a][b]:
+            (b, a)
+          elif inside[b][a]:
+            (a, b)
+          else:
+            (-1, -1)
+        if src >= 0:
+          # the whole run of `src` that touches the other
+          var j = (if src == b: i else: i - 1)
+          let step = (if src == b: 1 else: -1)
+          while j >= 0 and j < result.len and result[j] == src:
+            result[j] = dst
+            j += step
+          changed = true
+
+func optionLines*(docs: seq[OptDoc], room: Room, pieces: seq[Piece] = @[]): seq[Line] =
+  ## The lines for the options: two spaces, the names and the value (in `code`), the help in a column, wrapped to the room;
+  ## the names measured as they are drawn (with backticks where there is no colour), so that the help lines up.  The
+  ## options of a piece listed together (`groupsOf`) are under its name, indented two more.
+  func shown(d: OptDoc): Line =
+    ~"`{label(d)}`"
+
+  let groups = groupsOf(docs, pieces)
+  func lead(k: int): int =
+    indent + (if groups[k] >= 0: indent else: 0)
+
+  func long(k: int): bool =
+    lead(k) - indent + label(docs[k]).runeLen > maxLabel
+
+  var labelWidth = 0 # (with the lead)
+  for k, d in docs:
+    if not long(k):
+      labelWidth = max(labelWidth, lead(k) - indent + shown(d).drawnWidth(room))
   let column = indent + labelWidth + gap
   let helpWidth = max(minHelpWidth, room.columns - column)
-  for d in docs:
+  let pad = " ".repeat(column)
+  for k, d in docs:
+    if groups[k] >= 0 and (k == 0 or groups[k - 1] != groups[k]):
+      let name = pieces[groups[k]].name
+      result.add ~"{spaces(indent)}`{name}`:"
     let l = label(d)
-    let names = l.strip(trailing = false)
-    let lead = " ".repeat(indent + l.runeLen - names.runeLen)
+    let before = " ".repeat(lead(k))
     let help = d.help.wrapped(Room(columns: helpWidth, marked: room.marked))
-    let pad = " ".repeat(column)
-    if l.runeLen > maxLabel or d.help.len == 0:
-      result.add ~"{lead}`{names}`"
+    if long(k) or d.help.len == 0:
+      result.add ~"{before}`{l}`"
       for h in help:
         if h.len > 0:
           result.add ~"{pad}" & h
     else:
       for i, h in help:
         if i == 0:
-          let between = " ".repeat(
-            labelWidth - shown(d).drawnWidth(room) + gap - (l.runeLen - names.runeLen)
-          )
-          let first: Line = ~"{lead}`{names}`{between}" & h
+          let between = " ".repeat(column - lead(k) - shown(d).drawnWidth(room))
+          let first: Line = ~"{before}`{l}`{between}" & h
           result.add first.stripped
         else:
           result.add ~"{pad}" & h
@@ -233,23 +286,22 @@ func tableLines*(header: seq[string], rows: seq[seq[Line]], room: Room): seq[Lin
 type Section* = tuple[heading: string, lines: seq[Line]]
   ## a part of a usage after the notes, under its heading ("commands", "kinds"): a table, a list
 
-func usageOf*(
+func assembled(
     synopsis: seq[Line],
     room: Room,
-    intro: seq[Line] = @[],
-    options: seq[OptDoc] = @[],
-    notes: seq[Line] = @[],
-    sections: seq[Section] = @[],
+    intro, notes: seq[Line],
+    options: seq[OptDoc],
+    pieces: seq[Piece],
+    sections: seq[Section],
 ): seq[Line] =
-  ## A usage, its parts always in this order, a blank line between each two: the synopsis (`modeSynopsis`), the
-  ## introduction and the options (`optionLines`), the notes (the prose a list of paragraphs, `proseLines`, wrapped to
-  ## the room), then each section under
-  ## its heading, in `em`, lower case, with a colon ("commands:").
+  ## A usage, its parts always in this order, a blank line between each two: the synopsis, the introduction and the
+  ## options (`optionLines`, under the headings of the `pieces`), the notes (the prose a list of paragraphs, `proseLines`,
+  ## wrapped to the room), then each section under its heading, in `em`, lower case, with a colon ("commands:").
   var parts = @[synopsis]
   if intro.len > 0:
     parts.add proseLines(intro, room)
   if options.len > 0:
-    parts.add optionLines(options, room)
+    parts.add optionLines(options, room, pieces)
   if notes.len > 0:
     parts.add proseLines(notes, room)
   for s in sections:
@@ -258,6 +310,38 @@ func usageOf*(
     if k > 0:
       result.add plain("")
     result.add p
+
+func usageOf*(
+    command, head: string,
+    args: ArgsDoc,
+    room: Room,
+    intro: seq[Line] = @[],
+    notes: seq[Line] = @[],
+    sections: seq[Section] = @[],
+): seq[Line] =
+  ## The usage of a command with modes, made from its arguments (`Spec.argsDoc`): the synopsis from its modes and pieces
+  ## (`modeSynopsis`, `head` the options before the command), the introduction, the options under the pieces' headings,
+  ## the notes and the sections (as `assembled` lays them out).
+  assembled(
+    modeSynopsis(command, head, args.modes, room, args.pieces),
+    room,
+    intro,
+    notes,
+    args.options,
+    args.pieces,
+    sections,
+  )
+
+func usageOf*(
+    synopsis: seq[Line],
+    room: Room,
+    intro: seq[Line] = @[],
+    options: seq[OptDoc] = @[],
+    notes: seq[Line] = @[],
+    sections: seq[Section] = @[],
+): seq[Line] =
+  ## A usage with a synopsis already made, and no pieces (as `assembled` lays it out).
+  assembled(synopsis, room, intro, notes, options, @[], sections)
 
 func usageOf*(
     synopsis: string,

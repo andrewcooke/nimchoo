@@ -156,10 +156,6 @@ suite "cli args: what a command line comes to":
     let combination = parseCommand(@["-n", "5"], qspec, Q(), finishQ)
     check combination.problem == "five is too many"
 
-  test "an option has a level":
-    let o = flag(Q, ["--deep"], help, ~"nested", level = 1)
-    check o.level == 1 and o.doc.level == 1
-
 suite "cli args: an option whose value may be left out":
   type O = object
     help: bool

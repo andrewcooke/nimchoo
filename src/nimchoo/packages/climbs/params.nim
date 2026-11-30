@@ -215,7 +215,6 @@ func climbSpec*(): Spec[Raw] =
           ["--delete"],
           delete,
           ~"(with `--all`) delete every climb found, with the efforts on them (of every user), and start again: the next `nch climbs` works them out again from the rides.  Names given by hand are lost (the message says how many).  It asks first (`-y` answers yes).  The climbs are never deleted one at a time: `--edit NAME --retire` hides one",
-          level = 1,
         ),
         custom(
           Raw,
@@ -240,7 +239,6 @@ func climbSpec*(): Spec[Raw] =
           true,
           "NEW",
           ~"give it the name NEW (any words; at most 60 characters; not ending in a subscript number, which the program adds when climbs share a name).  The name is kept: the program never changes it.  Several climbs may have the same name",
-          level = 1,
           body = (
             block:
               p.rename = value.strip
@@ -255,16 +253,14 @@ func climbSpec*(): Spec[Raw] =
           ["--auto"],
           auto,
           ~"forget the name; it is named again at once from the places near it (or by the next `nch climbs` if the names cannot be had)",
-          level = 1,
         ),
         flag(
           Raw,
           ["--retire"],
           retire,
           ~"hide the climb from the lists, as a segment can be hidden on Strava.  Nothing is deleted: it keeps its efforts, still takes those of new rides, and keeps its number, so the gap shows",
-          level = 1,
         ),
-        flag(Raw, ["--unretire"], unretire, ~"show it again", level = 1),
+        flag(Raw, ["--unretire"], unretire, ~"show it again"),
         flag(Raw, ["--retired"], retired, ~"list the retired climbs"),
         flag(
           Raw,
@@ -280,7 +276,7 @@ func climbSpec*(): Spec[Raw] =
   var at = 0 # (the place options go before --categories)
   while at < result.opts.len and "--categories" notin result.opts[at].names:
     inc at
-  for k, o in nearOptions(Raw, where, "the climbs", false, indent = 1):
+  for k, o in nearOptions(Raw, where, "the climbs", false):
     result.opts.insert(o, at + k)
 
 func given*(c: ClimbCriteria): bool =

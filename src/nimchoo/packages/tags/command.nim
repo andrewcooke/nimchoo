@@ -29,12 +29,7 @@ const intro = @[
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction and the options, wrapped to the room.
-  usageOf(
-    modeSynopsis(commandName, dbAndUser, tagSpec().modes, room, tagSpec().pieces),
-    room,
-    intro,
-    tagSpec().docs,
-  )
+  usageOf(commandName, dbAndUser, tagSpec().argsDoc, room, intro)
 
 func whatOf(scope: TagScope): string =
   ## What the scope is, said in a message.

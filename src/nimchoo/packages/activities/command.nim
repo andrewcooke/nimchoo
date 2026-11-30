@@ -62,13 +62,7 @@ proc usageText*(room: Room, offered: seq[Criterion] = @[]): seq[Line] =
   ## The usage: the synopsis (made from the modes), the introduction, the options (made from their descriptions) and the
   ## notes, all wrapped to `room`.
   let spec = criteriaSpec(offered)
-  usageOf(
-    modeSynopsis(commandName, dbAndUser, spec.modes, room, spec.pieces),
-    room,
-    intro,
-    spec.docs,
-    notes,
-  )
+  usageOf(commandName, dbAndUser, spec.argsDoc, room, intro, notes)
 
 func radiusText(x: float): string =
   ## 100.0 -> "100", 2.5 -> "2.5"

@@ -45,10 +45,11 @@ const defaultSubject* = "activities" ## the subject when none is given
 proc usageText*(g: Globals, room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the subjects with their frames, wrapped to the room.
   usageOf(
-    modeSynopsis(commandName, dbAndUser, mapSpec().modes, room),
+    commandName,
+    dbAndUser,
+    mapSpec().argsDoc,
     room,
     intro,
-    mapSpec().docs,
     notes,
     @[
       (

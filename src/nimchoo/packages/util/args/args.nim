@@ -73,7 +73,6 @@ type
     metavar*: string
     help*: Line
     completion*: Completion
-    level*: int
     unit*: string
       ## the unit a bare number is taken to have (`km`): "" if the option does not want a unit.  The command line is then
       ## a `pkUnit` (`UnitFix`), not an error: a person is asked whether that was meant
@@ -327,7 +326,6 @@ func doc*[P](o: Opt[P]): OptDoc =
     help: o.help,
     arity: o.arity,
     completion: o.completion,
-    level: o.level,
   )
 
 func docs*[P](spec: Spec[P]): seq[OptDoc] =
@@ -357,7 +355,6 @@ func listOption*[P](
     apply: ApplyList[P],
     metavar: string,
     help: Line,
-    level = 0,
     completion = Completion(),
     valid: Validator = nil,
 ): Opt[P] =
@@ -368,7 +365,6 @@ func listOption*[P](
     applyList: apply,
     metavar: metavar,
     help: help,
-    level: level,
     completion: completion,
     valid: valid,
   )
@@ -397,18 +393,15 @@ func described*[P](
     o: Opt[P],
     metavar: string,
     help: Line,
-    level: int = 0,
     completion: Completion = Completion(),
     valid: Validator = nil,
 ): Opt[P] =
-  ## The option with its description: how the usage shows its value (`metavar`), what it does (`help`), whether it is
-  ## indented under the one before (`level`), what completes it, and what its value may be in a page's address (`valid`).
+  ## The option with its description: how the usage shows its value (`metavar`), what it does (`help`), what completes it, and what its value may be in a page's address (`valid`).
   ## (The templates below make options through this, because a template parameter called `help` would replace the
   ## field of that name.)
   result = o
   result.metavar = metavar
   result.help = help
-  result.level = level
   result.completion = completion
   result.valid = valid
 
@@ -416,7 +409,7 @@ func described*[P](
 # made is an ordinary one (no closure), as `Apply` needs.  Each kind carries the option's description.
 
 template flag*(
-    P: typedesc, nameList: openArray[string], field: untyped, help: Line, level: int = 0
+    P: typedesc, nameList: openArray[string], field: untyped, help: Line
 ): Opt[P] =
   ## A described option without a value, which sets a bool field.
   described(
@@ -429,7 +422,6 @@ template flag*(
     ),
     "",
     help,
-    level,
     Completion(),
     nil,
   )
@@ -440,7 +432,6 @@ template text*(
     field: untyped,
     metavar: string,
     help: Line,
-    level: int = 0,
     completion: Completion = Completion(),
     valid: Validator = nil,
 ): Opt[P] =
@@ -455,7 +446,6 @@ template text*(
     ),
     metavar,
     help,
-    level,
     completion,
     valid,
   )
@@ -467,7 +457,6 @@ template number*(
     lo, hi: float,
     what, metavar: string,
     help: Line,
-    level: int = 0,
     valid: Validator = nil,
 ): Opt[P] =
   ## A described option whose value is a number from `lo` to `hi`.
@@ -484,7 +473,6 @@ template number*(
     ),
     metavar,
     help,
-    level,
     Completion(),
     valid,
   )
@@ -496,7 +484,6 @@ template whole*(
     lo, hi: int,
     what, metavar: string,
     help: Line,
-    level: int = 0,
     valid: Validator = nil,
 ): Opt[P] =
   ## A described option whose value is a whole number from `lo` to `hi`.
@@ -513,7 +500,6 @@ template whole*(
     ),
     metavar,
     help,
-    level,
     Completion(),
     valid,
   )
@@ -524,7 +510,6 @@ template custom*(
     takes: bool,
     metavar: string,
     help: Line,
-    level: int = 0,
     completion: Completion = Completion(),
     valid: Validator = nil,
     body: untyped,
@@ -542,7 +527,6 @@ template custom*(
     ),
     metavar,
     help,
-    level,
     completion,
     valid,
   )
@@ -552,7 +536,6 @@ template optionalValue*(
     nameList: openArray[string],
     metavar: string,
     help: Line,
-    level: int = 0,
     completion: Completion = Completion(),
     body: untyped,
 ): Opt[P] =
@@ -569,7 +552,6 @@ template optionalValue*(
     ),
     metavar,
     help,
-    level,
     completion,
     nil,
   )

@@ -45,8 +45,6 @@ type
       ## prose (`~"..."`), wrapped by the usage by words, each keeping its style
     arity*: Arity
     completion*: Completion
-    level*: int
-      ## 0, or 1 for an option that goes with the one before it (`--rename` under `--edit`): indented
 
 type
   PositionalDoc* = object

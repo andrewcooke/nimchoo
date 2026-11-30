@@ -130,7 +130,7 @@ func placePiece*(references: bool): Piece =
   piece("PLACE", "[--from " & m & "] [--near " & m & "]", ~"`--from` or `--near`")
 
 template nearOptions*(
-    P: typedesc, field: untyped, thing: string, references: bool, indent: int = 0
+    P: typedesc, field: untyped, thing: string, references: bool
 ): seq[Opt[P]] =
   ## The three options on the field `field` (a `Where`) of the builder `P`.
   block:
@@ -142,7 +142,6 @@ template nearOptions*(
         true,
         pointMetavar(references),
         texts[0],
-        level = indent,
         body = takeSpot(p.field, value, false, references),
       ),
       custom(
@@ -151,17 +150,10 @@ template nearOptions*(
         true,
         pointMetavar(references),
         texts[1],
-        level = indent,
         body = takeSpot(p.field, value, true, references),
       ),
       custom(
-        P,
-        ["--radius"],
-        true,
-        "DISTANCE",
-        texts[2],
-        level = indent,
-        body = takeRadius(p.field, value),
+        P, ["--radius"], true, "DISTANCE", texts[2], body = takeRadius(p.field, value)
       )
         .withUnit("km"),
     ]

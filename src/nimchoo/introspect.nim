@@ -102,7 +102,6 @@ func packagesSpec*(): Spec[Raw] =
         ["--reverse"],
         reverse,
         ~"(with `--graph NAME`) the tree of what depends on NAME instead",
-        level = 1,
       ),
       helpFlag(Raw),
     ],
