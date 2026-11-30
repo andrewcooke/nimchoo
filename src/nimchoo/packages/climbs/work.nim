@@ -3,6 +3,9 @@
 ## the climbs in it and match it against the sectors, and match any new sector against the earlier
 ## rides.  Done when a command wants the climbs (as `ff` does for impulses), and kept.
 ##
+## A ride's altitude is `altitude`'s (the device's and the terrain's blended): a ride whose heights of the ground are not
+## stored yet waits, and so do the rides after it (see `ensureClimbs`).
+##
 ## For an activity:
 ##   1. the sectors it may have gone over (its visits to the cells round their gates, `route_cell`): its passes over them are efforts (this needs only positions and
 ##      times, so a ride with no altitude gets efforts on known climbs);
@@ -24,6 +27,7 @@ import ../../core/errors
 import ../../core/ids
 import ../importer/coord
 import ../importer/track
+import ../altitude/blend
 import ../util/lookup/lookup
 import ../util/profiling/profiling
 import ../geo/geo
@@ -37,6 +41,8 @@ const ridePointLimit = 3_000_000 ## about 70 MB
 type
   Worked* = object
     activities*, sectors*, efforts*: int
+    waiting*: int
+      ## activities not looked at because one (the first of them) has positions but no heights of the ground yet
 
   Sectors = Table[int64, Path] ## the routes of the sectors read so far, by id
 
@@ -187,7 +193,14 @@ proc workOn(
   )
   var track: Track
   timed "climbs: read the ride":
-    track = readTrack(st.db, id)
+    # (the ride's altitude, the device's and the terrain's blended: `ensureClimbs` looks only at a ride that has its
+    # heights, or no positions, which is no track)
+    let blended = rideAltitude(st.db, id)
+    track =
+      if blended.isSome:
+        blended.get
+      else:
+        @[]
   var ride: seq[Path]
   timed "climbs: ride as paths":
     ride = ridePaths(track)
@@ -259,16 +272,26 @@ proc ensureClimbs*(
     st: Store,
     progress: proc(done, total: int, soFar: Worked) {.closure, raises: [].} = nil,
 ): Worked {.raises: [StoreError].} =
-  ## Look at the activities that have not been looked at, and bring the sectors and efforts up to
-  ## date.
+  ## Look at the activities that have not been looked at, and bring the sectors and efforts up to date.  It stops at
+  ## the first (in time) that has positions but not the heights of the ground under them (`altitude`): it and those after
+  ## it wait (`waiting`), so that the catalogue is what it would have been had every tile been there.
   let todo = st.db.query(
-    ActivityId,
-    "select a.id from activity a left join climbs_done d on d.activity_id = a.id " &
+    tuple[id: ActivityId, ready: bool],
+    "select a.id, t.activity_id is null or h.activity_id is not null from activity a " &
+      "left join climbs_done d on d.activity_id = a.id " &
+      "left join track t on t.activity_id = a.id left join terrain h on h.activity_id = a.id " &
       "where d.activity_id is null order by a.start_epoch, a.id",
   )
+  var upTo = todo.len # those before the first that waits
+  for k, row in todo:
+    if not row.ready:
+      upTo = k
+      break
+  result.waiting = todo.len - upTo
   var cache: Sectors
   var rides: Rides
-  for k, id in todo:
+  for k in 0 ..< upTo:
+    let id = todo[k].id
     st.beginWrite()
     var done = false
     try:
@@ -280,7 +303,7 @@ proc ensureClimbs*(
         st.rollback()
     inc result.activities
     if progress != nil:
-      progress(k + 1, todo.len, result)
+      progress(k + 1, upTo, result)
 
 type Counts* = object
   sectors*, efforts*: int

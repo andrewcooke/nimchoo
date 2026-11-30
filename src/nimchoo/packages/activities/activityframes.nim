@@ -14,6 +14,7 @@
 
 import std/[math, options, strutils, times]
 import ../../core/[errors, extension, ids]
+import ../altitude/blend
 import ../channels/[kinds, stored]
 import ../db/statement
 import ../fit/time
@@ -83,10 +84,15 @@ proc seriesOf(
 proc makeAltitude(
     st: Session, id: ActivityId
 ): PlotData {.nimcall, raises: [StoreError].} =
+  ## The ride's altitude (`altitude`: the device's and the terrain's blended), in its stretches of riding; nothing for a
+  ## ride whose heights of the ground are not stored yet (never the device's alone: that would be a second altitude).
   var points: seq[Point]
-  for c in readPositions(st.db, id):
-    if c.alt.isSome:
-      points.add (int64(c.t), c.alt.get)
+  let track = rideAltitude(st.db, id)
+  if track.isSome:
+    for stretch in track.get:
+      for c in stretch:
+        if c.alt.isSome:
+          points.add (int64(c.t), c.alt.get)
   seriesOf(st, id, points)
 
 func shownAs*(ch: ChannelKind): tuple[unit: string, factor: float] =
@@ -231,10 +237,11 @@ proc contributions*(): seq[Contribution] =
     PlotFrame(
       subject: activitySubject.name,
       name: "altitude",
-      summary: "the altitude of the activity (from its positions, after cleaning)",
+      summary:
+        "the altitude of the activity: the device's and the terrain's blended (none until the terrain is stored, at import or `nch climbs`)",
       shown: true,
       readsSelection: true,
-      tables: @["activity", "ride_break", "track"],
+      tables: @["activity", "ride_break", "terrain", "track"],
       unit: "m",
       mark: mkLine,
       axis: axActivity,

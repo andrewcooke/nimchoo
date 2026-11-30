@@ -1,14 +1,13 @@
 ## The profile of one stretch of a ride (a stretch of riding) as the climb detector wants it: the
-## altitude at even steps of distance along the ground, as the device recorded it.  Nothing is smoothed: the altitude
-## of a bike computer is barometric and clean (the old choochoo did not smooth it either: it smoothed only the heights
-## taken from a terrain model).
+## altitude at even steps of distance along the ground.  The altitude is the ride's (`altitude/blend`: the device's and a
+## terrain model's blended, which takes out the device's glitches: dev/terrain.md), and nothing more is smoothed here.
 ##
 ## The ride has a position and time at each second but no distance, so the distance is worked out
 ## from the positions (over the ground; the altitude is not part of it).  Samples are put every
 ## `stepM` metres by interpolating between the recorded points.  The altitude comes only from the
 ## points that have one, and between two of them it is a straight line however far apart they are;
-## before the first and after the last it is NaN, and a climb never crosses NaN.  (In the author's
-## rides altitude is on every point of a stretch or on none: measured 2026-11-20, dev/REVIEW.md.)
+## before the first and after the last it is NaN, and a climb never crosses NaN.  (The blend gives every point an
+## altitude where the terrain has a height.)
 ## Pure.
 
 import std/[math, options]
@@ -96,4 +95,3 @@ func buildProfile*(coords: openArray[Coord]): Profile =
       result.elev[s] = altV[ja] + v * (altV[ja + 1] - altV[ja])
     else:
       result.elev[s] = NaN
-  # (the altitude is used as it is: see the start of this file)

@@ -7,6 +7,8 @@ import std/[math, options, os, strutils]
 import nimchoo/packages/fit/time
 import nimchoo/packages/importer/[extract, visits]
 import ./arrays
+import nimchoo/core/ids
+import nimchoo/packages/altitude/stored
 import nimchoo/packages/user/session
 from nimchoo/registry import allFragments, allAccess, newAllAccess
 
@@ -38,10 +40,12 @@ proc addRide*(
     withAltitude = true,
     northM = 0.0,
     breaksAfter: seq[int] = @[],
+    withTerrain = true,
 ) =
   ## A ride along the road: the places it passes in turn (metres east), a point a second, in one
   ## stretch of riding.  After the points whose index is in `breaksAfter` the timer is stopped
-  ## for a minute (the rider is carried on to the next place): a new stretch.
+  ## for a minute (the rider is carried on to the next place): a new stretch.  With `withTerrain` the heights of the
+  ## ground are stored too (the road's own: so the ride's altitude is the road's), as an import would.
   let u = s.db.scalar(int64, "select id from user where name = :name", name = user)
   s.db.execute(
     "insert into file(user_id, name, sha256, imported_epoch) values (:userId, :name, :sha256, 0)",
@@ -79,6 +83,11 @@ proc addRide*(
       inc t
   stretches.add (since, t - 1)
   s.db.putTrack(a, coords)
+  if withTerrain and coords.len > 0:
+    var heights: seq[Height]
+    for i, c in coords:
+      heights.add (c.t, altitude(xs[i]))
+    writeHeights(s.db, ActivityId(a), coords[0].t, heights)
   for v in visitsOf(coords):
     s.db.execute(
       "insert into route_cell(activity_id, cell, in_epoch, out_epoch) values (:activityId, :cell, :tIn, :tOut)",

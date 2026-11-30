@@ -1,0 +1,55 @@
+## The way into the terrain heights for a command: `ensureTerrain(g, st, ...)` stores the heights of every activity that
+## lacks them, fetching the tiles (`download/handle`: the cache, `--offline`, the downloads told in the log and on the
+## screen).  Called by the import (`imported.nim`) and by whatever works out from a ride's altitude (the climbs), before it
+## does, so that a command needs to know nothing of tiles or downloads.  What it says is made here too: the line that
+## follows the work, and the warning for rides left without.
+
+import std/[options, strformat, strutils]
+import ../../core/[errors, globals, line, markup]
+import ../db/store
+import ../download/handle
+import ../ui/units
+import ./[fill, terraintiles]
+
+{.push raises: [].}
+
+type Ensured* = object ## What `ensureTerrain` did.
+  filled*: Filled
+  why*: Option[string]
+    ## why rides were left without (the tiles, and what went wrong); none when none were
+
+func fillingLines*(done, total: int): seq[Line] =
+  ## The line that follows the work, as the import's do: "terrain 120 / 1,114 activities".
+  let (d, t) = (count(done), count(total))
+  @[~"<em terrain {d}> / {t} activities"]
+
+func waitingText*(e: Ensured): Option[string] =
+  ## The warning for the rides left without heights: "no terrain yet for 3 activities: cannot get ... (tried again when
+  ## wanted)"; none if none were.
+  if e.why.isNone:
+    return none(string)
+  let waiting = counted(e.filled.waiting, "activity", "activities")
+  some(fmt"no terrain yet for {waiting}: {e.why.get} (tried again when wanted)")
+
+proc ensureTerrain*(
+    g: Globals,
+    st: Store,
+    command: string,
+    say: proc(line: Line) {.closure, raises: [].},
+    progress: proc(done, total: int) {.closure, raises: [].} = nil,
+): Ensured {.raises: [StoreError, DownloadError].} =
+  ## Store the heights of every activity that lacks them and whose tiles can be had, as `command` (the name the log uses);
+  ## `say` is where the downloads are told, `progress` is told after each activity.  A DownloadError if there is no cache
+  ## directory to keep the tiles in.
+  if lacking(st).len == 0:
+    return
+  let dl = openDownloads(g, command, say)
+  if dl.isNone:
+    raise (ref DownloadError)(
+      msg: "there is no cache directory to keep the terrain tiles in"
+    )
+  var terrain = newTerrain(dl.get)
+  result.filled = fillTerrain(st, terrain, progress)
+  if result.filled.waiting > 0:
+    result.why =
+      some(terrain.couldNot("the terrain of " & result.filled.missing.join(", ")).msg)

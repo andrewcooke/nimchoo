@@ -21,6 +21,8 @@ import ./naming
 import ./report
 import ./work
 import ../ui/units
+import ../altitude/ensure
+import ../../core/line
 
 {.push raises: [].}
 
@@ -125,6 +127,61 @@ proc deleteClimbs(g: Globals, st: Store, yOrN: YesOrNo): int {.raises: [StoreErr
   sayDeleted(g, fmt"deleted {what}")
   exitOk
 
+proc workOut(g: Globals, st: Session): Worked {.raises: [StoreError, DownloadError].} =
+  ## The heights of the ground the rides lack (`altitude`), then the climbs of the rides not looked at, each followed by
+  ## its line on a terminal (which stays on the screen at the end, as the import's do); a warning for the rides that wait
+  ## for a tile.
+  let say = proc(line: Line) {.closure, raises: [].} =
+    g.show(osErr, line)
+  let live =
+    if canLive():
+      some(newTerminalLive(paintOf(g, osErr)))
+    else:
+      none(Live)
+  var shown = false
+  let terrain = ensureTerrain(
+    g,
+    st.store,
+    commandName,
+    say,
+    proc(done, total: int) {.closure, raises: [].} =
+      if live.isSome and (done == total or live.get.due()):
+        shown = true
+        live.get.show(fillingLines(done, total))
+    ,
+  )
+  if live.isSome:
+    if shown:
+      let all = terrain.filled.rides + terrain.filled.waiting
+      live.get.keep(fillingLines(all, all))
+    else:
+      live.get.finish()
+  let waiting = waitingText(terrain)
+  if waiting.isSome:
+    g.warn waiting.get
+  let climbing =
+    if canLive():
+      some(newTerminalLive(paintOf(g, osErr)))
+    else:
+      none(Live)
+  shown = false
+  result = ensureClimbs(
+    st,
+    proc(done, total: int, soFar: Worked) {.closure, raises: [].} =
+      if climbing.isSome and (done == total or climbing.get.due()):
+        shown = true
+        climbing.get.show(climbingLines(done, total, soFar))
+    ,
+  )
+  if climbing.isSome:
+    if shown:
+      climbing.get.keep(climbingLines(result.activities, result.activities, result))
+    else:
+      climbing.get.finish()
+  if result.waiting > 0:
+    let rides = counted(result.waiting, "activity", "activities")
+    g.warn fmt"the climbs of {rides} wait for the heights of the ground"
+
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch climbs ARGS`; returns the exit status.
   let parsed = parseArgs(args)
@@ -163,25 +220,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       return deleteClimbs(g, st, parsed.yOrN)
     of caList:
       discard
-    var worked: Worked
-    if canLive():
-      # two lines that follow the work and stay on the screen at the end (as the import's do)
-      let live = newTerminalLive(paintOf(g, osErr))
-      var shown = false
-      worked = ensureClimbs(
-        st,
-        proc(done, total: int, soFar: Worked) {.closure, raises: [].} =
-          shown = true
-          if done == total or live.due():
-            live.show(climbingLines(done, total, soFar))
-        ,
-      )
-      if shown:
-        live.keep(climbingLines(worked.activities, worked.activities, worked))
-      else:
-        live.finish()
-    else:
-      worked = ensureClimbs(st)
+    let worked = workOut(g, st)
     if worked.activities > 0:
       g.done(plain(workedText(worked)))
       g.log.log(

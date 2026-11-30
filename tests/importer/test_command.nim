@@ -1,4 +1,8 @@
 import nimchoo/packages/db/statement
+import zippy
+import nimchoo/packages/cache/cache
+import nimchoo/packages/download/[fetch, sources]
+import ../support/tiles
 import std/[options, algorithm, os, sequtils, strutils, unittest]
 import ../support/shims
 import nimchoo/packages/importer/batch
@@ -211,16 +215,31 @@ suite "nch import: the command":
     check importCmd(g, @["-q", d]) == exitOk # (both are known now)
     check selectedStarts() == @[$(base + 5000 + 631_065_600)]
 
-  test "an import leaves the climbs of the new activities worked out":
+  test "an import stores the heights of the ground and works out the climbs; without the tile, the climbs wait":
+    let tile =
+      sourceDir(dataDir(cacheDir().get), terrainTile) /
+      fileFor(terrainTile, "N45/N45W090")
+    removeFile(tile) # (offline: only a tile in the cache can be had)
     let d = fresh("climbs")
-    bytesToFile(d / "a.fit", tiny(base + 1))
+    bytesToFile(d / "a.fit", tiny(base + 1)) # (at 45°N 90°W)
     let g = globals(d / "x.db")
+    check importCmd(g, @["-q", d]) == exitOk
+    block:
+      let s = open(d / "x.db")
+      defer:
+        s.close()
+      check s.db.scalar(int, "select count(*) from activity") == 1
+      check s.db.scalar(int, "select count(*) from terrain") == 0
+      check s.db.scalar(int, "select count(*) from climbs_done") == 0
+    createDir(tile.parentDir)
+    writeFile(tile, compress(flatTile(200), BestSpeed, dfGzip))
+    bytesToFile(d / "b.fit", tiny(base + 2))
     check importCmd(g, @["-q", d]) == exitOk
     let s = open(d / "x.db")
     defer:
       s.close()
-    check s.db.scalar(int, "select count(*) from climbs_done") == 1
-    check s.db.scalar(int, "select count(*) from activity") == 1
+    check s.db.scalar(int, "select count(*) from terrain") == 2
+    check s.db.scalar(int, "select count(*) from climbs_done") == 2
 
   test "an unknown user is a failure":
     let d = fresh("user")

@@ -123,7 +123,7 @@ other views (`climbs`, `map`, `calendar`) take the selection.
 * **A plot frame** (`plotframes.nim`): the impulse of the selected activities each day (by the first selected model),
   offered to `plot/frames`.
 * **The inside of an activity** (`activityframes.nim`): a second subject, `activity`, whose things are the selected
-  activities one by one, and its frames on the axis of one activity: the altitude, and each channel (`channels`).
+  activities one by one, and its frames on the axis of one activity: the altitude (`altitude`), and each channel (`channels`).
 * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).""",
       path: "src/nimchoo/packages/activities/",
     ),
@@ -139,13 +139,13 @@ A bike computer's altitude glitches (settling at switch-on, swings in mid-ride, 
 those made false climbs; a terrain model is right over hundreds of metres but noisy over tens.  So a ride's altitude is the
 device's plus the terrain's difference from it smoothed over `sigmaM` of distance (`blend.nim`; the design and the
 measurements: dev/terrain.md).  This is the only place altitude is worked out: a package that needs a ride's altitude
-asks `blend.rideAltitude`, and never reads the device's (the climbs and the plot of an activity are moved to it next: dev/terrain.md, step 3).
+asks `blend.rideAltitude` (the climbs, the plot of an activity), and never reads the device's.
 
 * **The terrain** is AWS's Terrain Tiles (SRTM, voids filled; `terraintiles.nim`, the only file that knows the source),
   fetched a tile (one degree square, about 13 MB) at a time when a ride needs it and kept in the cache (`data/terrain/`).
 * **The table `terrain`** (owned here) holds the raw height of the ground under each position of a track, with the
   positions' times (`stored.nim`), looked up once: after an import (`imported.nim`, the point `importer/after`), and for
-  any ride that still lacks them (`fill.nim`).  A ride whose tile cannot be had is left without, never a failure stored.
+  any ride that still lacks them before the climbs are worked out (`ensure.nim`, `fill.nim`).  A ride whose tile cannot be had is left without, never a failure stored.
   The blend is done when the altitude is read, so σ can change without rewriting anything.
 * **What is done to the heights** (the GMTED2010 terms ask that modifications be described): they are interpolated
   bilinearly to each position, put on even steps of distance, smoothed by a Gaussian of σ = 100 m and added to the
@@ -224,7 +224,7 @@ GPS), not worked out from the positions: dev/plot-activity.md says why.  A chann
       summary: "Climbs: found in the rides, named, and ranked.",
       doc: """Climbs: found in the rides, named, and ranked.
 
-The climbs are found in the rides once (after an import, which works out those of every activity not yet looked at, about a
+The climbs are found in the rides, from their altitude (`altitude`: the device's and the terrain's blended), once (after an import, which works out those of every activity not yet looked at, about a
 minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept in `sector`, `effort` and `climbs_done`, the tables this package owns.
 A ride that goes over part of a climb but not all of it makes a climb of its own.  Climbs are shared by all users; a climb
 is never deleted one at a time (`--edit NAME --retire` hides one), only all together (`climbs --all --delete`).

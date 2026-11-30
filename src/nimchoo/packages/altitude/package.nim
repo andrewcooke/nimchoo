@@ -4,13 +4,13 @@
 ## those made false climbs; a terrain model is right over hundreds of metres but noisy over tens.  So a ride's altitude is the
 ## device's plus the terrain's difference from it smoothed over `sigmaM` of distance (`blend.nim`; the design and the
 ## measurements: dev/terrain.md).  This is the only place altitude is worked out: a package that needs a ride's altitude
-## asks `blend.rideAltitude`, and never reads the device's (the climbs and the plot of an activity are moved to it next: dev/terrain.md, step 3).
+## asks `blend.rideAltitude` (the climbs, the plot of an activity), and never reads the device's.
 ##
 ## * **The terrain** is AWS's Terrain Tiles (SRTM, voids filled; `terraintiles.nim`, the only file that knows the source),
 ##   fetched a tile (one degree square, about 13 MB) at a time when a ride needs it and kept in the cache (`data/terrain/`).
 ## * **The table `terrain`** (owned here) holds the raw height of the ground under each position of a track, with the
 ##   positions' times (`stored.nim`), looked up once: after an import (`imported.nim`, the point `importer/after`), and for
-##   any ride that still lacks them (`fill.nim`).  A ride whose tile cannot be had is left without, never a failure stored.
+##   any ride that still lacks them before the climbs are worked out (`ensure.nim`, `fill.nim`).  A ride whose tile cannot be had is left without, never a failure stored.
 ##   The blend is done when the altitude is read, so σ can change without rewriting anything.
 ## * **What is done to the heights** (the GMTED2010 terms ask that modifications be described): they are interpolated
 ##   bilinearly to each position, put on even steps of distance, smoothed by a Gaussian of σ = 100 m and added to the

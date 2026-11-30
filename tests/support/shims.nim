@@ -3,6 +3,7 @@
 ## contribution to `importer/after` with no display, and the tags of an activity.
 
 import std/options
+import ./env # (first: a test program answers `--inflate` as nch does)
 import nimchoo/packages/user/session
 import nimchoo/core/globals
 import nimchoo/core/ids

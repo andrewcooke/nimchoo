@@ -113,7 +113,15 @@ suite "the blend":
 
   test "a ride's altitude: by stretch, the device's level moved to the terrain's; none until its heights are stored":
     let s = fresh("terrain-blend")
-    s.addRide("default", "a", 1000, 5.0, eastbound(5.0), breaksAfter = @[500])
+    s.addRide(
+      "default",
+      "a",
+      1000,
+      5.0,
+      eastbound(5.0),
+      breaksAfter = @[500],
+      withTerrain = false,
+    )
     let id = ActivityId(1)
     check rideAltitude(s.db, id).isNone
     let track = block:

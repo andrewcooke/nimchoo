@@ -2,6 +2,9 @@ import nimchoo/packages/db/statement
 import std/[strutils, unittest]
 import nimchoo/packages/climbs/work
 import nimchoo/packages/db/store
+import nimchoo/core/ids
+import nimchoo/packages/altitude/stored
+import nimchoo/packages/fit/time
 import ../support/[climbdata, invariants, userdata]
 
 suite "climbs: working them out":
@@ -45,20 +48,34 @@ suite "climbs: working them out":
       int64, "select e.activity_id from effort e order by e.elapsed_s limit 1"
     ) == s.db.scalar(int64, "select id from activity where start_epoch = 1000000")
 
-  test "a ride with no altitude has efforts on known climbs, and a ride before the climb was found too":
+  test "a ride without the device's altitude finds its climbs in the terrain's, and is matched as any other":
     let s = fresh("noalt")
     defer:
       s.close()
     addRide(s, "default", "early", 500_000, 5.0, eastbound(5.0), withAltitude = false)
-      # no altitude: no climbs of its own
+      # (its altitude is the terrain's, smoothed: altitude/blend)
     addRide(s, "default", "later", 1_000_000, 5.0, eastbound(5.0))
     let w = ensureClimbs(s)
     check w.sectors == 1 and w.efforts == 2
-      # the earlier ride is matched when the sector is found
+    check s.db.scalar(int, "select found_epoch from sector") == 500_000
     check s.db.scalar(int, "select count(distinct activity_id) from effort") == 2
-    # a ride with no altitude that comes later is matched against what exists
     addRide(s, "default", "third", 3_000_000, 5.0, eastbound(5.0), withAltitude = false)
     check ensureClimbs(s) == Worked(activities: 1, sectors: 0, efforts: 1)
+
+  test "a ride without the heights of the ground waits, and so do those after it, until they are stored":
+    let s = fresh("waits")
+    defer:
+      s.close()
+    addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
+    addRide(s, "default", "two", 2_000_000, 5.0, eastbound(5.0), withTerrain = false)
+    addRide(s, "default", "three", 3_000_000, 5.0, eastbound(5.0))
+    check ensureClimbs(s) == Worked(activities: 1, sectors: 1, efforts: 1, waiting: 2)
+    check ensureClimbs(s) == Worked(waiting: 2)
+    var heights: seq[Height]
+    for i, x in eastbound(5.0):
+      heights.add (UnixTime(2_000_000 + i), altitude(x))
+    writeHeights(s.db, ActivityId(2), UnixTime(2_000_000), heights)
+    check ensureClimbs(s) == Worked(activities: 2, sectors: 0, efforts: 2)
 
   test "a ride that is older than those already looked at is dealt with in its turn":
     let s = fresh("older")

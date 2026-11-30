@@ -289,7 +289,10 @@ suite "extension points":
       check name in generated.points.mapIt(it.point.name)
       for c in generated.extensions.contributions(name):
         check c.source.len > 0
-    check generated.extensions.contributions("importer/after")[0].source == "selection"
+    # the heights of the ground are stored before the climbs are worked out from them (climbs depends on altitude)
+    let after = generated.extensions.contributions("importer/after").mapIt(it.source)
+    check "selection" in after
+    check after.find("altitude") in 0 ..< after.find("climbs")
 
   test "the real registry gives the importer its steps: the channels and the tags":
     let steps = generated.extensions.get(importStep)

@@ -12,9 +12,17 @@ proc terrainOf(net: TileNet, name: string): Terrain =
 suite "terrain heights filled":
   test "every activity with a track gets the heights of its positions, once":
     let s = fresh("terrain-fill")
-    s.addRide("default", "a", 1000, 5.0, eastbound(5.0))
+    s.addRide("default", "a", 1000, 5.0, eastbound(5.0), withTerrain = false)
       # (from 500 m west of 0°: two tiles)
-    s.addRide("default", "b", 50_000, 5.0, eastbound(5.0), withAltitude = false)
+    s.addRide(
+      "default",
+      "b",
+      50_000,
+      5.0,
+      eastbound(5.0),
+      withAltitude = false,
+      withTerrain = false,
+    )
     let net = TileNet()
     net.tiles["N00/N00W001"] = flatTile(130)
     net.tiles["N00/N00E000"] = flatTile(130)
@@ -35,7 +43,7 @@ suite "terrain heights filled":
 
   test "a ride whose tile cannot be had waits, and is filled when it can be":
     let s = fresh("terrain-fill-waits")
-    s.addRide("default", "a", 1000, 5.0, eastbound(5.0))
+    s.addRide("default", "a", 1000, 5.0, eastbound(5.0), withTerrain = false)
     let net = TileNet()
     net.tiles["N00/N00E000"] = flatTile(130)
     var first = terrainOf(net, "waits")

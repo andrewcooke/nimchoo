@@ -2,6 +2,7 @@ import std/options
 ## Helpers for tests that delete a user's data: fill a user with one of everything, count rows,
 ## make a second user.
 
+import nimchoo/packages/altitude/stored
 import nimchoo/packages/user/session
 import nimchoo/packages/fit/time
 import nimchoo/packages/importer/coord
@@ -37,6 +38,7 @@ proc fill*(s: Session, tag: string) =
   )
   let a = s.db.scalar(int64, "select max(id) from activity")
   s.db.putTrack(a, @[Coord(t: UnixTime(5), lon: 1.0, lat: 2.0)])
+  writeHeights(s.db, ActivityId(a), UnixTime(5), [(UnixTime(5), 100.0)])
   s.db.execute(
     "insert into seen_file(user_id, path, size, modified_epoch, file_id) values (:userId, :path, 1, 1, :fileId)",
     userId = u,

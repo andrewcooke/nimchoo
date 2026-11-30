@@ -48,7 +48,7 @@ suite "terrain heights stored":
 
   test "written once, read back; none for an activity that has none yet":
     let s = fresh("terrain-stored")
-    s.addRide("default", "a", 1000, 5.0, eastbound(5.0))
+    s.addRide("default", "a", 1000, 5.0, eastbound(5.0), withTerrain = false)
     let id = ActivityId(1)
     check readHeights(s.db, id).isNone
     let h = heights([(1000, 100.0), (1001, 100.5)])

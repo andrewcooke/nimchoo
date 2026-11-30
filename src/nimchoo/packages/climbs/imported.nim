@@ -6,7 +6,7 @@
 ## looks at nothing), so a database made before this, or an import whose last step failed, is caught up by them.
 
 import std/[options, sequtils, strformat]
-import ../../core/[errors, ids]
+import ../../core/[errors, ids, line]
 import ../importer/after
 import ../user/session
 import ../ui/vocabulary
@@ -28,6 +28,12 @@ proc workOutClimbs(
   if worked.activities > 0:
     ctx.show(climbingLines(worked.activities, worked.activities, worked), true)
     result.add ImportReport(text: "climbs for " & workedText(worked))
+  if worked.waiting > 0:
+    let rides = counted(worked.waiting, "activity", "activities")
+    result.add ImportReport(
+      text: fmt"the climbs of {rides} wait for the heights of the ground",
+      style: styleName"warn",
+    )
   # the climbs of the new activities are the climbs selection, as they are the activities' (none: it is empty)
   let chosen = climbsOfActivities(st, ids.mapIt(int64(it)))
   st.replaceClimbSelection(chosen)
