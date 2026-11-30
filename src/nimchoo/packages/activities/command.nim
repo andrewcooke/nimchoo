@@ -63,7 +63,7 @@ proc usageText*(room: Room, offered: seq[Criterion] = @[]): seq[Line] =
   ## notes, all wrapped to `room`.
   let spec = criteriaSpec(offered)
   usageOf(
-    modeSynopsis(commandName, dbAndUser, spec.modes, room),
+    modeSynopsis(commandName, dbAndUser, spec.modes, room, spec.pieces),
     room,
     intro,
     spec.docs,

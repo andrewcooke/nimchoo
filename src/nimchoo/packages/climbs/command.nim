@@ -55,7 +55,7 @@ const notes = ~~"""
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
   usageOf(
-    modeSynopsis(commandName, dbAndUser, climbSpec().modes, room),
+    modeSynopsis(commandName, dbAndUser, climbSpec().modes, room, climbSpec().pieces),
     room,
     intro,
     climbSpec().docs,

@@ -250,3 +250,23 @@ suite "usage: the synopsis made from the modes":
     check lines[0].startsWith("usage: `nch [--db PATH]")
     check lines[1].startsWith("           ") # (the rest of the first line, under it)
     check lines.anyIt(it.strip == "show it")
+
+  test "after the lines, what each piece they name stands for, outer first, broken between words under itself":
+    let withPieces = @[
+      mode("CRITERIA [--select]", plain("what they find")),
+      mode("--worker [UNSEEN]", plain("for the server"), hidden = true),
+    ]
+    let pieces = @[
+      piece("PLACE", "[--from LAT,LON] [--near LAT,LON]", plain("a place")),
+      piece("UNSEEN", "--frame F", plain("a frame")),
+      piece("CRITERIA", "[--names TEXT...] [PLACE]", plain("criteria")),
+    ]
+    let lines = modeSynopsis("cmd", "", withPieces, 100, pieces).mapIt(it.plainText)
+    check lines[1] == "where: `CRITERIA` is `[--names TEXT...] [PLACE]`"
+    check lines[2] == "       `PLACE`    is `[--from LAT,LON] [--near LAT,LON]`"
+    check lines.len == 3 # (UNSEEN is named only by the hidden mode)
+    let narrow = modeSynopsis("cmd", "", withPieces, 40, pieces).mapIt(it.plainText)
+    check narrow.allIt(it.runeLen <= 40)
+    # (in colour, the backticks are not drawn: the rest is under the definition's first word)
+    let at = narrow[^1].len - narrow[^1].strip(trailing = false).len
+    check at == "       PLACE    is ".len

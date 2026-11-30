@@ -1,7 +1,7 @@
 ## The option list of a command's usage text, made from the descriptions of its options (`OptDoc`), so that it cannot
 ## differ from what the parser accepts; and the tables a usage shows of what the registry holds (`tableLines`: the subjects
-## and frames of `map`).  A command's usage is styled lines (`core/line.nim`): its synopsis and introduction, written by
-## hand, then this list, then any closing prose and sections, put together by `usageOf` in one order.  Pure: the room to lay out in is given (`line.Room`).
+## and frames of `map`).  A command's usage is styled lines (`core/line.nim`): its synopsis (made from its modes and
+## pieces, `modeSynopsis`, or written by hand by a command not yet given modes) and introduction, written by hand, then this list, then any closing prose and sections, put together by `usageOf` in one order.  Pure: the room to lay out in is given (`line.Room`).
 
 import std/[options, strutils, unicode]
 import ../../../core/[line, ruled, wrap]
@@ -62,10 +62,53 @@ func wrappedCode(text: string, columns, indent: int): seq[string] =
   if piece.len > 0:
     result.add piece
 
-func modeSynopsis*(command, head: string, modes: seq[Mode], room: Room): seq[Line] =
+func named(line: string, pieces: seq[Piece]): seq[int] =
+  ## The pieces a line names, in the order it names them.
+  for w in strutils.splitWhitespace(
+    line.multiReplace(("[", " "), ("]", " "), ("(", " "), (")", " "))
+  ):
+    for k, p in pieces:
+      if w == p.name and k notin result:
+        result.add k
+
+func whereLines(modes: seq[Mode], pieces: seq[Piece], room: Room): seq[Line] =
+  ## "where:", then what each piece the shown lines name stands for (`NAME is LINE`), in the order they are first named,
+  ## a piece named by another after those of the lines; a definition too long is broken between words, under itself.
+  var order: seq[int]
+  for m in modes:
+    if not m.hidden:
+      for k in named(m.line, pieces):
+        if k notin order:
+          order.add k
+  var i = 0
+  while i < order.len:
+    for k in named(pieces[order[i]].line, pieces):
+      if k notin order:
+        order.add k
+    inc i
+  let pad = usageWord.len
+  var widest = 0
+  for k in order:
+    widest = max(widest, pieces[k].name.runeLen)
+  for n, k in order:
+    let lead =
+      if n == 0:
+        ~"<em where:> "
+      else:
+        plain(spaces(pad))
+    let name = pieces[k].name
+    let before = ~"`{name}`{spaces(widest - name.runeLen)} is "
+    let at = pad + before.drawnWidth(room)
+    for j, part in wrappedCode(pieces[k].line, room.columns - at - 2, 0):
+      result.add (if j == 0: lead & before else: plain(spaces(at))) & ~"`{part}`"
+
+func modeSynopsis*(
+    command, head: string, modes: seq[Mode], room: Room, pieces: seq[Piece] = @[]
+): seq[Line] =
   ## The synopsis made from a command's modes (`core/modes`): "usage:", then a line for each shown mode, `nch COMMAND` and
   ## the line as declared, its summary beside it in a column (under it, for a line too long for the column); the options
-  ## before the command (`head`: `dbAndUser`, `dbOnly` or "") on the first line only.
+  ## before the command (`head`: `dbAndUser`, `dbOnly` or "") on the first line only.  Then, after "where:", what each
+  ## piece named stands for (`whereLines`).
   var lines: seq[(string, Line)]
   for m in modes:
     if m.hidden:
@@ -106,6 +149,7 @@ func modeSynopsis*(command, head: string, modes: seq[Mode], room: Room): seq[Lin
         result.add (if n == 0: lead else: plain(spaces(pad + 4))) & shown(piece)
       for h in help:
         result.add plain(spaces(column)) & h
+  result.add whereLines(modes, pieces, room)
 
 func stepMark(p: Line): int =
   ## The width of the mark of a step of a numbered list ("3. ", or "   6. " for a step repeated by the one before it), or
