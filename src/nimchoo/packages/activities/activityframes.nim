@@ -51,7 +51,6 @@ proc selected(st: Session): int {.raises: [StoreError].} =
 const activitySubject = Subject(
   name: "activity",
   summary: ~"the inside of each selected activity, over its own time (tick them on the page; see `nch activities --select`)",
-  isDefault: false,
   selected: selected,
   emptyHint: ~"see `nch activities --select`",
   pick: some[PickList](pickActivities),

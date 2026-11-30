@@ -1,4 +1,4 @@
-## The command line of `nch map`, parsed.  Pure.  `nch map [SUBJECT]`: the subject is what the map is of (the default one if it
+## The command line of `nch map`, parsed.  Pure.  `nch map [SUBJECT]`: the subject is what the map is of (the view's default, `defaultSubject` of its command, if it
 ## is left out); `--frames` says which frames `--file` makes, and `--frame` which one the worker makes for the page; which names
 ## exist is the registry's to say (`subject/subjects`, `map/frames`), so the command checks them, not the parser.  `--frame` is
 ## marked as allowed in an address (`/map/activities?frame=heat`), so the list of what a page may be given is made from here

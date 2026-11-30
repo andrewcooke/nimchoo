@@ -12,7 +12,7 @@ author approves**, step by step.
 * **The page by default, `--file` for the files.**  `nch map` serves and opens the page (today's `--web`); `nch map --file`
   writes the files to the cache and prints their paths.
 * **A registry of subjects**: one extension point, read by every view, to which the package that manages a subject
-  contributes it.  Activities is the default subject.  (The registry of frame formats is later.)
+  contributes it.  Activities is the default subject (since 2026-11-30 each view names its own: the plot's is `activity`).  (The registry of frame formats is later.)
 * **Views below subjects** in the package order.  A view defines the point its frames are contributed to; the packages that
   manage subjects (`activities`, `climbs`) provide the frames, not the packages beneath them (`importer`).
 * **`nch climbs` becomes like `nch activities`**: it manages a selection of climbs.

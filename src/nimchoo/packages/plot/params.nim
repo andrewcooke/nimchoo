@@ -1,4 +1,4 @@
-## The command line of `nch plot`, parsed.  Pure.  `nch plot [SUBJECT]`: the subject is what the plot is of (the default one
+## The command line of `nch plot`, parsed.  Pure.  `nch plot [SUBJECT]`: the subject is what the plot is of (the view's default, `defaultSubject` of its command,
 ## if it is left out); `--after` and `--before` say the span of time, and may be in the page's address
 ## (`/plot/ff?after=2026-01-01`); `--frames` says which frames `--file` makes, and `--frame` which one the worker makes for
 ## the page (with `--activity`, for which activity, when the subject's frames are over the time of one).  Which subjects and frames exist is the registry's to say (`subject/subjects`, `plot/frames`), so the command

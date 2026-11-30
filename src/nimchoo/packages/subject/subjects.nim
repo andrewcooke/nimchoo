@@ -1,7 +1,8 @@
 ## What a view is a view of: the type of a subject and the extension point they are contributed to.
 ##
 ## A subject is a kind of thing the user chooses and then looks at in different views (the activities, the climbs).  The package that manages one contributes it; every view reads the registry of them, so that none has to know
-## the packages above it.  Exactly one subject is the default (the one a view shows when it is not told: activities).
+## the packages above it.  Each view names the subject it shows when it is not told (decided 2026-11-30: a plot is of one
+## activity, a map and a calendar of the activities).
 
 import std/[options, sequtils, strutils]
 import ../../core/[errors, extension, line]
@@ -33,7 +34,6 @@ type
   Subject* = object
     name*: string ## what the user types: `nch map activities`
     summary*: Line ## one line, for the list of subjects
-    isDefault*: bool ## the subject a view shows when it is not told
     selected*: SelectedCount ## a view says "the selection is empty" when this is 0
     emptyHint*: Line ## what to do about it: "see `nch activities --select`"
     pick*: Option[PickList]
@@ -59,29 +59,20 @@ func takeSubject*(subjects: var seq[string], arg: string): Problem =
 
 const tooManySubjects* = ~"expected at most one SUBJECT"
 
-proc defaultSubject*(all: seq[Subject]): Subject =
-  ## The subject marked as the default.  A registry with none or with two is a bug (the tests check the real one).
-  var found: seq[Subject]
-  for s in all:
-    if s.isDefault:
-      found.add s
-  doAssert found.len == 1, "there must be exactly one default subject"
-  found[0]
-
-func findSubject*(all: seq[Subject], asked: Option[string]): Option[Subject] =
-  ## The subject the user named, or the default one when none was named; none if there is no such subject.
-  let name =
-    if asked.isSome:
-      asked.get
-    else:
-      defaultSubject(all).name
+func findSubject*(
+    all: seq[Subject], asked: Option[string], default: string
+): Option[Subject] =
+  ## The subject the user named, or the view's `default` when none was named; none if there is no such subject.
+  let name = asked.get(default)
   for s in all:
     if s.name == name:
       return some(s)
 
-func noSubject*(all: seq[Subject], asked: Option[string], view: string): Line =
-  ## Why `findSubject` found none: there are none that `view` ("a map") can show, or the name is not one of them.
+func noSubject*(all: seq[Subject], asked: Option[string], view, default: string): Line =
+  ## Why `findSubject` found none: there are none that `view` ("a map") can show, or the name (`asked`, else the view's
+  ## `default`) is not one of them.
   if all.len == 0:
     return ~"no subject can be shown on {view}"
   let names = all.mapIt(it.name).join(", ")
-  ~"no subject '{asked.get}' (the subjects are {names})"
+  let name = asked.get(default)
+  ~"no subject '{name}' (the subjects are {names})"

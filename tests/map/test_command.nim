@@ -55,7 +55,7 @@ proc files(cache: string): seq[string] =
 suite "map: the command, with frames of its own":
   test "by default the frames that are shown, a file for each, named for the subject and the frame":
     let w = world("basic")
-    check run(w.db, "--file") == exitOk
+    check run(w.db, "things", "--file") == exitOk
     check files(w.cache) == @["map-things-alpha.geojson"]
     check isCacheFileName("map-things-alpha.geojson")
     check parseFile(w.cache / "map-things-alpha.geojson")["features"].len == 2
@@ -66,37 +66,38 @@ suite "map: the command, with frames of its own":
   test "a subject or a frame that is not there is a usage error that says what there is, and nothing is written":
     let w = world("unknown")
     check run(w.db, "nothing", "--file") == exitUsage
-    check run(w.db, "--frames", "gamma", "--file") == exitUsage
-    check run(w.db, "--frames", "alpha") == exitUsage # (on the page, the boxes choose)
+    check run(w.db, "things", "--frames", "gamma", "--file") == exitUsage
+    check run(w.db, "things", "--frames", "alpha") == exitUsage
+      # (on the page, the boxes choose)
     check run(w.db, "things", "--frames", "alpha", "gamma", "--file") == exitUsage
     check run(w.db, "a", "b", "--file") == exitUsage
     check run(w.db, "Things", "--file") == exitUsage
     check files(w.cache).len == 0
   test "a frame that fails stops the map with what it said":
     let w = world("broken")
-    check run(w.db, "--frames", "alpha", "broken", "--file") == exitFailure
+    check run(w.db, "things", "--frames", "alpha", "broken", "--file") == exitFailure
   test "an empty selection is said before anything is made (and before serving), and is no failure":
     let w = world("empty", selected = 0)
-    check run(w.db, "--file") == exitOk
-    check run(w.db) == exitOk # (serving: not started)
+    check run(w.db, "things", "--file") == exitOk
+    check run(w.db, "things") == exitOk # (serving: not started)
     check files(w.cache).len == 0
     # a page already served is made from the data as they are, empty or not
-    check run(w.db, "--worker") == exitOk
+    check run(w.db, "things", "--worker") == exitOk
   test "a map is made again from the data as they are, on every request":
     let w = world("live")
-    check run(w.db, "--file") == exitOk
+    check run(w.db, "things", "--file") == exitOk
     let path = w.cache / "map-things-alpha.geojson"
     setLastModificationTime(path, fromUnix(1_000_000_000))
     let s = openSession(w.db, allFragments, access = allAccess)
     s.db.execute("delete from activity_selection where activity_id = 1")
     s.close()
-    check run(w.db, "--file") == exitOk
+    check run(w.db, "things", "--file") == exitOk
     check getLastModificationTime(path).toUnix != 1_000_000_000
     check parseFile(path)["features"].len == 1
     check files(w.cache).len == 1
   test "--worker makes the page of the subject: every frame of it listed, with its style and drawing; no data":
     let w = world("worker")
-    check run(w.db, "--worker") == exitOk
+    check run(w.db, "things", "--worker") == exitOk
     check files(w.cache) == @["map-things.html"]
     let page = readFile(w.cache / "map-things.html")
     check page.contains("\"name\":\"alpha\"") and page.contains("\"name\":\"beta\"")
@@ -107,23 +108,23 @@ suite "map: the command, with frames of its own":
     check "{{" notin page
   test "--worker --frame makes the data of that one frame, which the page fetches; a frame not of the subject is an error":
     let w = world("frame")
-    check run(w.db, "--worker", "--frame", "beta") == exitOk
+    check run(w.db, "things", "--worker", "--frame", "beta") == exitOk
     check files(w.cache) == @["map-things-beta.geojson"]
-    check run(w.db, "--worker", "--frame", "gamma") == exitUsage
-    check run(w.db, "--worker", "--frame", "broken") == exitFailure
+    check run(w.db, "things", "--worker", "--frame", "gamma") == exitUsage
+    check run(w.db, "things", "--worker", "--frame", "broken") == exitFailure
       # (it says what it said)
   test "the options go together as they should; the old ones are gone":
     let w = world("usage")
-    check run(w.db, "--file", "--worker") == exitUsage
-    check run(w.db, "--file", "--port", "0") == exitUsage
-    check run(w.db, "--layers", "alpha", "--file") == exitUsage
-    check run(w.db, "--selection", "AB") == exitUsage
-    check run(w.db, "--web") == exitUsage
-    check run(w.db, "--help") == exitOk
+    check run(w.db, "things", "--file", "--worker") == exitUsage
+    check run(w.db, "things", "--file", "--port", "0") == exitUsage
+    check run(w.db, "things", "--layers", "alpha", "--file") == exitUsage
+    check run(w.db, "things", "--selection", "AB") == exitUsage
+    check run(w.db, "things", "--web") == exitUsage
+    check run(w.db, "things", "--help") == exitOk
     check files(w.cache).len == 0
   test "a cache directory that cannot be made is an error":
     let w = world("blocked")
     writeFile(dir / "blocked" / "file", "")
     putEnv("NCH_CACHE", dir / "blocked" / "file" / "cache")
-    check run(w.db, "--file") == exitFailure
+    check run(w.db, "things", "--file") == exitFailure
     useTestCache()

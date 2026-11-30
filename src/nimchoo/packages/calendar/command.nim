@@ -31,22 +31,21 @@ const
     ~"A subject (by default the activities of the selection: see `nch activities --select`) on a calendar: a row for each month that has a marked day, the days in columns by weekday (weeks start on Monday).  In the selection's colour: a marked day (for the activities, one when an activity started); dimmed: none.  The months either side of a gap are marked (a name in the warning colour, or a * without colour), as are the months that were left out (see `--detail`).  With `--shade NAME` the background of each day shows a value (each third of a day for a curve), by the theme's stops, NAME-0 for the lowest shown to NAME-1 for the highest, with any between (default-0 ... default-1 if the theme has none of its own), and a last line says what and how much."
   ]
 
+const defaultSubject* = "activities" ## the subject when none is given
+
 func registryLines(
     subjects: seq[Subject], all: seq[CalendarFrame], width: int
 ): seq[Line] =
   ## The subjects that have a calendar, as a table (from the registry), and which is the default.
   var rows: seq[seq[Line]]
-  var default = ""
   for s in subjects:
-    if s.isDefault:
-      default = s.name
     for f in framesOf(all, s.name):
       rows.add @[plain(s.name), plain(f.summary)]
   if rows.len == 0:
     return
   result = tableLines(@["subject", "what is marked"], rows, width)
   result.add plain("")
-  for l in wrap(fmt"The subject is {default} when none is given.", width):
+  for l in wrap(fmt"The subject is {defaultSubject} when none is given.", width):
     result.add plain(l)
 
 func shadeLines(shades: seq[CalendarShade], width: int): seq[Line] =
@@ -82,7 +81,9 @@ type Chosen* = object ## the subject and its frame, and the shade
 
 proc choose*(g: Globals, p: Params): Parsed[Chosen] =
   ## The subject the command line asks for and its frame, or what is wrong (the registry says what exists).
-  let subject = chooseSubject(g.extensions.get(subjectPoint), p.subject, "a calendar")
+  let subject = chooseSubject(
+    g.extensions.get(subjectPoint), p.subject, "a calendar", defaultSubject
+  )
   if subject.kind != pkOk:
     return problemWith[Chosen](subject.why)
   let name = subject.params.name

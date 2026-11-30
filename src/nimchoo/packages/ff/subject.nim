@@ -16,7 +16,6 @@ const modelsSubject = Subject(
   name: "ff",
   summary:
     ~"the fitness, fatigue and form of the models selection (see `nch ff --select`)",
-  isDefault: false,
   selected: selected,
   emptyHint: ~"see `nch ff CRITERIA --select`",
 )

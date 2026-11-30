@@ -52,7 +52,7 @@ suite "nch plot":
     check abs(frm - (fit - fat)) < 1e-3
   test "the activities: the impulse of each day, a bar a day":
     let w = world("plot-activities")
-    check run(w.db, "--file") == exitOk
+    check run(w.db, "activities", "--file") == exitOk
     let impulse = rows(w.cache / "plot-activities-impulse.csv")
     check impulse.len == 2 and impulse[1].startsWith("2018-08-27T00:00:00")
     check abs(impulse[1].split(',')[2].parseFloat - 72.44) < 0.1

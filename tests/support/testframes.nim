@@ -77,7 +77,6 @@ proc testExtensions*(): Extensions =
     Subject(
       name: "things",
       summary: plain("the things"),
-      isDefault: true,
       selected: selectedCount,
       emptyHint: plain("select some things"),
     ),

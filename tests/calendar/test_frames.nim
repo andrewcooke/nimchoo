@@ -5,6 +5,7 @@ import std/[sequtils, unittest]
 import nimchoo/core/extension
 import nimchoo/packages/calendar/frames
 import nimchoo/packages/subject/subjects
+import nimchoo/packages/calendar/command as calendarCommand
 from nimchoo/registry import extensions
 
 suite "calendar: the registry of frames":
@@ -18,4 +19,4 @@ suite "calendar: the registry of frames":
     let all = extensions.get(calendarFramePoint)
     for f in all:
       check framesOf(all, f.subject).len == 1
-    check framesOf(all, defaultSubject(extensions.get(subjectPoint)).name).len == 1
+    check framesOf(all, calendarCommand.defaultSubject).len == 1

@@ -13,12 +13,12 @@ import ./subjects
 {.push raises: [].}
 
 proc chooseSubject*(
-    all: seq[Subject], asked: Option[string], view: string
+    all: seq[Subject], asked: Option[string], view, default: string
 ): Parsed[Subject] =
-  ## The subject asked for (the default one if none was), or what is wrong: `view` is "a map", "a plot" ...
-  let subject = findSubject(all, asked)
+  ## The subject asked for (the view's `default` if none was), or what is wrong: `view` is "a map", "a plot" ...
+  let subject = findSubject(all, asked, default)
   if subject.isNone:
-    return problemWith[Subject](noSubject(all, asked, view))
+    return problemWith[Subject](noSubject(all, asked, view, default))
   parsedOk(subject.get)
 
 func notAFrame(name, subject: string, frames: seq[string]): Line =
@@ -46,13 +46,13 @@ func chooseFrames*[T](
       chosen.add there[0]
   parsedOk(chosen)
 
-func frameTable*[T](subjects: seq[Subject], all: seq[T], width: int): seq[Line] =
-  ## The subjects and their frames, as a table for a usage (from the registry), and what the marks mean.
+func frameTable*[T](
+    subjects: seq[Subject], all: seq[T], width: int, default: string
+): seq[Line] =
+  ## The subjects and their frames, as a table for a usage (from the registry), what the marks mean, and the view's
+  ## `default` subject.
   var rows: seq[seq[Line]]
-  var default = ""
   for s in subjects:
-    if s.isDefault:
-      default = s.name
     for f in all.filterIt(it.subject == s.name):
       rows.add @[
         plain(s.name), plain(f.name & (if f.shown: "*" else: "")), plain(f.summary)

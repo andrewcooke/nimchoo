@@ -2,6 +2,14 @@ import std/[sequtils, strutils, unittest]
 import nimchoo/core/line
 import nimchoo/packages/util/args/args
 import nimchoo/packages/subject/[subjects, views]
+import nimchoo/core/extension
+import nimchoo/packages/plot/frames as plotFrames
+import nimchoo/packages/map/frames as mapFrames
+import nimchoo/packages/calendar/frames as calendarFrames
+import nimchoo/packages/plot/command as plotCommand
+import nimchoo/packages/map/command as mapCommand
+import nimchoo/packages/calendar/command as calendarCommand
+from nimchoo/registry import extensions
 
 type Toy = object ## a frame of no view: what the helpers need, and nothing else
   subject, name, summary: string
@@ -27,9 +35,26 @@ suite "subject: what every view does with its frames":
       "no frame of c can be shown on a toy"
     )
   test "the table: a row a frame under its subject, the shown marked, and what the marks mean":
-    let subjects = @[Subject(name: "a", isDefault: true), Subject(name: "b")]
-    let t = frameTable(subjects, toys, 80).mapIt(it.text)
+    let subjects = @[Subject(name: "a"), Subject(name: "b")]
+    let t = frameTable(subjects, toys, 80, "a").mapIt(it.text)
     check t.anyIt("x*" in it and "the x" in it) and t.anyIt(
       "y " in it and "the y" in it
     )
     check t[^1].contains("the subject is a when none is given")
+
+suite "views: the real ones":
+  test "each view's default subject is one it can show (the plot: one activity; the map and the calendar: the activities)":
+    check plotCommand.defaultSubject == "activity"
+    check chooseFrames(
+      extensions.get(plotFramePoint), plotCommand.defaultSubject, @[], "a plot"
+    ).kind == pkOk
+    check chooseFrames(
+      extensions.get(mapFramePoint), mapCommand.defaultSubject, @[], "a map"
+    ).kind == pkOk
+    check framesOf(extensions.get(calendarFramePoint), calendarCommand.defaultSubject).len ==
+      1
+    for default in [
+      plotCommand.defaultSubject, mapCommand.defaultSubject,
+      calendarCommand.defaultSubject,
+    ]:
+      check extensions.get(subjectPoint).anyIt(it.name == default)

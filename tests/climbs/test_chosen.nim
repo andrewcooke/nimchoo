@@ -56,7 +56,7 @@ suite "climbs subject":
     for x in found:
       if x.name == "climbs":
         climbs.add x
-    check climbs.len == 1 and not climbs[0].isDefault
+    check climbs.len == 1
     let s = world("chosen-subject")
     defer:
       s.close()

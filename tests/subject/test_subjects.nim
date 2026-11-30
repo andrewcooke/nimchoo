@@ -32,11 +32,6 @@ proc addSelected(s: Session, tag: string) =
   )
 
 suite "subjects: the real registry":
-  test "exactly one is the default, and it is the activities":
-    let all = extensions.get(subjectPoint)
-    check all.len >= 1
-    check all.filterIt(it.isDefault).len == 1
-    check defaultSubject(all).name == "activities"
   test "names are unique, and each has a summary":
     let all = extensions.get(subjectPoint)
     check all.mapIt(it.name).deduplicate.len == all.len
@@ -47,7 +42,7 @@ suite "subjects: the activities' selection":
     let s = open("sel")
     defer:
       s.close()
-    let activities = defaultSubject(extensions.get(subjectPoint))
+    let activities = extensions.get(subjectPoint).filterIt(it.name == "activities")[0]
     check activities.selected(s) == 0
     s.addSelected("a")
     s.addSelected("b")
@@ -59,7 +54,7 @@ suite "subjects: the activities' selection":
     check activities.selected(bob) == 0
 
 suite "subjects: choosing one by name, for every view":
-  let all = @[Subject(name: "activities", isDefault: true), Subject(name: "climbs")]
+  let all = @[Subject(name: "activities"), Subject(name: "climbs")]
   test "a name is lower case letters and digits":
     check isWord("climbs") and isWord("a1")
     for bad in ["", "Climbs", "a-b", "a b"]:
@@ -68,12 +63,16 @@ suite "subjects: choosing one by name, for every view":
     var names: seq[string]
     check takeSubject(names, "climbs").isNone and names == @["climbs"]
     check takeSubject(names, "No").isSome and names == @["climbs"]
-  test "none given is the default; a name is found; another is not":
-    check findSubject(all, none(string)).get.name == "activities"
-    check findSubject(all, some("climbs")).get.name == "climbs"
-    check findSubject(all, some("nothing")).isNone
+  test "none given is the view's default; a name is found; another is not":
+    check findSubject(all, none(string), "activities").get.name == "activities"
+    check findSubject(all, none(string), "climbs").get.name == "climbs"
+    check findSubject(all, some("climbs"), "activities").get.name == "climbs"
+    check findSubject(all, some("nothing"), "activities").isNone
   test "what is said when there is none is the same for every view":
-    check noSubject(all, some("nothing"), "a map").plainText ==
+    check noSubject(all, some("nothing"), "a map", "activities").plainText ==
       "no subject 'nothing' (the subjects are activities, climbs)"
-    check noSubject(@[], none(string), "a calendar").plainText ==
+    check noSubject(all, none(string), "a map", "things").plainText ==
+      "no subject 'things' (the subjects are activities, climbs)"
+      # (a view whose default is not there: said, not a crash)
+    check noSubject(@[], none(string), "a calendar", "activities").plainText ==
       "no subject can be shown on a calendar"

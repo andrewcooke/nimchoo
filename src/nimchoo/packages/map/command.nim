@@ -42,6 +42,8 @@ const
     ~"A frame is made from the data as they are when it is shown: reload the page to see the selection as it is now.  The address of the page is the subject's (/map/activities), so a bookmark keeps the subject, not the activities."
   ]
 
+const defaultSubject* = "activities" ## the subject when none is given
+
 proc usageText*(g: Globals, width: int): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the subjects with their frames, wrapped to `width`.
   usageOf(
@@ -54,7 +56,10 @@ proc usageText*(g: Globals, width: int): seq[Line] =
       (
         "subjects and frames",
         frameTable(
-          g.extensions.get(subjectPoint), g.extensions.get(mapFramePoint), width
+          g.extensions.get(subjectPoint),
+          g.extensions.get(mapFramePoint),
+          width,
+          defaultSubject,
         ),
       )
     ],
@@ -66,7 +71,8 @@ type Chosen = object
 
 proc choose(g: Globals, p: Params): Parsed[Chosen] =
   ## The subject and frames the command line asks for, or what is wrong with them (the registry says what exists).
-  let subject = chooseSubject(g.extensions.get(subjectPoint), p.subject, "a map")
+  let subject =
+    chooseSubject(g.extensions.get(subjectPoint), p.subject, "a map", defaultSubject)
   if subject.kind != pkOk:
     return problemWith[Chosen](subject.why)
   let frames = chooseFrames(

@@ -15,7 +15,6 @@ proc selected(st: Session): int {.raises: [StoreError].} =
 const climbsSubject = Subject(
   name: "climbs",
   summary: ~"the climbs of the climbs selection (see `nch climbs --select`)",
-  isDefault: false,
   selected: selected,
   emptyHint: ~"see `nch climbs CRITERIA --select`",
 )

@@ -40,11 +40,14 @@ const
   synopsis =
     "usage: nch [--db PATH] [--user NAME] plot [SUBJECT] [--after DAY] [--before DAY] [--file [--frames FRAME...] | --stop | [--start] [--port N] [--new-token]]"
   intro = @[
-    ~"Show a subject over time: by default the activities of the selection (see `nch activities --select`); `nch plot ff`, the fitness, fatigue and form of the models selection (see `nch ff`).  What is drawn are the subject's frames, in the table below, each made by the package that knows about it: the page lists them, and you tick the ones to draw, each in a panel of its own (the browser remembers them; at first, those marked *).  On the page the wheel zooms, a drag moves and a double-click shows everything.  It serves the page on localhost and opens it in a browser (one server serves every page, and keeps running after the command returns: `--stop` stops it); with `--file` it makes a CSV file for each frame (those of `--frames`: a row a point, `time,series,value`) in the cache directory instead, prints where, and then what the frames say about the latest values."
+    ~"Show a subject over time: by default each activity of the selection over its own time (`nch plot activity`: its altitude and channels, the activities ticked on the page; see `nch activities --select`); `nch plot activities`, the activities by day; `nch plot ff`, the fitness, fatigue and form of the models selection (see `nch ff`).  What is drawn are the subject's frames, in the table below, each made by the package that knows about it: the page lists them, and you tick the ones to draw, each in a panel of its own (the browser remembers them; at first, those marked *).  On the page the wheel zooms, a drag moves and a double-click shows everything.  It serves the page on localhost and opens it in a browser (one server serves every page, and keeps running after the command returns: `--stop` stops it); with `--file` it makes a CSV file for each frame (those of `--frames`: a row a point, `time,series,value`) in the cache directory instead, prints where, and then what the frames say about the latest values."
   ]
   notes = @[
     ~"A frame is made from the data as they are when it is shown: reload the page to see them as they are now.  Days are this computer's timezone's."
   ]
+
+const defaultSubject* = "activity"
+  ## the subject when none is given: one ride (the author, 2026-11-30: the activities by day is not what a plot is for)
 
 proc usageText*(g: Globals, width: int): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the subjects with their frames, wrapped to `width`.
@@ -58,7 +61,10 @@ proc usageText*(g: Globals, width: int): seq[Line] =
       (
         "subjects and frames",
         frameTable(
-          g.extensions.get(subjectPoint), g.extensions.get(plotFramePoint), width
+          g.extensions.get(subjectPoint),
+          g.extensions.get(plotFramePoint),
+          width,
+          defaultSubject,
         ),
       )
     ],
@@ -72,7 +78,8 @@ type Chosen = object
 
 proc choose(g: Globals, p: Params): Parsed[Chosen] =
   ## The subject and frames the command line asks for, or what is wrong with them (the registry says what exists).
-  let subject = chooseSubject(g.extensions.get(subjectPoint), p.subject, "a plot")
+  let subject =
+    chooseSubject(g.extensions.get(subjectPoint), p.subject, "a plot", defaultSubject)
   if subject.kind != pkOk:
     return problemWith[Chosen](subject.why)
   let all = g.extensions.get(plotFramePoint)

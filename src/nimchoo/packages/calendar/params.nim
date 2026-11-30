@@ -1,5 +1,5 @@
 ## The command line of `nch calendar`, parsed.  Pure.  `nch calendar [SUBJECT] [--detail N] [--shade NAME]`: the subject is
-## what the calendar is of (the default one if it is left out); which subjects and shades exist is the registry's to say
+## what the calendar is of (the view's default, its command's `defaultSubject`, if it is left out); which subjects and shades exist is the registry's to say
 ## (`subject/subjects`, `calendar/shades`), so the command checks the names, not the parser.
 
 import std/[options, strutils]
