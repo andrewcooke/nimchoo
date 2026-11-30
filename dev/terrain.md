@@ -99,6 +99,9 @@ about 0.4 σ Δg (8 m for a change of 20 %); on the 561 rides whose device keeps
 of the detail is under 9.7 m and 48 points of 3.9 million are over 15 m.  The climbs rebuilt with it: 166 (167 without);
 one climb of seven overlapping ones near El Arrayán went (+115 m, 14 efforts), one gain went from 102 m to 98 m; everything
 else is unchanged within 3 m.
+Inside a long glitch the line is the smoothed terrain plus the device's own short wiggles there (its smoothed line follows
+the glitch, so the detail is not +15 m throughout: +15 m where it rises, -15 m where it falls, noise between).  Seen on
+2020-10-13 and left as it is (the author, 2026-11-30): it stays within the cap.
 
 **σ starts at 100 m** and is chosen properly in step 4: by the confirmed climbs (those whose efforts agree with their
 stored gain: about 90, a reference for the gains) and by plotted rides for the author to look at (no ground truth for

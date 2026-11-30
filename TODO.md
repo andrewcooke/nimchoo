@@ -15,13 +15,6 @@ channel of the list), and a run's cadence is its own frame, `steps` (2026-11-26)
 * **`--stop` of a view ignores the rest of the line** (the author, 2026-11-30): `nch plot activity --stop` stops the server
   and does nothing more.  Wanted: stop first, then go on with a new server (as if `--stop` were a restart).  Check `web/view`
   (the web options are done once for every view) and what `--start` means beside it.
-* **The blend inside a glitch: explain or change** (the author, 2026-11-30, on 2020-10-13 with the clip): the ride's line
-  shows structure that is in neither the device's nor the terrain's; expected was a fixed offset from the terrain while
-  the device is high.  Why (to confirm on the ride): inside a glitch the detail is the device less its own smoothed line,
-  and the smoothed line follows the glitch, so the detail is the device's short-range wiggles inside the glitch (GPS
-  altitude mixed in, noisy) plus the clipped edges of the glitch (+15 m going up, -15 m coming down), not +15 m
-  throughout.  If that is it, the options: drop the detail where it is clipped nearby (a window: the author did not want
-  smoothing at climbs' ends), or detect the glitch (dev/terrain.md, decision 2: option B), or accept it.
 
 ## Next: consistency (proposed 2026-11-20; each decision open, to be taken one at a time with the author)
 
