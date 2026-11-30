@@ -150,7 +150,10 @@ on the plot.
    activity may grow along it (`PlotFrame.along`) and the page offers it as the x axis ("x: time, distance", remembered),
    placing each point by interpolating the distance at its time; on that axis every break is a gap of no width (the
    device's distance does not advance while the timer is off), so no rule of its own was needed.
-4. cadence, temperature, power.
+4. cadence, temperature, power.  done 2026-11-30, looked at on the author's rides: temperature (520 rides) clean, 1 to
+   40 °C; cadence (865 rides) has 21 % zeros (coasting), drawn as a lighter line of their own (the author chose that over
+   leaving them out, Strava's way, or drawing them in full), and spikes to 251 rpm, left as they are; no ride has power
+   (not wanted now).  A frame with nothing to draw gets no panel.  Runs and walks are imported (17, 37): `steps` to look at.
 
 ## the evidence for 3
 

@@ -6,9 +6,7 @@ When something here is done, delete it (in the same commit).  Design steps are d
 
 ## Now: a plot of one activity (dev/plot-activity.md, 2026-11-25)
 
-Step 4 of the note (0 to 3 are done): cadence, temperature and power.  Their frames are there already (one for each
-channel of the list), and a run's cadence is its own frame, `steps` (2026-11-26); left: look at them on real data
-(the author's runs, `~/fit/run`, are not imported yet).
+Steps 0 to 4 done (4: 2026-11-30).  Left: look at a run's `steps` (the runs are imported now).
 
 ## Next: consistency (proposed 2026-11-20; each decision open, to be taken one at a time with the author)
 
