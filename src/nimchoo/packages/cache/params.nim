@@ -19,11 +19,10 @@ type
       kinds*: seq[Kind] ## what to delete (`all` is all of them)
 
   Raw = object ## what the options fill in
-    help, delete, all: bool
+    help, all: bool
     kinds: seq[Kind]
 
 proc takeKinds(p: var Raw, name: string, values: seq[string]): Problem {.nimcall.} =
-  p.delete = true
   if values.len == 0:
     return refuse(~"`{name}` needs a kind: {kindNames()}, or all")
   for v in values:
@@ -38,8 +37,12 @@ proc takeKinds(p: var Raw, name: string, values: seq[string]): Problem {.nimcall
   fine
 
 func cacheSpec*(): Spec[Raw] =
-  ## The options of `nch cache`.
+  ## The options of `nch cache`, and its modes (in the order of `CacheAction`).
   Spec[Raw](
+    modes: @[
+      mode("", ~"say what is in the cache"),
+      mode("--delete KIND...", ~"delete the files of those kinds"),
+    ],
     opts: @[
       listOption[Raw](
         ["--delete"],
@@ -49,12 +52,16 @@ func cacheSpec*(): Spec[Raw] =
         completion = Completion(kind: ckWords, words: kindWords()),
       ),
       helpFlag(Raw),
-    ]
+    ],
   )
 
-func finish(raw: Raw): Parsed[Params] =
-  if not raw.delete:
+func finish(mode: CacheAction, raw: Raw): Parsed[Params] =
+  ## The parameters of the mode found.
+  case mode
+  of caShow:
     return parsedOk(Params(action: caShow))
+  of caDelete:
+    discard
   var kinds = raw.kinds
   if raw.all:
     kinds = @[]
@@ -63,5 +70,5 @@ func finish(raw: Raw): Parsed[Params] =
   parsedOk(Params(action: caDelete, kinds: kinds))
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
-  ## `nch cache`, `nch cache --delete KIND...`.
-  parseCommand(args, cacheSpec(), Raw(), finish)
+  ## The command line, in one of the modes.
+  parseModes(args, cacheSpec(), Raw(), finish)

@@ -18,12 +18,9 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch cache`, described (for tab completion).
   cacheSpec().argsDoc
 
-const
-  synopsis = """usage: nch cache
-       nch cache --delete KIND..."""
-  intro = @[
-    ~"Without options, say what is in the cache directory, by kind, and how big.  The cache holds only what is made again when it is needed (so deleting it loses nothing, and nothing in the database changes; it asks first, as every delete does)."
-  ]
+const intro = @[
+  ~"Without options, say what is in the cache directory, by kind, and how big.  The cache holds only what is made again when it is needed (so deleting it loses nothing, and nothing in the database changes; it asks first, as every delete does)."
+]
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the kinds, wrapped to the room.
@@ -31,10 +28,11 @@ proc usageText*(room: Room): seq[Line] =
   for k in Kind:
     kinds.add OptDoc(names: @[$k], help: plain(kindHelp[k]), arity: aFlag)
   usageOf(
-    synopsis,
+    commandName,
+    "",
+    cacheSpec().argsDoc,
     room,
     intro,
-    cacheSpec().docs,
     sections = @[("kinds", optionLines(kinds, room))],
   )
 
