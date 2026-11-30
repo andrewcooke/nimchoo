@@ -11,14 +11,18 @@ type
     quiet*, slow*: bool ## -q, --slow: how to import
     jobs*: Option[int] ## -j: threads to import with (none: the default)
 
+  ImportMode = enum ## its one mode
+    imPaths
+
   Raw = object ## what the options fill in
     help, quiet, slow: bool
     jobs: Option[int]
     paths: seq[string]
 
 func importSpec*(): Spec[Raw] =
-  ## The options of `nch import`.
+  ## The options of `nch import`, and its mode.
   Spec[Raw](
+    modes: @[mode("[-q] [--slow] [-j N] PATH...", ~"import the files")],
     opts: @[
       flag(Raw, ["-q", "--quiet"], quiet, ~"report only failures and the summary"),
       flag(
@@ -44,17 +48,15 @@ func importSpec*(): Spec[Raw] =
       ),
       helpFlag(Raw),
     ],
-    positionalDoc: PositionalDoc(completion: Completion(kind: ckFile)),
+    positionalDoc: PositionalDoc(name: "PATH", completion: Completion(kind: ckFile)),
     positional: proc(p: var Raw, arg: string): Problem {.nimcall, raises: [].} =
       p.paths.add arg
       fine,
   )
 
-func finish(raw: Raw): Parsed[Params] =
-  if raw.paths.len == 0:
-    return problemWith[Params](~"nch import needs at least one path")
+func finish(mode: ImportMode, raw: Raw): Parsed[Params] =
   parsedOk(Params(paths: raw.paths, quiet: raw.quiet, slow: raw.slow, jobs: raw.jobs))
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
-  ## `nch import [-q] [--slow] [-j N] PATH...`.
-  parseCommand(args, importSpec(), Raw(), finish)
+  ## The command line, in its one mode.
+  parseModes(args, importSpec(), Raw(), finish)

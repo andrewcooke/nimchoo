@@ -12,8 +12,8 @@ suite "nch import: the command line":
     check p.problem == "" and p.params.paths == @["a"] and p.params.quiet and
       p.params.jobs == some(2)
   test "it needs a path":
-    check parseArgs(@[]).problem.contains("at least one path")
-    check parseArgs(@["-q"]).problem.contains("at least one path")
+    check parseArgs(@[]).problem == "a path is needed"
+    check parseArgs(@["-q"]).problem == "a path is needed"
   test "help needs no path":
     check parseArgs(@["-h"]).help
   test "bad options":
