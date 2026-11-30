@@ -1,11 +1,14 @@
 ## A ride's altitude: the device's and the terrain's blended (dev/terrain.md, decision 2), a complementary filter over
 ## distance,
 ##
-##     altitude = device + smooth_σ(terrain − device)
+##     altitude = smooth_σ(terrain) + clip(device − smooth_σ(device), ±detailCapM)
 ##
-## so that above σ it follows the terrain (the level, the drift between rides, the settling at switch-on, swings in
-## mid-ride) and below σ it keeps the barometer's detail (short ramps, a bridge rather than the river under it).  Where
-## the device has no altitude (a ride without one) it is the terrain smoothed by σ, so every ride's altitude is of the same
+## so that above σ it follows the terrain (the level, the drift between rides) and below σ it keeps the barometer's detail
+## (short ramps, the corner where a climb starts, a bridge rather than the river under it).  The detail is clipped, point by
+## point (no averaging: what is under the cap is kept exactly), because a device also glitches by hundreds of metres over
+## hundreds of metres (settling at switch-on, swings in mid-ride where the GPS is poor: among the tall buildings of
+## Providencia and Las Condes), which σ alone lets through; a clip and not a cut, so that the line never jumps.  Where the
+## device has no altitude (a ride without one) it is the terrain smoothed by σ, so every ride's altitude is of the same
 ## kind above σ; where the terrain has none (a void: rare, the tiles' voids are filled) it is the device's.
 ##
 ## Worked out within each stretch of riding (never across a break: importer/track.nim), over the distance along the ground
@@ -29,6 +32,11 @@ const
     ## the scale (metres along the ground) above which the terrain is followed and below which the device is: dev/terrain.md
   stepM = 5.0 ## metres between the steps the smoothing works on
   reach = 3.0 ## the smoothing looks this many σ either side
+  detailCapM* = 15.0
+    ## the most the device's detail may add to the terrain, up or down (metres): above a real road's (a corner where the
+    ## gradient changes by Δg gives about 0.4 σ Δg: 8 m for 20 %), below a glitch's (tens to hundreds).  On the author's
+    ## rides whose device keeps within 30 m of the terrain's level, 99.99 % of the detail is under 9.7 m and 48 points of
+    ## 3.9 million are over 15 m (measured 2026-11-30, dev/terrain.md)
 
 func isNaN(x: float): bool =
   x != x
@@ -96,36 +104,32 @@ func at(x: openArray[float], d: float): float =
     x[k] + u * (x[k + 1] - x[k])
 
 func blendStretch*(
-    coords: openArray[Coord], ground: openArray[Option[float]]
+    coords: openArray[Coord], ground: openArray[Option[float]], cap = detailCapM
 ): seq[Option[float]] =
   ## The altitude at each position of one stretch, from the device's (`coords[i].alt`) and the terrain's (`ground[i]`,
-  ## the height of the ground there).  None only where neither has one within reach.
+  ## the height of the ground there): the terrain smoothed, and the device's detail (the device less the device smoothed)
+  ## clipped to ±`cap`.  None only where neither has one within reach.
   doAssert coords.len == ground.len,
     "a height of the ground (or none) for each position"
   if coords.len == 0:
     return
   let d = distances(coords)
   let n = int(floor(d[^1] / stepM)) + 1
-  var device, difference: seq[Option[float]]
-  for i, c in coords:
+  var device: seq[Option[float]]
+  for c in coords:
     device.add c.alt
-    difference.add(
-      if c.alt.isSome and ground[i].isSome:
-        some(ground[i].get - c.alt.get)
-      else:
-        none(float)
-    )
-  let offset = smoothed(onSteps(d, difference, n))
   let terrain = smoothed(onSteps(d, ground, n))
+  let level = smoothed(onSteps(d, device, n))
   result = newSeq[Option[float]](coords.len)
   for i, c in coords:
-    if c.alt.isSome:
-      let o = offset.at(d[i])
-      result[i] = some(c.alt.get + (if o.isNaN: 0.0 else: o))
-    else:
-      let t = terrain.at(d[i])
-      if not t.isNaN:
-        result[i] = some(t)
+    let t = terrain.at(d[i])
+    if c.alt.isSome and t.isNaN:
+      result[i] = c.alt # (a void in the terrain: the device's, as it is)
+    elif c.alt.isSome:
+      let detail = c.alt.get - level.at(d[i])
+      result[i] = some(t + clamp(detail, -cap, cap))
+    elif not t.isNaN:
+      result[i] = some(t)
 
 func groundOf(
     stretch: openArray[Coord], heights: openArray[Height]

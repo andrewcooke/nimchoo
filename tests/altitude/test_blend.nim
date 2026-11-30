@@ -69,7 +69,29 @@ suite "the blend":
     for i, c in cs:
       if abs(c.xOf - 2000.0) > 3.5 * sigmaM:
         check abs(a[i].get - 500.0) < 0.5
-    check abs(a[cs.len div 2].get - 500.0) <= 40.0
+    check a.allIt(abs(it.get - 500.0) <= detailCapM + 1e-9) # (the clip)
+
+  test "a device settling at switch-on, or swinging in mid-ride, is clipped to the cap; the road's shape is kept exactly":
+    # the road: flat, then 8 % from 2 km to 3 km (a climb's start and end), then flat; the terrain is the road
+    let road = proc(x: float): float =
+      600.0 + 0.08 * clamp(x - 2000.0, 0.0, 1000.0)
+    let device = proc(x: float): Option[float] =
+      var v = road(x) + 40.0 # (its level is off, as it always is)
+      if x < 800.0:
+        v += 780.0 * (1.0 - x / 800.0) # settling: 780 m too high at the start
+      if x in 5000.0 .. 5100.0:
+        v -= 87.0 # a swing narrower than σ
+      some(v)
+    let ground = proc(x: float): Option[float] =
+      some(road(x))
+    let cs = stretch(7000, 5, device)
+    let a = blendStretch(cs, cs.groundAt(ground))
+    for i, c in cs:
+      let x = c.xOf
+      check abs(a[i].get - road(x)) <= detailCapM + 1e-6
+      if x in 1300.0 .. 4400.0:
+        # (away from the glitches: the corners at 2 and 3 km are the device's, exactly)
+        check abs(a[i].get - road(x)) < 0.5
 
   test "a ride without the device's altitude takes the terrain, smoothed":
     let nothing = proc(x: float): Option[float] =

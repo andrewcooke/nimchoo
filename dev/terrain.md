@@ -84,6 +84,22 @@ break).  Measured on the rides (net gain per effort, median [min..max], at most 
 * Below about 100 m the barometer adds little to the climbs (blend and terrain differ by a few metres); the difference
   is in the plotted line.
 
+**The device's detail is clipped** (decided 2026-11-30, after looking at the plots with the faint lines): the blend is
+also `smooth_σ(terrain) + (device − smooth_σ(device))`, and the second term, the device's detail, is clipped point by
+point to ±15 m (`blend.detailCapM`).  Why: the device also glitches by hundreds of metres over hundreds of metres, which σ
+lets through: of the 168 rides whose device strays more than 50 m from the terrain's level somewhere, 105 do so in the first
+5 minutes (settling at switch-on: 1,384 m against the ground's 605 m on 2016-11-20, converging over about 800 m) and 63 later
+(where the GPS is poor: all five worst are among the tall buildings from Costanera Center to Nueva Las Condes, the author's
+guess, confirmed).  The blend was still off by up to 237 m.  Options were a ramp from the terrain over the start (the
+author's: covers only the starts, and needs about 1 km), a detector of a fast-changing difference (a threshold and more
+code), or the clip (chosen).  A clip and not a cut to the terrain: a cut makes a cliff of up to the cap in one step, which
+the climbs would read as a gradient; a clip never jumps, and leaves everything under the cap exactly (the author worried
+that a cap would smooth the starts and ends of climbs: it does not, it averages nothing).  The cap: a road's corner gives
+about 0.4 σ Δg (8 m for a change of 20 %); on the 561 rides whose device keeps within 30 m of the terrain's level, 99.99 %
+of the detail is under 9.7 m and 48 points of 3.9 million are over 15 m.  The climbs rebuilt with it: 166 (167 without);
+one climb of seven overlapping ones near El Arrayán went (+115 m, 14 efforts), one gain went from 102 m to 98 m; everything
+else is unchanged within 3 m.
+
 **σ starts at 100 m** and is chosen properly in step 4: by the confirmed climbs (those whose efforts agree with their
 stored gain: about 90, a reference for the gains) and by plotted rides for the author to look at (no ground truth for
 the line).  It is a constant, not an option.
