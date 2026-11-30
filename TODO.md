@@ -16,7 +16,7 @@ When something here is done, delete it (in the same commit).  Design steps are d
    (the variants it has: serve, `--file`, `--worker`, `--stop`; list, edit, delete ...), each with the options it takes and
    how many positionals; the parser finds the mode and refuses what it does not list (forgetting is an error, not
    silence), single-value options at most once, and the usage and completion say what goes with each mode; (C) only the
-   generic rules.  **B chosen** (the author, 2026-11-30), for later: more pressing work first.  First a design note with two commands (a view and `climbs`), agreed before the others are converted.
+   generic rules.  **B chosen** (the author, 2026-11-30); the design, with plot and climbs worked out, agreed: `dev/parser.md` (its steps; each built with the author's approval).
 2. **The summary's part A: the selection in an explicit order, and items by position** (`dev/summary.md`, part A): it
    settles the words (`[0]` in place of `latest`, the ends of an order in place of `--newest`/`--oldest`) that what follows
    uses, and the summary pages in that order.
