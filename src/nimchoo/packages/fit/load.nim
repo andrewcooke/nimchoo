@@ -77,7 +77,7 @@ proc seedTypes(): Table[string, FitType] =
   result["timestamp_16"] =
     FitType(name: "timestamp_16", base: btUint16, kind: tkTimestamp16)
 
-proc loadTypes*(rows: seq[Row]): Table[string, FitType] {.raises: [ProfileError].} =
+proc loadTypes(rows: seq[Row]): Table[string, FitType] {.raises: [ProfileError].} =
   ## Columns: 0 type_name, 1 base_type, 2 value_name, 3 value.
   result = seedTypes()
   var fromSheet: HashSet[string]
@@ -231,7 +231,7 @@ proc resolveRef(
   else:
     intCell("Messages", row, "reference value", value)
 
-proc loadMessages*(
+proc loadMessages(
     rows: seq[Row], types: Table[string, FitType]
 ): (Table[string, Message], Table[int, string]) {.raises: [ProfileError].} =
   ## Columns: 0 msg_name, 1 field_no, 2 field_name, 3 field_type, 5 components,

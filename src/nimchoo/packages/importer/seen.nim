@@ -12,7 +12,7 @@ import ./failure
 
 {.push raises: [].}
 
-const batchSize* = 200
+const batchSize = 200
 
 type
   SeenKind* = enum

@@ -29,10 +29,6 @@ func describe*(m: Model): string =
 const seedVersion* = sha256Hex(describe(defaultModel()))
   ## Names the values of the default model, so that a database made with others is noticed.
 
-func foldedName*(name: string): string =
-  ## A model's name as it is matched (and kept unique): lower case, no accents, as a tag is.
-  foldText(name)
-
 proc writePatterns(
     db: DbConn, id: ModelId, patterns: seq[TagPattern]
 ) {.raises: [StoreError].} =
@@ -53,7 +49,7 @@ proc insertModel*(db: DbConn, m: Model): ModelId {.raises: [StoreError].} =
       values (:name, :folded, :builtIn, :gamma, :zero, :one, :maxSecs, :zone1, :zone2, :zone3, :zone4, :zone5, :ceiling,
         :fitnessDays, :fatigueDays, :fitnessScale, :fatigueScale)""",
     name = m.name,
-    folded = foldedName(m.name),
+    folded = foldText(m.name),
     builtIn = (if m.builtIn: 1 else: 0),
     gamma = m.gamma,
     zero = m.zero,
@@ -85,7 +81,7 @@ proc updateModel*(db: DbConn, old, m: Model) {.raises: [StoreError].} =
       where id = :id""",
     id = m.id,
     name = m.name,
-    folded = foldedName(m.name),
+    folded = foldText(m.name),
     gamma = m.gamma,
     zero = m.zero,
     one = m.one,
@@ -166,7 +162,7 @@ proc findModel*(db: DbConn, name: string): Option[Model] {.raises: [StoreError].
     db.query(
       ModelRow,
       "select " & columns & " from ff_model m where m.folded = :folded",
-      folded = foldedName(name),
+      folded = foldText(name),
     ),
   )
   if found.len > 0:

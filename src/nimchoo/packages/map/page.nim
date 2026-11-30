@@ -55,7 +55,7 @@ func stemOf(b: Bundle): string =
   ## "activities-map-routes": a drawing's name, from its file's.
   b.nameOf.rsplit('.', maxsplit = 1)[0]
 
-proc commonStyle*(): JsonNode {.raises: [TemplateError].} =
+proc commonStyle(): JsonNode {.raises: [TemplateError].} =
   ## `map-style.json`; it must have `smooth_rounds`.
   result = parsed(styleBundle)
   if result{"smooth_rounds"}.isNil:

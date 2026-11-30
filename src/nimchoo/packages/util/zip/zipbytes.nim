@@ -62,7 +62,7 @@ type Inflater* =
   ## Inflates the deflated bytes `raw`, which should come to `size` bytes; ZipError if they come to more than `limit`
   ## or are damaged.
 
-proc inflateHere*(raw: string, size, limit: int): string {.raises: [ZipError].} =
+proc inflateHere(raw: string, size, limit: int): string {.raises: [ZipError].} =
   ## The inflater that works in this process (zippy has no way to stop at `limit`: see the top of this file).
   try:
     result = uncompress(raw, dfDeflate)

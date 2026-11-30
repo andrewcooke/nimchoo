@@ -15,11 +15,10 @@ import ./codes
 {.push raises: [].}
 
 const
-  endRadiusM* = 1000.0 ## tier 1: from the end of the climb
-  middleRadiusM* = 1500.0 ## tier 2: from the middle
-  townRadiusM* = 5000.0 ## tier 3: from the middle
-  nearFromM* = 1000.0
-    ## in tier 2, a feature this far or further is only "near" the climb
+  endRadiusM = 1000.0 ## tier 1: from the end of the climb
+  middleRadiusM = 1500.0 ## tier 2: from the middle
+  townRadiusM = 5000.0 ## tier 3: from the middle
+  nearFromM = 1000.0 ## in tier 2, a feature this far or further is only "near" the climb
 
 type
   Candidate* = object ## A feature near the route.

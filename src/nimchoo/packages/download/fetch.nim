@@ -24,8 +24,8 @@ when defined(posix):
 {.push raises: [].}
 
 const
-  reserveBytes* = 500'i64 * 1024 * 1024 ## left free on the disk after a download
-  spaceFactor* = 3'i64 ## the file, and what is made from it (the database, a copy)
+  reserveBytes = 500'i64 * 1024 * 1024 ## left free on the disk after a download
+  spaceFactor = 3'i64 ## the file, and what is made from it (the database, a copy)
   userAgent = "nimchoo (https://github.com/andrewcooke/nimchoo)"
 
 type
@@ -167,7 +167,7 @@ proc realFetcher*(timeoutMs = 60_000): Fetcher =
   result.get = proc(url: string): FetchResult {.closure, raises: [].} =
     telling(url, nil, high(int64))
 
-proc realFreeBytes*(dir: string): Option[int64] {.raises: [].} =
+proc realFreeBytes(dir: string): Option[int64] {.raises: [].} =
   ## Room left on the disk that holds `dir` (or the nearest directory above it that exists).
   when defined(posix):
     var path = dir

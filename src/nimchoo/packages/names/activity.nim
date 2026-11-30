@@ -26,13 +26,13 @@ import ./[codes, countries, lookup, shape]
 {.push raises: [].}
 
 const
-  closeM* = 700.0 ## a destination this close to the turning point wins whatever its kind
-  minReachM* = 1500.0
+  closeM = 700.0 ## a destination this close to the turning point wins whatever its kind
+  minReachM = 1500.0
     ## the least distance a destination is looked for round the turning point
-  viaRouteM* = 2000.0 ## a feature along the route is within this of it
+  viaRouteM = 2000.0 ## a feature along the route is within this of it
   viaGridM = 2500.0 ## the size of the cells that route is cut into to find them
-  startNearM* = 5000.0 ## the start place is this near, or "near ..." up to startFarM
-  startFarM* = 20_000.0
+  startNearM = 5000.0 ## the start place is this near, or "near ..." up to startFarM
+  startFarM = 20_000.0
 
 type ActivityNames* = object
   start*: string ## "" if none

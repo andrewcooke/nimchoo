@@ -29,7 +29,7 @@ import ../fit/time
 {.push raises: [].}
 
 const
-  stillM* = 30.0
+  stillM = 30.0
     ## A gap in which the rider ended less than this far from where they
     ## stopped is a pause, however long (a drink, a photo, a café).
   quickS* = 30'i64

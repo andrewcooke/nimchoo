@@ -9,7 +9,7 @@ import ./load
 {.push raises: [].}
 
 const embedded = staticRead("Profile.xlsx")
-const profileBundle* = Bundle(name: "Profile.xlsx", data: embedded)
+const profileBundle = Bundle(name: "Profile.xlsx", data: embedded)
 
 proc loadDefaultProfile*(): Profile {.raises: [ProfileError, XlsxError].} =
   ## The profile to use when none is asked for: the file in the cache's `system/` part (the

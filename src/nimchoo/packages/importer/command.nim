@@ -32,9 +32,9 @@ proc usageText*(width: int): seq[Line] =
 
 {.push raises: [].}
 
-const maxDefaultJobs* = 8
+const maxDefaultJobs = 8
 
-proc defaultJobs*(): int =
+proc defaultJobs(): int =
   ## The number of threads to read and decode files with: the number of processors, but not more than 8.
   min(max(1, countProcessors()), maxDefaultJobs)
 

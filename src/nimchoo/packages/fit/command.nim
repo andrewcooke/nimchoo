@@ -58,7 +58,7 @@ proc textValue(p: Profile, r: Record, f: FieldValue): string =
   of vkFloat, vkString:
     result = fmtValue(f)
 
-proc textLine*(p: Profile, r: Record): string =
+proc textLine(p: Profile, r: Record): string =
   ## `name: field=value units  field=value units ...`
   result = (if r.name.len == 0: "unknown(" & $r.number & ")" else: r.name) & ":"
   for i, f in r.fields:

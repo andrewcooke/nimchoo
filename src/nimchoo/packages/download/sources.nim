@@ -19,7 +19,7 @@ type Source* = object
   label*: string ## a few words for the screen ("locations in CL"); `why` is for the log
 
 const
-  geonamesCredit* = "GeoNames (https://www.geonames.org), licensed under CC BY 4.0"
+  geonamesCredit = "GeoNames (https://www.geonames.org), licensed under CC BY 4.0"
 
   geonamesCountry* = Source(
     name: "geonames",

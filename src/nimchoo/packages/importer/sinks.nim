@@ -30,7 +30,7 @@ func extrasText*(c: Counts): string =
     if x.n > 0:
       result.add ", " & counted(x.n, x.one, x.many)
 
-func advisoryLines*(path: string, ws: seq[Warning]): seq[Line] =
+func advisoryLines(path: string, ws: seq[Warning]): seq[Line] =
   ## One line per kind of advisory in a file: the first of its kind, and how
   ## many more there were.
   var count: Table[WarningKind, int]

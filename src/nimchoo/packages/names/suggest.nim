@@ -10,7 +10,7 @@ import ../geo/[box, geo]
 
 {.push raises: [].}
 
-const maxSuggestions* = 30
+const maxSuggestions = 30
 
 type Suggestion* = object
   name*, cls*, code*: string

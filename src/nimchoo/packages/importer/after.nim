@@ -39,11 +39,11 @@ type
       ## do it, showing how far it has got; what it has to say, a line each (none: nothing)
     failed*: string ## said when it raised: "the new activities could not be selected"
 
-proc noShow*(lines: seq[Line], final: bool) {.raises: [].} =
+proc noShow(lines: seq[Line], final: bool) {.raises: [].} =
   ## A `Show` that shows nothing (for a contribution that is run where there is no display, as in a test).
   discard
 
-proc noSay*(line: Line) {.raises: [].} =
+proc noSay(line: Line) {.raises: [].} =
   ## A `Say` that says nothing.
   discard
 

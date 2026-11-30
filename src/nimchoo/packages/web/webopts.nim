@@ -37,7 +37,7 @@ type
     of wkFile, wkWorker:
       discard
 
-proc takePort*(name, value: string, port: var Option[int]): Problem =
+proc takePort(name, value: string, port: var Option[int]): Problem =
   ## The value of `--port`: a port number.
   var n = 0
   if not parseIntIn(value, 0, 65535, n):

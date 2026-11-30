@@ -86,7 +86,7 @@ func size*(bt: BaseType): int {.raises: [].} =
   ## Bytes per element (strings and bytes count as 1).
   facts[bt].size
 
-func isSigned*(bt: BaseType): bool {.raises: [].} =
+func isSigned(bt: BaseType): bool {.raises: [].} =
   ## Whether the type holds signed whole numbers.
   facts[bt].number == nkSigned
 

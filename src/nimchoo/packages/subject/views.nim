@@ -21,7 +21,7 @@ proc chooseSubject*(
     return problemWith[Subject](noSubject(all, asked, view))
   parsedOk(subject.get)
 
-func notAFrame*(name, subject: string, frames: seq[string]): Line =
+func notAFrame(name, subject: string, frames: seq[string]): Line =
   ## "'heat' is not a frame of climbs (the frames are ...)".
   let names = frames.join(", ")
   ~"'{name}' is not a frame of {subject} (the frames are {names})"

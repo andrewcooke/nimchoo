@@ -14,8 +14,8 @@ import ./[countries, features]
 {.push raises: [].}
 
 const
-  defaultMarginM* = 6_000.0 ## metres round the route, for the features looked at
-  maxSpanDeg* = 5.0
+  defaultMarginM = 6_000.0 ## metres round the route, for the features looked at
+  maxSpanDeg = 5.0
     ## The most the box round some positions (with its margin) may measure, in degrees of longitude or latitude (about
     ## 550 km), for names to be fetched for it.  A stretch of riding is continuous, so a spread beyond this is a bad fix, and fetching the countries it
     ## would touch (once, every country: ~250 downloads) is the cost of believing it.  The widest stretch of the author's

@@ -4,7 +4,7 @@
 {.push raises: [].}
 
 const
-  inactivePlaceCodes* = ["PPLQ", "PPLW", "PPLH"]
+  inactivePlaceCodes = ["PPLQ", "PPLW", "PPLH"]
     ## populated places that are abandoned, destroyed or historical: labels, not places, so never used
   neighbourhoodCode* = "PPLX" ## a section of a populated place
   passCodes* = ["PASS", "SDL"] ## a pass or saddle

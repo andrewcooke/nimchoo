@@ -344,7 +344,7 @@ func parts*(a: ActivityData): seq[ActivityData] =
       rest = after
   result.add rest
 
-const distanceField* = "distance"
+const distanceField = "distance"
   ## the `record` field of the ground covered, which the importer always reads (`distanceOf`)
 
 func distanceOf*(
@@ -386,7 +386,7 @@ proc sortedUnique(raw: var seq[RawCoord], ws: var seq[Warning]): seq[Coord] =
     else:
       result.add rc.c
 
-func cleaningWarnings*(c: Cleaned, ws: var seq[Warning]) =
+func cleaningWarnings(c: Cleaned, ws: var seq[Warning]) =
   ## One warning of each kind for what the cleaning did to an activity: how many, and the first second.
   var count: array[Fault, int]
   var first: array[Fault, int64]

@@ -48,7 +48,7 @@ proc stretchesOf(
   for n, s in readStretches(db, activityId):
     result.add (int64(n), (int64(s.startT), int64(s.endT)))
 
-proc calculateActivity*(
+proc calculateActivity(
     db: DbConn, activityId: ActivityId, fthr: int, m: Model
 ): tuple[stretches, dropped: int] {.raises: [StoreError].} =
   ## Work out and store one activity's impulses for a model (replacing any), one a stretch, from its readings at or below
@@ -141,7 +141,7 @@ proc userLumps*(
     modelId = m.id,
   )
 
-proc faultLines*(
+proc faultLines(
     db: DbConn, c: Calculated, fthr: int, m: Model
 ): seq[Line] {.raises: [StoreError].} =
   ## What to say of the activities whose readings were above the ceiling: when each started, and how many were ignored.

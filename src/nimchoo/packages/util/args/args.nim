@@ -101,7 +101,7 @@ type
 
 const
   fine* = none(Line) ## nothing is wrong
-  yOrNNames* = ["-y", "--yes", "--no"]
+  yOrNNames = ["-y", "--yes", "--no"]
     ## accepted by every command (declared here, once): answer every question yes (`--no`: no)
 
 func refuse*(why: Line): Problem =
@@ -134,7 +134,7 @@ func help*[T](p: Parsed[T]): bool =
   ## Whether help was asked for.
   p.kind == pkHelp
 
-func helpAsked*[T](): Parsed[T] =
+func helpAsked[T](): Parsed[T] =
   Parsed[T](kind: pkHelp)
 
 func parsedOk*[T](params: T): Parsed[T] =
@@ -276,7 +276,7 @@ func corrected(args: seq[string], bare: seq[Bare]): UnitFix =
       else:
         fixed
 
-proc parseOptionsFixing*[P](
+proc parseOptionsFixing[P](
     args: seq[string], spec: Spec[P], p: var P, fix: var UnitFix, yOrN: var YesOrNo
 ): Problem =
   ## Walk the arguments.  Returns the first problem found.  A bare number given to an option that has a default unit

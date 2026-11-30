@@ -26,7 +26,7 @@ func middleOf(route: openArray[XY]): XY =
     travelled += step
   route[^1]
 
-proc candidatesNear*(
+proc candidatesNear(
     n: Names, lons, lats: openArray[float]
 ): seq[Candidate] {.raises: [StoreError].} =
   ## The features near the climb, with their distances from its top and from its middle.

@@ -28,10 +28,10 @@ import ../geo/geo
 
 const
   stepM* = 50.0 ## the route is taken every this many metres
-  localFarM* = 1500.0 ## furthest from the start under this: local
-  closedFraction* = 0.25
+  localFarM = 1500.0 ## furthest from the start under this: local
+  closedFraction = 0.25
     ## ends within this fraction of the furthest distance of the start: closed
-  nearM* = 50.0 ## "over the way out"
+  nearM = 50.0 ## "over the way out"
   loopBelow* = 0.1 ## under this share of the way back over the way out: a loop
   outAndBackFrom* = 0.9
     ## this share or more (of the whole way back, or of its first third): out and back

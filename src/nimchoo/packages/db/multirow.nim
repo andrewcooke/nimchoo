@@ -23,7 +23,7 @@ type MultiInsert* = object
   group: string ## "(?, ?)": one row
   stmts: Table[int, Stmt] ## by the number of rows
 
-proc initMultiInsertAs*(
+proc initMultiInsertAs(
     db: DbConn, head: string, columns: int, package: string
 ): MultiInsert =
   result.db = db

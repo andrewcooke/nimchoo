@@ -11,8 +11,8 @@ import ../geo/geo
 
 const
   defaultRadiusM* = 1000.0
-  minRadiusM* = 100.0
-  maxRadiusM* = 20000.0
+  minRadiusM = 100.0
+  maxRadiusM = 20000.0
 
 type Landmark* = object
   id*: int64

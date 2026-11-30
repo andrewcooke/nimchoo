@@ -143,7 +143,7 @@ func matchFrom(
         return true
     false
 
-func matchPart*(pieces: seq[Piece], name: string): Option[seq[PathLabel]] =
+func matchPart(pieces: seq[Piece], name: string): Option[seq[PathLabel]] =
   ## What one part of a template catches from a name, or none if it does not match.
   var caught: seq[PathLabel]
   if matchFrom(pieces, 0, name, 0, caught):

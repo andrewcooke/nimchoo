@@ -19,7 +19,7 @@ const
     ## the themes the program carries (`ui/style.nim`), as they are unpacked
   fallback* = "dark"
     ## the theme when nothing says which, and when the one chosen cannot be used
-  currentLink* = ".current" ## the link in `system/themes/` that names the theme in force
+  currentLink = ".current" ## the link in `system/themes/` that names the theme in force
 
 type
   Given* = object ## what may say which theme: none for what is not given

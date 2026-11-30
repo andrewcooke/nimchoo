@@ -145,7 +145,7 @@ proc webQuery*(p: Params): string =
     q.add "before=" & dayText(p.lastDay.get + 86400)
   q.join("&")
 
-proc csvOf*(made: PlotData, tz: Timezone): string =
+proc csvOf(made: PlotData, tz: Timezone): string =
   ## The CSV of a frame: `time,series,value`, a row a point, the time with its offset (`2026-11-23T00:00:00-03:00`).
   result = "time,series,value\n"
   for s in made.series:

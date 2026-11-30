@@ -7,8 +7,8 @@ import ../util/childasync/childasync
 import ./handler
 
 const
-  workerTimeoutMs* = 120_000
-  maxWorkers* = 4
+  workerTimeoutMs = 120_000
+  maxWorkers = 4
 
 type Workers* = ref object
   exe: string

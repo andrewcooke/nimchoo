@@ -63,7 +63,7 @@ func spotHelp*(references: bool): string =
   else:
     "use -33.42,-70.63 or a place's name"
 
-func takeSpot*(w: var Where, v: string, passes, references: bool): Problem =
+func takeSpot(w: var Where, v: string, passes, references: bool): Problem =
   ## `--from SPOT` (where the thing starts), `--near SPOT` (a point its route passes).
   w.given = true
   let spot = parseSpot(v, references)
@@ -129,7 +129,7 @@ func nearHelp*(thing: string, references: bool): array[3, Line] =
       alone,
   ]
 
-func pointMetavar*(references: bool): string =
+func pointMetavar(references: bool): string =
   if references: "LAT,LON|PLACE|latest" else: "LAT,LON|PLACE"
 
 template nearOptions*(

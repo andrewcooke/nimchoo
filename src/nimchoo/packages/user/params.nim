@@ -7,8 +7,8 @@ import std/[options, sequtils, strutils]
 {.push raises: [].}
 
 const
-  minFthr* = 80
-  maxFthr* = 230
+  minFthr = 80
+  maxFthr = 230
   maxNameLength* = 32
 
 type

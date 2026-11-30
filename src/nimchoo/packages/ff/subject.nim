@@ -12,7 +12,7 @@ import ./models
 proc selected(st: Session): int {.raises: [StoreError].} =
   selectedModels(st.db, st.userId).len
 
-const modelsSubject* = Subject(
+const modelsSubject = Subject(
   name: "ff",
   summary:
     ~"the fitness, fatigue and form of the models selection (see `nch ff --select`)",
