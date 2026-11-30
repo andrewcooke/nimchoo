@@ -12,6 +12,9 @@ type
   Params* = object
     filter*: Filter ## the commands and events to show, the last run, how many lines
 
+  LogMode = enum ## its one mode
+    lmShow
+
   Raw = object ## what the options and words fill in
     help: bool
     known: seq[string] ## the names of the commands there are
@@ -35,8 +38,9 @@ proc takeLogName(p: var Raw, arg: string): Problem {.nimcall, raises: [].} =
   fine
 
 func logSpec*(): Spec[Raw] =
-  ## The options of `nch log`; the words that name commands and events are the positional arguments.
+  ## The options of `nch log`, and its mode; the words that name commands and events are the positional arguments.
   Spec[Raw](
+    modes: @[mode("[NAME...] [--last] [-n N]", ~"the log")],
     opts: @[
       custom(
         Raw,
@@ -63,13 +67,14 @@ func logSpec*(): Spec[Raw] =
       ),
       helpFlag(Raw),
     ],
+    positionalDoc: PositionalDoc(name: "NAME"),
     positional: takeLogName,
   )
 
-func finish(raw: Raw): Parsed[Params] =
+func finish(mode: LogMode, raw: Raw): Parsed[Params] =
   parsedOk(Params(filter: raw.filter))
 
 proc parseArgs*(args: seq[string], commands: seq[string]): Parsed[Params] =
   ## The words and options of `nch log`; `commands` are the names of the commands there are, which can be used as
   ## filters.
-  parseCommand(args, logSpec(), Raw(known: commands), finish)
+  parseModes(args, logSpec(), Raw(known: commands), finish)

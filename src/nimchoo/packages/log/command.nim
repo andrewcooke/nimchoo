@@ -19,9 +19,8 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   logSpec().argsDoc
 
 const
-  synopsis = "usage: nch log [COMMAND...] [EVENT...] [--last] [-n N]"
   intro = @[
-    ~"Show the log (see NCH_LOG).  Names say what to show: a COMMAND (import, activities, climbs, cache ...) shows the lines of those commands, an EVENT (failed, advisory, duplicate ...) shows those events; both together show the events of those commands.  Several of one kind mean \"any of them\".  With no names, everything."
+    ~"Show the log (see NCH_LOG).  Each NAME is a command or an event: a command (import, activities, climbs, cache ...) shows the lines of those commands, an event (failed, advisory, duplicate ...) shows those events; both together show the events of those commands.  Several of one kind mean \"any of them\".  With no names, everything."
   ]
   notes = @[
     ~"On a terminal the event words have the styles they have in `nch import` (imported good, failed bad, advisory a warning, duplicate dimmed: their colours are the theme's, see `nch --theme`)."
@@ -29,7 +28,7 @@ const
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
-  usageOf(synopsis, room, intro, logSpec().docs, notes)
+  usageOf(commandName, "", logSpec().argsDoc, room, intro, notes)
 
 proc show*(path: string, f: Filter): tuple[lines: seq[Line], problem: string] =
   ## The lines to print for the log at `path` (the level and event words in their styles), or what is wrong.
