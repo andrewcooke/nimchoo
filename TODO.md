@@ -122,6 +122,13 @@ next instance, and write the visual rules down in one place (C).  Every item is 
    silence), single-value options at most once, and the usage and completion say what goes with each mode; (C) only the
    generic rules.  **B chosen** (the author, 2026-11-30), for later: more pressing work first.  First a design note with two commands (a view and `climbs`), agreed before the others are converted.
 
+8. **A text summary of an activity, and what it needs** (the author, 2026-11-30: `dev/summary.md`, the ideas sorted,
+   not designed).  Parts: (A) the selection in an explicit order, items by position (`[0]` in place of `latest`, words
+   that assume less about time); (B) statistics of each activity (the total climb, ...); (C) best times over fixed
+   distances (50 km ...); (D) segments beyond climbs; (E) rankings: all time, this year, the last 12 months; (F) the view
+   itself (`summary`?), one activity at a time, the keys moving through the selection, its sections contributed by the
+   packages.  Suggested order: A, F with what exists, B, C and E, D.  Questions in the note.
+
 ## Features and ideas, unordered
 
 * **Lines for the calendar** (the author, 2026-11-20): `nch calendar` drawn with lines, as the tables are (a rule under
