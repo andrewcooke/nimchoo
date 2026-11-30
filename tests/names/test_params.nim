@@ -50,13 +50,13 @@ suite "landmark: the command line":
   test "-y answers the question, as for every command":
     check parseArgs(@["--delete", "Casa", "-y"]).yOrN == ynYes
   test "mistakes":
-    check parseArgs(@["--add", "X"]).problem.contains("needs one of")
+    check parseArgs(@["--add", "X"]).problem == "`--add` needs `--at LAT,LON|PLACE`"
+      # (the shortest way: the usage under it shows the others)
     check parseArgs(@["--add", "X", "--search", "y"]).problem.contains("--pick")
-    check parseArgs(@["--add", "X", "--at", "1,2", "--pick", "1"]).problem.contains(
-      "not with `--at`"
-    )
-    check parseArgs(@["--add", "X", "--search", "y", "--near", "1,2", "--pick", "1"]).problem
-      .contains("needs one of")
+    check parseArgs(@["--add", "X", "--at", "1,2", "--pick", "1"]).problem ==
+      "`--at` and `--pick` cannot be used together"
+    check parseArgs(@["--add", "X", "--search", "y", "--near", "1,2", "--pick", "1"]).problem ==
+      "`--search` and `--near` cannot be used together"
     check parseArgs(@["--add", "", "--at", "1,2"]).problem.contains("needs a name")
     check parseArgs(@["--add", "X", "--at", "1,2", "--size", "5m"]).problem.contains(
       "radius"
@@ -71,7 +71,10 @@ suite "landmark: the command line":
     check parseArgs(@["--delete", "X", "--add", "Y"]).problem.contains(
       "cannot be used together"
     )
-    check parseArgs(@["--delete", "X", "--search", "y"]).problem.contains("name only")
+    check parseArgs(@["--delete", "X", "--search", "y"]).problem ==
+      "`--search` and `--delete` cannot be used together"
+    check parseArgs(@["--size", "500m"]).problem == "`--size` goes with `--add NAME`"
+    check parseArgs(@["--pick", "1"]).problem == "`--pick` goes with `--add NAME`"
     check parseArgs(@["--search", "a", "--near", "1,2"]).problem.contains(
       "cannot be used together"
     )

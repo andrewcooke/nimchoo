@@ -230,6 +230,30 @@ suite "modes":
       checkpoint line
       check got == message
 
+  test "an option of a mode whose key is not given goes with the key, not with each way of finishing the mode":
+    let docs =
+      @[
+        one("--add", "NAME"),
+        one("--search", "TEXT"),
+        one("--pick", "N"),
+        one("--at", "PLACE"),
+        one("--size", "DISTANCE"),
+      ] & free
+    let g = grammarOf(
+      docs,
+      "",
+      @[
+        mode("", ~"list"),
+        mode("--search TEXT", ~"suggest"),
+        mode(
+          "--add NAME (--search TEXT --pick N | --at PLACE) [--size DISTANCE]", ~"add"
+        ),
+      ],
+    )
+    check g.said(docs, "--size 1km") == "`--size` goes with `--add NAME`"
+    check g.said(docs, "--pick 1") == "`--pick` goes with `--add NAME`"
+    check g.said(docs, "--add x --pick 1") == "`--pick` goes with `--search TEXT`"
+
   test "no two modes overlap and every option can be given":
     for g in [plot, climbs, activities]:
       check g.overlaps.len == 0

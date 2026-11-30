@@ -27,13 +27,6 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   landmarkSpec().argsDoc
 
 const
-  synopsis = """usage: nch landmarks
-       nch landmarks --search TEXT
-       nch landmarks --near LAT,LON|PLACE
-       nch landmarks --add NAME --search TEXT --pick N [--size DISTANCE]
-       nch landmarks --add NAME --near LAT,LON|PLACE --pick N [--size DISTANCE]
-       nch landmarks --add NAME --at LAT,LON|PLACE [--size DISTANCE]
-       nch landmarks --delete NAME"""
   intro = @[
     ~"Your own names for places.  Where something is named (a climb, a ride that turns round), a landmark whose circle holds the place comes before every name GeoNames has.  Without options, list the landmarks."
   ]
@@ -43,7 +36,7 @@ const
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
-  usageOf(synopsis, room, intro, landmarkSpec().docs, notes)
+  usageOf(commandName, dbOnly, landmarkSpec().argsDoc, room, intro, notes)
 
 func suggestionLines(rows: seq[Suggestion], withDistance: bool, room: Room): seq[Line] =
   ## The places found, numbered, as a table (`core/ruled.nim`); how far each is, when near a point.

@@ -20,6 +20,13 @@ type
     laAddAt ## make a landmark at a position
     laDelete
 
+  LandmarkMode = enum ## the modes, in the order of `landmarkModes`
+    lmList
+    lmSearch
+    lmNear
+    lmAdd
+    lmDelete
+
   SuggestKind* = enum
     skSearch
     skNear
@@ -59,15 +66,31 @@ type
       deleted*: DeletedLandmark
 
   Raw = object ## what the options fill in
-    help, adding, deleting: bool
+    help: bool
     name, search: string
     near, at: Option[Spot]
     pick: int
     radiusM: float
 
+func landmarkModes(): seq[Mode] =
+  ## The modes, in the order of `LandmarkMode`.
+  let place = "LAT,LON|PLACE"
+  @[
+    mode("", ~"list the landmarks"),
+    mode("--search TEXT", ~"suggest places by name"),
+    mode("--near " & place, ~"suggest places round a point"),
+    mode(
+      "--add NAME ((--search TEXT | --near " & place & ") --pick N | --at " & place &
+        ") [--size DISTANCE]",
+      ~"make a landmark at a suggestion, or at a point",
+    ),
+    mode("--delete NAME", ~"delete a landmark"),
+  ]
+
 func landmarkSpec*(): Spec[Raw] =
-  ## The options of `nch landmarks`.
+  ## The options of `nch landmarks`, and its modes.
   Spec[Raw](
+    modes: landmarkModes(),
     opts: @[
       text(
         Raw,
@@ -98,7 +121,7 @@ func landmarkSpec*(): Spec[Raw] =
         true,
         "NAME",
         ~"make a landmark called NAME, at the position of suggestion N (`--pick N`, from the same `--search` or `--near`) or at a position you give (`--at LAT,LON`); its circle has the radius of `--size` (100m to 20km; default 1km)",
-        body = (p.adding = true; p.name = value; fine),
+        body = (p.name = value; fine),
       ),
       custom(
         Raw,
@@ -158,7 +181,7 @@ func landmarkSpec*(): Spec[Raw] =
         "NAME",
         ~"delete the landmark (it asks first; `-y` answers yes)",
         completion = completesFrom(completeLandmarks),
-        body = (p.deleting = true; p.name = value; fine),
+        body = (p.name = value; fine),
       ),
       helpFlag(Raw),
     ],
@@ -166,33 +189,21 @@ func landmarkSpec*(): Spec[Raw] =
       ~" (to find a place: `--search {arg}`; to make a landmark: `--add {arg} ...`)",
   )
 
-func finish(raw: Raw): Parsed[Params] =
-  func bad(why: Line): Parsed[Params] =
-    problemWith[Params](why)
-
-  if raw.adding and raw.deleting:
-    return bad(~"`--add` and `--delete` cannot be used together")
-  let sources =
-    (if raw.search.len > 0: 1 else: 0) + (if raw.near.isSome: 1 else: 0) +
-    (if raw.at.isSome: 1 else: 0)
-  if raw.deleting:
-    if sources > 0 or raw.pick > 0:
-      return bad(~"`--delete` goes with a name only")
-    return parsedOk(Params(action: laDelete, deleted: DeletedLandmark(name: raw.name)))
-  if raw.adding:
-    if sources != 1:
-      return bad(
-        ~"`--add` needs one of: `--search TEXT --pick N`, `--near LAT,LON --pick N`, `--at LAT,LON`"
-      )
-    if raw.at.isNone and raw.pick == 0:
-      return bad(
-        ~"`--add` with `--search` or `--near` also needs `--pick N` (the number of the suggestion)"
-      )
-    if raw.at.isSome and raw.pick > 0:
-      return bad(~"`--pick` goes with `--search` or `--near`, not with `--at`")
+func finish(mode: LandmarkMode, raw: Raw): Parsed[Params] =
+  ## The parameters of the mode found (the modes say what goes together).
+  case mode
+  of lmList:
+    parsedOk(Params(action: laList))
+  of lmSearch:
+    parsedOk(
+      Params(action: laSearch, suggest: Suggest(kind: skSearch, text: raw.search))
+    )
+  of lmNear:
+    parsedOk(Params(action: laNear, suggest: Suggest(kind: skNear, near: raw.near.get)))
+  of lmAdd:
     let why = problem(raw.name, 0.0, 0.0, raw.radiusM)
     if why.len > 0:
-      return bad(plain(why))
+      return problemWith[Params](plain(why))
     if raw.at.isSome:
       return parsedOk(
         Params(
@@ -205,7 +216,7 @@ func finish(raw: Raw): Parsed[Params] =
         Suggest(kind: skSearch, text: raw.search)
       else:
         Suggest(kind: skNear, near: raw.near.get)
-    return parsedOk(
+    parsedOk(
       Params(
         action: laAddPicked,
         picked: PickedLandmark(
@@ -213,24 +224,9 @@ func finish(raw: Raw): Parsed[Params] =
         ),
       )
     )
-  if raw.pick > 0:
-    return bad(~"`--pick` goes with `--add NAME`")
-  if raw.at.isSome:
-    return bad(~"`--at` goes with `--add NAME`")
-  if sources > 1:
-    return bad(~"`--search` and `--near` cannot be used together")
-  if raw.radiusM != defaultRadiusM:
-    return bad(~"`--size` goes with `--add`")
-  if raw.search.len > 0:
-    parsedOk(
-      Params(action: laSearch, suggest: Suggest(kind: skSearch, text: raw.search))
-    )
-  elif raw.near.isSome:
-    parsedOk(Params(action: laNear, suggest: Suggest(kind: skNear, near: raw.near.get)))
-  else:
-    parsedOk(Params(action: laList))
+  of lmDelete:
+    parsedOk(Params(action: laDelete, deleted: DeletedLandmark(name: raw.name)))
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
-  ## `nch landmarks` (list), `--search TEXT`, `--near LAT,LON`, `--add NAME (--search TEXT | --near LAT,LON) --pick N`,
-  ## `--add NAME --at LAT,LON|PLACE`, each with `--size DISTANCE`; `--delete NAME`.
-  parseCommand(args, landmarkSpec(), Raw(radiusM: defaultRadiusM), finish)
+  ## The command line, in one of the modes (`landmarkModes`).
+  parseModes(args, landmarkSpec(), Raw(radiusM: defaultRadiusM), finish)

@@ -416,10 +416,13 @@ func said(n: Need, have: OptSet): Line =
       return words
   n.words
 
-func unmetWords(f: Form, have: OptSet): Line =
-  ## What the form still needs, as words ("criteria", "`--file`", joined with "and").
+func unmetWords(f: Form, have: OptSet, within = none(OptSet)): Line =
+  ## What the form still needs, as words ("criteria", "`--file`", joined with "and"); only the needs `within` those
+  ## options, if it is given.
   var parts: seq[Line]
   for n in f.needs:
+    if within.isSome and not (n.options <= within.get):
+      continue
     if (n.options * have).card == 0 and n.said(have) notin parts:
       parts.add n.said(have)
   for k, p in parts:
@@ -431,7 +434,8 @@ func goesWith(
     g: Grammar, o: OptId, given: OptSet, among: seq[CompiledMode] = @[]
 ): Option[Line] =
   ## What the option goes with: the shown modes (and those `among`) that allow it, those that need the fewest added, each
-  ## what it lacks.
+  ## what it lacks: of a mode whose key is not given, only the key ("`--size` goes with `--add NAME`", not with each way
+  ## of adding; the next message says what else the mode needs).
   var best = -1
   var found: seq[Line]
   for m in g.modes.filterIt(not it.hidden) & among:
@@ -446,7 +450,10 @@ func goesWith(
         best = n
         found = @[]
       if n == best:
-        let w = f.unmetWords(have)
+        let missing = m.key - have
+        let w =
+          f.unmetWords(have, (if missing.card > 0: some(m.key)
+            else: none(OptSet)))
         if w notin found:
           found.add w
   if found.len == 0:
