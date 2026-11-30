@@ -3,13 +3,12 @@
 ## is asked of a cell of the map (a quarter of a degree square): which countries' outlines touch it?  The answer is
 ## worked out once by SpatiaLite and kept in `country_cell`, so asking again is a lookup.  A cell of open sea has none.
 ##
-## `Names` is the handle the module's functions share: the store, the directory the downloads go in,
-## the network and disk (a made-up one in tests) and where events are told.
+## `Names` is the handle the module's functions share: the store and the downloads (`download/handle`).
 
 import std/[math, options, os, strutils, tempfiles]
 import ../db/statement
 import ../db/store
-import ../download/fetch
+import ../download/[fetch, handle]
 import ../download/sources
 import ../../core/errors
 import ../util/zip/zipbytes
@@ -19,57 +18,12 @@ import ./countryinfo
 
 type Names* = object
   st*: Store
-  dataDir*: string
-  env*: Env
-  sink*: Sink
-  offline*: bool
-    ## `--offline`: nothing is fetched (what is in the table and in the cache is used); what would need the network is an
-    ## OfflineError
-  lastFailure: ref string
-    ## what the last failed download said (for the error that is raised)
+  dl*: Downloads
+    ## where the files come from (with `--offline`, what is in the table and in the cache is used)
 
-func newNames*(st: Store, dataDir: string, env: Env, sink: Sink): Names =
-  ## The handle.  A failed download is told to `sink` and also kept, to be the message of the DownloadError.
-  let last = new(string)
-  let told = proc(ev: DownloadEvent) {.closure, raises: [].} =
-    if ev.kind == deFailed:
-      last[] = describe(ev)
-    sink(ev)
-  Names(st: st, dataDir: dataDir, env: env, sink: told, lastFailure: last)
-
-proc couldNot*(n: Names, what: string): ref DownloadError =
-  ## The error for something that could not be had: what was wanted, and why (the last failure told); an OfflineError
-  ## when `--offline` is the reason.
-  if n.offline:
-    return (ref OfflineError)(msg: "cannot get " & what & " (`--offline`)")
-  (ref DownloadError)(
-    msg:
-      "cannot get " & what &
-      (if n.lastFailure[].len > 0: ": " & n.lastFailure[] else: "")
-  )
-
-proc fetched*(n: Names, src: Source, arg = ""): Option[string] =
-  ## The source's file: in the cache already, or fetched now; with `--offline` only the first.  None if it could not be had
-  ## (`couldNot` says it).
-  if n.offline:
-    let path = sourceDir(n.dataDir, src) / fileFor(src, arg)
-    try:
-      if fileExists(path) and getFileSize(path) > 0:
-        return some(path)
-    except OSError:
-      discard
-    return none(string)
-  fetchSource(n.env, n.sink, n.dataDir, src, arg)
-
-proc refuse(n: Names, src: Source, why: string, path: string) =
-  ## A file that came but cannot be read: say so, and delete it so that it is fetched again.
-  n.sink(
-    DownloadEvent(kind: deFailed, source: src.name, url: urlFor(src), message: why)
-  )
-  try:
-    removeFile(path)
-  except OSError:
-    discard
+func newNames*(st: Store, dl: Downloads): Names =
+  ## The handle.
+  Names(st: st, dl: dl)
 
 const
   cellsPerDegree* = 4 ## a cell is a quarter of a degree square
@@ -82,8 +36,8 @@ proc loadOutlines(
   ## it and the list, and remove the files again.  The files go in a directory of this load's own: two programs may load
   ## the outlines at once (an import and a page of the server, on a new database), and with one shared directory each
   ## would delete the other's.
-  createDir(n.dataDir / "naturalearth")
-  let work = createTempDir("work-", "", n.dataDir / "naturalearth")
+  createDir(n.dl.dataDir / "naturalearth")
+  let work = createTempDir("work-", "", n.dl.dataDir / "naturalearth")
   defer:
     try:
       removeDir(work)
@@ -92,7 +46,7 @@ proc loadOutlines(
   for ext in [".shp", ".shx", ".dbf"]:
     writeFile(
       work / (neStem & ext),
-      readEntry(zip, neStem & ext, 64 * 1024 * 1024, n.env.inflater),
+      readEntry(zip, neStem & ext, 64 * 1024 * 1024, n.dl.env.inflater),
     )
   # (a virtual table's arguments are part of the statement and cannot be bound)
   n.st.db.execute(
@@ -111,11 +65,11 @@ proc ensureCountries*(n: Names) {.raises: [StoreError, DownloadError].} =
   ## A DownloadError (and the reason told to the sink) if that cannot be done.
   if n.st.db.scalar(int, "select count(*) from country where geom is not null") != 0:
     return
-  let outlinesPath = n.fetched(naturalEarthCountries)
-  let infoPath = n.fetched(geonamesCountryInfo)
+  let outlinesPath = n.dl.fetched(naturalEarthCountries)
+  let infoPath = n.dl.fetched(geonamesCountryInfo)
   if outlinesPath.isNone or infoPath.isNone:
-    raise n.couldNot("the countries")
-  n.sink(
+    raise n.dl.couldNot("the countries")
+  n.dl.sink(
     DownloadEvent(
       kind: deReading,
       source: geonamesCountryInfo.name,
@@ -124,38 +78,38 @@ proc ensureCountries*(n: Names) {.raises: [StoreError, DownloadError].} =
     )
   )
   defer:
-    n.sink(DownloadEvent(kind: deFinished, source: geonamesCountryInfo.name))
+    n.dl.sink(DownloadEvent(kind: deFinished, source: geonamesCountryInfo.name))
   var countries: seq[CountryInfo]
   try:
     countries = parseCountryInfo(readFile(infoPath.get))
   except IOError, OSError:
-    n.refuse(
+    n.dl.refuse(
       geonamesCountryInfo,
       "the list of countries cannot be read (" & getCurrentExceptionMsg() & ")",
       infoPath.get,
     )
-    raise n.couldNot("the countries")
+    raise n.dl.couldNot("the countries")
   if countries.len == 0:
-    n.refuse(geonamesCountryInfo, "no countries in the list", infoPath.get)
-    raise n.couldNot("the countries")
+    n.dl.refuse(geonamesCountryInfo, "no countries in the list", infoPath.get)
+    raise n.dl.couldNot("the countries")
   var loaded = false
   try:
     n.loadOutlines(readFile(outlinesPath.get))
     loaded = true
   except ZipError, IOError, OSError:
-    n.refuse(
+    n.dl.refuse(
       naturalEarthCountries,
       "the outlines cannot be read (" & getCurrentExceptionMsg() & ")",
       outlinesPath.get,
     )
   except StoreError:
-    n.refuse(
+    n.dl.refuse(
       naturalEarthCountries,
       "the outlines cannot be read (" & getCurrentExceptionMsg() & ")",
       outlinesPath.get,
     )
   if not loaded:
-    raise n.couldNot("the countries")
+    raise n.dl.couldNot("the countries")
   defer:
     n.dropOutlines()
   n.st.beginWrite()

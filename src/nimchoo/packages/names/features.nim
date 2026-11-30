@@ -11,7 +11,7 @@
 import std/[math, options, os, strutils, tables, times]
 import ../db/statement
 import ../db/store
-import ../download/fetch
+import ../download/[fetch, handle]
 import ../download/sources
 import ../../core/errors
 import ../util/zip/zipbytes
@@ -166,12 +166,12 @@ proc ensureCells*(
     return
   n.ensureCountries()
   if n.st.db.scalar(int, "select count(*) from country where iso = :iso", iso = iso) == 0:
-    raise n.couldNot("the names of " & iso & " (no such country)")
-  let path = n.fetched(geonamesCountry, iso)
+    raise n.dl.couldNot("the names of " & iso & " (no such country)")
+  let path = n.dl.fetched(geonamesCountry, iso)
   if path.isNone:
-    raise n.couldNot("the names of " & iso)
+    raise n.dl.couldNot("the names of " & iso)
   # reading the file takes a while (unzipping, parsing, storing): the screen says so, and when it is done
-  n.sink(
+  n.dl.sink(
     DownloadEvent(
       kind: deReading,
       source: geonamesCountry.name,
@@ -180,17 +180,17 @@ proc ensureCells*(
     )
   )
   defer:
-    n.sink(DownloadEvent(kind: deFinished, source: geonamesCountry.name))
+    n.dl.sink(DownloadEvent(kind: deFinished, source: geonamesCountry.name))
   var text: string
   try:
     text = readEntry(
       readFile(path.get),
       entryFor(geonamesCountry, iso).get,
       maxCountryFile,
-      n.env.inflater,
+      n.dl.env.inflater,
     )
   except ZipError, IOError, OSError:
-    n.sink(
+    n.dl.sink(
       DownloadEvent(
         kind: deFailed,
         source: geonamesCountry.name,
@@ -202,7 +202,7 @@ proc ensureCells*(
       removeFile(path.get)
     except OSError:
       discard
-    raise n.couldNot("the names of " & iso)
+    raise n.dl.couldNot("the names of " & iso)
   n.st.beginWrite()
   var done = false
   try:

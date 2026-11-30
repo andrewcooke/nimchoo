@@ -103,7 +103,7 @@ proc runImport(
       )
       if names.isSome:
         # (a spinner while it goes on, on a terminal; the downloads it makes are said by their own lines)
-        let tell = names.get.sink
+        let tell = names.get.dl.sink
         let what = counted(todo, "activity", "activities")
         tell(DownloadEvent(kind: deWorking, label: "naming " & what))
         var told = false

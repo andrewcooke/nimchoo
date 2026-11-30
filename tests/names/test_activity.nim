@@ -6,6 +6,7 @@ import nimchoo/core/errors
 import nimchoo/packages/names/landmarks
 import nimchoo/packages/names/activity
 import nimchoo/packages/names/countries
+import nimchoo/packages/download/handle
 import nimchoo/packages/names/lookup
 import nimchoo/packages/names/shape
 import ../support/namesdata
@@ -30,7 +31,7 @@ proc path(
 proc world(name: string): tuple[names: Names, st: Store, net: Net] =
   let net = Net(chile: @[santiago, sanCristobal, pass, lake, barrio].join("\n") & "\n")
   let (st, dir) = fresh(name)
-  (newNames(st, dir, envOf(net), silent()), st, net)
+  (newNames(st, newDownloads(dir, envOf(net), silent())), st, net)
 
 # Santiago (-70.65, -33.46) to Lo Barnechea (-70.52, -33.35), about 18 km
 const home = (-70.65, -33.46)
@@ -151,7 +152,7 @@ suite "names: an activity's name, from a route":
     defer:
       w.st.close()
     var names = w.names
-    names.offline = true
+    names.dl.offline = true
     let r = path([home, barnechea, home])
     expect OfflineError:
       discard nameActivity(names, [(r.lons, r.lats)])
@@ -168,7 +169,7 @@ suite "names: an activity's name, from a route":
     var env = envOf(Net())
     env.fetcher.get = proc(url: string): FetchResult {.closure, raises: [].} =
       FetchResult(ok: false, message: "cannot reach download.geonames.org")
-    let names = newNames(st, dir, env, silent())
+    let names = newNames(st, newDownloads(dir, env, silent()))
     let r = path([home, barnechea, home])
     expect DownloadError:
       discard nameActivity(names, [(r.lons, r.lats)])

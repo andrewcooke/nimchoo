@@ -5,6 +5,7 @@ import nimchoo/packages/db/store
 import nimchoo/core/errors
 import nimchoo/packages/download/fetch
 import nimchoo/packages/names/countries
+import nimchoo/packages/download/handle
 import nimchoo/packages/names/features
 import nimchoo/packages/geo/box
 import ../support/[namesdata, zips]
@@ -79,7 +80,7 @@ suite "names: loading cells of a country":
     let (st, dir) = fresh("load")
     defer:
       st.close()
-    let names = newNames(st, dir, envOf(net), silent())
+    let names = newNames(st, newDownloads(dir, envOf(net), silent()))
     ensureCells(names, "CL", box(-70.7, -33.5, -70.5, -33.3))
       # the cell -71, -34 and -71, -34 only
     # Santiago (-70.65, -33.46), the hill (-70.63, -33.42) are in cell (-71, -34); Lo Barnechea (-70.52, -33.35) too
@@ -102,7 +103,7 @@ suite "names: loading cells of a country":
     let (st, dir) = fresh("second")
     defer:
       st.close()
-    let names = newNames(st, dir, envOf(net), silent())
+    let names = newNames(st, newDownloads(dir, envOf(net), silent()))
     ensureCells(names, "CL", box(-70.7, -33.5, -70.5, -33.3))
     let gets = net.gets.len
     ensureCells(names, "CL", box(-70.2, -32.9, -70.05, -32.7)) # cell -71, -33
@@ -124,7 +125,7 @@ suite "names: loading cells of a country":
     let (st, dir) = fresh("empty")
     defer:
       st.close()
-    let names = newNames(st, dir, envOf(net), silent())
+    let names = newNames(st, newDownloads(dir, envOf(net), silent()))
     ensureCells(names, "CL", box(-60.5, -40.5, -60.2, -40.2))
     check st.db.scalar(int, "select features from coverage") == 0
     check st.db.scalar(int, "select count(*) from feature") == 0
@@ -133,7 +134,7 @@ suite "names: loading cells of a country":
     let (st, dir) = fresh("again")
     defer:
       st.close()
-    let names = newNames(st, dir, envOf(net), silent())
+    let names = newNames(st, newDownloads(dir, envOf(net), silent()))
     ensureCells(names, "CL", box(-70.7, -33.5, -70.5, -33.3))
     st.db.execute("delete from coverage")
     ensureCells(names, "CL", box(-70.7, -33.5, -70.5, -33.3))
@@ -144,7 +145,7 @@ suite "names: loading cells of a country":
     let (st, dir) = fresh("unknown")
     defer:
       st.close()
-    let names = newNames(st, dir, envOf(net), silent())
+    let names = newNames(st, newDownloads(dir, envOf(net), silent()))
     expect DownloadError:
       ensureCells(names, "ZZ", box(0.2, 0.2, 0.8, 0.8))
     expect DownloadError:
@@ -162,11 +163,13 @@ suite "names: loading cells of a country":
     var events: seq[DownloadEvent]
     let names = newNames(
       st,
-      dir,
-      envOf(net),
-      proc(ev: DownloadEvent) {.closure, raises: [].} =
-        events.add ev
-      ,
+      newDownloads(
+        dir,
+        envOf(net),
+        proc(ev: DownloadEvent) {.closure, raises: [].} =
+          events.add ev
+        ,
+      ),
     )
     expect DownloadError:
       ensureCells(names, "CL", box(-70.7, -33.5, -70.5, -33.3))

@@ -10,6 +10,7 @@ import nimchoo/packages/download/fetch
 import nimchoo/core/errors
 import nimchoo/packages/importer/naming
 import nimchoo/packages/names/countries
+import nimchoo/packages/download/handle
 import ../support/namesdata
 
 const home = (-70.65, -33.46) # Santiago
@@ -52,7 +53,7 @@ proc addActivity(
 proc world(name: string): tuple[names: Names, st: Store, net: Net] =
   let net = Net(chile: @[santiago, sanCristobal, pass, lake, barrio].join("\n") & "\n")
   let (st, dir) = fresh(name)
-  (newNames(st, dir, envOf(net), silent()), st, net)
+  (newNames(st, newDownloads(dir, envOf(net), silent())), st, net)
 
 suite "import: naming the activities":
   test "activities with no name get a start and a name, once; the order is the order they began":
@@ -139,7 +140,7 @@ suite "import: naming the activities":
       w.st.close()
     w.st.addActivity("a", 1_000_000, [home, barnechea, home])
     var names = w.names
-    names.offline = true
+    names.dl.offline = true
     let r = ensureActivityNames(w.st, names)
     check r.left == 1 and r.nothing == 0 and r.named == 0
     check r.leftText.plainText.contains("1 left unnamed")
@@ -158,7 +159,7 @@ suite "import: naming the activities":
     check fetched > 0
     w.st.addActivity("second", 2_000_000, [home, barnechea, home])
     var names = w.names
-    names.offline = true
+    names.dl.offline = true
     let r = ensureActivityNames(w.st, names)
     check r.named == 1 and r.left == 0
     check w.net.gets.len == fetched
@@ -171,8 +172,10 @@ suite "import: naming the activities":
     env.fetcher.get = proc(url: string): FetchResult {.closure, raises: [].} =
       FetchResult(ok: false, message: "cannot reach download.geonames.org")
     expect DownloadError:
-      discard ensureActivityNames(st, newNames(st, dir, env, silent()))
+      discard ensureActivityNames(st, newNames(st, newDownloads(dir, env, silent())))
     check pending(st) == @[1'i64]
     let good = Net(chile: @[santiago, barrio].join("\n") & "\n")
-    check ensureActivityNames(st, newNames(st, dir, envOf(good), silent())).named == 1
+    check ensureActivityNames(
+      st, newNames(st, newDownloads(dir, envOf(good), silent()))
+    ).named == 1
     check pending(st).len == 0

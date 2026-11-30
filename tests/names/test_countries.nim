@@ -7,6 +7,7 @@ import nimchoo/packages/download/sources
 import nimchoo/core/errors
 from nimchoo/registry import allFragments, allAccess, newAllAccess
 import nimchoo/packages/names/countries
+import nimchoo/packages/download/handle
 import ../support/[shapefile, zips]
 
 let shapes = [
@@ -91,11 +92,13 @@ suite "names: which countries":
     var events: seq[DownloadEvent]
     let names = newNames(
       st,
-      dir,
-      envOf(net),
-      proc(ev: DownloadEvent) {.closure, raises: [].} =
-        events.add ev
-      ,
+      newDownloads(
+        dir,
+        envOf(net),
+        proc(ev: DownloadEvent) {.closure, raises: [].} =
+          events.add ev
+        ,
+      ),
     )
     check st.db.scalar(int, "select count(*) from country") == 0
     check names.countries(-70.65, -33.45) == @["CL"] # Santiago
@@ -128,10 +131,12 @@ suite "names: which countries":
     writeFile(other / "ne_50m_admin_0_countries.shp", "theirs")
     let names = newNames(
       st,
-      dir,
-      envOf(net),
-      proc(ev: DownloadEvent) {.closure, raises: [].} =
-        discard,
+      newDownloads(
+        dir,
+        envOf(net),
+        proc(ev: DownloadEvent) {.closure, raises: [].} =
+          discard,
+      ),
     )
     check names.countries(-70.65, -33.45) == @["CL"]
     check readFile(other / "ne_50m_admin_0_countries.shp") == "theirs"
@@ -142,7 +147,7 @@ suite "names: which countries":
     let (st, dir) = fresh("parts")
     defer:
       st.close()
-    let names = newNames(st, dir, envOf(Net()), silent())
+    let names = newNames(st, newDownloads(dir, envOf(Net()), silent()))
     check names.countries(-9.14, 38.72) == @["PT"] # the first shape
     check names.countries(-27.5, 38.7) == @["PT"] # the second
 
@@ -151,7 +156,7 @@ suite "names: which countries":
     let (st, dir) = fresh("cells")
     defer:
       st.close()
-    let names = newNames(st, dir, envOf(net), silent())
+    let names = newNames(st, newDownloads(dir, envOf(net), silent()))
     check names.countries(-69.6, -40.0) ==
       @["AR", "CL"] # the cell holding the border at -69.5
     check names.countries(-69.9, -40.0) == @["CL"] # a cell away from it
@@ -177,7 +182,7 @@ suite "names: which countries":
     st.db.execute(
       "insert into feature(id, country, name, class, code, geom) values (1, 'CL', 'Cerro', 'T', 'HLL', MakePoint(-70.6, -33.4, 4326))"
     )
-    let names = newNames(st, dir, envOf(net), silent())
+    let names = newNames(st, newDownloads(dir, envOf(net), silent()))
     check names.countries(-70.65, -33.45) == @["CL"]
     check st.db.scalar(int, "select count(*) from country") == 5
     check st.db.scalar(int, "select count(*) from coverage") == 1 and
@@ -194,11 +199,13 @@ suite "names: which countries":
     var events: seq[DownloadEvent]
     let names = newNames(
       st,
-      dir,
-      envOf(net),
-      proc(ev: DownloadEvent) {.closure, raises: [].} =
-        events.add ev
-      ,
+      newDownloads(
+        dir,
+        envOf(net),
+        proc(ev: DownloadEvent) {.closure, raises: [].} =
+          events.add ev
+        ,
+      ),
     )
     try:
       discard names.countries(-70.65, -33.45)
@@ -226,11 +233,13 @@ suite "names: which countries":
     var events: seq[DownloadEvent]
     let names = newNames(
       st,
-      dir,
-      envOf(net),
-      proc(ev: DownloadEvent) {.closure, raises: [].} =
-        events.add ev
-      ,
+      newDownloads(
+        dir,
+        envOf(net),
+        proc(ev: DownloadEvent) {.closure, raises: [].} =
+          events.add ev
+        ,
+      ),
     )
     expect DownloadError:
       ensureCountries(names)

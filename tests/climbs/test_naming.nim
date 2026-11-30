@@ -7,6 +7,7 @@ import nimchoo/packages/download/fetch
 import nimchoo/core/errors
 from nimchoo/registry import allFragments, allAccess, newAllAccess
 import nimchoo/packages/names/countries
+import nimchoo/packages/download/handle
 import ../support/namesdata
 
 proc sectorAt(s: Session, lons: openArray[float], lat: float) =
@@ -24,7 +25,7 @@ proc world(name: string): tuple[net: Net, names: Names, st: Session] =
   let top = getTempDir() / "nch-test-climbs-naming" / name
   removeDir(top)
   let st = openSession(top / "x.db", allFragments, access = allAccess)
-  (net, newNames(st, top / "data", envOf(net), silent()), st)
+  (net, newNames(st, newDownloads(top / "data", envOf(net), silent())), st)
 
 suite "climbs: naming the sectors":
   test "a sector is named from the places near it, once":
@@ -64,7 +65,7 @@ suite "climbs: naming the sectors":
     var env = envOf(Net())
     env.fetcher.get = proc(url: string): FetchResult {.closure, raises: [].} =
       FetchResult(ok: false, message: "cannot reach download.geonames.org")
-    let names = newNames(st, top / "data", env, silent())
+    let names = newNames(st, newDownloads(top / "data", env, silent()))
     sectorAt(st, [-70.14, -70.12], -32.83)
     sectorAt(st, [-70.14, -70.12], -32.9)
     expect DownloadError:
@@ -72,7 +73,9 @@ suite "climbs: naming the sectors":
     check st.db.scalar(int, "select count(*) from sector where name is null") == 2
     # the network back: the same sectors are named now
     let good = Net(chile: @[santiago, sanCristobal, pass, barrio].join("\n") & "\n")
-    let r = ensureSectorNames(st, newNames(st, top / "data", envOf(good), silent()))
+    let r = ensureSectorNames(
+      st, newNames(st, newDownloads(top / "data", envOf(good), silent()))
+    )
     check r.named + r.nothing == 2
     check st.db.scalar(int, "select count(*) from sector where name is null") == 0
 
@@ -82,7 +85,7 @@ suite "climbs: naming the sectors":
       w.st.close()
     sectorAt(w.st, [-70.14, -70.135, -70.13, -70.125, -70.12], -32.83)
     var names = w.names
-    names.offline = true
+    names.dl.offline = true
     let before = ensureSectorNames(w.st, names)
     check before.left == 1 and before.named == 0 and before.nothing == 0
     check w.net.gets.len == 0

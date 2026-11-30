@@ -16,9 +16,7 @@ import ../../core/manifest
 import ./command
 
 const package* = Package(
-  depends: @[
-    "args", "cache", "db", "download", "fold", "geo", "near", "profiling", "ui", "zip"
-  ],
+  depends: @["args", "db", "download", "fold", "geo", "near", "profiling", "ui", "zip"],
   fragments: @[
     fragment("001-schema.sql")
       # country, coverage, feature, country_cell, country_cell_done, landmark (the author's own names for places)

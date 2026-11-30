@@ -149,6 +149,7 @@ import ./names/test_params as landmarkParams
 import ./names/test_completion as landmarkCompletion
 import ./names/test_command as landmarkCommand
 import ./download/test_fetch
+import ./download/test_handle
 import
   ./names/[
     test_countryinfo, test_countries, test_features, test_climbpick, test_codes,

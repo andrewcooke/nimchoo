@@ -4,13 +4,14 @@ import nimchoo/core/errors
 import ../support/shims
 import nimchoo/packages/db/store
 import nimchoo/packages/names/countries
+import nimchoo/packages/download/handle
 import nimchoo/packages/names/lookup
 import ../support/[namesdata, userdata]
 
 proc world(name: string): tuple[names: Names, st: Store, net: Net] =
   let net = Net(chile: @[santiago, sanCristobal, pass, barrio].join("\n") & "\n")
   let (st, dir) = fresh(name)
-  (newNames(st, dir, envOf(net), silent()), st, net)
+  (newNames(st, newDownloads(dir, envOf(net), silent())), st, net)
 
 suite "names: looking things up":
   test "a place in Chile is ready; the cells round it are then in the table":
@@ -44,7 +45,7 @@ suite "names: looking things up":
     defer:
       w.st.close()
     var names = w.names
-    names.offline = true
+    names.dl.offline = true
     expect OfflineError:
       discard names.prepare([-70.64], [-33.45])
     check w.net.gets.len == 0

@@ -7,6 +7,7 @@ import nimchoo/packages/names/landmarks
 import nimchoo/packages/names/climb
 import nimchoo/packages/names/climbpick
 import nimchoo/packages/names/countries
+import nimchoo/packages/download/handle
 import ../support/[namesdata, userdata]
 
 # a climb in Chile that goes up towards the Paso Los Libertadores (-70.12, -32.83): from 600 m below to the pass
@@ -25,7 +26,7 @@ proc world(
   new(events)
   let sink = proc(ev: DownloadEvent) {.closure, raises: [].} =
     events[].add ev
-  (net, newNames(st, dir, envOf(net), sink), st, events)
+  (net, newNames(st, newDownloads(dir, envOf(net), sink)), st, events)
 
 suite "names: naming a route":
   test "a climb that tops out at a pass is named for the pass":
@@ -66,7 +67,7 @@ suite "names: naming a route":
     var env = envOf(Net())
     env.fetcher.get = proc(url: string): FetchResult {.closure, raises: [].} =
       FetchResult(ok: false, message: "cannot reach download.geonames.org")
-    let names = newNames(st, dir, env, silent())
+    let names = newNames(st, newDownloads(dir, env, silent()))
     expect DownloadError:
       discard nameClimb(names, lons, lats)
     check st.count("coverage") == 0 and st.count("feature") == 0
@@ -76,7 +77,7 @@ suite "names: naming a route":
     defer:
       w.st.close()
     var names = w.names
-    names.offline = true
+    names.dl.offline = true
     expect OfflineError:
       discard nameClimb(names, lons, lats)
     check w.net.gets.len == 0
@@ -87,7 +88,7 @@ suite "names: naming a route":
     let online = nameClimb(w.names, lons, lats)
     let gets = w.net.gets.len
     var names = w.names
-    names.offline = true
+    names.dl.offline = true
     check nameClimb(names, lons, lats) == online
     check w.net.gets.len == gets
 
@@ -101,7 +102,7 @@ suite "names: naming a route":
       r.get.tier == 0
     check w.net.gets.len == 0 # (nothing was fetched: the landmark answered first)
     var names = w.names
-    names.offline = true
+    names.dl.offline = true
     check nameClimb(names, lons, lats).get.name == "Mi paso"
     # a climb that tops out outside the circle is named as before
     let elsewhere =
