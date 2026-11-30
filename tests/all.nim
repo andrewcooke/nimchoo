@@ -37,6 +37,7 @@ import
 import ./cache/test_cache
 import ./subject/[test_steps, test_subjects, test_views]
 import ./util/zip/test_zipbytes
+import ./util/zip/test_gzipbytes
 import ./util/zip/test_fuzz as zipFuzz
 import ./util/xlsx/test_xlsx
 import ./util/xlsx/test_fuzz as xlsxFuzz

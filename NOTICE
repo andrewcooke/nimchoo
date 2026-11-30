@@ -1,11 +1,37 @@
 nimchoo downloads place names from GeoNames (https://www.geonames.org) when they are needed, to name climbs and
-activities and to say where an activity started (`nch list -v`): the country files and the country outlines from
+activities and to say where an activity started (`nch activities`): the country files and the country outlines from
 download.geonames.org.  GeoNames data are licensed under the Creative Commons Attribution 4.0 License
 (https://creativecommons.org/licenses/by/4.0/).  They are kept in the cache directory (`data/geonames/`), and the
 parts used are in the database; nimchoo itself carries none of them.
 
 The outlines of the countries, used to tell which country a place is in, are Natural Earth's (https://www.naturalearthdata.com),
 which is in the public domain; they are downloaded when needed and kept in the cache directory (`data/naturalearth/`).
+
+The height of the ground under a ride, blended with the device's altitude to give the ride's altitude, comes from the
+Terrain Tiles (https://registry.opendata.aws/terrain-tiles/, the `skadi` tiles: SRTM, voids filled from other models),
+downloaded a tile at a time when a ride needs one and kept in the cache directory (`data/terrain/`).  nimchoo
+interpolates the heights to each position, smooths them and blends them with the device's altitude (the documentation of
+the `altitude` package says how).  The tiles' required attribution:
+
+* Mapzen
+* ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and
+  funded under National Science Foundation awards 1043681, 1559691, and 1542736;
+* Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017;
+* Austria terrain data © offene Daten Österreichs – Digitales Geländemodell (DGM)
+  Österreich;
+* Canada terrain data contains information licensed under the Open Government
+  Licence – Canada;
+* Europe terrain data produced using Copernicus data and information funded by the
+  European Union - EU-DEM layers;
+* Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration
+* Mexico terrain data source: INEGI, Continental relief, 2016;
+* New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New
+  Zealand and the New Zealand Government (All rights reserved);
+* Norway terrain data © Kartverket;
+* United Kingdom terrain data © Environment Agency copyright and/or database right
+  2015. All rights reserved;
+* United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data
+  courtesy of the U.S. Geological Survey.
 
 Map tiles shown by `nch map` are loaded by the browser from OpenStreetMap
 (c) OpenStreetMap contributors, and Leaflet (BSD 2-Clause) from unpkg.com.

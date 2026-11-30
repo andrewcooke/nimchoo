@@ -43,7 +43,7 @@
 ## * `warnings <packages/util/warnings/package.html>`_ - Warnings: oddities in a file that do not stop us reading it.
 ## * `web <packages/web/package.html>`_ - The local web server: runs `nch` commands named in addresses and shows their pages.
 ## * `xlsx <packages/util/xlsx/package.html>`_ - A minimal xlsx reader: the cell values of worksheets, as strings.
-## * `zip <packages/util/zip/package.html>`_ - Reading zip files: the entries of a zip in memory, and inflating one in a child process.
+## * `zip <packages/util/zip/package.html>`_ - Reading zip and gzip files from memory, and inflating in a child process.
 
 import ./core/[access, errors, extension, fragment, manifest]
 import ./core/registry as coreRegistry
@@ -791,12 +791,12 @@ not characters: Nim issue 26681), and it is fuzzed (dev/HISTORY.md).""",
       name: "zip",
       package: pkgZip.package,
       summary:
-        "Reading zip files: the entries of a zip in memory, and inflating one in a child process.",
-      doc:
-        """Reading zip files: the entries of a zip in memory, and inflating one in a child process.
+        "Reading zip and gzip files from memory, and inflating in a child process.",
+      doc: """Reading zip and gzip files from memory, and inflating in a child process.
 
 `zipbytes` reads the central directory and inflates an entry from bytes (zippy only opens a path); `zipchild` inflates in a
-child process that cannot use much memory, because zippy cannot stop at a size and a hostile entry could fill the memory.
+child process that cannot use much memory, because zippy cannot stop at a size and a hostile entry could fill the memory;
+`gzipbytes` reads a gzip file (a terrain tile).
 Used for xlsx files and for downloads.""",
       path: "src/nimchoo/packages/util/zip/",
     ),

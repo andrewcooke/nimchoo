@@ -10,6 +10,7 @@ import nimchoo/packages/download/spinner
 import nimchoo/core/[line, logfile]
 import nimchoo/packages/ui/live
 import nimchoo/packages/ui/style
+import zippy
 import ../support/zips
 import ../support/styles
 
@@ -114,6 +115,20 @@ suite "download: fetching":
     net.bodies[url] = "AD\tAND\n"
     check fetchSource(envOf(net), sinkOf(net), dir, geonamesCountryInfo).isSome
     check readFile(dir / "geonames" / "countryInfo.txt") == "AD\tAND\n"
+
+  test "a gzip file is checked, and one whose name has a directory is kept in it":
+    let net = newNet()
+    let dir = fresh("gzip")
+    let url = urlFor(terrainTile, "S34/S34W071")
+    check url == "https://s3.amazonaws.com/elevation-tiles-prod/skadi/S34/S34W071.hgt.gz"
+    net.bodies[url] = "this is not a gzip file"
+    check fetchSource(envOf(net), sinkOf(net), dir, terrainTile, "S34/S34W071").isNone
+    check "not a gzip file" in net.failed[0].message
+    let net2 = newNet()
+    net2.bodies[url] = compress("heights", BestSpeed, dfGzip)
+    let got = fetchSource(envOf(net2), sinkOf(net2), dir, terrainTile, "S34/S34W071")
+    check got == some(dir / "terrain" / "S34" / "S34W071.hgt.gz")
+    check fileExists(got.get)
 
   test "the network failing is said, with why":
     let net = newNet()

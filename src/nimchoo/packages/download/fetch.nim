@@ -11,7 +11,7 @@
 import std/[httpclient, options, os, strutils, tables]
 import ../../core/errors
 import ../util/lookup/lookup
-import ../util/zip/zipbytes
+import ../util/zip/[gzipbytes, zipbytes]
 import ../util/zip/zipchild
 import ../util/atomic/atomic
 import ../../core/line
@@ -200,19 +200,25 @@ proc checkContent(src: Source, arg, body: string): Option[string] =
   ## What is wrong with what came, if anything is: that it is not what was asked for.
   if body.len == 0:
     return some("the file is empty")
-  let entry = entryFor(src, arg)
-  if entry.isNone:
-    return none(string)
-  let want = entry.get
-  try:
-    let entries = listEntries(body)
-    if want notin entries:
-      return some("the zip has no " & want)
-    if entries.must(want).size == 0:
-      return some("the zip's " & want & " is empty")
-  except ZipError as e:
-    return some("not a zip file (" & e.msg & ")")
-  none(string)
+  case src.format.kind
+  of fkPlain:
+    none(string)
+  of fkGzip:
+    if isGzip(body):
+      none(string)
+    else:
+      some("not a gzip file")
+  of fkZip:
+    let want = entryFor(src, arg).get
+    try:
+      let entries = listEntries(body)
+      if want notin entries:
+        return some("the zip has no " & want)
+      if entries.must(want).size == 0:
+        return some("the zip's " & want & " is empty")
+    except ZipError as e:
+      return some("not a zip file (" & e.msg & ")")
+    none(string)
 
 proc fetchSource*(
     env: Env, sink: Sink, dataDir: string, src: Source, arg = ""
@@ -289,7 +295,8 @@ proc fetchSource*(
   if problem.isSome:
     return fail(sink, src, url, problem.get)
   try:
-    createDir(dir)
+    createDir(path.parentDir)
+      # (`dir`, or below it when the file's name has a directory: a terrain tile's)
     writeAtomic(path, r.body)
   except IOError, OSError:
     return

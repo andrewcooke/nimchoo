@@ -12,7 +12,7 @@ import ../ui/units
 type
   Kind* = enum
     ckDownloads = "downloads"
-      ## fetched from the net (the GeoNames country files): `data/`
+      ## fetched from the net (the GeoNames country files, terrain tiles): `data/`
     ckSystem = "system" ## unpacked from the program (the profile, templates): `system/`
     ckGeojson = "geojson" ## made by commands: `user/*.geojson`
     ckCsv = "csv" ## made by commands: `user/*.csv`
@@ -23,7 +23,7 @@ type
     bytes*: int64
 
 const kindHelp*: array[Kind, string] = [
-  "files fetched from the net (the GeoNames country files); fetched again when a place needs them",
+  "files fetched from the net (the GeoNames country files, terrain tiles); fetched again when they are needed",
   "files unpacked from the program (the profile, the licence notice, page templates); unpacked again",
   "maps made by commands", "tables made by commands", "web pages made by commands",
 ]
