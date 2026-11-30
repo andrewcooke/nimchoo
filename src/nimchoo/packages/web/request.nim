@@ -11,6 +11,7 @@ import std/[options, sequtils, strutils, uri]
 import ../../core/extension
 import ../cache/cache
 import ../util/args/args
+import ../../core/modes
 
 {.push raises: [].}
 
@@ -42,27 +43,35 @@ type
       ## passes, is the command's first argument
     options*: seq[PageOption]
     flags*: seq[string] ## `?name=1` becomes `--name`
+    args*: ArgsDoc
+      ## the command's arguments and modes: what an address comes to must fit the worker's mode, as the command parses it
 
 func pageOf*[P](command: string, spec: Spec[P], word: Validator = nil): WebPage =
-  ## The page a command offers the server, made from its own options: those marked as allowed in an address, each with
-  ## its check, and the flags.  What the server will pass on is then what the command parses, and nothing else.  `word`:
-  ## the check of the word after the command in the address, for a command that has one (`map SUBJECT`).
-  result = WebPage(command: command, word: word)
-  for o in spec.opts:
-    if o.address == adNo:
+  ## The page a command offers the server, made from its modes: the options of the hidden one (the worker's) but
+  ## `--worker`, each a flag or a value with its check.  What the server will pass on is then what the command parses, and
+  ## nothing else.  `word`: the check of the word after the command in the address, for a command that has one
+  ## (`map SUBJECT`).
+  let args = spec.argsDoc
+  let grammar = grammarOf(args)
+  let worker = grammar.hiddenMode
+  doAssert worker.isSome, "a page's command has a mode for its worker: " & command
+  result = WebPage(command: command, word: word, args: args)
+  for k in grammar.allowedIn(worker.get):
+    let o = spec.opts[k]
+    if "--worker" in o.names:
       continue
     let long = o.names.filterIt(it.startsWith("--"))
     doAssert long.len > 0
     let name = long[0][2 .. ^1]
-    case o.address
-    of adFlag:
+    case o.arity
+    of aFlag:
       result.flags.add name
-    of adValue:
+    of aOne:
       doAssert o.valid != nil,
-        "an option allowed in an address needs a check for its value: " & name
+        "an option of a page's address needs a check for its value: " & name
       result.options.add PageOption(name: name, valid: o.valid)
-    of adNo:
-      discard
+    of aOptional, aList:
+      raiseAssert "an option of a page's address has one value or none: " & name
 
 const webPage* = ExtensionPoint[WebPage](name: "web/pages")
   ## The pages the server may run, offered by the packages that have them (`map`, `ff`).
@@ -216,5 +225,10 @@ func route*(t: Target, pages: seq[WebPage]): Option[Route] =
         if not option[0].valid(v):
           return none(Route)
         args.add v
+    # (what the options go with is the command's: what does not fit its worker is refused here, not by the worker)
+    let fits =
+      grammarOf(page.args).match(typedOf(page.args.options, @["--worker"] & args))
+    if fits.kind != mkFits:
+      return none(Route)
     return some(Route(isFile: false, command: page.command, args: args))
   none(Route)

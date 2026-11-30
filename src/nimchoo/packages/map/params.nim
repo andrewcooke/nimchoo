@@ -1,8 +1,8 @@
 ## The command line of `nch map`, parsed.  Pure.  `nch map [SUBJECT]`: the subject is what the map is of (the view's default, `defaultSubject` of its command, if it
 ## is left out); `--frames` says which frames `--file` makes, and `--frame` which one the worker makes for the page; which names
 ## exist is the registry's to say (`subject/subjects`, `map/frames`), so the command checks them, not the parser.  `--frame` is
-## marked as allowed in an address (`/map/activities?frame=heat`), so the list of what a page may be given is made from here
-## (`web/request.pageOf`).
+## in the worker's mode, so it may be in the page's address (`/map/activities?frame=heat`): the list of what a page may be
+## given is made from the modes (`web/request.pageOf`).
 
 import std/[options, strutils]
 import ../../core/[extension, globals]
@@ -52,8 +52,10 @@ proc completeSubjects(
   subjectsWith(g, mapFramePoint, typed)
 
 func mapSpec*(): Spec[Raw] =
-  ## The options of `nch map`, with the web options.
+  ## The options of `nch map`, with the web options, and its modes (those of every view).
   Spec[Raw](
+    modes:
+      webModes("[SUBJECT]", file = "[--frames FRAME...]", worker = "[--frame FRAME]"),
     opts:
       @[
         listOption[Raw](
@@ -70,32 +72,20 @@ func mapSpec*(): Spec[Raw] =
           frame,
           "FRAME",
           ~"for the page, with `--worker`: make the data of this one frame (the page fetches each frame it shows)",
-          address = adValue,
           valid = isWord,
         ),
       ] & webOptions(Raw, web, "the map", "a GeoJSON file for each frame") &
       @[helpFlag(Raw)],
     positionalDoc:
-      PositionalDoc(completion: completesFrom(completeSubjects), most: some(1)),
+      PositionalDoc(name: "SUBJECT", completion: completesFrom(completeSubjects)),
     positional: proc(p: var Raw, arg: string): Problem {.nimcall, raises: [].} =
       takeSubject(p.subjects, arg),
   )
 
-func finish(raw: Raw): Parsed[Params] =
-  let mode = webMode(raw.web)
-  if mode.kind == pkProblem:
-    return problemWith[Params](mode.why)
-  if raw.subjects.len > 1:
-    return problemWith[Params](tooManySubjects)
-  if raw.frame.len > 0 and mode.params.kind != wkWorker:
-    return problemWith[Params](~"`--frame` is for the page: it goes with `--worker`")
-  if raw.frames.len > 0 and mode.params.kind != wkFile:
-    return problemWith[Params](
-      ~"`--frames` chooses the files of `--file`: on the page, tick the frames to draw (the browser remembers them)"
-    )
+func finish(mode: WebKind, raw: Raw): Parsed[Params] =
   parsedOk(
     Params(
-      web: mode.params,
+      web: webParams(mode, raw.web),
       subject: (if raw.subjects.len == 1: some(raw.subjects[0])
       else: none(string)),
       frames: raw.frames,
@@ -104,5 +94,5 @@ func finish(raw: Raw): Parsed[Params] =
   )
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
-  ## `[SUBJECT] [--frames FRAME...] [--file | --worker | --stop | --port N --start --new-token] [-h]`.
-  parseCommand(args, mapSpec(), Raw(web: WebArgs()), finish)
+  ## The command line, in one of the modes of a view (`webModes`).
+  parseModes(args, mapSpec(), Raw(web: WebArgs()), finish)

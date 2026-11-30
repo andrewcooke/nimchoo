@@ -41,7 +41,6 @@ type
     hidden: bool
 
   Grammar* = object ## a command's modes, read against its options
-    command: string ## for messages: "nch plot"
     docs: seq[OptDoc]
     written: seq[string]
       ## each option as the lines write it (`--edit NAME`), "" if never written
@@ -123,11 +122,9 @@ func peek(r: Reader): string =
   else:
     ""
 
-proc readSeq(
-  r: var Reader, docs: seq[OptDoc], written: var seq[string]
-): seq[Term] {.raises: [].}
+func readSeq(r: var Reader, docs: seq[OptDoc], written: var seq[string]): seq[Term]
 
-proc readAlts(
+func readAlts(
     r: var Reader, docs: seq[OptDoc], written: var seq[string], close: string
 ): seq[seq[Term]] =
   while true:
@@ -141,7 +138,7 @@ proc readAlts(
     else:
       r.fail("expected " & close)
 
-proc readSeq(r: var Reader, docs: seq[OptDoc], written: var seq[string]): seq[Term] =
+func readSeq(r: var Reader, docs: seq[OptDoc], written: var seq[string]): seq[Term] =
   while r.at < r.words.len:
     let w = r.words[r.at]
     case w
@@ -184,7 +181,7 @@ proc readSeq(r: var Reader, docs: seq[OptDoc], written: var seq[string]): seq[Te
       else:
         result.add Term(kind: tkName, name: w)
 
-proc readLine(
+func readLine(
     text: string, docs: seq[OptDoc], written: var seq[string], alternatives: bool
 ): seq[Term] =
   ## A line; a piece's may be alternatives (`-n N | --oldest N`), which are then one required part.
@@ -235,9 +232,7 @@ func oneOf(g: Grammar, s: OptSet): Line =
 
 type Pieces = seq[(Piece, seq[Term])]
 
-proc expand(
-  g: Grammar, terms: seq[Term], pieces: Pieces, top: bool
-): seq[Form] {.raises: [].}
+func expand(g: Grammar, terms: seq[Term], pieces: Pieces, top: bool): seq[Form]
 
 func nonEmpty(f: Form, words: Line): Form =
   ## The form, needing at least one of its options if nothing in it is needed yet.
@@ -249,14 +244,14 @@ func wholeNeed(f: Form): bool =
   ## Whether all that the form needs is one of its options: then, optional, it is just the options allowed.
   f.needs.allIt(it.options == f.allowed) and f.least == 0 and f.most == 0
 
-proc expandAlts(
+func expandAlts(
     g: Grammar, alts: seq[seq[Term]], pieces: Pieces, top = false
 ): seq[seq[Form]] =
   ## (`top`: the positional may be inside, `[SUBJECT]`)
   for a in alts:
     result.add g.expand(a, pieces, top)
 
-proc expandTerm(g: Grammar, t: Term, pieces: Pieces, top: bool): seq[Form] =
+func expandTerm(g: Grammar, t: Term, pieces: Pieces, top: bool): seq[Form] =
   case t.kind
   of tkOption:
     result = @[
@@ -311,7 +306,7 @@ proc expandTerm(g: Grammar, t: Term, pieces: Pieces, top: bool): seq[Form] =
     for forms in alts:
       result.add forms
 
-proc expand(g: Grammar, terms: seq[Term], pieces: Pieces, top: bool): seq[Form] =
+func expand(g: Grammar, terms: seq[Term], pieces: Pieces, top: bool): seq[Form] =
   result = @[Form()]
   for t in terms:
     result = product(result, g.expandTerm(t, pieces, top))
@@ -329,21 +324,14 @@ func keyOf(forms: seq[Form]): OptSet =
       else:
         result * mine
 
-proc grammarOf*(
-    command: string,
-    docs: seq[OptDoc],
-    positional: string,
-    modes: seq[Mode],
-    pieces: seq[Piece] = @[],
+func grammarOf*(
+    docs: seq[OptDoc], positional: string, modes: seq[Mode], pieces: seq[Piece] = @[]
 ): Grammar =
   ## The modes of a command, read against its options (`positional`: the positional's name as the lines write it, "" if
   ## it takes none).  A line that names something that is not there is a bug: a `Defect`.
   doAssert docs.len <= 256, "too many options"
   result = Grammar(
-    command: command,
-    docs: docs,
-    written: newSeq[string](docs.len),
-    positional: positional.toLowerAscii,
+    docs: docs, written: newSeq[string](docs.len), positional: positional.toLowerAscii
   )
   for k, d in docs:
     if "-h" in d.names or "-y" in d.names:
@@ -360,11 +348,9 @@ proc grammarOf*(
     let forms = result.expand(terms, read, true).deduplicate
     result.modes.add CompiledMode(forms: forms, key: keyOf(forms), hidden: m.hidden)
 
-proc grammarOf*(args: ArgsDoc): Grammar =
+func grammarOf*(args: ArgsDoc): Grammar =
   ## The modes a command declares, read against its options.
-  grammarOf(
-    "nch " & args.command, args.options, args.positional.name, args.modes, args.pieces
-  )
+  grammarOf(args.options, args.positional.name, args.modes, args.pieces)
 
 # the search
 
@@ -480,20 +466,29 @@ func forPrograms(g: Grammar, o: OptId): Line =
   plain("is not taken here")
 
 func positionalProblem(g: Grammar, m: CompiledMode, who: string, n: int): Option[Line] =
-  ## What is wrong with the number of positionals for the mode, if no form takes it.
+  ## What is wrong with the number of positionals for the mode, if no form takes it.  `who` is the mode's key, "" for a
+  ## mode that has none (the message is then after the command's name, which says whose it is).
   if m.forms.anyIt(it.positionalsFit(n)):
     return none(Line)
   let most = m.forms.mapIt(it.most).max
   let least = m.forms.mapIt(it.least).min
   let name = g.positional
   if n > most:
-    if most == 0:
+    if who.len == 0:
+      if most == 0:
+        some(~"no {name} is taken")
+      else:
+        some(~"one {name} at most")
+    elif most == 0:
       some(~"`{who}` takes no {name}")
     else:
       some(~"`{who}` takes at most one {name}")
   else:
     discard least
-    some(~"`{who}` needs {article(name)}{name}")
+    if who.len == 0:
+      some(~"{article(name)}{name} is needed")
+    else:
+      some(~"`{who}` needs {article(name)}{name}")
 
 func pairProblem(g: Grammar, m: CompiledMode, t: Typed, given: OptSet): Option[Line] =
   ## In a mode where each option alone may go: the first that cannot go with those before it, and the one it clashes with.
@@ -565,7 +560,7 @@ func missingProblem(
   if key.card > 0:
     some(~"`{g.spelled(key)}` needs " & l)
   else:
-    some(~"`{g.command}` needs " & l)
+    some(l & plain(" is needed"))
 
 func problemIn(
     g: Grammar, modes: seq[CompiledMode], keyed: bool, t: Typed, given: OptSet
@@ -575,7 +570,7 @@ func problemIn(
     if keyed:
       g.spelled(modes[0].key)
     else:
-      g.command
+      ""
   if modes.allIt(not it.forms.anyIt(it.positionalsFit(t.positionals))):
     return g.positionalProblem(modes[0], who, t.positionals).get
   # an option that no form of these modes allows
@@ -603,7 +598,7 @@ func problemIn(
   let missing = g.missingProblem(modes, t, given)
   if missing.isSome:
     return missing.get
-  ~"`{g.command}`: these options do not go together"
+  plain("these options do not go together")
 
 func match*(g: Grammar, t: Typed): Match =
   ## The mode that what is typed fits, or what is wrong.  No two modes may fit the same (`overlaps`).
@@ -637,7 +632,7 @@ func match*(g: Grammar, t: Typed): Match =
     for m in g.modes:
       if not m.hidden:
         keys = keys + m.key
-    return Match(kind: mkProblem, why: ~"`{g.command}` needs " & g.oneOf(keys))
+    return Match(kind: mkProblem, why: g.oneOf(keys) & plain(" is needed"))
   Match(kind: mkProblem, why: g.problemIn(open, false, t, given))
 
 func stillOpen*(g: Grammar, t: Typed, o: int): bool =
@@ -681,3 +676,44 @@ func unused*(g: Grammar): seq[string] =
       continue
     if not g.modes.anyIt(it.forms.anyIt(o in it.allowed and it.additions({o}) >= 0)):
       result.add d.names[0]
+
+func allowedIn*(g: Grammar, mode: int): seq[int] =
+  ## The options that a mode may be given (by index in the descriptions), in order.
+  for k in 0 ..< g.docs.len:
+    if g.modes[mode].forms.anyIt(OptId(k) in it.allowed):
+      result.add k
+
+func hiddenMode*(g: Grammar): Option[int] =
+  ## The mode for programs (the page's worker), if there is one; there is at most one.
+  for k, m in g.modes:
+    if m.hidden:
+      return some(k)
+  none(int)
+
+func typedOf*(docs: seq[OptDoc], words: seq[string]): Typed =
+  ## What a command line gives, for matching, as the parser's walk reads it (`--name=value` is `--name value`; the words
+  ## after a list option up to the next option are its values; an unknown option is left out).
+  var i = 0
+  while i < words.len:
+    let w = words[i]
+    let eq = (if w.startsWith("--"): w.find('=') else: -1)
+    let name = (if eq > 0: w[0 ..< eq] else: w)
+    let k = (if w.isOptionWord: docs.findOption(name) else: -1)
+    if k >= 0:
+      if not result.options.anyIt(it[0] == k):
+        result.options.add (k, name)
+      if eq < 0:
+        case docs[k].arity
+        of aOne:
+          inc i
+        of aOptional:
+          if i + 1 < words.len and not words[i + 1].isOptionWord:
+            inc i
+        of aList:
+          while i + 1 < words.len and not words[i + 1].isOptionWord:
+            inc i
+        of aFlag:
+          discard
+    elif not w.isOptionWord:
+      inc result.positionals
+    inc i

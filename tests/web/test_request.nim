@@ -142,6 +142,11 @@ suite "serve request: what is asked for":
       "/plot?model=x", "/plot/FF", "/plot/ff/x", "/plot?frame=a,b", "/ff", "/Plot",
     ]:
       check route(target(bad)).isNone
+  test "what the options go with is the command's modes: an address that the worker would refuse is refused":
+    check route(target("/plot/activity?frame=altitude&activity=12")).get.args ==
+      @["activity", "--frame", "altitude", "--activity", "12"]
+    check route(target("/plot/activity?activity=12")).isNone
+      # (`--activity` goes with `--frame`)
   test "no other command, option or value":
     for bad in [
       "/",

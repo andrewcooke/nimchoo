@@ -245,7 +245,6 @@ suite "tab completion: by the modes":
   proc modeDocs(g: Globals): ArgsDoc {.nimcall, raises: [].} =
     ## a command with modes: list (a subject, `--kind`), and `--stop` alone
     ArgsDoc(
-      command: "shown",
       options: @[
         OptDoc(names: @["--kind"], arity: aOne, metavar: some("K")),
         opt(["--stop"]),

@@ -12,8 +12,8 @@
 ## `Parsed[T]`: help asked for, a problem, a number given without its unit (`pkUnit`: the options that have a default unit,
 ## `withUnit`, read a bare number as if it had that unit and say so; `core/unitfix.nim` has what a command does about it), or parameters that are valid (a variant on the action, built by the command's
 ## own `finish`; with modes, `parseModes` finds the mode first, and `finish` is given it).  An option is given at most
-## once (a list given twice is one list).  An option may be allowed in an address (`address`, with a check for its value): the server's list of
-## what a page may be given is made from the same options, so it cannot differ from what the command parses.  Pure.
+## once (a list given twice is one list).  What a page may be given in its address is the options of the command's
+## hidden mode (its worker's), each with a check of its value (`valid`): `web/request.pageOf`.  Pure.
 
 import std/[math, options, sequtils, strutils]
 import ../../../core/[ask, line, modes, optdoc, unitfix]
@@ -33,13 +33,6 @@ type
   AddUnit* =
     proc(value, unit: string): Option[string] {.nimcall, noSideEffect, raises: [].}
     ## The value with the default `unit` added where it is missing; none if it needs none.
-
-  Address* = enum
-    adNo ## not given in the address of a page
-    adFlag ## `?name=1` becomes `--name`
-    adValue
-      ## `?name=value` becomes `--name value`, if the option's `valid` accepts the value (a list option is never in an
-      ## address)
 
   ParseKind* = enum
     pkOk
@@ -81,19 +74,18 @@ type
     help*: Line
     completion*: Completion
     level*: int
-    address*: Address
     unit*: string
       ## the unit a bare number is taken to have (`km`): "" if the option does not want a unit.  The command line is then
       ## a `pkUnit` (`UnitFix`), not an error: a person is asked whether that was meant
     addUnit*: AddUnit
       ## nil: a bare number is the text with the unit after it.  Else how to add `unit` to a value that has none, when that is
       ## not just the end of the value (a range, `40-`: `40km-`); none: the value has a unit, or none can be added
-    valid*: Validator ## for `adValue`: what the value may be
+    valid*: Validator
+      ## what the value may be in the address of a page: needed by an option of a command's page (its worker's mode)
 
   Positional*[P] = proc(p: var P, arg: string): Problem {.nimcall, raises: [].}
 
   Spec*[P] = object
-    command*: string ## the command's name ("plot"), for the messages of its modes
     modes*: seq[Mode]
       ## what may be given together, as the synopsis's lines (`core/modes`, dev/parser.md): parsed with `parseModes`, in the
       ## order of the command's enum of modes; none for a command not yet given them (`parseCommand`: any option with any)
@@ -354,7 +346,6 @@ func argsDoc*[P](spec: Spec[P]): ArgsDoc =
   doAssert spec.positional != nil or spec.positionalDoc.completion.kind == ckNone,
     "a completion for a positional that is not taken"
   ArgsDoc(
-    command: spec.command,
     options: spec.docs,
     positional: spec.positionalDoc,
     modes: spec.modes,
@@ -408,11 +399,10 @@ func described*[P](
     help: Line,
     level: int = 0,
     completion: Completion = Completion(),
-    address: Address = adNo,
     valid: Validator = nil,
 ): Opt[P] =
   ## The option with its description: how the usage shows its value (`metavar`), what it does (`help`), whether it is
-  ## indented under the one before (`level`), what completes it, and whether and how it may be given in an address.
+  ## indented under the one before (`level`), what completes it, and what its value may be in a page's address (`valid`).
   ## (The templates below make options through this, because a template parameter called `help` would replace the
   ## field of that name.)
   result = o
@@ -420,19 +410,13 @@ func described*[P](
   result.help = help
   result.level = level
   result.completion = completion
-  result.address = address
   result.valid = valid
 
 # Building options.  The field is named in the template and so is a plain field access: the proc
 # made is an ordinary one (no closure), as `Apply` needs.  Each kind carries the option's description.
 
 template flag*(
-    P: typedesc,
-    nameList: openArray[string],
-    field: untyped,
-    help: Line,
-    level: int = 0,
-    address: Address = adNo,
+    P: typedesc, nameList: openArray[string], field: untyped, help: Line, level: int = 0
 ): Opt[P] =
   ## A described option without a value, which sets a bool field.
   described(
@@ -447,7 +431,6 @@ template flag*(
     help,
     level,
     Completion(),
-    address,
     nil,
   )
 
@@ -459,7 +442,6 @@ template text*(
     help: Line,
     level: int = 0,
     completion: Completion = Completion(),
-    address: Address = adNo,
     valid: Validator = nil,
 ): Opt[P] =
   ## A described option with a value that is kept as it is.
@@ -475,7 +457,6 @@ template text*(
     help,
     level,
     completion,
-    address,
     valid,
   )
 
@@ -487,7 +468,6 @@ template number*(
     what, metavar: string,
     help: Line,
     level: int = 0,
-    address: Address = adNo,
     valid: Validator = nil,
 ): Opt[P] =
   ## A described option whose value is a number from `lo` to `hi`.
@@ -506,7 +486,6 @@ template number*(
     help,
     level,
     Completion(),
-    address,
     valid,
   )
 
@@ -518,7 +497,6 @@ template whole*(
     what, metavar: string,
     help: Line,
     level: int = 0,
-    address: Address = adNo,
     valid: Validator = nil,
 ): Opt[P] =
   ## A described option whose value is a whole number from `lo` to `hi`.
@@ -537,7 +515,6 @@ template whole*(
     help,
     level,
     Completion(),
-    address,
     valid,
   )
 
@@ -549,7 +526,6 @@ template custom*(
     help: Line,
     level: int = 0,
     completion: Completion = Completion(),
-    address: Address = adNo,
     valid: Validator = nil,
     body: untyped,
 ): Opt[P] =
@@ -568,7 +544,6 @@ template custom*(
     help,
     level,
     completion,
-    address,
     valid,
   )
 
@@ -596,7 +571,6 @@ template optionalValue*(
     help,
     level,
     completion,
-    adNo,
     nil,
   )
 
@@ -638,8 +612,7 @@ proc parseModes*[B, M, T](
   ## valid parameters, knowing the mode (what is left to check is relations between values).  The order is that of
   ## dev/parser.md: the walk (a value refused, an option given twice), help, the mode, `finish`, then a number given
   ## without its unit (asked about only when the rest is valid).
-  doAssert spec.modes.len == ord(high(M)) - ord(low(M)) + 1,
-    "a mode line for each mode of " & spec.command
+  doAssert spec.modes.len == ord(high(M)) - ord(low(M)) + 1, "a mode line for each mode"
   var raw = start
   var fix: UnitFix
   var yOrN: YesOrNo

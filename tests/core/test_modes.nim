@@ -1,5 +1,6 @@
-import std/[options, strutils, unittest]
-import nimchoo/core/[line, markup, modes, optdoc]
+import std/[options, sequtils, strutils, unittest]
+import nimchoo/core/[globals, line, manifest, markup, modes, optdoc]
+from nimchoo/registry import commands
 
 func flag(names: varargs[string]): OptDoc =
   OptDoc(names: @names, arity: aFlag)
@@ -31,7 +32,6 @@ let plotDocs =
 
 let view = "[SUBJECT] [--after DAY] [--before DAY]"
 let plot = grammarOf(
-  "nch plot",
   plotDocs,
   "SUBJECT",
   @[
@@ -68,7 +68,6 @@ let climbDocs =
   ] & free
 
 let climbs = grammarOf(
-  "nch climbs",
   climbDocs,
   "",
   @[
@@ -123,7 +122,6 @@ let activityDocs =
   ] & free
 
 let activities = grammarOf(
-  "nch activities",
   activityDocs,
   "",
   @[
@@ -151,28 +149,7 @@ let activities = grammarOf(
 )
 
 func typed(docs: seq[OptDoc], line: string): Typed =
-  ## The options and positionals of a command line (the values skipped, as the parser's walk does).
-  let words = line.splitWhitespace
-  var i = 0
-  while i < words.len:
-    let w = words[i]
-    var k = -1
-    for j, d in docs:
-      if w in d.names:
-        k = j
-    if k < 0:
-      inc result.positionals
-    else:
-      result.options.add (k, w)
-      case docs[k].arity
-      of aOne:
-        inc i
-      of aList:
-        while i + 1 < words.len and not words[i + 1].startsWith("-"):
-          inc i
-      of aFlag, aOptional:
-        discard
-    inc i
+  typedOf(docs, line.splitWhitespace)
 
 proc said(g: Grammar, docs: seq[OptDoc], line: string): string =
   let m = g.match(typed(docs, line))
@@ -208,7 +185,7 @@ suite "modes":
       (0, "--file --start", "`--start` does not go with `--file`"),
       (0, "--frames x --stop", "`--frames` does not go with `--stop`"),
       (0, "--frame x", "`--frame` is for programs (with `--worker`)"),
-      (0, "a b", "`nch plot` takes at most one subject"),
+      (0, "a b", "one subject at most"),
       (0, "--worker --stop", "`--worker` and `--stop` cannot be used together"),
       (0, "--activity 3", "`--activity` is for programs (with `--worker`)"),
       (0, "--worker --activity 3", "`--activity` goes with `--frame FRAME`"),
@@ -270,11 +247,27 @@ suite "modes":
 
   test "a line that names what is not there is a bug":
     expect AssertionDefect:
-      discard grammarOf("nch x", free, "", @[mode("--nothing", ~"")])
+      discard grammarOf(free, "", @[mode("--nothing", ~"")])
     expect AssertionDefect:
-      discard
-        grammarOf("nch x", @[one("--after", "DAY")], "", @[mode("--after TIME", ~"")])
+      discard grammarOf(@[one("--after", "DAY")], "", @[mode("--after TIME", ~"")])
     expect AssertionDefect:
-      discard grammarOf("nch x", free, "", @[mode("CRITERIA", ~"")])
+      discard grammarOf(free, "", @[mode("CRITERIA", ~"")])
     expect AssertionDefect:
-      discard grammarOf("nch x", free, "", @[mode("[--help", ~"")])
+      discard grammarOf(free, "", @[mode("[--help", ~"")])
+
+suite "modes: the commands that have them":
+  test "their lines name only their options, no two modes overlap, and every option can be given":
+    var withModes = 0
+    for c in commands:
+      if c.args.isNil:
+        continue
+      let args = c.args(Globals(offline: true))
+      if args.modes.len == 0:
+        continue
+      inc withModes
+      let g = grammarOf(args) # (a line that names what is not there fails here)
+      checkpoint c.name
+      check g.overlaps.len == 0
+      check g.unused.len == 0
+      check g.hiddenMode.isNone or args.modes.countIt(it.hidden) == 1
+    check withModes >= 2

@@ -220,3 +220,33 @@ suite "usage: laid out as it is drawn":
       check drawn.filterIt("every one" in it)[0].find("every one") == helpAt
       for d in drawn:
         check d.runeLen <= 60
+
+suite "usage: the synopsis made from the modes":
+  let modes = @[
+    mode("[SUBJECT] [--x N]", plain("show it")),
+    mode("--file", plain("make its files")),
+    mode("--worker", plain("for the server"), hidden = true),
+    mode("--stop", plain("stop the server")),
+  ]
+
+  test "a line for each shown mode, the options before the command on the first, the summaries in a column":
+    let lines = modeSynopsis("cmd", dbAndUser, modes, 100).mapIt(it.plainText)
+    check lines.len == 3
+    # (without colour, what is typed is between backticks)
+    check lines[0].startsWith(
+      "usage: `nch [--db PATH] [--user NAME] cmd [SUBJECT] [--x N]`"
+    )
+    check lines[1].startsWith("       `nch cmd --file`")
+    check lines[2].startsWith("       `nch cmd --stop`")
+    check not lines.anyIt("worker" in it or "for the server" in it)
+    let column = lines[0].find("show it")
+    check column > 0 and lines[1].find("make its files") == column and
+      lines[2].find("stop the server") == column
+    check lines.allIt(it.runeLen <= 100)
+
+  test "a line too long for a column has its summary under it, and is broken between words":
+    let lines = modeSynopsis("cmd", dbAndUser, modes, 50).mapIt(it.plainText)
+    check lines.allIt(it.runeLen <= 50)
+    check lines[0].startsWith("usage: `nch [--db PATH]")
+    check lines[1].startsWith("           ") # (the rest of the first line, under it)
+    check lines.anyIt(it.strip == "show it")

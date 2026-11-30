@@ -156,10 +156,9 @@ suite "cli args: what a command line comes to":
     let combination = parseCommand(@["-n", "5"], qspec, Q(), finishQ)
     check combination.problem == "five is too many"
 
-  test "an option has a level, and is allowed in an address if it says so":
-    let o = flag(Q, ["--deep"], help, ~"nested", level = 1, address = adFlag)
-    check o.level == 1 and o.address == adFlag and o.doc.level == 1
-    check flag(Q, ["--plain"], help, ~"no address").address == adNo
+  test "an option has a level":
+    let o = flag(Q, ["--deep"], help, ~"nested", level = 1)
+    check o.level == 1 and o.doc.level == 1
 
 suite "cli args: an option whose value may be left out":
   type O = object
@@ -307,7 +306,6 @@ suite "args: an option is given once, and the modes say what goes together":
     fine
 
   let rspec = Spec[R](
-    command: "things",
     modes:
       @[mode("[--all] [--names TEXT...]", ~"list"), mode("--edit NAME", ~"change one")],
     opts: @[

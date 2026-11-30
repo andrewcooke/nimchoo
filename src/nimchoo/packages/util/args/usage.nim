@@ -40,6 +40,73 @@ func synopsisLines*(text: string): seq[Line] =
     else:
       result.add ~"{l[0 ..< lead]}`{l[lead .. ^1]}`"
 
+const
+  usageWord = "usage: "
+  minSummary = 30 ## the narrowest a column of summaries may be beside the lines
+  dbAndUser* = "[--db PATH] [--user NAME]"
+    ## the options before the command, as the synopsis of a command that reads the database as a user shows them
+  dbOnly* = "[--db PATH]" ## those of a command that reads the database but not as a user
+
+func wrappedCode(text: string, columns, indent: int): seq[string] =
+  ## A line of a synopsis broken between words to fit `columns`, each piece after the first indented by `indent`.
+  var piece = ""
+  for w in strutils.splitWhitespace(text):
+    let width = (if result.len == 0: 0 else: indent)
+    if piece.len > 0 and width + piece.runeLen + 1 + w.runeLen > columns:
+      result.add piece
+      piece = w
+    elif piece.len > 0:
+      piece.add " " & w
+    else:
+      piece = w
+  if piece.len > 0:
+    result.add piece
+
+func modeSynopsis*(command, head: string, modes: seq[Mode], room: Room): seq[Line] =
+  ## The synopsis made from a command's modes (`core/modes`): "usage:", then a line for each shown mode, `nch COMMAND` and
+  ## the line as declared, its summary beside it in a column (under it, for a line too long for the column); the options
+  ## before the command (`head`: `dbAndUser`, `dbOnly` or "") on the first line only.
+  var lines: seq[(string, Line)]
+  for m in modes:
+    if m.hidden:
+      continue
+    let prefix =
+      if lines.len == 0 and head.len > 0:
+        "nch " & head & " " & command
+      else:
+        "nch " & command
+    lines.add ((if m.line.len > 0: prefix & " " & m.line else: prefix), m.summary)
+  func shown(text: string): Line =
+    ~"`{text}`"
+
+  let pad = usageWord.len
+  var widest = 0
+  for (text, _) in lines:
+    let w = shown(text).drawnWidth(room)
+    if pad + w + gap + minSummary <= room.columns:
+      widest = max(widest, w)
+  let column = pad + widest + gap
+  let summaryWidth = max(minSummary, room.columns - column)
+  for k, (text, summary) in lines:
+    let lead =
+      if k == 0:
+        ~"<em usage:> "
+      else:
+        plain(spaces(pad))
+    let w = shown(text).drawnWidth(room)
+    let help = summary.wrapped(Room(columns: summaryWidth, marked: room.marked))
+    if w <= widest and widest > 0:
+      for n, h in help:
+        if n == 0:
+          result.add (lead & shown(text) & plain(spaces(column - pad - w)) & h).stripped
+        else:
+          result.add plain(spaces(column)) & h
+    else:
+      for n, piece in wrappedCode(text, room.columns - pad - 2, 4):
+        result.add (if n == 0: lead else: plain(spaces(pad + 4))) & shown(piece)
+      for h in help:
+        result.add plain(spaces(column)) & h
+
 func stepMark(p: Line): int =
   ## The width of the mark of a step of a numbered list ("3. ", or "   6. " for a step repeated by the one before it), or
   ## 0 if the paragraph is not one.
@@ -123,18 +190,18 @@ type Section* = tuple[heading: string, lines: seq[Line]]
   ## a part of a usage after the notes, under its heading ("commands", "kinds"): a table, a list
 
 func usageOf*(
-    synopsis: string,
+    synopsis: seq[Line],
     room: Room,
     intro: seq[Line] = @[],
     options: seq[OptDoc] = @[],
     notes: seq[Line] = @[],
     sections: seq[Section] = @[],
 ): seq[Line] =
-  ## A usage, its parts always in this order, a blank line between each two: the synopsis (`synopsisLines`), the
+  ## A usage, its parts always in this order, a blank line between each two: the synopsis (`modeSynopsis`), the
   ## introduction and the options (`optionLines`), the notes (the prose a list of paragraphs, `proseLines`, wrapped to
   ## the room), then each section under
   ## its heading, in `em`, lower case, with a colon ("commands:").
-  var parts = @[synopsisLines(synopsis)]
+  var parts = @[synopsis]
   if intro.len > 0:
     parts.add proseLines(intro, room)
   if options.len > 0:
@@ -147,3 +214,14 @@ func usageOf*(
     if k > 0:
       result.add plain("")
     result.add p
+
+func usageOf*(
+    synopsis: string,
+    room: Room,
+    intro: seq[Line] = @[],
+    options: seq[OptDoc] = @[],
+    notes: seq[Line] = @[],
+    sections: seq[Section] = @[],
+): seq[Line] =
+  ## The same, with a synopsis written by hand (`synopsisLines`): for a command not yet given modes.
+  usageOf(synopsisLines(synopsis), room, intro, options, notes, sections)

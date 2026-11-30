@@ -1,6 +1,7 @@
 # The command line parser: modes declared, not checked by hand (the design, 2026-11-30)
 
-Agreed by the author (2026-11-30), with the decisions at the end; revised the same day after a critical review (a fresh
+Done: step 1 (`core/modes`, `parseModes`, completion by mode, the synopsis from the modes) and step 2 (plot and map,
+the pages' addresses from the worker's mode).  Agreed by the author (2026-11-30), with the decisions at the end; revised the same day after a critical review (a fresh
 reader: the flat lines did not fit activities, the overlap test and the messages were wrong; section "The review").  Not
 started.  TODO.md, "Foundations" 1; option B chosen: each command declares its modes, and the parser refuses what no mode
 lists.
@@ -173,7 +174,9 @@ complete, and the server to check an address.  One search says what fits and wha
 * **the synopsis**: `usage:` and a line a shown mode, `nch COMMAND` and the line as written, its summary beside it, laid
   out as the options are (`usage.optionLines`: a column, and a line too long for it has its summary under it); the lines
   wrapped to the room between items.  The options before the command are shown once, on the first line, as the command
-  reads them: `CommandDecl` says which (`--db`, `--user`: `fit` takes neither, `db` only `--db`).
+  reads them: the command passes which to `usage.modeSynopsis` (`dbAndUser`, `dbOnly` or "": `fit` takes neither, `db` only
+  `--db`), where its hand-written synopsis said it before (built so, not with a field of `CommandDecl`: the usage is made in
+  the command, which does not see its declaration).
 * **the completion** (section 4).
 * **a page's address**: the options a page may be given are those of the worker mode (hidden), less `--worker`: a flag
   for a flag, a value for one value (its `valid` kept); a list option is never there (a test: no worker mode has one).

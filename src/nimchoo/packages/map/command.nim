@@ -33,8 +33,6 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   mapSpec().argsDoc
 
 const
-  synopsis =
-    "usage: nch [--db PATH] [--user NAME] map [SUBJECT] [--file [--frames FRAME...] | --stop | [--start] [--port N] [--new-token]]"
   intro = @[
     ~"Show a subject on a map: by default the activities of the selection (see `nch activities --select`).  What is drawn are the subject's frames, the layers in the table below, each made by the package that knows about it: the page lists them, and you tick the ones to draw (the browser remembers them for the next time; at first, those marked *).  It serves the page on localhost and opens it in a browser (one server serves every page, and keeps running after the command returns: `--stop` stops it); with `--file` it makes a GeoJSON file for each frame (those of `--frames`) in the cache directory instead, and prints where.  A click on anything drawn says what it is."
   ]
@@ -47,7 +45,7 @@ const defaultSubject* = "activities" ## the subject when none is given
 proc usageText*(g: Globals, room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the subjects with their frames, wrapped to the room.
   usageOf(
-    synopsis,
+    modeSynopsis(commandName, dbAndUser, mapSpec().modes, room),
     room,
     intro,
     mapSpec().docs,

@@ -5,7 +5,8 @@
 ## `~/.cache/nch/user/`; `nch --config` says where the cache is).  Any web page open in the browser can send requests to localhost, so the rules are
 ## strict (`request.nim`, pure, fuzzed): a GET with our own Host header (against DNS rebinding) and the token, in a cookie or
 ## once in the address; only the commands that packages offer (`web/pages`: the command, its options and flags, a check for each
-## value) with only their options, each once; values of the kind a cache file name can hold.  The command runs as
+## value, made from the options of its worker's mode) with only their options, each once, together as the command's modes
+## allow; values of the kind a cache file name can hold.  The command runs as
 ## `nch COMMAND --worker ARGS` in a child process, which makes the files again from the data as they are (a view is live: nothing is
 ## pinned in an address) and says which the page is.  The commands serve their pages by default; `--file` makes the files only.
 ## Every page is served by one server (`launch.nim`): the first `nch map` (or `nch ff`) serves and stays running (in a terminal of

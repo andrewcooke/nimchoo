@@ -35,7 +35,7 @@ type
     subjects: seq[string]
     frames: seq[string]
     frame: string
-    activity: string
+    activity: Option[int64]
     firstDay, lastDay: Option[int64]
     web: WebArgs
 
@@ -74,8 +74,13 @@ proc completeSubjects(
   subjectsWith(g, plotFramePoint, typed)
 
 func plotSpec*(): Spec[Raw] =
-  ## The options of `nch plot`, with the web options.
+  ## The options of `nch plot`, with the web options, and its modes (those of every view).
   Spec[Raw](
+    modes: webModes(
+      "[SUBJECT] [--after DAY] [--before DAY]",
+      file = "[--frames FRAME...]",
+      worker = "[--frame FRAME [--activity N]]",
+    ),
     opts:
       @[
         custom(
@@ -84,7 +89,6 @@ func plotSpec*(): Spec[Raw] =
           true,
           "DAY",
           ~"show from the start of that day, like 2018-08-27 (default: as early as there are data)",
-          address = adValue,
           valid = day,
           body = (
             block:
@@ -101,7 +105,6 @@ func plotSpec*(): Spec[Raw] =
           true,
           "DAY",
           ~"show up to the start of that day: the day before is the last shown (default: up to the end of today)",
-          address = adValue,
           valid = day,
           body = (
             block:
@@ -126,65 +129,50 @@ func plotSpec*(): Spec[Raw] =
           frame,
           "FRAME",
           ~"for the page, with `--worker`: make the data of this one frame (the page fetches each frame it shows)",
-          address = adValue,
           valid = isWord,
         ),
-        text(
+        custom(
           Raw,
           ["--activity"],
-          activity,
+          true,
           "N",
           ~"for the page, with `--frame`: make it for this activity (when the frames are of one activity)",
-          address = adValue,
           valid = isNumber,
+          body = (
+            block:
+              if not isNumber(value):
+                return refuse(~"`{name}` is the number of an activity (not '{value}')")
+              try:
+                p.activity = some(int64(parseBiggestInt(value)))
+              except ValueError:
+                return refuse(~"`{name}` is the number of an activity (not '{value}')")
+              fine
+          ),
         ),
       ] & webOptions(Raw, web, "the plot", "a CSV file for each frame") &
       @[helpFlag(Raw)],
     positionalDoc:
-      PositionalDoc(completion: completesFrom(completeSubjects), most: some(1)),
+      PositionalDoc(name: "SUBJECT", completion: completesFrom(completeSubjects)),
     positional: proc(p: var Raw, arg: string): Problem {.nimcall, raises: [].} =
       takeSubject(p.subjects, arg),
   )
 
-func finish(raw: Raw): Parsed[Params] =
-  let mode = webMode(raw.web)
-  if mode.kind == pkProblem:
-    return problemWith[Params](mode.why)
-  if raw.subjects.len > 1:
-    return problemWith[Params](tooManySubjects)
+func finish(mode: WebKind, raw: Raw): Parsed[Params] =
   if raw.firstDay.isSome and raw.lastDay.isSome and raw.firstDay.get > raw.lastDay.get:
     return problemWith[Params](~"`--after` is not before `--before`")
-  if raw.frame.len > 0 and mode.params.kind != wkWorker:
-    return problemWith[Params](~"`--frame` is for the page: it goes with `--worker`")
-  if raw.activity.len > 0 and raw.frame.len == 0:
-    return problemWith[Params](~"`--activity` is for the page: it goes with `--frame`")
-  var activity = none(int64)
-  if raw.activity.len > 0:
-    try:
-      if not isNumber(raw.activity):
-        raise newException(ValueError, raw.activity)
-      activity = some(int64(parseBiggestInt(raw.activity)))
-    except ValueError:
-      return problemWith[Params](
-        ~"`--activity` is the number of an activity (not '{raw.activity}')"
-      )
-  if raw.frames.len > 0 and mode.params.kind != wkFile:
-    return problemWith[Params](
-      ~"`--frames` chooses the files of `--file`: on the page, tick the frames to draw (the browser remembers them)"
-    )
   parsedOk(
     Params(
-      web: mode.params,
+      web: webParams(mode, raw.web),
       subject: (if raw.subjects.len == 1: some(raw.subjects[0])
       else: none(string)),
       firstDay: raw.firstDay,
       lastDay: raw.lastDay,
       frames: raw.frames,
       frame: (if raw.frame.len > 0: some(raw.frame) else: none(string)),
-      activity: activity,
+      activity: raw.activity,
     )
   )
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
-  ## `[SUBJECT] [--after DAY] [--before DAY] [--frames FRAME...] [--file | --worker | --stop | --port N --start --new-token]`.
-  parseCommand(args, plotSpec(), Raw(web: WebArgs()), finish)
+  ## The command line, in one of the modes of a view (`webModes`).
+  parseModes(args, plotSpec(), Raw(web: WebArgs()), finish)

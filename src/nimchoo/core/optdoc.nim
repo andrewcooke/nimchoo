@@ -71,7 +71,6 @@ type
 
   ArgsDoc* = object
     ## what a command's arguments are: its options, what is not an option, and the modes they go together in
-    command*: string ## its name ("plot"), for messages
     options*: seq[OptDoc]
     positional*: PositionalDoc
     modes*: seq[Mode]

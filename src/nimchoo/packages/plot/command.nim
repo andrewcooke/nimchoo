@@ -37,8 +37,6 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   plotSpec().argsDoc
 
 const
-  synopsis =
-    "usage: nch [--db PATH] [--user NAME] plot [SUBJECT] [--after DAY] [--before DAY] [--file [--frames FRAME...] | --stop | [--start] [--port N] [--new-token]]"
   intro = @[
     ~"Show a subject over time: by default each activity of the selection over its own time (`nch plot activity`: its altitude and channels, the activities ticked on the page; see `nch activities --select`); `nch plot activities`, the activities by day; `nch plot ff`, the fitness, fatigue and form of the models selection (see `nch ff`).  What is drawn are the subject's frames, in the table below, each made by the package that knows about it: the page lists them, and you tick the ones to draw, each in a panel of its own (the browser remembers them; at first, those marked *).  On the page the wheel zooms, a drag moves and a double-click shows everything.  It serves the page on localhost and opens it in a browser (one server serves every page, and keeps running after the command returns: `--stop` stops it); with `--file` it makes a CSV file for each frame (those of `--frames`: a row a point, `time,series,value`) in the cache directory instead, prints where, and then what the frames say about the latest values."
   ]
@@ -52,7 +50,7 @@ const defaultSubject* = "activity"
 proc usageText*(g: Globals, room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the subjects with their frames, wrapped to the room.
   usageOf(
-    synopsis,
+    modeSynopsis(commandName, dbAndUser, plotSpec().modes, room),
     room,
     intro,
     plotSpec().docs,

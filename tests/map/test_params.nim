@@ -14,7 +14,7 @@ suite "map: the command line":
   test "the subject is the one word that is not an option":
     check parseArgs(@["climbs"]).params.subject == some("climbs")
     check parseArgs(@["--file", "activities"]).params.subject == some("activities")
-    check parseArgs(@["a", "b"]).problem.contains("at most one SUBJECT")
+    check parseArgs(@["a", "b"]).problem == "one subject at most"
     check parseArgs(@["Activities"]).problem.contains("not a name of a subject")
     check parseArgs(@["a-b"]).problem.contains("not a name of a subject")
   test "--frames, with --file: words, separated by spaces, in the order given":
@@ -32,13 +32,13 @@ suite "map: the command line":
     check parseArgs(@["--file", "--frames"]).problem.contains(
       "needs at least one frame"
     )
-    check parseArgs(@["--frames", "heat"]).problem.contains("tick the frames")
-    check parseArgs(@["--worker", "--frames", "heat"]).problem.contains(
-      "tick the frames"
-    )
+    check parseArgs(@["--frames", "heat"]).problem == "`--frames` goes with `--file`"
+    check parseArgs(@["--worker", "--frames", "heat"]).problem ==
+      "`--frames` does not go with `--worker`"
   test "--frame, for the page: one frame, with --worker only":
     check parseArgs(@["--worker", "--frame", "heat"]).params.frame == some("heat")
-    check parseArgs(@["--frame", "heat"]).problem.contains("goes with `--worker`")
+    check parseArgs(@["--frame", "heat"]).problem ==
+      "`--frame` is for programs (with `--worker`)"
     # (its value is checked in an address; on the command line the command says whether it is a frame)
   test "the pinning options and --layers are gone: the map is of the selection":
     for old in [
@@ -60,7 +60,9 @@ suite "map: the command line":
   test "serving problems":
     for opt in [@["--start"], @["--new-token"], @["--port", "8080"]]:
       for mode in ["--file", "--worker"]:
-        check parseArgs(@[mode] & opt).problem.contains("for serving the page")
+        check parseArgs(@[mode] & opt).problem.contains(
+          "does not go with `" & mode & "`"
+        )
     for bad in ["x", "-1", "65536", "1.5", ""]:
       check parseArgs(@["--port", bad]).problem.contains("port number")
   test "problems":

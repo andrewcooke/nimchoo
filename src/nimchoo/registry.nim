@@ -702,15 +702,19 @@ A command describes its options as a list (`Opt`s made with `flag()`, `text()`, 
 `listOption()`).  Each option carries its description, which the compiler requires: its names, the placeholder for its
 value, its help, whether it is indented under the option before it (`level`: `--rename` under `--edit`), and what could
 complete it (`OptDoc`).  The option list of a command's usage is made from the descriptions (`usage.nim`), wrapped to the
-width of the terminal (`ui/live.helpWidth`), so it cannot differ from what the parser accepts; only the synopsis, the
-introduction and the notes are written by hand.  A package that offers an option to another command (the criteria of
-`activities`) hands over just the description.
+width of the terminal (`ui/live.helpWidth`), so it cannot differ from what the parser accepts; only the introduction and
+the notes are written by hand.  A package that offers an option to another command (the criteria of `activities`) hands
+over just the description.
 
-`parseCommand()` reads the options into a builder and the command's own `finish()` turns it into the answer: a `Parsed[T]`,
+A command declares its **modes** (dev/parser.md): what may be given together, as the lines of its synopsis
+(`--edit NAME (--rename NEW | --auto)`, read by `core/modes`), and the synopsis is made from them (`usage.modeSynopsis`).
+`parseModes()` reads the options into a builder, finds the mode they fit (or says, in words made from the modes, what does
+not go together), and the command's own `finish()` turns the builder into the answer, knowing the mode: a `Parsed[T]`,
 which is valid parameters (a variant on the action, so that a combination of options that means nothing cannot be
 represented), a request for help, or a problem (a sentence that does not name the option).  An option's `apply` returns
-`fine` or `refuse("...")`.  An option may also say it is allowed in an address of the local web server (`address`, with
-a check for its value); the server's list of what a page may be given is made from the options themselves.""",
+`fine` or `refuse("...")`; an option is given at most once (a list given twice is one list).  A command not yet given
+modes uses `parseCommand()`, its `finish()` checking the combinations by hand.  What the page of a command may be given in
+its address is its hidden mode's options (its worker's), each with a check of its value (`valid`).""",
       path: "src/nimchoo/packages/util/args/",
     ),
     Registered(
@@ -840,7 +844,8 @@ a file of the cache (`/files/NAME`): the pages and their data are made in the ca
 `~/.cache/nch/user/`; `nch --config` says where the cache is).  Any web page open in the browser can send requests to localhost, so the rules are
 strict (`request.nim`, pure, fuzzed): a GET with our own Host header (against DNS rebinding) and the token, in a cookie or
 once in the address; only the commands that packages offer (`web/pages`: the command, its options and flags, a check for each
-value) with only their options, each once; values of the kind a cache file name can hold.  The command runs as
+value, made from the options of its worker's mode) with only their options, each once, together as the command's modes
+allow; values of the kind a cache file name can hold.  The command runs as
 `nch COMMAND --worker ARGS` in a child process, which makes the files again from the data as they are (a view is live: nothing is
 pinned in an address) and says which the page is.  The commands serve their pages by default; `--file` makes the files only.
 Every page is served by one server (`launch.nim`): the first `nch map` (or `nch ff`) serves and stays running (in a terminal of

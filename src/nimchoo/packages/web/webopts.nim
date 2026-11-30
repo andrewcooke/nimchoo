@@ -1,8 +1,8 @@
 ## The options every command with web pages takes (`--file`, `--worker`, `--stop`, and `--port`, `--start` and `--new-token`
-## for serving, which is what the command does when it is not told otherwise: one server for every page, see launch.nim): parsed and described in one place, so
-## that the commands cannot differ.  Pure.
+## for serving, which is what the command does when it is not told otherwise: one server for every page, see launch.nim): parsed and described in one place, with
+## the modes they make (`webModes`: serve, `--file`, the worker, `--stop`), so that the commands cannot differ.  Pure.
 
-import std/[options, sequtils]
+import std/options
 import ../util/args/args
 import ./request
 
@@ -10,7 +10,7 @@ import ./request
 
 type
   WebArgs* = object
-    ## The web options as they are read (a builder: `webMode` turns them into a `WebMode` or says what is wrong).
+    ## The web options as they are read (a builder: `webParams` turns them into a `WebMode`, in the mode found).
     worker*: bool ## for programs: make the files, print the page's path, then the data's
     file*: bool ## `--file`: make the file and print its path, serve nothing
     start*: bool ## serving, but do not open the browser
@@ -101,31 +101,28 @@ template webOptions*(P: typedesc, field: untyped, page, data: string): seq[Opt[P
     ),
   ]
 
-func webMode*(w: WebArgs): Parsed[WebMode] =
-  ## What the options ask for, or what is wrong with the combination.
-  if [w.file, w.worker, w.stop].countIt(it) > 1:
-    return
-      problemWith[WebMode](~"`--file`, `--worker` and `--stop` cannot be used together")
-  if w.stop and (w.start or w.newToken):
-    return
-      problemWith[WebMode](~"`--stop` cannot be used with `--start` or `--new-token`")
-  let serving = w.start or w.newToken or w.port.isSome
-  if (w.file or w.worker) and serving:
-    return problemWith[WebMode](
-      ~"`--start`, `--new-token` and `--port` are for serving the page: they cannot be used with `--file` or `--worker`"
-    )
-  if w.stop:
-    parsedOk(WebMode(kind: wkStop, stopPort: w.port.get(defaultPort)))
-  elif w.file:
-    parsedOk(WebMode(kind: wkFile))
-  elif w.worker:
-    parsedOk(WebMode(kind: wkWorker))
-  else:
-    parsedOk(
-      WebMode(
-        kind: wkServe,
-        start: w.start,
-        newToken: w.newToken,
-        port: w.port.get(defaultPort),
-      )
+func webModes*(view, file, worker: string): seq[Mode] =
+  ## The modes of a view, one for each `WebKind` in order: `view` is the part every mode but `--stop` takes (the subject and
+  ## what the page is of: `[SUBJECT] [--after DAY] [--before DAY]`), `file` what `--file` takes besides, `worker` what the
+  ## worker takes besides (the options of the page's address: `[--frame FRAME]`).  A line a page's address makes fits the
+  ## worker's mode, as `view` is the same.
+  @[
+    mode(view & " [--start] [--port N] [--new-token]", ~"show it in the browser"),
+    mode(view & " --file " & file, ~"make its files and print where"),
+    mode(view & " --worker " & worker, ~"for the server", hidden = true),
+    mode("--stop [--port N]", ~"stop the server"),
+  ]
+
+func webParams*(kind: WebKind, w: WebArgs): WebMode =
+  ## What the web options ask for, in the mode found (the modes say what goes together).
+  case kind
+  of wkStop:
+    WebMode(kind: wkStop, stopPort: w.port.get(defaultPort))
+  of wkFile:
+    WebMode(kind: wkFile)
+  of wkWorker:
+    WebMode(kind: wkWorker)
+  of wkServe:
+    WebMode(
+      kind: wkServe, start: w.start, newToken: w.newToken, port: w.port.get(defaultPort)
     )
