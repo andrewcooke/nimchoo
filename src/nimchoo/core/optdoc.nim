@@ -51,14 +51,40 @@ type
 type
   PositionalDoc* = object
     ## What may be typed where an option is not (the subject of a view, the paths of `nch import`), for the shell.
+    name*: string ## as the modes write it ("SUBJECT"); "" if the command takes none
     completion*: Completion
       ## `ckNone`: nothing is offered (nothing is known, or the command takes none)
     most*: Option[int] ## how many there may be; none: any number
 
+  Mode* = object
+    ## A mode of a command, as its synopsis shows it: what may be given together (read by `core/modes`, dev/parser.md).
+    line*: string ## after `nch COMMAND`: `--edit NAME (--rename NEW | --auto)`
+    summary*: Line ## what it does, beside the line in the synopsis
+    hidden*: bool
+      ## for programs (the page's worker): not in the synopsis, nor offered by completion
+
+  Piece* = object ## a named part of a command's mode lines (`CRITERIA`), written once
+    name*: string ## upper case, as the lines write it
+    line*: string ## what it stands for, in the same grammar
+    words*: Line
+      ## what a message calls it: "criteria", "a filter (`--names`, `--tags` ...)"
+
   ArgsDoc* = object
-    ## what a command's arguments are: its options, and what is not an option
+    ## what a command's arguments are: its options, what is not an option, and the modes they go together in
+    command*: string ## its name ("plot"), for messages
     options*: seq[OptDoc]
     positional*: PositionalDoc
+    modes*: seq[Mode]
+      ## none: any option goes with any (the commands not yet given modes)
+    pieces*: seq[Piece]
+
+func mode*(line: string, summary: Line, hidden = false): Mode =
+  ## A mode: its line and what it does.
+  Mode(line: line, summary: summary, hidden: hidden)
+
+func piece*(name, line: string, words: Line): Piece =
+  ## A named part of mode lines.
+  Piece(name: name, line: line, words: words)
 
 func completesFrom*(provide: Provider): Completion =
   ## A completion from the program's data.

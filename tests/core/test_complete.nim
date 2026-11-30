@@ -2,7 +2,7 @@
 ## descriptions of the options alone.
 
 import std/[options, sequtils, strutils, unittest]
-import nimchoo/core/[complete, errors, globals, manifest, optdoc]
+import nimchoo/core/[complete, errors, globals, line, manifest, optdoc]
 from nimchoo/registry import commands, extensions
 
 func opt(
@@ -240,3 +240,37 @@ suite "tab completion: the real commands":
     check complete(headDocs(), commands, g, @["calendar", "c"]).words == @["climbs"]
     check complete(headDocs(), commands, g, @["plot", "activity", "act"]).words.len == 0
     check complete(headDocs(), commands, g, @["import", ""]).kind == okFiles
+
+suite "tab completion: by the modes":
+  proc modeDocs(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+    ## a command with modes: list (a subject, `--kind`), and `--stop` alone
+    ArgsDoc(
+      command: "shown",
+      options: @[
+        OptDoc(names: @["--kind"], arity: aOne, metavar: some("K")),
+        opt(["--stop"]),
+        OptDoc(names: @["--names"], arity: aList, metavar: some("N...")),
+      ],
+      positional: PositionalDoc(
+        name: "SUBJECT",
+        completion: Completion(kind: ckWords, words: @["apples", "pears"]),
+        most: some(1),
+      ),
+      modes: @[
+        mode("[SUBJECT] [--kind K] [--names N...]", plain("list")),
+        mode("--stop", plain("stop")),
+      ],
+    )
+
+  proc modeOffered(line: varargs[string]): seq[string] =
+    complete(
+      headDocs(), @[CommandDecl(name: "shown", args: modeDocs)], Globals(), @line
+    ).words
+
+  test "only what can still fit a mode, and not an option given already (but a list)":
+    check modeOffered("shown", "--") == @["--kind", "--stop", "--names"]
+    check modeOffered("shown", "--kind", "big", "--") == @["--names"]
+    check modeOffered("shown", "--names", "a", "--") == @["--kind", "--names"]
+    check modeOffered("shown", "--stop", "--") == newSeq[string]()
+    check modeOffered("shown", "--stop", "") == newSeq[string]() # (no subject)
+    check modeOffered("shown", "apples", "--") == @["--kind", "--names"]

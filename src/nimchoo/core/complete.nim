@@ -7,7 +7,8 @@
 ## of an option whose values are a fixed list, file names for an option that takes a file (said to the shell, which
 ## knows files better than we do), and for a word that is not an option what the command's positional says (the subjects
 ## of a view, files for `nch import`), with the options too when nothing is typed yet, until it has as many as it may.
-## Nothing is offered where nothing is known (an unknown option, an unknown command): the shell then has nothing to say,
+## A command with modes (`ArgsDoc.modes`, `core/modes`) is offered only what can still fit one that is shown, and not an
+## option given already (but a list).  Nothing is offered where nothing is known (an unknown option, an unknown command): the shell then has nothing to say,
 ## and that is not an error.  The values that come from the
 ## database are the option's own (`Completion.provide`): it is asked, with the `Globals` the caller made (read-only), and
 ## an error from it is no offer.
@@ -15,7 +16,7 @@
 ## No printing and no files of its own (`completion.nim` is the command); the providers read the database.
 
 import std/[algorithm, options, sequtils, strutils]
-import ./[errors, globals, manifest, optdoc]
+import ./[errors, globals, manifest, modes, optdoc]
 
 {.push raises: [].}
 
@@ -78,11 +79,13 @@ func takesNext(d: OptDoc, word: string): bool =
   of aOptional:
     not word.isOption
 
-func optionNames(docs: seq[OptDoc], typed: string): Offer =
-  ## The names of the options that start with `typed`.  Before anything is typed only the long ones are offered: the
-  ## short ones are for people who know them.
+func optionNames(docs: seq[OptDoc], typed: string, offered: seq[bool] = @[]): Offer =
+  ## The names of the options that start with `typed` (of those `offered` says, if it is given: one for each).  Before
+  ## anything is typed only the long ones are offered: the short ones are for people who know them.
   var names: seq[string]
-  for d in docs:
+  for k, d in docs:
+    if offered.len > 0 and not offered[k]:
+      continue
     for n in d.names:
       if typed.len > 0 or n.startsWith("--"):
         names.add n
@@ -107,6 +110,7 @@ proc scan(args: ArgsDoc, g: Globals, done: seq[string], typed: string): Offer =
     waiting = -1 ## the option that must have its value next
     listing = -1 ## the option whose list of values we are in
     given = 0 ## the positionals typed already
+    seen: Typed ## what is given, for the modes
   for w in done:
     let was = waiting
     waiting = -1
@@ -119,6 +123,7 @@ proc scan(args: ArgsDoc, g: Globals, done: seq[string], typed: string): Offer =
       listing = -1
       let k = docs.findDoc(w)
       if k >= 0:
+        seen.options.add (k, w)
         case docs[k].arity
         of aFlag:
           discard
@@ -126,23 +131,41 @@ proc scan(args: ArgsDoc, g: Globals, done: seq[string], typed: string): Offer =
           waiting = k
         of aList:
           listing = k
+  seen.positionals = given
+  # with modes, only what can still fit a mode that is shown, and not an option given already (but a list)
+  let grammar =
+    if args.modes.len > 0:
+      some(grammarOf(args))
+    else:
+      none(Grammar)
+  var offered: seq[bool]
+  if grammar.isSome:
+    for k, d in docs:
+      offered.add (d.arity == aList or not seen.options.anyIt(it[0] == k)) and
+        grammar.get.stillOpen(seen, k)
   if waiting >= 0 and not (docs[waiting].arity == aOptional and typed.startsWith("-")):
     docs[waiting].valueOffer(g, typed)
   elif typed.startsWith("-"):
-    docs.optionNames(typed)
+    docs.optionNames(typed, offered)
   elif listing >= 0:
     docs[listing].valueOffer(g, typed)
   else:
     let p = args.positional
-    let room = p.completion.kind != ckNone and (p.most.isNone or given < p.most.get)
+    let room =
+      p.completion.kind != ckNone and (
+        if grammar.isSome:
+          grammar.get.positionalOpen(seen)
+        else:
+          p.most.isNone or given < p.most.get
+      )
     if not room:
-      docs.optionNames(typed)
+      docs.optionNames(typed, offered)
     elif typed.len > 0 or p.completion.kind == ckFile:
       p.completion.offerOf(g, typed)
     else:
       # (nothing typed: what may come here, then the options)
       let here = p.completion.offerOf(g, typed)
-      Offer(kind: okWords, words: here.words & docs.optionNames(typed).words)
+      Offer(kind: okWords, words: here.words & docs.optionNames(typed, offered).words)
 
 proc complete*(
     head: seq[OptDoc], commands: seq[CommandDecl], g: Globals, line: seq[string]

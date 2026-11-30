@@ -298,7 +298,6 @@ suite "list: the command line":
     let c = fs(
       "--names", "latest", "Toyo", "--distance", "latest~5km", "--active", "latest~5%",
       "--near", "latest", "--starts", "latest", "-n", "3", "--after", "2018-01-01",
-      "--distance", "latest~2km",
     )
     let base = c.withoutLatest
     check not base.usesLatest
@@ -412,7 +411,7 @@ suite "list: the box and the sql":
       gpsWithout
     check parseArgs(@["--tags", "sport:cycling*"], utcZone).params.scope.filters
       .hasKind(ftGps).not
-    check parseArgs(@["--gps", "--gps"], utcZone).problem == ""
+    check parseArgs(@["--gps", "--gps"], utcZone).problem == "`--gps` is given twice"
     check parseArgs(@["--gps", "--no-gps"], utcZone).problem.contains(
       "cannot be used together"
     )

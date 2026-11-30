@@ -289,3 +289,48 @@ suite "args: -y is accepted by every command":
     var n = 0
     var p: D
     check parseLeading(@["-y"], head, p, n).isSome # (not before the command)
+
+suite "args: an option is given once, and the modes say what goes together":
+  type
+    M = enum
+      mList
+      mEdit
+
+    R = object
+      help: bool
+      all: bool
+      edit: string
+      names: seq[string]
+
+  proc takeNames(p: var R, name: string, values: seq[string]): Problem {.nimcall.} =
+    p.names.add values
+    fine
+
+  let rspec = Spec[R](
+    command: "things",
+    modes:
+      @[mode("[--all] [--names TEXT...]", ~"list"), mode("--edit NAME", ~"change one")],
+    opts: @[
+      flag(R, ["--all"], all, ~"all"),
+      listOption[R](["--names"], takeNames, "TEXT...", ~"names"),
+      text(R, ["--edit"], edit, "NAME", ~"the one to change"),
+      helpFlag(R),
+    ],
+  )
+  func finishR(mode: M, raw: R): Parsed[(M, R)] =
+    parsedOk((mode, raw))
+
+  test "a flag or a value given twice is refused; a list given twice is one list":
+    check parseModes(@["--all", "--all"], rspec, R(), finishR).problem ==
+      "`--all` is given twice"
+    check parseModes(@["--edit", "a", "--edit", "b"], rspec, R(), finishR).problem ==
+      "`--edit` is given twice"
+    let names = parseModes(@["--names", "a", "--names", "b"], rspec, R(), finishR)
+    check names.kind == pkOk and names.params[1].names == @["a", "b"]
+
+  test "the mode is found, or what does not go together is said":
+    check parseModes(@["--all"], rspec, R(), finishR).params[0] == mList
+    check parseModes(@["--edit", "x"], rspec, R(), finishR).params[0] == mEdit
+    check parseModes(@["--edit", "x", "--all"], rspec, R(), finishR).problem ==
+      "`--all` does not go with `--edit`"
+    check parseModes(@["--edit", "x", "--all", "-h"], rspec, R(), finishR).kind == pkHelp

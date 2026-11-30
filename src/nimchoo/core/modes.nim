@@ -17,18 +17,6 @@ import ./[line, markup, optdoc]
 {.push raises: [].}
 
 type
-  Mode* = object ## a mode of a command, as its synopsis shows it
-    line*: string ## after `nch COMMAND`: `--edit NAME (--rename NEW | --auto)`
-    summary*: Line ## what it does, beside the line in the synopsis
-    hidden*: bool
-      ## for programs (the page's worker): not in the synopsis, nor offered by completion
-
-  Piece* = object ## a named part of lines (`CRITERIA`), written once
-    name*: string ## upper case, as the lines write it
-    line*: string ## what it stands for, in the same grammar
-    words*: Line
-      ## what a message calls it: "criteria", "a filter (`--names`, `--tags` ...)"
-
   OptId = range[0 .. 255] ## an option: its index in the descriptions
   OptSet = set[OptId]
 
@@ -94,14 +82,6 @@ type
       alts: seq[seq[Term]]
 
 const many = high(int)
-
-func mode*(line: string, summary: Line, hidden = false): Mode =
-  ## A mode: its line and what it does.
-  Mode(line: line, summary: summary, hidden: hidden)
-
-func piece*(name, line: string, words: Line): Piece =
-  ## A named part of lines.
-  Piece(name: name, line: line, words: words)
 
 # reading a line
 
@@ -180,6 +160,8 @@ proc readSeq(r: var Reader, docs: seq[OptDoc], written: var seq[string]): seq[Te
         if k < 0:
           r.fail("no option " & w)
         let d = docs[k]
+        if d.arity != aFlag and d.metavar.isNone:
+          r.fail(w & " has no placeholder for its value")
         var shown = w
         case d.arity
         of aFlag:
@@ -377,6 +359,12 @@ proc grammarOf*(
     let terms = lines[k]
     let forms = result.expand(terms, read, true).deduplicate
     result.modes.add CompiledMode(forms: forms, key: keyOf(forms), hidden: m.hidden)
+
+proc grammarOf*(args: ArgsDoc): Grammar =
+  ## The modes a command declares, read against its options.
+  grammarOf(
+    "nch " & args.command, args.options, args.positional.name, args.modes, args.pieces
+  )
 
 # the search
 

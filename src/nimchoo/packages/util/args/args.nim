@@ -11,11 +11,12 @@
 ## name the option: the parser adds `--name is ...` where it can, see `valueIs`).  A command's `parseArgs` gives a
 ## `Parsed[T]`: help asked for, a problem, a number given without its unit (`pkUnit`: the options that have a default unit,
 ## `withUnit`, read a bare number as if it had that unit and say so; `core/unitfix.nim` has what a command does about it), or parameters that are valid (a variant on the action, built by the command's
-## own `finish`).  An option may be allowed in an address (`address`, with a check for its value): the server's list of
+## own `finish`; with modes, `parseModes` finds the mode first, and `finish` is given it).  An option is given at most
+## once (a list given twice is one list).  An option may be allowed in an address (`address`, with a check for its value): the server's list of
 ## what a page may be given is made from the same options, so it cannot differ from what the command parses.  Pure.
 
-import std/[math, options, strutils]
-import ../../../core/[ask, line, optdoc, unitfix]
+import std/[math, options, sequtils, strutils]
+import ../../../core/[ask, line, modes, optdoc, unitfix]
 import ../../ui/units
 import ../../../core/markup
 export optdoc, line, markup, unitfix, ask.YesOrNo
@@ -92,6 +93,11 @@ type
   Positional*[P] = proc(p: var P, arg: string): Problem {.nimcall, raises: [].}
 
   Spec*[P] = object
+    command*: string ## the command's name ("plot"), for the messages of its modes
+    modes*: seq[Mode]
+      ## what may be given together, as the synopsis's lines (`core/modes`, dev/parser.md): parsed with `parseModes`, in the
+      ## order of the command's enum of modes; none for a command not yet given them (`parseCommand`: any option with any)
+    pieces*: seq[Piece] ## the named parts of the modes' lines
     opts*: seq[Opt[P]]
     positional*: Positional[P] ## nil: only options are allowed
     positionalDoc*: PositionalDoc
@@ -155,9 +161,10 @@ type Bare = object ## where a number without its unit was given
   item: Unitless
 
 type Walked = object
-  ## What the walk noticed besides the options: numbers with no unit, and `-y` or `--no`.
+  ## What the walk noticed besides the options: numbers with no unit, `-y` or `--no`, and what was given (for the modes).
   bare: seq[Bare]
   yOrN: YesOrNo
+  typed: Typed
 
 proc walk[P](
     args: seq[string],
@@ -198,6 +205,11 @@ proc walk[P](
         -1
     if k >= 0:
       let o = spec.opts[k]
+      if seen.typed.options.anyIt(it[0] == k):
+        if o.arity != aList:
+          return refuse(~"`{name}` is given twice")
+      else:
+        seen.typed.options.add (k, name)
       var v = ""
       if o.arity == aList:
         var values: seq[string]
@@ -258,6 +270,7 @@ proc walk[P](
       let why = spec.positional(p, a)
       if why.isSome:
         return why
+      inc seen.typed.positionals
     else:
       return refuse(
         ~"unexpected argument {a}" & (if spec.hint != nil: spec.hint(a)
@@ -279,22 +292,30 @@ func corrected(args: seq[string], bare: seq[Bare]): UnitFix =
         fixed
 
 proc parseOptionsFixing[P](
-    args: seq[string], spec: Spec[P], p: var P, fix: var UnitFix, yOrN: var YesOrNo
+    args: seq[string],
+    spec: Spec[P],
+    p: var P,
+    fix: var UnitFix,
+    yOrN: var YesOrNo,
+    typed: var Typed,
 ): Problem =
   ## Walk the arguments.  Returns the first problem found.  A bare number given to an option that has a default unit
-  ## (`withUnit`) is read with the unit added, and `fix` says what was changed (`fix.missing` is empty if nothing was).
+  ## (`withUnit`) is read with the unit added, and `fix` says what was changed (`fix.missing` is empty if nothing was);
+  ## `typed` is what was given, for the modes.
   var next = 0
   var seen: Walked
   result = walk(args, spec, p, false, next, seen)
   fix = corrected(args, seen.bare)
   fix.yOrN = seen.yOrN
   yOrN = seen.yOrN
+  typed = seen.typed
 
 proc parseOptions*[P](args: seq[string], spec: Spec[P], p: var P): Problem =
   ## Walk the arguments.  Returns the first problem found.  (For a spec with no option that wants a unit.)
   var fix: UnitFix
   var yOrN: YesOrNo
-  parseOptionsFixing(args, spec, p, fix, yOrN)
+  var typed: Typed
+  parseOptionsFixing(args, spec, p, fix, yOrN, typed)
 
 proc parseLeading*[P](
     args: seq[string], spec: Spec[P], p: var P, next: var int
@@ -332,7 +353,13 @@ func argsDoc*[P](spec: Spec[P]): ArgsDoc =
   ## The descriptions of the options, and of the positionals, for the shell.
   doAssert spec.positional != nil or spec.positionalDoc.completion.kind == ckNone,
     "a completion for a positional that is not taken"
-  ArgsDoc(options: spec.docs, positional: spec.positionalDoc)
+  ArgsDoc(
+    command: spec.command,
+    options: spec.docs,
+    positional: spec.positionalDoc,
+    modes: spec.modes,
+    pieces: spec.pieces,
+  )
 
 func listOption*[P](
     nameList: openArray[string],
@@ -585,15 +612,49 @@ proc parseCommand*[B, T](
 ): Parsed[T] =
   ## Read the arguments into a builder `B` (which has a `help` field, set by `helpFlag`), then `finish` it: the
   ## command's own step that turns what was read into valid parameters, or says what is wrong with the combination.
+  doAssert spec.modes.len == 0, "a spec with modes is parsed with parseModes"
   var raw = start
   var fix: UnitFix
   var yOrN: YesOrNo
-  let why = parseOptionsFixing(args, spec, raw, fix, yOrN)
+  var typed: Typed
+  let why = parseOptionsFixing(args, spec, raw, fix, yOrN, typed)
   if why.isSome:
     return problemWith[T](why.get)
   if raw.help:
     return helpAsked[T]()
   result = finish(raw)
+  if result.kind == pkOk and fix.missing.len > 0:
+    result = Parsed[T](kind: pkUnit, fix: fix)
+  result.yOrN = yOrN
+
+proc parseModes*[B, M, T](
+    args: seq[string],
+    spec: Spec[B],
+    start: B,
+    finish: proc(mode: M, raw: B): Parsed[T] {.nimcall, raises: [].},
+): Parsed[T] =
+  ## Read the arguments into a builder `B` (with a `help` field, set by `helpFlag`), find the mode they fit (`spec.modes`,
+  ## one for each value of the enum `M`, in order), then `finish` it: the command's own step that turns what was read into
+  ## valid parameters, knowing the mode (what is left to check is relations between values).  The order is that of
+  ## dev/parser.md: the walk (a value refused, an option given twice), help, the mode, `finish`, then a number given
+  ## without its unit (asked about only when the rest is valid).
+  doAssert spec.modes.len == ord(high(M)) - ord(low(M)) + 1,
+    "a mode line for each mode of " & spec.command
+  var raw = start
+  var fix: UnitFix
+  var yOrN: YesOrNo
+  var typed: Typed
+  let why = parseOptionsFixing(args, spec, raw, fix, yOrN, typed)
+  if why.isSome:
+    return problemWith[T](why.get)
+  if raw.help:
+    return helpAsked[T]()
+  let m = grammarOf(spec.argsDoc).match(typed)
+  case m.kind
+  of mkProblem:
+    return problemWith[T](m.why)
+  of mkFits:
+    result = finish(M(ord(low(M)) + m.mode), raw)
   if result.kind == pkOk and fix.missing.len > 0:
     result = Parsed[T](kind: pkUnit, fix: fix)
   result.yOrN = yOrN
