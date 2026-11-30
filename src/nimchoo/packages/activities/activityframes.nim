@@ -90,16 +90,18 @@ proc seriesOf(
   seriesOf(st, id, [("default", points)])
 
 const
+  recordedOpacity = 0.3
+    ## what a device recorded, beside what is shown from it, is always the lightest line (the author, 2026-11-30)
   deviceSeries = "device"
     ## what the device recorded, faint beside what is shown: the altitude beside the ride's, a cadence on foot beside it
     ## undoubled
   terrainSeries = "terrain" ## the height of the ground under the ride, faint beside it
   altitudeLines = @[
-    LineStyle(series: deviceSeries, opacity: 0.6, alone: true),
-    LineStyle(series: terrainSeries, opacity: 0.3, alone: true),
+    LineStyle(series: deviceSeries, opacity: recordedOpacity, alone: true),
+    LineStyle(series: terrainSeries, opacity: 0.6, alone: true),
   ]
     ## the two the ride's altitude is made from, faint and with one ride only (the author, 2026-11-30: to see what the
-    ## blend keeps and what it drops); the device's less faint than the terrain's, so that the two can be told apart
+    ## blend keeps and what it drops); the device's the lighter, as what a device recorded always is
 
 func flatPoints(stretches: seq[seq[Height]]): seq[Point] =
   for stretch in stretches:
@@ -362,7 +364,8 @@ proc contributions*(): seq[Contribution] =
           unit: stepsUnit,
           mark: mkLine,
           lines:
-            zeroLines & @[LineStyle(series: deviceSeries, opacity: 0.6, alone: true)],
+            zeroLines &
+            @[LineStyle(series: deviceSeries, opacity: recordedOpacity, alone: true)],
           axis: axActivity,
           makeActivity: makeSteps,
         ),
