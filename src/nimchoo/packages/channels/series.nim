@@ -1,5 +1,5 @@
 ## A channel of an activity as arrays, for storage.  The times: each the gap in seconds from the reading before (the first
-## from the start, so 0), as unsigned LEB128 (`util/bytes/leb128`): a byte a reading, as long as the gaps are under two
+## from the start, so 0), as unsigned LEB128 (`util/bytes/leb128.putGaps`): a byte a reading, as long as the gaps are under two
 ## minutes, whether the device records every second or only when something changes ("smart recording": gaps of 2 to 10
 ## s).  The values: as the channel's packing says (kinds.nim).  Pure.
 
@@ -23,14 +23,11 @@ func pack*(ch: ChannelKind, rows: seq[(UnixTime, int64)]): Packed =
   if rows.len == 0:
     return
   result.start = rows[0][0]
-  var
-    before = result.start
-    previous = 0'i64
+  var times = newSeqOfCap[int64](rows.len)
+  var previous = 0'i64
   for (t, v) in rows:
-    doAssert t >= before, "readings are in time order"
     doAssert v in specs[ch].lowest .. specs[ch].highest, "a reading of its channel"
-    result.gaps.putUleb uint64(int64(t) - int64(before))
-    before = t
+    times.add int64(t)
     case specs[ch].packing
     of pkU8:
       result.values.add char(v)
@@ -41,6 +38,7 @@ func pack*(ch: ChannelKind, rows: seq[(UnixTime, int64)]): Packed =
     of pkIncrement:
       result.values.putUleb zigzag(v - previous)
       previous = v
+  result.gaps = putGaps(times)
 
 func unpack*(
     ch: ChannelKind, r: Packed
@@ -53,16 +51,13 @@ func unpack*(
       fmt"the {name} arrays of an activity do not hold the readings their count says"
     )
 
+  let times = getGaps(r.gaps, int64(r.start), r.count)
+  if times.isNone:
+    broken()
   var
-    t = int64(r.start)
     previous = 0'i64
-    g = 0
     at = 0
-  for i in 0 ..< r.count:
-    let gap = getUleb(r.gaps, g)
-    if gap.isNone or gap.get > uint64(high(int32)):
-      broken()
-    t += int64(gap.get)
+  for t in times.get:
     var v: int64
     case specs[ch].packing
     of pkU8:
@@ -92,5 +87,5 @@ func unpack*(
     if v notin specs[ch].lowest .. specs[ch].highest:
       broken()
     result.add (UnixTime(t), v)
-  if g != r.gaps.len or at != r.values.len:
+  if at != r.values.len:
     broken()

@@ -41,3 +41,32 @@ func zigzag*(v: int64): uint64 =
 func unzigzag*(u: uint64): int64 =
   ## The signed number `zigzag` made.
   cast[int64](u shr 1) xor -cast[int64](u and 1)
+
+func putGaps*(times: openArray[int64]): string =
+  ## Times in order, as the gap from each to the one before (the first from itself, so 0), each in LEB128: a byte a time
+  ## while the gaps are under two minutes.  How the arrays of an activity keep their times (`channels`, `altitude`).
+  for i, t in times:
+    let before =
+      if i == 0:
+        t
+      else:
+        times[i - 1]
+    doAssert t >= before, "the times are in order"
+    result.putUleb uint64(t - before)
+
+func getGaps*(gaps: string, start: int64, count: int): Option[seq[int64]] =
+  ## The `count` times `putGaps` wrote, the first being `start`; none unless the bytes hold exactly that many gaps, each
+  ## at most `high(int32)`.
+  var
+    times = newSeqOfCap[int64](count)
+    t = start
+    at = 0
+  for _ in 0 ..< count:
+    let gap = getUleb(gaps, at)
+    if gap.isNone or gap.get > uint64(high(int32)):
+      return none(seq[int64])
+    t += int64(gap.get)
+    times.add t
+  if at != gaps.len:
+    return none(seq[int64])
+  some(times)
