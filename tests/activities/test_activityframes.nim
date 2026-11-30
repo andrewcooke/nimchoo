@@ -2,7 +2,7 @@ import std/[math, options, sequtils, unittest]
 import nimchoo/core/[extension, ids]
 import nimchoo/packages/db/statement
 import nimchoo/packages/user/session
-import ../support/[climbdata, env, rideworld]
+import ../support/[arrays, climbdata, env, rideworld]
 from nimchoo/registry import allFragments, allAccess, extensions
 import nimchoo/packages/activities/activityframes
 import nimchoo/packages/channels/kinds
@@ -105,3 +105,33 @@ suite "activity: the altitude":
       check abs(made.series[0].points[i][1] - made.series[2].points[i][1]) < 0.25
       check abs(made.series[1].points[i][1] - made.series[2].points[i][1]) < 0.25
     check altitude.makeActivity(s, ActivityId(2)).series.len == 0
+
+suite "activity: the zeros of a cadence":
+  test "the zeros are a lighter line of their own, each line broken where the other has its readings":
+    let s = fresh("activity-cadence-zeros")
+    defer:
+      s.close()
+    s.addRide("default", "a", 1000, 5.0, eastbound(5.0))
+    let rpm = [90, 92, 0, 0, 88, 0, 91]
+    var rows: seq[(UnixTime, int64)]
+    for i, v in rpm:
+      rows.add (UnixTime(1000 + i), int64(v))
+    s.db.putChannel(1, chCadence, rows)
+    var cadence: PlotFrame
+    for f in extensions.get(plotFramePoint):
+      if f.subject == "activity" and f.name == "cadence":
+        cadence = f
+    check cadence.lines.mapIt((it.series, it.alone, it.opacity < 1.0)) ==
+      @[("zero", false, true)]
+    let made = cadence.makeActivity(s, ActivityId(1))
+    check made.series.mapIt(it.name) == @["default", "zero"]
+    func shown(p: seq[Point]): seq[string] =
+      for (t, v) in p:
+        result.add(
+          if v.isNaN:
+            "|"
+          else:
+            $int(v)
+        )
+    check shown(made.series[0].points) == @["90", "92", "|", "88", "|", "91"]
+    check shown(made.series[1].points) == @["0", "0", "|", "0", "|"]

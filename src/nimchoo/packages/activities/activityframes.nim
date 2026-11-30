@@ -12,7 +12,7 @@
 ## rules (`breaks`, `breakStyles`): a GPS error a red line; carried and manual bands, orange and green; a pause a grey
 ## band darker the longer it is, with one ride ticked only.
 
-import std/[math, options, strutils, times]
+import std/[math, options, sequtils, strutils, times]
 import ../../core/[errors, extension, ids]
 import ../altitude/[blend, stored]
 import ../channels/[kinds, stored]
@@ -74,11 +74,19 @@ func breakAt*(points: seq[Point], breaks: seq[Break]): seq[Point] =
     result.add (t, v)
 
 proc seriesOf(
+    st: Session, id: ActivityId, named: openArray[(string, seq[Point])]
+): PlotData {.raises: [StoreError].} =
+  ## Each series that has points, broken where the activity has a break of the kinds a line breaks at.
+  if named.anyIt(it[1].len > 0):
+    let (_, breaks) = readBreaks(st.db, id)
+    for (name, points) in named:
+      if points.len > 0:
+        result.series.add Series(name: name, points: breakAt(points, breaks))
+
+proc seriesOf(
     st: Session, id: ActivityId, points: seq[Point]
 ): PlotData {.raises: [StoreError].} =
-  if points.len > 0:
-    let (_, breaks) = readBreaks(st.db, id)
-    result.series.add Series(name: "default", points: breakAt(points, breaks))
+  seriesOf(st, id, [("default", points)])
 
 const
   deviceSeries = "device" ## the altitude the device recorded, faint beside the ride's
@@ -109,14 +117,15 @@ proc makeAltitude(
     for c in stretch:
       if c.alt.isSome:
         ride.add (int64(c.t), c.alt.get)
-  let (_, breaks) = readBreaks(st.db, id)
-  for (name, points) in [
-    ("default", ride),
-    (deviceSeries, flatPoints(layers.get.device)),
-    (terrainSeries, flatPoints(layers.get.ground)),
-  ]:
-    if points.len > 0:
-      result.series.add Series(name: name, points: breakAt(points, breaks))
+  seriesOf(
+    st,
+    id,
+    [
+      ("default", ride),
+      (deviceSeries, flatPoints(layers.get.device)),
+      (terrainSeries, flatPoints(layers.get.ground)),
+    ],
+  )
 
 func shownAs*(ch: ChannelKind): tuple[unit: string, factor: float] =
   ## How a channel is drawn: the unit, and what its value (in the channel's own unit) is multiplied by to give it.
@@ -133,16 +142,33 @@ proc isRun(st: Session, id: ActivityId): bool {.raises: [StoreError].} =
   let text = st.db.scalar(string, "select " & sportSql(":id"), id = id)
   sportParts(text).sport == "running"
 
+const
+  zeroSeries = "zero"
+    ## the readings of a cadence that are 0 (coasting, standing): drawn lighter
+  zeroLines = @[LineStyle(series: zeroSeries, opacity: 0.3, alone: false)]
+    ## (the author, 2026-11-30: zeros lighter, not left out, which hides coasting, nor in full, which is busy)
+
 proc cadenceOf(
     st: Session, id: ActivityId, run: bool, factor: float
 ): PlotData {.raises: [StoreError].} =
   ## The cadence, times `factor`, if the activity is a run (`run`) or is not one (not `run`); else nothing.
   if isRun(st, id) != run:
     return
-  var points: seq[Point]
+  # (each a line of its own, broken where the other has its readings, so that one stretch of zeros is not joined to the
+  # next)
+  func breakOff(line: var seq[Point], t: int64) =
+    if line.len > 0 and not line[^1][1].isNaN:
+      line.add (t, NaN)
+
+  var moving, still: seq[Point]
   for (t, v) in readChannel(st.db, id, chCadence):
-    points.add (int64(t), v * factor)
-  seriesOf(st, id, points)
+    if v > 0:
+      moving.add (int64(t), v * factor)
+      still.breakOff(int64(t))
+    else:
+      still.add (int64(t), 0.0)
+      moving.breakOff(int64(t))
+  seriesOf(st, id, [("default", moving), (zeroSeries, still)])
 
 proc makeCadence(
     st: Session, id: ActivityId
@@ -298,6 +324,7 @@ proc contributions*(): seq[Contribution] =
           # (whether it is a run: its sport)
         unit: shownAs(ch).unit,
         mark: mkLine,
+        lines: (if ch == chCadence: zeroLines else: @[]),
         axis: axActivity,
         makeActivity: made[ch],
         along: isDistance,
@@ -317,6 +344,7 @@ proc contributions*(): seq[Contribution] =
           tables: @["activity", "channel_series", "ride_break", "activity_tag"],
           unit: stepsUnit,
           mark: mkLine,
+          lines: zeroLines,
           axis: axActivity,
           makeActivity: makeSteps,
         ),
