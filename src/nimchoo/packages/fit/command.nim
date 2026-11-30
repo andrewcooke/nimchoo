@@ -18,7 +18,7 @@ import ../util/warnings/warnings
 {.push raises: [].}
 
 const
-  synopsis = "usage: nch fit [--csv] [--profile PATH] FILE"
+  commandName* = "fit" ## what the user types after `nch`
   intro = @[~"Read a FIT file and print its messages."]
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
@@ -27,7 +27,7 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction and the options, wrapped to the room.
-  usageOf(synopsis, room, intro, fitSpec().docs)
+  usageOf(commandName, "", fitSpec().argsDoc, room, intro)
 
 const isoFormat = "yyyy-MM-dd'T'HH:mm:ss"
 

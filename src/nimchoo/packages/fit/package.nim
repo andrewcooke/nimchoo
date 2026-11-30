@@ -13,7 +13,7 @@ const package* = Package(
   fragments: @[],
   commands: @[
     CommandDecl(
-      name: "fit",
+      name: command.commandName,
       summary: "read a FIT file and print it",
       run: command.run,
       args: command.args,

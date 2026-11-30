@@ -11,14 +11,18 @@ type
     csv*: bool ## SDK-format CSV, not text
     profile*: Option[string] ## the profile to use instead of the system standard
 
+  FitMode = enum ## its one mode
+    fmRead
+
   Raw = object ## what the options fill in
     help, csv: bool
     profile: string
-    files: seq[string]
+    file: string ## (exactly one: the mode says so)
 
 func fitSpec*(): Spec[Raw] =
-  ## The options of `nch fit`; the file is the positional argument.
+  ## The options of `nch fit`, and its mode; the file is the positional argument.
   Spec[Raw](
+    modes: @[mode("[--csv] [--profile PATH] FILE", ~"print the messages of a FIT file")],
     opts: @[
       flag(
         Raw, ["--csv"], csv, ~"SDK-format CSV (including definitions) instead of text"
@@ -33,18 +37,16 @@ func fitSpec*(): Spec[Raw] =
       ),
       helpFlag(Raw),
     ],
-    positionalDoc: PositionalDoc(completion: Completion(kind: ckFile)),
+    positionalDoc: PositionalDoc(name: "FILE", completion: Completion(kind: ckFile)),
     positional: proc(p: var Raw, arg: string): Problem {.nimcall, raises: [].} =
-      p.files.add arg
+      p.file = arg
       fine,
   )
 
-func finish(raw: Raw): Parsed[Params] =
-  if raw.files.len != 1:
-    return problemWith[Params](~"expected exactly one FILE")
+func finish(mode: FitMode, raw: Raw): Parsed[Params] =
   parsedOk(
     Params(
-      file: raw.files[0],
+      file: raw.file,
       csv: raw.csv,
       profile: (if raw.profile.len > 0: some(raw.profile)
       else: none(string)),
@@ -52,5 +54,5 @@ func finish(raw: Raw): Parsed[Params] =
   )
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
-  ## `nch fit [--csv] [--profile PATH] FILE`.
-  parseCommand(args, fitSpec(), Raw(), finish)
+  ## The command line, in its one mode.
+  parseModes(args, fitSpec(), Raw(), finish)

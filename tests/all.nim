@@ -55,7 +55,7 @@ import
     test_basetype, test_header, test_time, test_tokens, test_decode, test_sdkcsv,
     test_fuzz,
   ]
-import ./fit/test_command
+import ./fit/[test_command, test_params]
 import ./util/bytes/test_bytes
 import ./util/bytes/test_leb128
 import ./fit/test_load_errors
