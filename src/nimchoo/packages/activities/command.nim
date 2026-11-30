@@ -30,11 +30,6 @@ import ../user/session
 
 {.push raises: [].}
 
-const synopsis =
-  """usage: nch [--db PATH] [--user NAME] activities [CRITERIA [--within | --also]] [--select] [-v]
-       nch [--db PATH] [--user NAME] activities --all [--select]
-       nch [--db PATH] [--user NAME] activities [CRITERIA [--within] | --all] --delete"""
-
 const intro = ~~"""
   show the activities of the selection: the ones that other commands (`climbs`, `map` ...) use unless they are told otherwise.  with criteria (or `--all`), what is shown is found in these steps:
   1. start with all your activities.
@@ -64,9 +59,16 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   criteriaSpec(g.extensions.get(activityCriterion)).argsDoc
 
 proc usageText*(room: Room, offered: seq[Criterion] = @[]): seq[Line] =
-  ## The usage: the synopsis, the introduction, the options (made from their descriptions) and the notes, all wrapped to
-  ## `room` (the synopsis lines are not).
-  usageOf(synopsis, room, intro, criteriaSpec(offered).docs, notes)
+  ## The usage: the synopsis (made from the modes), the introduction, the options (made from their descriptions) and the
+  ## notes, all wrapped to `room`.
+  let spec = criteriaSpec(offered)
+  usageOf(
+    modeSynopsis(commandName, dbAndUser, spec.modes, room),
+    room,
+    intro,
+    spec.docs,
+    notes,
+  )
 
 func radiusText(x: float): string =
   ## 100.0 -> "100", 2.5 -> "2.5"

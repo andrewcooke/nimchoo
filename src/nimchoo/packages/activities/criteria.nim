@@ -58,13 +58,12 @@ type
     ## What the options of `nch activities` fill in as they are read (`finish` makes the `Request` of it).
     c: Collected
     steps: Steps ## --all, --select, --also, --within
-    delete, rename, verbose, invert: bool
+    verbose, invert: bool
     newest, oldest: Option[int] ## `--newest N`, `--oldest N`
     help: bool
     zone: Timezone
     offered: seq[Criterion] ## the criteria other packages offer
     where: Where ## --from, --near and --radius
-    datesGiven, rangeGiven: bool ## --dates was given; --after or --before was
     criteriaGiven: bool ## some option other than those that say what to display
 
 func takeCount(p: var ListState, name, value: string, oldest: bool): Problem =
@@ -250,7 +249,6 @@ proc takeActive(p: var ListState, name, v: string): Problem {.nimcall.} =
 proc takeWhen(p: var ListState, v: string, before: bool): Problem =
   ## --after T, --before T: the instant as written.
   p.criteriaGiven = true
-  p.rangeGiven = true
   let t = parseWhen(v, p.zone)
   if t.isNone:
     return refuse(~"cannot read the time '{v}' (use 2018-08-27 or 2018-08-27T09:30)")
@@ -265,7 +263,6 @@ proc takeDates(
 ): Problem {.nimcall.} =
   ## --dates DATE...: the activities of those days.
   p.criteriaGiven = true
-  p.datesGiven = true
   for v in values:
     if v.strip.len == 0:
       continue
@@ -279,10 +276,8 @@ proc takeDates(
   fine
 
 func takeGps(p: var ListState, wanted: Gps): Problem =
-  ## --gps and --no-gps, which contradict each other.
+  ## --gps and --no-gps (one or the other: the modes say so).
   p.criteriaGiven = true
-  if p.c.gps.isSome and p.c.gps.get != wanted:
-    return refuse(~"`--gps` and `--no-gps` cannot be used together")
   p.c.gps = some(wanted)
   fine
 
@@ -293,10 +288,65 @@ const words* = Words(
   selection: "selection",
 ) ## how the activities are named in the steps that involve the selection
 
+type ActivityMode = enum
+  ## what the command line may be: each a line of the synopsis (`activityModes`)
+  amSelection
+  amFound
+  amAll
+  amDelete
+  amRename
+
+func activityModes(): seq[Mode] =
+  ## The modes, in the order of `ActivityMode`.
+  @[
+    mode("[-v]", ~"the selection"),
+    mode(
+      "CRITERIA [--within | --also] [--select] [-v]",
+      ~"the activities the criteria find",
+    ),
+    mode("--all [-n N | --oldest N] [--select] [-v]", ~"every activity"),
+    mode("[CRITERIA [--within] | --all [-n N | --oldest N]] --delete", ~"delete them"),
+    mode(
+      "[CRITERIA [--within] | --all [-n N | --oldest N]] --rename", ~"name them again"
+    ),
+  ]
+
+func written(d: OptDoc): string =
+  ## An option as a mode's line writes it: its first name, and its value.
+  result = d.names[0]
+  case d.arity
+  of aFlag:
+    discard
+  of aOne, aList:
+    result.add " " & d.metavar.get
+  of aOptional:
+    result.add " [" & d.metavar.get & "]"
+
+func activityPieces(offered: seq[Criterion]): seq[Piece] =
+  ## The pieces of the modes' lines: the filters, those other packages offer among them (known when the program runs).
+  var contributed = ""
+  for o in offered:
+    contributed.add " [" & written(o.doc) & "]"
+  @[
+    placePiece(true),
+    piece(
+      "FILTERS",
+      "[--names TEXT...] [--starts TEXT...] [--paths TEXT...] [--tags TAG...]" &
+        contributed &
+        " [--distance RANGE] [--active RANGE] [--dates DATE... | [--after TIME] [--before TIME]]" &
+        " [--gps | --no-gps] [PLACE] [--radius DISTANCE]",
+      ~"a filter (`--names`, `--tags`, `--distance` ...)",
+    ),
+    piece("LIMIT", "-n N | --oldest N", ~"`-n` or `--oldest`"),
+    piece("CRITERIA", "FILTERS [--invert] [LIMIT] | LIMIT", ~"criteria"),
+  ]
+
 proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
-  ## The options of `nch activities`, in the order the usage lists them, each with its help; the criteria that other
-  ## packages offer come after the sports, names and paths.
+  ## The options of `nch activities`, in the order the usage lists them, each with its help, and its modes; the criteria
+  ## that other packages offer come after the sports, names and paths.
   result = Spec[ListState](
+    modes: activityModes(),
+    pieces: activityPieces(offered),
     opts:
       @[
         listOption[ListState](
@@ -412,7 +462,7 @@ proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
           false,
           "",
           ~"name the activities again (with no criteria and no `--all`, those of the selection): where each started and what it is called, from the places and your landmarks as they are now (after `nch landmarks --add`, say)",
-          body = (p.rename = true; fine),
+          body = fine, # (the mode says it)
         ),
         custom(
           ListState,
@@ -420,7 +470,7 @@ proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
           false,
           "",
           ~"delete the activities (with no criteria and no `--all`, those of the selection) and everything made from them: coordinates, route, heart rate, impulses, efforts.  The climbs found in them stay (they are shared), and so do the names on those.  The file of an activity is forgotten as well: importing its folder again would bring the activity back.  It asks first, saying what would be deleted (`-y` answers yes; with no terminal and no `-y` nothing is deleted)",
-          body = (p.delete = true; fine),
+          body = fine, # (the mode says it)
         ),
         custom(
           ListState,
@@ -431,7 +481,7 @@ proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
           body = (p.verbose = true; fine),
         ),
         helpFlag(ListState),
-      ]
+      ],
   )
   var at = 0
     # (the offered ones go before --distance: with the criteria that say what an activity is called or where)
@@ -490,44 +540,13 @@ func filtersOf(c: Collected, w: Where): seq[Filter] =
   if passes.isSome:
     result.add Filter(kind: ftNear, place: passes.get, radius: w.radius)
 
-func finish(st: ListState): Parsed[Request] =
-  ## What was read, if the options go together: the action on the scope.  (What the types cannot say is refused here.)
-  func bad(why: Line): Parsed[Request] =
-    problemWith[Request](why)
-
+func finish(mode: ActivityMode, st: ListState): Parsed[Request] =
+  ## What was read, in the mode found (the modes say what goes together): the action on the scope.
   var w = st.where
-  w.settle() # (--radius alone: around where the latest started; never refused here)
-  let filters = filtersOf(st.c, w)
-  let given = st.criteriaGiven or w.given
-  if st.steps.all and filters.len > 0:
-    return bad(
-      ~"`--all` is every activity: it does not go with criteria (`--newest` and `--oldest` do)"
-    )
-  if st.delete and (st.steps.select or st.verbose):
-    return bad(~"`--delete` shows nothing: it does not go with `--select` or `-v`")
-  if st.rename and (st.delete or st.steps.select or st.verbose):
-    return bad(
-      ~"`--rename` shows nothing: it does not go with `--delete`, `--select` or `-v`"
-    )
-  if (st.delete or st.rename) and st.steps.also:
-    return bad(
-      ~"`--also` adds the whole selection to what is found: `--delete` and `--rename` do not take it (it is too easy to act on more than was meant)"
-    )
-  let stepsWrong = stepProblem(st.steps, given, words)
-  if stepsWrong.isSome:
-    return bad(stepsWrong.get)
-  if st.invert and filters.len == 0:
-    return bad(
-      ~"`--invert` needs a criterion to invert (`--tags`, `--names`, `--distance` ...)"
-    )
-  if st.newest.isSome and st.oldest.isSome:
-    return bad(~"`--newest` and `--oldest` cannot be used together")
-  if st.datesGiven and st.rangeGiven:
-    return bad(
-      ~"`--dates` are days of their own: they do not go with `--after` or `--before`"
-    )
+  w.settle() # (--radius alone: around where the latest started)
   if st.c.afterT.isSome and st.c.beforeT.isSome and st.c.afterT.get >= st.c.beforeT.get:
-    return bad(~"`--after` is not before `--before`")
+    return problemWith[Request](~"`--after` is not before `--before`")
+  let filters = filtersOf(st.c, w)
   let limit =
     if st.newest.isSome:
       some(Limit(kind: lkNewest, count: st.newest.get))
@@ -536,16 +555,17 @@ func finish(st: ListState): Parsed[Request] =
     else:
       none(Limit)
   let action =
-    if st.delete:
+    case mode
+    of amDelete:
       Action(kind: akDelete)
-    elif st.rename:
+    of amRename:
       Action(kind: akRename)
-    else:
+    of amSelection, amFound, amAll:
       Action(kind: akList, verbose: st.verbose, select: st.steps.select)
   let scope =
     if st.steps.all:
       Scope(kind: scAll, allLimit: limit)
-    elif given:
+    elif st.criteriaGiven or w.given:
       Scope(
         kind: scMatching,
         filters: filters,
@@ -566,7 +586,7 @@ proc parseArgs*(
   ## `--newest N` (or `-n N`), `--oldest N`, `--invert`, `--all` (every activity), `--select`
   ## (keep what is listed as the selection), and `-v`/`--verbose` (what to display).  With no
   ## criterion and no `--all` it is the selection that is meant.
-  parseCommand(
+  parseModes(
     args, criteriaSpec(offered), ListState(zone: zone, offered: offered), finish
   )
 

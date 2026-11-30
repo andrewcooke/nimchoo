@@ -147,6 +147,7 @@ suite "climbs params: criteria":
     check w.select and w.among == amSelection
     check parseArgs(@["--ridden", "--also", "--select"]).problem == ""
     check parseArgs(@["--also"]).problem == "`--also` goes with criteria"
+    check parseArgs(@["--within"]).problem == "`--within` goes with criteria"
     check parseArgs(@["--within", "--all"]).problem ==
       "`--within` does not go with `--all`"
     check parseArgs(@["--ridden", "--within", "--also"]).problem ==

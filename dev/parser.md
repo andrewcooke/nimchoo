@@ -1,9 +1,10 @@
 # The command line parser: modes declared, not checked by hand (the design, 2026-11-30)
 
 Done: step 1 (`core/modes`, `parseModes`, completion by mode, the synopsis from the modes), step 2 (plot and map,
-the pages' addresses from the worker's mode) and step 3 (climbs; `near.placePiece`).  Agreed by the author (2026-11-30), with the decisions at the end; revised the same day after a critical review (a fresh
-reader: the flat lines did not fit activities, the overlap test and the messages were wrong; section "The review").  Not
-started.  TODO.md, "Foundations" 1; option B chosen: each command declares its modes, and the parser refuses what no mode
+the pages' addresses from the worker's mode), step 3 (climbs; `near.placePiece`) and step 4's activities (tags and ff
+next).  `--within` alone is refused in activities and climbs (the author, 2026-11-30: it would only show the selection).  Agreed by the author (2026-11-30), with the decisions at the end; revised the same day after a critical review (a fresh
+reader: the flat lines did not fit activities, the overlap test and the messages were wrong; section "The review").
+TODO.md, "Foundations" 1; option B chosen: each command declares its modes, and the parser refuses what no mode
 lists.
 
 ## Why

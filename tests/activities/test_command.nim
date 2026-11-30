@@ -262,7 +262,7 @@ suite "list: the command":
 
   test "--also and --within go only where they mean something":
     let db = world("refused", true)
-    check list(db, "--within") == exitOk # (the default made explicit: the selection)
+    check list(db, "--within") == exitUsage # (alone it would only show the selection)
     check list(db, "--also") == exitUsage
     check list(db, "--within", "--all") == exitUsage
     check list(db, "--within", "--also", "--names", "x") == exitUsage

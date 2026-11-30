@@ -93,7 +93,7 @@ suite "list: the command line":
       cmdline("--all").params.scope.kind == scAll
     check cmdline("--tags", "sport:cycling*", "--select").params.action.select and
       cmdline("--tags", "sport:cycling*").params.scope.kind == scMatching
-    check cmdline("--select").problem.contains("needs criteria or `--all`")
+    check cmdline("--select").problem == "`--select` goes with criteria or `--all`"
     check cmdline("--newest", "1").params.scope.kind == scMatching
       # (a limit searches all, too)
 
@@ -165,15 +165,12 @@ suite "list: the command line":
       check cmdline("--newest", bad).problem.contains("number of activities")
     check cmdline("--oldest").problem.contains("needs a value")
   test "--all does not go with --radius, as it does not with --from latest":
-    check cmdline("--all", "--from", "latest").problem.contains(
-      "does not go with criteria"
-    )
-    check cmdline("--all", "--radius", "3km").problem.contains(
-      "does not go with criteria"
-    )
-    check cmdline("--all", "--near", "Farellones").problem.contains(
-      "does not go with criteria"
-    )
+    check cmdline("--all", "--from", "latest").problem ==
+      "`--from` does not go with `--all`"
+    check cmdline("--all", "--radius", "3km").problem ==
+      "`--radius` does not go with `--all`"
+    check cmdline("--all", "--near", "Farellones").problem ==
+      "`--near` does not go with `--all`"
   test "--radius on its own means --from latest":
     let c = fs("--radius", "5km")
     check c.find(ftFrom).place.refers == rfLatest and c.startKm == 5.0 and
@@ -348,13 +345,12 @@ suite "list: the command line":
     check fs("--near", "1,2").passKm == 1.0
     check fs("--near", "1,2", "--radius", "3km").passKm == 3.0
   test "--all is every activity: it does not go with criteria, but with the limits":
-    check cmdline("--all", "--tags", "sport:cycling*").problem.contains(
-      "does not go with criteria"
-    )
+    check cmdline("--all", "--tags", "sport:cycling*").problem ==
+      "`--tags` does not go with `--all`"
     check cmdline("--all", "--newest", "1").problem == ""
     check cmdline("--all", "--select").problem == ""
     check cmdline("--all", "-h").problem == ""
-    check cmdline("--all", "--invert").problem.contains("needs a criterion")
+    check cmdline("--all", "--invert").problem == "`--invert` does not go with `--all`"
 
   test "problems":
     check cmdline("--radius", "x", "--near", "1,2").problem.contains("radius")
@@ -371,9 +367,8 @@ suite "list: the command line":
     check cmdline("--dates", "2018-08-27T09:00").problem.contains("takes dates")
     check cmdline("--dates", "2018-08-27", "soon").problem.contains("takes dates")
     check cmdline("--dates").problem.len > 0
-    check cmdline("--dates", "2018-08-27", "--before", "2018-09-01").problem.contains(
-      "do not go with `--after` or `--before`"
-    )
+    check cmdline("--dates", "2018-08-27", "--before", "2018-09-01").problem ==
+      "`--dates` and `--before` cannot be used together"
     check cmdline("--bogus").problem.contains("unexpected")
     check cmdline("-h").help
 
@@ -627,9 +622,10 @@ suite "list: --paths":
 suite "list: --invert":
   test "it is a criterion on its own, and needs something to invert":
     check parseArgs(@["--tags", "sport:cycling*", "--invert"], utcZone).params.scope.invert
-    check parseArgs(@["--invert"], utcZone).problem.contains("needs a criterion")
+    check parseArgs(@["--invert"], utcZone).problem ==
+      "`--invert` goes with a filter (`--names`, `--tags`, `--distance` ...)"
     check parseArgs(@["--invert", "--newest", "2"], utcZone).problem.contains(
-      "needs a criterion"
+      "`--invert` goes with a filter"
     ) # (limits are not criteria)
     check parseArgs(@["--invert", "--gps"], utcZone).problem == ""
     check parseArgs(@["--invert", "--distance", "40km-"], utcZone).problem == ""
@@ -702,10 +698,10 @@ suite "list: --delete":
     check parseArgs(@["--tags", "sport:cycling*", "--delete"], utcZone).params.scope.kind ==
       scMatching
     check parseArgs(@["--all", "--delete", "-y"], utcZone).problem == ""
-    check parseArgs(@["--delete", "--select"], utcZone).problem.contains(
-      "shows nothing"
-    )
-    check parseArgs(@["--delete", "-v"], utcZone).problem.contains("shows nothing")
+    check parseArgs(@["--delete", "--select"], utcZone).problem ==
+      "`--select` does not go with `--delete`"
+    check parseArgs(@["--delete", "-v"], utcZone).problem ==
+      "`-v` does not go with `--delete`"
 
 suite "list: the usage":
   test "every option has a description (the compiler asks for it)":
