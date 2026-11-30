@@ -134,7 +134,7 @@ modes with no key are.  Then, the first that applies:
      does go: "`--rename` goes with `--edit NAME`", "`--select` goes with criteria or `--all`" (the keys of the shown modes
      that allow it, a piece by its words; if only hidden modes allow it, rule 4);
    * an option whose form lacks a part it goes with (its outer part, or a required part beside it): "`--activity` goes
-     with `--frame`", "`--invert` goes with a filter (`--names`, `--tags`, `--distance` ...)";
+     with `--frame FRAME`", "`--invert` goes with a filter (`--names`, `--tags`, `--distance` ...)";
    * an at-most-one set broken: "`--within` and `--also` cannot be used together";
    * a required part missing: "`--edit` needs one of `--rename NEW`, `--auto`, `--retire`, `--unretire`";
 4. an option that only a hidden mode takes: "`--frame` is for programs (with `--worker`)".
