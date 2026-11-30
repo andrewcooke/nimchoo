@@ -6,16 +6,17 @@
 ## is missing in time).  A frame is made for each channel of the list (`channels/kinds.nim`), so a channel added there is
 ## drawn here with no more code.  The speed is drawn in km/h and the distance in km (`shownAs`); the distance is the
 ## device's, else the distance along the positions, and can be the x axis (`along`): the device's distance does not
-## advance while the timer is off, so on that axis every break is a gap of no width.  A run's cadence is drawn as steps
-## a minute (`steps`, twice what the device records: the FIT standard counts one foot's strides), so the cadence frame
-## holds every other sport, in rpm, and each axis has one unit.  The breaks themselves are a frame of
+## advance while the timer is off, so on that axis every break is a gap of no width.  The cadence of an activity on foot
+## (a run, a walk) is drawn as steps a minute (`steps`, twice what the device records: the FIT standard counts one foot's
+## strides), with the device's doublings undone (`channels/cadence`), so the cadence frame holds every other sport, in rpm,
+## and each axis has one unit.  The breaks themselves are a frame of
 ## rules (`breaks`, `breakStyles`): a GPS error a red line; carried and manual bands, orange and green; a pause a grey
 ## band darker the longer it is, with one ride ticked only.
 
 import std/[math, options, sequtils, strutils, times]
 import ../../core/[errors, extension, ids]
 import ../altitude/[blend, stored]
-import ../channels/[kinds, stored]
+import ../channels/[cadence, kinds, stored]
 import ../db/statement
 import ../fit/time
 import ../geo/geo
@@ -89,7 +90,9 @@ proc seriesOf(
   seriesOf(st, id, [("default", points)])
 
 const
-  deviceSeries = "device" ## the altitude the device recorded, faint beside the ride's
+  deviceSeries = "device"
+    ## what the device recorded, faint beside what is shown: the altitude beside the ride's, a cadence on foot beside it
+    ## undoubled
   terrainSeries = "terrain" ## the height of the ground under the ride, faint beside it
   altitudeLines = @[
     LineStyle(series: deviceSeries, opacity: 0.6, alone: true),
@@ -137,10 +140,13 @@ func shownAs*(ch: ChannelKind): tuple[unit: string, factor: float] =
   of chHeartRate, chCadence, chTemperature, chPower:
     (specs[ch].unit, 1.0)
 
-proc isRun(st: Session, id: ActivityId): bool {.raises: [StoreError].} =
-  ## Whether the activity is a run (its sport: `tags/sport`).
+const footSports = ["running", "walking", "hiking"]
+  ## the sports on foot, whose cadence is a step counter's (the FIT standard counts one foot's strides a minute)
+
+proc isOnFoot(st: Session, id: ActivityId): bool {.raises: [StoreError].} =
+  ## Whether the activity is on foot (its sport: `tags/sport`).
   let text = st.db.scalar(string, "select " & sportSql(":id"), id = id)
-  sportParts(text).sport == "running"
+  sportParts(text).sport in footSports
 
 const
   zeroSeries = "zero"
@@ -149,10 +155,11 @@ const
     ## (the author, 2026-11-30: zeros lighter, not left out, which hides coasting, nor in full, which is busy)
 
 proc cadenceOf(
-    st: Session, id: ActivityId, run: bool, factor: float
+    st: Session, id: ActivityId, onFoot: bool, factor: float
 ): PlotData {.raises: [StoreError].} =
-  ## The cadence, times `factor`, if the activity is a run (`run`) or is not one (not `run`); else nothing.
-  if isRun(st, id) != run:
+  ## The cadence, times `factor`, if the activity is on foot (`onFoot`) or is not (not `onFoot`); else nothing.  On foot
+  ## the device's doublings are undone (`channels/cadence`), and what it recorded is a faint line beside.
+  if isOnFoot(st, id) != onFoot:
     return
   # (each a line of its own, broken where the other has its readings, so that one stretch of zeros is not joined to the
   # next)
@@ -160,20 +167,29 @@ proc cadenceOf(
     if line.len > 0 and not line[^1][1].isNaN:
       line.add (t, NaN)
 
-  var moving, still: seq[Point]
-  for (t, v) in readChannel(st.db, id, chCadence):
+  let recorded = readChannel(st.db, id, chCadence)
+  let shown =
+    if onFoot:
+      undoubled(recorded)
+    else:
+      recorded
+  var moving, still, device: seq[Point]
+  for i, (t, v) in shown:
     if v > 0:
       moving.add (int64(t), v * factor)
       still.breakOff(int64(t))
+      if onFoot:
+        device.add (int64(t), recorded[i][1] * factor)
     else:
       still.add (int64(t), 0.0)
       moving.breakOff(int64(t))
-  seriesOf(st, id, [("default", moving), (zeroSeries, still)])
+      device.breakOff(int64(t))
+  seriesOf(st, id, [("default", moving), (zeroSeries, still), (deviceSeries, device)])
 
 proc makeCadence(
     st: Session, id: ActivityId
 ): PlotData {.nimcall, raises: [StoreError].} =
-  ## The cadence in rpm, of anything but a run.
+  ## The cadence in rpm, of anything not on foot.
   cadenceOf(st, id, false, 1.0)
 
 const stepsUnit = "steps/min"
@@ -181,7 +197,8 @@ const stepsUnit = "steps/min"
 proc makeSteps(
     st: Session, id: ActivityId
 ): PlotData {.nimcall, raises: [StoreError].} =
-  ## A run's steps a minute: twice the cadence its device records (one foot's strides a minute).
+  ## The steps a minute of an activity on foot: twice the cadence its device records (one foot's strides a minute), its
+  ## doublings undone.
   cadenceOf(st, id, true, 2.0)
 
 template channelMaker(ch: ChannelKind): MakeActivityPlot =
@@ -312,7 +329,7 @@ proc contributions*(): seq[Contribution] =
             if isDistance:
               " (else along its positions); can be the x axis, and is drawn with several rides only"
             elif ch == chCadence:
-              " (not of a run: see steps)"
+              " (not of a run or a walk: see steps)"
             else: ""
           ),
         shown: ch in shownChannels,
@@ -338,13 +355,14 @@ proc contributions*(): seq[Contribution] =
           subject: activitySubject.name,
           name: "steps",
           summary:
-            "the steps a minute of a run: twice the cadence its device recorded, which counts one foot",
+            "the steps a minute of a run or a walk: twice the cadence its device recorded, which counts one foot, with the device's doublings undone (what it recorded faint, with one ride)",
           shown: false,
           readsSelection: true,
           tables: @["activity", "channel_series", "ride_break", "activity_tag"],
           unit: stepsUnit,
           mark: mkLine,
-          lines: zeroLines,
+          lines:
+            zeroLines & @[LineStyle(series: deviceSeries, opacity: 0.6, alone: true)],
           axis: axActivity,
           makeActivity: makeSteps,
         ),

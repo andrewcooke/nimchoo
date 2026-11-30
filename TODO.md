@@ -138,6 +138,10 @@ next instance, and write the visual rules down in one place (C).  Every item is 
 * **Each ride's own time zone** (the author, 2026-11-26): from where it was (the date and the positions), not from the
   device (`utc_offset_s` is gone: 2026-11-26).  Needs a source of time-zone boundaries:
   look for one first (licence, size, whether SpatiaLite can query it).  Now every time is shown in the user's zone.
+* **Pace on the plot of an activity** (the author, 2026-11-30): min/km beside the speed, for runs and walks especially.
+  Options to weigh: a frame of its own (`pace`, a panel), or on the speed's panel with a second scale on the right (the
+  page draws one y axis a panel now); pace is the inverse of speed, so standing still is infinite: say how it is drawn
+  (a gap, or capped).
 * **The plot and the map together** (the author, 2026-11-30): either tie them (the plot's cursor shown on the map, and
   perhaps the reverse: dev/plot-activity.md, "not now: the plot's cursor linked to the map", says how: `BroadcastChannel`
   between the pages, and a frame with the full track and its times), or a slider of progress on the map (a marker along the
