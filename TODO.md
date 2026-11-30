@@ -12,9 +12,11 @@ channel of the list), and a run's cadence is its own frame, `steps` (2026-11-26)
 
 ## Soon (asked 2026-11-30: as soon as the altitude questions are done)
 
-* **`--stop` of a view ignores the rest of the line** (the author, 2026-11-30): `nch plot activity --stop` stops the server
-  and does nothing more.  Wanted: stop first, then go on with a new server (as if `--stop` were a restart).  Check `web/view`
-  (the web options are done once for every view) and what `--start` means beside it.
+* **A server of an old build is restarted** (the author, 2026-11-30, option c): after `nimble prod` the server already
+  running is the old program and serves old pages; `--stop` was used to get round that (and ignored the rest of the
+  line: the parser's design, below).  Each view command asks the running server which build it is (the version and the
+  commit, as `nch --version` says) and restarts it when it differs; `--stop` stays a plain stop (`--restart` only if
+  wanted).  Check `web/view` and the server's handshake.
 
 ## Next: consistency (proposed 2026-11-20; each decision open, to be taken one at a time with the author)
 
@@ -118,6 +120,17 @@ next instance, and write the visual rules down in one place (C).  Every item is 
   written to the cache, each read of a cell splitting its file into four around the cell and keeping the smaller files
   (a spatial index built lazily; more generated files to name, make safe against a crash, and delete with `nch cache`).
   Time the largest country first.
+
+7. **The command line parser: what is allowed is declared, not checked by hand** (the author, 2026-11-30: the parser is too
+   accepting, again).  Now each command's `Raw` takes any option, and a hand-written step turns it into the params (a
+   variant on the action), checking the combinations it thinks of; one it forgets is silently ignored (`--stop` with a
+   subject; a repeated single-value option keeps the last).  No library fits (std/parseopt only splits words; cligen,
+   nim-argparse and docopt have none of our styled help, completion, units or variant params).  Options: (A) relations in
+   the spec (`exclusive`, `requires`, at most once); (B, recommended) **modes in the spec**: each command declares its modes
+   (the variants it has: serve, `--file`, `--worker`, `--stop`; list, edit, delete ...), each with the options it takes and
+   how many positionals; the parser finds the mode and refuses what it does not list (forgetting is an error, not
+   silence), single-value options at most once, and the usage and completion say what goes with each mode; (C) only the
+   generic rules.  First a design note with two commands (a view and `climbs`), agreed before the others are converted.
 
 ## Features and ideas, unordered
 
