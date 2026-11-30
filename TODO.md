@@ -51,6 +51,10 @@ blend, the tests in parallel, completion of positionals, each view's default sub
 * **A spike in the speed at the start of an activity** (the author, 2026-11-30, the walk of 2024-04-07): probably GPS
   (the device's speed from GPS before its fix settles).  Look at the records, and whether `channels` should drop or the
   plot mark the first readings, as the cadence's doublings are undone.
+* **Steps: drop the runs at exactly 120** (the author, 2026-11-30): on the plot of steps, contiguous readings of exactly
+  120 that stand isolated on one side or the other look false; filtering them out might help.  Beside the undoing of the
+  doublings (`channels/cadence.nim`, `undoubled`).  First look at examples together: what "isolated" means (a gap, or a
+  jump in value, on at least one side), and how long a run may be.
 * **The plot's wheel scrolls the page outside a chart** (the author, 2026-11-30): over a chart the wheel zooms, as now;
   when a turn of the wheel starts outside every chart (between panels, the list of rides) it scrolls the page.  The
   listener is on the panels' container (`plot/page.html`, "The wheel zooms every panel ..."), so it catches the wheel
