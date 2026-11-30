@@ -85,11 +85,11 @@ const
   deviceSeries = "device" ## the altitude the device recorded, faint beside the ride's
   terrainSeries = "terrain" ## the height of the ground under the ride, faint beside it
   altitudeLines = @[
-    LineStyle(series: deviceSeries, opacity: 0.3, alone: true),
+    LineStyle(series: deviceSeries, opacity: 0.6, alone: true),
     LineStyle(series: terrainSeries, opacity: 0.3, alone: true),
   ]
     ## the two the ride's altitude is made from, faint and with one ride only (the author, 2026-11-30: to see what the
-    ## blend keeps and what it drops)
+    ## blend keeps and what it drops); the device's less faint than the terrain's, so that the two can be told apart
 
 func flatPoints(stretches: seq[seq[Height]]): seq[Point] =
   for stretch in stretches:
