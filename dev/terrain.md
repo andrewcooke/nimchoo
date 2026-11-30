@@ -184,7 +184,9 @@ done when the altitude is read, so σ can change without rewriting anything.  Th
    1,052 to 1,125 m after; Cuesta de Chacabuco 659 m and 677 m; Cerro El Medio 893 m and 888 m).  To look at in step 4:
    some climbs are gone or changed whose names suggest real ones (Cerro La Botica, 327 m; Cerro Los Pirques, 122 m):
    renamed, joined to a neighbour, or lost.
-4. **Choose σ** (decision 2): the confirmed climbs' gains, before-and-after lists of the climbs, plotted rides.
+4. **Choose σ** (decision 2): the confirmed climbs' gains, before-and-after lists of the climbs, plotted rides.  To help
+   (the author, 2026-11-30): with one ride ticked, `nch plot activity` draws the device's altitude and the terrain's raw
+   heights faint beside the ride's altitude (`LineStyle` of `plot/frames`).
 5. **Text**: the top of `climbs/profile.nim` (its "barometric and clean"), the frame's summary ("from its positions,
    after cleaning"), the usage of `climbs` ("from the altitude"), NOTICE (the attribution), TODO.md, dev/HISTORY.md.
 

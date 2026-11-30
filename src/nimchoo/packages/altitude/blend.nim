@@ -11,7 +11,8 @@
 ## Worked out within each stretch of riding (never across a break: importer/track.nim), over the distance along the ground
 ## (from the positions, as `climbs/profile` does): the values are put on even steps of `stepM` (straight lines between the
 ## positions that have one), smoothed by a Gaussian of `sigmaM` that ignores the steps with none (each sum divided by the
-## weights of the values it had), and read back at each position.  Pure, but for `rideAltitude`, which reads the database.
+## weights of the values it had), and read back at each position.  Pure, but for `rideLayers` and `rideAltitude`, which read
+## the database (`rideLayers` also gives the two the altitude is made from, for the plot to show beside it).
 
 import std/[math, options]
 import ../db/store
@@ -142,15 +143,39 @@ func groundOf(
         none(float)
     )
 
+type Layers* = object
+  ## A ride's altitude and what it is made from, each by stretch of riding (as `readTrack` gives them).
+  ride*: Track
+    ## the positions, with the ride's altitude in place of the device's (where there is one)
+  device*, ground*: seq[seq[Height]]
+    ## as they are: the device's altitude and the height of the ground, at each position that has one
+
+proc rideLayers*(db: DbConn, id: ActivityId): Option[Layers] {.raises: [StoreError].} =
+  ## The activity's altitude and the two it is blended from; none if the heights of the ground have not been stored for
+  ## it (yet: `fill.nim`).
+  let heights = readHeights(db, id)
+  if heights.isNone:
+    return none(Layers)
+  var layers = Layers(ride: readTrack(db, id))
+  for stretch in layers.ride.mitems:
+    let ground = groundOf(stretch, heights.get)
+    var device, terrain: seq[Height]
+    for i, c in stretch:
+      if c.alt.isSome:
+        device.add (c.t, c.alt.get)
+      if ground[i].isSome:
+        terrain.add (c.t, ground[i].get)
+    layers.device.add device
+    layers.ground.add terrain
+    let blended = blendStretch(stretch, ground)
+    for i in 0 ..< stretch.len:
+      stretch[i].alt = blended[i]
+  some(layers)
+
 proc rideAltitude*(db: DbConn, id: ActivityId): Option[Track] {.raises: [StoreError].} =
   ## The activity's positions by stretch (`readTrack`), each with the ride's altitude in place of the device's; none if
   ## the heights of the ground have not been stored for it (yet: `fill.nim`).
-  let heights = readHeights(db, id)
-  if heights.isNone:
+  let layers = rideLayers(db, id)
+  if layers.isNone:
     return none(Track)
-  var track = readTrack(db, id)
-  for stretch in track.mitems:
-    let blended = blendStretch(stretch, groundOf(stretch, heights.get))
-    for i in 0 ..< stretch.len:
-      stretch[i].alt = blended[i]
-  some(track)
+  some(layers.get.ride)

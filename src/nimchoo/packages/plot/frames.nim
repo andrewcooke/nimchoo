@@ -71,6 +71,13 @@ type
     alone*: bool
       ## drawn only when one thing is ticked (with several, whose it is could not be seen)
 
+  LineStyle* = object
+    ## How one series of a frame of lines over activities is drawn, when not as the others are (in full, in the ride's colour).
+    series*: string ## the series it is for ("device")
+    opacity*: float ## of the ride's colour: 0.3 is faint
+    alone*: bool
+      ## drawn only when one ride is ticked (with several, it would be lines too many to tell apart)
+
   PlotFrame* = object
     subject*: string ## the subject it is a frame of ("ff")
     name*: string
@@ -83,6 +90,8 @@ type
     mark*: Mark
     styles*: seq[RuleStyle]
       ## for rules: how each series is drawn (a series with none is not)
+    lines*: seq[LineStyle]
+      ## for lines over activities: the series drawn otherwise than in full (each ride's series are lines of their own)
     case axis*: Axis
     of axDays:
       make*: MakePlot

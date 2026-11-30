@@ -136,11 +136,31 @@
       (st.alone && ticked > 1 ? ' (with one ride only)' : '')).join(', ')).join(';');
   }
 
+  // lines over activities: each ride's series (its `kind`, as the frame names them) a line of its own, in the ride's colour;
+  // a kind the frame names in `lines` as it says there (fainter, and if `alone` only when one ride is ticked), the others
+  // in full (the altitude: the ride's in full, the device's and the terrain's faint, with one ride only)
+  const lineStyle = (f, kind) => (f.lines || []).find((l) => l.series === kind);
+  const lineKey = (d) => d.series + (d.kind ? '\u0000' + d.kind : '');
+  const lineLabel = (f, d) => (overActivity ? d.series.split(' ').slice(0, 2).join(' ') : d.series) +
+    (lineStyle(f, d.kind) ? ' ' + d.kind : '');
+  const keptLine = (f, ticked) => (d) => { const l = lineStyle(f, d.kind); return !(l && l.alone && ticked > 1); };
+  function linesKey(frames, ticked) {
+    return frames.filter((f) => (f.lines || []).length).map((f) => ' ' + f.name + ': ' +
+      f.lines.map((l) => l.series).join(', ') + ' faint' +
+      (f.lines.some((l) => l.alone) && ticked > 1 ? ' (with one ride only)' : '')).join(';');
+  }
+
   // (no tip of Plot's: it looks for the nearest point on every movement of the pointer; the readout below waits for a rest)
   function marks(f, points) {
     if (f.mark === 'bar')
       return [Plot.rectY(points, { x1: 'x', x2: (d) => new Date(+d.x + day), y: 'value', fill: 'series', inset: 0.5 })];
-    return [Plot.lineY(points, { x: 'x', y: 'value', stroke: 'series', strokeWidth: 1.5 })];
+    // (the faint ones first, so that the full lines are drawn over them)
+    const kinds = [...d3.group(points, (d) => d.kind || '')].sort(([a], [b]) => !!lineStyle(f, b) - !!lineStyle(f, a));
+    return kinds.map(([kind, mine]) => {
+      const l = lineStyle(f, kind);
+      return Plot.lineY(mine, { x: 'x', y: 'value', stroke: 'series', z: 'series', strokeWidth: l ? 1 : 1.5,
+                                strokeOpacity: l ? l.opacity : 1 });
+    });
   }
 
   // At most two points a column of pixels for each series (its lowest and highest there, in order, so a spike stays),
@@ -150,7 +170,7 @@
     const [d0, d1] = span;
     const per = (d1 - d0) / pixels;
     const out = [];
-    for (const series of d3.group(points, (d) => d.series).values()) {
+    for (const series of d3.group(points, lineKey).values()) {
       let column = null, lo = null, hi = null;
       const flush = () => {
         if (lo) out.push(...(lo === hi ? [lo] : +lo.x <= +hi.x ? [lo, hi] : [hi, lo]));
@@ -179,7 +199,8 @@
     const rules = [];
     loaded.forEach((r, i) => {
       if (r.status !== 'fulfilled') failed.push(String(r.reason));
-      else (shown[i].mark === 'rule' ? rules : ready).push([shown[i], r.value]);
+      else if (shown[i].mark === 'rule') rules.push([shown[i], r.value]);
+      else ready.push([shown[i], r.value.filter(keptLine(shown[i], ticked))]);
     });
     const all = ready.flatMap(([, points]) => points).filter((d) => !Number.isNaN(d.x));
     const extent = overActivity ? [0, d3.max(all, (d) => d.x) || 0] : d3.extent(all, (d) => d.x);
@@ -215,7 +236,7 @@
       panel.chart = plot.tagName.toLowerCase() === 'svg' ? plot : [...plot.querySelectorAll(':scope > svg')].pop();
       panel.cursor = cursorIn(panel);
       panel.frame = f;
-      panel.series = [...d3.group(visible.filter((d) => !Number.isNaN(d.value) && !Number.isNaN(+d.x)), (d) => d.series)];
+      panel.series = [...d3.group(visible.filter((d) => !Number.isNaN(d.value) && !Number.isNaN(+d.x)), lineKey).values()];
       panel.readout = document.createElement('div');
       panel.readout.className = 'readout';
       panel.appendChild(panel.readout);
@@ -225,7 +246,9 @@
     if (cursorAt !== null) showCursor(cursorAt);
     const nothing = overActivity && !picks.some((p) => p.shown) ? 'tick an activity to draw it'
                   : ready.length ? 'wheel to zoom, drag to move, double-click to see everything' : 'tick a frame to draw it';
+    const faint = linesKey(ready.map(([f]) => f), ticked).trim();
     info.textContent = nothing + (rules.length ? ' (' + ruleKey(rules).trim() + ')' : '') +
+      (faint ? ' (' + faint + ')' : '') +
       (failed.length ? ' (could not load: ' + failed.join('; ') + ')' : '') +
       (without.size ? ' (no ' + xFrame.name + ' for: ' + [...without].join('; ') + ')' : '');
   }
@@ -282,12 +305,11 @@
       const at = d0 + (px - r0) / (r1 - r0) * (d1 - d0);
       const near = (d1 - d0) / 100; // (no value further than this from the cursor: a gap)
       const lines = [];
-      for (const [series, points] of panel.series) {
+      for (const points of panel.series) {
         const i = d3.bisector((d) => +d.x).center(points, at);
         const d = points[i];
         if (d && Math.abs(+d.x - at) <= near)
-          lines.push((overActivity ? series.split(' ').slice(0, 2).join(' ') : series) + ': ' +
-                     Number(d.value.toPrecision(4)) + ' ' + panel.frame.unit);
+          lines.push(lineLabel(panel.frame, d) + ': ' + Number(d.value.toPrecision(4)) + ' ' + panel.frame.unit);
       }
       const where = !overActivity ? new Date(at).toISOString().slice(0, 10)
                   : xFrame ? at.toFixed(2) + ' ' + xFrame.unit : hm(at);

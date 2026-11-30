@@ -40,6 +40,11 @@ func stylesJson(styles: seq[RuleStyle]): JsonNode =
       "alone": s.alone,
     }
 
+func linesJson(lines: seq[LineStyle]): JsonNode =
+  result = newJArray()
+  for l in lines:
+    result.add %*{"series": l.series, "opacity": l.opacity, "alone": l.alone}
+
 func scriptText(j: JsonNode): string =
   ## JSON to put in a script: the page ends at the first "</script".
   ($j).replace("</", "<\\/")
@@ -64,6 +69,7 @@ proc renderPage*(
       "along": f.axis == axActivity and f.along,
       "several": f.axis == axActivity and f.several,
       "styles": stylesJson(f.styles),
+      "lines": linesJson(f.lines),
     }
   var things = newJArray()
   for p in picks:

@@ -14,7 +14,7 @@
 
 import std/[math, options, strutils, times]
 import ../../core/[errors, extension, ids]
-import ../altitude/blend
+import ../altitude/[blend, stored]
 import ../channels/[kinds, stored]
 import ../db/statement
 import ../fit/time
@@ -81,19 +81,43 @@ proc seriesOf(
     let (_, breaks) = readBreaks(st.db, id)
     result.series.add Series(name: "default", points: breakAt(points, breaks))
 
+const
+  deviceSeries = "device" ## the altitude the device recorded, faint beside the ride's
+  terrainSeries = "terrain" ## the height of the ground under the ride, faint beside it
+  altitudeLines = @[
+    LineStyle(series: deviceSeries, opacity: 0.3, alone: true),
+    LineStyle(series: terrainSeries, opacity: 0.3, alone: true),
+  ]
+    ## the two the ride's altitude is made from, faint and with one ride only (the author, 2026-11-30: to see what the
+    ## blend keeps and what it drops)
+
+func flatPoints(stretches: seq[seq[Height]]): seq[Point] =
+  for stretch in stretches:
+    for (t, v) in stretch:
+      result.add (int64(t), v)
+
 proc makeAltitude(
     st: Session, id: ActivityId
 ): PlotData {.nimcall, raises: [StoreError].} =
-  ## The ride's altitude (`altitude`: the device's and the terrain's blended), in its stretches of riding; nothing for a
-  ## ride whose heights of the ground are not stored yet (never the device's alone: that would be a second altitude).
-  var points: seq[Point]
-  let track = rideAltitude(st.db, id)
-  if track.isSome:
-    for stretch in track.get:
-      for c in stretch:
-        if c.alt.isSome:
-          points.add (int64(c.t), c.alt.get)
-  seriesOf(st, id, points)
+  ## The ride's altitude (`altitude`: the device's and the terrain's blended), in its stretches of riding, and the two it is
+  ## made from, as they are (`altitudeLines`); nothing for a ride whose heights of the ground are not stored yet (never the
+  ## device's alone: that would be a second altitude).
+  let layers = rideLayers(st.db, id)
+  if layers.isNone:
+    return
+  var ride: seq[Point]
+  for stretch in layers.get.ride:
+    for c in stretch:
+      if c.alt.isSome:
+        ride.add (int64(c.t), c.alt.get)
+  let (_, breaks) = readBreaks(st.db, id)
+  for (name, points) in [
+    ("default", ride),
+    (deviceSeries, flatPoints(layers.get.device)),
+    (terrainSeries, flatPoints(layers.get.ground)),
+  ]:
+    if points.len > 0:
+      result.series.add Series(name: name, points: breakAt(points, breaks))
 
 func shownAs*(ch: ChannelKind): tuple[unit: string, factor: float] =
   ## How a channel is drawn: the unit, and what its value (in the channel's own unit) is multiplied by to give it.
@@ -238,12 +262,13 @@ proc contributions*(): seq[Contribution] =
       subject: activitySubject.name,
       name: "altitude",
       summary:
-        "the altitude of the activity: the device's and the terrain's blended (none until the terrain is stored, at import or `nch climbs`)",
+        "the altitude of the activity: the device's and the terrain's blended, and with one ride the two faint (none until the terrain is stored, at import or `nch climbs`)",
       shown: true,
       readsSelection: true,
       tables: @["activity", "ride_break", "terrain", "track"],
       unit: "m",
       mark: mkLine,
+      lines: altitudeLines,
       axis: axActivity,
       makeActivity: makeAltitude,
     ),
