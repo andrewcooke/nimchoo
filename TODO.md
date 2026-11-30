@@ -7,10 +7,6 @@ When something here is done, delete it (in the same commit).  Design steps are d
 
 ## 1. Close what is half done
 
-* **Tests that depend on timing fail now and then under load** (2026-11-18): `tests/util/child/test_child.nim` ("three children
-  that take 0.5 s each take about 0.5 s together": 1.36 s against 1.3 s) and `tests/download/test_fetch.nim` (the spinner's
-  thread drew one frame, not two).  Each passed when run again.  Give them more slack, or measure what they mean another way: more likely now, as the
-  tests run in 12 shards at once (2026-11-30).
 * **A ride's altitude: the device's and a terrain model's, blended** (dev/terrain.md, designed 2026-11-28).
    The device's altitude glitches (settling at switch-on, swings in mid-ride) make false climbs, as in the flat part of
    Providencia; one altitude for climbs and the plot: the terrain (SRTM, AWS Terrain Tiles) above about 100 m of

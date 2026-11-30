@@ -13,6 +13,7 @@ import nimchoo/packages/ui/style
 import zippy
 import ../support/zips
 import ../support/styles
+import ../support/patience
 
 type Net = ref object
   ## A made-up network and disk: what the server has, and what was asked of it.
@@ -309,19 +310,17 @@ suite "download: the line while a file comes":
         # (the first is the start, at 0)
     check net.events[2].bytes == 100 and net.events[2].total == 1000
   test "the spinner thread turns the spinner by itself, and leaves the line, takes it away, or leaves the failure":
-    # (it moves without being told anything; how soon depends on the machine, so it is given longer each time until it
-    # has, and stopped before what it wrote is read)
-    var moved = false
-    for attempt in 1 .. 8:
-      written = @[]
-      let sp = startSpinner(testMaker, Paint(), "locations in CL", url)
-      sp.setSize(1000)
-      sleep(350 * attempt)
-      sp.stop(enKeep)
-      if spinnerChars().len >= 2:
-        moved = true
-        break
-    check moved
+    # (it moves without being told anything; how soon depends on the machine: support/patience)
+    check withLongerWaits(
+      350,
+      proc(waitMs: int): bool =
+        written = @[]
+        let sp = startSpinner(testMaker, Paint(), "locations in CL", url)
+        sp.setSize(1000)
+        sleep(waitMs)
+        sp.stop(enKeep)
+        spinnerChars().len >= 2,
+    )
     check "need locations in CL: download.geonames.org/export/dump/CL.zip (1kB)" in
       written[^1]
     check not written[^1].contains(frames[0]) and not written[^1].contains(frames[5])
@@ -383,39 +382,55 @@ suite "download: a job of the command's own, with a spinner":
   test "the line is the text and a spinner; when it ends the message is what stays":
     check progressLine("", "", 0, 3, false, "naming 1,112 activities").text ==
       "naming 1,112 activities " & frames[3]
-    written = @[]
-    let sp = startSpinner(testMaker, Paint(), "", "", "naming 3 activities")
-    sleep(250)
-    sp.stop(enKeep, "named 3 activities")
-    check spinnerChars().len >= 2 and
-      "naming 3 activities" in written[0 ..< written.high].join("")
+    check withLongerWaits(
+      250,
+      proc(waitMs: int): bool =
+        written = @[]
+        let sp = startSpinner(testMaker, Paint(), "", "", "naming 3 activities")
+        sleep(waitMs)
+        sp.stop(enKeep, "named 3 activities")
+        spinnerChars().len >= 2 and
+          "naming 3 activities" in written[0 ..< written.high].join(""),
+    )
     check "named 3 activities" in written[^1] and not written[^1].contains("naming")
   test "the live sink: the job's line steps aside for a download and comes back; the end leaves the message, or nothing":
-    written = @[]
-    let sink = liveSink(Paint(), testMaker)
-    sink(DownloadEvent(kind: deWorking, label: "naming 2 activities"))
-    sleep(120)
-    sink(
-      DownloadEvent(
-        kind: deStarting, source: "geonames", url: url, label: "locations in CL"
-      )
+    # (each line has to be drawn before the next event replaces it, which the threads do in their own time)
+    check withLongerWaits(
+      120,
+      proc(waitMs: int): bool =
+        written = @[]
+        let sink = liveSink(Paint(), testMaker)
+        sink(DownloadEvent(kind: deWorking, label: "naming 2 activities"))
+        sleep(waitMs)
+        sink(
+          DownloadEvent(
+            kind: deStarting, source: "geonames", url: url, label: "locations in CL"
+          )
+        )
+        sleep(waitMs)
+        sink(
+          DownloadEvent(kind: deDownloaded, source: "geonames", url: url, bytes: 1000)
+        )
+        sink(DownloadEvent(kind: deFinished, source: "geonames"))
+        sleep(waitMs)
+        sink(DownloadEvent(kind: deWorkDone, message: "named 2 activities"))
+        let text = written.join("")
+        "naming 2 activities" in text and
+          "need locations in CL: download.geonames.org/export/dump/CL.zip (1kB)" in text and
+          text.rfind("naming 2 activities") > text.find("need locations in CL"),
+        # (it came back after the download)
     )
-    sleep(120)
-    sink(DownloadEvent(kind: deDownloaded, source: "geonames", url: url, bytes: 1000))
-    sink(DownloadEvent(kind: deFinished, source: "geonames"))
-    sleep(120)
-    sink(DownloadEvent(kind: deWorkDone, message: "named 2 activities"))
-    let text = written.join("")
-    check "naming 2 activities" in text and
-      "need locations in CL: download.geonames.org/export/dump/CL.zip (1kB)" in text
     check "named 2 activities" in written[^1]
-    check text.rfind("naming 2 activities") > text.find("need locations in CL")
-      # (it came back after the download)
-    written = @[]
-    sink(DownloadEvent(kind: deWorking, label: "naming 1 activity"))
-    sleep(100)
-    sink(DownloadEvent(kind: deWorkDone)) # (it failed: the line goes)
-    check "naming" notin written[^1]
+    check withLongerWaits(
+      100,
+      proc(waitMs: int): bool =
+        written = @[]
+        let sink = liveSink(Paint(), testMaker)
+        sink(DownloadEvent(kind: deWorking, label: "naming 1 activity"))
+        sleep(waitMs)
+        sink(DownloadEvent(kind: deWorkDone)) # (it failed: the line goes)
+        written.len > 1 and "naming" notin written[^1],
+    )
 
 # --- the limit is on what arrives, not on what the server says
 

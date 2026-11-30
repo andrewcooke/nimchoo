@@ -1,6 +1,7 @@
 import std/[asyncdispatch, monotimes, os, strutils, times, unittest]
 import nimchoo/packages/web/handler
 import nimchoo/packages/web/workers
+import ../support/patience
 
 # (the program run is /bin/sh, and its "arguments" are `-c SCRIPT`: the workers do not care what the program is)
 
@@ -18,17 +19,17 @@ suite "serve workers":
     let r = waitFor w.script("echo out; echo err >&2; exit 3")
     check r.stdout == "out\n" and r.stderr == "err\n" and r.code == 3
   test "different pages are made at the same time":
-    let w = newWorkers("/bin/sh")
-    let t0 = getMonoTime()
+    # (each waits until all three have started: one after another, the first would wait until it was stopped)
+    let w = newWorkers("/bin/sh", timeoutMs = 10_000)
+    let d = freshDir(getTempDir() / "nch-test-workers-together")
     let rs = waitFor all(
       @[
-        w.script("sleep 0.5; echo a"),
-        w.script("sleep 0.5; echo b"),
-        w.script("sleep 0.5; echo c"),
+        w.script(barrier(d, "a", 3)),
+        w.script(barrier(d, "b", 3)),
+        w.script(barrier(d, "c", 3)),
       ]
     )
     check rs[0].stdout == "a\n" and rs[1].stdout == "b\n" and rs[2].stdout == "c\n"
-    check t0.ms < 1300
   test "requests for the same page share one run":
     removeDir(dir)
     createDir(dir)
@@ -43,18 +44,29 @@ suite "serve workers":
     discard waitFor w.script(s)
     check readFile(dir / "runs").splitLines.len == 3
   test "no more than the limit run at once; the others wait their turn":
+    # (each says how many are running when it starts: never more than the limit, whatever the machine's speed)
     let w = newWorkers("/bin/sh", limit = 2)
-    let t0 = getMonoTime()
+    let d = freshDir(getTempDir() / "nch-test-workers-limit")
+    let running = freshDir(d / "running")
+    proc counted(n: int): string =
+      "touch '" & running & "/" & $n & "'; ls '" & running & "' | wc -l >> '" & d &
+        "/counts'; sleep 0.2; rm '" & running & "/" & $n & "'; echo " & $n
+
     let rs = waitFor all(
       @[
-        w.script("sleep 0.4; echo 1"),
-        w.script("sleep 0.4; echo 2"),
-        w.script("sleep 0.4; echo 3"),
-        w.script("sleep 0.4; echo 4"),
+        w.script(counted(1)),
+        w.script(counted(2)),
+        w.script(counted(3)),
+        w.script(counted(4)),
       ]
     )
-    check rs[3].stdout == "4\n"
-    check t0.ms >= 780 and t0.ms < 2500 # two rounds of 0.4 s
+    for k in 0 .. 3:
+      check rs[k].stdout == $(k + 1) & "\n"
+    var most = 0
+    for line in readFile(d / "counts").splitLines:
+      if line.strip.len > 0:
+        most = max(most, parseInt(line.strip))
+    check most in 1 .. 2
   test "a worker that takes too long is killed, and the page says so":
     let w = newWorkers("/bin/sh", timeoutMs = 400)
     let r = waitFor w.script("echo before; sleep 30")

@@ -1,4 +1,5 @@
-import std/[asyncdispatch, monotimes, times, unittest]
+import std/[asyncdispatch, monotimes, os, times, unittest]
+import ../../support/patience
 import nimchoo/packages/util/child/child
 import nimchoo/packages/util/childasync/childasync
 
@@ -40,17 +41,18 @@ suite "child processes: without stopping the event loop":
       "/bin/sh", @["-c", "head -c 300000 /dev/zero >&2; echo out; exit 2"], 5000
     )
     check r.stderr.len == 300000 and r.stdout == "out\n" and r.code == 2
-  test "three children that take 0.5 s each take about 0.5 s together":
-    let t0 = getMonoTime()
+  test "three children run at the same time":
+    # (each waits until all three have started: one after another, the first would wait until it was killed)
+    let d = freshDir(getTempDir() / "nch-test-child-together")
     let all = waitFor all(
       @[
-        runChildAsync("/bin/sh", @["-c", "sleep 0.5; echo a"], 5000),
-        runChildAsync("/bin/sh", @["-c", "sleep 0.5; echo b"], 5000),
-        runChildAsync("/bin/sh", @["-c", "sleep 0.5; echo c"], 5000),
+        runChildAsync("/bin/sh", @["-c", barrier(d, "a", 3)], 10_000),
+        runChildAsync("/bin/sh", @["-c", barrier(d, "b", 3)], 10_000),
+        runChildAsync("/bin/sh", @["-c", barrier(d, "c", 3)], 10_000),
       ]
     )
-    check all[0].stdout == "a\n" and all[2].stdout == "c\n"
-    check t0.ms < 1300
+    check all[0].stdout == "a\n" and all[1].stdout == "b\n" and all[2].stdout == "c\n"
+    check not all[0].timedOut
   test "the loop keeps running while a child does":
     # (counted while the child runs, however long the machine makes that: not a number of ticks by a time)
     var ticks = 0
