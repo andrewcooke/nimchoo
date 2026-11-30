@@ -27,10 +27,6 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   userSpec().argsDoc
 
 const
-  synopsis = """usage: nch users
-       nch users --add NAME [--fthr BPM] [--default]
-       nch users --edit NAME [--fthr BPM | --clear-fthr] [--rename NEW] [--default]
-       nch users --delete NAME"""
   intro = @[
     ~"Without options, show the users.  One user is always the default: the first, until another is made so.  (The users are named after the command, not by `--user` before it.)"
   ]
@@ -38,7 +34,7 @@ const
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
-  usageOf(synopsis, room, intro, userSpec().docs, notes)
+  usageOf(commandName, dbOnly, userSpec().argsDoc, room, intro, notes)
 
 const recalculated = " (what is worked out from the FTHR is worked out again)"
   ## said when the FTHR changes: the packages that work things out from it (`ff`) do it again, by themselves

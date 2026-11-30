@@ -45,16 +45,13 @@ suite "user: the command line":
     check p.problem.contains("unexpected argument bob") and
       p.problem.contains("`--add bob`") and p.problem.contains("`--edit bob`")
   test "the changes go with --add or --edit":
-    check parseArgs(@["--fthr", "154"]).problem.contains(
-      "go with `--add NAME` or `--edit NAME`"
-    )
-    check parseArgs(@["--default"]).problem.contains(
-      "go with `--add NAME` or `--edit NAME`"
-    )
-    check parseArgs(@["--rename", "x"]).problem.contains(
-      "go with `--add NAME` or `--edit NAME`"
-    )
-    check parseArgs(@["--edit", "bob"]).problem.contains("needs something to change")
+    check parseArgs(@["--fthr", "154"]).problem ==
+      "`--fthr` goes with `--add NAME` or `--edit NAME`"
+    check parseArgs(@["--default"]).problem ==
+      "`--default` goes with `--add NAME` or `--edit NAME`"
+    check parseArgs(@["--rename", "x"]).problem == "`--rename` goes with `--edit NAME`"
+    check parseArgs(@["--edit", "bob"]).problem ==
+      "`--edit` needs one of `--fthr BPM`, `--clear-fthr`, `--rename NEW` or `--default`"
   test "--default, alone with --edit or with --add":
     let p = parseArgs(@["--add", "bob", "--default"])
     check p.problem == "" and p.params.action == uaAdd and p.params.add.makeDefault
@@ -68,12 +65,10 @@ suite "user: the command line":
     check parseArgs(@["--add", "bad name"]).problem.contains("not a name for a user")
     check parseArgs(@["--add", "-x"]).problem.contains("not a name for a user")
     check parseArgs(@["--add", "a", "b"]).problem.contains("unexpected argument b")
-    check parseArgs(@["--add", "bob", "--rename", "x"]).problem.contains(
-      "only with `--fthr`"
-    )
-    check parseArgs(@["--add", "bob", "--clear-fthr"]).problem.contains(
-      "only with `--fthr`"
-    )
+    check parseArgs(@["--add", "bob", "--rename", "x"]).problem ==
+      "`--rename` does not go with `--add`"
+    check parseArgs(@["--add", "bob", "--clear-fthr"]).problem ==
+      "`--clear-fthr` does not go with `--add`"
     check parseArgs(@["--edit", "bob", "--fthr", "150", "--clear-fthr"]).problem
       .contains("cannot be used together")
     check parseArgs(@["--edit", "bob", "--fthr"]).problem.contains("needs a value")
@@ -96,9 +91,7 @@ suite "user params: --delete":
     check parseArgs(@["--delete", "bob"]).yOrN == ynAsk
     check parseArgs(@["--delete", "bob", "--no"]).yOrN == ynNo
   test "--delete stands alone":
-    check parseArgs(@["--delete", "bob", "--fthr", "150", "-y"]).problem.contains(
-      "cannot be combined"
-    )
-    check parseArgs(@["--delete", "bob", "--rename", "x"]).problem.contains(
-      "cannot be combined"
-    )
+    check parseArgs(@["--delete", "bob", "--fthr", "150", "-y"]).problem ==
+      "`--fthr` does not go with `--delete`"
+    check parseArgs(@["--delete", "bob", "--rename", "x"]).problem ==
+      "`--rename` does not go with `--delete`"

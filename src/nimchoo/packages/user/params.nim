@@ -57,7 +57,6 @@ type
 
   Raw = object ## what the options fill in
     help, makeDefault, clearFthr: bool
-    adding, editing, deleting: bool
     name, rename: string
     fthr: Option[int]
 
@@ -83,9 +82,22 @@ func parseFthr*(s: string): Option[int] =
 
 const notAName = " letters, digits, _ . -, not starting with -)"
 
+func userModes(): seq[Mode] =
+  ## The modes, in the order of `UserAction`.
+  @[
+    mode("", ~"show the users"),
+    mode("--add NAME [--fthr BPM] [--default]", ~"make a user"),
+    mode(
+      "--edit NAME ([--fthr BPM | --clear-fthr] [--rename NEW] [--default])",
+      ~"change a user",
+    ),
+    mode("--delete NAME", ~"delete a user"),
+  ]
+
 func userSpec*(): Spec[Raw] =
-  ## The options of `nch users`; the options that change a user go with `--add` and `--edit`.
+  ## The options of `nch users`, and its modes.
   Spec[Raw](
+    modes: userModes(),
     opts: @[
       custom(
         Raw,
@@ -93,16 +105,16 @@ func userSpec*(): Spec[Raw] =
         true,
         "NAME",
         ~"make the user NAME (users are never made by accident: it must be asked for)",
-        body = (p.adding = true; p.name = value; fine),
+        body = (p.name = value; fine),
       ),
       custom(
         Raw,
         ["--edit"],
         true,
         "NAME",
-        ~"change the user NAME, with one or more of:",
+        ~"change the user NAME: one or more of `--fthr` or `--clear-fthr`, `--rename`, `--default`",
         completion = completesFrom(completeUsers),
-        body = (p.editing = true; p.name = value; fine),
+        body = (p.name = value; fine),
       ),
       custom(
         Raw,
@@ -150,7 +162,7 @@ func userSpec*(): Spec[Raw] =
         "NAME",
         ~"delete the user and everything they have (files, activities, ...); if they were the default another user becomes it.  It asks first (`-y` answers yes).  (To keep the user and delete only their data: `nch activities --all --delete` with `--user NAME` before it.)",
         completion = completesFrom(completeUsers),
-        body = (p.deleting = true; p.name = value; fine),
+        body = (p.name = value; fine),
       ),
       helpFlag(Raw),
     ],
@@ -158,44 +170,23 @@ func userSpec*(): Spec[Raw] =
       ~" (to make a user: `--add {arg}`; to change one: `--edit {arg}`)",
   )
 
-func finish(raw: Raw): Parsed[Params] =
-  let modes = [raw.adding, raw.editing, raw.deleting]
-  if modes.count(true) > 1:
-    return
-      problemWith[Params](~"`--add`, `--edit` and `--delete` cannot be used together")
-  let changes =
-    raw.fthr.isSome or raw.clearFthr or raw.makeDefault or raw.rename.len > 0
-  if raw.fthr.isSome and raw.clearFthr:
-    return problemWith[Params](~"`--fthr` and `--clear-fthr` cannot be used together")
-  if raw.adding:
+func finish(mode: UserAction, raw: Raw): Parsed[Params] =
+  ## The parameters of the mode found (the modes say what goes together).
+  case mode
+  of uaList:
+    parsedOk(Params(action: uaList))
+  of uaAdd:
     if not validUserName(raw.name):
       return problemWith[Params](
         ~"'{raw.name}' is not a name for a user (1 to {maxNameLength}{notAName}"
       )
-    if raw.rename.len > 0 or raw.clearFthr:
-      return problemWith[Params](
-        ~"`--add` can be combined only with `--fthr` and `--default`"
-      )
-  if raw.editing and not changes:
-    return problemWith[Params](
-      ~"`--edit` needs something to change: `--fthr`, `--clear-fthr`, `--rename` or `--default`"
-    )
-  if raw.deleting and changes:
-    return problemWith[Params](
-      ~"`--delete` cannot be combined with the other options (only `-y`)"
-    )
-  if changes and not (raw.adding or raw.editing):
-    return problemWith[Params](
-      ~"`--fthr`, `--clear-fthr`, `--rename` and `--default` go with `--add NAME` or `--edit NAME`"
-    )
-  if raw.adding:
     parsedOk(
       Params(
         action: uaAdd,
         add: NewUser(name: raw.name, fthr: raw.fthr, makeDefault: raw.makeDefault),
       )
     )
-  elif raw.editing:
+  of uaEdit:
     let fthr =
       if raw.fthr.isSome:
         FthrChange(kind: fkSet, bpm: raw.fthr.get)
@@ -215,12 +206,9 @@ func finish(raw: Raw): Parsed[Params] =
         ),
       )
     )
-  elif raw.deleting:
+  of uaDelete:
     parsedOk(Params(action: uaDelete, delete: DeleteUser(name: raw.name)))
-  else:
-    parsedOk(Params(action: uaList))
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
-  ## `nch users` (list), `--add NAME [--fthr N] [--default]`,
-  ## `--edit NAME` with `--fthr N`, `--clear-fthr`, `--rename NEW`, `--default`, `--delete NAME`.
-  parseCommand(args, userSpec(), Raw(), finish)
+  ## The command line, in one of the modes (`userModes`).
+  parseModes(args, userSpec(), Raw(), finish)
