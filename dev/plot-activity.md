@@ -154,6 +154,12 @@ on the plot.
    40 °C; cadence (865 rides) has 21 % zeros (coasting), drawn as a lighter line of their own (the author chose that over
    leaving them out, Strava's way, or drawing them in full), and spikes to 251 rpm, left as they are; no ride has power
    (not wanted now).  A frame with nothing to draw gets no panel.  Runs and walks are imported (17, 37): `steps` to look at.
+   then (2026-11-30, the author's walks): a watch at the wrist doubles its cadence at times, so `steps` undoes it
+   (`channels/cadence.undoubled`, on foot only; what was recorded faint).  left on purpose: after a stop the watch
+   restarts at about 1.5 times (a doubled slow step: its stride is half the usual one), which the rule does not catch.
+   tried and dropped: deciding by the stride (speed over cadence) as well; it caught those, but halved a real jog (84
+   strides at 2.6 m/s) and readings after stops where the GPS's speed jumps and junk cadences spoil the usual stride.
+   not tried: a rule for the first seconds after a stop only.  the author: leave it.
 
 ## the evidence for 3
 
