@@ -43,3 +43,9 @@ suite "cadence: the device's doublings undone":
     check values(undoubled(readings(steady(56, 10) & steady(0, 10) & steady(56, 10)))) ==
       steady(56, 10) & steady(0, 10) & steady(56, 10)
     check undoubled(newSeq[(UnixTime, float)]()).len == 0
+
+  test "after a stop, doubled readings are halved by the level from before it":
+    # (by time, the 30 s after the stop held only doubled readings, and they were the baseline)
+    let walk = steady(41, 40) & steady(0, 40) & steady(82, 30) & steady(41, 40)
+    check values(undoubled(readings(walk))) ==
+      steady(41, 40) & steady(0, 40) & steady(41, 30) & steady(41, 40)

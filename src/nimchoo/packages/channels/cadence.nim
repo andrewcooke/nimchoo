@@ -3,12 +3,17 @@
 ## strides a minute with bursts of 112 to 118; on climbs about 40 and about 79 in turn).  The readings are kept as the device
 ## recorded them; this is applied when they are read for display (as a ride's altitude is: altitude/blend.nim).
 ##
-## Each reading is compared with a baseline, the `baselineQuantile` of the readings within `reachS` either side (by time,
-## the zeros left out): a low quantile, because on a climb nearly half the readings may be doubled, and the median is pulled
-## up by them.  A reading within `tolerance` of twice the baseline is halved.  The baseline is then made again from the
-## readings as corrected, until nothing changes: the first pass finds most of them, the later ones those the first
-## baseline hid.  On the walk: 387 readings halved in four passes (302, 39, 29, 17), the mean jump between readings from
-## 0.75 to 0.51, against 248 halved and 98 left at 75 or more with the median as the baseline (measured 2026-11-30).
+## Each reading is compared with a baseline, the `baselineQuantile` of the `reachN` readings either side that are not zero
+## and not taken as doubled (by count, however far away: after a stop the baseline is the level from before it; by time,
+## just after a stop the few readings near were often doubled, and were the baseline): a low quantile, because on a climb
+## nearly half the readings may be doubled, and the median is pulled up by them.  A reading within `tolerance` of twice the
+## baseline is taken as doubled, and halved.  The baseline is then made again without those, until nothing changes: the
+## first pass finds most, the later ones those the first baseline hid (never made from halved readings, which would pull it
+## down at each pass: on a bike's it then halved steady readings).  On the walk (measured 2026-11-30): 428 readings halved;
+## 42 left at 70 or more strides a minute, against 71 with a baseline of 30 s either side by time (20 and 12 of them
+## between 1:35 and 2:05, where the walk keeps stopping); those left are the watch settling after a stop (60, then 71 to
+## 73, then 40 to 44: about 1.5 to 1.75 times, not twice), which is not a doubling and is left.  The median as the baseline
+## left 98 at 75 or more where the 25th percentile left 32.
 ## A reading beside one taken as doubled, and near it, is doubled too, so that a long doubled stretch is corrected as a whole
 ## (in its middle even the low quantile is a doubled reading).  Zeros (standing, coasting) are left as they are.  For
 ## activities on foot only: a pedal sensor does not double, and on the author's rides the rule halved 0.5 % of steady
@@ -20,7 +25,8 @@ import ../fit/time
 {.push raises: [].}
 
 const
-  reachS = 30 ## the baseline looks this many seconds either side
+  reachN = 30
+    ## the baseline is made of this many readings either side (those not zero and not taken as doubled), however far away
   baselineQuantile = 0.25
   tolerance = 0.15
     ## how near twice the baseline a reading must be to be taken as doubled, as a share of the baseline
@@ -31,20 +37,22 @@ func undoubled*(readings: openArray[(UnixTime, float)]): seq[(UnixTime, float)] 
   var doubled = newSeq[bool](readings.len)
   for _ in 1 .. mostPasses:
     var next = doubled
-    var lo, hi = 0 # the readings within reach of the one looked at: lo ..< hi
     for i, (t, v) in readings:
-      while lo < readings.len and int64(readings[lo][0]) < int64(t) - reachS:
-        inc lo
-      while hi < readings.len and int64(readings[hi][0]) <= int64(t) + reachS:
-        inc hi
       if v <= 0:
         continue
       # (the baseline from the readings not taken as doubled, as recorded: never from halved ones, which would pull it
-      # down at each pass until steady readings were halved too, as happened on a bike's)
+      # down at each pass until steady readings were halved too, as happened on a bike's.  The nearest by count, not by
+      # time, so that after a stop it is the level from before the stop: by time, just after one, the few readings near
+      # were often doubled, and were the baseline)
       var near: seq[float]
-      for j in lo ..< hi:
-        if readings[j][1] > 0 and not doubled[j]:
-          near.add readings[j][1]
+      for step in [-1, 1]:
+        var j = i + step
+        var found = 0
+        while j >= 0 and j < readings.len and found < reachN:
+          if readings[j][1] > 0 and not doubled[j]:
+            near.add readings[j][1]
+            inc found
+          j += step
       if near.len == 0:
         continue
       near.sort()
