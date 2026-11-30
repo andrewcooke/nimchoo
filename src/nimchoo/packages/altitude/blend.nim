@@ -1,0 +1,156 @@
+## A ride's altitude: the device's and the terrain's blended (dev/terrain.md, decision 2), a complementary filter over
+## distance,
+##
+##     altitude = device + smooth_σ(terrain − device)
+##
+## so that above σ it follows the terrain (the level, the drift between rides, the settling at switch-on, swings in
+## mid-ride) and below σ it keeps the barometer's detail (short ramps, a bridge rather than the river under it).  Where
+## the device has no altitude (a ride without one) it is the terrain smoothed by σ, so every ride's altitude is of the same
+## kind above σ; where the terrain has none (a void: rare, the tiles' voids are filled) it is the device's.
+##
+## Worked out within each stretch of riding (never across a break: importer/track.nim), over the distance along the ground
+## (from the positions, as `climbs/profile` does): the values are put on even steps of `stepM` (straight lines between the
+## positions that have one), smoothed by a Gaussian of `sigmaM` that ignores the steps with none (each sum divided by the
+## weights of the values it had), and read back at each position.  Pure, but for `rideAltitude`, which reads the database.
+
+import std/[math, options]
+import ../db/store
+import ../../core/[errors, ids]
+import ../fit/time
+import ../geo/geo
+import ../importer/[coord, track]
+import ./stored
+
+{.push raises: [].}
+
+const
+  sigmaM* = 100.0
+    ## the scale (metres along the ground) above which the terrain is followed and below which the device is: dev/terrain.md
+  stepM = 5.0 ## metres between the steps the smoothing works on
+  reach = 3.0 ## the smoothing looks this many σ either side
+
+func isNaN(x: float): bool =
+  x != x
+
+func distances(coords: openArray[Coord]): seq[float] =
+  ## The distance along the ground to each position from the first.
+  result = newSeq[float](coords.len)
+  for i in 1 ..< coords.len:
+    let (a, b) = (coords[i - 1], coords[i])
+    result[i] = result[i - 1] + haversine(a.lon, a.lat, b.lon, b.lat)
+
+func onSteps(d: openArray[float], v: openArray[Option[float]], n: int): seq[float] =
+  ## The values at the `n` steps 0, `stepM`, 2 `stepM` ...: a straight line between two positions in a row that have one,
+  ## NaN where either has none and beyond the ends.
+  result = newSeq[float](n)
+  var i = 0
+  for k in 0 ..< n:
+    let x = float(k) * stepM
+    while i + 1 < d.len and d[i + 1] < x:
+      inc i
+    result[k] =
+      if i + 1 >= d.len:
+        (if d[i] == x and v[i].isSome: v[i].get else: NaN)
+      elif v[i].isNone or v[i + 1].isNone:
+        NaN
+      elif d[i + 1] == d[i]:
+        v[i + 1].get
+      else:
+        let u = max(0.0, min(1.0, (x - d[i]) / (d[i + 1] - d[i])))
+        v[i].get + u * (v[i + 1].get - v[i].get)
+
+func smoothed(x: openArray[float]): seq[float] =
+  ## The Gaussian of σ = `sigmaM` over the steps, leaving out the NaNs (the weights of those used make the sum); NaN where
+  ## there is nothing within reach.
+  let s = sigmaM / stepM
+  let r = int(ceil(reach * s))
+  var w = newSeq[float](r + 1)
+  for j in 0 .. r:
+    w[j] = exp(-0.5 * (float(j) / s) ^ 2)
+  result = newSeq[float](x.len)
+  for k in 0 ..< x.len:
+    var (sum, weight) = (0.0, 0.0)
+    for j in max(0, k - r) .. min(x.high, k + r):
+      if not x[j].isNaN:
+        sum += w[abs(j - k)] * x[j]
+        weight += w[abs(j - k)]
+    result[k] =
+      if weight > 0:
+        sum / weight
+      else:
+        NaN
+
+func at(x: openArray[float], d: float): float =
+  ## The smoothed values read at a distance, between the two steps round it (the nearer one where the other is NaN).
+  let p = min(d / stepM, float(x.high))
+  let k = min(int(floor(p)), max(0, x.high - 1))
+  if k + 1 > x.high:
+    return x[k]
+  let u = p - float(k)
+  if x[k].isNaN:
+    x[k + 1]
+  elif x[k + 1].isNaN:
+    x[k]
+  else:
+    x[k] + u * (x[k + 1] - x[k])
+
+func blendStretch*(
+    coords: openArray[Coord], ground: openArray[Option[float]]
+): seq[Option[float]] =
+  ## The altitude at each position of one stretch, from the device's (`coords[i].alt`) and the terrain's (`ground[i]`,
+  ## the height of the ground there).  None only where neither has one within reach.
+  doAssert coords.len == ground.len,
+    "a height of the ground (or none) for each position"
+  if coords.len == 0:
+    return
+  let d = distances(coords)
+  let n = int(floor(d[^1] / stepM)) + 1
+  var device, difference: seq[Option[float]]
+  for i, c in coords:
+    device.add c.alt
+    difference.add(
+      if c.alt.isSome and ground[i].isSome:
+        some(ground[i].get - c.alt.get)
+      else:
+        none(float)
+    )
+  let offset = smoothed(onSteps(d, difference, n))
+  let terrain = smoothed(onSteps(d, ground, n))
+  result = newSeq[Option[float]](coords.len)
+  for i, c in coords:
+    if c.alt.isSome:
+      let o = offset.at(d[i])
+      result[i] = some(c.alt.get + (if o.isNaN: 0.0 else: o))
+    else:
+      let t = terrain.at(d[i])
+      if not t.isNaN:
+        result[i] = some(t)
+
+func groundOf(
+    stretch: openArray[Coord], heights: openArray[Height]
+): seq[Option[float]] =
+  ## The height of the ground at each position of a stretch, by its time (none for a position without one); both are in
+  ## time order.
+  var j = 0
+  for c in stretch:
+    while j < heights.len and heights[j].t < c.t:
+      inc j
+    result.add(
+      if j < heights.len and heights[j].t == c.t:
+        some(heights[j].metres)
+      else:
+        none(float)
+    )
+
+proc rideAltitude*(db: DbConn, id: ActivityId): Option[Track] {.raises: [StoreError].} =
+  ## The activity's positions by stretch (`readTrack`), each with the ride's altitude in place of the device's; none if
+  ## the heights of the ground have not been stored for it (yet: `fill.nim`).
+  let heights = readHeights(db, id)
+  if heights.isNone:
+    return none(Track)
+  var track = readTrack(db, id)
+  for stretch in track.mitems:
+    let blended = blendStretch(stretch, groundOf(stretch, heights.get))
+    for i in 0 ..< stretch.len:
+      stretch[i].alt = blended[i]
+  some(track)

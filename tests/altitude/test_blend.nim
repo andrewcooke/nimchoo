@@ -1,0 +1,132 @@
+import std/[math, options, sequtils, unittest]
+import nimchoo/core/ids
+import nimchoo/packages/altitude/[blend, stored]
+import nimchoo/packages/fit/time
+import nimchoo/packages/importer/coord
+import ../support/climbdata
+
+proc stretch(
+    metres: float, every: float, device: proc(x: float): Option[float]
+): seq[Coord] =
+  ## Positions along the equator every `every` metres, a second apart, with the device's altitude at each.
+  var x = 0.0
+  var t = 1000
+  while x <= metres + 1e-9:
+    result.add Coord(t: UnixTime(t), lon: x * metre, lat: 0.0, alt: device(x))
+    x += every
+    inc t
+
+func xOf(c: Coord): float =
+  c.lon / metre
+
+proc groundAt(
+    cs: seq[Coord], ground: proc(x: float): Option[float]
+): seq[Option[float]] =
+  for c in cs:
+    result.add ground(c.xOf)
+
+proc flat(metres: float): proc(x: float): Option[float] =
+  result = proc(x: float): Option[float] =
+    some(metres)
+
+suite "the blend":
+  test "a device whose level is off follows the terrain's level":
+    let cs = stretch(3000, 5, flat(900))
+    let a = blendStretch(cs, cs.groundAt(flat(620)))
+    for v in a:
+      check abs(v.get - 620.0) < 1e-6
+
+  test "a swing of the device in mid-ride is gone, and short detail is kept":
+    # the ground climbs steadily; the device has a 3 m hump over 20 m (a bridge) and a swing of -87 m over 800 m (ride
+    # 556's lasted about two minutes: dev/terrain.md)
+    let ground = proc(x: float): Option[float] =
+      some(600.0 + 0.01 * x)
+    let device = proc(x: float): Option[float] =
+      var v = 600.0 + 0.01 * x
+      if x in 1000.0 .. 1020.0:
+        v += 3.0
+      if x in 3000.0 .. 3800.0:
+        v -= 87.0
+      some(v)
+    let cs = stretch(6000, 5, device)
+    let a = blendStretch(cs, cs.groundAt(ground))
+    var hump = 0.0
+    var worst = 0.0
+    for i, c in cs:
+      let error = a[i].get - ground(c.xOf).get
+      if c.xOf in 1000.0 .. 1020.0:
+        hump = max(hump, error)
+      if c.xOf in 3300.0 .. 3500.0:
+        worst = max(worst, abs(error))
+    check hump > 2.5 # (most of the 3 m kept)
+    check worst < 1.0 # (gone, but at its ends, each a step: the next test)
+
+  test "a step in the device's altitude leaves a blip about σ wide, and nothing far from it":
+    let device = proc(x: float): Option[float] =
+      some(if x < 2000.0: 500.0 else: 540.0)
+    let cs = stretch(4000, 5, device)
+    let a = blendStretch(cs, cs.groundAt(flat(500)))
+    for i, c in cs:
+      if abs(c.xOf - 2000.0) > 3.5 * sigmaM:
+        check abs(a[i].get - 500.0) < 0.5
+    check abs(a[cs.len div 2].get - 500.0) <= 40.0
+
+  test "a ride without the device's altitude takes the terrain, smoothed":
+    let nothing = proc(x: float): Option[float] =
+      none(float)
+    let ground = proc(x: float): Option[float] =
+      some(700.0 + 0.04 * x + (if (int(x) div 5) mod 2 == 0: 2.0 else: -2.0))
+        # a slope, and a zig-zag of ±2 m every 5 m (the model's noise)
+    let cs = stretch(5000, 5, nothing)
+    let a = blendStretch(cs, cs.groundAt(ground))
+    for i, c in cs:
+      if c.xOf in 500.0 .. 4500.0:
+        check abs(a[i].get - (700.0 + 0.04 * c.xOf)) < 0.5
+
+  test "a position with no height of the ground takes its neighbours' difference":
+    let ground = proc(x: float): Option[float] =
+      if x in 1000.0 .. 1100.0:
+        none(float)
+      else:
+        some(300.0)
+    let cs = stretch(2000, 5, flat(250))
+    let a = blendStretch(cs, cs.groundAt(ground))
+    for v in a:
+      check abs(v.get - 300.0) < 1e-6
+
+  test "where neither has a height there is none; positions that do not move are fine":
+    let nothing = proc(x: float): Option[float] =
+      none(float)
+    let cs = stretch(500, 5, nothing)
+    check blendStretch(cs, cs.groundAt(nothing)).allIt(it.isNone)
+    let still = @[
+      Coord(t: UnixTime(1), alt: some(10.0)),
+      Coord(t: UnixTime(2), alt: some(12.0)),
+      Coord(t: UnixTime(3), alt: none(float)),
+    ]
+    let a = blendStretch(still, [some(20.0), some(20.0), some(20.0)])
+    check abs(a[1].get - a[0].get - 2.0) < 1e-9
+      # (one difference for the place: the device's detail kept)
+    check a[0].get in 18.0 .. 20.0
+    check a[2] == some(20.0)
+    check blendStretch(newSeq[Coord](), newSeq[Option[float]]()).len == 0
+
+  test "a ride's altitude: by stretch, the device's level moved to the terrain's; none until its heights are stored":
+    let s = fresh("terrain-blend")
+    s.addRide("default", "a", 1000, 5.0, eastbound(5.0), breaksAfter = @[500])
+    let id = ActivityId(1)
+    check rideAltitude(s.db, id).isNone
+    let track = block:
+      var t: seq[Height]
+      var i = 0
+      for x in eastbound(5.0):
+        t.add (UnixTime(1000 + i + (if i > 500: 59 else: 0)), altitude(x) - 50.0)
+        inc i
+      t
+    writeHeights(s.db, id, UnixTime(1000), track)
+    let ride = rideAltitude(s.db, id).get
+    check ride.len == 2
+    for part in ride:
+      for c in part:
+        check abs(c.alt.get - (altitude(c.lon / metre) - 50.0)) < 0.25
+          # (the track keeps the device's altitude to 0.2 m)

@@ -1,6 +1,6 @@
 # A ride's altitude: the device's and a terrain model's, blended (the design, 2026-11-28)
 
-Step 1 done; step 2 begun 2026-11-30.  Each step is built only with the author's approval.
+Steps 1 and 2 done (2026-11-30); next: step 3.  Each step is built only with the author's approval.
 
 ## Why
 
@@ -167,6 +167,12 @@ done when the altitude is read, so σ can change without rewriting anything.  Th
    heights per track, filled at import and lazily; the blend (one function: a ride's altitude, per stretch, over
    distance).  Tests on a small tile made by hand (edges, corners, the four hemispheres, missing heights) and on the
    blend (a step, a drift, a ride without altitude).
+   **Done 2026-11-30** (the `altitude` package; on the way, the download handle moved out of `names`, a `Source` says its
+   format, gzip files are read and fuzzed, the gaps of the arrays' times are shared with `channels`).  Measured on the
+   author's database (1,114 rides, 6,244,946 positions): filled in 15.8 s with 270 MB at most, five tiles fetched (49 MB
+   in the cache: S34W071, S34W072, S33W071, N53W002, N54W002); every position has a height (no voids); the table takes
+   12.5 MB (6.2 MB of times, 6.3 MB of heights: 2 bytes a position); `rideAltitude` of every ride in 4.3 s (3.9 ms a ride).
+   For now the heights are filled only after an import that brings new activities; the lazy path comes with step 3.
 3. **Climbs and the plot on it.**  `climbs/profile.nim` takes the ride's altitude from the package; the `altitude`
    frame too.  Rebuild the climbs.
 4. **Choose σ** (decision 2): the confirmed climbs' gains, before-and-after lists of the climbs, plotted rides.

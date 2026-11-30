@@ -179,7 +179,10 @@ proc realFreeBytes(dir: string): Option[int64] {.raises: [].} =
   none(int64)
 
 proc realEnv*(): Env =
-  ## The environment for real use: the network, the disk, and the child process that inflates zips.
+  ## The environment for real use: the network, the disk, and the child process that inflates zips.  The child is this
+  ## program run again with `--inflate`, which `nch` handles before anything else; any other program that uses this must
+  ## handle it too, or set `inflater` to nil (2026-11-30: a stand-alone program without it ran itself as its own child,
+  ## again and again, until the machine ran out of memory).
   Env(
     fetcher: realFetcher(),
     freeBytes: realFreeBytes,

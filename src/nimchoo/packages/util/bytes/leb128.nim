@@ -57,6 +57,9 @@ func putGaps*(times: openArray[int64]): string =
 func getGaps*(gaps: string, start: int64, count: int): Option[seq[int64]] =
   ## The `count` times `putGaps` wrote, the first being `start`; none unless the bytes hold exactly that many gaps, each
   ## at most `high(int32)`.
+  if count < 0 or count > gaps.len:
+    # (a gap is a byte at least: a count from a damaged row is not believed)
+    return none(seq[int64])
   var
     times = newSeqOfCap[int64](count)
     t = start

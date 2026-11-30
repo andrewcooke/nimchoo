@@ -53,6 +53,9 @@ type
     ## A file that is readable but cannot be imported as an activity.
     kind*: ImportFailure
 
+  TerrainError* = object of NchError
+    ## A file of terrain heights that is not what its source says (the wrong size).
+
 proc raiseFit*(msg: string) {.noreturn, raises: [FitError].} =
   ## Raise a FitError that has no offset.
   raise (ref FitError)(msg: msg, offset: none(int))
@@ -92,6 +95,10 @@ proc raiseImport*(
 ) {.noreturn, raises: [ImportError].} =
   ## Raise an ImportError of the given kind.
   raise (ref ImportError)(msg: msg, kind: kind)
+
+proc raiseTerrain*(msg: string) {.noreturn, raises: [TerrainError].} =
+  ## Raise a TerrainError.
+  raise (ref TerrainError)(msg: msg)
 
 proc raiseTemplate*(msg: string) {.noreturn, raises: [TemplateError].} =
   ## Raise a TemplateError that is not about a particular line.

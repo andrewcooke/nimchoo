@@ -6,6 +6,7 @@
 ## (`nch packages --graph` draws them by layer).  The code that every package may use is in `core`.
 ##
 ## * `activities <packages/activities/package.html>`_ - The activities: listing them, choosing the selection, and deleting.
+## * `altitude <packages/altitude/package.html>`_ - A ride's altitude: the device's and a terrain model's, blended.  Used by everything that needs one.
 ## * `args <packages/util/args/package.html>`_ - One command-line parser for all the commands, and the usage text made from the same descriptions.
 ## * `atomic <packages/util/atomic/package.html>`_ - Writing a file so that nobody ever sees half of it.
 ## * `bundle <packages/bundle/package.html>`_ - Files built into the program that are also kept in the cache, for the author to edit.
@@ -49,6 +50,7 @@ import ./core/[access, errors, extension, fragment, manifest]
 import ./core/registry as coreRegistry
 import ./packages/db/store as dbStore
 import ./packages/activities/package as pkgActivities
+import ./packages/altitude/package as pkgAltitude
 import ./packages/bundle/package as pkgBundle
 import ./packages/cache/package as pkgCache
 import ./packages/calendar/package as pkgCalendar
@@ -124,6 +126,31 @@ other views (`climbs`, `map`, `calendar`) take the selection.
   activities one by one, and its frames on the axis of one activity: the altitude, and each channel (`channels`).
 * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).""",
       path: "src/nimchoo/packages/activities/",
+    ),
+    Registered(
+      name: "altitude",
+      package: pkgAltitude.package,
+      summary:
+        "A ride's altitude: the device's and a terrain model's, blended.  Used by everything that needs one.",
+      doc:
+        """A ride's altitude: the device's and a terrain model's, blended.  Used by everything that needs one.
+
+A bike computer's altitude glitches (settling at switch-on, swings in mid-ride, a level that drifts between rides), and
+those made false climbs; a terrain model is right over hundreds of metres but noisy over tens.  So a ride's altitude is the
+device's plus the terrain's difference from it smoothed over `sigmaM` of distance (`blend.nim`; the design and the
+measurements: dev/terrain.md).  This is the only place altitude is worked out: a package that needs a ride's altitude
+asks `blend.rideAltitude`, and never reads the device's (the climbs and the plot of an activity are moved to it next: dev/terrain.md, step 3).
+
+* **The terrain** is AWS's Terrain Tiles (SRTM, voids filled; `terraintiles.nim`, the only file that knows the source),
+  fetched a tile (one degree square, about 13 MB) at a time when a ride needs it and kept in the cache (`data/terrain/`).
+* **The table `terrain`** (owned here) holds the raw height of the ground under each position of a track, with the
+  positions' times (`stored.nim`), looked up once: after an import (`imported.nim`, the point `importer/after`), and for
+  any ride that still lacks them (`fill.nim`).  A ride whose tile cannot be had is left without, never a failure stored.
+  The blend is done when the altitude is read, so σ can change without rewriting anything.
+* **What is done to the heights** (the GMTED2010 terms ask that modifications be described): they are interpolated
+  bilinearly to each position, put on even steps of distance, smoothed by a Gaussian of σ = 100 m and added to the
+  device's altitude (a ride without one takes the smoothed heights).  NOTICE has the tiles' attribution.""",
+      path: "src/nimchoo/packages/altitude/",
     ),
     Registered(
       name: "bundle",
