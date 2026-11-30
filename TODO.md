@@ -13,8 +13,9 @@ When something here is done, delete it (in the same commit).  Design steps are d
 
 ## 2. A whole-system review
 
-In a fresh session (CLAUDE.md: at milestones; the fourth was 2026-11-20).  Since then: the terrain and the altitude
-blend, the tests in parallel, completion of positionals, each view's default subject, the cadence's correction.
+In a fresh session (CLAUDE.md: at milestones; the fourth was 2026-11-20), **before 1.1** (the author, 2026-11-30).  Since
+then: the terrain and the altitude blend, the tests in parallel, completion of positionals, each view's default subject,
+the cadence's correction, and the command line's modes (dev/parser.md: every command's parse, usage and completion).
 
 ## 3. The summary, and what it needs
 
