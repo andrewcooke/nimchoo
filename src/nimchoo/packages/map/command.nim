@@ -66,22 +66,7 @@ proc usageText*(g: Globals, room: Room): seq[Line] =
     ],
   )
 
-type Chosen = object
-  subject: Subject
-  frames: seq[MapFrame] ## what is drawn, in order
-
-proc choose(g: Globals, p: Params): Parsed[Chosen] =
-  ## The subject and frames the command line asks for, or what is wrong with them (the registry says what exists).
-  let subject =
-    chooseSubject(g.extensions.get(subjectPoint), p.subject, "a map", defaultSubject)
-  if subject.kind != pkOk:
-    return problemWith[Chosen](subject.why)
-  let frames = chooseFrames(
-    g.extensions.get(mapFramePoint), subject.params.name, p.frames, "a map"
-  )
-  if frames.kind != pkOk:
-    return problemWith[Chosen](frames.why)
-  parsedOk(Chosen(subject: subject.params, frames: frames.params))
+type Chosen = ViewChoice[MapFrame] ## the subject, and the frames drawn
 
 func fileStem(subject, frame: string): string =
   ## What the file of a frame is named: `map-activities-routes`.
@@ -109,9 +94,8 @@ proc makeFrames(g: Globals, c: Chosen, frames: seq[MapFrame], dir: string): Made
 proc makePage(g: Globals, c: Chosen, dir: string): Made =
   ## Make the page: every frame of the subject, those shown by default ticked (it fetches the data of each frame it shows).
   try:
-    let listed = framesOf(g.extensions.get(mapFramePoint), c.subject.name)
     let path = cacheFile(dir, fmt"map-{c.subject.name}", "html").get
-    writeAtomic(path, pageHtml(listed, c.subject.name, "Map"))
+    writeAtomic(path, pageHtml(c.listed, c.subject.name, "Map"))
     result = Made(paths: @[path])
   except IOError, OSError:
     result = Made(status: cannotWrite(g, "nch map", dir))
@@ -132,7 +116,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   of pkOk:
     discard
   let p = parsed.params
-  let chosen = choose(g, p)
+  let chosen = chooseView(g, mapFramePoint, p.asked, "a map", defaultSubject)
   if chosen.kind != pkOk:
     return usageError(g, "nch map", usageText(g, g.room(osErr)), chosen.problem)
   let c = chosen.params
@@ -149,15 +133,13 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         makePage(g, c, dir),
       frame: proc(name, dir: string): Made =
         # the data of one frame, which the page fetches
-        let one = chooseFrames(
-          g.extensions.get(mapFramePoint), c.subject.name, @[name], "a map"
-        )
+        let one = chooseFrames(c.listed, c.subject.name, @[name], "a map")
         if one.kind != pkOk:
           return
             Made(status: usageError(g, "nch map", usageText(g, g.room(osErr)), one.why))
         makeFrames(g, c, one.params, dir),
       files: proc(dir: string): Made =
         makeFrames(g, c, c.frames, dir),
-      frameAsked: p.frame,
+      frameAsked: p.asked.frame,
     ),
   )

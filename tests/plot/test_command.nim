@@ -8,7 +8,7 @@ import nimchoo/packages/plot/[command as plotCommand, frames]
 import nimchoo/packages/user/session
 import nimchoo/packages/web/request
 import nimchoo/packages/plot/params
-import nimchoo/packages/subject/subjects
+import nimchoo/packages/subject/[subjects, views]
 import nimchoo/packages/channels/kinds
 import nimchoo/core/[access, extension, ids]
 import nimchoo/packages/db/statement

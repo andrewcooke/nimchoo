@@ -10,19 +10,21 @@ suite "map: the command line":
     let p = parseArgs(@[])
     check p.problem == "" and p.params.web.kind == wkServe
     check p.params.web.port == defaultPort and not p.params.web.start
-    check p.params.subject.isNone and p.params.frames.len == 0
+    check p.params.asked.subject.isNone and p.params.asked.frames.len == 0
   test "the subject is the one word that is not an option":
-    check parseArgs(@["climbs"]).params.subject == some("climbs")
-    check parseArgs(@["--file", "activities"]).params.subject == some("activities")
+    check parseArgs(@["climbs"]).params.asked.subject == some("climbs")
+    check parseArgs(@["--file", "activities"]).params.asked.subject == some(
+      "activities"
+    )
     check parseArgs(@["a", "b"]).problem == "one subject at most"
     check parseArgs(@["Activities"]).problem.contains("not a name of a subject")
     check parseArgs(@["a-b"]).problem.contains("not a name of a subject")
   test "--frames, with --file: words, separated by spaces, in the order given":
-    check parseArgs(@["--file", "--frames", "heat"]).params.frames == @["heat"]
-    check parseArgs(@["--file", "--frames", "heat", "routes"]).params.frames ==
+    check parseArgs(@["--file", "--frames", "heat"]).params.asked.frames == @["heat"]
+    check parseArgs(@["--file", "--frames", "heat", "routes"]).params.asked.frames ==
       @["heat", "routes"]
-    check parseArgs(@["--file", "--frames=heat"]).params.frames == @["heat"]
-    check parseArgs(@["climbs", "--file", "--frames", "gates", "efforts"]).params.frames ==
+    check parseArgs(@["--file", "--frames=heat"]).params.asked.frames == @["heat"]
+    check parseArgs(@["climbs", "--file", "--frames", "gates", "efforts"]).params.asked.frames ==
       @["gates", "efforts"]
   test "--frames problems: a name that is not a word, or none; without --file (the page has its boxes)":
     check parseArgs(@["--file", "--frames", ""]).problem ==
@@ -35,7 +37,7 @@ suite "map: the command line":
     check parseArgs(@["--worker", "--frames", "heat"]).problem ==
       "`--frames` does not go with `--worker`"
   test "--frame, for the page: one frame, with --worker only":
-    check parseArgs(@["--worker", "--frame", "heat"]).params.frame == some("heat")
+    check parseArgs(@["--worker", "--frame", "heat"]).params.asked.frame == some("heat")
     check parseArgs(@["--frame", "heat"]).problem ==
       "`--frame` is for programs (with `--worker`)"
     # (its value is checked in an address; on the command line the command says whether it is a frame)

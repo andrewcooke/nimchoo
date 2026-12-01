@@ -79,26 +79,21 @@ type Chosen = object
 
 proc choose(g: Globals, p: Params): Parsed[Chosen] =
   ## The subject and frames the command line asks for, or what is wrong with them (the registry says what exists).
-  let subject =
-    chooseSubject(g.extensions.get(subjectPoint), p.subject, "a plot", defaultSubject)
-  if subject.kind != pkOk:
-    return problemWith[Chosen](subject.why)
-  let all = g.extensions.get(plotFramePoint)
-  let frames = chooseFrames(all, subject.params.name, p.frames, "a plot")
-  if frames.kind != pkOk:
-    return problemWith[Chosen](frames.why)
-  let listed = framesOf(all, subject.params.name)
-  let axis = listed[0].axis # (chooseFrames refused a subject with none)
+  let chosen = chooseView(g, plotFramePoint, p.asked, "a plot", defaultSubject)
+  if chosen.kind != pkOk:
+    return problemWith[Chosen](chosen.why)
+  let (subject, listed) = (chosen.params.subject, chosen.params.listed)
+  let axis = listed[0].axis # (chooseView refused a subject with none)
   if axis == axActivity and (p.firstDay.isSome or p.lastDay.isSome):
     return problemWith[Chosen](
-      ~"`--after` and `--before` are for a plot over days: the frames of {subject.params.name} are over the time of one activity"
+      ~"`--after` and `--before` are for a plot over days: the frames of {subject.name} are over the time of one activity"
     )
-  if axis == axActivity and subject.params.pick.isNone:
+  if axis == axActivity and subject.pick.isNone:
     return problemWith[Chosen](
-      ~"{subject.params.name} cannot be shown one by one, which its frames need"
+      ~"{subject.name} cannot be shown one by one, which its frames need"
     )
   parsedOk(
-    Chosen(subject: subject.params, axis: axis, listed: listed, frames: frames.params)
+    Chosen(subject: subject, axis: axis, listed: listed, frames: chosen.params.frames)
   )
 
 proc dayStart(civil: int64, tz: Timezone): int64 =
@@ -285,6 +280,6 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         makeFrames(g, c, one.params, p, dir),
       files: proc(dir: string): Made =
         makeFrames(g, c, c.frames, p, dir),
-      frameAsked: p.frame,
+      frameAsked: p.asked.frame,
     ),
   )

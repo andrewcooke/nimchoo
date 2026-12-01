@@ -4,7 +4,7 @@
 import std/[sequtils, unittest]
 import nimchoo/core/extension
 import nimchoo/packages/calendar/frames
-import nimchoo/packages/subject/subjects
+import nimchoo/packages/subject/[subjects, views]
 import nimchoo/packages/calendar/command as calendarCommand
 from nimchoo/registry import extensions
 

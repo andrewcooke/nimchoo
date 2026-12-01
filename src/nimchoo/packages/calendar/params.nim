@@ -32,12 +32,6 @@ func completeShades(g: Globals, typed: string): seq[string] {.nimcall, raises: [
     if s.name.startsWith(typed):
       result.add s.name
 
-proc completeSubjects(
-    g: Globals, typed: string
-): seq[string] {.nimcall, raises: [StoreError].} =
-  ## The subjects that have frames for a calendar: what the shell may offer for SUBJECT.
-  subjectsWith(g, calendarFramePoint, typed)
-
 func calendarSpec*(): Spec[Raw] =
   ## The options of `nch calendar`, and its mode.
   Spec[Raw](
@@ -75,8 +69,7 @@ func calendarSpec*(): Spec[Raw] =
       ),
       helpFlag(Raw),
     ],
-    positionalDoc:
-      PositionalDoc(name: "SUBJECT", completion: completesFrom(completeSubjects)),
+    positionalDoc: subjectDoc(calendarFramePoint),
     positional: proc(p: var Raw, arg: string): Problem {.nimcall, raises: [].} =
       takeSubject(p.subject, arg),
   )

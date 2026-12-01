@@ -4,11 +4,8 @@
 ## in the worker's mode, so it may be in the page's address (`/map/activities?frame=heat`): the list of what a page may be
 ## given is made from the modes (`web/request.pageOf`).
 
-import std/[options, strutils]
-import ../../core/[extension, globals]
 import ../util/args/args
 import ../subject/[subjects, views]
-import ../../core/errors
 import ../web/webopts
 import ./frames
 
@@ -17,34 +14,12 @@ import ./frames
 type
   Params* = object
     web*: WebMode ## `--file`, `--worker` and the options of serving
-    subject*: Option[string] ## none: the default subject
-    frames*: seq[string]
-      ## what to draw, in the order given; none: the frames that are shown unless told otherwise
-    frame*: Option[string]
-      ## for the page (with `--worker`): make the data of this one frame, not the page (`?frame=heat`)
+    asked*: Asked ## the subject and frames
 
   Raw = object ## what the options fill in
     help: bool
-    subjects: seq[string]
-    frames: seq[string]
-    frame: string
+    asked: AskedArgs
     web: WebArgs
-
-func completeFrames(g: Globals, typed: string): seq[string] {.nimcall, raises: [].} =
-  ## The names of the frames that start with what is typed (of every subject: the words before it are not known here).
-  for f in g.extensions.get(mapFramePoint):
-    if f.name.startsWith(typed) and f.name notin result:
-      result.add f.name
-
-proc takeFrames(p: var Raw, name: string, values: seq[string]): Problem {.nimcall.} =
-  p.frames.add values
-  fine
-
-proc completeSubjects(
-    g: Globals, typed: string
-): seq[string] {.nimcall, raises: [StoreError].} =
-  ## The subjects that have frames for a map: what the shell may offer for SUBJECT.
-  subjectsWith(g, mapFramePoint, typed)
 
 func mapSpec*(): Spec[Raw] =
   ## The options of `nch map`, with the web options, and its modes (those of every view).
@@ -52,41 +27,17 @@ func mapSpec*(): Spec[Raw] =
     modes:
       webModes("[SUBJECT]", file = "[--frames FRAME...]", worker = "[--frame FRAME]"),
     opts:
-      @[
-        listOption[Raw](
-          ["--frames"],
-          takeFrames,
-          "FRAME...",
-          ~"with `--file`: the frames to make a file of, separated by spaces (see the table below); default: those marked *.  On the page, tick the frames to draw",
-          completion = completesFrom(completeFrames),
-          valid = frameName,
-        ),
-        text(
-          Raw,
-          ["--frame"],
-          frame,
-          "FRAME",
-          ~"for the page, with `--worker`: make the data of this one frame (the page fetches each frame it shows)",
-          valid = frameName,
-        ),
-      ] & webOptions(Raw, web, "the map", "a GeoJSON file for each frame") &
-      @[helpFlag(Raw)],
-    positionalDoc:
-      PositionalDoc(name: "SUBJECT", completion: completesFrom(completeSubjects)),
+      frameOptions(Raw, mapFramePoint) &
+      webOptions(Raw, web, "the map", "a GeoJSON file for each frame") & @[
+        helpFlag(Raw)
+      ],
+    positionalDoc: subjectDoc(mapFramePoint),
     positional: proc(p: var Raw, arg: string): Problem {.nimcall, raises: [].} =
-      takeSubject(p.subjects, arg),
+      takeSubject(p.asked.subjects, arg),
   )
 
 func finish(mode: WebKind, raw: Raw): Parsed[Params] =
-  parsedOk(
-    Params(
-      web: webParams(mode, raw.web),
-      subject: (if raw.subjects.len == 1: some(raw.subjects[0])
-      else: none(string)),
-      frames: raw.frames,
-      frame: (if raw.frame.len > 0: some(raw.frame) else: none(string)),
-    )
-  )
+  parsedOk(Params(web: webParams(mode, raw.web), asked: askedOf(raw.asked)))
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
   ## The command line, in one of the modes of a view (`webModes`).

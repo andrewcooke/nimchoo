@@ -110,12 +110,6 @@ type
 const plotFramePoint* = ExtensionPoint[PlotFrame](name: "plot/frames")
   ## The frames the packages that manage a subject offer the plot.
 
-func framesOf*(all: seq[PlotFrame], subject: string): seq[PlotFrame] =
-  ## The frames of a subject, in the order they were contributed.
-  for f in all:
-    if f.subject == subject:
-      result.add f
-
 func inPeriod*(period: Period, t: int64): bool =
   ## Whether an instant is in the period.
   (period.first.isNone or t >= period.first.get) and t <= period.last

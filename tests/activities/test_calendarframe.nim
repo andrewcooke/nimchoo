@@ -3,6 +3,7 @@
 
 import std/[os, strutils, unittest]
 import nimchoo/core/[access, extension]
+import nimchoo/packages/subject/views
 import nimchoo/packages/calendar/frames
 import nimchoo/packages/db/[access, statement]
 import nimchoo/packages/fit/time

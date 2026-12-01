@@ -80,9 +80,3 @@ const
     ## The days drawn under every frame (the activities).
   calendarShadePoint* = ExtensionPoint[CalendarShade](name: "calendar/shades")
     ## The values a calendar may be shaded by (`--shade`).
-
-func framesOf*(all: seq[CalendarFrame], subject: string): seq[CalendarFrame] =
-  ## The frames of a subject (at most one, in the real registry).
-  for f in all:
-    if f.subject == subject:
-      result.add f

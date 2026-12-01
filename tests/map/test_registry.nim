@@ -4,7 +4,7 @@
 import std/[json, options, sequtils, unittest]
 import nimchoo/core/extension
 import nimchoo/packages/map/[frames, page]
-import nimchoo/packages/subject/subjects
+import nimchoo/packages/subject/[subjects, views]
 from nimchoo/registry import extensions
 
 suite "map: the registry of frames":

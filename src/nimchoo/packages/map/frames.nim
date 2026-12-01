@@ -62,9 +62,3 @@ type
 
 const mapFramePoint* = ExtensionPoint[MapFrame](name: "map/frames")
   ## The frames the packages that manage a subject offer the map.
-
-func framesOf*(all: seq[MapFrame], subject: string): seq[MapFrame] =
-  ## The frames of a subject, in the order they were contributed.
-  for f in all:
-    if f.subject == subject:
-      result.add f

@@ -11,10 +11,10 @@ suite "plot: the command line":
         "form",
       ]
     ).params
-    check p.subject == some("ff") and p.firstDay == some(1533081600'i64) and
-      p.lastDay == some(1535673600'i64) and p.frames == @["form"] and
+    check p.asked.subject == some("ff") and p.firstDay == some(1533081600'i64) and
+      p.lastDay == some(1535673600'i64) and p.asked.frames == @["form"] and
       p.web.kind == wkFile
-    check parseArgs(@[]).params.subject.isNone
+    check parseArgs(@[]).params.asked.subject.isNone
   test "problems":
     check parseArgs(@["a", "b"]).problem == "one subject at most"
     check parseArgs(@["ff", "--stop"]).problem == "`--stop` takes no subject"
@@ -39,5 +39,5 @@ suite "plot: the command line":
     let p = parseArgs(
       @["activity", "--worker", "--frame", "heartrate", "--activity", "12"]
     ).params
-    check p.frame == some("heartrate") and p.activity == some(12'i64)
+    check p.asked.frame == some("heartrate") and p.activity == some(12'i64)
     check parseArgs(@["activity", "--file"]).params.activity.isNone

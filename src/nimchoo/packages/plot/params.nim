@@ -19,22 +19,16 @@ const secondsPerDay = 86400'i64
 type
   Params* = object
     web*: WebMode ## `--file`, `--worker` and the options of serving
-    subject*: Option[string] ## none: the default subject
     firstDay*, lastDay*: Option[int64]
       ## the first and the last day shown (`--after D`: D; `--before D`: the day before D), each a calendar date, as Unix
       ## seconds at its start in UTC (a day of the user's timezone)
-    frames*: seq[string]
-      ## what `--file` makes, in the order given; none: the frames that are shown unless told otherwise
-    frame*: Option[string]
-      ## for the page (with `--worker`): make the data of this one frame (`?frame=fitness`)
+    asked*: Asked ## the subject and frames
     activity*: Option[int64]
       ## for the page, with `--frame`: the activity it is made for (`&activity=123`), when the frames are of one
 
   Raw = object ## what the options fill in
     help: bool
-    subjects: seq[string]
-    frames: seq[string]
-    frame: string
+    asked: AskedArgs
     activity: Option[int64]
     firstDay, lastDay: Option[int64]
     web: WebArgs
@@ -54,22 +48,6 @@ func isNumber(value: string): bool =
 
 const aDay = check(day, "a day, like 2018-08-27")
   ## the values of `--after` and `--before`
-
-func completeFrames(g: Globals, typed: string): seq[string] {.nimcall, raises: [].} =
-  ## The names of the frames that start with what is typed (of every subject: the words before it are not known here).
-  for f in g.extensions.get(plotFramePoint):
-    if f.name.startsWith(typed) and f.name notin result:
-      result.add f.name
-
-proc takeFrames(p: var Raw, name: string, values: seq[string]): Problem {.nimcall.} =
-  p.frames.add values
-  fine
-
-proc completeSubjects(
-    g: Globals, typed: string
-): seq[string] {.nimcall, raises: [StoreError].} =
-  ## The subjects that have frames for a plot: what the shell may offer for SUBJECT.
-  subjectsWith(g, plotFramePoint, typed)
 
 func plotSpec*(): Spec[Raw] =
   ## The options of `nch plot`, with the web options, and its modes (those of every view).
@@ -113,22 +91,8 @@ func plotSpec*(): Spec[Raw] =
               fine
           ),
         ),
-        listOption[Raw](
-          ["--frames"],
-          takeFrames,
-          "FRAME...",
-          ~"with `--file`: the frames to make a file of, separated by spaces (see the table below); default: those marked *.  On the page, tick the frames to draw",
-          completion = completesFrom(completeFrames),
-          valid = frameName,
-        ),
-        text(
-          Raw,
-          ["--frame"],
-          frame,
-          "FRAME",
-          ~"for the page, with `--worker`: make the data of this one frame (the page fetches each frame it shows)",
-          valid = frameName,
-        ),
+      ] & frameOptions(Raw, plotFramePoint) &
+      @[
         custom(
           Raw,
           ["--activity"],
@@ -144,13 +108,12 @@ func plotSpec*(): Spec[Raw] =
                 raiseAssert "`isNumber` has a value of 18 digits at most: " & value
               fine
           ),
-        ),
+        )
       ] & webOptions(Raw, web, "the plot", "a CSV file for each frame") &
       @[helpFlag(Raw)],
-    positionalDoc:
-      PositionalDoc(name: "SUBJECT", completion: completesFrom(completeSubjects)),
+    positionalDoc: subjectDoc(plotFramePoint),
     positional: proc(p: var Raw, arg: string): Problem {.nimcall, raises: [].} =
-      takeSubject(p.subjects, arg),
+      takeSubject(p.asked.subjects, arg),
   )
 
 func finish(mode: WebKind, raw: Raw): Parsed[Params] =
@@ -159,12 +122,9 @@ func finish(mode: WebKind, raw: Raw): Parsed[Params] =
   parsedOk(
     Params(
       web: webParams(mode, raw.web),
-      subject: (if raw.subjects.len == 1: some(raw.subjects[0])
-      else: none(string)),
+      asked: askedOf(raw.asked),
       firstDay: raw.firstDay,
       lastDay: raw.lastDay,
-      frames: raw.frames,
-      frame: (if raw.frame.len > 0: some(raw.frame) else: none(string)),
       activity: raw.activity,
     )
   )
