@@ -106,10 +106,9 @@ proc renderPage*(
       libs &
         @[
           ("title", text(title)),
-          ("frames", text(($list).replace("</", "<\\/"))),
+          ("frames", text(scriptJson($list))),
           ("css", text(css)),
-          ("style", text(common.replace("</", "<\\/"))),
-            # (in a script: the page ends at the first "</script")
+          ("style", text(scriptJson(common))),
           ("drawers", text(code)),
           ("scripts", text(scripts)),
           ("fetch-frame", text(fetchFrameJs)),

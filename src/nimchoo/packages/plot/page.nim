@@ -6,7 +6,7 @@
 ## of one activity, the things to tick (each with its number, start and label), and the libraries.  The page knows no
 ## frame: it draws lines or bars, by what each frame says.
 
-import std/[json, options, strutils]
+import std/[json, options]
 import ../bundle/unpack
 import ../web/[libraries, pages]
 import ../text/templating/templating
@@ -45,10 +45,6 @@ func linesJson(lines: seq[LineStyle]): JsonNode =
   for l in lines:
     result.add %*{"series": l.series, "opacity": l.opacity, "alone": l.alone}
 
-func scriptText(j: JsonNode): string =
-  ## JSON to put in a script: the page ends at the first "</script".
-  ($j).replace("</", "<\\/")
-
 proc renderPage*(
     source: string,
     libs: seq[(string, Value)],
@@ -80,9 +76,9 @@ proc renderPage*(
       libs &
         @[
           ("title", text(title)),
-          ("frames", text(scriptText(list))),
+          ("frames", text(scriptJson($list))),
           ("axis", text(axisName(axis))),
-          ("picks", text(scriptText(things))),
+          ("picks", text(scriptJson($things))),
           ("fetch-frame", text(fetchFrameJs)),
         ]
     ),

@@ -1,7 +1,7 @@
 ## What the commands with web pages share for making their files: making the cache directories,
 ## and escaping text for a page (re-exported from packages/text/templating).
 
-import std/os
+import std/[os, strutils]
 import ../../core/globals
 import ../bundle/unpack
 import ../cache/cache
@@ -31,6 +31,11 @@ const
   }
 """
     ## the script both pages fetch their frames with (`{{{fetch-frame}}}` in their templates)
+
+func scriptJson*(json: string): string =
+  ## JSON text to put in a page's script: every `<` written `\u003c`, so nothing in it can end the script or open a
+  ## comment (`</script`, `<!--`).  In JSON a `<` is only ever inside a string, where the escape means the same.
+  json.replace("<", "\\u003c")
 
 proc cannotWrite*(g: Globals, command, dir: string): int =
   ## A failure to write in the cache (or to make its directories), as the current exception says: the one message of every page

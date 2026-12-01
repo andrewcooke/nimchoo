@@ -138,17 +138,18 @@ suite "map page: the template and the libraries are files":
       "T|[{\"name\":\"b\",\"summary\":\"B\",\"shown\":true,\"style\":{\"k\":1},\"drawer\":\"d\"}," &
       "{\"name\":\"c\",\"summary\":\"C\",\"shown\":false,\"style\":{},\"drawer\":\"\"}]|1|a{}|{\"k\":1}|" &
       "  drawers[\"d\"] = (\n(features, ctx) => ({})\n  );\n"
-  test "a closing script tag in a style or a summary cannot end the script of the page":
+  test "a closing script tag or a comment in a style or a summary cannot end the script of the page":
     let page = renderPage(
       "<script>const s = {{{style}}}; const f = {{{frames}}};</script>",
       @[],
-      @[PageFrame(name: "b", summary: "</script>", style: %*{"k": "</script><i>"})],
+      @[PageFrame(name: "b", summary: "<!--<script>", style: %*{"k": "</script><i>"})],
       "T",
       "",
       "{\"k\":\"</script><b>\"}",
     )
-    check page.count("</script") == 1
-    check page.contains("<\\/script><b>") and page.contains("<\\/script><i>")
+    check page.count("</script") == 1 and "<!--" notin page
+    check page.contains("\\u003c/script>\\u003cb>") and
+      page.contains("\\u003c/script>\\u003ci>")
 
 suite "map page: the css and the style are files too":
   teardown:

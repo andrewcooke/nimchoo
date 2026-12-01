@@ -1,5 +1,5 @@
 import ../support/rooms
-import std/[options, os, sequtils, strutils, unittest]
+import std/[json, options, os, sequtils, strutils, unittest]
 import nimchoo/packages/util/args/[args, usage]
 import nimchoo/core/globals
 import nimchoo/packages/cache/cache
@@ -83,3 +83,10 @@ suite "serve pages: the failures every page command says the same way":
     let g = Globals(offline: true)
     check templateFailure(g, "nch map", "no value for x (line 3)") == exitFailure
     check cannotWrite(g, "nch ff", "/nowhere") == exitFailure
+
+suite "serve pages: JSON in a script":
+  test "nothing in a value can end the script or open a comment, and the JSON reads the same":
+    let j = %*{"name": "a</script><!--<script>b", "n": 1}
+    let text = scriptJson($j)
+    check "<" notin text
+    check parseJson(text) == j
