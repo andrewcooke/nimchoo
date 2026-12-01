@@ -40,15 +40,6 @@ proc usageText*(room: Room): seq[Line] =
 const recalculated = " (what is worked out from the FTHR is worked out again)"
   ## said when the FTHR changes: the packages that work things out from it (`ff`) do it again, by themselves
 
-proc currentFthr(st: Store, id: UserId): Option[int] {.raises: [StoreError].} =
-  let got = st.db.queryOne(
-    Option[int], "select fthr from user_profile where user_id = :userId", userId = id
-  )
-  if got.isSome:
-    got.get
-  else:
-    none(int)
-
 proc userLines*(
     st: Store, has: seq[UserHas], room: Room
 ): seq[Line] {.raises: [StoreError].} =
@@ -143,12 +134,12 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       st.writing:
         case e.fthr.kind
         of fkSet:
-          let old = currentFthr(st, id)
+          let old = fthrOf(st.db, id)
           setFthr(st, id, e.fthr.bpm)
           said.add fmt"{e.name}: FTHR is {e.fthr.bpm}" &
             (if old.isSome and old.get != e.fthr.bpm: recalculated else: "")
         of fkClear:
-          let old = currentFthr(st, id)
+          let old = fthrOf(st.db, id)
           clearFthr(st, id)
           said.add fmt"{e.name}: FTHR forgotten" & (
             if old.isSome: recalculated else: ""

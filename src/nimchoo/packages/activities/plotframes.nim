@@ -2,20 +2,19 @@
 ## the first selected model (by name: the author's choice, 2026-11-23), as bars.  It follows the activity selection, not the
 ## model's tags.  The impulses that are lacking are worked out first (`ff`, in a transaction of its own).
 
-import std/[algorithm, options, strformat, tables]
+import std/[algorithm, options, tables]
 import ../../core/[errors, extension, line]
 import ../db/statement
-import ../ff/[calc, curve, impulses, models]
+import ../ff/[calc, curve, impulses]
 import ../plot/frames
 import ../user/session
 
 {.push raises: [].}
 
-const impulseTables* = @[
-  "activity", "activity_selection", "activity_tag", "ff_model", "ff_model_pattern",
-  "file", "channel_series", "impulse", "model_selection", "ride_break", "user_profile",
-]
-  ## what the impulse of the selected activities reads (with the impulses worked out first)
+const selectionImpulseTables* =
+  impulseTables &
+  @["activity_selection"]
+    ## what the impulse of the selected activities reads (with the impulses worked out first)
 
 proc selectedImpulses*(
     st: Session
@@ -24,18 +23,11 @@ proc selectedImpulses*(
 .} =
   ## The impulses of the selected activities, worked out with the first selected model (those lacking worked out first),
   ## in time order; no model, and a warning, if none is selected.  (The plot's frame and the calendar's shade.)
-  let ms = selectedModels(st.db, st.userId)
-  if ms.len == 0:
-    result.warnings.add plain(
-      "no model is selected, so there is no impulse to show (see `nch ff --select`)"
-    )
+  let got = firstSelected(st, "impulse")
+  result.warnings = got.warnings
+  if got.model.isNone:
     return
-  let m = ms[0]
-  if fthrOf(st.db, st.userId).isNone:
-    raiseStore(
-      fmt"{st.userName} has no FTHR, which the impulses need (set it with `nch users --edit {st.userName} --fthr BPM`)"
-    )
-  result.warnings.add ensureImpulses(st, @[m])
+  let m = got.model.get
   result.model = some(m)
   result.lumps = st.db.query(
     Lump,
@@ -77,7 +69,7 @@ proc contributions*(): seq[Contribution] =
           "the impulse of the selected activities each day, by the first selected model",
         shown: true,
         readsSelection: true,
-        tables: impulseTables,
+        tables: selectionImpulseTables,
         unit: "impulse per day",
         mark: mkBar,
         axis: axDays,

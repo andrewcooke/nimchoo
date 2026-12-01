@@ -80,7 +80,7 @@ proc shade*(): Contribution =
       summary:
         "the impulse of the selected activities each day, by the first selected model",
       kind: skDaily,
-      tables: impulseTables,
+      tables: selectionImpulseTables,
       make: makeImpulseShade,
     ),
   )

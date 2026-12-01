@@ -14,26 +14,6 @@ import ./[calc, curve, impulses, models, stats]
 
 {.push raises: [].}
 
-type Which = enum
-  wFitness = "fitness"
-  wFatigue = "fatigue"
-  wForm = "form"
-
-func valuesOf(m: Model, lumps: seq[Lump], which: Which, times: seq[int64]): seq[float] =
-  ## The curve at each time, scaled as the model says.
-  let fit = curveAt(lumps, m.fitnessDays, times)
-  let fat = curveAt(lumps, m.fatigueDays, times)
-  for k in 0 ..< times.len:
-    result.add(
-      case which
-      of wFitness:
-        m.fitnessScale * fit[k]
-      of wFatigue:
-        m.fatigueScale * fat[k]
-      of wForm:
-        m.fitnessScale * fit[k] - m.fatigueScale * fat[k]
-    )
-
 func styleOf(which: Which): StyleName =
   case which
   of wFitness:
@@ -47,10 +27,9 @@ proc makeCurve(
     st: Session, period: Period, which: Which
 ): PlotData {.raises: [StoreError].} =
   let ms = selectedModels(st.db, st.userId)
-  if fthrOf(st.db, st.userId).isNone:
-    raiseStore(
-      fmt"{st.userName} has no FTHR, which the impulses need (set it with `nch users --edit {st.userName} --fthr BPM`)"
-    )
+  if ms.len == 0:
+    result.warnings.add noModel($which)
+    return
   result.warnings.add ensureImpulses(st, ms)
   let asOf = min(period.now, period.last)
   let label =
@@ -66,7 +45,7 @@ proc makeCurve(
       )
       continue
     let times = sampleTimes(lumps, period.first, period.last, period.zone)
-    let values = valuesOf(m, lumps, which, times)
+    let values = scaledCurve(m, lumps, which, times)
     var s = Series(name: m.name)
     for k, t in times:
       s.points.add (t, values[k])
@@ -76,7 +55,7 @@ proc makeCurve(
     if lumps[0].t <= asOf:
       let earlier =
         dayEnds(lumps[0].t, civilOf(asOf, period.zone) - secondsPerDay, period.zone)
-      let v = valuesOf(m, lumps, which, earlier & @[asOf])
+      let v = scaledCurve(m, lumps, which, earlier & @[asOf])
       standing = some(standing(v[^1], v[0 ..^ 2]))
     result.notes.add noteLine(label, m.name, $which, styleOf(which), standing)
 
@@ -93,11 +72,6 @@ proc makeFatigue(
 proc makeForm(st: Session, period: Period): PlotData {.nimcall, raises: [StoreError].} =
   makeCurve(st, period, wForm)
 
-const read = @[
-  "activity", "activity_tag", "ff_model", "ff_model_pattern", "file", "channel_series",
-  "impulse", "model_selection", "ride_break", "user_profile",
-]
-
 proc frame(name, summary: string, make: MakePlot): PlotFrame =
   PlotFrame(
     subject: "ff",
@@ -105,7 +79,7 @@ proc frame(name, summary: string, make: MakePlot): PlotFrame =
     summary: summary,
     shown: true,
     readsSelection: true,
-    tables: read,
+    tables: impulseTables,
     unit: name,
     mark: mkLine,
     axis: axDays,

@@ -3,50 +3,27 @@
 ## The impulses that are lacking are worked out first.
 
 import std/[options, strformat]
-import ../../core/[errors, extension, line]
+import ../../core/[errors, extension]
 import ../calendar/frames
 import ../user/session
-import ./[calc, curve, impulses, models]
+import ./[calc, curve, impulses]
 
 {.push raises: [].}
-
-type Which = enum
-  wFitness = "fitness"
-  wFatigue = "fatigue"
-  wForm = "form"
 
 proc makeShade(
     st: Session, intervals: seq[Interval], which: Which
 ): ShadeData {.raises: [StoreError].} =
-  let ms = selectedModels(st.db, st.userId)
-  if ms.len == 0:
-    result.warnings.add plain(
-      fmt"no model is selected, so there is no {which} to show (see `nch ff --select`)"
-    )
+  let got = firstSelected(st, $which)
+  result.warnings = got.warnings
+  if got.model.isNone:
     return
-  let m = ms[0]
-  if fthrOf(st.db, st.userId).isNone:
-    raiseStore(
-      fmt"{st.userName} has no FTHR, which the impulses need (set it with `nch users --edit {st.userName} --fthr BPM`)"
-    )
-  result.warnings.add ensureImpulses(st, @[m])
+  let m = got.model.get
   let lumps = userLumps(st.db, st.userId, m)
   var ends: seq[int64]
   for i in intervals:
     ends.add i.t1
-  let fit = curveAt(lumps, m.fitnessDays, ends)
-  let fat = curveAt(lumps, m.fatigueDays, ends)
   result.label = fmt"{which} of {m.name}"
-  for k in 0 ..< ends.len:
-    result.values.add(
-      case which
-      of wFitness:
-        m.fitnessScale * fit[k]
-      of wFatigue:
-        m.fatigueScale * fat[k]
-      of wForm:
-        m.fitnessScale * fit[k] - m.fatigueScale * fat[k]
-    )
+  result.values = scaledCurve(m, lumps, which, ends)
 
 proc makeFitness(
     st: Session, intervals: seq[Interval]
@@ -63,15 +40,12 @@ proc makeForm(
 ): ShadeData {.nimcall, raises: [StoreError].} =
   makeShade(st, intervals, wForm)
 
-const read = @[
-  "activity", "activity_tag", "ff_model", "ff_model_pattern", "file", "channel_series",
-  "impulse", "model_selection", "ride_break", "user_profile",
-]
-
 proc shade(name, summary: string, make: auto): Contribution =
   contribute(
     calendarShadePoint,
-    CalendarShade(name: name, summary: summary, kind: skCurve, tables: read, make: make),
+    CalendarShade(
+      name: name, summary: summary, kind: skCurve, tables: impulseTables, make: make
+    ),
   )
 
 proc contributions*(): seq[Contribution] =

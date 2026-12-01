@@ -8,13 +8,13 @@
 import std/[options, strformat, times]
 import ../db/statement
 import ../db/store
-import ../../core/[errors, line]
+import ../../core/[errors, line, markup]
 import ../fit/time
 import ../channels/[kinds, stored]
 import ../importer/track
 import ../ui/units
-import ../user/session
-import ./calc
+import ../user/[profile, session]
+import ./[calc, models]
 
 {.push raises: [].}
 
@@ -28,18 +28,6 @@ proc readings(
 ): seq[(UnixTime, int)] {.raises: [StoreError].} =
   for (t, bpm) in readStored(db, activityId, chHeartRate):
     result.add (t, int(bpm))
-
-proc fthrOf*(db: DbConn, userId: UserId): Option[int] {.raises: [StoreError].} =
-  ## The user's threshold heart rate, if they have one.
-  let got = db.queryOne(
-    Option[int],
-    "select fthr from user_profile where user_id = :userId",
-    userId = userId,
-  )
-  if got.isSome:
-    got.get
-  else:
-    none(int)
 
 proc stretchesOf(
     db: DbConn, activityId: ActivityId
@@ -142,15 +130,38 @@ proc faultLines(
       fmt"{day}: {count(n)} heart-rate readings above {top} bpm (the ceiling of {m.name}) ignored: a fault of the sensor?"
     )
 
+const impulseTables* = @[
+  "activity", "activity_tag", "ff_model", "ff_model_pattern", "file", "channel_series",
+  "impulse", "model_selection", "ride_break", "user_profile",
+]
+  ## what is read to show impulses, with those lacking worked out first (`ensureImpulses`): the tables of a frame or a shade
+
 proc ensureImpulses*(st: Session, ms: seq[Model]): seq[Line] {.raises: [StoreError].} =
   ## Work out the impulses the user's activities lack for the models, in one transaction; what to say of readings that
-  ## were above a model's ceiling (each said once: when the impulses are worked out).  Nothing if the user has no FTHR.
+  ## were above a model's ceiling (each said once: when the impulses are worked out).  A user with no FTHR is the one
+  ## error: the impulses need it.
   let fthr = fthrOf(st.db, st.userId)
   if fthr.isNone:
-    return
+    raiseStore(
+      fmt"{st.userName} has no FTHR, which the impulses need (set it with `nch users --edit {st.userName} --fthr BPM`)"
+    )
   var said: seq[Line]
   st.writing:
     for m in ms:
       let c = calculateMissing(st.db, st.userId, m)
       said.add faultLines(st.db, c, fthr.get, m)
   said
+
+func noModel*(what: string): Line =
+  ## The warning when no model is selected: there is no `what` (impulse, fitness ...) to show.
+  ~"no model is selected, so there is no {what} to show (see `nch ff --select`)"
+
+proc firstSelected*(
+    st: Session, what: string
+): tuple[model: Option[Model], warnings: seq[Line]] {.raises: [StoreError].} =
+  ## The first of the user's selected models, with the impulses it lacks worked out (and what to say of them); none, and
+  ## `noModel(what)`, if no model is selected.  (The frames and shades that show one model.)
+  let ms = selectedModels(st.db, st.userId)
+  if ms.len == 0:
+    return (none(Model), @[noModel(what)])
+  (some(ms[0]), ensureImpulses(st, @[ms[0]]))

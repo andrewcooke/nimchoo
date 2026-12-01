@@ -83,3 +83,26 @@ proc sampleTimes*(
     if (first.isNone or t >= first.get) and t <= last and
         (result.len == 0 or result[^1] != t):
       result.add t
+
+type Which* = enum
+  ## which of a model's curves: fitness and fatigue scaled by the model's scales, and form their difference
+  wFitness = "fitness"
+  wFatigue = "fatigue"
+  wForm = "form"
+
+func scaledCurve*(
+    m: Model, lumps: seq[Lump], which: Which, times: seq[int64]
+): seq[float] =
+  ## The curve at each time, scaled as the model says (`fitness-scale * fitness - fatigue-scale * fatigue` for form).
+  let fit = curveAt(lumps, m.fitnessDays, times)
+  let fat = curveAt(lumps, m.fatigueDays, times)
+  for k in 0 ..< times.len:
+    result.add(
+      case which
+      of wFitness:
+        m.fitnessScale * fit[k]
+      of wFatigue:
+        m.fatigueScale * fat[k]
+      of wForm:
+        m.fitnessScale * fit[k] - m.fatigueScale * fat[k]
+    )
