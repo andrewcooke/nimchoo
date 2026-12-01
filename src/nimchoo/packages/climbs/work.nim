@@ -31,7 +31,7 @@ import ../altitude/blend
 import ../util/lookup/lookup
 import ../util/profiling/profiling
 import ../geo/geo
-import ./[detect, match, ordinal, overlap, profile]
+import ./[detect, match, ordinal, overlap, profile, routes]
 import ../ui/units
 
 {.push raises: [].}
@@ -145,18 +145,8 @@ proc sectorsThrough(
     ids = st.db.query(int64, sectorsThroughSql, ride = ride)
   for id in ids:
     if id notin cache:
-      let route = parseLineString(
-        st.db.scalar(
-          Option[string], "select AsText(route) from sector where id = :id", id = id
-        )
-      )
-      if route.isNone:
-        # (not an empty route: the rides would then be stored as having no efforts on it)
-        raiseStore(
-          "climb " & $id & " has a route that cannot be read (damaged data): " &
-            "run `nch climbs --all --delete` and ask for the climbs again"
-        )
-      cache[id] = route.get
+      # (not an empty route when it cannot be read: the rides would then be stored as having no efforts on it)
+      cache[id] = readRoute(st, id)
     result.add id
 
 proc ridesThrough(st: Store, sector: int64): seq[ActivityId] {.raises: [StoreError].} =

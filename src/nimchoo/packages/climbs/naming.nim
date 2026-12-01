@@ -12,7 +12,7 @@ import ../names/countries
 import ../names/open
 import ../ui/units
 import ../../core/markup
-import ./[match, ordinal]
+import ./[match, ordinal, routes]
 
 {.push raises: [].}
 
@@ -38,11 +38,7 @@ proc ensureSectorNames*(
     else:
       st.db.query(int64, "select id from sector where name is null order by id")
   for id in todo:
-    let route = parseLineString(
-      st.db.scalar(
-        Option[string], "select AsText(route) from sector where id = :id", id = id
-      )
-    )
+    let route = tryRoute(st, id)
     if route.isNone:
       result.damaged.add id
       continue

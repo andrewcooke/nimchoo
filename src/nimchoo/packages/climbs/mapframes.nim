@@ -14,7 +14,7 @@ import ../map/[frames, geojson]
 import ../activities/[mapfeatures as activityFeatures, mapframes as activityFrames]
 import ../selection/selection
 import ../user/session
-import ./[attempts, chosen, display, mapfeatures, match, report]
+import ./[attempts, chosen, display, mapfeatures, match, report, routes]
 import ../ui/units
 
 {.push raises: [].}
@@ -47,17 +47,7 @@ proc gatesOf(st: Session, sectors: seq[int64]): seq[GateLine] {.raises: [StoreEr
     return
   let names = shownNames(st)
   for id in sectors:
-    let route = parseLineString(
-      st.db.scalar(
-        Option[string], "select AsText(route) from sector where id = :id", id = id
-      )
-    )
-    if route.isNone:
-      raiseStore(
-        fmt"climb {id} has a route that cannot be read (damaged data): " &
-          "run `nch climbs --all --delete` and ask for the climbs again"
-      )
-    let g = gateLines(route.get)
+    let g = gateLines(readRoute(st, id))
     if g.isSome:
       let name = names.getOrDefault(id, unnamed)
       result.add GateLine(climbId: id, name: name, start: true, ends: g.get.start)

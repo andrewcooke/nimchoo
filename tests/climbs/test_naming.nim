@@ -1,7 +1,7 @@
 import nimchoo/packages/db/statement
 import std/[options, os, strutils, unittest]
 import ../support/shims
-import nimchoo/packages/climbs/naming
+import nimchoo/packages/climbs/[match, naming, routes]
 import nimchoo/packages/user/session
 import nimchoo/packages/download/fetch
 import nimchoo/core/errors
@@ -121,6 +121,22 @@ suite "climbs: naming the sectors":
     let again = ensureSectorNames(w.st, w.names)
     check again.damaged.len == 0 and again.named + again.nothing == 1
     check w.st.db.scalar(int, "select count(*) from sector where name is null") == 0
+
+  test "a route is read in one place: none when damaged, or the error that says what to do":
+    let w = world("routes")
+    defer:
+      w.st.close()
+    w.st.db.execute(
+      "insert into sector(length_m, gain_m, gradient) values (1000, 100, 5)"
+    ) # (no route)
+    check tryRoute(w.st, 1).isNone
+    try:
+      discard readRoute(w.st, 1)
+      check false
+    except StoreError as e:
+      check e.msg == damagedRoute("climb 1")
+    sectorAt(w.st, [-70.14, -70.135, -70.13], -32.83)
+    check readRoute(w.st, 2).len == 3
 
   test "a sector added later is named on the next pass":
     let w = world("later")

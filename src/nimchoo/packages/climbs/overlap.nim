@@ -14,7 +14,7 @@
 
 import ../db/[sqltext, statement, store]
 import ../../core/errors
-import ./match
+import ./[match, routes]
 
 {.push raises: [].}
 
@@ -67,9 +67,7 @@ proc nearCopies*(st: Store): seq[tuple[a, b: int64]] {.raises: [StoreError].} =
     "select count(*) from sector where route is null or ST_NumPoints(route) is null",
   )
   if damaged > 0:
-    raiseStore(
-      "a climb has a route that cannot be read (damaged data): run `nch climbs --all --delete` and ask for the climbs again"
-    )
+    raiseStore(damagedRoute("a climb"))
   for r in st.db.query(
     tuple[a, b: int64],
     nearCopiesSql,
