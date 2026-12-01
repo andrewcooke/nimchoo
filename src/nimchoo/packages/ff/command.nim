@@ -19,6 +19,8 @@ import ./[calc, models, params]
 {.push raises: [].}
 
 const commandName* = "ff" ## what the user types after `nch`
+const headOptions* = hoDbAndUser
+  ## which of `--db` and `--user`, before the command, it reads
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch ff`, described (for tab completion).
@@ -40,7 +42,7 @@ func intro(): seq[Line] =
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction and the options, wrapped to the room.
-  usageOf(commandName, dbAndUser, modelSpec().argsDoc, room, intro())
+  usageOf(commandName, headOptions, modelSpec().argsDoc, room, intro())
 
 proc patternsOf(names: seq[string]): seq[TagPattern] =
   for n in names:

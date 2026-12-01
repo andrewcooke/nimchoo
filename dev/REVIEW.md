@@ -55,7 +55,7 @@ closed.  What drifted is in four places:
 
 ## 3. The classes, and what fixes each
 
-1. **The parser, one step further** (C1, A1, E5, A4, A5, A3, D5, C15).  An empty value is no value (refused where a value
+1. **The parser, one step further** (C1, A1, E5, A4, A5, A3, D5, C15; **done** 2026-12-01).  An empty value is no value (refused where a value
    is needed); a list given twice is one list, joined by the parser, and whether it may be empty is part of its arity, so the
    seven hand-written "needs a value" go; every option's `valid` runs on the command line too, so the hand-written checks go
    (E5); which of `--db`/`--user` a command reads is declared, and the rest refused (A4); one walk of the command line shared

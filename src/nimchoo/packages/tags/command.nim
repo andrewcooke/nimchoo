@@ -11,6 +11,8 @@ import ./[found, params, tag]
 {.push raises: [].}
 
 const commandName* = "tags" ## what the user types after `nch`
+const headOptions* = hoDbAndUser
+  ## which of `--db` and `--user`, before the command, it reads
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch tags`, described (for tab completion).
@@ -29,7 +31,7 @@ const intro = @[
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction and the options, wrapped to the room.
-  usageOf(commandName, dbAndUser, tagSpec().argsDoc, room, intro)
+  usageOf(commandName, headOptions, tagSpec().argsDoc, room, intro)
 
 func whatOf(scope: TagScope): string =
   ## What the scope is, said in a message.

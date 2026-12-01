@@ -229,7 +229,7 @@ suite "usage: the synopsis made from the modes":
   ]
 
   test "a line for each shown mode, the options before the command on the first, the summaries in a column":
-    let lines = modeSynopsis("cmd", dbAndUser, modes, 100).mapIt(it.plainText)
+    let lines = modeSynopsis("cmd", hoDbAndUser, modes, 100).mapIt(it.plainText)
     check lines.len == 3
     # (without colour, what is typed is between backticks)
     check lines[0].startsWith(
@@ -244,7 +244,7 @@ suite "usage: the synopsis made from the modes":
     check lines.allIt(it.runeLen <= 100)
 
   test "a line too long for a column has its summary under it, and is broken between words":
-    let lines = modeSynopsis("cmd", dbAndUser, modes, 50).mapIt(it.plainText)
+    let lines = modeSynopsis("cmd", hoDbAndUser, modes, 50).mapIt(it.plainText)
     check lines.allIt(it.runeLen <= 50)
     check lines[0].startsWith("usage: `nch [--db PATH]")
     check lines[1].startsWith("           ") # (the rest of the first line, under it)
@@ -260,11 +260,11 @@ suite "usage: the synopsis made from the modes":
       piece("UNSEEN", "--frame F", plain("a frame")),
       piece("CRITERIA", "[--names TEXT...] [PLACE]", plain("criteria")),
     ]
-    let lines = modeSynopsis("cmd", "", withPieces, 100, pieces).mapIt(it.plainText)
+    let lines = modeSynopsis("cmd", hoNone, withPieces, 100, pieces).mapIt(it.plainText)
     check lines[1] == "where: `CRITERIA` is `[--names TEXT...] [PLACE]`"
     check lines[2] == "       `PLACE`    is `[--from LAT,LON] [--near LAT,LON]`"
     check lines.len == 3 # (UNSEEN is named only by the hidden mode)
-    let narrow = modeSynopsis("cmd", "", withPieces, 40, pieces).mapIt(it.plainText)
+    let narrow = modeSynopsis("cmd", hoNone, withPieces, 40, pieces).mapIt(it.plainText)
     check narrow.allIt(it.runeLen <= 40)
     # (in colour, the backticks are not drawn: the rest is under the definition's first word)
     let at = narrow[^1].len - narrow[^1].strip(trailing = false).len

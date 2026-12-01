@@ -46,6 +46,7 @@ const package* = Package(
       summary: "the database: where it is, how big, what each table holds; or delete it",
       run: command.run,
       args: command.args,
+      head: command.headOptions,
     )
   ],
 )

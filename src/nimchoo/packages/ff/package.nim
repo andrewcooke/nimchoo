@@ -42,6 +42,7 @@ const package* = Package(
       summary: "the models of fitness and fatigue: list, add, edit, delete, choose",
       run: command.run,
       args: command.args,
+      head: command.headOptions,
     )
   ],
   contributes: contributions,

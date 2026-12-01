@@ -179,7 +179,8 @@ complete, and the server to check an address.  One search says what fits and wha
   wrapped to the room between items.  The options before the command are shown once, on the first line, as the command
   reads them: the command passes which to `usage.modeSynopsis` (`dbAndUser`, `dbOnly` or "": `fit` takes neither, `db` only
   `--db`), where its hand-written synopsis said it before (built so, not with a field of `CommandDecl`: the usage is made in
-  the command, which does not see its declaration).
+  the command, which does not see its declaration).  (Changed 2026-12-01, the fifth review's A4: it is now a field,
+  `CommandDecl.head`, set from `headOptions` beside `commandName`, and `nch` refuses an option the command does not read.)
 * **the completion** (section 4).
 * **a page's address**: the options a page may be given are those of the worker mode (hidden), less `--worker`: a flag
   for a flag, a value for one value (its `valid` kept); a list option is never there (a test: no worker mode has one).

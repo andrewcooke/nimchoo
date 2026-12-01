@@ -49,6 +49,7 @@ const package* = Package(
       summary: "put the activities of FIT files into the database, and name them",
       run: command.run,
       args: command.args,
+      head: command.headOptions,
     )
   ],
   defines: @[

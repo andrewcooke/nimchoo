@@ -48,6 +48,20 @@ type
     arity*: Arity
     completion*: Completion
 
+type HeadOptions* = enum
+  ## which of the options before the command (`--db`, `--user`) a command reads: `nch` refuses the others, and its
+  ## synopsis shows these
+  hoNone ## neither: it reads no database
+  hoDb ## `--db`: it reads the database, as no one user (the users, the landmarks)
+  hoDbAndUser ## both: it reads one user's data
+
+func headText*(h: HeadOptions): string =
+  ## The options as a synopsis writes them before the command.
+  case h
+  of hoNone: ""
+  of hoDb: "[--db PATH]"
+  of hoDbAndUser: "[--db PATH] [--user NAME]"
+
 func valueText*(d: OptDoc): string =
   ## The option's value as the usage and the modes write it, after its name: "", " N", " [SHELL]", " [TAG...]".
   case d.arity

@@ -1,6 +1,6 @@
 ## The ordering of packages (core/registry.nim) and the generator of the registry (tools/genregistry.nim).
 
-import std/[algorithm, os, sequtils, strutils, unittest]
+import std/[algorithm, options, os, sequtils, strutils, unittest]
 import nimchoo/core/[extension, globals, line, manifest, registry]
 import nimchoo/packages/importer/channel
 import nimchoo/core/errors
@@ -63,6 +63,18 @@ func provides(name: string, commands: varargs[string]): Registered =
   Registered(name: name, package: p)
 
 suite "the commands of the packages":
+  test "an option before the command that it does not read is refused: --user where no one user is, --db where no database":
+    func named(name: string): CommandDecl =
+      generated.commands.filterIt(it.name == name)[0]
+
+    check named("users").unread(false, true) == some("--user")
+    check named("landmarks").unread(true, true) == some("--user")
+    check named("landmarks").unread(true, false).isNone
+    check named("db").unread(false, true) == some("--user")
+    check named("fit").unread(true, false) == some("--db")
+    check named("log").unread(false, true) == some("--user")
+    check named("activities").unread(true, true).isNone
+    check generated.commands.allIt(it.unread(false, false).isNone)
   test "all of them, by name":
     check collectCommands(@[provides("a", "zed", "alpha"), provides("b", "mid")]).mapIt(
       it.name

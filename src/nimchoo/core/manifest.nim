@@ -2,6 +2,7 @@
 ## type; the name of the package is the name of its directory, so it is not in the value (dev/PACKAGES.md).
 ## This module imports no package: `core` is below all of them.
 
+import std/options
 import ./[extension, fragment, globals, optdoc]
 export optdoc
 export fragment
@@ -25,6 +26,9 @@ type
     run*: CommandProc
     args*: ArgsProc
       ## its arguments, for tab completion (`nch __complete`); they come from the same specification that parses them
+    head*: HeadOptions
+      ## which of `--db` and `--user`, before its name, it reads (`headOptions` of its command module); `nch` refuses the
+      ## others
 
   PointDecl* = object
     ## An extension point a package defines (`core/extension.nim`), so that it can be listed even with no contributor.
@@ -52,3 +56,13 @@ type
       ## the whole `##` comment: what the package is for (the generator reads it from the file)
     path*: string
       ## its directory, from the top of the project: "src/nimchoo/packages/util/args/"
+
+func unread*(c: CommandDecl, db, user: bool): Option[string] =
+  ## The option before the command that was given (`db`: `--db`, `user`: `--user`) and that the command does not read,
+  ## if one was: `nch` refuses it, as it would be ignored without a word.
+  if user and c.head < hoDbAndUser:
+    some("--user")
+  elif db and c.head < hoDb:
+    some("--db")
+  else:
+    none(string)

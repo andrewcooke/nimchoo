@@ -19,6 +19,8 @@ import ../ui/units
 {.push raises: [].}
 
 const commandName* = "calendar" ## what the user types after `nch`
+const headOptions* = hoDbAndUser
+  ## which of `--db` and `--user`, before the command, it reads
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch calendar`, described (for tab completion).
@@ -57,7 +59,7 @@ proc usageText*(g: Globals, room: Room): seq[Line] =
   ## The usage: the introduction, the options and the subjects that have a calendar, wrapped to the room.
   usageOf(
     commandName,
-    dbAndUser,
+    headOptions,
     calendarSpec().argsDoc,
     room,
     intro,

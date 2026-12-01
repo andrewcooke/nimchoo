@@ -13,6 +13,7 @@ import ./[files, params]
 {.push raises: [].}
 
 const commandName* = "cache" ## what the user types after `nch`
+const headOptions* = hoNone ## which of `--db` and `--user`, before the command, it reads
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch cache`, described (for tab completion).
@@ -29,7 +30,7 @@ proc usageText*(room: Room): seq[Line] =
     kinds.add OptDoc(names: @[$k], help: plain(kindHelp[k]), arity: aFlag)
   usageOf(
     commandName,
-    "",
+    headOptions,
     cacheSpec().argsDoc,
     room,
     intro,

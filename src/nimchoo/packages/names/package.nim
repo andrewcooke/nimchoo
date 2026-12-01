@@ -27,6 +27,7 @@ const package* = Package(
       summary: "places of your own, named: they come before every other name",
       run: command.run,
       args: command.args,
+      head: command.headOptions,
     )
   ],
 )

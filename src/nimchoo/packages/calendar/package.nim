@@ -24,6 +24,7 @@ const package* = Package(
       summary: "a subject (by default the selected activities) on a calendar",
       run: command.run,
       args: command.args,
+      head: command.headOptions,
     )
   ],
   defines: @[

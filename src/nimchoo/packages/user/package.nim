@@ -28,6 +28,7 @@ const package* = Package(
       summary: "the users: make, rename, set the threshold heart rate",
       run: command.run,
       args: command.args,
+      head: command.headOptions,
     )
   ],
   defines: @[

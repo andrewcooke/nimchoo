@@ -16,6 +16,7 @@ import ./[holding, params, store]
 {.push raises: [].}
 
 const commandName* = "db" ## what the user types after `nch`
+const headOptions* = hoDb ## which of `--db` and `--user`, before the command, it reads
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch db`, described (for tab completion).
@@ -27,7 +28,7 @@ const intro = @[
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction and the options, wrapped to the room.
-  usageOf(commandName, dbOnly, dbSpec().argsDoc, room, intro)
+  usageOf(commandName, headOptions, dbSpec().argsDoc, room, intro)
 
 proc size(path: string): int64 =
   ## The database file with its journal files.

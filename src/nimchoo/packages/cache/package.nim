@@ -19,6 +19,7 @@ const package* = Package(
         "the files outside the database (downloads, generated files): show them, delete them",
       run: command.run,
       args: command.args,
+      head: command.headOptions,
     )
   ],
 )

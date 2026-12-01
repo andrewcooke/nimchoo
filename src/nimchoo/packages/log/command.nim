@@ -13,6 +13,7 @@ import ./[lines, params]
 {.push raises: [].}
 
 const commandName* = "log" ## what the user types after `nch`
+const headOptions* = hoNone ## which of `--db` and `--user`, before the command, it reads
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch log`, described (for tab completion).
@@ -28,7 +29,7 @@ const
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
-  usageOf(commandName, "", logSpec().argsDoc, room, intro, notes)
+  usageOf(commandName, headOptions, logSpec().argsDoc, room, intro, notes)
 
 proc show*(path: string, f: Filter): tuple[lines: seq[Line], problem: string] =
   ## The lines to print for the log at `path` (the level and event words in their styles), or what is wrong.

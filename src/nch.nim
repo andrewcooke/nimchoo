@@ -104,7 +104,7 @@ func headSpec(): Spec[Head] =
 proc usageText(room: Room): seq[Line] =
   ## The usage: the options every command takes, and the commands.
   usageOf(
-    "usage: nch [--db PATH] [--user NAME] [--offline] [--theme NAME] COMMAND [ARGS]",
+    "usage: nch " & hoDbAndUser.headText & " [--offline] [--theme NAME] COMMAND [ARGS]",
     room,
     options = headSpec().docs,
     notes = @[~"for help on a specific command: `nch COMMAND --help`"],
@@ -167,6 +167,14 @@ proc main(): int {.raises: [].} =
   let provided = allCommands.filterIt(it.name == name)
   if provided.len == 0:
     return usageError(g, "nch", usageText(g.room(osErr)), ~"unknown command {name}")
+  let unread = provided[0].unread(head.g.dbPath.isSome, head.g.user.isSome)
+  if unread.isSome:
+    return usageError(
+      g,
+      "nch " & name,
+      @[],
+      ~"`{unread.get}` has no part in this command (see `nch {name} -h`)",
+    )
   g.leading = args[0 ..< i]
   g.commandNames = allCommands.mapIt(it.name)
   if name != "log": # (reading the log is not logged)

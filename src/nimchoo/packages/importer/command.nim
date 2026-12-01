@@ -26,7 +26,7 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction and the options, wrapped to the room.
-  usageOf(commandName, dbAndUser, importSpec().argsDoc, room, intro)
+  usageOf(commandName, headOptions, importSpec().argsDoc, room, intro)
 
 {.push raises: [].}
 

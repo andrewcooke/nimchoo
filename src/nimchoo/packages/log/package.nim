@@ -16,6 +16,7 @@ const package* = Package(
       summary: "show the log, filtered, with the events coloured",
       run: command.run,
       args: command.args,
+      head: command.headOptions,
     )
   ],
 )

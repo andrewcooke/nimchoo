@@ -53,6 +53,7 @@ const package* = Package(
       summary: "the activities: show them, choose the ones other commands use",
       run: command.run,
       args: command.args,
+      head: command.headOptions,
     )
   ],
   contributes: contributions,

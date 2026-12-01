@@ -36,9 +36,6 @@ func synopsisLines*(text: string): seq[Line] =
 const
   usageWord = "usage: "
   minSummary = 30 ## the narrowest a column of summaries may be beside the lines
-  dbAndUser* = "[--db PATH] [--user NAME]"
-    ## the options before the command, as the synopsis of a command that reads the database as a user shows them
-  dbOnly* = "[--db PATH]" ## those of a command that reads the database but not as a user
 
 func wrappedCode(text: string, columns, indent: int): seq[string] =
   ## A line of a synopsis broken between words to fit `columns`, each piece after the first indented by `indent`.
@@ -102,19 +99,23 @@ func whereLines(modes: seq[Mode], pieces: seq[Piece], room: Room): seq[Line] =
       result.add (if j == 0: lead & before else: plain(spaces(at))) & ~"`{part}`"
 
 func modeSynopsis*(
-    command, head: string, modes: seq[Mode], room: Room, pieces: seq[Piece] = @[]
+    command: string,
+    head: HeadOptions,
+    modes: seq[Mode],
+    room: Room,
+    pieces: seq[Piece] = @[],
 ): seq[Line] =
   ## The synopsis made from a command's modes (`core/modes`): "usage:", then a line for each shown mode, `nch COMMAND` and
   ## the line as declared, its summary beside it in a column (under it, for a line too long for the column); the options
-  ## before the command (`head`: `dbAndUser`, `dbOnly` or "") on the first line only.  Then, after "where:", what each
+  ## before the command that it reads (`head`) on the first line only.  Then, after "where:", what each
   ## piece named stands for (`whereLines`).
   var lines: seq[(string, Line)]
   for m in modes:
     if m.hidden:
       continue
     let prefix =
-      if lines.len == 0 and head.len > 0:
-        "nch " & head & " " & command
+      if lines.len == 0 and head != hoNone:
+        "nch " & head.headText & " " & command
       else:
         "nch " & command
     lines.add ((if m.line.len > 0: prefix & " " & m.line else: prefix), m.summary)
@@ -305,7 +306,8 @@ func assembled(
     result.add p
 
 func usageOf*(
-    command, head: string,
+    command: string,
+    head: HeadOptions,
     args: ArgsDoc,
     room: Room,
     intro: seq[Line] = @[],

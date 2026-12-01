@@ -21,6 +21,7 @@ import ./suggest
 {.push raises: [].}
 
 const commandName* = "landmarks" ## what the user types after `nch`
+const headOptions* = hoDb ## which of `--db` and `--user`, before the command, it reads
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch landmarks`, described (for tab completion).
@@ -36,7 +37,7 @@ const
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
-  usageOf(commandName, dbOnly, landmarkSpec().argsDoc, room, intro, notes)
+  usageOf(commandName, headOptions, landmarkSpec().argsDoc, room, intro, notes)
 
 func suggestionLines(rows: seq[Suggestion], withDistance: bool, room: Room): seq[Line] =
   ## The places found, numbered, as a table (`core/ruled.nim`); how far each is, when near a point.
@@ -87,13 +88,6 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   of pkOk:
     discard
   let p = parsed.params
-  if g.user.isSome:
-    return usageError(
-      g,
-      "nch landmarks",
-      usageText(g.room(osErr)),
-      ~"the landmarks are shared by all users: `--user` has no part in this command",
-    )
   var st: Store
   try:
     st = openStore(g)

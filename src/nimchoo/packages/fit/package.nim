@@ -17,6 +17,7 @@ const package* = Package(
       summary: "read a FIT file and print it",
       run: command.run,
       args: command.args,
+      head: command.headOptions,
     )
   ],
 )

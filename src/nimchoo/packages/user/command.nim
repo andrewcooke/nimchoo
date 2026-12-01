@@ -21,6 +21,7 @@ import ../ui/[units, vocabulary]
 {.push raises: [].}
 
 const commandName* = "users" ## what the user types after `nch`
+const headOptions* = hoDb ## which of `--db` and `--user`, before the command, it reads
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch users`, described (for tab completion).
@@ -34,7 +35,7 @@ const
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
-  usageOf(commandName, dbOnly, userSpec().argsDoc, room, intro, notes)
+  usageOf(commandName, headOptions, userSpec().argsDoc, room, intro, notes)
 
 const recalculated = " (what is worked out from the FTHR is worked out again)"
   ## said when the FTHR changes: the packages that work things out from it (`ff`) do it again, by themselves
@@ -90,13 +91,6 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   of pkOk:
     discard
   let p = parsed.params
-  if g.user.isSome:
-    return usageError(
-      g,
-      "nch users",
-      usageText(g.room(osErr)),
-      ~"`--user` goes after the command here: nch users `--edit` {g.user.get} ... (the users are named there)",
-    )
   var st: Session
   try:
     st = openSession(g)

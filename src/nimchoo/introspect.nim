@@ -10,6 +10,8 @@ import ./registry as generated
 
 {.push raises: [].}
 
+const headOptions = hoNone ## `nch packages` reads the registry, not a database
+
 type
   View* = enum
     vList
@@ -158,7 +160,7 @@ const intro = @[
 ]
 
 proc usageText*(room: Room): seq[Line] =
-  usageOf("packages", "", packagesSpec().argsDoc, room, intro)
+  usageOf("packages", headOptions, packagesSpec().argsDoc, room, intro)
 
 # --- the command -------------------------------------------------------------------------------------------------------
 
@@ -234,4 +236,5 @@ const packagesCommand* = CommandDecl(
   summary: "the packages: what each is for, their dependencies and extension points",
   run: packagesMain,
   args: packagesArgs,
+  head: headOptions,
 )

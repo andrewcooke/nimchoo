@@ -19,21 +19,17 @@ proc fresh(name: string): string =
   createDir(dir / name)
   dir / name / "x.db"
 
-proc userAs(db, who: string, args: varargs[string]): int =
-  ## nch --user WHO user ARGS (which the user command refuses: the user is named after it)
+proc user(db: string, args: varargs[string]): int =
+  ## nch users ARGS
   userCommand.run(
     Globals(
       dbPath: some(db),
-      user: (if who.len > 0: some(who) else: none(string)),
       fragments: allFragments,
       access: allAccess,
       extensions: extensions,
     ),
     @args,
   )
-
-proc user(db: string, args: varargs[string]): int =
-  userAs(db, "", @args)
 
 proc edit(db, name: string, args: varargs[string]): int =
   ## nch users --edit NAME ARGS
@@ -88,13 +84,6 @@ suite "nch users":
     check user(db, "bob", "--fthr", "150") == exitUsage # a name without --add or --edit
     check edit(db, "nobody", "--fthr", "150") == exitFailure # no such user: nothing made
     check q(db, "select count(*) from user", int) == 2
-
-  test "the users are named after the command, not by --user before it":
-    let db = fresh("globaluser")
-    check userAs(db, "bob", "--add", "carol") == exitUsage
-    check userAs(db, "bob", "--edit", "bob", "--fthr", "150") == exitUsage
-    check userAs(db, "bob") == exitUsage
-    check q(db, "select count(*) from user", int) == 1
 
   test "set, change and forget the FTHR of a user":
     let db = fresh("fthr")

@@ -92,16 +92,7 @@ suite "nch landmarks":
     check q(db, "select count(*) from landmark", int) == 1
     check landmark(db, "--delete", "casa", "-y") == exitOk
     check q(db, "select count(*) from landmark", int) == 0
-  test "bad arguments are a usage error; --user before the command is refused":
+  test "bad arguments are a usage error":
     let db = fresh("usage")
     check landmark(db, "--add", "X") == exitUsage
     check landmark(db, "--pick", "1") == exitUsage
-    check landmarkCommand.run(
-      Globals(
-        dbPath: some(db),
-        user: some("default"),
-        fragments: allFragments,
-        access: allAccess,
-      ),
-      @[],
-    ) == exitUsage

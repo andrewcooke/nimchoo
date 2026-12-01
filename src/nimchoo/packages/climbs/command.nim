@@ -27,6 +27,8 @@ import ../../core/line
 {.push raises: [].}
 
 const commandName* = "climbs" ## what the user types after `nch`
+const headOptions* = hoDbAndUser
+  ## which of `--db` and `--user`, before the command, it reads
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch climbs`, described (for tab completion).
@@ -54,7 +56,7 @@ const notes = ~~"""
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
-  usageOf(commandName, dbAndUser, climbSpec().argsDoc, room, intro, notes)
+  usageOf(commandName, headOptions, climbSpec().argsDoc, room, intro, notes)
 
 func retiredText(n: int): string =
   ## Said when a list leaves out the retired climbs.

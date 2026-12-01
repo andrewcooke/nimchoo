@@ -27,6 +27,8 @@ import ../user/session
 {.push raises: [].}
 
 const commandName* = "map" ## what the user types after `nch`
+const headOptions* = hoDbAndUser
+  ## which of `--db` and `--user`, before the command, it reads
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch map`, described (for tab completion).
@@ -46,7 +48,7 @@ proc usageText*(g: Globals, room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the subjects with their frames, wrapped to the room.
   usageOf(
     commandName,
-    dbAndUser,
+    headOptions,
     mapSpec().argsDoc,
     room,
     intro,
