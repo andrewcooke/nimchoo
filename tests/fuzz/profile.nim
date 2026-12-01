@@ -1,4 +1,5 @@
-## libFuzzer target: the profile loader (the xlsx reader, and then the Types and Messages sheets).
+## libFuzzer target: the profile loader (the xlsx reader, and then the Types and Messages sheets), and a file decoded with
+## each profile that loads.
 
 import nimchoo/core/errors
 import ./harness
@@ -9,6 +10,6 @@ proc LLVMFuzzerTestOneInput(
 ): cint {.exportc, cdecl.} =
   try:
     loads(asString(data, len))
-  except ProfileError, XlsxError:
+  except ProfileError, XlsxError, FitError:
     discard
   0

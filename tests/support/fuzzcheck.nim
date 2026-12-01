@@ -4,10 +4,11 @@
 import std/[options, sequtils, strutils, tables]
 import nimchoo/core/errors
 import nimchoo/packages/cache/cache
-import nimchoo/packages/fit/load
+import nimchoo/packages/fit/[load, reader]
 import nimchoo/packages/util/xlsx/xlsx
 import nimchoo/packages/util/zip/zipbytes
 import nimchoo/packages/web/request
+import ./fuzzsamples
 
 proc useZip*(z: string) {.raises: [ZipError].} =
   ## Everything the program does with a zip file, with the limits it would use (smaller: the test is quick).
@@ -26,8 +27,12 @@ proc useXlsx*(x: string) {.raises: [XlsxError].} =
     except XlsxError:
       discard # (a bad sheet does not stop the others being read)
 
-proc loads*(x: string) {.raises: [ProfileError, XlsxError].} =
-  discard loadProfileFromBytes(x)
+proc loads*(x: string) {.raises: [ProfileError, XlsxError, FitError].} =
+  ## Load the profile, and decode a file with it: what a profile says (a scale, a type) is used only then.
+  let p = loadProfileFromBytes(x)
+  var r = initReader(p, smallProfileFile())
+  for rec in r.records(p):
+    discard rec
 
 func hasControl(s: string): bool =
   s.anyIt(it < ' ' or it == '\x7f')

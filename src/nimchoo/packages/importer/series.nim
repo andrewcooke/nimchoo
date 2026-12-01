@@ -28,8 +28,12 @@ const
   altPerM = 5.0
 
 func semicircles(degrees: float): int32 =
-  ## The file's integer for a position that came from one.
-  let n = round(degrees / semicircleDegrees)
+  ## The file's integer for a position that came from one (`extract` keeps only those on the Earth).  A longitude of
+  ## +180° (or within half a semicircle of it) is 2^31, one more than an int32 holds: it is −180°, the same meridian (B1 of
+  ## the fifth review: a file that said +180° stopped the import).  A latitude is at most 2^30.
+  var n = round(degrees / semicircleDegrees)
+  if n == 2147483648.0:
+    n = -2147483648.0
   doAssert n >= -2147483648.0 and n <= 2147483647.0,
     "a position outside the Earth reached the arrays"
   int32(n)

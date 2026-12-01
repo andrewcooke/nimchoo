@@ -1,8 +1,8 @@
 ## Fuzzing of the profile loader (`loadProfileFromBytes`: the xlsx reader and then the reading of the Types and Messages
 ## sheets), which reads Profile.xlsx, a file the user can name with `--profile`.  A small profile that uses the sheets'
 ## columns, and the real Profile.xlsx (fewer rounds: it is 190 KB and takes 30 ms to load), are damaged in their zip
-## container and in the xml of each part.  The result must be a profile, a `ProfileError` or an `XlsxError`, never a
-## Defect or a long wait.  Fixed seed; a failing input is saved.
+## container and in the xml of each part, and a file is decoded with each that loads (its scales and types are used only
+## then).  The result must be a profile, a `ProfileError`, an `XlsxError` or a `FitError`, never a Defect or a long wait.  Fixed seed; a failing input is saved.
 ##
 ## NCH_FUZZ_ROUNDS (default 60) scales the length: 20 small profiles per round, one real one per 30 rounds.
 
@@ -25,7 +25,7 @@ proc fuzz(
     try:
       loads(x)
       inc ok
-    except ProfileError, XlsxError:
+    except ProfileError, XlsxError, FitError:
       discard
     except Exception as e: # the point of the test: nothing else may be raised
       what = signatureOf(e)
@@ -65,5 +65,5 @@ suite "profile fuzzing":
       for path in savedFailures(target, ".xlsx"):
         try:
           loads(readFile(path))
-        except ProfileError, XlsxError:
+        except ProfileError, XlsxError, FitError:
           discard

@@ -212,10 +212,10 @@ func finish(mode: LandmarkMode, raw: Raw): Parsed[Params] =
         )
       )
     let source =
-      if raw.search.len > 0:
-        Suggest(kind: skSearch, text: raw.search)
-      else:
+      if raw.near.isSome:
         Suggest(kind: skNear, near: raw.near.get)
+      else:
+        Suggest(kind: skSearch, text: raw.search) # (the mode: one of the two)
     parsedOk(
       Params(
         action: laAddPicked,

@@ -25,7 +25,9 @@ suite "map: the command line":
     check parseArgs(@["climbs", "--file", "--frames", "gates", "efforts"]).params.frames ==
       @["gates", "efforts"]
   test "--frames problems: a name that is not a word, or none; without --file (the page has its boxes)":
-    for bad in ["", "Heat", "routes,", "heat,routes", "a-b"]:
+    check parseArgs(@["--file", "--frames", ""]).problem ==
+      "`--frames` cannot take an empty value"
+    for bad in ["Heat", "routes,", "heat,routes", "a-b"]:
       check parseArgs(@["--file", "--frames", bad]).problem.contains(
         "not a name of a frame"
       )
@@ -63,7 +65,8 @@ suite "map: the command line":
         check parseArgs(@[mode] & opt).problem.contains(
           "does not go with `" & mode & "`"
         )
-    for bad in ["x", "-1", "65536", "1.5", ""]:
+    check parseArgs(@["--port", ""]).problem == "`--port` cannot take an empty value"
+    for bad in ["x", "-1", "65536", "1.5"]:
       check parseArgs(@["--port", bad]).problem.contains("port number")
   test "problems":
     check parseArgs(@["--style", "lines"]).problem.contains("unexpected")

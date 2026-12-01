@@ -713,7 +713,8 @@ A command declares its **modes** (dev/parser.md): what may be given together, as
 not go together), and the command's own `finish()` turns the builder into the answer, knowing the mode: a `Parsed[T]`,
 which is valid parameters (a variant on the action, so that a combination of options that means nothing cannot be
 represented), a request for help, or a problem (a sentence that does not name the option).  An option's `apply` returns
-`fine` or `refuse("...")`; an option is given at most once (a list given twice is one list).  What the page of a command may be given in
+`fine` or `refuse("...")`; an option is given at most once (a list given twice is one list), and an empty value (`--x ""`,
+`--x=`) is refused by the parser: an option never sees one.  What the page of a command may be given in
 its address is its hidden mode's options (its worker's), each with a check of its value (`valid`).""",
       path: "src/nimchoo/packages/util/args/",
     ),

@@ -41,6 +41,12 @@ suite "cli args: one parser for the commands":
     var p = P()
     check parseOptions(@["--name"], spec, p) == "`--name` needs a value"
     check parseOptions(@["-n"], spec, p) == "`-n` needs a value"
+  test "an empty value is no value: refused, however it is given (C1 of the fifth review: one crashed)":
+    var p = P()
+    check parseOptions(@["--name", ""], spec, p) == "`--name` cannot take an empty value"
+    check parseOptions(@["--name="], spec, p) == "`--name` cannot take an empty value"
+    check parseOptions(@["-n", ""], spec, p) == "`-n` cannot take an empty value"
+    check p.name == ""
   test "a bad value says what is wanted, with the option as spelt":
     var p = P()
     check parseOptions(@["-n", "11"], spec, p) ==
@@ -81,8 +87,6 @@ suite "cli args: --name=value, leading options, options with many values":
     var p = P()
     check parseOptions(@["--name=bob", "--count=4"], spec, p) == ""
     check p.name == "bob" and p.n == 4
-    check parseOptions(@["--name="], spec, p) == "" # (an empty value is a value)
-    check p.name == ""
     check parseOptions(@["--count=11"], spec, p) ==
       "`--count` is a number of times, 1 to 10 (not '11')"
     check parseOptions(@["--verbose=1"], spec, p) == "`--verbose` does not take a value"
@@ -122,6 +126,9 @@ suite "cli args: --name=value, leading options, options with many values":
       "`--names` needs at least one name"
     check parseOptions(@["--names=x"], many, p) == ""
     check p.extra == @["a", "b", "c", "x"]
+    check parseOptions(@["--names", "a", ""], many, p) ==
+      "`--names` cannot take an empty value"
+    check parseOptions(@["--names="], many, p) == "`--names` cannot take an empty value"
 
 suite "cli args: the options every command has":
   test "--user and --db after the command say where they go":
@@ -190,6 +197,10 @@ suite "cli args: an option whose value may be left out":
     check p.shell == "bash" and p.verbose
     p = O()
     check parseOptions(@["--shell=fish"], ospec, p) == fine and p.shell == "fish"
+    p = O()
+    check parseOptions(@["--shell", ""], ospec, p) ==
+      "`--shell` cannot take an empty value"
+    check parseOptions(@["--shell="], ospec, p) == "`--shell` cannot take an empty value"
 
   test "at the start of a command line the value is taken, and the rest is the command":
     var p = O()

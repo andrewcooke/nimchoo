@@ -1,4 +1,4 @@
-import std/[options, unittest]
+import std/[options, sequtils, unittest]
 import nimchoo/core/errors
 import nimchoo/packages/fit/time
 import nimchoo/packages/importer/coord
@@ -48,6 +48,16 @@ suite "import: the position arrays":
       )
     ]
     check decodePositions(encodePositions(one)) == one
+
+  test "the edges of the Earth are stored: +180° as -180°, the same meridian (B1 of the fifth review: an AssertionDefect)":
+    let edges = @[
+      Coord(t: UnixTime(1), lon: 180.0, lat: 90.0),
+      Coord(t: UnixTime(2), lon: -180.0, lat: -90.0),
+      Coord(t: UnixTime(3), lon: 180.0 - semicircleDegrees / 4, lat: 0.0),
+    ]
+    let d = decodePositions(encodePositions(edges))
+    check d.mapIt(it.lon) == @[-180.0, -180.0, -180.0]
+    check d.mapIt(it.lat) == @[90.0, -90.0, 0.0]
 
   test "no altitude stays none; one beyond what 16 bits hold is stored as none":
     let c = @[

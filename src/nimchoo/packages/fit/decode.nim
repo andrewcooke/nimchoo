@@ -135,6 +135,11 @@ proc interpret(
   template mk(k: ValueKind): FieldValue =
     FieldValue(kind: k, meta: sp.meta, number: sp.number, dev: sp.dev, bits: sp.bits)
 
+  template leftOut() =
+    # (a value that is, or is scaled to, NaN or infinity: from the file, or from a profile's scale; B3 of the fifth review)
+    d.warnings.add wkNonFiniteFloat,
+      ctx.offset, "a NaN or infinite value in " & sp.meta.name & " (field left out)"
+
   if sp.base == btString:
     var fv = mk(vkString)
     fv.strings = decodeString(data)
@@ -185,8 +190,7 @@ proc interpret(
         left = true
         odd = true
     if odd:
-      d.warnings.add wkNonFiniteFloat,
-        ctx.offset, "a NaN or infinite value in " & sp.meta.name & " (field left out)"
+      leftOut()
     if not left:
       into.add move(fv)
     return
@@ -224,7 +228,11 @@ proc interpret(
         if vals.len > 1 and elementKind(sp.base, data, i, endian) == ekBad:
           fv.floats.add float(v)
         else:
-          fv.floats.add float(v) / sp.scale - sp.offset
+          let y = scaled(float(v), sp.scale, sp.offset)
+          if y.isNone:
+            leftOut()
+            return
+          fv.floats.add y.get
       into.add move(fv)
     return
   if identity:
@@ -239,11 +247,14 @@ proc interpret(
     for i in 0 ..< n:
       let v = readInt(sp.base, data, i, endian)
       # isolated bad values in arrays stay unscaled (as the SDK CSV does)
-      fv.floats[i] =
-        if n > 1 and elementKind(sp.base, data, i, endian) == ekBad:
-          float(v)
-        else:
-          float(v) / sp.scale - sp.offset
+      if n > 1 and elementKind(sp.base, data, i, endian) == ekBad:
+        fv.floats[i] = float(v)
+      else:
+        let y = scaled(float(v), sp.scale, sp.offset)
+        if y.isNone:
+          leftOut()
+          return
+        fv.floats[i] = y.get
     into.add move(fv)
 
 # --- one profile field

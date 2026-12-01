@@ -210,16 +210,21 @@ proc walk[P](
           while i + 1 < args.len and not args[i + 1].startsWith("-"):
             inc i
             values.add args[i]
+        if values.anyIt(it.len == 0):
+          # (an empty value is no value: `--tags=`, `--names a ""`)
+          return refuse(~"`{name}` cannot take an empty value")
         let why = o.applyList(p, name, values)
         if why.isSome:
           return why
         inc i
         continue
       if o.arity in {aOne, aOptional}:
+        var took = true
         if eq > 0:
           v = a[eq + 1 .. ^1]
         elif o.arity == aOptional:
-          if i + 1 < args.len and not args[i + 1].startsWith("-"):
+          took = i + 1 < args.len and not args[i + 1].startsWith("-")
+          if took:
             inc i
             v = args[i]
         else:
@@ -227,6 +232,9 @@ proc walk[P](
           if i >= args.len:
             return refuse(~"`{name}` needs a value")
           v = args[i]
+        if took and v.len == 0:
+          # (an empty value is no value: `--search ""`, `--search=`; it would be read as one, or as none, by each option)
+          return refuse(~"`{name}` cannot take an empty value")
       elif eq > 0:
         return refuse(~"`{name}` does not take a value")
       if o.unit.len > 0 and o.arity in {aOne, aOptional} and v.len > 0:

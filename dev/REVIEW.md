@@ -37,9 +37,9 @@ closed.  What drifted is in four places:
 
 | | what | where | how it shows |
 |---|---|---|---|
-| C1 | **a Defect from input**: an empty `--search` counts as given | `names/params.nim:214` | `nch landmarks --add X --search "" --pick 1`: `UnpackDefect`, and exit 0 (run) |
-| B1 | **a Defect from input**: longitude exactly +180° passes the check in degrees, fails the one in semicircles | `importer/extract.nim:463`, `importer/series.nim:33` | a FIT file with `position_long` 2^31: `nch import` crashes (with `-j`, the whole process) |
-| B3 | a profile with a tiny scale turns integers into `inf` (plausible: not run) | `fit/decode.nim` | a Defect with checks on; `inf` in `distance_m` in `nimble prod` |
+| C1 | **fixed** 2026-12-01 (the parser refuses an empty value): **a Defect from input**: an empty `--search` counts as given | `names/params.nim:214` | `nch landmarks --add X --search "" --pick 1`: `UnpackDefect`, and exit 0 (run) |
+| B1 | **fixed** 2026-12-01 (+180° is stored as −180°): **a Defect from input**: longitude exactly +180° passes the check in degrees, fails the one in semicircles | `importer/extract.nim:463`, `importer/series.nim:33` | a FIT file with `position_long` 2^31: `nch import` crashes (with `-j`, the whole process) |
+| B3 | **fixed** 2026-12-01 (confirmed: `FloatOverflowDefect` at 1e-307; every scaled integer through `scaled`, and the profile fuzzer decodes): a profile with a tiny scale turns integers into `inf` (plausible: not run) | `fit/decode.nim` | a Defect with checks on; `inf` in `distance_m` in `nimble prod` |
 | A1 | a list option given twice keeps the last, in the editable attributes | `editable/editable.nim:225` | `nch ff --edit m --tags a --tags b` keeps `b`; `--tags a --tags` clears them |
 | E1 | a frame's warnings never reach the page | `web/handler.nim:111-136` (stderr is read only on failure) | "none of the 3 activities has a route": an empty map, nothing said |
 | E2 | a failed frame shows "HTTP 500"; the log has it as served, at INFO; a raised request's 500 has no CSP and no log line | `map/page.html`, `plot/page.html`, `web/handler.nim` | `nch log failed` finds nothing |

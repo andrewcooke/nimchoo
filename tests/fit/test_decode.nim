@@ -8,6 +8,7 @@ import nimchoo/packages/util/warnings/warnings
 import nimchoo/packages/fit/tokens
 import ../support/fitbuilder
 import ../support/choochoo
+import ../support/fuzzsamples
 
 const
   profilePath = sdkProfile
@@ -90,6 +91,30 @@ suite "decode: floats that are not finite":
     let (r, rec) = hrv(b(0, 0, 0xc0, 0x3f, 0, 0, 0x80, 0x7f))
     check rec.field("time").isNone
     check r.warnings.mapIt(it.kind) == @[wkNonFiniteFloat]
+
+suite "decode: integers made infinite by a profile's scale":
+  test "a tiny scale in a profile leaves out the integer fields it makes infinite, with a warning (B3 of the fifth review)":
+    let small = loadProfileFromBytes(smallProfile(scale = "1e-307"))
+    var r = initReader(small, smallProfileFile())
+    var recs: seq[Record]
+    for rec in r.records(small):
+      recs.add rec
+    let rides = recs.filterIt(it.name == "record")
+    check rides.len == 3
+    for rec in rides:
+      check rec.field("heart_rate").isNone and rec.field("distance").isNone
+      check rec.field("timestamp").isSome
+    check r.warnings.len == 6 and r.warnings.allIt(it.kind == wkNonFiniteFloat)
+
+  test "the same profile with its own scales decodes them":
+    let small = loadProfileFromBytes(smallProfile())
+    var r = initReader(small, smallProfileFile())
+    var rides: seq[Record]
+    for rec in r.records(small):
+      if rec.name == "record":
+        rides.add rec
+    check rides.len == 3 and rides.allIt(it.field("distance").isSome)
+    check r.warnings.len == 0
 
 suite "decode: plain fields":
   test "ints, scaled floats, signed":

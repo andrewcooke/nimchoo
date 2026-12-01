@@ -57,7 +57,10 @@ suite "landmark: the command line":
       "`--at` and `--pick` cannot be used together"
     check parseArgs(@["--add", "X", "--search", "y", "--near", "1,2", "--pick", "1"]).problem ==
       "`--search` and `--near` cannot be used together"
-    check parseArgs(@["--add", "", "--at", "1,2"]).problem.contains("needs a name")
+    check parseArgs(@["--add", "", "--at", "1,2"]).problem ==
+      "`--add` cannot take an empty value"
+    check parseArgs(@["--add", "X", "--search", "", "--pick", "1"]).problem ==
+      "`--search` cannot take an empty value" # (C1 of the fifth review: an UnpackDefect)
     check parseArgs(@["--add", "X", "--at", "1,2", "--size", "5m"]).problem.contains(
       "radius"
     )
