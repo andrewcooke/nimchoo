@@ -12,6 +12,8 @@ import ../../core/logfile
 import ../ui/live
 import ../ui/[style, vocabulary]
 import ../util/args/[args, usage]
+import ../near/near
+import ../subject/steps
 import ./params
 import ./attempts
 import ./[chosen, found]
@@ -34,21 +36,35 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch climbs`, described (for tab completion).
   climbSpec().argsDoc
 
-const intro = ~~"""
-  show the climbs selection (with criteria, or `--all`, the climbs they find among all of them; `--select` keeps those as the selection; an import selects the climbs of what it imported).
-  with criteria (or `--all`), the climbs listed are found in these steps:
-  1. start with all the climbs (those not retired).
-  2. if `--within`, keep only those in the current climbs selection.
-  3. if `--from` or `--near` gives a place's name, list the places it may mean: those with that name, then those with it as a word of their name, then those with it anywhere in their name; each group the likeliest first (your landmarks, then towns, the biggest first).
-  4. for each of those places in turn, until step 5 leaves at least one of the climbs (once, if there is no name; if no place does, the first is taken, and a note says so; two names are chosen one at a time, in the order given):
-     5. apply the filters (criteria), combined with "and".
-  6. if `--invert`, use instead the climbs of step 2 that step 5 left out.
-  7. if `--also`, add the current climbs selection.
-  8. if `--select`, replace the current climbs selection with the result.
-  9. display the result (selected climbs are highlighted).
-  if no criteria are given, the steps are skipped and the climbs selection is listed.  `--all` is the criterion that keeps everything: it runs the steps above.
-  the climbs are found in each ride's altitude (the device's and a terrain model's blended: see `nch packages altitude`), once: an import works out those of every activity that has not been looked at (about a minute for two thousand rides), and keeps them; this command works out any that are still lacking.  a ride that goes over part of a climb but not all of it makes a climb of its own.
-  """
+func intro(): seq[Line] =
+  ## The introduction: the steps of a search (`subject/steps`, with the place-name steps of `near`), and where climbs come
+  ## from.
+  let filters = @[
+    Step(key: "filters", line: ~"apply the filters (criteria), combined with \"and\".")
+  ]
+  @[
+    ~"show the climbs selection (with criteria, or `--all`, the climbs they find among all of them; `--select` keeps those as the selection; an import selects the climbs of what it imported).",
+    ~"with criteria (or `--all`), the climbs listed are found in these steps:",
+  ] &
+    stepLines(
+      @[
+        Step(line: ~"start with all the climbs (those not retired)."),
+        withinStep(words),
+        Step(line: placesStep()),
+        Step(line: eachPlaceStep("climbs", leave(filters)), inner: filters),
+        Step(
+          line: ~"if `--invert`, use instead the climbs of step #within# that step #filters# left out."
+        ),
+        alsoStep(words),
+        selectStep(words),
+        displayStep(words),
+      ],
+      @[
+        skippedLine(words) &
+          ~"  `--all` is the criterion that keeps everything: it runs the steps above.",
+        ~"the climbs are found in each ride's altitude (the device's and a terrain model's blended: see `nch packages altitude`), once: an import works out those of every activity that has not been looked at (about a minute for two thousand rides), and keeps them; this command works out any that are still lacking.  a ride that goes over part of a climb but not all of it makes a climb of its own.",
+      ],
+    )
 
 const notes = ~~"""
   The climbs are shared by all users (`--user` says whose selection is used, and whose attempts are "yours").
@@ -56,7 +72,7 @@ const notes = ~~"""
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
-  usageOf(commandName, headOptions, climbSpec().argsDoc, room, intro, notes)
+  usageOf(commandName, headOptions, climbSpec().argsDoc, room, intro(), notes)
 
 func retiredText(n: int): string =
   ## Said when a list leaves out the retired climbs.

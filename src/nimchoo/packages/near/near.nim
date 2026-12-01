@@ -123,6 +123,16 @@ func nearHelp*(thing: string, references: bool): array[3, Line] =
 func pointMetavar(references: bool): string =
   if references: "LAT,LON|PLACE|latest" else: "LAT,LON|PLACE"
 
+func placesStep*(): Line =
+  ## The step of a search's usage that lists the places a name in `--from` or `--near` may mean (`names/places.nim` finds
+  ## them).
+  ~"if `--from` or `--near` gives a place's name, list the places it may mean: those with that name, then those with it as a word of their name, then those with it anywhere in their name; each group the likeliest first (your landmarks, then towns, the biggest first)."
+
+func eachPlaceStep*(things, leave: string): Line =
+  ## The step that tries those places in turn: `leave` says what the steps inside it do ("steps 6 to 8 leave", from
+  ## `subject/steps.leave`), `things` what they find ("activities").
+  ~"for each of those places in turn, until {leave} at least one of the {things} (once, if there is no name; if no place does, the first is taken, and a note says so; two names are chosen one at a time, in the order given):"
+
 func placePiece*(references: bool): Piece =
   ## The piece `PLACE` of a command's modes (`core/modes`): `--from` and `--near`, either or both.  `--radius` is the
   ## command's to place: with them (`[PLACE [--radius DISTANCE]]`), or alone too where it means `--from latest`.

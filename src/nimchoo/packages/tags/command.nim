@@ -6,6 +6,7 @@ import ../../core/[ask, errors, globals, line, logfile, ruled, unitfix]
 import ../util/args/[args, usage]
 import ../ui/[units, vocabulary]
 import ../user/session
+import ../subject/steps
 import ./[found, params, tag]
 
 {.push raises: [].}
@@ -18,20 +19,34 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch tags`, described (for tab completion).
   tagSpec().argsDoc
 
-const intro = @[
-  ~"Show the tags of your activities, with how many have each; add, remove and rename them.  What it works on is found in these steps:",
-  ~"1. Start with the tags of all your activities.",
-  ~"2. If `--within`, keep only those of the selected activities.",
-  ~"3. If `--names`, keep only the tags matching.",
-  ~"4. If `--delete`, remove those tags; if `--rename NEW`, rename the one tag found; if `--add TAG...`, add the tags to the activities that have the tags found.",
-  ~"5. Display the result: each tag with how many activities have it.",
-  ~"If no criteria are given, steps 2 and 3 are skipped and the tags of the current selection are used (with `--add`, the selected activities).  `--all` is the criterion that keeps everything.",
-  ~"To work on chosen activities, choose them with `nch activities` first: `nch activities --names toyo --select`, then `nch tags --add hard`.  An import gives each activity its sport as a tag (`sport:cycling:road`), and the tags of a template in its path (`nch import -h`).",
-]
+func intro(): seq[Line] =
+  ## The introduction: the steps (numbered by `subject/steps`; tags' own words, as its `--all` and `--within` are about
+  ## the activities' tags, not a selection of tags).
+  @[
+    ~"show the tags of your activities, with how many have each; add, remove and rename them.  what it works on is found in these steps:"
+  ] &
+    stepLines(
+      @[
+        Step(line: ~"start with the tags of all your activities."),
+        Step(
+          key: "within",
+          line: ~"if `--within`, keep only those of the selected activities.",
+        ),
+        Step(key: "names", line: ~"if `--names`, keep only the tags matching."),
+        Step(
+          line: ~"if `--delete`, remove those tags; if `--rename NEW`, rename the one tag found; if `--add TAG...`, add the tags to the activities that have the tags found."
+        ),
+        Step(line: ~"display the result: each tag with how many activities have it."),
+      ],
+      @[
+        ~"if no criteria are given, steps #within# and #names# are skipped and the tags of the current selection are used (with `--add`, the selected activities).  `--all` is the criterion that keeps everything.",
+        ~"to work on chosen activities, choose them with `nch activities` first: `nch activities --names toyo --select`, then `nch tags --add hard`.  an import gives each activity its sport as a tag (`sport:cycling:road`), and the tags of a template in its path (`nch import -h`).",
+      ],
+    )
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction and the options, wrapped to the room.
-  usageOf(commandName, headOptions, tagSpec().argsDoc, room, intro)
+  usageOf(commandName, headOptions, tagSpec().argsDoc, room, intro())
 
 func whatOf(scope: TagScope): string =
   ## What the scope is, said in a message.

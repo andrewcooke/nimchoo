@@ -22,6 +22,8 @@ import ../../core/logfile
 import ../ui/style
 import ../ui/vocabulary
 import ../util/args/[args, usage]
+import ../near/near
+import ../subject/steps
 import ./[rows, table]
 import ./criteria
 import ../text/fold/fold
@@ -30,25 +32,48 @@ import ../user/session
 
 {.push raises: [].}
 
-const intro = ~~"""
-  show the activities of the selection: the ones that other commands (`climbs`, `map` ...) use unless they are told otherwise.  with criteria (or `--all`), what is shown is found in these steps:
-  1. start with all your activities.
-  2. the special value previous is the current selection, if it is one activity.
-  3. if `--within`, keep only those in the current selection.
-  4. if `--from` or `--near` gives a place's name, list the places it may mean: those with that name, then those with it as a word of their name, then those with it anywhere in their name; each group the likeliest first (your landmarks, then towns, the biggest first).
-  5. for each of those places in turn, until steps 6 to 8 leave at least one of the activities (once, if there is no name; if no place does, the first is taken, and a note says so; two names are chosen one at a time, in the order given):
-     6. apply the filters (criteria) that do not use latest, combined with "and".
-     7. the special value latest is the most recent activity remaining.
-     8. apply the filters that use latest, combined with "and".
-  9. if `--invert`, use instead the activities of step 3 that steps 6 and 8 left out.
-  10. apply `--newest` and `--oldest`.
-  11. if `--also`, add the current selection.
-  12. if `--delete` or `--rename`, delete or rename the result, and stop.
-  13. if `--select`, replace the current selection with the result.
-  14. display the result (selected activities are highlighted).
-  `latest` and `previous` can be referred to in criteria (`--distance latest~10%`, `--from latest`, `--names previous` ...).
-  if no criteria are given, steps 3 to 11 are skipped and the current selection is used.  `--all` is the criterion that keeps everything: nch activities `--all` lists every activity, and `--all --delete` deletes them all.
-  """
+func intro(): seq[Line] =
+  ## The introduction: the steps of a search (`subject/steps`, with the place-name steps of `near`).
+  let filters = @[
+    Step(
+      key: "filters",
+      line:
+        ~"apply the filters (criteria) that do not use latest, combined with \"and\".",
+    ),
+    Step(line: ~"the special value latest is the most recent activity remaining."),
+    Step(
+      key: "latest", line: ~"apply the filters that use latest, combined with \"and\"."
+    ),
+  ]
+  @[
+    ~"show the activities of the selection: the ones that other commands (`climbs`, `map` ...) use unless they are told otherwise.  with criteria (or `--all`), the activities listed are found in these steps:"
+  ] &
+    stepLines(
+      @[
+        Step(line: ~"start with all your activities."),
+        Step(
+          line: ~"the special value previous is the current selection, if it is one activity."
+        ),
+        withinStep(words),
+        Step(line: placesStep()),
+        Step(line: eachPlaceStep("activities", leave(filters)), inner: filters),
+        Step(
+          line: ~"if `--invert`, use instead the activities of step #within# that steps #filters# and #latest# left out."
+        ),
+        Step(line: ~"apply `--newest` and `--oldest`."),
+        alsoStep(words),
+        Step(
+          line: ~"if `--delete` or `--rename`, delete or rename the result, and stop."
+        ),
+        selectStep(words),
+        displayStep(words),
+      ],
+      @[
+        ~"`latest` and `previous` can be referred to in criteria (`--distance latest~10%`, `--from latest`, `--names previous` ...).",
+        skippedLine(words) &
+          ~"  `--all` is the criterion that keeps everything: `nch activities --all` lists every activity, and `--all --delete` deletes them all.",
+      ],
+    )
 
 const notes = ~~"""
   so `--tags 'sport:cycling*' --distance latest~10%` is cycling rides within 10% of the length of your latest cycling ride; select one ride with `--select`, then `--distance previous~10% --active previous~10%` finds rides like it.  `previous` is an error unless exactly one activity is selected.
@@ -62,7 +87,7 @@ proc usageText*(room: Room, offered: seq[Criterion] = @[]): seq[Line] =
   ## The usage: the synopsis (made from the modes), the introduction, the options (made from their descriptions) and the
   ## notes, all wrapped to `room`.
   let spec = criteriaSpec(offered)
-  usageOf(commandName, headOptions, spec.argsDoc, room, intro, notes)
+  usageOf(commandName, headOptions, spec.argsDoc, room, intro(), notes)
 
 func radiusText(x: float): string =
   ## 100.0 -> "100", 2.5 -> "2.5"

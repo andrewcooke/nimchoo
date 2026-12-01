@@ -29,7 +29,9 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[contribute(importStep, tagsStep)]
 
 const package* = Package(
-  depends: @["args", "db", "fold", "importer", "selection", "ui", "user", "warnings"],
+  depends: @[
+    "args", "db", "fold", "importer", "selection", "subject", "ui", "user", "warnings"
+  ],
   fragments: @[
     fragment("001-schema.sql") # activity_tag: the tags of the activities
   ],

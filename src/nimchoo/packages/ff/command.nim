@@ -27,18 +27,26 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   modelSpec().argsDoc
 
 func intro(): seq[Line] =
+  ## The introduction: what a model is, and the steps of a search (`subject/steps`).
   @[
-    ~"Show the models selection: the models whose fitness, fatigue and form the views show.  A model is a named set of the variables of the training impulse and of the curves made from it, and of which activities count (by their tags).  The program makes one, `default` (the original's), selected for every user from the start; it can be edited or deleted like any other (a rebuild makes it again), or copied (`--add NAME --base default`, then the values that differ).  Models belong to no user; the selection is each user's.",
-    ~"With `--names` (or `--all`), the models listed are found in these steps:",
-    ~"1. Start with all the models.",
-    step(2, withinStep(words)),
-    ~"3. Keep those whose names match any of the patterns.",
-    step(4, alsoStep(words)),
-    ~"5. If `--delete`, delete the result, and stop.",
-    step(6, selectStep(words)),
-    step(7, displayStep(words)),
-    ~"If no criteria are given, the steps are skipped and the models selection is used.  `--add` copies `default` unless `--base` names another model; a model keeps no tie to the one it was copied from.  An edit that changes the impulse (`--gamma`, `--zero`, `--one`, `--max-gap`, `--zones`) deletes the impulses worked out with the model, and they are worked out again when wanted.",
-  ]
+    ~"show the models selection: the models whose fitness, fatigue and form the views show.  a model is a named set of the variables of the training impulse and of the curves made from it, and of which activities count (by their tags).  the program makes one, `default` (the original's), selected for every user from the start; it can be edited or deleted like any other (a rebuild makes it again), or copied (`--add NAME --base default`, then the values that differ).  models belong to no user; the selection is each user's.",
+    ~"with `--names` (or `--all`), the models listed are found in these steps:",
+  ] &
+    stepLines(
+      @[
+        Step(line: ~"start with all the models."),
+        withinStep(words),
+        Step(line: ~"keep those whose names match any of the patterns."),
+        alsoStep(words),
+        Step(line: ~"if `--delete`, delete the result, and stop."),
+        selectStep(words),
+        displayStep(words),
+      ],
+      @[
+        skippedLine(words) &
+          ~"  `--add` copies `default` unless `--base` names another model; a model keeps no tie to the one it was copied from.  an edit that changes the impulse (`--gamma`, `--zero`, `--one`, `--max-gap`, `--zones`) deletes the impulses worked out with the model, and they are worked out again when wanted."
+      ],
+    )
 
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction and the options, wrapped to the room.

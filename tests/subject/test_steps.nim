@@ -43,8 +43,8 @@ suite "subject: the steps that involve the selection":
   test "the help and the usage's steps name the subject":
     let helps = spec().docs.mapIt(it.help.text).join("\n")
     check "every thing, not just the things selection" in helps
-    check step(2, withinStep(things)).text ==
-      "2. If --within, keep only those in the current things selection."
+    check stepLines(@[Step(line: plain("start.")), withinStep(things)])[1].text ==
+      "2. if --within, keep only those in the current things selection."
   test "activities and climbs take the same options from here":
     for (names, docs) in [
       ("activities", activityCriteria.criteriaSpec().docs),
@@ -58,3 +58,31 @@ suite "subject: when the selection itself is meant":
     check Steps().meansSelection(criteria = false)
     check not Steps().meansSelection(criteria = true)
     check not Steps(all: true).meansSelection(criteria = false)
+
+suite "subject: the steps as the usage says them":
+  test "numbered in order, those inside a step indented under it, and referred to by key":
+    let inner = @[
+      Step(key: "a", line: plain("first inside.")),
+      Step(line: plain("second.")),
+      Step(key: "b", line: plain("third.")),
+    ]
+    let lines = stepLines(
+        @[
+          Step(line: plain("start.")),
+          Step(key: "w", line: plain("within.")),
+          Step(line: plain("for each, until " & leave(inner) & ":"), inner: inner),
+          Step(line: plain("those of step #w# that #a# and #b# left out.")),
+        ],
+        @[plain("steps #w# to #b# are skipped.")],
+      )
+      .mapIt(it.plainText)
+    check lines ==
+      @[
+        "1. start.", "2. within.", "3. for each, until steps 4 to 6 leave:",
+        "   4. first inside.", "   5. second.", "   6. third.",
+        "7. those of step 2 that 4 and 6 left out.", "steps 2 to 6 are skipped.",
+      ]
+    check leave(inner[0 .. 0]) == "step #a# leaves"
+  test "a step referred to that is not in the list is a bug":
+    expect AssertionDefect:
+      discard stepLines(@[Step(line: plain("see step #nowhere#."))])

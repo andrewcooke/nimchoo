@@ -1,9 +1,10 @@
 ## The steps of a search of a subject's things that involve its selection, written once for every subject (activities,
 ## climbs): the options `--all`, `--select`, `--also` and `--within`, the rules between them, where the search looks, and
-## the lines of the usage that say the steps.  The steps themselves are in CLAUDE.md ("the selection"); each command
-## numbers its own list, its criteria between these.
+## the usage's list of the steps.  The steps themselves are in CLAUDE.md ("the selection"); each command gives its list as
+## `Step`s, its criteria between the shared ones (and `near`'s place-name steps), and `stepLines` numbers them and fills in
+## the references between them (`#key#`), so a step is added without counting again.
 
-import std/strformat
+import std/[sequtils, strformat, strutils]
 import ../../core/line
 import ../../core/markup
 import ../util/args/args
@@ -59,22 +60,73 @@ template stepOptions*(P: typedesc, w: Words): seq[Opt[P]] =
     ),
   ]
 
-func step*(n: int, line: Line): Line =
-  ## A numbered line of the usage's list of steps.
-  plain(fmt"{n}. ") & line
+type Step* = object
+  ## A step of a usage's list (`stepLines`): its text, and the steps done inside it (numbered on, indented under it).
+  key*: string
+    ## how other lines refer to it: `#key#` in a text is the step's number ("steps #filters# to #latest# leave"); "" if none
+  line*: Line
+  inner*: seq[Step]
 
-func withinStep*(w: Words): Line =
-  ## The step of `--within`, for the usage.
-  ~"If `--within`, keep only those in the current {w.selection}."
+func numbered(
+    steps: seq[Step],
+    depth: int,
+    n: var int,
+    lines: var seq[Line],
+    refs: var seq[(string, int)],
+) =
+  for st in steps:
+    inc n
+    if st.key.len > 0:
+      refs.add (st.key, n)
+    lines.add plain(spaces(3 * depth) & $n & ". ") & st.line
+    numbered(st.inner, depth + 1, n, lines, refs)
 
-func alsoStep*(w: Words): Line =
-  ## The step of `--also`, for the usage.
-  ~"If `--also`, add the current {w.selection}."
+func referred(line: Line, refs: seq[(string, int)]): Line =
+  ## The line with each `#key#` replaced by the number of that step.
+  result = line
+  for span in result.mitems:
+    for (key, n) in refs:
+      span.text = span.text.replace("#" & key & "#", $n)
+    doAssert '#' notin span.text,
+      "a step referred to that is not in the list: " & span.text
 
-func selectStep*(w: Words): Line =
-  ## The step of `--select`, for the usage.
-  ~"If `--select`, replace the current {w.selection} with the result."
+func stepLines*(steps: seq[Step], after: seq[Line] = @[]): seq[Line] =
+  ## The lines of the usage that say the steps: each numbered (those inside one indented under it), then `after`; in both,
+  ## `#key#` is the number of the step of that key.  So a step can be added without counting again.
+  var n = 0
+  var refs: seq[(string, int)]
+  var lines: seq[Line]
+  numbered(steps, 0, n, lines, refs)
+  for l in lines & after:
+    result.add l.referred(refs)
 
-func displayStep*(w: Words): Line =
-  ## The last step, for the usage.
-  ~"Display the result (selected {w.things} are highlighted)."
+func leave*(inner: seq[Step]): string =
+  ## "steps #a# to #b# leave", or "step #a# leaves": what the steps `inner` (the first and last with a key) are said to do
+  ## together.
+  doAssert inner.len > 0 and inner[0].key.len > 0 and inner[^1].key.len > 0
+  if inner.len == 1:
+    fmt"step #{inner[0].key}# leaves"
+  else:
+    fmt"steps #{inner[0].key}# to #{inner[^1].key}# leave"
+
+func withinStep*(w: Words): Step =
+  ## The step of `--within` (key `within`).
+  Step(
+    key: "within", line: ~"if `--within`, keep only those in the current {w.selection}."
+  )
+
+func alsoStep*(w: Words): Step =
+  ## The step of `--also` (key `also`).
+  Step(key: "also", line: ~"if `--also`, add the current {w.selection}.")
+
+func selectStep*(w: Words): Step =
+  ## The step of `--select`.
+  Step(line: ~"if `--select`, replace the current {w.selection} with the result.")
+
+func displayStep*(w: Words): Step =
+  ## The last step.
+  Step(line: ~"display the result (selected {w.things} are highlighted).")
+
+func skippedLine*(w: Words): Line =
+  ## What happens with no criteria (for `after`: the steps from `--within` to `--also` are skipped).
+  ~"if no criteria are given, steps #within# to #also# are skipped and the current {w.selection} is used."
