@@ -12,7 +12,7 @@
 import std/[json, options, sequtils, strformat, strutils]
 import ../bundle/unpack
 import ./frames
-import ../web/libraries
+import ../web/[libraries, pages]
 import ../text/templating/templating
 
 {.push raises: [].}
@@ -112,6 +112,7 @@ proc renderPage*(
             # (in a script: the page ends at the first "</script")
           ("drawers", text(code)),
           ("scripts", text(scripts)),
+          ("fetch-frame", text(fetchFrameJs)),
         ]
     ),
   )

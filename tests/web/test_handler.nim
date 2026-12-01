@@ -1,5 +1,5 @@
-import std/[os, strutils, unittest]
-import nimchoo/packages/web/[handler, libraries]
+import std/[json, os, sequtils, strformat, strutils, unittest, uri]
+import nimchoo/packages/web/[handler, libraries, pages]
 import nimchoo/packages/web/request
 import nimchoo/core/logfile
 import ../support/webpages
@@ -30,11 +30,7 @@ proc setup(
   writeFile(
     cache / (stem & ".geojson"), "{\"type\":\"FeatureCollection\",\"features\":[]}"
   )
-  let fake = Fake(
-    result: WorkerResult(
-      stdout: cache / (stem & ".html") & "\n" & cache / (stem & ".geojson") & "\n"
-    )
-  )
+  let fake = Fake(result: WorkerResult(stdout: cache / (stem & ".html") & "\n"))
   var cfg = ServerConfig(
     token: token,
     cacheDir: cache,
@@ -159,6 +155,37 @@ suite "serve handler: pages":
     let r = handle(s, port, get("/map?frame=heat"))
     check r.code == 200 and r.body.contains("FeatureCollection")
     check r.header("Content-Type") == "application/geo+json"
+  test "what the worker said of the data (the lines after the path) goes with it, in a header the page reads":
+    let s = setup("warned")
+    s.fake.result = WorkerResult(
+      stdout:
+        s.cache / (stem & ".geojson") &
+        "\nnone of the 3 activities has a route (no positions in the files)\nrun `nch climbs` — ñ\n"
+    )
+    let r = handle(s, port, get("/map?frame=heat"))
+    check r.code == 200
+    let said = r.header(warningsHeader)
+    check said.allIt(it.ord < 128) # (a header is ASCII)
+    check parseJson(decodeUrl(said, decodePlus = false)).to(seq[string]) ==
+      @[
+        "none of the 3 activities has a route (no positions in the files)",
+        "run `nch climbs` — ñ",
+      ]
+    s.fake.result = WorkerResult(stdout: s.cache / (stem & ".geojson") & "\n")
+    check handle(s, port, get("/map?frame=heat")).header(warningsHeader) == ""
+    var many = s.cache / (stem & ".geojson") & "\n"
+    for k in 1 .. 50:
+      many.add fmt"warning {k}" & "\n"
+    s.fake.result = WorkerResult(stdout: many)
+    let capped = parseJson(
+        decodeUrl(
+          handle(s, port, get("/map?frame=heat")).header(warningsHeader),
+          decodePlus = false,
+        )
+      )
+      .to(seq[string])
+    check capped.len == 20 and capped[18] == "warning 19" and
+      capped[19] == "... and 31 more (`nch map --file` says them all)"
   test "a page that is not there is not found":
     let s = setup("gone")
     removeFile(s.cache / (stem & ".html"))
@@ -258,3 +285,19 @@ suite "serve handler: the log":
     check text.contains("WARN  map       denied     GET /map 403")
     check text.contains("served     GET /nope 404")
     check not text.contains(token)
+  test "a failure is logged as one, with its reason: the worker's, or the server's own":
+    let s = setup("failurelog", withLog = true)
+    s.fake.result = WorkerResult(code: 1, stderr: "nch map: database is locked\nmore\n")
+    discard handle(s, port, get("/map?frame=heat"))
+    let r = failed(s.cfg, get("/map?frame=routes"), "cannot start the worker")
+    s.cfg.log.close()
+    let text = readFile(s.cache.parentDir / "nch.log")
+    check text.contains(
+      "ERROR map       failed     GET /map?frame=heat 500: nch map: database is locked"
+    )
+    check not text.contains("more")
+    check text.contains(
+      "ERROR map       failed     GET /map?frame=routes 500: cannot start the worker"
+    )
+    check r.code == 500 and r.header("X-Content-Type-Options") == "nosniff" and
+      r.header("Content-Security-Policy").len > 0

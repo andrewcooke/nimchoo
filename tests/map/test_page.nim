@@ -3,7 +3,7 @@ import ../support/env
 import nimchoo/packages/bundle/unpack
 import nimchoo/packages/cache/cache
 import nimchoo/packages/map/[frames, page]
-import nimchoo/packages/web/libraries
+import nimchoo/packages/web/[libraries, pages]
 import nimchoo/packages/text/templating/templating
 import nimchoo/core/extension
 from nimchoo/registry import extensions
@@ -33,7 +33,8 @@ suite "map page: the text":
     check h.contains("integrity=\"" & libs["leaflet-js-hash"] & "\"")
     check h.contains("integrity=\"" & libs["leaflet-css-hash"] & "\"")
     check h.contains("\"name\":\"routes\"") # the frames, in the list the page fetches
-    check h.contains("fetch(location.pathname + '?frame='")
+    check h.contains(fetchFrameJs) and
+      h.contains("fetchFrame(location.pathname + '?frame='")
     check h.contains("https://tile.openstreetmap.org/{z}/{x}/{y}.png")
     check h.contains("OpenStreetMap") # (the attribution the tile policy asks for)
   test "the hashes are the ones of the files that were checked":

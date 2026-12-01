@@ -18,7 +18,7 @@
 ## of their own (`X-Nch-Token`), which a browser never sends, so a web page that has the cookie cannot stop the server or read
 ## what it is.
 
-import std/[options, os, sequtils, strutils]
+import std/[json, options, os, sequtils, strformat, strutils, uri]
 import ../cache/cache
 import ../../core/logfile
 import ./[pages, request]
@@ -65,10 +65,13 @@ type
     headers*: seq[(string, string)]
     body*: string
     stop*: bool ## the server stops once this is sent (`/stop`)
+    why*: string
+      ## of a failure (5xx) whose body is not the reason as text (a page): the reason, for the log (`conclude`)
 
 const
   htmlType = "text/html; charset=utf-8"
   textType = "text/plain; charset=utf-8"
+  maxWarnings = 20 ## the most lines of what the worker said that go to the page
 
 func withSecurity(r: Reply, policy: string): Reply =
   ## Headers for every reply: what the page may load (`policy`, made from the libraries file: `libraries.contentPolicy`), and
@@ -108,18 +111,17 @@ converter toStep(r: Reply): Step =
 proc page(cfg: ServerConfig, route: Route, r: WorkerResult): Reply =
   ## What the worker made and named first: a page, or the data a page asked for (a map's frame: GeoJSON), from the cache.
   if r.code != 0:
-    let why = r.stderr.strip
-    return reply(
+    let said = r.stderr.strip
+    let why = (if said.len > 0: said else: "nch " & route.command & " failed")
+    result = reply(
       500,
-      "<!DOCTYPE html><meta charset=\"utf-8\"><title>nch</title><pre>" &
-        htmlEscape(
-          if why.len > 0:
-            why
-          else:
-            "nch " & route.command & " failed"
-        ) & "</pre>",
+      "<!DOCTYPE html><meta charset=\"utf-8\"><title>nch</title><pre>" & htmlEscape(why) &
+        "</pre>",
       htmlType,
     )
+    result.why = why
+    return
+  # (the path, then what the worker said of what it made: `web/view.runView`)
   let lines = r.stdout.splitLines.filterIt(it.len > 0)
   if lines.len == 0:
     return reply(500, "nch " & route.command & " made no page")
@@ -133,7 +135,15 @@ proc page(cfg: ServerConfig, route: Route, r: WorkerResult): Reply =
   let body = readCacheFile(cfg, name)
   if body.isNone:
     return reply(404, "not found")
-  reply(200, body.get, contentTypeOf(name))
+  result = reply(200, body.get, contentTypeOf(name))
+  if lines.len > 1:
+    var said = lines[1 .. ^1]
+    if said.len > maxWarnings:
+      # (a header has a limit: the rest are for `--file`, which says them all)
+      let more = said.len - maxWarnings + 1
+      said.setLen(maxWarnings - 1)
+      said.add fmt"... and {more} more (`nch {route.command} --file` says them all)"
+    result.headers.add (warningsHeader, encodeUrl($(%said), usePlus = false))
 
 proc answer(cfg: ServerConfig, port: int, req: Incoming): Step =
   if req.meth != "GET":
@@ -199,8 +209,22 @@ proc conclude(cfg: ServerConfig, req: Incoming, raw: Reply): Reply =
   let line = req.meth & " " & shown & " " & $result.code
   if result.code == 403 or result.code == 400 or result.code == 405:
     cfg.log.log(lvWarn, $cfg.logCommand, leDenied, line)
+  elif result.code >= 500:
+    let why = (if raw.why.len > 0: raw.why else: raw.body).strip.splitLines
+    cfg.log.log(
+      lvError,
+      $cfg.logCommand,
+      leFailed,
+      line & (if why.len > 0 and why[0].len > 0: ": " & why[0]
+      else: ""),
+    )
   else:
     cfg.log.log(lvInfo, $cfg.logCommand, leServed, line)
+
+proc failed*(cfg: ServerConfig, req: Incoming, why: string): Reply =
+  ## The reply to a request that went wrong in the server itself (a worker that could not be started), concluded as
+  ## every other.
+  conclude(cfg, req, reply(500, why))
 
 proc begin*(cfg: ServerConfig, port: int, req: Incoming): Step =
   ## Decide what to do with a request: answer it, or say which worker has to run for it.

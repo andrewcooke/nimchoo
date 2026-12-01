@@ -8,7 +8,7 @@
 
 import std/[json, options, strutils]
 import ../bundle/unpack
-import ../web/libraries
+import ../web/[libraries, pages]
 import ../text/templating/templating
 import ../subject/subjects
 import ./frames
@@ -83,6 +83,7 @@ proc renderPage*(
           ("frames", text(scriptText(list))),
           ("axis", text(axisName(axis))),
           ("picks", text(scriptText(things))),
+          ("fetch-frame", text(fetchFrameJs)),
         ]
     ),
   )

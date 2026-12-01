@@ -65,10 +65,7 @@ proc serveForever*(
           else:
             r = answered(cfg, incoming, step)
         except CatchableError as e: # (the top of a request in the server loop)
-          cfg.log.log(
-            lvError, cfg.logCommand, leFailed, fmt"{incoming.target}: {e.msg}"
-          )
-          r = reply(500, e.msg)
+          r = failed(cfg, incoming, e.msg)
         try:
           await req.respond(HttpCode(r.code), r.body, newHttpHeaders(r.headers))
         except CatchableError as e: # (the top of a request in the server loop)

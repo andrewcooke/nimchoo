@@ -16,6 +16,9 @@ type
     ## (already reported).
     paths*: seq[string]
     notes*: seq[Line]
+    warnings*: seq[Line]
+      ## what the frames said of their data ("none of the 3 activities has a route"): on stderr with `--file`, and after the
+      ## path for the worker, which the server passes to the page (`pages.warningsHeader`)
     status*: int
 
   View* = object ## How a view makes what is asked of it.
@@ -71,9 +74,19 @@ proc runView*(g: Globals, mode: WebMode, v: View): int =
         v.page(userDir(dir.get))
     if made.status != exitOk:
       return made.status
+    if mode.kind == wkFile:
+      for w in made.warnings:
+        g.warn w
     for path in made.paths:
       g.show(osOut, ~"<file {path}>")
-    if mode.kind == wkFile: # (the worker's output is the paths, which the server reads)
+    case mode.kind
+    of wkFile:
       for note in made.notes:
         g.show(osOut, note)
+    of wkWorker:
+      # (the worker's output is what the server reads: the path, then each warning on a line of its own)
+      for w in made.warnings:
+        g.show(osOut, oneLine(w))
+    of wkServe, wkStop:
+      discard
     exitOk

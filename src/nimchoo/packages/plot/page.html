@@ -12,6 +12,7 @@
   #picks { margin-top: 4px; max-height: 7.5em; overflow-y: auto; }
   #picks label { display: inline-block; }
   #info { color: #666; margin: 4px 0 8px; }
+  #warnings { color: #8a4b00; margin: 0 0 8px; }
   .panel h2 { font-size: 13px; font-weight: 600; margin: 8px 0 0; }
   .panel { position: relative; }
   .readout { position: absolute; pointer-events: none; font-size: 11px; background: rgba(255, 255, 255, 0.9);
@@ -25,10 +26,12 @@
 <div id="axis"></div>
 <div id="picks"></div>
 <div id="info">loading ...</div>
+<div id="warnings"></div>
 <div id="panels"></div>
 <script src="{{d3-js}}" integrity="{{d3-js-hash}}" crossorigin=""></script>
 <script src="{{plot-js}}" integrity="{{plot-js-hash}}" crossorigin=""></script>
 <script>
+{{{fetch-frame}}}
   // the frames of the subject (plot/frames.nim): each fetched from this page's own address with &frame=NAME (a CSV of
   // time, series, value), the first time it is ticked, and drawn in a panel of its own; all the panels share the x axis.
   // Over days (axis 'days') x is the time; over the time of one activity (axis 'activity') each frame is fetched for each
@@ -40,6 +43,8 @@
   const day = 86400000;
   const panels = document.getElementById('panels');
   const info = document.getElementById('info');
+  const warnings = document.getElementById('warnings');
+  const said = new Map();       // what each frame fetched said of its data (by the key of `data`)
   const data = new Map();       // frame (and activity) -> a promise of its points ({ x, series, value })
   let zoom = null;              // [from, to] (numbers on the x axis: a time is its milliseconds) zoomed to, else null: everything
   let full = null;              // [from, to] of everything drawn
@@ -67,8 +72,8 @@
       q.set('frame', f.name);
       if (pick) q.set('activity', pick.id);
       q.delete('token');
-      data.set(key, fetch(location.pathname + '?' + q.toString())
-        .then((r) => { if (!r.ok) throw new Error(f.name + ': HTTP ' + r.status); return r.text(); })
+      data.set(key, fetchFrame(location.pathname + '?' + q.toString(), f.name)
+        .then((got) => { said.set(key, got.warnings); return got.response.text(); })
         // (csvParseRows, not csvParse: with a row function that one evals code, which the page's content-security policy forbids)
         .then((text) => d3.csvParseRows(text).slice(1).map((d) => pick
           ? { s: (new Date(d[0]) - pick.start * 1000) / 1000, x: (new Date(d[0]) - pick.start * 1000) / 1000, series: pick.label, kind: d[1], value: +d[2] }
@@ -194,6 +199,10 @@
     // (the x axis against itself is a diagonal; a frame for several rides is a line rising left to right with one)
     const shown = frames.filter((f) => f.shown && f !== xFrame && !(f.several && ticked < 2));
     const loaded = await Promise.allSettled(shown.map(pointsOf));
+    // what the shown frames said of their data (for the activities ticked), each on a line of its own above the panels
+    const wanted = new Set(shown.flatMap((f) => [f.name, ...picks.filter((p) => p.shown).map((p) => f.name + '/' + p.id)]));
+    const warned = [...new Set([...said].filter(([k]) => wanted.has(k)).flatMap(([, w]) => w))];
+    warnings.replaceChildren(...warned.map((w) => Object.assign(document.createElement('div'), { textContent: w })));
     const failed = [];
     const empty = [];             // the frames ticked that have nothing to draw
     const ready = [];

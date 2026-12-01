@@ -105,7 +105,7 @@ proc makeFrames(g: Globals, c: Chosen, frames: seq[MapFrame], dir: string): Made
       st.rollback()
     for k, f in frames:
       for w in made[k].warnings:
-        g.warn w
+        result.warnings.add plain(w)
       let path = cacheFile(dir, fileStem(c.subject.name, f.name), "geojson").get
       writeAtomic(path, made[k].geojson)
       result.paths.add path

@@ -64,7 +64,7 @@ template webOptions*(P: typedesc, field: untyped, page, data: string): seq[Opt[P
       ["--worker"],
       false,
       "",
-      ~"for programs: also make the web page, and print its path, then the paths of the files, and nothing else",
+      ~"for programs: make the web page, or with `--frame` the data of one frame, and print its path, then what the frame said of its data (a warning to a line), and nothing else",
       body = (p.field.worker = true; fine),
     ),
     custom(

@@ -209,8 +209,7 @@ proc makeFrames(
           f.make(st, period)
         of axActivity:
           ofActivities(st, c, f, p)
-      for w in made.warnings:
-        g.warn w
+      result.warnings.add made.warnings
       let path = cacheFile(dir, fileStem(c.subject.name, some(f.name), p), "csv").get
       writeAtomic(path, csvOf(made, tz))
       result.paths.add path

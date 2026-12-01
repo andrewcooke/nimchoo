@@ -10,6 +10,28 @@ export templating.htmlEscape
 
 {.push raises: [].}
 
+const
+  warningsHeader* = "X-Nch-Warnings"
+    ## what the worker said of the data it made (a frame's warnings, the lines after its path): a JSON array of texts,
+    ## percent-encoded (a header is ASCII), read by `fetchFrameJs`
+  fetchFrameJs* =
+    """
+  // a frame's data from the server (web/pages.nim): resolves to the response and what the frame said of its data (its
+  // warnings); a failure is an error saying why, as the server said it (its page as text), not just its status
+  function fetchFrame(url, name) {
+    return fetch(url).then(async (r) => {
+      if (!r.ok) {
+        const why = new DOMParser().parseFromString(await r.text(), 'text/html').body.textContent.trim();
+        throw new Error(name + ': ' + (why || 'HTTP ' + r.status));
+      }
+      const said = r.headers.get('""" &
+    warningsHeader & """');
+      return { response: r, warnings: said ? JSON.parse(decodeURIComponent(said)) : [] };
+    });
+  }
+"""
+    ## the script both pages fetch their frames with (`{{{fetch-frame}}}` in their templates)
+
 proc cannotWrite*(g: Globals, command, dir: string): int =
   ## A failure to write in the cache (or to make its directories), as the current exception says: the one message of every page
   ## command.

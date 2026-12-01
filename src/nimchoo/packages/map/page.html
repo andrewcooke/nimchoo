@@ -15,6 +15,7 @@
 <script src="{{leaflet-js}}" integrity="{{leaflet-js-hash}}" crossorigin=""></script>
 {{{scripts}}}
 <script>
+{{{fetch-frame}}}
   const caption = document.getElementById('caption');
   const cursor = document.getElementById('cursor');
   const map = L.map('map', { preferCanvas: true });
@@ -131,8 +132,8 @@
   const ofFrame = (f) => { if (!state.has(f.name)) state.set(f.name, {}); return state.get(f.name); };
   function load(f) {
     const s = ofFrame(f);
-    if (!s.data) s.data = fetch(location.pathname + '?frame=' + encodeURIComponent(f.name))
-      .then((r) => { if (!r.ok) throw new Error(f.name + ': HTTP ' + r.status); return r.json(); });
+    if (!s.data) s.data = fetchFrame(location.pathname + '?frame=' + encodeURIComponent(f.name), f.name)
+      .then((got) => { s.warnings = got.warnings; return got.response.json(); });
     return s.data;
   }
   function draw(f, data) {
@@ -158,6 +159,9 @@
     const said = frames.filter((f) => f.shown).map((f) => ofFrame(f)).filter((s) => s.caption).map((s) => s.caption);
     const failed = frames.filter((f) => f.shown && ofFrame(f).failed).map((f) => ofFrame(f).failed);
     caption.textContent = said.join(', ') + (failed.length ? ' (could not load: ' + failed.join('; ') + ')' : '');
+    // what the shown frames said of their data, each on a line of its own under the caption
+    const warned = [...new Set(frames.filter((f) => f.shown).flatMap((f) => ofFrame(f).warnings || []))];
+    caption.append(...warned.map((w) => Object.assign(document.createElement('div'), { className: 'warning', textContent: w })));
     try { localStorage.setItem(remembered, JSON.stringify(frames.filter((f) => f.shown).map((f) => f.name))); }
     catch (e) { /* (no storage: the page works, it just does not remember) */ }
   }
