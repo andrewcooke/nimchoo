@@ -9,12 +9,12 @@ import nimchoo/packages/importer/batch
 import nimchoo/packages/user/session
 from nimchoo/registry import allFragments, allAccess, newAllAccess
 import ../support/fitbuilder
+import ../support/choochoo
 
 const
   base = 900_000_000
-  ride = "../choochoo/data/test/source/personal/2018-08-27-rec.fit"
-  multisport =
-    "../choochoo/data/test/source/python-fitparse/activity-large-fenxi2-multisport.fit"
+  ride = testSource / "personal/2018-08-27-rec.fit"
+  multisport = testSource / "python-fitparse/activity-large-fenxi2-multisport.fit"
 
 useTestCache()
   # (these tests make databases: they use the cache directory made for tests)

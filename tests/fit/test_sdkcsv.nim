@@ -8,8 +8,9 @@ import nimchoo/packages/fit/command
 import nimchoo/packages/fit/load
 import nimchoo/packages/fit/tokens
 import ../support/csvcompare
+import ../support/choochoo
 
-let p = loadProfile("../choochoo/data/sdk/Profile.xlsx")
+let p = loadProfile(sdkProfile)
 let composites = compositeNames(p)
 
 func describe(d: Diff): string =

@@ -10,6 +10,7 @@ import std/[monotimes, os, random, strutils, tables, times, unittest]
 import nimchoo/core/errors
 import nimchoo/packages/fit/load
 import ../support/[fuzzcheck, fuzzfiles, fuzzsamples, xlsxmutate]
+import ../support/choochoo
 
 proc fuzz(
     originals: seq[(string, string)], count: int, seed: int64, target: string
@@ -55,10 +56,7 @@ suite "profile fuzzing":
 
   test "damaged copies of the real Profile.xlsx load or are refused with an error of ours":
     let (stats, failures) = fuzz(
-      partsOf(readFile("../choochoo/data/sdk/Profile.xlsx")),
-      max(2, rounds div 30),
-      20261116,
-      "realprofile",
+      partsOf(readFile(sdkProfile)), max(2, rounds div 30), 20261116, "realprofile"
     )
     report(stats, failures)
 

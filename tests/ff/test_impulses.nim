@@ -22,10 +22,11 @@ import nimchoo/packages/channels/step
 import nimchoo/packages/fit/load
 import nimchoo/packages/user/command as userCommand
 import nimchoo/packages/util/warnings/warnings
+import ../support/choochoo
 
 const
-  profilePath = "../choochoo/data/sdk/Profile.xlsx"
-  ride = "../choochoo/data/test/source/personal/2018-08-27-rec.fit"
+  profilePath = sdkProfile
+  ride = testSource / "personal/2018-08-27-rec.fit"
 
 let p = loadProfile(profilePath)
 let dir = getTempDir() / "nch-test-model"

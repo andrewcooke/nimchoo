@@ -11,12 +11,13 @@ import nimchoo/core/globals
 import nimchoo/packages/user/session
 from nimchoo/registry import allFragments, allAccess, newAllAccess, extensions
 import ../support/fitbuilder
+import ../support/choochoo
 
 proc importCmd(g: Globals, args: seq[string]): int =
   ## `nch import ARGS`
   importCommand.run(g, args)
 
-const ride = "../choochoo/data/test/source/personal/2018-08-27-rec.fit"
+const ride = testSource / "personal/2018-08-27-rec.fit"
 const base = 900_000_000
 
 let dir = getTempDir() / "nch-test-import-cmd"

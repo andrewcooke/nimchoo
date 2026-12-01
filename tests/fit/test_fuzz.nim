@@ -13,9 +13,10 @@ import nimchoo/packages/util/bytes/bytes
 import nimchoo/packages/fit/load
 import nimchoo/packages/util/warnings/warnings
 import ../support/[fitmutate, fuzzfiles]
+import ../support/choochoo
 
 suite "FIT fuzzing":
-  let p = loadProfile("../choochoo/data/sdk/Profile.xlsx")
+  let p = loadProfile(sdkProfile)
   let rounds = parseInt(getEnv("NCH_FUZZ_ROUNDS", "60"))
 
   test "the walker follows the records of most sample files to the end":

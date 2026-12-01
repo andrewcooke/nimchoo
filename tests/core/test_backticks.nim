@@ -6,7 +6,8 @@
 ## `usage.modeSynopsis()`), and two files
 ## hold literals that are not prose: the completion script (shell) and the git command lines of `version.nim`.
 
-import std/[os, sequtils, strutils, unittest]
+import std/[sequtils, strutils, unittest]
+import ../support/sources
 
 const notProse = ["completion.nim", "version.nim"]
   ## files whose literals are code for other programs
@@ -98,20 +99,19 @@ func isModeLine(text: string): bool =
 suite "what is typed is between backticks":
   test "every option in the prose of the program is between backticks":
     var found: seq[string]
-    let top = currentSourcePath().parentDir.parentDir.parentDir / "src"
-    for path in walkDirRec(top):
-      if not path.endsWith(".nim") or path.endsWith("registry.nim") or
-          notProse.anyIt(path.endsWith(it)):
+    for s in sources("src"):
+      let path = s.path
+      if path.endsWith("registry.nim") or notProse.anyIt(path.endsWith(it)):
         continue
       var inside = false
         # (a literal that ends between backticks goes on in the next one: pieces of one text)
-      for lit in literals(readFile(path)):
+      for lit in literals(s.text):
         if ' ' notin lit.text or lit.text.startsWith("usage: ") or lit.text.isModeLine:
           if lit.text.count('`') mod 2 == 1:
             inside = not inside
           continue
         for option in untyped(lit.text, inside):
-          found.add path.relativePath(top) & ":" & $lit.line & ": " & option
+          found.add path & ":" & $lit.line & ": " & option
     check found.len == 0
     if found.len > 0:
       echo found.len, " options outside backticks:"

@@ -6,7 +6,8 @@
 ## 19 s.
 ##
 ## Every suite is run in exactly one shard.  The names are read from the test files (`suite "NAME":`); a `suite` whose name
-## cannot be run by name stops the run, as it would never run.  A shard that fails has its whole output shown; the others
+## cannot be run by name stops the run, as it would never run, and a suite that its shard ran no test of fails it (a file
+## not imported by `tests/all.nim` has suites the binary does not hold: F1 of the fifth review).  A shard that fails has its whole output shown; the others
 ## only their counts.  `nimble testdebug` still runs everything in one process (a debug build, for tracking a failure down).
 
 import std/[os, osproc, sequtils, streams, strformat, strutils, times]
@@ -29,6 +30,7 @@ type Shard = object
   suites: seq[string]
   output: string
   code: int
+  unrun: seq[string] ## the suites it was given that ran no test
 
 func suitesOf*(path, text: string): tuple[names, problems: seq[string]] =
   ## The names of the suites in a test file's text, and what is wrong with any that cannot be run by its name: one that is
@@ -48,6 +50,22 @@ func suitesOf*(path, text: string): tuple[names, problems: seq[string]] =
       result.problems.add fmt"{path}:{n + 1}: a suite's name cannot hold `::` or `*`: {s}"
     else:
       result.names.add name
+
+func unrun*(output: string, assigned: seq[string]): seq[string] =
+  ## The suites of `assigned` that ran no test in a shard's `output`.  std/unittest prints every suite's heading
+  ## (`[Suite] NAME`), whether or not the filters chose it, and a line for each test it ran under the heading of its suite.
+  var ran: seq[string]
+  var current = ""
+  for line in output.splitLines:
+    let s = line.strip
+    if s.startsWith("[Suite] "):
+      current = s["[Suite] ".len ..^ 1]
+    elif s.startsWith("[OK] ") or s.startsWith("[FAILED] ") or s.startsWith(
+      "[SKIPPED] "
+    ):
+      if current notin ran:
+        ran.add current
+  assigned.filterIt(it notin ran)
 
 proc suiteNames(dir: string): seq[string] =
   ## The names of every suite in the test files under `dir`, each once; stops (quits) at a suite that cannot be run by name.
@@ -111,15 +129,18 @@ proc main(): int =
     shards[i].code = p.waitForExit()
     p.close()
     shards[i].output = readFile(getTempDir() / fmt"nch-test-shard-{i}" / "output.txt")
+    shards[i].unrun = unrun(shards[i].output, shards[i].suites)
     let bad = shards[i].output.count("[FAILED]")
     ran += shards[i].output.count("[OK]") + bad + shards[i].output.count("[SKIPPED]")
     failed += bad
-    if shards[i].code != 0 or bad > 0:
+    if shards[i].code != 0 or bad > 0 or shards[i].unrun.len > 0:
       echo fmt"--- shard {i} (exit {shards[i].code}):"
       echo shards[i].output
+      for name in shards[i].unrun:
+        echo fmt"testrun: no test ran in the suite '{name}' (is its file imported by tests/all.nim?)"
   let secs = (now() - started).inMilliseconds.float / 1000
   echo fmt"{ran} tests in {k} shards, {failed} failed, in {secs:.1f} s"
-  if ran == 0 or shards.anyIt(it.code != 0) or failed > 0:
+  if ran == 0 or failed > 0 or shards.anyIt(it.code != 0 or it.unrun.len > 0):
     return 1
   0
 

@@ -17,3 +17,12 @@ suite "testrun: the suites, read from the test files":
     check r.names.len == 0
     check r.problems.len == 4
     check r.problems[0].contains("t.nim:1")
+
+suite "testrun: the suites a shard did not run":
+  test "a suite with a test under its heading ran; one with none, or not printed at all, did not":
+    let output =
+      "\n[Suite] one\n  [OK] a\n\n[Suite] two\n\n[Suite] three\n  [FAILED] b\n  [SKIPPED] c\n"
+    check unrun(output, @["one", "two", "three", "four"]) == @["two", "four"]
+
+  test "a test is counted for the suite whose heading is above it, not for one assigned elsewhere":
+    check unrun("[Suite] one\n[Suite] two\n  [OK] a\n", @["one"]) == @["one"]

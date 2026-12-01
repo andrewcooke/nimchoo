@@ -14,12 +14,12 @@ from nimchoo/registry import allFragments, allAccess, newAllAccess
 import nimchoo/packages/fit/load
 import nimchoo/packages/util/warnings/warnings
 import ../support/fitbuilder
+import ../support/choochoo
 
 const
-  profilePath = "../choochoo/data/sdk/Profile.xlsx"
-  ride = "../choochoo/data/test/source/personal/2018-08-27-rec.fit"
-  everything =
-    "../choochoo/data/test/source/python-fitparse/Edge810-Vector-2013-08-16-15-35-10.fit"
+  profilePath = sdkProfile
+  ride = testSource / "personal/2018-08-27-rec.fit"
+  everything = testSource / "python-fitparse/Edge810-Vector-2013-08-16-15-35-10.fit"
     # an Edge 810 with Vector pedals: every channel
   base = 900_000_000
 

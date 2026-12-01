@@ -1,8 +1,9 @@
 import std/[algorithm, sequtils, tables, unittest]
 import nimchoo/packages/fit/basetype
 import nimchoo/packages/fit/load
+import ../support/choochoo
 
-const path = "../choochoo/data/sdk/Profile.xlsx"
+const path = sdkProfile
 let p = loadProfile(path)
 
 suite "profile":

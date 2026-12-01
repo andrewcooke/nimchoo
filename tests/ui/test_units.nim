@@ -1,5 +1,6 @@
 import std/[options, os, strutils, unittest]
 import nimchoo/packages/ui/[interval, units]
+import ../support/sources
 
 suite "units: a number and its unit":
   test "distances in km, one decimal, commas from 1,000; the unit follows with no space":
@@ -28,11 +29,9 @@ suite "units: counts":
 
   test "no other code writes commas into a count itself: every count is count() or counted()":
     var found: seq[string]
-    let top = currentSourcePath().parentDir.parentDir.parentDir / "src"
-    for path in walkDirRec(top):
-      if path.endsWith(".nim") and not path.endsWith("ui/units.nim") and
-          "insertSep" in readFile(path):
-        found.add path.relativePath(top)
+    for s in sources("src"):
+      if not s.path.endsWith("ui/units.nim") and "insertSep" in s.text:
+        found.add s.path
     check found.len == 0
     if found.len > 0:
       echo "commas written by hand: ", found.join(", ")

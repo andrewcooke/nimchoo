@@ -12,6 +12,7 @@ import nimchoo/packages/user/session
 import nimchoo/packages/util/bytes/bytes
 import nimchoo/packages/util/warnings/warnings
 from nimchoo/registry import allFragments, allAccess
+import ../support/choochoo
 
 proc at(t: int, lon, lat: float): Coord =
   Coord(t: UnixTime(t), lon: lon, lat: lat, alt: none(float))
@@ -41,8 +42,8 @@ suite "visits: the cells a route went through":
     check v.len == 1 and v[0].tIn == UnixTime(1) and v[0].tOut == UnixTime(3)
 
 const
-  profilePath = "../choochoo/data/sdk/Profile.xlsx"
-  ride = "../choochoo/data/test/source/personal/2018-08-27-rec.fit"
+  profilePath = sdkProfile
+  ride = testSource / "personal/2018-08-27-rec.fit"
 
 proc importedRide(name: string): Session =
   let path = getTempDir() / "nch-test-visits" / name & ".db"

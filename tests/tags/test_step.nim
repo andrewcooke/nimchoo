@@ -9,10 +9,11 @@ import nimchoo/packages/util/bytes/bytes
 import nimchoo/packages/fit/load
 import nimchoo/packages/util/warnings/warnings
 from nimchoo/registry import allFragments, allAccess
+import ../support/choochoo
 
 const
-  profilePath = "../choochoo/data/sdk/Profile.xlsx"
-  ride = "../choochoo/data/test/source/personal/2018-08-27-rec.fit"
+  profilePath = sdkProfile
+  ride = testSource / "personal/2018-08-27-rec.fit"
 
 let p = loadProfile(profilePath)
 let dir = getTempDir() / "nch-test-tags-step"

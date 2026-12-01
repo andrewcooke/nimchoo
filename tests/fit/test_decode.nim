@@ -7,11 +7,12 @@ import nimchoo/packages/fit/load
 import nimchoo/packages/util/warnings/warnings
 import nimchoo/packages/fit/tokens
 import ../support/fitbuilder
+import ../support/choochoo
 
 const
-  profilePath = "../choochoo/data/sdk/Profile.xlsx"
-  sdkDir = "../choochoo/data/test/source/sdk/"
-  dataDirs = [sdkDir, "../choochoo/data/test/source/personal/"]
+  profilePath = sdkProfile
+  sdkDir = testSource / "sdk/"
+  dataDirs = [sdkDir, testSource / "personal/"]
 
 let p = loadProfile(profilePath)
 

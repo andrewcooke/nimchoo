@@ -1,5 +1,6 @@
-import std/[os, sequtils, strutils, unittest]
+import std/[sequtils, strutils, unittest]
 import nimchoo/core/[globals, line, theme]
+import ../support/sources
 
 suite "globals: what is said, in the theme":
   test "without colour, or with a default that changes nothing, the text is as it is":
@@ -42,10 +43,11 @@ suite "globals: nothing writes to the terminal behind the theme's back":
       "fit/command.nim", # (its lines go through `inTheme`)
     ]
     var found: seq[string]
-    for path in walkDirRec(currentSourcePath().parentDir.parentDir.parentDir / "src"):
-      if not path.endsWith(".nim") or allowed.anyIt(path.endsWith(it)):
+    for s in sources("src"):
+      let path = s.path
+      if allowed.anyIt(path.endsWith(it)):
         continue
-      for n, line in readFile(path).splitLines.toSeq:
+      for n, line in s.text.splitLines.toSeq:
         let code = line.strip
         if code.startsWith("#"):
           continue
@@ -78,11 +80,9 @@ suite "globals: warnings and what was done":
 
   test "no fmt\"...\" holds a \\n: it is a raw string, so that is a backslash and an n, not a newline":
     var found: seq[string]
-    let top = currentSourcePath().parentDir.parentDir.parentDir / "src"
-    for path in walkDirRec(top):
-      if not path.endsWith(".nim"):
-        continue
-      for i, whole in readFile(path).splitLines.toSeq:
+    for s in sources("src"):
+      let path = s.path
+      for i, whole in s.text.splitLines.toSeq:
         let l = whole.split("##")[0]
         var at = l.find("fmt\"")
         while at >= 0:
@@ -96,19 +96,18 @@ suite "globals: warnings and what was done":
 
   test "no other code writes the prefixes by hand: they come from warnLine and doneLine":
     var found: seq[string]
-    let top = currentSourcePath().parentDir.parentDir.parentDir / "src"
-    for path in walkDirRec(top):
-      if not path.endsWith(".nim") or path.endsWith("core/globals.nim") or
-          path.endsWith("registry.nim"):
+    for s in sources("src"):
+      let path = s.path
+      if path.endsWith("core/globals.nim") or path.endsWith("registry.nim"):
         continue
-      for i, whole in readFile(path).splitLines.toSeq:
+      for i, whole in s.text.splitLines.toSeq:
         let l = whole.split("##")[0] # (a comment may quote an example)
         for prefix in [
           "\"note: ", "\"warning: ", "\"done: ", "fmt\"note: ", "fmt\"warning: ",
           "fmt\"done: ",
         ]:
           if prefix in l:
-            found.add path.relativePath(top) & ":" & $(i + 1)
+            found.add path & ":" & $(i + 1)
     check found.len == 0
     if found.len > 0:
       echo "prefixes written by hand: ", found.join(", ")
@@ -120,9 +119,8 @@ suite "globals: the width of a window":
     g.width = [100, 60]
     check g.textWidth(osOut) == 100 and g.textWidth(osErr) == 60
   test "only `nch` asks the terminal: a command takes the width from its Globals":
-    let src = currentSourcePath().parentDir.parentDir.parentDir / "src" / "nimchoo"
     var found: seq[string]
-    for path in walkDirRec(src / "packages"):
-      if path.endsWith("command.nim") and "helpWidth(" in readFile(path):
-        found.add path
+    for s in sources("src/nimchoo/packages"):
+      if s.path.endsWith("command.nim") and "helpWidth(" in s.text:
+        found.add s.path
     check found.len == 0

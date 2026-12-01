@@ -8,6 +8,7 @@ import nimchoo/packages/fit/command
 import nimchoo/packages/fit/load
 import nimchoo/packages/fit/tokens
 import ./support/csvcompare
+import ./support/choochoo
 
 type Group = object
   count: int
@@ -15,7 +16,7 @@ type Group = object
   example: string
 
 proc main() =
-  let p = loadProfile("../choochoo/data/sdk/Profile.xlsx")
+  let p = loadProfile(sdkProfile)
   let composites = compositeNames(p)
   var groups: Table[string, Group]
   var clean, total = 0

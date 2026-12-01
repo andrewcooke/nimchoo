@@ -5,10 +5,11 @@ import nimchoo/packages/fit/header
 import nimchoo/packages/util/bytes/bytes
 import nimchoo/packages/util/warnings/warnings
 import ../support/fitbuilder
+import ../support/choochoo
 
 const
-  sdkDir = "../choochoo/data/test/source/sdk/"
-  personalDir = "../choochoo/data/test/source/personal/"
+  sdkDir = testSource / "sdk/"
+  personalDir = testSource / "personal/"
 
 func hasKind(ps: seq[Warning], k: WarningKind): bool =
   ps.anyIt(it.kind == k)

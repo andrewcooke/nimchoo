@@ -50,7 +50,7 @@ closed.  What drifted is in four places:
 | A2 | the theme's checks on stops pass line 0 | `core/theme.nim:410-423` | a bad custom theme: "line 0: ..." on every command |
 | D10 | `tags --rename` answered no exits 1 saying nothing | `tags/command.nim:118` | every refused delete says "nothing deleted" |
 | C8 | `landmarks --delete` asks before it knows the landmark exists | `names/command.nim` | a question about nothing, then "no such landmark" |
-| F1 | `tests/climbs/test_gatecells.nim` is not imported by `tests/all.nim`; `testrun` counts its suites as run | `tests/all.nim`, `tools/testrun.nim` | the gate-cell trigger and `sectorsThroughSql` are untested |
+| F1 | **fixed** 2026-12-01: `tests/climbs/test_gatecells.nim` is not imported by `tests/all.nim`; `testrun` counts its suites as run | `tests/all.nim`, `tools/testrun.nim` | the gate-cell trigger and `sectorsThroughSql` are untested |
 | F3 | completion is tested on a copy of `nch`'s options with `--shell` and without `--theme` | `tests/core/test_complete.nim:29` | `nch.nim`'s head (options, dispatch, exit codes) has no test |
 
 ## 3. The classes, and what fixes each
@@ -72,7 +72,8 @@ closed.  What drifted is in four places:
    calendar's subjects table from `views.frameTable` (E3); "the first model's impulses" once (D3).
 6. **Sentinels and `except Exception`** (A10, B8, B9, C6, C7, D8, E8, E11, B11; A11, B7, E7).  As in the fourth review's
    step 5, package by package; `Exception` is caught in three places, and a guard test (F5) stops the next.
-7. **The tests** (F1-F9).  Import `test_gatecells` and have `testrun` check that each assigned suite reported (F1); a guard
+7. **The tests** (F1-F9; F1 and F4 **done** 2026-12-01, with the paths of choochoo's data named once,
+   `tests/support/choochoo.nim`).  Import `test_gatecells` and have `testrun` check that each assigned suite reported (F1); a guard
    for `offline: true` (F2); the walking guards from the repository root, failing on a missing directory, through one helper
    (F4); `nch.nim`'s head tested on itself (F3); guards for the ten rules without one (F5); the clock-bound tests by order
    (F6, `tests/support/patience.nim`); the missing tests (F7).

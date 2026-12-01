@@ -6,9 +6,9 @@ import nimchoo/packages/util/bytes/bytes
 import nimchoo/packages/fit/load
 import nimchoo/packages/fit/tokens
 import ../support/fitbuilder
+import ../support/choochoo
 
-const dataDirs =
-  ["../choochoo/data/test/source/sdk", "../choochoo/data/test/source/personal"]
+const dataDirs = [testSource / "sdk", testSource / "personal"]
 
 proc tokenize(
     data: seq[byte], ts16 = initHashSet[(int, int)]()
@@ -220,7 +220,7 @@ suite "tokenizer: real files":
     # (absolute timestamps in this file are not monotonic - monitoring_info
     # is stamped ~61h before the device_info that precedes it - so we only
     # check that timestamp_16 expansion works without going backwards)
-    let p = loadProfile("../choochoo/data/sdk/Profile.xlsx")
+    let p = loadProfile(sdkProfile)
     let data = readBytes(dataDirs[0] / "MonitoringFile.fit")
     var t = initTokenizer(data, p.timestamp16Fields)
     var seen = 0

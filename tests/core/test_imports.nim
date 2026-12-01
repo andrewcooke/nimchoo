@@ -3,7 +3,7 @@
 import std/[os, sequtils, strutils, tables, unittest]
 import nimchoo/registry as generated
 import nimchoo/core/ownership
-import ../support/importgraph
+import ../support/[importgraph, sources]
 
 proc tree(files: openArray[(string, string)]): Table[string, string] =
   for (path, text) in files:
@@ -109,10 +109,8 @@ suite "the database library":
 suite "the packages of nimchoo":
   test "every import in a package or in core follows the rule":
     var t: Table[string, string]
-    let root = "src" / "nimchoo"
-    for path in walkDirRec(root, relative = true):
-      if path.endsWith(".nim"):
-        t[path] = readFile(root / path)
+    for s in sources("src/nimchoo"):
+      t[s.path.relativePath("src/nimchoo")] = s.text
     var depends: Table[string, seq[string]]
     for p in generated.packages:
       depends[p.name] = p.package.depends
@@ -122,18 +120,14 @@ suite "the packages of nimchoo":
 
   test "no file outside db and core imports db_connector (db re-exports the types)":
     var t: Table[string, string]
-    let root = "src" / "nimchoo"
-    for path in walkDirRec(root, relative = true):
-      if path.endsWith(".nim"):
-        t[path] = readFile(root / path)
+    for s in sources("src/nimchoo"):
+      t[s.path.relativePath("src/nimchoo")] = s.text
     check rawDatabaseImports(t) == newSeq[string]()
 
   test "every dependency a package declares is used: it imports the package, or its SQL names one of its tables":
     var t: Table[string, string]
-    let root = "src" / "nimchoo"
-    for path in walkDirRec(root, relative = true):
-      if path.endsWith(".nim") or path.endsWith(".sql"):
-        t[path] = readFile(root / path)
+    for s in sources("src/nimchoo", [".nim", ".sql"]):
+      t[s.path.relativePath("src/nimchoo")] = s.text
     var depends: Table[string, seq[string]]
     for p in generated.packages:
       depends[p.name] = p.package.depends

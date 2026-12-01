@@ -11,6 +11,7 @@
 
 import std/[algorithm, os, parsecsv, sequtils, sets, streams, strutils, tables]
 import nimchoo/packages/fit/load
+import ./choochoo
 
 type
   DiffKind* = enum
@@ -188,7 +189,7 @@ proc compareCsv*(
 # --- the files that have SDK CSVs
 
 const
-  testRoot* = "../choochoo/data/test/"
+  testRoot* = choochooData / "test" & "/"
   csvDirs* = ["sdk", "personal"]
 
 type SdkPair* = object
@@ -211,6 +212,7 @@ proc sdkPairs*(): seq[SdkPair] =
     proc(a, b: SdkPair): int =
       cmp(a.dir & a.name, b.dir & b.name)
   )
+  doAssert result.len > 0, "no FIT file with an SDK CSV under " & testRoot
 
 # per-file fields to ignore, with the reason
 const ignoredFields* = {

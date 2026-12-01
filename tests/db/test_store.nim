@@ -1,4 +1,5 @@
 import ../support/arrays
+import ../support/sources
 import nimchoo/packages/fit/time
 import nimchoo/packages/importer/coord
 import std/[algorithm, options, os, sequtils, sets, strutils, unittest]
@@ -398,9 +399,8 @@ suite "database: fragments":
 
   test "every sql file on disk is in the list of fragments, and the other way round":
     var onDisk: HashSet[string]
-    for path in walkDirRec("src/nimchoo"):
-      if path.endsWith(".sql"):
-        onDisk.incl path.parentDir.lastPathPart & "/" & path.extractFilename
+    for s in sources("src/nimchoo", [".sql"]):
+      onDisk.incl s.path.parentDir.lastPathPart & "/" & s.path.extractFilename
     var listed: HashSet[string]
     for f in baseFragments & allFragments:
       listed.incl f.name

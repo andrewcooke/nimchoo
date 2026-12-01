@@ -10,13 +10,12 @@ import nimchoo/packages/util/bytes/bytes
 import nimchoo/packages/fit/load
 import nimchoo/packages/util/warnings/warnings
 import ../support/fitbuilder
+import ../support/choochoo
 
 const
-  profilePath = "../choochoo/data/sdk/Profile.xlsx"
-  ride = "../choochoo/data/test/source/personal/2018-08-27-rec.fit"
-  multisport =
-    "../choochoo/data/test/source/python-fitparse/" &
-    "activity-large-fenxi2-multisport.fit"
+  profilePath = sdkProfile
+  ride = testSource / "personal/2018-08-27-rec.fit"
+  multisport = testSource / "python-fitparse/" & "activity-large-fenxi2-multisport.fit"
   base = 900_000_000 ## a FIT time (2018)
   unixBase = UnixTime(int64(base) + 631_065_600'i64)
   north45 = 536_870_912 ## 45 degrees in semicircles (2^29)
@@ -561,7 +560,7 @@ suite "breaks: real files":
   test "every coordinate of every importable test file is in exactly one stretch; the breaks are in the riding, in order":
     var files = 0
     for dir in ["sdk", "personal", "other", "python-fitparse"]:
-      for path in walkFiles("../choochoo/data/test/source" / dir / "*"):
+      for path in walkFiles(testSource / dir / "*"):
         if path.splitFile.ext.toLowerAscii != ".fit":
           continue
         var ws: seq[Warning]

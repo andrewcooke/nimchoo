@@ -5,8 +5,9 @@ import nimchoo/packages/fit/command
 import nimchoo/packages/fit/load
 import nimchoo/packages/util/warnings/warnings
 import ./harness
+import ../support/choochoo
 
-let profile = loadProfile("../choochoo/data/sdk/Profile.xlsx")
+let profile = loadProfile(sdkProfile)
   # (once: a test tool may have module-level state, and loading takes 30 ms)
 
 proc LLVMFuzzerTestOneInput(

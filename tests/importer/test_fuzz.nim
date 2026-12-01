@@ -14,6 +14,7 @@ import nimchoo/packages/util/bytes/bytes
 import nimchoo/packages/fit/load
 import nimchoo/packages/util/warnings/warnings
 import ../support/[fitmutate, fuzzfiles]
+import ../support/choochoo
 
 const small = ["sdk", "other", "python-fitparse"]
 
@@ -27,7 +28,7 @@ proc intoArrays(activities: seq[ActivityData]) =
       discard chseries.pack(ch, chstep.readings(a.samples, ch).rows)
 
 suite "importer fuzzing":
-  let p = loadProfile("../choochoo/data/sdk/Profile.xlsx")
+  let p = loadProfile(sdkProfile)
   let rounds = parseInt(getEnv("NCH_FUZZ_ROUNDS", "60"))
 
   proc fuzz(

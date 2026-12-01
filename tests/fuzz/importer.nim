@@ -5,8 +5,9 @@ import nimchoo/packages/fit/load
 import nimchoo/packages/importer/extract
 import nimchoo/packages/util/warnings/warnings
 import ./harness
+import ../support/choochoo
 
-let profile = loadProfile("../choochoo/data/sdk/Profile.xlsx")
+let profile = loadProfile(sdkProfile)
 
 proc LLVMFuzzerTestOneInput(
     data: ptr UncheckedArray[byte], len: csize_t

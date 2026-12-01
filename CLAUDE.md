@@ -296,10 +296,13 @@ four kinds of things go wrong, and each has one mechanism:
 * `std/unittest`, mirroring the source tree (`tests/<dir>/test_<file>.nim`, all imported by `tests/all.nim`; **when source moves, its tests move with it in the same commit**; a test file may cover its neighbouring files, and a
   module that only wires others together (`package.nim`, a command that is tested through its parts) may have none);
   test names are plain sentences.  `nimble test` (optimised, with run-time checks; the two builds at once and the tests in
-  parallel shards, each suite run by name: `tools/testrun.nim`, so a `suite` name is a plain literal) is the one to run often;
+  parallel shards, each suite run by name: `tools/testrun.nim`, so a `suite` name is a plain literal, and a suite that ran no
+  test, as one whose file `tests/all.nim` does not import, fails the run) is the one to run often;
   `nimble testdebug` for tracking down a failure.
 * small cases are built by hand (`tests/support/`); behaviour that must match the FIT SDK uses real files
-  (`../choochoo/data/test`; `nimble csvreport` compares our CSV with the SDK's).  error paths are tested; a bug fix
+  (`../choochoo/data/test`, named once in `tests/support/choochoo.nim`: without it the tests stop; `nimble csvreport`
+  compares our CSV with the SDK's).  a test that reads the whole source for a class of bug reads it with
+  `support/sources` (from the repository, never empty), not with a walk of its own.  error paths are tested; a bug fix
   comes with a test.
 * tests never use the network or the real cache: every `Globals` in a test says `offline: true`.
 * one logical step per commit, tests passing in each; the message has a summary line and a short paragraph on why.

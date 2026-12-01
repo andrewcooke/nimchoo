@@ -11,6 +11,7 @@ import nimchoo/packages/util/bytes/bytes
 import nimchoo/packages/util/warnings/warnings
 import ./shims
 from nimchoo/registry import allFragments, allAccess
+import ./choochoo
 
 let dir = getTempDir() / "nch-test-rides"
 
@@ -27,9 +28,9 @@ proc world*(
     s.close()
   var ws: seq[Warning]
   discard s.importFile(
-    loadProfile("../choochoo/data/sdk/Profile.xlsx"),
+    loadProfile(sdkProfile),
     "r.fit",
-    readBytes("../choochoo/data/test/source/personal/" & ride),
+    readBytes(testSource / "personal/" & ride),
     ws,
     @[channelsStep],
   )

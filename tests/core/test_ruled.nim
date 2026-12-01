@@ -1,5 +1,5 @@
-import ../support/rooms
-import std/[os, sequtils, strutils, unicode, unittest]
+import ../support/[rooms, sources]
+import std/[sequtils, strutils, unicode, unittest]
 import nimchoo/core/[line, ruled]
 
 func ruledLines(
@@ -62,14 +62,14 @@ suite "ruled tables: the only tables":
       "profiling/profiling.nim", "core/inventory.nim", "calendar/calendar.nim",
     ]
     var found: seq[string]
-    let top = currentSourcePath().parentDir.parentDir.parentDir / "src"
-    for path in walkDirRec(top):
-      if not path.endsWith(".nim") or allowed.anyIt(path.endsWith(it)):
+    for s in sources("src"):
+      let path = s.path
+      if allowed.anyIt(path.endsWith(it)):
         continue
-      for i, l in readFile(path).splitLines.toSeq:
+      for i, l in s.text.splitLines.toSeq:
         if ("alignLeft(" in l or "align(" in l or "\" \".repeat(" in l) and
             ", '0')" notin l:
-          found.add path.relativePath(top) & ":" & $(i + 1)
+          found.add path & ":" & $(i + 1)
     check found.len == 0
     if found.len > 0:
       echo "columns lined up by hand (use core/ruled.nim): ", found.join(", ")

@@ -149,6 +149,7 @@ import ./climbs/test_calendarframe
 import ./climbs/test_completion as climbCompletion
 import ./climbs/test_command
 import ./climbs/test_params as climbsParams
+import ./climbs/test_gatecells
 import ./names/test_params as landmarkParams
 import ./names/test_completion as landmarkCompletion
 import ./names/test_command as landmarkCommand

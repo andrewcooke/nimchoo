@@ -3,7 +3,8 @@
 ## a line that is a join of data (the cells of a table) and `span(text)` with no style are fine.  A test over the whole source
 ## for the class of mistake: a new line of output built the old way.
 
-import std/[os, strutils, unittest]
+import std/[strutils, unittest]
+import ../support/sources
 
 func callArgs(src: string, open: int): seq[string] =
   ## The top-level arguments of the call whose `(` is at `open`: strings are skipped over, brackets counted.
@@ -64,13 +65,12 @@ suite "spans: styled text is written as markup":
 
   test "no span names its style as a literal outside core and ui":
     var bad: seq[string]
-    for path in walkDirRec("src"):
-      let slashed = path.replace('\\', '/')
-      if path.endsWith(".nim") and not path.endsWith("registry.nim") and
-          not slashed.startsWith("src/nimchoo/core/") and
-          not slashed.startsWith("src/nimchoo/packages/ui/"):
-        for line in literalStyles(readFile(path)):
-          bad.add path & ":" & $line
+    for s in sources("src"):
+      if not s.path.endsWith("registry.nim") and
+          not s.path.startsWith("src/nimchoo/core/") and
+          not s.path.startsWith("src/nimchoo/packages/ui/"):
+        for line in literalStyles(s.text):
+          bad.add s.path & ":" & $line
     check bad.len == 0
     if bad.len > 0:
       echo "write ~\"<style text>\" instead of span(text, \"style\"):\n" & bad.join(

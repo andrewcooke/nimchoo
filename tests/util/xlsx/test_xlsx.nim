@@ -1,8 +1,9 @@
 import std/[strutils, tables, unittest]
 import nimchoo/packages/util/xlsx/xlsx
 import ../../support/xlsxbuilder
+import ../../support/choochoo
 
-const profile = "../choochoo/data/sdk/Profile.xlsx"
+const profile = sdkProfile
 
 proc readWorkbook(path: string): Workbook =
   openWorkbook(readFile(path))

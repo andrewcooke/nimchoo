@@ -11,6 +11,7 @@ proc fitFiles*(minSize, maxSize: int, dirs: openArray[string]): seq[string] =
       if path.toLowerAscii.endsWith(".fit") and size >= minSize and size <= maxSize:
         result.add path
   result.sort()
+  doAssert result.len > 0, "no FIT file to damage under " & testRoot
 
 proc signatureOf*(e: ref Exception): string =
   ## What identifies a failure, so that one bug is reported (and saved) once.

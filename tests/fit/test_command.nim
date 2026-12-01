@@ -9,10 +9,11 @@ import nimchoo/packages/fit/default
 import nimchoo/packages/fit/load
 import nimchoo/packages/fit/tokens
 import ../support/fitbuilder
+import ../support/choochoo
 
 const
-  profilePath = "../choochoo/data/sdk/Profile.xlsx"
-  activity = "../choochoo/data/test/source/sdk/Activity.fit"
+  profilePath = sdkProfile
+  activity = testSource / "sdk/Activity.fit"
 
 let p = loadProfile(profilePath)
 
