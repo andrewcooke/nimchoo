@@ -47,7 +47,7 @@ func kindOf(c: Candidate): Option[PickKind] =
     some(pkPass)
   elif c.code in peakCodes:
     some(pkPeak)
-  elif c.code in hillCodes or c.code in ["RDGE", "SPUR", "VAL", "CNYN"]:
+  elif c.code in hillCodes or c.code in ridgeCodes:
     some(pkHill)
   elif c.code.isInactivePlace:
     none(PickKind)

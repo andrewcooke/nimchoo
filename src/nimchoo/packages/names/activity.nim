@@ -42,31 +42,46 @@ type ActivityNames* = object
     ## searches for a place not made because the positions were too far apart (bad GPS fixes): the start, the turning
     ## point, and each stretch along the route
 
-func destKind*(f: Found): int =
-  ## How a feature ranks as a destination: 1 town, 2 section of a town, 3 park or reserve, 4 lake, 5 range / valley / other
-  ## area, 6 farm or bridge; 0 not wanted (abandoned places, and everything else).
+type DestKind* = enum
+  ## How a feature ranks as a destination, the first the best.
+  dkTown
+  dkSection ## of a town
+  dkPark ## or a reserve
+  dkLake
+  dkArea ## a range, a valley or another area
+  dkFarm ## or a bridge
+
+func destKind*(f: Found): Option[DestKind] =
+  ## How a feature ranks as a destination; none: not wanted (abandoned places, and everything that is not of a kind).
   if f.isPlace:
     if f.code.isInactivePlace:
-      return 0
-    return if f.code == neighbourhoodCode: 2 else: 1
-  case f.code
-  of "PRK", "RES", "RESA", "RESF", "RESH", "RESN", "RESV", "RESW": 3
-  of "LK", "LKS", "RSV": 4
-  of "MTS", "VAL", "VALS", "CNYN", "HLLS", "PLAT", "PLN", "VLC", "DSRT", "GRGE": 5
-  of "FRM", "FRMS", "BDG": 6
-  else: 0
+      none(DestKind)
+    elif f.code == neighbourhoodCode:
+      some(dkSection)
+    else:
+      some(dkTown)
+  elif f.code in parkCodes:
+    some(dkPark)
+  elif f.code in lakeCodes:
+    some(dkLake)
+  elif f.code in areaCodes:
+    some(dkArea)
+  elif f.code in farmCodes:
+    some(dkFarm)
+  else:
+    none(DestKind)
 
 func choose*(found: openArray[(Found, float)]): Option[Found] =
   ## The first kind that has anything wins; the closest within it.  (Pairs of a feature and its distance.)
-  var best = 0
+  var best = DestKind.high
   var bestD = 0.0
   for (f, d) in found:
     let k = destKind(f)
-    if k == 0:
+    if k.isNone:
       continue
-    if result.isNone or k < best or (k == best and d < bestD):
+    if result.isNone or k.get < best or (k.get == best and d < bestD):
       result = some(f)
-      best = k
+      best = k.get
       bestD = d
 
 func startText*(found: openArray[(Found, float)]): string =

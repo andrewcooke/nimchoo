@@ -39,14 +39,15 @@ const barnechea = (-70.52, -33.35)
 
 suite "names: an activity's name, the pieces":
   test "the kinds of destination":
-    check destKind(f("Santiago", "PPLC", true)) == 1
-    check destKind(f("Lo Barnechea", "PPLX", true)) == 2
-    check destKind(f("Parque", "PRK")) == 3 and destKind(f("Reserva", "RESN")) == 3
-    check destKind(f("Laguna", "LK")) == 4
-    check destKind(f("Cajón del Maipo", "VAL")) == 5
-    check destKind(f("El Toyo", "FRM")) == 6
-    check destKind(f("Viejo", "PPLQ", true)) == 0 and destKind(f("Paso", "PASS")) == 0 and
-      destKind(f("Ruta", "RD")) == 0
+    check destKind(f("Santiago", "PPLC", true)) == some(dkTown)
+    check destKind(f("Lo Barnechea", "PPLX", true)) == some(dkSection)
+    check destKind(f("Parque", "PRK")) == some(dkPark) and
+      destKind(f("Reserva", "RESN")) == some(dkPark)
+    check destKind(f("Laguna", "LK")) == some(dkLake)
+    check destKind(f("Cajón del Maipo", "VAL")) == some(dkArea)
+    check destKind(f("El Toyo", "FRM")) == some(dkFarm)
+    check destKind(f("Viejo", "PPLQ", true)).isNone and
+      destKind(f("Paso", "PASS")).isNone and destKind(f("Ruta", "RD")).isNone
   test "the first kind wins, however far; the closest within a kind":
     let found = @[
       (f("Cerca", "FRM"), 100.0),
