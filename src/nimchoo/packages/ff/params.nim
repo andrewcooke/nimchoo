@@ -235,16 +235,19 @@ func modelKind*(): Kind[Model] =
   )
 
 func modelModes(kind: Kind[Model]): seq[Mode] =
-  ## The modes, in the order of `ModelMode`: those that list and delete, then `--add` and `--edit` (`changeModes`).
+  ## The modes, one for each `ModelMode`: those that list and delete, then `--add` and `--edit` (`changeMode`).
   @[
-    mode("", ~"the models selection"),
-    mode("--names PATTERN... [--within | --also] [--select]", ~"the models named"),
-    mode("--all [--select]", ~"every model"),
-    mode(
+    fmSelection: mode("", ~"the models selection"),
+    fmFound:
+      mode("--names PATTERN... [--within | --also] [--select]", ~"the models named"),
+    fmAll: mode("--all [--select]", ~"every model"),
+    fmDelete: mode(
       "[--names PATTERN... [--within] | --all] --delete",
       ~"delete them (with neither, the selection)",
     ),
-  ] & changeModes(kind)
+    fmAdd: changeMode(kind, akAdd),
+    fmEdit: changeMode(kind, akEdit),
+  ]
 
 func modelSpec*(): Spec[Raw] =
   ## The options of `nch ff`, and its modes.

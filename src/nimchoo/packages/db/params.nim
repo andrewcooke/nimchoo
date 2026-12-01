@@ -18,10 +18,11 @@ type
     help: bool
 
 func dbSpec*(): Spec[Raw] =
-  ## The options of `nch db`, and its modes (in the order of `DbAction`).
+  ## The options of `nch db`, and its modes (one for each `DbAction`).
   Spec[Raw](
     modes: @[
-      mode("", ~"say what the database holds"), mode("--delete", ~"delete the database")
+      daShow: mode("", ~"say what the database holds"),
+      daDelete: mode("--delete", ~"delete the database"),
     ],
     opts: @[
       custom(

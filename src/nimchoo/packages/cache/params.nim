@@ -35,11 +35,11 @@ proc takeKinds(p: var Raw, name: string, values: seq[string]): Problem {.nimcall
   fine
 
 func cacheSpec*(): Spec[Raw] =
-  ## The options of `nch cache`, and its modes (in the order of `CacheAction`).
+  ## The options of `nch cache`, and its modes (one for each `CacheAction`).
   Spec[Raw](
     modes: @[
-      mode("", ~"say what is in the cache"),
-      mode("--delete KIND...", ~"delete the files of those kinds"),
+      caShow: mode("", ~"say what is in the cache"),
+      caDelete: mode("--delete KIND...", ~"delete the files of those kinds"),
     ],
     opts: @[
       listOption[Raw](

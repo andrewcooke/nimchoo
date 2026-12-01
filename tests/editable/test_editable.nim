@@ -73,12 +73,11 @@ func finish(mode: ActionKind, raw: Raw[Thing]): Parsed[Action[Thing]] =
 
 proc parse(args: varargs[string]): Parsed[Action[Thing]] =
   let modes = @[
-    mode("[--names PATTERN...]", plain("list them")),
-    mode("--add NAME [--base NAME] [VALUES]", plain("")),
-    mode("--edit NAME [--rename NEW] [VALUES]", plain("")),
-    mode("[--names PATTERN...] --delete", plain("delete them")),
+    akList: mode("[--names PATTERN...]", plain("list them")),
+    akAdd: changeMode(kind(), akAdd),
+    akEdit: changeMode(kind(), akEdit),
+    akDelete: mode("[--names PATTERN...] --delete", plain("delete them")),
   ]
-  check modes[1 .. 2].mapIt(it.line) == changeModes(kind()).mapIt(it.line)
   parseModes(
     @args,
     Spec[Raw[Thing]](
@@ -123,7 +122,9 @@ suite "editable: a type declared once":
     check parse("--names", "a b").problem.contains("no spaces")
     check parse("--add", "x", "--delete").problem ==
       "`--add` and `--delete` cannot be used together"
-    check parse("--edit", "x").problem.contains("none were given")
+    check parse("--edit", "x").problem.startsWith(
+      "`--edit` needs one of `--rename NEW`, `--size N`"
+    )
     check parse("--add", "x", "--size", "200").problem.contains("a size from 0 to 100")
   test "the table: the name and each attribute; the selected in brackets where there is no colour":
     let t = table(

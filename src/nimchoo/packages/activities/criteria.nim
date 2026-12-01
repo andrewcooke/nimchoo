@@ -293,16 +293,17 @@ type ActivityMode = enum
   amRename
 
 func activityModes(): seq[Mode] =
-  ## The modes, in the order of `ActivityMode`.
+  ## The modes, one for each `ActivityMode`.
   @[
-    mode("[-v]", ~"the selection"),
-    mode(
+    amSelection: mode("[-v]", ~"the selection"),
+    amFound: mode(
       "CRITERIA [--within | --also] [--select] [-v]",
       ~"the activities the criteria find",
     ),
-    mode("--all [-n N | --oldest N] [--select] [-v]", ~"every activity"),
-    mode("[CRITERIA [--within] | --all [-n N | --oldest N]] --delete", ~"delete them"),
-    mode(
+    amAll: mode("--all [-n N | --oldest N] [--select] [-v]", ~"every activity"),
+    amDelete:
+      mode("[CRITERIA [--within] | --all [-n N | --oldest N]] --delete", ~"delete them"),
+    amRename: mode(
       "[CRITERIA [--within] | --all [-n N | --oldest N]] --rename", ~"name them again"
     ),
   ]

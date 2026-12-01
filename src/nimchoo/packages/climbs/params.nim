@@ -135,20 +135,20 @@ const words* = Words(
 ) ## how the climbs are named in the steps that involve the selection
 
 func climbModes(): seq[Mode] =
-  ## The modes, in the order of `ClimbMode`.
+  ## The modes, one for each `ClimbMode`.
   @[
-    mode("[-v] [--everyone]", ~"the climbs selection"),
-    mode(
+    cmSelection: mode("[-v] [--everyone]", ~"the climbs selection"),
+    cmFound: mode(
       "CRITERIA [--invert] [--within | --also] [--select] [-v] [--everyone]",
       ~"the climbs the criteria find",
     ),
-    mode("--all [--select] [-v] [--everyone]", ~"every climb"),
-    mode("--all --delete", ~"delete every climb"),
-    mode(
+    cmAll: mode("--all [--select] [-v] [--everyone]", ~"every climb"),
+    cmDelete: mode("--all --delete", ~"delete every climb"),
+    cmEdit: mode(
       "--edit NAME (--rename NEW | --auto | --retire | --unretire)", ~"change one climb"
     ),
-    mode("--retired", ~"the retired climbs"),
-    mode("--duplicates", ~"the climbs that overlap"),
+    cmRetired: mode("--retired", ~"the retired climbs"),
+    cmDuplicates: mode("--duplicates", ~"the climbs that overlap"),
   ]
 
 func climbPieces(): seq[Piece] =

@@ -73,18 +73,18 @@ type
     radiusM: float
 
 func landmarkModes(): seq[Mode] =
-  ## The modes, in the order of `LandmarkMode`.
+  ## The modes, one for each `LandmarkMode`.
   let place = "LAT,LON|PLACE"
   @[
-    mode("", ~"list the landmarks"),
-    mode("--search TEXT", ~"suggest places by name"),
-    mode("--near " & place, ~"suggest places round a point"),
-    mode(
+    lmList: mode("", ~"list the landmarks"),
+    lmSearch: mode("--search TEXT", ~"suggest places by name"),
+    lmNear: mode("--near " & place, ~"suggest places round a point"),
+    lmAdd: mode(
       "--add NAME ((--search TEXT | --near " & place & ") --pick N | --at " & place &
         ") [--size DISTANCE]",
       ~"make a landmark at a suggestion, or at a point",
     ),
-    mode("--delete NAME", ~"delete a landmark"),
+    lmDelete: mode("--delete NAME", ~"delete a landmark"),
   ]
 
 func landmarkSpec*(): Spec[Raw] =

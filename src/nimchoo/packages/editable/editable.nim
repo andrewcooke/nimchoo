@@ -236,16 +236,19 @@ template listAttr*(
 
 # What is asked.
 
-func changeModes*[T](kind: Kind[T]): seq[Mode] =
-  ## The modes of `--add` and `--edit` (`core/modes`), for the type's command to put after those that list and delete;
-  ## `VALUES` is `valuesPiece`.
-  @[
-    mode("--add NAME [--base NAME] [VALUES]", ~"make a {kind.one}"),
-    mode("--edit NAME [--rename NEW] [VALUES]", ~"change a {kind.one}"),
-  ]
+func changeMode*[T](kind: Kind[T], asked: ActionKind): Mode =
+  ## The mode of `--add` or `--edit` (`core/modes`), for the type's command to put beside those that list and delete;
+  ## `VALUES` is `valuesPiece`.  `--edit` changes something: a new name or a value.
+  case asked
+  of akAdd:
+    mode("--add NAME [--base NAME] [VALUES]", ~"make a {kind.one}")
+  of akEdit:
+    mode("--edit NAME ([--rename NEW] [VALUES])", ~"change a {kind.one}")
+  of akList, akDelete:
+    raiseAssert "the type's command has its own modes to list and delete"
 
 func valuesPiece*[T](kind: Kind[T]): Piece =
-  ## `VALUES`: any of the attributes' options, as the lines of `changeModes` name them.
+  ## `VALUES`: any of the attributes' options, as the lines of `changeMode` name them.
   var parts: seq[string]
   for a in kind.attrs:
     parts.add "[" & a.opt.names[0] & a.opt.doc.valueText & "]"
@@ -279,10 +282,6 @@ func actionOf*[T](raw: Raw[T], asked: ActionKind): Parsed[Action[T]] =
       )
     )
   of akEdit:
-    if raw.given.len == 0 and raw.rename.isNone:
-      return bad(
-        ~"`--edit NAME` changes the values given after it (or `--rename NEW`): none were given"
-      )
     parsedOk(
       Action[T](
         kind: akEdit,

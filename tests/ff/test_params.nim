@@ -74,7 +74,9 @@ suite "model: the command line":
       "`--add` and `--edit` cannot be used together"
     check parseArgs(@["--base", "x"]).problem == "`--base` goes with `--add NAME`"
     check parseArgs(@["--rename", "x"]).problem == "`--rename` goes with `--edit NAME`"
-    check parseArgs(@["--edit", "x"]).problem.contains("none were given")
+    check parseArgs(@["--edit", "x"]).problem.startsWith(
+      "`--edit` needs one of `--rename NEW`"
+    )
     check parseArgs(@["--edit", "x", "--gamma", "2", "--within"]).problem ==
       "`--within` does not go with `--edit`"
     check parseArgs(@["--select"]).problem ==

@@ -55,13 +55,13 @@ proc completeTables(g: Globals, typed: string): seq[string] {.nimcall, raises: [
       result.add t.name
 
 func packagesSpec*(): Spec[Raw] =
-  ## The options of `nch packages`, each with its help, and its modes (in the order of `View`).
+  ## The options of `nch packages`, each with its help, and its modes (one for each `View`).
   Spec[Raw](
     modes: @[
-      mode("[-U NAME] [-B NAME] [-T TABLE]", ~"the packages"),
-      mode("PACKAGE", ~"one package, all about it"),
-      mode("--points", ~"the extension points"),
-      mode(
+      vList: mode("[-U NAME] [-B NAME] [-T TABLE]", ~"the packages"),
+      vDetail: mode("PACKAGE", ~"one package, all about it"),
+      vPoints: mode("--points", ~"the extension points"),
+      vTree: mode(
         "PACKAGE --graph [--reverse]",
         ~"the tree of what it uses (with `--reverse`, of what uses it)",
       ),

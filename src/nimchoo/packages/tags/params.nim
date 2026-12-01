@@ -75,12 +75,13 @@ proc takeAdd(p: var Raw, name: string, values: seq[string]): Problem {.nimcall.}
   fine
 
 func tagModes(): seq[Mode] =
-  ## The modes, in the order of `TagMode`.
+  ## The modes, one for each `TagMode`.
   @[
-    mode("[SCOPE]", ~"the tags found (with no SCOPE, those of the selection)"),
-    mode("[SCOPE] --add TAG...", ~"add tags to the activities that have them"),
-    mode("[SCOPE] --delete", ~"remove the tags found"),
-    mode("--names PATTERN... [--within] --rename NEW", ~"rename the one tag found"),
+    tmList: mode("[SCOPE]", ~"the tags found (with no SCOPE, those of the selection)"),
+    tmAdd: mode("[SCOPE] --add TAG...", ~"add tags to the activities that have them"),
+    tmDelete: mode("[SCOPE] --delete", ~"remove the tags found"),
+    tmRename:
+      mode("--names PATTERN... [--within] --rename NEW", ~"rename the one tag found"),
   ]
 
 func tagSpec*(): Spec[Raw] =

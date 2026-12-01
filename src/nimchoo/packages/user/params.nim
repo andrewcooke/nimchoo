@@ -83,15 +83,15 @@ func parseFthr*(s: string): Option[int] =
 const notAName = " letters, digits, _ . -, not starting with -)"
 
 func userModes(): seq[Mode] =
-  ## The modes, in the order of `UserAction`.
+  ## The modes, one for each `UserAction`.
   @[
-    mode("", ~"show the users"),
-    mode("--add NAME [--fthr BPM] [--default]", ~"make a user"),
-    mode(
+    uaList: mode("", ~"show the users"),
+    uaAdd: mode("--add NAME [--fthr BPM] [--default]", ~"make a user"),
+    uaEdit: mode(
       "--edit NAME ([--fthr BPM | --clear-fthr] [--rename NEW] [--default])",
       ~"change a user",
     ),
-    mode("--delete NAME", ~"delete a user"),
+    uaDelete: mode("--delete NAME", ~"delete a user"),
   ]
 
 func userSpec*(): Spec[Raw] =
