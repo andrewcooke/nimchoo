@@ -137,8 +137,11 @@ proc realFetcher*(timeoutMs = 60_000): Fetcher =
       let r = c.head(url)
       if r.code.is2xx and r.headers.hasKey("content-length"):
         return some(parseBiggestInt(r.headers["content-length"]))
-    except Exception: # (httpclient is declared to raise anything)
+    except CatchableError:
       discard
+    except Exception as e:
+      # (httpclient is declared to raise anything: what is not catchable is a bug)
+      raiseAssert e.msg
   result.getTelling = proc(
       url: string, tick: Tick, maxBytes: int64
   ): FetchResult {.closure, raises: [].} =
@@ -161,8 +164,11 @@ proc realFetcher*(timeoutMs = 60_000): Fetcher =
       )
     except TooBig as e:
       return FetchResult(ok: false, message: e.msg)
-    except Exception: # (httpclient is declared to raise anything)
-      return FetchResult(ok: false, message: getCurrentExceptionMsg())
+    except CatchableError as e:
+      return FetchResult(ok: false, message: e.msg)
+    except Exception as e:
+      # (httpclient is declared to raise anything: what is not catchable is a bug)
+      raiseAssert e.msg
   let telling = result.getTelling
   result.get = proc(url: string): FetchResult {.closure, raises: [].} =
     telling(url, nil, high(int64))

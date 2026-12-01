@@ -228,7 +228,10 @@ four kinds of things go wrong, and each has one mechanism:
    logged or printed by library code.
 
 * `try` only at boundaries: the commands, and where a third-party or `std` call is wrapped into one of our errors.
-  never `except CatchableError`/`Exception` (except at the top of a thread or server loop, said so in a comment).
+  never `except CatchableError`/`Exception` (except at the top of a thread or server loop, said so in a comment; and round
+  a third-party call declared to raise anything, `std/httpclient`: `except CatchableError` for its failures, then
+  `except Exception` as a bug, `raiseAssert`, so that a Defect still stops the program: decided 2026-12-01, B7).  a guard
+  test lists the places (`tests/core/test_excepts.nim`).
 * every module starts with `{.push raises: [].}` after its imports, so a proc raises nothing unless it says so.
   (the exceptions are the two async modules, `childasync.nim` and `packages/web/workers.nim`: async code is not `raises: []`.)
 * **commands** (`core/globals.nim`): `run(globals, args): int` is `{.raises: [].}`; 0 for success, 1 when the work

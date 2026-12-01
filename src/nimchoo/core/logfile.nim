@@ -155,9 +155,7 @@ proc rotate*(path: string, maxBytes = defaultMaxBytes, keep = defaultKeep) =
       if fileExists(path & "." & $i):
         moveFile path & "." & $i, path & "." & $(i + 1)
     moveFile path, path & ".1"
-  except OSError:
-    discard
-  except Exception: # (moveFile is declared to raise anything)
+  except OSError, IOError:
     discard
 
 proc realClock(): Time {.raises: [].} =

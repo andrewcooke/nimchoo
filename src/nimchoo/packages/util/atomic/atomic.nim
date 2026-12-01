@@ -32,6 +32,6 @@ proc writeAtomic*(path, text: string) {.raises: [IOError, OSError].} =
   except OSError as e:
     dropTemp(tmp)
     raise e
-  except Exception: # (moveFile is declared to raise anything)
+  except IOError:
     dropTemp(tmp)
     raise newException(OSError, "cannot rename " & tmp & " to " & path)

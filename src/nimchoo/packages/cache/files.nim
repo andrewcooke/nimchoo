@@ -119,5 +119,5 @@ proc deleteKind*(dir: string, kind: Kind): Use =
       removeDir systemDir(dir)
     else:
       discard
-  except OSError, Exception:
+  except OSError:
     discard
