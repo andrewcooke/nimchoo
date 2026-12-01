@@ -1,4 +1,115 @@
-# nimchoo: the whole system after the consistency pass (fourth review, 2026-11-20)
+# nimchoo: the whole system after the parser's modes (fifth review, 2026-11-30)
+
+Scope.  TODO.md item 2: a whole-system review at a milestone, before the summary's part A.  Since the fourth (2026-11-20,
+appendix D): the terrain model and the altitude blend, the tests in parallel shards, completion of positionals, each view's
+default subject, the cadence's correction, and the command line's modes (dev/parser.md).  Six readers, each against
+CLAUDE.md's rules (bugs, broken rules, drift, the parser's modes, dead code) and the fourth review's open findings in its
+area: five over the source (34.5k lines) and one over the tests (30k lines, for gaps rather than case by case).  Their
+reports, with file:line, evidence and a fix for each finding, are `dev/review-5/part-a.md` (core, ui, util, text, themes,
+bundle, `nch.nim`), `part-b.md` (fit, importer, download), `part-c.md` (climbs, altitude, geo, near, names), `part-d.md`
+(activities, tags, selection, subject, editable, user, ff), `part-e.md` (db, web, map, plot, calendar, channels, cache, log)
+and `part-f.md` (the tests); this section is the summary and the plan.  The bugs (section 2) were checked again against the
+code (C1 run on a scratch database); the rest is as the readers found it.  Cited as A1, F3, ... (part, number).
+
+## 1. Summary
+
+The structure holds again: packages, the access model (part E found no way round it), the registry, `Sql`, the output
+helpers of the fourth review, and the modes, which every command now uses.  Nearly all of the fourth review's findings are
+closed.  What drifted is in four places:
+
+1. **The parser does once what it decides, and leaves the rest to each option.**  The modes say which options go
+   together, but an empty value counts as given (C1, a crash), a list given twice replaces itself in `editable` (A1), "needs
+   a value" is written by hand seven times (A1), an option's `valid` runs only on a page's address (E5), `--db`/`--user` are
+   ignored by the commands that do not read them (A4), hints are still written by hand (A3, D5), and the command line is
+   walked three times (A5).  The parser's design is right; it stops one step short.
+2. **Written more than once, again, in the newest code**: the steps of a search in every usage (D1) and held three ways
+   (D2); everything above `runView` in map and plot (E3); the impulses of the first model (D3); the cache's kinds (E4); the
+   5 m resampling (C5); a climb's route (C9); JSON in a page's script (E9); transactions by hand beside `store.writing` (B2,
+   D4, and five more).
+3. **Failures that say nothing**: on a page, a frame's warnings are dropped (E1) and a failure is "HTTP 500" with no
+   reason, logged at INFO (E2); `tags --rename` answered no exits 1 in silence (D10); `climbs --names` drops an unknown text
+   (C12); with no cache directory the names say nothing (C11).
+4. **The tests do not check what they claim to**: one file is not in `tests/all.nim`, so the only test of the gate cells
+   never runs and the runner counts it as run (F1); the walking guard tests pass on a missing directory (F4); completion is
+   tested on a hand-written copy of `nch`'s options that has drifted (F3); ten rules of CLAUDE.md have no guard (F5).
+
+## 2. Bugs (checked against the code)
+
+| | what | where | how it shows |
+|---|---|---|---|
+| C1 | **a Defect from input**: an empty `--search` counts as given | `names/params.nim:214` | `nch landmarks --add X --search "" --pick 1`: `UnpackDefect`, and exit 0 (run) |
+| B1 | **a Defect from input**: longitude exactly +180° passes the check in degrees, fails the one in semicircles | `importer/extract.nim:463`, `importer/series.nim:33` | a FIT file with `position_long` 2^31: `nch import` crashes (with `-j`, the whole process) |
+| B3 | a profile with a tiny scale turns integers into `inf` (plausible: not run) | `fit/decode.nim` | a Defect with checks on; `inf` in `distance_m` in `nimble prod` |
+| A1 | a list option given twice keeps the last, in the editable attributes | `editable/editable.nim:225` | `nch ff --edit m --tags a --tags b` keeps `b`; `--tags a --tags` clears them |
+| E1 | a frame's warnings never reach the page | `web/handler.nim:111-136` (stderr is read only on failure) | "none of the 3 activities has a route": an empty map, nothing said |
+| E2 | a failed frame shows "HTTP 500"; the log has it as served, at INFO; a raised request's 500 has no CSP and no log line | `map/page.html`, `plot/page.html`, `web/handler.nim` | `nch log failed` finds nothing |
+| B2 | `seen.flush` prepares after `beginWrite`, outside its `try` | `importer/seen.nim:107-113` | a failed prepare leaves the transaction open: every later file fails as `fkStore` |
+| B4 | one spike in `distance` is counted in full | `importer/extract.nim:359-360` | a damaged reading adds up to 42,949 km to a ride |
+| C2 | the place's note loses its own `)` | `names/command.nim:72,134` | "El Toyo, a feature (FRM, CL" |
+| C3 | the blend is one-sided at the ends of a stretch (plausible: effect not measured) | `altitude/blend.nim` | about 0.8σ × gradient (8 m at 10%) lost where a climb starts or ends at a break |
+| A2 | the theme's checks on stops pass line 0 | `core/theme.nim:410-423` | a bad custom theme: "line 0: ..." on every command |
+| D10 | `tags --rename` answered no exits 1 saying nothing | `tags/command.nim:118` | every refused delete says "nothing deleted" |
+| C8 | `landmarks --delete` asks before it knows the landmark exists | `names/command.nim` | a question about nothing, then "no such landmark" |
+| F1 | `tests/climbs/test_gatecells.nim` is not imported by `tests/all.nim`; `testrun` counts its suites as run | `tests/all.nim`, `tools/testrun.nim` | the gate-cell trigger and `sectorsThroughSql` are untested |
+| F3 | completion is tested on a copy of `nch`'s options with `--shell` and without `--theme` | `tests/core/test_complete.nim:29` | `nch.nim`'s head (options, dispatch, exit codes) has no test |
+
+## 3. The classes, and what fixes each
+
+1. **The parser, one step further** (C1, A1, E5, A4, A5, A3, D5, C15).  An empty value is no value (refused where a value
+   is needed); a list given twice is one list, joined by the parser, and whether it may be empty is part of its arity, so the
+   seven hand-written "needs a value" go; every option's `valid` runs on the command line too, so the hand-written checks go
+   (E5); which of `--db`/`--user` a command reads is declared, and the rest refused (A4); one walk of the command line shared
+   by parsing, the address check and completion (A5); the last hints become modes (A3, D5); the mode lines in an
+   `array[M, Mode]` (C15).  A test over every command for each.
+2. **Crashes from input** (B1, B3; C1 is class 1).  The check of a position in the units of the arrays (one function, used
+   by both); integer fields through the same `scaled` guard as floats; the profile fuzzer decodes a file with each profile.
+3. **Pages say why** (E1, E2).  The worker returns its warnings beside its paths and the page shows them; a failed frame's
+   reason reaches the page and the log at WARN as a failure; every reply goes through `conclude`.
+4. **One transaction helper** (B2, D4, and the five others part B counted).  Every write through `store.writing`; a guard
+   test refuses `beginWrite` outside `db`.
+5. **Written once** (D1, D2, E3, D3, E4, C5, C9, E9, D7, A6, A7, B6, B12, C10, D6).  The largest: the steps of a search
+   written in usages from `subject/steps.nim` and held as one type (D1, D2); one view pipeline above `runView`, with
+   calendar's subjects table from `views.frameTable` (E3); "the first model's impulses" once (D3).
+6. **Sentinels and `except Exception`** (A10, B8, B9, C6, C7, D8, E8, E11, B11; A11, B7, E7).  As in the fourth review's
+   step 5, package by package; `Exception` is caught in three places, and a guard test (F5) stops the next.
+7. **The tests** (F1-F9).  Import `test_gatecells` and have `testrun` check that each assigned suite reported (F1); a guard
+   for `offline: true` (F2); the walking guards from the repository root, failing on a missing directory, through one helper
+   (F4); `nch.nim`'s head tested on itself (F3); guards for the ten rules without one (F5); the clock-bound tests by order
+   (F6, `tests/support/patience.nim`); the missing tests (F7).
+8. **Altitude and distance** (C3, C4, C14, B4).  Questions with no ground truth: see section 4.
+9. **Small behaviour, stale text and dead code** in one sweep (A2, A8, A9, B10, C2, C8, C11, C12, C13, D10, D11, E10, and the
+   fourth review's leftovers: D13 `user/wipe.nim`, C4 the unlogged warning, C15 hand-made plurals, E12 the authorizer's
+   `caller`, left on purpose).
+
+## 4. Decisions for the author
+
+**Decided** 2026-12-01: the recommendations, each of them.
+
+1. **A list option given twice** (A1): join the occurrences (`--tags a --tags b` is `--tags a b`, recommended: it is what
+   most `applyList`s do now), or refuse it as a single-value option is refused.
+2. **How a page shows warnings** (E1): (a) a line above the map or plot, from the worker's stdout (recommended); (b) only in
+   the server's log; (c) both.
+3. **The blend at a stretch's ends** (C3): measure first (the climbs with and without a mirrored edge, the 139 rides
+   without device altitude), then decide; there is no ground truth, so compare examples together.
+4. **A spike in `distance`** (B4): cap an increase by a speed no ride reaches (say 30 m/s over the sample's interval), or
+   fall back to the positions for that span; look at the rides whose distance changes.
+5. **The steps of a search written once** (D1): the usages made from `subject/steps.nim` change their wording; worth
+   seeing a draft of `nch activities -h` before it is built.
+
+## 5. Plan (an order to propose; each step a commit with its test)
+
+1. The tests that do not run (F1) and the walking guards (F4): first, so that what follows is checked.
+2. Crashes: C1, B1, B3, with the profile fuzzer decoding.
+3. The parser, one step further (class 1), after decision 1.
+4. Pages say why (E1, E2), after decision 2.
+5. One transaction helper (class 4).
+6. Written once (class 5): the steps (after decision 5), the views above `runView`, then the small ones.
+7. Sentinels and `except Exception`, with the guards of F5 (class 6).
+8. The rest of the tests (F2, F3, F6, F7).
+9. Altitude and distance (decisions 3 and 4).
+10. The sweep (class 9).
+
+# Appendix D: the whole system after the consistency pass (the fourth review, 2026-11-20)
 
 Scope.  TODO.md item 11: a whole-system review at a milestone (the cuts, the shared helpers and the rules of the look in the
 `ui` package's documentation are done).  Five readers, one per fifth of the source (28k lines), each against CLAUDE.md's

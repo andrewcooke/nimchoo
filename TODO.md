@@ -1,21 +1,42 @@
 # TODO
 
-Open work only, in the order agreed with the author (2026-11-30; what was half done is closed): the foundations the new
-ideas need, a whole-system review, then the summary and its parts.  Finished work is in git and in dev/HISTORY.md (with the
-reasoning behind decisions); the reviews are in dev/REVIEW.md (the fourth on top, the others as appendices C, B and A).
+Open work only, in the order agreed with the author (2026-11-30; what was half done is closed): the fifth review's plan, the
+foundations the new ideas need, then the summary and its parts.  Finished work is in git and in dev/HISTORY.md (with the
+reasoning behind decisions); the reviews are in dev/REVIEW.md (the fifth on top, the others as appendices D, C, B and A).
 When something here is done, delete it (in the same commit).  Design steps are discussed with the author before they start.
 
-## 1. Foundations the new ideas need
+## 1. The fifth review's plan
+
+The review is done (2026-11-30: dev/REVIEW.md, top; the findings in detail in `dev/review-5/`, cited as A1, F3, ...).
+Its plan, in order, **before 2.1** (the author, 2026-12-01); each step a commit with its test.  Section 4's decisions are
+taken (the recommendations, 2026-12-01).
+
+1. **The tests that do not run** (F1, F4): import `test_gatecells`; `testrun` checks that each assigned suite reported;
+   the walking guards from the repository root, failing on a missing directory, through one helper.
+2. **Crashes from input** (C1, B1, B3): an empty value is no value; a position checked in the arrays' units; integer
+   fields through the `scaled` guard; the profile fuzzer decodes a file with each profile.
+3. **The parser, one step further** (class 1: A1, E5, A4, A5, A3, D5, C15): a list given twice is one list (decided:
+   joined), and whether it may be empty is its arity; `valid` on the command line too; `--db`/`--user` declared and refused
+   where not read; one walk of the command line; the last hints as modes; the mode lines in an `array[M, Mode]`.
+4. **Pages say why** (E1, E2): a frame's warnings as a line above the map or plot (decided), from the worker's stdout; a
+   failed frame's reason on the page and in the log at WARN; every reply through `conclude`.
+5. **One transaction helper** (B2, D4 and the others): every write through `store.writing`; a guard test refuses
+   `beginWrite` outside `db`.
+6. **Written once** (class 5): the steps of a search from `subject/steps.nim`, held as one type (D1, D2: **a draft of
+   `nch activities -h` to the author first**); one view pipeline above `runView` (E3); the first model's impulses (D3); then
+   the small ones (E4, C5, C9, E9, D7, A6, A7, B6, B12, C10, D6).
+7. **Sentinels and `except Exception`** (class 6), with the guards of F5.
+8. **The rest of the tests** (F2, F3, F6, F7).
+9. **Altitude and distance** (C3, C4, C14, B4): measure the blend at a stretch's ends before deciding (decided); a spike in
+   `distance`: cap an increase by a speed no ride reaches or use the positions for that span, looking at the rides whose
+   distance changes, together.
+10. **The sweep** (class 9): small behaviour, stale text, dead code.
+
+## 2. Foundations the new ideas need
 
 1. **The summary's part A: the selection in an explicit order, and items by position** (`dev/summary.md`, part A): it
    settles the words (`[0]` in place of `latest`, the ends of an order in place of `--newest`/`--oldest`) that what follows
    uses, and the summary pages in that order.
-
-## 2. A whole-system review
-
-In a fresh session (CLAUDE.md: at milestones; the fourth was 2026-11-20), **before 1.1** (the author, 2026-11-30).  Since
-then: the terrain and the altitude blend, the tests in parallel, completion of positionals, each view's default subject,
-the cadence's correction, and the command line's modes (dev/parser.md: every command's parse, usage and completion).
 
 ## 3. The summary, and what it needs
 
