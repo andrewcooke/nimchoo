@@ -2,10 +2,9 @@
 ## are matched as they are shown, with their numbers, so those are found first: `attempts.namedClimbs`).  Retired climbs are
 ## never found, as they are in no list.
 
-import std/[json, strformat]
+import std/json
 import ../../core/errors
 import ../db/[sqltext, statement]
-import ../geo/position
 import ../names/places
 import ../near/[distance, near]
 import ../user/session
@@ -103,11 +102,10 @@ proc foundClimbs*(
         ) == 1
       let p = placeNamed(st, n.place, finds)
       (lat, lon) = (p.lat, p.lon)
-      said = fmt" ({p.said})"
+      said = p.said
     of nkNone, nkLatest, nkPrevious:
       raiseAssert "climbs read no latest or previous"
-    let what = if passes: "passing near" else: "starting near"
-    result.notes.add fmt"{what} {positionText((lon: lon, lat: lat))}{said}, within {km:g}km"
+    result.notes.add nearNote(passes, lat, lon, said, km)
     conditions.add placeCondition(passes, lat, lon, km)
   var query = searchOf(st, conditions, among, c.invert)
   if also:

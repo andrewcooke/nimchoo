@@ -5,13 +5,12 @@
 ##
 ## This module is newer than `importer` and reads its tables (activity, file, coords, route) directly.
 
-import std/[options, sequtils, strformat, strutils, tables, times]
+import std/[options, sequtils, strformat, tables, times]
 import ./cmdname
 export cmdname
 import ../../core/[extension, globals]
 import ../db/statement
 import ../importer/naming
-import ../geo/position
 import ../cache/cache
 import ../names/[open, places]
 import ../selection/selection
@@ -88,14 +87,6 @@ proc usageText*(room: Room, offered: seq[Criterion] = @[]): seq[Line] =
   ## notes, all wrapped to `room`.
   let spec = criteriaSpec(offered)
   usageOf(commandName, headOptions, spec.argsDoc, room, intro(), notes)
-
-func radiusText(x: float): string =
-  ## 100.0 -> "100", 2.5 -> "2.5"
-  let t = $x
-  if t.endsWith(".0"):
-    t[0 ..< t.len - 2]
-  else:
-    t
 
 proc startOf(
     st: Store, activityId: ActivityId
@@ -424,8 +415,6 @@ proc resolveScope(
     result.filters.add resolveFilter(f, env)
   for (f, r) in zip(filters, result.filters):
     if f.kind in {ftFrom, ftNear}:
-      let what = if f.kind == ftFrom: "starting near" else: "passing near"
-      let where = positionText((lon: r.lon, lat: r.lat))
       let said =
         case f.place.kind
         of plPoint:
@@ -434,12 +423,7 @@ proc resolveScope(
           env.places.must(f.place.name).said
         of plReferent:
           fmt"the start of the {nameOf(f.place.refers)} activity"
-      let why =
-        if said.len > 0:
-          fmt" ({said})"
-        else:
-          ""
-      result.notes.add plain(fmt"{what} {where}{why}, within {radiusText(r.km)}km")
+      result.notes.add plain(nearNote(f.kind == ftNear, r.lat, r.lon, said, r.km))
   result.invert = scope.inverts
   result.limit = scope.limitOf
 

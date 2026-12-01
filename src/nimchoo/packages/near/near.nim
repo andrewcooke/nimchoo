@@ -120,6 +120,24 @@ func nearHelp*(thing: string, references: bool): array[3, Line] =
       alone,
   ]
 
+func radiusText*(km: float): string =
+  ## "10km", "1.5km", "500m": under a kilometre in metres, as it would be typed.
+  if km < 1.0:
+    plainNumber(km * 1000) & "m"
+  else:
+    plainNumber(km) & "km"
+
+func nearNote*(passes: bool, lat, lon: float, said: string, km: float): string =
+  ## The note of a search near a point: "starting near -33.4362,-70.6090 (Santiago), within 10km" (`--from`; "passing
+  ## near", `--near`); `said` is how the point was chosen ("" for a point as given).
+  let what = if passes: "passing near" else: "starting near"
+  let why =
+    if said.len > 0:
+      fmt" ({said})"
+    else:
+      ""
+  fmt"{what} {positionText((lon: lon, lat: lat))}{why}, within {radiusText(km)}"
+
 func pointMetavar(references: bool): string =
   if references: "LAT,LON|PLACE|latest" else: "LAT,LON|PLACE"
 

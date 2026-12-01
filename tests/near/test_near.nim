@@ -44,3 +44,11 @@ suite "near: a point, a place or a reference, and the radius":
     check "latest" in nearHelp("activities", true)[0].plainText
     check "10km" in nearHelp("activities", true)[0].plainText
     check "1km" in nearHelp("activities", true)[1].plainText
+
+suite "near: the note of a search near a point":
+  test "the radius as it would be typed, and how the point was chosen":
+    check nearNote(false, -33.4362, -70.609, "", 10.0) ==
+      "starting near -33.4362,-70.6090, within 10km"
+    check nearNote(true, -33.4362, -70.609, "Santiago", 0.5) ==
+      "passing near -33.4362,-70.6090 (Santiago), within 500m"
+    check radiusText(1.5) == "1.5km"
