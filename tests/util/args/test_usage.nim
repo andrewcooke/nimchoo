@@ -270,35 +270,53 @@ suite "usage: the synopsis made from the modes":
     let at = narrow[^1].len - narrow[^1].strip(trailing = false).len
     check at == "       PLACE    is ".len
 
-suite "usage: the options under the pieces":
+suite "usage: the options in the synopsis's order, under the pieces":
   func o(name: string): OptDoc =
     OptDoc(names: @[name], arity: aFlag, help: plain("help of " & name))
 
   let pieces = @[
     piece("PLACE", "[--from] [--near]", plain("")),
-    piece("CRITERIA", "[--names] [PLACE] [--radius]", plain("")),
+    piece("CRITERIA", "[--names] [PLACE] [--radius] [LIMIT]", plain("")),
     piece("LIMIT", "-n | --oldest", plain("")),
   ]
+  let docs = @[
+    o("-h"),
+    o("--select"),
+    o("--oldest"),
+    o("--radius"),
+    o("--near"),
+    o("--from"),
+    o("--names"),
+    o("-n"),
+    o("--frame"),
+    o("--all"),
+  ]
 
-  test "a piece's options listed together are under its name; one inside another, under the outer":
-    let docs = @[
-      o("--names"),
-      o("--from"),
-      o("--near"),
-      o("--radius"),
-      o("--select"),
-      o("-n"),
-      o("--oldest"),
+  func names(ls: seq[ListedOption]): seq[string] =
+    ls.mapIt(it.doc.names[0] & (if it.under.isSome: "@" & it.under.get
+      else: ""))
+
+  test "each where the synopsis first writes it; a piece whole where it is first named, under the outermost":
+    let modes = @[
+      mode("[--select]", plain("")),
+      mode("--all [-n]", plain("")),
+      mode("CRITERIA [--select]", plain("")),
+      mode("--frame", plain(""), hidden = true),
     ]
-    check groupsOf(docs, pieces) == @[1, 1, 1, 1, -1, 2, 2]
-    let lines = optionLines(docs, room(80, marked = true), pieces).mapIt(it.plainText)
-    check lines[0] == "  `CRITERIA`:"
-    check lines[1].startsWith("    `--names`")
-    check lines[5].startsWith("  `--select`")
-    check lines[6] == "  `LIMIT`:"
-    let column = lines[1].find("help of")
-    check lines.filterIt("help of" in it).allIt(it.find("help of") == column)
+    check names(listed(docs, modes, pieces)) ==
+      @[
+        "--select", "--all", "--names@CRITERIA", "--from@CRITERIA", "--near@CRITERIA",
+        "--radius@CRITERIA", "-n@CRITERIA", "--oldest@CRITERIA", "--frame", "-h",
+      ]
+        # (`-n`, written by `--all` first, is listed with its piece; the hidden mode's after; `-h`, in no line, last)
 
-  test "a nested piece's options apart from the outer's keep their own heading":
-    let docs = @[o("--from"), o("--select"), o("--names")]
-    check groupsOf(docs, pieces) == @[0, -1, 1]
+  test "the lines: a heading for each run under a piece, the help in one column":
+    let ls = listed(docs, @[mode("[--names] [PLACE] [--select]", plain(""))], pieces)
+    check names(ls)[0 .. 3] == @["--names", "--from@PLACE", "--near@PLACE", "--select"]
+    let lines = optionLines(ls, room(80, marked = true)).mapIt(it.plainText)
+    check lines[0].startsWith("  `--names`")
+    check lines[1] == "  `PLACE`:"
+    check lines[2].startsWith("    `--from`")
+    check lines[4].startsWith("  `--select`")
+    let column = lines[0].find("help of")
+    check lines.filterIt("help of" in it).allIt(it.find("help of") == column)
