@@ -4,7 +4,7 @@
 ## pieces, `modeSynopsis`; written by hand only for `nch` itself) and introduction, written by hand, then this list, then any closing prose and sections, put together by `usageOf` in one order.  Pure: the room to lay out in is given (`line.Room`).
 
 import std/[options, sequtils, strutils, unicode]
-import ../../../core/[line, ruled, wrap]
+import ../../../core/[line, modes, ruled, wrap]
 import ./args
 export wrap, line
 
@@ -52,17 +52,9 @@ func wrappedCode(text: string, columns, indent: int): seq[string] =
   if piece.len > 0:
     result.add piece
 
-func words(line: string): seq[string] =
-  ## The words of a mode's or a piece's line: options, values and names, without the brackets and bars.
-  strutils.splitWhitespace(
-    line.multiReplace(("[", " "), ("]", " "), ("(", " "), (")", " "), ("|", " "))
-  )
-
 func named(line: string, pieces: seq[Piece]): seq[int] =
   ## The pieces a line names, in the order it names them.
-  for w in strutils.splitWhitespace(
-    line.multiReplace(("[", " "), ("]", " "), ("(", " "), (")", " "))
-  ):
+  for w in lineWords(line):
     for k, p in pieces:
       if w == p.name and k notin result:
         result.add k
@@ -208,7 +200,7 @@ func walk(
     into: var seq[ListedOption],
 ) =
   ## The options of a line, in its order, each not listed yet; a piece named is listed in its place, whole.
-  for w in words(line):
+  for w in lineWords(line):
     let k = pieceOf(pieces, w)
     if k >= 0:
       if not expanded[k]:
@@ -245,7 +237,7 @@ func listed*(
   for k, p in pieces:
     if not reached[k]:
       continue
-    for w in words(p.line):
+    for w in lineWords(p.line):
       for i, d in docs:
         if w in d.names:
           inPiece[i] = true

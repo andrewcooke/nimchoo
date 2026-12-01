@@ -99,6 +99,19 @@ func tokens(text: string): seq[string] =
       result.add s
     result.add closing
 
+func lineWords*(text: string): seq[string] =
+  ## The options and names of a mode's or a piece's line, in the order written, without the brackets and bars (`NAME...`
+  ## as `NAME`): what the usage needs of a line (which pieces it names, where it writes an option), read by the same
+  ## tokens as the modes are.
+  for w in tokens(text):
+    if w notin ["[", "]", "(", ")", "|"]:
+      result.add(
+        if w.endsWith("..."):
+          w[0 ..< w.len - 3]
+        else:
+          w
+      )
+
 func isOptionWord(w: string): bool =
   w.len > 1 and w[0] == '-'
 

@@ -334,3 +334,13 @@ suite "modes: every command has them":
       check g.overlaps.len == 0
       check g.unused.len == 0
       check g.hiddenMode.isNone or args.modes.countIt(it.hidden) == 1
+
+suite "modes: a line's words, for the usage":
+  test "the options and names in order, without brackets, bars or the ellipsis":
+    check lineWords(
+      "[CRITERIA [--within | --also]] (--names PATTERN... | -n N) [--tags [PATTERN...]]"
+    ) ==
+      @[
+        "CRITERIA", "--within", "--also", "--names", "PATTERN", "-n", "N", "--tags",
+        "PATTERN",
+      ]
