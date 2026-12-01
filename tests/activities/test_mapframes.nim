@@ -2,7 +2,7 @@
 ## and from the user's own selection, that each declares the tables it reads, and the map end to end with the real registry.
 
 import std/[json, os, sequtils, strutils, times, unittest]
-import nimchoo/core/[access, extension]
+import nimchoo/core/[access, extension, line]
 import nimchoo/packages/activities/mapframes
 import nimchoo/packages/db/[access, statement]
 import nimchoo/packages/map/frames
@@ -52,7 +52,7 @@ suite "activities frames: the routes":
     let s2 = openSession(w.db, allFragments, access = newAllAccess(amEnforce))
     defer:
       s2.close()
-    check frameOf("routes").make(s2).warnings ==
+    check frameOf("routes").make(s2).warnings.mapIt(it.plainText) ==
       @["none of the 1 activities has a route (no positions in the files)"]
   test "only the user's own selection is drawn":
     let w = world(dir, "others")

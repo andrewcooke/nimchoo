@@ -3,7 +3,7 @@
 ## style of each (a template the user can edit) is shipped here, next to the frame.
 
 import std/[options, sequtils, strformat]
-import ../../core/[errors, extension, ids]
+import ../../core/[errors, extension, ids, line]
 import ../bundle/unpack
 import ../db/statement
 import ../fit/time
@@ -71,18 +71,24 @@ proc makeRoutes(st: Session): FrameData {.raises: [StoreError].} =
   let routes = routesOf(st, ids)
   let n = ids.len
   if routes.len == 0:
-    result.warnings.add fmt"none of the {count(n)} activities has a route (no positions in the files)"
+    result.warnings.add plain(
+      fmt"none of the {count(n)} activities has a route (no positions in the files)"
+    )
   elif routes.len < n:
     let missing = n - routes.len
     let verb = if missing == 1: "has" else: "have"
-    result.warnings.add fmt"{count(missing)} of the {count(n)} selected activities {verb} no route (no positions in the files)"
+    result.warnings.add plain(
+      fmt"{count(missing)} of the {count(n)} selected activities {verb} no route (no positions in the files)"
+    )
   result.geojson = featureCollection(routes.mapIt(routeFeature(it)))
 
 proc makeHeat(st: Session): FrameData {.raises: [StoreError].} =
   let ids = selectedIds(st)
   let heat = heatOf(st, ids)
   if heat.len == 0:
-    result.warnings.add fmt"none of the {count(ids.len)} activities has been through a cell (no positions in the files)"
+    result.warnings.add plain(
+      fmt"none of the {count(ids.len)} activities has been through a cell (no positions in the files)"
+    )
   result.geojson = featureCollection(heat.mapIt(heatFeature(it)))
 
 const

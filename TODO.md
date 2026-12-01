@@ -11,9 +11,8 @@ The review is done (2026-11-30: dev/REVIEW.md, top; the findings in detail in `d
 Its plan, in order, **before 2.1** (the author, 2026-12-01); each step a commit with its test.  Section 4's decisions are
 taken (the recommendations, 2026-12-01).
 
-1. **Written once** (class 5): the steps of a search from `subject/steps.nim`, held as one type (D1, D2: **a draft of
-   `nch activities -h` to the author first**); one view pipeline above `runView` (E3); the first model's impulses (D3); then
-   the small ones (E4, C5, C9, E9, D7, A6, A7, B6, B12, C10, D6, and D4's selection SQL in 13 places: `selection.selectedSql`, `selectedCount`).
+1. **Written once** (class 5), what is left: the small ones (E4, C5, C9, E9, D7, A6, A7, B6, B12, C10, D6, and D4's
+   selection SQL in 13 places: `selection.selectedSql`, `selectedCount`).
 2. **Sentinels and `except Exception`** (class 6), with the guards of F5.
 3. **The rest of the tests** (F2, F3, F6, F7).
 4. **Altitude and distance** (C3, C4, C14, B4): measure the blend at a stretch's ends before deciding (decided); a spike in

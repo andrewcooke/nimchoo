@@ -26,7 +26,7 @@ proc makeAlpha(st: Session): FrameData {.raises: [StoreError].} =
       "},\"geometry\":{\"type\":\"Point\",\"coordinates\":[" & $i & ",0]}}"
   FrameData(
     geojson: "{\"type\":\"FeatureCollection\",\"features\":[" & fs.join(",") & "]}\n",
-    warnings: @["a warning from alpha"],
+    warnings: @[plain("a warning from alpha")],
   )
 
 proc makeBeta(st: Session): FrameData {.raises: [StoreError].} =

@@ -87,7 +87,7 @@ proc makeFrames(g: Globals, c: Chosen, frames: seq[MapFrame], dir: string): Made
         stem: fileStem(c.subject.name, f.name),
         ext: "geojson",
         text: made.geojson,
-        warnings: made.warnings.mapIt(plain(it)),
+        warnings: made.warnings,
       ),
   )
 

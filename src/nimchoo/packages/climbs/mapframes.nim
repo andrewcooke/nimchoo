@@ -6,7 +6,7 @@
 ## style of each is shipped here, next to the frame.
 
 import std/[options, sequtils, strformat, tables]
-import ../../core/[errors, extension, ids]
+import ../../core/[errors, extension, ids, line, markup]
 import ../bundle/unpack
 import ../db/statement
 import ../importer/[coord, track]
@@ -114,7 +114,7 @@ proc effortsOf(st: Session, ids: seq[int64]): seq[EffortLine] {.raises: [StoreEr
     line.points = effortPath(positions, e.startT, e.finishT)
     result.add line
 
-proc unworked(st: Session, ids: seq[int64]): seq[string] {.raises: [StoreError].} =
+proc unworked(st: Session, ids: seq[int64]): seq[Line] {.raises: [StoreError].} =
   ## A note when some of the activities have no climbs worked out: a frame only reads them, the import and `nch climbs` work
   ## them out.
   let n = st.db.scalar(
@@ -124,8 +124,8 @@ proc unworked(st: Session, ids: seq[int64]): seq[string] {.raises: [StoreError].
     ids = jsonList(ids),
   )
   if n > 0:
-    let noun = if n == 1: "activity has" else: "activities have"
-    result.add fmt"{count(n)} {noun} no climbs worked out (run `nch climbs` to work them out)"
+    let what = count(n) & (if n == 1: " activity has" else: " activities have")
+    result.add ~"{what} no climbs worked out (run `nch climbs` to work them out)"
 
 proc makeClimbs(st: Session): FrameData {.raises: [StoreError].} =
   let ids = selectedIds(st)
@@ -165,7 +165,7 @@ proc makeChosenRoutes(st: Session): FrameData {.raises: [StoreError].} =
   let rides = ridesUp(st, chosenClimbs(st))
   let routes = routesOf(st, rides)
   if rides.len == 0:
-    result.warnings.add "you have ridden none of the selected climbs"
+    result.warnings.add plain("you have ridden none of the selected climbs")
   result.geojson = featureCollection(routes.mapIt(routeFeature(it)))
 
 proc makeEfforts(st: Session): FrameData {.raises: [StoreError].} =

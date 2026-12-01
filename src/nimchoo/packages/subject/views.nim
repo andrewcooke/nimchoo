@@ -111,14 +111,22 @@ func notAFrame(name, subject: string, frames: seq[string]): Line =
   let names = frames.join(", ")
   ~"'{name}' is not a frame of {subject} (the frames are {names})"
 
+func framesFor*[T](all: seq[T], subject: string, view: string): Parsed[seq[T]] =
+  ## The frames of `subject`, or, if it has none, what is wrong: `view` is "a map", "a calendar" ...
+  let mine = framesOf(all, subject)
+  if mine.len == 0:
+    return problemWith[seq[T]](~"no frame of {subject} can be shown on {view}")
+  parsedOk(mine)
+
 func chooseFrames*[T](
     all: seq[T], subject: string, wanted: seq[string], view: string
 ): Parsed[seq[T]] =
   ## The frames of `subject` asked for, in the order asked (each once); with none asked for, those shown unless told
   ## otherwise (all of them if none is); or what is wrong.  `view` is "a map", "a plot" ...
-  let mine = framesOf(all, subject)
-  if mine.len == 0:
-    return problemWith[seq[T]](~"no frame of {subject} can be shown on {view}")
+  let found = framesFor(all, subject, view)
+  if found.kind != pkOk:
+    return found
+  let mine = found.params
   if wanted.len == 0:
     let shown = mine.filterIt(it.shown)
     return parsedOk(if shown.len > 0: shown else: mine)
@@ -162,20 +170,29 @@ func frameTable*[T](
     subjects: seq[Subject], all: seq[T], room: Room, default: string
 ): seq[Line] =
   ## The subjects and their frames, as a table for a usage (from the registry), what the marks mean, and the view's
-  ## `default` subject.
+  ## `default` subject.  Frames without names (the calendar's: one a subject) have no column of their own.
+  const named = compiles(all[0].name)
   var rows: seq[seq[Line]]
   for s in subjects:
     for f in framesOf(all, s.name):
-      rows.add @[
-        plain(s.name), plain(f.name & (if f.shown: "*" else: "")), plain(f.summary)
-      ]
+      when named:
+        rows.add @[
+          plain(s.name), plain(f.name & (if f.shown: "*" else: "")), plain(f.summary)
+        ]
+      else:
+        rows.add @[plain(s.name), plain(f.summary)]
   if rows.len == 0:
     return
-  result = tableLines(@["subject", "frame", "what it is"], rows, room)
-  result.add plain("")
-  result.add (
-    ~"* drawn when `--frames` is not given; the subject is {default} when none is given."
-  ).wrapped(room)
+  when named:
+    result = tableLines(@["subject", "frame", "what it is"], rows, room)
+    result.add plain("")
+    result.add (
+      ~"* drawn when `--frames` is not given; the subject is {default} when none is given."
+    ).wrapped(room)
+  else:
+    result = tableLines(@["subject", "what it is"], rows, room)
+    result.add plain("")
+    result.add (~"the subject is {default} when none is given.").wrapped(room)
 
 proc stopIfEmpty*(
     g: Globals, st: Session, subject: Subject, reads: bool

@@ -24,7 +24,7 @@
 ## and `radius` (points), with every property in a popup.
 
 import std/options
-import ../../core/[errors, extension]
+import ../../core/[errors, extension, line]
 import ../bundle/unpack
 import ../user/session
 
@@ -33,7 +33,7 @@ import ../user/session
 type
   FrameData* = object ## What a frame made.
     geojson*: string ## a GeoJSON FeatureCollection, the whole file
-    warnings*: seq[string]
+    warnings*: seq[Line]
       ## said to the user, a line each ("worked out the climbs of 3 activities: 2 new climbs")
 
   MakeFrame* = proc(st: Session): FrameData {.nimcall, raises: [StoreError].}

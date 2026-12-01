@@ -33,21 +33,6 @@ const intro = @[
 
 const defaultSubject* = "activities" ## the subject when none is given
 
-func registryLines(
-    subjects: seq[Subject], all: seq[CalendarFrame], room: Room
-): seq[Line] =
-  ## The subjects that have a calendar, as a table (from the registry), and which is the default.
-  var rows: seq[seq[Line]]
-  for s in subjects:
-    for f in framesOf(all, s.name):
-      rows.add @[plain(s.name), plain(f.summary)]
-  if rows.len == 0:
-    return
-  result = tableLines(@["subject", "what is marked"], rows, room)
-  result.add plain("")
-  for l in wrap(fmt"The subject is {defaultSubject} when none is given.", room.columns):
-    result.add plain(l)
-
 func shadeLines(shades: seq[CalendarShade], room: Room): seq[Line] =
   ## The shades, as a table (from the registry).
   var rows: seq[seq[Line]]
@@ -67,8 +52,11 @@ proc usageText*(g: Globals, room: Room): seq[Line] =
     sections = @[
       (
         "subjects",
-        registryLines(
-          g.extensions.get(subjectPoint), g.extensions.get(calendarFramePoint), room
+        frameTable(
+          g.extensions.get(subjectPoint),
+          g.extensions.get(calendarFramePoint),
+          room,
+          defaultSubject,
         ),
       ),
       ("shades", shadeLines(g.extensions.get(calendarShadePoint), room)),
@@ -87,11 +75,11 @@ proc choose*(g: Globals, p: Params): Parsed[Chosen] =
   )
   if subject.kind != pkOk:
     return problemWith[Chosen](subject.why)
-  let name = subject.params.name
-  let frames = framesOf(g.extensions.get(calendarFramePoint), name)
-  if frames.len == 0:
-    return problemWith[Chosen](~"{name} cannot be shown on a calendar")
-  var chosen = Chosen(subject: subject.params, frame: frames[0])
+  let frames =
+    framesFor(g.extensions.get(calendarFramePoint), subject.params.name, "a calendar")
+  if frames.kind != pkOk:
+    return problemWith[Chosen](frames.why)
+  var chosen = Chosen(subject: subject.params, frame: frames.params[0])
   if p.shade.isSome:
     let shades = g.extensions.get(calendarShadePoint)
     let found = shades.filterIt(it.name == p.shade.get)
@@ -192,13 +180,8 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     discard
   let p = parsed.params
   let chosen = choose(g, p)
-  case chosen.kind
-  of pkHelp, pkProblem:
+  if chosen.kind != pkOk:
     return usageError(g, "nch calendar", usageText(g, g.room(osErr)), chosen.problem)
-  of pkUnit:
-    raiseAssert "choose gives no unit to ask about"
-  of pkOk:
-    discard
   var st: Session
   try:
     st = openSession(g)

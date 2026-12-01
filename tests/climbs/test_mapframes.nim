@@ -1,8 +1,8 @@
 ## The frames of the climbs on a map, for the activities (climbs/mapframes.nim): the climbs the selected activities went up, their
 ## gates, and the efforts; each from the data as they are, each declaring the tables it reads.
 
-import std/[json, os, strutils, unittest]
-import nimchoo/core/[access, extension, globals]
+import std/[json, os, sequtils, strutils, unittest]
+import nimchoo/core/[access, extension, globals, line]
 import nimchoo/packages/db/[access, statement]
 import nimchoo/packages/climbs/mapframes
 import nimchoo/packages/fit/time
@@ -67,8 +67,11 @@ suite "climbs frames: they only read":
       s.close()
     for name in ["climbs", "gates", "efforts"]:
       let made = frameOf(name).make(s)
-      check made.warnings ==
+      check made.warnings.mapIt(it.plainText) ==
         @["3 activities have no climbs worked out (run `nch climbs` to work them out)"]
+      check made.warnings[0].anyIt(
+        it.text == "nch climbs" and it.styles == @[styleName"code"]
+      ) # (what is typed is drawn as code on the page, as the plot's warnings are)
     check s.db.scalar(int, "select count(*) from climbs_done") == 0
     check s.db.scalar(int, "select count(*) from sector") == 0
   test "no note when the selected activities are worked out":
