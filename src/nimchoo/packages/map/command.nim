@@ -88,33 +88,23 @@ func fileStem(subject, frame: string): string =
   fmt"map-{subject}-{frame}"
 
 proc makeFrames(g: Globals, c: Chosen, frames: seq[MapFrame], dir: string): Made =
-  ## Make the file of each frame, whatever was there, from the data as they are now (in one read transaction, so that the
-  ## frames are made from one state of the database).  Reports problems.
-  var st: Session
-  try:
-    st = openSession(g)
-  except StoreError as e:
-    return Made(status: failure(g, "nch map", e.msg))
-  try:
-    var made: seq[FrameData]
-    st.beginRead()
-    try:
-      for f in frames:
-        made.add f.make(st)
-    finally:
-      st.rollback()
-    for k, f in frames:
-      for w in made[k].warnings:
-        result.warnings.add plain(w)
-      let path = cacheFile(dir, fileStem(c.subject.name, f.name), "geojson").get
-      writeAtomic(path, made[k].geojson)
-      result.paths.add path
-  except StoreError as e:
-    result = Made(status: failure(g, "nch map", e.msg))
-  except IOError, OSError:
-    result = Made(status: cannotWrite(g, "nch map", dir))
-  finally:
-    st.close()
+  ## Make the file of each frame (`makeFrameFiles`).
+  makeFrameFiles(
+    g,
+    commandName,
+    dir,
+    frames,
+    proc(st: Session, f: MapFrame): seq[Line] =
+      @[],
+    proc(st: Session, f: MapFrame): Written {.raises: [StoreError].} =
+      let made = f.make(st)
+      Written(
+        stem: fileStem(c.subject.name, f.name),
+        ext: "geojson",
+        text: made.geojson,
+        warnings: made.warnings.mapIt(plain(it)),
+      ),
+  )
 
 proc makePage(g: Globals, c: Chosen, dir: string): Made =
   ## Make the page: every frame of the subject, those shown by default ticked (it fetches the data of each frame it shows).

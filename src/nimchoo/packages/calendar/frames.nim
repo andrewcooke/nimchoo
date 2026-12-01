@@ -16,9 +16,11 @@
 ## for each: a curve's value at the end of the interval (fitness: three a day, a cell being three columns), or a total
 ## over it (impulse: one a day).
 
+import std/options
 import ../../core/[errors, extension]
 import ../fit/time
 import ../ui/style
+import ../subject/subjects
 import ../user/session
 
 {.push raises: [].}
@@ -63,11 +65,13 @@ type
     summary*: string ## one line
     kind*: ShadeKind
     tables*: seq[string] ## the tables it reads
+    prepare*: Option[Prepare]
+      ## what it needs written before it is made, done first (the impulses); none: nothing
     make*: proc(st: Session, intervals: seq[Interval]): ShadeData {.
       nimcall, raises: [StoreError]
     .}
       ## the values for the intervals (in time order): for a curve its value at the end of each, for a total the sum
-      ## over each; it may work out first what it needs (the impulses), in a transaction of its own
+      ## over each (in a transaction that only reads)
 
 const
   calendarFramePoint* = ExtensionPoint[CalendarFrame](name: "calendar/frames")

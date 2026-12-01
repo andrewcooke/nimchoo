@@ -3,7 +3,7 @@
 import std/[options, os, sequtils, strutils, times, unittest]
 import nimchoo/core/globals
 import nimchoo/packages/cache/cache
-import nimchoo/packages/db/access
+import nimchoo/packages/db/[access, store]
 import nimchoo/packages/plot/[command as plotCommand, frames]
 import nimchoo/packages/user/session
 import nimchoo/packages/web/request
@@ -87,11 +87,14 @@ suite "nch plot":
     let activity = ActivityId(s.db.scalar(int64, "select id from activity"))
     for f in extensions.get(plotFramePoint):
       startRecording()
-      case f.axis
-      of axDays:
-        discard f.make(s, period)
-      of axActivity:
-        discard f.makeActivity(s, activity)
+      if f.prepare.isSome:
+        discard f.prepare.get()(s)
+      s.reading: # (as the view makes it: a frame writes nothing)
+        case f.axis
+        of axDays:
+          discard f.make(s, period)
+        of axActivity:
+          discard f.makeActivity(s, activity)
       let read = stopRecording()
       check read.len > 0
       for t in read:

@@ -11,6 +11,7 @@ import ../../core/[errors, extension, globals]
 import ../fit/time
 import ../subject/[subjects, views]
 import ../ui/[style]
+import ../db/store
 import ../user/session
 import ../util/args/[args, usage]
 import ./[calendar, frames, params]
@@ -229,16 +230,22 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     let stop = stopIfEmpty(g, st, c.subject, c.frame.readsSelection)
     if stop.isSome:
       return stop.get
-    for l in lines(
-      st,
-      chosen.params,
-      g.extensions.get(calendarDaysPoint),
-      p,
-      local(),
-      screen,
-      UnixTime(getTime().toUnix),
-    ):
-      g.show(osOut, l)
+    # (what the shade needs written first; then the calendar, in a transaction that only reads)
+    var said: seq[Line]
+    if c.shade.isSome and c.shade.get.prepare.isSome:
+      said = c.shade.get.prepare.get()(st)
+    var shown: seq[Line]
+    st.reading:
+      shown = lines(
+        st,
+        chosen.params,
+        g.extensions.get(calendarDaysPoint),
+        p,
+        local(),
+        screen,
+        UnixTime(getTime().toUnix),
+      )
+    g.showAll(osOut, shown & said.mapIt(warnLine(it)))
     exitOk
   except StoreError as e:
     failure(g, "nch calendar", e.msg)

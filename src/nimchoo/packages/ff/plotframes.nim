@@ -2,13 +2,14 @@
 ## model, a series a model, the first two scaled by the model's scales so that form is their difference
 ## (`fitness-scale * fitness - fatigue-scale * fatigue`).  Each counts the user's activities whose tags the model chooses,
 ## all of them (never the activity selection).  The curves are exact, drawn at the end of each day and either side of each
-## impulse (`curve.sampleTimes`).  What is lacking is worked out first (the impulses, in a transaction of their own).  With
+## impulse (`curve.sampleTimes`).  What is lacking is worked out first (the impulses: `prepare`).  With
 ## `--file` each frame says its latest value for each model, and how it stands among the days before.
 
 import std/[options, strformat, times]
 import ../../core/[errors, extension, line]
 import ../plot/frames
 import ../ui/style
+import ../subject/subjects
 import ../user/session
 import ./[calc, curve, impulses, models, stats]
 
@@ -30,7 +31,6 @@ proc makeCurve(
   if ms.len == 0:
     result.warnings.add noModel($which)
     return
-  result.warnings.add ensureImpulses(st, ms)
   let asOf = min(period.now, period.last)
   let label =
     if asOf == period.now:
@@ -80,6 +80,7 @@ proc frame(name, summary: string, make: MakePlot): PlotFrame =
     shown: true,
     readsSelection: true,
     tables: impulseTables,
+    prepare: some(Prepare(ensureSelected)),
     unit: name,
     mark: mkLine,
     axis: axDays,

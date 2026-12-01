@@ -576,6 +576,18 @@ suite "database: one write transaction":
     check s.count("t") == 2
     s.close()
 
+  test "a transaction that only reads refuses a write, and the connection writes again after it":
+    let s = openStore(tempDb("reading"), @[frag("t", "create table t(x integer)")])
+    expect StoreError:
+      s.reading:
+        s.db.execute("insert into t(x) values (1)")
+    s.reading:
+      check s.count("t") == 0
+    s.writing:
+      s.db.execute("insert into t(x) values (2)")
+    check s.count("t") == 1
+    s.close()
+
   test "every write transaction is `writing`: no `beginWrite` outside the db package":
     for f in sources("src/nimchoo"):
       if not f.path.startsWith("src/nimchoo/packages/db/"):

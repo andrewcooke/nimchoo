@@ -1,29 +1,30 @@
 ## The frame of the activities on a plot (`plot/frames`): the impulse of the selected activities each day, worked out with
 ## the first selected model (by name: the author's choice, 2026-11-23), as bars.  It follows the activity selection, not the
-## model's tags.  The impulses that are lacking are worked out first (`ff`, in a transaction of its own).
+## model's tags.  The impulses that are lacking are worked out first (`prepare`: `ff.ensureFirst`).
 
 import std/[algorithm, options, tables]
 import ../../core/[errors, extension, line]
 import ../db/statement
 import ../ff/[calc, curve, impulses]
 import ../plot/frames
+import ../subject/subjects
 import ../user/session
 
 {.push raises: [].}
 
 const selectionImpulseTables* =
   impulseTables &
-  @["activity_selection"]
-    ## what the impulse of the selected activities reads (with the impulses worked out first)
+  @["activity_selection"] ## what the impulse of the selected activities reads
 
 proc selectedImpulses*(
     st: Session
 ): tuple[model: Option[Model], lumps: seq[Lump], warnings: seq[Line]] {.
     raises: [StoreError]
 .} =
-  ## The impulses of the selected activities, worked out with the first selected model (those lacking worked out first),
-  ## in time order; no model, and a warning, if none is selected.  (The plot's frame and the calendar's shade.)
-  let got = firstSelected(st, "impulse")
+  ## The impulses of the selected activities, worked out with the first selected model, in time order; no model, and a
+  ## warning, if none is selected.  (The plot's frame and the calendar's shade, whose `prepare` works out those lacking:
+  ## `ensureFirst`.)
+  let got = firstModel(st, "impulse")
   result.warnings = got.warnings
   if got.model.isNone:
     return
@@ -70,6 +71,7 @@ proc contributions*(): seq[Contribution] =
         shown: true,
         readsSelection: true,
         tables: selectionImpulseTables,
+        prepare: some(Prepare(ensureFirst)),
         unit: "impulse per day",
         mark: mkBar,
         axis: axDays,

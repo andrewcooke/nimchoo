@@ -1,6 +1,6 @@
 ## The shades of the models and of the activities on a calendar, on a ride with heart rate.
 
-import std/[sequtils, unittest]
+import std/[options, sequtils, unittest]
 import nimchoo/core/[errors, line]
 import nimchoo/core/[access, extension]
 import nimchoo/packages/calendar/frames
@@ -8,6 +8,11 @@ import nimchoo/packages/db/[access, statement]
 import nimchoo/packages/user/session
 import ../support/[env, rideworld]
 from nimchoo/registry import allFragments, newAllAccess, extensions
+
+proc prepared(sh: CalendarShade, s: Session): seq[Line] =
+  ## What the calendar does first: the shade's `prepare`.
+  if sh.prepare.isSome:
+    result = sh.prepare.get()(s)
 
 suite "calendar shades":
   teardown:
@@ -24,6 +29,7 @@ suite "calendar shades":
       @[(1535300000'i64, 1535370000'i64), (1535370000'i64, 1535400000'i64)]
     for sh in shades:
       startRecording()
+      discard prepared(sh, s)
       let got = sh.make(s, ivs)
       let read = stopRecording()
       check got.values.len == 2 and got.label.len > 0
@@ -43,9 +49,10 @@ suite "the shades and frames of one model: what they need":
     let ivs: seq[Interval] = @[(1535300000'i64, 1535400000'i64)]
     for sh in extensions.get(calendarShadePoint):
       expect StoreError:
-        discard sh.make(s, ivs)
+        discard prepared(sh, s)
     s.db.execute("delete from model_selection")
     for sh in extensions.get(calendarShadePoint):
+      check prepared(sh, s).len == 0
       let got = sh.make(s, ivs)
       check got.values.len == 0
       check got.warnings.mapIt(it.plainText) ==
@@ -53,3 +60,6 @@ suite "the shades and frames of one model: what they need":
           "no model is selected, so there is no " & sh.name &
             " to show (see `nch ff --select`)"
         ]
+  test "each shows impulses, so each works them out first: its `make` only reads":
+    for sh in extensions.get(calendarShadePoint):
+      check "impulse" in sh.tables and sh.prepare.isSome

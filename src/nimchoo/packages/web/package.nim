@@ -21,8 +21,10 @@ import ../../core/manifest
 import ./request
 
 const package* = Package(
-  depends:
-    @["args", "bundle", "cache", "childasync", "db", "templating", "ui", "version"],
+  depends: @[
+    "args", "atomic", "bundle", "cache", "childasync", "db", "templating", "ui", "user",
+    "version",
+  ],
   fragments: @[],
   defines: @[
     PointDecl(

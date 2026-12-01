@@ -37,7 +37,7 @@ type
       ## said to the user, a line each ("worked out the climbs of 3 activities: 2 new climbs")
 
   MakeFrame* = proc(st: Session): FrameData {.nimcall, raises: [StoreError].}
-    ## Make the frame from the data as they are now, for the user of the session.
+    ## Make the frame from the data as they are now, for the user of the session (in a transaction that only reads).
 
   MapFrame* = object
     subject*: string ## the subject it is a frame of ("activities")

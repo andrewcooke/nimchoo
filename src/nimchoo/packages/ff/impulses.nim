@@ -134,7 +134,8 @@ const impulseTables* = @[
   "activity", "activity_tag", "ff_model", "ff_model_pattern", "file", "channel_series",
   "impulse", "model_selection", "ride_break", "user_profile",
 ]
-  ## what is read to show impulses, with those lacking worked out first (`ensureImpulses`): the tables of a frame or a shade
+  ## what is read to show impulses (those lacking are worked out first, by the frame's or shade's `prepare`): the tables
+  ## of a frame or a shade
 
 proc ensureImpulses*(st: Session, ms: seq[Model]): seq[Line] {.raises: [StoreError].} =
   ## Work out the impulses the user's activities lack for the models, in one transaction; what to say of readings that
@@ -156,12 +157,25 @@ func noModel*(what: string): Line =
   ## The warning when no model is selected: there is no `what` (impulse, fitness ...) to show.
   ~"no model is selected, so there is no {what} to show (see `nch ff --select`)"
 
-proc firstSelected*(
+proc firstModel*(
     st: Session, what: string
 ): tuple[model: Option[Model], warnings: seq[Line]] {.raises: [StoreError].} =
-  ## The first of the user's selected models, with the impulses it lacks worked out (and what to say of them); none, and
-  ## `noModel(what)`, if no model is selected.  (The frames and shades that show one model.)
+  ## The first of the user's selected models; none, and `noModel(what)`, if no model is selected.  (The frames and shades
+  ## that show one model: their `prepare` is `ensureFirst`.)
   let ms = selectedModels(st.db, st.userId)
   if ms.len == 0:
     return (none(Model), @[noModel(what)])
-  (some(ms[0]), ensureImpulses(st, @[ms[0]]))
+  (some(ms[0]), @[])
+
+proc ensureFirst*(st: Session): seq[Line] {.nimcall, raises: [StoreError].} =
+  ## The `prepare` of a frame or shade of the first selected model: the impulses it lacks, worked out (nothing if no model
+  ## is selected: the frame says so).
+  let ms = selectedModels(st.db, st.userId)
+  if ms.len > 0:
+    result = ensureImpulses(st, @[ms[0]])
+
+proc ensureSelected*(st: Session): seq[Line] {.nimcall, raises: [StoreError].} =
+  ## The `prepare` of a frame of every selected model: the impulses they lack, worked out.
+  let ms = selectedModels(st.db, st.userId)
+  if ms.len > 0:
+    result = ensureImpulses(st, ms)

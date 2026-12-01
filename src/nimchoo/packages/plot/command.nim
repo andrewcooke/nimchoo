@@ -193,33 +193,34 @@ proc ofActivities(
 proc makeFrames(
     g: Globals, c: Chosen, frames: seq[PlotFrame], p: Params, dir: string
 ): Made =
-  ## Make the file of each frame, from the data as they are now; what the frames say goes after the files.
-  var st: Session
-  try:
-    st = openSession(g)
-  except StoreError as e:
-    return Made(status: failure(g, "nch plot", e.msg))
-  try:
-    let tz = local()
-    let period = periodOf(p, getTime().toUnix, tz)
-    for f in frames:
+  ## Make the file of each frame (`makeFrameFiles`); what the frames say goes after the files.
+  let tz = local()
+  let period = periodOf(p, getTime().toUnix, tz)
+  makeFrameFiles(
+    g,
+    commandName,
+    dir,
+    frames,
+    proc(st: Session, f: PlotFrame): seq[Line] {.raises: [StoreError].} =
+      if f.prepare.isSome:
+        f.prepare.get()(st)
+      else:
+        @[],
+    proc(st: Session, f: PlotFrame): Written {.raises: [StoreError].} =
       let made =
         case f.axis
         of axDays:
           f.make(st, period)
         of axActivity:
           ofActivities(st, c, f, p)
-      result.warnings.add made.warnings
-      let path = cacheFile(dir, fileStem(c.subject.name, some(f.name), p), "csv").get
-      writeAtomic(path, csvOf(made, tz))
-      result.paths.add path
-      result.notes.add made.notes
-  except StoreError as e:
-    result = Made(status: failure(g, "nch plot", e.msg))
-  except IOError, OSError:
-    result = Made(status: cannotWrite(g, "nch plot", dir))
-  finally:
-    st.close()
+      Written(
+        stem: fileStem(c.subject.name, some(f.name), p),
+        ext: "csv",
+        text: csvOf(made, tz),
+        notes: made.notes,
+        warnings: made.warnings,
+      ),
+  )
 
 proc makePage(g: Globals, c: Chosen, p: Params, dir: string): Made =
   ## Make the page: every frame of the subject, those shown by default ticked (it fetches the data of each frame it shows),

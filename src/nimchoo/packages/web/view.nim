@@ -1,11 +1,15 @@
 ## What every view (`map`, `plot`) does with its web options, written once (E7 of the fourth review): `--stop` stops the
 ## server; serving checks that there is something to show and serves the page's address; the worker makes the page, or the
-## data of one frame (which the page fetches); `--file` makes the files of the frames.  A view says how to make each.
+## data of one frame (which the page fetches); `--file` makes the files of the frames.  A view says how to make each, and
+## makes the files of its frames with `makeFrameFiles`.
 
 import std/options
-import ../../core/[globals, line]
+import ../../core/[errors, globals, line]
 import ../cache/cache
 import ../../core/markup
+import ../db/store
+import ../user/session
+import ../util/atomic/atomic
 import ./[launch, pages, webopts]
 
 {.push raises: [].}
@@ -34,6 +38,48 @@ type
     files*: proc(dir: string): Made {.closure, raises: [].}
       ## `--file`: make the files of the frames in `dir` (and say what goes with them)
     frameAsked*: Option[string] ## the worker's `--frame`
+
+type Written* = object ## A frame made, as the text of its file, and what it says.
+  stem*: string ## what its file is named, without the extension: `map-activities-routes`
+  ext*: string ## "geojson"
+  text*: string
+  notes*: seq[Line] ## said after the files with `--file`
+  warnings*: seq[Line]
+
+proc makeFrameFiles*[T](
+    g: Globals,
+    command, dir: string,
+    frames: seq[T],
+    prepare: proc(st: Session, f: T): seq[Line] {.closure, raises: [StoreError].},
+    make: proc(st: Session, f: T): Written {.closure, raises: [StoreError].},
+): Made =
+  ## Make the file of each frame in `dir`, whatever was there, from the data as they are now: first what it needs written
+  ## (`prepare`, which says what to say of it), then the frame, in a transaction that only reads.  One transaction a frame:
+  ## each is made from one state of the database, but the frames of a view need not be from the same one (they are made
+  ## one after another, and nothing else is expected to write meanwhile: the author, 2026-12-01).  Reports problems.
+  let name = "nch " & command
+  var st: Session
+  try:
+    st = openSession(g)
+  except StoreError as e:
+    return Made(status: failure(g, name, e.msg))
+  try:
+    for f in frames:
+      result.warnings.add prepare(st, f)
+      var made: Written
+      st.reading:
+        made = make(st, f)
+      let path = cacheFile(dir, made.stem, made.ext).get
+      writeAtomic(path, made.text)
+      result.paths.add path
+      result.notes.add made.notes
+      result.warnings.add made.warnings
+  except StoreError as e:
+    result = Made(status: failure(g, name, e.msg))
+  except IOError, OSError:
+    result = Made(status: cannotWrite(g, name, dir))
+  finally:
+    st.close()
 
 proc runView*(g: Globals, mode: WebMode, v: View): int =
   ## Do what the web options ask, with the view's ways of making things; the exit status.

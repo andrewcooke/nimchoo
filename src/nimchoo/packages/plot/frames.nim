@@ -15,6 +15,7 @@
 
 import std/[options, times]
 import ../../core/[errors, extension, ids, line]
+import ../subject/subjects
 import ../user/session
 
 {.push raises: [].}
@@ -49,8 +50,8 @@ type
 
   MakePlot* =
     proc(st: Session, period: Period): PlotData {.nimcall, raises: [StoreError].}
-    ## Make the frame from the data as they are now, for the user of the session.  It may write what it needs worked out
-    ## first (the impulses), in a transaction of its own.
+    ## Make the frame from the data as they are now, for the user of the session (in a transaction that only reads: what
+    ## it needs written is its `prepare`).
 
   MakeActivityPlot* =
     proc(st: Session, activity: ActivityId): PlotData {.nimcall, raises: [StoreError].}
@@ -86,6 +87,8 @@ type
     shown*: bool ## drawn when `--frames` is not given
     readsSelection*: bool ## whether it is made from the selection of the subject
     tables*: seq[string] ## the tables it reads
+    prepare*: Option[Prepare]
+      ## what it needs written before it is made (the impulses), done first; none: nothing
     unit*: string ## what its values are: the label of its axis
     mark*: Mark
     styles*: seq[RuleStyle]

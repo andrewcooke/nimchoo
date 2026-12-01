@@ -264,6 +264,22 @@ proc rollback*(s: Store) {.raises: [].} =
   except StoreError:
     discard
 
+template reading*(s: Store, body: untyped) =
+  ## Do `body` in one transaction that only reads (`beginRead`): what it reads is one moment of the database, and a write
+  ## in it is a `StoreError` (`query_only`: a frame of a view writes nothing, its `prepare` does).  (A template for the
+  ## same reason as `writing`.)
+  s.beginRead()
+  try:
+    s.db.execScript("pragma query_only = 1")
+    body
+  finally:
+    try:
+      s.db.execScript("pragma query_only = 0")
+    except StoreError:
+      discard
+        # (then the connection stays read-only: a later write on it fails, and says so)
+    s.rollback()
+
 template writing*(s: Store, body: untyped) =
   ## Do `body` in one write transaction (`beginWrite`): all of it is kept, or, if it raises or returns, none of it.  The one
   ## way a write transaction is written (a guard test refuses `beginWrite` anywhere else).  A template, not a proc taking a

@@ -8,6 +8,8 @@ import ../../core/[errors, extension]
 import ../db/statement
 import ../fit/time
 import ../calendar/frames
+import ../ff/impulses
+import ../subject/subjects
 import ../user/session
 import ./[plotframes, rows, table]
 
@@ -81,6 +83,7 @@ proc shade*(): Contribution =
         "the impulse of the selected activities each day, by the first selected model",
       kind: skDaily,
       tables: selectionImpulseTables,
+      prepare: some(Prepare(ensureFirst)),
       make: makeImpulseShade,
     ),
   )
