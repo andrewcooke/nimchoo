@@ -119,9 +119,12 @@ func plotSpec*(): Spec[Raw] =
 func finish(mode: WebKind, raw: Raw): Parsed[Params] =
   if raw.firstDay.isSome and raw.lastDay.isSome and raw.firstDay.get > raw.lastDay.get:
     return problemWith[Params](~"`--after` is not before `--before`")
+  let web = webParams(mode, raw.web)
+  if web.kind != pkOk:
+    return problemWith[Params](web.why)
   parsedOk(
     Params(
-      web: webParams(mode, raw.web),
+      web: web.params,
       asked: askedOf(raw.asked),
       firstDay: raw.firstDay,
       lastDay: raw.lastDay,

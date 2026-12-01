@@ -48,7 +48,7 @@ proc freeSpace(path: string): Option[string] =
     let free =
       db.scalar(int64, "pragma freelist_count") * db.scalar(int64, "pragma page_size")
     if free > 0:
-      result = some(", " & humanBytes(free) & " free")
+      result = some(fmt", {humanBytes(free)} free")
   except DbError, StoreError:
     discard
 

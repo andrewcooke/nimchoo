@@ -37,7 +37,10 @@ func mapSpec*(): Spec[Raw] =
   )
 
 func finish(mode: WebKind, raw: Raw): Parsed[Params] =
-  parsedOk(Params(web: webParams(mode, raw.web), asked: askedOf(raw.asked)))
+  let web = webParams(mode, raw.web)
+  if web.kind != pkOk:
+    return problemWith[Params](web.why)
+  parsedOk(Params(web: web.params, asked: askedOf(raw.asked)))
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
   ## The command line, in one of the modes of a view (`webModes`).

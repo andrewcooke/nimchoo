@@ -114,16 +114,26 @@ func webModes*(view, file, worker: string): seq[Mode] =
     wkStop: mode("--stop [--port N]", ~"stop the server"),
   ]
 
-func webParams*(kind: WebKind, w: WebArgs): WebMode =
-  ## What the web options ask for, in the mode found (the modes say what goes together).
+func webParams*(kind: WebKind, w: WebArgs): Parsed[WebMode] =
+  ## What the web options ask for, in the mode found (the modes say what goes together); or what is wrong: `--stop` of
+  ## port 0, which means any free port when serving and so names no server.
   case kind
   of wkStop:
-    WebMode(kind: wkStop, stopPort: w.port.get(defaultPort))
+    if w.port == some(0):
+      return problemWith[WebMode](
+        ~"`--stop` needs the port of a server: 0 means any free port, only when serving"
+      )
+    parsedOk(WebMode(kind: wkStop, stopPort: w.port.get(defaultPort)))
   of wkFile:
-    WebMode(kind: wkFile)
+    parsedOk(WebMode(kind: wkFile))
   of wkWorker:
-    WebMode(kind: wkWorker)
+    parsedOk(WebMode(kind: wkWorker))
   of wkServe:
-    WebMode(
-      kind: wkServe, start: w.start, newToken: w.newToken, port: w.port.get(defaultPort)
+    parsedOk(
+      WebMode(
+        kind: wkServe,
+        start: w.start,
+        newToken: w.newToken,
+        port: w.port.get(defaultPort),
+      )
     )

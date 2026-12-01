@@ -64,7 +64,7 @@ suite "serve handler: who may ask":
     let s = setup("none")
     let r = handle(s, port, get("/map", cookie = ""))
     check r.code == 403
-    check r.body.contains("`nch map`")
+    check r.body.contains("an `nch` view printed")
     check s.fake.calls.len == 0 # (nothing was run)
   test "a wrong cookie is as good as none":
     let s = setup("wrongcookie")

@@ -123,6 +123,6 @@ proc flush*(s: Session, b: var SeenBuffer) {.raises: [StoreError].} =
       of skFailure:
         st.bindNull(5)
         st.bindText(6, $row.failure)
-        st.bindOptText(7, row.message)
+        st.bindText(7, row.message) # (what the failure said, even nothing)
       st.run()
   b.rows.setLen(0)

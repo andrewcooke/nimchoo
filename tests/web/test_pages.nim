@@ -43,7 +43,7 @@ suite "serve web options: shared by the commands":
     opts: webOptions(Holder, web, "the chart", "the CSV file"),
   )
   func finishH(mode: WebKind, h: Holder): Parsed[WebMode] =
-    parsedOk(webParams(mode, h.web))
+    webParams(mode, h.web)
 
   proc asked(args: varargs[string]): Parsed[WebMode] =
     parseModes(@args, modal, Holder(web: WebArgs()), finishH)
@@ -60,6 +60,7 @@ suite "serve web options: shared by the commands":
     check m.kind == wkServe and m.start and m.port == 0 and not m.newToken
     let stop = asked("--stop", "--port", "8")
     check stop.params.kind == wkStop and stop.params.stopPort == 8
+    check "0 means any free port" in asked("--stop", "--port", "0").problem
     check asked("--stop", "--start").problem == "`--start` does not go with `--stop`"
   test "--port is refused with --file whatever the number: not given is not the default port":
     for port in [$defaultPort, "62466", "0"]:

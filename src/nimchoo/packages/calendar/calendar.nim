@@ -243,7 +243,7 @@ proc calendarLines*(
       0
 
 func legendLine*(shading: Shading, label: string, lo, hi: float): Line =
-  ## What the shade shows: "shade: fitness of default, 12.3 ▕(the colours)▏ 1,254.1".
+  ## What the shade shows: "shade: fitness of default, 12.3 ▕(the colours)▏ 1254.1".
   result = ~"shade: {label}, {lo:.1f} "
   for i in 0 .. 15:
     result.add Span(text: " ", styles: @[shaded(shading.style, i / 15)])

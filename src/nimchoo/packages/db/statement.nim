@@ -130,13 +130,6 @@ proc bindReal*(s: Stmt, i: int, v: Option[float]) {.raises: [StoreError].} =
   else:
     s.bindNull(i)
 
-proc bindOptText*(s: Stmt, i: int, v: string) {.raises: [StoreError].} =
-  ## Text, or NULL if it is empty.
-  if v.len > 0:
-    s.bindText(i, v)
-  else:
-    s.bindNull(i)
-
 proc run*(s: Stmt) {.raises: [StoreError].} =
   ## Run the statement (an insert, update or delete) with the values bound so
   ## far, then get it ready for the next set.

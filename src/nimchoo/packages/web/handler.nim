@@ -168,9 +168,7 @@ proc answer(cfg: ServerConfig, port: int, req: Incoming): Step =
       ],
     )
   if not sameToken(cookieValue(req.cookie, cookieName), cfg.token):
-    return reply(
-      403, "forbidden: open the address that `nch " & $cfg.logCommand & "` printed\n"
-    )
+    return reply(403, "forbidden: open the address that an `nch` view printed\n")
   let route = route(t, cfg.pages)
   if route.isNone:
     return reply(404, "not found")

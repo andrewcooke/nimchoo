@@ -483,13 +483,10 @@ suite "database: prepared statements":
     for i in 1 .. 3:
       ins.bindInt(1, int64(i))
       ins.bindReal(2, some(float(i) / 2))
-      ins.bindOptText(
-        3,
-        if i == 2:
-          ""
-        else:
-          "x" & $i,
-      )
+      if i == 2:
+        ins.bindNull(3)
+      else:
+        ins.bindText(3, "x" & $i)
       ins.bindInt(4, none(int))
       ins.run()
     check s.count("t") == 3
