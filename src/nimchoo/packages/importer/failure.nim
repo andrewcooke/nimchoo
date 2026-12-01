@@ -25,7 +25,8 @@ func remembered*(k: FailureKind): bool =
   of fkUnreadable, fkNotFound, fkStore, fkProfile: false
 
 func failureOf*(e: ref NchError): FailureKind =
-  ## The kind of failure an error stands for.
+  ## The kind of failure an error of decoding a file stands for: those `decodeFile` and the profile raise.  Another is a
+  ## bug: taken for a fault of the file, it would be remembered against the file for good.
   if e of ImportError:
     case ((ref ImportError)(e)).kind
     of ifNoActivity: fkNoActivity
@@ -33,12 +34,11 @@ func failureOf*(e: ref NchError): FailureKind =
     of ifMonitor: fkMonitor
   elif e of FitError:
     fkBadFormat
-  elif e of StoreError:
-    fkStore
   elif e of ProfileError or e of XlsxError:
     fkProfile
   else:
-    fkBadFormat
+    raiseAssert "decoding raises only FitError, ImportError, ProfileError and XlsxError: " &
+      e.msg
 
 func label*(k: FailureKind): string =
   ## The kind in words, for people.

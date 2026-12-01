@@ -279,8 +279,8 @@ proc metaFor(d: var Decoder, msgNum: int, f: Field): Meta =
   ## The shared description of a profile field (made the first time it is asked for).
   let key = (msgNum, f.name)
   if key notin d.metas:
-    let ti = d.types.getOrDefault(f.typeName, (tkBase, btByte))
-      # (a type the profile lacks is a bug, found when used)
+    let ti = d.types.must(f.typeName)
+      # (a type the profile lacks is a bug: `load.loadMessages` refuses such a profile)
     d.metas[key] = newMeta(f.name, f.units, f.typeName, ti.kind, ti.base)
   d.metas.must(key)
 
