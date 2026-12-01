@@ -4,7 +4,7 @@
 import ../util/args/args
 import ../ui/units
 import ../near/near
-import ../subject/[steps, subjects]
+import ../subject/steps
 import ./completion
 import ./[detect, display, match, overlap]
 import std/[math, options, strformat, strutils, unicode]
@@ -35,20 +35,11 @@ type
     categories*: seq[string] ## of these categories (`categoryNames`)
     invert*: bool ## those the others do NOT find
 
-  ListKind* = enum
-    lkSelection ## the climbs selection
-    lkFound ## every climb, or those that the criteria find
-
   Listing* = object ## what `nch climbs` lists, and how
     attempts*: Attempts
-    case kind*: ListKind
-    of lkSelection:
-      discard
-    of lkFound:
-      criteria*: ClimbCriteria ## none given: every climb (`--all`)
-      select*: bool ## --select: what is listed replaces the climbs selection
-      among*: Among ## --within: only the climbs selection is searched
-      also*: bool ## --also: the climbs selection is added to what is found
+    search*: Search
+    criteria*: ClimbCriteria
+      ## those of a search that has them (`seFound`); none given otherwise
 
   ChangeKind* = enum
     ckRename
@@ -302,21 +293,15 @@ func finish(mode: ClimbMode, raw: Raw): Parsed[Params] =
   ## The parameters of the mode found (the modes say what goes together).
   let attempts = Attempts(verbose: raw.verbose, everyone: raw.everyone)
   case mode
-  of cmSelection:
-    parsedOk(
-      Params(action: caList, list: Listing(kind: lkSelection, attempts: attempts))
-    )
-  of cmFound, cmAll:
+  of cmSelection, cmFound, cmAll:
+    let criteria = criteriaOf(raw)
     parsedOk(
       Params(
         action: caList,
         list: Listing(
-          kind: lkFound,
           attempts: attempts,
-          criteria: criteriaOf(raw),
-          select: raw.steps.select,
-          among: raw.steps.among,
-          also: raw.steps.also,
+          search: searchOf(raw.steps, criteria.given),
+          criteria: criteria,
         ),
       )
     )

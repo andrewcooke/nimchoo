@@ -15,8 +15,10 @@ suite "model: the command line":
     check action().kind == akList and action().names.len == 0
     let p = parseArgs(@["--names", "cycling:*", "run", "--within", "--select"]).params
     check p.action.kind == akList and p.action.names == @["cycling:*", "run"] and
-      p.steps.select and p.steps.among == amSelection
-    check parseArgs(@["--all", "--select"]).params.steps.all
+      p.search == Search(kind: seFound, select: true, among: amSelection)
+    check parseArgs(@["--all", "--select"]).params.search ==
+      Search(kind: seAll, select: true)
+    check parseArgs(@[]).params.search.kind == seSelection
   test "--add with the values given, on default or a base":
     let a = action("--add", "flat")
     check a.kind == akAdd and a.name == "flat" and a.base.isNone and a.given.len == 0

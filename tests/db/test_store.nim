@@ -558,7 +558,8 @@ suite "database: one write transaction":
       s.db.execute("insert into t(x) values (1)")
       if fails:
         raiseStore("refused")
-      return 1
+      if not fails:
+        return 1
 
   test "all of it is kept, or none: when the work raises, and when it returns early":
     let s = openStore(tempDb("writing"), @[frag("t", "create table t(x integer)")])

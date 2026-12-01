@@ -1,4 +1,4 @@
-import std/[options, strutils, unittest]
+import std/[options, unittest]
 import nimchoo/packages/importer/params
 import nimchoo/packages/util/args/args
 

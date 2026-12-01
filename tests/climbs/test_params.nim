@@ -2,18 +2,17 @@ import std/[options, strutils, unittest]
 import nimchoo/packages/near/near
 import nimchoo/packages/ui/units
 import nimchoo/packages/climbs/params
-import nimchoo/packages/subject/subjects
+import nimchoo/packages/subject/[steps, subjects]
 import nimchoo/packages/util/args/args
 
 suite "climbs: the command line":
   test "no arguments: the climbs selection; --all: every climb":
     let p = parseArgs(@[])
     check p.problem.len == 0 and p.params.action == caList and
-      p.params.list.kind == lkSelection
+      p.params.list.search.kind == seSelection
     let a = parseArgs(@["--all"])
     check a.problem.len == 0 and a.params.action == caList and
-      a.params.list.kind == lkFound and not a.params.list.criteria.given and
-      not a.params.list.select
+      a.params.list.search == Search(kind: seAll) and not a.params.list.criteria.given
   test "rename and auto":
     let r = parseArgs(@["--edit", "Morro La Cabra₁", "--rename", "  La Cabra  "])
     check r.problem.len == 0 and r.params.action == caEdit and
@@ -82,7 +81,8 @@ suite "climbs params: --delete":
 suite "climbs params: --names, -v, --everyone":
   test "names, and the flags":
     let c = parseArgs(@["--names", "farellones", "cuesta", "-v", "--everyone"])
-    check c.problem == "" and c.params.action == caList and c.params.list.kind == lkFound
+    check c.problem == "" and c.params.action == caList and
+      c.params.list.search.kind == seFound
     check c.params.list.criteria.names == @["farellones", "cuesta"] and
       c.params.list.attempts.verbose and c.params.list.attempts.everyone
   test "--names needs text and goes with nothing that changes, or lists for tidying":
@@ -110,7 +110,7 @@ suite "climbs params: criteria":
     )
     check p.problem == ""
     let l = p.params.list
-    check l.kind == lkFound and l.select and l.attempts.verbose
+    check l.search.kind == seFound and l.search.select and l.attempts.verbose
     let c = l.criteria
     check c.names == @["Farellones", "62"] and c.ridden and c.categories == @["HC", "1"]
     check c.start.kind == nkPoint and c.start.lat == -33.42 and c.start.lon == -70.63 and
@@ -137,14 +137,14 @@ suite "climbs params: criteria":
     check parseArgs(@["--radius", "3km"]).problem ==
       "`--radius` goes with `--from` or `--near`"
   test "--select keeps what --all finds too; --save is gone":
-    check parseArgs(@["--all", "--select"]).params.list.select
+    check parseArgs(@["--all", "--select"]).params.list.search.select
     check parseArgs(@["--ridden", "--save"]).problem.len > 0
 
   test "--also adds the climbs selection to what is found, --within searches only it":
     let a = parseArgs(@["--ridden", "--also"]).params.list
-    check a.also and not a.select and a.among == amEvery
+    check a.search == Search(kind: seFound, among: amEvery, also: true)
     let w = parseArgs(@["--categories", "1", "--within", "--select"]).params.list
-    check w.select and w.among == amSelection
+    check w.search == Search(kind: seFound, select: true, among: amSelection)
     check parseArgs(@["--ridden", "--also", "--select"]).problem == ""
     check parseArgs(@["--also"]).problem == "`--also` goes with criteria"
     check parseArgs(@["--within"]).problem == "`--within` goes with criteria"

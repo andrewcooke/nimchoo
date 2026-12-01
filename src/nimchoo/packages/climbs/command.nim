@@ -245,8 +245,8 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     )
     let list = p.list
     var ids: seq[int64]
-    case list.kind
-    of lkSelection:
+    case list.search.kind
+    of seSelection:
       ids = chosenClimbs(st)
       if ids.len == 0:
         g.tell(
@@ -254,21 +254,24 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           ~"no climbs are selected: `nch climbs CRITERIA --select` chooses climbs (`nch climbs --ridden --select`: those of the selected activities), `nch climbs --all` lists every climb",
         )
         return exitOk
-    of lkFound:
-      let found = foundClimbs(st, list.criteria, list.among, list.also)
+    of seAll, seFound:
+      let found = foundClimbs(
+        st, list.criteria, list.search.searchedAmong, list.search.addsSelection
+      )
       for note in found.notes:
         g.say osErr, note & "\n"
       ids = found.ids
-      if list.select:
+      if list.search.select:
         st.replaceClimbSelection(ids)
         g.log.log(lvInfo, commandName, leSaved, counted(ids.len, "climb", "climbs"))
-      if not list.criteria.given:
+      if list.search.kind == seAll:
         # (--all: every climb, and how many are hidden)
         let hidden = countRetired(st)
         if hidden > 0:
           g.warn retiredText(hidden)
       if ids.len == 0:
-        let what = if list.select: " (the climbs selection is now empty)" else: ""
+        let what =
+          if list.search.select: " (the climbs selection is now empty)" else: ""
         g.show(osOut, ~"no climb meets the criteria{what}")
         return exitOk
     for l in summaryLines(
@@ -281,10 +284,14 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       g.show(osOut, l)
     # (the last line, as the activities': the count in the selection's style when the climbs listed are the selection)
     let total = countLive(st)
-    let isSelection = list.kind == lkSelection or (list.kind == lkFound and list.select)
     g.done(
       listDone(
-        ids.len, some(total), "climb", "climbs", isSelection, not g.colour[osOut]
+        ids.len,
+        some(total),
+        "climb",
+        "climbs",
+        list.search.isSelection,
+        not g.colour[osOut],
       )
     )
     exitOk

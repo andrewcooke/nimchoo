@@ -36,9 +36,11 @@ proc parse(args: varargs[string]): Parsed[Steps] =
 suite "subject: the steps that involve the selection":
   test "each option sets its step; --within searches the selection":
     let p = parse("--criterion", "--within", "--select")
-    check p.kind == pkOk and p.params.within and p.params.select and
-      p.params.among == amSelection
-    check parse("--criterion", "--also").params.among == amEvery
+    check p.kind == pkOk and p.params.within and p.params.select
+    check p.params.searchOf(criteria = true) ==
+      Search(kind: seFound, select: true, among: amSelection)
+    check parse("--criterion", "--also").params.searchOf(criteria = true) ==
+      Search(kind: seFound, among: amEvery, also: true)
     check parse("--all", "--select").params == Steps(all: true, select: true)
   test "the help and the usage's steps name the subject":
     let helps = spec().docs.mapIt(it.help.text).join("\n")
@@ -55,9 +57,12 @@ suite "subject: the steps that involve the selection":
 
 suite "subject: when the selection itself is meant":
   test "no criteria and no --all":
-    check Steps().meansSelection(criteria = false)
-    check not Steps().meansSelection(criteria = true)
-    check not Steps(all: true).meansSelection(criteria = false)
+    check Steps().searchOf(criteria = false).kind == seSelection
+    check Steps().searchOf(criteria = true).kind == seFound
+    check Steps(all: true).searchOf(criteria = false).kind == seAll
+    check Steps().searchOf(false).isSelection and
+      Steps(select: true).searchOf(true).isSelection
+    check not Steps(all: true).searchOf(false).isSelection
 
 suite "subject: the steps as the usage says them":
   test "numbered in order, those inside a step indented under it, and referred to by key":

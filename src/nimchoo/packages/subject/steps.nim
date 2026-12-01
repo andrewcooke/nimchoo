@@ -14,7 +14,8 @@ import ./subjects
 
 type
   Steps* = object
-    ## What the options of the steps say.  A command's parse state holds one, called `steps` (`stepOptions` sets it).
+    ## What the options of the steps say, as they are read.  A command's parse state holds one, called `steps`
+    ## (`stepOptions` sets it); what a command acts on is the `Search` made of it (`searchOf`).
     all*: bool ## every one, not the selection
     select*: bool ## what is listed becomes the selection
     also*: bool ## the selection is added to what the criteria find
@@ -27,13 +28,61 @@ type
     selection*: string
       ## the name of its selection, with no article: "selection", "climbs selection"
 
-func meansSelection*(s: Steps, criteria: bool): bool =
-  ## Whether what is asked is the selection itself: no criteria and no `--all` (the steps are skipped).
-  not criteria and not s.all
+  SearchKind* = enum
+    seSelection
+      ## no criteria and no `--all`: the selection itself (the steps are skipped)
+    seAll ## `--all`: every one
+    seFound ## what the criteria find
 
-func among*(s: Steps): Among =
-  ## Where the search looks.
-  if s.within: amSelection else: amEvery
+  Search* = object
+    ## What the steps ask for, parsed: the one form every subject's command acts on (D2 of the fifth review).
+    select*: bool
+      ## `--select`: what is listed becomes the selection (never with the selection itself: the modes refuse it)
+    case kind*: SearchKind
+    of seSelection, seAll:
+      discard
+    of seFound:
+      among*: Among ## `--within`: only the selection is searched
+      also*: bool ## `--also`: the selection is added to what is found
+
+func searchOf*(s: Steps, criteria: bool): Search =
+  ## What the options of the steps ask for, given whether there are criteria.  (The modes have refused what does not go
+  ## together: `--all` with `--within` or `--also`, `--select` with neither criteria nor `--all`.)
+  if s.all:
+    Search(kind: seAll, select: s.select)
+  elif criteria:
+    Search(
+      kind: seFound,
+      select: s.select,
+      among: (if s.within: amSelection else: amEvery),
+      also: s.also,
+    )
+  else:
+    doAssert not (s.select or s.within or s.also),
+      "the modes refuse them with no criteria"
+    Search(kind: seSelection)
+
+func `==`*(a, b: Search): bool =
+  ## The same search (a variant has no `==` of its own).
+  if a.kind != b.kind or a.select != b.select:
+    return false
+  case a.kind
+  of seSelection, seAll:
+    true
+  of seFound:
+    a.among == b.among and a.also == b.also
+
+func searchedAmong*(s: Search): Among =
+  ## Where the search looks: every one unless `--within` (and the selection itself is not searched).
+  if s.kind == seFound: s.among else: amEvery
+
+func addsSelection*(s: Search): bool =
+  ## Whether the selection is added to what is found (`--also`).
+  s.kind == seFound and s.also
+
+func isSelection*(s: Search): bool =
+  ## Whether what is listed is the selection afterwards: the selection itself, or what `--select` made it.
+  s.kind == seSelection or s.select
 
 func allHelp(w: Words): Line =
   ~"{w.every}, not just the {w.selection}"

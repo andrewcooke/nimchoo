@@ -540,6 +540,7 @@ func finish(mode: ActivityMode, st: ListState): Parsed[Request] =
       some(Limit(kind: lkOldest, count: st.oldest.get))
     else:
       none(Limit)
+  let search = searchOf(st.steps, criteria = st.criteriaGiven or w.given)
   let action =
     case mode
     of amDelete:
@@ -547,20 +548,21 @@ func finish(mode: ActivityMode, st: ListState): Parsed[Request] =
     of amRename:
       Action(kind: akRename)
     of amSelection, amFound, amAll:
-      Action(kind: akList, verbose: st.verbose, select: st.steps.select)
+      Action(kind: akList, verbose: st.verbose, select: search.select)
   let scope =
-    if st.steps.all:
+    case search.kind
+    of seAll:
       Scope(kind: scAll, allLimit: limit)
-    elif st.criteriaGiven or w.given:
+    of seFound:
       Scope(
         kind: scMatching,
         filters: filters,
         invert: st.invert,
         limit: limit,
-        among: st.steps.among,
-        also: st.steps.also,
+        among: search.among,
+        also: search.also,
       )
-    else:
+    of seSelection:
       Scope(kind: scSelection)
   parsedOk(Request(action: action, scope: scope))
 

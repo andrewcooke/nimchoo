@@ -57,16 +57,19 @@ proc patternsOf(names: seq[string]): seq[TagPattern] =
     result.add parsePattern(n).pattern.get # (checked by the parse)
 
 proc found(
-    st: Session, a: Action[Model], s: Steps
+    st: Session, a: Action[Model], s: Search
 ): seq[Model] {.raises: [StoreError].} =
   ## What the steps find: with no criteria and no `--all`, the selection.
-  if s.meansSelection(a.names.len > 0):
+  case s.kind
+  of seSelection:
     selectedModels(st.db, st.userId)
-  else:
-    searchModels(st.db, st.userId, patternsOf(a.names), s.among, s.also)
+  of seAll, seFound:
+    searchModels(
+      st.db, st.userId, patternsOf(a.names), s.searchedAmong, s.addsSelection
+    )
 
 proc list(
-    g: Globals, st: Session, a: Action[Model], s: Steps
+    g: Globals, st: Session, a: Action[Model], s: Search
 ): int {.raises: [StoreError].} =
   let shown = found(st, a, s)
   if s.select:
@@ -77,9 +80,8 @@ proc list(
   g.showAll(
     osOut, table(modelKind(), shown, shown.mapIt(it.id in chosen), g.room(osOut))
   )
-  let isSelection = s.select or s.meansSelection(a.names.len > 0)
   let total = loadModels(st.db).len
-  g.done(listDone(shown.len, some(total), "model", "models", isSelection, marks))
+  g.done(listDone(shown.len, some(total), "model", "models", s.isSelection, marks))
   exitOk
 
 proc add(g: Globals, st: Session, a: Action[Model]): int {.raises: [StoreError].} =
@@ -131,7 +133,7 @@ proc edit(g: Globals, st: Session, a: Action[Model]): int {.raises: [StoreError]
   exitOk
 
 proc delete(
-    g: Globals, st: Session, a: Action[Model], s: Steps, yOrN: YesOrNo
+    g: Globals, st: Session, a: Action[Model], s: Search, yOrN: YesOrNo
 ): int {.raises: [StoreError].} =
   let doomed = found(st, a, s)
   if doomed.len == 0:
@@ -175,13 +177,13 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   try:
     case p.action.kind
     of akList:
-      list(g, st, p.action, p.steps)
+      list(g, st, p.action, p.search)
     of akAdd:
       add(g, st, p.action)
     of akEdit:
       edit(g, st, p.action)
     of akDelete:
-      delete(g, st, p.action, p.steps, parsed.yOrN)
+      delete(g, st, p.action, p.search, parsed.yOrN)
   except StoreError as e:
     failure(g, "nch ff", e.msg)
   finally:

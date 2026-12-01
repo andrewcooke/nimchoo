@@ -31,7 +31,7 @@ type
   Params* = object
     ## What is asked: an action, and (to list or delete) the steps of the search.
     action*: Action[Model]
-    steps*: Steps
+    search*: Search
 
 func parseNumber(name, value: string, x: var float): Problem =
   if not parseFloatIn(value, -1.0e12, 1.0e12, x):
@@ -269,7 +269,11 @@ func finish(mode: ModelMode, raw: Raw): Parsed[Params] =
   let action = actionOf(raw, asked)
   if action.kind != pkOk:
     return Parsed[Params](kind: pkProblem, why: action.why)
-  parsedOk(Params(action: action.params, steps: raw.steps))
+  parsedOk(
+    Params(
+      action: action.params, search: searchOf(raw.steps, criteria = raw.names.len > 0)
+    )
+  )
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
   ## The command line, in one of the modes (`modelModes`).
