@@ -24,15 +24,15 @@ suite "model: the zone":
       (121.0, 6.0),
       (150.0, 6.0),
     ]:
-      check near(zoneOf(bpm, 100, m.zones), z)
+      check near(zoneOf(bpm, 100, m.zonesPct), z)
   test "the edges are percentages of the threshold":
-    check near(zoneOf(154 * 0.83, 154, m.zones), 3.0)
-    check near(zoneOf(154 * 1.21, 154, m.zones), 6.0)
-    check near(zoneOf(154 * 1.21 + 1, 154, m.zones), 6.0)
+    check near(zoneOf(154 * 0.83, 154, m.zonesPct), 3.0)
+    check near(zoneOf(154 * 1.21, 154, m.zonesPct), 6.0)
+    check near(zoneOf(154 * 1.21 + 1, 154, m.zonesPct), 6.0)
   test "the zone never goes down as the heart rate goes up":
     var last = 0.0
     for bpm in 40 .. 220:
-      let z = zoneOf(float(bpm), 154, m.zones)
+      let z = zoneOf(float(bpm), 154, m.zonesPct)
       check z >= last and z >= 1.0 and z <= 6.0
       last = z
 
@@ -135,7 +135,7 @@ suite "model: the impulse of the readings":
     f.gamma = 1
     check near(whole(rs([(0, 177), (60, 177)]), 200, f).value, 3.0)
       # 0.5 per 10 s, 6 periods
-    f.maxSecs = 10
+    f.maxGapS = 10
     check whole(rs([(0, 177), (60, 177)]), 200, f).value == 0
   test "readings out of order or repeated are skipped, not counted backwards":
     check whole(rs([(10, 121), (10, 121)]), 100).value == 0
@@ -147,7 +147,7 @@ suite "model: the impulse of the readings":
 suite "model: variables":
   test "the defaults are the original's and are acceptable":
     check problem(defaultModel()).isNone
-    check defaultModel().zones == [68.0, 83, 94, 105, 121]
+    check defaultModel().zonesPct == [68.0, 83, 94, 105, 121]
   test "unacceptable ones are described":
     var x = defaultModel()
     x.zero = 6
@@ -156,24 +156,24 @@ suite "model: variables":
     x.gamma = 0
     check problem(x).isSome
     x = defaultModel()
-    x.zones = [68.0, 83, 83, 105, 121]
+    x.zonesPct = [68.0, 83, 83, 105, 121]
     check problem(x).isSome
     x = defaultModel()
-    x.maxSecs = 0
+    x.maxGapS = 0
     check problem(x).isSome
     x = defaultModel()
-    x.fatigueDays = -1
+    x.fatigueDecayD = -1
     check problem(x).isSome
     x = defaultModel()
     x.fatigueScale = 0
     check problem(x).isSome
   test "what changes the impulses: not the decays, the scales or the patterns":
     var x = defaultModel()
-    x.fitnessDays = 10
+    x.fitnessDecayD = 10
     x.fatigueScale = 2
     x.patterns = @[TagPattern("sport:cycling*")]
     check sameImpulse(defaultModel(), x)
-    x.zones[4] = 130
+    x.zonesPct[4] = 130
     check not sameImpulse(defaultModel(), x)
 
 suite "model: the ceiling":
@@ -190,5 +190,5 @@ suite "model: the ceiling":
       # (the 20 s from 0 to 20 at the top zone)
   test "the ceiling is above the last zone edge":
     var x = m
-    x.ceiling = 120
+    x.ceilingPct = 120
     check problem(x).isSome

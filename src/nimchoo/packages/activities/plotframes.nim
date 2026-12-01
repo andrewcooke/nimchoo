@@ -34,8 +34,8 @@ proc selectedImpulses*(
   result.lumps = st.db.query(
     Lump,
     sqlOf(
-      """select i.centre_epoch, i.value from impulse i
-          where i.model_id = :model and i.value > 0 and i.activity_id in """
+      """select i.centre_epoch, i.value_per_10s from impulse i
+          where i.model_id = :model and i.value_per_10s > 0 and i.activity_id in """
     )
       .with("model", m.id) & selectedSql(st.userId) & " order by i.centre_epoch",
   )

@@ -26,11 +26,11 @@ type
     id*: ModelId
     name*: string
     gamma*, zero*, one*: float
-    maxSecs*: int
-    zones*: array[5, float]
+    maxGapS*: int
+    zonesPct*: array[5, float]
       ## upper limits of zones 1 to 5, percent of the threshold heart rate
-    fitnessDays*, fatigueDays*: float
-    ceiling*: float
+    fitnessDecayD*, fatigueDecayD*: float
+    ceilingPct*: float
       ## readings above this percentage of the threshold heart rate are a fault of the sensor (a strap that reads 243 bpm
       ## for three hours), and are ignored: a gap in the heart rate
     fitnessScale*, fatigueScale*: float
@@ -52,20 +52,20 @@ func defaultModel*(): Model =
     gamma: 2,
     zero: 1,
     one: 6,
-    maxSecs: 60,
-    zones: [68.0, 83, 94, 105, 121],
-    fitnessDays: 42,
-    fatigueDays: 7,
+    maxGapS: 60,
+    zonesPct: [68.0, 83, 94, 105, 121],
+    fitnessDecayD: 42,
+    fatigueDecayD: 7,
     fitnessScale: 1,
     fatigueScale: 5,
-    ceiling: 125,
+    ceilingPct: 125,
     builtIn: true,
   )
 
 func sameImpulse*(a, b: Model): bool =
   ## Whether the two give the same impulses (the decays, the scales and the patterns do not change them).
-  a.gamma == b.gamma and a.zero == b.zero and a.one == b.one and a.maxSecs == b.maxSecs and
-    a.zones == b.zones and a.ceiling == b.ceiling
+  a.gamma == b.gamma and a.zero == b.zero and a.one == b.one and a.maxGapS == b.maxGapS and
+    a.zonesPct == b.zonesPct and a.ceilingPct == b.ceilingPct
 
 func problem*(m: Model): Option[string] =
   ## Why a model cannot be used (none if it can).
@@ -73,16 +73,16 @@ func problem*(m: Model): Option[string] =
     return some("gamma must be above 0")
   if not (m.zero < m.one):
     return some("zero must be less than one")
-  if m.maxSecs < 1:
+  if m.maxGapS < 1:
     return some("max-gap must be at least 1 second")
-  if m.zones[0] <= 0:
+  if m.zonesPct[0] <= 0:
     return some("the zone edges must be above 0")
   for i in 1 .. 4:
-    if not (m.zones[i - 1] < m.zones[i]):
+    if not (m.zonesPct[i - 1] < m.zonesPct[i]):
       return some("the zone edges must increase")
-  if not (m.fitnessDays > 0 and m.fatigueDays > 0):
+  if not (m.fitnessDecayD > 0 and m.fatigueDecayD > 0):
     return some("the decay times must be above 0")
-  if not (m.ceiling > m.zones[4]):
+  if not (m.ceilingPct > m.zonesPct[4]):
     return some("the ceiling must be above the last zone edge")
   if not (m.fitnessScale > 0 and m.fatigueScale > 0):
     return some("the scales must be above 0")
@@ -128,8 +128,8 @@ func withinCeiling*(
 ): tuple[kept: seq[(UnixTime, int)], dropped: int] =
   ## The readings at or below the model's ceiling (a percentage of the threshold heart rate), and how many were above it:
   ## those are a fault of the sensor, and leave a gap in the heart rate (which counts for nothing if it is longer than
-  ## `maxSecs`, as any gap).
-  let top = m.ceiling * float(fthr) / 100
+  ## `maxGapS`, as any gap).
+  let top = m.ceilingPct * float(fthr) / 100
   for r in readings:
     if float(r[1]) > top:
       inc result.dropped
@@ -159,10 +159,10 @@ func stretchImpulse*(
     let (u0t, h0) = readings[i - 1]
     let (u1t, h1) = readings[i]
     let (t0, t1) = (float(int64(u0t)), float(int64(u1t)))
-    if t1 <= t0 or t1 - t0 > float(m.maxSecs):
+    if t1 <= t0 or t1 - t0 > float(m.maxGapS):
       continue
-    let u0 = level(zoneOf(float(h0), float(fthr), m.zones), m)
-    let u1 = level(zoneOf(float(h1), float(fthr), m.zones), m)
+    let u0 = level(zoneOf(float(h0), float(fthr), m.zonesPct), m)
+    let u1 = level(zoneOf(float(h1), float(fthr), m.zonesPct), m)
     var cur = t0
     var uCur = u0
     while cur < t1:

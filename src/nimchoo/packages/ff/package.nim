@@ -33,8 +33,9 @@ const package* = Package(
     "importer", "plot", "subject", "tags", "ui", "user",
   ],
   fragments: @[
-    fragment("001-schema.sql").withSeed(seedDefaultModel, seedVersion)
+    fragment("001-schema.sql").withSeed(seedDefaultModel, seedVersion),
       # ff_model (with `default`), ff_model_pattern, model_selection, impulse
+    fragment("002-units.sql"), # the columns say their units
   ],
   commands: @[
     CommandDecl(

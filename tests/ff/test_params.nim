@@ -1,4 +1,5 @@
-import std/[options, strutils, unittest]
+import std/[options, sequtils, strutils, unittest]
+import nimchoo/core/line
 import nimchoo/packages/ff/[calc, params]
 import nimchoo/packages/editable/editable
 import nimchoo/packages/subject/[steps, subjects]
@@ -33,9 +34,10 @@ suite "model: the command line":
     base.gamma = 7
     base.fitnessScale = 3
     let m = made(modelKind(), q, base)
-    check m.name == "x" and m.gamma == 1.5 and m.one == 5 and m.maxSecs == 30 and
-      m.zones == [60.0, 70, 80, 90, 100] and m.fitnessDays == 50 and m.fatigueDays == 9 and
-      m.fitnessScale == 2 and m.fatigueScale == 4 and m.patterns.len == 2
+    check m.name == "x" and m.gamma == 1.5 and m.one == 5 and m.maxGapS == 30 and
+      m.zonesPct == [60.0, 70, 80, 90, 100] and m.fitnessDecayD == 50 and
+      m.fatigueDecayD == 9 and m.fitnessScale == 2 and m.fatigueScale == 4 and
+      m.patterns.len == 2
     let r = made(modelKind(), action("--add", "y", "--zero", "2"), base)
     check r.gamma == 7 and r.fitnessScale == 3 and r.zero == 2 # (the rest from the base)
   test "--edit changes only what is given; --tags alone clears the patterns":
@@ -53,7 +55,7 @@ suite "model: the command line":
       action("--add", "x", "--max-gap", "2m", "--fitness-decay", "36h"),
       defaultModel(),
     )
-    check m.maxSecs == 120 and m.fitnessDays == 1.5
+    check m.maxGapS == 120 and m.fitnessDecayD == 1.5
   test "a duration with no unit is the question, the default unit added":
     let q = parseArgs(
       @["--add", "x", "--max-gap", "30", "--fitness-decay", "50", "--fatigue-decay=9"]
@@ -123,3 +125,15 @@ suite "model: the command line":
     check parseArgs(@["-h"]).help
     check parseArgs(@["--add", "x", "--gamma", "q", "-h"]).problem != ""
       # (the first problem stops it)
+
+suite "model: one name for each attribute":
+  test "the heading is the option's name with its unit; a value shown can be given back":
+    for a in modelKind().attrs:
+      let stem = a.opt.names[0][2 .. ^1].replace("-", "_")
+      checkpoint a.heading
+      check a.heading == stem or
+        a.heading.startsWith(stem & "_") and
+        a.heading[stem.len + 1 .. ^1] in ["s", "d", "pct"]
+    let m = defaultModel()
+    let zones = modelKind().attrs.filterIt(it.heading == "zones_pct")[0].show(m)
+    check zones.plainText == "68,83,94,105,121"

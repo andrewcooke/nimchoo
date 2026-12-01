@@ -62,7 +62,7 @@ suite "model: one lump a stretch is as good as a fine integration":
       tens.add (t, t + 9)
     let fine = stretchImpulse(readings, tens, 154, m)
     let times = @[7200'i64, 7200 + 3600, 7200 + 86400, 7200 + 86400 * 10]
-    for tau in [m.fatigueDays, m.fitnessDays]:
+    for tau in [m.fatigueDecayD, m.fitnessDecayD]:
       let a = curveAt(lumps, tau, times)
       let b = curveAt(fine, tau, times)
       for k in 0 ..< times.len:

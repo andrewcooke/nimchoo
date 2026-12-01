@@ -11,15 +11,13 @@ The review is done (2026-11-30: dev/REVIEW.md, top; the findings in detail in `d
 Its plan, in order, **before 2.1** (the author, 2026-12-01); each step a commit with its test.  Section 4's decisions are
 taken (the recommendations, 2026-12-01).
 
-1. **Written once** (class 5), what is left, each waiting for the author: D6 (one name per attribute of a model: the
-   columns' renames change the fragment that seeds the default model, so the database must be rebuilt) and C5 (the
-   climbs on the blend's own steps: it changes the climbs found, so it may belong with step 4).
-2. **Sentinels and `except Exception`** (class 6), with the guards of F5.
-3. **The rest of the tests** (F2, F3, F6, F7).
-4. **Altitude and distance** (C3, C4, C14, B4): measure the blend at a stretch's ends before deciding (decided); a spike in
+1. **Sentinels and `except Exception`** (class 6), with the guards of F5.
+2. **The rest of the tests** (F2, F3, F6, F7).
+3. **Altitude and distance** (C3, C4, C14, B4, and C5: the climbs read the blend's own 5 m steps, not a second
+   resampling of them; the climbs found change, so compare before and after, decided 2026-12-01): measure the blend at a stretch's ends before deciding (decided); a spike in
    `distance`: cap an increase by a speed no ride reaches or use the positions for that span, looking at the rides whose
    distance changes, together.
-5. **The sweep** (class 9): small behaviour, stale text, dead code.
+4. **The sweep** (class 9): small behaviour, stale text, dead code.
 
 ## 2. Foundations the new ideas need
 

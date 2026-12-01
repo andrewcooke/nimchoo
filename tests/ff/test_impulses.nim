@@ -111,7 +111,7 @@ suite "model: the models in the database":
       discard insertModel(s.db, m)
     m = defaultModel()
     m.name = "bad2"
-    m.zones = [68.0, 80, 70, 105, 121]
+    m.zonesPct = [68.0, 80, 70, 105, 121]
     expect StoreError:
       discard insertModel(s.db, m)
     check loadModels(s.db).len == 2
@@ -167,7 +167,7 @@ suite "model: impulses, worked out when wanted":
       Calculated(activities: 1, stretches: 1)
     check s.q("select count(*) from impulse", int) == 1
     # the same ride on the original's 10-second grid gives 72.53 (this is exact: within 1%)
-    let total = s.q("select sum(value) from impulse", float)
+    let total = s.q("select sum(value_per_10s) from impulse", float)
     check abs(total - 72.53) / 72.53 < 0.01
     check calculateMissing(s.db, s.userId, s.defaultM) == Calculated()
   test "no FTHR, no impulse; with one given later, the existing activities get theirs":
@@ -221,10 +221,10 @@ suite "model: impulses, worked out when wanted":
     discard s.importRide()
     s.setFthr(150)
     discard calculateMissing(s.db, s.userId, s.defaultM)
-    let low = s.q("select sum(value) from impulse", float)
+    let low = s.q("select sum(value_per_10s) from impulse", float)
     s.setFthr(170)
     discard calculateMissing(s.db, s.userId, s.defaultM)
-    check s.q("select sum(value) from impulse", float) < low
+    check s.q("select sum(value_per_10s) from impulse", float) < low
   test "each model has its own, and they go with their activity and their model":
     let s = open(fresh("cascade"))
     defer:
@@ -256,7 +256,7 @@ suite "model: impulses, worked out when wanted":
     m.id = insertModel(s.db, m)
     discard calculateMissing(s.db, s.userId, m)
     var n = m
-    n.fitnessDays = 20
+    n.fitnessDecayD = 20
     n.patterns = @[pattern("sport:*")]
     updateModel(s.db, m, n)
     check s.q("select count(*) from impulse", int) == 1
@@ -292,10 +292,10 @@ suite "nch ff":
     m.patterns = @[pattern("sport:cycling*")]
     check table(modelKind(), @[s.defaultM, m], @[true, false], 200).mapIt(it.text) ==
       @[
-        "model   │ gamma │ zero │ one │ max_gap_s │ zones_%          │ ceiling_% │ fitness_decay_d │ fatigue_decay_d │ fitness_scale │ fatigue_scale │ tags",
-        "────────┼───────┼──────┼─────┼───────────┼──────────────────┼───────────┼─────────────────┼─────────────────┼───────────────┼───────────────┼───────────────",
-        "default │     2 │    1 │   6 │        60 │ 68/83/94/105/121 │       125 │              42 │               7 │             1 │             5",
-        "flat    │     2 │    1 │   6 │        60 │ 68/83/94/105/121 │       125 │              42 │               7 │             1 │             5 │ sport:cycling*",
+        "model   │ gamma │ zero │ one │ max_gap_s │ zones_pct        │ ceiling_pct │ fitness_decay_d │ fatigue_decay_d │ fitness_scale │ fatigue_scale │ tags",
+        "────────┼───────┼──────┼─────┼───────────┼──────────────────┼─────────────┼─────────────────┼─────────────────┼───────────────┼───────────────┼───────────────",
+        "default │     2 │    1 │   6 │        60 │ 68,83,94,105,121 │         125 │              42 │               7 │             1 │             5",
+        "flat    │     2 │    1 │   6 │        60 │ 68,83,94,105,121 │         125 │              42 │               7 │             1 │             5 │ sport:cycling*",
       ]
   test "add, from default or a base; nothing is worked out yet; a name is taken once":
     let db = fresh("addcmd")
@@ -314,7 +314,7 @@ suite "nch ff":
     defer:
       t.close()
     let f = findModel(t.db, "flatter").get
-    check f.gamma == 1 and f.zero == 2 and f.zones[0] == 60 and not f.builtIn and
+    check f.gamma == 1 and f.zero == 2 and f.zonesPct[0] == 60 and not f.builtIn and
       f.patterns == @[pattern("sport:*")]
     check t.q("select count(*) from impulse", int) == 0
     check command.run(g, @["--add", "Flat"]) == exitFailure # the name is taken
@@ -342,7 +342,7 @@ suite "nch ff":
     let t = open(db)
     defer:
       t.close()
-    check findModel(t.db, "yours").get.fatigueDays == 10
+    check findModel(t.db, "yours").get.fatigueDecayD == 10
     check findModel(t.db, "mine").isNone
     check findModel(t.db, "default").get.gamma == 3 and
       findModel(t.db, "default").get.builtIn

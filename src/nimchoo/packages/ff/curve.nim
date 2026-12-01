@@ -94,8 +94,8 @@ func scaledCurve*(
     m: Model, lumps: seq[Lump], which: Which, times: seq[int64]
 ): seq[float] =
   ## The curve at each time, scaled as the model says (`fitness-scale * fitness - fatigue-scale * fatigue` for form).
-  let fit = curveAt(lumps, m.fitnessDays, times)
-  let fat = curveAt(lumps, m.fatigueDays, times)
+  let fit = curveAt(lumps, m.fitnessDecayD, times)
+  let fat = curveAt(lumps, m.fatigueDecayD, times)
   for k in 0 ..< times.len:
     result.add(
       case which

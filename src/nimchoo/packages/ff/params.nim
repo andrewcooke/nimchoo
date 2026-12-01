@@ -79,9 +79,10 @@ func showSeconds(s: int): string =
   fmt"{s}"
 
 func showZones(z: array[5, float]): string =
+  ## As `--zones` reads them (`68,83,94,105,121`), so that what the table shows can be given back.
   for i, x in z:
     if i > 0:
-      result.add '/'
+      result.add ','
     result.add plainNumber(x)
 
 func showPatterns(ps: seq[TagPattern]): Line =
@@ -150,7 +151,7 @@ func modelKind*(): Kind[Model] =
       valueAttr(
         Model,
         "--max-gap",
-        maxSecs,
+        maxGapS,
         "DURATION",
         ~"the longest gap in heart rate that is bridged, with its unit (default 60s; `2m`; whole seconds; a bare number is taken as seconds, after asking)",
         "max_gap_s",
@@ -161,10 +162,10 @@ func modelKind*(): Kind[Model] =
       valueAttr(
         Model,
         "--zones",
-        zones,
+        zonesPct,
         "A,B,C,D,E",
         ~"the upper limits of zones 1 to 5, as percentages of the user's threshold heart rate (default 68,83,94,105,121)",
-        "zones_%",
+        "zones_pct",
         parseZones,
         showZones,
         rightAligned = false,
@@ -172,17 +173,17 @@ func modelKind*(): Kind[Model] =
       valueAttr(
         Model,
         "--ceiling",
-        ceiling,
+        ceilingPct,
         "PERCENT",
         ~"readings above this percentage of the threshold heart rate are a fault of the sensor, and are ignored (default 125)",
-        "ceiling_%",
+        "ceiling_pct",
         parseNumber,
         plainNumber,
       ),
       valueAttr(
         Model,
         "--fitness-decay",
-        fitnessDays,
+        fitnessDecayD,
         "DURATION",
         ~"the decay time of fitness, with its unit (default 42d; a bare number is taken as days, after asking)",
         "fitness_decay_d",
@@ -193,7 +194,7 @@ func modelKind*(): Kind[Model] =
       valueAttr(
         Model,
         "--fatigue-decay",
-        fatigueDays,
+        fatigueDecayD,
         "DURATION",
         ~"the decay time of fatigue, with its unit (default 7d; a bare number is taken as days, after asking)",
         "fatigue_decay_d",
