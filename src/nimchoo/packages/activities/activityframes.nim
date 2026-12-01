@@ -17,7 +17,7 @@ import std/[math, options, sequtils, strutils, times]
 import ../../core/[errors, extension, ids]
 import ../altitude/[blend, stored]
 import ../channels/[cadence, kinds, stored]
-import ../db/statement
+import ../db/[sqltext, statement]
 import ../fit/time
 import ../geo/geo
 import ../importer/[describe, stretch, track]
@@ -35,10 +35,9 @@ proc pickActivities(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
   let zone = local()
   for (id, start, place, name) in st.db.query(
     (int64, int64, Option[string], Option[string]),
-    """select a.id, a.start_epoch, a.start_place, a.name from activity a
-        join activity_selection s on s.activity_id = a.id and s.user_id = :userId
-        order by a.start_epoch desc, a.id desc""",
-    userId = st.userId,
+    sqlOf(
+      "select a.id, a.start_epoch, a.start_place, a.name from activity a where a.id in "
+    ) & selectedSql(st.userId) & " order by a.start_epoch desc, a.id desc",
   ):
     let where = whereText(place.get(""), name.get(""))
     let label =
@@ -47,7 +46,7 @@ proc pickActivities(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
     result.add Pick(id: id, start: start, label: label)
 
 proc selected(st: Session): int {.raises: [StoreError].} =
-  selectedIds(st).len
+  selectedCount(st)
 
 const activitySubject = Subject(
   name: "activity",

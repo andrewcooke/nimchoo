@@ -1,5 +1,6 @@
 import nimchoo/packages/db/statement
-import std/[options, os, unittest]
+import std/[options, os, strutils, unittest]
+import ../support/sources
 import nimchoo/packages/user/session
 from nimchoo/registry import allFragments, allAccess, newAllAccess
 import nimchoo/packages/selection/selection
@@ -38,7 +39,7 @@ suite "selection: reading it":
     s.add "a"
     s.add "b"
     s.add "c"
-    check selectedIds(s) == @[1'i64, 2, 3]
+    check selectedIds(s) == @[1'i64, 2, 3] and selectedCount(s) == 3
   test "only the user's own selection":
     let s = fresh("owner")
     defer:
@@ -49,8 +50,14 @@ suite "selection: reading it":
       openSession(dir / "owner" / "x.db", allFragments, some("bob"), access = allAccess)
     defer:
       bob.close()
-    check selectedIds(bob).len == 0
+    check selectedIds(bob).len == 0 and selectedCount(bob) == 0
     check selectedIds(s) == @[1'i64]
+  test "the table is read in one place: every other package's query uses `selectedSql`":
+    for f in sources("src/nimchoo"):
+      if not f.path.startsWith("src/nimchoo/packages/selection/"):
+        checkpoint f.path
+        check "from activity_selection" notin f.text and
+          "join activity_selection" notin f.text
 
 suite "selection: replacing it":
   test "the new ids replace the old ones; an empty list empties it":

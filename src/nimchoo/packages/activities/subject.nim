@@ -9,7 +9,7 @@ import ../user/session
 {.push raises: [].}
 
 proc selected(st: Session): int {.raises: [StoreError].} =
-  selectedIds(st).len
+  selectedCount(st)
 
 const activitiesSubject = Subject(
   name: "activities",

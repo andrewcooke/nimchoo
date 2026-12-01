@@ -1,11 +1,21 @@
 ## The selection: the activities that commands work on unless they are told otherwise, kept in the database for the user.
 
-import ../db/statement
-import ../db/store
-import ../../core/errors
+import ../db/[sqltext, statement, store]
+import ../../core/[errors, ids]
 import ../user/session
 
 {.push raises: [].}
+
+func selectedSql*(user: UserId): Sql =
+  ## The user's selection, as a piece of a query: "(select activity_id from activity_selection where user_id =
+  ## :selectionUser)", to follow `a.id in ` (the one way any package reads the table; a piece may be used more than once in
+  ## a query).
+  sqlOf("(select activity_id from activity_selection where user_id = :selectionUser)")
+    .with("selectionUser", user)
+
+proc selectedCount*(st: Session): int {.raises: [StoreError].} =
+  ## How many activities the user's selection holds.
+  st.db.scalar(int, sqlOf("select count(*) from ") & selectedSql(st.userId))
 
 proc replaceSelection*(st: Session, ids: seq[int64]) {.raises: [StoreError].} =
   ## Make the activities `ids` the selection of the store's user, in place of the one there was: all or nothing.
@@ -23,8 +33,4 @@ proc replaceSelection*(st: Session, ids: seq[int64]) {.raises: [StoreError].} =
 
 proc selectedIds*(st: Session): seq[int64] {.raises: [StoreError].} =
   ## The ids of the current selection of the store's user, in order.
-  st.db.query(
-    int64,
-    "select activity_id from activity_selection where user_id = :userId order by 1",
-    userId = st.userId,
-  )
+  st.db.query(int64, sqlOf("select * from ") & selectedSql(st.userId) & " order by 1")

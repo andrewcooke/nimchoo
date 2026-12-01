@@ -8,7 +8,8 @@
 
 import std/[algorithm, options, sequtils, tables, times]
 import ../../core/ruled
-import ../db/statement
+import ../db/[sqltext, statement]
+import ../selection/selection
 import ../db/store
 import ../../core/errors
 import ../fit/time
@@ -124,17 +125,22 @@ proc summaries*(st: Session, ids: seq[int64]): seq[Summary] {.raises: [StoreErro
     sums.mustMut(r.id).manual = r.manual
   for r in st.db.query(
     AttemptRow,
-    "select e.sector_id, a.start_epoch, " & sportSql() & ", a.distance_m, " & activeSql() &
-      """,
+    sqlOf(
+      "select e.sector_id, a.start_epoch, " & sportSql() & ", a.distance_m, " &
+        activeSql() & """,
               coalesce(a.start_place, ''), coalesce(a.name, ''), e.elapsed_s,
-              a.id in (select activity_id from activity_selection where user_id = :userId),
+              a.id in """
+    ) & selectedSql(st.userId) &
+      sqlOf(
+        """,
               rank() over (partition by e.sector_id order by e.elapsed_s),
               count(*) over (partition by e.sector_id)
          from effort e join activity a on a.id = e.activity_id join file f on f.id = a.file_id
         where e.sector_id in (select value from json_each(:ids)) and f.user_id = :userId
-        order by e.sector_id, a.start_epoch, e.start_epoch""",
-    userId = st.userId,
-    ids = wanted,
+        order by e.sector_id, a.start_epoch, e.start_epoch"""
+      )
+      .with("userId", st.userId)
+      .with("ids", wanted),
   ):
     let (sport, subSport) = sportParts(r.sport)
     let info = ActivityInfo(

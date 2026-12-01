@@ -319,7 +319,8 @@ proc bindArg(s: Stmt, i: int, a: Arg) {.raises: [StoreError].} =
 
 proc prepareSql*(db: DbConn, q: Sql, package: string): Stmt {.raises: [StoreError].} =
   ## Compile the query and bind its values by name.  A mark with no value, a value no mark uses, and a name given
-  ## twice are errors (a mistake in building the query, told before it runs).
+  ## twice with two values are errors (a mistake in building the query, told before it runs); a name given twice with
+  ## the same value is one value (a piece used twice: `selection.selectedSql`).
   result = prepareStmtAs(db, q.text, package, q.packages)
   var used = newSeq[bool](q.args.len)
   for i in 1 .. int(bind_parameter_count(result.raw)):
@@ -330,12 +331,13 @@ proc prepareSql*(db: DbConn, q: Sql, package: string): Stmt {.raises: [StoreErro
     var found = -1
     for k, a in q.args:
       if a.name == name:
-        if found >= 0:
-          raiseStore(fmt"the value :{name} is given twice")
-        found = k
+        if found >= 0 and a.value != q.args[found].value:
+          raiseStore(fmt"the value :{name} is given twice, and differently")
+        if found < 0:
+          found = k
+        used[k] = true
     if found < 0:
       raiseStore(fmt"the query has :{name} but no value for it: {q.text}")
-    used[found] = true
     result.bindArg(i, q.args[found].value)
   for k, a in q.args:
     if not used[k]:

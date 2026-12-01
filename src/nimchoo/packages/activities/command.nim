@@ -140,11 +140,7 @@ proc previousSelected(
 ): tuple[id: ActivityId, row: ListRow] {.raises: [StoreError].} =
   ## The one activity of the stored selection (what `previous` means).  An error unless
   ## there is exactly one.
-  let n = st.db.scalar(
-    int,
-    "select count(*) from activity_selection where user_id = :userId",
-    userId = st.userId,
-  )
+  let n = selectedCount(st)
   if n != 1:
     raiseStore(
       "`previous` needs a selection of exactly one activity, and it has " & $n &
@@ -153,17 +149,11 @@ proc previousSelected(
   let rows = readRows(
     st,
     "select " & rowColumns(false, st.userId) &
-      " from activity_selection s join activity a " &
-      "on a.id = s.activity_id join file f on f.id = a.file_id where s.user_id = :owner".sqlOf.with(
-        "owner", st.userId
-      ),
+      " from activity a join file f on f.id = a.file_id where a.id in " &
+      selectedSql(st.userId),
   )
   (
-    id: st.db.scalar(
-      ActivityId,
-      "select activity_id from activity_selection where user_id = :userId",
-      userId = st.userId,
-    ),
+    id: st.db.scalar(ActivityId, sqlOf("select * from ") & selectedSql(st.userId)),
     row: rows[0],
   )
 
@@ -434,8 +424,7 @@ proc matchingIds(
   ## else the activities found among all of them.  (And the notes that say which activity `latest` or `previous` was.)
   var query: Sql
   if not scope.searches:
-    query = sqlOf("select activity_id from activity_selection where user_id = :owner")
-      .with("owner", st.userId)
+    query = sqlOf("select * from ") & selectedSql(st.userId)
   else:
     let r = resolveScope(st, scope, zone)
     result.notes = r.notes
@@ -463,12 +452,7 @@ proc listActivities*(
   # --also adds the selection
   var listed = sqlOf("a.id in (") & found & ")"
   if request.scope.kind == scMatching and request.scope.also:
-    listed =
-      listed &
-      sqlOf(
-        " or a.id in (select activity_id from activity_selection where user_id = :alsoOwner)"
-      )
-      .with("alsoOwner", st.userId)
+    listed = listed & " or a.id in " & selectedSql(st.userId)
   let shown =
     sqlOf("select a.id as id, ") & rowColumns(verbose, st.userId) &
     " from activity a join file f on f.id = a.file_id where " & listed
@@ -481,8 +465,8 @@ proc listActivities*(
     result.saved = some(ids.len)
     listedNow =
       sqlOf("select a.id as id, ") & rowColumns(verbose, st.userId) &
-      " from activity a join file f on f.id = a.file_id where a.id in (select activity_id from activity_selection where user_id = :selectedBy)"
-    listedNow = listedNow.with("selectedBy", st.userId)
+      " from activity a join file f on f.id = a.file_id where a.id in " &
+      selectedSql(st.userId)
   # the list; the select style marks those listed that are in the selection after the command
   let rows = readRows(
     st, "select " & rowFields & " from (" & listedNow & ") order by start_epoch, id"

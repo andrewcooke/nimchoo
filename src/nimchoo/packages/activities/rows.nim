@@ -4,6 +4,7 @@
 import std/[options, strutils]
 import ../../core/[errors, ids]
 import ../db/[sqltext, statement, store]
+import ../selection/selection
 import ../fit/time
 import ../user/session
 import ../importer/active
@@ -13,21 +14,21 @@ import ./table
 {.push raises: [].}
 
 func rowColumns*(verbose: bool, userId: UserId): Sql =
-  ## (it carries `:me`, the user whose selection says which are chosen)
   ## What a row of the listing is made of (see table.nim); not recorded: -1 and ''.
   ## The path of the file (for `verbose`) is where it was last seen, else its name.
   sqlOf(
     "a.start_epoch as start_epoch, " & sportSql() & " as sport, " &
       "coalesce(a.distance_m, -1) as dist, " & activeSql() & " as active, " &
       # whether the user has it in their selection
-      "a.id in (select activity_id from activity_selection where user_id = :me) as chosen, " &
-    (
+      "a.id in "
+  ) & selectedSql(userId) & (
+    " as chosen, " & (
       if verbose:
       "coalesce((select min(path) from seen_file where file_id = f.id), f.name) as path, "
       else: "f.name as path, "
     ) &
-      # where it started and what it is called (text made when it was imported: see names/activity.nim): in every listing
-      "coalesce(a.start_place, '') as pname, coalesce(a.name, '') as aname, " & (
+    # where it started and what it is called (text made when it was imported: see names/activity.nim): in every listing
+    "coalesce(a.start_place, '') as pname, coalesce(a.name, '') as aname, " & (
       # whether it has a start (said "no GPS" if not): -v only
       if verbose: "ST_Y(a.start_point) as slat, ST_X(a.start_point) as slon, "
       else: "null as slat, null as slon, "
@@ -40,7 +41,6 @@ func rowColumns*(verbose: bool, userId: UserId): Sql =
         "'' as tags"
     )
   )
-    .with("me", userId)
 
 const rowFields* =
   "start_epoch, sport, dist, active, chosen, path, pname, aname, slat, slon, tags"
@@ -88,8 +88,6 @@ proc selectionRows*(st: Session, verbose: bool): seq[ListRow] {.raises: [StoreEr
   readRows(
     st,
     "select " & rowColumns(verbose, st.userId) &
-      " from activity_selection s join activity a on a.id = s.activity_id join file f on f.id = a.file_id " &
-      "where s.user_id = :owner order by a.start_epoch, a.id".sqlOf.with(
-        "owner", st.userId
-      ),
+      " from activity a join file f on f.id = a.file_id where a.id in " &
+      selectedSql(st.userId) & " order by a.start_epoch, a.id",
   )

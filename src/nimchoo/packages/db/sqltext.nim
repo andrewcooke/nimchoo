@@ -1,8 +1,8 @@
 ## A query that is built from pieces: its text, with `:name` marks where the values go, and the values by name.
 ## The values are never put into the text (`statement.nim` binds them), and the pieces can be joined in any order
 ## with `&`: each carries its own values, so nothing can fall out of step.  A name may stand more than
-## once in the text; it is one value.  (A name with no value, a value no name uses, or one name given twice is a
-## `StoreError` when the query is run.)
+## once in the text; it is one value.  (A name with no value, a value no name uses, or one name given two different values
+## is a `StoreError` when the query is run; a piece used twice gives its name the same value twice, which is fine.)
 ##
 ## Each piece also records the package whose file wrote it (`sqlOf`, and `&` with a plain string, take it from the file
 ## they are written in, worked out when the program is compiled).  The access rules use it: a statement is run by one

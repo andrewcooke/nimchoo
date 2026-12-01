@@ -4,6 +4,7 @@
 import std/[options, strformat]
 import ../../core/errors
 import ../db/[sqltext, statement, store]
+import ../selection/selection
 import ../user/session
 import ./[params, tag]
 
@@ -26,8 +27,7 @@ proc rowsSql(st: Session, scope: TagScope): Sql =
       " from activity_tag t join activity a on a.id = t.activity_id join file f on f.id = a.file_id where f.user_id = :owner"
     )
     .with("owner", st.userId)
-  let selected =
-    " and t.activity_id in (select activity_id from activity_selection where user_id = :owner)"
+  let selected = sqlOf(" and t.activity_id in ") & selectedSql(st.userId)
   case scope.kind
   of tsSelection:
     result = result & selected
@@ -52,9 +52,7 @@ proc activitiesSql(st: Session, scope: TagScope): Sql =
   ## The activities the scope means: the selected ones, all of the user's, or those that have a tag it finds.
   case scope.kind
   of tsSelection:
-    sqlOf("select activity_id from activity_selection where user_id = :owner").with(
-      "owner", st.userId
-    )
+    sqlOf("select * from ") & selectedSql(st.userId)
   of tsAll:
     sqlOf(
       "select a.id from activity a join file f on f.id = a.file_id where f.user_id = :owner"

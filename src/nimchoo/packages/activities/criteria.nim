@@ -7,6 +7,7 @@ import ../util/args/args
 import ../near/[distance, near]
 import ../geo/box
 import ../db/sqltext
+import ../selection/selection
 import ../../core/ids
 import ../text/fold/fold
 import ../tags/tag
@@ -691,9 +692,7 @@ func matchSql*(
   of amEvery:
     discard
   of amSelection:
-    result =
-      result &
-      " and a.id in (select activity_id from activity_selection where user_id = :user)"
+    result = result & " and a.id in " & selectedSql(userId)
   var ordered = filters
   ordered.sort(
     proc(a, b: Resolved): int =

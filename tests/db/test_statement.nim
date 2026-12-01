@@ -138,7 +138,7 @@ suite "statement: a query built from pieces, with named values":
       )
       .with("ids", jsonList([2'i64, 1'i64, 99'i64]))
     check db.query(string, q) == @["alpha", "beta"]
-  test "a name with no value, a value with no name, or a name given twice is an error that says which":
+  test "a name with no value, a value with no name, or a name given two values is an error that says which":
     let db = memory()
     defer:
       db.close()
@@ -158,7 +158,11 @@ suite "statement: a query built from pieces, with named values":
       )
       fail()
     except StoreError as e:
-      check ":n is given twice" in e.msg
+      check ":n is given twice, and differently" in e.msg
+    # (the same piece twice: its name has one value)
+    let piece = sqlOf("n = :n").with("n", 1)
+    discard
+      db.query(string, sqlOf("select name from t where ") & piece & " or " & piece)
     try:
       discard db.query(string, sqlOf("select name from t where n = ?"))
       fail()

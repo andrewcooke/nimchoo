@@ -4,7 +4,8 @@
 
 import std/[algorithm, options, tables]
 import ../../core/[errors, extension, line]
-import ../db/statement
+import ../db/[sqltext, statement]
+import ../selection/selection
 import ../ff/[calc, curve, impulses]
 import ../plot/frames
 import ../subject/subjects
@@ -32,12 +33,11 @@ proc selectedImpulses*(
   result.model = some(m)
   result.lumps = st.db.query(
     Lump,
-    """select i.centre_epoch, i.value from impulse i
-        where i.model_id = :model and i.value > 0
-          and i.activity_id in (select activity_id from activity_selection where user_id = :user)
-        order by i.centre_epoch""",
-    model = m.id,
-    user = st.userId,
+    sqlOf(
+      """select i.centre_epoch, i.value from impulse i
+          where i.model_id = :model and i.value > 0 and i.activity_id in """
+    )
+      .with("model", m.id) & selectedSql(st.userId) & " order by i.centre_epoch",
   )
 
 proc makeImpulse(

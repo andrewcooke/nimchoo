@@ -5,6 +5,7 @@
 import std/json
 import ../../core/errors
 import ../db/[sqltext, statement]
+import ../selection/selection
 import ../names/places
 import ../near/[distance, near]
 import ../user/session
@@ -72,10 +73,8 @@ proc foundClimbs*(
     )
   if c.ridden:
     conditions.add sqlOf(
-      """exists (select 1 from effort e join activity_selection x on x.activity_id = e.activity_id
-                    where e.sector_id = s.id and x.user_id = :owner)"""
-    )
-      .with("owner", st.userId)
+      "exists (select 1 from effort e where e.sector_id = s.id and e.activity_id in "
+    ) & selectedSql(st.userId) & ")"
   if c.categories.len > 0:
     conditions.add sqlOf("s.category in (select value from json_each(:categories))")
       .with("categories", $(%c.categories))
