@@ -159,20 +159,18 @@ func readSeq(r: var Reader, docs: seq[OptDoc], written: var seq[string]): seq[Te
         let d = docs[k]
         if d.arity != aFlag and d.metavar.isNone:
           r.fail(w & " has no placeholder for its value")
-        var shown = w
+        let shown = w & d.valueText
         case d.arity
         of aFlag:
           discard
         of aOne, aList:
           if r.peek != d.metavar.get:
-            r.fail(w & " is written with its value " & d.metavar.get)
+            r.fail(w & " is written so: " & shown)
           inc r.at
-          shown.add " " & d.metavar.get
-        of aOptional:
+        of aOptional, aListOrNone:
           if r.words[r.at ..< min(r.at + 3, r.words.len)] != @["[", d.metavar.get, "]"]:
-            r.fail(w & " is written with its value [" & d.metavar.get & "]")
+            r.fail(w & " is written so: " & shown)
           r.at += 3
-          shown.add " [" & d.metavar.get & "]"
         if written[k].len == 0:
           written[k] = shown
         result.add Term(kind: tkOption, id: k)
@@ -713,30 +711,82 @@ func hiddenMode*(g: Grammar): Option[int] =
       return some(k)
   none(int)
 
-func typedOf*(docs: seq[OptDoc], words: seq[string]): Typed =
-  ## What a command line gives, for matching, as the parser's walk reads it (`--name=value` is `--name value`; the words
-  ## after a list option up to the next option are its values; an unknown option is left out).
+type
+  GivenKind* = enum
+    gkOption ## an option of the descriptions, with its values
+    gkUnknown ## a word that is written as an option but is none of them
+    gkPositional ## a word that is not an option, nor an option's value
+
+  Given* = object ## a word of a command line, with the values of an option: what it is
+    at*: int
+      ## where it is in the words: an option's last value (its name, if it has none or is `--name=value`)
+    text*: string
+      ## the word (an option's: its name as it was spelt, `--tags` of `--tags=a`)
+    case kind*: GivenKind
+    of gkOption:
+      option*: int ## by index in the descriptions
+      values*: seq[string]
+        ## none for a flag, an optional value left out or a list given none (a list given twice: each time its own)
+      inline*: bool ## `--name=value`
+      missing*: bool ## one value is wanted, and the words end
+    of gkUnknown, gkPositional:
+      discard
+
+  Read* = object
+    ## a command line read, the one way every reader of it reads it (`readWords`)
+    given*: seq[Given]
+    typed*: Typed ## what was given, for the modes
+    rest*: int
+      ## with `leading`: the first word that is not an option or its value (the command), the number of words if none
+
+func readWords*(docs: seq[OptDoc], words: seq[string], leading = false): Read =
+  ## What each word is: an option and its values (`--name=value` is `--name value`; an option with one value takes the
+  ## next word whatever it is; an optional value or a list takes the words that are not written as options, up to the
+  ## next that is), a word that looks like an option but is not one of `docs`, or a positional.  `leading`: stop at the
+  ## first positional (the options before the command).  The parser applies this, the server matches an address with it
+  ## and completion reads the words done with it, so the three cannot read a line differently.
+  result.rest = words.len
   var i = 0
   while i < words.len:
     let w = words[i]
+    if not w.isOptionWord:
+      if leading:
+        result.rest = i
+        return
+      result.given.add Given(kind: gkPositional, at: i, text: w)
+      inc result.typed.positionals
+      inc i
+      continue
     let eq = (if w.startsWith("--"): w.find('=') else: -1)
     let name = (if eq > 0: w[0 ..< eq] else: w)
-    let k = (if w.isOptionWord: docs.findOption(name) else: -1)
-    if k >= 0:
-      if not result.options.anyIt(it[0] == k):
-        result.options.add (k, name)
-      if eq < 0:
-        case docs[k].arity
-        of aOne:
+    let k = docs.findOption(name)
+    if k < 0:
+      result.given.add Given(kind: gkUnknown, at: i, text: name)
+      inc i
+      continue
+    var g = Given(kind: gkOption, at: i, text: name, option: k, inline: eq > 0)
+    if eq > 0:
+      g.values.add w[eq + 1 .. ^1]
+    else:
+      case docs[k].arity
+      of aFlag:
+        discard
+      of aOne:
+        if i + 1 < words.len:
           inc i
-        of aOptional:
-          if i + 1 < words.len and not words[i + 1].isOptionWord:
-            inc i
-        of aList:
-          while i + 1 < words.len and not words[i + 1].isOptionWord:
-            inc i
-        of aFlag:
-          discard
-    elif not w.isOptionWord:
-      inc result.positionals
+          g.values.add words[i]
+        else:
+          g.missing = true
+      of aOptional:
+        if i + 1 < words.len and not words[i + 1].isOptionWord:
+          inc i
+          g.values.add words[i]
+      of aList, aListOrNone:
+        while i + 1 < words.len and not words[i + 1].isOptionWord:
+          inc i
+          g.values.add words[i]
+    g.at = i
+    if not result.typed.options.anyIt(it[0] == k):
+      result.typed.options.add (k, name)
+    result.given.add g
     inc i

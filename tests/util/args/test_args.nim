@@ -1,4 +1,4 @@
-import std/[options, unittest]
+import std/[options, strutils, unittest]
 import nimchoo/packages/util/args/args
 import nimchoo/packages/ui/units
 
@@ -12,6 +12,9 @@ type P = object
   n: int
   x: float
   extra: seq[string]
+
+func isLower(v: string): bool =
+  v == v.toLowerAscii
 
 let spec = Spec[P](
   opts: @[
@@ -68,16 +71,10 @@ suite "cli args: one parser for the commands":
     var p = P()
     check parseOptions(@["-"], spec, p) == ""
     check p.extra == @["-"]
-  test "without positional arguments they are unexpected, with the hint if there is one":
+  test "without positional arguments they are unexpected":
     let bare = Spec[P](opts: @[flag(P, ["-v"], verbose, ~"more")])
     var p = P()
     check parseOptions(@["x"], bare, p) == "unexpected argument x"
-    let hinted = Spec[P](
-      opts: bare.opts,
-      hint: proc(arg: string): Line {.nimcall, raises: [].} =
-        ~" (try `--name {arg}`)",
-    )
-    check parseOptions(@["x"], hinted, p) == "unexpected argument x (try `--name x`)"
   test "no arguments is fine":
     var p = P()
     check parseOptions(@[], spec, p) == ""
@@ -108,8 +105,7 @@ suite "cli args: --name=value, leading options, options with many values":
           proc(
               p: var P, name: string, values: seq[string]
           ): Problem {.nimcall, raises: [].} =
-            if values.len == 0:
-              return refuse(~"`{name}` needs at least one name")
+            doAssert values.len > 0, "the walk refuses a list with none"
             p.extra.add values
             fine,
           "NAME...",
@@ -121,14 +117,64 @@ suite "cli args: --name=value, leading options, options with many values":
     var p = P()
     check parseOptions(@["--names", "a", "b", "-v", "--names", "c"], many, p) == ""
     check p.extra == @["a", "b", "c"] and p.verbose
-    check parseOptions(@["--names"], many, p) == "`--names` needs at least one name"
-    check parseOptions(@["--names", "-v"], many, p) ==
-      "`--names` needs at least one name"
+    check parseOptions(@["--names"], many, p) == "`--names` needs a value"
+    check parseOptions(@["--names", "-v"], many, p) == "`--names` needs a value"
     check parseOptions(@["--names=x"], many, p) == ""
     check p.extra == @["a", "b", "c", "x"]
     check parseOptions(@["--names", "a", ""], many, p) ==
       "`--names` cannot take an empty value"
     check parseOptions(@["--names="], many, p) == "`--names` cannot take an empty value"
+
+suite "cli args: a list given twice, and what a value may be":
+  test "a list given twice is one list: its option is given every value, once, after the others":
+    let twice = Spec[P](
+      opts: @[
+        listOption[P](
+          ["--names"],
+          proc(
+              p: var P, name: string, values: seq[string]
+          ): Problem {.nimcall, raises: [].} =
+            p.extra = values
+              # (an option that replaces would lose the first time if called for each)
+            p.n = p.n + 1
+            fine,
+          "NAME...",
+          ~"names",
+        ),
+        text(P, ["--name"], name, "NAME", ~"the name"),
+      ]
+    )
+    var p = P()
+    check parseOptions(@["--names", "a", "--name", "x", "--names", "b", "c"], twice, p) ==
+      ""
+    check p.extra == @["a", "b", "c"] and p.n == 1
+  test "a value its check refuses is refused before the option sees it, in the check's words, each of a list":
+    let checked = Spec[P](
+      opts: @[
+        text(
+          P, ["--name"], name, "NAME", ~"the name", valid = check(isLower, "lower case")
+        ),
+        listOption[P](
+          ["--names"],
+          proc(
+              p: var P, name: string, values: seq[string]
+          ): Problem {.nimcall, raises: [].} =
+            p.extra.add values
+            fine,
+          "NAME...",
+          ~"names",
+          valid = check(isLower, "lower case"),
+        ),
+      ]
+    )
+    var p = P()
+    check parseOptions(@["--name", "Bob"], checked, p) ==
+      "`--name` is lower case (not 'Bob')"
+    check p.name == ""
+    check parseOptions(@["--names", "a", "B"], checked, p) ==
+      "`--names` is lower case (not 'B')"
+    check p.extra.len == 0
+    check parseOptions(@["--name", "bob", "--names", "a", "b"], checked, p) == ""
 
 suite "cli args: the options every command has":
   test "--user and --db after the command say where they go":

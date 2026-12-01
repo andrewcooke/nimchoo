@@ -12,8 +12,10 @@
 ## `Parsed[T]`: help asked for, a problem, a number given without its unit (`pkUnit`: the options that have a default unit,
 ## `withUnit`, read a bare number as if it had that unit and say so; `core/unitfix.nim` has what a command does about it), or parameters that are valid (a variant on the action, built by the command's
 ## own `finish`; with modes, `parseModes` finds the mode first, and `finish` is given it).  An option is given at most
-## once (a list given twice is one list).  What a page may be given in its address is the options of the command's
-## hidden mode (its worker's), each with a check of its value (`valid`): `web/request.pageOf`.  Pure.
+## once; a list given twice is one list, its values in the order given, applied once (`applyList`), and it has a value
+## unless its arity is `aListOrNone`.  An option's `valid` (a `Check`) is applied to each value before the option sees
+## it, on the command line and in a page's address (the options of the command's hidden mode, its worker's:
+## `web/request.pageOf`), so an option never checks again what its `valid` says.  Pure.
 
 import std/[math, options, sequtils, strutils]
 import ../../../core/[ask, line, modes, optdoc, unitfix]
@@ -29,6 +31,11 @@ type
 
   Validator* = proc(value: string): bool {.noSideEffect, nimcall, raises: [].}
     ## What a value may be: true if this one may.
+
+  Check* = object ## what an option's values may be, and how a refusal says it
+    ok*: Validator ## nil: anything (the option reads it)
+    what*: string
+      ## "a day, like 2018-08-27": "`--after` is a day, like 2018-08-27 (not 'x')"
 
   AddUnit* =
     proc(value, unit: string): Option[string] {.nimcall, noSideEffect, raises: [].}
@@ -60,8 +67,8 @@ type
 
   ApplyList*[P] =
     proc(p: var P, name: string, values: seq[string]): Problem {.nimcall, raises: [].}
-    ## Take an option that has any number of values (`--sport cycling running`): the words up
-    ## to the next option.
+    ## Take an option that has a list of values (`--tags a b`): the words up to the next option, of every time it is
+    ## given; called once, after the other options.  None only for `aListOrNone`.
 
   Opt*[P] = object
     names*: seq[string] ## "-h", "--help"
@@ -79,8 +86,8 @@ type
     addUnit*: AddUnit
       ## nil: a bare number is the text with the unit after it.  Else how to add `unit` to a value that has none, when that is
       ## not just the end of the value (a range, `40-`: `40km-`); none: the value has a unit, or none can be added
-    valid*: Validator
-      ## what the value may be in the address of a page: needed by an option of a command's page (its worker's mode)
+    valid*: Check
+      ## what the value may be (each value of a list): needed by an option of a command's page (its worker's mode)
 
   Positional*[P] = proc(p: var P, arg: string): Problem {.nimcall, raises: [].}
 
@@ -93,8 +100,6 @@ type
     positional*: Positional[P] ## nil: only options are allowed
     positionalDoc*: PositionalDoc
       ## what the shell may offer for a positional (with `positional` only): by default nothing
-    hint*: proc(arg: string): Line {.nimcall, raises: [].}
-      ## nil, or extra words for "unexpected argument X" (like " (to add a model: --add X)")
     noYes*: bool
       ## the spec of the options before the command: `-y` and `--no` are accepted by every command (as `-h`), not there
 
@@ -102,6 +107,10 @@ const
   fine* = none(Line) ## nothing is wrong
   yOrNNames = ["-y", "--yes", "--no"]
     ## accepted by every command (declared here, once): answer every question yes (`--no`: no)
+
+func check*(ok: Validator, what: string): Check =
+  ## What an option's values may be (`ok`), and what that is in words (`what`, for "`--x` is WHAT (not 'y')").
+  Check(ok: ok, what: what)
 
 func refuse*(why: Line): Problem =
   ## Something is wrong: say what, in a sentence that does not name the option.
@@ -139,12 +148,6 @@ func helpAsked[T](): Parsed[T] =
 func parsedOk*[T](params: T): Parsed[T] =
   Parsed[T](kind: pkOk, params: params)
 
-func find[P](spec: Spec[P], name: string): int =
-  for k, o in spec.opts:
-    if name in o.names:
-      return k
-  -1
-
 type Bare = object ## where a number without its unit was given
   at: int ## the index in the arguments of the value (or of `--name=value`)
   inName: bool ## it was `--name=value`
@@ -157,6 +160,21 @@ type Walked = object
   yOrN: YesOrNo
   typed: Typed
 
+func valueIs*(name, what, value: string): Problem =
+  ## "--fthr is a whole number of beats per minute, 80 to 230 (not 'x')"
+  refuse(~"`{name}` is {what} (not '{value}')")
+
+func refused[P](o: Opt[P], name: string, values: seq[string]): Problem =
+  ## What is wrong with the values of an option, whatever the option does with them: an empty one, or one its `valid`
+  ## refuses.
+  for v in values:
+    if v.len == 0:
+      # (an empty value is no value: `--search ""`, `--tags=`; it would be read as one, or as none, by each option)
+      return refuse(~"`{name}` cannot take an empty value")
+    if o.valid.ok != nil and not o.valid.ok(v):
+      return valueIs(name, o.valid.what, v)
+  fine
+
 proc walk[P](
     args: seq[string],
     spec: Spec[P],
@@ -165,79 +183,73 @@ proc walk[P](
     next: var int,
     seen: var Walked,
 ): Problem =
-  var i = 0
-  while i < args.len:
-    let a = args[i]
-    if leading and not (a.len > 1 and a.startsWith("-")):
-      next = i
-      return
-    if not leading and a in yOrNNames:
-      let yOrN = if a == "--no": ynNo else: ynYes
-      if seen.yOrN notin {ynAsk, yOrN}:
-        return refuse(~"`-y` and `--no` together; choose one")
-      seen.yOrN = yOrN
-      inc i
-      continue
-    # `--name=value` is the same as `--name value`
-    let eq =
-      if a.startsWith("--"):
-        a.find('=')
-      else:
-        -1
-    let name =
-      if eq > 0:
-        a[0 ..< eq]
-      else:
-        a
-    let k =
-      if a.len > 1 and a.startsWith("-"):
-        spec.find(name)
-      else:
-        -1
-    if k >= 0:
-      let o = spec.opts[k]
-      if seen.typed.options.anyIt(it[0] == k):
-        if o.arity != aList:
-          return refuse(~"`{name}` is given twice")
-      else:
-        seen.typed.options.add (k, name)
-      var v = ""
-      if o.arity == aList:
-        var values: seq[string]
-        if eq > 0:
-          values.add a[eq + 1 .. ^1]
-        else:
-          while i + 1 < args.len and not args[i + 1].startsWith("-"):
-            inc i
-            values.add args[i]
-        if values.anyIt(it.len == 0):
-          # (an empty value is no value: `--tags=`, `--names a ""`)
-          return refuse(~"`{name}` cannot take an empty value")
-        let why = o.applyList(p, name, values)
+  let read = readWords(spec.docs, args, leading)
+  next = read.rest
+  seen.typed = read.typed
+  var lists: seq[(int, string, seq[string])]
+    ## each list option: its index, its name as first spelt, the values of every time it was given
+  var once: seq[int] ## the options given (but lists)
+  for g in read.given:
+    case g.kind
+    of gkUnknown:
+      # the options every command has are given before its name: say so, as that is the likely mistake
+      let word = args[g.at]
+      if g.text == "--user":
+        return refuse(
+          ~"unexpected option `{word}` (it goes before the command: `nch --user NAME COMMAND ...`)"
+        )
+      if g.text == "--db":
+        return refuse(
+          ~"unexpected option `{word}` (it goes before the command: `nch --db PATH COMMAND ...`)"
+        )
+      return refuse(~"unexpected option `{word}`")
+    of gkPositional:
+      if spec.positional == nil:
+        return refuse(~"unexpected argument {g.text}")
+      let why = spec.positional(p, g.text)
+      if why.isSome:
+        return why
+    of gkOption:
+      let name = g.text
+      if g.option >= spec.opts.len:
+        # `-y`, `--no`: the docs' last, accepted by every command
+        if g.inline:
+          return refuse(~"`{name}` does not take a value")
+        let yOrN = if name == "--no": ynNo else: ynYes
+        if seen.yOrN notin {ynAsk, yOrN}:
+          return refuse(~"`-y` and `--no` together; choose one")
+        seen.yOrN = yOrN
+        continue
+      let o = spec.opts[g.option]
+      if o.arity in {aList, aListOrNone}:
+        let why = o.refused(name, g.values)
         if why.isSome:
           return why
-        inc i
-        continue
-      if o.arity in {aOne, aOptional}:
-        var took = true
-        if eq > 0:
-          v = a[eq + 1 .. ^1]
-        elif o.arity == aOptional:
-          took = i + 1 < args.len and not args[i + 1].startsWith("-")
-          if took:
-            inc i
-            v = args[i]
+        let k = lists.mapIt(it[0]).find(g.option)
+        if k < 0:
+          lists.add (g.option, name, g.values)
         else:
-          inc i
-          if i >= args.len:
-            return refuse(~"`{name}` needs a value")
-          v = args[i]
-        if took and v.len == 0:
-          # (an empty value is no value: `--search ""`, `--search=`; it would be read as one, or as none, by each option)
-          return refuse(~"`{name}` cannot take an empty value")
-      elif eq > 0:
-        return refuse(~"`{name}` does not take a value")
-      if o.unit.len > 0 and o.arity in {aOne, aOptional} and v.len > 0:
+          lists[k][2].add g.values
+        continue
+      if g.option in once:
+        return refuse(~"`{name}` is given twice")
+      once.add g.option
+      var v = ""
+      case o.arity
+      of aFlag:
+        if g.inline:
+          return refuse(~"`{name}` does not take a value")
+      of aOne, aOptional:
+        if g.missing:
+          return refuse(~"`{name}` needs a value")
+        let why = o.refused(name, g.values)
+        if why.isSome:
+          return why
+        if g.values.len > 0:
+          v = g.values[0]
+      of aList, aListOrNone:
+        raiseAssert "taken above"
+      if o.unit.len > 0 and v.len > 0:
         let fixed =
           if o.addUnit != nil:
             o.addUnit(v, o.unit)
@@ -245,8 +257,8 @@ proc walk[P](
             plainAddUnit(v, o.unit)
         if fixed.isSome:
           seen.bare.add Bare(
-            at: i,
-            inName: eq > 0,
+            at: g.at,
+            inName: g.inline,
             fixed: fixed.get,
             item: Unitless(option: name, value: v, unit: o.unit),
           )
@@ -254,28 +266,12 @@ proc walk[P](
       let why = o.apply(p, name, v)
       if why.isSome:
         return why
-    elif a.len > 1 and a.startsWith("-"):
-      # the options every command has are given before its name: say so, as that is the likely mistake
-      if name == "--user":
-        return refuse(
-          ~"unexpected option `{a}` (it goes before the command: `nch --user NAME COMMAND ...`)"
-        )
-      if name == "--db":
-        return refuse(
-          ~"unexpected option `{a}` (it goes before the command: `nch --db PATH COMMAND ...`)"
-        )
-      return refuse(~"unexpected option `{a}`")
-    elif spec.positional != nil:
-      let why = spec.positional(p, a)
-      if why.isSome:
-        return why
-      inc seen.typed.positionals
-    else:
-      return refuse(
-        ~"unexpected argument {a}" & (if spec.hint != nil: spec.hint(a)
-        else: @[])
-      )
-    inc i
+  for (k, name, values) in lists:
+    if values.len == 0 and spec.opts[k].arity == aList:
+      return refuse(~"`{name}` needs a value")
+    let why = spec.opts[k].applyList(p, name, values)
+    if why.isSome:
+      return why
 
 func corrected(args: seq[string], bare: seq[Bare]): UnitFix =
   ## The arguments with the default unit added to each bare number.
@@ -364,7 +360,7 @@ func listOption*[P](
     metavar: string,
     help: Line,
     completion = Completion(),
-    valid: Validator = nil,
+    valid: Check = Check(),
 ): Opt[P] =
   ## An option with any number of values, described.  Its name is plural and its values are separated by spaces.
   Opt[P](
@@ -376,10 +372,6 @@ func listOption*[P](
     completion: completion,
     valid: valid,
   )
-
-func valueIs*(name, what, value: string): Problem =
-  ## "--fthr is a whole number of beats per minute, 80 to 230 (not 'x')"
-  refuse(~"`{name}` is {what} (not '{value}')")
 
 func parseFloatIn*(v: string, lo, hi: float, x: var float): bool =
   ## A number from `lo` up to `hi` (both included), not NaN or infinite.
@@ -402,7 +394,7 @@ func described*[P](
     metavar: string,
     help: Line,
     completion: Completion = Completion(),
-    valid: Validator = nil,
+    valid: Check = Check(),
 ): Opt[P] =
   ## The option with its description: how the usage shows its value (`metavar`), what it does (`help`), what completes it, and what its value may be in a page's address (`valid`).
   ## (The templates below make options through this, because a template parameter called `help` would replace the
@@ -431,7 +423,7 @@ template flag*(
     "",
     help,
     Completion(),
-    nil,
+    Check(),
   )
 
 template text*(
@@ -441,7 +433,7 @@ template text*(
     metavar: string,
     help: Line,
     completion: Completion = Completion(),
-    valid: Validator = nil,
+    valid: Check = Check(),
 ): Opt[P] =
   ## A described option with a value that is kept as it is.
   described(
@@ -465,7 +457,7 @@ template number*(
     lo, hi: float,
     what, metavar: string,
     help: Line,
-    valid: Validator = nil,
+    valid: Check = Check(),
 ): Opt[P] =
   ## A described option whose value is a number from `lo` to `hi`.
   described(
@@ -492,7 +484,7 @@ template whole*(
     lo, hi: int,
     what, metavar: string,
     help: Line,
-    valid: Validator = nil,
+    valid: Check = Check(),
 ): Opt[P] =
   ## A described option whose value is a whole number from `lo` to `hi`.
   described(
@@ -519,7 +511,7 @@ template custom*(
     metavar: string,
     help: Line,
     completion: Completion = Completion(),
-    valid: Validator = nil,
+    valid: Check = Check(),
     body: untyped,
 ): Opt[P] =
   ## A described option with its own handling: `body` sees `p`, `name` and `value` and gives the `Problem`
@@ -561,7 +553,7 @@ template optionalValue*(
     metavar,
     help,
     completion,
-    nil,
+    Check(),
   )
 
 template helpFlag*(B: typedesc): Opt[B] =

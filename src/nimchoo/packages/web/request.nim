@@ -67,10 +67,10 @@ func pageOf*[P](command: string, spec: Spec[P], word: Validator = nil): WebPage 
     of aFlag:
       result.flags.add name
     of aOne:
-      doAssert o.valid != nil,
+      doAssert o.valid.ok != nil,
         "an option of a page's address needs a check for its value: " & name
-      result.options.add PageOption(name: name, valid: o.valid)
-    of aOptional, aList:
+      result.options.add PageOption(name: name, valid: o.valid.ok)
+    of aOptional, aList, aListOrNone:
       raiseAssert "an option of a page's address has one value or none: " & name
 
 const webPage* = ExtensionPoint[WebPage](name: "web/pages")
@@ -226,8 +226,9 @@ func route*(t: Target, pages: seq[WebPage]): Option[Route] =
           return none(Route)
         args.add v
     # (what the options go with is the command's: what does not fit its worker is refused here, not by the worker)
-    let fits =
-      grammarOf(page.args).match(typedOf(page.args.options, @["--worker"] & args))
+    let fits = grammarOf(page.args).match(
+        readWords(page.args.options, @["--worker"] & args).typed
+      )
     if fits.kind != mkFits:
       return none(Route)
     return some(Route(isFile: false, command: page.command, args: args))

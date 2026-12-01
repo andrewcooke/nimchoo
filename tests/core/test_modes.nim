@@ -149,7 +149,7 @@ let activities = grammarOf(
 )
 
 func typed(docs: seq[OptDoc], line: string): Typed =
-  typedOf(docs, line.splitWhitespace)
+  readWords(docs, line.splitWhitespace).typed
 
 proc said(g: Grammar, docs: seq[OptDoc], line: string): string =
   let m = g.match(typed(docs, line))
@@ -292,6 +292,35 @@ suite "modes":
       discard grammarOf(free, "", @[mode("CRITERIA", ~"")])
     expect AssertionDefect:
       discard grammarOf(free, "", @[mode("[--help", ~"")])
+
+suite "modes: one reader of a command line":
+  test "what each word is: an option and its values, an unknown option, a positional":
+    let docs = @[
+      OptDoc(names: @["--names"], metavar: some("TEXT..."), arity: aList),
+      OptDoc(names: @["--shell"], metavar: some("SHELL"), arity: aOptional),
+      OptDoc(names: @["-n"], metavar: some("N"), arity: aOne),
+      OptDoc(names: @["-v"], arity: aFlag),
+    ]
+    let r = readWords(
+      docs,
+      @[
+        "x", "--names", "a", "-", "b", "-n", "-3", "--bogus", "--names=c", "-v",
+        "--shell",
+      ],
+    )
+    check r.given.mapIt(it.kind) ==
+      @[gkPositional, gkOption, gkOption, gkUnknown, gkOption, gkOption, gkOption]
+    check r.given[1].values == @["a", "-", "b"] # (a lone `-` is a word, not an option)
+    check r.given[2].values == @["-3"] and r.given[2].at == 6
+      # (one value: the next word, whatever it is)
+    check r.given[4].values == @["c"] and r.given[4].inline
+    check r.given[6].values.len == 0 and not r.given[6].missing
+    check r.typed.options.mapIt(it[0]) == @[0, 2, 3, 1] and r.typed.positionals == 1
+    check readWords(docs, @["-n"]).given[0].missing
+  test "leading: the words up to the first that is not an option or its value":
+    let docs = @[OptDoc(names: @["--db"], metavar: some("PATH"), arity: aOne)]
+    check readWords(docs, @["--db", "x", "map", "--db"], leading = true).rest == 2
+    check readWords(docs, @["--db", "x"], leading = true).rest == 2
 
 suite "modes: every command has them":
   test "their lines name only their options, no two modes overlap, and every option can be given":

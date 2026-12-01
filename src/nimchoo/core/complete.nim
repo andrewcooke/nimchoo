@@ -42,13 +42,6 @@ func withPrefix(words: openArray[string], prefix: string): Offer =
 func isOption(word: string): bool =
   word.len > 1 and word.startsWith("-")
 
-func findDoc(docs: seq[OptDoc], name: string): int =
-  ## Which option has this name, -1 if none.
-  for k, d in docs:
-    if name in d.names:
-      return k
-  -1
-
 proc offerOf(c: Completion, g: Globals, typed: string): Offer =
   ## What a completion offers for the word typed.  A provider that cannot say (no database, a database of another version,
   ## a lock) offers nothing: that is the one place the tab key turns an error into silence.
@@ -69,15 +62,24 @@ proc valueOffer(d: OptDoc, g: Globals, typed: string): Offer =
   ## What may be the value of this option.
   d.completion.offerOf(g, typed)
 
-func takesNext(d: OptDoc, word: string): bool =
-  ## Whether `word`, right after the option `d`, is its value.
-  case d.arity
-  of aFlag, aList:
-    false
+func pending(docs: seq[OptDoc], read: Read): tuple[waiting, listing: int] =
+  ## After the words read: the option whose value the next word is (-1: none), and the list option the next word may be
+  ## one more value of (-1: none).
+  result = (-1, -1)
+  if read.given.len == 0 or read.given[^1].kind != gkOption or read.given[^1].inline:
+    return
+  let last = read.given[^1]
+  case docs[last.option].arity
+  of aFlag:
+    discard
   of aOne:
-    true
+    if last.missing:
+      result.waiting = last.option
   of aOptional:
-    not word.isOption
+    if last.values.len == 0:
+      result.waiting = last.option
+  of aList, aListOrNone:
+    result.listing = last.option
 
 func optionNames(docs: seq[OptDoc], typed: string, offered: seq[bool] = @[]): Offer =
   ## The names of the options that start with `typed` (of those `offered` says, if it is given: one for each).  Before
@@ -102,36 +104,12 @@ func normalise(words: seq[string]): seq[string] =
       result.add w
 
 proc scan(args: ArgsDoc, g: Globals, done: seq[string], typed: string): Offer =
-  ## What the word being typed may be, after these words of a command: an option, the value of the option before it, or a
-  ## positional.  A word that is not an option is the value the option before it wants, else one more value of a list
-  ## option, else a positional.
+  ## What the word being typed may be, after these words of a command (read as the parser reads them, `readWords`): an
+  ## option, the value of the option before it, one more value of a list, or a positional.
   let docs = args.options
-  var
-    waiting = -1 ## the option that must have its value next
-    listing = -1 ## the option whose list of values we are in
-    given = 0 ## the positionals typed already
-    seen: Typed ## what is given, for the modes
-  for w in done:
-    let was = waiting
-    waiting = -1
-    if was >= 0 and docs[was].takesNext(w):
-      discard # (the value)
-    elif not w.isOption:
-      if listing < 0:
-        inc given
-    elif w.isOption:
-      listing = -1
-      let k = docs.findDoc(w)
-      if k >= 0:
-        seen.options.add (k, w)
-        case docs[k].arity
-        of aFlag:
-          discard
-        of aOne, aOptional:
-          waiting = k
-        of aList:
-          listing = k
-  seen.positionals = given
+  let read = readWords(docs, done)
+  let (waiting, listing) = docs.pending(read)
+  let seen = read.typed
   # a command's modes: only what can still fit a mode that is shown, and not an option given already (but a list); the
   # options before the command have none
   let grammar =
@@ -175,24 +153,11 @@ proc complete*(
     return nothing()
   let typed = words[^1]
   let done = words[0 ..< words.high]
-  var
-    at = 0 ## the word that should be the command
-    waiting = -1
-  while at < done.len:
-    let w = done[at]
-    let was = waiting
-    waiting = -1
-    if was >= 0 and head[was].takesNext(w):
-      discard # (the value)
-    elif w.isOption:
-      let k = head.findDoc(w)
-      if k < 0:
-        return nothing()
-      if head[k].arity in {aOne, aOptional}:
-        waiting = k
-    else:
-      break
-    inc at
+  let read = readWords(head, done, leading = true)
+  if read.given.anyIt(it.kind == gkUnknown):
+    return nothing()
+  let at = read.rest
+  let waiting = head.pending(read).waiting
   if at >= done.len:
     # still among the options before the command
     if waiting >= 0 and not (head[waiting].arity == aOptional and typed.startsWith("-")):

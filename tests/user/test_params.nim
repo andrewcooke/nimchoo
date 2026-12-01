@@ -40,10 +40,8 @@ suite "user: the command line":
       # several at once are fine
     check q.params.edit.fthr.bpm == 150 and q.params.edit.rename == some("x") and
       q.problem == ""
-  test "a bare name is not taken for a user, and the message says what to do":
-    let p = parseArgs(@["bob", "--fthr", "150"])
-    check p.problem.contains("unexpected argument bob") and
-      p.problem.contains("`--add bob`") and p.problem.contains("`--edit bob`")
+  test "a bare name is not taken for a user":
+    check parseArgs(@["bob", "--fthr", "150"]).problem == "unexpected argument bob"
   test "the changes go with --add or --edit":
     check parseArgs(@["--fthr", "154"]).problem ==
       "`--fthr` goes with `--add NAME` or `--edit NAME`"

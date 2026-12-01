@@ -115,15 +115,11 @@ proc takeNames(p: var Raw, name: string, values: seq[string]): Problem {.nimcall
     if v.strip.len == 0:
       return refuse(~"`{name}` needs some text")
     p.names.add v.strip
-  if values.len == 0:
-    return refuse(~"`{name}` needs some text")
   fine
 
 proc takeCategories(
     p: var Raw, name: string, values: seq[string]
 ): Problem {.nimcall.} =
-  if values.len == 0:
-    return refuse(~"`{name}` needs at least one category")
   for v in values:
     let c = v.strip.toUpperAscii
     if c notin categoryNames:
@@ -270,8 +266,6 @@ func climbSpec*(): Spec[Raw] =
         ),
         helpFlag(Raw),
       ],
-    hint: proc(arg: string): Line {.nimcall, raises: [].} =
-      ~" (to change a climb: `--edit {arg} --rename NEW`, `--auto`, `--retire` or `--unretire`)",
   )
   var at = 0 # (the place options go before --categories)
   while at < result.opts.len and "--categories" notin result.opts[at].names:

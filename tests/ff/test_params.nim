@@ -100,7 +100,7 @@ suite "model: the command line":
       "five percentages"
     )
     check parseArgs(@["--add", "x", "--tags", "a b"]).problem.contains("holds only")
-    check parseArgs(@["bob"]).problem.contains("`--add bob`")
+    check parseArgs(@["bob"]).problem == "unexpected argument bob"
     check parseArgs(@["-x"]).problem.contains("unexpected option")
   test "what is checked of the whole model, once it is made":
     check problem(

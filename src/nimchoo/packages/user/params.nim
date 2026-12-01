@@ -166,8 +166,6 @@ func userSpec*(): Spec[Raw] =
       ),
       helpFlag(Raw),
     ],
-    hint: proc(arg: string): Line {.nimcall, raises: [].} =
-      ~" (to make a user: `--add {arg}`; to change one: `--edit {arg}`)",
   )
 
 func finish(mode: UserAction, raw: Raw): Parsed[Params] =

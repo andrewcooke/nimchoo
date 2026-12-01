@@ -253,8 +253,6 @@ func modelSpec*(): Spec[Raw] =
     modes: modelModes(kind),
     pieces: @[valuesPiece(kind)],
     opts: options(kind) & stepOptions(Raw, words) & @[helpFlag(Raw)],
-    hint: proc(arg: string): Line {.nimcall, raises: [].} =
-      ~" (to add a model: `--add {arg}`; to choose models by name: `--names {arg}`)",
   )
 
 func finish(mode: ModelMode, raw: Raw): Parsed[Params] =

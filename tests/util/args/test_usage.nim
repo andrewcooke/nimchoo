@@ -8,6 +8,7 @@ func doc(names: openArray[string], metavar, help: string): OptDoc =
     names: @names,
     metavar: (if metavar.len > 0: some(metavar) else: none(string)),
     help: plain(help),
+    arity: (if metavar.len > 0: aOne else: aFlag),
   )
 
 func tableLines(header: seq[string], rows: seq[seq[string]], width: int): seq[Line] =

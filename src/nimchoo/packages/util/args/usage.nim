@@ -3,7 +3,7 @@
 ## and frames of `map`).  A command's usage is styled lines (`core/line.nim`): its synopsis (made from its modes and
 ## pieces, `modeSynopsis`; written by hand only for `nch` itself) and introduction, written by hand, then this list, then any closing prose and sections, put together by `usageOf` in one order.  Pure: the room to lay out in is given (`line.Room`).
 
-import std/[options, sequtils, strutils, unicode]
+import std/[sequtils, strutils, unicode]
 import ../../../core/[line, ruled, wrap]
 import ./args
 export wrap, line
@@ -18,14 +18,7 @@ const
 
 func label(d: OptDoc): string =
   ## The names and the value.
-  result = d.names.join(", ")
-  if d.metavar.isSome:
-    result.add(
-      if d.arity == aOptional:
-        " [" & d.metavar.get & "]"
-      else:
-        " " & d.metavar.get
-    )
+  d.names.join(", ") & d.valueText
 
 func synopsisLines*(text: string): seq[Line] =
   ## The synopsis of a usage: "usage:" in `em`, and each command line in `code` (the indent before the others is not).

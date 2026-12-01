@@ -64,8 +64,6 @@ proc takeNames(p: var Raw, name: string, values: seq[string]): Problem {.nimcall
     if r.problem.isSome:
       return refuse(~"`{name}`: {r.problem.get}")
     p.names.add r.pattern.get
-  if p.names.len == 0:
-    return refuse(~"`{name}` needs a tag (`*` for anything: `bike:*`)")
   fine
 
 proc takeAdd(p: var Raw, name: string, values: seq[string]): Problem {.nimcall.} =
@@ -74,8 +72,6 @@ proc takeAdd(p: var Raw, name: string, values: seq[string]): Problem {.nimcall.}
     if r.problem.isSome:
       return refuse(~"`{name}`: {r.problem.get}")
     p.add.add r.tag.get
-  if p.add.len == 0:
-    return refuse(~"`{name}` needs a tag")
   fine
 
 func tagModes(): seq[Mode] =

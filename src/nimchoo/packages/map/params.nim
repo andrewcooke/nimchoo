@@ -37,11 +37,6 @@ func completeFrames(g: Globals, typed: string): seq[string] {.nimcall, raises: [
       result.add f.name
 
 proc takeFrames(p: var Raw, name: string, values: seq[string]): Problem {.nimcall.} =
-  if values.len == 0:
-    return refuse(~"`{name}` needs at least one frame")
-  for v in values:
-    if not isWord(v):
-      return refuse(~"'{v}' is not a name of a frame")
   p.frames.add values
   fine
 
@@ -64,7 +59,7 @@ func mapSpec*(): Spec[Raw] =
           "FRAME...",
           ~"with `--file`: the frames to make a file of, separated by spaces (see the table below); default: those marked *.  On the page, tick the frames to draw",
           completion = completesFrom(completeFrames),
-          valid = isWord,
+          valid = frameName,
         ),
         text(
           Raw,
@@ -72,7 +67,7 @@ func mapSpec*(): Spec[Raw] =
           frame,
           "FRAME",
           ~"for the page, with `--worker`: make the data of this one frame (the page fetches each frame it shows)",
-          valid = isWord,
+          valid = frameName,
         ),
       ] & webOptions(Raw, web, "the map", "a GeoJSON file for each frame") &
       @[helpFlag(Raw)],

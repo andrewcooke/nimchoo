@@ -82,4 +82,4 @@ suite "landmark: the command line":
       "cannot be used together"
     )
     check parseArgs(@["--size", "500m"]).problem.contains("--add")
-    check parseArgs(@["Yerba"]).problem.contains("`--search Yerba`")
+    check parseArgs(@["Yerba"]).problem == "unexpected argument Yerba"

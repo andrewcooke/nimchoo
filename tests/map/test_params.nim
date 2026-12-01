@@ -1,4 +1,4 @@
-import std/[options, sequtils, strutils, unittest]
+import std/[options, sequtils, strformat, strutils, unittest]
 import nimchoo/packages/map/params
 import nimchoo/packages/util/args/args
 import nimchoo/packages/web/webopts
@@ -28,12 +28,9 @@ suite "map: the command line":
     check parseArgs(@["--file", "--frames", ""]).problem ==
       "`--frames` cannot take an empty value"
     for bad in ["Heat", "routes,", "heat,routes", "a-b"]:
-      check parseArgs(@["--file", "--frames", bad]).problem.contains(
-        "not a name of a frame"
-      )
-    check parseArgs(@["--file", "--frames"]).problem.contains(
-      "needs at least one frame"
-    )
+      check parseArgs(@["--file", "--frames", bad]).problem ==
+        fmt"`--frames` is the name of a frame (not '{bad}')"
+    check parseArgs(@["--file", "--frames"]).problem == "`--frames` needs a value"
     check parseArgs(@["--frames", "heat"]).problem == "`--frames` goes with `--file`"
     check parseArgs(@["--worker", "--frames", "heat"]).problem ==
       "`--frames` does not go with `--worker`"

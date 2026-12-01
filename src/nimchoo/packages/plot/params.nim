@@ -52,6 +52,9 @@ func isNumber(value: string): bool =
   ## A whole number, as the number of an activity is written.
   value.len in 1 .. 18 and value.allCharsInSet(Digits)
 
+const aDay = check(day, "a day, like 2018-08-27")
+  ## the values of `--after` and `--before`
+
 func completeFrames(g: Globals, typed: string): seq[string] {.nimcall, raises: [].} =
   ## The names of the frames that start with what is typed (of every subject: the words before it are not known here).
   for f in g.extensions.get(plotFramePoint):
@@ -59,11 +62,6 @@ func completeFrames(g: Globals, typed: string): seq[string] {.nimcall, raises: [
       result.add f.name
 
 proc takeFrames(p: var Raw, name: string, values: seq[string]): Problem {.nimcall.} =
-  if values.len == 0:
-    return refuse(~"`{name}` needs at least one frame")
-  for v in values:
-    if not isWord(v):
-      return refuse(~"'{v}' is not a name of a frame")
   p.frames.add values
   fine
 
@@ -89,12 +87,12 @@ func plotSpec*(): Spec[Raw] =
           true,
           "DAY",
           ~"show from the start of that day, like 2018-08-27 (default: as early as there are data)",
-          valid = day,
+          valid = aDay,
           body = (
             block:
               let d = parseDay(value)
               if d.isNone:
-                return refuse(~"`{name}` is a day, like 2018-08-27 (not '{value}')")
+                return valueIs(name, aDay.what, value)
               p.firstDay = d
               fine
           ),
@@ -105,12 +103,12 @@ func plotSpec*(): Spec[Raw] =
           true,
           "DAY",
           ~"show up to the start of that day: the day before is the last shown (default: up to the end of today)",
-          valid = day,
+          valid = aDay,
           body = (
             block:
               let d = parseDay(value)
               if d.isNone:
-                return refuse(~"`{name}` is a day, like 2018-08-27 (not '{value}')")
+                return valueIs(name, aDay.what, value)
               p.lastDay = some(d.get - secondsPerDay)
               fine
           ),
@@ -121,7 +119,7 @@ func plotSpec*(): Spec[Raw] =
           "FRAME...",
           ~"with `--file`: the frames to make a file of, separated by spaces (see the table below); default: those marked *.  On the page, tick the frames to draw",
           completion = completesFrom(completeFrames),
-          valid = isWord,
+          valid = frameName,
         ),
         text(
           Raw,
@@ -129,7 +127,7 @@ func plotSpec*(): Spec[Raw] =
           frame,
           "FRAME",
           ~"for the page, with `--worker`: make the data of this one frame (the page fetches each frame it shows)",
-          valid = isWord,
+          valid = frameName,
         ),
         custom(
           Raw,
@@ -137,15 +135,13 @@ func plotSpec*(): Spec[Raw] =
           true,
           "N",
           ~"for the page, with `--frame`: make it for this activity (when the frames are of one activity)",
-          valid = isNumber,
+          valid = check(isNumber, "the number of an activity"),
           body = (
             block:
-              if not isNumber(value):
-                return refuse(~"`{name}` is the number of an activity (not '{value}')")
               try:
                 p.activity = some(int64(parseBiggestInt(value)))
               except ValueError:
-                return refuse(~"`{name}` is the number of an activity (not '{value}')")
+                raiseAssert "`isNumber` has a value of 18 digits at most: " & value
               fine
           ),
         ),

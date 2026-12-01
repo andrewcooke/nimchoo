@@ -97,8 +97,6 @@ proc takeDelete[T](
 proc takeNames[T](
     p: var Raw[T], name: string, values: seq[string]
 ): Problem {.nimcall, raises: [].} =
-  if values.len == 0:
-    return refuse(~"`{name}` needs a pattern")
   p.names.add values
   fine
 
@@ -214,7 +212,7 @@ template listAttr*(
   Attr[T](
     opt: Opt[Raw[T]](
       names: @[optName],
-      arity: aList,
+      arity: aListOrNone,
       applyList: proc(
           p: var Raw[T], name: string, values: seq[string]
       ): Problem {.nimcall, raises: [].} =
@@ -250,7 +248,7 @@ func valuesPiece*[T](kind: Kind[T]): Piece =
   ## `VALUES`: any of the attributes' options, as the lines of `changeModes` name them.
   var parts: seq[string]
   for a in kind.attrs:
-    parts.add "[" & a.opt.names[0] & " " & a.opt.metavar & "]"
+    parts.add "[" & a.opt.names[0] & a.opt.doc.valueText & "]"
   piece("VALUES", parts.join(" "), ~"a value of the {kind.one}")
 
 func actionOf*[T](raw: Raw[T], asked: ActionKind): Parsed[Action[T]] =

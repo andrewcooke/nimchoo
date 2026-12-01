@@ -142,8 +142,6 @@ proc takeTags(
     if r.problem.isSome:
       return refuse(~"`{name}`: {r.problem.get}")
     p.c.tags.add r.pattern.get
-  if p.c.tags.len == 0:
-    return refuse(~"`{name}` needs a tag (`*` for anything: `bike:*`)")
   fine
 
 proc takeContributed(
@@ -153,8 +151,6 @@ proc takeContributed(
   p.criteriaGiven = true
   for o in p.offered:
     if name in o.doc.names:
-      if o.doc.arity == aList and values.len == 0:
-        return refuse(~"`{name}` needs at least one word")
       for c in p.c.contributed.mitems:
         if c.option == o.doc.names[0]:
           c.values.add values
@@ -311,22 +307,11 @@ func activityModes(): seq[Mode] =
     ),
   ]
 
-func written(d: OptDoc): string =
-  ## An option as a mode's line writes it: its first name, and its value.
-  result = d.names[0]
-  case d.arity
-  of aFlag:
-    discard
-  of aOne, aList:
-    result.add " " & d.metavar.get
-  of aOptional:
-    result.add " [" & d.metavar.get & "]"
-
 func activityPieces(offered: seq[Criterion]): seq[Piece] =
   ## The pieces of the modes' lines: the filters, those other packages offer among them (known when the program runs).
   var contributed = ""
   for o in offered:
-    contributed.add " [" & written(o.doc) & "]"
+    contributed.add " [" & o.doc.names[0] & o.doc.valueText & "]"
   @[
     placePiece(true),
     piece(

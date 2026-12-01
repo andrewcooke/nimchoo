@@ -713,9 +713,11 @@ A command declares its **modes** (dev/parser.md): what may be given together, as
 not go together), and the command's own `finish()` turns the builder into the answer, knowing the mode: a `Parsed[T]`,
 which is valid parameters (a variant on the action, so that a combination of options that means nothing cannot be
 represented), a request for help, or a problem (a sentence that does not name the option).  An option's `apply` returns
-`fine` or `refuse("...")`; an option is given at most once (a list given twice is one list), and an empty value (`--x ""`,
-`--x=`) is refused by the parser: an option never sees one.  What the page of a command may be given in
-its address is its hidden mode's options (its worker's), each with a check of its value (`valid`).""",
+`fine` or `refuse("...")`.  What every option is spared, as the parser does it: an option is given at most once (a list
+given twice is one list, handed to its option once, and has a value unless its arity is `aListOrNone`); an empty value
+(`--x ""`, `--x=`) is refused; and a value its check refuses (`valid`, a `Check`: `--frames` and `isWord`) is refused in
+the check's words, on the command line and in a page's address (the hidden mode's options, the worker's).  The words are
+read once, by `core/modes.readWords`, which the server's matching of an address and tab completion also use.""",
       path: "src/nimchoo/packages/util/args/",
     ),
     Registered(

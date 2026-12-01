@@ -34,7 +34,9 @@ type
     aOne ## one value
     aOptional
       ## one value that may be left out: the next word is it unless that is an option
-    aList ## any number of values (words up to the next option)
+    aList ## one value or more (the words up to the next option)
+    aListOrNone
+      ## any number of values, none among them (`ff --edit m --tags` alone clears the tags): written `[TAG...]`
 
   OptDoc* = object
     ## what an option is, for people (the usage) and for the shell (completion)
@@ -45,6 +47,16 @@ type
       ## prose (`~"..."`), wrapped by the usage by words, each keeping its style
     arity*: Arity
     completion*: Completion
+
+func valueText*(d: OptDoc): string =
+  ## The option's value as the usage and the modes write it, after its name: "", " N", " [SHELL]", " [TAG...]".
+  case d.arity
+  of aFlag:
+    ""
+  of aOne, aList:
+    " " & d.metavar.get
+  of aOptional, aListOrNone:
+    " [" & d.metavar.get & "]"
 
 type
   PositionalDoc* = object

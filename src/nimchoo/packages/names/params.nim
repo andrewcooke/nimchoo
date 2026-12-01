@@ -185,8 +185,6 @@ func landmarkSpec*(): Spec[Raw] =
       ),
       helpFlag(Raw),
     ],
-    hint: proc(arg: string): Line {.nimcall, raises: [].} =
-      ~" (to find a place: `--search {arg}`; to make a landmark: `--add {arg} ...`)",
   )
 
 func finish(mode: LandmarkMode, raw: Raw): Parsed[Params] =

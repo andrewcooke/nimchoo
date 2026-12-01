@@ -71,7 +71,7 @@ func calendarSpec*(): Spec[Raw] =
         "NAME",
         ~"colour the background of each day by a value (see the table below): by the theme's stops NAME-0 (the lowest shown) ... NAME-1 (the highest), or default-0 ... default-1.  Needs colour",
         completion = completesFrom(completeShades),
-        valid = isWord,
+        valid = check(isWord, "the name of a shade"),
       ),
       helpFlag(Raw),
     ],
@@ -83,8 +83,6 @@ func calendarSpec*(): Spec[Raw] =
 
 func finish(mode: CalendarMode, raw: Raw): Parsed[Params] =
   ## The parameters (of the one mode).
-  if raw.shade.len > 0 and not isWord(raw.shade):
-    return problemWith[Params](~"'{raw.shade}' is not a name of a shade")
   parsedOk(
     Params(
       detail: raw.detail,

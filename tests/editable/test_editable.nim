@@ -111,11 +111,14 @@ suite "editable: a type declared once":
       Thing(name: "x", size: 9, labels: @["q", "r"])
     check edited(kind(), parse("--edit", "y", "--labels").params, base) ==
       Thing(name: "y", size: 9, labels: @[])
+    check edited(
+      kind(), parse("--edit", "y", "--labels", "q", "--labels", "r").params, base
+    ).labels == @["q", "r"] # (given twice: one list)
     check edited(kind(), parse("--edit", "y", "--rename", "z").params, base).name == "z"
   test "the rules, in the type's words":
     check parse("--size", "3").problem ==
       "`--size` goes with `--add NAME` or `--edit NAME`"
-    check valuesPiece(kind()).line == "[--size N] [--labels L...]"
+    check valuesPiece(kind()).line == "[--size N] [--labels [L...]]"
     check parse("--add", "a b").problem.contains("no spaces")
     check parse("--names", "a b").problem.contains("no spaces")
     check parse("--add", "x", "--delete").problem ==
