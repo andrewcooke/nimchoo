@@ -128,16 +128,23 @@ func tableOwners*(
         result.del e.renamed
         result[e.name] = owner
 
-func ownerOf*(table: string, owners: Table[string, string]): Option[string] =
-  ## The package that owns `table`: the one that made it, or, for a SpatiaLite spatial index
-  ## (`idx_<table>_<column>` and its `_node`, `_parent` and `_rowid`), the one that made `<table>`.
+func baseTable*(table: string, owners: Table[string, string]): Option[string] =
+  ## The owned table `table` is: itself, or, for a SpatiaLite spatial index (`idx_<table>_<column>` and its `_node`,
+  ## `_parent` and `_rowid`), `<table>` (the longest owned name that fits); none if neither.  (In lower case.)
   let name = table.toLowerAscii
   if name in owners:
-    return some(owners.getOrDefault(name))
+    return some(name)
   if name.startsWith("idx_"):
     var best = ""
     for t in owners.keys:
       if name.startsWith("idx_" & t & "_") and t.len > best.len:
         best = t
     if best.len > 0:
-      return some(owners.getOrDefault(best))
+      return some(best)
+
+func ownerOf*(table: string, owners: Table[string, string]): Option[string] =
+  ## The package that owns `table`: the one that made it, or, for a SpatiaLite spatial index, the one that made the table
+  ## it indexes (`baseTable`).
+  let base = baseTable(table, owners)
+  if base.isSome:
+    return some(owners.getOrDefault(base.get))

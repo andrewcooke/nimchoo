@@ -48,6 +48,18 @@ suite "who owns the tables":
     check ownerOf("T2", owners) == some("b")
     check ownerOf("t3", owners).isNone
 
+  test "a spatial index is the table it indexes: the longest owned name that fits":
+    let owners = tableOwners(
+      @[
+        frag("a/001-x.sql", "create table route(x);"),
+        frag("b/001-y.sql", "create table route_cell(x);"),
+      ]
+    )
+    check baseTable("idx_route_cell_geom_node", owners) == some("route_cell")
+    check baseTable("idx_route_geom", owners) == some("route")
+    check baseTable("idx_nothing_geom", owners).isNone
+    check ownerOf("idx_route_cell_geom_rowid", owners) == some("b")
+
   test "a rename passes ownership to the new name":
     let owners = tableOwners(
       @[

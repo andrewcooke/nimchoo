@@ -62,16 +62,8 @@ func readersOf*(a: Access, table: string): seq[string] =
   result.sort
 
 func baseTable(a: Access, table: string): string =
-  ## `table`, or for a SpatiaLite spatial index the table it indexes.
-  let name = table.toLowerAscii
-  if name in a.owners or not name.startsWith("idx_"):
-    return name
-  result = name
-  var best = 0
-  for t in a.owners.keys:
-    if t.len > best and name.startsWith("idx_" & t & "_"):
-      best = t.len
-      result = t
+  ## `table`, or for a SpatiaLite spatial index the table it indexes (`ownership.baseTable`; in lower case).
+  baseTable(table, a.owners).get(table.toLowerAscii)
 
 func refersTo(a: Access, table: string, written: seq[string]): bool =
   ## Whether `table` has a foreign key, directly or through other tables, to one of `written`: a row of it goes
