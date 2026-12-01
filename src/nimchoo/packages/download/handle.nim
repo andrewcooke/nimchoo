@@ -63,13 +63,7 @@ proc fetched*(d: Downloads, src: Source, arg = ""): Option[string] =
   ## The source's file: in the cache already, or fetched now; with `--offline` only the first.  None if it could not be had
   ## (`couldNot` says it).
   if d.offline:
-    let path = sourceDir(d.dataDir, src) / fileFor(src, arg)
-    try:
-      if fileExists(path) and getFileSize(path) > 0:
-        return some(path)
-    except OSError:
-      discard
-    return none(string)
+    return cachedPath(d.dataDir, src, arg)
   fetchSource(d.env, d.sink, d.dataDir, src, arg)
 
 proc refuse*(d: Downloads, src: Source, why: string, path: string, arg = "") =

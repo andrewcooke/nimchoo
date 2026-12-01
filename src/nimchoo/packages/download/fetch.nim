@@ -223,18 +223,25 @@ proc checkContent(src: Source, arg, body: string): Option[string] =
       return some("not a zip file (" & e.msg & ")")
     none(string)
 
-proc fetchSource*(
-    env: Env, sink: Sink, dataDir: string, src: Source, arg = ""
-): Option[string] =
-  ## The path of the source's file in the cache: already there, or fetched now.  None if it could
-  ## not be had (a failed event says why).
-  let dir = sourceDir(dataDir, src)
-  let path = dir / fileFor(src, arg)
+proc cachedPath*(dataDir: string, src: Source, arg = ""): Option[string] =
+  ## The path of the source's file if the cache has it (there, and not empty); none if not.
+  let path = sourceDir(dataDir, src) / fileFor(src, arg)
   try:
     if fileExists(path) and getFileSize(path) > 0:
       return some(path)
   except OSError:
     discard
+
+proc fetchSource*(
+    env: Env, sink: Sink, dataDir: string, src: Source, arg = ""
+): Option[string] =
+  ## The path of the source's file in the cache: already there, or fetched now.  None if it could
+  ## not be had (a failed event says why).
+  let cached = cachedPath(dataDir, src, arg)
+  if cached.isSome:
+    return cached
+  let dir = sourceDir(dataDir, src)
+  let path = dir / fileFor(src, arg)
   let url = urlFor(src, arg)
   sink(
     DownloadEvent(

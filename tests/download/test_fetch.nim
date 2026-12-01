@@ -94,6 +94,10 @@ suite "download: fetching":
     # again: no request, no event
     check fetchSource(envOf(net), sinkOf(net), dir, geonamesCountry, "CL") == got
     check net.heads.len == 1 and net.gets.len == 1 and net.events.len == 2
+    # (what is in the cache, the one test of it: `--offline` uses it too; an empty file is not there)
+    check cachedPath(dir, geonamesCountry, "CL") == got
+    writeFile(got.get, "")
+    check cachedPath(dir, geonamesCountry, "CL").isNone
 
   test "a file that is not a zip, a zip without the entry, an empty file: refused, nothing kept":
     let dir = fresh("bad")
