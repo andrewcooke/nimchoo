@@ -45,10 +45,8 @@ proc fillTerrain*(
         let h = terrain.elevation(c.lat, c.lon)
         if h.isSome:
           heights.add (c.t, h.get)
-      st.writing(
-        proc() {.closure, raises: [StoreError].} =
-          writeHeights(st.db, id, positions[0].t, heights)
-      )
+      st.writing:
+        writeHeights(st.db, id, positions[0].t, heights)
       inc result.rides
     else:
       inc result.waiting

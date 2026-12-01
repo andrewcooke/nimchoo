@@ -64,9 +64,7 @@ proc deleteActivities*(
   ## Delete the activities of the plan, and each file when it is left with none (so the count of files forgotten grows
   ## with the activities).  One transaction: all or nothing.  `progress` is told, after each few activities, how many are
   ## gone and how many files are forgotten.
-  st.beginWrite()
-  var done = false
-  try:
+  st.writing:
     var at = 0
     while at < p.ids.len:
       let stop = min(at + chunk, p.ids.len)
@@ -109,8 +107,3 @@ proc deleteActivities*(
       k = stop
     result.kept = remaining
     result.files = p.fileIds.len - remaining
-    st.commit()
-    done = true
-  finally:
-    if not done:
-      st.rollback()

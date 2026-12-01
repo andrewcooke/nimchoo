@@ -120,9 +120,7 @@ proc writeDecoded*(
   ## Write a decoded file (called `name` in the database, with this content hash) for the
   ## store's user, in one transaction: nothing is written unless all of it is.  The import
   ## steps (heart rate, ...) write their rows for each activity.
-  s.beginWrite()
-  var committed = false
-  try:
+  s.writing:
     var visitInsert = initMultiInsert(
       s.db, "insert into route_cell(activity_id, cell, in_epoch, out_epoch) values ", 4
     )
@@ -205,9 +203,3 @@ proc writeDecoded*(
       inc result.activities
       result.stretches += a.stretches.len
       result.coords += a.coords.len
-    timed "commit":
-      s.commit()
-    committed = true
-  finally:
-    if not committed:
-      s.rollback()

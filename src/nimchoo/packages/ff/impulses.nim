@@ -149,10 +149,8 @@ proc ensureImpulses*(st: Session, ms: seq[Model]): seq[Line] {.raises: [StoreErr
   if fthr.isNone:
     return
   var said: seq[Line]
-  st.writing(
-    proc() {.closure, raises: [StoreError].} =
-      for m in ms:
-        let c = calculateMissing(st.db, st.userId, m)
-        said.add faultLines(st.db, c, fthr.get, m)
-  )
+  st.writing:
+    for m in ms:
+      let c = calculateMissing(st.db, st.userId, m)
+      said.add faultLines(st.db, c, fthr.get, m)
   said

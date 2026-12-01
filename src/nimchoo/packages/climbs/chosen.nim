@@ -10,9 +10,7 @@ import ../user/session
 
 proc replaceClimbSelection*(st: Session, ids: seq[int64]) {.raises: [StoreError].} =
   ## Make the climbs `ids` the climbs selection of the store's user, in place of the one there was: all or nothing.
-  st.beginWrite()
-  var done = false
-  try:
+  st.writing:
     st.db.execute(
       "delete from climb_selection where user_id = :userId", userId = st.userId
     )
@@ -22,11 +20,6 @@ proc replaceClimbSelection*(st: Session, ids: seq[int64]) {.raises: [StoreError]
       userId = st.userId,
       ids = jsonList(ids),
     )
-    st.commit()
-    done = true
-  finally:
-    if not done:
-      st.rollback()
 
 proc chosenClimbs*(st: Session): seq[int64] {.raises: [StoreError].} =
   ## The climbs of the store's user's selection, the biggest first; a retired one is hidden, as it is from every list.

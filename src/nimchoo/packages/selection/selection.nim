@@ -10,9 +10,7 @@ import ../user/session
 proc replaceSelection*(st: Session, ids: seq[int64]) {.raises: [StoreError].} =
   ## Make the activities `ids` the selection of the store's user, in place of the one there was: all or nothing.
   ## (The caller says which: a query that joins other packages' tables is its own to run.)
-  st.beginWrite()
-  var done = false
-  try:
+  st.writing:
     st.db.execute(
       "delete from activity_selection where user_id = :userId", userId = st.userId
     )
@@ -22,11 +20,6 @@ proc replaceSelection*(st: Session, ids: seq[int64]) {.raises: [StoreError].} =
       userId = st.userId,
       ids = jsonList(ids),
     )
-    st.commit()
-    done = true
-  finally:
-    if not done:
-      st.rollback()
 
 proc selectedIds*(st: Session): seq[int64] {.raises: [StoreError].} =
   ## The ids of the current selection of the store's user, in order.

@@ -62,10 +62,8 @@ proc list(
 ): int {.raises: [StoreError].} =
   let shown = found(st, a, s)
   if s.select:
-    st.writing(
-      proc() {.closure, raises: [StoreError].} =
-        replaceModelSelection(st.db, st.userId, shown.mapIt(it.id))
-    )
+    st.writing:
+      replaceModelSelection(st.db, st.userId, shown.mapIt(it.id))
   let chosen = selectedModels(st.db, st.userId).mapIt(it.id)
   let marks = not g.colour[osOut]
   g.showAll(
@@ -92,10 +90,8 @@ proc add(g: Globals, st: Session, a: Action[Model]): int {.raises: [StoreError].
   let why = problem(m)
   if why.isSome:
     return failure(g, "nch ff", why.get)
-  st.writing(
-    proc() {.closure, raises: [StoreError].} =
-      discard insertModel(st.db, m)
-  )
+  st.writing:
+    discard insertModel(st.db, m)
   let said = fmt"made the model {m.name}"
   g.log.log(lvInfo, commandName, leSaved, said)
   g.done(plain(said))
@@ -114,10 +110,8 @@ proc edit(g: Globals, st: Session, a: Action[Model]): int {.raises: [StoreError]
   let why = problem(m)
   if why.isSome:
     return failure(g, "nch ff", why.get)
-  st.writing(
-    proc() {.closure, raises: [StoreError].} =
-      updateModel(st.db, old.get, m)
-  )
+  st.writing:
+    updateModel(st.db, old.get, m)
   let again =
     if sameImpulse(old.get, m):
       ""
@@ -144,10 +138,8 @@ proc delete(
   let refused = askDelete(g, fmt"{what}, with their impulses", yOrN)
   if refused.isSome:
     return refused.get
-  st.writing(
-    proc() {.closure, raises: [StoreError].} =
-      deleteModels(st.db, doomed.mapIt(it.id))
-  )
+  st.writing:
+    deleteModels(st.db, doomed.mapIt(it.id))
   let said = fmt"deleted {what}"
   g.log.log(lvInfo, commandName, leDeleted, said)
   g.sayDeleted(said)

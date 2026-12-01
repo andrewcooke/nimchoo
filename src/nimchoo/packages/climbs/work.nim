@@ -292,15 +292,8 @@ proc ensureClimbs*(
   var rides: Rides
   for k in 0 ..< upTo:
     let id = todo[k].id
-    st.beginWrite()
-    var done = false
-    try:
+    st.writing:
       workOn(st, id, cache, rides, result)
-      st.commit()
-      done = true
-    finally:
-      if not done:
-        st.rollback()
     inc result.activities
     if progress != nil:
       progress(k + 1, upTo, result)
@@ -330,14 +323,7 @@ proc countClimbs*(st: Store): Counts {.raises: [StoreError].} =
 proc clearClimbs*(st: Store) {.raises: [StoreError].} =
   ## Delete every sector, with the efforts on them (of every user), the record of what was
   ## looked at and the numbers given to names: the next `ensureClimbs` starts again, as in a new database.
-  st.beginWrite()
-  var done = false
-  try:
+  st.writing:
     st.db.execute("delete from climbs_done")
     st.db.execute("delete from sector")
     st.db.execute("delete from sector_name_number")
-    st.commit()
-    done = true
-  finally:
-    if not done:
-      st.rollback()

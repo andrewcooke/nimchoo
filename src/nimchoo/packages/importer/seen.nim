@@ -104,14 +104,12 @@ proc flush*(s: Session, b: var SeenBuffer) {.raises: [StoreError].} =
   ## another transaction.
   if b.rows.len == 0:
     return
-  s.beginWrite()
-  var done = false
-  let st = prepareStmt(
-    s.db,
-    "insert or replace into seen_file(user_id, path, " &
-      "size, modified_epoch, file_id, failure, message) values (?, ?, ?, ?, ?, ?, ?)",
-  )
-  try:
+  s.writing:
+    let st = prepareStmt(
+      s.db,
+      "insert or replace into seen_file(user_id, path, " &
+        "size, modified_epoch, file_id, failure, message) values (?, ?, ?, ?, ?, ?, ?)",
+    )
     for (path, row) in b.rows:
       st.bindInt(1, s.userId)
       st.bindText(2, path)
@@ -127,9 +125,4 @@ proc flush*(s: Session, b: var SeenBuffer) {.raises: [StoreError].} =
         st.bindText(6, $row.failure)
         st.bindOptText(7, row.message)
       st.run()
-    s.commit()
-    done = true
-  finally:
-    if not done:
-      s.rollback()
   b.rows.setLen(0)

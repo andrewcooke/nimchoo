@@ -112,9 +112,7 @@ proc ensureCountries*(n: Names) {.raises: [StoreError, DownloadError].} =
     raise n.dl.couldNot("the countries")
   defer:
     n.dropOutlines()
-  n.st.beginWrite()
-  var done = false
-  try:
+  n.st.writing:
     # a country is matched by its ISO code: Natural Earth's main field is -99 for a few (France, Norway), the real
     # one is in the second field
     # (all the shapes with the code, joined: a country in several parts has a row for each)
@@ -132,11 +130,6 @@ proc ensureCountries*(n: Names) {.raises: [StoreError, DownloadError].} =
       insert.bindInt(3, c.geonameId)
       insert.bindText(4, c.iso)
       insert.run()
-    n.st.commit()
-    done = true
-  finally:
-    if not done:
-      n.st.rollback()
 
 func wrapCell*(cx: int): int =
   ## A cell's longitude put back into -180 .. 180 degrees (in cells).

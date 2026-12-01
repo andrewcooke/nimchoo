@@ -549,3 +549,34 @@ suite "database: two writers":
     b.rollback()
     a.close()
     b.close()
+
+suite "database: one write transaction":
+  proc counted(s: Store, fails: bool): int {.raises: [StoreError].} =
+    ## (writes a row, then raises or returns, inside `writing`)
+    result = -1
+    s.writing:
+      s.db.execute("insert into t(x) values (1)")
+      if fails:
+        raiseStore("refused")
+      return 1
+
+  test "all of it is kept, or none: when the work raises, and when it returns early":
+    let s = openStore(tempDb("writing"), @[frag("t", "create table t(x integer)")])
+    s.writing:
+      s.db.execute("insert into t(x) values (1)")
+    check s.count("t") == 1
+    expect StoreError:
+      discard s.counted(true)
+    check s.count("t") == 1
+    check s.counted(false) == 1 # (a return leaves the transaction: it is undone)
+    check s.count("t") == 1
+    s.writing: # (no transaction was left open)
+      s.db.execute("insert into t(x) values (2)")
+    check s.count("t") == 2
+    s.close()
+
+  test "every write transaction is `writing`: no `beginWrite` outside the db package":
+    for f in sources("src/nimchoo"):
+      if not f.path.startsWith("src/nimchoo/packages/db/"):
+        checkpoint f.path
+        check "beginWrite(" notin f.text

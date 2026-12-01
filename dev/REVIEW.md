@@ -65,7 +65,7 @@ closed.  What drifted is in four places:
    by both); integer fields through the same `scaled` guard as floats; the profile fuzzer decodes a file with each profile.
 3. **Pages say why** (E1, E2).  The worker returns its warnings beside its paths and the page shows them; a failed frame's
    reason reaches the page and the log at WARN as a failure; every reply goes through `conclude`.
-4. **One transaction helper** (B2, D4, and the five others part B counted).  Every write through `store.writing`; a guard
+4. **One transaction helper** (B2, D4, and the five others part B counted; **done** 2026-12-01, D4's selection SQL moved to class 5).  Every write through `store.writing`; a guard
    test refuses `beginWrite` outside `db`.
 5. **Written once** (D1, D2, E3, D3, E4, C5, C9, E9, D7, A6, A7, B6, B12, C10, D6).  The largest: the steps of a search
    written in usages from `subject/steps.nim` and held as one type (D1, D2); one view pipeline above `runView`, with

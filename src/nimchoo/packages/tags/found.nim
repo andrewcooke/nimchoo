@@ -75,29 +75,25 @@ proc addTo*(
   let ids = st.db.query(int64, st.activitiesSql(scope))
   result.activities = ids.len
   var added = 0
-  st.writing(
-    proc() {.closure, raises: [StoreError].} =
-      for t in tags:
-        st.db.execute(
-          "insert or ignore into activity_tag(activity_id, tag, folded) select value, :tag, :folded from json_each(:ids)",
-          tag = $t,
-          folded = t.folded,
-          ids = jsonList(ids),
-        )
-        added += st.db.scalar(int, "select changes()")
-  )
+  st.writing:
+    for t in tags:
+      st.db.execute(
+        "insert or ignore into activity_tag(activity_id, tag, folded) select value, :tag, :folded from json_each(:ids)",
+        tag = $t,
+        folded = t.folded,
+        ids = jsonList(ids),
+      )
+      added += st.db.scalar(int, "select changes()")
   result.added = added
 
 proc remove*(st: Session, scope: TagScope): int {.raises: [StoreError].} =
   ## Remove the tags the scope means from their activities; how many were removed.
-  st.writing(
-    proc() {.closure, raises: [StoreError].} =
-      st.db.execute(
-        sqlOf(
-          "delete from activity_tag where (activity_id, folded) in (select t.activity_id, t.folded"
-        ) & st.rowsSql(scope) & ")"
-      )
-  )
+  st.writing:
+    st.db.execute(
+      sqlOf(
+        "delete from activity_tag where (activity_id, folded) in (select t.activity_id, t.folded"
+      ) & st.rowsSql(scope) & ")"
+    )
   st.db.scalar(int, "select changes()")
 
 proc merges*(st: Session, scope: TagScope, new: Tag): int {.raises: [StoreError].} =
@@ -116,24 +112,22 @@ proc rename*(st: Session, scope: TagScope, new: Tag): int {.raises: [StoreError]
   ## activities have `new` now from them.
   let ids = st.db.query(int64, sqlOf("select t.activity_id") & st.rowsSql(scope))
   let old = st.db.query(string, sqlOf("select distinct t.folded") & st.rowsSql(scope))
-  st.writing(
-    proc() {.closure, raises: [StoreError].} =
-      for f in old:
-        if f != new.folded: # (a new case or accent only: the same tag, written again)
-          st.db.execute(
-            """delete from activity_tag where folded = :old and activity_id in (select value from json_each(:ids))
-             and activity_id in (select activity_id from activity_tag where folded = :newFolded)""",
-            old = f,
-            ids = jsonList(ids),
-            newFolded = new.folded,
-          )
+  st.writing:
+    for f in old:
+      if f != new.folded: # (a new case or accent only: the same tag, written again)
         st.db.execute(
-          """update activity_tag set tag = :tag, folded = :newFolded
-             where folded = :old and activity_id in (select value from json_each(:ids))""",
-          tag = $new,
-          newFolded = new.folded,
+          """delete from activity_tag where folded = :old and activity_id in (select value from json_each(:ids))
+           and activity_id in (select activity_id from activity_tag where folded = :newFolded)""",
           old = f,
           ids = jsonList(ids),
+          newFolded = new.folded,
         )
-  )
+      st.db.execute(
+        """update activity_tag set tag = :tag, folded = :newFolded
+           where folded = :old and activity_id in (select value from json_each(:ids))""",
+        tag = $new,
+        newFolded = new.folded,
+        old = f,
+        ids = jsonList(ids),
+      )
   ids.len

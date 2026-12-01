@@ -264,14 +264,14 @@ proc rollback*(s: Store) {.raises: [].} =
   except StoreError:
     discard
 
-proc writing*(
-    s: Store, work: proc() {.closure, raises: [StoreError].}
-) {.raises: [StoreError].} =
-  ## Do `work` in one write transaction (`beginWrite`): all of it is kept, or, if it raises, none of it.
+template writing*(s: Store, body: untyped) =
+  ## Do `body` in one write transaction (`beginWrite`): all of it is kept, or, if it raises or returns, none of it.  The one
+  ## way a write transaction is written (a guard test refuses `beginWrite` anywhere else).  A template, not a proc taking a
+  ## closure: the work fills `result` and `var` parameters, which a closure cannot capture.
   s.beginWrite()
   var done = false
   try:
-    work()
+    body
     s.commit()
     done = true
   finally:

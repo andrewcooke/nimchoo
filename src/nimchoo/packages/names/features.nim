@@ -203,12 +203,5 @@ proc ensureCells*(
     except OSError:
       discard
     raise n.dl.couldNot("the names of " & iso)
-  n.st.beginWrite()
-  var done = false
-  try:
+  n.st.writing:
     n.readCells(iso, text, missing)
-    n.st.commit()
-    done = true
-  finally:
-    if not done:
-      n.st.rollback()
