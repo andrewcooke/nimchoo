@@ -194,6 +194,10 @@ proc reclaim*(s: Store) {.raises: [StoreError].} =
   ## Call it after a big delete, outside a transaction.  Does nothing to a file made without incremental vacuum.
   s.db.execScript("pragma incremental_vacuum")
 
+const autoCheckpointPages* = 20000
+  ## the log is copied back into the database every 20,000 pages (80 MB), not SQLite's default 1,000: a big import then
+  ## spends about half as long on checkpoints (measured), and the log stays small
+
 proc openStore*(
     path: string, fragments: seq[Fragment], access: Access = nil
 ): Store {.raises: [StoreError].} =
@@ -230,17 +234,17 @@ proc openStore*(
       # commits, never corrupt the database; a re-import repeats what was lost.
       result.db.execScript("pragma journal_mode = wal")
       result.db.execScript("pragma synchronous = normal")
-      # the log is copied back into the database every 20,000 pages (80 MB), not the default 1,000: a
-      # big import then spends about half as long on checkpoints (measured), and the log stays small
-      result.db.execScript("pragma wal_autocheckpoint = 20000")
+      result.db.execScript(fmt"pragma wal_autocheckpoint = {autoCheckpointPages}")
     bringUpToDate(result.db, fragments)
   except StoreError:
     close(result)
     raise
 
-proc setAutoCheckpoint*(s: Store, pages: int) {.raises: [StoreError].} =
+proc setAutoCheckpoint*(
+    s: Store, pages = autoCheckpointPages
+) {.raises: [StoreError].} =
   ## Copy the log back into the database whenever it holds this many pages (0: never, leaving it to
-  ## someone else, see checkpointer.nim; the last connection to close does it anyway).
+  ## someone else, see checkpointer.nim; the last connection to close does it anyway; by default, as a store opens).
   s.db.execScript(fmt"pragma wal_autocheckpoint = {pages}")
 
 proc beginRead*(s: Store) {.raises: [StoreError].} =

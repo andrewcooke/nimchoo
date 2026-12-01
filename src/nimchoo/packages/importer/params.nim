@@ -5,6 +5,9 @@ import ../util/args/args
 
 {.push raises: [].}
 
+const maxDefaultJobs* = 8
+  ## `-j` by default: the number of processors, but not more than this
+
 type
   Params* = object
     paths*: seq[string] ## the files and folders to import (at least one)
@@ -36,7 +39,7 @@ func importSpec*(): Spec[Raw] =
         ["-j", "--jobs"],
         true,
         "N",
-        ~"use N threads to read and decode the files (the database is written by one thread, in the order of the files, so the result is the same); 1: no threads.  Default: the number of processors, but not more than 8",
+        ~"use N threads to read and decode the files (the database is written by one thread, in the order of the files, so the result is the same); 1: no threads.  Default: the number of processors, but not more than {maxDefaultJobs}",
         body = (
           block:
             var n = 0

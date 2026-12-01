@@ -135,7 +135,7 @@ proc importPaths*(
     try:
       table = loadSeen(st)
     except StoreError as e:
-      result.warnings.add "cannot read what was seen before, checking every " & "file: " &
+      result.warnings.add "cannot read what was seen before, checking every file: " &
         e.msg
   var pending: SeenBuffer
   var importedFrom: Table[ids.FileId, string]
@@ -359,7 +359,7 @@ proc importPaths*(
   if checkpoints.running:
     checkpoints.stop()
     try:
-      st.setAutoCheckpoint(20000)
+      st.setAutoCheckpoint()
     except StoreError:
       discard
   timed "flush seen":

@@ -30,10 +30,8 @@ proc usageText*(room: Room): seq[Line] =
 
 {.push raises: [].}
 
-const maxDefaultJobs = 8
-
 proc defaultJobs(): int =
-  ## The number of threads to read and decode files with: the number of processors, but not more than 8.
+  ## The number of threads to read and decode files with: the number of processors, but not more than `maxDefaultJobs`.
   min(max(1, countProcessors()), maxDefaultJobs)
 
 proc newestActivity(st: Store): int64 {.raises: [StoreError].} =
@@ -110,12 +108,10 @@ proc runImport(
             tell(DownloadEvent(kind: deWorkDone)) # (it failed: the line goes)
         let counts = ensureActivityNames(st, names.get)
         told = true
-        let gps = counts.gpsErrorCount
-        tell(
-          DownloadEvent(
-            kind: deWorkDone, message: "named " & what & ": " & counts.detailText
-          )
-        )
+        let named =
+          "named " & counted(counts.total, "activity", "activities") & ": " &
+          counts.detailText
+        tell(DownloadEvent(kind: deWorkDone, message: named))
         for e in counts.gpsErrors:
           g.log.log(
             lvWarn,
@@ -124,13 +120,7 @@ proc runImport(
             e.where & "  " & counted(e.searches, "search", "searches") &
               " for a place not made: positions too far apart (GPS errors)",
           )
-        g.log.log(
-          lvInfo,
-          commandName,
-          leDone,
-          "named " & counted(counts.total, "activity", "activities") & ": " &
-            counts.detailText,
-        )
+        g.log.log(lvInfo, commandName, leDone, named)
   except StoreError, DownloadError:
     namingFailed = true
     discard failure(

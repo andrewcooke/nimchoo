@@ -33,22 +33,9 @@ func logEntries*(ev: ImportEvent): seq[Entry] =
   of evFileDone:
     case ev.outcome
     of oImported:
-      result.add entry(
-        lvInfo,
-        leImported,
-        ev.path & "  " & counted(ev.counts.activities, "activity", "activities") & ", " &
-          counted(ev.counts.stretches, "stretch", "stretches") & ", " &
-          counted(ev.counts.coords, "coordinate", "coordinates") & extrasText(ev.counts),
-      )
+      result.add entry(lvInfo, leImported, ev.path & "  " & countsText(ev.counts))
     of oDuplicate:
-      result.add entry(
-        lvInfo,
-        leDuplicate,
-        ev.path & "  " & (
-          if ev.sameAs.len > 0: "same content as " & ev.sameAs
-          else: "already imported"
-        ),
-      )
+      result.add entry(lvInfo, leDuplicate, ev.path & "  " & duplicateText(ev.sameAs))
     of oUnchanged, oKnownFailure, oMonitor:
       discard
     of oFailed:

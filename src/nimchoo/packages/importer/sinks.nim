@@ -9,7 +9,7 @@
 ## noticed in a file that was imported anyway).
 
 import std/[strutils, tables]
-import ../../core/[globals, line]
+import ../../core/[globals, line, logfile]
 import ../util/warnings/warnings
 import ./events
 import ./cmdname
@@ -24,11 +24,53 @@ type Lines* = object
   ## What one event prints: styled lines, the path of a file in `file`.
   stdout*, stderr*: seq[Line]
 
-func extrasText*(c: Counts): string =
+func extrasText(c: Counts): string =
   ## ", 8,396 channel readings" for what import steps wrote (nothing if they wrote none).
   for x in c.extras:
     if x.n > 0:
       result.add ", " & counted(x.n, x.one, x.many)
+
+func countsText*(c: Counts): string =
+  ## What a file that was imported made: "2 activities, 3 stretches, 4,000 coordinates, 8,396 channel readings" (on the
+  ## screen and in the log).
+  counted(c.activities, "activity", "activities") & ", " &
+    counted(c.stretches, "stretch", "stretches") & ", " &
+    counted(c.coords, "coordinate", "coordinates") & extrasText(c)
+
+func duplicateText*(sameAs: string): string =
+  ## Why a file is a duplicate: "same content as PATH", or "already imported" (its own content, under another time).
+  if sameAs.len > 0:
+    "same content as " & sameAs
+  else:
+    "already imported"
+
+func outcomeWord(o: Outcome): string =
+  ## The word of an outcome on the screen: those that are events of the log are its words (`LogEvent`).
+  case o
+  of oImported:
+    $leImported
+  of oDuplicate:
+    $leDuplicate
+  of oUnchanged:
+    $leUnchanged
+  of oKnownFailure:
+    "known"
+  of oFailed:
+    $leFailed
+  of oMonitor:
+    "monitor"
+
+func widestOutcome(): int =
+  for o in Outcome:
+    result = max(result, outcomeWord(o).len)
+
+const outcomeWidth = widestOutcome() + 1
+  ## the words of the outcomes are padded to this (and a space), so that the paths line up
+
+func outcomeText*(o: Outcome): string =
+  ## The word of an outcome, padded so that the paths after it line up.
+  let w = outcomeWord(o)
+  w & spaces(outcomeWidth - w.len)
 
 func advisoryLines(path: string, ws: seq[Warning]): seq[Line] =
   ## One line per kind of advisory in a file: the first of its kind, and how
@@ -115,33 +157,31 @@ func plainLines*(ev: ImportEvent, quiet: bool, logged = false): Lines =
     of oImported:
       if not quiet:
         result.stdout.add fileLine(
-          "imported  ",
-          ev.path,
-          "  (" & counted(ev.counts.activities, "activity", "activities") & ", " &
-            counted(ev.counts.stretches, "stretch", "stretches") & ", " &
-            counted(ev.counts.coords, "coordinate", "coordinates") &
-            extrasText(ev.counts) & ")",
+          outcomeText(oImported), ev.path, "  (" & countsText(ev.counts) & ")"
         )
     of oDuplicate:
       if not quiet:
         if ev.sameAs.len > 0:
-          result.stdout.add fileLine("duplicate ", ev.path, "  (same content as ") &
-            ~"<file {ev.sameAs}>)"
+          result.stdout.add fileLine(
+            outcomeText(oDuplicate), ev.path, "  (same content as "
+          ) & ~"<file {ev.sameAs}>)"
         else:
-          result.stdout.add fileLine("duplicate ", ev.path, "  (already imported)")
+          result.stdout.add fileLine(
+            outcomeText(oDuplicate), ev.path, "  (" & duplicateText("") & ")"
+          )
     of oUnchanged:
       if not quiet:
-        result.stdout.add fileLine("unchanged ", ev.path, "")
+        result.stdout.add fileLine(outcomeText(oUnchanged), ev.path, "")
     of oKnownFailure:
       if not quiet:
         result.stdout.add fileLine(
-          "known     ", ev.path, "  (failed before: " & ev.message & ")"
+          outcomeText(oKnownFailure), ev.path, "  (failed before: " & ev.message & ")"
         )
     of oMonitor:
       discard
     # (expected, and there may be thousands: only counted)
     of oFailed:
-      result.stdout.add fileLine("failed    ", ev.path, ": " & ev.message)
+      result.stdout.add fileLine(outcomeText(oFailed), ev.path, ": " & ev.message)
     result.stderr.add advisoryLines(ev.path, ev.advisories)
   of evFinish:
     for note in ev.summary.warnings:
