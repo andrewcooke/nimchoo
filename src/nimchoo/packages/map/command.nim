@@ -85,7 +85,7 @@ proc makeFrames(g: Globals, c: Chosen, frames: seq[MapFrame], dir: string): Made
       let made = f.make(st)
       Written(
         stem: fileStem(c.subject.name, f.name),
-        ext: "geojson",
+        kind: ufGeojson,
         text: made.geojson,
         warnings: made.warnings,
       ),
@@ -94,7 +94,7 @@ proc makeFrames(g: Globals, c: Chosen, frames: seq[MapFrame], dir: string): Made
 proc makePage(g: Globals, c: Chosen, dir: string): Made =
   ## Make the page: every frame of the subject, those shown by default ticked (it fetches the data of each frame it shows).
   try:
-    let path = cacheFile(dir, fmt"map-{c.subject.name}", "html").get
+    let path = cacheFile(dir, fmt"map-{c.subject.name}", ufHtml)
     writeAtomic(path, pageHtml(c.listed, c.subject.name, "Map"))
     result = Made(paths: @[path])
   except IOError, OSError:

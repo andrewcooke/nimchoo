@@ -41,7 +41,7 @@ type
 
 type Written* = object ## A frame made, as the text of its file, and what it says.
   stem*: string ## what its file is named, without the extension: `map-activities-routes`
-  ext*: string ## "geojson"
+  kind*: UserFile ## `ufGeojson`
   text*: string
   notes*: seq[Line] ## said after the files with `--file`
   warnings*: seq[Line]
@@ -69,7 +69,7 @@ proc makeFrameFiles*[T](
       var made: Written
       st.reading:
         made = make(st, f)
-      let path = cacheFile(dir, made.stem, made.ext).get
+      let path = cacheFile(dir, made.stem, made.kind)
       writeAtomic(path, made.text)
       result.paths.add path
       result.notes.add made.notes

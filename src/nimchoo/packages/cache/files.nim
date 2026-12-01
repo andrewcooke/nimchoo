@@ -14,19 +14,34 @@ type
     ckDownloads = "downloads"
       ## fetched from the net (the GeoNames country files, terrain tiles): `data/`
     ckSystem = "system" ## unpacked from the program (the profile, templates): `system/`
-    ckGeojson = "geojson" ## made by commands: `user/*.geojson`
-    ckCsv = "csv" ## made by commands: `user/*.csv`
-    ckHtml = "html" ## made by commands: `user/*.html`
+    ckGeojson = "geojson"
+      ## made by commands: `user/*.geojson`, and so on: one for each `UserFile`, in its order
+    ckCsv = "csv"
+    ckHtml = "html"
 
   Use* = object
     count*: int
     bytes*: int64
 
-const kindHelp*: array[Kind, string] = [
-  "files fetched from the net (the GeoNames country files, terrain tiles); fetched again when they are needed",
-  "files unpacked from the program (the profile, the licence notice, page templates); unpacked again",
-  "maps made by commands", "tables made by commands", "web pages made by commands",
-]
+func kindOf(f: UserFile): Kind =
+  ## The kind of the files of a `UserFile`.
+  Kind(ord(f) + ord(ckGeojson))
+
+static:
+  # (the kinds of the user part are the `UserFile`s, in the same order: a new one is added to both, or this fails)
+  doAssert Kind.high.ord - ckGeojson.ord == UserFile.high.ord
+  for f in UserFile:
+    doAssert $kindOf(f) == $f
+
+func kindHelp*(k: Kind): string =
+  ## What the kind is.
+  case k
+  of ckDownloads:
+    "files fetched from the net (the GeoNames country files, terrain tiles); fetched again when they are needed"
+  of ckSystem:
+    "files unpacked from the program (the profile, the licence notice, page templates); unpacked again"
+  of ckGeojson, ckCsv, ckHtml:
+    userFiles[UserFile(ord(k) - ord(ckGeojson))].help
 
 func kindWords*(): seq[string] =
   ## The names of the kinds, and `all`: what `--delete` takes.

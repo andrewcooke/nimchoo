@@ -1,4 +1,4 @@
-import std/[options, strutils, unittest]
+import std/[options, os, strutils, unittest]
 import nimchoo/packages/cache/cache
 
 suite "cache: the directory":
@@ -15,12 +15,12 @@ suite "cache: the directory":
     check cachePath(none string, none string, some "").isNone
 
 suite "cache: files":
-  test "the path, with an extension that is allowed":
-    check cacheFile("/c/nch", "heatmap-lusab-babad", "geojson") ==
-      some "/c/nch/heatmap-lusab-babad.geojson"
-    check cacheFile("/c/nch", "heatmap-lusab-babad", "html").isSome
-    check cacheFile("/c/nch", "heatmap-lusab-babad", "exe").isNone
-    check cacheFile("/c/nch", "heatmap-lusab-babad", "").isNone
+  test "the path, with the kind's extension; a name read back gives its kind":
+    check cacheFile("/c/nch", "heatmap-lusab-babad", ufGeojson) ==
+      "/c/nch/heatmap-lusab-babad.geojson"
+    for k in UserFile:
+      check userFileOf(extractFilename(cacheFile("/c/nch", "map-x", k))) == some(k)
+    check userFileOf("map-x.exe").isNone and userFileOf("map-x.").isNone
   test "what the server may serve: the names this module makes":
     for ok in [
       "map-routes-climbs.html", "ff-default-hourly.csv",
@@ -42,16 +42,15 @@ suite "cache: the user and system parts":
     check userDir("/c/nch") == "/c/nch/user"
     check systemDir("/c/nch") == "/c/nch/system"
   test "files made by commands are named in the user part":
-    check cacheFile(userDir("/c/nch"), "heatmap-lusab-babad", "geojson") ==
-      some "/c/nch/user/heatmap-lusab-babad.geojson"
+    check cacheFile(userDir("/c/nch"), "heatmap-lusab-babad", ufGeojson) ==
+      "/c/nch/user/heatmap-lusab-babad.geojson"
 
 suite "cache: names made from the options":
   test "a name is the command, a hyphen and the options spelt out":
     for stem in ["map-routes", "map-routes-climbs", "ff-default-to-2018-09-05-utc"]:
       check isFileStem(stem)
-      check cacheFile("/c/nch", stem, "geojson").isSome
-      for ext in ["geojson", "html", "csv"]:
-        check isCacheFileName(stem & "." & ext)
+      for k in UserFile:
+        check isCacheFileName(stem & "." & $k)
     check not isCacheFileName("map-routes.exe")
   test "not a name for anything else":
     for bad in [

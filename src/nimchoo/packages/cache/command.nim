@@ -27,7 +27,7 @@ proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the kinds, wrapped to the room.
   var kinds: seq[OptDoc]
   for k in Kind:
-    kinds.add OptDoc(names: @[$k], help: plain(kindHelp[k]), arity: aFlag)
+    kinds.add OptDoc(names: @[$k], help: plain(kindHelp(k)), arity: aFlag)
   usageOf(
     commandName,
     headOptions,

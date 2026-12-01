@@ -210,7 +210,7 @@ proc makeFrames(
           ofActivities(st, c, f, p)
       Written(
         stem: fileStem(c.subject.name, some(f.name), p),
-        ext: "csv",
+        kind: ufCsv,
         text: csvOf(made, tz),
         notes: made.notes,
         warnings: made.warnings,
@@ -234,7 +234,7 @@ proc makePage(g: Globals, c: Chosen, p: Params, dir: string): Made =
     finally:
       st.close()
   try:
-    let path = cacheFile(dir, fileStem(c.subject.name, none(string), p), "html").get
+    let path = cacheFile(dir, fileStem(c.subject.name, none(string), p), ufHtml)
     writeAtomic(path, pageHtml(c.listed, c.axis, picks, fmt"Plot of {c.subject.name}"))
     Made(paths: @[path])
   except IOError, OSError:

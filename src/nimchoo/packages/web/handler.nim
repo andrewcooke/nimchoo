@@ -85,24 +85,16 @@ func reply*(code: int, body: string, contentType = textType): Reply =
   ## A reply of `code` with `body` (plain text unless said).
   Reply(code: code, headers: @[("Content-Type", contentType)], body: body)
 
-func contentTypeOf(fileName: string): string =
-  if fileName.endsWith(".geojson"):
-    "application/geo+json"
-  elif fileName.endsWith(".html"):
-    htmlType
-  elif fileName.endsWith(".csv"):
-    "text/csv; charset=utf-8"
-  else:
-    "application/octet-stream"
-
-proc readCacheFile(cfg: ServerConfig, name: string): Option[string] =
-  ## A file of the cache directory, by a name that has been checked.
-  if not isCacheFileName(name):
-    return none(string)
+proc cacheReply(cfg: ServerConfig, name: string): Reply =
+  ## A file of the cache directory, as its kind is served (`cache.userFiles`); not found unless the name is of one this
+  ## program makes, and is there.
+  let kind = userFileOf(name)
+  if kind.isNone:
+    return reply(404, "not found")
   try:
-    some(readFile(cfg.cacheDir / name))
+    reply(200, readFile(cfg.cacheDir / name), userFiles[kind.get].mediaType)
   except IOError:
-    none(string)
+    reply(404, "not found")
 
 converter toStep(r: Reply): Step =
   ## (so that a reply that needs nothing more can be returned as it is)
@@ -126,16 +118,12 @@ proc page(cfg: ServerConfig, route: Route, r: WorkerResult): Reply =
   if lines.len == 0:
     return reply(500, "nch " & route.command & " made no page")
   let name = extractFilename(lines[0])
-  if parentDir(lines[0]) != cfg.cacheDir or
-      not (name.endsWith(".html") or name.endsWith(".geojson") or name.endsWith(".csv")):
+  if parentDir(lines[0]) != cfg.cacheDir or userFileOf(name).isNone:
     return reply(
       500,
       "nch " & route.command & " named a file that is not a page or data of the cache",
     )
-  let body = readCacheFile(cfg, name)
-  if body.isNone:
-    return reply(404, "not found")
-  result = reply(200, body.get, contentTypeOf(name))
+  result = cacheReply(cfg, name)
   if lines.len > 1:
     var said = lines[1 .. ^1]
     if said.len > maxWarnings:
@@ -187,10 +175,7 @@ proc answer(cfg: ServerConfig, port: int, req: Incoming): Step =
   if route.isNone:
     return reply(404, "not found")
   if route.get.isFile:
-    let body = readCacheFile(cfg, route.get.fileName)
-    if body.isNone:
-      return reply(404, "not found")
-    return reply(200, body.get, contentTypeOf(route.get.fileName))
+    return cacheReply(cfg, route.get.fileName)
   Step(
     needsWorker: true,
     args: cfg.baseArgs & @[route.get.command, "--worker"] & route.get.args,

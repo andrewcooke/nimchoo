@@ -12,8 +12,19 @@ import ../../core/logfile
 
 {.push raises: [].}
 
+type UserFile* = enum
+  ## The kinds of file commands make in the cache's user part: what may be written there, and served.  A kind is added
+  ## here, with its media type and help (`userFiles`), and nowhere else.
+  ufGeojson = "geojson"
+  ufCsv = "csv"
+  ufHtml = "html"
+
 const
-  extensions* = ["html", "geojson", "csv"] ## what may be written, and served
+  userFiles*: array[UserFile, tuple[mediaType, help: string]] = [
+    ("application/geo+json", "maps made by commands"),
+    ("text/csv; charset=utf-8", "tables made by commands"),
+    ("text/html; charset=utf-8", "web pages made by commands"),
+  ] ## what the server says each is, and what `nch cache` says of it
   maxNameLength = 200
 
 func isNameChar(c: char): bool =
@@ -54,23 +65,23 @@ func dataDir*(dir: string): string =
   ## `cache --delete downloads` deletes it.
   dir / "data"
 
-func cacheFile*(dir, stem, extension: string): Option[string] =
-  ## The path of a file in the cache directory; none for an extension not allowed.
-  if extension in extensions:
-    some(dir / (stem & "." & extension))
-  else:
-    none(string)
+func cacheFile*(dir, stem: string, kind: UserFile): string =
+  ## The path of a file of the kind in the cache directory.
+  dir / (stem & "." & $kind)
+
+func userFileOf*(name: string): Option[UserFile] =
+  ## The kind of the file `name` (as it arrives in a URL), if it is the name of a file this module would make: a plain
+  ## file name, of one of the kinds.  The server serves nothing else.
+  let (dir, base, ext) = splitFile(name)
+  if dir.len > 0 or ext.len < 2 or name.len > maxNameLength + 8 or not isFileStem(base):
+    return
+  for k in UserFile:
+    if ext[1 .. ^1] == $k:
+      return some(k)
 
 func isCacheFileName*(name: string): bool =
-  ## Whether `name` (as it arrives in a URL) is the name of a file this module
-  ## would make: a plain file name, with an allowed extension.  The server serves
-  ## nothing else.
-  let (dir, base, ext) = splitFile(name)
-  if dir.len > 0 or ext.len < 2 or ext[1 .. ^1] notin extensions:
-    return false
-  if name.len > maxNameLength + 8:
-    return false
-  isFileStem(base)
+  ## Whether `name` is the name of a file this module would make (`userFileOf`).
+  userFileOf(name).isSome
 
 func cachePath*(nchCache, xdgCache, home: Option[string]): Option[string] =
   ## The cache directory, given $NCH_CACHE, $XDG_CACHE_HOME and the home
