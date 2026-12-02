@@ -113,13 +113,13 @@ suite "climbs params: criteria":
     check l.search.kind == seFound and l.search.select and l.attempts.verbose
     let c = l.criteria
     check c.names == @["Farellones", "62"] and c.ridden and c.categories == @["HC", "1"]
-    check c.start.kind == nkPoint and c.start.lat == -33.42 and c.start.lon == -70.63 and
-      c.startKm == 5.0 and c.passes.kind == nkNone
+    check c.start == some(Locus(kind: loPoint, at: (lon: -70.63, lat: -33.42))) and
+      c.startKm == 5.0 and c.passes.isNone
 
   test "--near takes a place's name, and the radius has a default":
     let c = parseArgs(@["--near", "Providencia"]).params.list.criteria
-    check c.passes.kind == nkPlace and c.passes.place == "Providencia" and
-      c.passKm == defaultPassRadius.inKm and c.start.kind == nkNone
+    check c.passes == some(Locus(kind: loName, name: "Providencia")) and
+      c.passKm == defaultPassRadius.inKm and c.start.isNone
     check parseArgs(@["--from", "0,0"]).params.list.criteria.startKm ==
       defaultStartRadius.inKm
 

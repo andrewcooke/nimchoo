@@ -14,8 +14,8 @@ proc world(name: string): Session =
   discard ensureClimbs(s)
   s
 
-proc point(lat, lon: float): Spot =
-  Spot(kind: nkPoint, lat: lat, lon: lon)
+proc point(lat, lon: float): Option[Locus] =
+  some(Locus(kind: loPoint, at: (lon: lon, lat: lat)))
 
 suite "climbs: the climbs that criteria find":
   test "with none, every climb; a retired one never":
@@ -66,7 +66,8 @@ suite "climbs: the climbs that criteria find":
         pop = pop,
         lon = lon,
       )
-    let f = foundClimbs(s, ClimbCriteria(start: Spot(kind: nkPlace, place: "pico")))
+    let f =
+      foundClimbs(s, ClimbCriteria(start: some(Locus(kind: loName, name: "pico"))))
     check f.ids.len == 1
       # (Pico, the whole name, is 4,000 km away; Pico Alto, a word, is at the climb's start)
     check "Pico Alto" in f.notes[0] and "a word of its name" in f.notes[0]

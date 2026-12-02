@@ -64,7 +64,7 @@ type
     help: bool
     zone: Timezone
     offered: seq[Criterion] ## the criteria other packages offer
-    where: Where ## --from, --near and --radius
+    where: Where[Spot] ## --from, --near and --radius
     criteriaGiven: bool ## some option other than those that say what to display
 
 func takeCount(p: var ListState, name, value: string, oldest: bool): Problem =
@@ -482,24 +482,27 @@ proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
   var inv = 0
   while inv < result.opts.len and "--invert" notin result.opts[inv].names:
     inc inv
-  for k, o in nearOptions(ListState, where, "activities", true):
+  for k, o in nearOptions(ListState, where, "activities"):
     result.opts.insert(o, inv + k)
 
-func placeOf(spot: Spot): Option[Place] =
+func placeOf(spot: Option[Spot]): Option[Place] =
   ## What `--from` or `--near` said (none: it was not given).
-  case spot.kind
-  of nkNone:
-    none(Place)
-  of nkPoint:
-    some(Place(kind: plPoint, lat: spot.lat, lon: spot.lon))
-  of nkPlace:
-    some(Place(kind: plPlace, name: spot.place))
-  of nkLatest:
+  if spot.isNone:
+    return none(Place)
+  let s = spot.get
+  case s.kind
+  of spLocus:
+    case s.locus.kind
+    of loPoint:
+      some(Place(kind: plPoint, lat: s.locus.at.lat, lon: s.locus.at.lon))
+    of loName:
+      some(Place(kind: plPlace, name: s.locus.name))
+  of spLatest:
     some(Place(kind: plReferent, refers: rfLatest))
-  of nkPrevious:
+  of spPrevious:
     some(Place(kind: plReferent, refers: rfPrevious))
 
-func filtersOf(c: Collected, w: Where): seq[Filter] =
+func filtersOf(c: Collected, w: Where[Spot]): seq[Filter] =
   ## The criteria that were given, each once.
   if c.names.values.len > 0 or c.names.refers.isSome or c.names.none:
     result.add Filter(kind: ftNames, listed: c.names)
@@ -544,7 +547,7 @@ func finish(mode: ActivityMode, st: ListState): Parsed[Request] =
       some(Limit(kind: lkOldest, count: st.oldest.get))
     else:
       none(Limit)
-  let search = searchOf(st.steps, criteria = st.criteriaGiven or w.given)
+  let search = searchOf(st.steps, criteria = st.criteriaGiven or w.given())
   let action =
     case mode
     of amDelete:

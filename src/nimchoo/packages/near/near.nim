@@ -11,23 +11,51 @@ import ../util/args/args
 {.push raises: [].}
 
 type
-  NearKind* = enum
-    nkNone
-    nkPoint
-    nkPlace ## a place by its name, found when the command runs (`names/places`)
-    nkLatest
-    nkPrevious
+  LocusKind* = enum
+    loPoint
+    loName ## a place by its name, found when the command runs (`names/places`)
 
-  Spot* = object ## a point as given to `--from` or `--near`
-    kind*: NearKind
-    lat*, lon*: float ## for nkPoint
-    place*: string ## for nkPlace: the name as given
+  Locus* = object
+    ## a point, or a place by its name: what `--from`, `--near` (and `landmarks --at`) say
+    case kind*: LocusKind
+    of loPoint:
+      at*: Position
+    of loName:
+      name*: string ## as given
 
-  Where* = object ## what `--from`, `--near` and `--radius` said
-    start*: Spot ## `--from`
-    passes*: Spot ## `--near`
+  SpotKind* = enum
+    spLocus
+    spLatest ## where the latest activity started
+    spPrevious ## where the previous one started
+
+  Spot* = object
+    ## a point as `--from` and `--near` read it where `latest` and `previous` may be given (activities)
+    case kind*: SpotKind
+    of spLocus:
+      locus*: Locus
+    of spLatest, spPrevious:
+      discard
+
+  Where*[S] = object
+    ## What `--from`, `--near` and `--radius` said: `S` is `Spot` where `latest` and `previous` may be given, else `Locus`.
+    start*: Option[S] ## `--from`
+    passes*: Option[S] ## `--near`
     radius*: Option[Distance] ## `--radius` (none: each its default)
-    given*: bool ## one of the three was
+
+func `==`*(a, b: Locus): bool =
+  ## The same point, or the same name (a variant has no `==` of its own).
+  a.kind == b.kind and (
+    case a.kind
+    of loPoint: a.at == b.at
+    of loName: a.name == b.name
+  )
+
+func `==`*(a, b: Spot): bool =
+  a.kind == b.kind and (a.kind != spLocus or a.locus == b.locus)
+
+func given*[S](w: Where[S]): bool =
+  ## Whether any of the three was given.
+  w.start.isSome or w.passes.isSome or w.radius.isSome
 
 const
   defaultStartRadius* = Distance(10_000.0) ## the radius of `--from`: a start within this
@@ -42,42 +70,55 @@ func passKm*(radius: Option[Distance]): float =
   ## The radius of `--near`, in kilometres.
   radius.get(defaultPassRadius).inKm
 
-func parseSpot*(v: string, references: bool): Option[Spot] =
-  ## `LAT,LON` or a place's name; with `references`, `latest` or `previous` too (any case).  What looks like a number is a
-  ## position written wrongly, not a name: none.
-  if references and v.toLowerAscii == "latest":
-    return some(Spot(kind: nkLatest))
-  if references and v.toLowerAscii == "previous":
-    return some(Spot(kind: nkPrevious))
+func parseLocus*(v: string): Option[Locus] =
+  ## `LAT,LON` or a place's name.  What is only numbers (digits, signs, points, commas and spaces), or starts as a number
+  ## and has a comma, is a position written wrongly, not a name: none.  ("25 de Mayo" is a name; "1x,2" is not.)
   let pos = parsePosition(v)
   if pos.isSome:
-    return some(Spot(kind: nkPoint, lat: pos.get.lat, lon: pos.get.lon))
-  if v.strip.len > 0 and v[0] notin {'0' .. '9', '-', '+', '.'}:
-    return some(Spot(kind: nkPlace, place: v.strip))
-  none(Spot)
+    return some(Locus(kind: loPoint, at: pos.get))
+  let t = v.strip
+  let numeric = {'0' .. '9', '-', '+', '.'}
+  if t.len == 0 or t.allCharsInSet(numeric + {',', ' '}) or
+      (t[0] in numeric and ',' in t):
+    return
+  some(Locus(kind: loName, name: t))
+
+func parseSpot*(v: string): Option[Spot] =
+  ## `latest` or `previous` (any case), or what `parseLocus` reads.
+  if v.toLowerAscii == "latest":
+    return some(Spot(kind: spLatest))
+  if v.toLowerAscii == "previous":
+    return some(Spot(kind: spPrevious))
+  let l = parseLocus(v)
+  if l.isSome:
+    return some(Spot(kind: spLocus, locus: l.get))
 
 func spotHelp*(references: bool): string =
   ## What may be typed for a point, for a problem.
   if references:
-    "use 38.72,-9.14, a place's name, latest or previous"
+    "use -33.42,-70.63, a place's name, latest or previous"
   else:
     "use -33.42,-70.63 or a place's name"
 
-func takeSpot(w: var Where, v: string, passes, references: bool): Problem =
+func parsedAs(v: string, _: typedesc[Spot]): Option[Spot] =
+  parseSpot(v)
+
+func parsedAs(v: string, _: typedesc[Locus]): Option[Locus] =
+  parseLocus(v)
+
+func takeSpot[S](w: var Where[S], v: string, passes: bool): Problem =
   ## `--from SPOT` (where the thing starts), `--near SPOT` (a point its route passes).
-  w.given = true
-  let spot = parseSpot(v, references)
+  let spot = parsedAs(v, S)
   if spot.isNone:
-    return refuse(~"cannot read the position '{v}' ({spotHelp(references)})")
+    return refuse(~"cannot read the position '{v}' ({spotHelp(S is Spot)})")
   if passes:
-    w.passes = spot.get
+    w.passes = spot
   else:
-    w.start = spot.get
+    w.start = spot
   fine
 
-func takeRadius*(w: var Where, v: string): Problem =
+func takeRadius*[S](w: var Where[S], v: string): Problem =
   ## `--radius DISTANCE`: more than zero, with its unit.
-  w.given = true
   let r = parseDistance(v)
   if r.isNone:
     return refuse(
@@ -86,10 +127,10 @@ func takeRadius*(w: var Where, v: string): Problem =
   w.radius = r
   fine
 
-func settle*(w: var Where) =
+func settle*(w: var Where[Spot]) =
   ## `--radius` alone means `--from latest` (the activities, whose modes allow it alone: elsewhere they refuse it).
-  if w.radius.isSome and w.start.kind == nkNone and w.passes.kind == nkNone:
-    w.start = Spot(kind: nkLatest)
+  if w.radius.isSome and w.start.isNone and w.passes.isNone:
+    w.start = some(Spot(kind: spLatest))
 
 func nearHelp*(thing: string, references: bool): array[3, Line] =
   ## The help of `--from`, `--near` and `--radius`.  `thing` is what is searched ("activities", "the climbs"); with
@@ -157,11 +198,11 @@ func placePiece*(references: bool): Piece =
   let m = pointMetavar(references)
   piece("PLACE", "[--from " & m & "] [--near " & m & "]", ~"`--from` or `--near`")
 
-template nearOptions*(
-    P: typedesc, field: untyped, thing: string, references: bool
-): seq[Opt[P]] =
-  ## The three options on the field `field` (a `Where`) of the builder `P`.
+template nearOptions*(P: typedesc, field: untyped, thing: string): seq[Opt[P]] =
+  ## The three options on the field `field` (a `Where`) of the builder `P`; `latest` and `previous` are offered when it is a
+  ## `Where[Spot]`.
   block:
+    const references = typeof(default(P).field) is Where[Spot]
     let texts = nearHelp(thing, references)
     @[
       custom(
@@ -170,7 +211,7 @@ template nearOptions*(
         true,
         pointMetavar(references),
         texts[0],
-        body = takeSpot(p.field, value, false, references),
+        body = takeSpot(p.field, value, false),
       ),
       custom(
         P,
@@ -178,7 +219,7 @@ template nearOptions*(
         true,
         pointMetavar(references),
         texts[1],
-        body = takeSpot(p.field, value, true, references),
+        body = takeSpot(p.field, value, true),
       ),
       custom(
         P, ["--radius"], true, "DISTANCE", texts[2], body = takeRadius(p.field, value)

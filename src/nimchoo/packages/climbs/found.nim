@@ -2,7 +2,7 @@
 ## are matched as they are shown, with their numbers, so those are found first: `attempts.namedClimbs`).  Retired climbs are
 ## never found, as they are in no list.
 
-import std/json
+import std/[json, options]
 import ../../core/errors
 import ../db/[sqltext, statement]
 import ../selection/selection
@@ -79,16 +79,16 @@ proc foundClimbs*(
     conditions.add sqlOf("s.category in (select value from json_each(:categories))")
       .with("categories", $(%c.categories))
   for (near, passes) in [(c.start, false), (c.passes, true)]:
-    if near.kind == nkNone:
+    if near.isNone:
       continue
-    let n = near
+    let n = near.get
     let km = if passes: c.passKm else: c.startKm
     var (lat, lon) = (0.0, 0.0)
     var said = ""
     case n.kind
-    of nkPoint:
-      (lat, lon) = (n.lat, n.lon)
-    of nkPlace:
+    of loPoint:
+      (lat, lon) = (n.at.lat, n.at.lon)
+    of loName:
       let before = conditions
       let passing = passes # (a copy: the loop's own cannot be captured)
       let finds = proc(lat, lon: float): bool {.closure, raises: [StoreError].} =
@@ -99,11 +99,9 @@ proc foundClimbs*(
               st, before & @[placeCondition(passing, lat, lon, km)], among, false
             ) & ")",
         ) == 1
-      let p = placeNamed(st, n.place, finds)
+      let p = placeNamed(st, n.name, finds)
       (lat, lon) = (p.lat, p.lon)
       said = p.said
-    of nkNone, nkLatest, nkPrevious:
-      raiseAssert "climbs read no latest or previous"
     result.notes.add nearNote(passes, lat, lon, said, km)
     conditions.add placeCondition(passes, lat, lon, km)
   var query = searchOf(st, conditions, among, c.invert)

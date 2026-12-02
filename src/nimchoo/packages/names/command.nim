@@ -61,18 +61,16 @@ func landmarkLines(rows: seq[Landmark], room: Room): seq[Line] =
   ruled(@["landmark", "position", "radius"], cells, room, right = {2})
 
 proc resolved(
-    st: Store, spot: Spot
+    st: Store, spot: Locus
 ): tuple[pos: Position, said: string] {.raises: [StoreError].} =
   ## A position as given: itself, or the place the name means (there is no search to try: the likeliest, `names/places`:
   ## `places.placeNamed`), with a note of which, in brackets, to say.
   case spot.kind
-  of nkPoint:
-    (pos: (lon: spot.lon, lat: spot.lat), said: "")
-  of nkPlace:
-    let p = placeNamed(st, spot.place)
+  of loPoint:
+    (pos: spot.at, said: "")
+  of loName:
+    let p = placeNamed(st, spot.name)
     (pos: (lon: p.lon, lat: p.lat), said: " (" & p.said & ")")
-  of nkNone, nkLatest, nkPrevious:
-    raiseAssert "landmarks read a position or a place's name only"
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch landmarks ARGS`; returns the exit status.

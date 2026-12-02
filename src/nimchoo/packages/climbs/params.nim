@@ -28,8 +28,8 @@ type
     ## which climbs: each criterion given narrows them (all of them, with `--invert`, widen)
     names*: seq[string] ## whose name holds any of these texts
     ridden*: bool ## that the selected activities went up
-    start*: Spot ## that start near a point (`--from`; none: nkNone)
-    passes*: Spot ## whose line passes near a point (`--near`)
+    start*: Option[Locus] ## that start near a point (`--from`)
+    passes*: Option[Locus] ## whose line passes near a point (`--near`)
     radius*: Option[Distance] ## `--radius` (none: each its default)
     categories*: seq[string] ## of these categories (`categoryNames`)
     invert*: bool ## those the others do NOT find
@@ -82,7 +82,7 @@ type
     steps: Steps ## --all, --select, --also, --within
     name, rename: string
     names, categories: seq[string]
-    where: Where ## `--from`, `--near`, `--radius`
+    where: Where[Locus] ## `--from`, `--near`, `--radius`
 
 func nameProblem*(s: string): Option[string] =
   ## What is wrong with `s` as the name of a climb; none if it can be one.
@@ -253,12 +253,12 @@ func climbSpec*(): Spec[Raw] =
   var at = 0 # (the place options go before --categories)
   while at < result.opts.len and "--categories" notin result.opts[at].names:
     inc at
-  for k, o in nearOptions(Raw, where, "the climbs", false):
+  for k, o in nearOptions(Raw, where, "the climbs"):
     result.opts.insert(o, at + k)
 
 func given*(c: ClimbCriteria): bool =
   ## Whether any criterion is given (none: every climb, `--all`).
-  c.names.len > 0 or c.ridden or c.start.kind != nkNone or c.passes.kind != nkNone or
+  c.names.len > 0 or c.ridden or c.start.isSome or c.passes.isSome or
     c.categories.len > 0
 
 func startKm*(c: ClimbCriteria): float =

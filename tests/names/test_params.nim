@@ -1,4 +1,5 @@
 import std/[strutils, unittest]
+import nimchoo/packages/near/near
 import nimchoo/packages/names/params
 import nimchoo/packages/util/args/args
 
@@ -12,8 +13,8 @@ suite "landmark: the command line":
       s.suggest.text == "yerba"
     let n = parseArgs(@["--near", "-33.344,-70.364"]).params
     check n.action == laNear and n.suggest.kind == skNear
-    check abs(n.suggest.near.lon + 70.364) < 1e-9 and
-      abs(n.suggest.near.lat + 33.344) < 1e-9
+    check abs(n.suggest.near.at.lon + 70.364) < 1e-9 and
+      abs(n.suggest.near.at.lat + 33.344) < 1e-9
   test "adding from a suggestion, or at a position":
     let a = parseArgs(
       @["--add", "Yerba Loca", "--search", "yerba", "--pick", "2", "--size", "1500m"]
@@ -43,8 +44,8 @@ suite "landmark: the command line":
       )
   test "--near and --at take a place's name too":
     let a = parseArgs(@["--add", "X", "--at", "Providencia"]).params
-    check a.placed.at == Spot(kind: nkPlace, place: "Providencia")
-    check parseArgs(@["--near", "Farellones"]).params.suggest.near.kind == nkPlace
+    check a.placed.at == Locus(kind: loName, name: "Providencia")
+    check parseArgs(@["--near", "Farellones"]).params.suggest.near.kind == loName
     check parseArgs(@["--near", "1x,2"]).problem.contains("--near")
     check parseArgs(@["--add", "X", "--at", "5"]).problem.contains("--at")
   test "-y answers the question, as for every command":
