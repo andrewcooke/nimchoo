@@ -34,10 +34,7 @@ proc resolveClimbs(
   var ids: seq[int64]
   for (t, hits) in climbsNamed(st, texts, retiredToo = true):
     if hits.len == 0:
-      raiseStore(
-        "no climb has '" & t &
-          "' in its name or is numbered so (`nch climbs --all` lists them)"
-      )
+      raiseStore(noClimbNamed(t, retiredToo = true))
     for id in hits:
       if id notin ids:
         ids.add id

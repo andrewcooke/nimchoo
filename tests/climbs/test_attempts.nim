@@ -1,7 +1,7 @@
 import ../support/rooms
 import nimchoo/packages/user/session
 import nimchoo/packages/db/statement
-import nimchoo/core/ids
+import nimchoo/core/[errors, ids]
 import std/[sequtils, strutils, times, unittest]
 import nimchoo/packages/climbs/[attempts, found, params]
 import nimchoo/packages/climbs/report
@@ -86,7 +86,8 @@ suite "attempts: from the tables":
     check ridden(s).len == 1
     s.db.execute("update sector set retired = 1")
     check ridden(s).len == 0
-    check namedClimbs(s, @["unnamed"]).len == 0
+    expect StoreError: # (retired: not found by --names)
+      discard namedClimbs(s, @["unnamed"])
   test "--names: the climbs whose shown name holds the text, case and accents ignored":
     let s = world("attempts-name")
     defer:
@@ -94,7 +95,11 @@ suite "attempts: from the tables":
     s.db.execute("update sector set name = 'Cuesta Chacabuco', manual = 1")
     check namedClimbs(s, @["chacabuco"]).len == 1
     check namedClimbs(s, @["CUESTA"]).len == 1
-    check namedClimbs(s, @["nothing", "cuesta"]).len == 1
+    try:
+      discard namedClimbs(s, @["nothing", "cuesta"])
+      check false
+    except StoreError as e:
+      check "'nothing'" in e.msg # (refused, as `activities --climbs` refuses it)
     s.db.execute("delete from activity_selection") # (the selection is not looked at)
     check namedClimbs(s, @["cuesta"]).len == 1
   test "--names: a whole number that no name holds is a climb's number; a name that holds it wins":
@@ -103,7 +108,8 @@ suite "attempts: from the tables":
       s.close()
     let id = s.db.scalar(int64, "select id from sector")
     check namedClimbs(s, @[$id]) == @[id]
-    check namedClimbs(s, @["99999"]).len == 0
+    expect StoreError:
+      discard namedClimbs(s, @["99999"])
     s.db.execute("update sector set name = 'Ruta " & $id & "', manual = 1")
     check namedClimbs(s, @[$id]) == @[id] # (found by name now)
 

@@ -155,7 +155,7 @@ func climbSpec*(): Spec[Raw] =
           ["--names"],
           takeNames,
           "TEXT...",
-          ~"the climbs whose name holds any of the texts (case and accents do not matter; the number counts: `--names farellones₂`, which `--names \"farellones 2\"` also means); a whole number that no name holds is a climb's number (`--names 62`)",
+          ~"the climbs whose name holds any of the texts (case and accents do not matter; the number counts: `--names farellones₂`, which `--names \"farellones 2\"` also means); a whole number that no name holds is a climb's number (`--names 62`).  It is an error if no climb has a text",
         ),
         flag(
           Raw,

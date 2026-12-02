@@ -63,6 +63,11 @@ proc climbsNamed*(
         hits.add n.get
     result.add (t, hits)
 
+func noClimbNamed*(text: string, retiredToo: bool): string =
+  ## The error when no climb matches a text (`climbsNamed`).
+  let which = if retiredToo: "no climb" else: "no climb that is not retired"
+  fmt"{which} has '{text}' in its name or is numbered so (`nch climbs --all` lists them)"
+
 proc countRetired*(st: Store): int {.raises: [StoreError].} =
   ## How many climbs are retired (hidden).
   st.db.scalar(int, "select count(*) from sector where retired = 1")

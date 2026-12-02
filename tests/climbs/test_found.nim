@@ -1,4 +1,5 @@
 import std/[options, strutils, unittest]
+import nimchoo/core/errors
 import nimchoo/packages/db/statement
 import nimchoo/packages/user/session
 import nimchoo/packages/climbs/[found, params, work]
@@ -96,8 +97,10 @@ suite "climbs: the climbs that criteria find":
     check foundClimbs(s, ClimbCriteria(categories: @["HC"])).ids.len ==
       (if category == "HC": 1 else: 0)
     check foundClimbs(s, ClimbCriteria(names: @["unnamed"])).ids.len == 1
-    check foundClimbs(s, ClimbCriteria(names: @["nonesuch"])).ids.len == 0
-    check foundClimbs(s, ClimbCriteria(names: @["nonesuch"], invert: true)).ids.len == 1
+    expect StoreError:
+      discard foundClimbs(s, ClimbCriteria(names: @["nonesuch"]))
+    expect StoreError:
+      discard foundClimbs(s, ClimbCriteria(names: @["nonesuch"], invert: true))
     check foundClimbs(
       s, ClimbCriteria(names: @["unnamed"], categories: @["HC", category], invert: true)
     ).ids.len == 0

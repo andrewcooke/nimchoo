@@ -63,14 +63,14 @@ suite "nch climbs":
     check added.count("climb_selection") == 1
     added.close()
 
-  test "--names looks at all the climbs; no climb of that name is said, and is no failure":
+  test "--names looks at all the climbs; a text that no climb has is refused, as `activities --climbs` refuses it":
     let s = fresh("command-name")
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
     let path = s.path
     s.close()
     check climbsCommand.run(testGlobals(path), @["--names", "unnamed"]) == exitOk
       # (nothing is selected)
-    check climbsCommand.run(testGlobals(path), @["--names", "nonesuch"]) == exitOk
+    check climbsCommand.run(testGlobals(path), @["--names", "nonesuch"]) == exitFailure
 
   test "--all --delete: nothing without -y; with -y the climbs and their efforts go, the rides stay, and they come back":
     let s = fresh("command-delete")
