@@ -102,9 +102,9 @@ to what the data say.
 12. **What is not worked out is worked out before drawing** (climbs, impulses), with progress, through the views' `prepare`.
 13. The order with no list in the profile: the sections by name (the title line is not one).
 
-**Still open:**
+**To build, as each is ready** (which sections exist, not their order on the page):
 
-* The first sections: climbs (`climbs`), zones (from the profile, the package to decide), the impulse with fitness,
+* climbs (`climbs`), zones (from the profile, the package to decide), the impulse with fitness,
   fatigue and form (`ff`), the totals (part B; the climb could come early, from the profile of the blend).
 
 ## How they depend on each other, and an order
