@@ -112,10 +112,11 @@ proc usageText(room: Room): seq[Line] =
   )
 
 proc withRegistry(g: Globals): Globals =
-  ## `g` with what the whole program has: the extensions and the access model of the registry.
+  ## `g` with what the whole program has: the extensions, the access model and the names of the commands of the registry.
   result = g
   result.extensions = registry.extensions
   result.access = allAccess
+  result.commandNames = allCommands.mapIt(it.name)
 
 proc main(): int {.raises: [].} =
   let args = commandLineParams()
@@ -176,7 +177,6 @@ proc main(): int {.raises: [].} =
       ~"`{unread.get}` has no part in this command (see `nch {name} -h`)",
     )
   g.leading = args[0 ..< i]
-  g.commandNames = allCommands.mapIt(it.name)
   if name != "log": # (reading the log is not logged)
     let path = envLogPath()
     if path.isSome:

@@ -31,30 +31,37 @@ proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
   usageOf(commandName, headOptions, logSpec().argsDoc, room, intro, notes)
 
-proc show*(path: string, f: Filter): tuple[lines: seq[Line], problem: string] =
+type Shown* = object ## What `nch log` shows: the lines, or what is wrong.
+  case found*: bool
+  of true:
+    lines*: seq[Line]
+  of false:
+    problem*: string
+
+proc show*(path: string, f: Filter): Shown =
   ## The lines to print for the log at `path` (the level and event words in their styles), or what is wrong.
   if not fileExists(path):
-    result.problem = "no log at " & path & " yet"
-    return
+    return Shown(found: false, problem: "no log at " & path & " yet")
   var all: seq[LogLine]
   try:
     for l in lines(path):
       all.add parseLine(l)
   except IOError as e:
-    result.problem = "cannot read " & path & ": " & e.msg
-    return
+    return Shown(found: false, problem: "cannot read " & path & ": " & e.msg)
   let s = select(all, f)
   if s.noRun:
-    result.problem =
-      "no run of " & (
-        if f.commands.len > 0: f.commands.join(" or ")
-        else: "any command"
-      ) & " in the log" & (
-        if all.anyIt(it.fields.isNone):
-        " (lines from before the log's current format are not recognised)"
-        else: ""
-      )
-    return
+    return Shown(
+      found: false,
+      problem:
+        "no run of " &
+        (if f.commands.len > 0: f.commands.join(" or ")
+        else: "any command") & " in the log" & (
+          if all.anyIt(it.fields.isNone):
+          " (lines from before the log's current format are not recognised)"
+          else: ""
+        ),
+    )
+  result = Shown(found: true)
   for l in s.lines:
     result.lines.add styled(l)
 
@@ -80,7 +87,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       ~"logging is switched off (NCH_LOG is empty, or there is no home directory)",
     )
   let r = show(path.get, p.filter)
-  if r.problem.len > 0:
+  if not r.found:
     return failure(g, "nch log", r.problem)
   g.showAll(osOut, r.lines)
   exitOk

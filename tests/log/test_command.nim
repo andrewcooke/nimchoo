@@ -5,7 +5,7 @@ import nimchoo/packages/util/args/args
 import nimchoo/core/logfile
 import nimchoo/packages/ui/vocabulary
 import nimchoo/packages/log/lines
-import nimchoo/core/[line, theme]
+import nimchoo/core/[globals, line, optdoc, theme]
 import nimchoo/packages/ui/style
 
 let colour = Paint(theme: parseTheme("bad fg=red weight=bold"), colour: true)
@@ -50,6 +50,11 @@ suite "nch log: the command line":
     check parseArgs(@["-n", "x"], commands).problem.contains("number of lines")
     check parseArgs(@["--bogus"], commands).problem.contains("unexpected option")
     check parseArgs(@["-h"], commands).help
+  test "NAME is completed: the commands and the events":
+    let offer = logSpec().argsDoc.positional.completion
+    check offer.kind == ckDynamic
+    check offer.provide(Globals(commandNames: commands), "a") ==
+      @["activities", "advisory"]
 
 suite "nch log: showing":
   test "the lines, plain without colour":

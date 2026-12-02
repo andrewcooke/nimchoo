@@ -1,7 +1,7 @@
 ## The command line of `nch log`, parsed.  Pure.
 
 import std/[options, strutils]
-import ../../core/logfile
+import ../../core/[globals, logfile]
 import ../ui/vocabulary
 import ../util/args/args
 import ./lines
@@ -37,6 +37,15 @@ proc takeLogName(p: var Raw, arg: string): Problem {.nimcall, raises: [].} =
     return refuse(~"'{arg}' is neither a command nor an event ({names(p.known)})")
   fine
 
+proc completeNames(g: Globals, typed: string): seq[string] {.nimcall, raises: [].} =
+  ## The commands and events whose names start with what is typed: what the shell may offer for NAME.
+  for c in g.commandNames:
+    if c.startsWith(typed):
+      result.add c
+  for e in LogEvent:
+    if ($e).startsWith(typed):
+      result.add $e
+
 func logSpec*(): Spec[Raw] =
   ## The options of `nch log`, and its mode; the words that name commands and events are the positional arguments.
   Spec[Raw](
@@ -67,7 +76,7 @@ func logSpec*(): Spec[Raw] =
       ),
       helpFlag(Raw),
     ],
-    positionalDoc: PositionalDoc(name: "NAME"),
+    positionalDoc: PositionalDoc(name: "NAME", completion: completesFrom(completeNames)),
     positional: takeLogName,
   )
 

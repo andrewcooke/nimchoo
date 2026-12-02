@@ -63,14 +63,14 @@ func select*(lines: seq[LogLine], f: Filter): Selected =
   if f.count.isSome and result.lines.len > f.count.get:
     result.lines = result.lines[result.lines.len - f.count.get .. ^1]
 
-func levelStyle*(level: string): StyleName =
+func levelStyle*(level: Level): StyleName =
   ## ERROR bad, WARN a warning, INFO hidden: the quiet ordinary lines, and the ones that need a look.
   case level
-  of "ERROR":
+  of lvError:
     styleName"bad"
-  of "WARN":
+  of lvWarn:
     styleName"warn"
-  else:
+  of lvInfo:
     styleName"hide"
 
 func styled*(l: LogLine): Line =
@@ -79,5 +79,5 @@ func styled*(l: LogLine): Line =
   if l.fields.isNone:
     return plain(l.raw)
   let f = l.fields.get
-  let level = levelStyle(l.raw[f.levelStart ..< f.levelEnd])
+  let level = levelStyle(f.level)
   ~"{l.raw[0 ..< f.levelStart]}<{level} {l.raw[f.levelStart ..< f.levelEnd]}>{l.raw[f.levelEnd ..< f.eventStart]}<{f.event} {l.raw[f.eventStart ..< f.eventEnd]}>{l.raw[f.eventEnd .. ^1]}"

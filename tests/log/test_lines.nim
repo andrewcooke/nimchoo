@@ -1,4 +1,5 @@
 import std/[options, unittest]
+import nimchoo/core/logfile
 import nimchoo/packages/log/lines
 import nimchoo/packages/ui/style
 import nimchoo/packages/ui/vocabulary
@@ -92,13 +93,13 @@ suite "log lines: styling":
     check line.len == 5
     check line[3].text == "duplicate" and line[3].styles == @[style(leDuplicate)]
     check line[0].styles.len == 0 and line[2].styles.len == 0 and line[4].styles.len == 0
-    check line[1].text == "INFO" and line[1].styles == @[levelStyle("INFO")]
+    check line[1].text == "INFO" and line[1].styles == @[levelStyle(lvInfo)]
   test "the level has its own style: ERROR bad, WARN a warning, INFO hidden":
-    check $levelStyle("ERROR") == "bad"
-    check $levelStyle("WARN") == "warn"
-    check $levelStyle("INFO") == "hide"
+    check $levelStyle(lvError) == "bad"
+    check $levelStyle(lvWarn) == "warn"
+    check $levelStyle(lvInfo) == "hide"
     check styled(parseLine(fail1))[1].text == "ERROR" and
-      styled(parseLine(fail1))[1].styles == @[levelStyle("ERROR")]
+      styled(parseLine(fail1))[1].styles == @[levelStyle(lvError)]
   test "each event gets its own style":
     check styled(parseLine(fail1))[3].styles == @[style(leFailed)]
     check styled(parseLine(adv2))[3].styles == @[style(leAdvisory)]
