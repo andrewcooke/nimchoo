@@ -39,5 +39,5 @@ proc storeTerrain(
 let storeNewTerrain* = AfterImport(
   run: storeTerrain,
   failed:
-    "the terrain heights of the new activities could not be stored (the next `nch import` tries again)",
+    "the terrain heights of the activities that lack them could not be stored (the next `nch import` tries again)",
 ) ## after an import: the terrain heights of the activities that lack them

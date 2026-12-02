@@ -97,7 +97,7 @@ proc bindInt*(s: Stmt, i: int, v: AnyId) {.raises: [StoreError].} =
   s.bindInt(i, int64(v))
 
 proc bindReal*(s: Stmt, i: int, v: float) {.raises: [StoreError].} =
-  ## Bind a real number to parameter `i`; an absent one binds nothing (the parameter stays null).
+  ## Bind a real number to parameter `i`.
   if bind_double(s.raw, int32(i), v) != SQLITE_OK:
     fail(s.db, "cannot bind")
 

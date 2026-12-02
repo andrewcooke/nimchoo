@@ -1,4 +1,4 @@
-## Naming an activity (see TODO.md, "Names refactor and activity naming").  From the route alone:
+## Naming an activity, from the route alone:
 ##
 ##   shape (shape.nim)        name
 ##   out and back             "<destination> and back"      the destination is where the ride turns round
@@ -10,7 +10,7 @@
 ## and a START place of its own, for finding rides from somewhere: the nearest populated place within 5 km, "near ..." out
 ## to 20 km, none beyond.  Both are text, "" when there is nothing to say.
 ##
-## Destination and feature are found the same way: a landmark of the author's own (landmark/) comes first; else, for a
+## Destination and feature are found the same way: a landmark of the author's own (`landmarks.nim`) comes first; else, for a
 ## destination, anything within 700 m of the turning point; else within half the distance out (at least 1.5 km).  Among
 ## the features found the kinds go in a fixed order (town, section of a town, park or reserve, lake, range / valley / ...,
 ## farm or bridge) and the first kind that has anything wins; within a kind the closest.  A feature along a route is one

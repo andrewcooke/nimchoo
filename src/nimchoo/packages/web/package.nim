@@ -9,13 +9,13 @@
 ## allow; values of the kind a cache file name can hold.  The command runs as
 ## `nch COMMAND --worker ARGS` in a child process, which makes the files again from the data as they are (a view is live: nothing is
 ## pinned in an address) and says which the page is.  The commands serve their pages by default; `--file` makes the files only.
-## Every page is served by one server (`launch.nim`): the first `nch map` (or `nch ff`) serves and stays running (in a terminal of
+## Every page is served by one server (`launch.nim`): the first view (`nch map`, `nch plot`) serves and stays running (in a terminal of
 ## its own, or with `&`); a later one finds it (`/status`, which answers only to the token in an `X-Nch-Token` header, never
 ## to a page's cookie), opens its page there and returns; `--start` starts the server without opening the browser, `--stop`
 ## stops it from anywhere (`/stop`).  The libraries the pages
 ## load from a CDN, with their integrity hashes, are in `libraries.cdn` (built in, beside this file, and kept in the cache's
 ## `system/` part, where it can be edited).  The extension point `web/pages` is defined here; `map`
-## `ff` and `plot` contribute (the views share what they do with the web options: `view.nim`).
+## and `plot` contribute (the views share what they do with the web options: `view.nim`).
 
 import ../../core/manifest
 import ./request

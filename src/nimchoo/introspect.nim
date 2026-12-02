@@ -102,15 +102,10 @@ func packagesSpec*(): Spec[Raw] =
       customFlag(
         Raw,
         ["--graph"],
-        ~"the tree of what package NAME depends on, breadth first: what it uses itself, then what those add, and so on",
+        ~"the tree of what PACKAGE depends on, breadth first: what it uses itself, then what those add, and so on",
         body = fine, # (the mode says it)
       ),
-      flag(
-        Raw,
-        ["--reverse"],
-        reverse,
-        ~"(with `--graph NAME`) the tree of what depends on NAME instead",
-      ),
+      flag(Raw, ["--reverse"], reverse, ~"the tree of what depends on PACKAGE instead"),
       helpFlag(Raw),
     ],
     positionalDoc:

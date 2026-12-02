@@ -15,7 +15,7 @@ tiles = https://tile.openstreetmap.org/{z}/{x}/{y}.png
 leaflet-heat-js = https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js
 leaflet-heat-js-hash = sha256-65UqrlgGoRAnKfKRuriH3eeDrOhZgZo1SCenduc+SGo=
 
-# d3 7.9.0 and Observable Plot 0.6.17: the chart of `nch ff`
+# d3 7.9.0 and Observable Plot 0.6.17: the chart of `nch plot`
 d3-js = https://unpkg.com/d3@7.9.0/dist/d3.min.js
 d3-js-hash = sha256-8glLv2FBs1lyLE/kVOtsSw8OQswQzHr5IfwVj864ZTk=
 plot-js = https://unpkg.com/@observablehq/plot@0.6.17/dist/plot.umd.min.js

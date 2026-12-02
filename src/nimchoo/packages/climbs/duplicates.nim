@@ -1,4 +1,4 @@
-## Climbs that are nearly the same: sectors of which at least four fifths of each lies within 25 m of the other
+## Climbs that are nearly the same: sectors of which more than four fifths of each lies within 25 m of the other
 ## (`overlap.nearCopies`; the looser `isRepeat`, half of each, is for deciding whether a newly found climb is one that is
 ## stored already, and would join a whole road of nested climbs into one group).  A ride that stops a little short of a
 ## climb's finish makes a climb of its own (see work.nim), so these happen.  The report puts them in groups, the most

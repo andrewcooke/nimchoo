@@ -162,7 +162,7 @@ func inBox*(idColumn, table, geomColumn, corners: string): string =
 
 func jsonList*(ids: openArray[int64]): string =
   ## The numbers as a JSON array, for a list of any length to be bound as ONE value:
-  ## `... in (select value from json_each(?))`.  (The sql text stays the same, whatever the list.)
+  ## `... in (select value from json_each(:ids))`.  (The sql text stays the same, whatever the list.)
   result = "["
   for i, id in ids:
     if i > 0:

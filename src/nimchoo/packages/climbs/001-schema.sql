@@ -37,8 +37,7 @@ create table effort (
   start_m real not null,              -- metres along the ride at the start gate
   primary key (sector_id, activity_id, start_epoch)) strict, without rowid;
 
--- Which activities have been looked at for climbs.  An activity with no positions or no altitude is recorded too: it is
--- not looked at again.  When the method changes, the database is rebuilt (dev/HISTORY.md).
+-- The activities looked at for climbs (one with no positions too), so that each is looked at once.
 create table climbs_done (
   activity_id integer primary key references activity(id) on delete cascade) strict, without rowid;
 

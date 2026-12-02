@@ -1,21 +1,8 @@
-## One command-line parser for all the commands.  A command describes its options as a list
-## (`Opt`s: the names, whether there is a value, what to do with it) and `parseOptions` does the
-## walking: the value that is missing, the option that is unknown, the arguments that are not
-## options.  What a value means stays with the command, in the small procs it hands over.
-##
-## An option also describes itself (`OptDoc`: names, the placeholder for its value, its help, what could complete it),
-## and the usage text is made from the descriptions (`usage.nim`), so the option list is written once.  A package that
-## offers an option to another's command (an activity criterion) hands over just the description.
-##
-## An option's `apply` returns `fine` if all is well, else `refuse(what is wrong)` (a sentence that does not
-## name the option: the parser adds `--name is ...` where it can, see `valueIs`).  A command's `parseArgs` gives a
-## `Parsed[T]`: help asked for, a problem, a number given without its unit (`pkUnit`: the options that have a default unit,
-## `withUnit`, read a bare number as if it had that unit and say so; `core/unitfix.nim` has what a command does about it), or parameters that are valid (a variant on the action, built by the command's
-## own `finish`; with modes, `parseModes` finds the mode first, and `finish` is given it).  An option is given at most
-## once; a list given twice is one list, its values in the order given, applied once (`applyList`), and it has a value
-## unless its arity is `aListOrNone`.  An option's `valid` (a `Check`) is applied to each value before the option sees
-## it, on the command line and in a page's address (the options of the command's hidden mode, its worker's:
-## `web/request.pageOf`), so an option never checks again what its `valid` says.  Pure.
+## The parser and the builders of options.  What it does, and what every option is spared, is the package's documentation
+## (`package.nim`).  `parseModes` is the parser; `parseOptions` is the walk alone, without modes (its tests use it).  An
+## option's problem is a sentence that does not name the option: the parser adds `--name is ...` where it can (`valueIs`).
+## A bare number given to an option with a default unit (`withUnit`) is `pkUnit`, with the arguments corrected
+## (`core/unitfix.nim` says what a command does about it).  Pure.
 
 import std/[math, options, sequtils, strutils]
 import ../../../core/[ask, line, modes, optdoc, unitfix]

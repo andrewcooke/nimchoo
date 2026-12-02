@@ -74,7 +74,7 @@ func pageOf*[P](command: string, spec: Spec[P], word: Validator = nil): WebPage 
       raiseAssert "an option of a page's address has one value or none: " & name
 
 const webPage* = ExtensionPoint[WebPage](name: "web/pages")
-  ## The pages the server may run, offered by the packages that have them (`map`, `ff`).
+  ## The pages the server may run, offered by the packages that have them (`map`, `plot`).
 
 const
   maxTarget = 8000

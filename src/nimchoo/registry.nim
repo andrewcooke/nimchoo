@@ -173,7 +173,7 @@ overwritten once changed; delete one to get the built-in version again.""",
       doc:
         """The cache directory: where files that commands make go, and what they are called.
 
-A command with a graphical result makes its file here (a GeoJSON file and a page for the map, CSV for `ff`), named by the
+A command with a graphical result makes its file here (a GeoJSON file and a page for the map, the series of a plot), named by the
 command and its options spelt out (`map-activities-routes.geojson`) and made again on every request: a file is never
 "current", it is what the last request made.  The server
 (`web`) serves these files.  `nch cache` says what is there, by kind, and how big; `nch cache --delete KIND` deletes (it asks
@@ -371,6 +371,8 @@ A corrupt file is a `FitError`, never a crash: the decoder is fuzzed (dev/HISTOR
 
 Positions come as longitude and latitude in degrees; for the distances and crossings here they are projected onto a flat
 plane round a reference point, which is accurate over the length of a ride.
+
+A **position** as the user writes and reads it, `LAT,LON` (`position.nim`: one reader and one writer).
 
 The **box** round a circle or some positions (`box.nim`: the spatial index is asked for boxes; one metres-a-degree, and a box over the date line is two).
 
@@ -701,8 +703,8 @@ if the default is deleted another becomes it.  Deleting a user deletes everythin
       doc:
         """One command-line parser for all the commands, and the usage text made from the same descriptions.
 
-A command describes its options as a list (`Opt`s made with `flag()`, `text()`, `number()`, `whole()`, `custom()`, `customFlag()` and
-`listOption()`).  Each option carries its description, which the compiler requires: its names, the placeholder for its
+A command describes its options as a list (`Opt`s made with `flag()`, `text()`, `number()`, `whole()`, `custom()`, `customFlag()`,
+`optionalValue()` and `listOption()`).  Each option carries its description, which the compiler requires: its names, the placeholder for its
 value, its help, and what could
 complete it (`OptDoc`).  The option list of a command's usage is made from the descriptions (`usage.nim`), wrapped to the
 width of the terminal (`ui/live.helpWidth`), so it cannot differ from what the parser accepts; only the introduction and
@@ -853,13 +855,13 @@ value, made from the options of its worker's mode) with only their options, each
 allow; values of the kind a cache file name can hold.  The command runs as
 `nch COMMAND --worker ARGS` in a child process, which makes the files again from the data as they are (a view is live: nothing is
 pinned in an address) and says which the page is.  The commands serve their pages by default; `--file` makes the files only.
-Every page is served by one server (`launch.nim`): the first `nch map` (or `nch ff`) serves and stays running (in a terminal of
+Every page is served by one server (`launch.nim`): the first view (`nch map`, `nch plot`) serves and stays running (in a terminal of
 its own, or with `&`); a later one finds it (`/status`, which answers only to the token in an `X-Nch-Token` header, never
 to a page's cookie), opens its page there and returns; `--start` starts the server without opening the browser, `--stop`
 stops it from anywhere (`/stop`).  The libraries the pages
 load from a CDN, with their integrity hashes, are in `libraries.cdn` (built in, beside this file, and kept in the cache's
 `system/` part, where it can be edited).  The extension point `web/pages` is defined here; `map`
-`ff` and `plot` contribute (the views share what they do with the web options: `view.nim`).""",
+and `plot` contribute (the views share what they do with the web options: `view.nim`).""",
       path: "src/nimchoo/packages/web/",
     ),
   ]

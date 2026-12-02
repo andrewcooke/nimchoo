@@ -1,8 +1,8 @@
 ## Working out and storing the impulses of activities (calc.nim does the arithmetic).
 ##
 ## An activity has impulses for a model if it has heart rate and its user has a threshold
-## heart rate.  They are worked out only when wanted (by `nch ff`): `calculateMissing` finds
-## what is lacking.  (A change of the threshold heart rate deletes the user's impulses: see the
+## heart rate.  They are worked out only when wanted (`ensureImpulses`, by the plot's and the calendar's frames):
+## `calculateMissing` finds what is lacking.  (A change of the threshold heart rate deletes the user's impulses: see the
 ## trigger in 001-schema.sql.)
 
 import std/[options, strformat, times]

@@ -59,7 +59,7 @@ const frameName* = check(isWord, "the name of a frame")
   ## the values of `--frames` and `--frame` of a view
 
 func takeSubject*(subjects: var seq[string], arg: string): Problem =
-  ## The positional `SUBJECT` of a view: a name (`isWord`); `tooMany` is for the views to check when all is read.
+  ## The positional `SUBJECT` of a view: a name (`isWord`); the modes allow one.
   if not isWord(arg):
     return refuse(~"'{arg}' is not a name of a subject")
   subjects.add arg

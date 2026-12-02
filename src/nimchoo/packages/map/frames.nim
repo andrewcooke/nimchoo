@@ -34,7 +34,7 @@ type
   FrameData* = object ## What a frame made.
     geojson*: string ## a GeoJSON FeatureCollection, the whole file
     warnings*: seq[Line]
-      ## said to the user, a line each ("worked out the climbs of 3 activities: 2 new climbs")
+      ## said to the user, a line each ("3 activities have no climbs worked out")
 
   MakeFrame* = proc(st: Session): FrameData {.nimcall, raises: [StoreError].}
     ## Make the frame from the data as they are now, for the user of the session (in a transaction that only reads).

@@ -1,6 +1,6 @@
 ## `nch cache`: the files outside the database (downloads, files unpacked from the program, and the files commands
 ## make).  With no arguments it says what there is, by kind, and how big; `--delete KIND...` deletes.  All of it
-## is fetched, unpacked or made again when needed, so deleting needs no -f.
+## is fetched, unpacked or made again when needed.
 
 import std/[options, sequtils, strutils]
 import ./cache
