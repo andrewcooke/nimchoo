@@ -116,6 +116,16 @@ suite "the blend":
     for v in a:
       check abs(v.get - 300.0) < 1e-6
 
+  test "a device whose readings are isolated (every other position) adds nothing: the terrain alone, never NaN":
+    let cs = stretch(1000, 5, flat(250))
+    var sparse = cs
+    for i in 0 ..< sparse.len:
+      if i mod 2 == 1:
+        sparse[i].alt = none(float)
+    let a = blendStretch(sparse, sparse.groundAt(flat(300)))
+    for v in a:
+      check v.isSome and abs(v.get - 300.0) < 1e-6
+
   test "where neither has a height there is none; positions that do not move are fine":
     let nothing = proc(x: float): Option[float] =
       none(float)

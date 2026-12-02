@@ -129,7 +129,14 @@ func blendStretch*(
     if c.alt.isSome and t.isNaN:
       result[i] = c.alt # (a void in the terrain: the device's, as it is)
     elif c.alt.isSome:
-      let detail = c.alt.get - level.at(d[i])
+      # (no level where the device's readings are isolated, each without a neighbour that has one: `onSteps` puts them on
+      # no step, so the terrain alone)
+      let l = level.at(d[i])
+      let detail =
+        if l.isNaN:
+          0.0
+        else:
+          c.alt.get - l
       result[i] = some(t + clamp(detail, -cap, cap))
     elif not t.isNaN:
       result[i] = some(t)
