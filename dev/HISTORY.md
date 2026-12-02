@@ -3948,3 +3948,16 @@ expected, did not change at all (none of their 65 climbs is within reach of a st
 mostly by 1 to 8 m of gain where the cap stopped the device's detail cancelling the bias.  Odd reflection and a local
 linear fit found nearly the same climbs; the author chose the shrinking window, as the simplest, and wary of a fit's
 surprises later.  Rebuild: `nch climbs --all --delete`, then `nch climbs`.
+
+B4 of the fifth review (2026-12-02): an increase of the device's `distance` faster than a ride goes (30 m/s) is checked
+against the positions.  Measured first: of the author's 1,118 rides, 88 have such an increase and 87 of them were
+recorded without a wheel sensor (the Bowman's was not seen from December 2024 to August 2026, the Cotic's not in 2026);
+those are the device adding the ground it missed when the GPS comes back after minutes without a fix (ride 410: 2,609 m
+in a second after 330 s, the positions either side 2,752 m apart), real distance that the review's speed cap would have
+taken out (3.7 km of ride 410).  The distance never falls in any ride, the author's or choochoo's test files, so "a spike
+that comes back down" catches nothing.  The rule: kept if the positions either side bear it out (1.5 times their straight
+line, and each position's error), else replaced by that line (ride 326: 284 m in a second, the positions 24 m apart;
+choochoo's `multi-actIds.fit`: 462 m on the last record of a run); with no position on one side, capped (six rides: each
+in the second before the first fix).  A warning (`wkDistanceJump`) says how many.  Integrated speed was looked at as a
+check and is not one: it agrees with the device's distance (median 0.995 over the seconds with both) and is missing where
+the jumps are.  Rebuild: `nch db --delete`, then import (7 rides change, by 10 m to 310 m).

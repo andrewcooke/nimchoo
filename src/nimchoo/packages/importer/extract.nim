@@ -25,7 +25,7 @@
 ## * a session is cut at each break longer than `splitS` (the device off for a day and more): each part is an activity
 ##   (`parts`), with the session's number and its own.
 
-import std/[algorithm, options, sequtils, strformat, strutils, tables]
+import std/[algorithm, math, options, sequtils, strformat, strutils, tables]
 import ./channel
 import ../../core/errors
 import ../fit/model
@@ -347,17 +347,71 @@ func parts*(a: ActivityData): seq[ActivityData] =
 const distanceField = "distance"
   ## the `record` field of the ground covered, which the importer always reads (`distanceOf`)
 
+const windingFactor = 1.5
+  ## how much longer than the straight line between two positions the road between them may be
+
+func straightAcross(coords: seq[Coord], k: var int, a, b: UnixTime): Option[float] =
+  ## The straight line from the last position at or before `a` to the first at or after `b`; none if there is not one on
+  ## each side.  `k` walks forward with `a` (the calls come in time order).
+  while k + 1 < coords.len and coords[k + 1].t <= a:
+    inc k
+  if coords.len == 0 or coords[k].t > a:
+    return none(float)
+  var m = k
+  while m < coords.high and coords[m].t < b:
+    inc m
+  if coords[m].t < b:
+    return none(float)
+  some(haversine(coords[k].lon, coords[k].lat, coords[m].lon, coords[m].lat))
+
 func distanceOf*(
-    distance: seq[Sample], coords: seq[Coord], stretches: seq[Span]
+    distance: seq[Sample],
+    coords: seq[Coord],
+    stretches: seq[Span],
+    ws: var seq[Warning],
 ): Option[float] =
   ## The ground an activity covered, in metres.  From the device's own `distance` (a wheel sensor's, or its smoothed
   ## GPS: better than the length of straight lines between positions), as the sum of its increases: a crash may start it
-  ## again from zero, and a fall is no ground covered.  A file without it: the length of the positions along each
-  ## stretch (not across a break: a car is not riding).  Neither: none.
+  ## again from zero, and a fall is no ground covered.  An increase faster than any ride goes (`clean.tuning`) is checked
+  ## against the positions (the fifth review, B4, measured 2026-12-02): after the GPS is lost the device adds the ground it
+  ## missed at once when the fix comes back, and that is real, so it is kept if the positions either side bear it out (up
+  ## to `windingFactor` times the straight line between them, and each position's error); a damaged reading is not, and is
+  ## replaced by that straight line; with no position on one side it is capped at the fastest speed.  A warning says how
+  ## many.  A file without the device's distance: the length of the positions along each stretch (not across a break: a
+  ## car is not riding).  Neither: none.
   if distance.len > 0:
+    let tune = tuning()
     var total = 0.0
+    var k = 0
+    var (replaced, first, said) = (0, 0'i64, "")
     for i in 1 .. distance.high:
-      total += max(0.0, distance[i].v - distance[i - 1].v)
+      let (a, b) = (distance[i - 1], distance[i])
+      var up = max(0.0, b.v - a.v)
+      let dt = float(int64(b.t) - int64(a.t))
+      if up > tune.fastestMps * max(1.0, dt):
+        let across = straightAcross(coords, k, a.t, b.t)
+        let allowed =
+          if across.isSome:
+            windingFactor * across.get + 2.0 * tune.leewayM
+          else:
+            tune.fastestMps * max(1.0, dt)
+        if up > allowed:
+          let instead = if across.isSome: across.get else: allowed
+          if replaced == 0:
+            first = int64(a.t)
+            let why =
+              if across.isSome:
+                "the positions either side"
+              else:
+                "the fastest a ride goes, with no position to say"
+            said =
+              fmt"{int(round(up))} m in {int64(dt)} s, taken as {int(round(instead))} m ({why})"
+          inc replaced
+          up = instead
+      total += up
+    if replaced > 0:
+      ws.add wkDistanceJump,
+        0, fmt"{replaced} replaced; the first at second {first}: {said}"
     return some(total)
   if coords.len == 0:
     return none(float)
@@ -572,5 +626,5 @@ proc readActivities*(
     for p in s.parts:
       var p = p
       p.distanceM =
-        distanceOf(p.samples.getOrDefault(distanceField), p.coords, p.stretches)
+        distanceOf(p.samples.getOrDefault(distanceField), p.coords, p.stretches, ws)
       result.add p
