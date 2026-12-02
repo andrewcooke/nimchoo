@@ -1,7 +1,7 @@
 ## The landmarks: places the author has named, each a position and a radius (see 001-schema.sql).  Pure database
 ## code, used by the naming (a landmark comes before every other name) and by `nch landmarks`.
 
-import std/[options, strutils]
+import std/[options, strformat, unicode]
 import ../db/statement
 import ../db/store
 import ../../core/errors
@@ -11,8 +11,10 @@ import ../geo/geo
 
 const
   defaultRadiusM* = 1000.0
-  minRadiusM = 100.0
-  maxRadiusM = 20000.0
+  minRadiusM* = 100.0
+  maxRadiusM* = 20000.0
+  maxPlaceName* = 60
+    ## the most characters a name given by hand has (a landmark's, a climb's)
 
 type Landmark* = object
   id*: int64
@@ -26,32 +28,39 @@ proc listLandmarks*(st: Store): seq[Landmark] {.raises: [StoreError].} =
     Landmark, "select id, name, lon, lat, radius_m from landmark order by fold(name)"
   )
 
-func problem*(name: string, lon, lat, radiusM: float): string =
-  ## "" if these can be a landmark, else what is wrong.
+func placeNameProblem*(name: string): Option[string] =
+  ## What is wrong with a name given by hand to a place (a landmark, a climb); none if it can be one: not empty, at most
+  ## `maxPlaceName` characters (letters, not bytes), no control characters.
   let t = name.strip
   if t.len == 0:
-    return "a landmark needs a name"
-  if t.len > 60:
-    return "a name has at most 60 characters"
+    return some("a name cannot be empty")
+  if t.runeLen > maxPlaceName:
+    return some(fmt"a name has at most {maxPlaceName} characters")
   for c in t:
     if c < ' ' or c == '\x7f':
-      return "a name cannot hold control characters"
-  if lon < -180.0 or lon > 180.0:
-    return "longitude is from -180 to 180"
-  if lat < -90.0 or lat > 90.0:
-    return "latitude is from -90 to 90"
+      return some("a name cannot hold control characters")
+
+func sizeProblem*(radiusM: float): Option[string] =
+  ## What is wrong with the radius of a landmark's circle; none if it can be one.
   if radiusM < minRadiusM or radiusM > maxRadiusM:
     return
-      "the radius is from " & $int(minRadiusM) & " to " & $int(maxRadiusM) & " metres"
-  ""
+      some(fmt"`--size` is from {int(minRadiusM)}m to {int(maxRadiusM) div 1000}km")
+
+func problem(name: string, lon, lat, radiusM: float): Option[string] =
+  ## What is wrong with these as a landmark (the name, the size, the position); none if they can be one.
+  result = placeNameProblem(name)
+  if result.isNone:
+    result = sizeProblem(radiusM)
+  if result.isNone and (lon < -180.0 or lon > 180.0 or lat < -90.0 or lat > 90.0):
+    result = some("a position is from -90 to 90 north and -180 to 180 east")
 
 proc addLandmark*(
     st: Store, name: string, lon, lat, radiusM: float
 ) {.raises: [StoreError].} =
   ## Make a landmark; the name must not be used already (without regard to case or accents).
   let why = problem(name, lon, lat, radiusM)
-  if why.len > 0:
-    raiseStore(why)
+  if why.isSome:
+    raiseStore(why.get)
   if st.db.scalar(
     int,
     "select count(*) from landmark where fold(name) = fold(:name)",

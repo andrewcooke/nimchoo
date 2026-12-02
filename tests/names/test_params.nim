@@ -61,12 +61,15 @@ suite "landmark: the command line":
       "`--add` cannot take an empty value"
     check parseArgs(@["--add", "X", "--search", "", "--pick", "1"]).problem ==
       "`--search` cannot take an empty value" # (C1 of the fifth review: an UnpackDefect)
-    check parseArgs(@["--add", "X", "--at", "1,2", "--size", "5m"]).problem.contains(
-      "radius"
-    )
+    check parseArgs(@["--add", "X", "--at", "1,2", "--size", "5m"]).problem ==
+      "`--size` is from 100m to 20km, not 5m"
     check parseArgs(@["--add", "X", "--at", "1,2", "--size", "99999m"]).problem.contains(
-      "radius"
+      "`--size` is from"
     )
+    # (a name is counted in letters: 40 accented letters are 80 bytes, and a name)
+    check parseArgs(@["--add", "é".repeat(40), "--at", "1,2"]).kind == pkOk
+    check parseArgs(@["--add", "é".repeat(61), "--at", "1,2"]).problem ==
+      "a name has at most 60 characters"
     check parseArgs(@["--add", "X", "--at", "200,1"]).problem.contains("LAT,LON")
     check parseArgs(@["--at", "1,2"]).problem.contains("--add")
     check parseArgs(@["--pick", "1"]).problem.contains("--add")

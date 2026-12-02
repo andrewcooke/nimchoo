@@ -4,14 +4,13 @@
 import ../util/args/args
 import ../ui/units
 import ../near/near
+import ../names/landmarks
 import ../subject/steps
 import ./completion
 import ./[detect, display, match, overlap]
 import std/[math, options, strformat, strutils, unicode]
 
 {.push raises: [].}
-
-const maxNameLength* = 60
 
 type
   ClimbAction* = enum
@@ -88,18 +87,11 @@ type
 func nameProblem*(s: string): Option[string] =
   ## What is wrong with `s` as the name of a climb; none if it can be one.
   let t = s.strip
-  if t.len == 0:
-    return some("a name cannot be empty")
-  if t.runeLen > maxNameLength:
-    return some(fmt"a name has at most {maxNameLength} characters")
-  for c in t:
-    if c < ' ' or c == '\x7f':
-      return some("a name cannot hold control characters")
-  if endsWithSubscript(t):
+  result = placeNameProblem(t)
+  if result.isNone and endsWithSubscript(t):
     return some(
       "a name cannot end in a subscript number: the program adds that itself when climbs share a name"
     )
-  none(string)
 
 proc takeNames(p: var Raw, name: string, values: seq[string]): Problem {.nimcall.} =
   for v in values:

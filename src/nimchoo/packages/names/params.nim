@@ -169,6 +169,9 @@ func landmarkSpec*(): Spec[Raw] =
               return valueIs(
                 name, "a distance with its unit, more than 0 (`500m`, `1.5km`)", value
               )
+            let size = sizeProblem(d.get.inMetres)
+            if size.isSome:
+              return refuse(~"{size.get}, not {value}")
             p.radiusM = d.get.inMetres
             fine
         ),
@@ -199,9 +202,9 @@ func finish(mode: LandmarkMode, raw: Raw): Parsed[Params] =
   of lmNear:
     parsedOk(Params(action: laNear, suggest: Suggest(kind: skNear, near: raw.near.get)))
   of lmAdd:
-    let why = problem(raw.name, 0.0, 0.0, raw.radiusM)
-    if why.len > 0:
-      return problemWith[Params](plain(why))
+    let why = placeNameProblem(raw.name)
+    if why.isSome:
+      return problemWith[Params](plain(why.get))
     if raw.at.isSome:
       return parsedOk(
         Params(
