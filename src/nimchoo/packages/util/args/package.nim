@@ -1,6 +1,6 @@
 ## One command-line parser for all the commands, and the usage text made from the same descriptions.
 ##
-## A command describes its options as a list (`Opt`s made with `flag()`, `text()`, `number()`, `whole()`, `custom()` and
+## A command describes its options as a list (`Opt`s made with `flag()`, `text()`, `number()`, `whole()`, `custom()`, `customFlag()` and
 ## `listOption()`).  Each option carries its description, which the compiler requires: its names, the placeholder for its
 ## value, its help, and what could
 ## complete it (`OptDoc`).  The option list of a command's usage is made from the descriptions (`usage.nim`), wrapped to the
