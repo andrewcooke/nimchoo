@@ -64,7 +64,7 @@ ranks are).  Also **the rank it had when it happened** (the author): its place a
 own date, the same query with an end; not stored either, so a ride imported later, or climbs worked out again, change it
 to what the data say.
 
-### F. The summary itself (being designed with the author, 2026-12-02: not agreed in full)
+### F. The summary itself (designed with the author, 2026-12-02)
 
 **Agreed so far:**
 
@@ -92,21 +92,18 @@ to what the data say.
    the person, beside the FTHR; time in zones is then one fact per ride, and the models make their impulse from the user's
    zones: `ff --zones` goes, and it needs a rebuild), and the list of sections.  Both edited with `nch users --edit`.
 9. Which statistics come first does not matter: sections are added as they are ready (B to E).
-10. Speed: to be seen (if a section is slow, compute each once per activity while paging).
+10. **A section is two steps**: it reads what it needs for an activity once (the slow part, from the database), then draws
+    its forms for a width (pure, quick).  The view keeps what was read while the activity is shown, and asks for the forms
+    again whenever the window changes, wider or narrower (a longer line can say more), as well as taller.  Speed beyond that:
+    to be seen.
+11. **Other selections tune what a view shows of its subject** (agreed: the author finds the line between lenses and content
+    a little arbitrary, but the conclusion works): one row per selected `ff` model; every climb of the ride, the selected
+    ones marked and given room first.  Goes into CLAUDE.md beside the views' rules when built.
+12. **What is not worked out is worked out before drawing** (climbs, impulses), with progress, through the views' `prepare`.
+13. The order with no list in the profile: the sections by name (the title line is not one).
 
-**Proposed, the author thinking it over:**
+**Still open:**
 
-* **Other subjects' selections in a view.**  Views already read other selections (`calendar --shade fitness` and `plot
-  activity` use the model selection; `climbs --ridden` the activity selection), but the rule is not written down.  The
-  proposal: **another selection chooses among lenses, and highlights and prioritises content.**  `ff` models are lenses
-  (ways of computing): one row per selected model (impulse, fitness, fatigue, form), so the author can select several,
-  page through rides and see which "works for me", then keep one.  Climbs are content (facts about the ride): every
-  climb of the ride is shown, the selected ones marked in the selection's colour, and they win when space is short (at
-  level 2 a line each, the others counted, "+ 3 more").  The alternative: only the selected climbs (simpler, but the
-  summary of a ride then depends on something else).  Not what the author first had in mind, "but an attractive idea".
-  If agreed, the rule goes into CLAUDE.md beside the views'.
-* **Before drawing**, climbs and impulses not yet worked out (a ride imported offline, impulses made only when a view asks)
-  are worked out first, with progress, through the views' `prepare`.
 * The first sections: climbs (`climbs`), zones (from the profile, the package to decide), the impulse with fitness,
   fatigue and form (`ff`), the totals (part B; the climb could come early, from the profile of the blend).
 
