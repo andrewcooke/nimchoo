@@ -8,7 +8,7 @@
 ##
 ## A `Session` is used where a `Store` is (it converts), so only what needs the user says `Session`.
 
-import std/[options, os]
+import std/[options, os, strformat]
 import ../../core/[errors, globals, ids]
 import ../../core/access
 import ../db/[statement, store]
@@ -35,6 +35,13 @@ proc close*(s: Session) {.raises: [].} =
 proc lookupUser*(db: DbConn, name: string): Option[UserId] {.raises: [StoreError].} =
   ## The id of the user called `name`: the one place a user is looked up by name.
   db.queryOne(UserId, "select id from user where name = :name", name = name)
+
+proc findUser*(st: Store, name: string): UserId {.raises: [StoreError].} =
+  ## The id of the user called `name`; an error if there is none.
+  let id = st.db.lookupUser(name)
+  if id.isNone:
+    raiseStore(fmt"no such user: {name}")
+  id.get
 
 type UserSource* = enum ## where the user a command works for was named
   usOption = "--user"

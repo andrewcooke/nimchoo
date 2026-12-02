@@ -110,12 +110,9 @@ proc takeCategories(
     p.categories.add c
   fine
 
-const words* = Words(
-  command: "climbs",
-  things: "climbs",
-  every: "every climb",
-  selection: "climbs selection",
-) ## how the climbs are named in the steps that involve the selection
+const words* =
+  Words(things: "climbs", every: "every climb", selection: "climbs selection")
+  ## how the climbs are named in the steps that involve the selection
 
 func climbModes(): seq[Mode] =
   ## The modes, one for each `ClimbMode`.

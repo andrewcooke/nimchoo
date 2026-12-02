@@ -14,7 +14,7 @@ import ../../core/logfile
 import ../util/args/[args, usage]
 import ./[has, params]
 import ./users
-import ./[profile, wipe]
+import ./profile
 import ./session
 import ../ui/[units, vocabulary]
 
@@ -98,19 +98,19 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       var has: seq[string]
       for h in g.extensions.get(userHas):
         has.add counted(h.count(st.db, id), h.one, h.heading)
-      let what = describe(has, p.delete.name)
-      let refused = askDelete(g, what & " from " & st.path, parsed.yOrN)
+      let what = deleteText(has, p.delete.name)
+      let refused = askDelete(g, fmt"{what} from {st.path}", parsed.yOrN)
       if refused.isSome:
         return refused.get
       deleteUser(st, id)
-      g.log.log(lvInfo, commandName, leDeleted, what & " from " & st.path)
-      sayDeleted(g, "deleted " & what)
+      g.log.log(lvInfo, commandName, leDeleted, fmt"{what} from {st.path}")
+      sayDeleted(g, fmt"deleted {what}")
       return exitOk
     of uaAdd:
       let n = p.add
       if st.db.lookupUser(n.name).isSome:
         return failure(g, "nch users", ~"there is a user called '{n.name}' already")
-      var said = "made the user " & n.name
+      var said = fmt"made the user {n.name}"
       st.writing:
         addUser(st, n.name)
         let id = findUser(st, n.name)
@@ -118,7 +118,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           setDefaultUser(st, id)
           said.add ", the default"
         if n.fthr.isSome:
-          said.add ", with an FTHR of " & $n.fthr.get
+          said.add fmt", with an FTHR of {n.fthr.get}"
           setFthr(st, id, n.fthr.get)
       g.log.log(lvInfo, commandName, leSaved, said)
       g.done(plain(said))

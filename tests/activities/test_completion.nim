@@ -24,7 +24,8 @@ proc addActivity(s: Session, name: string, tags: varargs[string]) =
   var ts: seq[Tag]
   for t in tags:
     ts.add parseTag(t).tag.get
-  s.addTags(ActivityId(s.db.scalar(int64, "select max(id) from activity")), ts)
+  discard
+    s.db.addTags(ActivityId(s.db.scalar(int64, "select max(id) from activity")), ts)
 
 suite "completing tags":
   test "the tags of the user's activities, each once, that start with what is typed (case and accents aside)":

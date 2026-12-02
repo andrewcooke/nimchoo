@@ -82,7 +82,7 @@ proc addTags*(
     db: DbConn, activity: ActivityId, tags: openArray[Tag]
 ): int {.raises: [StoreError].} =
   ## Give the activity these tags (one it has already, whatever its case or accents, stays as it was); how many were new.
-  ## (On a connection: an import step writes inside the importer's transaction.)
+  ## On a connection, so that an import step writes inside the importer's transaction.
   for t in tags:
     db.execute(
       "insert or ignore into activity_tag(activity_id, tag, folded) values (:activity, :tag, :folded)",
@@ -91,9 +91,3 @@ proc addTags*(
       folded = t.folded,
     )
     result += db.scalar(int, "select changes()")
-
-proc addTags*(
-    st: Store, activity: ActivityId, tags: openArray[Tag]
-) {.raises: [StoreError].} =
-  ## Give the activity these tags (one it has already, whatever its case or accents, stays as it was).
-  discard st.db.addTags(activity, tags)

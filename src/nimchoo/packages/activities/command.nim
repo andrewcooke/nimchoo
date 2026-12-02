@@ -143,8 +143,7 @@ proc previousSelected(
   let n = selectedCount(st)
   if n != 1:
     raiseStore(
-      "`previous` needs a selection of exactly one activity, and it has " & $n &
-        " (see `nch activities`)"
+      fmt"`previous` needs a selection of exactly one activity, and it has {n} (see `nch activities`)"
     )
   let rows = readRows(
     st,
@@ -244,9 +243,7 @@ proc resolveFilter(f: Filter, env: Env): Resolved {.raises: [StoreError].} =
     else:
       let d = env.anchor(f.spread.refers).distanceM
       if d.isNone:
-        raiseStore(
-          "the " & nameOf(f.spread.refers) & " activity has no recorded distance"
-        )
+        raiseStore(fmt"the {nameOf(f.spread.refers)} activity has no recorded distance")
       Resolved(kind: rtDistance, range: around(d.get, f.spread.tol))
   of ftActive:
     if not f.spread.byReference:
@@ -377,7 +374,7 @@ proc resolveScope(
       discard
   if usesPrevious(filters):
     let prev = previousSelected(st)
-    result.notes.add plain("previous: " & activityText(prev.row, zone))
+    result.notes.add plain(fmt"previous: {activityText(prev.row, zone)}")
     env.anchors[rfPrevious] = some(anchorOf(st, prev.id, prev.row))
   # a place's name (the usage's steps): of the places it may mean, the first for which the steps from the filters to those
   # that use `latest` leave an activity (names/places.nim); two names are chosen one at a time, in the order given
@@ -398,7 +395,7 @@ proc resolveScope(
       raiseStore(
         "`latest` is the newest activity that meets the other criteria, and none does"
       )
-    result.notes.add plain("latest: " & activityText(found.get.row, zone))
+    result.notes.add plain(fmt"latest: {activityText(found.get.row, zone)}")
     env.anchors[rfLatest] = some(anchorOf(st, found.get.id, found.get.row))
   for f in filters:
     result.filters.add resolveFilter(f, env)
@@ -524,6 +521,8 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     st = openSession(g)
   except StoreError as e:
     return failure(g, "nch activities", e.msg)
+  defer:
+    st.close()
   try:
     case request.action.kind
     of akDelete:

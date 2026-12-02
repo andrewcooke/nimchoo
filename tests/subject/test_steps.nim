@@ -5,12 +5,8 @@ import nimchoo/packages/subject/[steps, subjects]
 import nimchoo/packages/activities/criteria as activityCriteria
 import nimchoo/packages/climbs/params as climbParams
 
-const things = Words(
-  command: "things",
-  things: "things",
-  every: "every thing",
-  selection: "things selection",
-)
+const things =
+  Words(things: "things", every: "every thing", selection: "things selection")
 
 type Raw = object
   help, criteria: bool

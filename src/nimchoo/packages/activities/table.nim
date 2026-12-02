@@ -143,27 +143,35 @@ proc table*(rows: seq[ListRow], zone: Timezone, verbose: bool, room: Room): seq[
         l.line
     )
 
+func bySport*(sports: openArray[string]): seq[(string, int)] =
+  ## How many of each sport, the most first, then by name.
+  var n = initCountTable[string]()
+  for s in sports:
+    n.inc s
+  for sport, k in n:
+    result.add (sport, k)
+  result.sort(
+    proc(a, b: (string, int)): int =
+      result = cmp(b[1], a[1])
+      if result == 0:
+        result = cmp(a[0], b[0])
+  )
+
 func footerDetail(rows: seq[ListRow]): string =
   ## ", 2,013.4km, 4d02h12m (13 running, 2 swimming)": the total distance and active time (of those that have them), and how
   ## many of each sport if there are several (a sport not recorded is "none"); "" for no rows.
   if rows.len == 0:
     return ""
   var metres, seconds = 0.0
-  var bySport: CountTable[string]
+  var sports: seq[string]
   for r in rows:
     if r.distanceM.isSome:
       metres += r.distanceM.get
     seconds += r.activeS
-    bySport.inc(if r.sport.len > 0: r.sport else: "none")
+    sports.add(if r.sport.len > 0: r.sport else: "none")
   result = fmt", {km(metres)}, {interval(seconds)}"
-  if bySport.len > 1:
-    var parts: seq[(string, int)]
-    for k, v in bySport:
-      parts.add (k, v)
-    parts.sort do(a, b: (string, int)) -> int:
-      result = cmp(b[1], a[1])
-      if result == 0:
-        result = cmp(a[0], b[0])
+  let parts = bySport(sports)
+  if parts.len > 1:
     var text: seq[string]
     for (k, v) in parts:
       text.add fmt"{count(v)} {k}"

@@ -13,9 +13,9 @@ import ./[calc, completion]
 
 {.push raises: [].}
 
-const words* = Words(
-  command: "ff", things: "models", every: "every model", selection: "models selection"
-) ## how the models are named in the steps that involve their selection
+const words* =
+  Words(things: "models", every: "every model", selection: "models selection")
+  ## how the models are named in the steps that involve their selection
 
 type
   Raw* = editable.Raw[Model]

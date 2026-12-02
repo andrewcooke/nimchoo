@@ -3,18 +3,15 @@
 ##
 ## Both curves are the same calculation with a different decay time (42 days for fitness, 7 for fatigue in the default
 ## model): the value at a time is the sum, over the lumps at or before it, of `value * exp(-(time - lump's time) / tau)`,
-## worked out exactly at the times wanted, on no grid.  The curve starts from 0.  (The original has a starting value and
-## a scale; see dev/HISTORY.md, task 7, for why they are gone.  The scale is an option of the command.)  Days are the
-## timezone's; hours are those of the clock in UTC.
+## worked out exactly at the times wanted, on no grid.  The curve starts from 0 (choochoo's had a starting value: dev/HISTORY.md,
+## task 7).  Days are the timezone's.
 
 import std/[algorithm, math, options, times]
 import ./calc
 
 {.push raises: [].}
 
-const
-  secondsPerDay* = 86400'i64
-  secondsPerHour* = 3600'i64
+const secondsPerDay* = 86400'i64
 
 func curveAt*(
     lumps: openArray[Lump], tauDays: float, times: openArray[int64]

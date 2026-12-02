@@ -82,7 +82,7 @@ suite "activity: cadence, and a run's steps":
     check rpm.len > 0 and values(steps.makeActivity(s, id)).len == 0
     check cadence.makeActivity(s, id).series.allIt(it.name != "device")
       # (a ride's cadence is not corrected: a pedal sensor does not double)
-    s.addTags(ActivityId(id), [parseTag("sport:running").tag.get])
+    discard s.db.addTags(ActivityId(id), [parseTag("sport:running").tag.get])
       # (as an import gives it)
     check values(cadence.makeActivity(s, id)).len == 0
     let made = steps.makeActivity(s, id)
@@ -101,7 +101,7 @@ suite "activity: cadence, and a run's steps":
       s.close()
       useTestCache()
     let id = ActivityId(s.db.scalar(int64, "select id from activity"))
-    s.addTags(id, [parseTag("sport:walking").tag.get])
+    discard s.db.addTags(id, [parseTag("sport:walking").tag.get])
     var steps: PlotFrame
     for f in extensions.get(plotFramePoint):
       if f.subject == "activity" and f.name == "steps":

@@ -35,7 +35,7 @@ proc selected(s: Session): seq[ActivityId] =
 
 proc sportIs(s: Session, a: int64, sport: string) =
   ## Give the activity `a` its sport, as an import does (a tag).
-  s.addTags(ActivityId(a), [sportTag(sport, "").get])
+  discard s.db.addTags(ActivityId(a), [sportTag(sport, "").get])
 
 proc tagFile(s: Session, name, tag: string) =
   ## Give the activities of the file `name` the tag.
@@ -44,7 +44,7 @@ proc tagFile(s: Session, name, tag: string) =
     "select a.id from activity a join file f on f.id = a.file_id where f.name = :name",
     name = name,
   ):
-    s.addTags(ActivityId(a), [parseTag(tag).tag.get])
+    discard s.db.addTags(ActivityId(a), [parseTag(tag).tag.get])
 
 proc sportOfFile(s: Session, name, sport: string) =
   ## Give the activities of the file `name` their sport, as an import does.

@@ -30,7 +30,7 @@ suite "tags: an activity's sport":
         name = name,
       )
       for t in tags:
-        s.addTags(ActivityId(a), [parseTag(t).tag.get])
+        discard s.db.addTags(ActivityId(a), [parseTag(t).tag.get])
 
     give("one", "sport:cycling:road", "bike:cotic")
     give("two", "sport:running", "sport:cycling")

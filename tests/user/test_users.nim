@@ -4,28 +4,28 @@ import nimchoo/packages/db/statement
 import nimchoo/packages/user/session
 from nimchoo/registry import allFragments, allAccess, newAllAccess
 import nimchoo/packages/user/users
-import nimchoo/packages/user/wipe
+
 import ../support/userdata
 
-let dir = getTempDir() / "nch-test-wipe"
+let dir = getTempDir() / "nch-test-users"
 
 proc fresh(name: string): string =
   result = dir / name
   removeDir(result)
   createDir(result)
 
-suite "wipe: what is said":
+suite "users: what a delete says":
   test "what is to go":
-    check describe(@[counted(74, "activity", "activities")], "bob") ==
+    check deleteText(@[counted(74, "activity", "activities")], "bob") ==
       "74 activities and user bob"
-    check describe(@[counted(1, "activity", "activities")], "bob") ==
+    check deleteText(@[counted(1, "activity", "activities")], "bob") ==
       "1 activity and user bob"
-    check describe(
+    check deleteText(
       @[counted(3, "activity", "activities"), counted(2, "note", "notes")], "bob"
     ) == "3 activities, 2 notes and user bob"
-    check describe(@[], "bob") == "user bob"
+    check deleteText(@[], "bob") == "user bob"
 
-suite "wipe: what belongs to a user":
+suite "users: what belongs to a user":
   test "every table that names a user is emptied or goes with the user, so none is forgotten":
     let d = fresh("tables")
     let s = openSession(d / "x.db", allFragments, access = allAccess)

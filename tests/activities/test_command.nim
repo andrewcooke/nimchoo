@@ -56,7 +56,7 @@ proc addActivity(
   let a = s.db.scalar(int64, "select max(id) from activity")
   let sportT = sportTag(sport, subSport) # (as an import gives it)
   if sportT.isSome:
-    s.addTags(ActivityId(a), [sportT.get])
+    discard s.db.addTags(ActivityId(a), [sportT.get])
   s.db.execute(
     "update activity set start_point = MakePoint(:lon, :lat, 4326) where id = :id",
     lon = lon,
@@ -115,7 +115,7 @@ proc tagged(db, name: string, tags: varargs[string]) =
   var ts: seq[Tag]
   for t in tags:
     ts.add parseTag(t).tag.get
-  s.addTags(a, ts)
+  discard s.db.addTags(a, ts)
 
 proc list(db: string, args: varargs[string]): int =
   listCommand.run(testGlobals(db), @args)

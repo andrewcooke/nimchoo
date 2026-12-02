@@ -4,7 +4,7 @@
 ## line is `activities`'s; the planning and the deleting are in `importer/remove.nim`; the question is here, as it counts
 ## the sports, which are tags, and `importer` is below `tags`.)
 
-import std/[algorithm, options, strformat, strutils, tables, times]
+import std/[options, strformat, strutils, times]
 import ./cmdname
 import ../../core/[ask, globals]
 import ../db/[statement, store]
@@ -16,6 +16,7 @@ import ../ui/live
 import ../ui/style
 import ../../core/markup
 import ../importer/remove
+import ./table
 import ../user/session
 import ../ui/units
 
@@ -35,22 +36,15 @@ proc sportsOf*(
     st: Session, ids: seq[ActivityId]
 ): seq[(string, int)] {.raises: [StoreError].} =
   ## How many of the activities are of each sport (`tags/sport`; "" none), the most first, then by name.
-  var n = initCountTable[string]()
+  var sports: seq[string]
   for (text) in st.db.query(
     (string,),
     "select " & sportSql() &
       " from activity a where a.id in (select value from json_each(:ids))",
     ids = jsonList(ids),
   ):
-    n.inc sportParts(text).sport
-  for sport, k in n:
-    result.add (sport, k)
-  result.sort(
-    proc(a, b: (string, int)): int =
-      result = cmp(b[1], a[1])
-      if result == 0:
-        result = cmp(a[0], b[0])
-  )
+    sports.add sportParts(text).sport
+  bySport(sports)
 
 proc question*(p: Plan, sports: seq[(string, int)], zone: Timezone): string =
   ## "12 activities (cycling 9, running 3) from 2018-07-01 to 2026-10-30": the days in `zone`, and the sports and

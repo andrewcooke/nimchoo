@@ -32,7 +32,7 @@ proc world(name: string): Session =
       name = n,
     )
     let id = ActivityId(result.db.scalar(int64, "select max(id) from activity"))
-    result.addTags(id, tags.mapIt(parseTag(it).tag.get))
+    discard result.db.addTags(id, tags.mapIt(parseTag(it).tag.get))
     if n != "b":
       result.db.execute(
         "insert into activity_selection(user_id, activity_id) values (:user, :id)",

@@ -281,12 +281,9 @@ func takeGps(p: var ListState, wanted: Gps): Problem =
   p.c.gps = some(wanted)
   fine
 
-const words* = Words(
-  command: "activities",
-  things: "activities",
-  every: "every activity",
-  selection: "selection",
-) ## how the activities are named in the steps that involve the selection
+const words* =
+  Words(things: "activities", every: "every activity", selection: "selection")
+  ## how the activities are named in the steps that involve the selection
 
 type ActivityMode = enum
   ## what the command line may be: each a line of the synopsis (`activityModes`)

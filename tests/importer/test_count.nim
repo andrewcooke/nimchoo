@@ -1,6 +1,6 @@
 import std/[os, unittest]
 import nimchoo/packages/importer/count
-import nimchoo/packages/user/[session, users, wipe]
+import nimchoo/packages/user/[session, users]
 from nimchoo/registry import allFragments, allAccess, newAllAccess
 import ../support/userdata
 

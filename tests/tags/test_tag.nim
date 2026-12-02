@@ -68,7 +68,7 @@ suite "tags: kept and matched":
     defer:
       s.close()
     let a = s.activity("a")
-    s.addTags(a, [tag("bike:Cotic"), tag("bike:cotic"), tag("Arrayán")])
+    discard s.db.addTags(a, [tag("bike:Cotic"), tag("bike:cotic"), tag("Arrayán")])
     check s.tagsOf(a).mapIt($it) ==
       @["Arrayán", "bike:Cotic"] # (the first of two that fold the same)
     s.db.execute("delete from activity where id = :id", id = a)
@@ -81,9 +81,9 @@ suite "tags: kept and matched":
     let a = s.activity("a")
     let b = s.activity("b")
     let c = s.activity("c")
-    s.addTags(a, [tag("bike:cotic"), tag("sport:cycling:road")])
-    s.addTags(b, [tag("bike:Brompton"), tag("sport:cycling")])
-    s.addTags(c, [tag("sport:running"), tag("Arrayán")])
+    discard s.db.addTags(a, [tag("bike:cotic"), tag("sport:cycling:road")])
+    discard s.db.addTags(b, [tag("bike:Brompton"), tag("sport:cycling")])
+    discard s.db.addTags(c, [tag("sport:running"), tag("Arrayán")])
     check s.matching("bike:COTIC") == @[int64(a)]
     check s.matching("bike:*") == @[int64(a), int64(b)]
     check s.matching("sport:cycling") == @[int64(b)] # (exactly: not sport:cycling:road)

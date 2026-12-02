@@ -22,7 +22,6 @@ type
     within*: bool ## only the selection is searched
 
   Words* = object ## How a subject's things are named in the help and the messages.
-    command*: string ## what is typed after `nch`: "activities"
     things*: string ## "activities"
     every*: string ## "every activity"
     selection*: string

@@ -1,6 +1,8 @@
 ## Writing the `user` table, which this package owns (every package's per-user table refers to it): the code that
-## manages users (`nch users`) asks for these and does not write the table itself.
+## manages users (`nch users`) asks for these and does not write the table itself.  Everything belongs to a user through
+## `on delete cascade`, so deleting the row removes it all (a test checks every table with a `user_id`).
 
+import std/[strformat, strutils]
 import ../db/[statement, store]
 import ../../core/errors
 
@@ -33,3 +35,11 @@ proc deleteUser*(st: Store, id: UserId) {.raises: [StoreError].} =
   ## default, or if there is none a new empty one is made, the next time the database is opened.
   st.db.execute("delete from user where id = :id", id = id)
   st.reclaim()
+
+func deleteText*(parts: seq[string], user: string): string =
+  ## What goes when a user is deleted: "74 activities and user bob", "3 activities, 2 notes and user bob" (the parts are
+  ## what the packages say the user has: `user/has`), "user bob" if they say nothing.
+  if parts.len == 0:
+    fmt"user {user}"
+  else:
+    fmt"""{parts.join(", ")} and user {user}"""
