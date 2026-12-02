@@ -88,6 +88,9 @@ func splitNames(values: seq[string], lower: bool): seq[string] =
 func takeReferent(l: var Listed, value: string): bool =
   ## A word that is `latest` or `previous` goes to the reference, another is a value; true if it would be the second
   ## reference (they cannot be used together).
+  if value.toLowerAscii == "none":
+    l.none = true
+    return false
   let r = parseReferent(value)
   if r.isNone:
     l.values.add value
@@ -498,9 +501,9 @@ func placeOf(spot: Spot): Option[Place] =
 
 func filtersOf(c: Collected, w: Where): seq[Filter] =
   ## The criteria that were given, each once.
-  if c.names.values.len > 0 or c.names.refers.isSome:
+  if c.names.values.len > 0 or c.names.refers.isSome or c.names.none:
     result.add Filter(kind: ftNames, listed: c.names)
-  if c.starts.values.len > 0 or c.starts.refers.isSome:
+  if c.starts.values.len > 0 or c.starts.refers.isSome or c.starts.none:
     result.add Filter(kind: ftStarts, listed: c.starts)
   if c.paths.len > 0:
     result.add Filter(kind: ftPaths, paths: c.paths)
@@ -583,25 +586,26 @@ func textSql(
     column, name: string,
     typed: seq[string],
     exact: seq[Option[string]],
+    noValue: bool,
     ids: seq[int64] = @[],
 ): Sql =
   ## " and (instr(fold(a.name), :nameT0) > 0 or a.name = :nameE0)": the typed text (folded) found anywhere in the
-  ## value, whatever its case and accents (see fold.nim), or the whole value (what `latest` came to).  "none" typed, or
-  ## an exact none (the activity referred to has no value), is no value: null or "".  Nothing if there is nothing to match.
-  if typed.len == 0 and exact.len == 0 and ids.len == 0:
+  ## value, whatever its case and accents (see fold.nim), or the whole value (what `latest` came to).  `noValue` (`none`
+  ## given), or an exact none (the activity referred to has no value), is no value: null or "".  Nothing if there is
+  ## nothing to match.
+  if typed.len == 0 and exact.len == 0 and ids.len == 0 and not noValue:
     return
   var parts: seq[string]
+  if noValue:
+    parts.add "(" & column & " is null or " & column & " = '')"
   for i, id in ids:
     let n = name & "I" & $i
     parts.add "a.id = :" & n
     result.args.add (n, arg(id))
   for i, t in typed:
-    if t.toLowerAscii == "none":
-      parts.add "(" & column & " is null or " & column & " = '')"
-    else:
-      let n = name & "T" & $i
-      parts.add "instr(fold(" & column & "), :" & n & ") > 0"
-      result.args.add (n, arg(foldText(t.strip)))
+    let n = name & "T" & $i
+    parts.add "instr(fold(" & column & "), :" & n & ") > 0"
+    result.args.add (n, arg(foldText(t.strip)))
   for i, e in exact:
     if e.isNone:
       parts.add "(" & column & " is null or " & column & " = '')"
@@ -703,9 +707,9 @@ func matchSql*(
   for f in ordered:
     case f.kind
     of rtNames:
-      filt = filt & textSql("a.name", "name", f.typed, f.exact, f.ids)
+      filt = filt & textSql("a.name", "name", f.typed, f.exact, f.noValue, f.ids)
     of rtStarts:
-      filt = filt & textSql("a.start_place", "start", f.typed, f.exact)
+      filt = filt & textSql("a.start_place", "start", f.typed, f.exact, f.noValue)
     of rtPaths:
       filt = filt & pathSql(f.paths)
     of rtTags:

@@ -27,6 +27,7 @@ type
     ## `--names`, `--starts`: the values given, and perhaps the one of another activity.
     values*: seq[string]
     refers*: Option[Referent]
+    none*: bool ## `none` was given: an activity with no value (it is not a text to find)
 
   Spread* = object
     ## `--distance`, `--active`: a range, or around that of another activity.
@@ -119,8 +120,8 @@ type
     ## One criterion with its values: nothing in it refers to an activity that is yet to be found.
     case kind*: ResolvedKind
     of rtNames, rtStarts:
-      typed*: seq[string]
-        ## text found in the value, whatever its case and accents; "none": nothing
+      typed*: seq[string] ## text found in the value, whatever its case and accents
+      noValue*: bool ## `none` was given: the activities with no value match too
       exact*: seq[Option[string]]
         ## the whole value (what `latest` or `previous` came to; none: it has none)
       ids*: seq[int64] ## the activities a whole number meant (names only)

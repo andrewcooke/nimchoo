@@ -575,7 +575,7 @@ suite "list: --names and --starts":
     let m = matchSql(
       UserId(1),
       @[
-        Resolved(kind: rtNames, typed: @["toyo", "none"]),
+        Resolved(kind: rtNames, typed: @["toyo"], noValue: true),
         Resolved(kind: rtStarts, typed: @["o'higgins"]),
       ],
     )

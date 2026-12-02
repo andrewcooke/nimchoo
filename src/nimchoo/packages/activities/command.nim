@@ -214,6 +214,7 @@ proc resolveFilter(f: Filter, env: Env): Resolved {.raises: [StoreError].} =
     Resolved(
       kind: rtNames,
       typed: env.nameTexts.get(f.listed.values),
+      noValue: f.listed.none,
       exact:
         (if f.listed.refers.isSome: @[env.anchor(f.listed.refers.get).name]
         else: @[]),
@@ -223,6 +224,7 @@ proc resolveFilter(f: Filter, env: Env): Resolved {.raises: [StoreError].} =
     Resolved(
       kind: rtStarts,
       typed: f.listed.values,
+      noValue: f.listed.none,
       exact: (
         if f.listed.refers.isSome:
           @[env.anchor(f.listed.refers.get).startPlace]
