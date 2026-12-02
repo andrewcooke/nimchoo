@@ -250,6 +250,18 @@ suite "usage: the synopsis made from the modes":
     check lines[1].startsWith("           ") # (the rest of the first line, under it)
     check lines.anyIt(it.strip == "show it")
 
+  test "a synopsis is never broken between an option and its value":
+    let long = @[
+      mode(
+        "--add NAME (--at LAT,LON | --near PLACE) [--size DISTANCE]", plain("make one")
+      )
+    ]
+    for width in 30 .. 90:
+      for line in modeSynopsis("cmd", hoNone, long, width).mapIt(it.plainText):
+        let l = line.strip(chars = Whitespace + {'`'})
+        check not l.endsWith("--size") and not l.startsWith("DISTANCE")
+        check not l.endsWith("--at") and not l.endsWith("--add")
+
   test "after the lines, what each piece they name stands for, outer first, broken between words under itself":
     let withPieces = @[
       mode("CRITERIA [--select]", plain("what they find")),

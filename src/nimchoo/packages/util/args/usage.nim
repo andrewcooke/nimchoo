@@ -38,9 +38,16 @@ const
   minSummary = 30 ## the narrowest a column of summaries may be beside the lines
 
 func wrappedCode(text: string, columns, indent: int): seq[string] =
-  ## A line of a synopsis broken between words to fit `columns`, each piece after the first indented by `indent`.
-  var piece = ""
+  ## A line of a synopsis broken between words to fit `columns`, each piece after the first indented by `indent`; never
+  ## between an option and its value (`[--size DISTANCE]`): a break comes only before an option, a bracket or a `|`.
+  var units: seq[string]
   for w in strutils.splitWhitespace(text):
+    if units.len > 0 and w[0] notin {'-', '[', '(', '|'}:
+      units[^1].add " " & w
+    else:
+      units.add w
+  var piece = ""
+  for w in units:
     let width = (if result.len == 0: 0 else: indent)
     if piece.len > 0 and width + piece.runeLen + 1 + w.runeLen > columns:
       result.add piece

@@ -85,6 +85,13 @@ suite "lines: wrapping":
     let ls = @[span("x "), span("in a style", "em"), span(" y")].wrapped(80)
     check ls == @[@[span("x "), span("in a style", "em"), span(" y")]]
 
+  test "what is typed (a code span) moves whole to the next line; only one wider than the room is broken":
+    let ls =
+      @[span("give it "), span("--zones A,B,C,D,E", "code"), span(" now")].wrapped(20)
+    check ls.mapIt(it.text) == @["give it", "--zones A,B,C,D,E", "now"]
+    check @[span("--a b c d e f", "code")].wrapped(6).mapIt(it.text) ==
+      @["--a b", "c d e", "f"] # (wider than the room: broken at its spaces)
+
 suite "lines: stripping":
   test "the spaces at the end go, a span of nothing but spaces too (as unicode.strip leaves it)":
     check @[span("a"), span("b ", "code"), span("  ")].stripped ==

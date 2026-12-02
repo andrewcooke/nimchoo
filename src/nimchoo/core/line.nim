@@ -253,18 +253,20 @@ func alternated*(line: Line): Line =
 func wrapped*(line: Line, room: Room): seq[Line] =
   ## The line broken into lines that take at most `room.columns` as they are drawn there (`drawnWidth`) at spaces (a longer word has a line of its own, a newline
   ## starts a new line, two spaces after a full stop stay two unless the line ends there); each word keeps its styles, and
-  ## a space between two words in the same style is in it too (a phrase in a style is not broken by plain spaces).
+  ## a space between two words in the same style is in it too (a phrase in a style is not broken by plain spaces).  What
+  ## is typed (a `code` span: `--zones A,B,C,D,E`) is not broken unless it is wider than the room.
   var paragraphs: seq[seq[Line]] =
     @[@[newSeq[Span]()]] # paragraphs of words, a word being spans
   for s in line:
     var piece = ""
+    let whole =
+      StyleName(codeStyle) in s.styles and @[s].drawnWidth(room) <= room.columns
     for ch in s.text:
-      case ch
-      of ' ':
+      if ch == ' ' and not whole:
         paragraphs[^1][^1].add Span(text: piece, styles: s.styles)
         piece = ""
         paragraphs[^1].add newSeq[Span]()
-      of '\n':
+      elif ch == '\n':
         paragraphs[^1][^1].add Span(text: piece, styles: s.styles)
         piece = ""
         paragraphs.add @[newSeq[Span]()]
