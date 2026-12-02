@@ -4,6 +4,14 @@ The finished tasks and the reasoning behind decisions, as TODO.md held them unti
 became open work only).  **Not current guidance**: names of commands, files and modules here are those of their
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.
 
+## `--first N`/`--last N` in place of `--newest`/`--oldest` (2026-12-02)
+
+The summary's part A, step 2: the limits are the ends of the order in force (`--sort`, else the default, the newest first:
+so with no `--sort` they do what `--newest` and `--oldest` did); `-n` stays, for `--first`.  `--last` is the order run
+backwards (the values with none come first).  The kept order of the selection is not used by a search, even with
+`--within`: only listing the selection itself shows it (as agreed).  `--delete` and `--rename` take no `--sort`, so their
+limits are by start.
+
 ## `--sort KEY...`, and the order kept with the selection (2026-12-02)
 
 The summary's part A, step 1 (dev/summary.md).  Activities and climbs take `--sort KEY...` (a verb, so singular, as

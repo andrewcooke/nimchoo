@@ -49,4 +49,4 @@ const
 
 func climbOrderSql*(order: Sorting): Sql =
   ## What follows `order by` in a query of the climbs (`s`): the order, then the biggest, then the number.
-  orderSql(order, "s.gain_m desc, s.id")
+  orderSql(order, @[("s.gain_m", true), ("s.id", false)])

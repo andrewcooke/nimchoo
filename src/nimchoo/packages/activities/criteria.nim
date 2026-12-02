@@ -60,7 +60,7 @@ type
     c: Collected
     steps: Steps ## --all, --select, --also, --within
     verbose, invert: bool
-    newest, oldest: Option[int] ## `--newest N`, `--oldest N`
+    first, last: Option[int] ## `--first N`, `--last N`
     sortWords: seq[string] ## `--sort KEY...`, as typed
     help: bool
     zone: Timezone
@@ -68,16 +68,16 @@ type
     where: Where[Spot] ## --from, --near and --radius
     criteriaGiven: bool ## some option other than those that say what to display
 
-func takeCount(p: var ListState, name, value: string, oldest: bool): Problem =
-  ## --newest N, -n N, --oldest N.
+func takeCount(p: var ListState, name, value: string, last: bool): Problem =
+  ## --first N, -n N, --last N.
   var n = 0
   if not parseIntIn(value, 1, high(int), n):
     return refuse(~"`{name}` needs a number of activities, 1 or more (not '{value}')")
   p.criteriaGiven = true
-  if oldest:
-    p.oldest = some(n)
+  if last:
+    p.last = some(n)
   else:
-    p.newest = some(n)
+    p.first = some(n)
   fine
 
 func splitNames(values: seq[string], lower: bool): seq[string] =
@@ -303,12 +303,14 @@ func activityModes(): seq[Mode] =
       ~"the activities the criteria find",
     ),
     amAll: mode(
-      "--all [-n N | --oldest N] [--sort KEY...] [--select] [-v]", ~"every activity"
+      "--all [--first N | --last N] [--sort KEY...] [--select] [-v]", ~"every activity"
     ),
-    amDelete:
-      mode("[CRITERIA [--within] | --all [-n N | --oldest N]] --delete", ~"delete them"),
+    amDelete: mode(
+      "[CRITERIA [--within] | --all [--first N | --last N]] --delete", ~"delete them"
+    ),
     amRename: mode(
-      "[CRITERIA [--within] | --all [-n N | --oldest N]] --rename", ~"name them again"
+      "[CRITERIA [--within] | --all [--first N | --last N]] --rename",
+      ~"name them again",
     ),
   ]
 
@@ -327,7 +329,7 @@ func activityPieces(offered: seq[Criterion]): seq[Piece] =
         " [--gps | --no-gps] [PLACE] [--radius DISTANCE]",
       ~"a filter (`--names`, `--tags`, `--distance` ...)",
     ),
-    piece("LIMIT", "-n N | --oldest N", ~"`-n` or `--oldest`"),
+    piece("LIMIT", "--first N | --last N", ~"`--first` or `--last`"),
     piece("CRITERIA", "FILTERS [--invert] [LIMIT] | LIMIT", ~"criteria"),
   ]
 
@@ -415,21 +417,21 @@ proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
         customFlag(
           ListState,
           ["--invert"],
-          ~"the activities that do NOT meet the criteria (all of them taken together): everything that fails to match, including those that have nothing recorded for a criterion.  \"latest\" and \"previous\" are found before inverting; `--newest` and `--oldest` apply after.  Needs a criterion",
+          ~"the activities that do NOT meet the criteria (all of them taken together): everything that fails to match, including those that have nothing recorded for a criterion.  \"latest\" and \"previous\" are found before inverting; `--first` and `--last` apply after.  Needs a criterion",
           body = (p.criteriaGiven = true; p.invert = true; fine),
         ),
         custom(
           ListState,
-          ["-n", "--newest"],
+          ["-n", "--first"],
           "N",
-          ~"only the N newest of the activities that meet the other criteria",
+          ~"only the first N of the activities that meet the other criteria, in the order of `--sort` (without it, the newest)",
           body = takeCount(p, name, value, false),
         ),
         custom(
           ListState,
-          ["--oldest"],
+          ["--last"],
           "N",
-          ~"only the N oldest of them",
+          ~"only the last N of them (without `--sort`, the oldest)",
           body = takeCount(p, name, value, true),
         ),
         sortOption(
@@ -525,18 +527,19 @@ func finish(mode: ActivityMode, st: ListState): Parsed[Request] =
   if st.c.afterT.isSome and st.c.beforeT.isSome and st.c.afterT.get >= st.c.beforeT.get:
     return problemWith[Request](~"`--after` is not before `--before`")
   let filters = filtersOf(st.c, w)
-  let limit =
-    if st.newest.isSome:
-      some(Limit(kind: lkNewest, count: st.newest.get))
-    elif st.oldest.isSome:
-      some(Limit(kind: lkOldest, count: st.oldest.get))
-    else:
-      none(Limit)
   var order = none(Sorting)
   if st.sortWords.len > 0:
     order = sortingOf(activityKeys, st.sortWords)
     if order.isNone:
       return problemWith[Request](sortProblem(activityKeys, st.sortWords))
+  let ends = order.get(defaultActivityOrder)
+  let limit =
+    if st.first.isSome:
+      some(Limit(kind: lkFirst, count: st.first.get, order: ends))
+    elif st.last.isSome:
+      some(Limit(kind: lkLast, count: st.last.get, order: ends))
+    else:
+      none(Limit)
   let search = searchOf(st.steps, criteria = st.criteriaGiven or w.given())
   let action =
     case mode
@@ -568,7 +571,7 @@ proc parseArgs*(
 ): Parsed[Request] =
   ## The command line of `nch activities`.  Options with values: `--tags A B`, `--names`, `--starts`,
   ## `--paths`, `--climbs` (words up to the next option), `--delete`, `--rename`, `--dates` (dates), `--after T`, `--before T`, `--from` and `--near` (LAT,LON, a place, latest, previous), `--radius DISTANCE` (`3km`, `500m`);
-  ## `--newest N` (or `-n N`), `--oldest N`, `--invert`, `--all` (every activity), `--select`
+  ## `--first N` (or `-n N`), `--last N`, `--invert`, `--all` (every activity), `--select`
   ## (keep what is listed as the selection), and `-v`/`--verbose` (what to display).  With no
   ## criterion and no `--all` it is the selection that is meant.
   parseModes(
@@ -749,16 +752,7 @@ func matchSql*(
         filt
     )
   if limit.isSome:
-    case limit.get.kind
-    of lkNewest:
-      result =
-        result &
-        sqlOf(" order by a.start_epoch desc limit :newest").with(
-          "newest", limit.get.count
-        )
-    of lkOldest:
-      result =
-        result &
-        sqlOf(" order by a.start_epoch asc limit :oldest").with(
-          "oldest", limit.get.count
-        )
+    result =
+      result & " order by " &
+      activityOrderSql(limit.get.order, backwards = limit.get.kind == lkLast) &
+      sqlOf(" limit :limit").with("limit", limit.get.count)

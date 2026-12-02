@@ -40,7 +40,7 @@ type
 
   OptDoc* = object
     ## what an option is, for people (the usage) and for the shell (completion)
-    names*: seq[string] ## "-n", "--newest"
+    names*: seq[string] ## "-n", "--first"
     metavar*: Option[string]
       ## the value, as the usage shows it: "N", "TEXT...", "LAT,LON" (none for a flag)
     help*: Line

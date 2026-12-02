@@ -5,20 +5,15 @@ done 2026-12-02): the foundations the new ideas need, then the summary and its p
 reasoning behind decisions); the reviews are in dev/REVIEW.md (the fifth on top, the others as appendices D, C, B and A).
 When something here is done, delete it (in the same commit).  Design steps are discussed with the author before they start.
 
-## 1. Foundations the new ideas need
-
-1. **The summary's part A: `--first N`/`--last N`** in place of `--newest`/`--oldest` (`dev/summary.md`, part A, step 2):
-   the ends of the order in force (`--sort` and the order kept with the selection are done).
-
-## 2. The summary, and what it needs
+## 1. The summary, and what it needs
 
 1. **A text summary of an activity, and what it needs** (the author, 2026-11-30: `dev/summary.md`, the ideas sorted,
-   not designed).  Parts: (A) the selection in an explicit order, items by position (`[0]` in place of `latest`, words
-   that assume less about time); (B) statistics of each activity (the total climb, ...); (C) best times over fixed
+   not designed).  Parts: (A) the selection in an explicit order (done: `--sort`, `--first`/`--last`; items by position, `[0]`,
+   left for later); (B) statistics of each activity (the total climb, ...); (C) best times over fixed
    distances (50 km ...); (D) segments beyond climbs; (E) rankings: all time, this year, the last 12 months, and the one it had when it happened; (F) the view
    itself (`summary`?), one activity at a time, the keys moving through the selection, its sections contributed by the
    packages.  Suggested order: A, F with what exists, B, C and E, D.  Questions in the note.
-   After A (above): the view with what exists, then the statistics (B; "the shape of an activity stored at import" belongs
+   Next: the view with what exists, then the statistics (B; "the shape of an activity stored at import" belongs
    there), best times over distances with their rankings (C, E), then segments (D), with what goes with them:
 2. **The shape of an activity stored at import** (idea): `names/shape.nim` computes the kind, the furthest distance, the
   turning point and the retrace shares in Nim from the points; storing them as columns of the activity when it is imported

@@ -7,7 +7,7 @@ settle.  Each part is designed with the author before it is built.
 
 ### A. The selection in an order (designed with the author, 2026-12-02)
 
-Now the selection is a set, shown newest first, and `--newest`/`--oldest` assume time.  The design:
+The selection was a set, shown newest first, and `--newest`/`--oldest` assumed time.  The design (built 2026-12-02):
 
 1. **`--sort KEY...`** (a verb, so singular, as `--delete KIND...`): several keys, the first counts most.  Ties are broken
    by start, newest first, then id (climbs: by gain, then id).  Nothing is printed about the sort: the list is in that

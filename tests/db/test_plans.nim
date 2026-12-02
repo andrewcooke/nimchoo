@@ -12,7 +12,7 @@ import nimchoo/packages/names/suggest
 from nimchoo/registry import allFragments, allAccess, newAllAccess
 import nimchoo/packages/names/countries
 import nimchoo/packages/names/lookup
-import nimchoo/packages/activities/criteria
+import nimchoo/packages/activities/[criteria, sorting]
 import nimchoo/packages/tags/tag
 import nimchoo/packages/climbs/criterion as climbsCriterion
 import nimchoo/packages/activities/ranges
@@ -155,11 +155,15 @@ suite "query plans: no query reads a whole table":
     ]
     # (inverted, and limited: the newest 3, the oldest 3)
     check scans(plan(st.db, matchSql(UserId(1), all, invert = true).text)).len == 0
-    for kind in [lkNewest, lkOldest]:
+    for kind in [lkFirst, lkLast]:
       check scans(
         plan(
           st.db,
-          matchSql(UserId(1), @[], limit = some(Limit(kind: kind, count: 3))).text,
+          matchSql(
+            UserId(1),
+            @[],
+            limit = some(Limit(kind: kind, count: 3, order: defaultActivityOrder)),
+          ).text,
         )
       ).len == 0
     # (a criterion that another package offers: the climbs; its condition is joined by `and`)

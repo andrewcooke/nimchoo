@@ -116,7 +116,7 @@ describing itself (packages, `--points`, `--graph`; `nch db` shows the tables, `
   `--from`, `--near`) listed as the places it may mean (whole name, word, part; each the likeliest first), and for each in
   turn until one leaves something (decided 2026-11-25): the filters that do not use `latest`; `latest` (the most recent
   remaining); the filters that use it; then `--invert` (those of the step before
-  the filters that they left out); `--newest`/`--oldest`; `--also`: the selection added; `--delete`/`--rename` (and stop:
+  the filters that they left out); `--first`/`--last` (the ends of the order: `--sort`, else the newest first); `--also`: the selection added; `--delete`/`--rename` (and stop:
   not with `--also` or `--select`); `--select`: the selection replaced; shown in the order of `--sort KEY...` (each key the better first, the first printed last, next to the prompt; `--select` keeps the order with the selection, as its keys; `subject/sort.nim`, dev/summary.md part A).  with no criteria the steps are skipped and
   the selection is listed; `--all` is the criterion that keeps everything.  `--select` always
   means "what is listed is the selection now"; `--within` and `--also` are modifiers (alone, they show without keeping).

@@ -150,11 +150,11 @@ suite "list: the command":
   test "without --save nothing is stored":
     let db = world("nosave")
     check list(db, "--all") == exitOk # (everything of the user's, listed)
-    check list(db, "--newest", "1") == exitOk
+    check list(db, "--first", "1") == exitOk
     check chosen(db).len == 0
-    discard save(db, "--newest", "1")
+    discard save(db, "--first", "1")
     check chosen(db) == @["paris"]
-    check list(db, "--oldest", "1") == exitOk # listing again does not change it
+    check list(db, "--last", "1") == exitOk # listing again does not change it
     check chosen(db) == @["paris"]
 
   test "--gps and --no-gps: with and without positions":
@@ -182,7 +182,7 @@ suite "list: the command":
     discard save(db, "--all")
     check list(db, "--select") == exitUsage
     check list(db, "--all", "--tags", "sport:cycling*") == exitUsage
-    check list(db, "--all", "--newest", "1") == exitOk
+    check list(db, "--all", "--first", "1") == exitOk
     check chosen(db) == @["lisbon1", "paris"]
 
   test "saving a list with nothing in it empties the selection":
@@ -209,7 +209,7 @@ suite "list: the command":
     let db = world("replace")
     discard save(db, "--all")
     check chosen(db).len == 2
-    discard save(db, "--newest", "1")
+    discard save(db, "--first", "1")
     check chosen(db) == @["paris"]
     discard save(db, "--before", "2018-08-01")
     check chosen(db) == @["lisbon1"]
@@ -254,15 +254,15 @@ suite "list: the command":
     check list(db, "--within", "--also", "--names", "x") == exitUsage
     check list(db, "--delete", "--also", "--names", "x") == exitUsage
 
-  test "the newest or oldest few, of those that meet the other criteria":
+  test "the first or last few, of those that meet the other criteria":
     let db = world("few", true)
-    discard save(db, "--newest", "2")
+    discard save(db, "--first", "2")
     check chosen(db) == @["lisbon2", "paris"] # (of all three, by start time)
-    discard save(db, "--oldest", "1")
+    discard save(db, "--last", "1")
     check chosen(db) == @["lisbon1"]
-    discard save(db, "--after", "2018-08-01", "--oldest", "1")
+    discard save(db, "--after", "2018-08-01", "--last", "1")
     check chosen(db) == @["lisbon2"] # (of bob's and paris: only after 1 Aug)
-    discard save(db, "--after", "2018-08-01", "--newest", "5")
+    discard save(db, "--after", "2018-08-01", "--first", "5")
     check chosen(db) == @["lisbon2", "paris"]
 
   test "by the sport's tag (as an import gives it); several patterns mean all of them":
@@ -286,9 +286,9 @@ suite "list: the command":
     discard save(db, "--tags", "sport:*:trail")
     check chosen(db) == @["paris"]
 
-  test "sport combined with the other criteria, and before --newest":
+  test "sport combined with the other criteria, and before --first":
     let db = world("sportand", true)
-    discard save(db, "--tags", "sport:cycling*", "--newest", "1")
+    discard save(db, "--tags", "sport:cycling*", "--first", "1")
     check chosen(db) == @["lisbon2"] # (the newest cycling, not the newest)
     discard save(db, "--tags", "sport:cycling*", "--tags", "sport:*:road")
     check chosen(db) == @["lisbon1"]
@@ -343,7 +343,7 @@ suite "list: the command":
     discard save(db, "--active", "1h01m-2h59m")
     check chosen(db) == @["paris"]
 
-  test "ranges come before --newest, and combine with the other criteria":
+  test "ranges come before --first, and combine with the other criteria":
     let db = world("rangeand", true)
     setNumbers(db, "lisbon1", "10000", "3600")
     setNumbers(db, "paris", "30000", "7200")
@@ -431,11 +431,10 @@ suite "list: the command":
 
   test "--from previous":
     let db = numbered("previous4")
-    discard
-      save(db, "--tags", "sport:cycling*", "--oldest", "1") # the one ride: lisbon1
+    discard save(db, "--tags", "sport:cycling*", "--last", "1") # the one ride: lisbon1
     discard save(db, "--from", "previous", "--radius", "5km")
     check chosen(db) == @["lisbon1"] # (lisbon2 started 6.9 km away)
-    discard save(db, "--tags", "sport:cycling*", "--oldest", "1")
+    discard save(db, "--tags", "sport:cycling*", "--last", "1")
     discard save(db, "--from", "previous", "--radius", "10km")
     check chosen(db) == @["lisbon1", "lisbon2"]
     discard save(db, "--tags", "sport:running*") # paris
@@ -451,7 +450,7 @@ suite "list: the command":
 
   test "previous with latest: previous first, then latest among what is left":
     let db = numbered("previous5")
-    discard save(db, "--tags", "sport:cycling*", "--oldest", "1")
+    discard save(db, "--tags", "sport:cycling*", "--last", "1")
       # the one ride: lisbon1 (cycling)
     # rides starting near it: the newest is lisbon2 (50 km); within 20% of that: 40-60
     discard
@@ -470,7 +469,7 @@ suite "list: the command":
 
   test "the line says which one it used":
     let db = numbered("previous7")
-    discard save(db, "--newest", "1")
+    discard save(db, "--first", "1")
     let st = openSession(db, allFragments, access = allAccess)
     defer:
       st.close()
@@ -484,7 +483,7 @@ suite "list: the command":
       save(db, "--near", "38.72,-9.14", "--radius", "20km", "--distance", "latest~1km")
     check chosen(db) == @["lisbon1", "lisbon2"]
 
-  test "newest is not part of finding latest":
+  test "--first is not part of finding latest":
     let db = numbered("latest4")
     discard save(db, "-n", "1", "--distance", "latest~10%")
     check chosen(db) == @["paris"] # latest is paris, whatever -n picks
@@ -649,7 +648,7 @@ suite "list: the command":
 
   test "criteria are combined":
     let db = world("and", true)
-    discard save(db, "--from", "38.73,-9.13", "--newest", "1")
+    discard save(db, "--from", "38.73,-9.13", "--first", "1")
     check chosen(db) == @["lisbon2"] # (the newest of those near Lisbon, not of all)
     discard save(db, "--from", "38.73,-9.13", "--before", "2018-08-02")
     check chosen(db) == @["lisbon1"]
@@ -657,7 +656,7 @@ suite "list: the command":
   test "a bad request changes nothing":
     let db = world("bad", true)
     discard save(db, "--all")
-    check save(db, "--newest", "0") == exitUsage
+    check save(db, "--first", "0") == exitUsage
     check save(db, "--after", "soon") == exitUsage
     check chosen(db) == @["lisbon1", "lisbon2", "paris"]
 
@@ -740,7 +739,7 @@ suite "list: what is shown":
       @[styleName"select", styleName"tag"]
         # (lisbon1 is selected: the tag is drawn over the selection's band)
 
-  test "-v adds the path of the file, -n is --newest":
+  test "-v adds the path of the file, -n is --first":
     let db = world("shownfile")
     let r = shown(db, "-v", "-n", "1")
     check r.lines.texts[0].endsWith("path")
@@ -748,7 +747,7 @@ suite "list: what is shown":
 
   test "saving: the count is in the select style (what is listed is now the selection), and the selection shows it":
     let db = world("shownsave")
-    let r = shown(db, "--newest", "1", "--select")
+    let r = shown(db, "--first", "1", "--select")
     check r.saved == some(1)
     check r.lines.texts[^1].startsWith("done: 1 of ")
     check "selected" notin r.lines.texts[^1] and "saved" notin r.lines.texts[^1]
@@ -793,6 +792,26 @@ suite "list: what is shown":
     discard shown(db, "--all", "--select")
     check shown(db).days ==
       @["07-01", "08-15", "08-27"] # (--select without --sort: the default order)
+
+  test "--first and --last are the ends of the order: of --sort, else the newest first":
+    let db = world("sortedends", true)
+    block:
+      let s = openSession(db, allFragments, access = allAccess)
+      defer:
+        s.close()
+      s.db.execute("update activity set distance_m = 1000.0 * id")
+        # lisbon1 1km (July), paris 2km (27 Aug), lisbon2 3km (15 Aug)
+    discard save(db, "--first", "1")
+    check chosen(db) == @["paris"]
+    discard save(db, "--last", "1")
+    check chosen(db) == @["lisbon1"]
+    discard save(db, "--all", "--sort", "distance", "--first", "2")
+    check chosen(db) == @["lisbon2", "paris"]
+    discard save(db, "--all", "--sort", "distance", "--last", "1")
+    check chosen(db) == @["lisbon1"]
+    tagged(db, "lisbon2", "bike:alpha")
+    discard save(db, "--all", "--sort", "tag:bike", "--last", "2")
+    check chosen(db) == @["lisbon1", "paris"] # (those with no bike: last)
 
   test "--sort: a key that is none is a usage error":
     for args in [@["--sort", "speed"], @["--sort", "tag"], @["--sort"]]:
@@ -858,7 +877,7 @@ suite "list: what is shown":
     let db = world("shownlog")
     let path = dir / "shownlog" / "nch.log"
     let g = testGlobals(db, log = openLog(path))
-    check listCommand.run(g, @["--newest", "1", "--select"]) == exitOk
+    check listCommand.run(g, @["--first", "1", "--select"]) == exitOk
     g.log.close()
     let text = readFile(path)
     check text.contains("activities") and text.contains("saved") and
@@ -936,11 +955,11 @@ suite "list: --names and --starts":
     let db = world("refs", true)
     named(db)
     discard
-      save(db, "--tags", "sport:cycling*", "--oldest", "1") # lisbon1 is the selection
+      save(db, "--tags", "sport:cycling*", "--last", "1") # lisbon1 is the selection
     check chosen(db) == @["lisbon1"]
     discard save(db, "--names", "previous")
     check chosen(db) == @["lisbon1", "lisbon2"] # both are "São Pedro and back"
-    discard save(db, "--tags", "sport:cycling*", "--oldest", "1")
+    discard save(db, "--tags", "sport:cycling*", "--last", "1")
     discard save(db, "--starts", "previous")
     check chosen(db) == @["lisbon1"] # Lisboa only: not Almada
   test "latest: the newest activity that meets the other criteria, whole":
@@ -959,7 +978,7 @@ suite "list: --names and --starts":
     s.close()
     discard save(db, "--names", "o'higgins")
     check chosen(db) == @["lisbon1"]
-    discard save(db, "--tags", "sport:cycling*", "--oldest", "1")
+    discard save(db, "--tags", "sport:cycling*", "--last", "1")
     discard save(db, "--names", "previous") # the whole name, quote and all
     check chosen(db) == @["lisbon1"]
     discard save(db, "--names", "x'; drop table activity; --")
@@ -1054,9 +1073,9 @@ suite "list: --invert":
     discard save(db, "--gps", "--invert")
       # (the test activities have routes but no coords: none has gps)
     check chosen(db) == @["lisbon1", "lisbon2", "paris"]
-  test "--newest takes the newest of the inverted; latest is found before inverting":
+  test "--first takes the newest of the inverted; latest is found before inverting":
     let db = world("invertlimits", true)
-    discard save(db, "--tags", "sport:cycling*", "--invert", "--newest", "1")
+    discard save(db, "--tags", "sport:cycling*", "--invert", "--first", "1")
     check chosen(db) == @["paris"]
     discard save(db, "--from", "latest", "--radius", "50km", "--invert")
       # latest is paris: everything else

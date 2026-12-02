@@ -69,14 +69,20 @@ func sortProblem*(keys: seq[SortKey], words: seq[string]): Line =
   let known = keys.mapIt(typed(it)).join(" ")
   ~"'{bad[0]}' is not a key to sort by (they are {known})"
 
-func orderSql*(order: Sorting, tieBreak: string): Sql =
-  ## What follows `order by`: each key's value, the better first and none last, then `tieBreak` (so the order is always
-  ## the same).
-  doAssert order.len > 0
+type TieBreak* = seq[tuple[column: string, descending: bool]]
+  ## what decides between things the keys leave equal, the last a unique number (so the order is always the same)
+
+func orderSql*(order: Sorting, tieBreak: TieBreak, backwards = false): Sql =
+  ## What follows `order by`: each key's value, the better first and none last, then `tieBreak`; `backwards`, the other
+  ## way round (the last first: `--last`).
+  doAssert order.len > 0 and tieBreak.len > 0
+  func way(descending: bool): string =
+    if descending != backwards: " desc" else: " asc"
+  let nulls = if backwards: " nulls first, " else: " nulls last, "
   for k, s in order:
-    let way = if s.key.descending: " desc" else: " asc"
-    result = result & s.key.value(s.prefix, fmt"sort{k}") & way & " nulls last, "
-  result = result & tieBreak
+    result =
+      result & s.key.value(s.prefix, fmt"sort{k}") & way(s.key.descending) & nulls
+  result = result & tieBreak.mapIt(it.column & way(it.descending)).join(", ")
 
 func sortHelp(w: Words, keys: seq[SortKey], default: string): Line =
   let each = keys.mapIt(fmt"{typed(it)} ({it.help})").join(", ")

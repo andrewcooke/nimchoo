@@ -64,9 +64,9 @@ const
   ]
   defaultActivityOrder* = @[SortBy(key: startKey)] ## the newest first
 
-func activityOrderSql*(order: Sorting): Sql =
+func activityOrderSql*(order: Sorting, backwards = false): Sql =
   ## What follows `order by` in a query of the activities (`a`): the order, then the newest, then the number.
-  orderSql(order, "a.start_epoch desc, a.id desc")
+  orderSql(order, @[("a.start_epoch", true), ("a.id", true)], backwards)
 
 proc keptActivityOrder*(st: Session): Sorting {.raises: [StoreError].} =
   ## The order of the user's selection (the default if none is kept).

@@ -2,7 +2,7 @@
 ##
 ## An **action** (show them, delete them, name them again) on a **scope** (the selection, every activity, or those that match
 ## **filters**).  The command line is parsed into one (`criteria.parseArgs`); the combinations the options could be given in that
-## mean nothing (`--delete -v`, `--rename --select`, `--all` with a criterion, `--newest` with `--oldest`) are refused there and
+## mean nothing (`--delete -v`, `--rename --select`, `--all` with a criterion, `--first` with `--last`) are refused there and
 ## are not representable here.
 ##
 ## Two stages of filters, two types.  A `Filter` is a criterion as it was typed: a value that may refer to `latest` or `previous`
@@ -153,13 +153,14 @@ type
       ## where it started (latitude, longitude); none if it has no positions
 
   LimitKind* = enum
-    lkNewest
-    lkOldest
+    lkFirst
+    lkLast
 
   Limit* = object
-    ## `--newest N`, `--oldest N`: only that many of those that match, by start time.
+    ## `--first N`, `--last N`: only that many of those that match, from that end of the order.
     kind*: LimitKind
     count*: int ## 1 or more
+    order*: Sorting ## `--sort`, else the default
 
   ActionKind* = enum
     akList ## show them
@@ -185,7 +186,7 @@ type
     of scSelection:
       discard
     of scAll:
-      allLimit*: Option[Limit] ## `--all --newest 3`
+      allLimit*: Option[Limit] ## `--all --first 3`
     of scMatching:
       filters*: seq[Filter]
         ## each kind at most once, except the contributed ones; not empty unless there is a limit

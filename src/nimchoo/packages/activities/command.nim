@@ -59,7 +59,7 @@ func intro(): seq[Line] =
         Step(
           line: ~"if `--invert`, use instead the activities of step #within# that steps #filters# and #latest# left out."
         ),
-        Step(line: ~"apply `--newest` and `--oldest`."),
+        Step(line: ~"apply `--first` and `--last`, in the order of `--sort`."),
         alsoStep(words),
         Step(
           line: ~"if `--delete` or `--rename`, delete or rename the result, and stop."

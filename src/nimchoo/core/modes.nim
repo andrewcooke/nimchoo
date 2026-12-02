@@ -195,7 +195,7 @@ func readSeq(r: var Reader, docs: seq[OptDoc], written: var seq[string]): seq[Te
 func readLine(
     text: string, docs: seq[OptDoc], written: var seq[string], alternatives: bool
 ): seq[Term] =
-  ## A line; a piece's may be alternatives (`-n N | --oldest N`), which are then one required part.
+  ## A line; a piece's may be alternatives (`--first N | --last N`), which are then one required part.
   var r = Reader(words: tokens(text), text: text)
   var alts = @[r.readSeq(docs, written)]
   while alternatives and r.peek == "|":

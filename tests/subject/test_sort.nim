@@ -28,6 +28,10 @@ suite "sort: the keys of --sort":
     check "'speed' is not a key" in why and "size tag:PREFIX" in why
 
   test "the order: each key the better first and none last, then the tie-break; each value its own slot":
-    let q = orderSql(sortingOf(keys, @["size", "tag:a", "tag:b"]).get, "x.id")
-    check q.text == "x.n desc nulls last, x.t asc nulls last, x.t asc nulls last, x.id"
+    let order = sortingOf(keys, @["size", "tag:a", "tag:b"]).get
+    let q = orderSql(order, @[("x.id", false)])
+    check q.text ==
+      "x.n desc nulls last, x.t asc nulls last, x.t asc nulls last, x.id asc"
     check q.args.len == 2 and q.args[0].name != q.args[1].name
+    check orderSql(order, @[("x.id", false)], backwards = true).text ==
+      "x.n asc nulls first, x.t desc nulls first, x.t desc nulls first, x.id desc"

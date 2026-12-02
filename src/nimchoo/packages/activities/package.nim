@@ -7,7 +7,7 @@
 ## other views (`climbs`, `map`, `calendar`) take the selection.
 ##
 ## * **A request** (`request.nim`): what the command line asks, as a value that cannot say what means nothing: an action (list, delete,
-##   rename) on a scope (the selection, every activity, those that match filters, with an optional newest or oldest limit).  A
+##   rename) on a scope (the selection, every activity, those that match filters, with an optional limit: the first or last N of the order).  A
 ##   `Filter` is a criterion as typed (it may refer to `latest` or `previous`); resolving it (`command.nim`) gives a `Resolved` one.
 ## * **Criteria** (`criteria.nim`): the command line parsed into a `Request`, and the `Resolved` filters turned into SQL in one place
 ##   (`matchSql()`, which takes no reference), used to list, count and save.  `latest` and `previous` refer to an activity (the newest of those that meet

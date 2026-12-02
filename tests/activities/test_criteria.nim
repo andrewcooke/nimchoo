@@ -9,7 +9,7 @@ import std/[options, sequtils, strutils, times, unittest]
 from std/unicode import runeLen
 import nimchoo/packages/fit/time
 import nimchoo/core/ids
-import nimchoo/packages/activities/criteria
+import nimchoo/packages/activities/[criteria, sorting]
 import nimchoo/packages/importer/active
 import nimchoo/packages/tags/tag
 import nimchoo/packages/activities/command as activitiesCommand
@@ -95,7 +95,7 @@ suite "list: the command line":
       cmdline("--tags", "sport:cycling*").params.scope.kind == scMatching
     check cmdline("--select").problem ==
       "`--select` goes with `--sort KEY...`, criteria or `--all`"
-    check cmdline("--newest", "1").params.scope.kind == scMatching
+    check cmdline("--first", "1").params.scope.kind == scMatching
       # (a limit searches all, too)
 
   test "a request is an action on a scope: what means nothing cannot be written":
@@ -106,14 +106,14 @@ suite "list: the command line":
     expect FieldDefect:
       discard cmdline("--rename").params.action.select
     check cmdline("--all", "-n", "3").params.scope.allLimit ==
-      some(Limit(kind: lkNewest, count: 3))
+      some(Limit(kind: lkFirst, count: 3, order: defaultActivityOrder))
     expect FieldDefect:
       discard
         cmdline("--all").params.scope.filters # (every activity: no filters to hold)
     expect FieldDefect:
       discard cmdline().params.scope.limit
     check cmdline("--tags", "sport:cycling*", "--invert", "-n", "2").params.scope.limitOf ==
-      some(Limit(kind: lkNewest, count: 2))
+      some(Limit(kind: lkFirst, count: 2, order: defaultActivityOrder))
     # what the options can say and the request cannot, is refused when it is made
     for bad in [
       @["--delete", "-v"],
@@ -121,15 +121,16 @@ suite "list: the command line":
       @["--rename", "--delete"],
       @["--rename", "-v"],
       @["--all", "--tags", "sport:cycling*"],
-      @["-n", "1", "--oldest", "1"],
+      @["-n", "1", "--last", "1"],
     ]:
       check parseArgs(bad, utcZone).kind == pkProblem
   test "the options":
     let r = cmdline(
-      "--select", "--newest", "3", "--after", "2018-08-01", "--before", "2018-09-01",
+      "--select", "--first", "3", "--after", "2018-08-01", "--before", "2018-09-01",
       "--from", "38.7,-9.1", "--radius", "5km",
     ).params
-    check r.action.select and r.scope.limit == some(Limit(kind: lkNewest, count: 3))
+    check r.action.select and
+      r.scope.limit == some(Limit(kind: lkFirst, count: 3, order: defaultActivityOrder))
     let c = r.scope.filters
     check c.find(ftAfter).at == UnixTime(1533081600) and
       c.find(ftBefore).at == UnixTime(1535760000) # (August, the dates their midnights)
@@ -155,16 +156,16 @@ suite "list: the command line":
       passing.find(ftNear).place.name == "Farellones" and not passing.hasKind(ftFrom)
     check passing.find(ftNear).radius.isNone # (each its own default: see "the radius")
     check fs("--near", "latest").find(ftNear).place.refers == rfLatest
-  test "newest; oldest; but not both; --latest is gone (latest is a special value)":
-    check cmdline("--newest", "1").params.scope.limit ==
-      some(Limit(kind: lkNewest, count: 1))
+  test "first; last; but not both; --latest is gone (latest is a special value)":
+    check cmdline("--first", "1").params.scope.limit ==
+      some(Limit(kind: lkFirst, count: 1, order: defaultActivityOrder))
     check cmdline("--latest").problem.len > 0
-    check cmdline("--oldest", "2").params.scope.limit ==
-      some(Limit(kind: lkOldest, count: 2))
-    check cmdline("--newest", "2", "--oldest", "2").problem.contains("together")
+    check cmdline("--last", "2").params.scope.limit ==
+      some(Limit(kind: lkLast, count: 2, order: defaultActivityOrder))
+    check cmdline("--first", "2", "--last", "2").problem.contains("together")
     for bad in ["0", "-1", "x", "1.5"]:
-      check cmdline("--newest", bad).problem.contains("number of activities")
-    check cmdline("--oldest").problem.contains("needs a value")
+      check cmdline("--first", bad).problem.contains("number of activities")
+    check cmdline("--last").problem.contains("needs a value")
   test "--all does not go with --radius, as it does not with --from latest":
     check cmdline("--all", "--from", "latest").problem ==
       "`--from` does not go with `--all`"
@@ -202,11 +203,12 @@ suite "list: the command line":
     check cmdline("-v").problem == ""
     check cmdline("--verbose").params.action.verbose
     check cmdline("--file").problem.contains("unexpected")
-  test "-n is --newest":
-    check cmdline("-n", "3").params.scope.limit == some(Limit(kind: lkNewest, count: 3))
+  test "-n is --first":
+    check cmdline("-n", "3").params.scope.limit ==
+      some(Limit(kind: lkFirst, count: 3, order: defaultActivityOrder))
     check cmdline("-n", "0").problem.contains("number of activities")
     check cmdline("-n").problem.contains("needs a value")
-    check cmdline("-n", "2", "--oldest", "2").problem.contains("together")
+    check cmdline("-n", "2", "--last", "2").problem.contains("together")
   test "--distance and --active are ranges; a value that starts with a dash is a value":
     let c = fs("--distance", "-5km", "--active", "1h30m-4h")
     check c.find(ftDistance).spread.range == NumRange(hi: some 5000.0)
@@ -348,7 +350,7 @@ suite "list: the command line":
   test "--all is every activity: it does not go with criteria, but with the limits":
     check cmdline("--all", "--tags", "sport:cycling*").problem ==
       "`--tags` does not go with `--all`"
-    check cmdline("--all", "--newest", "1").problem == ""
+    check cmdline("--all", "--first", "1").problem == ""
     check cmdline("--all", "--select").problem == ""
     check cmdline("--all", "-h").problem == ""
     check cmdline("--all", "--invert").problem == "`--invert` does not go with `--all`"
@@ -440,7 +442,7 @@ suite "list: the box and the sql":
         Resolved(kind: rtFrom, lat: 38.7, lon: -9.1, km: 5.0),
       ],
       sqlOf("a.id, a.start_epoch"),
-      limit = some(Limit(kind: lkNewest, count: 2)),
+      limit = some(Limit(kind: lkFirst, count: 2, order: defaultActivityOrder)),
     )
     let full = fullQ.text
     check full.startsWith("select a.id, a.start_epoch from activity a")
@@ -450,8 +452,10 @@ suite "list: the box and the sql":
     check full.contains("SpatialIndex") and
       full.contains("MakePoint(:startLon, :startLat, 4326)")
     check fullQ.value("startM") == arg(5000.0)
-    check full.endsWith("order by a.start_epoch desc limit :newest")
-    check fullQ.value("newest") == arg(2)
+    check full.endsWith(
+      "order by a.start_epoch desc nulls last, a.start_epoch desc, a.id desc limit :limit"
+    )
+    check fullQ.value("limit") == arg(2)
     let daysQ = matchSql(
       UserId(1),
       @[
@@ -468,9 +472,15 @@ suite "list: the box and the sql":
       " and ((a.start_epoch >= :day0 and a.start_epoch < :dayEnd0) or (a.start_epoch >= :day1 and a.start_epoch < :dayEnd1))"
     )
     check daysQ.value("day1") == arg(30) and daysQ.value("dayEnd1") == arg(40)
-    let oldest = matchSql(UserId(1), @[], limit = some(Limit(kind: lkOldest, count: 4)))
-    check oldest.text.endsWith("order by a.start_epoch asc limit :oldest")
-    check oldest.value("oldest") == arg(4)
+    let oldest = matchSql(
+      UserId(1),
+      @[],
+      limit = some(Limit(kind: lkLast, count: 4, order: defaultActivityOrder)),
+    )
+    check oldest.text.endsWith(
+      "order by a.start_epoch asc nulls first, a.start_epoch asc, a.id asc limit :limit"
+    )
+    check oldest.value("limit") == arg(4)
   test "tags are bound values, each pattern a condition of its own":
     let m = matchSql(
       UserId(1),
@@ -625,7 +635,7 @@ suite "list: --invert":
     check parseArgs(@["--tags", "sport:cycling*", "--invert"], utcZone).params.scope.invert
     check parseArgs(@["--invert"], utcZone).problem ==
       "`--invert` goes with a filter (`--names`, `--tags`, `--distance` ...)"
-    check parseArgs(@["--invert", "--newest", "2"], utcZone).problem.contains(
+    check parseArgs(@["--invert", "--first", "2"], utcZone).problem.contains(
       "`--invert` goes with a filter"
     ) # (limits are not criteria)
     check parseArgs(@["--invert", "--gps"], utcZone).problem == ""
@@ -644,9 +654,14 @@ suite "list: --invert":
   test "the limits come after the inverting, and latest is found before it":
     let filters = @[Resolved(kind: rtTags, tags: @[parsePattern("bike:*").pattern.get])]
     check matchSql(
-      UserId(1), filters, invert = true, limit = some(Limit(kind: lkNewest, count: 2))
+      UserId(1),
+      filters,
+      invert = true,
+      limit = some(Limit(kind: lkFirst, count: 2, order: defaultActivityOrder)),
     ).text
-      .endsWith(" order by a.start_epoch desc limit :newest")
+      .endsWith(
+        " order by a.start_epoch desc nulls last, a.start_epoch desc, a.id desc limit :limit"
+      )
     let r = parseArgs(@["--distance", "latest~10%", "--invert"], utcZone).params.scope
     check r.filters.usesLatest and r.invert and not r.filters.withoutLatest.usesLatest
 
