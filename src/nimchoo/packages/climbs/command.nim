@@ -104,11 +104,11 @@ proc editClimb(g: Globals, st: Store, e: Edit): int {.raises: [StoreError].} =
           g.show(osErr, line),
         only = some(id),
       )
-      # (what it could not do, nameClimbs has said: offline with the places not in the cache, or a damaged line)
+      # (what it could not do, nameClimbs has said)
       said =
-        if named.isSome and named.get.named == 1:
+        if named.named == 1:
           ~"{was} is now called {shownName(st, id)}"
-        elif named.isSome and named.get.nothing == 1:
+        elif named.nothing == 1:
           ~"{was}: the name is forgotten; no place is near it (it is shown as {shownName(st, id)})"
         else:
           ~"{was}: the name is forgotten"

@@ -5,7 +5,7 @@
 ## cannot be asked for by name.)  Those still work out what is lacking before they show anything (it is idempotent: a second pass
 ## looks at nothing), so a database made before this, or an import whose last step failed, is caught up by them.
 
-import std/[options, strformat]
+import std/strformat
 import ../../core/[errors, ids, line]
 import ../importer/after
 import ../user/session
@@ -27,7 +27,7 @@ proc workOutClimbs(
   )
   if worked.activities > 0:
     ctx.show(climbingLines(worked.activities, worked.activities, worked), true)
-    result.add ImportReport(text: "climbs for " & workedText(worked))
+    result.add ImportReport(text: fmt"climbs for {workedText(worked)}")
   if worked.waiting > 0:
     let rides = counted(worked.waiting, "activity", "activities")
     result.add ImportReport(
@@ -49,11 +49,11 @@ proc workOutClimbs(
     style: selectedStyle,
   )
   let named = nameClimbs(ctx.g, st, "import", ctx.say)
-  if named.isSome and named.get.named + named.get.nothing > 0:
+  if named.named + named.nothing > 0:
+    let climbs = counted(named.named + named.nothing, "climb", "climbs")
     result.add ImportReport(
       text:
-        "named " & counted(named.get.named + named.get.nothing, "climb", "climbs") & ": " &
-        $named.get.named & " with a name, " & $named.get.nothing & " with none near"
+        fmt"named {climbs}: {count(named.named)} with a name, {count(named.nothing)} with none near"
     )
 
 let workNewClimbs* = AfterImport(

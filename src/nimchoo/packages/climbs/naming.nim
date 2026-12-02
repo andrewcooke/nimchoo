@@ -24,20 +24,21 @@ type Named* = object
     ## sectors whose route cannot be read: left without a name (null), so that they are tried again, not marked as
     ## having none near
 
+proc nameless(st: Store, only: Option[int64]): seq[int64] {.raises: [StoreError].} =
+  if only.isSome:
+    st.db.query(
+      int64, "select id from sector where name is null and id = :id", id = only.get
+    )
+  else:
+    st.db.query(int64, "select id from sector where name is null order by id")
+
 proc ensureSectorNames*(
     st: Store, names: Names, only = none(int64)
 ): Named {.raises: [StoreError, DownloadError].} =
   ## Name the sectors that have no name yet (a null name; "" is a sector looked at that has none near): all of them, or
   ## `only` that one (`--edit NAME --auto`, which touches no other).  If the names are needed and cannot be had, a
   ## DownloadError: the sectors named so far keep their names and the rest stay null.
-  let todo =
-    if only.isSome:
-      st.db.query(
-        int64, "select id from sector where name is null and id = :id", id = only.get
-      )
-    else:
-      st.db.query(int64, "select id from sector where name is null order by id")
-  for id in todo:
+  for id in nameless(st, only):
     let route = tryRoute(st, id)
     if route.isNone:
       result.damaged.add id
@@ -61,10 +62,9 @@ proc ensureSectorNames*(
 
 func damagedText(n: Named): string =
   ## What to say about climbs that were not named because their route cannot be read.
-  let one = n.damaged.len == 1
-  let have = if one: "climb has" else: "climbs have"
-  let was = if one: "was" else: "were"
-  fmt"{n.damaged.len} {have} a route that cannot be read (damaged data) and {was} not named: {n.damaged.join("", "")}"
+  let climbs = counted(n.damaged.len, "climb has", "climbs have")
+  let was = if n.damaged.len == 1: "was" else: "were"
+  fmt"{climbs} a route that cannot be read (damaged data) and {was} not named: {n.damaged.join("", "")}"
 
 proc nameClimbs*(
     g: Globals,
@@ -72,25 +72,31 @@ proc nameClimbs*(
     command: string,
     say: proc(line: Line) {.closure, raises: [].},
     only = none(int64),
-): Option[Named] {.raises: [StoreError, DownloadError].} =
+): Named {.raises: [StoreError, DownloadError].} =
   ## Name the climbs that have no name yet, as `command` (what the log calls it): the names for the places are opened
-  ## (`openNames`: the cache, `--offline`, the downloads told in the log and, through `say`, on the screen) and, if they can
-  ## be had, the climbs are named; a warning for climbs that cannot be read goes to `say` and the log, and what was done to
-  ## the log.  None if there is no cache directory to keep the names in.  Used by `nch climbs` and by the import, and for
+  ## (`openNames`: the cache, `--offline`, the downloads told in the log and, through `say`, on the screen) and the climbs
+  ## are named.  What could not be done (no cache directory, offline, a damaged route) is a warning to `say` and the log,
+  ## and the climbs wait for a later run; what was done goes to the log.  Used by `nch climbs` and by the import, and for
   ## `only` one climb by `--edit NAME --auto`.
   let names = openNames(g, st, command, say)
-  if names.isNone:
-    return none(Named)
-  let named = ensureSectorNames(st, names.get, only)
+  var named: Named
+  if names.isSome:
+    named = ensureSectorNames(st, names.get, only)
+  else:
+    named.left = nameless(st, only).len
   if named.damaged.len > 0:
     say warnLine(damagedText(named))
     g.log.log(lvWarn, command, leAdvisory, damagedText(named))
   if named.left > 0:
     let climbs = counted(named.left, "climb", "climbs")
     let them = if named.left == 1: "it" else: "them"
-    say warnLine(
-      ~"{climbs} left unnamed (`--offline`; the next run that may use the network names {them})"
-    )
+    let why =
+      if names.isNone:
+        ~"{climbs} left unnamed: there is no cache directory to keep the names of places in"
+      else:
+        ~"{climbs} left unnamed (`--offline`; the next run that may use the network names {them})"
+    say warnLine(why)
+    g.log.log(lvWarn, command, leAdvisory, why.plainText)
   if named.named + named.nothing > 0:
     let namedClimbs = counted(named.named, "climb", "climbs")
     g.log.log(
@@ -99,4 +105,4 @@ proc nameClimbs*(
       leDone,
       fmt"named {namedClimbs} ({count(named.nothing)} with no name near)",
     )
-  some(named)
+  named

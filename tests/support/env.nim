@@ -10,6 +10,20 @@ import nimchoo/packages/util/zip/zipchild
 proc useTestCache*() =
   putEnv("NCH_CACHE", getTempDir() / "nch-test-cache")
 
+template withoutCache*(body: untyped) =
+  ## `body` with no cache directory to be had (as under some cron jobs), then the test cache again.
+  var kept: seq[(string, string)]
+  for v in ["NCH_CACHE", "XDG_CACHE_HOME", "HOME"]:
+    if existsEnv(v):
+      kept.add (v, getEnv(v))
+      delEnv(v)
+  try:
+    body
+  finally:
+    for (v, value) in kept:
+      putEnv(v, value)
+    useTestCache()
+
 useTestCache()
 delEnv("NCH_USER") # (the author's choice of user is not the tests')
 putEnv("NCH_LOG", getTempDir() / "nch-test-log" / "nch.log")

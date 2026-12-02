@@ -8,7 +8,8 @@ import nimchoo/core/errors
 from nimchoo/registry import allFragments, allAccess, newAllAccess
 import nimchoo/packages/names/countries
 import nimchoo/packages/download/handle
-import ../support/namesdata
+import ../support/[env, namesdata, testglobals]
+import nimchoo/core/line
 
 proc sectorAt(s: Session, lons: openArray[float], lat: float) =
   ## A sector along a line of latitude, with altitudes that rise.
@@ -149,3 +150,17 @@ suite "climbs: naming the sectors":
     check r.named == 1
     check w.st.db.scalar(string, "select name from sector where id = 2") ==
       "Lo Barnechea" # (it ends there)
+
+  test "with no cache directory the climbs wait unnamed, and a warning says why":
+    let w = world("nocache")
+    defer:
+      w.st.close()
+    sectorAt(w.st, [-70.14, -70.135, -70.13, -70.125, -70.12], -32.83)
+    var said: seq[Line]
+    let say = proc(l: Line) {.closure, raises: [].} =
+      said.add l
+    withoutCache:
+      check nameClimbs(testGlobals(w.st.path), w.st.store, "climbs", say) ==
+        Named(left: 1)
+    check said.len == 1 and "no cache directory" in said[0].plainText
+    check w.st.db.scalar(int, "select count(*) from sector where name is null") == 1

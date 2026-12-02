@@ -39,14 +39,16 @@ proc ensureTerrain*(
     progress: proc(done, total: int) {.closure, raises: [].} = nil,
 ): Ensured {.raises: [StoreError, DownloadError].} =
   ## Store the heights of every activity that lacks them and whose tiles can be had, as `command` (the name the log uses);
-  ## `say` is where the downloads are told, `progress` is told after each activity.  A DownloadError if there is no cache
-  ## directory to keep the tiles in.
-  if lacking(st).len == 0:
+  ## `say` is where the downloads are told, `progress` is told after each activity.  With no cache directory to keep the
+  ## tiles in, every activity that lacks them waits, as offline.
+  let lack = lacking(st)
+  if lack.len == 0:
     return
   let dl = openDownloads(g, command, say)
   if dl.isNone:
-    raise (ref DownloadError)(
-      msg: "there is no cache directory to keep the terrain tiles in"
+    return Ensured(
+      filled: Filled(waiting: lack.len),
+      why: some("there is no cache directory to keep the terrain tiles in"),
     )
   var terrain = newTerrain(dl.get)
   result.filled = fillTerrain(st, terrain, progress)

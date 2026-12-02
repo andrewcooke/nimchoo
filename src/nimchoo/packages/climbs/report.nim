@@ -2,7 +2,7 @@
 ## them.  Distances are metres in the database and kilometres on the screen; a time is gate to
 ## gate, stops included.  The formatting is pure.
 
-import std/[options, sequtils, strutils, tables, unicode]
+import std/[options, sequtils, strformat, strutils, tables, unicode]
 import ../../core/ruled
 import ../db/statement
 import ../db/store
@@ -95,9 +95,9 @@ func duration*(seconds: float): string =
   let m = (total mod 3600) div 60
   let s = total mod 60
   if h > 0:
-    $h & ":" & align($m, 2, '0') & ":" & align($s, 2, '0')
+    fmt"{h}:{m:02}:{s:02}"
   else:
-    $m & ":" & align($s, 2, '0')
+    fmt"{m}:{s:02}"
 
 const nameWidth = 30
 
@@ -112,9 +112,9 @@ func cut*(name: string, width = nameWidth): string =
     suffix = name[base.len .. ^1]
   let room = width - suffix.runeLen
   if room < 4 or base.runeLen <= room:
-    name.runeSubStr(0, width - 3) & "..."
+    fmt"{name.runeSubStr(0, width - 3)}..."
   else:
-    base.runeSubStr(0, room - 3) & "..." & suffix
+    fmt"{base.runeSubStr(0, room - 3)}...{suffix}"
 
 func climbOf*(
     name: string, category: Option[string], lengthM, gainM, gradient: float
@@ -159,8 +159,6 @@ func climbingLines*(done, total: int, worked: Worked): seq[Line] =
 
 func workedText*(worked: Worked): string =
   ## What was worked out, in words: "1,986 activities: 161 new climbs, 3,635 efforts".
-  count(worked.activities) &
-    (if worked.activities == 1: " activity: " else: " activities: ") &
-    count(worked.sectors) &
-    (if worked.sectors == 1: " new climb, " else: " new climbs, ") &
-    counted(worked.efforts, "effort", "efforts")
+  let activities = counted(worked.activities, "activity", "activities")
+  let climbs = counted(worked.sectors, "new climb", "new climbs")
+  fmt"{activities}: {climbs}, {counted(worked.efforts, ""effort"", ""efforts"")}"

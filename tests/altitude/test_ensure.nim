@@ -5,7 +5,7 @@ import std/[options, strutils, unittest]
 import nimchoo/core/line
 import nimchoo/packages/altitude/[ensure, fill]
 import nimchoo/packages/user/session
-import ../support/[climbdata, testglobals]
+import ../support/[climbdata, env, testglobals]
 
 suite "terrain, as the commands ask for it":
   test "nothing lacking: nothing done, nothing said":
@@ -31,3 +31,14 @@ suite "terrain, as the commands ask for it":
     let text = waitingText(e).get
     check text.startsWith("no terrain yet for 1 activity: ") and "--offline" in text
     check fillingLines(3, 1200)[0].plainText == "terrain 3 / 1,200 activities"
+  test "no cache directory: the rides wait, as offline, and the warning says why":
+    let s = fresh("ensure-nocache")
+    defer:
+      s.close()
+    s.addRide("default", "a", 1000, 5.0, eastbound(5.0), withTerrain = false)
+    let quiet = proc(l: Line) {.closure, raises: [].} =
+      discard
+    withoutCache:
+      let e = ensureTerrain(testGlobals(s.store.path), s.store, "climbs", quiet)
+      check e.filled.waiting == 1
+      check "no cache directory" in waitingText(e).get

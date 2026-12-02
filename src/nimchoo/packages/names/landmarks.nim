@@ -5,7 +5,6 @@ import std/[options, strformat, unicode]
 import ../db/statement
 import ../db/store
 import ../../core/errors
-import ../geo/geo
 
 {.push raises: [].}
 
