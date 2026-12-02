@@ -47,6 +47,9 @@ type
       ## prose (`~"..."`), wrapped by the usage by words, each keeping its style
     arity*: Arity
     completion*: Completion
+    unit*: Option[string]
+      ## the unit a bare number is taken to have (`km`), if its value wants one: a guard checks that every distance and
+      ## duration does
 
 type HeadOptions* = enum
   ## which of the options before the command (`--db`, `--user`) a command reads: `nch` refuses the others, and its

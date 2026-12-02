@@ -243,6 +243,14 @@ suite "tab completion: the real commands":
     check complete(headSpec().docs, commands, g, @["--install-completion", ""]).words ==
       @["bash"]
 
+  test "every distance and duration in input carries its unit (CLAUDE.md, F5), and only those ask for one":
+    for c in commands:
+      for d in c.args(Globals()).options:
+        checkpoint c.name & " " & d.names.join(", ")
+        let wantsUnit =
+          d.metavar.isSome and d.metavar.get in ["DISTANCE", "DURATION", "RANGE"]
+        check d.unit.isSome == wantsUnit
+
   test "the commands offered are those of the registry":
     let o = complete(headSpec().docs, commands, Globals(), @[""])
     check o.kind == okWords

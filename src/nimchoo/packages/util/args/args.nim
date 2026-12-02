@@ -329,6 +329,10 @@ func doc*[P](o: Opt[P]): OptDoc =
     help: o.help,
     arity: o.arity,
     completion: o.completion,
+    unit: o.unit.map(
+      proc(w: WantsUnit): string =
+        w.unit
+    ),
   )
 
 func docs*[P](spec: Spec[P]): seq[OptDoc] =
