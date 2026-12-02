@@ -122,7 +122,6 @@ func tagSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["--rename"],
-        true,
         "NEW",
         ~"give the one tag found (`--names` with a whole tag, no `*`) the name NEW; where an activity has NEW already the two become one (it says so and asks)",
         body = (

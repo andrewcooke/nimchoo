@@ -56,46 +56,31 @@ template webOptions*(P: typedesc, field: untyped, page, data: string): seq[Opt[P
   ## ("the map"), `data` what it is drawn from, as a phrase ("a GeoJSON file for each frame", "the CSV file").  Without
   ## `--file` or `--worker` the command serves the page and opens it.
   @[
-    custom(
-      P, ["--file"], false, "", fileHelp(page, data), body = (p.field.file = true; fine)
-    ),
-    custom(
+    customFlag(P, ["--file"], fileHelp(page, data), body = (p.field.file = true; fine)),
+    customFlag(
       P,
       ["--worker"],
-      false,
-      "",
       ~"for programs: make the web page, or with `--frame` the data of one frame, and print its path, then what the frame said of its data (a warning to a line), and nothing else",
       body = (p.field.worker = true; fine),
     ),
     custom(
-      P,
-      ["--port"],
-      true,
-      "N",
-      portHelp(page),
-      body = takePort(name, value, p.field.port),
+      P, ["--port"], "N", portHelp(page), body = takePort(name, value, p.field.port)
     ),
-    custom(
+    customFlag(
       P,
       ["--start"],
-      false,
-      "",
       ~"start the server, if none is running, and print the address of the page without opening the browser",
       body = (p.field.start = true; fine),
     ),
-    custom(
+    customFlag(
       P,
       ["--stop"],
-      false,
-      "",
       ~"stop the server (the one that serves the pages of every `nch` command, on the port)",
       body = (p.field.stop = true; fine),
     ),
-    custom(
+    customFlag(
       P,
       ["--new-token"],
-      false,
-      "",
       ~"make a new secret (old bookmarks stop working; the secret is kept in the cache directory, readable only by you)",
       body = (p.field.newToken = true; fine),
     ),

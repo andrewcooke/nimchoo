@@ -103,13 +103,14 @@ proc takeNames[T](
 func one[T](
     names: openArray[string],
     apply: Apply[Raw[T]],
-    metavar: string,
+    metavar: Option[string],
     help: Line,
     completion = Completion(),
 ): Opt[Raw[T]] =
+  ## An option of the type's command: with a value if it has a `metavar`, else a flag.
   Opt[Raw[T]](
     names: @names,
-    arity: (if metavar.len > 0: aOne else: aFlag),
+    arity: (if metavar.isSome: aOne else: aFlag),
     apply: apply,
     metavar: metavar,
     help: help,
@@ -129,28 +130,28 @@ func options*[T](kind: Kind[T]): seq[Opt[Raw[T]]] =
     one[T](
       ["--add"],
       takeAdd[T],
-      "NAME",
+      some("NAME"),
       ~"make a {kind.one} called NAME, with the values given (`VALUES`)",
     ),
     one[T](
       ["--base"],
       takeBase[T],
-      "NAME",
+      some("NAME"),
       ~"(with `--add`) copy the values of that {kind.one}, then use those given",
       kind.names,
     ),
     one[T](
       ["--edit"],
       takeEdit[T],
-      "NAME",
+      some("NAME"),
       ~"change that {kind.one}: the values given (`VALUES`), or `--rename`",
       kind.names,
     ),
-    one[T](["--rename"], takeRename[T], "NEW", ~"(with `--edit`) the new name"),
+    one[T](["--rename"], takeRename[T], some("NEW"), ~"(with `--edit`) the new name"),
     one[T](
       ["--delete"],
       takeDelete[T],
-      "",
+      none(string),
       ~"delete the {kind.many} listed (with no criteria, the selection).  It asks first, saying which (`-y` answers yes)",
     ),
   ]
@@ -169,10 +170,11 @@ template valueAttr*(
     parseValue: untyped,
     showValue: untyped,
     rightAligned = true,
-    unitText = "",
+    unitText = none(string),
 ): Attr[T] =
   ## An attribute with one value: `parseValue(name, value, x: var F): Problem` reads it into `x` (the field's type), and
-  ## `showValue(x): string` writes it in the table.  `unitText`: what a bare number is taken to have, after asking.
+  ## `showValue(x): string` writes it in the table.  `unitText`: what a bare number is taken to have, after asking (none:
+  ## the value has no unit).
   Attr[T](
     opt: Opt[Raw[T]](
       names: @[optName],
@@ -185,9 +187,12 @@ template valueAttr*(
         p.draft.field = x
         p.given.add optName
         fine,
-      metavar: metavarText,
+      metavar: some(metavarText),
       help: helpLine,
-      unit: unitText,
+      unit: unitText.map(
+        proc(u: string): WantsUnit =
+          WantsUnit(unit: u, add: plainAddUnit)
+      ),
     ),
     copy: proc(dst: var T, src: T) {.nimcall, noSideEffect, raises: [].} =
       dst.field = src.field,
@@ -223,7 +228,7 @@ template listAttr*(
         p.draft.field = x
         p.given.add optName
         fine,
-      metavar: metavarText,
+      metavar: some(metavarText),
       help: helpLine,
     ),
     copy: proc(dst: var T, src: T) {.nimcall, noSideEffect, raises: [].} =

@@ -50,7 +50,6 @@ func headSpec(): Spec[Head] =
       custom(
         Head,
         ["--db"],
-        true,
         "PATH",
         ~"the database file (default: `$NCH_DB`, or `nch/nch.db` in the user's data directory (see `nch --config`))",
         completion = Completion(kind: ckFile),
@@ -59,24 +58,20 @@ func headSpec(): Spec[Head] =
       custom(
         Head,
         ["--user"],
-        true,
         "NAME",
         ~"whose data to work with (default: `$NCH_USER`, or the default user)",
         completion = completesFrom(completeUsers),
         body = (p.g.user = some(value); fine),
       ),
-      custom(
+      customFlag(
         Head,
         ["--offline"],
-        false,
-        "",
         ~"do not use the network (already cached data are used where possible)",
         body = (p.g.offline = true; fine),
       ),
       custom(
         Head,
         ["--theme"],
-        true,
         "NAME",
         ~"text styling: the theme in the file `NAME.theme` of `nch/system/themes/` in the cache directory (see `nch --config`) (default: `$NCH_THEME`, or the link `.current` there, or light or dark from `$COLORFGBG`, or dark)",
         completion = completesFrom(completeThemes),

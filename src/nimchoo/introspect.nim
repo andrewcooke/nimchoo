@@ -72,7 +72,6 @@ func packagesSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["-U"],
-        true,
         "NAME",
         ~"only the packages that use package NAME (one of those counted by U in their U/B)",
         completion = completesFrom(completePackages),
@@ -81,7 +80,6 @@ func packagesSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["-B"],
-        true,
         "NAME",
         ~"only the packages that package NAME uses (one of those counted by B in their U/B)",
         completion = completesFrom(completePackages),
@@ -90,25 +88,20 @@ func packagesSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["-T"],
-        true,
         "TABLE",
         ~"only the packages that own TABLE or may read it (`-U`, `-B` and `-T` go together, each narrowing the list further)",
         completion = completesFrom(completeTables),
         body = (p.filter.table = some(value); fine),
       ),
-      custom(
+      customFlag(
         Raw,
         ["--points"],
-        false,
-        "",
         ~"the extension points: who defines each, and who contributes to it, in the order the contributions are used",
         body = fine, # (the mode says it)
       ),
-      custom(
+      customFlag(
         Raw,
         ["--graph"],
-        false,
-        "",
         ~"the tree of what package NAME depends on, breadth first: what it uses itself, then what those add, and so on",
         body = fine, # (the mode says it)
       ),

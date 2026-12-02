@@ -41,7 +41,6 @@ func calendarSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["--detail"],
-        true,
         "N",
         ~"which months: 1, those with a marked day; 2, every month from the first to the last; 3, every month from the first to this one (default: 3 for the shades that are curves, fitness, fatigue and form; else 1)",
         body = (

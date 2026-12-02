@@ -41,6 +41,11 @@ type
     proc(value, unit: string): Option[string] {.nimcall, noSideEffect, raises: [].}
     ## The value with the default `unit` added where it is missing; none if it needs none.
 
+  WantsUnit* = object ## How an option's value takes a unit.
+    unit*: string ## what a bare number is taken to have (`km`)
+    add*: AddUnit
+      ## how it is added to a value that has none (`plainAddUnit`: after the number; a range, `40-`: `40km-`)
+
   ParseKind* = enum
     pkOk
     pkHelp
@@ -77,15 +82,13 @@ type
       ## `nch --install-completion [SHELL]`), or a list (`applyList` is used, not `apply`): the one fact, which `doc` hands on
     apply*: Apply[P]
     applyList*: ApplyList[P]
-    metavar*: string
+    metavar*: Option[string]
+      ## how the usage shows its value; none: it takes none (a flag)
     help*: Line
     completion*: Completion
-    unit*: string
-      ## the unit a bare number is taken to have (`km`): "" if the option does not want a unit.  The command line is then
-      ## a `pkUnit` (`UnitFix`), not an error: a person is asked whether that was meant
-    addUnit*: AddUnit
-      ## nil: a bare number is the text with the unit after it.  Else how to add `unit` to a value that has none, when that is
-      ## not just the end of the value (a range, `40-`: `40km-`); none: the value has a unit, or none can be added
+    unit*: Option[WantsUnit]
+      ## what a bare number is taken to have, if the option wants a unit (`withUnit`).  The command line is then a `pkUnit`
+      ## (`UnitFix`), not an error: a person is asked whether that was meant
     valid*: Check
       ## what the value may be (each value of a list): needed by an option of a command's page (its worker's mode)
 
@@ -116,20 +119,20 @@ func refuse*(why: Line): Problem =
   ## Something is wrong: say what, in a sentence that does not name the option.
   some(why)
 
-func withUnit*[P](o: Opt[P], unit: string, addUnit: AddUnit = nil): Opt[P] =
-  ## The option reads a bare number as a number of `unit` (and the parse comes out as `pkUnit`, so that the person is asked).
-  ## For a value that is more than a number (a range), `addUnit` says how the unit is added.
-  result = o
-  result.unit = unit
-  result.addUnit = addUnit
-
-func plainAddUnit(value, unit: string): Option[string] =
+func plainAddUnit*(value, unit: string): Option[string] =
+  ## The unit after a bare number; none if the value is not one.
   var x: float
   var rest: string
   if unitNumber(value, x, rest) and rest.len == 0:
     some(value & unit)
   else:
     none(string)
+
+func withUnit*[P](o: Opt[P], unit: string, addUnit: AddUnit = plainAddUnit): Opt[P] =
+  ## The option reads a bare number as a number of `unit` (and the parse comes out as `pkUnit`, so that the person is asked).
+  ## For a value that is more than a number (a range), `addUnit` says how the unit is added.
+  result = o
+  result.unit = some(WantsUnit(unit: unit, add: addUnit))
 
 func problemWith*[T](why: Line): Parsed[T] =
   Parsed[T](kind: pkProblem, why: why)
@@ -249,18 +252,14 @@ proc walk[P](
           v = g.values[0]
       of aList, aListOrNone:
         raiseAssert "taken above"
-      if o.unit.len > 0 and v.len > 0:
-        let fixed =
-          if o.addUnit != nil:
-            o.addUnit(v, o.unit)
-          else:
-            plainAddUnit(v, o.unit)
+      if o.unit.isSome and v.len > 0:
+        let fixed = o.unit.get.add(v, o.unit.get.unit)
         if fixed.isSome:
           seen.bare.add Bare(
             at: g.at,
             inName: g.inline,
             fixed: fixed.get,
-            item: Unitless(option: name, value: v, unit: o.unit),
+            item: Unitless(option: name, value: v, unit: o.unit.get.unit),
           )
           v = fixed.get # (read as if it had been typed)
       let why = o.apply(p, name, v)
@@ -326,7 +325,7 @@ func doc*[P](o: Opt[P]): OptDoc =
   ## The description of the option.
   OptDoc(
     names: o.names,
-    metavar: (if o.arity == aFlag: none(string) else: some(o.metavar)),
+    metavar: o.metavar,
     help: o.help,
     arity: o.arity,
     completion: o.completion,
@@ -367,7 +366,7 @@ func listOption*[P](
     names: @nameList,
     arity: aList,
     applyList: apply,
-    metavar: metavar,
+    metavar: some(metavar),
     help: help,
     completion: completion,
     valid: valid,
@@ -391,7 +390,7 @@ func parseIntIn*(v: string, lo, hi: int, n: var int): bool =
 
 func described*[P](
     o: Opt[P],
-    metavar: string,
+    metavar: Option[string],
     help: Line,
     completion: Completion = Completion(),
     valid: Check = Check(),
@@ -420,7 +419,7 @@ template flag*(
         p.field = true
         fine,
     ),
-    "",
+    none(string),
     help,
     Completion(),
     Check(),
@@ -444,7 +443,7 @@ template text*(
         p.field = value
         fine,
     ),
-    metavar,
+    some(metavar),
     help,
     completion,
     valid,
@@ -471,7 +470,7 @@ template number*(
         p.field = x
         fine,
     ),
-    metavar,
+    some(metavar),
     help,
     Completion(),
     valid,
@@ -498,7 +497,7 @@ template whole*(
         p.field = n
         fine,
     ),
-    metavar,
+    some(metavar),
     help,
     Completion(),
     valid,
@@ -507,28 +506,44 @@ template whole*(
 template custom*(
     P: typedesc,
     nameList: openArray[string],
-    takes: bool,
     metavar: string,
     help: Line,
     completion: Completion = Completion(),
     valid: Check = Check(),
     body: untyped,
 ): Opt[P] =
-  ## A described option with its own handling: `body` sees `p`, `name` and `value` and gives the `Problem`
+  ## A described option with a value and its own handling: `body` sees `p`, `name` and `value` and gives the `Problem`
   ## (`fine`, or `refuse("...")`) as its last expression.
   described(
     Opt[P](
       names: @nameList,
-      arity: (if takes: aOne else: aFlag),
+      arity: aOne,
       apply: proc(
           p {.inject.}: var P, name {.inject.}, value {.inject.}: string
       ): Problem {.nimcall, raises: [].} =
         body,
     ),
-    metavar,
+    some(metavar),
     help,
     completion,
     valid,
+  )
+
+template customFlag*(
+    P: typedesc, nameList: openArray[string], help: Line, body: untyped
+): Opt[P] =
+  ## A described option without a value and with its own handling: `body` sees `p` and `name` and gives the `Problem`.
+  described(
+    Opt[P](
+      names: @nameList,
+      arity: aFlag,
+      apply: proc(
+          p {.inject.}: var P, name {.inject.}, value: string
+      ): Problem {.nimcall, raises: [].} =
+        body,
+    ),
+    none(string),
+    help,
   )
 
 template optionalValue*(
@@ -550,7 +565,7 @@ template optionalValue*(
       ): Problem {.nimcall, raises: [].} =
         body,
     ),
-    metavar,
+    some(metavar),
     help,
     completion,
     Check(),

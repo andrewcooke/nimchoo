@@ -208,7 +208,6 @@ template nearOptions*(P: typedesc, field: untyped, thing: string): seq[Opt[P]] =
       custom(
         P,
         ["--from"],
-        true,
         pointMetavar(references),
         texts[0],
         body = takeSpot(p.field, value, false),
@@ -216,13 +215,10 @@ template nearOptions*(P: typedesc, field: untyped, thing: string): seq[Opt[P]] =
       custom(
         P,
         ["--near"],
-        true,
         pointMetavar(references),
         texts[1],
         body = takeSpot(p.field, value, true),
       ),
-      custom(
-        P, ["--radius"], true, "DISTANCE", texts[2], body = takeRadius(p.field, value)
-      )
+      custom(P, ["--radius"], "DISTANCE", texts[2], body = takeRadius(p.field, value))
         .withUnit("km"),
     ]

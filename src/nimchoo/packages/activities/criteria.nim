@@ -175,7 +175,7 @@ func contributedOption(o: Criterion): Opt[ListState] =
         p: var ListState, name, value: string
     ): Problem {.nimcall, raises: [].} =
       takeContributed(p, name, (if value.len > 0: @[value] else: @[])),
-    metavar: o.doc.metavar.get(""),
+    metavar: o.doc.metavar,
     help: o.doc.help,
     completion: o.doc.completion,
   )
@@ -367,7 +367,6 @@ proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
         custom(
           ListState,
           ["--distance"],
-          true,
           "RANGE",
           ~"distance, with its unit (`km` or `m`; a unit left out is filled in, after asking: `10-50` as `10km-50km`, `42km~200` as `42km~200m`): 40km- (40 or more), 10km-50km, -5km (up to 5), 500m-; 42km~2km (between 40 and 44), latest~10%, previous~10%",
           body = takeDistance(p, name, value),
@@ -376,7 +375,6 @@ proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
         custom(
           ListState,
           ["--active"],
-          true,
           "RANGE",
           ~"active time: 1h-, 30m-2h, -45m (units d h m s, as printed; a unit left out is filled in, after asking: `30-90m` as `30m-90m`, `2h~15` as `2h~15m`, a bare number as hours); 2h~15m, latest~10%, previous~10%",
           body = takeActive(p, name, value),
@@ -385,7 +383,6 @@ proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
         custom(
           ListState,
           ["--after"],
-          true,
           "TIME",
           ~"activities that start at or after TIME",
           body = takeWhen(p, value, false),
@@ -393,7 +390,6 @@ proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
         custom(
           ListState,
           ["--before"],
-          true,
           "TIME",
           ~"activities that start before TIME (TIME is in your time zone: 2018-08-27, 2018-08-27T09:30 or with seconds; a date is the start of that day, as if written with T00:00:00: `--after 2018-08-01 --before 2018-09-01` is August)",
           body = takeWhen(p, value, true),
@@ -404,34 +400,27 @@ proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
           "DATE...",
           ~"activities that start on one of those days (dates: `--dates 2018-08-27` is `--after 2018-08-27 --before 2018-08-28`; `--dates 2018-08-27 2018-09-02` is either day)",
         ),
-        custom(
+        customFlag(
           ListState,
           ["--gps"],
-          false,
-          "",
           ~"only activities that have positions (a GPS track)",
           body = takeGps(p, gpsWith),
         ),
-        custom(
+        customFlag(
           ListState,
           ["--no-gps"],
-          false,
-          "",
           ~"only activities that have none (indoor rides, treadmill runs ...)",
           body = takeGps(p, gpsWithout),
         ),
-        custom(
+        customFlag(
           ListState,
           ["--invert"],
-          false,
-          "",
           ~"the activities that do NOT meet the criteria (all of them taken together): everything that fails to match, including those that have nothing recorded for a criterion.  \"latest\" and \"previous\" are found before inverting; `--newest` and `--oldest` apply after.  Needs a criterion",
           body = (p.criteriaGiven = true; p.invert = true; fine),
         ),
         custom(
           ListState,
           ["-n", "--newest"],
-          true,
           "N",
           ~"only the N newest of the activities that meet the other criteria",
           body = takeCount(p, name, value, false),
@@ -439,34 +428,27 @@ proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
         custom(
           ListState,
           ["--oldest"],
-          true,
           "N",
           ~"only the N oldest of them",
           body = takeCount(p, name, value, true),
         ),
       ] & stepOptions(ListState, words) &
       @[
-        custom(
+        customFlag(
           ListState,
           ["--rename"],
-          false,
-          "",
           ~"name the activities again (with no criteria and no `--all`, those of the selection): where each started and what it is called, from the places and your landmarks as they are now (after `nch landmarks --add`, say)",
           body = fine, # (the mode says it)
         ),
-        custom(
+        customFlag(
           ListState,
           ["--delete"],
-          false,
-          "",
           ~"delete the activities (with no criteria and no `--all`, those of the selection) and everything made from them: coordinates, route, heart rate, impulses, efforts.  The climbs found in them stay (they are shared), and so do the names on those.  The file of an activity is forgotten as well: importing its folder again would bring the activity back.  It asks first, saying what would be deleted (`-y` answers yes; with no terminal and no `-y` nothing is deleted)",
           body = fine, # (the mode says it)
         ),
-        custom(
+        customFlag(
           ListState,
           ["-v", "--verbose"],
-          false,
-          "",
           ~"show more of each activity: where it started (its coordinates, or \"no GPS\" if the file has no positions), the place it started and its name (made when it was imported), its tags, and the path of its file",
           body = (p.verbose = true; fine),
         ),

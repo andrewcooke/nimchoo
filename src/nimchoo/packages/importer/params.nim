@@ -37,7 +37,6 @@ func importSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["-j", "--jobs"],
-        true,
         "N",
         ~"use N threads to read and decode the files (the database is written by one thread, in the order of the files, so the result is the same); 1: no threads.  Default: the number of processors, but not more than {maxDefaultJobs}",
         body = (

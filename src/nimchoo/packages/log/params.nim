@@ -51,18 +51,15 @@ func logSpec*(): Spec[Raw] =
   Spec[Raw](
     modes: @[mode("[NAME...] [--last] [-n N]", ~"the log")],
     opts: @[
-      custom(
+      customFlag(
         Raw,
         ["--last"],
-        false,
-        "",
         ~"only the latest run of the commands (or of any command): from its \"run\" line to the end",
         body = (p.filter.last = true; fine),
       ),
       custom(
         Raw,
         ["-n"],
-        true,
         "N",
         ~"only the last N lines",
         body = (

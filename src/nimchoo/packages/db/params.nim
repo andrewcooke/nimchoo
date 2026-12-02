@@ -25,11 +25,9 @@ func dbSpec*(): Spec[Raw] =
       daDelete: mode("--delete", ~"delete the database"),
     ],
     opts: @[
-      custom(
+      customFlag(
         Raw,
         ["--delete"],
-        false,
-        "",
         ~"delete the database file, and with it the users and all their data: files, activities, climbs, landmarks, names.  (The cache survives, so nothing is downloaded again.  To delete less: `nch activities --all --delete` keeps the users, `nch climbs --all --delete` keeps the activities.)  The next command that needs a database makes a new one.",
         body = fine, # (the mode says it)
       ),

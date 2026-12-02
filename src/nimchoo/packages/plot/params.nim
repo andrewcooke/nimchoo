@@ -62,7 +62,6 @@ func plotSpec*(): Spec[Raw] =
         custom(
           Raw,
           ["--after"],
-          true,
           "DAY",
           ~"show from the start of that day, like 2018-08-27 (default: as early as there are data)",
           valid = aDay,
@@ -78,7 +77,6 @@ func plotSpec*(): Spec[Raw] =
         custom(
           Raw,
           ["--before"],
-          true,
           "DAY",
           ~"show up to the start of that day: the day before is the last shown (default: up to the end of today)",
           valid = aDay,
@@ -96,7 +94,6 @@ func plotSpec*(): Spec[Raw] =
         custom(
           Raw,
           ["--activity"],
-          true,
           "N",
           ~"for the page, with `--frame`: make it for this activity (when the frames are of one activity)",
           valid = check(isNumber, "the number of an activity"),

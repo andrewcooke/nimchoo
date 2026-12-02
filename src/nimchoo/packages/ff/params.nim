@@ -157,7 +157,7 @@ func modelKind*(): Kind[Model] =
         "max_gap_s",
         parseSeconds,
         showSeconds,
-        unitText = "s",
+        unitText = some("s"),
       ),
       valueAttr(
         Model,
@@ -189,7 +189,7 @@ func modelKind*(): Kind[Model] =
         "fitness_decay_d",
         parseDays,
         plainNumber,
-        unitText = "d",
+        unitText = some("d"),
       ),
       valueAttr(
         Model,
@@ -200,7 +200,7 @@ func modelKind*(): Kind[Model] =
         "fatigue_decay_d",
         parseDays,
         plainNumber,
-        unitText = "d",
+        unitText = some("d"),
       ),
       valueAttr(
         Model,

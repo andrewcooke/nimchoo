@@ -89,7 +89,6 @@ template frameOptions*(P: typedesc, point: untyped): seq[Opt[P]] =
     custom(
       P,
       ["--frame"],
-      true,
       "FRAME",
       ~"for the page, with `--worker`: make the data of this one frame (the page fetches each frame it shows)",
       valid = frameName,

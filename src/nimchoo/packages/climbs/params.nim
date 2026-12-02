@@ -198,7 +198,6 @@ func climbSpec*(): Spec[Raw] =
         custom(
           Raw,
           ["--edit"],
-          true,
           "NAME",
           ~"change that climb, with one of the following.  NAME is a climb's name as `--all` shows it, its number included where several share a name: \"Morro La Cabra₁\" (\"Morro La Cabra 1\" and \"Morro La Cabra1\" do as well).  The number is kept: it never changes",
           completion = completesFrom(completeClimbNames),
@@ -215,7 +214,6 @@ func climbSpec*(): Spec[Raw] =
         custom(
           Raw,
           ["--rename"],
-          true,
           "NEW",
           ~"give it the name NEW (any words; at most 60 characters; not ending in a subscript number, which the program adds when climbs share a name).  The name is kept: the program never changes it.  Several climbs may have the same name",
           body = (

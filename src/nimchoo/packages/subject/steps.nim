@@ -99,14 +99,10 @@ func withinHelp(w: Words): Line =
 template stepOptions*(P: typedesc, w: Words): seq[Opt[P]] =
   ## The options of the steps, for the parse state `P` (which has a field `steps: Steps`).
   @[
-    custom(P, ["--all"], false, "", allHelp(w), body = (p.steps.all = true; fine)),
-    custom(
-      P, ["--select"], false, "", selectHelp(w), body = (p.steps.select = true; fine)
-    ),
-    custom(P, ["--also"], false, "", alsoHelp(w), body = (p.steps.also = true; fine)),
-    custom(
-      P, ["--within"], false, "", withinHelp(w), body = (p.steps.within = true; fine)
-    ),
+    customFlag(P, ["--all"], allHelp(w), body = (p.steps.all = true; fine)),
+    customFlag(P, ["--select"], selectHelp(w), body = (p.steps.select = true; fine)),
+    customFlag(P, ["--also"], alsoHelp(w), body = (p.steps.also = true; fine)),
+    customFlag(P, ["--within"], withinHelp(w), body = (p.steps.within = true; fine)),
   ]
 
 type Step* = object

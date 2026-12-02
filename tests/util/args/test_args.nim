@@ -268,7 +268,6 @@ let dspec = Spec[D](
     custom(
       D,
       ["--far"],
-      true,
       "DISTANCE",
       ~"a distance",
       body = (

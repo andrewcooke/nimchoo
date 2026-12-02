@@ -102,7 +102,6 @@ func landmarkSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["--near"],
-        true,
         "LAT,LON|PLACE",
         ~"suggest the features within 2 km of a position or of a place (a landmark, else the likeliest of the places that have the name, or it as a word or part of theirs, among those the names were loaded for), nearest first, numbered (the names for that area are fetched if need be)",
         body = (
@@ -118,7 +117,6 @@ func landmarkSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["--add"],
-        true,
         "NAME",
         ~"make a landmark called NAME, at the position of suggestion N (`--pick N`, from the same `--search` or `--near`) or at a position you give (`--at LAT,LON`); its circle has the radius of `--size` (100m to 20km; default 1km)",
         body = (p.name = value; fine),
@@ -126,7 +124,6 @@ func landmarkSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["--pick"],
-        true,
         "N",
         ~"the number of the suggestion to make the landmark at",
         body = (
@@ -143,7 +140,6 @@ func landmarkSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["--at"],
-        true,
         "LAT,LON|PLACE",
         ~"the position of the landmark, if not at a suggestion: a position, or a place's name (as `--near`)",
         body = (
@@ -159,7 +155,6 @@ func landmarkSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["--size"],
-        true,
         "DISTANCE",
         ~"the radius of the landmark's own circle, with its unit (`500m`, `1.5km`; a bare number is taken as metres, after asking)",
         body = (
@@ -180,7 +175,6 @@ func landmarkSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["--delete"],
-        true,
         "NAME",
         ~"delete the landmark (it asks first; `-y` answers yes)",
         completion = completesFrom(completeLandmarks),

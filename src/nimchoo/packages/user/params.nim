@@ -102,7 +102,6 @@ func userSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["--add"],
-        true,
         "NAME",
         ~"make the user NAME (users are never made by accident: it must be asked for)",
         body = (p.name = some(value); fine),
@@ -110,7 +109,6 @@ func userSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["--edit"],
-        true,
         "NAME",
         ~"change the user NAME: one or more of `--fthr` or `--clear-fthr`, `--rename`, `--default`",
         completion = completesFrom(completeUsers),
@@ -119,7 +117,6 @@ func userSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["--fthr"],
-        true,
         "BPM",
         ~"the user's functional threshold heart rate: the highest rate they can sustain for about an hour (80 to 230).  Heart-rate zones, and so training impulse, are worked out from it.",
         body = (
@@ -136,7 +133,6 @@ func userSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["--rename"],
-        true,
         "NEW",
         ~"change the user's name",
         body = (
@@ -158,7 +154,6 @@ func userSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["--delete"],
-        true,
         "NAME",
         ~"delete the user and everything they have (files, activities, ...); if they were the default another user becomes it.  It asks first (`-y` answers yes).  (To keep the user and delete only their data: `nch activities --all --delete` with `--user NAME` before it.)",
         completion = completesFrom(completeUsers),
