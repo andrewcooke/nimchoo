@@ -11,11 +11,7 @@ The review is done (2026-11-30: dev/REVIEW.md, top; the findings in detail in `d
 Its plan, in order, **before 2.1** (the author, 2026-12-01); each step a commit with its test.  Section 4's decisions are
 taken (the recommendations, 2026-12-01).
 
-1. **Altitude and distance** (C3, C4, C14, B4, and C5: the climbs read the blend's own 5 m steps, not a second
-   resampling of them; the climbs found change, so compare before and after, decided 2026-12-01): measure the blend at a stretch's ends before deciding (decided); a spike in
-   `distance`: cap an increase by a speed no ride reaches or use the positions for that span, looking at the rides whose
-   distance changes, together.
-2. **The sweep** (class 9): small behaviour, stale text, dead code.
+1. **The sweep** (class 9): small behaviour, stale text, dead code.
 
 ## 2. Foundations the new ideas need
 
