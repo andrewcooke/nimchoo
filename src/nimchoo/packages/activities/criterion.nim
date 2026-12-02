@@ -17,8 +17,6 @@ import ../util/args/args
 type
   Resolution* = object ## What `resolve` made of the words given to the option.
     condition*: Sql ## true for the activities that meet it
-    notes*: seq[string]
-      ## said before the list, to tell what the words came to ("" lines are not said)
 
   ResolveProc* =
     proc(st: Session, values: seq[string]): Resolution {.nimcall, raises: [StoreError].}

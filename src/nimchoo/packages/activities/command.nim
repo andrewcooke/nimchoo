@@ -368,9 +368,6 @@ proc resolveScope(
     of ftContributed:
       let r = f.contributed.resolve(st, f.contributed.values)
       env.conditions[f.contributed.option] = r.condition
-      for n in r.notes:
-        if n.len > 0:
-          result.notes.add plain(n)
     of ftNames:
       let found = numbersAsIds(st, f.listed.values, result.notes)
       env.nameTexts = some(found.texts)

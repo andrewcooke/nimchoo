@@ -57,7 +57,7 @@ type
 
   Raw = object ## what the options fill in
     help, makeDefault, clearFthr: bool
-    name, rename: string
+    name, rename: Option[string] ## (the modes say when NAME is there)
     fthr: Option[int]
 
 func validUserName*(s: string): bool =
@@ -105,7 +105,7 @@ func userSpec*(): Spec[Raw] =
         true,
         "NAME",
         ~"make the user NAME (users are never made by accident: it must be asked for)",
-        body = (p.name = value; fine),
+        body = (p.name = some(value); fine),
       ),
       custom(
         Raw,
@@ -114,7 +114,7 @@ func userSpec*(): Spec[Raw] =
         "NAME",
         ~"change the user NAME: one or more of `--fthr` or `--clear-fthr`, `--rename`, `--default`",
         completion = completesFrom(completeUsers),
-        body = (p.name = value; fine),
+        body = (p.name = some(value); fine),
       ),
       custom(
         Raw,
@@ -145,7 +145,7 @@ func userSpec*(): Spec[Raw] =
               return refuse(
                 ~"'{value}' is not a name for a user (1 to {maxNameLength}{notAName}"
               )
-            p.rename = value
+            p.rename = some(value)
             fine
         ),
       ),
@@ -162,7 +162,7 @@ func userSpec*(): Spec[Raw] =
         "NAME",
         ~"delete the user and everything they have (files, activities, ...); if they were the default another user becomes it.  It asks first (`-y` answers yes).  (To keep the user and delete only their data: `nch activities --all --delete` with `--user NAME` before it.)",
         completion = completesFrom(completeUsers),
-        body = (p.name = value; fine),
+        body = (p.name = some(value); fine),
       ),
       helpFlag(Raw),
     ],
@@ -174,14 +174,14 @@ func finish(mode: UserAction, raw: Raw): Parsed[Params] =
   of uaList:
     parsedOk(Params(action: uaList))
   of uaAdd:
-    if not validUserName(raw.name):
+    if not validUserName(raw.name.get):
       return problemWith[Params](
-        ~"'{raw.name}' is not a name for a user (1 to {maxNameLength}{notAName}"
+        ~"'{raw.name.get}' is not a name for a user (1 to {maxNameLength}{notAName}"
       )
     parsedOk(
       Params(
         action: uaAdd,
-        add: NewUser(name: raw.name, fthr: raw.fthr, makeDefault: raw.makeDefault),
+        add: NewUser(name: raw.name.get, fthr: raw.fthr, makeDefault: raw.makeDefault),
       )
     )
   of uaEdit:
@@ -196,16 +196,15 @@ func finish(mode: UserAction, raw: Raw): Parsed[Params] =
       Params(
         action: uaEdit,
         edit: EditUser(
-          name: raw.name,
+          name: raw.name.get,
           fthr: fthr,
-          rename: (if raw.rename.len > 0: some(raw.rename)
-          else: none(string)),
+          rename: raw.rename,
           makeDefault: raw.makeDefault,
         ),
       )
     )
   of uaDelete:
-    parsedOk(Params(action: uaDelete, delete: DeleteUser(name: raw.name)))
+    parsedOk(Params(action: uaDelete, delete: DeleteUser(name: raw.name.get)))
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
   ## The command line, in one of the modes (`userModes`).
