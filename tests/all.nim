@@ -13,6 +13,7 @@ import
   ./core/test_imports,
   ./core/test_excepts,
   ./core/test_fmt,
+  ./core/test_rules,
   ./core/test_spans,
   ./core/test_ownership,
   ./core/test_logfile,

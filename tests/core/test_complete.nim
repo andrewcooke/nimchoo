@@ -221,6 +221,17 @@ suite "tab completion: the real commands":
         check d.names.len > 0
         check (d.arity == aFlag) == d.metavar.isNone
 
+  test "a list option has a plural name and an item with an ellipsis for its placeholder (CLAUDE.md, F5)":
+    const actions = [("cache", "--delete"), ("tags", "--add")]
+      # (an action keeps its name: `--delete KIND...`, `--add TAG...`)
+    for c in commands:
+      for d in c.args(Globals()).options:
+        if d.arity in {aList, aListOrNone}:
+          checkpoint c.name & " " & d.names.join(", ")
+          check d.names.anyIt(it.startsWith("--") and it.endsWith("s")) or
+            d.names.anyIt((c.name, it) in actions)
+          check d.metavar.get.endsWith("...")
+
   test "the commands offered are those of the registry":
     let o = complete(headDocs(), commands, Globals(), @[""])
     check o.kind == okWords

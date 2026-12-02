@@ -250,10 +250,10 @@ four kinds of things go wrong, and each has one mechanism:
   modules: relative inside `src/`, `nimchoo/...` in tests.
 * `func` for pure functions, `proc` for anything with effects.  results are returned, not written to out
   parameters (except `var` collectors and iterators).  plain value objects; kinds are variant objects.  `let` by
-  default.  no module-level mutable state (exceptions today: `packages/util/profiling`, the stop flag of `packages/db/checkpointer.nim`, an atomic, and the channels and the settings of the workers in `packages/importer/pool.nim`: Nim's `Channel` must be global).
+  default.  no module-level mutable state (exceptions today: `packages/util/profiling`, the stop flag of `packages/db/checkpointer.nim`, an atomic, the channels and the settings of the workers in `packages/importer/pool.nim`: Nim's `Channel` must be global, and the authorizer's thread variables in `packages/db/access.nim`, which SQLite's callback reads; `tests/core/test_rules.nim` holds the list).
 * templates only where a proc cannot do it; no macros unless they remove real repetition.
 * **options that take a list** (decided 2026-11-12): the option has a **plural** name (`--tags`, `--names`, `--starts`, `--paths`,
-  `--climbs`, `--frames`; `--delete KIND...` of `cache` is an action and keeps its name), its values are **separated by
+  `--climbs`, `--frames`; an action keeps its name: `--delete KIND...` of `cache`, `--add TAG...` of `tags`; a test checks them all), its values are **separated by
   spaces** (`--names 'El Toyo' Farellones 123`: a text with spaces is quoted, a comma is part of a value), and its placeholder
   is the item and an ellipsis (`--tags TAG...`); a list option is never in the address of a page.  a **position** is one point, always **`LAT,LON`**
   in that order (`--from`, `--near`, `--at`), as it is shown (`geo/position`: one reader, one writer); **`--from` is where a
