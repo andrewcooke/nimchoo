@@ -175,6 +175,7 @@ import
     test_handler,
     test_pages,
     test_libraries,
+    test_view,
     test_workers,
     test_fuzz as webFuzz,
   ]
