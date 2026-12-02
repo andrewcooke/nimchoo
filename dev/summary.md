@@ -5,21 +5,34 @@ settle.  Each part is designed with the author before it is built.
 
 ## The parts
 
-### A. The selection in an order, and items by position
+### A. The selection in an order (designed with the author, 2026-12-02)
 
-Now the selection is a set, shown newest first, and some criteria assume time (`latest`, `previous`, `--newest`,
-`--oldest`).  Wanted:
+Now the selection is a set, shown newest first, and `--newest`/`--oldest` assume time.  The design:
 
-* an explicit **sort** of what is listed and selected (by time, distance, climb, a best time ...), which the selection
-  keeps, so that "the first" means the first in that order;
-* items **by position**: the author's notes (`dev/small-fixes.md`) like `[0]`, `[-1]`, `[0:3]`, in place of `latest`
-  (which would be `[0]` of the selection sorted newest first);
-* words that **assume less about time**: `--newest`/`--oldest` become the ends of whatever order is in force
-  (`first`/`last`, `top`/`bottom`, ... still to choose: the notes list the candidates).
+1. **`--sort KEY...`** (a verb, so singular, as `--delete KIND...`): several keys, the first counts most.  Ties are broken
+   by start, newest first, then id (climbs: by gain, then id).  Nothing is printed about the sort: the list is in that
+   order.
+2. **Each key has one natural direction, the better first**; no `--reverse` (easy to add later).  A missing value is last.
+   * activities: `start` (newest first), `distance`, `active`, `elapsed` (the columns without their units), each the
+     larger first;
+   * `tag:PREFIX`: the text after `PREFIX:` of the activity's tag with that prefix, alphabetically (`tag:bike` by
+     `cotic`, `tag:sport` by `cycling:road`); an activity without one is last; with several, the first alphabetically;
+   * climbs: `gain`, `length`, `gradient`, `category`, `efforts` (the larger first), `name` (alphabetically); the default
+     `gain`;
+   * keys of other packages through an extension point (tags' `tag:` is one): later the climb of a ride (part B), a
+     climb's best time (the smaller first).  Tab completion offers the keys, and `tag:` with the prefixes in use.
+3. **A list prints the first at the bottom**, next to the prompt (as the newest is now); the usage says so once.
+4. **The order is kept as its keys**, per user and subject (not as positions, which a retag or a rebuild would leave
+   stale): `--select` stores the set and its order (the `--sort` given, else the default).  Listing the selection (no
+   criteria) shows it in the stored order; anything else without `--sort` is in the default order.  `--select --also`
+   stores that command's order (perhaps refused later).
+5. **`--newest N`/`--oldest N` become `--first N`/`--last N`**, the ends of the order in force (with the default order,
+   as now): in the steps of a search (`subject/steps.nim`), the usage of `activities` and CLAUDE.md.
+6. `latest` (the activity that started last) and `previous` (the selection, if one activity) are unchanged.
+7. Later: items by position (`[0]`, `[0:3]`: bash reads them as globs and zsh refuses them, so quoting or another
+   syntax), `--reverse`, the order in `plot` and in the summary's paging.
 
-This touches the steps of a search (`subject/steps.nim`, written once for activities and climbs), `near` (`--from
-latest`), the ranges (`latest~10%`) and the usage of `activities`.  The parser's redesign (TODO, "modes") is separate,
-but would make it easier to say which words go with which mode.
+Built in two steps: `--sort` and the stored order, for activities and climbs (with `tag:`); then `--first`/`--last`.
 
 ### B. Statistics of each activity
 
@@ -80,8 +93,7 @@ A suggested order, to discuss: **A** (the order, and positions; small to medium,
 ## Questions for the design
 
 1. The name of the view (F).
-2. A: the words for position and order; whether `[0]` is typed (shells read `[` and `]`: quoting needed?); whether a
-   sort is kept with the selection or given each time.
+2. A: settled (above), but for positions (`[0]`), left for later.
 3. B: which statistics, and stored or worked out.
 4. C: which distances; for runs and walks too (other distances)?
 5. D: how a segment is made by hand.

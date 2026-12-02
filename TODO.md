@@ -7,9 +7,8 @@ When something here is done, delete it (in the same commit).  Design steps are d
 
 ## 1. Foundations the new ideas need
 
-1. **The summary's part A: the selection in an explicit order, and items by position** (`dev/summary.md`, part A): it
-   settles the words (`[0]` in place of `latest`, the ends of an order in place of `--newest`/`--oldest`) that what follows
-   uses, and the summary pages in that order.
+1. **The summary's part A: the selection in an order** (`dev/summary.md`, part A, designed 2026-12-02): `--sort KEY...`
+   and the order kept with the selection, for activities and climbs; then `--first`/`--last` for `--newest`/`--oldest`.
 
 ## 2. The summary, and what it needs
 
