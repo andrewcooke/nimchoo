@@ -1,6 +1,6 @@
 import std/[math, options, unittest]
 import nimchoo/packages/climbs/detect
-import nimchoo/packages/climbs/profile
+import nimchoo/packages/altitude/profile
 
 const step = 10.0
 

@@ -116,16 +116,11 @@ proc makeAltitude(
   let layers = rideLayers(st.db, id)
   if layers.isNone:
     return
-  var ride: seq[Point]
-  for stretch in layers.get.ride:
-    for c in stretch:
-      if c.alt.isSome:
-        ride.add (int64(c.t), c.alt.get)
   seriesOf(
     st,
     id,
     [
-      ("default", ride),
+      ("default", flatPoints(layers.get.ride)),
       (deviceSeries, flatPoints(layers.get.device)),
       (terrainSeries, flatPoints(layers.get.ground)),
     ],

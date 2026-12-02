@@ -139,7 +139,8 @@ A bike computer's altitude glitches (settling at switch-on, swings in mid-ride, 
 those made false climbs; a terrain model is right over hundreds of metres but noisy over tens.  So a ride's altitude is the
 device's plus the terrain's difference from it smoothed over `sigmaM` of distance (`blend.nim`; the design and the
 measurements: dev/terrain.md).  This is the only place altitude is worked out: a package that needs a ride's altitude
-asks `blend.rideAltitude` (the climbs, the plot of an activity), and never reads the device's.
+asks `blend` (the climbs `rideProfiles`, on its own steps; the plot of an activity `rideLayers`), and never reads the
+device's: neither gets it in the type of the ride's.
 
 * **The terrain** is AWS's Terrain Tiles (SRTM, voids filled; `terraintiles.nim`, the only file that knows the source),
   fetched a tile (one degree square, about 13 MB) at a time when a ride needs it and kept in the cache (`data/terrain/`).

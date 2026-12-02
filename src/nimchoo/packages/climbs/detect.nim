@@ -13,7 +13,7 @@
 ## than 40 % are errors in the data and are dropped.  Pure.
 
 import std/[math, options]
-import ./profile
+import ../altitude/profile
 
 {.push raises: [].}
 

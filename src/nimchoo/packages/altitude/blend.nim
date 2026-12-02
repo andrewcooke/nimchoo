@@ -12,10 +12,12 @@
 ## kind above σ; where the terrain has none (a void: rare, the tiles' voids are filled) it is the device's.
 ##
 ## Worked out within each stretch of riding (never across a break: importer/track.nim), over the distance along the ground
-## (from the positions, as `climbs/profile` does): the values are put on even steps of `stepM` (straight lines between the
-## positions that have one), smoothed by a Gaussian of `sigmaM` that ignores the steps with none (each sum divided by the
-## weights of the values it had), and read back at each position.  Pure, but for `rideLayers` and `rideAltitude`, which read
-## the database (`rideLayers` also gives the two the altitude is made from, for the plot to show beside it).
+## (from the positions): the values are put on even steps of `stepM` (straight lines between the positions that have one),
+## and smoothed by a Gaussian of `sigmaM` that ignores the steps with none (each sum divided by the weights of the values it
+## had).  The climbs take the result on those steps (`profileOf`, `rideProfiles`: a `Profile`); the plot takes it read back
+## at each position (`blendStretch`, `rideLayers`, which also gives the two it is made from, to show beside it).  Neither
+## gets the device's altitude in the same type as the ride's.  Pure, but for `rideLayers` and `rideProfiles`, which read
+## the database.
 
 import std/[math, options]
 import ../db/store
@@ -23,14 +25,13 @@ import ../../core/[errors, ids]
 import ../fit/time
 import ../geo/geo
 import ../importer/[coord, track]
-import ./stored
+import ./[profile, stored]
 
 {.push raises: [].}
 
 const
   sigmaM* = 100.0
     ## the scale (metres along the ground) above which the terrain is followed and below which the device is: dev/terrain.md
-  stepM = 5.0 ## metres between the steps the smoothing works on
   reach = 3.0 ## the smoothing looks this many σ either side
   detailCapM* = 15.0
     ## the most the device's detail may add to the terrain, up or down (metres): above a real road's (a corner where the
@@ -103,6 +104,22 @@ func at(x: openArray[float], d: float): float =
   else:
     x[k] + u * (x[k + 1] - x[k])
 
+func deviceOf(coords: openArray[Coord]): seq[Option[float]] =
+  for c in coords:
+    result.add c.alt
+
+func smoothedSteps(
+    coords: openArray[Coord],
+    ground: openArray[Option[float]],
+    d: seq[float],
+    sigma: float,
+): tuple[terrain, level, device: seq[float]] =
+  ## On the steps of a stretch (`d`: the distance to each position): the terrain smoothed, the device smoothed (its
+  ## level), and the device as it is.
+  let n = int(floor(d[^1] / stepM)) + 1
+  let device = onSteps(d, deviceOf(coords), n)
+  (smoothed(onSteps(d, ground, n), sigma), smoothed(device, sigma), device)
+
 func blendStretch*(
     coords: openArray[Coord],
     ground: openArray[Option[float]],
@@ -117,12 +134,7 @@ func blendStretch*(
   if coords.len == 0:
     return
   let d = distances(coords)
-  let n = int(floor(d[^1] / stepM)) + 1
-  var device: seq[Option[float]]
-  for c in coords:
-    device.add c.alt
-  let terrain = smoothed(onSteps(d, ground, n), sigma)
-  let level = smoothed(onSteps(d, device, n), sigma)
+  let (terrain, level, _) = smoothedSteps(coords, ground, d, sigma)
   result = newSeq[Option[float]](coords.len)
   for i, c in coords:
     let t = terrain.at(d[i])
@@ -140,6 +152,43 @@ func blendStretch*(
       result[i] = some(t + clamp(detail, -cap, cap))
     elif not t.isNaN:
       result[i] = some(t)
+
+func profileOf*(
+    coords: openArray[Coord],
+    ground: openArray[Option[float]],
+    cap = detailCapM,
+    sigma = sigmaM,
+): Profile =
+  ## The stretch on the blend's own steps, as the climbs want it: at each, the position and the time (straight lines
+  ## between the positions) and the altitude, the terrain smoothed and the device's detail there clipped to ±`cap` (the
+  ## device's as it is in a void of the terrain); NaN where neither has one.  Empty if the stretch is shorter than a step.
+  doAssert coords.len == ground.len,
+    "a height of the ground (or none) for each position"
+  result.step = stepM
+  if coords.len < 2:
+    return
+  let d = distances(coords)
+  if d[^1] < stepM:
+    return
+  let (terrain, level, device) = smoothedSteps(coords, ground, d, sigma)
+  let n = terrain.len
+  var lon, lat, t: seq[Option[float]]
+  for c in coords:
+    lon.add some(c.lon)
+    lat.add some(c.lat)
+    t.add some(float(int64(c.t)))
+  result.lon = onSteps(d, lon, n)
+  result.lat = onSteps(d, lat, n)
+  result.t = onSteps(d, t, n)
+  result.elev = newSeq[float](n)
+  for k in 0 ..< n:
+    result.elev[k] =
+      if device[k].isNaN:
+        terrain[k]
+      elif terrain[k].isNaN:
+        device[k]
+      else:
+        terrain[k] + clamp(device[k] - level[k], -cap, cap)
 
 func groundOf(
     stretch: openArray[Coord], heights: openArray[Height]
@@ -159,10 +208,8 @@ func groundOf(
 
 type Layers* = object
   ## A ride's altitude and what it is made from, each by stretch of riding (as `readTrack` gives them).
-  ride*: Track
-    ## the positions, with the ride's altitude in place of the device's (where there is one)
-  device*, ground*: seq[seq[Height]]
-    ## as they are: the device's altitude and the height of the ground, at each position that has one
+  ride*, device*, ground*: seq[seq[Height]]
+    ## the ride's altitude, and as they are the device's and the height of the ground, at each position that has one
 
 proc rideLayers*(
     db: DbConn, id: ActivityId, sigma = sigmaM
@@ -172,26 +219,32 @@ proc rideLayers*(
   let heights = readHeights(db, id)
   if heights.isNone:
     return none(Layers)
-  var layers = Layers(ride: readTrack(db, id))
-  for stretch in layers.ride.mitems:
+  var layers: Layers
+  for stretch in readTrack(db, id):
     let ground = groundOf(stretch, heights.get)
-    var device, terrain: seq[Height]
+    let blended = blendStretch(stretch, ground, sigma = sigma)
+    var ride, device, terrain: seq[Height]
     for i, c in stretch:
+      if blended[i].isSome:
+        ride.add (c.t, blended[i].get)
       if c.alt.isSome:
         device.add (c.t, c.alt.get)
       if ground[i].isSome:
         terrain.add (c.t, ground[i].get)
+    layers.ride.add ride
     layers.device.add device
     layers.ground.add terrain
-    let blended = blendStretch(stretch, ground, sigma = sigma)
-    for i in 0 ..< stretch.len:
-      stretch[i].alt = blended[i]
   some(layers)
 
-proc rideAltitude*(db: DbConn, id: ActivityId): Option[Track] {.raises: [StoreError].} =
-  ## The activity's positions by stretch (`readTrack`), each with the ride's altitude in place of the device's; none if
-  ## the heights of the ground have not been stored for it (yet: `fill.nim`).
-  let layers = rideLayers(db, id)
-  if layers.isNone:
-    return none(Track)
-  some(layers.get.ride)
+proc rideProfiles*(
+    db: DbConn, id: ActivityId, track: Track
+): Option[seq[Profile]] {.raises: [StoreError].} =
+  ## The profile of each stretch of the activity (`profileOf`), whose `track` (`readTrack`) the caller has read already;
+  ## none if the heights of the ground have not been stored for it (yet: `fill.nim`).
+  let heights = readHeights(db, id)
+  if heights.isNone:
+    return none(seq[Profile])
+  var profiles: seq[Profile]
+  for stretch in track:
+    profiles.add profileOf(stretch, groundOf(stretch, heights.get))
+  some(profiles)

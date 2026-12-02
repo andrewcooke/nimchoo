@@ -1,5 +1,5 @@
-import std/[math, options, unittest]
-import nimchoo/packages/climbs/profile
+import std/[math, options, sequtils, unittest]
+import nimchoo/packages/altitude/[blend, profile]
 import nimchoo/packages/geo/geo
 import nimchoo/packages/fit/time
 import nimchoo/packages/importer/extract
@@ -18,7 +18,14 @@ proc ride(
     let east = speed * float(s)
     result.add at(1000 + s, east, alt(east))
 
-suite "climbs: the profile of a stretch of ride":
+func noGround(coords: openArray[Coord]): seq[Option[float]] =
+  ## No height of the ground anywhere (a void): the profile is the device's.
+  newSeq[Option[float]](coords.len)
+
+func profile(coords: openArray[Coord]): Profile =
+  profileOf(coords, noGround(coords))
+
+suite "altitude: the profile of a stretch of ride, for the climbs":
   test "samples every 5 m along the ground, with position, time and altitude":
     var coords = ride(
       5.0,
@@ -27,11 +34,11 @@ suite "climbs: the profile of a stretch of ride":
         some(e / 20.0),
     )
     coords.add at(1201, 1002.0, some(1002.0 / 20.0)) # 1002 m, up 50 m
-    let p = buildProfile(coords)
+    let p = profile(coords)
     check p.len == 201
     check p.step == 5.0
     check abs(p.elev[100] - 25.0) < 1e-9 and abs(p.elev[180] - 45.0) < 1e-9
-      # as recorded: nothing smoothed
+      # (no terrain: the device's, as recorded)
     check abs(p.elev[200] - 50.0) < 1e-9
     check abs(p.lon[100] - 500.0 * metre) < 1e-9 and p.lat[100] == 0.0
     check abs(p.t[100] - (1000.0 + 100.0)) < 1e-6 # 500 m at 5 m/s
@@ -46,10 +53,10 @@ suite "climbs: the profile of a stretch of ride":
     )
     coords.insert(at(1050, 250.0, some(0.0)), 51) # the same place twice
     coords.insert(at(1050, 250.0, some(0.0)), 51)
-    let p = buildProfile(coords)
+    let p = profile(coords)
     check p.len == 101 # 500 m: the stop adds nothing
 
-  test "where there is no altitude there is none made up, and a gap inside is bridged":
+  test "where neither has an altitude there is none made up: a gap of the device's is a gap":
     let coords = ride(
       5.0,
       200,
@@ -61,12 +68,13 @@ suite "climbs: the profile of a stretch of ride":
         else:
           some(e / 10.0),
     )
-    let p = buildProfile(coords)
+    let p = profile(coords)
     check p.elev[10].isNaN and p.elev[38].isNaN # before the first altitude
-    check not p.elev[60].isNaN and not p.elev[100].isNaN # inside the gap: joined up
-    check abs(p.elev[100] - 50.0) < 1.0 # (the same line, joined)
+    check not p.elev[60].isNaN and not p.elev[140].isNaN
+    check p.elev[100].isNaN # inside the gap: nothing (the climbs do not cross it)
+    check validRuns(p.elev).len == 2
 
-  test "the altitude is used as recorded: a spike stays":
+  test "with no terrain the device's is used as recorded (a spike stays); with it, the detail is clipped":
     var coords = ride(
       5.0,
       200,
@@ -74,13 +82,30 @@ suite "climbs: the profile of a stretch of ride":
         some(100.0),
     )
     coords[100].alt = some(150.0) # one point 50 m out
-    let p = buildProfile(coords)
+    let p = profile(coords)
     check abs(p.elev[100] - 150.0) < 1e-9 and abs(p.elev[50] - 100.0) < 1e-9
+    let q = profileOf(coords, coords.mapIt(some(100.0)))
+    check q.elev[100] < 100.0 + detailCapM + 1e-9
+
+  test "the profile is the blend itself on its steps: where a position is on a step, the two agree":
+    let coords = ride(
+      5.0,
+      400,
+      proc(e: float): Option[float] =
+        some(300.0 + 0.06 * e + (if e in 900.0 .. 950.0: 4.0 else: 0.0)),
+    )
+    let ground = coords.mapIt(some(250.0 + 0.06 * it.lon / metre))
+    let p = profileOf(coords, ground)
+    let b = blendStretch(coords, ground)
+    check p.len in coords.len - 1 .. coords.len
+      # (a position every 5 m: each on a step, to the rounding of the distances)
+    for k in 0 ..< p.len:
+      check abs(p.elev[k] - b[k].get) < 1e-6
 
   test "too little to make a profile":
-    check buildProfile(newSeq[Coord]()).len == 0
-    check buildProfile(@[at(0, 0.0, some(1.0))]).len == 0
-    check buildProfile(@[at(0, 0.0, some(1.0)), at(1, 3.0, some(2.0))]).len == 0
+    check profile(newSeq[Coord]()).len == 0
+    check profile(@[at(0, 0.0, some(1.0))]).len == 0
+    check profile(@[at(0, 0.0, some(1.0)), at(1, 3.0, some(2.0))]).len == 0
       # under one step
 
   test "the stretches without a gap":

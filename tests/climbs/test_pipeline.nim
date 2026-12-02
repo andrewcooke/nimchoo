@@ -1,7 +1,7 @@
 import std/[math, options, unittest]
 import nimchoo/packages/climbs/detect
 import nimchoo/packages/climbs/match
-import nimchoo/packages/climbs/profile
+import nimchoo/packages/altitude/[blend, profile]
 import nimchoo/packages/geo/geo
 import nimchoo/packages/fit/time
 import nimchoo/packages/importer/extract
@@ -38,7 +38,8 @@ func climbPath(p: Profile, c: Climb): Path =
 suite "climbs: from a ride to a stored climb and back":
   test "found in one ride, a sector, matched in another ride at another speed":
     let first = rideAt(5.0, 1_000_000)
-    let p = buildProfile(first)
+    let p = profileOf(first, newSeq[Option[float]](first.len))
+      # (no terrain: the device's)
     let cs = findClimbs(p)
     check cs.len == 1
     check abs(cs[0].gain - 119.0) < 3.0 and abs(cs[0].gradient - 4.0) < 0.2
@@ -63,4 +64,4 @@ suite "climbs: from a ride to a stored climb and back":
       flat.add Coord(
         t: UnixTime(s), lon: 5.0 * float(s) * metre, lat: 0.0, alt: some(50.0)
       )
-    check findClimbs(buildProfile(flat)).len == 0
+    check findClimbs(profileOf(flat, newSeq[Option[float]](flat.len))).len == 0

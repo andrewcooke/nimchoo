@@ -1,8 +1,8 @@
 import std/[math, options, sequtils, unittest]
 import nimchoo/core/ids
-import nimchoo/packages/altitude/[blend, stored]
+import nimchoo/packages/altitude/[blend, profile, stored]
 import nimchoo/packages/fit/time
-import nimchoo/packages/importer/coord
+import nimchoo/packages/importer/[coord, track]
 import ../support/climbdata
 
 proc stretch(
@@ -155,7 +155,8 @@ suite "the blend":
       withTerrain = false,
     )
     let id = ActivityId(1)
-    check rideAltitude(s.db, id).isNone
+    check rideLayers(s.db, id).isNone
+    check rideProfiles(s.db, id, readTrack(s.db, id)).isNone
     let track = block:
       var t: seq[Height]
       var i = 0
@@ -164,9 +165,18 @@ suite "the blend":
         inc i
       t
     writeHeights(s.db, id, UnixTime(1000), track)
-    let ride = rideAltitude(s.db, id).get
+    let positions = readTrack(s.db, id)
+    let ride = rideLayers(s.db, id).get.ride
     check ride.len == 2
-    for part in ride:
-      for c in part:
-        check abs(c.alt.get - (altitude(c.lon / metre) - 50.0)) < 0.25
+    for k, part in ride:
+      check part.len == positions[k].len
+      for i, (t, metres) in part:
+        check t == positions[k][i].t
+        check abs(metres - (altitude(positions[k][i].lon / metre) - 50.0)) < 0.25
           # (the track keeps the device's altitude to 0.2 m)
+    let profiles = rideProfiles(s.db, id, positions).get
+    check profiles.len == 2
+    for p in profiles:
+      check p.len > 400
+      for k in 0 ..< p.len:
+        check abs(p.elev[k] - (altitude(p.lon[k] / metre) - 50.0)) < 0.25

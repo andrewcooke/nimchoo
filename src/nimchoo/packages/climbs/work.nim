@@ -27,11 +27,11 @@ import ../../core/errors
 import ../../core/ids
 import ../importer/coord
 import ../importer/track
-import ../altitude/blend
+import ../altitude/[blend, profile]
 import ../util/lookup/lookup
 import ../util/profiling/profiling
 import ../geo/geo
-import ./[detect, match, ordinal, overlap, profile, routes]
+import ./[detect, match, ordinal, overlap, routes]
 import ../ui/units
 
 {.push raises: [].}
@@ -182,15 +182,16 @@ proc workOn(
       "found_epoch, route) values (?, ?, ?, ?, ?, GeomFromText(?, 4326))",
   )
   var track: Track
+  var profiles: seq[Profile]
   timed "climbs: read the ride":
-    # (the ride's altitude, the device's and the terrain's blended: `ensureClimbs` looks only at a ride that has its
-    # heights, or no positions, which is no track)
-    let blended = rideAltitude(st.db, id)
-    track =
-      if blended.isSome:
-        blended.get
-      else:
-        @[]
+    # (the positions, and the ride's altitude on even steps, the device's and the terrain's blended: `ensureClimbs` looks
+    # only at a ride that has its heights, or no positions, which is no track)
+    track = readTrack(st.db, id)
+    let stepped = rideProfiles(st.db, id, track)
+    if stepped.isSome:
+      profiles = stepped.get
+    else:
+      track = @[]
   var ride: seq[Path]
   timed "climbs: ride as paths":
     ride = ridePaths(track)
@@ -211,13 +212,9 @@ proc workOn(
     # 2. its climbs, in each stretch of riding (a climb does not cross a break)
     let foundAt =
       st.db.scalar(int64, "select start_epoch from activity where id = :id", id = id)
-    for coords in track:
-      if coords.len < 2:
-        continue
-      var prof: Profile
+    for prof in profiles:
       var climbs: seq[Climb]
-      timed "climbs: profile and detect":
-        prof = buildProfile(coords)
+      timed "climbs: detect":
         climbs = findClimbs(prof)
       for climb in climbs:
         let route = climbPath(prof, climb)

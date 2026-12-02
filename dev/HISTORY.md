@@ -3930,3 +3930,13 @@ The heat is a smooth glow (2026-11-17, the author: "smoothing first"): drawn by 
 The heat is the overview, and is not drawn zoomed far in (2026-11-17, with the author): Leaflet.heat draws a blob as the shadow of a circle painted off its canvas, so a radius past about 66 pixels shows hard quarter and whole circles (the author's screenshots); the radius, 1.5 cells, would pass it from about zoom 15, so there the heat is not drawn.  Finer cells (binning the positions at 25 m) were dropped: the author was "trying to be too much like Strava's heatmap, which exists for privacy"; here the routes themselves show the detail.  Considered and not done: a heat drawing of our own (radial gradients, no size limit), about 80 lines, if the heat is ever wanted zoomed in.
 
 The squash of 2026-12-02 (asked for by the author): `climbs` (`002-no-version.sql`, `003-units.sql`) and `ff` (`002-units.sql`) folded into their `001-schema.sql`; the default model's seed is `insertModel` again.  With it, the last columns without their unit: `landmark.lon_deg`/`lat_deg` (degrees, as positions are typed: the per-second positions are `lon_semi`/`lat_semi`, so a bare lon/lat was ambiguous), `seen_file.size_bytes`, `user_profile.fthr_bpm`; the guard (`tests/db/test_store.nim`) now checks integer columns too (a unit, an id, or one of the listed flags, cells and counts) and lon/lat lost their exception.  Checked as the `db` package says: a fresh database from each set of fragments, compared by every table, column, index, foreign key, trigger and table definition: only the renames differ.  Rebuild: `nch db --delete`, then import (users, FTHR, models, landmarks and names given by hand are lost).
+
+C4 and C5 of the fifth review (2026-12-02): the climbs read the blend on its own 5 m steps.  `climbs/profile.nim` moved to
+`altitude/profile.nim` (the `Profile` type and the one `stepM`), and `buildProfile`, which measured the distances again and
+put the blended altitude (read back at each position) on steps a second time, is gone: `blend.profileOf` makes the profile
+from the steps the blend smooths on, and `rideProfiles` gives one per stretch.  `rideAltitude` is gone too, and
+`Layers.ride` is a series of heights, not a `Track` with the device's altitude replaced: no caller gets the ride's altitude
+in the device's type (C4).  Measured on the author's 1,114 rides with heights (the detector on both profiles): 1,245
+climbs before, 1,248 after, total gain 204,193 m before and 204,475 m after; 26 rides differ, mostly a climb's ends by 5 to
+30 m and its gain by 1 to 2 m (less smoothing: one interpolation fewer), three climbs of about 81 m appear, one (ride 540)
+grows from 4,005 m to 4,290 m, none vanishes.  Rebuild: `nch climbs --all --delete`, then `nch climbs`.
