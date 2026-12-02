@@ -93,7 +93,8 @@ suite "list: the command line":
       cmdline("--all").params.scope.kind == scAll
     check cmdline("--tags", "sport:cycling*", "--select").params.action.select and
       cmdline("--tags", "sport:cycling*").params.scope.kind == scMatching
-    check cmdline("--select").problem == "`--select` goes with criteria or `--all`"
+    check cmdline("--select").problem ==
+      "`--select` goes with `--sort KEY...`, criteria or `--all`"
     check cmdline("--newest", "1").params.scope.kind == scMatching
       # (a limit searches all, too)
 

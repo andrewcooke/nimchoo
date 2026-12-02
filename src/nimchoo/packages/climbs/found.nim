@@ -10,12 +10,13 @@ import ../names/places
 import ../near/[distance, near]
 import ../user/session
 import ../subject/subjects
-import ./[attempts, params]
+import ../subject/sort
+import ./[attempts, params, sorting]
 
 {.push raises: [].}
 
 type Found* = object
-  ids*: seq[int64] ## the biggest first
+  ids*: seq[int64] ## in the order asked for
   notes*: seq[string]
     ## what was taken for what was asked ("near -33.4200,-70.6100 (Providencia, ...), within 10km")
 
@@ -60,9 +61,13 @@ func searchOf(st: Session, conditions: seq[Sql], among: Among, invert: bool): Sq
         result & " and (" & joined & ")"
 
 proc foundClimbs*(
-    st: Session, c: ClimbCriteria, among = amEvery, also = false
+    st: Session,
+    c: ClimbCriteria,
+    among = amEvery,
+    also = false,
+    order: Sorting = defaultClimbOrder,
 ): Found {.raises: [StoreError].} =
-  ## The climbs (not retired) that the criteria find, the biggest first; with none given, every climb.  `among`: every
+  ## The climbs (not retired) that the criteria find, in the order; with none given, every climb.  `among`: every
   ## climb, or only the climbs selection (`--within`; `--invert` then means those of the selection the others do not find).
   ## A place's name is the first of the places it may mean for which the other criteria find a climb (the usage's steps;
   ## names/places.nim): `--from` is chosen first, without `--near`, then `--near`.
@@ -113,4 +118,8 @@ proc foundClimbs*(
         ") or s.id in (select sector_id from climb_selection where user_id = :alsoOwner))"
       )
       .with("alsoOwner", st.userId)
-  result.ids = st.db.query(int64, query & " order by s.gain_m desc, s.id")
+  result.ids = st.db.query(
+    int64,
+    sqlOf("select s.id from sector s where s.id in (") & query & ") order by " &
+      climbOrderSql(order),
+  )

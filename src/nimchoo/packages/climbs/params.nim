@@ -5,9 +5,9 @@ import ../util/args/args
 import ../ui/units
 import ../near/near
 import ../names/landmarks
-import ../subject/steps
+import ../subject/[sort, steps]
 import ./completion
-import ./[detect, display, match, overlap]
+import ./[detect, display, match, overlap, sorting]
 import std/[math, options, strformat, strutils, unicode]
 
 {.push raises: [].}
@@ -39,6 +39,8 @@ type
     search*: Search
     criteria*: ClimbCriteria
       ## those of a search that has them (`seFound`); none given otherwise
+    order*: Option[Sorting]
+      ## `--sort`; none: the selection's own order when it is listed, else the default
 
   ChangeKind* = enum
     ckRename
@@ -83,6 +85,7 @@ type
     name, rename: string
     names, categories: seq[string]
     where: Where[Locus] ## `--from`, `--near`, `--radius`
+    sortWords: seq[string] ## `--sort KEY...`, as typed
 
 func nameProblem*(s: string): Option[string] =
   ## What is wrong with `s` as the name of a climb; none if it can be one.
@@ -117,12 +120,13 @@ const words* =
 func climbModes(): seq[Mode] =
   ## The modes, one for each `ClimbMode`.
   @[
-    cmSelection: mode("[-v] [--everyone]", ~"the climbs selection"),
+    cmSelection:
+      mode("[--sort KEY... [--select]] [-v] [--everyone]", ~"the climbs selection"),
     cmFound: mode(
-      "CRITERIA [--invert] [--within | --also] [--select] [-v] [--everyone]",
+      "CRITERIA [--invert] [--within | --also] [--sort KEY...] [--select] [-v] [--everyone]",
       ~"the climbs the criteria find",
     ),
-    cmAll: mode("--all [--select] [-v] [--everyone]", ~"every climb"),
+    cmAll: mode("--all [--sort KEY...] [--select] [-v] [--everyone]", ~"every climb"),
     cmDelete: mode("--all --delete", ~"delete every climb"),
     cmEdit: mode(
       "--edit NAME (--rename NEW | --auto | --retire | --unretire)", ~"change one climb"
@@ -171,6 +175,9 @@ func climbSpec*(): Spec[Raw] =
           ["--invert"],
           invert,
           ~"the climbs that the criteria do NOT find (all of them taken together)",
+        ),
+        sortOption(
+          Raw, words, climbKeys, "gain", Completion(kind: ckWords, words: climbKeyWords)
         ),
       ] & stepOptions(Raw, words) &
       @[
@@ -282,6 +289,11 @@ func finish(mode: ClimbMode, raw: Raw): Parsed[Params] =
   case mode
   of cmSelection, cmFound, cmAll:
     let criteria = criteriaOf(raw)
+    var order = none(Sorting)
+    if raw.sortWords.len > 0:
+      order = sortingOf(climbKeys, raw.sortWords)
+      if order.isNone:
+        return problemWith[Params](sortProblem(climbKeys, raw.sortWords))
     parsedOk(
       Params(
         action: caList,
@@ -289,6 +301,7 @@ func finish(mode: ClimbMode, raw: Raw): Parsed[Params] =
           attempts: attempts,
           search: searchOf(raw.steps, criteria.given),
           criteria: criteria,
+          order: order,
         ),
       )
     )

@@ -1,7 +1,11 @@
 ## Completing the tags of `nch activities --tags`: those the user's activities have, that start with what has been typed
-## (case and accents aside).  (A pattern with `*` is the user's to write: only whole tags are offered.)
+## (case and accents aside).  (A pattern with `*` is the user's to write: only whole tags are offered.)  And the keys of
+## `--sort`, with `tag:` and each prefix of those tags.
 
+import std/[sequtils, strutils]
 import ../../core/[errors, globals]
+import ../subject/sort
+import ./sorting
 import ../db/[prefix, sqltext, statement]
 import ../user/session
 
@@ -21,3 +25,16 @@ proc completeTags*(g: Globals, typed: string): seq[string] {.raises: [StoreError
     )
       .with("user", st.userId) & foldedPrefix("t.tag", typed) & ") order by folded, tag",
   )
+
+proc completeSortKeys*(
+    g: Globals, typed: string
+): seq[string] {.raises: [StoreError].} =
+  ## The keys of `--sort` that start with `typed`: `tag:` with each prefix the user's tags have (`tag:bike`).
+  let plain = activityKeys.filterIt(not it.prefixed).mapIt(it.name)
+  var prefixes: seq[string]
+  for t in completeTags(g, ""):
+    if ':' in t:
+      let p = "tag:" & t[0 ..< t.find(':')]
+      if p notin prefixes:
+        prefixes.add p
+  (plain & prefixes).filterIt(it.startsWith(typed))

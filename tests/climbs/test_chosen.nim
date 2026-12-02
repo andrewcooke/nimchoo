@@ -1,9 +1,11 @@
-import std/unittest
+import std/[options, unittest]
+import nimchoo/core/errors
+import nimchoo/packages/subject/sort
 import nimchoo/core/extension
 import nimchoo/packages/db/statement
 import nimchoo/packages/subject/subjects
 import nimchoo/packages/user/session
-import nimchoo/packages/climbs/[chosen, work]
+import nimchoo/packages/climbs/[chosen, sorting, work]
 import nimchoo/registry
 import ../support/climbdata
 
@@ -48,6 +50,34 @@ suite "climbs selection":
     s.replaceClimbSelection(s.db.query(int64, "select id from sector"))
     s.db.execute("delete from sector")
     check chosenClimbs(s).len == 0
+
+  test "its order: the keys kept with it, the default if none; an import's has the default":
+    let s = fresh("chosen-order")
+    defer:
+      s.close()
+    for (length, gain, name) in [
+      (1000.0, 50.0, "b"), (3000.0, 30.0, "a"), (2000.0, 90.0, "")
+    ]:
+      s.db.execute(
+        "insert into sector(length_m, gain_m, gradient_pct, name) values (:l, :g, 1.0, :n)",
+        l = length,
+        g = gain,
+        n = name,
+      )
+    let all = s.db.query(int64, "select id from sector order by id")
+    s.replaceClimbSelection(all, @["length"])
+    check keptClimbOrder(s).words == @["length"]
+    check chosenClimbs(s, keptClimbOrder(s)) == @[all[1], all[2], all[0]]
+    check chosenClimbs(s) == @[all[2], all[0], all[1]] # (the biggest first)
+    check chosenClimbs(s, sortingOf(climbKeys, @["name"]).get) ==
+      @[all[1], all[0], all[2]] # (alphabetically, the unnamed last)
+    s.reorderClimbSelection(@["efforts", "gradient"])
+    check keptClimbOrder(s).words == @["efforts", "gradient"]
+    s.replaceClimbSelection(all)
+    check keptClimbOrder(s).words == @["gain"]
+    s.reorderClimbSelection(@["speed"])
+    expect StoreError:
+      discard keptClimbOrder(s)
 
 suite "climbs subject":
   test "the climbs are a subject, not the default, and count the selection":

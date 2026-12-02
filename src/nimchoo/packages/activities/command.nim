@@ -22,8 +22,8 @@ import ../ui/style
 import ../ui/vocabulary
 import ../util/args/[args, usage]
 import ../near/near
-import ../subject/steps
-import ./[rows, table]
+import ../subject/[sort, steps]
+import ./[rows, sorting, table]
 import ./criteria
 import ../text/fold/fold
 import ../util/lookup/lookup
@@ -114,10 +114,10 @@ proc listing(
   result.add footerLine(rows, choices, isSelection, room.marked)
 
 proc showSelection*(
-    st: Session, verbose: bool, zone: Timezone, room: Room
+    st: Session, verbose: bool, order: Sorting, zone: Timezone, room: Room
 ): seq[Line] {.raises: [StoreError].} =
-  ## The stored selection of the store's user, as a listing.
-  let rows = selectionRows(st, verbose)
+  ## The stored selection of the store's user, as a listing in the order.
+  let rows = selectionRows(st, verbose, order)
   if rows.len == 0:
     return @[
       ~"nothing is selected: `nch activities --all` lists every activity; with criteria and `--select` some are chosen"
@@ -438,9 +438,13 @@ proc listActivities*(
   doAssert request.action.kind == akList
   let verbose = request.action.verbose
   if not request.scope.searches:
-    # no criteria: the selection
-    result.lines = showSelection(st, verbose, zone, room)
+    # no criteria: the selection, kept in the order given if asked
+    let order = request.order.get(keptActivityOrder(st))
+    if request.action.select:
+      st.reorderSelection(order.words)
+    result.lines = showSelection(st, verbose, order, zone, room)
     return
+  let order = request.order.get(defaultActivityOrder)
   let r = resolveScope(st, request.scope, zone)
   result.lines = r.notes
   # the usage's steps: every activity, or the selection (--within); the filters; the limit
@@ -449,24 +453,19 @@ proc listActivities*(
   var listed = sqlOf("a.id in (") & found & ")"
   if request.scope.kind == scMatching and request.scope.also:
     listed = listed & " or a.id in " & selectedSql(st.userId)
-  let shown =
-    sqlOf("select a.id as id, ") & rowColumns(verbose, st.userId) &
-    " from activity a join file f on f.id = a.file_id where " & listed
   # --select replaces it (before the list is drawn, so that the select style shows the selection after the command); what
   # is listed is then the selection, read as such, so that the search (which may be slow: `--near`) is made once
-  var listedNow = shown
   if request.action.select:
-    let ids = st.db.query(ActivityId, sqlOf("select id from (") & shown & ")")
-    st.replaceSelection(ids)
+    let ids = st.db.query(
+      ActivityId,
+      sqlOf("select a.id from activity a join file f on f.id = a.file_id where ") &
+        listed,
+    )
+    st.replaceSelection(ids, order.words)
     result.saved = some(ids.len)
-    listedNow =
-      sqlOf("select a.id as id, ") & rowColumns(verbose, st.userId) &
-      " from activity a join file f on f.id = a.file_id where a.id in " &
-      selectedSql(st.userId)
+    listed = "a.id in " & selectedSql(st.userId)
   # the list; the select style marks those listed that are in the selection after the command
-  let rows = readRows(
-    st, "select " & rowFields & " from (" & listedNow & ") order by start_epoch, id"
-  )
+  let rows = readRows(st, orderedRows(verbose, st.userId, listed, order))
   let total = activityCount(st)
   result.lines.add listing(
     rows, zone, room, verbose, some(total), isSelection = request.action.select

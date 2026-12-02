@@ -11,9 +11,9 @@ import ../selection/selection
 import ../../core/ids
 import ../text/fold/fold
 import ../tags/tag
-import ../subject/steps
+import ../subject/[sort, steps]
 import ../importer/active
-import ./[completion, criterion, ranges, request]
+import ./[completion, criterion, ranges, request, sorting]
 export ranges, criterion, near, request
 
 {.push raises: [].}
@@ -61,6 +61,7 @@ type
     steps: Steps ## --all, --select, --also, --within
     verbose, invert: bool
     newest, oldest: Option[int] ## `--newest N`, `--oldest N`
+    sortWords: seq[string] ## `--sort KEY...`, as typed
     help: bool
     zone: Timezone
     offered: seq[Criterion] ## the criteria other packages offer
@@ -296,12 +297,14 @@ type ActivityMode = enum
 func activityModes(): seq[Mode] =
   ## The modes, one for each `ActivityMode`.
   @[
-    amSelection: mode("[-v]", ~"the selection"),
+    amSelection: mode("[--sort KEY... [--select]] [-v]", ~"the selection"),
     amFound: mode(
-      "CRITERIA [--within | --also] [--select] [-v]",
+      "CRITERIA [--within | --also] [--sort KEY...] [--select] [-v]",
       ~"the activities the criteria find",
     ),
-    amAll: mode("--all [-n N | --oldest N] [--select] [-v]", ~"every activity"),
+    amAll: mode(
+      "--all [-n N | --oldest N] [--sort KEY...] [--select] [-v]", ~"every activity"
+    ),
     amDelete:
       mode("[CRITERIA [--within] | --all [-n N | --oldest N]] --delete", ~"delete them"),
     amRename: mode(
@@ -429,6 +432,9 @@ proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
           ~"only the N oldest of them",
           body = takeCount(p, name, value, true),
         ),
+        sortOption(
+          ListState, words, activityKeys, "start", completesFrom(completeSortKeys)
+        ),
       ] & stepOptions(ListState, words) &
       @[
         customFlag(
@@ -526,6 +532,11 @@ func finish(mode: ActivityMode, st: ListState): Parsed[Request] =
       some(Limit(kind: lkOldest, count: st.oldest.get))
     else:
       none(Limit)
+  var order = none(Sorting)
+  if st.sortWords.len > 0:
+    order = sortingOf(activityKeys, st.sortWords)
+    if order.isNone:
+      return problemWith[Request](sortProblem(activityKeys, st.sortWords))
   let search = searchOf(st.steps, criteria = st.criteriaGiven or w.given())
   let action =
     case mode
@@ -550,7 +561,7 @@ func finish(mode: ActivityMode, st: ListState): Parsed[Request] =
       )
     of seSelection:
       Scope(kind: scSelection)
-  parsedOk(Request(action: action, scope: scope))
+  parsedOk(Request(action: action, scope: scope, order: order))
 
 proc parseArgs*(
     args: seq[string], zone: Timezone, offered: seq[Criterion] = @[]

@@ -154,7 +154,8 @@ suite "climbs params: criteria":
       "`--within` and `--also` cannot be used together"
 
   test "mistakes":
-    check parseArgs(@["--select"]).problem == "`--select` goes with criteria or `--all`"
+    check parseArgs(@["--select"]).problem ==
+      "`--select` goes with `--sort KEY...`, criteria or `--all`"
     check parseArgs(@["--invert"]).problem == "`--invert` goes with criteria"
     check parseArgs(@["--radius", "3"]).problem.contains(
       "goes with `--from` or `--near`"

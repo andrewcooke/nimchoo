@@ -4,6 +4,18 @@ The finished tasks and the reasoning behind decisions, as TODO.md held them unti
 became open work only).  **Not current guidance**: names of commands, files and modules here are those of their
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.
 
+## `--sort KEY...`, and the order kept with the selection (2026-12-02)
+
+The summary's part A, step 1 (dev/summary.md).  Activities and climbs take `--sort KEY...` (a verb, so singular, as
+`--delete KIND...`): several keys, each with one direction, the better first (no `--reverse`: easy to add if wanted); a
+thing with no value is last; ties by start, newest first (climbs: by gain).  `tag:PREFIX` orders by what follows the
+prefix in an activity's tag (so `tag:sport` sorts by sport).  The first is printed last, next to the prompt, as the newest
+was.  The order is kept beside the selection as its keys, not as positions (a retag or a rebuild would leave positions
+stale); `--select` stores the order in force, the default if no `--sort`; `--sort KEY... --select` with no criteria keeps
+the selection and changes its order; an import's selection has the default.  Climbs have no `category` key: it is made
+from the gain.  The shared part is `subject/sort.nim`; each subject's keys are its own (`activities/sorting.nim`,
+`climbs/sorting.nim`).
+
 ## The command line's modes, declared as the synopsis's lines (2026-11-30)
 
 Each command's `Raw` took any option and a hand-written `finish` checked the combinations it thought of; one it forgot was

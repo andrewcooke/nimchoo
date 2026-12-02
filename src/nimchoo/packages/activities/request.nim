@@ -15,7 +15,7 @@ import std/options
 import ../fit/time
 import ../db/sqltext
 import ../ui/units
-import ../subject/subjects
+import ../subject/[sort, subjects]
 import ../tags/tag
 import ./[criterion, ranges]
 export Among
@@ -198,6 +198,8 @@ type
   Request* = object
     action*: Action
     scope*: Scope
+    order*: Option[Sorting]
+      ## `--sort`; none: the selection's own order when it is listed, else the default
 
 func limitOf*(s: Scope): Option[Limit] =
   ## The limit of the scope, if it has one (the selection has none).

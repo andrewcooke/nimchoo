@@ -6,6 +6,7 @@ import nimchoo/packages/fit/time
 import std/[algorithm, options, os, sequtils, strutils, times, unittest]
 import nimchoo/core/globals
 import nimchoo/packages/climbs/ordinal
+import nimchoo/packages/activities/sorting
 import nimchoo/packages/db/statement
 import nimchoo/packages/db/store
 import nimchoo/packages/user/session
@@ -709,7 +710,7 @@ suite "list: what is shown":
     defer:
       st.close()
     let p = parseArgs(@[], utc())
-    check showSelection(st, false, utc(), 120).blueRows ==
+    check showSelection(st, false, defaultActivityOrder, utc(), 120).blueRows ==
       @[true] # the selection: all are
     check shown(db, "--all", "--select").lines.blueRows ==
       @[true, true] # --select: what is listed is the selection
@@ -755,17 +756,56 @@ suite "list: what is shown":
     let st = openSession(db, allFragments, access = allAccess)
     defer:
       st.close()
-    let again = showSelection(st, false, utc(), 120)
+    let again = showSelection(st, false, defaultActivityOrder, utc(), 120)
     check again.texts[2].startsWith("2018-08-27 12:00 │ running")
     check again.texts[^1].startsWith("done: 1 of 2 activities,") and
       "match selected" notin again.texts[^1] # (no "of": nothing was chosen from)
+
+  test "--sort: the first of the order is printed last; --select keeps the order with the selection":
+    let db = world("sorted", true)
+    block:
+      let s = openSession(db, allFragments, access = allAccess)
+      defer:
+        s.close()
+      s.db.execute("update activity set distance_m = 1000.0 * id")
+        # lisbon1 1km (July), paris 2km (27 Aug), lisbon2 3km (15 Aug)
+    tagged(db, "lisbon1", "bike:Zed")
+    tagged(db, "lisbon2", "bike:alpha")
+    proc days(r: tuple[lines: seq[Line], saved: Option[int]]): seq[string] =
+      for l in r.lines:
+        if l.text.startsWith("20"):
+          result.add l.text[5 .. 9]
+
+    check shown(db, "--all").days == @["07-01", "08-15", "08-27"] # the newest last
+    check shown(db, "--all", "--sort", "distance").days == @["07-01", "08-27", "08-15"]
+    check shown(db, "--all", "--sort", "tag:BIKE").days ==
+      @["08-27", "07-01", "08-15"] # (alpha, then Zed, then paris, which has no bike)
+    check shown(db, "--all", "--sort", "tag:sport", "distance").days ==
+      @["08-27", "07-01", "08-15"] # (cycling, cycling:road, running:trail)
+    discard shown(db, "--all", "--sort", "distance", "--select")
+    check shown(db).days == @["07-01", "08-27", "08-15"] # the selection, in its order
+    check shown(db, "--sort", "start").days == @["07-01", "08-15", "08-27"]
+    check shown(db).days == @["07-01", "08-27", "08-15"] # (not kept without --select)
+    discard shown(db, "--sort", "start", "--select")
+    check shown(db).days == @["07-01", "08-15", "08-27"] # (the same activities, kept so)
+    check chosen(db) == @["lisbon1", "lisbon2", "paris"]
+    discard shown(db, "--all", "--sort", "distance", "--select")
+    discard shown(db, "--all", "--select")
+    check shown(db).days ==
+      @["07-01", "08-15", "08-27"] # (--select without --sort: the default order)
+
+  test "--sort: a key that is none is a usage error":
+    for args in [@["--sort", "speed"], @["--sort", "tag"], @["--sort"]]:
+      check parseArgs(args, utc()).problem.len > 0
+    check "'speed' is not a key to sort by" in
+      parseArgs(@["--sort", "speed"], utc()).problem
 
   test "an empty selection, and a list with nothing in it":
     let db = world("shownempty")
     let st = openSession(db, allFragments, access = allAccess)
     defer:
       st.close()
-    check showSelection(st, false, utc(), 120).texts[0].startsWith(
+    check showSelection(st, false, defaultActivityOrder, utc(), 120).texts[0].startsWith(
       "nothing is selected"
     )
     check shown(db, "--after", "2030-01-01").lines.texts == @["done: 0 of 2 activities"]

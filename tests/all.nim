@@ -44,7 +44,7 @@ import ./cache/test_cache
 import
   ./altitude/
     [test_blend, test_ensure, test_fill, test_profile, test_stored, test_terraintiles]
-import ./subject/[test_steps, test_subjects, test_views]
+import ./subject/[test_sort, test_steps, test_subjects, test_views]
 import ./util/zip/test_zipbytes
 import ./util/zip/test_gzipbytes
 import ./util/zip/test_fuzz as zipFuzz

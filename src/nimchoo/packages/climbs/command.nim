@@ -3,7 +3,7 @@
 ## does); `--edit NAME` changes one (its name, or whether it is hidden); `--retired` and `--duplicates` are lists for tidying.  The climbs of the activities that have not been looked at are worked out by an
 ## import (`imported.nim`) and, for any still lacking, by this command, and kept (see work.nim).  The climbs are shared by all users.
 
-import std/[options, strformat, times]
+import std/[algorithm, options, strformat, times]
 import ../../core/[ask, globals]
 import ../db/store
 import ../user/session
@@ -13,10 +13,10 @@ import ../ui/live
 import ../ui/[style, vocabulary]
 import ../util/args/[args, usage]
 import ../near/near
-import ../subject/steps
+import ../subject/[sort, steps]
 import ./params
 import ./attempts
-import ./[chosen, found]
+import ./[chosen, found, sorting]
 import ./duplicates
 import ./edit
 import ./naming
@@ -247,7 +247,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     var ids: seq[int64]
     case list.search.kind
     of seSelection:
-      ids = chosenClimbs(st)
+      let order = list.order.get(keptClimbOrder(st))
+      if list.search.select:
+        st.reorderClimbSelection(order.words)
+      ids = chosenClimbs(st, order)
       if ids.len == 0:
         g.tell(
           osOut,
@@ -255,14 +258,15 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         )
         return exitOk
     of seAll, seFound:
+      let order = list.order.get(defaultClimbOrder)
       let found = foundClimbs(
-        st, list.criteria, list.search.searchedAmong, list.search.addsSelection
+        st, list.criteria, list.search.searchedAmong, list.search.addsSelection, order
       )
       for note in found.notes:
         g.say osErr, note & "\n"
       ids = found.ids
       if list.search.select:
-        st.replaceClimbSelection(ids)
+        st.replaceClimbSelection(ids, order.words)
         g.log.log(lvInfo, commandName, leSaved, counted(ids.len, "climb", "climbs"))
       if list.search.kind == seAll:
         # (--all: every climb, and how many are hidden)
@@ -275,7 +279,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         g.show(osOut, ~"no climb meets the criteria{what}")
         return exitOk
     for l in summaryLines(
-      summaries(st, ids),
+      summaries(st, ids.reversed), # (the first is printed last, next to the prompt)
       list.attempts.everyone,
       list.attempts.verbose,
       local(),

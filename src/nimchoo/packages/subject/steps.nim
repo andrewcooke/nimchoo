@@ -36,7 +36,7 @@ type
   Search* = object
     ## What the steps ask for, parsed: the one form every subject's command acts on (D2 of the fifth review).
     select*: bool
-      ## `--select`: what is listed becomes the selection (never with the selection itself: the modes refuse it)
+      ## `--select`: what is listed becomes the selection (with the selection itself, `--sort`: it keeps that order)
     case kind*: SearchKind
     of seSelection, seAll:
       discard
@@ -46,7 +46,7 @@ type
 
 func searchOf*(s: Steps, criteria: bool): Search =
   ## What the options of the steps ask for, given whether there are criteria.  (The modes have refused what does not go
-  ## together: `--all` with `--within` or `--also`, `--select` with neither criteria nor `--all`.)
+  ## together: `--all` with `--within` or `--also`, `--select` with neither criteria nor `--all` nor `--sort`.)
   if s.all:
     Search(kind: seAll, select: s.select)
   elif criteria:
@@ -57,9 +57,8 @@ func searchOf*(s: Steps, criteria: bool): Search =
       also: s.also,
     )
   else:
-    doAssert not (s.select or s.within or s.also),
-      "the modes refuse them with no criteria"
-    Search(kind: seSelection)
+    doAssert not (s.within or s.also), "the modes refuse them with no criteria"
+    Search(kind: seSelection, select: s.select)
 
 func `==`*(a, b: Search): bool =
   ## The same search (a variant has no `==` of its own).
@@ -87,7 +86,7 @@ func allHelp(w: Words): Line =
   ~"{w.every}, not just the {w.selection}"
 
 func selectHelp(w: Words): Line =
-  ~"what is listed becomes the {w.selection}, in place of the one there was (the last of the steps above; needs criteria or `--all`)"
+  ~"what is listed becomes the {w.selection}, in place of the one there was, in its order (the last of the steps above; needs criteria, `--all` or `--sort`: with `--sort` alone the {w.selection} is kept in that order)"
 
 func alsoHelp(w: Words): Line =
   ~"add the {w.selection} to what the criteria find (after the filters and any limits): with `--select`, they are added to it"

@@ -226,8 +226,12 @@ suite "tab completion: the real commands":
         check (d.arity == aFlag) == d.metavar.isNone
 
   test "a list option has a plural name and an item with an ellipsis for its placeholder (CLAUDE.md, F5)":
-    const actions = [("cache", "--delete"), ("tags", "--add")]
-      # (an action keeps its name: `--delete KIND...`, `--add TAG...`)
+    const actions = [
+      ("cache", "--delete"),
+      ("tags", "--add"),
+      ("activities", "--sort"),
+      ("climbs", "--sort"),
+    ] # (an action keeps its name: `--delete KIND...`, `--add TAG...`, `--sort KEY...`)
     for c in commands:
       for d in c.args(Globals()).options:
         if d.arity in {aList, aListOrNone}:

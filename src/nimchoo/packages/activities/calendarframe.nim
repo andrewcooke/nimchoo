@@ -11,12 +11,12 @@ import ../calendar/frames
 import ../ff/impulses
 import ../subject/subjects
 import ../user/session
-import ./[plotframes, rows, table]
+import ./[plotframes, rows, sorting, table]
 
 {.push raises: [].}
 
 proc makeCalendar(st: Session): CalendarData {.raises: [StoreError].} =
-  let rows = selectionRows(st, false)
+  let rows = selectionRows(st, false, defaultActivityOrder)
   CalendarData(
     marks: rows.mapIt(it.startT),
     summary: footerLine(rows, some(activityCount(st)), isSelection = true),

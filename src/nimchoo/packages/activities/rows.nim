@@ -9,7 +9,8 @@ import ../fit/time
 import ../user/session
 import ../importer/active
 import ../tags/sport
-import ./table
+import ../subject/sort
+import ./[sorting, table]
 
 {.push raises: [].}
 
@@ -85,11 +86,18 @@ proc activityCount*(st: Session): int {.raises: [StoreError].} =
     userId = st.userId,
   )
 
-proc selectionRows*(st: Session, verbose: bool): seq[ListRow] {.raises: [StoreError].} =
-  ## The activities in the user's selection, oldest first.
+func orderedRows*(verbose: bool, userId: UserId, where: Sql, order: Sorting): Sql =
+  ## The query of the rows (`rowFields`) of the activities `where` says (of `a`, `f`), the first of the order last: it is
+  ## printed next to the prompt.
+  sqlOf("select " & rowFields & " from (select ") & rowColumns(verbose, userId) &
+    ", row_number() over (order by " & activityOrderSql(order) &
+    ") as place from activity a join file f on f.id = a.file_id where " & where &
+    ") order by place desc"
+
+proc selectionRows*(
+    st: Session, verbose: bool, order: Sorting
+): seq[ListRow] {.raises: [StoreError].} =
+  ## The activities in the user's selection, in the order, its first last.
   readRows(
-    st,
-    "select " & rowColumns(verbose, st.userId) &
-      " from activity a join file f on f.id = a.file_id where a.id in " &
-      selectedSql(st.userId) & " order by a.start_epoch, a.id",
+    st, orderedRows(verbose, st.userId, "a.id in " & selectedSql(st.userId), order)
   )
