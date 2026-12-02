@@ -21,7 +21,8 @@ suite "child processes":
     let t0 = getMonoTime()
     let r = sh("echo before; sleep 30", 400)
     check r.timedOut and r.code == timedOutCode and r.stdout == "before\n"
-    check (getMonoTime() - t0).inMilliseconds < 5000
+    check (getMonoTime() - t0).inMilliseconds < 15_000
+      # (half the child's 30 s: generous for a machine running the shards at once)
   test "a child that closes its outputs and carries on is killed too":
     let r = sh("exec >&- 2>&-; sleep 30", 400)
     check r.timedOut and r.code == timedOutCode

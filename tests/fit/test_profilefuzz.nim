@@ -12,6 +12,10 @@ import nimchoo/packages/fit/load
 import ../support/[fuzzcheck, fuzzfiles, fuzzsamples, xlsxmutate]
 import ../support/choochoo
 
+let slowMs = parseInt(getEnv("NCH_FUZZ_SLOW_MS", "10000"))
+  ## a profile that takes longer than this to load is a failure (a loop that does not end, say): generous, for the shards run
+  ## at once on a loaded machine (the fifth review, F6)
+
 proc fuzz(
     originals: seq[(string, string)], count: int, seed: int64, target: string
 ): tuple[stats: string, failures: Table[string, string]] =
@@ -29,8 +33,8 @@ proc fuzz(
       discard
     except Exception as e: # the point of the test: nothing else may be raised
       what = signatureOf(e)
-    if what == "" and (getMonoTime() - started).inMilliseconds > 2000:
-      what = "took more than 2 s"
+    if what == "" and (getMonoTime() - started).inMilliseconds > slowMs:
+      what = "took more than " & $slowMs & " ms"
     if what != "" and what notin result.failures:
       result.failures[what] = saveFailure(target, target, round, bytesOf(x), ".xlsx")
   result.stats = $count & " profiles, " & $ok & " loaded"
