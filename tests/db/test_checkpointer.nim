@@ -1,7 +1,7 @@
 ## The checkpointer: a thread that copies the write-ahead log back into the database while a long import writes (the
 ## import turns SQLite's own checkpoints off meanwhile).
 
-import std/[os, strutils, unittest]
+import std/[os, unittest]
 import nimchoo/core/fragment
 import nimchoo/packages/db/[checkpointer, statement, store]
 import ../support/patience

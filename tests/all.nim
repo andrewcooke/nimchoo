@@ -117,6 +117,7 @@ import ./activities/test_completion as sportCompletion
 import ./activities/test_table
 import ./activities/test_command
 import ./activities/test_mapframes
+import ./activities/test_plotframes
 import ./activities/test_calendarframe
 import ./activities/test_mapfeatures
 import ./climbs/test_mapframes as climbsMapFrames

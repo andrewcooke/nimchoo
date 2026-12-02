@@ -96,8 +96,11 @@ proc client(cookie = "", host = ""): HttpClient =
   if host.len > 0:
     result.headers = newHttpHeaders({"Host": host, "Cookie": "nch=" & cookie})
 
-proc built(): bool =
-  fileExists(exe)
+template requireBuilt() =
+  ## The real program is needed: `nimble test` builds it (as `build/nch-test`); a run without it fails, and says so, rather
+  ## than passing these tests by skipping them.
+  checkpoint exe & " is missing: `nimble test` builds it"
+  require fileExists(exe)
 
 when defined(posix):
   proc resetAfterSending(w: Web, path: string) =
@@ -115,8 +118,7 @@ when defined(posix):
 
 suite "nch map: a real server":
   test "the address, the cookie, the page, the data":
-    if not built():
-      skip()
+    requireBuilt()
     let f = fixture("flow")
     let (w, output) = start(f.db, f.cache)
     check w.url.len > 0
@@ -154,8 +156,7 @@ suite "nch map: a real server":
     check w.stop() == 130
 
   test "a connection reset before the reply (a closed tab) does not stop the server":
-    if not built():
-      skip()
+    requireBuilt()
     when defined(posix):
       let f = fixture("reset")
       let (w, _) = start(f.db, f.cache)
@@ -172,8 +173,7 @@ suite "nch map: a real server":
     else:
       skip()
   test "without the token or with the wrong Host: forbidden":
-    if not built():
-      skip()
+    requireBuilt()
     let f = fixture("forbidden")
     let (w, _) = start(f.db, f.cache)
     check w.url.len > 0
@@ -186,8 +186,7 @@ suite "nch map: a real server":
     check w.stop() == 130
 
   test "nothing else is served":
-    if not built():
-      skip()
+    requireBuilt()
     let f = fixture("nothing")
     let (w, _) = start(f.db, f.cache)
     check w.url.len > 0
@@ -205,8 +204,7 @@ suite "nch map: a real server":
     check w.stop() == 130
 
   test "the token is kept in a file only you can read, and kept between runs":
-    if not built():
-      skip()
+    requireBuilt()
     let f = fixture("token")
     let (w1, _) = start(f.db, f.cache)
     check w1.stop() == 130
@@ -222,8 +220,7 @@ suite "nch map: a real server":
     check w3.stop() == 130
 
   test "an old cookie stops working after --new-token":
-    if not built():
-      skip()
+    requireBuilt()
     let f = fixture("renew")
     let (w1, _) = start(f.db, f.cache)
     check client(w1.token).request(w1.base & "/map").code == Http200
@@ -234,8 +231,7 @@ suite "nch map: a real server":
     check w2.stop() == 130
 
   test "nothing to show: it says so in the terminal and does not start, which is no failure":
-    if not built():
-      skip()
+    requireBuilt()
     let f = fixture("empty", selected = false)
     let (w, output) = start(f.db, f.cache)
     check w.url == ""
@@ -244,8 +240,7 @@ suite "nch map: a real server":
     w.process.close()
 
   test "a second command on the server's port opens its page there and returns: one server for every page":
-    if not built():
-      skip()
+    requireBuilt()
     let f = fixture("second")
     let (w, _) = start(f.db, f.cache)
     check w.url.len > 0
@@ -266,8 +261,7 @@ suite "nch map: a real server":
     check w.stop() == 130
 
   test "--stop stops the server, from another command; with none running it says so":
-    if not built():
-      skip()
+    requireBuilt()
     let f = fixture("stop")
     let (w, _) = start(f.db, f.cache)
     let port = w.base.split(':')[^1]
@@ -292,8 +286,7 @@ suite "nch map: a real server":
     )
 
   test "a page cannot ask the server what it is or stop it: those need the token in a header of their own":
-    if not built():
-      skip()
+    requireBuilt()
     let f = fixture("control")
     let (w, _) = start(f.db, f.cache)
     check client(w.token).request(w.base & "/stop").code == Http403
@@ -306,8 +299,7 @@ suite "nch map: a real server":
     check w.stop() == 130
 
   test "a port held by another program: it says so and does not start":
-    if not built():
-      skip()
+    requireBuilt()
     let f = fixture("taken")
     let other = newSocket()
     other.setSockOpt(OptReuseAddr, true)
