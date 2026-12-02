@@ -95,6 +95,11 @@ func deleteQuestion(what: string): seq[Line] =
   ## "delete WHAT?", in `bad`: what would go, said in the question.
   @[~"<bad delete {what}?>"]
 
+proc refused*(g: Globals, nothing: Line): int =
+  ## How every refused question ends: what was not done ("nothing deleted"), and the exit code of work not done.
+  g.show(osErr, nothing)
+  exitFailure
+
 proc askDelete*(g: Globals, what: string, yOrN: YesOrNo): Option[int] =
   ## The one confirmation of every `--delete`: ask whether to delete `what` (default no, `[yN]`; `-y` yes and `--no` no at
   ## once; with no terminal no).  None: go ahead.  Otherwise the exit code to stop with (the work was not done), "nothing
@@ -102,5 +107,4 @@ proc askDelete*(g: Globals, what: string, yOrN: YesOrNo): Option[int] =
   if ask(g, deleteQuestion(what), false, yOrN):
     none(int)
   else:
-    g.show(osErr, ~"nothing deleted")
-    some(exitFailure)
+    some(refused(g, ~"nothing deleted"))

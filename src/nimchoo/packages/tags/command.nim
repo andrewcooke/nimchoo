@@ -132,7 +132,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           true,
           parsed.yOrN,
         ):
-          return exitFailure
+          return refused(g, ~"nothing renamed")
       let n = st.rename(p.scope, p.action.new)
       let said =
         fmt"renamed {old} to {new} on {counted(n, ""activity"", ""activities"")}"

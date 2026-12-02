@@ -1,5 +1,5 @@
 import std/[options, unittest]
-import nimchoo/core/[ask, globals, line]
+import nimchoo/core/[ask, globals, line, markup]
 
 func keys(typed: string): KeyReader =
   var at = 0
@@ -58,3 +58,5 @@ suite "askDelete: the confirmation of every --delete":
   test "yes goes ahead; a refusal is the failure exit code":
     check askDelete(g, "it", ynYes).isNone
     check askDelete(g, "it", ynNo) == some(exitFailure)
+  test "every refusal ends the same way: what was not done, and the failure exit code":
+    check refused(g, ~"nothing renamed") == exitFailure
