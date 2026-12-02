@@ -3,7 +3,7 @@
 
 import std/[options, strutils, unittest]
 import nimchoo/core/line
-import nimchoo/packages/altitude/[ensure, fill, stored]
+import nimchoo/packages/altitude/[ensure, fill]
 import nimchoo/packages/user/session
 import ../support/[climbdata, testglobals]
 
