@@ -374,6 +374,13 @@ func parseTheme*(text: string): Theme {.raises: [ThemeError].} =
   ## stays X's (`alt-code fg=...` keeps code's background), whichever of the two lines comes first.
   var line = 0
   var given: seq[string] # (the names on the lines: an alt-X made from X is not given)
+  var lineOf: Table[string, int]
+  proc failAt(msg, name: string) {.noreturn, raises: [ThemeError].} =
+    if name in lineOf:
+      raiseTheme(msg, lineOf.getOrDefault(name))
+    else:
+      raiseTheme(msg)
+
   var altGiven: Table[string, Style] # (what each alt-X line gives, by X)
   for raw in text.splitLines:
     inc line
@@ -390,6 +397,7 @@ func parseTheme*(text: string): Theme {.raises: [ThemeError].} =
     if name in given:
       raiseTheme(fmt"the style {name} is given twice", line)
     given.add name
+    lineOf[name] = line
     let style = parseStyle(words[1 ..^ 1], line, result.styles)
     if name.startsWith(altPrefix):
       let x = name[altPrefix.len ..^ 1]
@@ -398,7 +406,6 @@ func parseTheme*(text: string): Theme {.raises: [ThemeError].} =
     else:
       result.styles[name] = style
       result.styles[altPrefix & name] = style.over(altGiven.getOrDefault(name))
-  # the stops of a shade: from 0 to 1, each place once, each giving the same colours, #rrggbb
   var shades: OrderedTable[string, seq[tuple[at: float, name: string]]]
   for name in result.styles.keys:
     let stop = stopOf(name)
@@ -407,20 +414,23 @@ func parseTheme*(text: string): Theme {.raises: [ThemeError].} =
   for shade, stops in shades.mpairs:
     stops.sort()
     if stops[0].at != 0 or stops[^1].at != 1:
-      raiseTheme(fmt"the stops of {shade} run from {shade}-0 to {shade}-1", 0)
+      raiseTheme(fmt"the stops of {shade} run from {shade}-0 to {shade}-1")
     for k in 1 ..< stops.len:
       if stops[k].at == stops[k - 1].at:
-        raiseTheme(fmt"{stops[k - 1].name} and {stops[k].name} are one place", 0)
+        failAt(
+          fmt"{stops[k - 1].name} and {stops[k].name} are one place", stops[k].name
+        )
     let first = result.styles.getOrDefault(stops[0].name)
     for (_, name) in stops:
       let st = result.styles.getOrDefault(name)
       for (a, b, part) in [(first.fg, st.fg, "fg"), (first.bg, st.bg, "bg")]:
         if a.isSome != b.isSome:
-          raiseTheme(
-            fmt"{stops[0].name} and {name}: {part} is given in one and not the other", 0
+          failAt(
+            fmt"{stops[0].name} and {name}: {part} is given in one and not the other",
+            name,
           )
         if b.isSome and b.get.kind != ckRgb:
-          raiseTheme(fmt"{name}: a shade's colours are #rrggbb ({part})", 0)
+          failAt(fmt"{name}: a shade's colours are #rrggbb ({part})", name)
 
 func baseLook*(theme: Theme): Look =
   ## The look of text in no style but `default`: the terminal's own, with what `default` changes.

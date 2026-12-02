@@ -213,6 +213,10 @@ suite "ui theme: shades":
       "given in one and not the other"
     )
     check problem("a-0 bg=#000000\na-0.5 bg=#808080\na-1 bg=#ffffff\n") == "no error"
+  test "a problem of the stops names the line of the stop, or none when it is not one stop's":
+    check "line" notin problem("a-0 bg=#000000\n")
+    check problem("a-0 bg=red\na-1 bg=#ffffff\n").startsWith("line 1: ")
+    check problem("# a theme\na-0 bg=#000000\na-1 fg=#000000\n").startsWith("line 3: ")
   test "the built-in themes have default-0 and default-1":
     for (name, text) in builtInThemes:
       let th = parseTheme(text)
