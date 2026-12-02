@@ -25,7 +25,8 @@ type Landmark* = object
 proc listLandmarks*(st: Store): seq[Landmark] {.raises: [StoreError].} =
   ## All of them, by name.
   st.db.query(
-    Landmark, "select id, name, lon, lat, radius_m from landmark order by fold(name)"
+    Landmark,
+    "select id, name, lon_deg, lat_deg, radius_m from landmark order by fold(name)",
   )
 
 func placeNameProblem*(name: string): Option[string] =
@@ -68,7 +69,7 @@ proc addLandmark*(
   ) != 0:
     raiseStore("there is a landmark called '" & name.strip & "' already")
   st.db.execute(
-    "insert into landmark(name, lon, lat, radius_m) values (:name, :lon, :lat, :radiusM)",
+    "insert into landmark(name, lon_deg, lat_deg, radius_m) values (:name, :lon, :lat, :radiusM)",
     name = name.strip,
     lon = lon,
     lat = lat,

@@ -11,7 +11,7 @@ create table sector (
   id integer primary key,
   length_m real not null,
   gain_m real not null,
-  gradient real not null,             -- percent
+  gradient_pct real not null,
   category text,                      -- 4, 3, 2, 1 or HC; null if too small to have one
   found_epoch integer,                -- when the ride it was first found on began (a note, not a link)
   name text,
@@ -37,12 +37,10 @@ create table effort (
   start_m real not null,              -- metres along the ride at the start gate
   primary key (sector_id, activity_id, start_epoch)) strict, without rowid;
 
--- Which activities have been looked at for climbs, and with which version of the method (so that a
--- change of the method shows).  An activity with no positions or no altitude is recorded too: it
--- is not looked at again.
+-- Which activities have been looked at for climbs.  An activity with no positions or no altitude is recorded too: it is
+-- not looked at again.  When the method changes, the database is rebuilt (dev/HISTORY.md).
 create table climbs_done (
-  activity_id integer primary key references activity(id) on delete cascade,
-  version integer not null) strict, without rowid;
+  activity_id integer primary key references activity(id) on delete cascade) strict, without rowid;
 
 -- SQLite does not index a foreign key by itself: without this, deleting an activity (and any 'activity_id in (...)') scanned every effort.
 create index effort_activity on effort(activity_id);

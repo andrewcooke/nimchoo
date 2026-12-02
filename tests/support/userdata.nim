@@ -37,7 +37,7 @@ proc fill*(s: Session, tag: string) =
   s.db.putTrack(a, @[Coord(t: UnixTime(5), lon: 1.0, lat: 2.0)])
   writeHeights(s.db, ActivityId(a), UnixTime(5), [(UnixTime(5), 100.0)])
   s.db.execute(
-    "insert into seen_file(user_id, path, size, modified_epoch, file_id) values (:userId, :path, 1, 1, :fileId)",
+    "insert into seen_file(user_id, path, size_bytes, modified_epoch, file_id) values (:userId, :path, 1, 1, :fileId)",
     userId = u,
     path = "/" & tag,
     fileId = f,

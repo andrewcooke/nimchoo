@@ -14,22 +14,22 @@ create table ff_model (
   one real not null,
   max_gap_s integer not null check (max_gap_s > 0), -- the longest gap in heart rate that is bridged
   -- the upper limits of heart-rate zones 1 to 5, as percentages of the threshold heart rate
-  zone1 real not null,
-  zone2 real not null,
-  zone3 real not null,
-  zone4 real not null,
-  zone5 real not null,
+  zone1_pct real not null,
+  zone2_pct real not null,
+  zone3_pct real not null,
+  zone4_pct real not null,
+  zone5_pct real not null,
   -- readings above this (a percentage of the threshold heart rate) are a fault of the sensor, not a heart: ignored
-  ceiling real not null,
+  ceiling_pct real not null,
   -- the decay times of the curves made from the impulses, and their weights in form
   -- (form = fitness_scale * fitness - fatigue_scale * fatigue)
-  fitness_days real not null check (fitness_days > 0),
-  fatigue_days real not null check (fatigue_days > 0),
+  fitness_decay_d real not null check (fitness_decay_d > 0),
+  fatigue_decay_d real not null check (fatigue_decay_d > 0),
   fitness_scale real not null check (fitness_scale > 0),
   fatigue_scale real not null check (fatigue_scale > 0),
   check (zero < one),
-  check (0 < zone1 and zone1 < zone2 and zone2 < zone3 and zone3 < zone4 and zone4 < zone5),
-  check (zone5 < ceiling)) strict;
+  check (0 < zone1_pct and zone1_pct < zone2_pct and zone2_pct < zone3_pct and zone3_pct < zone4_pct and zone4_pct < zone5_pct),
+  check (zone5_pct < ceiling_pct)) strict;
 
 -- Which activities count in a model: those with a tag matching every pattern (as `--tags` of
 -- `nch activities` matches; `folded` is the pattern as it is matched).  A model with none
@@ -67,13 +67,13 @@ create table impulse (
   model_id integer not null references ff_model(id) on delete cascade,
   n integer not null,
   centre_epoch integer not null,
-  value real not null check (value >= 0),
+  value_per_10s real not null check (value_per_10s >= 0),
   primary key (activity_id, model_id, n)) strict, without rowid;
 
 -- Every impulse depends on the user's threshold heart rate, so if it changes (a very rare
 -- event) the user's impulses go and are calculated again from scratch.
-create trigger impulse_fthr_changed after update of fthr on user_profile
-when old.fthr is not new.fthr
+create trigger impulse_fthr_changed after update of fthr_bpm on user_profile
+when old.fthr_bpm is not new.fthr_bpm
 begin
   delete from impulse where activity_id in (
     select a.id from activity a join file f on f.id = a.file_id where f.user_id = new.user_id);

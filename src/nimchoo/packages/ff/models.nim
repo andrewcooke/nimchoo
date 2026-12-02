@@ -108,33 +108,8 @@ proc deleteModels*(db: DbConn, ids: seq[ModelId]) {.raises: [StoreError].} =
     db.execute("delete from ff_model where id = :id", id = id)
 
 proc seedDefaultModel*(db: DbConn) {.raises: [StoreError].} =
-  ## The seed of the first fragment: the built-in model, selected for the users there are.  Written against that
-  ## fragment's columns (`002-units.sql` renames them): a fragment's seed is as fixed as its SQL.
-  let m = defaultModel()
-  db.execute(
-    """insert into ff_model(name, folded, built_in, gamma, zero, one, max_gap_s, zone1, zone2, zone3, zone4, zone5,
-        ceiling, fitness_days, fatigue_days, fitness_scale, fatigue_scale)
-      values (:name, :folded, 1, :gamma, :zero, :one, :maxGapS, :zone1, :zone2, :zone3, :zone4, :zone5, :ceiling,
-        :fitnessDays, :fatigueDays, :fitnessScale, :fatigueScale)""",
-    name = m.name,
-    folded = foldText(m.name),
-    gamma = m.gamma,
-    zero = m.zero,
-    one = m.one,
-    maxGapS = m.maxGapS,
-    zone1 = m.zonesPct[0],
-    zone2 = m.zonesPct[1],
-    zone3 = m.zonesPct[2],
-    zone4 = m.zonesPct[3],
-    zone5 = m.zonesPct[4],
-    ceiling = m.ceilingPct,
-    fitnessDays = m.fitnessDecayD,
-    fatigueDays = m.fatigueDecayD,
-    fitnessScale = m.fitnessScale,
-    fatigueScale = m.fatigueScale,
-  )
-  let id = db.scalar(int64, "select last_insert_rowid()")
-  writePatterns(db, ModelId(id), m.patterns)
+  ## The seed of the first fragment: the built-in model, selected for the users there are.
+  let id = insertModel(db, defaultModel())
   db.execute(
     "insert into model_selection(user_id, model_id) select id, :id from user", id = id
   )

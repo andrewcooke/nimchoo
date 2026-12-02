@@ -49,7 +49,7 @@ proc placesWhere(
   let condition = sqlOf(matchSql[m]).with("text", text)
   for r in st.db.query(
     tuple[name: string, lon, lat: float],
-    sqlOf("select name, lon, lat from landmark where ") & condition &
+    sqlOf("select name, lon_deg, lat_deg from landmark where ") & condition &
       sqlOf(" order by name"),
   ):
     result.add NamedPlace(name: r.name, lon: r.lon, lat: r.lat, what: "your landmark")

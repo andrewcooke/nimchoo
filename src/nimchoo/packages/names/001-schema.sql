@@ -62,6 +62,6 @@ create index country_cell_country on country_cell(country);
 create table landmark (
   id integer primary key,
   name text not null unique,
-  lon real not null,
-  lat real not null,
+  lon_deg real not null,
+  lat_deg real not null,
   radius_m real not null) strict;

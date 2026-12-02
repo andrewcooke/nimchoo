@@ -106,7 +106,7 @@ suite "import: naming the activities":
     w.st.addActivity("a", 1_000_000, [home, barnechea, home])
     let u = w.st.db.scalar(int64, "select id from user where name = 'default'")
     w.st.db.execute(
-      "insert into seen_file(user_id, path, size, modified_epoch, file_id) values (:userId, '/rides/a.fit', 1, 1, 1)",
+      "insert into seen_file(user_id, path, size_bytes, modified_epoch, file_id) values (:userId, '/rides/a.fit', 1, 1, 1)",
       userId = u,
     )
     # (the route: the loop, as one stretch, and a stretch with a fix on the other side of the world: it ends the route,

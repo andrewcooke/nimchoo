@@ -138,14 +138,14 @@ suite "access: fragments":
     let s = open("trigger")
     execScriptAs(
       s.db,
-      "create temp trigger t1 after update of fthr on user_profile begin select 1; end",
+      "create temp trigger t1 after update of fthr_bpm on user_profile begin select 1; end",
       "ff",
     )
     var why = ""
     try:
       execScriptAs(
         s.db,
-        "create trigger t2 after update of fthr on user_profile begin select 1; end",
+        "create trigger t2 after update of fthr_bpm on user_profile begin select 1; end",
         "channels",
       )
     except StoreError as e:

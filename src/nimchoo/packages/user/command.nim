@@ -51,7 +51,7 @@ proc userLines*(
   var rows: seq[seq[string]]
   for r in st.db.query(
     tuple[id: int64, name: string, fthr: Option[int], isDefault: bool],
-    """select u.id, u.name, p.fthr, u.is_default
+    """select u.id, u.name, p.fthr_bpm, u.is_default
       from user u left join user_profile p on p.user_id = u.id order by u.name""",
   ):
     var row = @[r.name, (if r.fthr.isSome: $r.fthr.get else: "-")]

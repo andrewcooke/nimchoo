@@ -60,7 +60,7 @@ proc snapshot(s: Session): string =
     "select group_concat(activity_id || ':' || start_epoch || ':' || end_epoch || ':' || n_readings || ':' || hex(offsets_s) || hex(lon_semi) || hex(lat_semi) || hex(alt_fit), ';') from (select * from track order by activity_id)",
     "select group_concat(activity_id || ':' || channel || ':' || start_epoch || ':' || n_readings || ':' || hex(gaps_s) || hex(readings), ';') from (select * from channel_series order by activity_id, channel)",
     "select group_concat(activity_id || ':' || hex(geom), ';') from (select * from route order by activity_id)",
-    "select group_concat(path || ':' || size || ':' || ifnull(file_id, '') || ':' || ifnull(failure, '') || ':' || ifnull(message, ''), ';') from (select * from seen_file order by path)",
+    "select group_concat(path || ':' || size_bytes || ':' || ifnull(file_id, '') || ':' || ifnull(failure, '') || ':' || ifnull(message, ''), ';') from (select * from seen_file order by path)",
   ]:
     result.add s.db.scalar(Option[string], q).get("") & "\n"
 

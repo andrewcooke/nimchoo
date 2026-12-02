@@ -11,7 +11,7 @@ suite "completing landmarks":
     let s = freshDb("landmarks")
     for name in ["Cerro Foo", "cerro bar", "Mirador"]:
       s.db.execute(
-        "insert into landmark(name, lon, lat, radius_m) values (:name, 1, 1, 1)",
+        "insert into landmark(name, lon_deg, lat_deg, radius_m) values (:name, 1, 1, 1)",
         name = name,
       )
     let g = s.completing()

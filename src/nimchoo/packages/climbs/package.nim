@@ -41,11 +41,9 @@ const package* = Package(
     "tags", "ui", "user",
   ],
   fragments: @[
-    fragment("001-schema.sql"),
+    fragment("001-schema.sql")
       # sector (with retired, name_n), effort, climbs_done, sector_gate_cell (the cells round the gates of a sector: a trigger
       # fills it), sector_name_number (the highest number given to each name), climb_selection (the climbs subject)
-    fragment("002-no-version.sql"), # climbs_done loses its version
-    fragment("003-units.sql"), # sector's gradient says its unit
   ],
   commands: @[
     CommandDecl(

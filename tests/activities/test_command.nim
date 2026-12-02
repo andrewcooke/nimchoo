@@ -949,7 +949,7 @@ suite "list: --paths":
     defer:
       s.close()
     s.db.execute(
-      """insert into seen_file(user_id, path, size, modified_epoch, file_id)
+      """insert into seen_file(user_id, path, size_bytes, modified_epoch, file_id)
       select f.user_id, :path, 1, 1, f.id from file f where f.name = :name""",
       path = path,
       name = tag,

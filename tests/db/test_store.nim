@@ -62,9 +62,11 @@ suite "database: opening and bringing the schema up to date":
       ) == 1
     expect StoreError:
       s.db.execute(
-        "insert into landmark(name, lon, lat, radius_m) values ('x', 'west', 1, 1)"
+        "insert into landmark(name, lon_deg, lat_deg, radius_m) values ('x', 'west', 1, 1)"
       )
-    s.db.execute("insert into landmark(name, lon, lat, radius_m) values ('x', 1, 1, 1)")
+    s.db.execute(
+      "insert into landmark(name, lon_deg, lat_deg, radius_m) values ('x', 1, 1, 1)"
+    )
     expect StoreError:
       s.db.execute(
         "insert into feature(id, country, name, class, code, geom) values (1, 'CL', 'x', 'T', 'PK', MakePoint(1, 2, 4326))"
@@ -72,7 +74,7 @@ suite "database: opening and bringing the schema up to date":
     check s.db.scalar(int, "pragma auto_vacuum") == 2
     s.reclaim()
 
-  test "a column says its unit: an instant ends in _epoch, never _t or _at; every measurement (a real) says its unit":
+  test "a column says its unit: an instant ends in _epoch, never _t or _at; every measurement (a real or an integer) says its unit":
     let s = open(tempDb("units"))
     defer:
       s.close()
@@ -83,19 +85,31 @@ suite "database: opening and bringing the schema up to date":
         if words[i - 1].toLowerAscii == "create" and words[i].toLowerAscii == "table":
           tables.add words[i + 1].split('(')[0]
     check "track" in tables and "effort" in tables
-    const units = ["_m", "_s", "_epoch", "_pct", "_d", "_per_10s"]
-      ## what a measurement (a real) ends in: metres, seconds, an instant, a percentage, days, an impulse's rate
-    const unitless =
-      ["gamma", "zero", "one", "fitness_scale", "fatigue_scale", "lon", "lat"]
-      ## reals with no unit: a model's numbers (zones, powers, weights), and degrees, as every position is written
+    const units =
+      ["_m", "_s", "_epoch", "_pct", "_d", "_per_10s", "_deg", "_bytes", "_bpm"]
+      ## what a measurement ends in: metres, seconds, an instant, a percentage, days, an impulse's rate, degrees, bytes,
+      ## beats per minute
+    const unitless = ["gamma", "zero", "one", "fitness_scale", "fatigue_scale"]
+      ## reals with no unit: a model's numbers (powers, weights)
+    const counted = [
+      "id", "built_in", "manual", "retired", "is_default", "which", "cell", "cell_lon",
+      "cell_lat", "n", "name_n", "n_heights", "n_readings", "features", "population",
+      "highest", "session", "part",
+    ]
+      ## integers that measure nothing: (besides the ids) flags, cells of the grid, counts, numbers given in order
     for t in tables:
       for (c, kind) in s.db.query(
         (string, string), "select name, type from pragma_table_info(:t)", t = t
       ):
         checkpoint t & "." & c
         check not (c.endsWith("_t") or c.endsWith("_at"))
-        if kind.toLowerAscii == "real":
+        case kind.toLowerAscii
+        of "real":
           check c in unitless or units.anyIt(c.endsWith(it))
+        of "integer":
+          check c in counted or c.endsWith("_id") or units.anyIt(c.endsWith(it))
+        else:
+          discard
 
   test "a store is closed when it goes out of scope; closing by hand as well is fine":
     let path = tempDb("scope")
@@ -236,7 +250,9 @@ suite "database: opening read-only":
   test "a database that is there can be read, and nothing can be written":
     let path = tempDb("readonly")
     let w = open(path)
-    w.db.execute("insert into landmark(name, lon, lat, radius_m) values ('x', 1, 1, 1)")
+    w.db.execute(
+      "insert into landmark(name, lon_deg, lat_deg, radius_m) values ('x', 1, 1, 1)"
+    )
     w.close()
     let s = openReadOnly(path, allFragments, allAccess)
     defer:
@@ -245,7 +261,7 @@ suite "database: opening read-only":
     check s.count("user") == 1
     expect StoreError:
       s.db.execute(
-        "insert into landmark(name, lon, lat, radius_m) values ('y', 1, 1, 1)"
+        "insert into landmark(name, lon_deg, lat_deg, radius_m) values ('y', 1, 1, 1)"
       )
     expect StoreError:
       s.db.execScript("create table zz(x)")
@@ -430,7 +446,7 @@ suite "database: cascades":
       "insert into ride_break(activity_id, start_epoch, end_epoch, kind) values (1, 2, 4, 'pause')"
     )
     s.db.execute(
-      "insert into seen_file(user_id, path, size, modified_epoch, file_id) values (1, '/p', 1, 1, 1)"
+      "insert into seen_file(user_id, path, size_bytes, modified_epoch, file_id) values (1, '/p', 1, 1, 1)"
     )
     s.db.execute("delete from user where id = 1")
     for t in ["file", "activity", "track", "ride_break", "seen_file"]:

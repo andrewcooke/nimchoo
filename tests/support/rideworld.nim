@@ -40,5 +40,6 @@ proc world*(
   )
   if fthr:
     s.db.execute(
-      "insert into user_profile(user_id, fthr) values (:userId, 154)", userId = s.userId
+      "insert into user_profile(user_id, fthr_bpm) values (:userId, 154)",
+      userId = s.userId,
     )

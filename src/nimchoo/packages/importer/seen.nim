@@ -50,7 +50,7 @@ proc loadSeen*(s: Session): SeenTable {.raises: [StoreError].} =
       fileId: Option[int64],
       failure, message: Option[string],
     ],
-    """select path, size, modified_epoch, file_id, failure, message from seen_file
+    """select path, size_bytes, modified_epoch, file_id, failure, message from seen_file
         where user_id = :userId""",
     userId = s.userId,
   ):
@@ -108,7 +108,7 @@ proc flush*(s: Session, b: var SeenBuffer) {.raises: [StoreError].} =
     let st = prepareStmt(
       s.db,
       "insert or replace into seen_file(user_id, path, " &
-        "size, modified_epoch, file_id, failure, message) values (?, ?, ?, ?, ?, ?, ?)",
+        "size_bytes, modified_epoch, file_id, failure, message) values (?, ?, ?, ?, ?, ?, ?)",
     )
     for (path, row) in b.rows:
       st.bindInt(1, s.userId)

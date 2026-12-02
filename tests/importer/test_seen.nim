@@ -36,11 +36,11 @@ suite "seen: what the import remembers of a path":
     defer:
       s.close()
     s.db.execute(
-      "insert into seen_file(user_id, path, size, modified_epoch, failure, message) values (:u, '/x', 1, 1, 'from_the_future', 'm')",
+      "insert into seen_file(user_id, path, size_bytes, modified_epoch, failure, message) values (:u, '/x', 1, 1, 'from_the_future', 'm')",
       u = s.userId,
     )
     s.db.execute(
-      "insert into seen_file(user_id, path, size, modified_epoch) values (:u, '/y', 1, 1)",
+      "insert into seen_file(user_id, path, size_bytes, modified_epoch) values (:u, '/y', 1, 1)",
       u = s.userId,
     )
     check loadSeen(s).len == 0

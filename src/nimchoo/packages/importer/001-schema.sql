@@ -86,7 +86,7 @@ select CreateSpatialIndex('route', 'geom');
 create table seen_file (
   user_id integer not null references user(id) on delete cascade,
   path text not null,
-  size integer not null,
+  size_bytes integer not null,
   modified_epoch integer not null,
   file_id integer references file(id) on delete cascade,
   failure text,

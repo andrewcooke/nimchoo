@@ -64,7 +64,7 @@ suite "nch users":
       ]
     check q(
       db,
-      "select fthr from user_profile where user_id = (select id from user where name = 'bob')",
+      "select fthr_bpm from user_profile where user_id = (select id from user where name = 'bob')",
       int,
     ) == 150
     check q(db, "select count(*) from user_profile", int) == 1
@@ -82,17 +82,17 @@ suite "nch users":
     let db = fresh("fthr")
     check user(db, "--add", "bob") == exitOk
     check edit(db, "bob", "--fthr", "154") == exitOk
-    check q(db, "select fthr from user_profile", int) == 154
+    check q(db, "select fthr_bpm from user_profile", int) == 154
     check edit(db, "bob", "--fthr", "160") == exitOk
-    check q(db, "select fthr from user_profile", int) == 160
+    check q(db, "select fthr_bpm from user_profile", int) == 160
     check q(db, "select count(*) from user_profile", int) == 1 # (changed in place)
     check edit(db, "bob", "--clear-fthr") == exitOk
-    check q(db, "select count(*) from user_profile where fthr is not null", int) == 0
+    check q(db, "select count(*) from user_profile where fthr_bpm is not null", int) == 0
     check edit(db, "bob", "--clear-fthr") == exitOk # (nothing to forget: fine)
     check edit(db, "default", "--fthr", "154") == exitOk
     check q(
       db,
-      "select fthr from user_profile where user_id = (select id from user where name = 'default')",
+      "select fthr_bpm from user_profile where user_id = (select id from user where name = 'default')",
       int,
     ) == 154
 
@@ -109,7 +109,7 @@ suite "nch users":
     check q(db, "select count(*) from user where name = 'bob'", int) == 0
     check q(
       db,
-      "select fthr from user_profile where user_id = (select id from user where name = 'robert')",
+      "select fthr_bpm from user_profile where user_id = (select id from user where name = 'robert')",
       int,
     ) == 150
     check edit(db, "robert", "--fthr", "155") == exitOk # and it is found by the new name
@@ -132,7 +132,7 @@ suite "nch users":
     check edit(db, "me", "--fthr", "150") == exitOk
     check q(
       db,
-      "select fthr from user_profile where user_id = (select id from user where name = 'me')",
+      "select fthr_bpm from user_profile where user_id = (select id from user where name = 'me')",
       int,
     ) == 150
 
@@ -162,7 +162,7 @@ suite "nch users":
     check user(db, "--add", "bob") == exitOk
     check edit(db, "bob", "--fthr", "160", "--default", "--rename", "default") ==
       exitFailure
-    check q(db, "select count(*) from user_profile where fthr is not null", int) == 0
+    check q(db, "select count(*) from user_profile where fthr_bpm is not null", int) == 0
     check q(db, "select name from user where is_default = 1", string) == "default"
 
   test "several changes in one go":
@@ -171,7 +171,7 @@ suite "nch users":
     check edit(db, "bob", "--fthr", "152", "--rename", "robert") == exitOk
     check q(
       db,
-      "select fthr from user_profile where user_id = (select id from user where name = 'robert')",
+      "select fthr_bpm from user_profile where user_id = (select id from user where name = 'robert')",
       int,
     ) == 152
 

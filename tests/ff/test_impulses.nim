@@ -54,8 +54,8 @@ proc q(s: Session, sqlText: string, T: typedesc): T =
 
 proc setFthr(s: Session, fthr: int) =
   s.db.execute(
-    """insert into user_profile(user_id, fthr) values (:userId, :fthr)
-    on conflict(user_id) do update set fthr = excluded.fthr""",
+    """insert into user_profile(user_id, fthr_bpm) values (:userId, :fthr)
+    on conflict(user_id) do update set fthr_bpm = excluded.fthr_bpm""",
     userId = s.userId,
     fthr = fthr,
   )
@@ -204,7 +204,8 @@ suite "model: impulses, worked out when wanted":
       int,
     ) == 1
     b.db.execute(
-      "update user_profile set fthr = null where user_id = :userId", userId = b.userId
+      "update user_profile set fthr_bpm = null where user_id = :userId",
+      userId = b.userId,
     )
     check b.q("select count(*) from impulse", int) == 1
   test "a higher FTHR means less impulse":
