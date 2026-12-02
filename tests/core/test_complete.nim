@@ -4,6 +4,8 @@
 import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/[complete, errors, globals, line, manifest, optdoc]
 from nimchoo/registry import commands, extensions
+import nimchoo/head
+import nimchoo/packages/util/args/args
 
 func opt(names: openArray[string], arity = aFlag, completion = Completion()): OptDoc =
   OptDoc(names: @names, arity: arity, completion: completion)
@@ -22,6 +24,8 @@ proc failingProvider(
   raiseStore("the database is not there")
 
 proc headDocs(): seq[OptDoc] =
+  ## A head of a made-up program, to test the completion itself with (each kind of option); the real one is `headSpec`,
+  ## below.
   @[
     opt(["--db"], aOne, Completion(kind: ckFile)),
     opt(["--user"], aOne, completesFrom(userProvider)),
@@ -232,20 +236,30 @@ suite "tab completion: the real commands":
             d.names.anyIt((c.name, it) in actions)
           check d.metavar.get.endsWith("...")
 
+  test "the head is nch's own: its options, and their values":
+    let g = Globals(extensions: extensions)
+    check complete(headSpec().docs, commands, g, @["--"]).words ==
+      headSpec().docs.mapIt(it.names).concat.filterIt(it.startsWith("--"))
+    check complete(headSpec().docs, commands, g, @["--install-completion", ""]).words ==
+      @["bash"]
+
   test "the commands offered are those of the registry":
-    let o = complete(headDocs(), commands, Globals(), @[""])
+    let o = complete(headSpec().docs, commands, Globals(), @[""])
     check o.kind == okWords
     check commands.mapIt(it.name).allIt(it in o.words)
 
   test "a view's SUBJECT is offered the subjects that have frames for it":
     let g = Globals(extensions: extensions)
-    check complete(headDocs(), commands, g, @["plot", "act"]).words ==
+    check complete(headSpec().docs, commands, g, @["plot", "act"]).words ==
       @["activities", "activity"]
-    check complete(headDocs(), commands, g, @["map", "act"]).words ==
+    check complete(headSpec().docs, commands, g, @["map", "act"]).words ==
       @["activities"] # (the inside of an activity is no map)
-    check complete(headDocs(), commands, g, @["calendar", "c"]).words == @["climbs"]
-    check complete(headDocs(), commands, g, @["plot", "activity", "act"]).words.len == 0
-    check complete(headDocs(), commands, g, @["import", ""]).kind == okFiles
+    check complete(headSpec().docs, commands, g, @["calendar", "c"]).words == @[
+      "climbs"
+    ]
+    check complete(headSpec().docs, commands, g, @["plot", "activity", "act"]).words.len ==
+      0
+    check complete(headSpec().docs, commands, g, @["import", ""]).kind == okFiles
 
 suite "tab completion: by the modes":
   proc modeDocs(g: Globals): ArgsDoc {.nimcall, raises: [].} =

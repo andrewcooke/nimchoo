@@ -34,6 +34,7 @@ import
   ./core/test_complete,
   ./test_introspect,
   ./test_settings,
+  ./test_head,
   ./test_completion,
   ./tools/test_dot,
   ./tools/test_testrun,
