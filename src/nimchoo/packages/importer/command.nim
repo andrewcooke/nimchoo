@@ -111,7 +111,7 @@ proc runImport(
         let named =
           "named " & counted(counts.total, "activity", "activities") & ": " &
           counts.detailText
-        tell(DownloadEvent(kind: deWorkDone, message: named))
+        tell(DownloadEvent(kind: deWorkDone, said: some(named)))
         for e in counts.gpsErrors:
           g.log.log(
             lvWarn,

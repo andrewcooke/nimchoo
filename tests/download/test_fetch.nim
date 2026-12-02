@@ -83,13 +83,13 @@ suite "download: fetching":
     check not fileExists(got.get & ".part")
     check net.events.len == 2 and net.events[0].kind == deStarting and
       net.events[1].kind == deDownloaded
-    check net.events[0].message ==
+    check net.events[0].reason ==
       "names of places and mountains in CL to name climbs and activities"
-    check net.events[0].label == "locations in CL"
+    check net.events[0].wanted == "locations in CL"
     check describe(net.events[0]) ==
       "need locations in CL: download.geonames.org/export/dump/CL.zip"
     check net.events[1].url == chile and
-      net.events[1].bytes == int64(net.bodies.getOrDefault(chile).len)
+      net.events[1].size == int64(net.bodies.getOrDefault(chile).len)
     check net.heads == @[chile] and net.gets == @[chile]
     # again: no request, no event
     check fetchSource(envOf(net), sinkOf(net), dir, geonamesCountry, "CL") == got
@@ -111,7 +111,7 @@ suite "download: fetching":
     let net = newNet()
     net.bodies[chile] = makeZip([("CL.txt", "")])
     check fetchSource(envOf(net), sinkOf(net), dir, geonamesCountry, "CL").isNone
-    check "empty" in net.failed[0].message
+    check "empty" in net.failed[0].why
 
   test "a plain file needs only to have something in it":
     let net = newNet()
@@ -128,7 +128,7 @@ suite "download: fetching":
     check url == "https://s3.amazonaws.com/elevation-tiles-prod/skadi/S34/S34W071.hgt.gz"
     net.bodies[url] = "this is not a gzip file"
     check fetchSource(envOf(net), sinkOf(net), dir, terrainTile, "S34/S34W071").isNone
-    check "not a gzip file" in net.failed[0].message
+    check "not a gzip file" in net.failed[0].why
     let net2 = newNet()
     net2.bodies[url] = compress("heights", BestSpeed, dfGzip)
     let got = fetchSource(envOf(net2), sinkOf(net2), dir, terrainTile, "S34/S34W071")
@@ -140,19 +140,19 @@ suite "download: fetching":
     net.failures[chile] = "cannot reach download.geonames.org"
     let dir = fresh("net")
     check fetchSource(envOf(net), sinkOf(net), dir, geonamesCountry, "CL").isNone
-    check net.failed.len == 1 and "cannot reach" in net.failed[0].message
+    check net.failed.len == 1 and "cannot reach" in net.failed[0].why
     check describe(net.failed[0]) ==
       "cannot download " & shortUrl(chile) & ": cannot reach download.geonames.org"
     # a country that does not exist
     check fetchSource(envOf(net), sinkOf(net), dir, geonamesCountry, "XX").isNone
-    check "404" in net.failed[1].message
+    check "404" in net.failed[1].why
 
   test "a file bigger than the source allows is not fetched":
     let net = newNet()
     net.bodies[chile] = makeZip([("CL.txt", "x")])
     net.sizes[chile] = 300'i64 * 1024 * 1024
     check fetchSource(envOf(net), sinkOf(net), fresh("big"), geonamesCountry, "CL").isNone
-    check net.gets.len == 0 and "more than" in net.failed[0].message
+    check net.gets.len == 0 and "more than" in net.failed[0].why
     # ... and one that turns out bigger than the server said
     let net2 = newNet()
     let small = Source(name: "t", url: "http://x/{arg}", file: "{arg}", maxBytes: 10)
@@ -165,8 +165,8 @@ suite "download: fetching":
     net.sizes[chile] = 1_400_000
     net.free = some(400'i64 * 1024 * 1024) # less than the 500 MB kept in reserve
     check fetchSource(envOf(net), sinkOf(net), fresh("room"), geonamesCountry, "CL").isNone
-    check net.gets.len == 0 and "not enough room" in net.failed[0].message
-    check "free" in net.failed[0].message
+    check net.gets.len == 0 and "not enough room" in net.failed[0].why
+    check "free" in net.failed[0].why
     net.free = some(2'i64 * 1024 * 1024 * 1024)
     check fetchSource(envOf(net), sinkOf(net), fresh("room"), geonamesCountry, "CL").isSome
     # the size three times over counts: 150 MB wants 450 MB and the reserve
@@ -207,8 +207,8 @@ suite "download: the same events in the log and on the screen":
         kind: deStarting,
         source: "geonames",
         url: chile,
-        message: "names of places in CL",
-        label: "locations in CL",
+        reason: "names of places in CL",
+        wanted: "locations in CL",
       )
     )
     sink(
@@ -217,13 +217,11 @@ suite "download: the same events in the log and on the screen":
         source: "geonames",
         url: chile,
         path: "/c/CL.zip",
-        bytes: 1_421_434,
+        size: 1_421_434,
       )
     )
     sink(
-      DownloadEvent(
-        kind: deFailed, source: "geonames", url: chile, message: "cannot reach"
-      )
+      DownloadEvent(kind: deFailed, source: "geonames", url: chile, why: "cannot reach")
     )
     l.close()
     let text = readFile(path)
@@ -246,10 +244,7 @@ suite "download: the failure line":
     )
     sink(
       DownloadEvent(
-        kind: deFailed,
-        source: "geonames",
-        url: "https://a.org/x.zip",
-        message: "timed out",
+        kind: deFailed, source: "geonames", url: "https://a.org/x.zip", why: "timed out"
       )
     )
     check lines.len == 1 and
@@ -312,7 +307,7 @@ suite "download: the line while a file comes":
     check kinds ==
       @[deStarting, deProgress, deProgress, deProgress, deDownloaded]
         # (the first is the start, at 0)
-    check net.events[2].bytes == 100 and net.events[2].total == 1000
+    check net.events[2].came == 100 and net.events[2].total == some(1000'i64)
   test "the spinner thread turns the spinner by itself, and leaves the line, takes it away, or leaves the failure":
     # (it moves without being told anything; how soon depends on the machine: support/patience)
     check withLongerWaits(
@@ -343,16 +338,16 @@ suite "download: the line while a file comes":
     let sink = liveSink(Paint(), testMaker)
     sink(
       DownloadEvent(
-        kind: deStarting, source: "geonames", url: url, label: "locations in CL"
+        kind: deStarting, source: "geonames", url: url, wanted: "locations in CL"
       )
     )
     sink(
       DownloadEvent(
-        kind: deProgress, source: "geonames", url: url, bytes: 10, total: 1000
+        kind: deProgress, source: "geonames", url: url, came: 10, total: some(1000'i64)
       )
     )
     sleep(150)
-    sink(DownloadEvent(kind: deDownloaded, source: "geonames", url: url, bytes: 1000))
+    sink(DownloadEvent(kind: deDownloaded, source: "geonames", url: url, size: 1000))
     sink(
       DownloadEvent(
         kind: deReading, source: "geonames", url: url, label: "locations in CL"
@@ -374,9 +369,7 @@ suite "download: the line while a file comes":
     check "need" notin written[^1]
     written = @[]
     sink(
-      DownloadEvent(
-        kind: deFailed, source: "geonames", url: url, message: "cannot reach"
-      )
+      DownloadEvent(kind: deFailed, source: "geonames", url: url, why: "cannot reach")
     ) # (no line was going)
     check "cannot download download.geonames.org/export/dump/CL.zip: cannot reach" in
       written[^1]
@@ -408,16 +401,16 @@ suite "download: a job of the command's own, with a spinner":
         sleep(waitMs)
         sink(
           DownloadEvent(
-            kind: deStarting, source: "geonames", url: url, label: "locations in CL"
+            kind: deStarting, source: "geonames", url: url, wanted: "locations in CL"
           )
         )
         sleep(waitMs)
         sink(
-          DownloadEvent(kind: deDownloaded, source: "geonames", url: url, bytes: 1000)
+          DownloadEvent(kind: deDownloaded, source: "geonames", url: url, size: 1000)
         )
         sink(DownloadEvent(kind: deFinished, source: "geonames"))
         sleep(waitMs)
-        sink(DownloadEvent(kind: deWorkDone, message: "named 2 activities"))
+        sink(DownloadEvent(kind: deWorkDone, said: some("named 2 activities")))
         let text = written.join("")
         "naming 2 activities" in text and
           "need locations in CL: download.geonames.org/export/dump/CL.zip (1kB)" in text and

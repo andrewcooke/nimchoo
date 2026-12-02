@@ -1,6 +1,7 @@
 ## Where download events go: into the log (every download, whichever command asked for it) and onto
 ## the screen (one line each, on stderr, so a pause for the network is explained).
 
+import std/options
 import ../../core/logfile
 import ../ui/live
 import ../ui/[style, units]
@@ -19,7 +20,7 @@ proc logSink*(l: Log, command: string): Sink =
   result = proc(ev: DownloadEvent) {.closure, raises: [].} =
     case ev.kind
     of deStarting:
-      l.log(lvInfo, command, leNote, "need " & ev.message & "  " & ev.url)
+      l.log(lvInfo, command, leNote, "need " & ev.reason & "  " & ev.url)
     of deProgress, deReading, deFinished, deWorking, deWorkDone:
       discard # (the log has the start and the end)
     of deDownloaded:
@@ -27,10 +28,10 @@ proc logSink*(l: Log, command: string): Sink =
         lvInfo,
         command,
         leDownloaded,
-        ev.url & "  " & humanBytes(ev.bytes) & "  " & ev.path,
+        ev.url & "  " & humanBytes(ev.size) & "  " & ev.path,
       )
     of deFailed:
-      l.log(lvError, command, leFailed, ev.url & "  " & ev.message)
+      l.log(lvError, command, leFailed, ev.url & "  " & ev.why)
 
 proc screenSink*(write: proc(line: Line) {.closure, raises: [].}): Sink =
   ## Say each event, as a line (the progress is not: there is no animation without a terminal).
@@ -38,7 +39,7 @@ proc screenSink*(write: proc(line: Line) {.closure, raises: [].}): Sink =
     if ev.kind notin {deProgress, deReading, deFinished, deWorking, deWorkDone}:
       write(
         if ev.kind == deFailed:
-          failedLine(ev.url, ev.message)
+          failedLine(ev.url, ev.why)
         else:
           plain(describe(ev))
       )
@@ -66,7 +67,7 @@ proc liveSink*(
       endLine(if downloaded: enKeep else: enClear)
         # (the last file's line, if it was not ended)
       downloaded = false
-      label = ev.label
+      label = ev.wanted
       url = ev.url
       sp = startSpinner(maker, paint, label, url)
     of deProgress:
@@ -74,7 +75,7 @@ proc liveSink*(
     of deDownloaded:
       downloaded = true
       if sp != nil:
-        sp.setSize(ev.bytes)
+        sp.setSize(ev.size)
     of deReading:
       if sp == nil:
         downloaded = false
@@ -89,14 +90,14 @@ proc liveSink*(
       job = ev.label
       sp = startSpinner(maker, paint, "", "", job)
     of deWorkDone:
-      if sp == nil and ev.message.len > 0:
+      if sp == nil and ev.said.isSome:
         sp = startSpinner(maker, paint, "", "", job)
-      endLine(if ev.message.len > 0: enKeep else: enClear, ev.message)
+      endLine(if ev.said.isSome: enKeep else: enClear, ev.said.get(""))
       job = ""
       downloaded = false
     of deFailed:
       if sp != nil:
-        endLine(enFailed, ev.message)
+        endLine(enFailed, ev.why)
       else:
-        maker(paint).keep(@[failedLine(ev.url, ev.message)])
+        maker(paint).keep(@[failedLine(ev.url, ev.why)])
       downloaded = false

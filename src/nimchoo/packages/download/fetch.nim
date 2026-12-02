@@ -70,15 +70,29 @@ type
       ## steps aside for the downloads inside it.  The first four: a file is wanted, some of it came, all of it came; then the consumer reads it (deReading, also
       ## for a file that was already in the cache) and is done with it (deFinished)
 
-  DownloadEvent* = object
-    kind*: EventKind
-    source*: string ## the source's name
-    url*: string
-    path*: string ## where it is now (deDownloaded)
-    bytes*: int64 ## how big (deDownloaded), or how much has come (deProgress)
-    total*: int64 ## how big it will be, 0 if not known (deProgress)
-    label*: string ## a few words for the screen: what is wanted (deStarting)
-    message*: string ## why it is wanted (deStarting), or why not (deFailed)
+  DownloadEvent* = object ## What happened, with what each kind has to say.
+    source*: string ## the source's name ("" for a command's own job)
+    url*: string ## ("" for a command's own job)
+    case kind*: EventKind
+    of deStarting:
+      wanted*: string ## a few words for the screen: what is wanted ("locations in CL")
+      reason*: string ## why it is wanted
+    of deProgress:
+      came*: int64 ## how much has come
+      total*: Option[int64] ## how big it will be, if known
+    of deDownloaded:
+      path*: string ## where it is now
+      size*: int64
+    of deReading, deWorking:
+      label*: string
+        ## what is read ("locations in CL"), or the job ("naming 2 activities")
+    of deFinished:
+      discard
+    of deFailed:
+      why*: string
+    of deWorkDone:
+      said*: Option[string]
+        ## what the job did, to keep on the screen; none: it failed, and its line goes
 
   Sink* = proc(ev: DownloadEvent) {.closure, raises: [].}
 
@@ -99,17 +113,17 @@ func describe*(ev: DownloadEvent): string =
   ## One line for people.
   case ev.kind
   of deStarting:
-    "need " & ev.label & ": " & shortUrl(ev.url)
+    "need " & ev.wanted & ": " & shortUrl(ev.url)
   of deProgress:
-    "downloading " & shortUrl(ev.url) & " (" & humanBytes(ev.bytes) & ")"
+    "downloading " & shortUrl(ev.url) & " (" & humanBytes(ev.came) & ")"
   of deDownloaded:
-    "downloaded " & shortUrl(ev.url) & " (" & humanBytes(ev.bytes) & ")"
+    "downloaded " & shortUrl(ev.url) & " (" & humanBytes(ev.size) & ")"
   of deReading:
     "reading " & shortUrl(ev.url)
   of deFinished, deWorking, deWorkDone:
     ""
   of deFailed:
-    failedLine(ev.url, ev.message).plainText
+    failedLine(ev.url, ev.why).plainText
 
 # --- the real network and disk
 
@@ -202,7 +216,7 @@ func sourceDir*(dataDir: string, src: Source): string =
   dataDir / src.name
 
 proc fail(sink: Sink, src: Source, url, why: string): Option[string] =
-  sink(DownloadEvent(kind: deFailed, source: src.name, url: url, message: why))
+  sink(DownloadEvent(kind: deFailed, source: src.name, url: url, why: why))
   none(string)
 
 proc checkContent(src: Source, arg, body: string): Option[string] =
@@ -254,8 +268,8 @@ proc fetchSource*(
       kind: deStarting,
       source: src.name,
       url: url,
-      message: whyFor(src, arg),
-      label: labelFor(src, arg),
+      reason: whyFor(src, arg),
+      wanted: labelFor(src, arg),
     )
   )
   # the size, and the room
@@ -287,8 +301,8 @@ proc fetchSource*(
         kind: deProgress,
         source: src.name,
         url: url,
-        bytes: done,
-        total: (if total > 0: total elif announced.isSome: announced.get else: 0),
+        came: done,
+        total: (if total > 0: some(total) else: announced),
       )
     )
   let r =
@@ -323,7 +337,7 @@ proc fetchSource*(
       source: src.name,
       url: url,
       path: path,
-      bytes: int64(r.body.len),
+      size: int64(r.body.len),
     )
   )
   some(path)

@@ -177,7 +177,7 @@ suite "names: loading cells of a country":
     for e in events:
       if e.kind == deFailed:
         failed.add e
-    check failed.len == 1 and "cannot be read" in failed[0].message
+    check failed.len == 1 and "cannot be read" in failed[0].why
       # (the outlines were fetched too)
     check not fileExists(dir / "geonames" / "CL.zip")
     check st.db.scalar(int, "select count(*) from coverage") == 0

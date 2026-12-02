@@ -214,7 +214,7 @@ suite "names: which countries":
       check "cannot get the countries" in e.msg and "cannot reach" in e.msg
     check st.db.scalar(int, "select count(*) from country") == 0
     check events.len >= 2 and events[0].kind == deStarting and events[1].kind == deFailed and
-      "cannot reach" in events[1].message
+      "cannot reach" in events[1].why
     # ... and when the network is back, the next call fills the table
     net.broken = false
     check names.countries(-68.83, -32.89) == @["AR"]
@@ -245,7 +245,7 @@ suite "names: which countries":
       ensureCountries(names)
     let said = events.filterIt(it.kind notin {deReading, deFinished})
     check said.len >= 1 and said[^1].kind == deFailed and
-      "cannot be read" in said[^1].message
+      "cannot be read" in said[^1].why
     check not fileExists(dir / "naturalearth" / "ne_50m_admin_0_countries.zip")
     ensureCountries(names) # the good file is fetched
     check st.db.scalar(int, "select count(*) from country") == 5

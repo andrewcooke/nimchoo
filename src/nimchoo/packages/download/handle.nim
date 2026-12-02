@@ -17,15 +17,15 @@ type Downloads* = object
   sink*: Sink
   offline*: bool
     ## `--offline`: nothing is fetched (what is in the cache is used); what would need the network is an OfflineError
-  lastFailure: ref string
-    ## what the last failed download said (for the error that is raised)
+  lastFailure: ref Option[string]
+    ## what the last failed download said, if one did (for the error that is raised)
 
 func newDownloads*(dataDir: string, env: Env, sink: Sink): Downloads =
   ## The handle.  A failed download is told to `sink` and also kept, to be the message of the DownloadError.
-  let last = new(string)
+  let last = new(Option[string])
   let told = proc(ev: DownloadEvent) {.closure, raises: [].} =
     if ev.kind == deFailed:
-      last[] = describe(ev)
+      last[] = some(describe(ev))
     sink(ev)
   Downloads(dataDir: dataDir, env: env, sink: told, lastFailure: last)
 
@@ -56,7 +56,8 @@ proc couldNot*(d: Downloads, what: string): ref DownloadError =
   (ref DownloadError)(
     msg:
       "cannot get " & what &
-      (if d.lastFailure[].len > 0: ": " & d.lastFailure[] else: "")
+      (if d.lastFailure[].isSome: ": " & d.lastFailure[].get
+      else: "")
   )
 
 proc fetched*(d: Downloads, src: Source, arg = ""): Option[string] =
@@ -69,7 +70,7 @@ proc fetched*(d: Downloads, src: Source, arg = ""): Option[string] =
 proc refuse*(d: Downloads, src: Source, why: string, path: string, arg = "") =
   ## A file that came but cannot be read: say so, and delete it so that it is fetched again.
   d.sink(
-    DownloadEvent(kind: deFailed, source: src.name, url: urlFor(src, arg), message: why)
+    DownloadEvent(kind: deFailed, source: src.name, url: urlFor(src, arg), why: why)
   )
   try:
     removeFile(path)

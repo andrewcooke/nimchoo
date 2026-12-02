@@ -195,7 +195,7 @@ proc ensureCells*(
         kind: deFailed,
         source: geonamesCountry.name,
         url: urlFor(geonamesCountry, iso),
-        message: "the file cannot be read (" & getCurrentExceptionMsg() & ")",
+        why: "the file cannot be read (" & getCurrentExceptionMsg() & ")",
       )
     )
     try:
