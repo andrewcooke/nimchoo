@@ -75,7 +75,7 @@ proc question*(p: Plan, sports: seq[(string, int)], zone: Timezone): string =
 proc runDelete*(
     g: Globals,
     st: Session,
-    ids: seq[int64],
+    ids: seq[ActivityId],
     yOrN: YesOrNo,
     nothing: Line,
     zone: Timezone,

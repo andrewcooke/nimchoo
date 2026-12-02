@@ -34,18 +34,18 @@ proc defaultJobs(): int =
   ## The number of threads to read and decode files with: the number of processors, but not more than `maxDefaultJobs`.
   min(max(1, countProcessors()), maxDefaultJobs)
 
-proc newestActivity(st: Store): int64 {.raises: [StoreError].} =
-  ## The highest activity id there is (0 if none): what is imported after it is new.
-  st.db.scalar(int64, "select coalesce(max(id), 0) from activity")
+proc newestActivity(st: Store): Option[ActivityId] {.raises: [StoreError].} =
+  ## The highest activity id there is (none if there is no activity): what is imported after it is new.
+  st.db.scalar(Option[ActivityId], "select max(id) from activity")
 
 proc newActivities(
-    st: Session, after: int64
+    st: Session, after: Option[ActivityId]
 ): seq[ActivityId] {.raises: [StoreError].} =
-  ## The activities of this user added after the activity `after`: what this import made.
+  ## The activities of this user added after the activity `after` (all of them, if none): what this import made.
   st.db.query(
     ActivityId,
     """select a.id from activity a join file f on f.id = a.file_id
-        where a.id > :after and f.user_id = :userId order by a.id""",
+        where (:after is null or a.id > :after) and f.user_id = :userId order by a.id""",
     after = after,
     userId = st.userId,
   )
@@ -78,7 +78,7 @@ proc runImport(
       fanOut(@[screen, logSink(g.log)])
     else:
       screen
-  var before = 0'i64
+  var before = none(ActivityId)
   try:
     before = newestActivity(st)
   except StoreError as e:

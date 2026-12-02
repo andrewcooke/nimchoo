@@ -17,7 +17,7 @@ proc selectedCount*(st: Session): int {.raises: [StoreError].} =
   ## How many activities the user's selection holds.
   st.db.scalar(int, sqlOf("select count(*) from ") & selectedSql(st.userId))
 
-proc replaceSelection*(st: Session, ids: seq[int64]) {.raises: [StoreError].} =
+proc replaceSelection*(st: Session, ids: seq[ActivityId]) {.raises: [StoreError].} =
   ## Make the activities `ids` the selection of the store's user, in place of the one there was: all or nothing.
   ## (The caller says which: a query that joins other packages' tables is its own to run.)
   st.writing:
@@ -31,6 +31,8 @@ proc replaceSelection*(st: Session, ids: seq[int64]) {.raises: [StoreError].} =
       ids = jsonList(ids),
     )
 
-proc selectedIds*(st: Session): seq[int64] {.raises: [StoreError].} =
+proc selectedIds*(st: Session): seq[ActivityId] {.raises: [StoreError].} =
   ## The ids of the current selection of the store's user, in order.
-  st.db.query(int64, sqlOf("select * from ") & selectedSql(st.userId) & " order by 1")
+  st.db.query(
+    ActivityId, sqlOf("select * from ") & selectedSql(st.userId) & " order by 1"
+  )

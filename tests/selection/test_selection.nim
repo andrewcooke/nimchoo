@@ -1,3 +1,4 @@
+import nimchoo/core/ids
 import nimchoo/packages/db/statement
 import std/[options, os, strutils, unittest]
 import ../support/sources
@@ -39,7 +40,8 @@ suite "selection: reading it":
     s.add "a"
     s.add "b"
     s.add "c"
-    check selectedIds(s) == @[1'i64, 2, 3] and selectedCount(s) == 3
+    check selectedIds(s) == @[ActivityId(1), ActivityId(2), ActivityId(3)] and
+      selectedCount(s) == 3
   test "only the user's own selection":
     let s = fresh("owner")
     defer:
@@ -51,7 +53,7 @@ suite "selection: reading it":
     defer:
       bob.close()
     check selectedIds(bob).len == 0 and selectedCount(bob) == 0
-    check selectedIds(s) == @[1'i64]
+    check selectedIds(s) == @[ActivityId(1)]
   test "the table is read in one place: every other package's query uses `selectedSql`":
     for f in sources("src/nimchoo"):
       if not f.path.startsWith("src/nimchoo/packages/selection/"):

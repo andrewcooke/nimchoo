@@ -58,13 +58,13 @@ func detailText*(n: Named): string =
   if n.left > 0:
     result.add "; " & n.leftText.plainText
 
-proc pending*(st: Store): seq[int64] {.raises: [StoreError].} =
+proc pending*(st: Store): seq[ActivityId] {.raises: [StoreError].} =
   ## The activities not named yet, in the order they began.
   st.db.query(
-    int64, "select id from activity where name is null order by start_epoch, id"
+    ActivityId, "select id from activity where name is null order by start_epoch, id"
   )
 
-proc forgetNames*(st: Store, ids: seq[int64]) {.raises: [StoreError].} =
+proc forgetNames*(st: Store, ids: seq[ActivityId]) {.raises: [StoreError].} =
   ## Forget the start place and the name of these activities (null), so that `ensureActivityNames` makes them again: after a
   ## landmark is added, or the rules change (`nch activities --rename`).
   st.db.execute(
@@ -93,7 +93,7 @@ proc ensureActivityNames*(
       routeOf.rewind()
     if parts.len == 0:
       var lons, lats: seq[float]
-      for c in readPositions(st.db, ActivityId(id)):
+      for c in readPositions(st.db, id):
         lons.add c.lon
         lats.add c.lat
       parts.add (lons, lats)

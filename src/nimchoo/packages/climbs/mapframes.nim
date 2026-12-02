@@ -77,7 +77,9 @@ func effortPath*(
       result.add (c.lon, c.lat)
   result.add at(finishT)
 
-proc effortsOf(st: Session, ids: seq[int64]): seq[EffortLine] {.raises: [StoreError].} =
+proc effortsOf(
+    st: Session, ids: seq[ActivityId]
+): seq[EffortLine] {.raises: [StoreError].} =
   ## The part of each ride that is a stored effort on a climb: from where it crossed the start gate to where it crossed the
   ## finish gate (`effortPath`).  The efforts come by activity, so each ride's positions are read once.
   let names = shownNames(st)
@@ -104,7 +106,7 @@ proc effortsOf(st: Session, ids: seq[int64]): seq[EffortLine] {.raises: [StoreEr
     line.points = effortPath(positions, e.startT, e.finishT)
     result.add line
 
-proc unworked(st: Session, ids: seq[int64]): seq[Line] {.raises: [StoreError].} =
+proc unworked(st: Session, ids: seq[ActivityId]): seq[Line] {.raises: [StoreError].} =
   ## A note when some of the activities have no climbs worked out: a frame only reads them, the import and `nch climbs` work
   ## them out.
   let n = st.db.scalar(
@@ -139,10 +141,12 @@ proc makeChosenGates(st: Session): FrameData {.raises: [StoreError].} =
   result.geojson =
     featureCollection(gatesOf(st, chosenClimbs(st)).mapIt(gateFeature(it)))
 
-proc ridesUp(st: Session, sectors: seq[int64]): seq[int64] {.raises: [StoreError].} =
+proc ridesUp(
+    st: Session, sectors: seq[int64]
+): seq[ActivityId] {.raises: [StoreError].} =
   ## The user's activities that have an effort on any of the climbs, oldest first.
   st.db.query(
-    int64,
+    ActivityId,
     """select a.id from activity a join file f on f.id = a.file_id
         where f.user_id = :userId and exists (select 1 from effort e
           where e.activity_id = a.id and e.sector_id in (select value from json_each(:sectors)))

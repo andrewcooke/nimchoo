@@ -418,7 +418,7 @@ proc resolveScope(
 
 proc matchingIds(
     st: Session, scope: Scope, zone: Timezone
-): tuple[ids: seq[int64], notes: seq[Line]] {.raises: [StoreError].} =
+): tuple[ids: seq[ActivityId], notes: seq[Line]] {.raises: [StoreError].} =
   ## The ids of the current user's activities the scope means: the selection if there are no criteria and no `--all`,
   ## else the activities found among all of them.  (And the notes that say which activity `latest` or `previous` was.)
   var query: Sql
@@ -431,7 +431,7 @@ proc matchingIds(
       "select id from (" &
       matchSql(st.userId, r.filters, sqlOf("a.id as id"), r.invert, r.limit, r.among) &
       ")"
-  result.ids = st.db.query(int64, query & " order by 1")
+  result.ids = st.db.query(ActivityId, query & " order by 1")
 
 proc listActivities*(
     st: Session, request: Request, zone: Timezone, room: Room
@@ -459,7 +459,7 @@ proc listActivities*(
   # is listed is then the selection, read as such, so that the search (which may be slow: `--near`) is made once
   var listedNow = shown
   if request.action.select:
-    let ids = st.db.query(int64, sqlOf("select id from (") & shown & ")")
+    let ids = st.db.query(ActivityId, sqlOf("select id from (") & shown & ")")
     st.replaceSelection(ids)
     result.saved = some(ids.len)
     listedNow =
@@ -475,7 +475,9 @@ proc listActivities*(
     rows, zone, room, verbose, some(total), isSelection = request.action.select
   )
 
-proc renameActivities(g: Globals, st: Session, ids: seq[int64]): int {.raises: [].} =
+proc renameActivities(
+    g: Globals, st: Session, ids: seq[ActivityId]
+): int {.raises: [].} =
   ## `--rename`: forget the names of the activities and make them again, as an import does.
   let names = openNames(
     g,

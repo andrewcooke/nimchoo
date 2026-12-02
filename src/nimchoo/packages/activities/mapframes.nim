@@ -25,7 +25,7 @@ const
     ## the levels of cells the heat is given at, finest first: cells of about 100 m, 870 m and 7 km (the page shows the one that
     ## suits its zoom)
 
-proc routesOf*(st: Session, ids: seq[int64]): seq[Route] {.raises: [StoreError].} =
+proc routesOf*(st: Session, ids: seq[ActivityId]): seq[Route] {.raises: [StoreError].} =
   ## The routes of the activities, oldest first (the climbs' frame of the rides up them uses it too).
   for r in st.db.query(
     tuple[
@@ -52,7 +52,7 @@ proc routesOf*(st: Session, ids: seq[int64]): seq[Route] {.raises: [StoreError].
       geometry: r.geometry,
     )
 
-proc heatOf(st: Session, ids: seq[int64]): seq[HeatCell] {.raises: [StoreError].} =
+proc heatOf(st: Session, ids: seq[ActivityId]): seq[HeatCell] {.raises: [StoreError].} =
   ## How often the activities visited each cell, at each level of `heatLevels`.
   for bits in heatLevels:
     for r in st.db.query(

@@ -49,7 +49,7 @@ type
 # --- which climbs
 
 proc climbsOfActivities*(
-    st: Store, activities: seq[int64]
+    st: Store, activities: seq[ActivityId]
 ): seq[int64] {.raises: [StoreError].} =
   ## The climbs (not retired) that the activities went up, the biggest first.  (The list is bound as one value, see `jsonList`.)
   if activities.len == 0:

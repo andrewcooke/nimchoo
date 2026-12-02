@@ -6,6 +6,7 @@ import nimchoo/packages/activities/deleterun
 import nimchoo/packages/tags/[step, tag]
 import nimchoo/core/ids
 import nimchoo/packages/importer/remove
+import nimchoo/packages/selection/selection
 import nimchoo/packages/activities/command as activitiesCommand
 import nimchoo/packages/ui/style
 from nimchoo/registry import allFragments, allAccess, newAllAccess
@@ -27,13 +28,9 @@ proc run(db: string, args: varargs[string]): int =
   ## nch activities --delete ARGS
   runAs(db, "", @args)
 
-proc selected(s: Session): seq[int64] =
+proc selected(s: Session): seq[ActivityId] =
   ## The ids of the user's selection.
-  s.db.query(
-    int64,
-    "select activity_id from activity_selection where user_id = :userId order by 1",
-    userId = s.userId,
-  )
+  selectedIds(s)
 
 proc sportIs(s: Session, a: int64, sport: string) =
   ## Give the activity `a` its sport, as an import does (a tag).
@@ -130,7 +127,7 @@ suite "delete: the plan":
     defer:
       bob.close()
     fill(bob, "bobs")
-    let p = planDelete(s, @[1'i64, 2'i64])
+    let p = planDelete(s, @[ActivityId(1), ActivityId(2)])
     check p.ids == @[ActivityId(1)]
   test "one activity, one day; no sport recorded":
     let d = fresh("one")

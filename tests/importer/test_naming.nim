@@ -1,3 +1,4 @@
+import nimchoo/core/ids
 import nimchoo/core/line
 import ../support/arrays
 import nimchoo/packages/importer/coord
@@ -62,7 +63,7 @@ suite "import: naming the activities":
       w.st.close()
     w.st.addActivity("later", 2_000_000, [home, barnechea, home])
     w.st.addActivity("earlier", 1_000_000, [home, barnechea])
-    check pending(w.st) == @[2'i64, 1'i64]
+    check pending(w.st) == @[ActivityId(2), ActivityId(1)]
     var seen: seq[int]
     let r = ensureActivityNames(
       w.st,
@@ -145,7 +146,7 @@ suite "import: naming the activities":
     check r.left == 1 and r.nothing == 0 and r.named == 0
     check r.leftText.plainText.contains("1 left unnamed")
     check w.net.gets.len == 0
-    check pending(w.st) == @[1'i64] # (not stored as "nothing")
+    check pending(w.st) == @[ActivityId(1)] # (not stored as "nothing")
     check ensureActivityNames(w.st, w.names).named == 1
       # (a run that may use the network)
     check pending(w.st).len == 0
@@ -173,7 +174,7 @@ suite "import: naming the activities":
       FetchResult(ok: false, message: "cannot reach download.geonames.org")
     expect DownloadError:
       discard ensureActivityNames(st, newNames(st, newDownloads(dir, env, silent())))
-    check pending(st) == @[1'i64]
+    check pending(st) == @[ActivityId(1)]
     let good = Net(chile: @[santiago, barrio].join("\n") & "\n")
     check ensureActivityNames(
       st, newNames(st, newDownloads(dir, envOf(good), silent()))

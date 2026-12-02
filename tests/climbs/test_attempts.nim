@@ -1,6 +1,7 @@
 import ../support/rooms
 import nimchoo/packages/user/session
 import nimchoo/packages/db/statement
+import nimchoo/core/ids
 import std/[sequtils, strutils, times, unittest]
 import nimchoo/packages/climbs/[attempts, found, params]
 import nimchoo/packages/climbs/report
@@ -201,9 +202,9 @@ suite "attempts: the climbs of given activities":
     let s = world("of-activities")
     defer:
       s.close()
-    let all = s.db.query(int64, "select id from activity")
+    let all = s.db.query(ActivityId, "select id from activity")
     check climbsOfActivities(s, all).len == 1
     check climbsOfActivities(s, @[]).len == 0
-    check climbsOfActivities(s, @[99999'i64]).len == 0
+    check climbsOfActivities(s, @[ActivityId(99999)]).len == 0
     s.db.execute("update sector set retired = 1")
     check climbsOfActivities(s, all).len == 0 # (a retired climb is hidden)

@@ -5,7 +5,7 @@
 ## cannot be asked for by name.)  Those still work out what is lacking before they show anything (it is idempotent: a second pass
 ## looks at nothing), so a database made before this, or an import whose last step failed, is caught up by them.
 
-import std/[options, sequtils, strformat]
+import std/[options, strformat]
 import ../../core/[errors, ids, line]
 import ../importer/after
 import ../user/session
@@ -35,7 +35,7 @@ proc workOutClimbs(
       style: styleName"warn",
     )
   # the climbs of the new activities are the climbs selection, as they are the activities' (none: it is empty)
-  let chosen = climbsOfActivities(st, ids.mapIt(int64(it)))
+  let chosen = climbsOfActivities(st, ids)
   st.replaceClimbSelection(chosen)
   result.add ImportReport(
     text:
