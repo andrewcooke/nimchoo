@@ -2,7 +2,7 @@
 ## documentation and pushes `raises: []` after its imports, and no module has mutable state of its own outside the places
 ## the rules name.  A new exception is added here, with the reason, and to CLAUDE.md.
 
-import std/[strutils, unittest]
+import std/[os, strutils, unittest]
 import ../support/sources
 
 const
@@ -66,3 +66,23 @@ suite "the rules every module keeps":
         inc found
         at = s.text.find("Globals(", at + 1)
     check found > 0 # (the scan sees the ones there are)
+
+suite "the tests mirror the source (F5)":
+  test "every directory of tests is one of the source's, and every package has tests":
+    var testDirs: seq[string]
+    for s in sources("tests"):
+      let name = s.path.extractFilename
+      let d = s.path.parentDir # ("tests/activities")
+      if name.startsWith("test_") and not d.startsWith("tests/support") and
+          not d.startsWith("tests/tools") and d notin testDirs:
+        testDirs.add d
+    for d in testDirs:
+      let rel = d[min(d.len, "tests/".len) .. ^1]
+      checkpoint d
+      check d == "tests" or dirExists(repository / "src/nimchoo/packages" / rel) or
+        dirExists(repository / "src/nimchoo" / rel)
+    for s in sources("src/nimchoo/packages"):
+      if s.path.extractFilename == "package.nim":
+        let rel = s.path.parentDir["src/nimchoo/packages/".len .. ^1]
+        checkpoint "tests/" & rel
+        check ("tests/" & rel) in testDirs
