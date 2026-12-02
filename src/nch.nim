@@ -142,7 +142,7 @@ proc main(): int {.raises: [].} =
   var g = head.g.withRegistry
   g.terminal = [isatty(stdout), isatty(stderr)]
   g.colour = [canColourStdout(), canColour()]
-  g.width = [helpWidth(stdout), helpWidth(stderr)]
+  g.width = [some(helpWidth(stdout)), some(helpWidth(stderr))]
   let chosen = loadTheme(cacheDir(), head.theme)
   g.theme = chosen.theme
   if chosen.warning.isSome:

@@ -38,8 +38,9 @@ type Globals* = object ## Options given before the command name, for every comma
     ## what the packages contribute to each other's extension points (`nch` fills it from the registry)
   theme*: Theme
     ## what the styles of text look like (`nch` chooses it: the `themes` package; empty: the terminal's own text)
-  width*: array[OutStream, int]
-    ## how wide a message may be on each stream, to wrap it (`tell`; `nch` fills it: `ui/live.helpWidth()`); 0: no wrap
+  width*: array[OutStream, Option[int]]
+    ## how wide text may be on each stream (`nch` fills it: `ui/live.helpWidth()`); none: not measured (a test), as a pipe
+    ## (`textWidth`)
   terminal*: array[OutStream, bool]
     ## whether each stream is a terminal (`nch` fills it; in tests, neither is): what a width is measured against
   colour*: array[OutStream, bool]
@@ -56,10 +57,7 @@ const
 
 func textWidth*(g: Globals, o: OutStream): int =
   ## How wide help, a usage or a table may be on `o`: the terminal's (`g.width`, which `nch` fills), else `pipedWidth`.
-  if g.width[o] > 0:
-    g.width[o]
-  else:
-    pipedWidth
+  g.width[o].get(pipedWidth)
 
 func room*(g: Globals, o: OutStream): Room =
   ## Where text is laid out on `o`: as wide as `textWidth`, and literal text drawn between backticks if there is no colour
@@ -120,11 +118,8 @@ proc showAll*(g: Globals, o: OutStream, lines: seq[Line]) =
     g.show(o, l)
 
 proc tell*(g: Globals, o: OutStream, line: Line) =
-  ## Write a message to `o`, wrapped to its width (`width`), drawn as `o` is.
-  if g.width[o] > 0:
-    g.showAll(o, line.wrapped(g.room(o)))
-  else:
-    g.show(o, line)
+  ## Write a message to `o`, wrapped to its width (`textWidth`), drawn as `o` is.
+  g.showAll(o, line.wrapped(g.room(o)))
 
 func oneLine*(text: string): string =
   ## A message on one line: the lines of a message from below (an `OSError` has "Additional info: ..." on a line of its

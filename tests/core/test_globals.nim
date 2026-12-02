@@ -1,4 +1,4 @@
-import std/[sequtils, strutils, unittest]
+import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/[globals, line, theme]
 import ../support/sources
 
@@ -116,7 +116,7 @@ suite "globals: the width of a window":
   test "g.width says how wide text may be; with none, a pipe's":
     var g = Globals()
     check g.textWidth(osOut) == pipedWidth and g.textWidth(osErr) == pipedWidth
-    g.width = [100, 60]
+    g.width = [some(100), some(60)]
     check g.textWidth(osOut) == 100 and g.textWidth(osErr) == 60
   test "only `nch` asks the terminal: a command takes the width from its Globals":
     var found: seq[string]
