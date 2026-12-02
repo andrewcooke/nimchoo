@@ -38,8 +38,10 @@ suite "landmark: the landmarks":
     let at = s.landmarkAt(-70.3645, -33.3445)
     check at.isSome and at.get.landmark.name == "Yerba Loca" and at.get.distanceM < 100.0
     check s.landmarkAt(-70.364, -33.36).isNone # 1.8 km away: outside the 1 km circle
-    check s.removeLandmark("YERBA loca")
-    check not s.removeLandmark("Yerba Loca")
+    let found = s.findLandmark("YERBA loca")
+    check found.isSome and found.get.name == "Yerba Loca"
+    s.deleteLandmark(found.get.id)
+    check s.findLandmark("Yerba Loca").isNone
     check s.listLandmarks().len == 1
   test "names are the same without regard to accents or capitals, not only ASCII ones":
     let s = fresh("accents")
@@ -50,8 +52,7 @@ suite "landmark: the landmarks":
       addLandmark(s, "ñuñoa", -70.5, -33.4, 500.0)
     expect StoreError:
       addLandmark(s, "NUNOA", -70.5, -33.4, 500.0)
-    check s.removeLandmark("ñUÑOA")
-    check s.listLandmarks().len == 0
+    check s.findLandmark("ñUÑOA").get.name == "Ñuñoa"
   test "the radius is a circle in metres: a position at 900 m is in, at 1,100 m is out":
     let s = fresh("circle")
     defer:

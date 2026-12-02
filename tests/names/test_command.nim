@@ -1,8 +1,8 @@
 import ../support/testglobals
 import nimchoo/packages/db/statement
-import std/[os, unittest]
+import std/[os, strutils, unittest]
 import db_connector/db_sqlite
-import nimchoo/core/globals
+import nimchoo/core/[globals, logfile]
 import nimchoo/packages/db/store
 import nimchoo/packages/user/session
 import nimchoo/packages/names/command as landmarkCommand
@@ -90,6 +90,14 @@ suite "nch landmarks":
     check q(db, "select count(*) from landmark", int) == 1
     check landmark(db, "--delete", "casa", "-y") == exitOk
     check q(db, "select count(*) from landmark", int) == 0
+  test "a delete finds the landmark first, and says its name as stored":
+    let db = fresh("delete-named")
+    check landmark(db, "--add", "Casa", "--at", "1,1") == exitOk
+    let path = dir / "delete-named" / "nch.log"
+    let g = testGlobals(db, log = openLog(path))
+    check landmarkCommand.run(g, @["--delete", "CASA", "-y"]) == exitOk
+    g.log.close()
+    check "deleted the landmark Casa" in readFile(path)
   test "bad arguments are a usage error":
     let db = fresh("usage")
     check landmark(db, "--add", "X") == exitUsage

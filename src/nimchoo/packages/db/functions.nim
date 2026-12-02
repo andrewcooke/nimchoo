@@ -7,14 +7,15 @@
 ##   16); `cell_lon(cell, bits)` and `cell_lat(cell, bits)`, the middle of a cell of that level in degrees; and
 ##   `cell_dx(cell, bits, radius_m)` and `cell_dy(cell, bits, radius_m)`, how many cells of the level to step east-west and
 ##   north-south to cover that many metres (`reach`); and `cell_shift(cell, dx, dy)`, the cell that many steps east and north
-##   (null if that is off the grid), so that SQL does not need to know how a cell is made of its two numbers.  A level outside 0 to 16, or a negative radius, is an error of the
+##   (null if that is off the grid), so that SQL does not need to know how a cell is made of its two numbers.
+## * `haversine_m(lon1, lat1, lon2, lat2)` is `geo.haversine`: the distance over the ground in metres.  A level outside 0 to 16, or a negative radius, is an error of the
 ##   statement, not a null.
 
 import std/options
 import db_connector/db_sqlite
 import db_connector/sqlite3 as lowlevel
 import ../../core/errors
-import ../geo/cells
+import ../geo/[cells, geo]
 import ../text/fold/fold
 
 {.push raises: [].}
@@ -114,6 +115,20 @@ proc cellDxFunction(ctx: Pcontext, n: int32, args: PValueArg) {.cdecl.} =
 proc cellDyFunction(ctx: Pcontext, n: int32, args: PValueArg) {.cdecl.} =
   reachOf(ctx, args, false)
 
+proc haversineFunction(ctx: Pcontext, n: int32, args: PValueArg) {.cdecl.} =
+  if anyNull(args, 4):
+    result_null(ctx)
+    return
+  result_double(
+    ctx,
+    haversine(
+      value_double(args[0]),
+      value_double(args[1]),
+      value_double(args[2]),
+      value_double(args[3]),
+    ),
+  )
+
 proc registerFunctions*(db: DbConn) {.raises: [StoreError].} =
   ## Make our functions known to the connection.
   type Fn = proc(ctx: Pcontext, n: int32, args: PValueArg) {.cdecl.}
@@ -126,6 +141,7 @@ proc registerFunctions*(db: DbConn) {.raises: [StoreError].} =
     ("cell_shift", 3'i32, Fn(cellShiftFunction)),
     ("cell_dx", 3'i32, Fn(cellDxFunction)),
     ("cell_dy", 3'i32, Fn(cellDyFunction)),
+    ("haversine_m", 4'i32, Fn(haversineFunction)),
   ]:
     if create_function(
       db, name.cstring, arity, SQLITE_UTF8 or SQLITE_DETERMINISTIC, nil, fn, nil, nil
