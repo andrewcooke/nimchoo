@@ -60,6 +60,11 @@ import
   ]
 import ./fit/[test_command, test_params]
 import ./util/bytes/test_bytes
+import ./util/hashing/test_hashing
+import ./util/lookup/test_lookup
+import ./util/warnings/test_warnings
+import ./util/childasync/test_childasync
+import ./util/profiling/test_profiling
 import ./util/bytes/test_leb128
 import ./fit/test_load_errors
 import ./fit/test_profilefuzz
