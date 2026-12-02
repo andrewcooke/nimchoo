@@ -1,6 +1,7 @@
 ## The frames of the activities on a map (activities/mapframes.nim): what each contains, that each is made from the data as they are
 ## and from the user's own selection, that each declares the tables it reads, and the map end to end with the real registry.
 
+import ../support/testglobals
 import std/[json, os, sequtils, strutils, times, unittest]
 import nimchoo/core/[access, extension, line]
 import nimchoo/packages/activities/mapframes
@@ -76,7 +77,7 @@ suite "activities frames: the routes":
     s.close()
     check map(w.db, "--frames", "routes") == exitOk
     check parseFile(frameFile(w.cache, "routes"))["features"].len == 2
-    check mapCommand.run(globalsOf(w.db, "bob"), @["--frames", "routes", "--file"]) ==
+    check mapCommand.run(testGlobals(w.db, "bob"), @["--frames", "routes", "--file"]) ==
       exitOk
     check parseFile(frameFile(w.cache, "routes"))["features"].len == 1
 

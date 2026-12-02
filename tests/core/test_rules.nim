@@ -41,3 +41,28 @@ suite "the rules every module keeps":
           if line.startsWith("var ") or line == "var":
             checkpoint s.path & ": " & line
             check false
+  test "a test's `Globals` with a database is made by `testGlobals`, so it is offline (F2)":
+    var found = 0
+    for s in sources("tests"):
+      if s.path.endsWith("support/testglobals.nim") or
+          s.path.endsWith("core/test_rules.nim"):
+        continue
+      var at = s.text.find("Globals(")
+      while at >= 0:
+        # (the construction, to its closing bracket)
+        var depth = 0
+        var k = at + "Globals".len
+        while k < s.text.len:
+          if s.text[k] == '(':
+            inc depth
+          elif s.text[k] == ')':
+            dec depth
+            if depth == 0:
+              break
+          inc k
+        let body = s.text[at .. min(k, s.text.high)]
+        checkpoint s.path & ": " & body.splitWhitespace.join(" ")
+        check "dbPath" notin body
+        inc found
+        at = s.text.find("Globals(", at + 1)
+    check found > 0 # (the scan sees the ones there are)

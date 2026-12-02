@@ -1,3 +1,4 @@
+import ../support/testglobals
 import ../support/rooms
 import std/[options, os, sequtils, strutils, times, unittest]
 from std/unicode import runeLen
@@ -139,25 +140,14 @@ suite "nch calendar: what it shows":
     let s = world("empty")
     s.db.execute("delete from activity_selection")
     s.close()
-    let quiet = Globals(
-      fragments: allFragments,
-      access: allAccess,
-      extensions: extensions,
-      dbPath: some(dir / "empty" / "x.db"),
-      offline: true,
-    )
+    let quiet = testGlobals(dir / "empty" / "x.db")
     check calendarCommand.run(quiet, @[]) == exitOk
 
 suite "nch calendar --shade: what it needs":
   test "colour, and a theme with the colours of a shade; else a failure that says so":
     let path = getTempDir() / "nch-test-calendar-shade.db"
     removeFile(path)
-    var h = Globals(
-      dbPath: some(path),
-      fragments: allFragments,
-      access: allAccess,
-      extensions: extensions,
-    )
+    var h = testGlobals(path)
     check calendarCommand.run(h, @["--shade", "fitness"]) == exitFailure # (no colour)
     h.colour = [true, true]
     check calendarCommand.run(h, @["--shade", "fitness"]) == exitFailure

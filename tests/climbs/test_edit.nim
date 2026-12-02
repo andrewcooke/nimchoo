@@ -1,5 +1,6 @@
+import ../support/testglobals
 import ../support/rooms
-import std/[options, os, strutils, unittest]
+import std/[os, strutils, unittest]
 import db_connector/db_sqlite
 import nimchoo/core/globals
 import nimchoo/packages/climbs/command
@@ -35,10 +36,7 @@ proc fresh(name: string, climbs: openArray[(string, float)]): string =
       # (the number a climb gets when it is named: in the order made)
 
 proc climbs(db: string, args: varargs[string]): int =
-  command.run(
-    Globals(dbPath: some(db), fragments: allFragments, access: allAccess, offline: true),
-    @args,
-  )
+  command.run(testGlobals(db), @args)
 
 proc q(db, sqlText: string, T: typedesc): T =
   let s = openSession(db, allFragments, access = allAccess)
@@ -132,25 +130,9 @@ suite "nch climbs: names, and the list of all":
     check q(db, "select manual from sector", int) == 0
   test "--user is allowed (it says whose selection and whose best time); the changes are shared":
     let db = fresh("user", [("Cuesta", 100.0)])
+    check command.run(testGlobals(db, user = "default"), @["--all"]) == exitOk
     check command.run(
-      Globals(
-        dbPath: some(db),
-        user: some("default"),
-        fragments: allFragments,
-        access: allAccess,
-        offline: true,
-      ),
-      @["--all"],
-    ) == exitOk
-    check command.run(
-      Globals(
-        dbPath: some(db),
-        user: some("default"),
-        fragments: allFragments,
-        access: allAccess,
-        offline: true,
-      ),
-      @["--edit", "Cuesta", "--rename", "Mine"],
+      testGlobals(db, user = "default"), @["--edit", "Cuesta", "--rename", "Mine"]
     ) == exitOk
   test "a manual name survives the program's naming":
     let db = fresh("survive", [("", 100.0)])

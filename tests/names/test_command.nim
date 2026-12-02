@@ -1,5 +1,6 @@
+import ../support/testglobals
 import nimchoo/packages/db/statement
-import std/[options, os, unittest]
+import std/[os, unittest]
 import db_connector/db_sqlite
 import nimchoo/core/globals
 import nimchoo/packages/db/store
@@ -33,10 +34,7 @@ proc fresh(name: string): string =
   db
 
 proc landmark(db: string, args: varargs[string]): int =
-  landmarkCommand.run(
-    Globals(dbPath: some(db), fragments: allFragments, access: allAccess, offline: true),
-    @args,
-  )
+  landmarkCommand.run(testGlobals(db), @args)
 
 proc q(db, sqlText: string, T: typedesc): T =
   let s = openSession(db, allFragments, access = allAccess)

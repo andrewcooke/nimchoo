@@ -1,3 +1,4 @@
+import ../support/testglobals
 import nimchoo/packages/db/statement
 import std/[options, times, os, unittest]
 import nimchoo/core/globals
@@ -22,7 +23,7 @@ proc fresh(name: string): string =
 
 proc runAs(db, user: string, args: varargs[string]): int =
   ## nch --user USER activities --delete ARGS
-  activitiesCommand.run(globals(db, user), @["--delete"] & @args)
+  activitiesCommand.run(testGlobals(db, user), @["--delete"] & @args)
 
 proc run(db: string, args: varargs[string]): int =
   ## nch activities --delete ARGS
@@ -295,9 +296,10 @@ suite "delete: the command":
     check run(d, "--help") == exitOk
     check run(d, "--nonesuch") == exitUsage
     check run(d, "x") == exitUsage
-    check activitiesCommand.run(globals(d), @["--all", "--delete", "--select"]) ==
+    check activitiesCommand.run(testGlobals(d), @["--all", "--delete", "--select"]) ==
       exitUsage
-    check activitiesCommand.run(globals(d), @["--all", "--delete", "-v"]) == exitUsage
+    check activitiesCommand.run(testGlobals(d), @["--all", "--delete", "-v"]) ==
+      exitUsage
     check not fileExists(d)
 
 suite "delete: progress":

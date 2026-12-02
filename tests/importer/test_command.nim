@@ -1,3 +1,4 @@
+import ../support/testglobals
 import nimchoo/packages/db/statement
 import zippy
 import nimchoo/packages/cache/cache
@@ -46,16 +47,6 @@ proc fresh(name: string): string =
 
 proc open(path: string): Session =
   openSession(path, allFragments, access = allAccess)
-
-proc globals(db: string, user = ""): Globals =
-  Globals(
-    dbPath: some(db),
-    user: (if user.len > 0: some(user) else: none(string)),
-    fragments: allFragments,
-    access: allAccess,
-    extensions: extensions,
-    offline: true,
-  )
 
 suite "nch import: finding files":
   test "directories are searched recursively, for .fit and .FIT only":
@@ -177,7 +168,7 @@ suite "nch import: the command":
   test "exit codes":
     let d = fresh("run")
     bytesToFile(d / "a.fit", tiny(base + 1))
-    let g = globals(d / "x.db")
+    let g = testGlobals(d / "x.db")
     check importCommand.run(g, @["--help"]) == exitOk
     check importCommand.run(g, @[]) == exitUsage
     check importCommand.run(g, @[d, "--nonesuch"]) == exitUsage
@@ -193,7 +184,7 @@ suite "nch import: the command":
     createDir(d / "second")
     bytesToFile(d / "first" / "a.fit", tiny(base + 1))
     bytesToFile(d / "second" / "b.fit", tiny(base + 5000))
-    let g = globals(d / "x.db")
+    let g = testGlobals(d / "x.db")
     proc selectedStarts(): seq[string] =
       let s = open(d / "x.db")
       defer:
@@ -223,7 +214,7 @@ suite "nch import: the command":
     removeFile(tile) # (offline: only a tile in the cache can be had)
     let d = fresh("climbs")
     bytesToFile(d / "a.fit", tiny(base + 1)) # (at 45°N 90°W)
-    let g = globals(d / "x.db")
+    let g = testGlobals(d / "x.db")
     check importCmd(g, @["-q", d]) == exitOk
     block:
       let s = open(d / "x.db")
@@ -245,7 +236,7 @@ suite "nch import: the command":
   test "an unknown user is a failure":
     let d = fresh("user")
     bytesToFile(d / "a.fit", tiny(base + 1))
-    check importCmd(globals(d / "x.db", "nobody"), @["-q", d]) == exitFailure
+    check importCmd(testGlobals(d / "x.db", "nobody"), @["-q", d]) == exitFailure
 
   test "the real ride goes in":
     let d = fresh("ride")

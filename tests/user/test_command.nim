@@ -1,3 +1,4 @@
+import ../support/testglobals
 import ../support/rooms
 import nimchoo/packages/db/statement
 import std/[options, os, sequtils, strutils, unittest]
@@ -21,15 +22,7 @@ proc fresh(name: string): string =
 
 proc user(db: string, args: varargs[string]): int =
   ## nch users ARGS
-  userCommand.run(
-    Globals(
-      dbPath: some(db),
-      fragments: allFragments,
-      access: allAccess,
-      extensions: extensions,
-    ),
-    @args,
-  )
+  userCommand.run(testGlobals(db), @args)
 
 proc edit(db, name: string, args: varargs[string]): int =
   ## nch users --edit NAME ARGS
@@ -215,9 +208,7 @@ suite "nch users":
   test "changes are logged (and not the listing)":
     let db = fresh("log")
     let path = dir / "log" / "nch.log"
-    let g = Globals(
-      dbPath: some(db), fragments: allFragments, access: allAccess, log: openLog(path)
-    )
+    let g = testGlobals(db, log = openLog(path))
     check userCommand.run(g, @["--add", "bob", "--fthr", "150"]) == exitOk
     check userCommand.run(g, @[]) == exitOk
     check userCommand.run(g, @["--edit", "default", "--fthr", "151"]) == exitOk

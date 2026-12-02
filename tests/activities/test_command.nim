@@ -1,3 +1,4 @@
+import ../support/testglobals
 import ../support/rooms
 import ../support/arrays
 import nimchoo/packages/importer/coord
@@ -117,15 +118,7 @@ proc tagged(db, name: string, tags: varargs[string]) =
   s.addTags(a, ts)
 
 proc list(db: string, args: varargs[string]): int =
-  listCommand.run(
-    Globals(
-      dbPath: some(db),
-      fragments: allFragments,
-      access: allAccess,
-      extensions: extensions,
-    ),
-    @args,
-  )
+  listCommand.run(testGlobals(db), @args)
 
 proc save(db: string, args: varargs[string]): int =
   ## list, and keep the result as the selection
@@ -201,16 +194,8 @@ suite "list: the command":
     let db = world("users")
     check save(db, "--all") == exitOk
     check chosen(db) == @["lisbon1", "paris"] # (not bob's lisbon2)
-    check listCommand.run(
-      Globals(
-        dbPath: some(db),
-        user: some("bob"),
-        fragments: allFragments,
-        access: allAccess,
-        extensions: extensions,
-      ),
-      @["--all", "--select"],
-    ) == exitOk
+    check listCommand.run(testGlobals(db, user = "bob"), @["--all", "--select"]) ==
+      exitOk
     let b = openSession(db, allFragments, some("bob"), access = allAccess)
     defer:
       b.close()
@@ -832,13 +817,7 @@ suite "list: what is shown":
   test "saving is logged":
     let db = world("shownlog")
     let path = dir / "shownlog" / "nch.log"
-    let g = Globals(
-      dbPath: some(db),
-      fragments: allFragments,
-      access: allAccess,
-      extensions: extensions,
-      log: openLog(path),
-    )
+    let g = testGlobals(db, log = openLog(path))
     check listCommand.run(g, @["--newest", "1", "--select"]) == exitOk
     g.log.close()
     let text = readFile(path)
@@ -1111,13 +1090,7 @@ suite "nch activities --rename":
     let s = openSession(db, allFragments, access = allAccess)
     s.db.execute("update activity set name = 'Old name', start_place = 'Old place'")
     s.close()
-    let g = Globals(
-      dbPath: some(db),
-      fragments: allFragments,
-      access: allAccess,
-      extensions: extensions,
-      offline: true,
-    )
+    let g = testGlobals(db)
     check listCommand.run(g, @["--all", "--rename"]) == exitOk
     let after = openSession(db, allFragments, access = allAccess)
     defer:
@@ -1126,13 +1099,7 @@ suite "nch activities --rename":
       0
   test "with nothing selected or nothing found it says so; it does not go with --select, --delete or -v":
     let db = world("renamenone")
-    let g = Globals(
-      dbPath: some(db),
-      fragments: allFragments,
-      access: allAccess,
-      extensions: extensions,
-      offline: true,
-    )
+    let g = testGlobals(db)
     check listCommand.run(g, @["--rename"]) == exitOk
       # (nothing selected: a warning, as for --delete)
     check listCommand.run(g, @["--tags", "sport:rowing*", "--rename"]) == exitOk

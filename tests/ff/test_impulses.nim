@@ -1,3 +1,4 @@
+import ../support/testglobals
 import ../support/rooms
 import nimchoo/packages/db/statement
 import std/[os, options, sequtils, unittest]
@@ -57,14 +58,6 @@ proc setFthr(s: Session, fthr: int) =
     on conflict(user_id) do update set fthr = excluded.fthr""",
     userId = s.userId,
     fthr = fthr,
-  )
-
-proc globals(db: string, user = ""): Globals =
-  Globals(
-    dbPath: some(db),
-    user: (if user.len > 0: some(user) else: none(string)),
-    fragments: allFragments,
-    access: allAccess,
   )
 
 proc pattern(text: string): TagPattern =
@@ -303,7 +296,7 @@ suite "nch ff":
     s.setFthr(154)
     discard s.importRide()
     s.close()
-    let g = globals(db)
+    let g = testGlobals(db)
     check command.run(
       g, @["--add", "flat", "--gamma", "1", "--zones", "60,70,80,90,100"]
     ) == exitOk
@@ -330,7 +323,7 @@ suite "nch ff":
     check command.run(g, @[]) == exitOk
   test "edit and rename, the built-in model too":
     let db = fresh("editcmd")
-    let g = globals(db)
+    let g = testGlobals(db)
     check command.run(g, @["--add", "mine"]) == exitOk
     check command.run(g, @["--edit", "MINE", "--fatigue-decay", "10d", "--tags"]) ==
       exitOk
@@ -348,7 +341,7 @@ suite "nch ff":
       findModel(t.db, "default").get.builtIn
   test "the selection, and deleting what is listed, the built-in model too":
     let db = fresh("deletecmd")
-    let g = globals(db)
+    let g = testGlobals(db)
     for name in ["a:1", "a:2", "b"]:
       check command.run(g, @["--add", name]) == exitOk
     check command.run(g, @["--names", "a:*", "--also", "--select"]) == exitOk
@@ -373,18 +366,21 @@ suite "nch users: the FTHR and the impulses":
     let s = open(db)
     discard s.importRide()
     s.close()
-    check userCommand.run(globals(db), @["--edit", "default", "--fthr", "154"]) == exitOk
+    check userCommand.run(testGlobals(db), @["--edit", "default", "--fthr", "154"]) ==
+      exitOk
     let t = open(db)
     check t.q("select count(*) from impulse", int) == 0
     discard calculateMissing(t.db, t.userId, t.defaultM)
     check t.q("select count(*) from impulse", int) == 1
     t.close()
-    check userCommand.run(globals(db), @["--edit", "default", "--fthr", "160"]) == exitOk
+    check userCommand.run(testGlobals(db), @["--edit", "default", "--fthr", "160"]) ==
+      exitOk
     let u = open(db)
     check u.q("select count(*) from impulse", int) == 0
     discard calculateMissing(u.db, u.userId, u.defaultM)
     u.close()
-    check userCommand.run(globals(db), @["--edit", "default", "--clear-fthr"]) == exitOk
+    check userCommand.run(testGlobals(db), @["--edit", "default", "--clear-fthr"]) ==
+      exitOk
     let v = open(db)
     defer:
       v.close()
@@ -393,4 +389,4 @@ suite "nch users: the FTHR and the impulses":
       2099 # (the heart rate stays)
   test "making a user with an FTHR":
     let db = fresh("usernew")
-    check userCommand.run(globals(db), @["--add", "bob", "--fthr", "150"]) == exitOk
+    check userCommand.run(testGlobals(db), @["--add", "bob", "--fthr", "150"]) == exitOk

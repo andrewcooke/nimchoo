@@ -1,5 +1,6 @@
 ## `nch plot` with the real frames (the models' and the activities'), on a ride with heart rate.
 
+import ../support/testglobals
 import std/[options, os, sequtils, strutils, times, unittest]
 import nimchoo/core/globals
 import nimchoo/packages/cache/cache
@@ -15,13 +16,8 @@ import nimchoo/packages/db/statement
 import ../support/[env, rideworld]
 from nimchoo/registry import allFragments, allAccess, newAllAccess, extensions
 
-proc globals(db: string): Globals =
-  Globals(
-    dbPath: some(db), fragments: allFragments, access: allAccess, extensions: extensions
-  )
-
 proc run(db: string, args: varargs[string]): int =
-  plotCommand.run(globals(db), @args)
+  plotCommand.run(testGlobals(db), @args)
 
 proc rows(path: string): seq[string] =
   readFile(path).strip.splitLines

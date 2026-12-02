@@ -1,7 +1,8 @@
 ## `nch map` with a subject and frames that belong to no package (tests/support/testframes.nim): the map needs nothing of the
 ## packages above it.  The real frames are tested with their providers.
 
-import std/[options, json, os, strutils, times, unittest]
+import ../support/testglobals
+import std/[json, os, strutils, times, unittest]
 import nimchoo/core/globals
 import nimchoo/packages/cache/cache
 import nimchoo/packages/db/statement
@@ -35,17 +36,13 @@ proc world(name: string, selected = 2): tuple[db, cache: string] =
       userId = s.userId,
     )
 
-proc globals(db: string): Globals =
-  Globals(
-    dbPath: some(db),
-    fragments: allFragments,
-    access: allAccess,
-    extensions: testExtensions(),
-  )
+proc mapGlobals(db: string): Globals =
+  ## (with the test's frames as well as the registry's)
+  testGlobals(db, extensions = testExtensions())
 
 proc run(db: string, args: varargs[string]): int =
   ## `nch map ARGS` as given (the command serves the page unless told `--file` or `--worker`).
-  mapCommand.run(globals(db), @args)
+  mapCommand.run(mapGlobals(db), @args)
 
 proc files(cache: string): seq[string] =
   if dirExists(cache):

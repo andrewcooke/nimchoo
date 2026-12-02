@@ -1,8 +1,9 @@
 ## `nch import` remembers the paths it has seen: a path whose size and
 ## modification time are unchanged is skipped without being read.
 
+import ../support/testglobals
 import nimchoo/packages/db/statement
-import std/[options, os, strutils, times, unittest]
+import std/[os, strutils, times, unittest]
 import ../support/shims
 import nimchoo/packages/importer/batch
 import nimchoo/packages/importer/command as importCommand
@@ -249,12 +250,7 @@ suite "import: remembered failures":
   test "known failures do not make later runs fail":
     let d = fresh("status")
     writeFile(d / "bad.fit", "broken")
-    let g = Globals(
-      dbPath: some(d / "x.db"),
-      fragments: allFragments,
-      access: allAccess,
-      offline: true,
-    )
+    let g = testGlobals(d / "x.db")
     check importCmd(g, @["-q", d]) == exitFailure # new failure
     check importCmd(g, @["-q", d]) == exitOk # known now
     check importCmd(g, @["-q", "--slow", d]) == exitFailure

@@ -2,8 +2,8 @@
 ## the first; the positions of that ride; the cells two rides went through.  Shared by the tests of the frames of `activities` and of
 ## `climbs` (tests/activities/test_mapframes.nim, tests/climbs/test_mapframes.nim).
 
-import std/[options, json, os, strutils]
-import nimchoo/core/globals
+import ./testglobals
+import std/[json, os, strutils]
 import nimchoo/packages/db/statement
 import nimchoo/packages/fit/time
 import nimchoo/packages/importer/coord
@@ -60,23 +60,13 @@ proc world*(top, name: string): tuple[db, cache: string] =
       activityId = a,
     )
 
-proc globalsOf*(db: string, user = ""): Globals =
-  ## The globals of the real program for the database.
-  Globals(
-    dbPath: some(db),
-    user: (if user.len > 0: some(user) else: none(string)),
-    fragments: allFragments,
-    access: allAccess,
-    extensions: extensions,
-  )
-
 proc map*(db: string, args: varargs[string]): int =
   ## `nch map ARGS --file`, with the real registry (without `--file` the command would serve the page until stopped).
-  mapCommand.run(globalsOf(db), @args & @["--file"])
+  mapCommand.run(testGlobals(db), @args & @["--file"])
 
 proc mapRaw*(db: string, args: varargs[string]): int =
   ## `nch map ARGS` as given.
-  mapCommand.run(globalsOf(db), @args)
+  mapCommand.run(testGlobals(db), @args)
 
 proc files*(cache: string): seq[string] =
   if dirExists(cache):

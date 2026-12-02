@@ -1,7 +1,7 @@
+import ../support/testglobals
 import std/[os, unittest]
 import nimchoo/core/globals
 import nimchoo/packages/cache/command as cacheCommand
-import ../support/userdata
 
 let dir = getTempDir() / "nch-test-cache"
 
@@ -20,7 +20,7 @@ proc fresh(name: string): string =
   writeFile(result / "cache" / "server-token", "secret")
 
 proc run(args: varargs[string]): int =
-  cacheCommand.run(globals("unused.db"), @args)
+  cacheCommand.run(testGlobals("unused.db"), @args)
 
 suite "nch cache":
   teardown:

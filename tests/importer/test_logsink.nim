@@ -1,10 +1,10 @@
-import std/[options, os, sequtils, strutils, unittest]
+import ../support/testglobals
+import std/[os, sequtils, strutils, unittest]
 import nimchoo/packages/importer/logsink
 import nimchoo/packages/importer/events
 import nimchoo/packages/importer/failure
 import nimchoo/packages/importer/command as importCommand
 import nimchoo/core/globals
-from nimchoo/registry import allFragments, allAccess, newAllAccess
 import nimchoo/core/logfile
 import nimchoo/packages/util/warnings/warnings
 import ../support/fitbuilder
@@ -99,13 +99,7 @@ suite "import log: the command":
     bytesToFile(d / "src" / "a.fit", tiny(base + 1))
     writeFile(d / "src" / "bad.fit", "junk")
     let path = d / "nch.log"
-    let g = Globals(
-      dbPath: some(d / "x.db"),
-      fragments: allFragments,
-      access: allAccess,
-      log: openLog(path),
-      offline: true,
-    )
+    let g = testGlobals(d / "x.db", log = openLog(path))
     check importCmd(g, @["-q", d / "src"]) == exitFailure
     g.log.close()
     let text = readFile(path)
@@ -122,12 +116,7 @@ suite "import log: the command":
     let d = fresh("again")
     bytesToFile(d / "src" / "a.fit", tiny(base + 1))
     let path = d / "nch.log"
-    var g = Globals(
-      dbPath: some(d / "x.db"),
-      fragments: allFragments,
-      access: allAccess,
-      offline: true,
-    )
+    var g = testGlobals(d / "x.db")
     discard importCmd(g, @["-q", d / "src"])
     g.log = openLog(path)
     check importCmd(g, @["-q", d / "src"]) == exitOk
@@ -141,11 +130,6 @@ suite "import log: the command":
   test "no log, no file":
     let d = fresh("nolog")
     bytesToFile(d / "src" / "a.fit", tiny(base + 1))
-    let g = Globals(
-      dbPath: some(d / "x.db"),
-      fragments: allFragments,
-      access: allAccess,
-      offline: true,
-    )
+    let g = testGlobals(d / "x.db")
     check importCmd(g, @["-q", d / "src"]) == exitOk
     check not fileExists(d / "nch.log")

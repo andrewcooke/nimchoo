@@ -1,4 +1,3 @@
-import std/options
 ## Helpers for tests that delete a user's data: fill a user with one of everything, count rows,
 ## make a second user.
 
@@ -9,9 +8,7 @@ import nimchoo/packages/importer/coord
 import ./arrays
 import nimchoo/packages/db/statement
 import db_connector/db_sqlite
-import nimchoo/core/globals
 import nimchoo/packages/db/store
-from nimchoo/registry import allFragments, allAccess, newAllAccess
 
 proc count*(s: Store, table: string): int =
   s.db.scalar(int, "select count(*) from " & table)
@@ -50,15 +47,6 @@ proc fill*(s: Session, tag: string) =
     userId = u,
     activityId = a,
   )
-
-proc globals*(db: string, user = ""): Globals =
-  Globals(
-    dbPath: some(db),
-    user: (if user.len > 0: some(user) else: none(string)),
-    fragments: allFragments,
-    access: allAccess,
-    offline: true,
-  ) # (no test uses the network)
 
 proc addUser*(path, name: string) =
   ## Make a user by hand (the command that does it is not what is being tested).

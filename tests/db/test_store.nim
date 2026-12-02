@@ -1,3 +1,4 @@
+import ../support/testglobals
 import ../support/arrays
 import ../support/sources
 import nimchoo/packages/fit/time
@@ -309,7 +310,7 @@ suite "database: opening read-only":
   test "Globals.readOnly makes openStore and openSession read-only":
     let path = tempDb("globals")
     open(path).close()
-    var g = Globals(dbPath: some(path), fragments: allFragments, access: allAccess)
+    var g = testGlobals(path)
     g.readOnly = true
     let s = openStore(g)
     expect StoreError:
@@ -319,11 +320,7 @@ suite "database: opening read-only":
     check t.userName == defaultUser
     t.close()
     expect StoreError:
-      discard openSession(
-        Globals(
-          dbPath: some(dir / "missing-g.db"), fragments: allFragments, readOnly: true
-        )
-      )
+      discard openSession(testGlobals(dir / "missing-g.db", readOnly = true))
     check not fileExists(dir / "missing-g.db")
 
 suite "database: fragments":

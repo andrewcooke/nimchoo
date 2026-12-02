@@ -1,3 +1,4 @@
+import ../support/testglobals
 import nimchoo/packages/db/statement
 import std/[unittest]
 import nimchoo/core/globals
@@ -10,7 +11,7 @@ import ../support/climbdata
 import ../support/userdata
 
 proc climbs(path: string, args: varargs[string], user = ""): int =
-  climbsCommand.run(globals(path, user), @args)
+  climbsCommand.run(testGlobals(path, user), @args)
 
 suite "nch climbs":
   test "help, and a bad option":
@@ -42,21 +43,22 @@ suite "nch climbs":
     s.close()
     check climbs(path) == exitOk # (no climbs are selected: a note)
     check climbs(path, "--all") == exitOk
-    check climbsCommand.run(globals(path), @["--ridden", "--select"]) == exitOk
+    check climbsCommand.run(testGlobals(path), @["--ridden", "--select"]) == exitOk
     let chosen = openSession(path, allFragments, access = allAccess)
     check chosen.count("climb_selection") == 1
     chosen.close()
     check climbs(path) == exitOk
-    check climbsCommand.run(globals(path), @["-v"]) == exitOk
-    check climbsCommand.run(globals(path), @["--everyone", "-v"]) == exitOk
+    check climbsCommand.run(testGlobals(path), @["-v"]) == exitOk
+    check climbsCommand.run(testGlobals(path), @["--everyone", "-v"]) == exitOk
     # --within finds within the climbs selection (and --select then keeps what it found); --also adds
     check climbsCommand.run(
-      globals(path), @["--categories", "hc", "--within", "--select"]
+      testGlobals(path), @["--categories", "hc", "--within", "--select"]
     ) == exitOk
     let narrowed = openSession(path, allFragments, access = allAccess)
     check narrowed.count("climb_selection") == 0 # (the climb is no HC)
     narrowed.close()
-    check climbsCommand.run(globals(path), @["--ridden", "--also", "--select"]) == exitOk
+    check climbsCommand.run(testGlobals(path), @["--ridden", "--also", "--select"]) ==
+      exitOk
     let added = openSession(path, allFragments, access = allAccess)
     check added.count("climb_selection") == 1
     added.close()
@@ -66,9 +68,9 @@ suite "nch climbs":
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
     let path = s.path
     s.close()
-    check climbsCommand.run(globals(path), @["--names", "unnamed"]) == exitOk
+    check climbsCommand.run(testGlobals(path), @["--names", "unnamed"]) == exitOk
       # (nothing is selected)
-    check climbsCommand.run(globals(path), @["--names", "nonesuch"]) == exitOk
+    check climbsCommand.run(testGlobals(path), @["--names", "nonesuch"]) == exitOk
 
   test "--all --delete: nothing without -y; with -y the climbs and their efforts go, the rides stay, and they come back":
     let s = fresh("command-delete")
@@ -80,7 +82,7 @@ suite "nch climbs":
     let before = openSession(path, allFragments, access = allAccess)
     check before.count("sector") == 1
     before.close()
-    check climbsCommand.run(globals(path), @["--all", "--delete", "-y"]) == exitOk
+    check climbsCommand.run(testGlobals(path), @["--all", "--delete", "-y"]) == exitOk
     let after = openSession(path, allFragments, access = allAccess)
     check after.count("sector") == 0 and after.count("effort") == 0 and
       after.count("climbs_done") == 0
@@ -91,7 +93,7 @@ suite "nch climbs":
     defer:
       again.close()
     check again.count("sector") == 1
-    check climbsCommand.run(globals(path), @["--delete", "-y"]) == exitUsage
+    check climbsCommand.run(testGlobals(path), @["--delete", "-y"]) == exitUsage
 
   test "a selection with no climbs in it is not an error":
     let s = fresh("command-none")

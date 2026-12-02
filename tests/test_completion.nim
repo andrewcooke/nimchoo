@@ -1,5 +1,6 @@
 ## `nch --install-completion` and `nch __complete` (src/nimchoo/completion.nim): the shells, the script and where it goes.
 
+import ./support/testglobals
 import std/[options, os, osproc, strutils, unittest]
 import ./support/env
 import nimchoo/completion
@@ -105,14 +106,7 @@ suite "nch __complete: it changes nothing":
     let db = top / "x.db"
     openSession(db, allFragments, access = allAccess).close()
     let before = readFile(db)
-    let g = Globals(
-      dbPath: some(db),
-      fragments: allFragments,
-      access: allAccess,
-      extensions: extensions,
-      offline: true,
-      readOnly: true,
-    )
+    let g = testGlobals(db, readOnly = true)
     var asked = 0
     for c in commands:
       for o in c.args(g).options:

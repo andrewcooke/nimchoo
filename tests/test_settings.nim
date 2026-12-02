@@ -1,8 +1,8 @@
 ## `nch --config` (`settings.nim`).
 
+import ./support/testglobals
 import support/rooms
 import std/[options, os, strutils, unittest]
-import nimchoo/core/globals
 import nimchoo/settings
 from nimchoo/registry import allAccess, allFragments, schema
 import nimchoo/packages/db/[statement, store]
@@ -13,9 +13,7 @@ suite "nch --config: the settings":
   let dir = getTempDir() / "nch-test-introspect"
 
   test "the settings in force, with where each came from":
-    let g = Globals(
-      dbPath: some(dir / "x.db"), user: some("bob"), offline: true, access: allAccess
-    )
+    let g = testGlobals(dir / "x.db", user = "bob")
     let text =
       configLines(g, 120, @["activities", "packages", "thirdcommand"]).plainText
     check "version" in text and "(--db; not made yet)" in text

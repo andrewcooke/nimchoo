@@ -1,4 +1,4 @@
-import std/[options, os, strutils, unittest]
+import std/[options, strutils, unittest]
 import nimchoo/packages/ui/[interval, units]
 import ../support/sources
 
