@@ -3961,3 +3961,15 @@ choochoo's `multi-actIds.fit`: 462 m on the last record of a run); with no posit
 in the second before the first fix).  A warning (`wkDistanceJump`) says how many.  Integrated speed was looked at as a
 check and is not one: it agrees with the device's distance (median 0.995 over the seconds with both) and is missing where
 the jumps are.  Rebuild: `nch db --delete`, then import (7 rides change, by 10 m to 310 m).
+
+The sweep, the last step of the fifth review's plan (2026-12-02), with the author's decisions of the day: `climbs --names`
+refuses a text no climb has, as `activities --climbs` does (one message, `noClimbNamed`); what is typed is never broken
+across lines (a code span moves whole unless wider than the room; a synopsis breaks only before an option, a bracket or a
+`|`); stale comments in fragments fixed now, since the database is rebuilt anyway; the fourth review's D11 done
+(`landmarkAt` is a query, with `haversine_m`, Nim's `haversine` registered in SQL).  Also: a shade's stops blamed on their
+own line (A2); a landmark found before its delete asks (C8) and the place's note kept bare (C2); with no cache directory
+the terrain and the names wait with a warning, as offline (C11); a refused rename says "nothing renamed" (`ask.refused`,
+D10); the text of A8, A9, B10, C13, E10; dead code (`Words.command`, a test-only `addTags`, `secondsPerHour`), the count
+by sport written once (`bySport`), `user/wipe.nim` dissolved into `session` and `users` (D11, D13); the fourth review's
+C4 (the "left unnamed" warning logged) and C15 (plurals by `counted`).  The author's rule on comments (only where the code
+cannot say it and it matters) is in CLAUDE.md.

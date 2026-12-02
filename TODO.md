@@ -1,25 +1,17 @@
 # TODO
 
-Open work only, in the order agreed with the author (2026-11-30; what was half done is closed): the fifth review's plan, the
-foundations the new ideas need, then the summary and its parts.  Finished work is in git and in dev/HISTORY.md (with the
+Open work only, in the order agreed with the author (2026-11-30; what was half done is closed; the fifth review's plan
+done 2026-12-02): the foundations the new ideas need, then the summary and its parts.  Finished work is in git and in dev/HISTORY.md (with the
 reasoning behind decisions); the reviews are in dev/REVIEW.md (the fifth on top, the others as appendices D, C, B and A).
 When something here is done, delete it (in the same commit).  Design steps are discussed with the author before they start.
 
-## 1. The fifth review's plan
-
-The review is done (2026-11-30: dev/REVIEW.md, top; the findings in detail in `dev/review-5/`, cited as A1, F3, ...).
-Its plan, in order, **before 2.1** (the author, 2026-12-01); each step a commit with its test.  Section 4's decisions are
-taken (the recommendations, 2026-12-01).
-
-1. **The sweep** (class 9): small behaviour, stale text, dead code.
-
-## 2. Foundations the new ideas need
+## 1. Foundations the new ideas need
 
 1. **The summary's part A: the selection in an explicit order, and items by position** (`dev/summary.md`, part A): it
    settles the words (`[0]` in place of `latest`, the ends of an order in place of `--newest`/`--oldest`) that what follows
    uses, and the summary pages in that order.
 
-## 3. The summary, and what it needs
+## 2. The summary, and what it needs
 
 1. **A text summary of an activity, and what it needs** (the author, 2026-11-30: `dev/summary.md`, the ideas sorted,
    not designed).  Parts: (A) the selection in an explicit order, items by position (`[0]` in place of `latest`, words

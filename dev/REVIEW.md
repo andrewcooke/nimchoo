@@ -99,6 +99,8 @@ closed.  What drifted is in four places:
 
 ## 5. Plan (an order to propose; each step a commit with its test)
 
+**Done** 2026-12-02, every step (dev/HISTORY.md; E12, the authorizer's `caller`, left on purpose).
+
 1. The tests that do not run (F1) and the walking guards (F4): first, so that what follows is checked.
 2. Crashes: C1, B1, B3, with the profile fuzzer decoding.
 3. The parser, one step further (class 1), after decision 1.
