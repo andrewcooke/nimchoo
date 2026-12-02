@@ -84,7 +84,7 @@ describing itself (packages, `--points`, `--graph`; `nch db` shows the tables, `
   package's documentation has the rest: fragments, **never edit a fragment that any database has had** (add a numbered
   file), squashing, `Sql`, the access model.
 * **commands are in their packages**: a package may provide a command, in its `command.nim` (`run`, its options, its
-  output; `params.nim` beside it), declared in `commands:` of its `package.nim` with a `commandName` constant; `nch.nim`
+  output; `params.nim` beside it), declared in `commands:` of its `package.nim` with a `commandName` constant; `head.nim` (what `nch` does with its command line)
   builds the usage from the registry.  a command declares its arguments (`args:`, its options and its positional, from the same spec that parses them:
   tab completion reads them); `nch` itself provides `packages` (`introspect.nim`) and `--install-completion` (`completion.nim`), which need the
   whole registry.  a **plural** command goes with the package that owns its type; a **singular** one
