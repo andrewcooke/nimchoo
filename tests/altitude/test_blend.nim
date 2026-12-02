@@ -102,8 +102,21 @@ suite "the blend":
     let cs = stretch(5000, 5, nothing)
     let a = blendStretch(cs, cs.groundAt(ground))
     for i, c in cs:
-      if c.xOf in 500.0 .. 4500.0:
-        check abs(a[i].get - (700.0 + 0.04 * c.xOf)) < 0.5
+      check abs(a[i].get - (700.0 + 0.04 * c.xOf)) <
+        (if c.xOf in 300.0 .. 4700.0: 0.5 else: 2.5)
+        # (near the ends the window is narrower, so less of the zig-zag is smoothed away: at the end, none of it)
+
+  test "a stretch that starts and ends on a slope keeps its height at the ends (the window shrinks there)":
+    let nothing = proc(x: float): Option[float] =
+      none(float)
+    let slope = proc(x: float): Option[float] =
+      some(700.0 + 0.10 * x)
+    let cs = stretch(2000, 5, nothing)
+    let a = blendStretch(cs, cs.groundAt(slope))
+    for i, c in cs:
+      check abs(a[i].get - slope(c.xOf).get) < 0.51
+        # (not the 8 m of a window cut off on one side; the last position may lie up to a step past the last step, and is
+        # read there: 5 m at 10 %)
 
   test "a position with no height of the ground takes its neighbours' difference":
     let ground = proc(x: float): Option[float] =

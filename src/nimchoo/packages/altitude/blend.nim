@@ -71,7 +71,10 @@ func onSteps(d: openArray[float], v: openArray[Option[float]], n: int): seq[floa
 
 func smoothed(x: openArray[float], sigma: float): seq[float] =
   ## The Gaussian of σ = `sigma` metres over the steps, leaving out the NaNs (the weights of those used make the sum); NaN where
-  ## there is nothing within reach.
+  ## there is nothing within reach.  Near an end of the stretch the window shrinks to stay even about the step (the last
+  ## step is not averaged at all): a window cut off on one side would average only the higher (or lower) side of a slope,
+  ## and lose about 0.8 σ × the gradient where a climb starts or ends at a break (the fifth review, C3; the author chose
+  ## this, 2026-12-02, over reflecting the ends or fitting a line, which found nearly the same climbs).
   let s = sigma / stepM
   let r = int(ceil(reach * s))
   var w = newSeq[float](r + 1)
@@ -80,7 +83,8 @@ func smoothed(x: openArray[float], sigma: float): seq[float] =
   result = newSeq[float](x.len)
   for k in 0 ..< x.len:
     var (sum, weight) = (0.0, 0.0)
-    for j in max(0, k - r) .. min(x.high, k + r):
+    let half = min(r, min(k, x.high - k))
+    for j in k - half .. k + half:
       if not x[j].isNaN:
         sum += w[abs(j - k)] * x[j]
         weight += w[abs(j - k)]

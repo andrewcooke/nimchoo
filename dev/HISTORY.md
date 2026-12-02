@@ -3940,3 +3940,11 @@ in the device's type (C4).  Measured on the author's 1,114 rides with heights (t
 climbs before, 1,248 after, total gain 204,193 m before and 204,475 m after; 26 rides differ, mostly a climb's ends by 5 to
 30 m and its gain by 1 to 2 m (less smoothing: one interpolation fewer), three climbs of about 81 m appear, one (ride 540)
 grows from 4,005 m to 4,290 m, none vanishes.  Rebuild: `nch climbs --all --delete`, then `nch climbs`.
+
+C3 of the fifth review (2026-12-02): the blend's Gaussian shrinks at a stretch's ends to stay even about each step (the
+last step is not averaged), so a slope keeps its height there instead of losing about 0.8 σ × the gradient.  Measured on
+the author's rides (the detector, four ways): the 139 rides without the device's altitude, for which the problem was
+expected, did not change at all (none of their 65 climbs is within reach of a stretch's end); of the 975 with it, 17 changed,
+mostly by 1 to 8 m of gain where the cap stopped the device's detail cancelling the bias.  Odd reflection and a local
+linear fit found nearly the same climbs; the author chose the shrinking window, as the simplest, and wary of a fit's
+surprises later.  Rebuild: `nch climbs --all --delete`, then `nch climbs`.
