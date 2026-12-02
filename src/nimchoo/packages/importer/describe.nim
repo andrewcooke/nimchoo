@@ -22,8 +22,8 @@ type ActivityInfo* = object
   distanceM*: Option[float]
   activeS*: float
     ## worked out from the riding and its breaks (`active.nim`): always known
-  place*: string ## where it started ("" if not known)
-  name*: string ## what it is called ("" if nothing)
+  place*: Option[string] ## where it started (none if not known)
+  name*: Option[string] ## what it is called (none if nothing)
   path*: string ## where the file was imported from (shown if verbose)
   noPositions*: bool
     ## it has no positions: "no GPS" is said where the place and name would be
@@ -39,15 +39,15 @@ func sportText*(sport, subSport: string, verbose: bool): string =
   else:
     s
 
-func whereText*(place, name: string, noPositions = false): string =
+func whereText*(place, name: Option[string], noPositions = false): string =
   ## "Providencia / Lo Barnechea and back": the place it started and what it is called, whichever there are; "no GPS" if
   ## there is neither because the activity has no positions; "" if there is nothing to say.
-  if place.len > 0 and name.len > 0:
-    place & " / " & name
-  elif place.len > 0:
-    place
-  elif name.len > 0:
-    name
+  if place.isSome and name.isSome:
+    place.get & " / " & name.get
+  elif place.isSome:
+    place.get
+  elif name.isSome:
+    name.get
   elif noPositions:
     noGps
   else:

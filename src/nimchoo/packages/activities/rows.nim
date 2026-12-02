@@ -14,11 +14,11 @@ import ./table
 {.push raises: [].}
 
 func rowColumns*(verbose: bool, userId: UserId): Sql =
-  ## What a row of the listing is made of (see table.nim); not recorded: -1 and ''.
+  ## What a row of the listing is made of (see table.nim); what is not recorded (or a place or name of '') is null.
   ## The path of the file (for `verbose`) is where it was last seen, else its name.
   sqlOf(
     "a.start_epoch as start_epoch, " & sportSql() & " as sport, " &
-      "coalesce(a.distance_m, -1) as dist, " & activeSql() & " as active, " &
+      "a.distance_m as dist, " & activeSql() & " as active, " &
       # whether the user has it in their selection
       "a.id in "
   ) & selectedSql(userId) & (
@@ -28,7 +28,7 @@ func rowColumns*(verbose: bool, userId: UserId): Sql =
       else: "f.name as path, "
     ) &
     # where it started and what it is called (text made when it was imported: see names/activity.nim): in every listing
-    "coalesce(a.start_place, '') as pname, coalesce(a.name, '') as aname, " & (
+    "nullif(a.start_place, '') as pname, nullif(a.name, '') as aname, " & (
       # whether it has a start (said "no GPS" if not): -v only
       if verbose: "ST_Y(a.start_point) as slat, ST_X(a.start_point) as slon, "
       else: "null as slat, null as slon, "
@@ -52,9 +52,11 @@ proc readRows*(st: Store, query: Sql): seq[ListRow] {.raises: [StoreError].} =
     tuple[
       startT: int64,
       sport: string,
-      dist, active: float,
+      dist: Option[float],
+      active: float,
       chosen: bool,
-      path, place, name: string,
+      path: string,
+      place, name: Option[string],
       lat, lon: Option[float],
       tags: string,
     ],
@@ -65,7 +67,7 @@ proc readRows*(st: Store, query: Sql): seq[ListRow] {.raises: [StoreError].} =
       startT: UnixTime(r.startT),
       sport: sport,
       subSport: subSport,
-      distanceM: (if r.dist >= 0: some(r.dist) else: none(float)),
+      distanceM: r.dist,
       activeS: r.active,
       selected: r.chosen,
       path: r.path,

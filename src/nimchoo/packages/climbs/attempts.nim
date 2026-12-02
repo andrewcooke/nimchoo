@@ -88,7 +88,7 @@ type
       sport: string,
       distanceM: Option[float],
       activeS: float,
-      place, name: string,
+      place, name: Option[string],
       elapsed: float,
       selected: bool,
       rank, total: int,
@@ -128,7 +128,7 @@ proc summaries*(st: Session, ids: seq[int64]): seq[Summary] {.raises: [StoreErro
     sqlOf(
       "select e.sector_id, a.start_epoch, " & sportSql() & ", a.distance_m, " &
         activeSql() & """,
-              coalesce(a.start_place, ''), coalesce(a.name, ''), e.elapsed_s,
+              nullif(a.start_place, ''), nullif(a.name, ''), e.elapsed_s,
               a.id in """
     ) & selectedSql(st.userId) &
       sqlOf(

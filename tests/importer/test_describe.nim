@@ -5,7 +5,7 @@ import nimchoo/packages/importer/describe
 let zone = utc()
 
 func ride(
-    place = "Providencia", name = "Lo Barnechea and back", path = "/x/a.fit"
+    place = some("Providencia"), name = some("Lo Barnechea and back"), path = "/x/a.fit"
 ): ActivityInfo =
   ActivityInfo(
     startT: UnixTime(1597384860),
@@ -34,13 +34,15 @@ suite "importer: saying an activity":
     check activityCells(ride(), zone, true)[1] == "cycling/road" and
       activityCells(ride(), zone, true).len == 6
   test "place and name, whichever there are; nothing to say leaves the line short":
-    check whereText("Providencia", "") == "Providencia"
-    check whereText("", "around Recoleta") == "around Recoleta"
-    check whereText("", "") == ""
-    check activityLine(ride("", ""), zone) == "2020-08-14 06:01  cycling  36.7km 1h41m"
+    check whereText(some("Providencia"), none(string)) == "Providencia"
+    check whereText(none(string), some("around Recoleta")) == "around Recoleta"
+    check whereText(none(string), none(string)) == ""
+    check activityLine(ride(none(string), none(string)), zone) ==
+      "2020-08-14 06:01  cycling  36.7km 1h41m"
   test "no GPS is said where the place and name would be, only if there is nothing else":
-    check whereText("", "", noPositions = true) == noGps
-    check whereText("Providencia", "", noPositions = true) == "Providencia"
+    check whereText(none(string), none(string), noPositions = true) == noGps
+    check whereText(some("Providencia"), none(string), noPositions = true) ==
+      "Providencia"
   test "the sport: the sub-sport only if verbose and it says something":
     check sportText("cycling", "road", false) == "cycling"
     check sportText("cycling", "road", true) == "cycling/road"

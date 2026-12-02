@@ -36,10 +36,10 @@ proc pickActivities(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
   for (id, start, place, name) in st.db.query(
     (int64, int64, Option[string], Option[string]),
     sqlOf(
-      "select a.id, a.start_epoch, a.start_place, a.name from activity a where a.id in "
+      "select a.id, a.start_epoch, nullif(a.start_place, ''), nullif(a.name, '') from activity a where a.id in "
     ) & selectedSql(st.userId) & " order by a.start_epoch desc, a.id desc",
   ):
-    let where = whereText(place.get(""), name.get(""))
+    let where = whereText(place, name)
     let label =
       dateTimeText(UnixTime(start), zone) & (if where.len > 0: " " & where
       else: "")

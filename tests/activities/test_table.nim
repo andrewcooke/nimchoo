@@ -34,8 +34,9 @@ func row(
         none(float),
     activeS: active,
     path: path,
-    place: place,
-    name: name,
+    place: (if place.len > 0: some(place) else: none(string)),
+      # (the test writes "" for none, as a short way to say it)
+    name: (if name.len > 0: some(name) else: none(string)),
     position: position,
     selected: selected,
   )

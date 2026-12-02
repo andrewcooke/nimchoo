@@ -32,8 +32,8 @@ type ListRow* = object
   activeS*: float
     ## worked out from the riding and its breaks (`importer/active`): always known
   path*: string ## where the file was imported from (its name if not known)
-  place*: string ## where it started, as text ("" if not known)
-  name*: string ## what it is called ("" if nothing)
+  place*: Option[string] ## where it started, as text (none if not known)
+  name*: Option[string] ## what it is called (none if nothing)
   position*: string ## its start as `startText` (no GPS if it has none)
   selected*: bool ## it is in the selection (of the current user)
   tags*: seq[string] ## its tags (read only for `-v`; a tag holds no space)
