@@ -64,21 +64,51 @@ ranks are).  Also **the rank it had when it happened** (the author): its place a
 own date, the same query with an end; not stored either, so a ride imported later, or climbs worked out again, change it
 to what the data say.
 
-### F. The summary itself
+### F. The summary itself (being designed with the author, 2026-12-02: not agreed in full)
 
-A view of one activity as text: what it is (`describe.nim`'s line), its statistics (B), its best times with their ranks
-(C, E), its efforts on segments and climbs with theirs (D, E).  With several activities selected it shows one at a time,
-and a key moves through them: space or return the next, the arrows back and forward (in the order of A).
+**Agreed so far:**
 
-* **The name.**  "activity" would be the natural one, but it is everywhere already (the subject `activity`, the command
-  `activities`).  The author leans to `summary`.  Others to weigh: `report`, `card`, `look`.  It is a view of a subject (as
-  `map`, `plot`, `calendar`), so `nch summary [SUBJECT]` (default: activities), and a later `nch summary climbs` would be
-  one climb's page.
-* **The terminal.**  Moving with keys is new for nch: a full-screen display (the alternate screen, keys read raw, the page
-  drawn again for the terminal's width), and when not on a terminal, every page printed one after another.
-* **What each package adds**: the summary is made of sections contributed by the packages that know them (an extension
-  point, as the frames of the other views), so that adding a statistic or a kind of best adds a section without editing
-  the view.
+1. **`nch summary [SUBJECT]`** (not `show`: every view shows), activities by default: the selection, in its kept order (A),
+   one activity at a time.  In the terminal, with colour, bars and drawings ("text" means "not a page").
+2. **A title line** from the subject, always at the top (for an activity, its describing line: date, sport, name, place).
+   It is not a section, so it needs no place in an order.
+3. **Sections**, contributed by the packages that know them through a point per subject (so `nch summary climbs` can come
+   later): a name, and a form at one or more **levels** of detail, defined by `summary` by size (1: one line, the
+   essentials; 2: a few lines; 3: in full).  A form replaces the one before it (zones: a coloured bar, then a table); a
+   section with nothing at level 1 appears later; a section with nothing for this activity (no heart rate) offers nothing.
+   A new statistic is a new contribution: `summary` is not edited.
+4. **The order is the user's**: a list of section names in the profile, then the sections it does not name, by name.  The
+   one list is both the order on the screen and which win within a level.  (Levels are about size, which can be checked;
+   importance is the user's, so no contributor can claim it.)
+5. **Fitting the window** (the default): the level rises a step at a time, upgrading the sections in the user's order,
+   until the next form would not fit.  Sections left out end the page in a red "..." with their names; no minimum height.
+   The page is redrawn in place (as `ui/live` does the import's display: possible because it is never taller than the
+   window; it allows animation), and laid out again when the window is resized (`SIGWINCH`: its flag is module state, to
+   add to the guard's list).  We never manage scrolling.
+6. **Keys**: right, space or return the next activity, left the one before, `q` quits; it stops at the ends.
+7. **`--full`**, and output that is not a terminal: every section at its highest level, for every selected activity, printed
+   once, one after another; the user scrolls back.
+8. **The profile** (`user`) becomes more important: the **heart-rate zones** move there from each `ff` model (they describe
+   the person, beside the FTHR; time in zones is then one fact per ride, and the models make their impulse from the user's
+   zones: `ff --zones` goes, and it needs a rebuild), and the list of sections.  Both edited with `nch users --edit`.
+9. Which statistics come first does not matter: sections are added as they are ready (B to E).
+10. Speed: to be seen (if a section is slow, compute each once per activity while paging).
+
+**Proposed, the author thinking it over:**
+
+* **Other subjects' selections in a view.**  Views already read other selections (`calendar --shade fitness` and `plot
+  activity` use the model selection; `climbs --ridden` the activity selection), but the rule is not written down.  The
+  proposal: **another selection chooses among lenses, and highlights and prioritises content.**  `ff` models are lenses
+  (ways of computing): one row per selected model (impulse, fitness, fatigue, form), so the author can select several,
+  page through rides and see which "works for me", then keep one.  Climbs are content (facts about the ride): every
+  climb of the ride is shown, the selected ones marked in the selection's colour, and they win when space is short (at
+  level 2 a line each, the others counted, "+ 3 more").  The alternative: only the selected climbs (simpler, but the
+  summary of a ride then depends on something else).  Not what the author first had in mind, "but an attractive idea".
+  If agreed, the rule goes into CLAUDE.md beside the views'.
+* **Before drawing**, climbs and impulses not yet worked out (a ride imported offline, impulses made only when a view asks)
+  are worked out first, with progress, through the views' `prepare`.
+* The first sections: climbs (`climbs`), zones (from the profile, the package to decide), the impulse with fitness,
+  fatigue and form (`ff`), the totals (part B; the climb could come early, from the profile of the blend).
 
 ## How they depend on each other, and an order
 
