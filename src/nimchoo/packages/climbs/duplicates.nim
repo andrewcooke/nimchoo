@@ -55,7 +55,7 @@ proc duplicateGroups*(st: Store): seq[Group] {.raises: [StoreError].} =
   for r in st.db.query(
     DuplicateRow,
     """select s.id, s.length_m, s.gain_m, s.retired,
-         (select count(*) from effort e where e.sector_id = s.id), s.category, s.gradient
+         (select count(*) from effort e where e.sector_id = s.id), s.category, s.gradient_pct
          from sector s order by s.id""",
   ):
     at[r.id] = members.len

@@ -9,7 +9,7 @@ import ../support/completiondb
 proc addSector(s: Session, name: string, n = 1) =
   ## A climb with this name; `n` is its kept number (given when the climb is named: a second of the name is 2).
   s.db.execute(
-    "insert into sector(length_m, gain_m, gradient, name, name_n) values (1000, 100, 5, :name, :n)",
+    "insert into sector(length_m, gain_m, gradient_pct, name, name_n) values (1000, 100, 5, :name, :n)",
     name = name,
     n = n,
   )
@@ -44,7 +44,9 @@ suite "completing climbs":
 
   test "a climb with no name yet is offered as it is shown":
     let s = freshDb("climbs-unnamed")
-    s.db.execute("insert into sector(length_m, gain_m, gradient) values (1000, 100, 5)")
+    s.db.execute(
+      "insert into sector(length_m, gain_m, gradient_pct) values (1000, 100, 5)"
+    )
     let g = s.completing()
     s.close()
     check completeClimbNames(g, "") == @["unnamed"]

@@ -1034,7 +1034,7 @@ suite "list: --climbs":
       s.close()
     for (name, gain) in [("Sintra", 200.0), ("Sintra", 100.0), ("Cabo da Roca", 50.0)]:
       s.db.execute(
-        "insert into sector(length_m, gain_m, gradient, name, route) values (1000, :gainM, 5, :name, GeomFromText('LINESTRING Z(0 0 0, 0.01 0 10)', 4326))",
+        "insert into sector(length_m, gain_m, gradient_pct, name, route) values (1000, :gainM, 5, :name, GeomFromText('LINESTRING Z(0 0 0, 0.01 0 10)', 4326))",
         gainM = gain,
         name = name,
       )

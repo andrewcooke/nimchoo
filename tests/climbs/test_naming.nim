@@ -16,7 +16,7 @@ proc sectorAt(s: Session, lons: openArray[float], lat: float) =
   for i, lon in lons:
     pts.add $lon & " " & $lat & " " & $(100 + i * 10)
   s.db.execute(
-    "insert into sector(length_m, gain_m, gradient, route) values (1000, 100, 5, GeomFromText(:wkt, 4326))",
+    "insert into sector(length_m, gain_m, gradient_pct, route) values (1000, 100, 5, GeomFromText(:wkt, 4326))",
     wkt = "LINESTRING Z(" & pts.join(", ") & ")",
   )
 
@@ -103,7 +103,7 @@ suite "climbs: naming the sectors":
     defer:
       w.st.close()
     w.st.db.execute(
-      "insert into sector(length_m, gain_m, gradient) values (1000, 100, 5)"
+      "insert into sector(length_m, gain_m, gradient_pct) values (1000, 100, 5)"
     ) # (no route)
     sectorAt(w.st, [-70.14, -70.135, -70.13, -70.125, -70.12], -32.83)
     let r = ensureSectorNames(w.st, w.names)
@@ -127,7 +127,7 @@ suite "climbs: naming the sectors":
     defer:
       w.st.close()
     w.st.db.execute(
-      "insert into sector(length_m, gain_m, gradient) values (1000, 100, 5)"
+      "insert into sector(length_m, gain_m, gradient_pct) values (1000, 100, 5)"
     ) # (no route)
     check tryRoute(w.st, 1).isNone
     try:

@@ -178,7 +178,7 @@ proc workOn(
   )
   let insertSector = prepareStmt(
     st.db,
-    "insert into sector(length_m, gain_m, gradient, category, " &
+    "insert into sector(length_m, gain_m, gradient_pct, category, " &
       "found_epoch, route) values (?, ?, ?, ?, ?, GeomFromText(?, 4326))",
   )
   var track: Track

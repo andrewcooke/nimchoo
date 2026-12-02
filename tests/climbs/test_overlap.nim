@@ -9,7 +9,7 @@ proc withRoutes(name: string, routes: openArray[Path]): Session =
   result = fresh(name)
   for r in routes:
     result.db.execute(
-      "insert into sector(length_m, gain_m, gradient, route) values (1000, 100, 5, GeomFromText(:route, 4326))",
+      "insert into sector(length_m, gain_m, gradient_pct, route) values (1000, 100, 5, GeomFromText(:route, 4326))",
       route = lineStringText(r),
     )
 

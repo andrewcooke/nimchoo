@@ -27,7 +27,7 @@ proc fresh(name: string, climbs: openArray[(string, float)]): string =
     s.close()
   for (n, gain) in climbs:
     s.db.execute(
-      """insert into sector(length_m, gain_m, gradient, name, route)
+      """insert into sector(length_m, gain_m, gradient_pct, name, route)
       values (2000, :gainM, 5, :name, GeomFromText('LINESTRING Z(-70 -33 100, -70.01 -33 200)', 4326))""",
       gainM = gain,
       name = n,
@@ -82,7 +82,7 @@ suite "nch climbs: names, and the list of all":
       s.close()
     proc add(name: string): int =
       s.db.execute(
-        "insert into sector(length_m, gain_m, gradient, name) values (1000, 50, 5, :name)",
+        "insert into sector(length_m, gain_m, gradient_pct, name) values (1000, 50, 5, :name)",
         name = name,
       )
       let id = lastInsertId(s.db)

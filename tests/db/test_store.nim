@@ -72,7 +72,7 @@ suite "database: opening and bringing the schema up to date":
     check s.db.scalar(int, "pragma auto_vacuum") == 2
     s.reclaim()
 
-  test "a column says its unit: an instant ends in _epoch, never _t or _at":
+  test "a column says its unit: an instant ends in _epoch, never _t or _at; every measurement (a real) says its unit":
     let s = open(tempDb("units"))
     defer:
       s.close()
@@ -83,10 +83,19 @@ suite "database: opening and bringing the schema up to date":
         if words[i - 1].toLowerAscii == "create" and words[i].toLowerAscii == "table":
           tables.add words[i + 1].split('(')[0]
     check "track" in tables and "effort" in tables
+    const units = ["_m", "_s", "_epoch", "_pct", "_d", "_per_10s"]
+      ## what a measurement (a real) ends in: metres, seconds, an instant, a percentage, days, an impulse's rate
+    const unitless =
+      ["gamma", "zero", "one", "fitness_scale", "fatigue_scale", "lon", "lat"]
+      ## reals with no unit: a model's numbers (zones, powers, weights), and degrees, as every position is written
     for t in tables:
-      for c in s.db.query(string, "select name from pragma_table_info(:t)", t = t):
+      for (c, kind) in s.db.query(
+        (string, string), "select name, type from pragma_table_info(:t)", t = t
+      ):
         checkpoint t & "." & c
         check not (c.endsWith("_t") or c.endsWith("_at"))
+        if kind.toLowerAscii == "real":
+          check c in unitless or units.anyIt(c.endsWith(it))
 
   test "a store is closed when it goes out of scope; closing by hand as well is fine":
     let path = tempDb("scope")

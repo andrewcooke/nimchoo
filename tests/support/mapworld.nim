@@ -87,7 +87,7 @@ proc withClimb*(db: string) =
   defer:
     s.close()
   s.db.execute(
-    """insert into sector(length_m, gain_m, gradient, category, name, route)
+    """insert into sector(length_m, gain_m, gradient_pct, category, name, route)
     values (1000, 90, 9, '4', 'Cerro', GeomFromText('LINESTRING Z(-9.14 38.72 10, -9.13 38.72 100)', 4326))"""
   )
   s.db.execute(

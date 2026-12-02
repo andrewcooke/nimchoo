@@ -12,7 +12,9 @@ suite "climbs: duplicates":
     let s = fresh("dupsdamaged")
     defer:
       s.close()
-    s.db.execute("insert into sector(length_m, gain_m, gradient) values (1000, 100, 5)")
+    s.db.execute(
+      "insert into sector(length_m, gain_m, gradient_pct) values (1000, 100, 5)"
+    )
     expect StoreError:
       discard duplicateGroups(s)
 

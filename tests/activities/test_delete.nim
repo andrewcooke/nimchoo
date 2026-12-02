@@ -147,7 +147,7 @@ suite "delete: the command":
     fill(s, "a")
     fill(s, "b")
     s.db.execute(
-      "insert into sector(length_m, gain_m, gradient, name) values (1000, 50, 5, 'Cerro')"
+      "insert into sector(length_m, gain_m, gradient_pct, name) values (1000, 50, 5, 'Cerro')"
     )
     s.db.execute(
       """insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)

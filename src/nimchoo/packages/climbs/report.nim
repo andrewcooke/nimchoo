@@ -77,7 +77,7 @@ proc allSectors*(st: Store, retired = false): seq[SectorRow] {.raises: [StoreErr
   let names = shownNames(st)
   for r in st.db.query(
     SectorRow,
-    """select s.id, s.length_m, s.gain_m, s.gradient, s.category, '',
+    """select s.id, s.length_m, s.gain_m, s.gradient_pct, s.category, '',
               (select count(*) from effort e where e.sector_id = s.id), s.manual, s.retired
          from sector s where s.retired = :retired order by s.gain_m desc, s.id""",
     retired = retired,

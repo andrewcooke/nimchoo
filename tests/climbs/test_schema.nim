@@ -17,7 +17,7 @@ suite "climbs: the tables":
     defer:
       s.close()
     s.db.execute(
-      """insert into sector(length_m, gain_m, gradient, category, found_epoch, route)
+      """insert into sector(length_m, gain_m, gradient_pct, category, found_epoch, route)
                     values (2960, 118.4, 4.0, '4', 1000000,
                             GeomFromText('LINESTRING Z(10 20 100, 10.01 20 105, 10.02 20 110)', 4326))"""
     )
@@ -44,7 +44,9 @@ suite "climbs: the tables":
     let s = fresh("name")
     defer:
       s.close()
-    s.db.execute("insert into sector(length_m, gain_m, gradient) values (1000, 50, 5)")
+    s.db.execute(
+      "insert into sector(length_m, gain_m, gradient_pct) values (1000, 50, 5)"
+    )
     check s.db.scalar(
       int,
       "select count(*) from pragma_table_info('sector') where name = 'name_checked'",
@@ -57,7 +59,9 @@ suite "climbs: the tables":
     let s = fresh("manual")
     defer:
       s.close()
-    s.db.execute("insert into sector(length_m, gain_m, gradient) values (1000, 50, 5)")
+    s.db.execute(
+      "insert into sector(length_m, gain_m, gradient_pct) values (1000, 50, 5)"
+    )
     check s.db.scalar(int, "select manual from sector") == 0
     s.db.execute("update sector set name = 'Mi cerro', manual = 1")
     check s.db.scalar(int, "select manual from sector") == 1
@@ -67,8 +71,12 @@ suite "climbs: the tables":
     defer:
       s.close()
     fill(s, "mine") # a file, an activity, ...
-    s.db.execute("insert into sector(length_m, gain_m, gradient) values (1000, 50, 5)")
-    s.db.execute("insert into sector(length_m, gain_m, gradient) values (2000, 100, 5)")
+    s.db.execute(
+      "insert into sector(length_m, gain_m, gradient_pct) values (1000, 50, 5)"
+    )
+    s.db.execute(
+      "insert into sector(length_m, gain_m, gradient_pct) values (2000, 100, 5)"
+    )
     let a = s.db.scalar(int64, "select id from activity")
     for sector in [1, 2]:
       s.db.execute(
@@ -92,7 +100,9 @@ suite "climbs: the tables":
     defer:
       s.close()
     fill(s, "mine")
-    s.db.execute("insert into sector(length_m, gain_m, gradient) values (1000, 50, 5)")
+    s.db.execute(
+      "insert into sector(length_m, gain_m, gradient_pct) values (1000, 50, 5)"
+    )
     let a = s.db.scalar(int64, "select id from activity")
     s.db.execute(
       "insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m) values (1, :activityId, 10.5, 70.5, 60, 100)",

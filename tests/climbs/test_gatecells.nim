@@ -26,7 +26,7 @@ proc addActivity(s: Session, sha: string): int64 =
 proc addSector(s: Session, lon0, lat0, lon1, lat1: float): int64 =
   ## A climb from one point to another (a straight line is enough: only its ends make the cells).
   s.db.execute(
-    "insert into sector(length_m, gain_m, gradient, route) values (1000, 100, 8, GeomFromText(:wkt, 4326))",
+    "insert into sector(length_m, gain_m, gradient_pct, route) values (1000, 100, 8, GeomFromText(:wkt, 4326))",
     wkt =
       "LINESTRING Z(" & $lon0 & " " & $lat0 & " 10, " & $lon1 & " " & $lat1 & " 110)",
   )
@@ -76,7 +76,9 @@ suite "climbs: the cells round the gates":
     let s = fresh("none")
     defer:
       s.close()
-    s.db.execute("insert into sector(length_m, gain_m, gradient) values (1000, 100, 8)")
+    s.db.execute(
+      "insert into sector(length_m, gain_m, gradient_pct) values (1000, 100, 8)"
+    )
     check s.db.scalar(int, "select count(*) from sector_gate_cell") == 0
     let id = s.addSector(-70.60, -33.40, -70.59, -33.39)
     check s.db.scalar(int, "select count(*) from sector_gate_cell") == 30

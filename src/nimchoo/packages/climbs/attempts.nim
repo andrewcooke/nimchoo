@@ -115,7 +115,7 @@ proc summaries*(st: Session, ids: seq[int64]): seq[Summary] {.raises: [StoreErro
     sums[id] = Summary()
   for r in st.db.query(
     ClimbRow,
-    "select id, length_m, gain_m, gradient, category, manual from sector " &
+    "select id, length_m, gain_m, gradient_pct, category, manual from sector " &
       "where id in (select value from json_each(:ids))",
     ids = wanted,
   ):
