@@ -1,7 +1,7 @@
-## How an effort's time and places are written: "9:12", "3/40", and the medals of the first three places, gold, silver and
+## How an effort's places are written: "3/40", and the medals of the first three places, gold, silver and
 ## bronze (as on Strava), in the theme's styles of those names (a background).  Pure.
 
-import std/[options, strformat]
+import std/options
 import ../../core/line
 import ./ranks
 
@@ -29,14 +29,3 @@ func medal*(p: Place): Option[Medal] =
 func placeText*(p: Place): string =
   ## "3/40".
   $p.rank & "/" & $p.total
-
-func duration*(seconds: float): string =
-  ## "9:12", "1:02:03" (to the second).
-  let total = int(seconds + 0.5)
-  let h = total div 3600
-  let m = (total mod 3600) div 60
-  let s = total mod 60
-  if h > 0:
-    fmt"{h}:{m:02}:{s:02}"
-  else:
-    fmt"{m}:{s:02}"

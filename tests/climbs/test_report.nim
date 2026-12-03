@@ -1,6 +1,5 @@
 import ../support/rooms
 import std/[options, strutils, unicode, unittest]
-import nimchoo/packages/segments/places
 import nimchoo/packages/climbs/report
 import nimchoo/packages/climbs/work
 import nimchoo/packages/db/store
@@ -10,12 +9,6 @@ import ../support/[climbdata, userdata]
 import ../support/styles
 
 suite "climbs report: the words":
-  test "a time, to the second":
-    check duration(552.4) == "9:12"
-    check duration(59.6) == "1:00"
-    check duration(0) == "0:00"
-    check duration(3723) == "1:02:03"
-    check duration(7751.0) == "2:09:11"
   test "kilometres to a tenth, the unit attached":
     check km(14520) == "14.5km"
     check km(1949) == "1.9km"

@@ -32,3 +32,14 @@ suite "interval: the one rule":
   test "not a time: zero":
     check interval(-5.0) == "0s"
     check interval(0.0 / 0.0) == "0s"
+
+suite "interval: a time compared with others":
+  test "to the second at every size, in the units of the one rule":
+    check exactInterval(552.4) == "9m12s"
+    check exactInterval(59.6) == "1m00s"
+    check exactInterval(45.0) == "45s"
+    check exactInterval(3723) == "1h02m03s"
+    check exactInterval(7751.0) == "2h09m11s"
+    check exactInterval(90061.0) == "1d01h01m01s"
+    check exactInterval(-1.0) == "0s"
+    check interval(3723) == "1h02m" # (the one rule rounds to the minute from an hour)

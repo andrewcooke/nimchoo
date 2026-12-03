@@ -38,8 +38,7 @@ suite "segments: the medals of a place":
       # (the first ride over a segment is 1 of 1)
     for m in Medal:
       check $m.style in programStyles
-  test "a time and a place written":
-    check duration(552) == "9:12" and duration(3723) == "1:02:03"
+  test "a place written":
     check placeText(Place(rank: 3, total: 40)) == "3/40"
 
 suite "segments: the efforts of a ride in the summary":
@@ -72,7 +71,7 @@ suite "segments: the efforts of a ride in the summary":
       ]
     let row = ps[1].rows[0]
     check row.mapIt(it.text) ==
-      @["Cuesta", "3", "1.5", "+120", "8.0", "1:20", "1/3", "1/3", "1/3"]
+      @["Cuesta", "3", "1.5", "+120", "8.0", "1m20s", "1/3", "1/3", "1/3"]
     check row[6].styles == @["gold"] and row[8].styles == @["gold"]
     let slowest = blockOf(s.drawn(rides[0]).get)[1].rows[0]
     check slowest.mapIt(it.text)[6 .. 8] == @["3/3", "3/3", "1/1"]

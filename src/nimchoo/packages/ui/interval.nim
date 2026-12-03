@@ -8,30 +8,43 @@
 ## * under an hour the seconds are shown (`22m05s`); from an hour they are not, and the
 ##   interval is rounded to the minute (`4h41m`); from a day it is `2d03h07m`;
 ## * a zero after the first unit is kept (`1h00m`), so columns line up;
-## * under a minute it is just seconds (`45s`), and nothing is `0s`.
+## * under a minute it is just seconds (`45s`), and nothing is `0s`;
+## * a time compared with others (an effort on a segment) keeps its seconds at every size (`1h45m10s`: `exactInterval`).
 
 import std/[math, strutils]
 
 {.push raises: [].}
 
-func interval*(seconds: float): string =
-  ## `seconds` as text by the rule above.  Negative or not a number counts as zero.
-  let s = if seconds != seconds or seconds < 0: 0.0 else: seconds
-  # rounded to the minute from an hour (so 3,599.7 s rounds to the second first)
-  let total =
-    if s >= 3600:
-      int64(round(s / 60.0)) * 60
-    else:
-      int64(round(s))
+func clean(seconds: float): float =
+  ## Negative or not a number counts as zero.
+  if seconds != seconds or seconds < 0: 0.0 else: seconds
+
+func written(total: int64, seconds: bool): string =
+  ## `total` seconds in the units of the rule, with the seconds from an hour if `seconds`.
   let days = total div 86400
   let hours = (total mod 86400) div 3600
   let minutes = (total mod 3600) div 60
   let secs = total mod 60
+  let tail = (if seconds: intToStr(int(secs), 2) & "s" else: "")
   if total >= 86400:
-    $days & "d" & intToStr(int(hours), 2) & "h" & intToStr(int(minutes), 2) & "m"
+    $days & "d" & intToStr(int(hours), 2) & "h" & intToStr(int(minutes), 2) & "m" & tail
   elif total >= 3600:
-    $hours & "h" & intToStr(int(minutes), 2) & "m"
+    $hours & "h" & intToStr(int(minutes), 2) & "m" & tail
   elif total >= 60:
     $minutes & "m" & intToStr(int(secs), 2) & "s"
   else:
     $secs & "s"
+
+func interval*(seconds: float): string =
+  ## `seconds` as text by the rule above.  Negative or not a number counts as zero.
+  let s = clean(seconds)
+  if s >= 3600:
+    # rounded to the minute from an hour (so 3,599.7 s rounds to the second first)
+    written(int64(round(s / 60.0)) * 60, seconds = false)
+  else:
+    written(int64(round(s)), seconds = false)
+
+func exactInterval*(seconds: float): string =
+  ## `seconds` by the rule above, but to the second at every size (`1h45m10s`): a time compared with others (an effort),
+  ## where two that differ by seconds must not look the same.
+  written(int64(round(clean(seconds))), seconds = true)

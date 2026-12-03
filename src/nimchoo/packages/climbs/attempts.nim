@@ -22,7 +22,7 @@ import ../segments/[display, ranks, shown]
 import ./[describe, report]
 import ../user/session
 
-import ../segments/places
+import ../ui/interval
 
 {.push raises: [].}
 
@@ -122,7 +122,7 @@ proc summaryLines*(
   ## A table of the climbs (`core/ruled.nim`), each the standard way, then how the user did on it:
   ##
   ##     climb                 cat  length   gain  gradient             best    best selected  rank  attempts
-  ##     Cerro San Luis₄  4       0.5km   +89m     17.8%  8:25 2019-03-02  9:41 2020-08-14     3         4
+  ##     Cerro San Luis₄  4       0.5km   +89m     17.8%  8m25s 2019-03-02  9m41s 2020-08-14     3         4
   ##
   ## the best time of all the user's attempts, with its date, and (in the selection's colour) the best of those on the
   ## selected rides, with its date, and where that one ranks among all the user's own attempts, then how many there are.  Or, with `everyone`, the people: how many have ridden it, the fastest and who,
@@ -147,7 +147,8 @@ proc summaryLines*(
         for r in s.riders:
           if r.me:
             you = rankText(r.rank, r.total)
-        tail = @[$s.riders.len, duration(s.riders[0].elapsed), s.riders[0].user, you]
+        tail =
+          @[$s.riders.len, exactInterval(s.riders[0].elapsed), s.riders[0].user, you]
     else:
       if s.attempts.len == 0:
         tail = @[notRecorded, notRecorded, notRecorded, "0"]
@@ -155,11 +156,11 @@ proc summaryLines*(
         let fastest = s.best.get
         let chosen = s.best(selectedOnly = true)
         tail = @[
-          duration(fastest.elapsed) & " " &
+          exactInterval(fastest.elapsed) & " " &
             dateText(int64(fastest.activity.startT), zone),
           (
             if chosen.isSome:
-            duration(chosen.get.elapsed) & " " &
+            exactInterval(chosen.get.elapsed) & " " &
               dateText(int64(chosen.get.activity.startT), zone)
             else: notRecorded
           ),
@@ -208,7 +209,7 @@ proc summaryLines*(
       for r in s.riders:
         inner.add @[
           $r.rank,
-          duration(r.elapsed),
+          exactInterval(r.elapsed),
           r.user & (if r.me: " (you)" else: ""),
           dateText(r.startT, zone),
         ]
@@ -220,7 +221,7 @@ proc summaryLines*(
           cmp(a.elapsed, b.elapsed)
       )
       for a in sorted:
-        inner.add @[$a.rank, duration(a.elapsed), activityLine(a.activity, zone)]
+        inner.add @[$a.rank, exactInterval(a.elapsed), activityLine(a.activity, zone)]
         chosen.add(
           if a.selected:
             @[selectedStyle]

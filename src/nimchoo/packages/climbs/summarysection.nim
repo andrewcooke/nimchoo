@@ -11,9 +11,9 @@ import ../fit/time
 import ../importer/describe
 import ../summary/[blocks, sections]
 import ../user/session
-import ./[attempts, chosen, describe, report]
+import ./[attempts, chosen, describe]
 
-import ../segments/places
+import ../ui/interval
 
 {.push raises: [].}
 
@@ -30,9 +30,9 @@ proc rowOf(c: ClimbOnRide, zone: Timezone): Line =
     (
       climbCells(c.climb) &
       @[
-        duration(c.elapsed),
+        exactInterval(c.elapsed),
         $c.rank & " of " & $c.total,
-        duration(c.best) & " " & dateText(UnixTime(c.bestStart), zone),
+        exactInterval(c.best) & " " & dateText(UnixTime(c.bestStart), zone),
       ]
     ).mapIt(plain(it)),
     selected = c.selected,
@@ -41,7 +41,7 @@ proc rowOf(c: ClimbOnRide, zone: Timezone): Line =
 proc lines(cs: seq[ClimbOnRide], zone: Timezone): seq[Line] =
   let first = cs[0]
   let more = (if cs.len > 1: ~", and {cs.len - 1} more" else: plain(""))
-  result.add ~"<em climbs> {cs.len}: {first.climb.name} {gainText(first.climb.gainM)} in {duration(first.elapsed)} ({first.rank} of {first.total})" &
+  result.add ~"<em climbs> {cs.len}: {first.climb.name} {gainText(first.climb.gainM)} in {exactInterval(first.elapsed)} ({first.rank} of {first.total})" &
     more
   result.add headingsLine(climbHeadings & @["time", "rank", "best"])
   for c in cs:

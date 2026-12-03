@@ -12,6 +12,8 @@ import ../ui/units
 import ../user/session
 import ./[kinds, places, ranks]
 
+import ../ui/interval
+
 {.push raises: [].}
 
 const placeHeadings = @["time", "12 months", "all time", "then"]
@@ -65,7 +67,7 @@ func lines(tables: seq[Table]): seq[Line] =
     result.add headingsLine(t.headings & placeHeadings)
     for (d, s) in t.rows:
       result.add rowLine(
-        d.cells.mapIt(plain(it)) & @[plain(duration(s.elapsed))] &
+        d.cells.mapIt(plain(it)) & @[plain(exactInterval(s.elapsed))] &
           s.placesOf.mapIt(placeCell(it)),
         selected = d.selected,
       )
