@@ -73,20 +73,18 @@ to what the data say.
 2. **A title line** from the subject, always at the top (for an activity, its describing line: date, sport, name, place).
    It is not a section, so it needs no place in an order.
 3. **Sections**, contributed by the packages that know them through a point per subject (so `nch summary climbs` can come
-   later): a name, and a form at one or more **levels** of detail, defined by `summary` by size (1: one line, the
-   essentials; 2: a few lines; 3: in full).  A form replaces the one before it (zones: a coloured bar, then a table); a
-   section with nothing at level 1 appears later; a section with nothing for this activity (no heart rate) offers nothing.
-   A new statistic is a new contribution: `summary` is not edited.
+   later): a name, and a block of styled lines whose ranks say what gives way when room is short (point 22; the levels
+   first agreed here were replaced by the ranks, 2026-12-03); a section with nothing for this activity (no heart rate)
+   offers nothing.  A new statistic is a new contribution: `summary` is not edited.
 4. **The order is the user's**: a list of section names in the profile, then the sections it does not name, by name.  The
-   one list is both the order on the screen and which win within a level.  (Levels are about size, which can be checked;
-   importance is the user's, so no contributor can claim it.)
-5. **Fitting the window** (the default): the level rises a step at a time, upgrading the sections in the user's order,
-   until the next form would not fit.  Sections left out end the page in a red "..." with their names; no minimum height.
+   one list is both the order on the screen and which win within a rank.
+5. **Fitting the window** (the default): by the ranks of the lines (point 22).  Sections left out end the page in a red
+   "..." with their names; no minimum height.
    The page is redrawn in place (as `ui/live` does the import's display: possible because it is never taller than the
-   window; it allows animation), and laid out again when the window is resized (`SIGWINCH`: its flag is module state, to
-   add to the guard's list).  We never manage scrolling.
+   window; it allows animation), and laid out again when the window is resized (`SIGWINCH`: it interrupts the wait for
+   a key, so no flag is kept).  We never manage scrolling.
 6. **Keys**: right, space or return the next activity, left the one before, `q` quits; it stops at the ends.
-7. **`--full`**, and output that is not a terminal: every section at its highest level, for every selected activity, printed
+7. **`--full`**, and output that is not a terminal: every line of every section, for every selected activity, printed
    once, one after another; the user scrolls back.
 8. **The profile** (`user`) becomes more important: the **heart-rate zones** move there from each `ff` model (they describe
    the person, beside the FTHR; time in zones is then one fact per ride, and the models make their impulse from the user's
@@ -119,10 +117,11 @@ to what the data say.
     things in a line; `summary` asks the subject (it is not a section).
 17. **Three levels** for now; the author will iterate over the details later.
 18. **A section's contract** (2026-12-03): its *read* (once an activity, from the database) gives a closure holding what it
-    read, typed only inside the section; called with the width (a hint), the closure gives up to three *forms*, one a
-    level, each a `seq[Line]` (or none).  What is shown is the section's; how and where is the view's: it chooses the
-    levels, stacks the sections, cuts a line wider than the window (so a section that ignores the hint cannot break the
-    page), pads, redraws, and handles the keys and the window's size.
+    read, typed only inside the section; called with the width (a hint), the closure gives its block (point 22).  What is
+    shown is the section's; how and where is the view's: it chooses the lines by rank, stacks the sections, cuts a line
+    wider than the window (so a section that ignores the hint cannot break the page), redraws, and handles the keys and
+    the window's size.  (Built first with three forms, one a level, replacing each other; the author found a table all or
+    nothing and the headline's style changing between levels, which led to point 22.)
 19. **The title** is the subject's pick label (`subject.Pick`: what `nch plot activity` lists), with the sport and the
     distance added, for every view.  The picks come in the selection's kept order (part A), for every view.
 20. **Keys** are read by `core/keys` (a key type: the arrows, a character, a resize; `core/ask` uses it too: in `core`
@@ -130,6 +129,28 @@ to what the data say.
     redrawn in place; on `q` the last page stays, the prompt below it.
 21. **The first sections**: `ride` (`activities`: distance, times, speed, tags), `climbs` (`climbs`); then `impulse` and
     `zones` (`ff`); then `--sections` in the profile.
+22. **A section's block, ranked by its styles** (the author, 2026-12-03, after trying the levels; marks of our own, `!`
+    and `?`, and markdown or djot were weighed and set aside: the styles already mean what the ranks need, `em` what to
+    read first, `hide` the bookkeeping).  A section gives one block of lines in the markup (`core/markup`), each ranked by
+    what it holds:
+    * **1**: a line with `<em ...>` (a headline);
+    * **2**: plain text (a footnote: no style of rank);
+    * **3**: a table: `<th a | b | <em c>>` (the headings) and `<tr x | y | z>` (a row), lines side by side that are
+      `th`/`tr` making one table, read into cells and drawn by `core/ruled` as every table is; a `tr` with no `th` above
+      it is a table without headings.  `|` divides cells only inside `th`/`tr` (`\|` is a bar).  A table ranks as a whole,
+      whatever its cells hold; its headings never show alone (they and the first row are kept together), and its rows give
+      way from the bottom.  `<select <tr ...>>` is a row in the selection's colour (`ruled`'s row styles).  A column whose
+      cells (not the heading, an empty or `-` cell) are all numbers (a sign, digits with `,`, a decimal part, a unit after:
+      `km`, `m`, `%`, `km/h`; a duration) is right-aligned: one format a kind of value (`ui/units`) lines the points up,
+      so decimals need nothing more; to be the rule of every table later (a test can compare the hand-picked columns);
+    * **4**: a line with `<hide ...>` (an aside); `em` wins over `hide` in a line with both.
+
+    The lines are placed rank by rank, each round-robin across the sections in the user's order (one line, or a table's
+    first heading and row, a section a round), a line that does not fit skipped (its section keeps its turn); what is
+    placed is shown where it was written.  **Blank lines** are shown only with `--full` or when everything else fits;
+    `<em >`, `<tr >` and `<hide >` (a style with nothing in it) are blank lines of ranks 1, 3 and 4, kept as their rank
+    is.  Blank lines side by side are one, across sections too.  The consequence, accepted: a line is important if and only
+    if it has `em` in it.
 
 **To build, as each is ready** (which sections exist, not their order on the page):
 
