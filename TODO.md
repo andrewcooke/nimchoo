@@ -149,6 +149,10 @@ When something here is done, delete it (in the same commit).  Design steps are d
 * **`ff`**: a form column (fitness minus fatigue).
 * **More climb features**: the elevation profile of a climb, the lead/lag comparison, the near-miss report, `exclude`, a way to retire many climbs
   (auto-retire of duplicates was tried and dropped: it retired long climbs into shorter near copies).
+* **The activity of a climb's best effort** (the author, 2026-12-03): find the activity with the top-ranked effort on a
+  given climb (to select it, see it in the summary or on the map).  `nch activities --climbs NAME` already finds the rides
+  that went up it; what is missing is ordering or limiting them by their time on it (a sort key, `--sort climb-time`
+  with `--first 1`?, or from `nch climbs`, whose verbose rows list the attempts).  To discuss.
 * **Per-sport threshold heart rate and models**, if wanted.
 * **Versions** (dev/HISTORY.md, Task 11): when the version number changes; tie it to releases and the end of squashing.
 * **Tab completion**: zsh (`--install-completion zsh`: its own directory and mechanism), if wanted; `--edit NAME` for the other plural
