@@ -37,6 +37,14 @@ func withAlts(names: openArray[string]): seq[string] =
   for n in names:
     result.add altPrefix & n
 
+const
+  headingsStyle* = "th"
+    ## a table's headings written in markup (`<th climb | gain/m>`): not drawn, read into cells (`summary/blocks`)
+  rowStyle* = "tr" ## a table's row written in markup (`<tr Farellones | +1211>`)
+  tableStyles* = [headingsStyle, rowStyle]
+  cellEnd* = "|"
+    ## (the style of the empty span that a `|` inside `th` or `tr` leaves in the markup's line, between two cells)
+
 const programStyles* = withAlts(baseStyles)
   ## the styles the program uses, each for one thing, and the `alt` version of each: the names in the code are checked
   ## against these

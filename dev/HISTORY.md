@@ -4,6 +4,17 @@ The finished tasks and the reasoning behind decisions, as TODO.md held them unti
 became open work only).  **Not current guidance**: names of commands, files and modules here are those of their
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.
 
+## The summary's sections as blocks ranked by their styles, tables in the markup (2026-12-03)
+
+After trying the three levels (a table all or nothing, a headline's style changing with the room), the author redesigned
+a section's contract (dev/summary.md, F 22; marks of our own, `!` and `?`, and markdown or djot were weighed first).  A
+section gives one block of lines in the markup; a line ranks by its styles (`em` 1, plain 2, a table 3, `hide` 4, a
+blank line with no style only when everything else fits), and the view places the pieces rank by rank, round-robin
+across the sections, so that a section of many headlines does not keep another out and a table's rows give way from the
+bottom.  The markup gained tables, `<th a | b>` and `<tr x | y>` (`|` ends a cell inside them, `\|` is a bar), and
+empty styles (`<em >`, a blank line that keeps its rank).  Columns of numbers are found and aligned to the right by
+the view, which is why units moved to the headings first (the entry below).
+
 ## Units in the headings of tables, not in their cells (2026-12-03)
 
 Asked while designing the summary's tables (dev/summary.md, F 22, which will right-align columns of numbers by

@@ -1,16 +1,15 @@
 ## The climbs of a ride, as a section of the summary of an activity (`summary/sections`): every climb the ride went up, the
 ## selected climbs first and in the selection's colour (dev/summary.md, F 11), then the others, the biggest first; each the
-## standard way (`describe`), with the ride's time on it and where that time ranks among the user's own attempts.  Level
-## 1: how many, and the first; level 2: a table; level 3: the table with the user's best time (the rank says how many).
+## standard way (`describe`), with the ride's time on it, where that time ranks among the user's own attempts, and the
+## user's best.  The headline says how many, and the first; then a table, its rows given way from the bottom.
 
 import std/[algorithm, options, sequtils, sets, times]
-import ../../core/[errors, extension, ids, line, ruled]
+import ../../core/[errors, extension, ids, line]
 import ../../core/markup
 import ../db/store
 import ../fit/time
 import ../importer/describe
-import ../summary/sections
-import ../ui/vocabulary
+import ../summary/[blocks, sections]
 import ../user/session
 import ./[attempts, chosen, describe, report]
 
@@ -24,42 +23,27 @@ type ClimbOnRide = object ## a climb of the ride, and how the ride did on it
   best: float ## the user's fastest, seconds
   bestStart: int64 ## when the ride of the fastest began (Unix seconds)
 
-proc rowOf(c: ClimbOnRide, full: bool, zone: Timezone): seq[Line] =
-  result = climbCells(c.climb).mapIt(plain(it))
-  result.add plain(duration(c.elapsed))
-  result.add plain($c.rank & " of " & $c.total)
-  if full:
-    result.add plain(duration(c.best) & " " & dateText(UnixTime(c.bestStart), zone))
+proc rowOf(c: ClimbOnRide, zone: Timezone): Line =
+  rowLine(
+    (
+      climbCells(c.climb) &
+      @[
+        duration(c.elapsed),
+        $c.rank & " of " & $c.total,
+        duration(c.best) & " " & dateText(UnixTime(c.bestStart), zone),
+      ]
+    ).mapIt(plain(it)),
+    selected = c.selected,
+  )
 
-proc forms(cs: seq[ClimbOnRide], width: int, zone: Timezone): Forms =
+proc lines(cs: seq[ClimbOnRide], zone: Timezone): seq[Line] =
   let first = cs[0]
   let more = (if cs.len > 1: ~", and {cs.len - 1} more" else: plain(""))
-  result[0] = some(
-    @[
-      ~"<em climbs> {cs.len}: {first.climb.name} {gainText(first.climb.gainM)} in {duration(first.elapsed)} ({first.rank} of {first.total})" &
-        more
-    ]
-  )
-  let styles = cs.mapIt(
-    if it.selected:
-      @[selectedStyle]
-    else:
-      @[]
-  )
-  for (level, full) in [(1, false), (2, true)]:
-    var header = climbHeadings & @["time", "rank"]
-    if full:
-      header.add "best"
-    result[level] = some(
-      ruled(
-        header,
-        cs.mapIt(rowOf(it, full, zone)),
-        room(width),
-        right = {1, 2, 3, 4, 5, 6},
-        rowStyles = styles,
-        alternate = false,
-      )
-    )
+  result.add ~"<em climbs> {cs.len}: {first.climb.name} {gainText(first.climb.gainM)} in {duration(first.elapsed)} ({first.rank} of {first.total})" &
+    more
+  result.add headingsLine(climbHeadings & @["time", "rank", "best"])
+  for c in cs:
+    result.add rowOf(c, zone)
 
 proc read(st: Session, id: int64): Option[Drawn] {.nimcall, raises: [StoreError].} =
   let ids = climbsOfActivities(st, @[ActivityId(id)])
@@ -90,8 +74,8 @@ proc read(st: Session, id: int64): Option[Drawn] {.nimcall, raises: [StoreError]
   ) # (stable: the biggest first within each)
   let zone = local()
   some(
-    proc(width: int): Forms =
-      forms(cs, width, zone)
+    proc(width: int): seq[Line] =
+      lines(cs, zone)
   )
 
 proc contribution*(): Contribution =

@@ -40,6 +40,33 @@ suite "ui markup: reading":
     check parseMarkup("\\<x\\> a\\\\b") == @[@[piece("<x> a\\b")]]
     check parseMarkup("<em \\>>") == @[@[piece(">", "em")]]
 
+  test "in th and tr a bar ends a cell (an empty span), \\| is a bar; elsewhere a bar is a bar":
+    check parseMarkup("<tr a | <em b>>") ==
+      @[
+        @[
+          piece("a ", "tr"),
+          piece("", "tr", "|"),
+          piece(" ", "tr"),
+          piece("b", "tr", "em"),
+        ]
+      ]
+    check parseMarkup("<th a \\| b>") == @[@[piece("a | b", "th")]]
+    check parseMarkup("a | b") == @[@[piece("a | b")]]
+    check parseMarkup("<tr `a|b`>") ==
+      @[@[piece("a|b", "tr", "code")]] # (literal text is literal)
+    check (~"<select <tr x | {1}>>") ==
+      @[
+        piece("x ", "select", "tr"),
+        piece("", "select", "tr", "|"),
+        piece(" 1", "select", "tr"),
+      ]
+
+  test "a style with nothing in it is an empty span in it: a blank line that keeps its style":
+    check parseMarkup("<em >") == @[@[piece("", "em")]]
+    check parseMarkup("<em <hide >>") == @[@[piece("", "em", "hide")]]
+    check (~"<tr >") == @[piece("", "tr")]
+    check parseMarkup("<em a>") == @[@[piece("a", "em")]]
+
   test "markup that cannot be read is refused, with where":
     check problem("a > b") == "at 3: this > closes no style (write \\> for a >)"
     check problem("a <em b") == "at 3: <em is not closed"

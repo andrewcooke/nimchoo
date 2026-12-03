@@ -115,7 +115,7 @@ to what the data say.
     zones is worked out when shown, at first (one pass over one ride's heart rate); stored only if a measurement says so.
 16. **The title line** is a field of the subject's registration (`subject/subjects.Subject`): how to describe one of its
     things in a line; `summary` asks the subject (it is not a section).
-17. **Three levels** for now; the author will iterate over the details later.
+17. **Three levels** for now; the author will iterate over the details later.  (Replaced by point 22.)
 18. **A section's contract** (2026-12-03): its *read* (once an activity, from the database) gives a closure holding what it
     read, typed only inside the section; called with the width (a hint), the closure gives its block (point 22).  What is
     shown is the section's; how and where is the view's: it chooses the lines by rank, stacks the sections, cuts a line
@@ -140,9 +140,13 @@ to what the data say.
       it is a table without headings.  `|` divides cells only inside `th`/`tr` (`\|` is a bar).  A table ranks as a whole,
       whatever its cells hold; its headings never show alone (they and the first row are kept together), and its rows give
       way from the bottom.  `<select <tr ...>>` is a row in the selection's colour (`ruled`'s row styles).  A column whose
-      cells (not the heading, an empty or `-` cell) are all numbers (a sign, digits with `,`, a decimal part, a unit after:
-      `km`, `m`, `%`, `km/h`; a duration) is right-aligned: one format a kind of value (`ui/units`) lines the points up,
-      so decimals need nothing more; to be the rule of every table later (a test can compare the hand-picked columns);
+      cells (not the heading, an empty or `-` cell) are all numbers (a sign, digits with `,`, a decimal part; a duration;
+      `2 of 31`, `2/107`: `summary/blocks.isNumber`) is right-aligned: one format a kind of value (`ui/units`) lines the
+      points up, so decimals need nothing more.  The unit is in the heading (`distance/km`, `gradient/%`: the author,
+      2026-12-03, for every table, with `ruled` refusing `5.5km` in a right-aligned cell), but for a duration's.  To be
+      the rule of every table later (a test can compare the hand-picked columns).  Built 2026-12-03: `summary/blocks`
+      reads a block, `summary/layout` places it; a table's lines are made from a list by `headingsLine` and `rowLine`
+      (one list of headings, `climbHeadings`, for every table of climbs);
     * **4**: a line with `<hide ...>` (an aside); `em` wins over `hide` in a line with both.
 
     The lines are placed rank by rank, each round-robin across the sections in the user's order (one line, or a table's

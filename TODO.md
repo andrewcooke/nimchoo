@@ -14,7 +14,7 @@ When something here is done, delete it (in the same commit).  Design steps are d
    itself (`summary`?), one activity at a time, the keys moving through the selection, its sections contributed by the
    packages.  Suggested order: A, F with what exists, B, C and E, D.  Questions in the note.
    Done (2026-12-03): the profile's ceiling and zones; `nch summary` with the sections `ride` and `climbs`
-   (dev/summary.md, F 18-21).  Next: the sections `impulse` and `zones` (`ff`), then `users --edit --sections NAME...` and
+   (dev/summary.md, F 18-21), the sections' blocks ranked by their styles, with tables in the markup (F 22).  Next: the sections `impulse` and `zones` (`ff`), then `users --edit --sections NAME...` and
    `--clear-sections` (the order), then the statistics (B; "the shape of an activity stored at import" belongs there),
    best times over distances with their rankings (C, E), then segments (D), with what goes with them.  Then:
 2. **The shape of an activity stored at import** (idea): `names/shape.nim` computes the kind, the furthest distance, the

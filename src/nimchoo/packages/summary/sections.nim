@@ -4,9 +4,9 @@
 ##
 ## A section is two steps (dev/summary.md, F 10 and 18).  Its `read` takes what it needs of one thing from the database,
 ## once (the slow part), and gives a closure that holds it, typed only inside the section.  Called with a width (a hint:
-## the view cuts what is wider), the closure gives the section's *forms*: up to three, one a level of detail (1, one line,
-## the essentials; 2, a few lines; 3, in full), each replacing the one before; a level with no form is none (a section
-## with nothing at level 1 appears later).  What is shown is the section's; how and where is the view's.
+## the view cuts what is wider), the closure gives the section's *block*: lines in the markup, each ranked by its styles
+## (a headline in `em`, plain text, a table in `th` and `tr`, an aside in `hide`: `blocks`), of which the view shows what
+## fits, the most important first.  What is shown is the section's; how and where is the view's.
 
 import std/options
 import ../../core/[errors, extension, line]
@@ -15,14 +15,9 @@ import ../user/session
 
 {.push raises: [].}
 
-const levels* = 3 ## how many levels of detail a section may have a form at
-
 type
-  Forms* = array[levels, Option[seq[Line]]]
-    ## a section's forms: [0] at level 1 (one line), [1] at level 2 (a few), [2] at level 3 (in full); none: no form there
-
-  Drawn* = proc(width: int): Forms {.closure, raises: [].}
-    ## the forms of what was read, for a width (a hint)
+  Drawn* = proc(width: int): seq[Line] {.closure, raises: [].}
+    ## the block of what was read, for a width (a hint)
 
   ReadSection* =
     proc(st: Session, id: int64): Option[Drawn] {.nimcall, raises: [StoreError].}

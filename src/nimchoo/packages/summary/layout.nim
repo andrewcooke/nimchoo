@@ -1,76 +1,131 @@
-## What a page of the summary holds: the title, then the sections at the levels that fit the window.  Pure: the forms and
-## the size of the window are given.
+## What a page of the summary holds: the title, then what fits of the sections' blocks (`blocks`), each piece where its
+## section wrote it.  Pure: the blocks and the size of the window are given.
 ##
-## Fitting (dev/summary.md, F 5): every section starts out not shown; the level rises a step at a time, and at each level
-## the sections are upgraded in the user's order (a section's form there replacing the one it had), until the next form
-## would not fit.  The sections left out end the page in a line of their names ("... zones, impulse", in `bad`); room for
-## it is kept while any is left out.  Every line is cut to the width.  `full` is every section at its highest level, for
-## output that is read after (`--full`, a pipe).
+## Fitting (dev/summary.md, F 22): the pieces are placed rank by rank, each rank round-robin across the sections in the
+## user's order: a section's turn places its next piece of the rank (a line, or the next row of a table: its headings come
+## with its first row), and a piece that does not fit is passed over (the section keeps its turn; a table that has no
+## room for another row has its last).  Blank lines with no style (and the one between two sections) are placed only when
+## everything else is; blank lines side by side are one.  The sections with nothing shown end the page in a line of
+## their names (in `bad`), room for which is kept while any is left out.  Every line but a table's is cut to the width
+## (a table's last column is wrapped).  `full` is everything, for output that is read after (`--full`, a pipe).
 
-import std/[options, strutils]
-import ../../core/[line, markup]
-import ./sections
+import std/[sequtils, strutils]
+import ../../core/[line, markup, ruled]
+import ./blocks
 
 {.push raises: [].}
 
-type Shown* = object ## a section's forms for this page
-  name*: string
-  forms*: Forms
+type
+  Shown* = object ## a section's block for this page
+    name*: string
+    pieces*: seq[Piece]
 
-func height(forms: Forms, level: int): int =
-  ## How many lines a section takes at `level` (0: not shown).
-  if level == 0:
-    0
-  else:
-    forms[level - 1].get.len
+  Placed = seq[seq[int]]
+    ## of each piece of each section, how much is placed: 0 or 1 of a line, the rows of a table
 
-func highest(forms: Forms): Option[seq[Line]] =
-  for k in countdown(levels - 1, 0):
-    if forms[k].isSome:
-      return forms[k]
+func size(p: Piece): int =
+  case p.kind
+  of bkLine, bkBlank: 1
+  of bkTable: p.rows.len
 
-func levelsFitting*(sections: seq[Shown], room: int): seq[int] =
-  ## The level of each section (0: left out) on a page with `room` lines below the title.
-  result = newSeq[int](sections.len)
-  var used = 0
-  proc waiting(levels: seq[int]): bool =
-    ## whether a section that has something to show is left out (and so needs the last line)
-    for i, s in sections:
-      if levels[i] == 0 and highest(s.forms).isSome:
-        return true
+func tableLines(p: Piece, rows: int, room: Room): seq[Line] =
+  let styles = p.rowStyles[0 ..< rows]
+  let headings =
+    if p.headings.len > 0:
+      p.headings
+    else:
+      newSeq[Line](p.rows[0].len)
+  ruledRows(
+    headings,
+    p.rows[0 ..< rows],
+    room,
+    right = numberColumns(p.rows),
+    rowStyles = styles,
+    alternate = styles.allIt(it.len == 0),
+  )
+    .mapIt(it.line)
 
-  for level in 1 .. levels:
-    for i, s in sections:
-      if s.forms[level - 1].isNone:
-        continue
-      var tried = result
-      tried[i] = level
-      let usedThen = used - height(s.forms, result[i]) + height(s.forms, level)
-      if usedThen + (if waiting(tried): 1 else: 0) > room:
-        return
-      result = tried
-      used = usedThen
+func assembled(
+    title: Line, sections: seq[Shown], placed: Placed, room: Room, cut: bool
+): seq[Line] =
+  ## The page as placed: blank lines side by side are one, and none ends it.
+  func put(lines: var seq[Line], l: Line) =
+    if l.len == 0 and lines.len > 0 and lines[^1].len == 0:
+      return
+    lines.add(
+      if cut:
+        l.truncated(room.columns)
+      else:
+        l
+    )
 
-func page*(title: Line, sections: seq[Shown], width, height: int): seq[Line] =
-  ## The page for a window `width` columns wide and `height` lines high: the title, the sections that fit, and the names
-  ## of those left out.
-  result.add title.truncated(width)
-  let chosen = levelsFitting(sections, height - 1)
-  var left: seq[string]
+  result.put title
   for i, s in sections:
-    if chosen[i] > 0:
-      for l in s.forms[chosen[i] - 1].get:
-        result.add l.truncated(width)
-    elif highest(s.forms).isSome:
-      left.add s.name
-  if left.len > 0:
-    let names = left.join(", ")
-    result.add (~"<bad ... {names}>").truncated(width)
+    for j, p in s.pieces:
+      let n = placed[i][j]
+      if n == 0:
+        continue
+      case p.kind
+      of bkLine:
+        result.put p.line
+      of bkBlank:
+        result.put newSeq[Span]()
+      of bkTable:
+        for l in tableLines(p, n, room):
+          result.put l
+  while result.len > 1 and result[^1].len == 0:
+    result.setLen(result.len - 1)
 
-func full*(title: Line, sections: seq[Shown]): seq[Line] =
-  ## Every section at its highest level, under the title.
-  result.add title
-  for s in sections:
-    let f = highest(s.forms)
-    if f.isSome:
-      result.add f.get
+func separated(sections: seq[Shown]): seq[Shown] =
+  ## The sections with a blank line between each two (one of rank `spare`).
+  for i, s in sections:
+    result.add s
+    if i > 0:
+      result[^1].pieces = @[Piece(rank: spare, kind: bkBlank)] & s.pieces
+
+func leftOut(sections: seq[Shown], placed: Placed): seq[string] =
+  ## The sections with something to show and nothing shown.
+  for i, s in sections:
+    if s.pieces.anyIt(it.kind != bkBlank) and placed[i].allIt(it == 0):
+      result.add s.name
+
+func leftLine(names: seq[string]): Line =
+  let joined = names.join(", ")
+  ~"<bad ... {joined}>"
+
+func page*(title: Line, sections: seq[Shown], room: Room, height: int): seq[Line] =
+  ## The page for a window `room.columns` wide and `height` lines high: the title, what fits of the sections, and the
+  ## names of those left out.
+  let ss = separated(sections)
+  var placed: Placed = ss.mapIt(newSeq[int](it.pieces.len))
+  var passed = ss.mapIt(newSeq[bool](it.pieces.len))
+  func fits(placed: Placed): bool =
+    let left = leftOut(ss, placed)
+    assembled(title, ss, placed, room, true).len + (if left.len > 0: 1 else: 0) <= height
+
+  for rank in ranks:
+    if rank == spare and passed.anyIt(it.anyIt(it)):
+      break # (blank lines only when everything else is shown)
+    var moved = true
+    while moved:
+      moved = false
+      for i, s in ss:
+        for j, p in s.pieces:
+          if p.rank != rank or passed[i][j] or placed[i][j] == p.size:
+            continue
+          var tried = placed
+          inc tried[i][j]
+          if fits(tried):
+            placed = tried
+            moved = true
+            break # (the section's turn)
+          passed[i][j] = true
+  result = assembled(title, ss, placed, room, true)
+  let left = leftOut(ss, placed)
+  if left.len > 0:
+    result.add leftLine(left).truncated(room.columns)
+
+func full*(title: Line, sections: seq[Shown], room: Room): seq[Line] =
+  ## Everything, under the title (a table's last column wrapped to the room; nothing else cut).
+  let ss = separated(sections)
+  assembled(title, ss, ss.mapIt(it.pieces.mapIt(it.size)), room, false)

@@ -2,8 +2,13 @@
 ## opens a style, named by the word after it and ended by one space; the matching `>` closes it.  (Angle brackets, as they
 ## are rare in the program's text; `[` is in every synopsis.)  Text between backticks is literal text: `` `nch climbs` `` is
 ## exactly `<code nch climbs>`.  Styles nest, and a nested one changes only the attributes it gives (`core/theme.nim`);
-## `<default ...>` goes back to the look of plain text, whatever is around it.  A backslash before `<`, `>`, a backtick or a
-## backslash is that character.
+## `<default ...>` goes back to the look of plain text, whatever is around it.  A backslash before `<`, `>`, a backtick, `|`
+## or a backslash is that character.
+##
+## **Tables**: `<th a | b>` is a table's headings and `<tr x | y>` a row (`line.tableStyles`): inside them a `|` ends a cell
+## (it leaves an empty span in `line.cellEnd`), and `\|` is a bar (a backslash before `|` is a bar anywhere).  They are
+## not drawn: a view reads the lines into a table (`summary/blocks`).  A style with nothing in it (`<em >`) is an empty
+## span in it: a blank line that keeps its style (the summary ranks lines by them).
 ##
 ## A style may run over a newline: the text is read into lines (`style.Line`), and each span carries its styles, so a line
 ## is drawn on its own (it starts from nothing and ends with a reset), and can be cut or printed without the next.
@@ -11,7 +16,7 @@
 ## Reading the markup needs no theme, and every style name is checked against `programStyles` when the program is compiled
 ## (a name no theme defines changes nothing when drawn).
 
-import std/[macros, strformat, strutils, sugar]
+import std/[macros, sequtils, strformat, strutils, sugar]
 import ./[errors, line, theme]
 
 {.push raises: [].}
@@ -28,8 +33,8 @@ func style*(s: StyleName): StyleName =
 func parseMarkup*(text: string): seq[Line] {.raises: [MarkupError].} =
   ## The lines of `text`.
   result = @[newSeq[Span]()]
-  var open: seq[tuple[name: string, at: int, tick: bool]]
-    # (tick: opened by a backtick, which closes it)
+  var open: seq[tuple[name: string, at: int, tick: bool, before: (int, int)]]
+    # (tick: opened by a backtick, which closes it; before: how many lines and spans there were when it was opened)
   var buffer = ""
   template flush() =
     if buffer.len > 0:
@@ -43,12 +48,12 @@ func parseMarkup*(text: string): seq[Line] {.raises: [MarkupError].} =
   while i < text.len:
     case text[i]
     of '\\':
-      if i + 1 < text.len and text[i + 1] in {'<', '>', '\\', '`'}:
+      if i + 1 < text.len and text[i + 1] in {'<', '>', '\\', '`', '|'}:
         buffer.add text[i + 1]
         i += 2
       else:
         raiseMarkup(
-          "a backslash goes only before <, >, ` or \\ (write \\\\ for a backslash)",
+          "a backslash goes only before <, >, `, | or \\ (write \\\\ for a backslash)",
           i + 1,
         )
     of '`':
@@ -56,7 +61,7 @@ func parseMarkup*(text: string): seq[Line] {.raises: [MarkupError].} =
       if open.len > 0 and open[^1].tick:
         discard open.pop()
       else:
-        open.add (codeStyle, i + 1, true)
+        open.add (codeStyle, i + 1, true, (result.len, result[^1].len))
       inc i
     of '<':
       var j = i + 1
@@ -76,7 +81,7 @@ func parseMarkup*(text: string): seq[Line] {.raises: [MarkupError].} =
           fmt"the name of a style is followed by a space: <{name} text>", j + 1
         )
       flush()
-      open.add (name, i + 1, false)
+      open.add (name, i + 1, false, (result.len, result[^1].len))
       i = j + 1
     of '>':
       if open.len == 0:
@@ -87,7 +92,17 @@ func parseMarkup*(text: string): seq[Line] {.raises: [MarkupError].} =
           i + 1,
         )
       flush()
+      if open[^1].before == (result.len, result[^1].len):
+        # nothing in it: an empty span in its styles (a blank line that keeps them)
+        result[^1].add Span(styles: open.mapIt(anyStyle(it.name)))
       discard open.pop()
+      inc i
+    of '|':
+      if open.anyIt(it.name in tableStyles) and not open.anyIt(it.tick):
+        flush()
+        result[^1].add Span(styles: open.mapIt(anyStyle(it.name)) & anyStyle(cellEnd))
+      else:
+        buffer.add '|'
       inc i
     of '\n':
       flush()
@@ -161,7 +176,7 @@ macro `~`*(literal: string{lit}): Line =
           error("~: cannot read the style {" & exprs[k] & "}", literal)
         names.add newCall(ident"style", e)
         continue
-      if $s notin programStyles:
+      if $s notin programStyles and $s notin tableStyles and $s != cellEnd:
         error(
           "~: there is no style '" & $s & "' (the program uses " &
             programStyles.join(", ") & ")",

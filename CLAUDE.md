@@ -129,8 +129,8 @@ describing itself (packages, `--points`, `--graph`; `nch db` shows the tables, `
   again from the data as they are on every request; the page is the default and `--file` writes the files only (the web
   options are done once for every view: `web/view`).  `summary [SUBJECT]` is the view in the terminal: the selected things
   one at a time, in the selection's order (the keys move), each with the sections the packages contribute
-  (`summary/sections`: a section reads once a thing, then gives up to three forms for a width; the view fits them to the
-  window: dev/summary.md, part F).
+  (`summary/sections`: a section reads once a thing, then gives a block of lines in the markup, ranked by their styles,
+  tables in `<th ...>`/`<tr ...>`; the view places what fits, rank by rank round the sections: dev/summary.md, F 22).
 * **commands about things outside the database are singular**: `map`, `plot`, `calendar`, `summary`, `fit`, `log`, `cache`, `db`; and `import`,
   which reads files into it.
 * nothing is kept for backward compatibility: there is one user.

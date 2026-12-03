@@ -1,47 +1,88 @@
-import std/[options, sequtils, unittest]
-import nimchoo/core/line
-import nimchoo/packages/summary/[layout, sections]
+import std/[sequtils, strutils, unittest]
+import nimchoo/core/[line, markup]
+import nimchoo/packages/summary/[blocks, layout]
 
-func lines(prefix: string, n: int): seq[Line] =
-  for k in 1 .. n:
-    result.add plain(prefix & $k)
-
-func shown(name: string, heights: array[3, int]): Shown =
-  ## A section whose form at each level has that many lines ("name.level.k"; 0: no form there).
-  result.name = name
-  for level in 0 ..< 3:
-    if heights[level] > 0:
-      result.forms[level] = some(lines(name & "." & $(level + 1) & ".", heights[level]))
+func shown(name: string, lines: seq[Line]): Shown =
+  Shown(name: name, pieces: blockOf(lines))
 
 func texts(ls: seq[Line]): seq[string] =
   ls.mapIt(it.text)
 
 let title = plain("title")
+let wide = room(80)
+
+func table(prefix: string, n: int): seq[Line] =
+  ## A table of `n` rows ("p1" ...), with headings.
+  result.add ~"<th name | n>"
+  for k in 1 .. n:
+    result.add ~"<tr {prefix}{k} | {k}>"
 
 suite "summary: fitting the window":
-  test "with room, every section at its highest level, in order":
-    let p = page(title, @[shown("a", [1, 2, 3]), shown("b", [1, 0, 2])], 80, 20)
-    check p.texts == @["title", "a.3.1", "a.3.2", "a.3.3", "b.3.1", "b.3.2"]
-  test "the levels rise in the sections' order until the next form does not fit; those left out are named":
-    # room 5 below the title: a1 b1 c1 (3), a2 (+1: 4), b2 would be 5 lines and fits ...
-    let ss = @[shown("a", [1, 2, 4]), shown("b", [1, 2, 0]), shown("c", [1, 3, 0])]
-    check page(title, ss, 80, 6).texts ==
-      @["title", "a.2.1", "a.2.2", "b.2.1", "b.2.2", "c.1.1"]
-    # ... and with one line less, b stays at level 1: the next form, c's at level 2, is not tried
-    check page(title, ss, 80, 5).texts == @["title", "a.2.1", "a.2.2", "b.1.1", "c.1.1"]
-  test "a section left out is named on the last line, and room is kept for it":
-    let ss = @[shown("a", [2, 0, 0]), shown("b", [1, 0, 0]), shown("c", [1, 0, 0])]
-    let p = page(title, ss, 80, 4)
-    check p.texts == @["title", "a.1.1", "a.1.2", "... b, c"]
+  test "with room, everything, in order, a blank line between the sections":
+    let ss = @[shown("a", @[~"<em a>", plain("a text")]), shown("b", @[~"<em b>"])]
+    check page(title, ss, wide, 20).texts == @["title", "a", "a text", "", "b"]
+  test "headlines first, round the sections, then plain text, then tables, then asides":
+    let ss = @[
+      shown("a", @[~"<em a1>", plain("a2"), ~"<hide a4>"]),
+      shown("b", @[~"<em b1>", plain("b2")] & table("r", 2)),
+    ]
+    check page(title, ss, wide, 3).texts == @["title", "a1", "b1"]
+    check page(title, ss, wide, 5).texts == @["title", "a1", "a2", "b1", "b2"]
+    # a table's headings come with its first row (the rule under them too)
+    check page(title, ss, wide, 8).texts ==
+      @[
+        "title", "a1", "a2", "b1", "b2", "name │ n", "─────┼──",
+        "r1   │ 1",
+      ]
+    check page(title, ss, wide, 10).texts ==
+      @[
+        "title", "a1", "a2", "a4", "b1", "b2", "name │ n", "─────┼──",
+        "r1   │ 1", "r2   │ 2",
+      ]
+  test "round-robin: many headlines in one section do not keep another out":
+    let ss =
+      @[shown("a", @[~"<em a1>", ~"<em a2>", ~"<em a3>"]), shown("b", @[~"<em b1>"])]
+    check page(title, ss, wide, 3).texts == @["title", "a1", "b1"]
+  test "a table's rows give way from the bottom, and its headings never show alone":
+    let ss = @[shown("a", table("r", 5))]
+    check page(title, ss, wide, 5).texts ==
+      @["title", "name │ n", "─────┼──", "r1   │ 1", "r2   │ 2"]
+    check page(title, @[shown("a", table("r", 5)), shown("b", @[~"<em b>"])], wide, 3).texts ==
+      @["title", "b", "... a"]
+  test "a line that does not fit is passed over, and the section keeps its turn":
+    let ss = @[shown("a", table("r", 1) & @[plain("a2")])]
+    check page(title, ss, wide, 2).texts == @["title", "a2"]
+  test "blank lines only when everything else is shown; side by side they are one":
+    let ss = @[
+      shown("a", @[~"<em a>", plain(""), plain(""), plain("a2")]),
+      shown("b", @[~"<em b>"]),
+    ]
+    check page(title, ss, wide, 10).texts == @["title", "a", "", "a2", "", "b"]
+    check page(title, ss, wide, 4).texts == @["title", "a", "a2", "b"]
+  test "a blank line in a style is placed with its rank":
+    let ss = @[shown("a", @[~"<em a>", ~"<em >", plain("a2"), plain("")])]
+    check page(title, ss, wide, 4).texts == @["title", "a", "", "a2"]
+    check page(title, ss, wide, 3).texts ==
+      @["title", "a"]
+        # (the blank is placed first, with its rank, and then a2 has no room; a page does not end in a blank)
+  test "the sections left out are named on the last line, in bad, and room is kept for it":
+    let ss = @[
+      shown("a", @[~"<em a1>", ~"<em a2>"]),
+      shown("b", table("r", 1)),
+      shown("c", table("s", 1)),
+    ]
+    let p = page(title, ss, wide, 4)
+    check p.texts == @["title", "a1", "a2", "... b, c"]
     check $p[^1][0].styles[0] == "bad"
-  test "a section with nothing at level 1 comes in at level 2":
-    let ss = @[shown("a", [1, 1, 0]), shown("b", [0, 1, 0])]
-    check page(title, ss, 80, 10).texts == @["title", "a.2.1", "b.2.1"]
   test "every line is cut to the width":
-    let long = Shown(
-      name: "x", forms: [some(@[plain("0123456789")]), none(seq[Line]), none(seq[Line])]
-    )
-    check page(plain("a long title"), @[long], 6, 10).texts == @["a lon…", "01234…"]
-  test "full: every section at its highest level, nothing cut":
-    check full(title, @[shown("a", [1, 2, 0]), shown("b", [0, 0, 1])]).texts ==
-      @["title", "a.2.1", "a.2.2", "b.3.1"]
+    check page(
+      plain("a long title"), @[shown("x", @[plain("0123456789")])], room(6), 10
+    ).texts == @["a lon…", "01234…"]
+  test "a column of numbers is aligned to the right":
+    let ss = @[shown("a", @[~"<th name | km>", ~"<tr a | 5.5>", ~"<tr b | 12.0>"])]
+    check page(title, ss, wide, 10).texts[^2 .. ^1] ==
+      @["a    │  5.5", "b    │ 12.0"]
+  test "full: everything, nothing cut":
+    let ss =
+      @[shown("a", @[~"<em a>", plain("0123456789")]), shown("b", @[~"<hide b>"])]
+    check full(title, ss, room(6)).texts == @["title", "a", "0123456789", "", "b"]

@@ -43,7 +43,7 @@ proc shown(s: Session): seq[string] =
   var picks: seq[Pick]
   s.reading:
     picks = c.pick(s)
-  fullLines(s, c, picks, 100).mapIt(it.text)
+  fullLines(s, c, picks, room(100)).mapIt(it.text)
 
 suite "nch summary: the command line":
   test "a subject, and --full":

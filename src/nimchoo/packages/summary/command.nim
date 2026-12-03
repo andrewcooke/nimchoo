@@ -1,6 +1,6 @@
 ## `nch summary [SUBJECT]`: the selected things of a subject (by default the activities), one at a time, in the terminal: a
 ## title (the thing as the subject says it: `subject.Pick`), then the sections the packages that know it contribute
-## (`summary/sections`), each at the level of detail that fits the window (`layout`).  The keys move through the selection
+## (`summary/sections`), what fits the window of each, the most important first (`layout`).  The keys move through the selection
 ## in its kept order: right, space or Enter the next, left the one before, `q` quits; the page is laid out again when the
 ## window is resized.  With `--full`, or when the output is not a terminal, every section in full for every thing, printed
 ## one after another.  The sections are in the order of their names (dev/summary.md, F 13).
@@ -12,7 +12,7 @@ import ../subject/[subjects, views]
 import ../db/store
 import ../user/session
 import ../util/args/[args, usage]
-import ./[layout, params, screen, sections]
+import ./[blocks, layout, params, screen, sections]
 
 {.push raises: [].}
 
@@ -118,23 +118,24 @@ proc readSections(
 
 proc shownAt(drawn: seq[(string, Drawn)], width: int): seq[Shown] =
   for (name, d) in drawn:
-    result.add Shown(name: name, forms: d(width))
+    result.add Shown(name: name, pieces: blockOf(d(width)))
 
 proc fullLines*(
-    st: Session, c: Chosen, picks: seq[Pick], width: int
+    st: Session, c: Chosen, picks: seq[Pick], room: Room
 ): seq[Line] {.raises: [StoreError].} =
-  ## Every thing, every section in full, one after another (a blank line between).
+  ## Every thing, every section in full, one after another (a blank line between), its tables wrapped to the room.
   for i, p in picks:
     if i > 0:
       result.add plain("")
     let drawn = readSections(st, c.sections, p.id)
-    result.add full(title(p, i, picks.len), drawn.shownAt(width))
+    result.add full(title(p, i, picks.len), drawn.shownAt(room.columns), room)
 
 proc browse(
     g: Globals, st: Session, c: Chosen, picks: seq[Pick]
 ) {.raises: [StoreError].} =
   ## The things one at a time, the keys moving through them, until `q`.  (The input is raw meanwhile.)
   let paint = g.paintOf(osOut)
+  let marked = g.room(osOut).marked
   let resizing = startScreen()
   defer:
     endScreen(resizing)
@@ -147,7 +148,12 @@ proc browse(
       read = at
     let (width, height) = windowSize()
     drawPage(
-      page(title(picks[at], at, picks.len), drawn.shownAt(width), width, height - 1),
+      page(
+        title(picks[at], at, picks.len),
+        drawn.shownAt(width),
+        Room(columns: width, marked: marked),
+        height - 1,
+      ),
       paint,
     )
     let step = stepOf(nextKey(), at, picks.len)
@@ -198,7 +204,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       else:
         rawInput()
     if saved.isNone:
-      g.showAll(osOut, fullLines(st, c, picks, g.textWidth(osOut)))
+      g.showAll(osOut, fullLines(st, c, picks, g.room(osOut)))
     else:
       try:
         browse(g, st, c, picks)
