@@ -26,7 +26,7 @@ func gradientText*(percent: float): string =
   ## "17.8%".
   formatFloat(percent, ffDecimal, 1) & "%"
 
-const climbHeadings* = @["climb", "cat", "length_km", "gain_m", "gradient_pct"]
+const climbHeadings* = @["climb", "cat", "length/km", "gain/m", "gradient/%"]
   ## the headings of the columns `climbCells` gives
 
 func climbCells*(c: ClimbInfo): seq[string] =

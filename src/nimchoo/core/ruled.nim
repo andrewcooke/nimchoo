@@ -23,7 +23,7 @@ const cellUnits = ["km/h", "km", "m", "%", "bpm", "W"]
 
 func unitInCell*(cell: string): bool =
   ## Whether a cell is a number followed by a unit of `cellUnits` ("5.5km", "+89m", "7.4%"): the unit belongs in the
-  ## heading (`distance_km`), as in the database's columns.
+  ## heading (`distance/km`).
   var k = 0
   if k < cell.len and cell[k] in {'+', '-'}:
     inc k

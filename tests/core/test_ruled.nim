@@ -49,7 +49,7 @@ suite "ruled tables: units in the headings":
       check not unitInCell(cell)
     expect AssertionDefect:
       discard ruledLines(@["distance", "x"], @[@["5.5km", "a"]], 80, right = {0})
-    check ruledLines(@["distance_km", "x"], @[@["5.5", "a"]], 80, right = {0})[2] ==
+    check ruledLines(@["distance/km", "x"], @[@["5.5", "a"]], 80, right = {0})[2] ==
       "        5.5 │ a"
     check ruledLines(@["name", "x"], @[@["100km", "a"]], 80)[2] == "100km │ a"
       # (a column of text says what it holds: a tag may be "100km")

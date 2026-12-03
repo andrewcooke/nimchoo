@@ -115,9 +115,9 @@ suite "model: the command line":
       # (the first problem stops it)
 
 suite "model: one name for each attribute":
-  test "the heading is the option's name with its unit":
+  test "the heading is the option's name in words, with its unit after a slash":
     for a in modelKind().attrs:
-      let stem = a.opt.names[0][2 .. ^1].replace("-", "_")
+      let stem = a.opt.names[0][2 .. ^1].replace("-", " ")
       checkpoint a.heading
       check a.heading == stem or
-        a.heading.startsWith(stem & "_") and a.heading[stem.len + 1 .. ^1] in ["s", "d"]
+        a.heading.startsWith(stem & "/") and a.heading[stem.len + 1 .. ^1] in ["s", "d"]

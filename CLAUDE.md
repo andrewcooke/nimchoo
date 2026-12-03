@@ -278,7 +278,7 @@ four kinds of things go wrong, and each has one mechanism:
 ### output
 
 * how numbers, intervals and styles are written is in the `ui` package's documentation.  a table column of numbers carries its unit
-  in its heading, as a column of the database does (`distance_km`, `gain_m`), and its cells are bare numbers (`ruled` refuses a
+  in its heading after a slash (`distance/km`, `gain/m`, `gradient/%`), and its cells are bare numbers (`ruled` refuses a
   right-aligned cell like `5.5km`); durations (`4h41m`) and sizes (`12.3MB`) keep theirs, which vary from row to row.  **every distance and duration in input carries its unit** (`3km`, `500m`; `90s`, `2h30m`, `42d`: read by
   `ui/units.parseDistance` and `parseTimeSpan`, finite and above zero, lower case); `m` is metres in a distance and minutes in a
   duration, the option's kind says which.  **a unit the program fills in is always confirmed** (decided 2026-11-22): a bare number is the

@@ -96,7 +96,7 @@ suite "list table: the table":
     ).texts
     check lines ==
       @[
-        "start            │ sport   │ distance_km │ active │ place / name",
+        "start            │ sport   │ distance/km │ active │ place / name",
         "─────────────────┼─────────┼─────────────┼────────┼─────────────",
         "2018-03-04 09:12 │ cycling │       102.7 │  4h41m",
         "2018-08-27 12:00 │ cycling │         5.5 │ 22m00s",
@@ -146,11 +146,11 @@ suite "list table: the table":
     ]
     let plain = table(rows, zone, false, 120).texts
     check plain[0] ==
-      "start            │ sport   │ distance_km │ active │ place / name"
+      "start            │ sport   │ distance/km │ active │ place / name"
     check plain[2] == "2018-03-04 09:12 │ cycling │         1.0 │  1m00s"
     let verbose = table(rows, zone, true, 120).texts
     check verbose[0] ==
-      "start            │ sport        │ distance_km │ active │ place / name │ tags │ path"
+      "start            │ sport        │ distance/km │ active │ place / name │ tags │ path"
     check verbose[2] ==
       "2018-03-04 09:12 │ cycling/road │         1.0 │  1m00s │              │      │ /x/a.fit"
     check verbose[3] ==

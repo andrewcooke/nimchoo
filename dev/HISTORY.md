@@ -8,8 +8,8 @@ time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *wh
 
 Asked while designing the summary's tables (dev/summary.md, F 22, which will right-align columns of numbers by
 themselves): a unit repeated in every cell is noise, and a cell such as `5.5km` is not a number to line up.  So a
-column of numbers says its unit in its heading, as the database's columns do (`distance_km`, `gain_m`, `gradient_pct`,
-`from_km`, `radius_km`), and its cells are bare numbers (`ui/units.kmNumber`).  Durations and sizes keep their units,
+column of numbers says its unit in its heading, as the database's columns do, after a slash (`distance/km`, `gain/m`, `gradient/%`, `from/km`,
+`radius/km`, `fthr/bpm`; first written `distance_km`, which read as code, and pct as `%`: the author), and its cells are bare numbers (`ui/units.kmNumber`).  Durations and sizes keep their units,
 which vary from row to row (`22m00s`, `4h41m`; `12.3MB`).  The climbs' headings are written once beside their cells
 (`climbs/describe.climbHeadings`), as are the activities' (`importer/describe.activityHeadings`); the near copies of
 `nch climbs --duplicates`, which had no headings and so lost their units, now have them.  The guard is in `core/ruled`:

@@ -43,7 +43,7 @@ func suggestionLines(rows: seq[Suggestion], withDistance: bool, room: Room): seq
   ## The places found, numbered, as a table (`core/ruled.nim`); how far each is, when near a point.
   var header = @["", "name", "kind", "position"]
   if withDistance:
-    header.add "from_km"
+    header.add "from/km"
   var cells: seq[seq[string]]
   for i, s in rows:
     cells.add @[
@@ -58,7 +58,7 @@ func landmarkLines(rows: seq[Landmark], room: Room): seq[Line] =
   var cells: seq[seq[string]]
   for l in rows:
     cells.add @[l.name, positionText((lon: l.lon, lat: l.lat)), kmNumber(l.radiusM)]
-  ruled(@["landmark", "position", "radius_km"], cells, room, right = {2})
+  ruled(@["landmark", "position", "radius/km"], cells, room, right = {2})
 
 proc resolved(
     st: Store, spot: Locus

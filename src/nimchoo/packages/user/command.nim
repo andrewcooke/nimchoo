@@ -46,7 +46,7 @@ proc userLines*(
 ): seq[Line] {.raises: [StoreError].} =
   ## The users as a table (`core/ruled.nim`), one to a row: name, FTHR ("-" if not set), zones, what the other packages
   ## say they have (`has`: how many activities, say), and "yes" for the default user.
-  var header = @["user", "fthr_bpm", "zones_pct"]
+  var header = @["user", "fthr/bpm", "zones/%"]
   for h in has:
     header.add h.heading
   var rows: seq[seq[string]]

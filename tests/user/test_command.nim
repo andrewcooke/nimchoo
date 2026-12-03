@@ -46,7 +46,7 @@ suite "nch users":
     check user(db) == exitOk
     check lines(db) ==
       @[
-        "user    │ fthr_bpm │ zones_pct        │ activities │ default",
+        "user    │ fthr/bpm │ zones/%          │ activities │ default",
         "────────┼──────────┼──────────────────┼────────────┼────────",
         "default │        - │ 68,83,94,105,121 │          0 │ yes",
       ]
@@ -57,7 +57,7 @@ suite "nch users":
     check user(db, "--add", "carol", "--zones", "60,70,80,90,110") == exitOk
     check lines(db) ==
       @[
-        "user    │ fthr_bpm │ zones_pct        │ activities │ default",
+        "user    │ fthr/bpm │ zones/%          │ activities │ default",
         "────────┼──────────┼──────────────────┼────────────┼────────",
         "bob     │      150 │ 68,83,94,105,121 │          0",
         "carol   │        - │ 60,70,80,90,110  │          0",
@@ -206,7 +206,7 @@ suite "nch users":
     s.close()
     check lines(db) ==
       @[
-        "user    │ fthr_bpm │ zones_pct        │ activities │ default",
+        "user    │ fthr/bpm │ zones/%          │ activities │ default",
         "────────┼──────────┼──────────────────┼────────────┼────────",
         "bob     │        - │ 68,83,94,105,121 │      1,200",
         "default │        - │ 68,83,94,105,121 │          0 │ yes",

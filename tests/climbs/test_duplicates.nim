@@ -34,7 +34,7 @@ suite "climbs: duplicates":
       # the two short rides matched only it; the long ride both
     let lines = duplicateLines(groups, 120).mapIt(it.text)
     check lines[0].startsWith("climbs that are nearly the same")
-    check lines[2].contains("length_km") and lines[2].contains("unique / efforts")
+    check lines[2].contains("length/km") and lines[2].contains("unique / efforts")
       # (headings: the cells are bare numbers)
     check lines.anyIt(it.contains(" 2/3")) and lines.anyIt(it.contains(" 0/1"))
       # (the long ride also matched the short climb)

@@ -295,7 +295,7 @@ suite "nch ff":
     m.patterns = @[pattern("sport:cycling*")]
     check table(modelKind(), @[s.defaultM, m], @[true, false], 200).mapIt(it.text) ==
       @[
-        "model   │ gamma │ zero │ one │ max_gap_s │ fitness_decay_d │ fatigue_decay_d │ fitness_scale │ fatigue_scale │ tags",
+        "model   │ gamma │ zero │ one │ max gap/s │ fitness decay/d │ fatigue decay/d │ fitness scale │ fatigue scale │ tags",
         "────────┼───────┼──────┼─────┼───────────┼─────────────────┼─────────────────┼───────────────┼───────────────┼───────────────",
         "default │     2 │    1 │   6 │        60 │              42 │               7 │             1 │             5",
         "flat    │     2 │    1 │   6 │        60 │              42 │               7 │             1 │             5 │ sport:cycling*",
