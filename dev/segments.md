@@ -66,7 +66,10 @@ again from the FIT files.
 ## After (each to be approved)
 
 2. The ranks by period (all time, this year, the last 12 months) and the rank at the time, in `segments` (dev/summary.md,
-   E).
+   E).  Done 2026-12-03: `ranks.standings` (a ride's efforts, each with its places among its rider's efforts on the
+   segment; "this year" from the first of January where the rider is, the last 12 months back from now, both relative to
+   now, so an older effort has no place in them; at the time, among the efforts up to its start).  Among everyone's is
+   left until it is wanted.
 3. The summary's section: the ride's efforts on any segment, with those ranks (the point `segments/kinds`).
 4. Segments made by hand; the long climbs found whole (TODO.md, "Long climbs found whole"); a selection of
    segments with `nch segments`.

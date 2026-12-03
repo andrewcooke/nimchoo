@@ -159,8 +159,14 @@ import ./climbs/test_completion as climbCompletion
 import ./climbs/test_command
 import ./climbs/test_params as climbsParams
 import
-  ./segments/
-    [test_match, test_overlap, test_schema as segmentsSchema, test_gatecells, test_make]
+  ./segments/[
+    test_match,
+    test_overlap,
+    test_schema as segmentsSchema,
+    test_gatecells,
+    test_make,
+    test_ranks,
+  ]
 import ./segments/test_display as segmentsDisplay
 import ./names/test_params as landmarkParams
 import ./names/test_completion as landmarkCompletion
