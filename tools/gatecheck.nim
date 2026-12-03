@@ -2,7 +2,7 @@
 ## For each stored effort it finds every pair of crossings of the start and finish gates that `overPaths` would also accept, and says
 ## how many efforts were made from a crossing that goes against the route (cosine of the angle between the ride and the route at the
 ## gate below 0.0, -0.5, -0.7, -0.9), how many sit inside a longer valid pair, and what the times would be if both crossings had to go
-## the right way.  It copies the gate code of `climbs/match.nim` (which does not export it), so keep the two in step.
+## the right way.  It copies the gate code of `segments/match.nim` (which does not export it), so keep the two in step.
 ##
 ##     nim c -d:release -p:src -o:/tmp/gatecheck tools/gatecheck.nim && /tmp/gatecheck /path/to/a/copy/of/nch.db
 ##
@@ -10,7 +10,7 @@
 
 import std/[algorithm, math, options, os, strutils, tables]
 import nimchoo/packages/geo/geo
-import nimchoo/packages/climbs/match
+import nimchoo/packages/segments/match
 import nimchoo/packages/importer/track
 import nimchoo/packages/db/statement
 import nimchoo/packages/user/session

@@ -13,7 +13,8 @@ import ../db/statement
 import ../util/lookup/lookup
 import ../db/store
 import ../../core/errors
-import ./[describe, display, match, overlap, report]
+import ../segments/[display, match, overlap, shown]
+import ./[describe, report]
 
 {.push raises: [].}
 

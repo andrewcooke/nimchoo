@@ -18,7 +18,8 @@ import ./params
 import ./attempts
 import ./[chosen, found, sorting]
 import ./duplicates
-import ./edit
+import ../segments/edit
+import ./byname
 import ./naming
 import ./report
 import ./work

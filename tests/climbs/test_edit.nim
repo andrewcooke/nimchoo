@@ -5,8 +5,9 @@ import std/[os, strutils, unittest]
 import db_connector/db_sqlite
 import nimchoo/core/globals
 import nimchoo/packages/climbs/command
-import nimchoo/packages/climbs/edit
-import nimchoo/packages/climbs/ordinal
+import nimchoo/packages/climbs/byname
+import nimchoo/packages/segments/edit
+import nimchoo/packages/segments/ordinal
 import nimchoo/packages/climbs/report
 import nimchoo/packages/climbs/work
 import nimchoo/packages/db/statement

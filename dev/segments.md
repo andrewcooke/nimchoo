@@ -51,12 +51,15 @@ create table climb (segment_id integer primary key references segment(id) on del
 * **1b, the climb's own table**: `gain_m`, `gradient_pct` and `category` move from `segment` to `climb`.
 * **1c, the package**: `segments`, owning `segment`, `segment_gate_cell`, `segment_name_number` and `effort`, with what any
   segment has: matching a ride (`match.nim`: the gates, the efforts), a route (`routes.nim`), the number among those that
-  share a name (`ordinal.nim`) and showing it by name (`display.nim`), renaming and retiring (`edit.nim`), overlap and
-  near copies (`overlap.nim`, `duplicates.nim`), and the ranks (the queries of `attempts.nim`).  `climbs` keeps finding
-  climbs (`detect.nim`, `work.nim`, `climbs_done`), naming them from places (`naming.nim`), `climb`, `nch climbs` (its
-  params, sorting, report and lines), the climbs selection (`climb_selection`, pointing at `segment`), the subject, the
-  frames, the summary section and `--climbs`.
+  share a name (`ordinal.nim`) and showing it by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`),
+  overlap (`overlap.nim`), making and deleting (`make.nim`) and the ranks (`ranks.nim`, the queries of `attempts.nim`).
+  `climbs` keeps finding climbs (`detect.nim`, `work.nim`, `climbs_done`: the work over the rides moves when hand-made
+  segments need it, step 4), naming them from places (`naming.nim`), `climb`, finding one by its name as shown
+  (`byname.nim`, whose messages say "climb"), the near-copies report (`duplicates.nim`: it reads a climb's gain and
+  category), `nch climbs` (its params, sorting, report and lines), the climbs selection (`climb_selection`, pointing at
+  `segment`), the subject, the frames, the summary section and `--climbs`.
 
+Done 2026-12-03 (dev/HISTORY.md).
 What `nch climbs` shows and does is unchanged.  Rebuild: the fragments are squashed (001 edited), the database made
 again from the FIT files.
 
@@ -65,5 +68,5 @@ again from the FIT files.
 2. The ranks by period (all time, this year, the last 12 months) and the rank at the time, in `segments` (dev/summary.md,
    E).
 3. The summary's section: the ride's efforts on any segment, with those ranks (the point `segments/kinds`).
-4. Segments made by hand; the long climbs found whole (TODO.md: "the `sectors` package", renamed); a selection of
+4. Segments made by hand; the long climbs found whole (TODO.md, "Long climbs found whole"); a selection of
    segments with `nch segments`.

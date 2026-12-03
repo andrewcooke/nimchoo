@@ -31,7 +31,8 @@ import ../altitude/[blend, profile]
 import ../util/lookup/lookup
 import ../util/profiling/profiling
 import ../geo/geo
-import ./[detect, match, ordinal, overlap, routes]
+import ../segments/[make, match, overlap, routes]
+import ./detect
 import ../ui/units
 
 {.push raises: [].}
@@ -154,32 +155,11 @@ proc ridesThrough(st: Store, segment: int64): seq[ActivityId] {.raises: [StoreEr
   timed "climbs: rides through (query)":
     result = st.db.query(ActivityId, ridesThroughSql, segment = segment)
 
-proc addEfforts(
-    insert: Stmt, segment: int64, activity: ActivityId, efforts: seq[Effort]
-): int {.raises: [StoreError].} =
-  for e in efforts:
-    insert.bindInt(1, segment)
-    insert.bindInt(2, activity)
-    insert.bindReal(3, e.startT)
-    insert.bindReal(4, e.finishT)
-    insert.bindReal(5, e.elapsed)
-    insert.bindReal(6, e.startDist)
-    insert.run()
-    inc result
-
 proc workOn(
     st: Store, id: ActivityId, cache: var Segments, rides: var Rides, result: var Worked
 ) {.raises: [StoreError].} =
   ## One activity (inside a transaction made by the caller).
-  let insertEffort = prepareStmt(
-    st.db,
-    "insert or ignore into effort(segment_id, activity_id, start_epoch, " &
-      "finish_epoch, elapsed_s, start_m) values (?, ?, ?, ?, ?, ?)",
-  )
-  let insertSegment = prepareStmt(
-    st.db,
-    "insert into segment(length_m, found_epoch, route) values (?, ?, GeomFromText(?, 4326))",
-  )
+  let make = maker(st)
   let insertClimb = prepareStmt(
     st.db,
     "insert into climb(segment_id, gain_m, gradient_pct, category) values (?, ?, ?, ?)",
@@ -208,8 +188,7 @@ proc workOn(
     var matched: seq[int64] # the segments this ride earned an effort on
     for segment in st.segmentsThrough(cache, id):
       timed "climbs: match a ride to a segment":
-        let n =
-          insertEffort.addEfforts(segment, id, overRide(cache.must(segment), ride))
+        let n = make.addEfforts(segment, id, overRide(cache.must(segment), ride))
         result.efforts += n
         if n > 0:
           matched.add segment
@@ -229,11 +208,7 @@ proc workOn(
           repeat = st.isRepeat(route, matched)
         if repeat:
           continue
-        insertSegment.bindReal(1, climb.length)
-        insertSegment.bindInt(2, foundAt)
-        insertSegment.bindText(3, lineStringText(route))
-        insertSegment.run()
-        let segment = lastInsertId(st.db)
+        let segment = make.addSegment(st, climb.length, foundAt, route)
         insertClimb.bindInt(1, segment)
         insertClimb.bindReal(2, climb.gain)
         insertClimb.bindReal(3, climb.gradient)
@@ -242,11 +217,10 @@ proc workOn(
         else:
           insertClimb.bindNull(4)
         insertClimb.run()
-        assignNumber(st, segment)
         cache[segment] = route
         inc result.segments
         # 3. the new segment against the ride it came from, and the earlier rides near it
-        let own = insertEffort.addEfforts(segment, id, overRide(route, ride))
+        let own = make.addEfforts(segment, id, overRide(route, ride))
         result.efforts += own
         if own > 0:
           matched.add segment
@@ -256,7 +230,7 @@ proc workOn(
             let otherRide = st.rideOf(rides, other)
             timed "climbs: match a new segment to an earlier ride":
               result.efforts +=
-                insertEffort.addEfforts(segment, other, overRide(route, otherRide))
+                make.addEfforts(segment, other, overRide(route, otherRide))
   st.db.execute(
     "insert into climbs_done(activity_id) values (:activityId)", activityId = id
   )
@@ -324,5 +298,4 @@ proc clearClimbs*(st: Store) {.raises: [StoreError].} =
   ## looked at and the numbers given to names: the next `ensureClimbs` starts again, as in a new database.
   st.writing:
     st.db.execute("delete from climbs_done")
-    st.db.execute("delete from segment where id in (select segment_id from climb)")
-    st.db.execute("delete from segment_name_number")
+    st.deleteSegments(st.db.query(int64, "select segment_id from climb"))

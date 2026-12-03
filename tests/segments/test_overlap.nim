@@ -1,6 +1,6 @@
 import ../support/climbrows
 import std/unittest
-import nimchoo/packages/climbs/[match, overlap]
+import nimchoo/packages/segments/[match, overlap]
 import nimchoo/packages/db/statement
 import nimchoo/packages/user/session
 import ../support/[climbdata, paths]
@@ -15,7 +15,7 @@ proc withRoutes(name: string, routes: openArray[Path]): Session =
     )
     result.db.climbOfLast(100.0, 5.0)
 
-suite "climbs: a climb found again":
+suite "segments: a climb found again":
   let old = pathOf([(0.0, 0.0), (2000.0, 0.0)], 10.0)
   let s = withRoutes("overlaprepeat", [old])
   proc again(route: Path): bool =
@@ -52,7 +52,7 @@ proc copies(routes: openArray[Path]): seq[tuple[a, b: int64]] =
     s.close()
   s.nearCopies
 
-suite "climbs: near copies (the duplicates report)":
+suite "segments: near copies (the duplicates report)":
   let a = pathOf([(0.0, 0.0), (3000.0, 0.0)], 10.0)
   proc nearCopy(b: Path): bool =
     copies([a, b]).len == 1

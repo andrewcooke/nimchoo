@@ -9,7 +9,8 @@ import ../db/store
 import ../../core/errors
 import ../ui/style
 import ../../core/markup
-import ./[describe, display, work]
+import ../segments/[display, shown]
+import ./[describe, work]
 import ../text/fold/fold
 import ../ui/units
 
@@ -25,14 +26,6 @@ type SegmentRow* = object
   retired*: bool ## hidden from the lists
 
 # --- the rows
-
-proc shownNames*(st: Store): Table[int64, string] {.raises: [StoreError].} =
-  ## The name of every segment as it is shown, "name₃" where a name is shared (the number is kept: see ordinal.nim).
-  let climbs =
-    st.db.query(Shown, "select id, coalesce(name, ''), name_n from segment order by id")
-  let texts = displayNames(climbs)
-  for i, c in climbs:
-    result[c.id] = texts[i]
 
 type NamedClimbs* = tuple[text: string, ids: seq[int64]]
   ## the climbs a text typed by the user meant (none: no climb has it)

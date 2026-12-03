@@ -1,13 +1,10 @@
-## Changing the names of climbs by hand.  A climb is found by the name `nch climbs --all` shows for it, number
-## (subscript) and all.  A name given by a person is kept (`manual`) and the program never changes it; `--auto` hands the
-## climb back, to be named again by the next `nch climbs`.
+## A climb found by the name `nch climbs --all` shows for it, number (subscript) and all (changing it: `segments/edit`).
 
 import std/[algorithm, sequtils, strutils, tables]
-import ../db/statement
 import ../db/store
 import ../../core/errors
 import ../text/fold/fold
-import ./[display, ordinal, report]
+import ../segments/[display, shown]
 
 {.push raises: [].}
 
@@ -42,24 +39,3 @@ proc findShown*(st: Store, shown: string): int64 {.raises: [StoreError].} =
 proc shownName*(st: Store, id: int64): string {.raises: [StoreError].} =
   ## The name of the climb as shown (with its number), or "unnamed".
   shownNames(st).getOrDefault(id, unnamed)
-
-proc rename*(st: Store, id: int64, name: string) {.raises: [StoreError].} =
-  ## Give the climb a name of the person's choosing: kept, and not looked at again by the program.
-  st.db.execute(
-    "update segment set name = :name, manual = 1 where id = :id",
-    name = name.strip,
-    id = id,
-  )
-  assignNumber(st, id)
-
-proc setAuto*(st: Store, id: int64) {.raises: [StoreError].} =
-  ## Forget the name (null): the command then names the climb again from the places near it (`ensureSegmentNames`).
-  st.db.execute("update segment set name = null, manual = 0 where id = :id", id = id)
-  assignNumber(st, id)
-
-proc setRetired*(st: Store, id: int64, retired: bool) {.raises: [StoreError].} =
-  ## Hide the climb from the lists, or show it again.  Nothing else changes: it keeps its efforts, its place in the
-  ## numbering of its name, and takes the efforts of new rides.
-  st.db.execute(
-    "update segment set retired = :retired where id = :id", retired = retired, id = id
-  )

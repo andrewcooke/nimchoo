@@ -12,7 +12,7 @@ proc fresh(name: string): Session =
   removeDir(dir / name)
   openSession(dir / name / "x.db", allFragments, access = allAccess)
 
-suite "climbs: the tables":
+suite "segments: the tables":
   test "a segment has a route with altitude and a spatial index":
     let s = fresh("route")
     defer:

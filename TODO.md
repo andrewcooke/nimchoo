@@ -14,9 +14,9 @@ When something here is done, delete it (in the same commit).  Design steps are d
    itself (`summary`?), one activity at a time, the keys moving through the selection, its sections contributed by the
    packages.  Suggested order: A, F with what exists, B, C and E, D.  Questions in the note.
    Done (2026-12-03): the profile's ceiling and zones; `nch summary` with the sections `ride` and `climbs`
-   (dev/summary.md, F 18-21), the sections' blocks ranked by their styles, with tables in the markup (F 22).  **Now:
-   segments as a package of their own, climbs a kind of them, then the ranks (E) and the efforts in the summary
-   (dev/segments.md, steps 1 to 3; agreed 2026-12-03: before E, so that the ranks are written once).**  Then: the sections `impulse` and `zones` (`ff`), then `users --edit --sections NAME...` and
+   (dev/summary.md, F 18-21), the sections' blocks ranked by their styles, with tables in the markup (F 22).  Segments a package of
+   their own, climbs a kind of them (dev/segments.md, step 1).  **Now: the ranks (E) and the efforts in the summary
+   (dev/segments.md, steps 2 and 3; agreed 2026-12-03: before E, so that the ranks are written once).**  Then: the sections `impulse` and `zones` (`ff`), then `users --edit --sections NAME...` and
    `--clear-sections` (the order), then the statistics (B; "the shape of an activity stored at import" belongs there),
    best times over distances with their rankings (C, E), then segments (D), with what goes with them.  Then:
 2. **The shape of an activity stored at import** (idea): `names/shape.nim` computes the kind, the furthest distance, the
@@ -104,7 +104,7 @@ When something here is done, delete it (in the same commit).  Design steps are d
    already named are named again by `nch activities --all --rename`; (c) a **simpler
    `route`**, also stored as a single connected line beside the multi-part one, for the uses where segmentation does not matter (21% of
    routes have several parts and SpatiaLite's resampling returns NULL for them; dev/HISTORY.md, 2026-11-11); (d) the stretches the
-   cleaning splits are extra `segment` rows: look at one on the map.
+   cleaning splits are extra parts of the route: look at one on the map.
 * **The display architecture** (live views, subjects, frames; designed 2026-11-14): `dev/display-arch/plan.md` has the steps, each one done
     only with the author's approval; it replaces the old "Addresses, what is left" (wrapper page, climbs as a layer, the plot command) and
     "`map` criteria of its own".  Steps 0 to 3 and 3c (the fixes from the review, `dev/display-arch/review-after-step-3-findings.md`) are done; step 4 decided no caching and step 5 done (2026-11-16); 6a done (providers draw their frames, D7); 6 done (the climbs subject, 2026-11-18: D8 to D10); next: 7 (FF statistics, after a design note: D5).  (Tab completion of the subject of a view: done 2026-11-30.)

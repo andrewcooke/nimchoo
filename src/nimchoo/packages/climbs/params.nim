@@ -7,7 +7,8 @@ import ../near/near
 import ../names/landmarks
 import ../subject/[sort, steps]
 import ./completion
-import ./[detect, display, match, overlap, sorting]
+import ../segments/[display, match, overlap]
+import ./[detect, sorting]
 import std/[math, options, strformat, strutils, unicode]
 
 {.push raises: [].}

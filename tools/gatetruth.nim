@@ -9,12 +9,12 @@
 ##
 ## The truth is geometric, not the gates' own: the ride is followed along the climb's line, and an effort is right if it starts
 ## within 40 m of the start of the line and ends within 40 m of its end, moving the way the line goes.  The gates come from
-## `climbs/match.gateLines`; the pairing rule of `overPaths` (the pairs that cover the climb's length within 5%, shortest first) is
+## `segments/match.gateLines`; the pairing rule of `overPaths` (the pairs that cover the climb's length within 5%, shortest first) is
 ## copied here, so keep the two in step.
 
 import std/[algorithm, math, options, os, sequtils, strutils, tables, times]
 import nimchoo/packages/geo/geo
-import nimchoo/packages/climbs/match
+import nimchoo/packages/segments/match
 import nimchoo/packages/importer/track
 import nimchoo/packages/db/statement
 import nimchoo/packages/user/session

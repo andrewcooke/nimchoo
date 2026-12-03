@@ -14,7 +14,8 @@ import ../map/[frames, geojson]
 import ../activities/[mapfeatures as activityFeatures, mapframes as activityFrames]
 import ../selection/selection
 import ../user/session
-import ./[attempts, chosen, display, mapfeatures, match, report, routes]
+import ../segments/[display, match, routes, shown]
+import ./[attempts, chosen, mapfeatures]
 import ../ui/units
 
 {.push raises: [].}

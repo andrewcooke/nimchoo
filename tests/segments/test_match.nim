@@ -1,5 +1,5 @@
 import std/[math, options, unittest]
-import nimchoo/packages/climbs/match
+import nimchoo/packages/segments/match
 import nimchoo/packages/geo/geo
 import ../support/paths
 
@@ -26,7 +26,7 @@ proc noisy(p: Path, wander: float): Path =
 
 let segment = pathOf([(0.0, 0.0), (2000.0, 0.0)], 10.0) # 2 km due east
 
-suite "climbs: a ride over a segment":
+suite "segments: a ride over a segment":
   test "the times are where the gates are crossed":
     let ride =
       pathOf([(-500.0, 0.0), (2500.0, 0.0)], 5.0, speed = 5.0, t0 = 1000.0, slope = 0.1)
@@ -129,7 +129,7 @@ suite "climbs: a ride over a segment":
     check es.len == 1
     check abs(es[0].elapsed - 500.0) < 0.5 # 2000 m at 4 m/s
 
-suite "climbs: reading a stored route":
+suite "segments: reading a stored route":
   test "the positions of a LINESTRING Z, altitudes ignored":
     let p =
       parseLineString("LINESTRING Z(-70.1 -32.8 100, -70.2 -32.9 110.5, -70.3 -33 120)")
@@ -152,7 +152,7 @@ suite "climbs: reading a stored route":
     ]:
       check parseLineString(bad).isNone
 
-suite "climbs: the gates of a segment, for drawing":
+suite "segments: the gates of a segment, for drawing":
   test "a gate is across the route, 25 m each side, at its first and last points":
     let g = gateLines(segment).get # (2 km due east: the gates run north and south)
     for gate in [g.start, g.finish]:

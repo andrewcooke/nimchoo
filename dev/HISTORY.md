@@ -4,6 +4,22 @@ The finished tasks and the reasoning behind decisions, as TODO.md held them unti
 became open work only).  **Not current guidance**: names of commands, files and modules here are those of their
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.
 
+## Segments a package of their own, climbs a kind of them (2026-12-03, dev/segments.md step 1)
+
+The summary's key part is a ride's efforts and their ranks, and the ranks by period (dev/summary.md, E) would have been
+written in `climbs`, against `sector`, then moved when segments other than climbs came.  So segments became general
+first, in three commits: (1a) `sector` became `segment` (the author did not like "sector"), and the FIT timer's
+`Segment` became `TimerSegment`, so that a file, package or type called segment(s) always means this; (1b) a climb's gain,
+gradient and category moved to a table of its own, `climb`, keyed by `segment_id`: **a segment's kind is the extension
+table that holds it**, not a kind column (which would say it twice, and list kinds `segments` cannot know), and not
+nullable climb columns in `segment` (which only `climbs` would write, and the access model forbids); (1c) the package
+`segments` owns `segment`, `effort`, `segment_gate_cell` and `segment_name_number`, with matching, routes, numbering,
+names as shown, renaming and retiring, overlap, making and deleting (`make.nim`: `climbs` calls it, then adds its row in
+the same transaction) and the ranks (`ranks.nim`, the queries of `climbs/attempts.nim`).  `climbs` keeps detection and
+the work over the rides (`climbs_done`, until hand-made segments need it elsewhere: step 4), the naming from places,
+the near-copies report (it reads a climb's gain and category) and everything of `nch climbs`.  Nothing that is shown
+changed; the database is rebuilt.
+
 ## Lines written as markup, `fmt` for values and messages (2026-12-03)
 
 The author found the keys in the help of `--sort` plain where they should be `code`: the list was joined with `fmt` and

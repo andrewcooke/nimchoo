@@ -9,43 +9,26 @@
 import std/[algorithm, options, sequtils, tables, times]
 import ../../core/ruled
 import ../db/[sqltext, statement]
-import ../selection/selection
 import ../db/store
 import ../../core/errors
 import ../fit/time
-import ../importer/active
-import ../tags/sport
 import ../importer/describe
 import ../util/lookup/lookup
 import ../ui/style
 import ../../core/markup
 import ../ui/units
 import ../ui/vocabulary
-import ./[describe, display, report]
+import ../segments/[display, ranks, shown]
+import ./[describe, report]
 import ../user/session
 
 {.push raises: [].}
 
-type
-  Attempt* = object ## One pass of the user over a climb.
-    activityId*: ActivityId
-    activity*: ActivityInfo
-    elapsed*: float ## seconds, gate to gate
-    rank*, total*: int ## the personal rank: 1 for the fastest of the user's own attempts
-    selected*: bool ## the ride is one of the selected activities
-
-  Rider* = object ## A person's best time on a climb.
-    user*: string
-    elapsed*: float
-    startT*: int64 ## when the ride began (Unix seconds)
-    rank*, total*: int ## the leaderboard rank: 1 for the fastest person
-    me*: bool
-
-  Summary* = object
-    climb*: ClimbInfo
-    manual*: bool ## its name was given by a person
-    attempts*: seq[Attempt] ## the user's, oldest first
-    riders*: seq[Rider] ## each person's best, the fastest first
+type Summary* = object
+  climb*: ClimbInfo
+  manual*: bool ## its name was given by a person
+  attempts*: seq[Attempt] ## the user's, oldest first
+  riders*: seq[Rider] ## each person's best, the fastest first
 
 # --- which climbs
 
@@ -81,30 +64,10 @@ proc namedClimbs*(st: Store, texts: seq[string]): seq[int64] {.raises: [StoreErr
 
 # --- the rows
 
-type
-  ClimbRow =
-    tuple[
-      id: int64, lengthM, gainM, gradient: float, category: Option[string], manual: bool
-    ]
-  AttemptRow =
-    tuple[
-      segmentId, activityId, startT: int64,
-      sport: string,
-      distanceM: Option[float],
-      activeS: float,
-      place, name: Option[string],
-      elapsed: float,
-      selected: bool,
-      rank, total: int,
-    ]
-  BestRow =
-    tuple[
-      segmentId, userId: int64,
-      user: string,
-      elapsed: float,
-      startT: int64,
-      rank, total: int,
-    ]
+type ClimbRow =
+  tuple[
+    id: int64, lengthM, gainM, gradient: float, category: Option[string], manual: bool
+  ]
 
 proc summaries*(st: Session, ids: seq[int64]): seq[Summary] {.raises: [StoreError].} =
   ## The climbs `ids`, in that order, with the user's attempts and everyone's best times.  Three queries for all of them
@@ -127,69 +90,13 @@ proc summaries*(st: Session, ids: seq[int64]): seq[Summary] {.raises: [StoreErro
       names.getOrDefault(r.id, unnamed), r.category, r.lengthM, r.gainM, r.gradient
     )
     sums.mustMut(r.id).manual = r.manual
-  for r in st.db.query(
-    AttemptRow,
-    sqlOf(
-      "select e.segment_id, a.id, a.start_epoch, " & sportSql() & ", a.distance_m, " &
-        activeSql() & """,
-              nullif(a.start_place, ''), nullif(a.name, ''), e.elapsed_s,
-              a.id in """
-    ) & selectedSql(st.userId) &
-      sqlOf(
-        """,
-              rank() over (partition by e.segment_id order by e.elapsed_s),
-              count(*) over (partition by e.segment_id)
-         from effort e join activity a on a.id = e.activity_id join file f on f.id = a.file_id
-        where e.segment_id in (select value from json_each(:ids)) and f.user_id = :userId
-        order by e.segment_id, a.start_epoch, e.start_epoch"""
-      )
-      .with("userId", st.userId)
-      .with("ids", wanted),
-  ):
-    let (sport, subSport) = sportParts(r.sport)
-    let info = ActivityInfo(
-      startT: UnixTime(r.startT),
-      sport: sport,
-      subSport: subSport,
-      distanceM: r.distanceM,
-      activeS: r.activeS,
-      place: r.place,
-      name: r.name,
-    )
-    sums.mustMut(r.segmentId).attempts.add Attempt(
-      activityId: ActivityId(r.activityId),
-      activity: info,
-      elapsed: r.elapsed,
-      selected: r.selected,
-      rank: r.rank,
-      total: r.total,
-    )
-  # each person's best: the fastest time, the earlier ride if two are equal; then the people ranked by it
-  for r in st.db.query(
-    BestRow,
-    """with each as (
-         select e.segment_id, f.user_id, u.name, e.elapsed_s, a.start_epoch,
-                row_number() over (partition by e.segment_id, f.user_id order by e.elapsed_s, a.start_epoch) as n
-           from effort e join activity a on a.id = e.activity_id join file f on f.id = a.file_id
-           join user u on u.id = f.user_id
-          where e.segment_id in (select value from json_each(:ids))),
-       best as (select * from each where n = 1)
-       select segment_id, user_id, name, elapsed_s, start_epoch,
-              rank() over (partition by segment_id order by elapsed_s),
-              count(*) over (partition by segment_id)
-         from best order by segment_id, elapsed_s, start_epoch, user_id""",
-    ids = wanted,
-  ):
-    sums.mustMut(r.segmentId).riders.add Rider(
-      user: r.user,
-      elapsed: r.elapsed,
-      startT: r.startT,
-      rank: r.rank,
-      total: r.total,
-      me: r.userId == int64(st.userId),
-    )
+  let attempts = attemptsOn(st, ids)
+  let riders = ridersOn(st, ids)
   for id in ids:
-    result.add sums.must(id)
+    var s = sums.must(id)
+    s.attempts = attempts.getOrDefault(id)
+    s.riders = riders.getOrDefault(id)
+    result.add s
 
 # --- the lines
 

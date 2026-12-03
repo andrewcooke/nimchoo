@@ -62,7 +62,7 @@ proc stored(s: Session, segment: int64, which: int): seq[int64] =
     w = which,
   )
 
-suite "climbs: the cells round the gates":
+suite "segments: the cells round the gates":
   test "a climb that is made has the cells round its two ends, as many either way as 100 m is":
     let s = fresh("made")
     defer:
@@ -86,7 +86,7 @@ suite "climbs: the cells round the gates":
     s.db.execute("delete from segment where id = :id", id = id)
     check s.db.scalar(int, "select count(*) from segment_gate_cell") == 0
 
-suite "climbs: the segments a ride may have gone over":
+suite "segments: the segments a ride may have gone over":
   test "a ride that visits the cells round the start and then those round the finish":
     let s = fresh("through")
     defer:

@@ -7,7 +7,7 @@ import std/[algorithm, strutils, tables]
 import ../../core/[errors, globals]
 import ../db/store
 import ../text/fold/fold
-import ./report
+import ../segments/shown
 
 {.push raises: [].}
 

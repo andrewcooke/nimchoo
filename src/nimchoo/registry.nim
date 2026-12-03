@@ -33,6 +33,7 @@
 ## * `near <packages/near/package.html>`_ - `--from`, `--near` and `--radius`: where a thing is, for the commands that search by place.
 ## * `plot <packages/plot/package.html>`_ - A subject over time: `nch plot`, the view that draws the series packages contribute (`plot/frames`).
 ## * `profiling <packages/util/profiling/package.html>`_ - Timers for finding out where a long job spends its time.
+## * `segments <packages/segments/package.html>`_ - Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.
 ## * `selection <packages/selection/package.html>`_ - The selection: the activities that commands work on unless told otherwise.
 ## * `subject <packages/subject/package.html>`_ - Subjects: what the views are views of (the activities, the climbs).
 ## * `summary <packages/summary/package.html>`_ - A subject's selected things one at a time, in the terminal, with what the packages say of each.
@@ -69,6 +70,7 @@ import ./packages/map/package as pkgMap
 import ./packages/names/package as pkgNames
 import ./packages/near/package as pkgNear
 import ./packages/plot/package as pkgPlot
+import ./packages/segments/package as pkgSegments
 import ./packages/selection/package as pkgSelection
 import ./packages/subject/package as pkgSubject
 import ./packages/summary/package as pkgSummary
@@ -230,13 +232,13 @@ GPS), not worked out from the positions: dev/plot-activity.md says why.  A chann
       doc: """Climbs: found in the rides, named, and ranked.
 
 The climbs are found in the rides, from their altitude (`altitude`: the device's and the terrain's blended), once (after an import, which works out those of every activity not yet looked at, about a
-minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept in `segment`, `climb` (what makes a segment a climb: its gain, gradient and category; dev/segments.md), `effort` and `climbs_done`, the tables this package owns.
+minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept: a climb is a segment (`segments`, which has its route, name and efforts) with a row in `climb`, its gain, gradient and category (dev/segments.md); `climb`, `climbs_done` and `climb_selection` are the tables this package owns.
 A ride that goes over part of a climb but not all of it makes a climb of its own.  Climbs are shared by all users; a climb
 is never deleted one at a time (`--edit NAME --retire` hides one), only all together (`climbs --all --delete`).
 
 **Describing a climb** (decided 2026-11-05): `Cerro San Luis₄  4 0.5km +89m 17.8%` (name, category, length, gain,
 gradient).  A name shared by several climbs carries a **kept number as a subscript** (`segment.name_n`, given when the climb
-gets its name, never renumbered and never given twice: `ordinal.nim`), typed as `Cerro San Luis₄`, `Cerro San Luis 4` or `Cerro San Luis4`.  In `nch climbs`
+gets its name, never renumbered and never given twice: `segments/ordinal.nim`), typed as `Cerro San Luis₄`, `Cerro San Luis 4` or `Cerro San Luis4`.  In `nch climbs`
 the summary follows: attempts, best, latest and its personal rank (`3 of 12`: among the user's own attempts); `--everyone`
 swaps it for the leaderboard (riders, fastest and who, your best's place among each person's best); the two ranks are never
 shown together, are worked out when asked for and never stored.  `-v` lists the attempts.  The selection chooses the climbs,
@@ -518,6 +520,26 @@ starts).  The page is live (each frame made again whenever it is shown) and draw
 days) may be in the page's address.  Offers its page to the server (`web/pages`); the
 web options are done as every view does them (`web/view`).""",
       path: "src/nimchoo/packages/plot/",
+    ),
+    Registered(
+      name: "segments",
+      package: pkgSegments.package,
+      summary:
+        "Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.",
+      doc:
+        """Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.
+
+A segment (dev/segments.md) is a stretch of road shared by every user, a copy with its own route (`segment`), and the
+efforts are a ride's passes over it, gate to gate (`effort`).  This package has what every segment has, whatever its
+kind: matching a ride to it (`match.nim`: the gates, the cells round them, `segment_gate_cell`, and the efforts), its
+route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `segment_name_number`) and showing it
+by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`), how much two overlap (`overlap.nim`), making
+and deleting segments (`make.nim`) and the ranks of the efforts (`ranks.nim`).
+
+**A segment's kind is the table of another package that holds it**, an extension table keyed by `segment_id` (deleted
+with the segment by cascade), never a column here: now one kind, a climb (`climbs`).  A package that makes segments
+calls `make.nim` (only this package writes its tables) and adds its own row in the same transaction.""",
+      path: "src/nimchoo/packages/segments/",
     ),
     Registered(
       name: "selection",

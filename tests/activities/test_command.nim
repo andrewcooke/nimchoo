@@ -6,7 +6,7 @@ import nimchoo/packages/importer/coord
 import nimchoo/packages/fit/time
 import std/[algorithm, options, os, sequtils, strutils, times, unittest]
 import nimchoo/core/globals
-import nimchoo/packages/climbs/ordinal
+import nimchoo/packages/segments/ordinal
 import nimchoo/packages/activities/sorting
 import nimchoo/packages/db/statement
 import nimchoo/packages/db/store

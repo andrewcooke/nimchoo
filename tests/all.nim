@@ -141,16 +141,12 @@ import ./util/args/test_usage
 import
   ./climbs/[
     test_detect,
-    test_match,
-    test_overlap,
     test_pipeline,
-    test_schema,
     test_work,
     test_report,
     test_attempts,
     test_imported as climbsImported,
     test_naming,
-    test_display,
     test_duplicates,
     test_describe as climbsDescribe,
     test_edit as climbsEdit,
@@ -162,7 +158,10 @@ import ./climbs/test_calendarframe
 import ./climbs/test_completion as climbCompletion
 import ./climbs/test_command
 import ./climbs/test_params as climbsParams
-import ./climbs/test_gatecells
+import
+  ./segments/
+    [test_match, test_overlap, test_schema as segmentsSchema, test_gatecells, test_make]
+import ./segments/test_display as segmentsDisplay
 import ./names/test_params as landmarkParams
 import ./names/test_completion as landmarkCompletion
 import ./names/test_command as landmarkCommand

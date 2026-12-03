@@ -2,7 +2,8 @@ import ../support/climbrows
 import nimchoo/packages/db/statement
 import std/[options, os, strutils, unittest]
 import ../support/shims
-import nimchoo/packages/climbs/[match, naming, routes]
+import nimchoo/packages/climbs/naming
+import nimchoo/packages/segments/[match, routes]
 import nimchoo/packages/user/session
 import nimchoo/packages/download/fetch
 import nimchoo/core/errors

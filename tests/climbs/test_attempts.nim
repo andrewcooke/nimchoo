@@ -5,7 +5,7 @@ import nimchoo/core/[errors, ids]
 import std/[sequtils, strutils, times, unittest]
 import nimchoo/packages/climbs/[attempts, found, params]
 import nimchoo/packages/climbs/report
-import nimchoo/packages/climbs/display
+import nimchoo/packages/segments/display
 import nimchoo/packages/climbs/work
 import nimchoo/packages/ui/style
 import ../support/[climbdata, userdata]

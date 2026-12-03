@@ -1,6 +1,6 @@
 import std/[math, options, unittest]
 import nimchoo/packages/climbs/detect
-import nimchoo/packages/climbs/match
+import nimchoo/packages/segments/match
 import nimchoo/packages/altitude/[blend, profile]
 import nimchoo/packages/geo/geo
 import nimchoo/packages/fit/time

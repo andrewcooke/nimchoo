@@ -12,7 +12,7 @@ import ../names/countries
 import ../names/open
 import ../ui/units
 import ../../core/markup
-import ./[match, ordinal, routes]
+import ../segments/[edit, routes]
 
 {.push raises: [].}
 
@@ -55,14 +55,10 @@ proc ensureSegmentNames*(
       inc result.left
       continue
     if pick.isSome:
-      st.db.execute(
-        "update segment set name = :name where id = :id", name = pick.get.name, id = id
-      )
-      assignNumber(st, id)
+      setFoundName(st, id, pick.get.name)
       inc result.named
     else:
-      st.db.execute("update segment set name = '' where id = :id", id = id)
-      assignNumber(st, id)
+      setFoundName(st, id, "")
       inc result.nothing
 
 func damagedText(n: Named): string =

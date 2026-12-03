@@ -1,10 +1,10 @@
 import std/unittest
-import nimchoo/packages/climbs/display
+import nimchoo/packages/segments/display
 
 func s(id: int64, name: string, n: int): Shown =
   Shown(id: id, name: name, n: n)
 
-suite "climbs display: names with a kept number as a subscript":
+suite "segments display: names with a kept number as a subscript":
   test "a name used once is shown plain, whatever its number":
     check displayNames([s(1, "Cerro Calán", 1)]) == @["Cerro Calán"]
     check displayNames([s(1, "Cerro Calán", 4)]) == @["Cerro Calán"]
@@ -30,7 +30,7 @@ suite "climbs display: names with a kept number as a subscript":
     check subscriptNumber(0) == "₀" and subscriptNumber(12) == "₁₂" and
       subscriptNumber(907) == "₉₀₇"
 
-suite "climbs display: reading what a person types":
+suite "segments display: reading what a person types":
   test "a number at the end is also read as a subscript; the text as typed is kept too":
     check ordinalForms("Farellones 3") == @["Farellones 3", "Farellones₃"]
     check ordinalForms("farellones3") == @["farellones3", "farellones₃"]

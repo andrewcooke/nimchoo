@@ -27,7 +27,7 @@ suite "access: statements":
   test "a package may read the tables it depends on and write its own":
     let s = open("own")
     check s.refusal("climbs", "select count(*) from activity") == ""
-    check s.refusal("climbs", "delete from effort") == ""
+    check s.refusal("segments", "delete from effort") == ""
     s.close()
 
   test "a package may not write the table of another, and the message says who, what and where":
@@ -131,7 +131,7 @@ suite "access: fragments":
     except StoreError as e:
       why = e.msg
     check "'climbs'" in why and "'activity'" in why
-    execScriptAs(s.db, "alter table effort add column zz text", "climbs")
+    execScriptAs(s.db, "alter table effort add column zz text", "segments")
     s.close()
 
   test "a package may put a trigger on a table of one it depends on, and not on one it does not":
