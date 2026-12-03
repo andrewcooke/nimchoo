@@ -70,6 +70,10 @@ again from the FIT files.
    the last 12 months back from now, so an older effort has no place there; at the time, among the efforts up to its
    start).  No "this year" (the author: too close to the last 12 months, and a new year is an odd boundary in the
    southern hemisphere).  Among everyone's is left until it is wanted.
-3. The summary's section: the ride's efforts on any segment, with those ranks (the point `segments/kinds`).
+3. The summary's section: the ride's efforts on any segment, with those ranks (the point `segments/kinds`).  Done
+   2026-12-03: `segments/summarysection.nim` replaced the climbs section (kept in `climbs`, not contributed, as the author
+   asked); a table for each kind, then the time, the last 12 months, all time and at the time; a place among the first
+   three, among at least three efforts, carries its medal, gold, silver or bronze, a background (`places.nim`, the theme's
+   styles).  A section's `read` is given the extensions, for a point of its own.
 4. Segments made by hand; the long climbs found whole (TODO.md, "Long climbs found whole"); a selection of
    segments with `nch segments`.

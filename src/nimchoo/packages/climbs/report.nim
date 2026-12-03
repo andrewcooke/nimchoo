@@ -94,17 +94,6 @@ proc allSegments*(
 
 # --- the lines
 
-func duration*(seconds: float): string =
-  ## "9:12", "1:02:03" (to the second).
-  let total = int(seconds + 0.5)
-  let h = total div 3600
-  let m = (total mod 3600) div 60
-  let s = total mod 60
-  if h > 0:
-    fmt"{h}:{m:02}:{s:02}"
-  else:
-    fmt"{m}:{s:02}"
-
 const nameWidth = 30
 
 func cut*(name: string, width = nameWidth): string =

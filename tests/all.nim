@@ -166,6 +166,7 @@ import
     test_gatecells,
     test_make,
     test_ranks,
+    test_summarysection as segmentsSection,
   ]
 import ./segments/test_display as segmentsDisplay
 import ./names/test_params as landmarkParams

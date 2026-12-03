@@ -4,6 +4,16 @@ The finished tasks and the reasoning behind decisions, as TODO.md held them unti
 became open work only).  **Not current guidance**: names of commands, files and modules here are those of their
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.
 
+## The efforts of a ride in the summary, with medals (2026-12-03, dev/segments.md step 3)
+
+One section, `efforts` (`segments`), replaced the climbs section: the efforts of the ride on any segment, a table for
+each kind of segment (the point `segments/kinds`: a kind gives its headings, its cells and its order, the selected
+first; `climbs` contributes), each with its time and its places (the last 12 months, all time, at the time).  Mixing
+the two sections would have shown the same passes twice.  The colour is medals, as on Strava (the author chose them
+over a heat scale like the calendar's shades, to see how they look): gold, silver and bronze backgrounds on any place
+from 1 to 3, but only among at least three efforts, or the first ride over every new climb would be gold.  The climbs
+section is kept, not contributed, in case the author wants it back.
+
 ## The places of an effort by period and at the time (2026-12-03, dev/segments.md step 2)
 
 `segments/ranks.standings`: each effort of a ride with its place among its rider's efforts on the segment, all time, in

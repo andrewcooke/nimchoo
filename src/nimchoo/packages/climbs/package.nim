@@ -19,21 +19,21 @@
 ##
 ## **The climbs are a subject** (`subject.nim`, display step 6): each user has a climbs selection (`climb_selection`,
 ## `chosen.nim`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
-## `calendarframe.nim`).  The climbs of a ride are a section of the summary of an activity (`summarysection.nim`, to
-## `summary/sections`): the selected climbs first, the ride's time on each and its rank.
+## `calendarframe.nim`).  The climbs are a kind of segment (`segmentkind.nim`, to `segments/kinds`): the
+## efforts section of the summary (`segments`) describes them, the selected first.  `summarysection.nim`, the climbs
+## section it replaced, is kept but not contributed (the author, 2026-12-03, in case it is wanted again).
 
 import ../../core/[extension, manifest]
 import ../activities/criterion
 import ../importer/after
-import
-  ./[calendarframe, command, criterion, imported, mapframes, subject, summarysection]
+import ./[calendarframe, command, criterion, imported, mapframes, segmentkind, subject]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[
     contribute(activityCriterion, climbCriterion),
     contribute(afterImport, workNewClimbs),
     subject.contribution(),
-    summarysection.contribution(),
+    segmentkind.contribution(),
     calendarframe.contribution(),
   ] & mapframes.contributions()
 

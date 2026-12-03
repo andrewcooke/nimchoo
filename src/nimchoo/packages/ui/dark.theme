@@ -19,6 +19,10 @@ warn    fg=#cc5500
 code    fg=#a080b0
 file    fg=#a080b0              weight=normal
 tag     reverse=yes
+# the medals: the first three places of an effort, as a background
+gold    fg=#000000 bg=#d4af37
+silver  fg=#000000 bg=#b0b4bc
+bronze  fg=#000000 bg=#b0703a
 
 # alt-X: every other row of a table (all but the selection's and the usages') is in the alt version of each style
 # (alt-default for plain text).  One not given here is the style it stands for: alt-code is code.

@@ -1,5 +1,6 @@
 import ../support/rooms
 import std/[options, strutils, unicode, unittest]
+import nimchoo/packages/segments/places
 import nimchoo/packages/climbs/report
 import nimchoo/packages/climbs/work
 import nimchoo/packages/db/store

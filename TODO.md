@@ -15,8 +15,8 @@ When something here is done, delete it (in the same commit).  Design steps are d
    packages.  Suggested order: A, F with what exists, B, C and E, D.  Questions in the note.
    Done (2026-12-03): the profile's ceiling and zones; `nch summary` with the sections `ride` and `climbs`
    (dev/summary.md, F 18-21), the sections' blocks ranked by their styles, with tables in the markup (F 22).  Segments a package of
-   their own, climbs a kind of them, and the ranks of their efforts (E) (dev/segments.md, steps 1 and 2).  **Now: the
-   efforts in the summary (dev/segments.md, step 3).**  Then: the sections `impulse` and `zones` (`ff`), then `users --edit --sections NAME...` and
+   their own, climbs a kind of them, and the ranks of their efforts (E) (dev/segments.md, steps 1 and 2).  The efforts in the
+   summary, with medals (step 3).  Then: the sections `impulse` and `zones` (`ff`), then `users --edit --sections NAME...` and
    `--clear-sections` (the order), then the statistics (B; "the shape of an activity stored at import" belongs there),
    best times over distances with their rankings (C, E), then segments (D), with what goes with them.  Then:
 2. **The shape of an activity stored at import** (idea): `names/shape.nim` computes the kind, the furthest distance, the

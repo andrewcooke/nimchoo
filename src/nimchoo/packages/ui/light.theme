@@ -17,6 +17,10 @@ select  fg=#1f5fbf
 code    fg=#5b3fbf
 file    fg=#4a4a7a
 tag     reverse=yes
+# the medals: the first three places of an effort, as a background
+gold    fg=#000000 bg=#f2d16b
+silver  fg=#000000 bg=#d6d9de
+bronze  fg=#000000 bg=#e3ae80
 
 # alt-X: every other row of a table (all but the selection's and the usages') is in the alt version of each style
 # (alt-default for plain text).  One not given here is the style it stands for: alt-code is code.

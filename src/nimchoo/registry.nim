@@ -250,8 +250,9 @@ Contributes to `importer/after` (`imported.nim`): the climbs of the new activiti
 
 **The climbs are a subject** (`subject.nim`, display step 6): each user has a climbs selection (`climb_selection`,
 `chosen.nim`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
-`calendarframe.nim`).  The climbs of a ride are a section of the summary of an activity (`summarysection.nim`, to
-`summary/sections`): the selected climbs first, the ride's time on each and its rank.""",
+`calendarframe.nim`).  The climbs are a kind of segment (`segmentkind.nim`, to `segments/kinds`): the
+efforts section of the summary (`segments`) describes them, the selected first.  `summarysection.nim`, the climbs
+section it replaced, is kept but not contributed (the author, 2026-12-03, in case it is wanted again).""",
       path: "src/nimchoo/packages/climbs/",
     ),
     Registered(
@@ -538,7 +539,13 @@ and deleting segments (`make.nim`) and the ranks of the efforts (`ranks.nim`).
 
 **A segment's kind is the table of another package that holds it**, an extension table keyed by `segment_id` (deleted
 with the segment by cascade), never a column here: now one kind, a climb (`climbs`).  A package that makes segments
-calls `make.nim` (only this package writes its tables) and adds its own row in the same transaction.""",
+calls `make.nim` (only this package writes its tables) and adds its own row in the same transaction, and contributes
+to the point `segments/kinds` (`kinds.nim`) how its segments are described.
+
+**The efforts of a ride are a section of the summary of an activity** (`summarysection.nim`, to `summary/sections`): a
+table for each kind, each effort with its time and its places in the last 12 months, all time and at the time
+(`ranks.standings`), the first three places with their medals, gold, silver and bronze (`places.nim`, the theme's
+styles of those names).""",
       path: "src/nimchoo/packages/segments/",
     ),
     Registered(
@@ -586,8 +593,8 @@ space or Enter, left; `q`), and the page is laid out again when the window is re
 a terminal, print every section in full for every thing.
 
 The summary is a view and knows no subject: it defines the point `summary/sections` (`sections.nim`), to which the
-packages that know a subject contribute what they show of one of its things (`activities`: the ride; `climbs`: its
-climbs), and reads the subjects from `subject/subjects`.  A section reads once a thing and gives a block of lines in the markup, ranked by their styles
+packages that know a subject contribute what they show of one of its things (`activities`: the ride; `segments`: its
+efforts), and reads the subjects from `subject/subjects`.  A section reads once a thing and gives a block of lines in the markup, ranked by their styles
 (`blocks`);
 what is shown is the section's, how and where the view's (dev/summary.md, part F).""",
       path: "src/nimchoo/packages/summary/",

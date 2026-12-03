@@ -13,6 +13,8 @@ import ../summary/[blocks, sections]
 import ../user/session
 import ./[attempts, chosen, describe, report]
 
+import ../segments/places
+
 {.push raises: [].}
 
 type ClimbOnRide = object ## a climb of the ride, and how the ride did on it
@@ -45,7 +47,9 @@ proc lines(cs: seq[ClimbOnRide], zone: Timezone): seq[Line] =
   for c in cs:
     result.add rowOf(c, zone)
 
-proc read(st: Session, id: int64): Option[Drawn] {.nimcall, raises: [StoreError].} =
+proc read(
+    st: Session, ext: Extensions, id: int64
+): Option[Drawn] {.nimcall, raises: [StoreError].} =
   let ids = climbsOfActivities(st, @[ActivityId(id)])
   if ids.len == 0:
     return none(Drawn)

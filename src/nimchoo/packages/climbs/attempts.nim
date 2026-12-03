@@ -22,6 +22,8 @@ import ../segments/[display, ranks, shown]
 import ./[describe, report]
 import ../user/session
 
+import ../segments/places
+
 {.push raises: [].}
 
 type Summary* = object

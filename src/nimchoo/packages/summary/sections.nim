@@ -19,10 +19,12 @@ type
   Drawn* = proc(width: int): seq[Line] {.closure, raises: [].}
     ## the block of what was read, for a width (a hint)
 
-  ReadSection* =
-    proc(st: Session, id: int64): Option[Drawn] {.nimcall, raises: [StoreError].}
-    ## read what the section shows of the thing `id` (an activity), in a transaction that only reads; none: it has
-    ## nothing to show of it (no heart rate, no climbs)
+  ReadSection* = proc(st: Session, ext: Extensions, id: int64): Option[Drawn] {.
+    nimcall, raises: [StoreError]
+  .}
+    ## read what the section shows of the thing `id` (an activity), in a transaction that only reads (with what the
+    ## packages contributed, for a section that has a point of its own); none: it has nothing to show of it (no heart
+    ## rate, no efforts)
 
   SummarySection* = object
     subject*: string ## the subject it is a section of ("activities")

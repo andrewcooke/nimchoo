@@ -57,6 +57,8 @@ type
     subject*: Subject
     pick*: PickList
     sections*: seq[SummarySection]
+    extensions*: Extensions
+      ## what the packages contributed (a section may read a point of its own)
 
   StepKind* = enum
     stGo ## show the thing at `to`
@@ -79,7 +81,14 @@ proc choose*(g: Globals, asked: Option[string]): Parsed[Chosen] =
   let mine = g.extensions.get(summarySectionPoint).filterIt(it.subject == s.name)
   if mine.len == 0 or s.pick.isNone:
     return problemWith[Chosen](~"there is no summary of {s.name}")
-  parsedOk(Chosen(subject: s, pick: s.pick.get, sections: mine.sortedByIt(it.name)))
+  parsedOk(
+    Chosen(
+      subject: s,
+      pick: s.pick.get,
+      sections: mine.sortedByIt(it.name),
+      extensions: g.extensions,
+    )
+  )
 
 func stepOf*(k: Key, at, count: int): Step =
   ## Where a key goes from the thing at `at` of `count`: right, space or Enter the next, left the one before (it stops at
@@ -107,12 +116,12 @@ func title*(p: Pick, at, count: int): Line =
   ~"<em {p.label}>  <hide {at + 1} of {count}>"
 
 proc readSections(
-    st: Session, sections: seq[SummarySection], id: int64
+    st: Session, c: Chosen, id: int64
 ): seq[(string, Drawn)] {.raises: [StoreError].} =
   ## What each section has to show of the thing `id` (those with nothing left out), read in one transaction.
   st.reading:
-    for s in sections:
-      let d = s.read(st, id)
+    for s in c.sections:
+      let d = s.read(st, c.extensions, id)
       if d.isSome:
         result.add (s.name, d.get)
 
@@ -127,7 +136,7 @@ proc fullLines*(
   for i, p in picks:
     if i > 0:
       result.add plain("")
-    let drawn = readSections(st, c.sections, p.id)
+    let drawn = readSections(st, c, p.id)
     result.add full(title(p, i, picks.len), drawn.shownAt(room.columns), room)
 
 proc browse(
@@ -144,7 +153,7 @@ proc browse(
   var drawn: seq[(string, Drawn)]
   while true:
     if read != at:
-      drawn = readSections(st, c.sections, picks[at].id)
+      drawn = readSections(st, c, picks[at].id)
       read = at
     let (width, height) = windowSize()
     drawPage(

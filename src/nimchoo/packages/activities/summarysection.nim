@@ -39,7 +39,9 @@ proc lines(r: Ride, zone: Timezone): seq[Line] =
       tags.add ~"<tag {t}>"
     result.add tags
 
-proc read(st: Session, id: int64): Option[Drawn] {.nimcall, raises: [StoreError].} =
+proc read(
+    st: Session, ext: Extensions, id: int64
+): Option[Drawn] {.nimcall, raises: [StoreError].} =
   let got = st.db.queryOne(
     tuple[startT, endT: int64, distanceM: Option[float], activeS: float, tags: string],
     "select a.start_epoch, a.end_epoch, a.distance_m, " & activeSql() &
