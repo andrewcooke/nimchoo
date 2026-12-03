@@ -10,7 +10,7 @@ When something here is done, delete it (in the same commit).  Design steps are d
 1. **A text summary of an activity, and what it needs** (the author, 2026-11-30: `dev/summary.md`, the ideas sorted,
    not designed).  Parts: (A) the selection in an explicit order (done: `--sort`, `--first`/`--last`; items by position, `[0]`,
    left for later); (B) statistics of each activity (the total climb, ...); (C) best times over fixed
-   distances (50 km ...); (D) segments beyond climbs; (E) rankings: all time, this year, the last 12 months, and the one it had when it happened; (F) the view
+   distances (50 km ...); (D) segments beyond climbs; (E) rankings: all time, the last 12 months, and the one it had when it happened; (F) the view
    itself (`summary`?), one activity at a time, the keys moving through the selection, its sections contributed by the
    packages.  Suggested order: A, F with what exists, B, C and E, D.  Questions in the note.
    Done (2026-12-03): the profile's ceiling and zones; `nch summary` with the sections `ride` and `climbs`
