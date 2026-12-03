@@ -174,9 +174,15 @@ proc configLines*(g: Globals, room: Room, commands: seq[string]): seq[Line] =
   rows.add row(
     "theme",
     if g.theme.name.len > 0:
-      fmt"{g.theme.name}  ({g.theme.origin})"
+      (
+        case g.theme.file.kind
+        of tfProgram:
+          ~"{g.theme.name}  ({g.theme.origin}; {g.theme.file.kind})"
+        of tfCarried, tfEdited, tfOwn:
+          ~"{g.theme.name}  ({g.theme.origin}) <file {g.theme.file.path}>  ({g.theme.file.kind})"
+      )
     else:
-      "none: the terminal's own text",
+      plain("none: the terminal's own text"),
   )
   let log = envLogPath()
   rows.add row("log", pathOr(log, "off (NCH_LOG is empty)"))

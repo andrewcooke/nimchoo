@@ -2,6 +2,14 @@ import std/[options, os, strutils, tables, unittest]
 import nimchoo/core/[errors, theme]
 import nimchoo/packages/themes/choose
 
+func read(f: ThemeFile): (ThemeFileKind, string) =
+  ## The kind and the path of a file a theme was read from.
+  case f.kind
+  of tfProgram:
+    (f.kind, "")
+  of tfCarried, tfEdited, tfOwn:
+    (f.kind, f.path)
+
 let cache = getTempDir() / "nch-test-themes"
 
 proc fresh() =
@@ -63,6 +71,9 @@ suite "themes: reading the one chosen":
     let edited = loadTheme(some(cache), some("light"))
     check edited.theme.styles["em"].underline == some(true)
     check "good" notin edited.theme.styles
+    check r.theme.file.read == (tfCarried, themesDir(cache) / "light.theme")
+    check edited.theme.file.read == (tfEdited, themesDir(cache) / "light.theme")
+      # (where it was read, for `nch --config`)
 
   test "a theme of the author's own is a file in the directory":
     fresh()
@@ -72,6 +83,7 @@ suite "themes: reading the one chosen":
     check r.warning.isNone
     check r.theme.name == "mine"
     check r.theme.origin == "--theme"
+    check r.theme.file.read == (tfOwn, themesDir(cache) / "mine.theme")
     check "mine" in themeNames(some(cache))
     check themeNames(some(cache))[0 .. 1] == @["dark", "light"]
 
@@ -88,6 +100,7 @@ suite "themes: reading the one chosen":
       let r = loadTheme(some(cache), some(name))
       check r.theme.name == fallback
       check r.theme.origin == "the fallback"
+      check r.theme.file.kind == tfProgram
       check r.warning.isSome
       check says in r.warning.get
 
@@ -96,3 +109,4 @@ suite "themes: reading the one chosen":
     check r.warning.isNone
     check r.theme.name == "light"
     check "good" in r.theme.styles
+    check r.theme.file.kind == tfProgram

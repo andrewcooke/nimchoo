@@ -81,11 +81,23 @@ func isThemeName*(s: string): bool =
   ## A name of a theme: letters, digits, hyphens and underscores (it is the name of a file).
   s.len > 0 and s.allCharsInSet({'a' .. 'z', 'A' .. 'Z', '0' .. '9', '-', '_'})
 
-proc themeText(cache: Option[string], name: string): string {.raises: [ThemeError].} =
-  ## The text of the theme `name`: the system standard (as unpacked, or as edited), or the file of that name.
+proc themeText(
+    cache: Option[string], name: string
+): tuple[text: string, file: ThemeFile] {.raises: [ThemeError].} =
+  ## The text of the theme `name`: the system standard (as unpacked, or as edited), or the file of that name; and where
+  ## it was read.
   for b in builtIn:
     if b.name == "themes/" & name & themeExtension:
-      return resolve(cache, b).data
+      let r = resolve(cache, b)
+      let file =
+        case r.source
+        of soBundled:
+          ThemeFile(kind: tfProgram)
+        of soUnpacked:
+          ThemeFile(kind: tfCarried, path: r.path.get)
+        of soCustom:
+          ThemeFile(kind: tfEdited, path: r.path.get)
+      return (r.data, file)
   if not isThemeName(name):
     raiseTheme(fmt"'{name}' is not a name of a theme")
   if cache.isNone:
@@ -94,7 +106,7 @@ proc themeText(cache: Option[string], name: string): string {.raises: [ThemeErro
   if not fileExists(path):
     raiseTheme(fmt"there is no theme '{name}' (no {path})")
   try:
-    readFile(path)
+    (readFile(path), ThemeFile(kind: tfOwn, path: path))
   except IOError as e:
     raiseTheme(fmt"cannot read {path}: {e.msg}")
 
@@ -140,7 +152,9 @@ proc loadTheme*(
   try:
     let choice = chooseName(g)
     name = choice.name
-    result.theme = parseTheme(themeText(cache, choice.name))
+    let (text, file) = themeText(cache, choice.name)
+    result.theme = parseTheme(text)
+    result.theme.file = file
     result.theme.name = choice.name
     result.theme.origin = choice.origin
   except ThemeError as e:

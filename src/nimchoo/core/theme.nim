@@ -58,12 +58,28 @@ type
     weight*: Weight
     underline*, italic*, reverse*: bool
 
+  ThemeFileKind* = enum ## where the text of a theme was read
+    tfProgram = "the program's copy"
+      ## no file: there is no cache, or the theme chosen could not be used
+    tfCarried = "as the program carries it" ## a built-in theme as unpacked in the cache
+    tfEdited = "edited"
+      ## a built-in theme as edited in the cache (kept, never overwritten)
+    tfOwn = "a theme of your own" ## another file in the cache's themes
+
+  ThemeFile* = object ## where the text of a theme was read (`nch --config`)
+    case kind*: ThemeFileKind
+    of tfProgram:
+      discard
+    of tfCarried, tfEdited, tfOwn:
+      path*: string
+
   Theme* = object
     styles*: OrderedTable[string, Style] ## in the order of the file
     name*: string
       ## what it is called (the file's name without `.theme`; "" when read from text)
     origin*: string
       ## why it is the one in force (`--theme`, `$NCH_THEME` ...: `nch --config`)
+    file*: ThemeFile ## where it was read
 
 const
   defaultStyle* = "default" ## the style around all text
