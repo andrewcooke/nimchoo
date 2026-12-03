@@ -50,9 +50,10 @@ suite "database: opening and bringing the schema up to date":
     defer:
       s.close()
     for t in [
-      "user", "file", "activity", "track", "ride_break", "route", "seen_file", "sector",
-      "effort", "climbs_done", "channel_series", "landmark", "ff_model", "impulse",
-      "country", "coverage", "feature", "activity_selection", "user_profile", "fragment",
+      "user", "file", "activity", "track", "ride_break", "route", "seen_file",
+      "segment", "effort", "climbs_done", "channel_series", "landmark", "ff_model",
+      "impulse", "country", "coverage", "feature", "activity_selection", "user_profile",
+      "fragment",
     ]:
       checkpoint t
       check s.db.scalar(

@@ -1,12 +1,12 @@
 ## Climbs: found in the rides, named, and ranked.
 ##
 ## The climbs are found in the rides, from their altitude (`altitude`: the device's and the terrain's blended), once (after an import, which works out those of every activity not yet looked at, about a
-## minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept in `sector`, `effort` and `climbs_done`, the tables this package owns.
+## minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept in `segment`, `effort` and `climbs_done`, the tables this package owns.
 ## A ride that goes over part of a climb but not all of it makes a climb of its own.  Climbs are shared by all users; a climb
 ## is never deleted one at a time (`--edit NAME --retire` hides one), only all together (`climbs --all --delete`).
 ##
 ## **Describing a climb** (decided 2026-11-05): `Cerro San Luis₄  4 0.5km +89m 17.8%` (name, category, length, gain,
-## gradient).  A name shared by several climbs carries a **kept number as a subscript** (`sector.name_n`, given when the climb
+## gradient).  A name shared by several climbs carries a **kept number as a subscript** (`segment.name_n`, given when the climb
 ## gets its name, never renumbered and never given twice: `ordinal.nim`), typed as `Cerro San Luis₄`, `Cerro San Luis 4` or `Cerro San Luis4`.  In `nch climbs`
 ## the summary follows: attempts, best, latest and its personal rank (`3 of 12`: among the user's own attempts); `--everyone`
 ## swaps it for the leaderboard (riders, fastest and who, your best's place among each person's best); the two ranks are never
@@ -45,8 +45,8 @@ const package* = Package(
   ],
   fragments: @[
     fragment("001-schema.sql"),
-      # sector (with retired, name_n), effort, climbs_done, sector_gate_cell (the cells round the gates of a sector: a trigger
-      # fills it), sector_name_number (the highest number given to each name), climb_selection (the climbs subject)
+      # segment (with retired, name_n), effort, climbs_done, segment_gate_cell (the cells round the gates of a segment: a trigger
+      # fills it), segment_name_number (the highest number given to each name), climb_selection (the climbs subject)
     fragment("002-order.sql"), # climb_selection_order
   ],
   commands: @[

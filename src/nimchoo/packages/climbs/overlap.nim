@@ -46,9 +46,9 @@ const
     "select aid, bid from (select aid, bid, " & insideShares &
     " from (select a.id aid, b.id bid, " & flat("a.route", "a.srid") & " pa, " &
     flat("b.route", "a.srid") & " pb from (select id, route, " & zoneOf("route") &
-    " srid from sector) a join sector b on b.id > a.id and " &
+    " srid from segment) a join segment b on b.id > a.id and " &
     inBox(
-      "b.id", "sector", "route",
+      "b.id", "segment", "route",
       "MbrMinX(a.route) - :pad, MbrMinY(a.route) - :pad, MbrMaxX(a.route) + :pad, MbrMaxY(a.route) + :pad",
     ) & ")) where sa > :keep and sb > :keep order by aid, bid"
 
@@ -56,7 +56,7 @@ const
     "select count(*) from (select " & insideShares & " from (select " &
     flat("s.route", "q.srid") & " pa, " & flat("q.n", "q.srid") & " pb from (select n, " &
     zoneOf("n") &
-    " srid from (select GeomFromText(:route, 4326) n)) q join sector s on s.id in (select value from json_each(:among)))) " &
+    " srid from (select GeomFromText(:route, 4326) n)) q join segment s on s.id in (select value from json_each(:among)))) " &
     "where sa > :keep and sb > :keep"
 
 proc nearCopies*(st: Store): seq[tuple[a, b: int64]] {.raises: [StoreError].} =
@@ -64,7 +64,7 @@ proc nearCopies*(st: Store): seq[tuple[a, b: int64]] {.raises: [StoreError].} =
   ## route cannot be read is damaged data and an error: it must not be taken for one that overlaps nothing.
   let damaged = st.db.scalar(
     int,
-    "select count(*) from sector where route is null or ST_NumPoints(route) is null",
+    "select count(*) from segment where route is null or ST_NumPoints(route) is null",
   )
   if damaged > 0:
     raiseStore(damagedRoute("a climb"))

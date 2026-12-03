@@ -19,16 +19,16 @@ import ../ui/units
 
 {.push raises: [].}
 
-proc climbsOf(st: Session, sectors: seq[int64]): seq[Climb] {.raises: [StoreError].} =
+proc climbsOf(st: Session, segments: seq[int64]): seq[Climb] {.raises: [StoreError].} =
   ## The climbs, in the order given.
-  if sectors.len == 0:
+  if segments.len == 0:
     return
   let names = shownNames(st)
-  for id in sectors:
+  for id in segments:
     for r in st.db.query(
       tuple[lengthM, gainM, gradient: float, category: Option[string], geometry: string],
       """select length_m, gain_m, gradient_pct, category, AsGeoJSON(route, 5)
-          from sector where id = :id""",
+          from segment where id = :id""",
       id = id,
     ):
       result.add Climb(
@@ -41,12 +41,14 @@ proc climbsOf(st: Session, sectors: seq[int64]): seq[Climb] {.raises: [StoreErro
         geometry: r.geometry,
       )
 
-proc gatesOf(st: Session, sectors: seq[int64]): seq[GateLine] {.raises: [StoreError].} =
+proc gatesOf(
+    st: Session, segments: seq[int64]
+): seq[GateLine] {.raises: [StoreError].} =
   ## The two gates of each of the climbs (the lines `overPaths` counts a pass across).
-  if sectors.len == 0:
+  if segments.len == 0:
     return
   let names = shownNames(st)
-  for id in sectors:
+  for id in segments:
     let g = gateLines(readRoute(st, id))
     if g.isSome:
       let name = names.getOrDefault(id, unnamed)
@@ -86,15 +88,15 @@ proc effortsOf(
   var positions: seq[Coord]
   var readFor = -1'i64
   for e in st.db.query(
-    tuple[sectorId, activityId: int64, startT, finishT, elapsedS, startM: float],
-    """select sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m from effort
-        where activity_id in (select value from json_each(:ids)) order by activity_id, start_epoch, sector_id""",
+    tuple[segmentId, activityId: int64, startT, finishT, elapsedS, startM: float],
+    """select segment_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m from effort
+        where activity_id in (select value from json_each(:ids)) order by activity_id, start_epoch, segment_id""",
     ids = jsonList(ids),
   ):
     var line = EffortLine(
       activityId: ActivityId(e.activityId),
-      climbId: e.sectorId,
-      name: names.getOrDefault(e.sectorId, unnamed),
+      climbId: e.segmentId,
+      name: names.getOrDefault(e.segmentId, unnamed),
       startT: e.startT,
       finishT: e.finishT,
       elapsedS: e.elapsedS,
@@ -142,17 +144,17 @@ proc makeChosenGates(st: Session): FrameData {.raises: [StoreError].} =
     featureCollection(gatesOf(st, chosenClimbs(st)).mapIt(gateFeature(it)))
 
 proc ridesUp(
-    st: Session, sectors: seq[int64]
+    st: Session, segments: seq[int64]
 ): seq[ActivityId] {.raises: [StoreError].} =
   ## The user's activities that have an effort on any of the climbs, oldest first.
   st.db.query(
     ActivityId,
     """select a.id from activity a join file f on f.id = a.file_id
         where f.user_id = :userId and exists (select 1 from effort e
-          where e.activity_id = a.id and e.sector_id in (select value from json_each(:sectors)))
+          where e.activity_id = a.id and e.segment_id in (select value from json_each(:segments)))
         order by a.start_epoch, a.id""",
     userId = st.userId,
-    sectors = jsonList(sectors),
+    segments = jsonList(segments),
   )
 
 proc makeChosenRoutes(st: Session): FrameData {.raises: [StoreError].} =
@@ -169,10 +171,10 @@ proc makeEfforts(st: Session): FrameData {.raises: [StoreError].} =
 
 const
   climbTables = @[
-    "activity", "climbs_done", "effort", "sector", "activity_selection", "track"
+    "activity", "climbs_done", "effort", "segment", "activity_selection", "track"
   ] ## what the three frames of the activities read (they work nothing out)
   chosenTables =
-    @["climb_selection", "sector"] ## what the climbs subject's climbs and gates read
+    @["climb_selection", "segment"] ## what the climbs subject's climbs and gates read
   climbsStyle = Bundle(
     name: "templates/activities-map-climbs.json", data: staticRead("map-climbs.json")
   )
@@ -252,7 +254,7 @@ proc contributions*(): seq[Contribution] =
         readsSelection: true,
         tables: @[
           "activity", "activity_tag", "climb_selection", "effort", "file", "route",
-          "sector",
+          "segment",
         ],
         make: makeChosenRoutes,
         style: routesStyle,

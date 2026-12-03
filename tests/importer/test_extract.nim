@@ -243,11 +243,11 @@ suite "activities: real files":
 
 func ev(t: int64, running: bool): TimerEvent =
   TimerEvent(t: UnixTime(t), running: running)
-func seg(a, b: int64): Segment =
-  Segment(startT: UnixTime(a), endT: UnixTime(b))
-func seg(a, b: UnixTime): Segment =
-  Segment(startT: a, endT: b)
-func spans(gs: seq[Segment]): seq[Segment] =
+func seg(a, b: int64): TimerSegment =
+  TimerSegment(startT: UnixTime(a), endT: UnixTime(b))
+func seg(a, b: UnixTime): TimerSegment =
+  TimerSegment(startT: a, endT: b)
+func spans(gs: seq[TimerSegment]): seq[TimerSegment] =
   ## Only the times (the triggers a file's events give are not the point of most tests).
   gs.mapIt(seg(it.startT, it.endT))
 
@@ -255,47 +255,47 @@ suite "segments: from timer events":
   const (s0, s1) = (UnixTime(100), UnixTime(200)) # the session
 
   test "no timer events: the whole session":
-    check segmentsOf(s0, s1, @[]) == @[seg(100, 200)]
+    check timerSegmentsOf(s0, s1, @[]) == @[seg(100, 200)]
 
   test "pairs of start and stop":
-    check segmentsOf(
+    check timerSegmentsOf(
       s0, s1, @[ev(100, true), ev(120, false), ev(150, true), ev(200, false)]
     ) == @[seg(100, 120), seg(150, 200)]
 
   test "a start while running is ignored":
-    check segmentsOf(s0, s1, @[ev(100, true), ev(110, true), ev(120, false)]) ==
+    check timerSegmentsOf(s0, s1, @[ev(100, true), ev(110, true), ev(120, false)]) ==
       @[seg(100, 120)]
 
   test "a stop while stopped is ignored":
-    check segmentsOf(
+    check timerSegmentsOf(
       s0,
       s1,
       @[ev(100, true), ev(120, false), ev(130, false), ev(150, true), ev(200, false)],
     ) == @[seg(100, 120), seg(150, 200)]
 
   test "a first event that is a stop: running since the session began":
-    check segmentsOf(s0, s1, @[ev(120, false), ev(150, true)]) ==
+    check timerSegmentsOf(s0, s1, @[ev(120, false), ev(150, true)]) ==
       @[seg(100, 120), seg(150, 200)]
 
   test "still running at the end: it stops with the session":
-    check segmentsOf(s0, s1, @[ev(100, true), ev(120, false), ev(150, true)]) ==
+    check timerSegmentsOf(s0, s1, @[ev(100, true), ev(120, false), ev(150, true)]) ==
       @[seg(100, 120), seg(150, 200)]
 
   test "a stop and a start in the same second are no pause":
-    check segmentsOf(
+    check timerSegmentsOf(
       s0, s1, @[ev(100, true), ev(120, false), ev(120, true), ev(140, false)]
     ) == @[seg(100, 140)]
 
   test "a pause of one second is a pause":
-    check segmentsOf(
+    check timerSegmentsOf(
       s0, s1, @[ev(100, true), ev(120, false), ev(121, true), ev(140, false)]
     ) == @[seg(100, 120), seg(121, 140)]
 
   test "events outside the session are clipped":
-    check segmentsOf(
+    check timerSegmentsOf(
       s0, s1, @[ev(50, true), ev(150, false), ev(160, true), ev(300, false)]
     ) == @[seg(100, 150), seg(160, 200)]
-    check segmentsOf(s0, s1, @[ev(250, true), ev(260, false)]).len == 0 # after it
+    check timerSegmentsOf(s0, s1, @[ev(250, true), ev(260, false)]).len == 0 # after it
 
 let timerDefn = defn(4, 21, @[(253, 4, uint32T), (0, 1, enumT), (1, 1, enumT)])
 
@@ -310,7 +310,7 @@ suite "segments: who started and stopped the timer":
   const (s0, s1) = (UnixTime(100), UnixTime(200))
 
   test "each segment says who started and stopped it":
-    let segs = segmentsOf(
+    let segs = timerSegmentsOf(
       s0,
       s1,
       @[
@@ -325,7 +325,7 @@ suite "segments: who started and stopped the timer":
 
   test "the trigger of the event that counts is the one kept":
     # the second start is ignored (already running), the second stop too
-    let segs = segmentsOf(
+    let segs = timerSegmentsOf(
       s0,
       s1,
       @[
@@ -337,8 +337,10 @@ suite "segments: who started and stopped the timer":
     )
     check segs.mapIt((it.startedBy, it.endedBy)) == @[(trAuto, trManual)]
 
-func auto(a, b: int64): Segment =
-  Segment(startT: UnixTime(a), endT: UnixTime(b), startedBy: trAuto, endedBy: trAuto)
+func auto(a, b: int64): TimerSegment =
+  TimerSegment(
+    startT: UnixTime(a), endT: UnixTime(b), startedBy: trAuto, endedBy: trAuto
+  )
 
 const metre = 107 ## semicircles in a metre of latitude (2^31 / 180 degrees / 111 km)
 
@@ -536,7 +538,7 @@ suite "segments: in files":
       timer(base + 2, 4) & timer(base + 8, 0) & timer(base + 8, 4) & sessionDefn &
       session(base, base + 10)
     let (a, ws) = activities(body)
-    check ws.kinds.count(wkOutsideSegment) == 2
+    check ws.kinds.count(wkOutsideTimerSegment) == 2
     for c in a[0].coords:
       check a[0].stretches.countIt(c.t >= it.startT and c.t <= it.endT) == 1
 
@@ -593,7 +595,7 @@ suite "breaks: real files":
     # the stretch covers the ride from the first start to the last stop: elapsed time, pauses included
     let span = a[0].stretches[0].endT - a[0].stretches[0].startT
     check abs(float(span) - float(a[0].endT - a[0].startT)) <= 20.0
-    check ws.kinds.count(wkOutsideSegment) == 0
+    check ws.kinds.count(wkOutsideTimerSegment) == 0
 
   test "every coordinate of every importable test file is in exactly one stretch; the breaks are in the riding, in order":
     var files = 0

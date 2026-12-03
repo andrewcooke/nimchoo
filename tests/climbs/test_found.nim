@@ -25,7 +25,7 @@ suite "climbs: the climbs that criteria find":
       s.close()
     let all = foundClimbs(s, ClimbCriteria()).ids
     check all.len == 1
-    s.db.execute("update sector set retired = 1")
+    s.db.execute("update segment set retired = 1")
     check foundClimbs(s, ClimbCriteria()).ids.len == 0
 
   test "--ridden: those the selected activities went up":
@@ -91,7 +91,7 @@ suite "climbs: the climbs that criteria find":
     let s = world("found-other")
     defer:
       s.close()
-    let category = s.db.scalar(string, "select coalesce(category, '') from sector")
+    let category = s.db.scalar(string, "select coalesce(category, '') from segment")
     check category.len > 0
     check foundClimbs(s, ClimbCriteria(categories: @[category])).ids.len == 1
     check foundClimbs(s, ClimbCriteria(categories: @["HC"])).ids.len ==

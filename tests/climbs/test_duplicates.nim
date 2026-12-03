@@ -13,7 +13,7 @@ suite "climbs: duplicates":
     defer:
       s.close()
     s.db.execute(
-      "insert into sector(length_m, gain_m, gradient_pct) values (1000, 100, 5)"
+      "insert into segment(length_m, gain_m, gradient_pct) values (1000, 100, 5)"
     )
     expect StoreError:
       discard duplicateGroups(s)
@@ -50,7 +50,7 @@ suite "climbs: duplicates":
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
     addRide(s, "default", "north", 2_000_000, 5.0, eastbound(5.0), northM = 5000.0)
     discard ensureClimbs(s)
-    check s.count("sector") == 2
+    check s.count("segment") == 2
     check duplicateGroups(s).len == 0
     check duplicateLines(@[], 120).mapIt(it.text) ==
       @["no climbs overlap: nothing to tidy"]
@@ -61,7 +61,7 @@ suite "climbs: duplicates":
     addRide(s, "default", "long", 1_000_000, 5.0, eastbound(5.0))
     addRide(s, "default", "short", 2_000_000, 5.0, eastbound(5.0, to0 = 3500.0))
     discard ensureClimbs(s)
-    s.db.execute("update sector set retired = 1 where id = 1")
+    s.db.execute("update segment set retired = 1 where id = 1")
     let lines = duplicateLines(duplicateGroups(s), 120).mapIt(it.text)
     check lines.anyIt(it.contains("retired")) and
       not lines.anyIt(it.contains("--retire"))

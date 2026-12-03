@@ -1093,16 +1093,16 @@ suite "list: --climbs":
       s.close()
     for (name, gain) in [("Sintra", 200.0), ("Sintra", 100.0), ("Cabo da Roca", 50.0)]:
       s.db.execute(
-        "insert into sector(length_m, gain_m, gradient_pct, name, route) values (1000, :gainM, 5, :name, GeomFromText('LINESTRING Z(0 0 0, 0.01 0 10)', 4326))",
+        "insert into segment(length_m, gain_m, gradient_pct, name, route) values (1000, :gainM, 5, :name, GeomFromText('LINESTRING Z(0 0 0, 0.01 0 10)', 4326))",
         gainM = gain,
         name = name,
       )
       assignNumber(s, lastInsertId(s.db))
-    for (tag, sector) in [("lisbon1", 1), ("lisbon1", 3), ("lisbon2", 2)]:
+    for (tag, segment) in [("lisbon1", 1), ("lisbon1", 3), ("lisbon2", 2)]:
       s.db.execute(
-        """insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
-        select :sectorId, a.id, 1, 61, 60, 0 from activity a join file f on f.id = a.file_id where f.name = :name""",
-        sectorId = sector,
+        """insert into effort(segment_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
+        select :segmentId, a.id, 1, 61, 60, 0 from activity a join file f on f.id = a.file_id where f.name = :name""",
+        segmentId = segment,
         name = tag,
       )
 
@@ -1128,7 +1128,7 @@ suite "list: --climbs":
     let db = world("climbretired", true)
     climbs(db)
     let s = openSession(db, allFragments, access = allAccess)
-    s.db.execute("update sector set retired = 1 where id = 1")
+    s.db.execute("update segment set retired = 1 where id = 1")
     s.close()
     discard save(db, "--climbs", "sintra₁")
     check chosen(db) == @["lisbon1"]

@@ -50,7 +50,7 @@ const
     ## how far outside its session's time a record may be and still belong to it
 
 type
-  Segment* = object
+  TimerSegment* = object
     ## A stretch during which the timer ran (a closed interval); what lies between two of them is a break of some kind,
     ## or none (`breaksOf`).
     startT*, endT*: UnixTime
@@ -170,7 +170,7 @@ func coordOf(r: Record, t: UnixTime, index, offset: int): Option[RawCoord] =
     )
   )
 
-func merged(segs: seq[Segment]): seq[Segment] =
+func merged(segs: seq[TimerSegment]): seq[TimerSegment] =
   ## Segments in time order; those that touch or overlap become one.
   for g in segs:
     if result.len > 0 and g.startT <= result[^1].endT:
@@ -187,7 +187,9 @@ func triggerOf(name: string): Trigger =
   of "manual": trManual
   else: trOther
 
-func segmentsOf*(startT, endT: UnixTime, events: seq[TimerEvent]): seq[Segment] =
+func timerSegmentsOf*(
+    startT, endT: UnixTime, events: seq[TimerEvent]
+): seq[TimerSegment] =
   ## The segments of a session lasting from `startT` to `endT`, given its timer
   ## events in time order.  A start while running and a stop while stopped
   ## change nothing; a first event that is a stop means the timer was running
@@ -196,7 +198,7 @@ func segmentsOf*(startT, endT: UnixTime, events: seq[TimerEvent]): seq[Segment] 
   var running = events.len == 0 or not events[0].running
   var since = startT
   var sinceBy: Trigger
-  var found: seq[Segment]
+  var found: seq[TimerSegment]
   for e in events:
     if e.running and not running:
       running = true
@@ -204,17 +206,17 @@ func segmentsOf*(startT, endT: UnixTime, events: seq[TimerEvent]): seq[Segment] 
       sinceBy = e.trigger
     elif not e.running and running:
       running = false
-      found.add Segment(
+      found.add TimerSegment(
         startT: since, endT: e.t, startedBy: sinceBy, endedBy: e.trigger
       )
   if running:
-    found.add Segment(startT: since, endT: endT, startedBy: sinceBy)
+    found.add TimerSegment(startT: since, endT: endT, startedBy: sinceBy)
   for g in found.mitems:
     g.startT = max(g.startT, startT)
     g.endT = min(g.endT, endT)
   merged(found.filterIt(it.endT >= it.startT))
 
-proc cover(segs: var seq[Segment], coords: seq[Coord], ws: var seq[Warning]) =
+proc cover(segs: var seq[TimerSegment], coords: seq[Coord], ws: var seq[Warning]) =
   ## Make every coordinate (in time order) lie in a segment: one outside all of
   ## them extends the nearest, with a warning.
   if segs.len == 0:
@@ -242,13 +244,13 @@ proc cover(segs: var seq[Segment], coords: seq[Coord], ws: var seq[Warning]) =
       segs[j].startT = c.t
     else:
       segs[j].endT = c.t
-    ws.add wkOutsideSegment,
+    ws.add wkOutsideTimerSegment,
       0,
       fmt"a coordinate at {c.t} is outside the timer segments; the nearest segment is extended"
   segs = merged(segs)
 
 func breaksOf*(
-    segs: seq[Segment], coords: seq[Coord], splits: seq[UnixTime], session: Span
+    segs: seq[TimerSegment], coords: seq[Coord], splits: seq[UnixTime], session: Span
 ): tuple[riding: Span, breaks: seq[Break]] =
   ## The riding and its breaks, from the timer's segments (in time order and disjoint, each coordinate in one, as `cover`
   ## leaves them), the coordinates (in time order) and the times where a GPS jump that did not return split the line
@@ -618,7 +620,7 @@ proc readActivities*(
       inc k
     perSession[k].add e
   for i, s in sessions.mpairs:
-    var segs = segmentsOf(s.startT, s.endT, perSession[i])
+    var segs = timerSegmentsOf(s.startT, s.endT, perSession[i])
     cover(segs, s.coords, ws)
     (s.riding, s.breaks) =
       breaksOf(segs, s.coords, splits[i], Span(startT: s.startT, endT: s.endT))

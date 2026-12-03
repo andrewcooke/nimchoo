@@ -1,4 +1,4 @@
-## Climbs that are nearly the same: sectors of which more than four fifths of each lies within 25 m of the other
+## Climbs that are nearly the same: segments of which more than four fifths of each lies within 25 m of the other
 ## (`overlap.nearCopies`; the looser `isRepeat`, half of each, is for deciding whether a newly found climb is one that is
 ## stored already, and would join a whole road of nested climbs into one group).  A ride that stops a little short of a
 ## climb's finish makes a climb of its own (see work.nim), so these happen.  The report puts them in groups, the most
@@ -46,7 +46,7 @@ type DuplicateRow =
   ]
 
 proc duplicateGroups*(st: Store): seq[Group] {.raises: [StoreError].} =
-  ## Groups of two or more sectors that are near copies of each other (a sector that is a near copy of one of a group
+  ## Groups of two or more segments that are near copies of each other (a segment that is a near copy of one of a group
   ## joins it), retired ones too.
   let names = shownNames(st)
   var members: seq[Member]
@@ -54,8 +54,8 @@ proc duplicateGroups*(st: Store): seq[Group] {.raises: [StoreError].} =
   for r in st.db.query(
     DuplicateRow,
     """select s.id, s.length_m, s.gain_m, s.retired,
-         (select count(*) from effort e where e.sector_id = s.id), s.category, s.gradient_pct
-         from sector s order by s.id""",
+         (select count(*) from effort e where e.segment_id = s.id), s.category, s.gradient_pct
+         from segment s order by s.id""",
   ):
     at[r.id] = members.len
     members.add Member(
@@ -112,10 +112,10 @@ proc duplicateGroups*(st: Store): seq[Group] {.raises: [StoreError].} =
     for m in g.members.mitems:
       m.unique = st.db.scalar(
         int,
-        "select count(*) from effort e where e.sector_id = :sectorId and not exists " &
+        "select count(*) from effort e where e.segment_id = :segmentId and not exists " &
           "(select 1 from effort x where x.activity_id = e.activity_id and " &
-          "x.sector_id in (select value from json_each(:ids)))",
-        sectorId = m.id,
+          "x.segment_id in (select value from json_each(:ids)))",
+        segmentId = m.id,
         ids = jsonList(m.copies),
       )
     result.add g

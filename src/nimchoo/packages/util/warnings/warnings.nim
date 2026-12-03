@@ -40,7 +40,7 @@ type
     # importing activities
     wkDuplicateTime ## several records in one second (the last is kept)
     wkInvalidTime ## a timestamp that is not a calendar time (dropped)
-    wkOutsideSegment ## a coordinate outside every timer segment
+    wkOutsideTimerSegment ## a coordinate outside every timer segment
     wkOutsideSession
       ## records more than an hour outside their session's time (dropped; one warning to a session, with the count)
     wkPositionOffEarth

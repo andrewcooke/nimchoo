@@ -84,7 +84,7 @@ suite "attempts: from the tables":
       userId = s.userId,
     )
     check ridden(s).len == 1
-    s.db.execute("update sector set retired = 1")
+    s.db.execute("update segment set retired = 1")
     check ridden(s).len == 0
     expect StoreError: # (retired: not found by --names)
       discard namedClimbs(s, @["unnamed"])
@@ -92,7 +92,7 @@ suite "attempts: from the tables":
     let s = world("attempts-name")
     defer:
       s.close()
-    s.db.execute("update sector set name = 'Cuesta Chacabuco', manual = 1")
+    s.db.execute("update segment set name = 'Cuesta Chacabuco', manual = 1")
     check namedClimbs(s, @["chacabuco"]).len == 1
     check namedClimbs(s, @["CUESTA"]).len == 1
     try:
@@ -106,11 +106,11 @@ suite "attempts: from the tables":
     let s = world("attempts-number")
     defer:
       s.close()
-    let id = s.db.scalar(int64, "select id from sector")
+    let id = s.db.scalar(int64, "select id from segment")
     check namedClimbs(s, @[$id]) == @[id]
     expect StoreError:
       discard namedClimbs(s, @["99999"])
-    s.db.execute("update sector set name = 'Ruta " & $id & "', manual = 1")
+    s.db.execute("update segment set name = 'Ruta " & $id & "', manual = 1")
     check namedClimbs(s, @[$id]) == @[id] # (found by name now)
 
 suite "attempts: matching typed names to climbs, the one rule":
@@ -118,11 +118,11 @@ suite "attempts: matching typed names to climbs, the one rule":
     let s = world("attempts-rule")
     defer:
       s.close()
-    s.db.execute("update sector set name = 'Cuesta Chacabuco', manual = 1")
-    let id = s.db.scalar(int64, "select id from sector")
+    s.db.execute("update segment set name = 'Cuesta Chacabuco', manual = 1")
+    let id = s.db.scalar(int64, "select id from segment")
     check climbsNamed(s, @["chacabuco", "nothing"], retiredToo = false) ==
       @[("chacabuco", @[id]), ("nothing", newSeq[int64]())]
-    s.db.execute("update sector set retired = 1")
+    s.db.execute("update segment set retired = 1")
     check climbsNamed(s, @["cuesta"], retiredToo = false)[0].ids.len == 0
     check climbsNamed(s, @["cuesta"], retiredToo = true)[0].ids == @[id]
     check climbsNamed(s, @["farellones 2"], retiredToo = true)[0].ids.len == 0
@@ -212,5 +212,5 @@ suite "attempts: the climbs of given activities":
     check climbsOfActivities(s, all).len == 1
     check climbsOfActivities(s, @[]).len == 0
     check climbsOfActivities(s, @[ActivityId(99999)]).len == 0
-    s.db.execute("update sector set retired = 1")
+    s.db.execute("update segment set retired = 1")
     check climbsOfActivities(s, all).len == 0 # (a retired climb is hidden)

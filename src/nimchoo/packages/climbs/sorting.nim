@@ -1,4 +1,4 @@
-## The keys the climbs are sorted by (`nch climbs --sort`), each a value of the climb's row `s` (`sector`).  No `category`:
+## The keys the climbs are sorted by (`nch climbs --sort`), each a value of the climb's row `s` (`segment`).  No `category`:
 ## it is made from the gain, so it orders as `gain` does.
 
 import std/sequtils
@@ -18,7 +18,7 @@ func gradientValue(prefix, slot: string): Sql =
   sqlOf("s.gradient_pct")
 
 func effortsValue(prefix, slot: string): Sql =
-  sqlOf("(select count(*) from effort e where e.sector_id = s.id)")
+  sqlOf("(select count(*) from effort e where e.segment_id = s.id)")
 
 func nameValue(prefix, slot: string): Sql =
   sqlOf("nullif(s.name, '') collate nocase")

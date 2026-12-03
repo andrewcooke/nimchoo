@@ -1,12 +1,12 @@
-## Matching a ride to a stored climb (a "sector"), and telling whether a newly found climb is a
+## Matching a ride to a stored climb (a "segment"), and telling whether a newly found climb is a
 ## stored one again: a port of choochoo's way (py/ch2/data/sector.py, pipeline/calculate/climb.py).
 ##
-## A sector has a route.  Across the route at its start and at its finish is a gate: a line 25 m
-## each side of the route, at right angles to it.  A ride goes over the sector when it crosses
+## A segment has a route.  Across the route at its start and at its finish is a gate: a line 25 m
+## each side of the route, at right angles to it.  A ride goes over the segment when it crosses
 ## the start gate and then the finish gate, and the ground it covers between them is within 5 %
-## of the sector's length (so a shortcut, a detour or a ride the other way does not count).  The
+## of the segment's length (so a shortcut, a detour or a ride the other way does not count).  The
 ## times are where the ride crosses the gates, interpolated between its recorded points.  A ride
-## may go over a sector more than once (laps): each pass is an effort, and of crossings that
+## may go over a segment more than once (laps): each pass is an effort, and of crossings that
 ## overlap the shortest is taken.
 ##
 ## Whether a climb found on a ride is a stored one again, and which stored climbs are near copies of each other, is asked
@@ -21,16 +21,16 @@ const
   gateRadius* = 25.0
     ## metres each side of the route, for the gates and for "the same place"
   lengthTolerance = 0.05
-    ## the ground covered may differ from the sector's length by this
+    ## the ground covered may differ from the segment's length by this
 
 type
   Path* = object
     ## A route as parallel lists: positions, and for a ride the times and altitudes too.
     lon*, lat*: seq[float]
-    t*: seq[float] ## Unix seconds (empty for a sector)
+    t*: seq[float] ## Unix seconds (empty for a segment)
     elev*: seq[float] ## metres, NaN if unknown (may be empty)
 
-  Effort* = object ## One pass of a ride over a sector.
+  Effort* = object ## One pass of a ride over a segment.
     startT*, finishT*: float ## Unix seconds, at the gates
     startDist*: float
       ## metres along the path given, at the start gate (`overRide` makes it the ride's)
@@ -142,14 +142,14 @@ func gates(route: openArray[XY]): Option[tuple[start, finish: Gate]] =
   )
 
 func gateLines*(
-    sector: Path
+    segment: Path
 ): Option[tuple[start, finish: array[2, tuple[lon, lat: float]]]] =
-  ## The two gates of a sector as the ends of two lines, in longitude and latitude, for drawing them: the same gates `overPaths`
-  ## uses (`gates`).  None if the sector has no length.
-  if sector.len < 2:
+  ## The two gates of a segment as the ends of two lines, in longitude and latitude, for drawing them: the same gates `overPaths`
+  ## uses (`gates`).  None if the segment has no length.
+  if segment.len < 2:
     return
-  let pr = projection(sector.lon[0], sector.lat[0])
-  let g = gates(sector.xy(pr))
+  let pr = projection(segment.lon[0], segment.lat[0])
+  let g = gates(segment.xy(pr))
   if g.isNone:
     return
   some(
@@ -180,17 +180,17 @@ func at(values: openArray[float], pos: float): float =
   let u = pos - float(i)
   values[i] + u * (values[i + 1] - values[i])
 
-func overPaths*(sector, ride: Path): seq[Effort] =
-  ## The passes of `ride` (one stretch of a ride, so that the time is continuous) over `sector`, in
+func overPaths*(segment, ride: Path): seq[Effort] =
+  ## The passes of `ride` (one stretch of a ride, so that the time is continuous) over `segment`, in
   ## order.  Empty if it does not go over it.
   ##
   ## Nim and not SpatiaLite (measured 2026-11-11, dev/HISTORY.md "Overlap of climbs in SQL"): the same times came out, but the
-  ## crossings of one sector took 4.5 to 7 s, because a segment is built for every second of every ride near it, and it could
+  ## crossings of one segment took 4.5 to 7 s, because a line is built for every second of every ride near it, and it could
   ## not read the arrays of TODO item 2.  Do not move it without measuring again.
-  if sector.len < 2 or ride.len < 2:
+  if segment.len < 2 or ride.len < 2:
     return
-  let pr = projection(sector.lon[0], sector.lat[0])
-  let route = sector.xy(pr)
+  let pr = projection(segment.lon[0], segment.lat[0])
+  let route = segment.xy(pr)
   let rideXY = ride.xy(pr)
   let length = route.length
   if length <= 0:
@@ -205,9 +205,9 @@ func overPaths*(sector, ride: Path): seq[Effort] =
     cum[i] = cum[i - 1] + dist(rideXY[i - 1], rideXY[i])
   let starts = crossings(rideXY, cum, g.get.start)
   let finishes = crossings(rideXY, cum, g.get.finish)
-  # the pairs that cover about the right ground, the one closest to the sector's length first; those that overlap one
+  # the pairs that cover about the right ground, the one closest to the segment's length first; those that overlap one
   # taken are dropped.  Closest and not shortest: where the road folds back through a gate, the ride crosses it a second
-  # time going the other way, and the pair from that crossing is shorter than the sector (dev/HISTORY.md "Gates have no
+  # time going the other way, and the pair from that crossing is shorter than the segment (dev/HISTORY.md "Gates have no
   # direction").
   var pairs: seq[tuple[s, f: Crossing]]
   for s in starts:

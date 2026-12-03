@@ -1,6 +1,6 @@
 ## How a climb is shown by name.  Names need not be unique: climbs that share a name (without regard to case) are shown
 ## with their number as a subscript, "Farellones₃", and only when the name is shared.  The number is kept with the climb
-## (`sector.name_n`, given when the climb gets its name: the next one among those with that name) and never changes, so
+## (`segment.name_n`, given when the climb gets its name: the next one among those with that name) and never changes, so
 ## "Farellones₃" is always the same climb.  A climb with no name is "unnamed".  What a person types is "Farellones₃" or
 ## "Farellones 3" or "Farellones3" (`ordinalForms`).
 

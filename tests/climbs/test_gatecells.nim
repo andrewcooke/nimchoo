@@ -23,14 +23,14 @@ proc addActivity(s: Session, sha: string): int64 =
   )
   s.db.scalar(int64, "select max(id) from activity")
 
-proc addSector(s: Session, lon0, lat0, lon1, lat1: float): int64 =
+proc addSegment(s: Session, lon0, lat0, lon1, lat1: float): int64 =
   ## A climb from one point to another (a straight line is enough: only its ends make the cells).
   s.db.execute(
-    "insert into sector(length_m, gain_m, gradient_pct, route) values (1000, 100, 8, GeomFromText(:wkt, 4326))",
+    "insert into segment(length_m, gain_m, gradient_pct, route) values (1000, 100, 8, GeomFromText(:wkt, 4326))",
     wkt =
       "LINESTRING Z(" & $lon0 & " " & $lat0 & " 10, " & $lon1 & " " & $lat1 & " 110)",
   )
-  s.db.scalar(int64, "select max(id) from sector")
+  s.db.scalar(int64, "select max(id) from segment")
 
 proc visit(s: Session, activity: int64, lon, lat: float, t: int) =
   s.db.execute(
@@ -52,11 +52,11 @@ proc expected(lon, lat: float): seq[int64] =
         result.add int64(n.get)
   result.sort
 
-proc stored(s: Session, sector: int64, which: int): seq[int64] =
+proc stored(s: Session, segment: int64, which: int): seq[int64] =
   s.db.query(
     int64,
-    "select cell from sector_gate_cell where sector_id = :s and which = :w order by cell",
-    s = sector,
+    "select cell from segment_gate_cell where segment_id = :s and which = :w order by cell",
+    s = segment,
     w = which,
   )
 
@@ -67,7 +67,7 @@ suite "climbs: the cells round the gates":
       s.close()
     # Santiago, and then where a cell is narrower: the block is wider there (the class of bug: a fixed block)
     for (lon, lat) in [(-70.60, -33.40), (-1.6, 54.1), (24.9, 60.2), (18.9, 69.6)]:
-      let id = s.addSector(lon, lat, lon + 0.01, lat + 0.005)
+      let id = s.addSegment(lon, lat, lon + 0.01, lat + 0.005)
       check stored(s, id, 0) == expected(lon, lat)
       check stored(s, id, 1) == expected(lon + 0.01, lat + 0.005)
     check expected(-70.60, -33.40).len == 15 # (5 by 3 at Santiago)
@@ -77,20 +77,20 @@ suite "climbs: the cells round the gates":
     defer:
       s.close()
     s.db.execute(
-      "insert into sector(length_m, gain_m, gradient_pct) values (1000, 100, 8)"
+      "insert into segment(length_m, gain_m, gradient_pct) values (1000, 100, 8)"
     )
-    check s.db.scalar(int, "select count(*) from sector_gate_cell") == 0
-    let id = s.addSector(-70.60, -33.40, -70.59, -33.39)
-    check s.db.scalar(int, "select count(*) from sector_gate_cell") == 30
-    s.db.execute("delete from sector where id = :id", id = id)
-    check s.db.scalar(int, "select count(*) from sector_gate_cell") == 0
+    check s.db.scalar(int, "select count(*) from segment_gate_cell") == 0
+    let id = s.addSegment(-70.60, -33.40, -70.59, -33.39)
+    check s.db.scalar(int, "select count(*) from segment_gate_cell") == 30
+    s.db.execute("delete from segment where id = :id", id = id)
+    check s.db.scalar(int, "select count(*) from segment_gate_cell") == 0
 
-suite "climbs: the sectors a ride may have gone over":
+suite "climbs: the segments a ride may have gone over":
   test "a ride that visits the cells round the start and then those round the finish":
     let s = fresh("through")
     defer:
       s.close()
-    let sector = s.addSector(-70.600, -33.400, -70.590, -33.390)
+    let segment = s.addSegment(-70.600, -33.400, -70.590, -33.390)
     let up = s.addActivity("up")
     s.visit(up, -70.6002, -33.4001, 100) # near the start
     s.visit(up, -70.5900, -33.3900, 200) # near the finish, later
@@ -102,15 +102,15 @@ suite "climbs: the sectors a ride may have gone over":
     let elsewhere = s.addActivity("elsewhere")
     s.visit(elsewhere, -70.700, -33.500, 100)
     s.visit(elsewhere, -70.690, -33.490, 200)
-    check s.db.query(int64, sectorsThroughSql, ride = up) == @[sector]
-    check s.db.query(int64, sectorsThroughSql, ride = down).len == 0
-    check s.db.query(int64, sectorsThroughSql, ride = startOnly).len == 0
-    check s.db.query(int64, sectorsThroughSql, ride = elsewhere).len == 0
-  test "the rides over a sector are the ones already looked at that may have gone over it":
+    check s.db.query(int64, segmentsThroughSql, ride = up) == @[segment]
+    check s.db.query(int64, segmentsThroughSql, ride = down).len == 0
+    check s.db.query(int64, segmentsThroughSql, ride = startOnly).len == 0
+    check s.db.query(int64, segmentsThroughSql, ride = elsewhere).len == 0
+  test "the rides over a segment are the ones already looked at that may have gone over it":
     let s = fresh("rides")
     defer:
       s.close()
-    let sector = s.addSector(-70.600, -33.400, -70.590, -33.390)
+    let segment = s.addSegment(-70.600, -33.400, -70.590, -33.390)
     let a = s.addActivity("a")
     s.visit(a, -70.600, -33.400, 100)
     s.visit(a, -70.590, -33.390, 200)
@@ -118,16 +118,16 @@ suite "climbs: the sectors a ride may have gone over":
     s.visit(b, -70.600, -33.400, 100)
     s.visit(b, -70.590, -33.390, 200)
     s.db.execute("insert into climbs_done(activity_id) values (:a)", a = a)
-    check s.db.query(int64, ridesThroughSql, sector = sector) ==
+    check s.db.query(int64, ridesThroughSql, segment = segment) ==
       @[a] # (b has not been looked at)
   test "a pass across a gap in the samples, the gate crossed between two samples 90 m apart, is found":
     # (a sample within half the gap of the crossing is in the block: the margin of 100 m allows gaps up to 150 m)
     let s = fresh("gap")
     defer:
       s.close()
-    let sector = s.addSector(-70.600, -33.400, -70.590, -33.390)
+    let segment = s.addSegment(-70.600, -33.400, -70.590, -33.390)
     let a = s.addActivity("a")
     s.visit(a, -70.6008, -33.4000, 100) # 68 m west of the start
     s.visit(a, -70.5992, -33.4000, 110) # 68 m east of it: the crossing is between
     s.visit(a, -70.590, -33.390, 200)
-    check s.db.query(int64, sectorsThroughSql, ride = a) == @[sector]
+    check s.db.query(int64, segmentsThroughSql, ride = a) == @[segment]

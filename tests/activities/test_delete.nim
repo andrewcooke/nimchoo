@@ -147,10 +147,10 @@ suite "delete: the command":
     fill(s, "a")
     fill(s, "b")
     s.db.execute(
-      "insert into sector(length_m, gain_m, gradient_pct, name) values (1000, 50, 5, 'Cerro')"
+      "insert into segment(length_m, gain_m, gradient_pct, name) values (1000, 50, 5, 'Cerro')"
     )
     s.db.execute(
-      """insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
+      """insert into effort(segment_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
       select 1, id, 1, 61, 60, 0 from activity"""
     )
     s.db.execute("insert into climbs_done(activity_id) select id from activity")
@@ -168,8 +168,8 @@ suite "delete: the command":
       "file", "seen_file",
     ]:
       check after.count(t) == 0
-    check after.count("sector") == 1 and
-      after.db.scalar(string, "select name from sector") == "Cerro"
+    check after.count("segment") == 1 and
+      after.db.scalar(string, "select name from segment") == "Cerro"
   test "only the selection is deleted":
     let d = fresh("only")
     let s = openSession(d, allFragments, access = allAccess)

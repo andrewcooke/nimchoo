@@ -17,7 +17,7 @@ proc tryRoute*(st: Store, id: int64): Option[Path] {.raises: [StoreError].} =
   ## treating it as an empty route).
   parseLineString(
     st.db.scalar(
-      Option[string], "select AsText(route) from sector where id = :id", id = id
+      Option[string], "select AsText(route) from segment where id = :id", id = id
     )
   )
 

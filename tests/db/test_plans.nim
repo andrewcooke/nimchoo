@@ -62,14 +62,14 @@ suite "query plans: no query reads a whole table":
       check scans(p).len == 0
   test "the climbs a ride may have gone over, and the rides over a climb, are found through the cell index":
     for (what, text) in [
-      ("the sectors a ride may have gone over", sectorsThroughSql),
-      ("the rides that may have gone over a sector", ridesThroughSql),
+      ("the segments a ride may have gone over", segmentsThroughSql),
+      ("the rides that may have gone over a segment", ridesThroughSql),
     ]:
       let p = plan(st.db, text)
       checkpoint what
       check scans(p).len == 0
       check p.anyIt(
-        "USING COVERING INDEX sector_gate_cell_cell" in it or
+        "USING COVERING INDEX segment_gate_cell_cell" in it or
           "USING INDEX route_cell_cell" in it or
           "USING COVERING INDEX route_cell_cell" in it
       )
@@ -92,7 +92,7 @@ suite "query plans: no query reads a whole table":
       ("the arrays of a channel", stored.arraysSql),
       (
         "the efforts on a climb",
-        "select e.elapsed_s from effort e where e.sector_id = ?",
+        "select e.elapsed_s from effort e where e.segment_id = ?",
       ),
       ("what was seen of a user", "select path from seen_file where user_id = ?"),
     ]:

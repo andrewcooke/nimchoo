@@ -18,7 +18,7 @@ func rules(): Access =
       "heartrate": @["db", "impOrter"],
       "other": @["db"],
     }.toTable,
-    {"effort": @["activity", "sector"], "sector": @["activity"], "note": @["effort"]}.toTable,
+    {"effort": @["activity", "segment"], "segment": @["activity"], "note": @["effort"]}.toTable,
   )
 
 suite "access: the rule":

@@ -14,14 +14,16 @@ When something here is done, delete it (in the same commit).  Design steps are d
    itself (`summary`?), one activity at a time, the keys moving through the selection, its sections contributed by the
    packages.  Suggested order: A, F with what exists, B, C and E, D.  Questions in the note.
    Done (2026-12-03): the profile's ceiling and zones; `nch summary` with the sections `ride` and `climbs`
-   (dev/summary.md, F 18-21), the sections' blocks ranked by their styles, with tables in the markup (F 22).  Next: the sections `impulse` and `zones` (`ff`), then `users --edit --sections NAME...` and
+   (dev/summary.md, F 18-21), the sections' blocks ranked by their styles, with tables in the markup (F 22).  **Now:
+   segments as a package of their own, climbs a kind of them, then the ranks (E) and the efforts in the summary
+   (dev/segments.md, steps 1 to 3; agreed 2026-12-03: before E, so that the ranks are written once).**  Then: the sections `impulse` and `zones` (`ff`), then `users --edit --sections NAME...` and
    `--clear-sections` (the order), then the statistics (B; "the shape of an activity stored at import" belongs there),
    best times over distances with their rankings (C, E), then segments (D), with what goes with them.  Then:
 2. **The shape of an activity stored at import** (idea): `names/shape.nim` computes the kind, the furthest distance, the
   turning point and the retrace shares in Nim from the points; storing them as columns of the activity when it is imported
   would make them queryable in SQL, without SQL ever needing the points (it is faster in Nim, dev/HISTORY.md, 2026-11-11).
   Not designed: check first what the naming needs and whether the stored name is enough.
-3. **The `sectors` package** (it should find long climbs such as Camino a Farellones, which climb detection splits: dev/HISTORY.md,
+3. **Long climbs found whole**, a kind of segment (dev/segments.md, after step 3; it should find long climbs such as Camino a Farellones, which climb detection splits: dev/HISTORY.md,
    2026-11-17); **the cache manifest**.
 4. **With the segments**, the related items: `nch climbs` simpler and more, the last line of `nch climbs` with totals, the
    selection's style in `nch climbs` (under "independent" below), efforts inheriting their activity's tags (step 6 of

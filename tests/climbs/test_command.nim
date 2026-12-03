@@ -30,7 +30,7 @@ suite "nch climbs":
     let again = openSession(path, allFragments, access = allAccess)
     defer:
       again.close()
-    check again.count("sector") == 1 and again.count("climbs_done") == 1
+    check again.count("segment") == 1 and again.count("climbs_done") == 1
 
   test "the climbs of the selected activities (--ridden), kept as the climbs selection":
     let s = fresh("command-selected")
@@ -80,11 +80,11 @@ suite "nch climbs":
     check climbs(path, "--all") == exitOk # (works the climbs out)
     check climbs(path, "--all", "--delete") == exitFailure
     let before = openSession(path, allFragments, access = allAccess)
-    check before.count("sector") == 1
+    check before.count("segment") == 1
     before.close()
     check climbsCommand.run(testGlobals(path), @["--all", "--delete", "-y"]) == exitOk
     let after = openSession(path, allFragments, access = allAccess)
-    check after.count("sector") == 0 and after.count("effort") == 0 and
+    check after.count("segment") == 0 and after.count("effort") == 0 and
       after.count("climbs_done") == 0
     check after.count("activity") == 1
     after.close()
@@ -92,7 +92,7 @@ suite "nch climbs":
     let again = openSession(path, allFragments, access = allAccess)
     defer:
       again.close()
-    check again.count("sector") == 1
+    check again.count("segment") == 1
     check climbsCommand.run(testGlobals(path), @["--delete", "-y"]) == exitUsage
 
   test "a selection with no climbs in it is not an error":

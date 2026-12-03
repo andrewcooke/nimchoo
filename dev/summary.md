@@ -52,7 +52,7 @@ activity, once (it needs the whole track), so that rankings are queries.
 ### D. Segments
 
 Named stretches of road with best times, as Strava's.  The climbs are segments already (their efforts, `nch climbs`);
-others would be made by hand (between two points, or a stretch of a ride), or found (TODO: "the `sectors` package", for
+others would be made by hand (between two points, or a stretch of a ride), or found (TODO: "long climbs found whole", for
 long climbs that climb detection splits).  Related TODO items: `nch climbs`: simpler, and more (best and most recent
 attempts); efforts inherit their activity's tags.
 

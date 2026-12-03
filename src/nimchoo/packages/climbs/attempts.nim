@@ -57,8 +57,8 @@ proc climbsOfActivities*(
     return
   st.db.query(
     int64,
-    "select s.id from sector s where s.retired = 0 and exists (select 1 from effort e " &
-      "where e.sector_id = s.id and e.activity_id in (select value from json_each(:ids))) " &
+    "select s.id from segment s where s.retired = 0 and exists (select 1 from effort e " &
+      "where e.segment_id = s.id and e.activity_id in (select value from json_each(:ids))) " &
       "order by s.gain_m desc, s.id",
     ids = jsonList(activities),
   )
@@ -73,7 +73,7 @@ proc namedClimbs*(st: Store, texts: seq[string]): seq[int64] {.raises: [StoreErr
       raiseStore(noClimbNamed(t, retiredToo = false))
     found.add hits
   for id in st.db.query(
-    int64, "select id from sector where retired = 0 order by gain_m desc, id"
+    int64, "select id from segment where retired = 0 order by gain_m desc, id"
   ):
     if id in found:
       result.add id
@@ -87,7 +87,7 @@ type
     ]
   AttemptRow =
     tuple[
-      sectorId, activityId, startT: int64,
+      segmentId, activityId, startT: int64,
       sport: string,
       distanceM: Option[float],
       activeS: float,
@@ -98,7 +98,7 @@ type
     ]
   BestRow =
     tuple[
-      sectorId, userId: int64,
+      segmentId, userId: int64,
       user: string,
       elapsed: float,
       startT: int64,
@@ -118,7 +118,7 @@ proc summaries*(st: Session, ids: seq[int64]): seq[Summary] {.raises: [StoreErro
     sums[id] = Summary()
   for r in st.db.query(
     ClimbRow,
-    "select id, length_m, gain_m, gradient_pct, category, manual from sector " &
+    "select id, length_m, gain_m, gradient_pct, category, manual from segment " &
       "where id in (select value from json_each(:ids))",
     ids = wanted,
   ):
@@ -129,18 +129,18 @@ proc summaries*(st: Session, ids: seq[int64]): seq[Summary] {.raises: [StoreErro
   for r in st.db.query(
     AttemptRow,
     sqlOf(
-      "select e.sector_id, a.id, a.start_epoch, " & sportSql() & ", a.distance_m, " &
+      "select e.segment_id, a.id, a.start_epoch, " & sportSql() & ", a.distance_m, " &
         activeSql() & """,
               nullif(a.start_place, ''), nullif(a.name, ''), e.elapsed_s,
               a.id in """
     ) & selectedSql(st.userId) &
       sqlOf(
         """,
-              rank() over (partition by e.sector_id order by e.elapsed_s),
-              count(*) over (partition by e.sector_id)
+              rank() over (partition by e.segment_id order by e.elapsed_s),
+              count(*) over (partition by e.segment_id)
          from effort e join activity a on a.id = e.activity_id join file f on f.id = a.file_id
-        where e.sector_id in (select value from json_each(:ids)) and f.user_id = :userId
-        order by e.sector_id, a.start_epoch, e.start_epoch"""
+        where e.segment_id in (select value from json_each(:ids)) and f.user_id = :userId
+        order by e.segment_id, a.start_epoch, e.start_epoch"""
       )
       .with("userId", st.userId)
       .with("ids", wanted),
@@ -155,7 +155,7 @@ proc summaries*(st: Session, ids: seq[int64]): seq[Summary] {.raises: [StoreErro
       place: r.place,
       name: r.name,
     )
-    sums.mustMut(r.sectorId).attempts.add Attempt(
+    sums.mustMut(r.segmentId).attempts.add Attempt(
       activityId: ActivityId(r.activityId),
       activity: info,
       elapsed: r.elapsed,
@@ -167,19 +167,19 @@ proc summaries*(st: Session, ids: seq[int64]): seq[Summary] {.raises: [StoreErro
   for r in st.db.query(
     BestRow,
     """with each as (
-         select e.sector_id, f.user_id, u.name, e.elapsed_s, a.start_epoch,
-                row_number() over (partition by e.sector_id, f.user_id order by e.elapsed_s, a.start_epoch) as n
+         select e.segment_id, f.user_id, u.name, e.elapsed_s, a.start_epoch,
+                row_number() over (partition by e.segment_id, f.user_id order by e.elapsed_s, a.start_epoch) as n
            from effort e join activity a on a.id = e.activity_id join file f on f.id = a.file_id
            join user u on u.id = f.user_id
-          where e.sector_id in (select value from json_each(:ids))),
+          where e.segment_id in (select value from json_each(:ids))),
        best as (select * from each where n = 1)
-       select sector_id, user_id, name, elapsed_s, start_epoch,
-              rank() over (partition by sector_id order by elapsed_s),
-              count(*) over (partition by sector_id)
-         from best order by sector_id, elapsed_s, start_epoch, user_id""",
+       select segment_id, user_id, name, elapsed_s, start_epoch,
+              rank() over (partition by segment_id order by elapsed_s),
+              count(*) over (partition by segment_id)
+         from best order by segment_id, elapsed_s, start_epoch, user_id""",
     ids = wanted,
   ):
-    sums.mustMut(r.sectorId).riders.add Rider(
+    sums.mustMut(r.segmentId).riders.add Rider(
       user: r.user,
       elapsed: r.elapsed,
       startT: r.startT,

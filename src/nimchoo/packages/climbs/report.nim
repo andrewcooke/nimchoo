@@ -15,7 +15,7 @@ import ../ui/units
 
 {.push raises: [].}
 
-type SectorRow* = object
+type SegmentRow* = object
   id*: int64
   lengthM*, gainM*, gradient*: float
   category*: Option[string]
@@ -27,9 +27,9 @@ type SectorRow* = object
 # --- the rows
 
 proc shownNames*(st: Store): Table[int64, string] {.raises: [StoreError].} =
-  ## The name of every sector as it is shown, "name₃" where a name is shared (the number is kept: see ordinal.nim).
+  ## The name of every segment as it is shown, "name₃" where a name is shared (the number is kept: see ordinal.nim).
   let climbs =
-    st.db.query(Shown, "select id, coalesce(name, ''), name_n from sector order by id")
+    st.db.query(Shown, "select id, coalesce(name, ''), name_n from segment order by id")
   let texts = displayNames(climbs)
   for i, c in climbs:
     result[c.id] = texts[i]
@@ -47,7 +47,7 @@ proc climbsNamed*(
   let names = shownNames(st)
   let ids = st.db.query(
     int64,
-    "select id from sector where " & (if retiredToo: "1" else: "retired = 0") &
+    "select id from segment where " & (if retiredToo: "1" else: "retired = 0") &
       " order by gain_m desc, id",
   )
   for t in texts:
@@ -70,21 +70,23 @@ func noClimbNamed*(text: string, retiredToo: bool): string =
 
 proc countRetired*(st: Store): int {.raises: [StoreError].} =
   ## How many climbs are retired (hidden).
-  st.db.scalar(int, "select count(*) from sector where retired = 1")
+  st.db.scalar(int, "select count(*) from segment where retired = 1")
 
 proc countLive*(st: Store): int {.raises: [StoreError].} =
   ## How many climbs are not retired (those a list is chosen from).
-  st.db.scalar(int, "select count(*) from sector where retired = 0")
+  st.db.scalar(int, "select count(*) from segment where retired = 0")
 
-proc allSectors*(st: Store, retired = false): seq[SectorRow] {.raises: [StoreError].} =
-  ## The sectors that are not retired (or, with `retired`, only those that are), the biggest climb first.  The names are
+proc allSegments*(
+    st: Store, retired = false
+): seq[SegmentRow] {.raises: [StoreError].} =
+  ## The segments that are not retired (or, with `retired`, only those that are), the biggest climb first.  The names are
   ## numbered among all of them, retired ones too.
   let names = shownNames(st)
   for r in st.db.query(
-    SectorRow,
+    SegmentRow,
     """select s.id, s.length_m, s.gain_m, s.gradient_pct, s.category, '',
-              (select count(*) from effort e where e.sector_id = s.id), s.manual, s.retired
-         from sector s where s.retired = :retired order by s.gain_m desc, s.id""",
+              (select count(*) from effort e where e.segment_id = s.id), s.manual, s.retired
+         from segment s where s.retired = :retired order by s.gain_m desc, s.id""",
     retired = retired,
   ):
     var row = r
@@ -133,7 +135,7 @@ func climbOf*(
     gradient: gradient,
   )
 
-func sectorLines*(rows: seq[SectorRow], room: Room): seq[Line] =
+func segmentLines*(rows: seq[SegmentRow], room: Room): seq[Line] =
   ## A table of the climbs with a line of headings: each the standard way, then how often it was ridden, and "manual"
   ## against a name given by a person.  Only the climbs: how the rides went is `nch climbs` (and -v).
   var cells: seq[seq[string]]
@@ -151,7 +153,7 @@ func climbingLines*(done, total: int, worked: Worked): seq[Line] =
   ##     climbing 120 / 1,986 activities
   ##     climbs 12 · efforts 40
   let (d, t) = (count(done), count(total))
-  let (c, e) = (count(worked.sectors), count(worked.efforts))
+  let (c, e) = (count(worked.segments), count(worked.efforts))
   @[
     ~"<em climbing {d}> / {t} activities",
     ~"<good climbs {c}><hide  · ><good efforts {e}>",
@@ -160,5 +162,5 @@ func climbingLines*(done, total: int, worked: Worked): seq[Line] =
 func workedText*(worked: Worked): string =
   ## What was worked out, in words: "1,986 activities: 161 new climbs, 3,635 efforts".
   let activities = counted(worked.activities, "activity", "activities")
-  let climbs = counted(worked.sectors, "new climb", "new climbs")
+  let climbs = counted(worked.segments, "new climb", "new climbs")
   fmt"{activities}: {climbs}, {counted(worked.efforts, ""effort"", ""efforts"")}"

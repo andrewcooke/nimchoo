@@ -5,11 +5,11 @@ import nimchoo/packages/user/session
 import ../support/[climbdata, paths]
 
 proc withRoutes(name: string, routes: openArray[Path]): Session =
-  ## A database with these routes as sectors 1, 2, ... (no altitudes: 0).
+  ## A database with these routes as segments 1, 2, ... (no altitudes: 0).
   result = fresh(name)
   for r in routes:
     result.db.execute(
-      "insert into sector(length_m, gain_m, gradient_pct, route) values (1000, 100, 5, GeomFromText(:route, 4326))",
+      "insert into segment(length_m, gain_m, gradient_pct, route) values (1000, 100, 5, GeomFromText(:route, 4326))",
       route = lineStringText(r),
     )
 

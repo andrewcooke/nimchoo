@@ -15,7 +15,7 @@ import ./[completion, report]
 func onClimbs*(ids: seq[int64]): Sql =
   ## True for the activities that have an effort on one of these climbs.
   sqlOf(
-    "exists (select 1 from effort e where e.activity_id = a.id and e.sector_id in (select value from json_each(:climbs)))"
+    "exists (select 1 from effort e where e.activity_id = a.id and e.segment_id in (select value from json_each(:climbs)))"
   )
     .with("climbs", jsonList(ids))
 

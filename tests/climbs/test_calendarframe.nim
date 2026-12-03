@@ -27,7 +27,7 @@ suite "climbs on the calendar":
       s.close()
     check climbsFrame().make(s).marks.len == 0 # (nothing selected)
     s.db.execute(
-      "insert into climb_selection(user_id, sector_id) select :userId, id from sector",
+      "insert into climb_selection(user_id, segment_id) select :userId, id from segment",
       userId = s.userId,
     )
     let made = climbsFrame().make(s)

@@ -1,5 +1,5 @@
-## Naming the sectors: for each that has no name yet, ask the names module for a name from the places
-## near its route, and keep it on the sector (as text).  Done after `ensureClimbs`, when a command wants the
+## Naming the segments: for each that has no name yet, ask the names module for a name from the places
+## near its route, and keep it on the segment (as text).  Done after `ensureClimbs`, when a command wants the
 ## names.  If the names cannot be had (no network) it is a DownloadError and the command stops.
 
 import std/[options, strformat, strutils]
@@ -17,27 +17,27 @@ import ./[match, ordinal, routes]
 {.push raises: [].}
 
 type Named* = object
-  named*, nothing*: int ## sectors given a name, and those looked at that have none near
+  named*, nothing*: int ## segments given a name, and those looked at that have none near
   left*: int
-    ## sectors left without a name (null) because `--offline` and the places near them are not in the cache
+    ## segments left without a name (null) because `--offline` and the places near them are not in the cache
   damaged*: seq[int64]
-    ## sectors whose route cannot be read: left without a name (null), so that they are tried again, not marked as
+    ## segments whose route cannot be read: left without a name (null), so that they are tried again, not marked as
     ## having none near
 
 proc nameless(st: Store, only: Option[int64]): seq[int64] {.raises: [StoreError].} =
   if only.isSome:
     st.db.query(
-      int64, "select id from sector where name is null and id = :id", id = only.get
+      int64, "select id from segment where name is null and id = :id", id = only.get
     )
   else:
-    st.db.query(int64, "select id from sector where name is null order by id")
+    st.db.query(int64, "select id from segment where name is null order by id")
 
-proc ensureSectorNames*(
+proc ensureSegmentNames*(
     st: Store, names: Names, only = none(int64)
 ): Named {.raises: [StoreError, DownloadError].} =
-  ## Name the sectors that have no name yet (a null name; "" is a sector looked at that has none near): all of them, or
+  ## Name the segments that have no name yet (a null name; "" is a segment looked at that has none near): all of them, or
   ## `only` that one (`--edit NAME --auto`, which touches no other).  If the names are needed and cannot be had, a
-  ## DownloadError: the sectors named so far keep their names and the rest stay null.
+  ## DownloadError: the segments named so far keep their names and the rest stay null.
   for id in nameless(st, only):
     let route = tryRoute(st, id)
     if route.isNone:
@@ -51,12 +51,12 @@ proc ensureSectorNames*(
       continue
     if pick.isSome:
       st.db.execute(
-        "update sector set name = :name where id = :id", name = pick.get.name, id = id
+        "update segment set name = :name where id = :id", name = pick.get.name, id = id
       )
       assignNumber(st, id)
       inc result.named
     else:
-      st.db.execute("update sector set name = '' where id = :id", id = id)
+      st.db.execute("update segment set name = '' where id = :id", id = id)
       assignNumber(st, id)
       inc result.nothing
 
@@ -81,7 +81,7 @@ proc nameClimbs*(
   let names = openNames(g, st, command, say)
   var named: Named
   if names.isSome:
-    named = ensureSectorNames(st, names.get, only)
+    named = ensureSegmentNames(st, names.get, only)
   else:
     named.left = nameless(st, only).len
   if named.damaged.len > 0:

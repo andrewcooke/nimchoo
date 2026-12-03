@@ -36,7 +36,7 @@ func climbPath(p: Profile, c: Climb): Path =
     result.lat.add p.lat[i]
 
 suite "climbs: from a ride to a stored climb and back":
-  test "found in one ride, a sector, matched in another ride at another speed":
+  test "found in one ride, a segment, matched in another ride at another speed":
     let first = rideAt(5.0, 1_000_000)
     let p = profileOf(first, newSeq[Option[float]](first.len))
       # (no terrain: the device's)
@@ -44,15 +44,15 @@ suite "climbs: from a ride to a stored climb and back":
     check cs.len == 1
     check abs(cs[0].gain - 119.0) < 3.0 and abs(cs[0].gradient - 4.0) < 0.2
     check cs[0].category == some("4")
-    let sector = climbPath(p, cs[0])
-    check sector.len > 250 # about 3 km every 5 m
+    let segment = climbPath(p, cs[0])
+    check segment.len > 250 # about 3 km every 5 m
     # the same ride finds the climb at the right times
-    let es = overPaths(sector, asPath(first))
+    let es = overPaths(segment, asPath(first))
     check es.len == 1
     check abs(es[0].elapsed - cs[0].length / 5.0) < 3.0 # the climb's length at 5 m/s
     # a slower ride later
     let second = rideAt(4.0, 2_000_000)
-    let es2 = overPaths(sector, asPath(second))
+    let es2 = overPaths(segment, asPath(second))
     check es2.len == 1
     check abs(es2[0].elapsed - cs[0].length / 4.0) < 3.0
     check es2[0].startT > 2_000_000.0

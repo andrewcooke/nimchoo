@@ -214,11 +214,11 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       g.showAll(osOut, duplicateLines(duplicateGroups(st), g.room(osOut)))
       return exitOk
     of caRetired:
-      let rows = allSectors(st, retired = true)
+      let rows = allSegments(st, retired = true)
       if rows.len == 0:
         g.show(osOut, ~"no climbs are retired")
       else:
-        g.showAll(osOut, sectorLines(rows, g.room(osOut)))
+        g.showAll(osOut, segmentLines(rows, g.room(osOut)))
       return exitOk
     of caEdit:
       return editClimb(g, st, p.edit)
@@ -233,7 +233,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         lvInfo,
         commandName,
         leDone,
-        fmt"worked out {counted(worked.activities, ""activity"", ""activities"")}: {counted(worked.sectors, ""new climb"", ""new climbs"")}, {counted(worked.efforts, ""effort"", ""efforts"")}",
+        fmt"worked out {counted(worked.activities, ""activity"", ""activities"")}: {counted(worked.segments, ""new climb"", ""new climbs"")}, {counted(worked.efforts, ""effort"", ""efforts"")}",
       )
     # names for the climbs that have none yet: from the places near them, fetched the first time
     discard nameClimbs(

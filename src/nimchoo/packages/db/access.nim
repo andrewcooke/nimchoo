@@ -127,7 +127,7 @@ proc leave*(): Option[string] {.raises: [].} =
 proc startRecording*() {.raises: [].} =
   ## Note the tables that the statements prepared from now on read (for a test of what a view reads: the authorizer sees
   ## each one).  Only on this thread, and only while the connection has access rules.  What a trigger reads is not noted, and
-  ## neither are SQLite's own tables, its table-valued functions (`json_each`), the spatial indexes of SpatiaLite (`idx_sector_route`, read with the table that has the
+  ## neither are SQLite's own tables, its table-valued functions (`json_each`), the spatial indexes of SpatiaLite (`idx_segment_route`, read with the table that has the
   ## geometry) and the temporary ones.
   recording = true
   readTables.setLen 0

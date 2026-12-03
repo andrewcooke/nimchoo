@@ -37,8 +37,8 @@ suite "climbs frames: the climbs":
     check map(w.db, "--frames", "climbs") == exitOk
     let path = frameFile(w.cache, "climbs")
     for (sql, expected) in [
-      ("update sector set name = 'Renamed'", "Renamed"),
-      ("update sector set category = 'HC'", "HC"),
+      ("update segment set name = 'Renamed'", "Renamed"),
+      ("update segment set category = 'HC'", "HC"),
     ]:
       let s = openSession(w.db, allFragments, access = allAccess)
       s.db.execute(sql)
@@ -46,7 +46,7 @@ suite "climbs frames: the climbs":
       check map(w.db, "--frames", "climbs") == exitOk
       check expected in readFile(path)
     let s = openSession(w.db, allFragments, access = allAccess)
-    s.db.execute("update sector set retired = 1")
+    s.db.execute("update segment set retired = 1")
     s.close()
     check map(w.db, "--frames", "climbs") == exitOk
     check kinds(parseFile(path)).len == 0 # (no climb now)
@@ -73,7 +73,7 @@ suite "climbs frames: they only read":
         it.text == "nch climbs" and it.styles == @[styleName"code"]
       ) # (what is typed is drawn as code on the page, as the plot's warnings are)
     check s.db.scalar(int, "select count(*) from climbs_done") == 0
-    check s.db.scalar(int, "select count(*) from sector") == 0
+    check s.db.scalar(int, "select count(*) from segment") == 0
   test "no note when the selected activities are worked out":
     let w = world(dir, "worked")
     let s = openSession(w.db, allFragments, access = allAccess)
@@ -113,7 +113,7 @@ suite "climbs frames: gates and efforts":
     let s = openSession(w.db, allFragments, access = allAccess)
     s.db.execute("update effort set finish_epoch = 60, elapsed_s = 59")
     s.db.execute(
-      "update sector set route = GeomFromText('LINESTRING Z(-9.14 38.72 10, -9.12 38.73 100)', 4326)"
+      "update segment set route = GeomFromText('LINESTRING Z(-9.14 38.72 10, -9.12 38.73 100)', 4326)"
     )
     s.close()
     check map(w.db, "--frames", "efforts", "gates") == exitOk
@@ -173,7 +173,7 @@ suite "climbs frames: the climbs subject":
     defer:
       s.close()
     s.db.execute(
-      "insert into climb_selection(user_id, sector_id) select :userId, id from sector",
+      "insert into climb_selection(user_id, segment_id) select :userId, id from segment",
       userId = s.userId,
     )
 

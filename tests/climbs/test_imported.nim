@@ -97,15 +97,15 @@ suite "climbs: after an import":
       s.close()
     let a = s.addActivity("a")
     s.db.execute(
-      """insert into sector(length_m, gain_m, gradient_pct, category, route)
+      """insert into segment(length_m, gain_m, gradient_pct, category, route)
       values (1000, 90, 9, '4', GeomFromText('LINESTRING Z(-70.60 -33.40 10, -70.59 -33.40 100)', 4326))"""
     )
-    check s.db.scalar(int, "select count(*) from sector where name is null") == 1
+    check s.db.scalar(int, "select count(*) from segment where name is null") == 1
     let said = workNewClimbs.run(s, @[ActivityId(a)], ctx)
     check said.len == 2 and said[0].text.startsWith("climbs for ")
     # (offline, with nothing in the test cache: not named, and not marked as having no name near; the names are tested in
     # test_naming.nim)
-    check s.db.scalar(int, "select count(*) from sector where name is null") == 1
+    check s.db.scalar(int, "select count(*) from segment where name is null") == 1
     check workNewClimbs.run(s, @[ActivityId(a)], ctx).len == 1
       # (nothing new to say but the selection)
 
