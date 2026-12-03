@@ -15,7 +15,7 @@ type
   SortKey* = object
     name*: string
       ## as typed: "distance"; a key with a prefix is typed `name:PREFIX` ("tag:bike")
-    help*: string ## what it orders by: "the longest first"
+    help*: Line ## what it orders by: `~"the longest first"`
     prefixed*: bool
     descending*: bool ## the larger value is the better
     value*: proc(prefix, slot: string): Sql {.nimcall, noSideEffect, raises: [].}
@@ -89,7 +89,7 @@ func sortHelp(w: Words, keys: seq[SortKey], default: string): Line =
   for k, key in keys:
     if k > 0:
       each.add span(", ")
-    each.add ~"`{typed(key)}` ({key.help})"
+    each.add ~"`{typed(key)}` (" & key.help & ~")"
   ~"list the {w.things} in the order of the KEYs, the first counting most and each the better first: " &
     each &
     ~".  The first is printed last, next to the prompt.  The default is `{default}`; with `--select`, the {w.selection} keeps the order"

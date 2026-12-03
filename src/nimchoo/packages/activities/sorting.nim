@@ -2,6 +2,7 @@
 
 import std/[options, strformat]
 import ../../core/[errors, line]
+import ../../core/markup
 import ../db/sqltext
 import ../importer/active
 import ../selection/selection
@@ -33,31 +34,31 @@ func tagValue(prefix, slot: string): Sql =
 
 const
   startKey = SortKey(
-    name: "start", help: "the newest first", descending: true, value: startValue
+    name: "start", help: ~"the newest first", descending: true, value: startValue
   )
   activityKeys* = @[
     startKey,
     SortKey(
       name: "distance",
-      help: "the longest first",
+      help: ~"the longest first",
       descending: true,
       value: distanceValue,
     ),
     SortKey(
       name: "active",
-      help: "the most active time first",
+      help: ~"the most active time first",
       descending: true,
       value: activeValue,
     ),
     SortKey(
       name: "elapsed",
-      help: "the most time from start to end first",
+      help: ~"the most time from start to end first",
       descending: true,
       value: elapsedValue,
     ),
     SortKey(
       name: "tag",
-      help: "what follows PREFIX: in its tag, alphabetically, as tag:bike",
+      help: ~"what follows `PREFIX:` in its tag, alphabetically, as `tag:bike`",
       prefixed: true,
       value: tagValue,
     ),

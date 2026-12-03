@@ -2,6 +2,7 @@
 ## it is made from the gain, so it orders as `gain` does.
 
 import std/sequtils
+import ../../core/markup
 import ../db/sqltext
 import ../subject/sort
 
@@ -24,25 +25,25 @@ func nameValue(prefix, slot: string): Sql =
 
 const
   gainKey =
-    SortKey(name: "gain", help: "the most first", descending: true, value: gainValue)
+    SortKey(name: "gain", help: ~"the most first", descending: true, value: gainValue)
   climbKeys* = @[
     gainKey,
     SortKey(
-      name: "length", help: "the longest first", descending: true, value: lengthValue
+      name: "length", help: ~"the longest first", descending: true, value: lengthValue
     ),
     SortKey(
       name: "gradient",
-      help: "the steepest first",
+      help: ~"the steepest first",
       descending: true,
       value: gradientValue,
     ),
     SortKey(
       name: "efforts",
-      help: "the most ridden first",
+      help: ~"the most ridden first",
       descending: true,
       value: effortsValue,
     ),
-    SortKey(name: "name", help: "alphabetically", value: nameValue),
+    SortKey(name: "name", help: ~"alphabetically", value: nameValue),
   ]
   defaultClimbOrder* = @[SortBy(key: gainKey)] ## the biggest first
   climbKeyWords* = climbKeys.mapIt(it.name) ## what completion offers
