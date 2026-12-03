@@ -14,14 +14,13 @@ import ./calc
 
 const columns =
   "m.id, m.name, m.built_in, m.gamma, m.zero, m.one, m.max_gap_s, m.zone1_pct, m.zone2_pct, m.zone3_pct, m.zone4_pct, " &
-  "m.zone5_pct, m.ceiling_pct, m.fitness_decay_d, m.fatigue_decay_d, m.fitness_scale, m.fatigue_scale"
+  "m.zone5_pct, m.fitness_decay_d, m.fatigue_decay_d, m.fitness_scale, m.fatigue_scale"
 
 func describe*(m: Model): string =
   ## Every value, as text: what `seedVersion` is made from.
   result = fmt"{m.name} {m.gamma} {m.zero} {m.one} {m.maxGapS}"
   for z in m.zonesPct:
     result.add fmt" {z}"
-  result.add fmt" {m.ceilingPct}"
   result.add fmt" {m.fitnessDecayD} {m.fatigueDecayD} {m.fitnessScale} {m.fatigueScale}"
   for p in m.patterns:
     result.add fmt" {p}"
@@ -45,9 +44,9 @@ proc insertModel*(db: DbConn, m: Model): ModelId {.raises: [StoreError].} =
   ## Add a model (its id is ignored); its new id.  Raises StoreError if the name is taken or a value is bad.
   db.execute(
     """insert into ff_model(name, folded, built_in, gamma, zero, one, max_gap_s, zone1_pct, zone2_pct, zone3_pct,
-        zone4_pct, zone5_pct, ceiling_pct, fitness_decay_d, fatigue_decay_d, fitness_scale, fatigue_scale)
+        zone4_pct, zone5_pct, fitness_decay_d, fatigue_decay_d, fitness_scale, fatigue_scale)
       values (:name, :folded, :builtIn, :gamma, :zero, :one, :maxGapS, :zone1, :zone2, :zone3, :zone4, :zone5,
-        :ceilingPct, :fitnessDecayD, :fatigueDecayD, :fitnessScale, :fatigueScale)""",
+        :fitnessDecayD, :fatigueDecayD, :fitnessScale, :fatigueScale)""",
     name = m.name,
     folded = foldText(m.name),
     builtIn = (if m.builtIn: 1 else: 0),
@@ -60,7 +59,6 @@ proc insertModel*(db: DbConn, m: Model): ModelId {.raises: [StoreError].} =
     zone3 = m.zonesPct[2],
     zone4 = m.zonesPct[3],
     zone5 = m.zonesPct[4],
-    ceilingPct = m.ceilingPct,
     fitnessDecayD = m.fitnessDecayD,
     fatigueDecayD = m.fatigueDecayD,
     fitnessScale = m.fitnessScale,
@@ -76,7 +74,7 @@ proc updateModel*(db: DbConn, old, m: Model) {.raises: [StoreError].} =
   db.execute(
     """update ff_model set name = :name, folded = :folded, gamma = :gamma, zero = :zero, one = :one,
         max_gap_s = :maxGapS, zone1_pct = :zone1, zone2_pct = :zone2, zone3_pct = :zone3, zone4_pct = :zone4,
-        zone5_pct = :zone5, ceiling_pct = :ceilingPct, fitness_decay_d = :fitnessDecayD,
+        zone5_pct = :zone5, fitness_decay_d = :fitnessDecayD,
         fatigue_decay_d = :fatigueDecayD, fitness_scale = :fitnessScale,
         fatigue_scale = :fatigueScale
       where id = :id""",
@@ -92,7 +90,6 @@ proc updateModel*(db: DbConn, old, m: Model) {.raises: [StoreError].} =
     zone3 = m.zonesPct[2],
     zone4 = m.zonesPct[3],
     zone5 = m.zonesPct[4],
-    ceilingPct = m.ceilingPct,
     fitnessDecayD = m.fitnessDecayD,
     fatigueDecayD = m.fatigueDecayD,
     fitnessScale = m.fitnessScale,
@@ -121,8 +118,8 @@ type ModelRow =
     builtIn: int,
     gamma, zero, one: float,
     maxGapS: int,
-    zone1, zone2, zone3, zone4, zone5, ceilingPct, fitnessDecayD, fatigueDecayD,
-      fitnessScale, fatigueScale: float,
+    zone1, zone2, zone3, zone4, zone5, fitnessDecayD, fatigueDecayD, fitnessScale,
+      fatigueScale: float,
   ]
 
 proc modelsOf(db: DbConn, rows: seq[ModelRow]): seq[Model] {.raises: [StoreError].} =
@@ -136,7 +133,6 @@ proc modelsOf(db: DbConn, rows: seq[ModelRow]): seq[Model] {.raises: [StoreError
       one: r.one,
       maxGapS: r.maxGapS,
       zonesPct: [r.zone1, r.zone2, r.zone3, r.zone4, r.zone5],
-      ceilingPct: r.ceilingPct,
       fitnessDecayD: r.fitnessDecayD,
       fatigueDecayD: r.fatigueDecayD,
       fitnessScale: r.fitnessScale,

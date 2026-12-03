@@ -71,7 +71,8 @@ decided is marked so; the rest is open.
   94, 105, 121: British Cycling's, % of the FTHR), `fitness-decay` (42d), `fatigue-decay` (7d), `fitness-scale` (1),
   `fatigue-scale` (5), and its tag patterns (none: all the activities).  Added 2026-11-23 (the author's ride of 2022-05-17,
   whose strap read 242 to 245 bpm for three hours): `ceiling` (125% of the FTHR), above which a reading is a fault of the
-  sensor and is ignored, a gap in the heart rate.
+  sensor and is ignored, a gap in the heart rate; since 2026-12-03 a constant (`calc.ceilingPct`), not a setting: the program
+  does not expose its corrections of faulty data (dev/summary.md, F 15).
 * **The frames of the `ff` subject are fitness, fatigue and form**, each drawn for every selected model: in `plot` the
   frames ticked times the models selected (two models, fitness and form: four lines); in the calendar the background is
   one frame of one model (with several selected, which one is the open point below; the first selected, said in the

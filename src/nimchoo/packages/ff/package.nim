@@ -1,7 +1,7 @@
 ## Fitness and fatigue: the models, their impulses, the models selection and its curves.
 ##
 ## * **A model** (`calc.Model`) is a named set of the variables of the training impulse (gamma, zero, one, the longest gap
-##   bridged, the zones, the ceiling above which a reading is a fault of the sensor), of the fitness and fatigue curves (their decay times and their scales in form), and of which
+##   bridged, the zones), of the fitness and fatigue curves (their decay times and their scales in form), and of which
 ##   activities count (tag patterns: an activity counts if it has a tag matching each; none, all of them).  Models belong
 ##   to no user.  The program makes one, `default` (the original's), built in: selected for every user from
 ##   the start, and otherwise like the others (edited, deleted; a rebuild makes it again).
@@ -18,6 +18,8 @@
 ##   `impulse`).  They are worked out when a view needs them, and deleted when the FTHR they were worked out with changes (a
 ##   trigger of the table) or an edit changes what the model makes of the heart rate, so they are worked out again.  The
 ##   patterns choose which impulses count (`impulses.userLumps`), so changing them changes no impulse.
+##   Readings above 125% of the FTHR are a fault of the sensor and are ignored (`calc.ceilingPct`: a correction of faulty
+##   data, so not a setting; the heart rate stored is never changed).
 ##
 ## The tables (`ff_model`, `ff_model_pattern`, `model_selection`, `impulse`) are this package's.
 

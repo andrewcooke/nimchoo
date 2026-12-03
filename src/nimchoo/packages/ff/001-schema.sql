@@ -19,8 +19,6 @@ create table ff_model (
   zone3_pct real not null,
   zone4_pct real not null,
   zone5_pct real not null,
-  -- readings above this (a percentage of the threshold heart rate) are a fault of the sensor, not a heart: ignored
-  ceiling_pct real not null,
   -- the decay times of the curves made from the impulses, and their weights in form
   -- (form = fitness_scale * fitness - fatigue_scale * fatigue)
   fitness_decay_d real not null check (fitness_decay_d > 0),
@@ -28,8 +26,7 @@ create table ff_model (
   fitness_scale real not null check (fitness_scale > 0),
   fatigue_scale real not null check (fatigue_scale > 0),
   check (zero < one),
-  check (0 < zone1_pct and zone1_pct < zone2_pct and zone2_pct < zone3_pct and zone3_pct < zone4_pct and zone4_pct < zone5_pct),
-  check (zone5_pct < ceiling_pct)) strict;
+  check (0 < zone1_pct and zone1_pct < zone2_pct and zone2_pct < zone3_pct and zone3_pct < zone4_pct and zone4_pct < zone5_pct)) strict;
 
 -- Which activities count in a model: those with a tag matching every pattern (as `--tags` of
 -- `nch activities` matches; `folded` is the pattern as it is matched).  A model with none

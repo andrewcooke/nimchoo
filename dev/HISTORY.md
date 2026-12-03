@@ -4,6 +4,15 @@ The finished tasks and the reasoning behind decisions, as TODO.md held them unti
 became open work only).  **Not current guidance**: names of commands, files and modules here are those of their
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.
 
+## The ceiling a constant of `ff`, not a setting (2026-12-03)
+
+The summary's part F, point 15 (dev/summary.md): a heart-rate reading above 125% of the FTHR is a fault of the sensor
+(2026-11-23, below), and the program does not expose its corrections of faulty data (the cadence's doublings have no
+setting either).  `calc.ceilingPct` replaces the models' `ceiling_pct` column and `nch ff --ceiling`, and the check that
+it is above the last zone edge goes (below it, the top of the scale is never reached: no harm).  The heart rate stored is
+unchanged, and so are the impulses.  A fault is now said once an activity, not once a model.  Rebuild: yes (a column of
+`ff_model`), with the zones' move to the user.
+
 ## `--first N`/`--last N` in place of `--newest`/`--oldest` (2026-12-02)
 
 The summary's part A, step 2: the limits are the ends of the order in force (`--sort`, else the default, the newest first:

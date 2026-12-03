@@ -21,6 +21,10 @@ import ../../core/ids
 
 const unitSeconds* = 10.0 ## the impulse is "per 10 seconds"
 
+const ceilingPct* = 125.0
+  ## readings above this percentage of the threshold heart rate are a fault of the sensor (a strap that read 243 bpm for
+  ## three hours), and are ignored: a gap in the heart rate.  A correction of faulty data, so not a setting.
+
 type
   Model* = object
     id*: ModelId
@@ -30,9 +34,6 @@ type
     zonesPct*: array[5, float]
       ## upper limits of zones 1 to 5, percent of the threshold heart rate
     fitnessDecayD*, fatigueDecayD*: float
-    ceilingPct*: float
-      ## readings above this percentage of the threshold heart rate are a fault of the sensor (a strap that reads 243 bpm
-      ## for three hours), and are ignored: a gap in the heart rate
     fitnessScale*, fatigueScale*: float
       ## the weights of the curves in form: `fitnessScale * fitness - fatigueScale * fatigue`
     patterns*: seq[TagPattern]
@@ -58,14 +59,13 @@ func defaultModel*(): Model =
     fatigueDecayD: 7,
     fitnessScale: 1,
     fatigueScale: 5,
-    ceilingPct: 125,
     builtIn: true,
   )
 
 func sameImpulse*(a, b: Model): bool =
   ## Whether the two give the same impulses (the decays, the scales and the patterns do not change them).
   a.gamma == b.gamma and a.zero == b.zero and a.one == b.one and a.maxGapS == b.maxGapS and
-    a.zonesPct == b.zonesPct and a.ceilingPct == b.ceilingPct
+    a.zonesPct == b.zonesPct
 
 func problem*(m: Model): Option[string] =
   ## Why a model cannot be used (none if it can).
@@ -82,8 +82,6 @@ func problem*(m: Model): Option[string] =
       return some("the zone edges must increase")
   if not (m.fitnessDecayD > 0 and m.fatigueDecayD > 0):
     return some("the decay times must be above 0")
-  if not (m.ceilingPct > m.zonesPct[4]):
-    return some("the ceiling must be above the last zone edge")
   if not (m.fitnessScale > 0 and m.fatigueScale > 0):
     return some("the scales must be above 0")
 
@@ -124,12 +122,12 @@ func powIntegral*(u0, u1, dt, g: float): float =
   length * (pow(b, g + 1) - pow(a, g + 1)) / ((g + 1) * (b - a))
 
 func withinCeiling*(
-    readings: openArray[(UnixTime, int)], fthr: int, m: Model
+    readings: openArray[(UnixTime, int)], fthr: int
 ): tuple[kept: seq[(UnixTime, int)], dropped: int] =
-  ## The readings at or below the model's ceiling (a percentage of the threshold heart rate), and how many were above it:
+  ## The readings at or below the ceiling (`ceilingPct` of the threshold heart rate), and how many were above it:
   ## those are a fault of the sensor, and leave a gap in the heart rate (which counts for nothing if it is longer than
-  ## `maxGapS`, as any gap).
-  let top = m.ceilingPct * float(fthr) / 100
+  ## a model's `maxGapS`, as any gap).
+  let top = ceilingPct * float(fthr) / 100
   for r in readings:
     if float(r[1]) > top:
       inc result.dropped

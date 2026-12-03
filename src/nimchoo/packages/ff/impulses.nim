@@ -5,7 +5,7 @@
 ## `calculateMissing` finds what is lacking.  (A change of the threshold heart rate deletes the user's impulses: see the
 ## trigger in 001-schema.sql.)
 
-import std/[options, strformat, times]
+import std/[options, strformat, tables, times]
 import ../db/statement
 import ../db/store
 import ../../core/[errors, line, markup]
@@ -21,7 +21,7 @@ import ./[calc, models]
 type Calculated* = object
   activities*, stretches*: int ## activities worked out, impulse rows written
   faults*: seq[tuple[activity: ActivityId, dropped: int]]
-    ## the activities some of whose readings were above the model's ceiling, and how many
+    ## the activities some of whose readings were above the ceiling, and how many
 
 proc readings(
     db: DbConn, activityId: ActivityId
@@ -40,12 +40,12 @@ proc calculateActivity(
     db: DbConn, activityId: ActivityId, fthr: int, m: Model
 ): tuple[stretches, dropped: int] {.raises: [StoreError].} =
   ## Work out and store one activity's impulses for a model (replacing any), one a stretch, from its readings at or below
-  ## the model's ceiling; the number of stretches, and of readings above the ceiling.
+  ## the ceiling; the number of stretches, and of readings above the ceiling.
   let stretches = stretchesOf(db, activityId)
   var spans: seq[Stretch]
   for (_, s) in stretches:
     spans.add s
-  let (kept, dropped) = withinCeiling(readings(db, activityId), fthr, m)
+  let (kept, dropped) = withinCeiling(readings(db, activityId), fthr)
   result.dropped = dropped
   let lumps = stretchImpulse(kept, spans, fthr, m)
   db.execute(
@@ -119,15 +119,15 @@ proc userLumps*(
   )
 
 proc faultLines(
-    db: DbConn, c: Calculated, fthr: int, m: Model
+    db: DbConn, faults: OrderedTable[ActivityId, int], fthr: int
 ): seq[Line] {.raises: [StoreError].} =
-  ## What to say of the activities whose readings were above the ceilingPct: when each started, and how many were ignored.
-  let top = int(m.ceilingPct * float(fthr) / 100)
-  for (id, n) in c.faults:
+  ## What to say of the activities whose readings were above the ceiling: when each started, and how many were ignored.
+  let top = int(ceilingPct * float(fthr) / 100)
+  for id, n in faults:
     let t = db.scalar(int64, "select start_epoch from activity where id = :id", id = id)
     let day = fromUnix(t).local.format("yyyy-MM-dd HH:mm")
     result.add plain(
-      fmt"{day}: {count(n)} heart-rate readings above {top} bpm (the ceiling of {m.name}) ignored: a fault of the sensor?"
+      fmt"{day}: {count(n)} heart-rate readings above {top} bpm ignored: a fault of the sensor?"
     )
 
 const impulseTables* = @[
@@ -139,19 +139,19 @@ const impulseTables* = @[
 
 proc ensureImpulses*(st: Session, ms: seq[Model]): seq[Line] {.raises: [StoreError].} =
   ## Work out the impulses the user's activities lack for the models, in one transaction; what to say of readings that
-  ## were above a model's ceiling (each said once: when the impulses are worked out).  A user with no FTHR is the one
+  ## were above the ceiling (once an activity, whatever the models: when its impulses are worked out).  A user with no FTHR is the one
   ## error: the impulses need it.
   let fthr = fthrOf(st.db, st.userId)
   if fthr.isNone:
     raiseStore(
       fmt"{st.userName} has no FTHR, which the impulses need (set it with `nch users --edit {st.userName} --fthr BPM`)"
     )
-  var said: seq[Line]
+  var faults: OrderedTable[ActivityId, int]
   st.writing:
     for m in ms:
-      let c = calculateMissing(st.db, st.userId, m)
-      said.add faultLines(st.db, c, fthr.get, m)
-  said
+      for (id, n) in calculateMissing(st.db, st.userId, m).faults:
+        faults[id] = n
+  faultLines(st.db, faults, fthr.get)
 
 func noModel*(what: string): Line =
   ## The warning when no model is selected: there is no `what` (impulse, fitness ...) to show.

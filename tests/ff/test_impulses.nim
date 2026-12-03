@@ -1,7 +1,7 @@
 import ../support/testglobals
 import ../support/rooms
 import nimchoo/packages/db/statement
-import std/[os, options, sequtils, unittest]
+import std/[os, options, sequtils, strutils, unittest]
 import ../support/shims
 import nimchoo/core/globals
 import nimchoo/core/line
@@ -238,6 +238,20 @@ suite "model: impulses, worked out when wanted":
     check s.q("select count(*) from impulse", int) == 1
     s.db.execute("delete from activity")
     check s.q("select count(*) from impulse", int) == 0
+  test "readings above the ceiling are said once an activity, whatever the models":
+    let s = open(fresh("faults"))
+    defer:
+      s.close()
+    s.setFthr(100) # (the ride's heart rate goes well above 125)
+    discard s.importRide()
+    var m = defaultModel()
+    m.name = "other"
+    m.builtIn = false
+    m.id = insertModel(s.db, m)
+    let said = ensureImpulses(s, @[s.defaultM, m])
+    check said.len == 1
+    check "heart-rate readings above 125 bpm ignored" in said[0].text
+    check ensureImpulses(s, @[s.defaultM, m]).len == 0 # (said when worked out)
   test "an edit that changes the impulse deletes the model's impulses; one that does not keeps them":
     let s = open(fresh("edit"))
     defer:
@@ -286,10 +300,10 @@ suite "nch ff":
     m.patterns = @[pattern("sport:cycling*")]
     check table(modelKind(), @[s.defaultM, m], @[true, false], 200).mapIt(it.text) ==
       @[
-        "model   │ gamma │ zero │ one │ max_gap_s │ zones_pct        │ ceiling_pct │ fitness_decay_d │ fatigue_decay_d │ fitness_scale │ fatigue_scale │ tags",
-        "────────┼───────┼──────┼─────┼───────────┼──────────────────┼─────────────┼─────────────────┼─────────────────┼───────────────┼───────────────┼───────────────",
-        "default │     2 │    1 │   6 │        60 │ 68,83,94,105,121 │         125 │              42 │               7 │             1 │             5",
-        "flat    │     2 │    1 │   6 │        60 │ 68,83,94,105,121 │         125 │              42 │               7 │             1 │             5 │ sport:cycling*",
+        "model   │ gamma │ zero │ one │ max_gap_s │ zones_pct        │ fitness_decay_d │ fatigue_decay_d │ fitness_scale │ fatigue_scale │ tags",
+        "────────┼───────┼──────┼─────┼───────────┼──────────────────┼─────────────────┼─────────────────┼───────────────┼───────────────┼───────────────",
+        "default │     2 │    1 │   6 │        60 │ 68,83,94,105,121 │              42 │               7 │             1 │             5",
+        "flat    │     2 │    1 │   6 │        60 │ 68,83,94,105,121 │              42 │               7 │             1 │             5 │ sport:cycling*",
       ]
   test "add, from default or a base; nothing is worked out yet; a name is taken once":
     let db = fresh("addcmd")

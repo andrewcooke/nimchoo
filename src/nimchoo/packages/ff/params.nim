@@ -172,16 +172,6 @@ func modelKind*(): Kind[Model] =
       ),
       valueAttr(
         Model,
-        "--ceiling",
-        ceilingPct,
-        "PERCENT",
-        ~"readings above this percentage of the threshold heart rate are a fault of the sensor, and are ignored (default 125)",
-        "ceiling_pct",
-        parseNumber,
-        plainNumber,
-      ),
-      valueAttr(
-        Model,
         "--fitness-decay",
         fitnessDecayD,
         "DURATION",
