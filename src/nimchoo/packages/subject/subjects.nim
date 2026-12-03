@@ -48,7 +48,7 @@ func emptyText*(s: Subject): Line =
   ## What a view says, as a warning, when the selection it would show is empty: nothing to show is no failure.
   ~"the selection of {s.name} is empty (" & s.emptyHint & ~")"
 
-const subjectPoint* = ExtensionPoint[Subject](name: "subject/subjects")
+const subjectPoint* = extensionPoint(Subject, "subject/subjects")
   ## The subjects: contributed by the package that manages the selection of each.
 
 func isWord*(value: string): bool =

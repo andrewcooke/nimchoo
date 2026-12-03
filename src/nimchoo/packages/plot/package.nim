@@ -30,9 +30,9 @@ const package* = Package(
     )
   ],
   defines: @[
-    PointDecl(
-      name: plotFramePoint.name,
-      summary:
+    pointDecl(
+      plotFramePoint,
+      summary =
         "the frames of a plot, contributed by the packages that manage a subject: series over time, drawn as lines or bars",
     )
   ],

@@ -8,7 +8,7 @@ import
 import nimchoo/registry as generated
 import ../support/styles
 
-const pointP = ExtensionPoint[int](name: "b/p")
+const pointP = ExtensionPoint[int](name: "b/p", module: "b/points.nim")
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[contribute(pointP, 7, priority = 2), contribute(pointP, 8)]
@@ -29,7 +29,7 @@ proc world(): Inventory {.raises: [].} =
         "Package b is for b things.\n\nIt has a **paragraph** more, and `a phrase that is long enough to be wrapped over two lines of the detail`.",
       package: Package(
         depends: @["a", "db"],
-        defines: @[PointDecl(name: "b/p", summary: "a number")],
+        defines: @[pointDecl(pointP, "a number")],
         commands: @[CommandDecl(name: "bee", summary: "does b things")],
       ),
     ),
@@ -155,11 +155,10 @@ suite "the views":
       # (depends on: the names of packages in their style)
     check "contributed to by" in text and "c ×2 (priority 0, 2)" in text
     check cells.anyIt(
-      it.anyIt(
-        it.text == unbroken("b/p[int]") and $it.styles[^1] in ["code", "alt-code"]
-      )
+      it.anyIt(it.text == unbroken("b/p") and $it.styles[^1] in ["code", "alt-code"])
     ) # (an extension point in its style)
-    check "b/p[int] - " in text # (what --points no longer shows: the detail has it)
+    check "b/p (in b/points.nim, each a int) - " in text
+      # (its module, and the type it holds: --points shows no type)
 
   test "literal text in the documentation is code, also when it is wrapped over lines":
     let cells = detailLines(world(), "b", 60)
@@ -177,8 +176,8 @@ suite "the views":
     check lines[0].startsWith("extension point") and
       "contributed to by (in order)" in lines[0]
     check lines[1].startsWith("─") and "┼" in lines[1]
-    check lines.anyIt(it.startsWith("b/p") and " │ b " in it and " │ c ×2 " in it)
-      # (c adds twice: named once)
+    check lines.anyIt(it.startsWith("b/p (in b/points.nim)") and " │ c ×2 " in it)
+      # (where it is declared, as the name does not say; c adds twice: named once)
 
 suite "the graphs":
   test "the tree of what a package depends on, breadth first: each package once, where it is first needed":

@@ -34,6 +34,7 @@ type
     ## An extension point a package defines (`core/extension.nim`), so that it can be listed even with no contributor.
     name*: string
       ## the point's name: `point.name`, which starts with the package's: "importer/after"
+    module*: string ## where the point is declared: "importer/after.nim"
     summary*: string ## one line: what packages may add through it
 
   Package* = object
@@ -56,6 +57,10 @@ type
       ## the whole `##` comment: what the package is for (the generator reads it from the file)
     path*: string
       ## its directory, from the top of the project: "src/nimchoo/packages/util/args/"
+
+func pointDecl*[T](point: ExtensionPoint[T], summary: string): PointDecl =
+  ## The declaration of `point` for its package's `defines`.
+  PointDecl(name: point.name, module: point.module, summary: summary)
 
 func unread*(c: CommandDecl, db, user: bool): Option[string] =
   ## The option before the command that was given (`db`: `--db`, `user`: `--user`) and that the command does not read,

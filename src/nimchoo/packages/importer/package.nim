@@ -53,14 +53,14 @@ const package* = Package(
     )
   ],
   defines: @[
-    PointDecl(
-      name: importStep.name,
-      summary:
+    pointDecl(
+      importStep,
+      summary =
         "what packages add to the reading of each FIT file (the heart rate): the fields they want and where they write",
     ),
-    PointDecl(
-      name: afterImport.name,
-      summary:
+    pointDecl(
+      afterImport,
+      summary =
         "what packages do once an import has finished, with the new activities (the selection is made of them)",
     ),
   ],

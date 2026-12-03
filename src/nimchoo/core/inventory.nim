@@ -31,7 +31,7 @@ type
     contributes*: seq[Addition]
 
   PointInfo* = object
-    name*, owner*, summary*, typeName*: string
+    name*, owner*, module*, summary*, typeName*: string
     contributors*: seq[tuple[package: string, priority: int]]
       ## in the order they are used
 
@@ -98,7 +98,8 @@ func inventoryOf*(
           info.contributes.add (point, c.priority)
     result.packages.add info
   for (owner, d) in points:
-    var info = PointInfo(name: d.name, owner: owner, summary: d.summary)
+    var info =
+      PointInfo(name: d.name, owner: owner, module: d.module, summary: d.summary)
     for c in extensions.contributions(d.name):
       info.typeName = c.typeName
       info.contributors.add (c.source, c.priority)
@@ -278,6 +279,23 @@ func summaryLines*(inv: Inventory, room: Room, filter = PackageFilter()): seq[Li
   for l in wrap("U/B: how many packages the package uses / is used by.", room.columns):
     result.add plain(l)
 
+func pointNote(name, module, holds: string): Line =
+  ## What follows a point's name: the module that declares it when the name does not say it (`activities/criteria` is in
+  ## `activities/criterion.nim`), and the type it holds.
+  var parts: seq[Line]
+  if module != name & ".nim":
+    parts.add ~"in <file {module}>"
+  if holds.len > 0:
+    parts.add ~"each a <code {holds}>"
+  if parts.len == 0:
+    return plain("")
+  result = plain(" (")
+  for k, p in parts:
+    if k > 0:
+      result.add span(", ")
+    result.add p
+  result.add span(")")
+
 func detailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
   ## Everything about one package, as styled lines: the title, the documentation, and the fields in two columns (what each
   ## is, wrapped narrow, and what it holds).  `name` must be that of a package.
@@ -340,11 +358,11 @@ func detailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
         for c in pt.contributors:
           added.add (c.package, c.priority)
     let by = namedList(counted(added), styleName"code")
-    let what = (if holds.len > 0: fmt"{d.name}[{holds}]" else: d.name)
     var state: DocState
     fields.add field(
       "defines extension points",
-      ~"<code {unbroken(what)}> - " & docLine(d.summary, state) & ~"; contributed to by " &
+      ~"<code {unbroken(d.name)}>" & pointNote(d.name, d.module, holds) & plain(" - ") &
+        docLine(d.summary, state) & ~"; contributed to by " &
         (if by.len == 0: plain("nothing") else: by),
     )
   let adds = counted(p.contributes.mapIt((it.point, it.priority)))
@@ -355,7 +373,7 @@ func detailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
   result.add ruled(@["", ""], fields, room, narrow = 20)
 
 func pointLines*(inv: Inventory, room: Room): seq[Line] =
-  ## Each extension point as a row: who defines it, who contributes to it (in the order the contributions are used; a package that
+  ## Each extension point as a row: who defines it (and the module, if its name does not say it), who contributes to it (in the order the contributions are used; a package that
   ## adds more than one is named once, "c ×2"), and what it is.  The type it holds and the priorities are in the detail of
   ## the package that defines it (`detailLines()`).
   var rows: seq[seq[Line]]
@@ -366,7 +384,7 @@ func pointLines*(inv: Inventory, room: Room): seq[Line] =
       styleName"code",
     )
     rows.add @[
-      ~"<code {pt.name}>",
+      ~"<code {pt.name}>" & pointNote(pt.name, pt.module, ""),
       pkg(pt.owner),
       (if added.len == 0: plain("-") else: added),
       (

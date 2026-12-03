@@ -58,9 +58,9 @@ const package* = Package(
   ],
   contributes: contributions,
   defines: @[
-    PointDecl(
-      name: activityCriterion.name,
-      summary:
+    pointDecl(
+      activityCriterion,
+      summary =
         "options that pick activities, offered to `nch activities` (`--climbs`): a description and what it means as SQL",
     )
   ],

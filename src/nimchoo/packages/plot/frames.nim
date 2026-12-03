@@ -107,7 +107,7 @@ type
         ## drawn only when several things are ticked (the distance against time: who was ahead, and when; with one ride a
         ## line rising left to right)
 
-const plotFramePoint* = ExtensionPoint[PlotFrame](name: "plot/frames")
+const plotFramePoint* = extensionPoint(PlotFrame, "plot/frames")
   ## The frames the packages that manage a subject offer the plot.
 
 func inPeriod*(period: Period, t: int64): bool =

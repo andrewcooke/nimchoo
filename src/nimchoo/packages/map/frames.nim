@@ -60,5 +60,5 @@ type
       ## how it is drawn: a JavaScript function (see above), built in and kept in the cache's `system/templates/`, where the
       ## user can change it; none: the generic drawing
 
-const mapFramePoint* = ExtensionPoint[MapFrame](name: "map/frames")
+const mapFramePoint* = extensionPoint(MapFrame, "map/frames")
   ## The frames the packages that manage a subject offer the map.

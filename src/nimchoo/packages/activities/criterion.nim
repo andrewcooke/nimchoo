@@ -33,5 +33,5 @@ type
     values*: seq[string]
     resolve*: ResolveProc
 
-const activityCriterion* = ExtensionPoint[Criterion](name: "activities/criteria")
+const activityCriterion* = extensionPoint(Criterion, "activities/criteria")
   ## The criteria that packages offer `activities`.

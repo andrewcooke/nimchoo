@@ -39,5 +39,5 @@ type
       ## do it, showing how far it has got; what it has to say, a line each (none: nothing)
     failed*: string ## said when it raised: "the new activities could not be selected"
 
-const afterImport* = ExtensionPoint[AfterImport](name: "importer/after")
+const afterImport* = extensionPoint(AfterImport, "importer/after")
   ## What is done after an import (dev/PACKAGES.md, "Extension points").

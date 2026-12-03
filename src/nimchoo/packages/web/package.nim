@@ -27,9 +27,9 @@ const package* = Package(
   ],
   fragments: @[],
   defines: @[
-    PointDecl(
-      name: webPage.name,
-      summary:
+    pointDecl(
+      webPage,
+      summary =
         "the commands the server may run for a page, and the options they may be given (`map`, `plot`, ...)",
     )
   ],

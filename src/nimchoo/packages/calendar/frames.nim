@@ -74,9 +74,9 @@ type
       ## over each (in a transaction that only reads)
 
 const
-  calendarFramePoint* = ExtensionPoint[CalendarFrame](name: "calendar/frames")
+  calendarFramePoint* = extensionPoint(CalendarFrame, "calendar/frames")
     ## The frames the packages that manage a subject offer the calendar.
-  calendarDaysPoint* = ExtensionPoint[CalendarDays](name: "calendar/days")
+  calendarDaysPoint* = extensionPoint(CalendarDays, "calendar/days")
     ## The days drawn under every frame (the activities).
-  calendarShadePoint* = ExtensionPoint[CalendarShade](name: "calendar/shades")
+  calendarShadePoint* = extensionPoint(CalendarShade, "calendar/shades")
     ## The values a calendar may be shaded by (`--shade`).

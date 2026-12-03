@@ -12,9 +12,9 @@ import ./subjects
 const package* = Package(
   depends: @["args", "db", "user"],
   defines: @[
-    PointDecl(
-      name: subjectPoint.name,
-      summary:
+    pointDecl(
+      subjectPoint,
+      summary =
         "the subjects a view can show (activities, ...): a name, a summary, whether it is the default, and how many its selection holds",
     )
   ],

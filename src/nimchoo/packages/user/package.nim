@@ -32,9 +32,9 @@ const package* = Package(
     )
   ],
   defines: @[
-    PointDecl(
-      name: userHas.name,
-      summary:
+    pointDecl(
+      userHas,
+      summary =
         "what packages say a user has, for `nch users`: a count with its name (the activities)",
     )
   ],

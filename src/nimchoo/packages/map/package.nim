@@ -42,9 +42,9 @@ const package* = Package(
     )
   ],
   defines: @[
-    PointDecl(
-      name: mapFramePoint.name,
-      summary:
+    pointDecl(
+      mapFramePoint,
+      summary =
         "the frames of a map, contributed by the packages that manage a subject: a GeoJSON file of the subject and its style",
     )
   ],
