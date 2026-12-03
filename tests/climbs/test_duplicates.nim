@@ -1,3 +1,4 @@
+import ../support/climbrows
 import ../support/rooms
 import nimchoo/packages/db/statement
 import std/[sequtils, strutils, unittest]
@@ -12,9 +13,8 @@ suite "climbs: duplicates":
     let s = fresh("dupsdamaged")
     defer:
       s.close()
-    s.db.execute(
-      "insert into segment(length_m, gain_m, gradient_pct) values (1000, 100, 5)"
-    )
+    s.db.execute("insert into segment(length_m) values (1000)")
+    s.db.climbOfLast(100.0, 5.0)
     expect StoreError:
       discard duplicateGroups(s)
 

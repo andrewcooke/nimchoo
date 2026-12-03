@@ -2,8 +2,9 @@
 ## the first; the positions of that ride; the cells two rides went through.  Shared by the tests of the frames of `activities` and of
 ## `climbs` (tests/activities/test_mapframes.nim, tests/climbs/test_mapframes.nim).
 
+import ./climbrows
 import ./testglobals
-import std/[json, os, strutils]
+import std/[json, options, os, strutils]
 import nimchoo/packages/db/statement
 import nimchoo/packages/fit/time
 import nimchoo/packages/importer/coord
@@ -87,9 +88,10 @@ proc withClimb*(db: string) =
   defer:
     s.close()
   s.db.execute(
-    """insert into segment(length_m, gain_m, gradient_pct, category, name, route)
-    values (1000, 90, 9, '4', 'Cerro', GeomFromText('LINESTRING Z(-9.14 38.72 10, -9.13 38.72 100)', 4326))"""
+    """insert into segment(length_m, name, route)
+    values (1000, 'Cerro', GeomFromText('LINESTRING Z(-9.14 38.72 10, -9.13 38.72 100)', 4326))"""
   )
+  s.db.climbOfLast(90.0, 9.0, some("4"))
   s.db.execute(
     """insert into effort(segment_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
     values (1, 1, 1, 61, 60, 0)"""

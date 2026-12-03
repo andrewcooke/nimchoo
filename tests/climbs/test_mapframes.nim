@@ -38,7 +38,7 @@ suite "climbs frames: the climbs":
     let path = frameFile(w.cache, "climbs")
     for (sql, expected) in [
       ("update segment set name = 'Renamed'", "Renamed"),
-      ("update segment set category = 'HC'", "HC"),
+      ("update climb set category = 'HC'", "HC"),
     ]:
       let s = openSession(w.db, allFragments, access = allAccess)
       s.db.execute(sql)

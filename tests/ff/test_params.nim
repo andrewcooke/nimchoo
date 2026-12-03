@@ -1,4 +1,4 @@
-import std/[options, sequtils, strutils, unittest]
+import std/[options, strutils, unittest]
 import nimchoo/core/line
 import nimchoo/packages/ff/[calc, params]
 import nimchoo/packages/editable/editable

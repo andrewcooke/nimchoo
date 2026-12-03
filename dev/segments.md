@@ -37,8 +37,8 @@ create table climb (segment_id integer primary key references segment(id) on del
 * Not a kind column: it would say the kind twice (the column and the row could disagree), and a check of its values would
   list kinds `segments` does not know.  Not nullable climb columns in `segment`: `segments` would own columns only
   `climbs` writes, which the access model forbids.
-* A segment in two extension tables is not prevented by SQL: a test of the invariants (`tests/support/invariants.nim`)
-  checks it, while there is one kind.
+* A segment with no kind, or with two, is not prevented by SQL: the invariants (`tests/support/invariants.nim`) check
+  that every segment has one (while there is one kind: a row in `climb`).
 * `segments` needs nothing of the kinds in step 1 (matching, ranks, renaming and retiring work on ids).  When the summary
   shows the efforts on any segment (step 3), it defines a point `segments/kinds`: a kind's name and how its segments are
   described (their cells); `climbs` contributes.

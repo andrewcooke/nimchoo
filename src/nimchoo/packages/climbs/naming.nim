@@ -27,10 +27,15 @@ type Named* = object
 proc nameless(st: Store, only: Option[int64]): seq[int64] {.raises: [StoreError].} =
   if only.isSome:
     st.db.query(
-      int64, "select id from segment where name is null and id = :id", id = only.get
+      int64,
+      "select s.id from segment s join climb c on c.segment_id = s.id where s.name is null and s.id = :id",
+      id = only.get,
     )
   else:
-    st.db.query(int64, "select id from segment where name is null order by id")
+    st.db.query(
+      int64,
+      "select s.id from segment s join climb c on c.segment_id = s.id where s.name is null order by s.id",
+    )
 
 proc ensureSegmentNames*(
     st: Store, names: Names, only = none(int64)

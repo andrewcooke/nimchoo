@@ -1,6 +1,7 @@
 ## The invariants (tests/support/invariants.nim) hold of a good small database
 ## and are caught when broken.  (`nimble invariants` runs them over a real one.)
 
+import ../support/climbrows
 import nimchoo/packages/db/statement
 import ../support/arrays
 import nimchoo/packages/fit/time
@@ -31,9 +32,8 @@ proc fresh(name: string): Session =
   db.execute(
     "insert into ride_break values (1, 1500, 1600, 'manual'), (1, 1700, 1750, 'pause')"
   )
-  db.execute(
-    "insert into segment(id, length_m, gain_m, gradient_pct, name) values (1, 500, 40, 8, 'x')"
-  )
+  db.execute("insert into segment(id, length_m, name) values (1, 500, 'x')")
+  db.climbOfLast(40.0, 8.0)
   db.execute("insert into climbs_done values (1)")
 
 proc effort(db: DbConn, startT, finishT: int) =
@@ -68,9 +68,8 @@ suite "invariants":
   test "overlapping breaks, a missing climb decision and an orphan are found":
     let s = fresh("several")
     s.db.execute("update ride_break set end_epoch = 1720 where kind = 'manual'")
-    s.db.execute(
-      "insert into segment(id, length_m, gain_m, gradient_pct) values (2, 500, 40, 8)"
-    )
+    s.db.execute("insert into segment(id, length_m) values (2, 500)")
+    s.db.climbOfLast(40.0, 8.0)
     s.db.execute("pragma foreign_keys = off")
     s.db.putHeart(99, @[(UnixTime(1000), 70)])
     let v = violations(s.db).join("\n")
@@ -100,8 +99,9 @@ suite "invariants":
   test "a climb with a route and no cells round its gates is found":
     let s = fresh("gates")
     s.db.execute(
-      "insert into segment(id, length_m, gain_m, gradient_pct, name, route) values (7, 500, 40, 8, 'y', GeomFromText('LINESTRING Z(-70.6 -33.4 10, -70.59 -33.39 50)', 4326))"
+      "insert into segment(id, length_m, name, route) values (7, 500, 'y', GeomFromText('LINESTRING Z(-70.6 -33.4 10, -70.59 -33.39 50)', 4326))"
     )
+    s.db.climbOfLast(40.0, 8.0)
     check violations(s.db) == newSeq[string]()
     s.db.execute("delete from segment_gate_cell where segment_id = 7 and which = 1")
     check violations(s.db).join("\n").contains(

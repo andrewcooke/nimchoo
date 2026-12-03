@@ -1,4 +1,4 @@
-## The keys the climbs are sorted by (`nch climbs --sort`), each a value of the climb's row `s` (`segment`).  No `category`:
+## The keys the climbs are sorted by (`nch climbs --sort`), each a value of the climb's rows `s` (`segment`) and `c` (`climb`).  No `category`:
 ## it is made from the gain, so it orders as `gain` does.
 
 import std/sequtils
@@ -9,13 +9,13 @@ import ../subject/sort
 {.push raises: [].}
 
 func gainValue(prefix, slot: string): Sql =
-  sqlOf("s.gain_m")
+  sqlOf("c.gain_m")
 
 func lengthValue(prefix, slot: string): Sql =
   sqlOf("s.length_m")
 
 func gradientValue(prefix, slot: string): Sql =
-  sqlOf("s.gradient_pct")
+  sqlOf("c.gradient_pct")
 
 func effortsValue(prefix, slot: string): Sql =
   sqlOf("(select count(*) from effort e where e.segment_id = s.id)")
@@ -50,4 +50,4 @@ const
 
 func climbOrderSql*(order: Sorting): Sql =
   ## What follows `order by` in a query of the climbs (`s`): the order, then the biggest, then the number.
-  orderSql(order, @[("s.gain_m", true), ("s.id", false)])
+  orderSql(order, @[("c.gain_m", true), ("s.id", false)])

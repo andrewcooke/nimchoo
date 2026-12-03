@@ -1,4 +1,4 @@
-import std/[sequtils, strutils, unittest]
+import std/[sequtils, unittest]
 import nimchoo/core/[line, markup]
 import nimchoo/packages/summary/[blocks, layout]
 

@@ -202,7 +202,7 @@ cache can be deleted; nothing outside the author's machine depends on anything h
   refuses a column ending in `_t` or `_at` (decided 2026-11-25).
 * **let the database do database work.**  values are bound, never put into sql text; rows are read into typed
   tuples or objects; filtering, joining, ranking and spatial search are sql, not loops in nim.
-  values are given by **name**: `db.scalar(int, "select count(*) from segment where gain_m > :gain", gain = 100.0)`.  a `?` is
+  values are given by **name**: `db.scalar(int, "select count(*) from climb where gain_m > :gain", gain = 100.0)`.  a `?` is
   a compile error, and so are a `:name` with no value and a value with no `:name` (checked when the text is a
   literal; at run time otherwise).  a query built from pieces is an `Sql` (`packages/db/sqltext.nim`: text with `:names`,
   values by name, pieces joined with `&`), so that no value can fall out of step.  the prepared statements that are

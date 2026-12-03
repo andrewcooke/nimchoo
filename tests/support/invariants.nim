@@ -109,7 +109,14 @@ const allInvariants* = [
   ),
   Invariant(
     name: "a climb has positive length and gain",
-    offenders: "select cast(id as text) from segment where length_m <= 0 or gain_m <= 0",
+    offenders:
+      "select cast(s.id as text) from segment s join climb c on c.segment_id = s.id " &
+      "where s.length_m <= 0 or c.gain_m <= 0",
+  ),
+  Invariant(
+    name: "every segment has one kind (now: a climb, a row in climb: dev/segments.md)",
+    offenders:
+      "select cast(id as text) from segment where id not in (select segment_id from climb)",
   ),
   Invariant(
     name: "no foreign key points at nothing",

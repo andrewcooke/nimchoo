@@ -27,8 +27,8 @@ proc climbsOf(st: Session, segments: seq[int64]): seq[Climb] {.raises: [StoreErr
   for id in segments:
     for r in st.db.query(
       tuple[lengthM, gainM, gradient: float, category: Option[string], geometry: string],
-      """select length_m, gain_m, gradient_pct, category, AsGeoJSON(route, 5)
-          from segment where id = :id""",
+      """select s.length_m, c.gain_m, c.gradient_pct, c.category, AsGeoJSON(s.route, 5)
+          from segment s join climb c on c.segment_id = s.id where s.id = :id""",
       id = id,
     ):
       result.add Climb(
@@ -171,10 +171,11 @@ proc makeEfforts(st: Session): FrameData {.raises: [StoreError].} =
 
 const
   climbTables = @[
-    "activity", "climbs_done", "effort", "segment", "activity_selection", "track"
+    "activity", "climb", "climbs_done", "effort", "segment", "activity_selection",
+    "track",
   ] ## what the three frames of the activities read (they work nothing out)
-  chosenTables =
-    @["climb_selection", "segment"] ## what the climbs subject's climbs and gates read
+  chosenTables = @["climb", "climb_selection", "segment"]
+    ## what the climbs subject's climbs and gates read
   climbsStyle = Bundle(
     name: "templates/activities-map-climbs.json", data: staticRead("map-climbs.json")
   )
@@ -253,8 +254,8 @@ proc contributions*(): seq[Contribution] =
         shown: false,
         readsSelection: true,
         tables: @[
-          "activity", "activity_tag", "climb_selection", "effort", "file", "route",
-          "segment",
+          "activity", "activity_tag", "climb", "climb_selection", "effort", "file",
+          "route", "segment",
         ],
         make: makeChosenRoutes,
         style: routesStyle,

@@ -1,3 +1,4 @@
+import ../support/climbrows
 import ../support/testglobals
 import ../support/rooms
 import std/[os, strutils, unittest]
@@ -27,11 +28,11 @@ proc fresh(name: string, climbs: openArray[(string, float)]): string =
     s.close()
   for (n, gain) in climbs:
     s.db.execute(
-      """insert into segment(length_m, gain_m, gradient_pct, name, route)
-      values (2000, :gainM, 5, :name, GeomFromText('LINESTRING Z(-70 -33 100, -70.01 -33 200)', 4326))""",
-      gainM = gain,
+      """insert into segment(length_m, name, route)
+      values (2000, :name, GeomFromText('LINESTRING Z(-70 -33 100, -70.01 -33 200)', 4326))""",
       name = n,
     )
+    s.db.climbOfLast(gain, 5.0)
     assignNumber(s, lastInsertId(s.db))
       # (the number a climb gets when it is named: in the order made)
 
@@ -82,9 +83,9 @@ suite "nch climbs: names, and the list of all":
       s.close()
     proc add(name: string): int =
       s.db.execute(
-        "insert into segment(length_m, gain_m, gradient_pct, name) values (1000, 50, 5, :name)",
-        name = name,
+        "insert into segment(length_m, name) values (1000, :name)", name = name
       )
+      s.db.climbOfLast(50.0, 5.0)
       let id = lastInsertId(s.db)
       assignNumber(s, id)
       s.db.scalar(int, "select name_n from segment where id = :id", id = id)

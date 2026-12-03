@@ -51,8 +51,9 @@ proc chosenClimbs*(
   st.db.query(
     int64,
     sqlOf(
-      """select s.id from climb_selection c join segment s on s.id = c.segment_id
-          where c.user_id = :userId and s.retired = 0 order by """
+      """select s.id from climb_selection sel join segment s on s.id = sel.segment_id
+          join climb c on c.segment_id = s.id
+          where sel.user_id = :userId and s.retired = 0 order by """
     )
       .with("userId", st.userId) & climbOrderSql(order),
   )

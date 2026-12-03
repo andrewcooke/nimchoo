@@ -1,3 +1,4 @@
+import ../support/climbrows
 import ../support/testglobals
 import ../support/rooms
 import ../support/arrays
@@ -1093,10 +1094,10 @@ suite "list: --climbs":
       s.close()
     for (name, gain) in [("Sintra", 200.0), ("Sintra", 100.0), ("Cabo da Roca", 50.0)]:
       s.db.execute(
-        "insert into segment(length_m, gain_m, gradient_pct, name, route) values (1000, :gainM, 5, :name, GeomFromText('LINESTRING Z(0 0 0, 0.01 0 10)', 4326))",
-        gainM = gain,
+        "insert into segment(length_m, name, route) values (1000, :name, GeomFromText('LINESTRING Z(0 0 0, 0.01 0 10)', 4326))",
         name = name,
       )
+      s.db.climbOfLast(gain, 5.0)
       assignNumber(s, lastInsertId(s.db))
     for (tag, segment) in [("lisbon1", 1), ("lisbon1", 3), ("lisbon2", 2)]:
       s.db.execute(

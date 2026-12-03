@@ -1,3 +1,4 @@
+import ../support/climbrows
 import std/[algorithm, options, os, unittest]
 import nimchoo/packages/db/statement
 import nimchoo/packages/geo/cells
@@ -26,10 +27,11 @@ proc addActivity(s: Session, sha: string): int64 =
 proc addSegment(s: Session, lon0, lat0, lon1, lat1: float): int64 =
   ## A climb from one point to another (a straight line is enough: only its ends make the cells).
   s.db.execute(
-    "insert into segment(length_m, gain_m, gradient_pct, route) values (1000, 100, 8, GeomFromText(:wkt, 4326))",
+    "insert into segment(length_m, route) values (1000, GeomFromText(:wkt, 4326))",
     wkt =
       "LINESTRING Z(" & $lon0 & " " & $lat0 & " 10, " & $lon1 & " " & $lat1 & " 110)",
   )
+  s.db.climbOfLast(100.0, 8.0)
   s.db.scalar(int64, "select max(id) from segment")
 
 proc visit(s: Session, activity: int64, lon, lat: float, t: int) =
@@ -76,9 +78,8 @@ suite "climbs: the cells round the gates":
     let s = fresh("none")
     defer:
       s.close()
-    s.db.execute(
-      "insert into segment(length_m, gain_m, gradient_pct) values (1000, 100, 8)"
-    )
+    s.db.execute("insert into segment(length_m) values (1000)")
+    s.db.climbOfLast(100.0, 8.0)
     check s.db.scalar(int, "select count(*) from segment_gate_cell") == 0
     let id = s.addSegment(-70.60, -33.40, -70.59, -33.39)
     check s.db.scalar(int, "select count(*) from segment_gate_cell") == 30

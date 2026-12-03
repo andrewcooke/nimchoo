@@ -53,9 +53,9 @@ proc duplicateGroups*(st: Store): seq[Group] {.raises: [StoreError].} =
   var at = initTable[int64, int]() # the place in `members` of a climb
   for r in st.db.query(
     DuplicateRow,
-    """select s.id, s.length_m, s.gain_m, s.retired,
-         (select count(*) from effort e where e.segment_id = s.id), s.category, s.gradient_pct
-         from segment s order by s.id""",
+    """select s.id, s.length_m, c.gain_m, s.retired,
+         (select count(*) from effort e where e.segment_id = s.id), c.category, c.gradient_pct
+         from segment s join climb c on c.segment_id = s.id order by s.id""",
   ):
     at[r.id] = members.len
     members.add Member(

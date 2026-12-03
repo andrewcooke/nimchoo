@@ -1,6 +1,6 @@
 -- Climbs, found in rides and kept, and the times of rides over them.
 --
--- A segment is a stretch of road that can be ridden again (now: a climb).  It is shared by all users
+-- A segment is a stretch of road that can be ridden again (now: a climb, which has a row in `climb`).  It is shared by all users
 -- of the database, so that they can compare.  It is a copy: it has its own route and refers to no
 -- ride, so it stays when rides are deleted or imported again.
 --
@@ -10,9 +10,6 @@
 create table segment (
   id integer primary key,
   length_m real not null,
-  gain_m real not null,
-  gradient_pct real not null,
-  category text,                      -- 4, 3, 2, 1 or HC; null if too small to have one
   found_epoch integer,                -- when the ride it was first found on began (a note, not a link)
   name text,
   manual integer not null default 0 check (manual in (0, 1)),
@@ -25,6 +22,14 @@ create table segment (
   name_n integer not null default 1) strict;
 select RecoverGeometryColumn('segment', 'route', 4326, 'LINESTRING', 'XYZ');       -- longitude, latitude, altitude
 select CreateSpatialIndex('segment', 'route');
+
+-- What makes a segment a climb (dev/segments.md: a segment's kind is the table that holds it, and a climb is a segment
+-- with a row here).  It goes with its segment.
+create table climb (
+  segment_id integer primary key references segment(id) on delete cascade,
+  gain_m real not null,
+  gradient_pct real not null,
+  category text) strict;              -- 4, 3, 2, 1 or HC; null if too small to have one
 
 -- One pass of a ride over a segment (a lap is another row).  It belongs to the user of the ride, and
 -- goes with the ride or with the segment.  The time is from gate to gate, stops included.

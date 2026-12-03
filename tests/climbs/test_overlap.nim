@@ -1,3 +1,4 @@
+import ../support/climbrows
 import std/unittest
 import nimchoo/packages/climbs/[match, overlap]
 import nimchoo/packages/db/statement
@@ -9,9 +10,10 @@ proc withRoutes(name: string, routes: openArray[Path]): Session =
   result = fresh(name)
   for r in routes:
     result.db.execute(
-      "insert into segment(length_m, gain_m, gradient_pct, route) values (1000, 100, 5, GeomFromText(:route, 4326))",
+      "insert into segment(length_m, route) values (1000, GeomFromText(:route, 4326))",
       route = lineStringText(r),
     )
+    result.db.climbOfLast(100.0, 5.0)
 
 suite "climbs: a climb found again":
   let old = pathOf([(0.0, 0.0), (2000.0, 0.0)], 10.0)

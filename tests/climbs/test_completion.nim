@@ -1,5 +1,6 @@
 ## Completing climbs by name (src/nimchoo/packages/climbs/completion.nim).
 
+import ../support/climbrows
 import std/unittest
 import nimchoo/packages/db/statement
 import nimchoo/packages/climbs/completion
@@ -9,10 +10,11 @@ import ../support/completiondb
 proc addSegment(s: Session, name: string, n = 1) =
   ## A climb with this name; `n` is its kept number (given when the climb is named: a second of the name is 2).
   s.db.execute(
-    "insert into segment(length_m, gain_m, gradient_pct, name, name_n) values (1000, 100, 5, :name, :n)",
+    "insert into segment(length_m, name, name_n) values (1000, :name, :n)",
     name = name,
     n = n,
   )
+  s.db.climbOfLast(100.0, 5.0)
 
 suite "completing climbs":
   test "whole names, as shown: a name that is shared carries its kept number":
@@ -44,9 +46,8 @@ suite "completing climbs":
 
   test "a climb with no name yet is offered as it is shown":
     let s = freshDb("climbs-unnamed")
-    s.db.execute(
-      "insert into segment(length_m, gain_m, gradient_pct) values (1000, 100, 5)"
-    )
+    s.db.execute("insert into segment(length_m) values (1000)")
+    s.db.climbOfLast(100.0, 5.0)
     let g = s.completing()
     s.close()
     check completeClimbNames(g, "") == @["unnamed"]

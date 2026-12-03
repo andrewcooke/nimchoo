@@ -1,4 +1,3 @@
-import ../support/testglobals
 import std/[options, os, sequtils, strutils, unittest]
 import nimchoo/core/[globals, keys, line]
 import nimchoo/packages/db/[statement, store]

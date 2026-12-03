@@ -39,7 +39,9 @@ func placeCondition(passes: bool, lat, lon, km: float): Sql =
 
 func searchOf(st: Session, conditions: seq[Sql], among: Among, invert: bool): Sql =
   ## The climbs (not retired) among those `among` says that meet every condition (or, `invert`, do not).
-  result = sqlOf("select s.id from segment s where s.retired = 0")
+  result = sqlOf(
+    "select s.id from segment s join climb c on c.segment_id = s.id where s.retired = 0"
+  )
   case among
   of amEvery:
     discard
@@ -81,7 +83,7 @@ proc foundClimbs*(
       "exists (select 1 from effort e where e.segment_id = s.id and e.activity_id in "
     ) & selectedSql(st.userId) & ")"
   if c.categories.len > 0:
-    conditions.add sqlOf("s.category in (select value from json_each(:categories))")
+    conditions.add sqlOf("c.category in (select value from json_each(:categories))")
       .with("categories", $(%c.categories))
   for (near, passes) in [(c.start, false), (c.passes, true)]:
     if near.isNone:
@@ -113,13 +115,16 @@ proc foundClimbs*(
   if also:
     # (--also: the climbs selection is added, after the criteria)
     query =
-      sqlOf("select s.id from segment s where s.retired = 0 and (s.id in (") & query &
+      sqlOf(
+        "select s.id from segment s join climb c on c.segment_id = s.id where s.retired = 0 and (s.id in ("
+      ) & query &
       sqlOf(
         ") or s.id in (select segment_id from climb_selection where user_id = :alsoOwner))"
       )
       .with("alsoOwner", st.userId)
   result.ids = st.db.query(
     int64,
-    sqlOf("select s.id from segment s where s.id in (") & query & ") order by " &
-      climbOrderSql(order),
+    sqlOf(
+      "select s.id from segment s join climb c on c.segment_id = s.id where s.id in ("
+    ) & query & ") order by " & climbOrderSql(order),
   )

@@ -47,8 +47,8 @@ proc climbsNamed*(
   let names = shownNames(st)
   let ids = st.db.query(
     int64,
-    "select id from segment where " & (if retiredToo: "1" else: "retired = 0") &
-      " order by gain_m desc, id",
+    "select s.id from segment s join climb c on c.segment_id = s.id where " &
+      (if retiredToo: "1" else: "s.retired = 0") & " order by c.gain_m desc, s.id",
   )
   for t in texts:
     let wanted = ordinalForms(t).mapIt(foldText(it))
@@ -70,11 +70,17 @@ func noClimbNamed*(text: string, retiredToo: bool): string =
 
 proc countRetired*(st: Store): int {.raises: [StoreError].} =
   ## How many climbs are retired (hidden).
-  st.db.scalar(int, "select count(*) from segment where retired = 1")
+  st.db.scalar(
+    int,
+    "select count(*) from segment s join climb c on c.segment_id = s.id where s.retired = 1",
+  )
 
 proc countLive*(st: Store): int {.raises: [StoreError].} =
   ## How many climbs are not retired (those a list is chosen from).
-  st.db.scalar(int, "select count(*) from segment where retired = 0")
+  st.db.scalar(
+    int,
+    "select count(*) from segment s join climb c on c.segment_id = s.id where s.retired = 0",
+  )
 
 proc allSegments*(
     st: Store, retired = false
@@ -84,9 +90,9 @@ proc allSegments*(
   let names = shownNames(st)
   for r in st.db.query(
     SegmentRow,
-    """select s.id, s.length_m, s.gain_m, s.gradient_pct, s.category, '',
+    """select s.id, s.length_m, c.gain_m, c.gradient_pct, c.category, '',
               (select count(*) from effort e where e.segment_id = s.id), s.manual, s.retired
-         from segment s where s.retired = :retired order by s.gain_m desc, s.id""",
+         from segment s join climb c on c.segment_id = s.id where s.retired = :retired order by c.gain_m desc, s.id""",
     retired = retired,
   ):
     var row = r

@@ -1,3 +1,4 @@
+import ../support/climbrows
 import std/[options, unittest]
 import nimchoo/core/errors
 import nimchoo/packages/subject/sort
@@ -59,11 +60,9 @@ suite "climbs selection":
       (1000.0, 50.0, "b"), (3000.0, 30.0, "a"), (2000.0, 90.0, "")
     ]:
       s.db.execute(
-        "insert into segment(length_m, gain_m, gradient_pct, name) values (:l, :g, 1.0, :n)",
-        l = length,
-        g = gain,
-        n = name,
+        "insert into segment(length_m, name) values (:l, :n)", l = length, n = name
       )
+      s.db.climbOfLast(gain, 1.0)
     let all = s.db.query(int64, "select id from segment order by id")
     s.replaceClimbSelection(all, @["length"])
     check keptClimbOrder(s).words == @["length"]

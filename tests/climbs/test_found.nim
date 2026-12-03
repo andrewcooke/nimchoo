@@ -91,7 +91,7 @@ suite "climbs: the climbs that criteria find":
     let s = world("found-other")
     defer:
       s.close()
-    let category = s.db.scalar(string, "select coalesce(category, '') from segment")
+    let category = s.db.scalar(string, "select coalesce(category, '') from climb")
     check category.len > 0
     check foundClimbs(s, ClimbCriteria(categories: @[category])).ids.len == 1
     check foundClimbs(s, ClimbCriteria(categories: @["HC"])).ids.len ==

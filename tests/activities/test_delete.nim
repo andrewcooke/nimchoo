@@ -1,3 +1,4 @@
+import ../support/climbrows
 import ../support/testglobals
 import nimchoo/packages/db/statement
 import std/[options, times, os, unittest]
@@ -146,9 +147,8 @@ suite "delete: the command":
     let s = openSession(d, allFragments, access = allAccess)
     fill(s, "a")
     fill(s, "b")
-    s.db.execute(
-      "insert into segment(length_m, gain_m, gradient_pct, name) values (1000, 50, 5, 'Cerro')"
-    )
+    s.db.execute("insert into segment(length_m, name) values (1000, 'Cerro')")
+    s.db.climbOfLast(50.0, 5.0)
     s.db.execute(
       """insert into effort(segment_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
       select 1, id, 1, 61, 60, 0 from activity"""

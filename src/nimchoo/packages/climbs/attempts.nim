@@ -57,9 +57,9 @@ proc climbsOfActivities*(
     return
   st.db.query(
     int64,
-    "select s.id from segment s where s.retired = 0 and exists (select 1 from effort e " &
+    "select s.id from segment s join climb c on c.segment_id = s.id where s.retired = 0 and exists (select 1 from effort e " &
       "where e.segment_id = s.id and e.activity_id in (select value from json_each(:ids))) " &
-      "order by s.gain_m desc, s.id",
+      "order by c.gain_m desc, s.id",
     ids = jsonList(activities),
   )
 
@@ -73,7 +73,8 @@ proc namedClimbs*(st: Store, texts: seq[string]): seq[int64] {.raises: [StoreErr
       raiseStore(noClimbNamed(t, retiredToo = false))
     found.add hits
   for id in st.db.query(
-    int64, "select id from segment where retired = 0 order by gain_m desc, id"
+    int64,
+    "select s.id from segment s join climb c on c.segment_id = s.id where s.retired = 0 order by c.gain_m desc, s.id",
   ):
     if id in found:
       result.add id
@@ -118,8 +119,8 @@ proc summaries*(st: Session, ids: seq[int64]): seq[Summary] {.raises: [StoreErro
     sums[id] = Summary()
   for r in st.db.query(
     ClimbRow,
-    "select id, length_m, gain_m, gradient_pct, category, manual from segment " &
-      "where id in (select value from json_each(:ids))",
+    "select s.id, s.length_m, c.gain_m, c.gradient_pct, c.category, s.manual from segment s join climb c on c.segment_id = s.id " &
+      "where s.id in (select value from json_each(:ids))",
     ids = wanted,
   ):
     sums.mustMut(r.id).climb = climbOf(

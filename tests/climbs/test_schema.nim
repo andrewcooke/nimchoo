@@ -1,6 +1,7 @@
+import ../support/climbrows
 import nimchoo/core/errors
 import nimchoo/packages/db/statement
-import std/[os, unittest]
+import std/[options, os, unittest]
 import nimchoo/packages/user/session
 from nimchoo/registry import allFragments, allAccess, newAllAccess
 import ../support/userdata
@@ -17,10 +18,10 @@ suite "climbs: the tables":
     defer:
       s.close()
     s.db.execute(
-      """insert into segment(length_m, gain_m, gradient_pct, category, found_epoch, route)
-                    values (2960, 118.4, 4.0, '4', 1000000,
-                            GeomFromText('LINESTRING Z(10 20 100, 10.01 20 105, 10.02 20 110)', 4326))"""
+      """insert into segment(length_m, found_epoch, route)
+                    values (2960, 1000000, GeomFromText('LINESTRING Z(10 20 100, 10.01 20 105, 10.02 20 110)', 4326))"""
     )
+    s.db.climbOfLast(118.4, 4.0, some("4"))
     check s.db.scalar(int, "select NumPoints(route) from segment") == 3
     check s.db.scalar(float, "select ST_Z(PointN(route, 3)) from segment") == 110.0
     check s.db.scalar(
@@ -44,9 +45,8 @@ suite "climbs: the tables":
     let s = fresh("name")
     defer:
       s.close()
-    s.db.execute(
-      "insert into segment(length_m, gain_m, gradient_pct) values (1000, 50, 5)"
-    )
+    s.db.execute("insert into segment(length_m) values (1000)")
+    s.db.climbOfLast(50.0, 5.0)
     check s.db.scalar(
       int,
       "select count(*) from pragma_table_info('segment') where name = 'name_checked'",
@@ -59,9 +59,8 @@ suite "climbs: the tables":
     let s = fresh("manual")
     defer:
       s.close()
-    s.db.execute(
-      "insert into segment(length_m, gain_m, gradient_pct) values (1000, 50, 5)"
-    )
+    s.db.execute("insert into segment(length_m) values (1000)")
+    s.db.climbOfLast(50.0, 5.0)
     check s.db.scalar(int, "select manual from segment") == 0
     s.db.execute("update segment set name = 'Mi cerro', manual = 1")
     check s.db.scalar(int, "select manual from segment") == 1
@@ -71,12 +70,10 @@ suite "climbs: the tables":
     defer:
       s.close()
     fill(s, "mine") # a file, an activity, ...
-    s.db.execute(
-      "insert into segment(length_m, gain_m, gradient_pct) values (1000, 50, 5)"
-    )
-    s.db.execute(
-      "insert into segment(length_m, gain_m, gradient_pct) values (2000, 100, 5)"
-    )
+    s.db.execute("insert into segment(length_m) values (1000)")
+    s.db.climbOfLast(50.0, 5.0)
+    s.db.execute("insert into segment(length_m) values (2000)")
+    s.db.climbOfLast(100.0, 5.0)
     let a = s.db.scalar(int64, "select id from activity")
     for segment in [1, 2]:
       s.db.execute(
@@ -100,9 +97,8 @@ suite "climbs: the tables":
     defer:
       s.close()
     fill(s, "mine")
-    s.db.execute(
-      "insert into segment(length_m, gain_m, gradient_pct) values (1000, 50, 5)"
-    )
+    s.db.execute("insert into segment(length_m) values (1000)")
+    s.db.climbOfLast(50.0, 5.0)
     let a = s.db.scalar(int64, "select id from activity")
     s.db.execute(
       "insert into effort(segment_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m) values (1, :activityId, 10.5, 70.5, 60, 100)",

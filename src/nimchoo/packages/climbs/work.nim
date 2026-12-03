@@ -178,8 +178,11 @@ proc workOn(
   )
   let insertSegment = prepareStmt(
     st.db,
-    "insert into segment(length_m, gain_m, gradient_pct, category, " &
-      "found_epoch, route) values (?, ?, ?, ?, ?, GeomFromText(?, 4326))",
+    "insert into segment(length_m, found_epoch, route) values (?, ?, GeomFromText(?, 4326))",
+  )
+  let insertClimb = prepareStmt(
+    st.db,
+    "insert into climb(segment_id, gain_m, gradient_pct, category) values (?, ?, ?, ?)",
   )
   var track: Track
   var profiles: seq[Profile]
@@ -227,16 +230,18 @@ proc workOn(
         if repeat:
           continue
         insertSegment.bindReal(1, climb.length)
-        insertSegment.bindReal(2, climb.gain)
-        insertSegment.bindReal(3, climb.gradient)
-        if climb.category.isSome:
-          insertSegment.bindText(4, climb.category.get)
-        else:
-          insertSegment.bindNull(4)
-        insertSegment.bindInt(5, foundAt)
-        insertSegment.bindText(6, lineStringText(route))
+        insertSegment.bindInt(2, foundAt)
+        insertSegment.bindText(3, lineStringText(route))
         insertSegment.run()
         let segment = lastInsertId(st.db)
+        insertClimb.bindInt(1, segment)
+        insertClimb.bindReal(2, climb.gain)
+        insertClimb.bindReal(3, climb.gradient)
+        if climb.category.isSome:
+          insertClimb.bindText(4, climb.category.get)
+        else:
+          insertClimb.bindNull(4)
+        insertClimb.run()
         assignNumber(st, segment)
         cache[segment] = route
         inc result.segments
@@ -303,15 +308,21 @@ func describe*(c: Counts): string =
     )
 
 proc countClimbs*(st: Store): Counts {.raises: [StoreError].} =
-  ## How many segments and efforts there are.
-  result.segments = st.db.scalar(int, "select count(*) from segment")
-  result.efforts = st.db.scalar(int, "select count(*) from effort")
-  result.manual = st.db.scalar(int, "select count(*) from segment where manual = 1")
+  ## How many climbs there are, and the efforts on them.
+  result.segments = st.db.scalar(int, "select count(*) from climb")
+  result.efforts = st.db.scalar(
+    int,
+    "select count(*) from effort where segment_id in (select segment_id from climb)",
+  )
+  result.manual = st.db.scalar(
+    int,
+    "select count(*) from segment s join climb c on c.segment_id = s.id where s.manual = 1",
+  )
 
 proc clearClimbs*(st: Store) {.raises: [StoreError].} =
   ## Delete every segment, with the efforts on them (of every user), the record of what was
   ## looked at and the numbers given to names: the next `ensureClimbs` starts again, as in a new database.
   st.writing:
     st.db.execute("delete from climbs_done")
-    st.db.execute("delete from segment")
+    st.db.execute("delete from segment where id in (select segment_id from climb)")
     st.db.execute("delete from segment_name_number")

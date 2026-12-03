@@ -1,3 +1,4 @@
+import ../support/climbrows
 import nimchoo/packages/db/statement
 import std/[options, os, strutils, unittest]
 import ../support/shims
@@ -17,9 +18,10 @@ proc segmentAt(s: Session, lons: openArray[float], lat: float) =
   for i, lon in lons:
     pts.add $lon & " " & $lat & " " & $(100 + i * 10)
   s.db.execute(
-    "insert into segment(length_m, gain_m, gradient_pct, route) values (1000, 100, 5, GeomFromText(:wkt, 4326))",
+    "insert into segment(length_m, route) values (1000, GeomFromText(:wkt, 4326))",
     wkt = "LINESTRING Z(" & pts.join(", ") & ")",
   )
+  s.db.climbOfLast(100.0, 5.0)
 
 proc world(name: string): tuple[net: Net, names: Names, st: Session] =
   let net = Net(chile: @[santiago, sanCristobal, pass, barrio].join("\n") & "\n")
@@ -103,9 +105,8 @@ suite "climbs: naming the segments":
     let w = world("damaged")
     defer:
       w.st.close()
-    w.st.db.execute(
-      "insert into segment(length_m, gain_m, gradient_pct) values (1000, 100, 5)"
-    ) # (no route)
+    w.st.db.execute("insert into segment(length_m) values (1000)")
+    w.st.db.climbOfLast(100.0, 5.0) # (no route)
     segmentAt(w.st, [-70.14, -70.135, -70.13, -70.125, -70.12], -32.83)
     let r = ensureSegmentNames(w.st, w.names)
     check r.damaged == @[1'i64] and r.named == 1 and r.nothing == 0
@@ -127,9 +128,8 @@ suite "climbs: naming the segments":
     let w = world("routes")
     defer:
       w.st.close()
-    w.st.db.execute(
-      "insert into segment(length_m, gain_m, gradient_pct) values (1000, 100, 5)"
-    ) # (no route)
+    w.st.db.execute("insert into segment(length_m) values (1000)")
+    w.st.db.climbOfLast(100.0, 5.0) # (no route)
     check tryRoute(w.st, 1).isNone
     try:
       discard readRoute(w.st, 1)

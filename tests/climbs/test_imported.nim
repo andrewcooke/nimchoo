@@ -1,5 +1,6 @@
+import ../support/climbrows
 import nimchoo/core/ids
-import std/[os, sequtils, strutils, unittest]
+import std/[options, os, sequtils, strutils, unittest]
 import ../support/env
 import nimchoo/core/[extension, globals]
 import nimchoo/packages/db/statement
@@ -97,9 +98,10 @@ suite "climbs: after an import":
       s.close()
     let a = s.addActivity("a")
     s.db.execute(
-      """insert into segment(length_m, gain_m, gradient_pct, category, route)
-      values (1000, 90, 9, '4', GeomFromText('LINESTRING Z(-70.60 -33.40 10, -70.59 -33.40 100)', 4326))"""
+      """insert into segment(length_m, route)
+      values (1000, GeomFromText('LINESTRING Z(-70.60 -33.40 10, -70.59 -33.40 100)', 4326))"""
     )
+    s.db.climbOfLast(90.0, 9.0, some("4"))
     check s.db.scalar(int, "select count(*) from segment where name is null") == 1
     let said = workNewClimbs.run(s, @[ActivityId(a)], ctx)
     check said.len == 2 and said[0].text.startsWith("climbs for ")
