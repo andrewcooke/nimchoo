@@ -25,9 +25,9 @@ suite "model: the command line":
     check a.kind == akAdd and a.name == "flat" and a.base.isNone and a.given.len == 0
     let q = action(
       "--add", "x", "--base", "flat", "--gamma", "1.5", "--zero", "1", "--one", "5",
-      "--max-gap", "30s", "--zones", "60,70,80,90,100", "--fitness-decay", "50d",
-      "--fatigue-decay", "9d", "--fitness-scale", "2", "--fatigue-scale", "4", "--tags",
-      "sport:cycling*", "bike:*",
+      "--max-gap", "30s", "--fitness-decay", "50d", "--fatigue-decay", "9d",
+      "--fitness-scale", "2", "--fatigue-scale", "4", "--tags", "sport:cycling*",
+      "bike:*",
     )
     check q.base == some("flat")
     var base = defaultModel()
@@ -35,9 +35,8 @@ suite "model: the command line":
     base.fitnessScale = 3
     let m = made(modelKind(), q, base)
     check m.name == "x" and m.gamma == 1.5 and m.one == 5 and m.maxGapS == 30 and
-      m.zonesPct == [60.0, 70, 80, 90, 100] and m.fitnessDecayD == 50 and
-      m.fatigueDecayD == 9 and m.fitnessScale == 2 and m.fatigueScale == 4 and
-      m.patterns.len == 2
+      m.fitnessDecayD == 50 and m.fatigueDecayD == 9 and m.fitnessScale == 2 and
+      m.fatigueScale == 4 and m.patterns.len == 2
     let r = made(modelKind(), action("--add", "y", "--zero", "2"), base)
     check r.gamma == 7 and r.fitnessScale == 3 and r.zero == 2 # (the rest from the base)
   test "--edit changes only what is given; --tags alone clears the patterns":
@@ -99,12 +98,9 @@ suite "model: the command line":
     check parseArgs(@["--add", "x", "--fitness-decay", "9x"]).problem.contains(
       "a duration with its unit"
     )
-    check parseArgs(@["--add", "x", "--zones", "1,2,3"]).problem.contains(
-      "five percentages"
-    )
-    check parseArgs(@["--add", "x", "--zones", "1,2,3,4,x"]).problem.contains(
-      "five percentages"
-    )
+    check parseArgs(@["--add", "x", "--zones", "68,83,94,105,121"]).problem.contains(
+      "unexpected option"
+    ) # (the zones are the user's: `nch users --edit NAME --zones`)
     check parseArgs(@["--add", "x", "--tags", "a b"]).problem.contains("holds only")
     check parseArgs(@["bob"]).problem == "unexpected argument bob"
     check parseArgs(@["-x"]).problem.contains("unexpected option")
@@ -113,27 +109,15 @@ suite "model: the command line":
       made(modelKind(), action("--add", "x", "--zero", "7"), defaultModel())
     ).get
       .contains("zero must be less")
-    check problem(
-      made(
-        modelKind(),
-        action("--add", "x", "--zones", "90,80,100,110,120"),
-        defaultModel(),
-      )
-    ).get
-      .contains("increase")
   test "help":
     check parseArgs(@["-h"]).help
     check parseArgs(@["--add", "x", "--gamma", "q", "-h"]).problem != ""
       # (the first problem stops it)
 
 suite "model: one name for each attribute":
-  test "the heading is the option's name with its unit; a value shown can be given back":
+  test "the heading is the option's name with its unit":
     for a in modelKind().attrs:
       let stem = a.opt.names[0][2 .. ^1].replace("-", "_")
       checkpoint a.heading
       check a.heading == stem or
-        a.heading.startsWith(stem & "_") and
-        a.heading[stem.len + 1 .. ^1] in ["s", "d", "pct"]
-    let m = defaultModel()
-    let zones = modelKind().attrs.filterIt(it.heading == "zones_pct")[0].show(m)
-    check zones.plainText == "68,83,94,105,121"
+        a.heading.startsWith(stem & "_") and a.heading[stem.len + 1 .. ^1] in ["s", "d"]

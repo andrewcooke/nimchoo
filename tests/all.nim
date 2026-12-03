@@ -185,6 +185,7 @@ import
 import ./user/test_session
 import ./user/test_users
 import ./user/test_params
+import ./user/test_zones
 import ./user/test_completion as userCompletion
 import ./user/test_command
 import ./importer/test_count

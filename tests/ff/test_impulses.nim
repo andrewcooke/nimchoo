@@ -102,11 +102,6 @@ suite "model: the models in the database":
     m.zero = 6
     expect StoreError:
       discard insertModel(s.db, m)
-    m = defaultModel()
-    m.name = "bad2"
-    m.zonesPct = [68.0, 80, 70, 105, 121]
-    expect StoreError:
-      discard insertModel(s.db, m)
     check loadModels(s.db).len == 2
     check selectedModels(s.db, s.userId).named == @["default"] # (not selected)
   test "the steps: names, within the selection, the selection added":
@@ -300,10 +295,10 @@ suite "nch ff":
     m.patterns = @[pattern("sport:cycling*")]
     check table(modelKind(), @[s.defaultM, m], @[true, false], 200).mapIt(it.text) ==
       @[
-        "model   │ gamma │ zero │ one │ max_gap_s │ zones_pct        │ fitness_decay_d │ fatigue_decay_d │ fitness_scale │ fatigue_scale │ tags",
-        "────────┼───────┼──────┼─────┼───────────┼──────────────────┼─────────────────┼─────────────────┼───────────────┼───────────────┼───────────────",
-        "default │     2 │    1 │   6 │        60 │ 68,83,94,105,121 │              42 │               7 │             1 │             5",
-        "flat    │     2 │    1 │   6 │        60 │ 68,83,94,105,121 │              42 │               7 │             1 │             5 │ sport:cycling*",
+        "model   │ gamma │ zero │ one │ max_gap_s │ fitness_decay_d │ fatigue_decay_d │ fitness_scale │ fatigue_scale │ tags",
+        "────────┼───────┼──────┼─────┼───────────┼─────────────────┼─────────────────┼───────────────┼───────────────┼───────────────",
+        "default │     2 │    1 │   6 │        60 │              42 │               7 │             1 │             5",
+        "flat    │     2 │    1 │   6 │        60 │              42 │               7 │             1 │             5 │ sport:cycling*",
       ]
   test "add, from default or a base; nothing is worked out yet; a name is taken once":
     let db = fresh("addcmd")
@@ -312,9 +307,8 @@ suite "nch ff":
     discard s.importRide()
     s.close()
     let g = testGlobals(db)
-    check command.run(
-      g, @["--add", "flat", "--gamma", "1", "--zones", "60,70,80,90,100"]
-    ) == exitOk
+    check command.run(g, @["--add", "flat", "--gamma", "1", "--max-gap", "30s"]) ==
+      exitOk
     check command.run(
       g, @["--add", "flatter", "--base", "flat", "--zero", "2", "--tags", "sport:*"]
     ) == exitOk
@@ -322,7 +316,7 @@ suite "nch ff":
     defer:
       t.close()
     let f = findModel(t.db, "flatter").get
-    check f.gamma == 1 and f.zero == 2 and f.zonesPct[0] == 60 and not f.builtIn and
+    check f.gamma == 1 and f.zero == 2 and f.maxGapS == 30 and not f.builtIn and
       f.patterns == @[pattern("sport:*")]
     check t.q("select count(*) from impulse", int) == 0
     check command.run(g, @["--add", "Flat"]) == exitFailure # the name is taken
@@ -402,6 +396,36 @@ suite "nch users: the FTHR and the impulses":
     check v.q("select count(*) from impulse", int) == 0
     check v.q("select n_readings from channel_series where channel = 'heart_rate'", int) ==
       2099 # (the heart rate stays)
+  test "changing the zones deletes the impulses; setting the same ones, or clearing the default, does not":
+    let db = fresh("userzones")
+    let s = open(db)
+    s.setFthr(154)
+    discard s.importRide()
+    discard calculateMissing(s.db, s.userId, s.defaultM)
+    let before = s.q("select sum(value_per_10s) from impulse", float)
+    s.close()
+    proc count(): int =
+      let t = open(db)
+      defer:
+        t.close()
+      t.q("select count(*) from impulse", int)
+
+    check userCommand.run(testGlobals(db), @["--edit", "default", "--clear-zones"]) ==
+      exitOk
+    check count() == 1
+    check userCommand.run(
+      testGlobals(db), @["--edit", "default", "--zones", "60,70,80,90,110"]
+    ) == exitOk
+    check count() == 0
+    let t = open(db)
+    discard calculateMissing(t.db, t.userId, t.defaultM)
+    check t.q("select sum(value_per_10s) from impulse", float) > before
+      # (lower edges: more impulse)
+    t.close()
+    check userCommand.run(
+      testGlobals(db), @["--edit", "default", "--zones", "60,70,80,90,110"]
+    ) == exitOk
+    check count() == 1
   test "making a user with an FTHR":
     let db = fresh("usernew")
     check userCommand.run(testGlobals(db), @["--add", "bob", "--fthr", "150"]) == exitOk

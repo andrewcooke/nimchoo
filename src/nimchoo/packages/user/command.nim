@@ -1,6 +1,6 @@
 ## `nch users`: the users, and what is known about each for training calculations (their
-## functional threshold heart rate).  A user's name is the key for `--user`; `nch users`
-## makes users (never implicitly, so a typo cannot), renames them and sets their FTHR.
+## functional threshold heart rate and heart-rate zones).  A user's name is the key for `--user`; `nch users`
+## makes users (never implicitly, so a typo cannot), renames them and sets their FTHR and zones.
 ##
 ## What else a user has (the activities, say) is said by the packages above this one, through the extension point
 ## `user/has`: each is a column of the list and a part of what a delete says it will remove.
@@ -12,7 +12,7 @@ import ../db/store
 import ../../core/errors
 import ../../core/logfile
 import ../util/args/[args, usage]
-import ./[has, params]
+import ./[has, params, zones]
 import ./users
 import ./profile
 import ./session
@@ -37,15 +37,16 @@ proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
   usageOf(commandName, headOptions, userSpec().argsDoc, room, intro, notes)
 
-const recalculated = " (what is worked out from the FTHR is worked out again)"
-  ## said when the FTHR changes: the packages that work things out from it (`ff`) do it again, by themselves
+const recalculated = " (what is worked out from it is worked out again)"
+  ## said when the FTHR or the zones change: the packages that work things out from them (`ff`) do it again, by
+  ## themselves
 
 proc userLines*(
     st: Store, has: seq[UserHas], room: Room
 ): seq[Line] {.raises: [StoreError].} =
-  ## The users as a table (`core/ruled.nim`), one to a row: name, FTHR ("-" if not set), what the other packages say they
-  ## have (`has`: how many activities, say), and "yes" for the default user.
-  var header = @["user", "fthr"]
+  ## The users as a table (`core/ruled.nim`), one to a row: name, FTHR ("-" if not set), zones, what the other packages
+  ## say they have (`has`: how many activities, say), and "yes" for the default user.
+  var header = @["user", "fthr_bpm", "zones_pct"]
   for h in has:
     header.add h.heading
   var rows: seq[seq[string]]
@@ -54,7 +55,11 @@ proc userLines*(
     """select u.id, u.name, p.fthr_bpm, u.is_default
       from user u left join user_profile p on p.user_id = u.id order by u.name""",
   ):
-    var row = @[r.name, (if r.fthr.isSome: $r.fthr.get else: "-")]
+    var row = @[
+      r.name,
+      (if r.fthr.isSome: $r.fthr.get else: "-"),
+      showZones(zonesOf(st.db, UserId(r.id))),
+    ]
     for h in has:
       row.add count(h.count(st.db, UserId(r.id)))
     row.add (if r.isDefault: "yes" else: "")
@@ -63,6 +68,7 @@ proc userLines*(
   var right: set[0 .. 31]
   for c in 1 ..< header.high:
     right.incl c
+  right.excl 2 # (the zones: a list)
   ruled(header, rows, room, right = right)
 
 proc userCount(st: Store): int {.raises: [StoreError].} =
@@ -120,6 +126,9 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         if n.fthr.isSome:
           said.add fmt", with an FTHR of {n.fthr.get}"
           setFthr(st, id, n.fthr.get)
+        if n.zones.isSome:
+          said.add fmt", with zones {showZones(n.zones.get)}"
+          setZones(st, id, n.zones.get)
       g.log.log(lvInfo, commandName, leSaved, said)
       g.done(plain(said))
       return exitOk
@@ -133,18 +142,31 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       var said: seq[string]
       st.writing:
         case e.fthr.kind
-        of fkSet:
+        of ckSet:
           let old = fthrOf(st.db, id)
-          setFthr(st, id, e.fthr.bpm)
-          said.add fmt"{e.name}: FTHR is {e.fthr.bpm}" &
-            (if old.isSome and old.get != e.fthr.bpm: recalculated else: "")
-        of fkClear:
+          setFthr(st, id, e.fthr.value)
+          said.add fmt"{e.name}: FTHR is {e.fthr.value}" &
+            (if old.isSome and old.get != e.fthr.value: recalculated else: "")
+        of ckClear:
           let old = fthrOf(st.db, id)
           clearFthr(st, id)
           said.add fmt"{e.name}: FTHR forgotten" & (
             if old.isSome: recalculated else: ""
           )
-        of fkKeep:
+        of ckKeep:
+          discard
+        case e.zones.kind
+        of ckSet:
+          let old = zonesOf(st.db, id)
+          setZones(st, id, e.zones.value)
+          said.add fmt"{e.name}: zones are {showZones(e.zones.value)}" &
+            (if old != e.zones.value: recalculated else: "")
+        of ckClear:
+          let old = zonesOf(st.db, id)
+          clearZones(st, id)
+          said.add fmt"{e.name}: zones are the default, {showZones(defaultZones)}" &
+            (if old != defaultZones: recalculated else: "")
+        of ckKeep:
           discard
         if e.makeDefault:
           setDefaultUser(st, id)

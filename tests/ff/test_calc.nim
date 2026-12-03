@@ -2,11 +2,16 @@ import std/[math, options, unittest]
 import nimchoo/packages/fit/time
 import nimchoo/packages/ff/calc
 import nimchoo/packages/tags/tag
+import nimchoo/packages/user/zones
 
 proc near(a, b: float, eps = 1e-9): bool =
   abs(a - b) <= eps
 
-let m = defaultModel() # gamma 2, zero 1, one 6, 60 s, edges 68 83 94 105 121 %
+let m = defaultModel() # gamma 2, zero 1, one 6, 60 s
+
+func heart(fthr: int, zones = defaultZones): Heart =
+  ## (the default zones: edges 68 83 94 105 121 %)
+  Heart(fthr: fthr, zones: zones)
 
 suite "model: the zone":
   test "1 up to the first edge, rising across each band, 6 above the last":
@@ -24,15 +29,15 @@ suite "model: the zone":
       (121.0, 6.0),
       (150.0, 6.0),
     ]:
-      check near(zoneOf(bpm, 100, m.zonesPct), z)
+      check near(zoneOf(bpm, heart(100)), z)
   test "the edges are percentages of the threshold":
-    check near(zoneOf(154 * 0.83, 154, m.zonesPct), 3.0)
-    check near(zoneOf(154 * 1.21, 154, m.zonesPct), 6.0)
-    check near(zoneOf(154 * 1.21 + 1, 154, m.zonesPct), 6.0)
+    check near(zoneOf(154 * 0.83, heart(154)), 3.0)
+    check near(zoneOf(154 * 1.21, heart(154)), 6.0)
+    check near(zoneOf(154 * 1.21 + 1, heart(154)), 6.0)
   test "the zone never goes down as the heart rate goes up":
     var last = 0.0
     for bpm in 40 .. 220:
-      let z = zoneOf(float(bpm), 154, m.zonesPct)
+      let z = zoneOf(float(bpm), heart(154))
       check z >= last and z >= 1.0 and z <= 6.0
       last = z
 
@@ -79,7 +84,7 @@ proc steady(t0, t1, bpm: int): seq[(UnixTime, int)] =
 
 proc whole(readings: openArray[(UnixTime, int)], fthr: int, model = m): Lump =
   ## the impulse of readings that are all one stretch
-  let ls = stretchImpulse(readings, @[(-1000'i64, 100000'i64)], fthr, model)
+  let ls = stretchImpulse(readings, @[(-1000'i64, 100000'i64)], heart(fthr), model)
   doAssert ls.len == 1
   ls[0]
 
@@ -97,7 +102,7 @@ suite "model: the impulse of the readings":
     let l = whole(rs([(0, 121), (30, 121), (31, 88), (61, 88)]), 100)
     check l.t > 15 and l.t < 31
   test "below the first edge there is no impulse, but the stretch has a lump, at its middle":
-    check stretchImpulse(rs([(0, 60), (30, 60)]), @[(0'i64, 40'i64)], 100, m) ==
+    check stretchImpulse(rs([(0, 60), (30, 60)]), @[(0'i64, 40'i64)], heart(100), m) ==
       @[(20'i64, 0.0)]
   test "a gap longer than max_gap_s counts for nothing; one of exactly max_gap_s counts":
     check whole(rs([(0, 121), (61, 121)]), 100).value == 0
@@ -112,21 +117,24 @@ suite "model: the impulse of the readings":
   test "one lump a stretch; what is between two stretches goes to the nearer":
     # stretches 0-100 and 200-300, heart rate all the way through: the cut is at 150
     let ls = stretchImpulse(
-      steady(0, 300, 121), @[(0'i64, 100'i64), (200'i64, 300'i64)], 100, m
+      steady(0, 300, 121), @[(0'i64, 100'i64), (200'i64, 300'i64)], heart(100), m
     )
     check ls.len == 2
     check near(ls[0].value, 15.0) and ls[0].t == 75
     check near(ls[1].value, 15.0) and ls[1].t == 225
   test "an interval across the cut is divided between the stretches":
     let ls = stretchImpulse(
-      rs([(145, 121), (155, 121)]), @[(0'i64, 100'i64), (200'i64, 300'i64)], 100, m
+      rs([(145, 121), (155, 121)]),
+      @[(0'i64, 100'i64), (200'i64, 300'i64)],
+      heart(100),
+      m,
     )
     check near(ls[0].value, 0.5) and near(ls[1].value, 0.5)
   test "before the first stretch and after the last go to them; a stretch with nothing has 0":
     let ls = stretchImpulse(
       rs([(0, 121), (10, 121), (990, 121), (1000, 121)]),
       @[(100'i64, 200'i64), (400'i64, 500'i64), (800'i64, 900'i64)],
-      100,
+      heart(100),
       m,
     )
     check ls == @[(5'i64, 1.0), (450'i64, 0.0), (995'i64, 1.0)]
@@ -141,22 +149,25 @@ suite "model: the impulse of the readings":
     check whole(rs([(10, 121), (10, 121)]), 100).value == 0
     check whole(rs([(20, 121), (10, 121)]), 100).value == 0
     check whole(@[], 100).value == 0 and whole(rs([(1, 121)]), 100).value == 0
+  test "the user's zones change the numbers":
+    # with the last edge at 110%, 110 bpm (threshold 100) is the top zone: 1 per 10 s
+    let z = heart(100, [60.0, 70, 80, 90, 110])
+    check near(
+      stretchImpulse(rs([(0, 110), (60, 110)]), @[(0'i64, 60'i64)], z, m)[0].value, 6.0
+    )
+    check whole(rs([(0, 110), (60, 110)]), 100).value < 6.0
   test "no stretches, no lumps":
-    check stretchImpulse(rs([(0, 121), (60, 121)]), @[], 100, m).len == 0
+    check stretchImpulse(rs([(0, 121), (60, 121)]), @[], heart(100), m).len == 0
 
 suite "model: variables":
   test "the defaults are the original's and are acceptable":
     check problem(defaultModel()).isNone
-    check defaultModel().zonesPct == [68.0, 83, 94, 105, 121]
   test "unacceptable ones are described":
     var x = defaultModel()
     x.zero = 6
     check problem(x).isSome
     x = defaultModel()
     x.gamma = 0
-    check problem(x).isSome
-    x = defaultModel()
-    x.zonesPct = [68.0, 83, 83, 105, 121]
     check problem(x).isSome
     x = defaultModel()
     x.maxGapS = 0
@@ -173,7 +184,7 @@ suite "model: variables":
     x.fatigueScale = 2
     x.patterns = @[TagPattern("sport:cycling*")]
     check sameImpulse(defaultModel(), x)
-    x.zonesPct[4] = 130
+    x.gamma = 3
     check not sameImpulse(defaultModel(), x)
 
 suite "model: the ceiling":
@@ -184,7 +195,9 @@ suite "model: the ceiling":
   test "a ride all above it counts for nothing; a spike between good readings is bridged":
     let fault = withinCeiling(steady(0, 600, 243), 154)
     check fault.kept.len == 0 and
-      stretchImpulse(fault.kept, @[(0'i64, 600'i64)], 154, m) == @[(300'i64, 0.0)]
+      stretchImpulse(fault.kept, @[(0'i64, 600'i64)], heart(154), m) == @[
+        (300'i64, 0.0)
+      ]
     let spike = withinCeiling(rs([(0, 121), (10, 200), (20, 121)]), 100)
     check near(whole(spike.kept, 100).value, 2.0)
       # (the 20 s from 0 to 20 at the top zone)

@@ -44,7 +44,7 @@ func intro(): seq[Line] =
       ],
       @[
         skippedLine(words) &
-          ~"  `--add` copies `default` unless `--base` names another model; a model keeps no tie to the one it was copied from.  an edit that changes the impulse (`--gamma`, `--zero`, `--one`, `--max-gap`, `--zones`) deletes the impulses worked out with the model, and they are worked out again when wanted."
+          ~"  `--add` copies `default` unless `--base` names another model; a model keeps no tie to the one it was copied from.  an edit that changes the impulse (`--gamma`, `--zero`, `--one`, `--max-gap`) deletes the impulses worked out with the model, and they are worked out again when wanted."
       ],
     )
 

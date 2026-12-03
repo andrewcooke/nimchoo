@@ -46,29 +46,29 @@ suite "nch users":
     check user(db) == exitOk
     check lines(db) ==
       @[
-        "user    │ fthr │ activities │ default",
-        "────────┼──────┼────────────┼────────",
-        "default │    - │          0 │ yes",
+        "user    │ fthr_bpm │ zones_pct        │ activities │ default",
+        "────────┼──────────┼──────────────────┼────────────┼────────",
+        "default │        - │ 68,83,94,105,121 │          0 │ yes",
       ]
 
-  test "make a user, with an FTHR, and see them":
+  test "make a user, with an FTHR or zones, and see them":
     let db = fresh("create")
     check user(db, "--add", "bob", "--fthr", "150") == exitOk
-    check user(db, "--add", "carol") == exitOk
+    check user(db, "--add", "carol", "--zones", "60,70,80,90,110") == exitOk
     check lines(db) ==
       @[
-        "user    │ fthr │ activities │ default",
-        "────────┼──────┼────────────┼────────",
-        "bob     │  150 │          0", "carol   │    - │          0",
-        "default │    - │          0 │ yes",
+        "user    │ fthr_bpm │ zones_pct        │ activities │ default",
+        "────────┼──────────┼──────────────────┼────────────┼────────",
+        "bob     │      150 │ 68,83,94,105,121 │          0",
+        "carol   │        - │ 60,70,80,90,110  │          0",
+        "default │        - │ 68,83,94,105,121 │          0 │ yes",
       ]
     check q(
       db,
       "select fthr_bpm from user_profile where user_id = (select id from user where name = 'bob')",
       int,
     ) == 150
-    check q(db, "select count(*) from user_profile", int) == 1
-      # (carol has no profile row yet)
+    check q(db, "select count(*) from user_profile", int) == 2
 
   test "a user is never made twice, or by accident":
     let db = fresh("twice")
@@ -96,10 +96,23 @@ suite "nch users":
       int,
     ) == 154
 
+  test "set and clear the zones of a user":
+    let db = fresh("zones")
+    check edit(db, "default", "--zones", "60,70,80,90,110") == exitOk
+    check q(db, "select zone5_pct from user_profile", float) == 110
+    check q(db, "select fthr_bpm is null from user_profile", int) == 1
+    check edit(db, "default", "--fthr", "154", "--zones", "61,70,80,90,110") == exitOk
+    check q(db, "select fthr_bpm from user_profile", int) == 154
+    check q(db, "select zone1_pct from user_profile", float) == 61
+    check edit(db, "default", "--clear-zones") == exitOk
+    check q(db, "select zone1_pct is null from user_profile", int) == 1
+    check q(db, "select fthr_bpm from user_profile", int) == 154 # (the FTHR stays)
+
   test "bad values change nothing":
     let db = fresh("bad")
     check edit(db, "default", "--fthr", "79") == exitUsage
     check edit(db, "default", "--fthr", "x") == exitUsage
+    check edit(db, "default", "--zones", "60,70,70,90,110") == exitUsage
     check q(db, "select count(*) from user_profile", int) == 0
 
   test "rename":
@@ -143,7 +156,8 @@ suite "nch users":
     check edit(db, "bob", "--default") == exitOk
     check q(db, "select name from user where is_default = 1", string) == "bob"
     check q(db, "select count(*) from user where is_default = 1", int) == 1
-    check lines(db)[^1] == "default │    - │          0" # (the flag column is blank)
+    check lines(db)[^1] == "default │        - │ 68,83,94,105,121 │          0"
+      # (the flag column is blank)
     check user(db, "--add", "carol", "--default") == exitOk
       # made and made the default in one go
     check q(db, "select name from user where is_default = 1", string) == "carol"
@@ -192,9 +206,10 @@ suite "nch users":
     s.close()
     check lines(db) ==
       @[
-        "user    │ fthr │ activities │ default",
-        "────────┼──────┼────────────┼────────",
-        "bob     │    - │      1,200", "default │    - │          0 │ yes",
+        "user    │ fthr_bpm │ zones_pct        │ activities │ default",
+        "────────┼──────────┼──────────────────┼────────────┼────────",
+        "bob     │        - │ 68,83,94,105,121 │      1,200",
+        "default │        - │ 68,83,94,105,121 │          0 │ yes",
       ]
 
   test "the profile goes with the user":

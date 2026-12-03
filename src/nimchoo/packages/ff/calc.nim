@@ -1,7 +1,7 @@
 ## The training impulse of an activity's heart rate, by stretch of riding.  Pure.
 ##
 ## From the readings (time, beats per minute) of an activity: the heart-rate zone at each
-## reading, a number from 1 to 6 (from the threshold heart rate and the zone edges); the zone
+## reading, a number from 1 to 6 (from the user's threshold heart rate and zone edges); the zone
 ## between two readings is a straight line in time; the impulse of an instant is
 ## `((zone - zero) / (one - zero)) ^ gamma`, clipped at 0; and the impulse of a stretch of riding
 ## (the importer's `readStretches`) is the integral of that over the time the readings cover, kept as one
@@ -15,6 +15,7 @@
 import std/[math, options]
 import ../fit/time
 import ../tags/tag
+import ../user/zones
 import ../../core/ids
 
 {.push raises: [].}
@@ -31,8 +32,6 @@ type
     name*: string
     gamma*, zero*, one*: float
     maxGapS*: int
-    zonesPct*: array[5, float]
-      ## upper limits of zones 1 to 5, percent of the threshold heart rate
     fitnessDecayD*, fatigueDecayD*: float
     fitnessScale*, fatigueScale*: float
       ## the weights of the curves in form: `fitnessScale * fitness - fatigueScale * fatigue`
@@ -47,14 +46,13 @@ type
     ## an impulse counted at one instant (Unix seconds)
 
 func defaultModel*(): Model =
-  ## The values the original uses (the zone edges are British Cycling's).
+  ## The values the original uses.
   Model(
     name: "default",
     gamma: 2,
     zero: 1,
     one: 6,
     maxGapS: 60,
-    zonesPct: [68.0, 83, 94, 105, 121],
     fitnessDecayD: 42,
     fatigueDecayD: 7,
     fitnessScale: 1,
@@ -64,8 +62,7 @@ func defaultModel*(): Model =
 
 func sameImpulse*(a, b: Model): bool =
   ## Whether the two give the same impulses (the decays, the scales and the patterns do not change them).
-  a.gamma == b.gamma and a.zero == b.zero and a.one == b.one and a.maxGapS == b.maxGapS and
-    a.zonesPct == b.zonesPct
+  a.gamma == b.gamma and a.zero == b.zero and a.one == b.one and a.maxGapS == b.maxGapS
 
 func problem*(m: Model): Option[string] =
   ## Why a model cannot be used (none if it can).
@@ -75,22 +72,17 @@ func problem*(m: Model): Option[string] =
     return some("zero must be less than one")
   if m.maxGapS < 1:
     return some("max-gap must be at least 1 second")
-  if m.zonesPct[0] <= 0:
-    return some("the zone edges must be above 0")
-  for i in 1 .. 4:
-    if not (m.zonesPct[i - 1] < m.zonesPct[i]):
-      return some("the zone edges must increase")
   if not (m.fitnessDecayD > 0 and m.fatigueDecayD > 0):
     return some("the decay times must be above 0")
   if not (m.fitnessScale > 0 and m.fatigueScale > 0):
     return some("the scales must be above 0")
 
-func zoneOf*(bpm, fthr: float, edges: array[5, float]): float =
+func zoneOf*(bpm: float, h: Heart): float =
   ## The heart-rate zone, from 1 to 6: 1 up to the first edge, then rising from one whole number
   ## to the next across each band, and 6 above the last edge.
   var lower = 0.0
   for i in 0 .. 4:
-    let upper = edges[i] * fthr / 100
+    let upper = h.zones[i] * float(h.fthr) / 100
     if bpm <= upper:
       return
         if i == 0:
@@ -137,7 +129,7 @@ func withinCeiling*(
 func stretchImpulse*(
     readings: openArray[(UnixTime, int)],
     stretches: openArray[Stretch],
-    fthr: int,
+    h: Heart,
     m: Model,
 ): seq[Lump] =
   ## The impulse of each stretch (in time order), at its centre: one lump a stretch, in the same order.  The heart rate
@@ -159,8 +151,8 @@ func stretchImpulse*(
     let (t0, t1) = (float(int64(u0t)), float(int64(u1t)))
     if t1 <= t0 or t1 - t0 > float(m.maxGapS):
       continue
-    let u0 = level(zoneOf(float(h0), float(fthr), m.zonesPct), m)
-    let u1 = level(zoneOf(float(h1), float(fthr), m.zonesPct), m)
+    let u0 = level(zoneOf(float(h0), h), m)
+    let u1 = level(zoneOf(float(h1), h), m)
     var cur = t0
     var uCur = u0
     while cur < t1:

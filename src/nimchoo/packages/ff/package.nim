@@ -1,7 +1,7 @@
 ## Fitness and fatigue: the models, their impulses, the models selection and its curves.
 ##
 ## * **A model** (`calc.Model`) is a named set of the variables of the training impulse (gamma, zero, one, the longest gap
-##   bridged, the zones), of the fitness and fatigue curves (their decay times and their scales in form), and of which
+##   bridged), of the fitness and fatigue curves (their decay times and their scales in form), and of which
 ##   activities count (tag patterns: an activity counts if it has a tag matching each; none, all of them).  Models belong
 ##   to no user.  The program makes one, `default` (the original's), built in: selected for every user from
 ##   the start, and otherwise like the others (edited, deleted; a rebuild makes it again).
@@ -15,9 +15,10 @@
 ##   trigger on `user`, and the seed).
 ## * **The impulses**: an activity's is worked out from its heart rate with a model and the user's FTHR, one lump for each
 ##   stretch of riding (the importer's `readStretches`), at its centre (`calc` is the arithmetic, pure; `impulses` stores them in
-##   `impulse`).  They are worked out when a view needs them, and deleted when the FTHR they were worked out with changes (a
-##   trigger of the table) or an edit changes what the model makes of the heart rate, so they are worked out again.  The
-##   patterns choose which impulses count (`impulses.userLumps`), so changing them changes no impulse.
+##   `impulse`), with the user's FTHR and heart-rate zones (`user`).  They are worked out when a view needs them, and
+##   deleted when the FTHR or the zones they were worked out with change (a trigger of `user_profile`) or an edit changes
+##   what the model makes of the heart rate, so they are worked out again.  The patterns choose which impulses count
+##   (`impulses.userLumps`), so changing them changes no impulse.
 ##   Readings above 125% of the FTHR are a fault of the sensor and are ignored (`calc.ceilingPct`: a correction of faulty
 ##   data, so not a setting; the heart rate stored is never changed).
 ##

@@ -2,8 +2,8 @@
 ##
 ## An activity has impulses for a model if it has heart rate and its user has a threshold
 ## heart rate.  They are worked out only when wanted (`ensureImpulses`, by the plot's and the calendar's frames):
-## `calculateMissing` finds what is lacking.  (A change of the threshold heart rate deletes the user's impulses: see the
-## trigger in 001-schema.sql.)
+## `calculateMissing` finds what is lacking.  (A change of the threshold heart rate or the zones deletes the user's
+## impulses: see the trigger in 001-schema.sql.)
 
 import std/[options, strformat, tables, times]
 import ../db/statement
@@ -13,7 +13,7 @@ import ../fit/time
 import ../channels/[kinds, stored]
 import ../importer/track
 import ../ui/units
-import ../user/[profile, session]
+import ../user/[profile, session, zones]
 import ./[calc, models]
 
 {.push raises: [].}
@@ -37,7 +37,7 @@ proc stretchesOf(
     result.add (int64(n), (int64(s.startT), int64(s.endT)))
 
 proc calculateActivity(
-    db: DbConn, activityId: ActivityId, fthr: int, m: Model
+    db: DbConn, activityId: ActivityId, h: Heart, m: Model
 ): tuple[stretches, dropped: int] {.raises: [StoreError].} =
   ## Work out and store one activity's impulses for a model (replacing any), one a stretch, from its readings at or below
   ## the ceiling; the number of stretches, and of readings above the ceiling.
@@ -45,9 +45,9 @@ proc calculateActivity(
   var spans: seq[Stretch]
   for (_, s) in stretches:
     spans.add s
-  let (kept, dropped) = withinCeiling(readings(db, activityId), fthr)
+  let (kept, dropped) = withinCeiling(readings(db, activityId), h.fthr)
   result.dropped = dropped
-  let lumps = stretchImpulse(kept, spans, fthr, m)
+  let lumps = stretchImpulse(kept, spans, h, m)
   db.execute(
     "delete from impulse where activity_id = :activityId and model_id = :modelId",
     activityId = activityId,
@@ -90,11 +90,11 @@ proc calculateMissing*(
   ## Work out the impulses the user's activities lack for a model.  Nothing if the user has no
   ## threshold heart rate.  (Every stretch gets a row, of zero if need be, so an activity is worked
   ## out once.)  Called when impulses are wanted, by the commands that show them.
-  let fthr = fthrOf(db, userId)
-  if fthr.isNone:
+  let heart = heartOf(db, userId)
+  if heart.isNone:
     return
   for id in missing(db, userId, m.id):
-    let (n, dropped) = calculateActivity(db, id, fthr.get, m)
+    let (n, dropped) = calculateActivity(db, id, heart.get, m)
     result.stretches += n
     if n > 0:
       inc result.activities

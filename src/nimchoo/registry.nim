@@ -330,7 +330,7 @@ a subject adds the steps of its selection (`subject/steps`) to the same parse: t
         """Fitness and fatigue: the models, their impulses, the models selection and its curves.
 
 * **A model** (`calc.Model`) is a named set of the variables of the training impulse (gamma, zero, one, the longest gap
-  bridged, the zones), of the fitness and fatigue curves (their decay times and their scales in form), and of which
+  bridged), of the fitness and fatigue curves (their decay times and their scales in form), and of which
   activities count (tag patterns: an activity counts if it has a tag matching each; none, all of them).  Models belong
   to no user.  The program makes one, `default` (the original's), built in: selected for every user from
   the start, and otherwise like the others (edited, deleted; a rebuild makes it again).
@@ -344,9 +344,10 @@ a subject adds the steps of its selection (`subject/steps`) to the same parse: t
   trigger on `user`, and the seed).
 * **The impulses**: an activity's is worked out from its heart rate with a model and the user's FTHR, one lump for each
   stretch of riding (the importer's `readStretches`), at its centre (`calc` is the arithmetic, pure; `impulses` stores them in
-  `impulse`).  They are worked out when a view needs them, and deleted when the FTHR they were worked out with changes (a
-  trigger of the table) or an edit changes what the model makes of the heart rate, so they are worked out again.  The
-  patterns choose which impulses count (`impulses.userLumps`), so changing them changes no impulse.
+  `impulse`), with the user's FTHR and heart-rate zones (`user`).  They are worked out when a view needs them, and
+  deleted when the FTHR or the zones they were worked out with change (a trigger of `user_profile`) or an edit changes
+  what the model makes of the heart rate, so they are worked out again.  The patterns choose which impulses count
+  (`impulses.userLumps`), so changing them changes no impulse.
   Readings above 125% of the FTHR are a fault of the sensor and are ignored (`calc.ceilingPct`: a correction of faulty
   data, so not a setting; the heart rate stored is never changed).
 
@@ -686,16 +687,16 @@ The live display (`live`) redraws a block of lines in place on a terminal, and s
       doc: """The users, and which one a command works for.
 
 Very lightweight: people sharing a computer.  This package owns the tables `user` and `user_profile` (the user's threshold
-heart rate, `fthr`), and every other package's per-user table refers to `user` and so depends on this package.  Exactly one
+heart rate, `fthr`, and heart-rate zones: `zones.nim`), and every other package's per-user table refers to `user` and so depends on this package.  Exactly one
 user is the default, the one a command works on without `--user`; the first is made when a database is first opened, and
 if the default is deleted another becomes it.  Deleting a user deletes everything they have, by `on delete cascade`
 (a test checks that every table with a `user_id` has it as a foreign key with `on delete cascade`).
 
 * `openSession()` finds the user a command works for and gives a `Session` (the store, the user's id and name); a `Session`
   converts to a `Store`, so only code that needs the user says `Session`.
-* `nch users` is a command of this package: make, rename, set the FTHR of users, choose the default, delete.  A user's name
-  is the key for `--user`, and users are never made by accident (`--add`).  Changing an FTHR makes `ff` work its
-  impulses out again, by a trigger of its own.
+* `nch users` is a command of this package: make, rename, set the FTHR and zones of users, choose the default, delete.  A user's name
+  is the key for `--user`, and users are never made by accident (`--add`).  Changing an FTHR or the zones makes `ff`
+  work its impulses out again, by a trigger of its own.
 * The extension point `user/has`: the packages whose data hangs off a user contribute a count with its name (`importer`:
   the activities).  `nch users` shows each as a column and says them when it asks before a delete.""",
       path: "src/nimchoo/packages/user/",

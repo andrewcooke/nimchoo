@@ -53,19 +53,6 @@ func parseDays(name, value: string, x: var float): Problem =
   x = t.get.inDays
   fine
 
-func parseZones(name, value: string, x: var array[5, float]): Problem =
-  let parts = value.split(',')
-  if parts.len == 5:
-    var ok = true
-    for k, part in parts:
-      if not parseFloatIn(part, -1.0e12, 1.0e12, x[k]):
-        ok = false
-    if ok:
-      return fine
-  refuse(
-    ~"`{name}` is five percentages of the threshold heart rate, like 68,83,94,105,121 (not '{value}')"
-  )
-
 func parsePatterns(name: string, values: seq[string], x: var seq[TagPattern]): Problem =
   x = @[]
   for v in values:
@@ -77,13 +64,6 @@ func parsePatterns(name: string, values: seq[string], x: var seq[TagPattern]): P
 
 func showSeconds(s: int): string =
   fmt"{s}"
-
-func showZones(z: array[5, float]): string =
-  ## As `--zones` reads them (`68,83,94,105,121`), so that what the table shows can be given back.
-  for i, x in z:
-    if i > 0:
-      result.add ','
-    result.add plainNumber(x)
 
 func showPatterns(ps: seq[TagPattern]): Line =
   for k, p in ps:
@@ -158,17 +138,6 @@ func modelKind*(): Kind[Model] =
         parseSeconds,
         showSeconds,
         unitText = some("s"),
-      ),
-      valueAttr(
-        Model,
-        "--zones",
-        zonesPct,
-        "A,B,C,D,E",
-        ~"the upper limits of zones 1 to 5, as percentages of the user's threshold heart rate (default 68,83,94,105,121)",
-        "zones_pct",
-        parseZones,
-        showZones,
-        rightAligned = false,
       ),
       valueAttr(
         Model,

@@ -69,7 +69,9 @@ decided is marked so; the rest is open.
   form = `fitness-scale * fitness - fatigue-scale * fatigue`; the plot draws fitness and fatigue scaled, so that form is
   their difference.  A model's parameters are then: `gamma` (2), `zero` (1), `one` (6), `max-gap` (60s), `zones` (68, 83,
   94, 105, 121: British Cycling's, % of the FTHR), `fitness-decay` (42d), `fatigue-decay` (7d), `fitness-scale` (1),
-  `fatigue-scale` (5), and its tag patterns (none: all the activities).  Added 2026-11-23 (the author's ride of 2022-05-17,
+  `fatigue-scale` (5), and its tag patterns (none: all the activities).  Since 2026-12-03 the zones are the user's, not a
+  model's (`nch users --edit NAME --zones`: they describe the person, beside the FTHR, and time in zones is one fact per
+  ride; dev/summary.md, F 8 and 15).  Added 2026-11-23 (the author's ride of 2022-05-17,
   whose strap read 242 to 245 bpm for three hours): `ceiling` (125% of the FTHR), above which a reading is a fault of the
   sensor and is ignored, a gap in the heart rate; since 2026-12-03 a constant (`calc.ceilingPct`), not a setting: the program
   does not expose its corrections of faulty data (dev/summary.md, F 15).

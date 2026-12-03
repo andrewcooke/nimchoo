@@ -13,20 +13,13 @@ create table ff_model (
   zero real not null,
   one real not null,
   max_gap_s integer not null check (max_gap_s > 0), -- the longest gap in heart rate that is bridged
-  -- the upper limits of heart-rate zones 1 to 5, as percentages of the threshold heart rate
-  zone1_pct real not null,
-  zone2_pct real not null,
-  zone3_pct real not null,
-  zone4_pct real not null,
-  zone5_pct real not null,
   -- the decay times of the curves made from the impulses, and their weights in form
   -- (form = fitness_scale * fitness - fatigue_scale * fatigue)
   fitness_decay_d real not null check (fitness_decay_d > 0),
   fatigue_decay_d real not null check (fatigue_decay_d > 0),
   fitness_scale real not null check (fitness_scale > 0),
   fatigue_scale real not null check (fatigue_scale > 0),
-  check (zero < one),
-  check (0 < zone1_pct and zone1_pct < zone2_pct and zone2_pct < zone3_pct and zone3_pct < zone4_pct and zone4_pct < zone5_pct)) strict;
+  check (zero < one)) strict;
 
 -- Which activities count in a model: those with a tag matching every pattern (as `--tags` of
 -- `nch activities` matches; `folded` is the pattern as it is matched).  A model with none
@@ -67,10 +60,14 @@ create table impulse (
   value_per_10s real not null check (value_per_10s >= 0),
   primary key (activity_id, model_id, n)) strict, without rowid;
 
--- Every impulse depends on the user's threshold heart rate, so if it changes (a very rare
--- event) the user's impulses go and are calculated again from scratch.
-create trigger impulse_fthr_changed after update of fthr_bpm on user_profile
-when old.fthr_bpm is not new.fthr_bpm
+-- Every impulse depends on the user's threshold heart rate and zones, so if they change (a very
+-- rare event) the user's impulses go and are calculated again from scratch.  (A row inserted
+-- has no impulses to delete: without a threshold heart rate there are none.)
+create trigger impulse_heart_changed
+after update of fthr_bpm, zone1_pct, zone2_pct, zone3_pct, zone4_pct, zone5_pct on user_profile
+when old.fthr_bpm is not new.fthr_bpm or old.zone1_pct is not new.zone1_pct
+  or old.zone2_pct is not new.zone2_pct or old.zone3_pct is not new.zone3_pct
+  or old.zone4_pct is not new.zone4_pct or old.zone5_pct is not new.zone5_pct
 begin
   delete from impulse where activity_id in (
     select a.id from activity a join file f on f.id = a.file_id where f.user_id = new.user_id);

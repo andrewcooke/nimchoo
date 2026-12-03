@@ -4,6 +4,17 @@ The finished tasks and the reasoning behind decisions, as TODO.md held them unti
 became open work only).  **Not current guidance**: names of commands, files and modules here are those of their
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.
 
+## The heart-rate zones the user's, not each model's (2026-12-03)
+
+The summary's part F, points 8 and 15 (dev/summary.md): the zones describe the person, beside the FTHR, so time in zones
+(to come, a section of the summary) is one fact per ride, and every model's impulse reads the same zones.  `nch users
+--add/--edit NAME --zones A,B,C,D,E` and `--edit NAME --clear-zones` (`user/zones.nim`: the type, British Cycling's
+defaults, the reader and writer, which were `ff`'s); five nullable columns of `user_profile` (null: the default); `ff
+--zones` and the models' zone columns go.  `ff`'s trigger on `user_profile` now deletes a user's impulses when the FTHR
+or any zone changes.  `nch users` shows the zones, and its FTHR column is headed `fthr_bpm` (a column says its unit).
+`Change[T]` (keep, set, clear) replaces `FthrChange`, for both.  The impulses with the default zones are unchanged.
+Rebuild: yes, with the ceiling's step (`nch db --delete`, import again, then the FTHR and the landmarks by hand).
+
 ## The ceiling a constant of `ff`, not a setting (2026-12-03)
 
 The summary's part F, point 15 (dev/summary.md): a heart-rate reading above 125% of the FTHR is a fault of the sensor

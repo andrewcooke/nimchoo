@@ -30,16 +30,33 @@ suite "user: the command line":
   test "edit: set, clear, rename, make the default":
     let p = parseArgs(@["--edit", "bob", "--fthr", "154"])
     check p.problem == "" and p.params.action == uaEdit and p.params.edit.name == "bob"
-    check p.params.edit.fthr.kind == fkSet and p.params.edit.fthr.bpm == 154
-    check parseArgs(@["--edit", "bob", "--clear-fthr"]).params.edit.fthr.kind == fkClear
+    check p.params.edit.fthr.kind == ckSet and p.params.edit.fthr.value == 154
+    check parseArgs(@["--edit", "bob", "--clear-fthr"]).params.edit.fthr.kind == ckClear
     check parseArgs(@["--edit", "bob", "--rename", "robert"]).params.edit.rename ==
       some("robert")
     check parseArgs(@["--edit", "bob", "--default"]).params.edit.makeDefault
-    check parseArgs(@["--edit", "bob", "--default"]).params.edit.fthr.kind == fkKeep
+    check parseArgs(@["--edit", "bob", "--default"]).params.edit.fthr.kind == ckKeep
     let q = parseArgs(@["--edit", "bob", "--fthr", "150", "--rename", "x"])
       # several at once are fine
-    check q.params.edit.fthr.bpm == 150 and q.params.edit.rename == some("x") and
+    check q.params.edit.fthr.value == 150 and q.params.edit.rename == some("x") and
       q.problem == ""
+  test "the zones: with --add, and set or cleared with --edit":
+    check parseArgs(@["--add", "bob", "--zones", "60,70,80,90,110"]).params.add.zones ==
+      some([60.0, 70, 80, 90, 110])
+    let p = parseArgs(@["--edit", "bob", "--zones", "60,70,80,90,110"])
+    check p.problem == "" and p.params.edit.zones.kind == ckSet and
+      p.params.edit.zones.value == [60.0, 70, 80, 90, 110] and
+      p.params.edit.fthr.kind == ckKeep
+    check parseArgs(@["--edit", "bob", "--clear-zones"]).params.edit.zones.kind ==
+      ckClear
+    check parseArgs(@["--edit", "bob", "--fthr", "150"]).params.edit.zones.kind == ckKeep
+    check parseArgs(@["--edit", "bob", "--zones", "60,70,80,90,110", "--clear-zones"]).problem
+      .contains("cannot be used together")
+    check parseArgs(@["--add", "bob", "--clear-zones"]).problem ==
+      "`--clear-zones` does not go with `--add`"
+    check parseArgs(@["--edit", "bob", "--zones", "60,70,70,90,110"]).problem.contains(
+      "increasing"
+    )
   test "a bare name is not taken for a user":
     check parseArgs(@["bob", "--fthr", "150"]).problem == "unexpected argument bob"
   test "the changes go with --add or --edit":
@@ -49,7 +66,7 @@ suite "user: the command line":
       "`--default` goes with `--add NAME` or `--edit NAME`"
     check parseArgs(@["--rename", "x"]).problem == "`--rename` goes with `--edit NAME`"
     check parseArgs(@["--edit", "bob"]).problem ==
-      "`--edit` needs one of `--fthr BPM`, `--clear-fthr`, `--rename NEW` or `--default`"
+      "`--edit` needs one of `--fthr BPM`, `--clear-fthr`, `--zones A,B,C,D,E`, `--clear-zones`, `--rename NEW` or `--default`"
   test "--default, alone with --edit or with --add":
     let p = parseArgs(@["--add", "bob", "--default"])
     check p.problem == "" and p.params.action == uaAdd and p.params.add.makeDefault

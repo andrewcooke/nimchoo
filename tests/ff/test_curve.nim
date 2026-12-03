@@ -1,6 +1,7 @@
 import std/[math, options, times, unittest]
 import nimchoo/packages/fit/time
 import nimchoo/packages/ff/[calc, curve]
+import nimchoo/packages/user/zones
 
 proc near(a, b: float, eps = 1e-9): bool =
   abs(a - b) <= eps
@@ -55,12 +56,13 @@ suite "model: one lump a stretch is as good as a fine integration":
         continue
       readings.add (UnixTime(t), 120 + int(40 * sin(float(t) / 300)))
     let stretches = @[(0'i64, 1999'i64), (2301'i64, 4999'i64), (5101'i64, 7200'i64)]
-    let lumps = stretchImpulse(readings, stretches, 154, m)
+    let lumps =
+      stretchImpulse(readings, stretches, Heart(fthr: 154, zones: defaultZones), m)
     # the reference: a lump for every 10 seconds
     var tens: seq[Stretch]
     for t in countup(0'i64, 7200, 10):
       tens.add (t, t + 9)
-    let fine = stretchImpulse(readings, tens, 154, m)
+    let fine = stretchImpulse(readings, tens, Heart(fthr: 154, zones: defaultZones), m)
     let times = @[7200'i64, 7200 + 3600, 7200 + 86400, 7200 + 86400 * 10]
     for tau in [m.fatigueDecayD, m.fitnessDecayD]:
       let a = curveAt(lumps, tau, times)
