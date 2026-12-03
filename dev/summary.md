@@ -102,13 +102,22 @@ to what the data say.
 12. **What is not worked out is worked out before drawing** (climbs, impulses), with progress, through the views' `prepare`.
 13. The order with no list in the profile: the sections by name (the title line is not one).
 
-**Open details** (small; ask the author rather than guess):
+**The details, settled with the author (2026-12-03):**
 
-* The options of `nch users --edit` for the zones and the list of sections (`--zones A,B,C,D,E` and `--sections NAME...`?).
-* Moving the zones out of `ff`: `ff --zones` goes, each model's impulse reads the user's zones; it changes `ff`'s and
-  `user`'s fragments, so a squash and a rebuild (say what will differ and how to rebuild).
-* The title line: a new field of the subject's registration (`subject/subjects.Subject`), so `summary` asks the subject.
-* Three levels (one line, a few lines, in full) is a proposal, with examples; the number is to confirm.
+14. **`nch users --edit`**: `--zones 68,83,94,105,121` (one value, the five upper edges in % of the FTHR: the reader and
+    writer of `ff --zones`, which goes) and `--sections NAME...` (completion offers the names contributed);
+    `--clear-zones` and `--clear-sections` go back to the defaults (British Cycling's zones; the sections by name), as
+    `--clear-fthr` does.
+15. **The heart rate's channel stays as recorded; `ff` owns what is worked out from it and the FTHR.**  The models' impulse
+    and time in zones (a section `ff` contributes) both read the user's zones.  The **ceiling** (a reading above 125% of the
+    FTHR is a fault of the sensor, dev/HISTORY.md 2026-11-23) becomes a constant of `ff`: not a setting (the program does
+    not expose its corrections of faulty data, as the cadence's doublings), no column, no check against the zones.  Not
+    in `channels`: what it gives would depend on a profile value that changes; the plot shows the readings as recorded,
+    so a fault stays visible.  `ff` already works things out again when the FTHR changes; the zones join it.  Time in
+    zones is worked out when shown, at first (one pass over one ride's heart rate); stored only if a measurement says so.
+16. **The title line** is a field of the subject's registration (`subject/subjects.Subject`): how to describe one of its
+    things in a line; `summary` asks the subject (it is not a section).
+17. **Three levels** for now; the author will iterate over the details later.
 
 **To build, as each is ready** (which sections exist, not their order on the page):
 

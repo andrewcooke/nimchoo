@@ -14,7 +14,10 @@ When something here is done, delete it (in the same commit).  Design steps are d
    itself (`summary`?), one activity at a time, the keys moving through the selection, its sections contributed by the
    packages.  Suggested order: A, F with what exists, B, C and E, D.  Questions in the note.
    Next: the view with what exists, then the statistics (B; "the shape of an activity stored at import" belongs
-   there), best times over distances with their rankings (C, E), then segments (D), with what goes with them:
+   there), best times over distances with their rankings (C, E), then segments (D), with what goes with them.
+   First, the profile (F, points 14 and 15 of `dev/summary.md`): the ceiling a constant of `ff` (its column, `--ceiling`
+   and the check against the zones go), the zones moved from each model to the user (`users --edit --zones`,
+   `--clear-zones`; `ff --zones` goes) and `--sections`; one squash and a rebuild for both.  Then:
 2. **The shape of an activity stored at import** (idea): `names/shape.nim` computes the kind, the furthest distance, the
   turning point and the retrace shares in Nim from the points; storing them as columns of the activity when it is imported
   would make them queryable in SQL, without SQL ever needing the points (it is faster in Nim, dev/HISTORY.md, 2026-11-11).
