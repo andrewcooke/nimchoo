@@ -144,6 +144,8 @@ When something here is done, delete it (in the same commit).  Design steps are d
 * **The log**: level filtering (`--level warn`); the `saved` word is green for every use (low priority).
 * **The map**: labels, a legend, landmarks on the map, style rules by
   property (colour by sport or year).
+* **`nch map locations`** (the author, 2026-12-03): the places on a map, as a subject of their own (the landmarks with
+  their circles, perhaps the GeoNames features loaded); came up while placing a landmark by hand ("Yerba Loca").
 * **`ff`**: a form column (fitness minus fatigue).
 * **More climb features**: the elevation profile of a climb, the lead/lag comparison, the near-miss report, `exclude`, a way to retire many climbs
   (auto-retire of duplicates was tried and dropped: it retired long climbs into shorter near copies).
