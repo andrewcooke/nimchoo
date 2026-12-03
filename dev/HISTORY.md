@@ -4,6 +4,15 @@ The finished tasks and the reasoning behind decisions, as TODO.md held them unti
 became open work only).  **Not current guidance**: names of commands, files and modules here are those of their
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.
 
+## The summary's tables split by the selection (2026-12-03)
+
+After trying the ranked blocks, the author split a table by the selection: its selected rows keep the tables' rank
+(3), and the others (all of a table with none selected) come after the asides (5).  This ended point 11's distinction
+between a selection as a lens (one row per selected model) and as an emphasis (every climb, the selected ones first):
+a selection orders what is shown and never hides a row.  Still one table, drawn with all its rows' widths and the rows
+placed in the order written.  Left open: a table where nothing can be selected (zones, totals) now always comes after
+the asides.
+
 ## The summary's sections as blocks ranked by their styles, tables in the markup (2026-12-03)
 
 After trying the three levels (a table all or nothing, a headline's style changing with the room), the author redesigned

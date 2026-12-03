@@ -21,23 +21,55 @@ suite "summary: fitting the window":
   test "with room, everything, in order, a blank line between the sections":
     let ss = @[shown("a", @[~"<em a>", plain("a text")]), shown("b", @[~"<em b>"])]
     check page(title, ss, wide, 20).texts == @["title", "a", "a text", "", "b"]
-  test "headlines first, round the sections, then plain text, then tables, then asides":
+  test "headlines first, round the sections, then plain text, then asides, then a table with nothing selected":
     let ss = @[
       shown("a", @[~"<em a1>", plain("a2"), ~"<hide a4>"]),
       shown("b", @[~"<em b1>", plain("b2")] & table("r", 2)),
     ]
     check page(title, ss, wide, 3).texts == @["title", "a1", "b1"]
     check page(title, ss, wide, 5).texts == @["title", "a1", "a2", "b1", "b2"]
+    check page(title, ss, wide, 8).texts == @["title", "a1", "a2", "a4", "b1", "b2"]
     # a table's headings come with its first row (the rule under them too)
-    check page(title, ss, wide, 8).texts ==
+    check page(title, ss, wide, 9).texts ==
       @[
-        "title", "a1", "a2", "b1", "b2", "name │ n", "─────┼──",
+        "title", "a1", "a2", "a4", "b1", "b2", "name │ n", "─────┼──",
         "r1   │ 1",
       ]
     check page(title, ss, wide, 10).texts ==
       @[
         "title", "a1", "a2", "a4", "b1", "b2", "name │ n", "─────┼──",
         "r1   │ 1", "r2   │ 2",
+      ]
+  test "the selected rows of a table come before the asides, the others after; drawn in the order written, as wide as all":
+    let ss = @[
+      shown(
+        "a",
+        @[
+          ~"<em a>",
+          ~"<th name | n>",
+          ~"<tr r1 | 1>",
+          ~"<select <tr r2 | 2>>",
+          ~"<tr longer | 3>",
+          ~"<hide aside>",
+        ],
+      )
+    ]
+    check page(title, ss, wide, 5).texts ==
+      @["title", "a", "name   │ n", "───────┼──", "r2     │ 2"]
+    check page(title, ss, wide, 6).texts ==
+      @[
+        "title", "a", "name   │ n", "───────┼──", "r2     │ 2",
+        "aside",
+      ]
+    check page(title, ss, wide, 7).texts ==
+      @[
+        "title", "a", "name   │ n", "───────┼──", "r1     │ 1",
+        "r2     │ 2", "aside",
+      ]
+    check page(title, ss, wide, 8).texts ==
+      @[
+        "title", "a", "name   │ n", "───────┼──", "r1     │ 1",
+        "r2     │ 2", "longer │ 3", "aside",
       ]
   test "round-robin: many headlines in one section do not keep another out":
     let ss =

@@ -96,7 +96,9 @@ to what the data say.
     to be seen.
 11. **Other selections tune what a view shows of its subject** (agreed: the author finds the line between lenses and content
     a little arbitrary, but the conclusion works): one row per selected `ff` model; every climb of the ride, the selected
-    ones marked and given room first.  Goes into CLAUDE.md beside the views' rules when built.
+    ones marked and given room first.  Goes into CLAUDE.md beside the views' rules when built.  **Replaced (the author,
+    2026-12-03, with point 22's ranks):** no lenses: a selection orders what is shown and never hides a row.  Every model
+    and every climb has its row; the selected rows rank with the tables (3), the others after the asides (5).
 12. **What is not worked out is worked out before drawing** (climbs, impulses), with progress, through the views' `prepare`.
 13. The order with no list in the profile: the sections by name (the title line is not one).
 
@@ -148,6 +150,12 @@ to what the data say.
       reads a block, `summary/layout` places it; a table's lines are made from a list by `headingsLine` and `rowLine`
       (one list of headings, `climbHeadings`, for every table of climbs);
     * **4**: a line with `<hide ...>` (an aside); `em` wins over `hide` in a line with both.
+    * (the author, 2026-12-03, after trying it) **a table is split by the selection**: only its selected rows
+      (`<select <tr ...>>`) have rank 3; the others, and every row of a table with none selected, rank **5**, after the
+      asides.  One table still: its rows drawn in the order written, its columns as wide as all its rows need, the
+      headings with the first row placed.  Open: a table where nothing can be selected (zones, totals) would always come
+      after the asides; perhaps such a table should rank as selected, or say so (an `em` heading?).  To be settled with
+      a use for it.
 
     The lines are placed rank by rank, each round-robin across the sections in the user's order (one line, or a table's
     first heading and row, a section a round), a line that does not fit skipped (its section keeps its turn); what is

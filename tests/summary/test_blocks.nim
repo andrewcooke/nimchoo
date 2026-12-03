@@ -3,7 +3,8 @@ import nimchoo/core/[line, markup]
 import nimchoo/packages/summary/blocks
 
 func ranks(ps: seq[Piece]): seq[int] =
-  ps.mapIt(it.rank)
+  for p in ps:
+    result.add p.unitRanks
 
 func texts(ls: seq[Line]): seq[string] =
   ls.mapIt(it.text)
@@ -18,7 +19,7 @@ suite "summary: a section's block":
     let ps = blockOf(@[plain(""), ~"<em >", ~"<tr >", ~"<hide >", newSeq[Span]()])
     check ps.ranks == @[spare, 1, 3, 4, spare]
     check ps.allIt(it.kind == bkBlank)
-  test "th and tr side by side are one table, read into cells; a th starts another":
+  test "th and tr side by side are one table, read into cells, each row ranked by whether it is selected; a th starts another":
     let ps = blockOf(
       @[
         ~"<th climb | gain/m>",
@@ -28,7 +29,10 @@ suite "summary: a section's block":
         ~"<tr 1>",
       ]
     )
-    check ps.len == 2 and ps.ranks == @[3, 3]
+    check ps.len == 2 and
+      ps.ranks ==
+      @[otherRank, selectedRank, otherRank]
+        # (each row: the selected one with the tables' rank, the others after the asides)
     check ps[0].headings.texts == @["climb", "gain/m"]
     check ps[0].rows.mapIt(it.texts) == @[
       @["Farellones", "+1211"], @["El Toyo", "+245"]

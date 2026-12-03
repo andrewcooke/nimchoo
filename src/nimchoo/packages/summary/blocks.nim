@@ -1,8 +1,10 @@
 ## A section's block (dev/summary.md, F 22): the lines a section gives, in the markup, read into pieces that the view
-## places by rank.  A line's rank is what its styles say: 1, a headline (`em` in it); 2, plain text; 3, a table (lines of
-## `<th ...>` and `<tr ...>` side by side: `line.tableStyles`); 4, an aside (`hide`, and no `em`).  A blank line ranks
-## 5 (shown only when everything else is), unless it keeps a style: `<em >`, `<tr >` and `<hide >` are blank lines of
-## ranks 1, 3 and 4.  Pure.
+## places by rank.  A line's rank is what its styles say: 1, a headline (`em` in it); 2, plain text; 3, the selected rows
+## of a table (lines of `<th ...>` and `<tr ...>` side by side, `line.tableStyles`; a selected row is `<select <tr ...>>`);
+## 4, an aside (`hide`, and no `em`); 5, the other rows of a table (all of them, if none is selected).  A blank line ranks
+## 6 (shown only when everything else is), unless it keeps a style: `<em >`, `<tr >` and `<hide >` are blank lines of
+## ranks 1, 3 and 4.  The selection orders what is shown and never hides a row: the selected climbs come first, and the
+## others when there is room (dev/summary.md, F 11 and 22).  Pure.
 
 import std/[sequtils, strutils]
 import ../../core/line
@@ -11,7 +13,9 @@ import ../ui/vocabulary
 {.push raises: [].}
 
 const
-  spare* = 5
+  selectedRank* = 3 ## the rank of a selected row of a table
+  otherRank* = 5 ## the rank of a row of a table that is not selected
+  spare* = 6
     ## the rank of a blank line with no style: shown only when everything else is
   ranks* = 1 .. spare
 
@@ -23,12 +27,10 @@ type
       ## a table: its headings (none: empty) and rows, each row in the styles round its `tr`
 
   Piece* = object ## what a section shows, in the order it was written
-    rank*: int ## 1 to `spare`
     case kind*: PieceKind
-    of bkLine:
-      line*: Line
-    of bkBlank:
-      discard
+    of bkLine, bkBlank:
+      rank*: int ## 1 to `spare`
+      line*: Line ## (empty for a blank)
     of bkTable:
       headings*: seq[Line]
       rows*: seq[seq[Line]]
@@ -89,7 +91,7 @@ func blockOf*(lines: seq[Line]): seq[Piece] =
           if l.has("em"):
             1
           elif l.has(rowStyle) or l.has(headingsStyle):
-            3
+            selectedRank
           elif l.has("hide"):
             4
           else:
@@ -100,13 +102,21 @@ func blockOf*(lines: seq[Line]): seq[Piece] =
       continue
     let (cells, outer) = cellsOf(l, kind)
     if kind == headingsStyle or not inTable:
-      result.add Piece(rank: 3, kind: bkTable)
+      result.add Piece(kind: bkTable)
       inTable = true
     if kind == headingsStyle:
       result[^1].headings = cells
     else:
       result[^1].rows.add cells
       result[^1].rowStyles.add outer
+
+func unitRanks*(p: Piece): seq[int] =
+  ## The rank of each part of a piece that is placed on its own: a line; each row of a table.
+  case p.kind
+  of bkLine, bkBlank:
+    @[p.rank]
+  of bkTable:
+    p.rowStyles.mapIt(if selectedStyle in it: selectedRank else: otherRank)
 
 func headingsLine*(headings: seq[string]): Line =
   ## The headings of a table as a line of the markup (`<th a | b>`), from a list written once (`climbHeadings`).

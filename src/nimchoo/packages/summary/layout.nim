@@ -2,12 +2,14 @@
 ## section wrote it.  Pure: the blocks and the size of the window are given.
 ##
 ## Fitting (dev/summary.md, F 22): the pieces are placed rank by rank, each rank round-robin across the sections in the
-## user's order: a section's turn places its next piece of the rank (a line, or the next row of a table: its headings come
-## with its first row), and a piece that does not fit is passed over (the section keeps its turn; a table that has no
-## room for another row has its last).  Blank lines with no style (and the one between two sections) are placed only when
-## everything else is; blank lines side by side are one.  The sections with nothing shown end the page in a line of
-## their names (in `bad`), room for which is kept while any is left out.  Every line but a table's is cut to the width
-## (a table's last column is wrapped).  `full` is everything, for output that is read after (`--full`, a pipe).
+## user's order: a section's turn places its next part of the rank (a line, or a row of a table: the headings come with
+## the first row placed), and a part that does not fit is passed over (the section keeps its turn; when a row of a table
+## has no room, neither have the rows of its rank below it: they give way from the bottom).  A table is drawn with the
+## rows placed, in the order they were written, its columns as wide as all its rows need (so that it keeps its shape as
+## rows are added).  Blank lines with no style (and the one between two sections) are placed only when everything else
+## is; blank lines side by side are one.  The sections with nothing shown end the page in a line of their names (in
+## `bad`), room for which is kept while any is left out.  Every line but a table's is cut to the width (a table's last
+## column is wrapped).  `full` is everything, for output that is read after (`--full`, a pipe).
 
 import std/[sequtils, strutils]
 import ../../core/[line, markup, ruled]
@@ -20,30 +22,26 @@ type
     name*: string
     pieces*: seq[Piece]
 
-  Placed = seq[seq[int]]
-    ## of each piece of each section, how much is placed: 0 or 1 of a line, the rows of a table
+  Placed = seq[seq[seq[bool]]]
+    ## of each part (`blocks.unitRanks`) of each piece of each section, whether it is placed
 
-func size(p: Piece): int =
-  case p.kind
-  of bkLine, bkBlank: 1
-  of bkTable: p.rows.len
-
-func tableLines(p: Piece, rows: int, room: Room): seq[Line] =
-  let styles = p.rowStyles[0 ..< rows]
+func tableLines(p: Piece, placed: seq[bool], room: Room): seq[Line] =
+  ## The table with the rows placed: drawn with them all, and the lines of the others left out.
   let headings =
     if p.headings.len > 0:
       p.headings
     else:
       newSeq[Line](p.rows[0].len)
-  ruledRows(
+  for l in ruledRows(
     headings,
-    p.rows[0 ..< rows],
+    p.rows,
     room,
     right = numberColumns(p.rows),
-    rowStyles = styles,
-    alternate = styles.allIt(it.len == 0),
-  )
-    .mapIt(it.line)
+    rowStyles = p.rowStyles,
+    alternate = p.rowStyles.allIt(it.len == 0),
+  ):
+    if l.row < 0 or placed[l.row]:
+      result.add l.line
 
 func assembled(
     title: Line, sections: seq[Shown], placed: Placed, room: Room, cut: bool
@@ -62,8 +60,7 @@ func assembled(
   result.put title
   for i, s in sections:
     for j, p in s.pieces:
-      let n = placed[i][j]
-      if n == 0:
+      if not placed[i][j].anyIt(it):
         continue
       case p.kind
       of bkLine:
@@ -71,7 +68,7 @@ func assembled(
       of bkBlank:
         result.put newSeq[Span]()
       of bkTable:
-        for l in tableLines(p, n, room):
+        for l in tableLines(p, placed[i][j], room):
           result.put l
   while result.len > 1 and result[^1].len == 0:
     result.setLen(result.len - 1)
@@ -86,7 +83,7 @@ func separated(sections: seq[Shown]): seq[Shown] =
 func leftOut(sections: seq[Shown], placed: Placed): seq[string] =
   ## The sections with something to show and nothing shown.
   for i, s in sections:
-    if s.pieces.anyIt(it.kind != bkBlank) and placed[i].allIt(it == 0):
+    if s.pieces.anyIt(it.kind != bkBlank) and not placed[i].anyIt(it.anyIt(it)):
       result.add s.name
 
 func leftLine(names: seq[string]): Line =
@@ -97,29 +94,34 @@ func page*(title: Line, sections: seq[Shown], room: Room, height: int): seq[Line
   ## The page for a window `room.columns` wide and `height` lines high: the title, what fits of the sections, and the
   ## names of those left out.
   let ss = separated(sections)
-  var placed: Placed = ss.mapIt(newSeq[int](it.pieces.len))
-  var passed = ss.mapIt(newSeq[bool](it.pieces.len))
+  let ranked = ss.mapIt(it.pieces.mapIt(it.unitRanks))
+  var placed: Placed = ranked.mapIt(it.mapIt(newSeq[bool](it.len)))
+  var passed = placed
   func fits(placed: Placed): bool =
     let left = leftOut(ss, placed)
     assembled(title, ss, placed, room, true).len + (if left.len > 0: 1 else: 0) <= height
 
   for rank in ranks:
-    if rank == spare and passed.anyIt(it.anyIt(it)):
+    if rank == spare and passed.anyIt(it.anyIt(it.anyIt(it))):
       break # (blank lines only when everything else is shown)
     var moved = true
     while moved:
       moved = false
-      for i, s in ss:
-        for j, p in s.pieces:
-          if p.rank != rank or passed[i][j] or placed[i][j] == p.size:
-            continue
-          var tried = placed
-          inc tried[i][j]
-          if fits(tried):
-            placed = tried
-            moved = true
-            break # (the section's turn)
-          passed[i][j] = true
+      for i in 0 ..< ss.len:
+        block turn:
+          for j, units in ranked[i]:
+            for k, r in units:
+              if r != rank or placed[i][j][k] or passed[i][j][k]:
+                continue
+              var tried = placed
+              tried[i][j][k] = true
+              if fits(tried):
+                placed = tried
+                moved = true
+                break turn
+              for m in k ..< units.len: # (and the rows of its rank below it)
+                if units[m] == rank:
+                  passed[i][j][m] = true
   result = assembled(title, ss, placed, room, true)
   let left = leftOut(ss, placed)
   if left.len > 0:
@@ -128,4 +130,4 @@ func page*(title: Line, sections: seq[Shown], room: Room, height: int): seq[Line
 func full*(title: Line, sections: seq[Shown], room: Room): seq[Line] =
   ## Everything, under the title (a table's last column wrapped to the room; nothing else cut).
   let ss = separated(sections)
-  assembled(title, ss, ss.mapIt(it.pieces.mapIt(it.size)), room, false)
+  assembled(title, ss, ss.mapIt(it.pieces.mapIt(it.unitRanks.mapIt(true))), room, false)
