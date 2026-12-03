@@ -18,9 +18,9 @@ func table(prefix: string, n: int): seq[Line] =
     result.add ~"<tr {prefix}{k} | {k}>"
 
 suite "summary: fitting the window":
-  test "with room, everything, in order, a blank line between the sections":
+  test "with room, everything, in order, a blank line before each section, the first too":
     let ss = @[shown("a", @[~"<em a>", plain("a text")]), shown("b", @[~"<em b>"])]
-    check page(title, ss, wide, 20).texts == @["title", "a", "a text", "", "b"]
+    check page(title, ss, wide, 20).texts == @["title", "", "a", "a text", "", "b"]
   test "headlines first, round the sections, then plain text, then asides, then a table with nothing selected":
     let ss = @[
       shown("a", @[~"<em a1>", plain("a2"), ~"<hide a4>"]),
@@ -89,7 +89,7 @@ suite "summary: fitting the window":
       shown("a", @[~"<em a>", plain(""), plain(""), plain("a2")]),
       shown("b", @[~"<em b>"]),
     ]
-    check page(title, ss, wide, 10).texts == @["title", "a", "", "a2", "", "b"]
+    check page(title, ss, wide, 10).texts == @["title", "", "a", "", "a2", "", "b"]
     check page(title, ss, wide, 4).texts == @["title", "a", "a2", "b"]
   test "a blank line in a style is placed with its rank":
     let ss = @[shown("a", @[~"<em a>", ~"<em >", plain("a2"), plain("")])]
@@ -109,7 +109,7 @@ suite "summary: fitting the window":
   test "every line is cut to the width":
     check page(
       plain("a long title"), @[shown("x", @[plain("0123456789")])], room(6), 10
-    ).texts == @["a lon…", "01234…"]
+    ).texts == @["a lon…", "", "01234…"]
   test "a column of numbers is aligned to the right":
     let ss = @[shown("a", @[~"<th name | km>", ~"<tr a | 5.5>", ~"<tr b | 12.0>"])]
     check page(title, ss, wide, 10).texts[^2 .. ^1] ==
@@ -117,4 +117,4 @@ suite "summary: fitting the window":
   test "full: everything, nothing cut":
     let ss =
       @[shown("a", @[~"<em a>", plain("0123456789")]), shown("b", @[~"<hide b>"])]
-    check full(title, ss, room(6)).texts == @["title", "a", "0123456789", "", "b"]
+    check full(title, ss, room(6)).texts == @["title", "", "a", "0123456789", "", "b"]

@@ -54,8 +54,8 @@ suite "nch summary: the command line":
     check choose(g, none(string)).params.subject.name == "activities"
     check choose(g, some("climbs")).problem == "there is no summary of climbs"
     check choose(g, some("nope")).problem.contains("nope")
-  test "the sections are in the order of their names":
-    check choose(g, none(string)).params.sections.mapIt(it.name) == @["efforts", "ride"]
+  test "the sections are in the order the packages are built: the ride before its efforts":
+    check choose(g, none(string)).params.sections.mapIt(it.name) == @["ride", "efforts"]
 
 func goes(s: Step): int =
   ## where a step goes (-1: it quits)
@@ -88,10 +88,21 @@ suite "nch summary: what is shown":
     check lines.len == 7
     check lines[0].contains("short") and lines[0].contains("20.0km") and
       lines[0].endsWith("1 of 2")
-    check lines[1].startsWith("ride 1h00m active of 1h00m, 20.0km/h")
-    check lines[2].startsWith("     from ") and lines[2].contains(" to ")
+    check lines[1] == "" # (each section after a blank line, the first too)
+    check lines[2].startsWith("ride 1h00m active of 1h00m, 20.0km/h, ") and
+      lines[2].contains(" to ")
     check lines[3] == ""
     check lines[4].contains("long") and lines[4].endsWith("2 of 2")
+  test "the ride's tags on a line of their own, after the word":
+    let s = world("tags")
+    defer:
+      s.close()
+    s.db.execute(
+      """insert into activity_tag(activity_id, tag, folded)
+         select id, 'bike:cotic', 'bike:cotic' from activity"""
+    )
+    let lines = s.shown
+    check lines[3] == "tags bike:cotic"
   test "the order kept with the selection is the order of the pages":
     let s = world("order")
     defer:

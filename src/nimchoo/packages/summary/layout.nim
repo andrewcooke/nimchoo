@@ -74,11 +74,11 @@ func assembled(
     result.setLen(result.len - 1)
 
 func separated(sections: seq[Shown]): seq[Shown] =
-  ## The sections with a blank line between each two (one of rank `spare`).
-  for i, s in sections:
+  ## The sections, each after a blank line (one of rank `spare`), the first too: a section begins the same way wherever
+  ## it is.
+  for s in sections:
     result.add s
-    if i > 0:
-      result[^1].pieces = @[Piece(rank: spare, kind: bkBlank)] & s.pieces
+    result[^1].pieces = @[Piece(rank: spare, kind: bkBlank)] & s.pieces
 
 func leftOut(sections: seq[Shown], placed: Placed): seq[string] =
   ## The sections with something to show and nothing shown.

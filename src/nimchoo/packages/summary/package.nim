@@ -2,7 +2,7 @@
 ##
 ## `nch summary [SUBJECT]` shows the things of the selection in its kept order (`activities --sort ... --select`), one at a
 ## time: a title (the thing as its subject says it), then what the window has room for of its sections (their headlines
-## first, then plain text, the selected rows of tables, asides, and the other rows, each round the sections: `layout`), in the order of their names.  The keys move through the selection (right,
+## first, then plain text, the selected rows of tables, asides, and the other rows, each round the sections: `layout`), in the order the packages are built (the more fundamental first: the ride before its efforts).  The keys move through the selection (right,
 ## space or Enter, left; `q`), and the page is laid out again when the window is resized.  `--full`, and output that is not
 ## a terminal, print every section in full for every thing.
 ##

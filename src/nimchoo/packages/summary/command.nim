@@ -3,9 +3,9 @@
 ## (`summary/sections`), what fits the window of each, the most important first (`layout`).  The keys move through the selection
 ## in its kept order: right, space or Enter the next, left the one before, `q` quits; the page is laid out again when the
 ## window is resized.  With `--full`, or when the output is not a terminal, every section in full for every thing, printed
-## one after another.  The sections are in the order of their names (dev/summary.md, F 13).
+## one after another.  The sections are in the order the packages are built, the more fundamental first (the ride, then its efforts).
 
-import std/[algorithm, options, sequtils, strformat, terminal]
+import std/[options, sequtils, strformat, terminal]
 import ../../core/[errors, extension, globals, keys, line, ruled]
 import ../../core/markup
 import ../subject/[subjects, views]
@@ -82,12 +82,7 @@ proc choose*(g: Globals, asked: Option[string]): Parsed[Chosen] =
   if mine.len == 0 or s.pick.isNone:
     return problemWith[Chosen](~"there is no summary of {s.name}")
   parsedOk(
-    Chosen(
-      subject: s,
-      pick: s.pick.get,
-      sections: mine.sortedByIt(it.name),
-      extensions: g.extensions,
-    )
+    Chosen(subject: s, pick: s.pick.get, sections: mine, extensions: g.extensions)
   )
 
 func stepOf*(k: Key, at, count: int): Step =

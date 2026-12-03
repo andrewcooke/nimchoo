@@ -100,7 +100,8 @@ to what the data say.
     2026-12-03, with point 22's ranks):** no lenses: a selection orders what is shown and never hides a row.  Every model
     and every climb has its row; the selected rows rank with the tables (3), the others after the asides (5).
 12. **What is not worked out is worked out before drawing** (climbs, impulses), with progress, through the views' `prepare`.
-13. The order with no list in the profile: the sections by name (the title line is not one).
+13. The order with no list in the profile: the order the packages are built, the more fundamental first (the ride, then
+    its efforts; by name until 2026-12-03, which put the efforts first).  The title line is not one.
 
 **The details, settled with the author (2026-12-03):**
 

@@ -1,5 +1,5 @@
-## The ride, as a section of the summary of an activity (`summary/sections`): its times and speed (the headline), then
-## when it began and ended and its tags.  The title of the page already says the distance and the active time.
+## The ride, as a section of the summary of an activity (`summary/sections`): its times, speed, and when it began and
+## ended (the headline), then its tags.  The title of the page already says the distance and the active time.
 
 import std/[options, strformat, strutils, times]
 import ../../core/[errors, extension, line]
@@ -29,10 +29,9 @@ func speedText(r: Ride): string =
 proc lines(r: Ride, zone: Timezone): seq[Line] =
   let clock = proc(t: int64): string =
     dateTimeText(UnixTime(t), zone)[11 .. 15]
-  result.add ~"<em ride> {interval(r.activeS)} active of {interval(float(r.endT - r.startT))}, {speedText(r)}"
-  result.add ~"     from {clock(r.startT)} to {clock(r.endT)}"
+  result.add ~"<em ride> {interval(r.activeS)} active of {interval(float(r.endT - r.startT))}, {speedText(r)}, {clock(r.startT)} to {clock(r.endT)}"
   if r.tags.len > 0:
-    var tags = plain("     ")
+    var tags = plain("tags ")
     for k, t in r.tags:
       if k > 0:
         tags.add span(" ")
