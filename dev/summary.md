@@ -187,6 +187,7 @@ A suggested order, to discuss: **A** (the order, and positions; small to medium,
 4. C: which distances; for runs and walks too (other distances)?
 5. D: how a segment is made by hand.
 6. E: which periods (all time, this year, the last 12 months: calendar year or a year back?), and the rank at the
-   time beside the rank now.  Built (2026-12-03, dev/segments.md step 2): both, the year a calendar year where the rider
-   is, and the rank at the time beside them.
+   time beside the rank now.  Built (2026-12-03, dev/segments.md step 2): all time, the last 12 months back from now,
+   and the rank at the time beside them; no calendar year (the author: too close to the 12 months, and New Year means
+   little in the southern hemisphere).
 7. F: what is shown first, and how long a page may be.

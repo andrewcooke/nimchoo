@@ -29,7 +29,7 @@ proc place(rank, total: int): Option[Place] =
   some(Place(rank: rank, total: total))
 
 suite "segments: the places of an effort by period and at the time":
-  test "all time, this year, the last twelve months and at the time, among the rider's own efforts":
+  test "all time, the last twelve months and at the time, among the rider's own efforts":
     let s = fresh("periods")
     defer:
       s.close()
@@ -57,18 +57,18 @@ suite "segments: the places of an effort by period and at the time":
     let now = dateTime(2026, mJun, 15, zone = utc()).toTime
     let c = standings(s, rides[2], now, utc())
     check c.len == 2
-    check c[0].elapsed == 120 and c[0].places == [place(4, 4), place(2, 2), place(3, 3)]
+    check c[0].elapsed == 120 and c[0].places == [place(4, 4), place(3, 3)]
     check c[0].atTheTime == Place(rank: 3, total: 3)
       # (the lap after it had not happened)
-    check c[1].places == [place(1, 4), place(1, 2), place(1, 3)]
+    check c[1].places == [place(1, 4), place(1, 3)]
     check c[1].atTheTime == Place(rank: 1, total: 4)
     let a = standings(s, rides[0], now, utc())
-    check a.len == 1 and a[0].places == [place(3, 4), none(Place), none(Place)]
-      # (outside this year and the last twelve months: no place there)
+    check a.len == 1 and a[0].places == [place(3, 4), none(Place)]
+      # (outside the last twelve months: no place there)
     check a[0].atTheTime == Place(rank: 1, total: 1)
     check standings(s, ActivityId(99), now, utc()).len == 0
 
-  test "equal times share a place; the year begins where the rider is":
+  test "equal times share a place":
     let s = fresh("ties")
     defer:
       s.close()
@@ -77,18 +77,8 @@ suite "segments: the places of an effort by period and at the time":
     let rides = s.db.query(ActivityId, "select id from activity order by id")
     s.db.execute("insert into segment(length_m) values (1000)")
     s.db.climbOfLast(50.0, 5.0)
-    let newYear = at(2026, mJan, 1)
-    s.effort(rides[0], newYear - 3600, 60)
-      # 23:00 on 31 December in UTC, already the new year at UTC+2
-    s.effort(rides[1], newYear + 3600, 60)
+    s.effort(rides[0], at(2026, mJan, 1), 60)
+    s.effort(rides[1], at(2026, mFeb, 1), 60)
     let now = dateTime(2026, mJun, 15, zone = utc()).toTime
-    let east = newTimezone(
-      "UTC+2",
-      proc(t: Time): ZonedTime =
-        ZonedTime(time: t, utcOffset: -7200),
-      proc(t: Time): ZonedTime =
-        ZonedTime(time: t - initDuration(hours = 2), utcOffset: -7200),
-    )
-    check standings(s, rides[0], now, utc())[0].places[pdThisYear].isNone
-    check standings(s, rides[0], now, east)[0].places[pdThisYear] == place(1, 2)
-    check standings(s, rides[1], now, utc())[0].places[pdAllTime] == place(1, 2)
+    for ride in rides:
+      check standings(s, ride, now, utc())[0].places == [place(1, 2), place(1, 2)]

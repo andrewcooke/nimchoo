@@ -125,7 +125,6 @@ proc ridersOn*(
 type
   Period* = enum ## the efforts an effort is ranked among, by when they happened
     pdAllTime ## every one
-    pdThisYear ## since the first of January, where the user is
     pdTwelveMonths ## in the twelve months up to now
 
   Place* = object ## where an effort ranks: 1 for the fastest; equal times share a place
@@ -143,24 +142,21 @@ type
     tuple[
       segment: int64,
       startT, elapsed: float,
-      fasterAll, all, fasterYear, year, fasterTwelve, twelve, fasterThen, then: int,
+      fasterAll, all, fasterTwelve, twelve, fasterThen, then: int,
     ]
 
 proc standings*(
     st: Store, ride: ActivityId, now: Time, zone: Timezone
 ): seq[Standing] {.raises: [StoreError].} =
   ## The efforts of the ride, by segment and then in the order ridden, each with its places among the efforts of the
-  ## ride's rider on the segment (theirs, whoever asks): all time, this year and the last twelve months (where the rider
-  ## is: `zone`), and at the time.  One query for them all; a place is one more than the number of faster efforts.
+  ## ride's rider on the segment (theirs, whoever asks): all time, the last twelve months (back from now, where the
+  ## rider is: `zone`), and at the time.  One query for them all; a place is one more than the number of faster efforts.
   let here = now.inZone(zone)
-  let yearStart = dateTime(here.year, mJan, 1, zone = zone).toTime.toUnixFloat
   let twelveStart = (here - 1.years).toTime.toUnixFloat
   for r in st.db.query(
     StandingRow,
     """select e.segment_id, e.start_epoch, e.elapsed_s,
               sum(o.elapsed_s < e.elapsed_s), count(*),
-              sum(o.elapsed_s < e.elapsed_s and o.start_epoch >= :yearStart),
-              sum(o.start_epoch >= :yearStart),
               sum(o.elapsed_s < e.elapsed_s and o.start_epoch >= :twelveStart),
               sum(o.start_epoch >= :twelveStart),
               sum(o.elapsed_s < e.elapsed_s and o.start_epoch <= e.start_epoch),
@@ -173,7 +169,6 @@ proc standings*(
         group by e.segment_id, e.start_epoch
         order by e.segment_id, e.start_epoch""",
     ride = ride,
-    yearStart = yearStart,
     twelveStart = twelveStart,
   ):
     var s = Standing(
@@ -183,8 +178,6 @@ proc standings*(
       atTheTime: Place(rank: r.fasterThen + 1, total: r.then),
     )
     s.places[pdAllTime] = some(Place(rank: r.fasterAll + 1, total: r.all))
-    if r.startT >= yearStart:
-      s.places[pdThisYear] = some(Place(rank: r.fasterYear + 1, total: r.year))
     if r.startT >= twelveStart:
       s.places[pdTwelveMonths] = some(Place(rank: r.fasterTwelve + 1, total: r.twelve))
     result.add s

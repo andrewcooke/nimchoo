@@ -6,12 +6,12 @@ time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *wh
 
 ## The places of an effort by period and at the time (2026-12-03, dev/segments.md step 2)
 
-`segments/ranks.standings`: each effort of a ride with its place among its rider's efforts on the segment, all time, this
-year and the last 12 months (both: the author listed both, and they differ early in a year), and at the time (among the
-efforts up to its own start).  The periods are relative to now, as Strava's are, so a ride of an earlier year has no
-place in them; "this year" begins on the first of January where the rider is.  One query with a self-join on the
-segment, the counts of faster efforts in each period summed; not stored, so a ride imported later changes them.
-Among everyone's efforts is left until the summary wants it.
+`segments/ranks.standings`: each effort of a ride with its place among its rider's efforts on the segment, all time, in
+the last 12 months, and at the time (among the efforts up to its own start).  The 12 months are back from now, as
+Strava's are, so an older ride has no place there.  "This year" was built and dropped the same day: the author found it
+too close to the last 12 months, and its boundary, New Year, means little in the southern hemisphere.  One query with a
+self-join on the segment, the counts of faster efforts in each period summed; not stored, so a ride imported later
+changes them.  Among everyone's efforts is left until the summary wants it.
 
 ## Segments a package of their own, climbs a kind of them (2026-12-03, dev/segments.md step 1)
 
