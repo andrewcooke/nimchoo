@@ -6,7 +6,7 @@
 ## fatigue and form of the first selected model, the impulse of the selected activities), scaled from the lowest shown to
 ## the highest; `--detail N` says which months.
 
-import std/[options, sequtils, strformat, strutils, tables, times]
+import std/[options, sequtils, strformat, tables, times]
 import ../../core/[errors, extension, globals]
 import ../fit/time
 import ../subject/[subjects, views]
@@ -84,9 +84,9 @@ proc choose*(g: Globals, p: Params): Parsed[Chosen] =
     let shades = g.extensions.get(calendarShadePoint)
     let found = shades.filterIt(it.name == p.shade.get)
     if found.len == 0:
-      let names = shades.mapIt(it.name).join(", ")
       return problemWith[Chosen](
-        ~"there is no shade '{p.shade.get}' (the shades are {names})"
+        ~"there is no shade '{p.shade.get}' (the shades are " &
+          codeList(shades.mapIt(it.name)) & ~")"
       )
     chosen.shade = some(found[0])
   parsedOk(chosen)

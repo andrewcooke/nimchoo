@@ -268,12 +268,16 @@ four kinds of things go wrong, and each has one mechanism:
   (on its own it is `--from latest` for activities), and `landmarks --near` and `--at` read a point and a place's name with the same `near.parseSpot`.  in `--names` (activities and climbs) and `--climbs` a whole number
   that no name holds is the **number** of an activity or a climb (`nch activities --names 737`): a name that holds it wins.
 * **options describe themselves** (`util/args`: every option carries its names, value placeholder and help, which the compiler requires), and the option list of a command's usage is made from the descriptions, in the order the synopsis writes them (a piece's options together under its name: `usage.listed`) (`util/args/usage.nim`, wrapped to the terminal's width, `ui/live.helpWidth`: 120 when piped), so it cannot differ from what the parser accepts.  every command declares its **modes**, what may be given together, as the lines of its synopsis (`--edit NAME (--rename NEW | --auto)`: dev/parser.md, `core/modes`); the synopsis, tab completion and a page's address are made from them, and `parseModes` finds the mode and hands it to the command's `finish`.  a command's `parseArgs` gives a `Parsed[T]`: valid parameters (a variant on the action: a combination that means nothing cannot be represented), help asked for, or a problem.
-* **printing uses `std/strformat`** (`fmt"climb {id} has {n} efforts"`, `fmt"{x:.1f}km"`): the whole sentence is seen at
-  once and a name in the braces is checked when the program is compiled; `&` and `$` pieced together are easy to get
-  wrong (a missing space, the wrong variable).  decided 2026-11-09.  the rule: **all new printing (messages, lines,
-  table cells, file text) uses `fmt`**; **a file that imports `strformat` has all its existing printing converted to it**
-  in the same commit (and, when the change is small, the other files of its module).  `&` stays for joining pieces that
-  are actually built up (a list of parts, a path, a loop).  sql text is not printed: use `?` or an `Sql` (above).
+* **a line a person reads is written as markup, `~"..."`** (`~"climb {id} has {n} efforts"`, `~"{x:.1f}km"`: the same
+  braces and formats as `fmt`, checked when compiled, and styles; decided 2026-11-09 for `fmt`, 2026-12-03 for `~`, the
+  author: "my original expectation was that ~ would replace fmt").  **a sentence or a list is never made as a string and
+  then put in a line**: what goes into `{...}` is plain text, so styles in it are lost (a list of names that are typed is
+  `codeList`, each in `code`; a line is joined from lines).  a test refuses `plain(fmt` and `span(fmt`.  **`fmt` stays
+  for the text of one value** (`km()`, `duration()`, `dateText()`: one value, one style), **for messages**, which are
+  strings and one colour (failures, warnings, the question of `askDelete`, an exception's text: backticks round what is
+  typed), **for the log, and for text that is not for the terminal** (files, paths, names, keys).  `&` stays for
+  joining pieces that are actually built up (a list of parts, a path, a loop).  sql text is not printed: use an `Sql`
+  (above).
 
 ### output
 

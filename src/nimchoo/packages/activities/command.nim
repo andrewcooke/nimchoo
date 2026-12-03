@@ -303,7 +303,7 @@ proc numbersAsIds(
           id = n,
         ) > 0:
       result.ids.add int64(n)
-      notes.add plain(fmt"no activity name has '{t}': using activity {n}")
+      notes.add ~"no activity name has '{t}': using activity {n}"
     else:
       result.texts.add t
 
@@ -374,7 +374,7 @@ proc resolveScope(
       discard
   if usesPrevious(filters):
     let prev = previousSelected(st)
-    result.notes.add plain(fmt"previous: {activityText(prev.row, zone)}")
+    result.notes.add ~"previous: {activityText(prev.row, zone)}"
     env.anchors[rfPrevious] = some(anchorOf(st, prev.id, prev.row))
   # a place's name (the usage's steps): of the places it may mean, the first for which the steps from the filters to those
   # that use `latest` leave an activity (names/places.nim); two names are chosen one at a time, in the order given
@@ -395,7 +395,7 @@ proc resolveScope(
       raiseStore(
         "`latest` is the newest activity that meets the other criteria, and none does"
       )
-    result.notes.add plain(fmt"latest: {activityText(found.get.row, zone)}")
+    result.notes.add ~"latest: {activityText(found.get.row, zone)}"
     env.anchors[rfLatest] = some(anchorOf(st, found.get.id, found.get.row))
   for f in filters:
     result.filters.add resolveFilter(f, env)

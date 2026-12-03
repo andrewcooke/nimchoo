@@ -37,9 +37,10 @@ proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
   usageOf(commandName, headOptions, userSpec().argsDoc, room, intro, notes)
 
-const recalculated = " (what is worked out from it is worked out again)"
-  ## said when the FTHR or the zones change: the packages that work things out from them (`ff`) do it again, by
-  ## themselves
+func recalculated(): Line =
+  ## Said when the FTHR or the zones change: the packages that work things out from them (`ff`) do it again, by
+  ## themselves.
+  ~" (what is worked out from it is worked out again)"
 
 proc userLines*(
     st: Store, has: seq[UserHas], room: Room
@@ -116,21 +117,21 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       let n = p.add
       if st.db.lookupUser(n.name).isSome:
         return failure(g, "nch users", ~"there is a user called '{n.name}' already")
-      var said = fmt"made the user {n.name}"
+      var said = ~"made the user {n.name}"
       st.writing:
         addUser(st, n.name)
         let id = findUser(st, n.name)
         if n.makeDefault:
           setDefaultUser(st, id)
-          said.add ", the default"
+          said.add ~", the default"
         if n.fthr.isSome:
-          said.add fmt", with an FTHR of {n.fthr.get}"
+          said.add ~", with an FTHR of {n.fthr.get}"
           setFthr(st, id, n.fthr.get)
         if n.zones.isSome:
-          said.add fmt", with zones {showZones(n.zones.get)}"
+          said.add ~", with zones {showZones(n.zones.get)}"
           setZones(st, id, n.zones.get)
-      g.log.log(lvInfo, commandName, leSaved, said)
-      g.done(plain(said))
+      g.log.log(lvInfo, commandName, leSaved, said.text)
+      g.done(said)
       return exitOk
     of uaEdit:
       let e = p.edit
@@ -139,44 +140,44 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       if e.rename.isSome and st.db.lookupUser(e.rename.get).isSome:
         return
           failure(g, "nch users", ~"there is a user called '{e.rename.get}' already")
-      var said: seq[string]
+      var said: seq[Line]
       st.writing:
         case e.fthr.kind
         of ckSet:
           let old = fthrOf(st.db, id)
           setFthr(st, id, e.fthr.value)
-          said.add fmt"{e.name}: FTHR is {e.fthr.value}" &
-            (if old.isSome and old.get != e.fthr.value: recalculated else: "")
+          said.add ~"{e.name}: FTHR is {e.fthr.value}" &
+            (if old.isSome and old.get != e.fthr.value: recalculated()
+            else: @[])
         of ckClear:
           let old = fthrOf(st.db, id)
           clearFthr(st, id)
-          said.add fmt"{e.name}: FTHR forgotten" & (
-            if old.isSome: recalculated else: ""
-          )
+          said.add ~"{e.name}: FTHR forgotten" &
+            (if old.isSome: recalculated() else: @[])
         of ckKeep:
           discard
         case e.zones.kind
         of ckSet:
           let old = zonesOf(st.db, id)
           setZones(st, id, e.zones.value)
-          said.add fmt"{e.name}: zones are {showZones(e.zones.value)}" &
-            (if old != e.zones.value: recalculated else: "")
+          said.add ~"{e.name}: zones are {showZones(e.zones.value)}" &
+            (if old != e.zones.value: recalculated() else: @[])
         of ckClear:
           let old = zonesOf(st.db, id)
           clearZones(st, id)
-          said.add fmt"{e.name}: zones are the default, {showZones(defaultZones)}" &
-            (if old != defaultZones: recalculated else: "")
+          said.add ~"{e.name}: zones are the default, {showZones(defaultZones)}" &
+            (if old != defaultZones: recalculated() else: @[])
         of ckKeep:
           discard
         if e.makeDefault:
           setDefaultUser(st, id)
-          said.add fmt"{e.name} is now the default user"
+          said.add ~"{e.name} is now the default user"
         if e.rename.isSome:
           renameUser(st, id, e.rename.get)
-          said.add fmt"{e.name} is now called {e.rename.get}"
+          said.add ~"{e.name} is now called {e.rename.get}"
       for line in said:
-        g.log.log(lvInfo, commandName, leSaved, line)
-        g.done(plain(line))
+        g.log.log(lvInfo, commandName, leSaved, line.text)
+        g.done(line)
       return exitOk
   except StoreError as e:
     failure(g, "nch users", e.msg)

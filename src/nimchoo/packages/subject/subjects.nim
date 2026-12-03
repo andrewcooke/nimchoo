@@ -4,7 +4,7 @@
 ## the packages above it.  Each view names the subject it shows when it is not told (decided 2026-11-30: a plot is of one
 ## activity, a map and a calendar of the activities).
 
-import std/[options, sequtils, strutils]
+import std/[options, sequtils]
 import ../../core/[errors, extension, line]
 import ../../core/markup
 import ../util/args/args
@@ -79,6 +79,5 @@ func noSubject*(all: seq[Subject], asked: Option[string], view, default: string)
   ## `default`) is not one of them.
   if all.len == 0:
     return ~"no subject can be shown on {view}"
-  let names = all.mapIt(it.name).join(", ")
   let name = asked.get(default)
-  ~"no subject '{name}' (the subjects are {names})"
+  ~"no subject '{name}' (the subjects are " & codeList(all.mapIt(it.name)) & ~")"

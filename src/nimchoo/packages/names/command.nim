@@ -110,14 +110,11 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       let a = p.placed
       let at = resolved(st, a.at)
       addLandmark(st, a.name, at.pos.lon, at.pos.lat, a.radiusM)
-      let place =
-        if at.said.isSome:
-          fmt" ({at.said.get})"
-        else:
-          ""
-      let said = fmt"made the landmark {a.name.strip} at {positionText(at.pos)}{place}"
-      g.log.log(lvInfo, commandName, leSaved, said)
-      g.done(plain(said))
+      var said = ~"made the landmark {a.name.strip} at {positionText(at.pos)}"
+      if at.said.isSome:
+        said.add ~" ({at.said.get})"
+      g.log.log(lvInfo, commandName, leSaved, said.text)
+      g.done(said)
       return exitOk
     of laSearch, laNear, laAddPicked:
       let suggest = if p.action == laAddPicked: p.picked.suggestions else: p.suggest
@@ -154,10 +151,9 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           )
         let s = found[a.pick - 1]
         addLandmark(st, a.name, s.lon, s.lat, a.radiusM)
-        let said =
-          fmt"made the landmark {a.name.strip} at {s.name} ({positionText((lon: s.lon, lat: s.lat))})"
-        g.log.log(lvInfo, commandName, leSaved, said)
-        g.done(plain(said))
+        let said = ~"made the landmark {a.name.strip} at {s.name} ({positionText((lon: s.lon, lat: s.lat))})"
+        g.log.log(lvInfo, commandName, leSaved, said.text)
+        g.done(said)
         return exitOk
       if found.len == 0:
         g.show(

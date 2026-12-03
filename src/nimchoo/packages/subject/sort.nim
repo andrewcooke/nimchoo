@@ -85,8 +85,14 @@ func orderSql*(order: Sorting, tieBreak: TieBreak, backwards = false): Sql =
   result = result & tieBreak.mapIt(it.column & way(it.descending)).join(", ")
 
 func sortHelp(w: Words, keys: seq[SortKey], default: string): Line =
-  let each = keys.mapIt(fmt"{typed(it)} ({it.help})").join(", ")
-  ~"list the {w.things} in the order of the KEYs, the first counting most and each the better first: {each}.  The first is printed last, next to the prompt.  The default is `{default}`; with `--select`, the {w.selection} keeps the order"
+  var each: Line
+  for k, key in keys:
+    if k > 0:
+      each.add span(", ")
+    each.add ~"`{typed(key)}` ({key.help})"
+  ~"list the {w.things} in the order of the KEYs, the first counting most and each the better first: " &
+    each &
+    ~".  The first is printed last, next to the prompt.  The default is `{default}`; with `--select`, the {w.selection} keeps the order"
 
 template sortOption*(
     P: typedesc, w: Words, keys: seq[SortKey], default: string, offers: Completion

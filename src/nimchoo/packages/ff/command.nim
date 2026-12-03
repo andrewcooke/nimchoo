@@ -102,9 +102,9 @@ proc add(g: Globals, st: Session, a: Action[Model]): int {.raises: [StoreError].
     return failure(g, "nch ff", why.get)
   st.writing:
     discard insertModel(st.db, m)
-  let said = fmt"made the model {m.name}"
-  g.log.log(lvInfo, commandName, leSaved, said)
-  g.done(plain(said))
+  let said = ~"made the model {m.name}"
+  g.log.log(lvInfo, commandName, leSaved, said.text)
+  g.done(said)
   exitOk
 
 proc edit(g: Globals, st: Session, a: Action[Model]): int {.raises: [StoreError].} =
@@ -122,14 +122,11 @@ proc edit(g: Globals, st: Session, a: Action[Model]): int {.raises: [StoreError]
     return failure(g, "nch ff", why.get)
   st.writing:
     updateModel(st.db, old.get, m)
-  let again =
-    if sameImpulse(old.get, m):
-      ""
-    else:
-      " (its impulses will be worked out again when wanted)"
-  let said = fmt"changed the model {m.name}{again}"
-  g.log.log(lvInfo, commandName, leSaved, said)
-  g.done(plain(said))
+  var said = ~"changed the model {m.name}"
+  if not sameImpulse(old.get, m):
+    said.add ~" (its impulses will be worked out again when wanted)"
+  g.log.log(lvInfo, commandName, leSaved, said.text)
+  g.done(said)
   exitOk
 
 proc delete(

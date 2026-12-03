@@ -4,6 +4,16 @@ The finished tasks and the reasoning behind decisions, as TODO.md held them unti
 became open work only).  **Not current guidance**: names of commands, files and modules here are those of their
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.
 
+## Lines written as markup, `fmt` for values and messages (2026-12-03)
+
+The author found the keys in the help of `--sort` plain where they should be `code`: the list was joined with `fmt` and
+`join` into one string and put into a `~` line, where a value is plain text.  The rule of 2026-11-09 ("all printing uses
+`fmt`") was older than `~`, and the author had expected `~` to replace it.  So: a line a person reads is written with
+`~`, and a sentence or a list is never made as a string first (`codeList` for names that are typed: the subjects, the
+shades, the sort keys); `fmt` stays for one value's text, for messages (strings, one colour), the log and files.  The
+direct cases (`plain(fmt ...)`, six) and the done lines of `users`, `landmarks` and `ff` (a sentence made with `fmt`,
+logged and shown) were converted; a test refuses `plain(fmt` and `span(fmt`.
+
 ## The summary's tables split by the selection (2026-12-03)
 
 After trying the ranked blocks, the author split a table by the selection: its selected rows keep the tables' rank

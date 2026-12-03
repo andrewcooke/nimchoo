@@ -70,9 +70,9 @@ suite "subjects: choosing one by name, for every view":
     check findSubject(all, some("nothing"), "activities").isNone
   test "what is said when there is none is the same for every view":
     check noSubject(all, some("nothing"), "a map", "activities").plainText ==
-      "no subject 'nothing' (the subjects are activities, climbs)"
+      "no subject 'nothing' (the subjects are `activities`, `climbs`)"
     check noSubject(all, none(string), "a map", "things").plainText ==
-      "no subject 'things' (the subjects are activities, climbs)"
+      "no subject 'things' (the subjects are `activities`, `climbs`)"
       # (a view whose default is not there: said, not a crash)
     check noSubject(@[], none(string), "a calendar", "activities").plainText ==
       "no subject can be shown on a calendar"

@@ -273,7 +273,7 @@ func summaryLines*(inv: Inventory, room: Room, filter = PackageFilter()): seq[Li
       what.add ~"  Contributes to "
       what.add namedList(adds, styleName"code")
       what.add span(".")
-    rows.add @[pkg(p.name), plain(fmt"{p.depends.len}/{p.dependents.len}"), what]
+    rows.add @[pkg(p.name), ~"{p.depends.len}/{p.dependents.len}", what]
   result = ruled(@["package", "U/B", "meaning"], rows, room, right = {1})
   result.add plain("")
   for l in wrap("U/B: how many packages the package uses / is used by.", room.columns):

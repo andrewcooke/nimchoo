@@ -113,6 +113,14 @@ func plain*(text: string): Line =
   ## A line of text with no style.
   @[span(text)]
 
+func codeList*(names: openArray[string], between = ", "): Line =
+  ## Names that are typed (subjects, sort keys, shades), each as literal text (`code`), with plain text `between`: a
+  ## list is never joined into one string first, which would make it plain text in a line.
+  for k, n in names:
+    if k > 0:
+      result.add span(between)
+    result.add span(n, styleName(codeStyle))
+
 func width*(line: Line): int =
   ## Columns the line takes (one per character: wide characters are not counted as two).
   for s in line:

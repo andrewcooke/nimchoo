@@ -1,12 +1,11 @@
 ## The frame of the climbs on a calendar (`calendar/frames`): the days you went up a climb of the climbs selection, and a line
 ## that sums them up.
 
-import std/strformat
 import ../../core/[errors, extension, globals]
+import ../../core/markup
 import ../calendar/frames
 import ../db/statement
 import ../fit/time
-import ../ui/style
 import ../user/session
 import ./chosen
 import ../ui/units
@@ -27,7 +26,7 @@ proc makeCalendar(st: Session): CalendarData {.raises: [StoreError].} =
     result.marks.add UnixTime(t)
   let attempts = counted(result.marks.len, "attempt", "attempts")
   let selected = counted(climbs.len, "selected climb", "selected climbs")
-  result.summary = doneLine(plain(fmt"{attempts} on the {selected}"))
+  result.summary = doneLine(~"{attempts} on the {selected}")
 
 proc contribution*(): Contribution =
   ## The frame of the climbs, offered to the calendar.

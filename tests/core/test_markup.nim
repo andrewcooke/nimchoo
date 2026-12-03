@@ -1,3 +1,4 @@
+import ../support/sources
 import std/[sequtils, strutils, unittest]
 import nimchoo/core/errors
 import nimchoo/core/[line, theme]
@@ -155,3 +156,23 @@ suite "ui markup: ~, read when compiled":
     check not compiles(~"x }")
     check not compiles(~"x `y")
     check not compiles(~"<em x `y> z`")
+
+suite "ui markup: lines are written as markup":
+  test "no sentence is made with fmt and then made a line (its values would be plain text: write it with ~)":
+    var found: seq[string]
+    for s in sources("src"):
+      for n, line in s.text.splitLines.toSeq:
+        let code = line.strip
+        if code.startsWith("#"):
+          continue
+        for shape in ["plain(fmt", "plain fmt", "span(fmt", "plain(&\"", "span(&\""]:
+          if shape in code:
+            found.add s.path & ":" & $(n + 1)
+    check found.len == 0
+    if found.len > 0:
+      echo found.join("\n")
+  test "names that are typed, listed: each in code, plain text between":
+    let l = codeList(["map", "plot"])
+    check l.text == "map, plot"
+    check l.mapIt(it.styles.mapIt($it)) == @[@["code"], @[], @["code"]]
+    check codeList(newSeq[string]()).len == 0
