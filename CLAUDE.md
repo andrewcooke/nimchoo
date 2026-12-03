@@ -70,7 +70,7 @@ describing itself (packages, `--points`, `--graph`; `nch db` shows the tables, `
   `depends`, `fragments`, `commands`, `defines` (its extension points, each with a summary) and `contributes`.
 * `core/` is not a package: `errors`, `ids`, the `Package`, `CommandDecl` and `Fragment` types, `theme.nim` (what a theme says: `Globals` carries the one in force), `Globals` and the exit
   codes, the log, `ownership.nim`, `registry.nim` (the dependency order), `inventory.nim` (what `nch packages` shows),
-  `optdoc.nim` (`OptDoc`, what an option is), `ruled.nim` (every table: lines between the columns, a rule under the headings; a test refuses columns lined up any other way), `line.nim` (the styled line, and the style names the program uses), `markup.nim` (`~"..."`: styled text written as markup, read when compiled), `ask.nim` (the one question every confirmation is, with `-y`, and how a refusal ends), `modes.nim` (a command's modes: the lines of its synopsis, read once, dev/parser.md), `unitfix.nim` (a bare number's unit, confirmed) and `complete.nim` (what tab completion offers, from the options' descriptions).
+  `optdoc.nim` (`OptDoc`, what an option is), `ruled.nim` (every table: lines between the columns, a rule under the headings; a test refuses columns lined up any other way), `line.nim` (the styled line, and the style names the program uses), `markup.nim` (`~"..."`: styled text written as markup, read when compiled), `ask.nim` (the one question every confirmation is, with `-y`, and how a refusal ends), `keys.nim` (a key from the terminal, raw: the arrows, a resize), `modes.nim` (a command's modes: the lines of its synopsis, read once, dev/parser.md), `unitfix.nim` (a bare number's unit, confirmed) and `complete.nim` (what tab completion offers, from the options' descriptions).
 * **the registry**: `nimble registry` (run first by the other tasks) writes `src/nimchoo/registry.nim` from the packages
   found, in dependency order, with their documentation; it is checked in, and a test fails if it is stale.  a cycle, a
   missing dependency, a package or command name used twice, or a contribution to a point nobody defines stops the build.
@@ -125,10 +125,13 @@ describing itself (packages, `--points`, `--graph`; `nch db` shows the tables, `
   contribute (`map/frames`), chosen on its page (the browser remembers them; `--frames` says which files `--file` makes), `plot [SUBJECT]` draws the
   series over time that they contribute (`plot/frames`: `nch plot ff`, the fitness, fatigue and form of the selected models; `nch plot activity`, the altitude and channels of the selected rides, ticked on the page and overlaid from their starts, against time or distance), and `calendar [SUBJECT]` marks the days its frame gives (`calendar/frames`, one per
   subject), `--shade NAME` colouring the background by a value over time (`calendar/shades`: fitness, fatigue, form,
-  impulse; the theme's stops `NAME-0` ... `NAME-1`, else `default-0` ... `default-1`) and `--detail N` saying which months; the subjects are a registry (`subject/subjects`); each view names its default (`defaultSubject` of its command: plot, `activity`; map and calendar, `activities`).  a view is **live**: made
+  impulse; the theme's stops `NAME-0` ... `NAME-1`, else `default-0` ... `default-1`) and `--detail N` saying which months; the subjects are a registry (`subject/subjects`); each view names its default (`defaultSubject` of its command: plot, `activity`; map, calendar and summary, `activities`).  a view is **live**: made
   again from the data as they are on every request; the page is the default and `--file` writes the files only (the web
-  options are done once for every view: `web/view`).
-* **commands about things outside the database are singular**: `map`, `plot`, `calendar`, `fit`, `log`, `cache`, `db`; and `import`,
+  options are done once for every view: `web/view`).  `summary [SUBJECT]` is the view in the terminal: the selected things
+  one at a time, in the selection's order (the keys move), each with the sections the packages contribute
+  (`summary/sections`: a section reads once a thing, then gives up to three forms for a width; the view fits them to the
+  window: dev/summary.md, part F).
+* **commands about things outside the database are singular**: `map`, `plot`, `calendar`, `summary`, `fit`, `log`, `cache`, `db`; and `import`,
   which reads files into it.
 * nothing is kept for backward compatibility: there is one user.
 

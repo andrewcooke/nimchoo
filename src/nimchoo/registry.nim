@@ -35,6 +35,7 @@
 ## * `profiling <packages/util/profiling/package.html>`_ - Timers for finding out where a long job spends its time.
 ## * `selection <packages/selection/package.html>`_ - The selection: the activities that commands work on unless told otherwise.
 ## * `subject <packages/subject/package.html>`_ - Subjects: what the views are views of (the activities, the climbs).
+## * `summary <packages/summary/package.html>`_ - A subject's selected things one at a time, in the terminal, with what the packages say of each.
 ## * `tags <packages/tags/package.html>`_ - Tags: small labels on activities ("bike:cotic", "sport:cycling:road"), to choose them by.
 ## * `templating <packages/text/templating/package.html>`_ - Page templates: text with `{{tags}}` filled in from values.
 ## * `themes <packages/themes/package.html>`_ - The themes in the cache, and which theme is in force.
@@ -70,6 +71,7 @@ import ./packages/near/package as pkgNear
 import ./packages/plot/package as pkgPlot
 import ./packages/selection/package as pkgSelection
 import ./packages/subject/package as pkgSubject
+import ./packages/summary/package as pkgSummary
 import ./packages/tags/package as pkgTags
 import ./packages/text/fold/package as pkgFold
 import ./packages/text/templating/package as pkgTemplating
@@ -124,6 +126,8 @@ other views (`climbs`, `map`, `calendar`) take the selection.
   offered to `plot/frames`.
 * **The inside of an activity** (`activityframes.nim`): a second subject, `activity`, whose things are the selected
   activities one by one, and its frames on the axis of one activity: the altitude (`altitude`), and each channel (`channels`).
+* **A section of the summary** (`summarysection.nim`): the ride (its times, speed and tags), offered to `summary/sections`;
+  the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
 * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).""",
       path: "src/nimchoo/packages/activities/",
     ),
@@ -244,7 +248,8 @@ Contributes to `importer/after` (`imported.nim`): the climbs of the new activiti
 
 **The climbs are a subject** (`subject.nim`, display step 6): each user has a climbs selection (`climb_selection`,
 `chosen.nim`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
-`calendarframe.nim`).""",
+`calendarframe.nim`).  The climbs of a ride are a section of the summary of an activity (`summarysection.nim`, to
+`summary/sections`): the selected climbs first, the ride's time on each and its rank.""",
       path: "src/nimchoo/packages/climbs/",
     ),
     Registered(
@@ -543,6 +548,26 @@ Also the steps of a search that involve a subject's selection (`steps.nim`): the
 and what every view does with the subjects and their frames (`views.nim`: choosing them, the usage's table, the stop
 when the selection is empty).""",
       path: "src/nimchoo/packages/subject/",
+    ),
+    Registered(
+      name: "summary",
+      package: pkgSummary.package,
+      summary:
+        "A subject's selected things one at a time, in the terminal, with what the packages say of each.",
+      doc:
+        """A subject's selected things one at a time, in the terminal, with what the packages say of each.
+
+`nch summary [SUBJECT]` shows the things of the selection in its kept order (`activities --sort ... --select`), one at a
+time: a title (the thing as its subject says it), then its sections, each at the level of detail the window has room
+for (one line, a few, in full: `layout`), in the order of their names.  The keys move through the selection (right,
+space or Enter, left; `q`), and the page is laid out again when the window is resized.  `--full`, and output that is not
+a terminal, print every section in full for every thing.
+
+The summary is a view and knows no subject: it defines the point `summary/sections` (`sections.nim`), to which the
+packages that know a subject contribute what they show of one of its things (`activities`: the ride; `climbs`: its
+climbs), and reads the subjects from `subject/subjects`.  A section reads once a thing and gives its forms for a width;
+what is shown is the section's, how and where the view's (dev/summary.md, part F).""",
+      path: "src/nimchoo/packages/summary/",
     ),
     Registered(
       name: "tags",

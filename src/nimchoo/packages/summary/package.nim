@@ -1,0 +1,35 @@
+## A subject's selected things one at a time, in the terminal, with what the packages say of each.
+##
+## `nch summary [SUBJECT]` shows the things of the selection in its kept order (`activities --sort ... --select`), one at a
+## time: a title (the thing as its subject says it), then its sections, each at the level of detail the window has room
+## for (one line, a few, in full: `layout`), in the order of their names.  The keys move through the selection (right,
+## space or Enter, left; `q`), and the page is laid out again when the window is resized.  `--full`, and output that is not
+## a terminal, print every section in full for every thing.
+##
+## The summary is a view and knows no subject: it defines the point `summary/sections` (`sections.nim`), to which the
+## packages that know a subject contribute what they show of one of its things (`activities`: the ride; `climbs`: its
+## climbs), and reads the subjects from `subject/subjects`.  A section reads once a thing and gives its forms for a width;
+## what is shown is the section's, how and where the view's (dev/summary.md, part F).
+
+import ../../core/[extension, manifest]
+import ./[command, sections]
+
+const package* = Package(
+  depends: @["args", "db", "subject", "user"],
+  commands: @[
+    CommandDecl(
+      name: command.commandName,
+      summary: "a subject's selected things (by default the activities) one at a time",
+      run: command.run,
+      args: command.args,
+      head: command.headOptions,
+    )
+  ],
+  defines: @[
+    pointDecl(
+      summarySectionPoint,
+      summary =
+        "the sections of a summary, contributed by the packages that know a subject: what they show of one of its things, at up to three levels of detail",
+    )
+  ],
+)

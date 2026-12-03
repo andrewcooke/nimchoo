@@ -7,9 +7,7 @@
 ## The terminal and the key are parameters, so that a test can drive it.
 
 import std/[options, terminal]
-import ./[globals, line, markup]
-when defined(posix):
-  import std/[posix, termios]
+import ./[globals, keys, line, markup]
 
 {.push raises: [].}
 
@@ -20,28 +18,6 @@ type YesOrNo* = enum ## what the command line says to every question
 
 type KeyReader* = proc(): Option[char] {.raises: [].}
   ## One key from the terminal (none: the input ended).
-
-proc readKey*(): Option[char] =
-  ## One key from the terminal, with no Enter and no echo; the terminal is put back as it was, whatever happens.  Ctrl-C
-  ## comes as a key (the signal is off while waiting) so that it is an answer, not the end of the program with the terminal
-  ## left as it was set.
-  var saved: Termios
-  if tcGetAttr(0, addr saved) != 0:
-    return none(char)
-  var raw = saved
-  raw.c_lflag = raw.c_lflag and not (ICANON or ECHO or ISIG)
-  raw.c_cc[VMIN] = 1.char
-  raw.c_cc[VTIME] = 0.char
-  if tcSetAttr(0, TCSANOW, addr raw) != 0:
-    return none(char)
-  try:
-    var c: char
-    if read(0, addr c, 1) == 1:
-      result = some(c)
-    else:
-      result = none(char)
-  finally:
-    discard tcSetAttr(0, TCSANOW, addr saved)
 
 proc ask*(
     g: Globals,

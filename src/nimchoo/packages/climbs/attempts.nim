@@ -28,6 +28,7 @@ import ../user/session
 
 type
   Attempt* = object ## One pass of the user over a climb.
+    activityId*: ActivityId
     activity*: ActivityInfo
     elapsed*: float ## seconds, gate to gate
     rank*, total*: int ## the personal rank: 1 for the fastest of the user's own attempts
@@ -86,7 +87,7 @@ type
     ]
   AttemptRow =
     tuple[
-      sectorId, startT: int64,
+      sectorId, activityId, startT: int64,
       sport: string,
       distanceM: Option[float],
       activeS: float,
@@ -128,7 +129,7 @@ proc summaries*(st: Session, ids: seq[int64]): seq[Summary] {.raises: [StoreErro
   for r in st.db.query(
     AttemptRow,
     sqlOf(
-      "select e.sector_id, a.start_epoch, " & sportSql() & ", a.distance_m, " &
+      "select e.sector_id, a.id, a.start_epoch, " & sportSql() & ", a.distance_m, " &
         activeSql() & """,
               nullif(a.start_place, ''), nullif(a.name, ''), e.elapsed_s,
               a.id in """
@@ -155,6 +156,7 @@ proc summaries*(st: Session, ids: seq[int64]): seq[Summary] {.raises: [StoreErro
       name: r.name,
     )
     sums.mustMut(r.sectorId).attempts.add Attempt(
+      activityId: ActivityId(r.activityId),
       activity: info,
       elapsed: r.elapsed,
       selected: r.selected,

@@ -29,7 +29,7 @@ type
     label*: string ## what the user reads: "2026-11-21 09:21 El Toyo and back"
 
   PickList* = proc(st: Session): seq[Pick] {.nimcall, raises: [StoreError].}
-    ## The things of the user's selection of the subject, the newest first.
+    ## The things of the user's selection of the subject, in its order (kept with it, else the newest first).
 
   Prepare* = proc(st: Session): seq[Line] {.nimcall, raises: [StoreError].}
     ## What a frame (or a shade) needs written before it is made, in a transaction of its own, and what to say of it (ff's

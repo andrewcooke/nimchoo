@@ -21,6 +21,7 @@ import
   ./core/test_theme,
   ./core/test_globals,
   ./core/test_ask,
+  ./core/test_keys,
   ./core/test_unitfix,
   ./core/test_modes,
   ./near/test_distance,
@@ -45,6 +46,7 @@ import
   ./altitude/
     [test_blend, test_ensure, test_fill, test_profile, test_stored, test_terraintiles]
 import ./subject/[test_sort, test_steps, test_subjects, test_views]
+import ./summary/[test_command as summaryCommand, test_layout]
 import ./util/zip/test_zipbytes
 import ./util/zip/test_gzipbytes
 import ./util/zip/test_fuzz as zipFuzz

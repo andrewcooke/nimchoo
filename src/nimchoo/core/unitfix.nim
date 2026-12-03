@@ -11,7 +11,7 @@
 ## `askUnit` takes whether there is a terminal and where an answer comes from, so that a test can drive it.
 
 import std/[options, os, strformat, strutils, terminal]
-import ./[ask, globals, line, markup]
+import ./[ask, globals, keys, line, markup]
 
 {.push raises: [].}
 

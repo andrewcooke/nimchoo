@@ -4,6 +4,19 @@ The finished tasks and the reasoning behind decisions, as TODO.md held them unti
 became open work only).  **Not current guidance**: names of commands, files and modules here are those of their
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.
 
+## `nch summary`: the view, with the ride and its climbs (2026-12-03)
+
+The summary's part F, first step (dev/summary.md, F 1-21): the `summary` package, its point `summary/sections` (a
+section reads once a thing and gives up to three forms, `seq[Line]`, for a width: what is shown is the section's, how and
+where the view's), the fitting of the forms to the window (`layout`, pure), the page redrawn from the top of the window
+with the keys (`core/keys`: raw input, the arrows read whole, a resize as a key by `SIGWINCH` interrupting the read, so no
+flag is kept; `core/ask` reads its key with it too), and `--full` (also when the output is not a terminal).  Two sections:
+`ride` (`activities`) and `climbs` (`climbs`: every climb of the ride, the selected first, its time and personal rank, at
+level 3 the user's best).  The title is the standard line of an activity (`importer/describe`), and the things of a
+subject come in the selection's kept order (`activities/subject.pickActivities`: the `activities` subject has them now,
+and the plot's `activity` shares them, so the plot's list is in that order too, its first ticked).  The sections are in
+the order of their names until `--sections`.
+
 ## The heart-rate zones the user's, not each model's (2026-12-03)
 
 The summary's part F, points 8 and 15 (dev/summary.md): the zones describe the person, beside the FTHR, so time in zones

@@ -118,6 +118,18 @@ to what the data say.
 16. **The title line** is a field of the subject's registration (`subject/subjects.Subject`): how to describe one of its
     things in a line; `summary` asks the subject (it is not a section).
 17. **Three levels** for now; the author will iterate over the details later.
+18. **A section's contract** (2026-12-03): its *read* (once an activity, from the database) gives a closure holding what it
+    read, typed only inside the section; called with the width (a hint), the closure gives up to three *forms*, one a
+    level, each a `seq[Line]` (or none).  What is shown is the section's; how and where is the view's: it chooses the
+    levels, stacks the sections, cuts a line wider than the window (so a section that ignores the hint cannot break the
+    page), pads, redraws, and handles the keys and the window's size.
+19. **The title** is the subject's pick label (`subject.Pick`: what `nch plot activity` lists), with the sport and the
+    distance added, for every view.  The picks come in the selection's kept order (part A), for every view.
+20. **Keys** are read by `core/keys` (a key type: the arrows, a character, a resize; `core/ask` uses it too: in `core`
+    because `ask` is).  The page is
+    redrawn in place; on `q` the last page stays, the prompt below it.
+21. **The first sections**: `ride` (`activities`: distance, times, speed, tags), `climbs` (`climbs`); then `impulse` and
+    `zones` (`ff`); then `--sections` in the profile.
 
 **To build, as each is ready** (which sections exist, not their order on the page):
 

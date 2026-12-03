@@ -37,6 +37,7 @@ suite "globals: nothing writes to the terminal behind the theme's back":
       "core/globals.nim", # (`say` itself)
       "completion.nim", # (the completion script and the words offered: for the shell)
       "ui/live.nim", # (the live display: its lines are drawn in the theme)
+      "summary/screen.nim", # (the summary's page: its lines are drawn in the theme)
       "ui/interrupt.nim", # (a newline after Ctrl-C)
       "util/zip/zipchild.nim", # (a child process's report to its parent)
       "importer/batch.nim", # (the profiling report, for developers)

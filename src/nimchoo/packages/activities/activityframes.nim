@@ -1,6 +1,6 @@
 ## The inside of an activity, as a subject (`activity`, beside `activities`): its altitude and its channels (heart rate,
 ## speed, ...) over its own time, offered to `plot/frames` on the axis of one activity.  The things to show are the selected
-## activities, one by one (`pickActivities`, the newest first): the page ticks the newest, and overlays those ticked, each
+## activities, one by one (`subject.pickActivities`, in the selection's order): the page ticks the first, and overlays those ticked, each
 ## from its start.  A line breaks at the ride's breaks of the kinds over time (`timeBreaks`: manual, carried, pause, as
 ## the import stored them in `ride_break`), so that a pause is a gap; not at a blink (noise) nor at a GPS error (nothing
 ## is missing in time).  A frame is made for each channel of the list (`channels/kinds.nim`), so a channel added there is
@@ -20,8 +20,9 @@ import ../channels/[cadence, kinds, stored]
 import ../db/[sqltext, statement]
 import ../fit/time
 import ../geo/geo
-import ../importer/[describe, stretch, track]
+import ../importer/[stretch, track]
 import ../plot/frames
+import ./subject
 import ../selection/selection
 import ../subject/subjects
 import ../tags/sport
@@ -29,21 +30,6 @@ import ../../core/markup
 import ../user/session
 
 {.push raises: [].}
-
-proc pickActivities(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
-  ## The selected activities, the newest first, each with when it started and what it is called.
-  let zone = local()
-  for (id, start, place, name) in st.db.query(
-    (int64, int64, Option[string], Option[string]),
-    sqlOf(
-      "select a.id, a.start_epoch, nullif(a.start_place, ''), nullif(a.name, '') from activity a where a.id in "
-    ) & selectedSql(st.userId) & " order by a.start_epoch desc, a.id desc",
-  ):
-    let where = whereText(place, name)
-    let label =
-      dateTimeText(UnixTime(start), zone) & (if where.len > 0: " " & where
-      else: "")
-    result.add Pick(id: id, start: start, label: label)
 
 proc selected(st: Session): int {.raises: [StoreError].} =
   selectedCount(st)

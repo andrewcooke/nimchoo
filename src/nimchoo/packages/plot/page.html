@@ -39,7 +39,7 @@
   // value that is NaN breaks a line (a pause).
   const frames = {{{frames}}};
   const axis = '{{axis}}';
-  const picks = {{{picks}}};     // for axis 'activity': the activities to tick, the newest first ({ id, start, label })
+  const picks = {{{picks}}};     // for axis 'activity': the activities to tick, in the selection's order ({ id, start, label })
   const day = 86400000;
   const panels = document.getElementById('panels');
   const info = document.getElementById('info');
@@ -453,7 +453,7 @@
   }
   hideAxisBox();
 
-  // the activities to tick (not remembered: which they are changes with the selection); the newest is ticked at first
+  // the activities to tick (not remembered: which they are changes with the selection); the first is ticked at first
   const pickList = document.getElementById('picks');
   for (const p of picks) {
     const label = document.createElement('label');

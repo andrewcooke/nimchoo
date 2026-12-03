@@ -26,11 +26,16 @@
 ##   offered to `plot/frames`.
 ## * **The inside of an activity** (`activityframes.nim`): a second subject, `activity`, whose things are the selected
 ##   activities one by one, and its frames on the axis of one activity: the altitude (`altitude`), and each channel (`channels`).
+## * **A section of the summary** (`summarysection.nim`): the ride (its times, speed and tags), offered to `summary/sections`;
+##   the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
 ## * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).
 
 import ../../core/[extension, manifest]
 import
-  ./[activityframes, calendarframe, command, criterion, mapframes, plotframes, subject]
+  ./[
+    activityframes, calendarframe, command, criterion, mapframes, plotframes, subject,
+    summarysection,
+  ]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[
@@ -38,6 +43,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     calendarframe.contribution(),
     calendarframe.days(),
     calendarframe.shade(),
+    summarysection.contribution(),
   ] & mapframes.contributions() & plotframes.contributions() &
     activityframes.contributions()
 
@@ -45,7 +51,7 @@ const package* = Package(
   depends: @[
     "altitude", "args", "bundle", "cache", "calendar", "channels", "db", "fit", "fold",
     "geo", "importer", "lookup", "near", "map", "ff", "names", "plot", "selection",
-    "subject", "tags", "ui", "user",
+    "subject", "summary", "tags", "ui", "user",
   ],
   commands: @[
     CommandDecl(

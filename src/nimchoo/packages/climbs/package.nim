@@ -19,18 +19,21 @@
 ##
 ## **The climbs are a subject** (`subject.nim`, display step 6): each user has a climbs selection (`climb_selection`,
 ## `chosen.nim`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
-## `calendarframe.nim`).
+## `calendarframe.nim`).  The climbs of a ride are a section of the summary of an activity (`summarysection.nim`, to
+## `summary/sections`): the selected climbs first, the ride's time on each and its rank.
 
 import ../../core/[extension, manifest]
 import ../activities/criterion
 import ../importer/after
-import ./[calendarframe, command, criterion, imported, mapframes, subject]
+import
+  ./[calendarframe, command, criterion, imported, mapframes, subject, summarysection]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[
     contribute(activityCriterion, climbCriterion),
     contribute(afterImport, workNewClimbs),
     subject.contribution(),
+    summarysection.contribution(),
     calendarframe.contribution(),
   ] & mapframes.contributions()
 
@@ -38,7 +41,7 @@ const package* = Package(
   depends: @[
     "activities", "altitude", "args", "bundle", "calendar", "db", "fit", "fold", "geo",
     "importer", "lookup", "map", "names", "near", "profiling", "selection", "subject",
-    "tags", "ui", "user",
+    "summary", "tags", "ui", "user",
   ],
   fragments: @[
     fragment("001-schema.sql"),
