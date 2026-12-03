@@ -6,7 +6,8 @@
 ##
 ## The start (date and time), the sport (with the sub-sport if verbose), the distance, the active time, then where it
 ## started and what it is called, joined by " / " (and, if verbose, the path of the file it came from).  No space between
-## a number and its unit.  `activityCells` gives the parts, to be lined up in the columns of a table; `activityLine` one line.
+## a number and its unit.  `activityCells` gives the parts as the cells of a table (under `activityHeadings`: the units in the
+## headings); `activityLine` one line, with the units.
 ## Pure.
 
 import std/[options, times]
@@ -61,14 +62,17 @@ proc dateTimeText*(startT: UnixTime, zone: Timezone): string =
   ## "2020-08-14 06:01", in the time zone.
   startT.toTime.inZone(zone).format("yyyy-MM-dd HH:mm")
 
+const activityHeadings* = @["start", "sport", "distance_km", "active", "place / name"]
+  ## the headings of the columns `activityCells` gives (and "path" if verbose)
+
 proc activityCells*(a: ActivityInfo, zone: Timezone, verbose: bool): seq[string] =
-  ## The parts of an activity, to be lined up in columns: start, sport, distance, active time, place / name; with the
-  ## path last if verbose.
+  ## The parts of an activity as the cells of a table (`activityHeadings`): start, sport, distance (without its unit, as
+  ## a table column carries its unit in its heading), active time, place / name; with the path last if verbose.
   result = @[
     dateTimeText(a.startT, zone),
     sportText(a.sport, a.subSport, verbose),
     if a.distanceM.isSome:
-      km(a.distanceM.get)
+      kmNumber(a.distanceM.get)
     else:
       notRecorded,
     interval(a.activeS),
@@ -80,7 +84,12 @@ proc activityCells*(a: ActivityInfo, zone: Timezone, verbose: bool): seq[string]
 proc activityLine*(a: ActivityInfo, zone: Timezone, verbose = false): string =
   ## The activity on one line: "2020-08-14 06:01  cycling  36.7km 1h41m  Providencia / Lo Barnechea and back".
   let c = activityCells(a, zone, verbose)
-  result = c[0] & "  " & c[1] & "  " & c[2] & " " & c[3]
+  let distance =
+    if a.distanceM.isSome:
+      km(a.distanceM.get)
+    else:
+      notRecorded
+  result = c[0] & "  " & c[1] & "  " & distance & " " & c[3]
   if c[4].len > 0:
     result.add "  " & c[4]
   if verbose and c[5].len > 0:

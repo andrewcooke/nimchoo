@@ -28,7 +28,7 @@ suite "importer: saying an activity":
   test "the cells, to be lined up":
     check activityCells(ride(), zone, false) ==
       @[
-        "2020-08-14 06:01", "cycling", "36.7km", "1h41m",
+        "2020-08-14 06:01", "cycling", "36.7", "1h41m",
         "Providencia / Lo Barnechea and back",
       ]
     check activityCells(ride(), zone, true)[1] == "cycling/road" and

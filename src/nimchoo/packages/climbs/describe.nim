@@ -4,7 +4,8 @@
 ##     Cerro San Luis₄  4 0.5km +89m 17.8%
 ##
 ## Its name (as shown, with the number among those that share it), its category, its length, its gain and its gradient.
-## No space between a number and its unit.  `climbCells` gives the parts, to be lined up in the columns of a table;
+## No space between a number and its unit.  `climbCells` gives the parts as the cells of a table, under `climbHeadings`: the
+## units in the headings, the numbers bare (a table column carries its unit in its heading);
 ## Pure.
 
 import std/[options, strutils]
@@ -25,12 +26,16 @@ func gradientText*(percent: float): string =
   ## "17.8%".
   formatFloat(percent, ffDecimal, 1) & "%"
 
+const climbHeadings* = @["climb", "cat", "length_km", "gain_m", "gradient_pct"]
+  ## the headings of the columns `climbCells` gives
+
 func climbCells*(c: ClimbInfo): seq[string] =
-  ## The parts of a climb, to be lined up in columns: name, category, length, gain, gradient.
+  ## The parts of a climb as the cells of a table (`climbHeadings`): name, category, length, gain, gradient, the numbers
+  ## without their units ("0.5", "+89", "17.8").
   @[
     c.name,
     c.category.get(notRecorded),
-    km(c.lengthM),
-    gainText(c.gainM),
-    gradientText(c.gradient),
+    kmNumber(c.lengthM),
+    "+" & $int(c.gainM + 0.5),
+    formatFloat(c.gradient, ffDecimal, 1),
   ]

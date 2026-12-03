@@ -220,16 +220,12 @@ proc summaryLines*(
   ## climb, the fastest first; those of the selected rides in the selection's colour and, where `room.marked` (there is no
   ## colour), in brackets.
   let header =
-    if everyone:
-      @[
-        "climb", "cat", "length", "gain", "gradient", "riders", "fastest", "by", "you",
-        "",
-      ]
-    else:
-      @[
-        "climb", "cat", "length", "gain", "gradient", "best", "best selected", "rank",
-        "attempts", "",
-      ]
+    climbHeadings & (
+      if everyone:
+        @["riders", "fastest", "by", "you", ""]
+      else:
+        @["best", "best selected", "rank", "attempts", ""]
+    )
   var cells: seq[seq[string]]
   for s in rows:
     var tail: seq[string]

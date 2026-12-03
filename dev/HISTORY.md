@@ -4,6 +4,18 @@ The finished tasks and the reasoning behind decisions, as TODO.md held them unti
 became open work only).  **Not current guidance**: names of commands, files and modules here are those of their
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.
 
+## Units in the headings of tables, not in their cells (2026-12-03)
+
+Asked while designing the summary's tables (dev/summary.md, F 22, which will right-align columns of numbers by
+themselves): a unit repeated in every cell is noise, and a cell such as `5.5km` is not a number to line up.  So a
+column of numbers says its unit in its heading, as the database's columns do (`distance_km`, `gain_m`, `gradient_pct`,
+`from_km`, `radius_km`), and its cells are bare numbers (`ui/units.kmNumber`).  Durations and sizes keep their units,
+which vary from row to row (`22m00s`, `4h41m`; `12.3MB`).  The climbs' headings are written once beside their cells
+(`climbs/describe.climbHeadings`), as are the activities' (`importer/describe.activityHeadings`); the near copies of
+`nch climbs --duplicates`, which had no headings and so lost their units, now have them.  The guard is in `core/ruled`:
+a right-aligned cell (a column of numbers) that is a number with a unit (`unitInCell`) is a Defect, so a table written
+the old way fails its first test.  Sentences keep the units after the numbers.
+
 ## `nch summary`: the view, with the ride and its climbs (2026-12-03)
 
 The summary's part F, first step (dev/summary.md, F 1-21): the `summary` package, its point `summary/sections` (a

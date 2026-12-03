@@ -14,7 +14,6 @@ import ../util/lookup/lookup
 import ../db/store
 import ../../core/errors
 import ./[describe, display, match, overlap, report]
-import ../ui/units
 
 {.push raises: [].}
 
@@ -150,13 +149,13 @@ func duplicateLines*(groups: seq[Group], room: Room): seq[Line] =
           gainM: m.gainM,
           gradient: m.gradient,
         )
-      ) &
-        @[
-          fmt"{m.unique}/" & counted(m.efforts, "effort", "efforts") & " unique",
-          (if m.retired: "retired" else: ""),
-        ]
+      ) & @[fmt"{m.unique}/{m.efforts}", (if m.retired: "retired" else: "")]
     result.add ruled(
-      newSeq[string](cells[0].len), cells, room, indent = 2, right = {2, 3, 4, 5}
+      climbHeadings & @["unique / efforts", ""],
+      cells,
+      room,
+      indent = 2,
+      right = {2, 3, 4, 5},
     )
     for m in g.members:
       if m.hideable and not m.retired:

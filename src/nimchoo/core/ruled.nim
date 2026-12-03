@@ -17,6 +17,21 @@ import ./line
 const minLastWidth* = 30
   ## the last column is never narrower than this, however narrow the width
 
+const cellUnits = ["km/h", "km", "m", "%", "bpm", "W"]
+  ## the units that belong in a heading, not after a number in a cell (durations, "4h41m", and sizes, "12.3MB", carry
+  ## their own: their units vary from row to row)
+
+func unitInCell*(cell: string): bool =
+  ## Whether a cell is a number followed by a unit of `cellUnits` ("5.5km", "+89m", "7.4%"): the unit belongs in the
+  ## heading (`distance_km`), as in the database's columns.
+  var k = 0
+  if k < cell.len and cell[k] in {'+', '-'}:
+    inc k
+  let digits = k
+  while k < cell.len and (cell[k].isDigit or cell[k] == '.'):
+    inc k
+  k > digits and cell[k ..^ 1] in cellUnits
+
 type RuledLine* = tuple[row: int, line: Line]
   ## a line of a table and the row it shows (-1: the headings or the rule under them)
 
@@ -42,6 +57,10 @@ func ruledRows*(
   ## apart.
   doAssert header.len > 0 and rows.allIt(it.len == header.len), "a cell for each column"
   doAssert rowStyles.len in [0, rows.len], "styles for every row, or none"
+  for r in rows:
+    for k in right:
+      doAssert k >= r.len or not unitInCell(r[k].text),
+        "the unit of " & r[k].text & " belongs in its heading"
   let headed = header.anyIt(it.width > 0) # (no headings: no line for them, and no rule)
   let all = (if headed: @[header] else: @[]) & rows
   let first = (if headed: -1 else: 0) # (the row the first of `all` is)

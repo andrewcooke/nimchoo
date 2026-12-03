@@ -89,7 +89,7 @@ proc table*(rows: seq[ListRow], zone: Timezone, verbose: bool, room: Room): seq[
   ## is, and every line is one column further in.
   if rows.len == 0:
     return
-  var header = @["start", "sport", "distance", "active", "place / name"]
+  var header = activityHeadings
   if verbose:
     header.add ["tags", "path"]
   const first = 2 # the distance column; the active time follows (`right` below)

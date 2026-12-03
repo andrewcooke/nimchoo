@@ -47,7 +47,7 @@ proc forms(cs: seq[ClimbOnRide], width: int, zone: Timezone): Forms =
       @[]
   )
   for (level, full) in [(1, false), (2, true)]:
-    var header = @["climb", "cat", "length", "gain", "gradient", "time", "rank"]
+    var header = climbHeadings & @["time", "rank"]
     if full:
       header.add "best"
     result[level] = some(

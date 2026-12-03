@@ -39,6 +39,21 @@ suite "ruled tables":
     let narrow = ruledLines(@["a", "b"], @[@["x", "word ".repeat(30).strip]], 5)
     check narrow[2].runeLen >= minLastWidth
 
+suite "ruled tables: units in the headings":
+  test "a number with its unit is refused in a column of numbers; durations and sizes carry theirs":
+    for cell in ["5.5km", "+89m", "7.4%", "21.8km/h", "154bpm", "-3m"]:
+      check unitInCell(cell)
+    for cell in [
+      "5.5", "+89", "4h41m", "22m00s", "90s", "12.3MB", "1 of 3", "-", "km", "Ride 5km"
+    ]:
+      check not unitInCell(cell)
+    expect AssertionDefect:
+      discard ruledLines(@["distance", "x"], @[@["5.5km", "a"]], 80, right = {0})
+    check ruledLines(@["distance_km", "x"], @[@["5.5", "a"]], 80, right = {0})[2] ==
+      "        5.5 │ a"
+    check ruledLines(@["name", "x"], @[@["100km", "a"]], 80)[2] == "100km │ a"
+      # (a column of text says what it holds: a tag may be "100km")
+
 suite "ruled tables: cells in styles":
   test "a styled cell in a table: the text is that of the plain table, the style kept":
     let lines =

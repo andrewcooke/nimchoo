@@ -140,12 +140,7 @@ func sectorLines*(rows: seq[SectorRow], room: Room): seq[Line] =
   for s in rows:
     cells.add climbCells(climbOf(s.name, s.category, s.lengthM, s.gainM, s.gradient)) &
       @[$s.efforts, (if s.manual: "manual" else: "")]
-  ruled(
-    @["climb", "cat", "length", "gain", "gradient", "efforts", ""],
-    cells,
-    room,
-    right = {2, 3, 4, 5, 6},
-  )
+  ruled(climbHeadings & @["efforts", ""], cells, room, right = {2, 3, 4, 5, 6})
 
 # --- the display while the climbs are worked out
 

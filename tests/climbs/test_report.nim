@@ -66,8 +66,8 @@ suite "climbs report: the lines":
     check lines[0].startsWith("climb") and "length" in lines[0] and "efforts" in lines[
       0
     ] and "best" notin lines[0]
-    check cellsOf(lines[2])[1 .. 4] == @["HC", "14.9km", "+1109m", "7.4%"] and
-      cellsOf(lines[3])[1 .. 4] == @["3", "4.9km", "+245m", "5.0%"]
+    check cellsOf(lines[2])[1 .. 4] == @["HC", "14.9", "+1109", "7.4"] and
+      cellsOf(lines[3])[1 .. 4] == @["3", "4.9", "+245", "5.0"]
     check lines[2].endsWith("manual") and lines[3].endsWith("0")
     let named = sectorLines(
       @[
