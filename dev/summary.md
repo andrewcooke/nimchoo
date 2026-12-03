@@ -102,6 +102,14 @@ to what the data say.
 12. **What is not worked out is worked out before drawing** (climbs, impulses), with progress, through the views' `prepare`.
 13. The order with no list in the profile: the sections by name (the title line is not one).
 
+**Open details** (small; ask the author rather than guess):
+
+* The options of `nch users --edit` for the zones and the list of sections (`--zones A,B,C,D,E` and `--sections NAME...`?).
+* Moving the zones out of `ff`: `ff --zones` goes, each model's impulse reads the user's zones; it changes `ff`'s and
+  `user`'s fragments, so a squash and a rebuild (say what will differ and how to rebuild).
+* The title line: a new field of the subject's registration (`subject/subjects.Subject`), so `summary` asks the subject.
+* Three levels (one line, a few lines, in full) is a proposal, with examples; the number is to confirm.
+
 **To build, as each is ready** (which sections exist, not their order on the page):
 
 * climbs (`climbs`), zones (from the profile, the package to decide), the impulse with fitness,
