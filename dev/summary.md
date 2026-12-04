@@ -120,7 +120,8 @@ to what the data say.
     things in a line; `summary` asks the subject (it is not a section).
 17. **Three levels** for now; the author will iterate over the details later.  (Replaced by point 22.)
 18. **A section's contract** (2026-12-03): its *read* (once an activity, from the database) gives a closure holding what it
-    read, typed only inside the section; called with the width (a hint), the closure gives its block (point 22).  What is
+    read, typed only inside the section; called with the width (a hint), the closure gives its block (point 22; the width
+    went in point 23).  What is
     shown is the section's; how and where is the view's: it chooses the lines by rank, stacks the sections, cuts a line
     wider than the window (so a section that ignores the hint cannot break the page), redraws, and handles the keys and
     the window's size.  (Built first with three forms, one a level, replacing each other; the author found a table all or
@@ -157,6 +158,13 @@ to what the data say.
       headings with the first row placed.  Open: a table where nothing can be selected (zones, totals) would always come
       after the asides; perhaps such a table should rank as selected, or say so (an `em` heading?).  To be settled with
       a use for it.
+23. **A section's forms** (2026-12-04): the width went from a section's contract, which it contradicted (for a section to
+    decide by the width it would have to lay out its block, the view's work).  A section's *read* gives the forms of its
+    block instead, widest first, each a closure that makes it when called (most have one).  The view shows the first form
+    whose lines, drawn whole, are as wide as the window at most, and asks for the next only when one is too wide (again
+    on a resize: a list, not an iterator, so that it can go back); none fitting, the last, cut as before.  The efforts
+    give a compact form: no headings, no lines between the columns (`<tc ...>`, `ruled`'s one exception), each climb in
+    fewer cells (`Farellones₃ HC 14.5km/+1052m/7.2% 1h41m00s 1/11 1/9 -`).
 
     The lines are placed rank by rank, each round-robin across the sections in the user's order (one line, or a table's
     first heading and row, a section a round), a line that does not fit skipped (its section keeps its turn); what is

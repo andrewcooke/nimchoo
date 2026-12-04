@@ -1,6 +1,6 @@
-import std/[sequtils, unittest]
+import std/[sequtils, strutils, unicode, unittest]
 import nimchoo/core/[line, markup]
-import nimchoo/packages/summary/[blocks, layout]
+import nimchoo/packages/summary/[blocks, layout, sections]
 
 func shown(name: string, lines: seq[Line]): Shown =
   Shown(name: name, pieces: blockOf(lines))
@@ -118,3 +118,38 @@ suite "summary: fitting the window":
     let ss =
       @[shown("a", @[~"<em a>", plain("0123456789")]), shown("b", @[~"<hide b>"])]
     check full(title, ss, room(6)).texts == @["title", "", "a", "0123456789", "", "b"]
+
+suite "summary: a section's forms":
+  let wideForm = @[~"<em efforts>", ~"<th name | gain/m>", ~"<tr Farellones | +1052>"]
+  let compactForm = @[~"<em efforts>", ~"<tc Farellones | +1052m>"]
+
+  test "a compact table: no headings, a space between its columns, lined up":
+    let ps = blockOf(@[~"<tc a | 1>", ~"<tc bbb | 22>"])
+    check page(title, @[Shown(name: "x", pieces: ps)], wide, 10).texts ==
+      @["title", "", "a    1", "bbb 22"]
+
+  test "how wide a block is when nothing is cut or wrapped":
+    check naturalWidth(blockOf(wideForm), false) == "Farellones │ gain/m".runeLen
+    check naturalWidth(blockOf(compactForm), false) == "Farellones +1052m".len
+    check naturalWidth(blockOf(@[plain("x".repeat(200))]), false) == 200
+
+  test "the first form that fits the width is shown, the next made only if it does not":
+    var made: seq[int]
+    let forms = @[
+      Form(
+        proc(): seq[Line] =
+          made.add 0
+          wideForm
+      ),
+      Form(
+        proc(): seq[Line] =
+          made.add 1
+          compactForm
+      ),
+    ]
+    check chosen(forms, room(80))[1].compact == false and made == @[0]
+    made = @[]
+    check chosen(forms, room(17))[1].compact and made == @[0, 1]
+    made = @[]
+    check chosen(forms, room(5))[1].compact and
+      made == @[0, 1] # (none fits: the last, to be cut)

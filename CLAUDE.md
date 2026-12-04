@@ -70,7 +70,7 @@ describing itself (packages, `--points`, `--graph`; `nch db` shows the tables, `
   `depends`, `fragments`, `commands`, `defines` (its extension points, each with a summary) and `contributes`.
 * `core/` is not a package: `errors`, `ids`, the `Package`, `CommandDecl` and `Fragment` types, `theme.nim` (what a theme says: `Globals` carries the one in force), `Globals` and the exit
   codes, the log, `ownership.nim`, `registry.nim` (the dependency order), `inventory.nim` (what `nch packages` shows),
-  `optdoc.nim` (`OptDoc`, what an option is), `ruled.nim` (every table: lines between the columns, a rule under the headings; a test refuses columns lined up any other way), `line.nim` (the styled line, and the style names the program uses), `markup.nim` (`~"..."`: styled text written as markup, read when compiled), `ask.nim` (the one question every confirmation is, with `-y`, and how a refusal ends), `keys.nim` (a key from the terminal, raw: the arrows, a resize), `modes.nim` (a command's modes: the lines of its synopsis, read once, dev/parser.md), `unitfix.nim` (a bare number's unit, confirmed) and `complete.nim` (what tab completion offers, from the options' descriptions).
+  `optdoc.nim` (`OptDoc`, what an option is), `ruled.nim` (every table: lines between the columns, a rule under the headings; a test refuses columns lined up any other way; the one exception is a compact table, no headings and a space between its columns, for a form of a summary's section that must fit a narrow window: decided 2026-12-04), `line.nim` (the styled line, and the style names the program uses), `markup.nim` (`~"..."`: styled text written as markup, read when compiled), `ask.nim` (the one question every confirmation is, with `-y`, and how a refusal ends), `keys.nim` (a key from the terminal, raw: the arrows, a resize), `modes.nim` (a command's modes: the lines of its synopsis, read once, dev/parser.md), `unitfix.nim` (a bare number's unit, confirmed) and `complete.nim` (what tab completion offers, from the options' descriptions).
 * **the registry**: `nimble registry` (run first by the other tasks) writes `src/nimchoo/registry.nim` from the packages
   found, in dependency order, with their documentation; it is checked in, and a test fails if it is stale.  a cycle, a
   missing dependency, a package or command name used twice, or a contribution to a point nobody defines stops the build.
@@ -130,7 +130,8 @@ describing itself (packages, `--points`, `--graph`; `nch db` shows the tables, `
   options are done once for every view: `web/view`).  `summary [SUBJECT]` is the view in the terminal: the selected things
   one at a time, in the selection's order (the keys move), each with the sections the packages contribute
   (`summary/sections`: a section reads once a thing, then gives a block of lines in the markup, ranked by their styles,
-  tables in `<th ...>`/`<tr ...>`; the view places what fits, rank by rank round the sections: dev/summary.md, F 22).
+  tables in `<th ...>`/`<tr ...>` (or compact, `<tc ...>`), in one or more forms, widest first; the view shows the first form
+  that fits the window's width and places what fits of it, rank by rank round the sections: dev/summary.md, F 22 and 23).
 * **commands about things outside the database are singular**: `map`, `plot`, `calendar`, `summary`, `fit`, `log`, `cache`, `db`; and `import`,
   which reads files into it.
 * nothing is kept for backward compatibility: there is one user.

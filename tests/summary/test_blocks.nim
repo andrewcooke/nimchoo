@@ -44,6 +44,14 @@ suite "summary: a section's block":
     let ps = blockOf(@[~"<tr a | 1>", plain("note"), ~"<tr b | 2>"])
     check ps.mapIt(it.kind) == @[bkTable, bkLine, bkTable]
     check ps[0].headings.len == 0 and ps[2].rows.mapIt(it.texts) == @[@["b", "2"]]
+  test "tc lines side by side are a compact table, without headings; a tr after them starts another":
+    let ps = blockOf(@[~"<tc a | 1>", ~"<select <tc b | 2>>", ~"<tr c | 3>"])
+    check ps.mapIt(it.kind) == @[bkTable, bkTable]
+    check ps[0].compact and ps[0].headings.len == 0 and
+      ps[0].rows.mapIt(it.texts) == @[@["a", "1"], @["b", "2"]]
+    check ps[0].unitRanks == @[otherRank, selectedRank]
+    check not ps[1].compact
+    check blockOf(@[rowLine(@[plain("x"), plain("y")], compact = true)])[0].compact
   test "headings and rows made from lists read back as written":
     let ps = blockOf(
       @[headingsLine(@["a", "b"]), rowLine(@[plain("x|y"), ~"<em 2>"], selected = true)]

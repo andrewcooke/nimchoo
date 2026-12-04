@@ -40,7 +40,7 @@ proc lines(r: Ride, zone: Timezone): seq[Line] =
 
 proc read(
     st: Session, ext: Extensions, id: int64
-): Option[Drawn] {.nimcall, raises: [StoreError].} =
+): seq[Form] {.nimcall, raises: [StoreError].} =
   let got = st.db.queryOne(
     tuple[startT, endT: int64, distanceM: Option[float], activeS: float, tags: string],
     "select a.start_epoch, a.end_epoch, a.distance_m, " & activeSql() &
@@ -50,7 +50,7 @@ proc read(
     id = id,
   )
   if got.isNone:
-    return none(Drawn)
+    return @[]
   let r = got.get
   let ride = Ride(
     startT: r.startT,
@@ -60,10 +60,10 @@ proc read(
     tags: r.tags.splitWhitespace,
   )
   let zone = local()
-  some(
-    proc(width: int): seq[Line] =
+  @[
+    proc(): seq[Line] =
       lines(ride, zone)
-  )
+  ]
 
 proc contribution*(): Contribution =
   ## The ride, offered to the summary of the activities.

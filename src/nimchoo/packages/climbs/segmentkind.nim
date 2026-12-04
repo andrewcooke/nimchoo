@@ -28,7 +28,12 @@ proc describeClimbs(
     let climb = climbOf(
       names.getOrDefault(r.id, unnamed), r.category, r.lengthM, r.gainM, r.gradient
     )
-    result.add Described(id: r.id, cells: climbCells(climb), selected: r.id in picked)
+    result.add Described(
+      id: r.id,
+      cells: climbCells(climb),
+      compact: compactClimbCells(climb),
+      selected: r.id in picked,
+    )
   result.sort(
     proc(a, b: Described): int =
       cmp(b.selected, a.selected)

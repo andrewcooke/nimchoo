@@ -6,7 +6,11 @@
 ##     activities │ a day is marked when ...
 ##
 ## The lines are box-drawing characters, which the theme draws in its `lineStyle` wherever they are (`theme.nim`).  A cell
-## is a styled line (`line.nim`: a command's name in `code`), wrapped by words like text.
+## is a styled line (`line.nim`: a command's name in `code`), wrapped by words like text.  The one exception is a
+## *compact* table, for where a table must fit a narrow window (a form of a section of the summary): no headings, and
+## a space between its columns, which are lined up all the same:
+##
+##     Farellones₃      HC 14.5km/+1052m/7.2% 1h41m00s 1/11 1/9  -
 ## Pure: the room to lay out in is given (`line.Room`: how wide, and whether literal text is drawn with backticks there).
 
 import std/[sequtils, strutils, unicode]
@@ -44,6 +48,7 @@ func ruledRows*(
     rowStyles: seq[seq[StyleName]] = @[],
     narrow = 0,
     alternate = true,
+    compact = false,
 ): seq[RuledLine] =
   ## The table, `indent` spaces in, as styled lines, each with the row it shows: every column but the last as wide as its
   ## widest cell (and its heading), or wrapped to `narrow` if that is not 0; those in `right` aligned to the right (the last
@@ -56,7 +61,8 @@ func ruledRows*(
   ## is unless it says otherwise), every other row of a band is inside `alt` (`line.alternated`):
   ## rows told apart.  A band is a run of rows side by side with the same `rowStyles` (the selected rows, the others), and
   ## each alternates from its own first row, so a selected row is always in the selection's colour (`alt+select` on
-  ## every other one) and the selection still stands out.
+  ## every other one) and the selection still stands out.  A `compact` table has no headings and a space between its
+  ## columns (the module's documentation).
   doAssert header.len > 0 and rows.allIt(it.len == header.len), "a cell for each column"
   doAssert rowStyles.len in [0, rows.len], "styles for every row, or none"
   for r in rows:
@@ -64,6 +70,7 @@ func ruledRows*(
       doAssert k >= r.len or not unitInCell(r[k].text),
         "the unit of " & r[k].text & " belongs in its heading"
   let headed = header.anyIt(it.width > 0) # (no headings: no line for them, and no rule)
+  doAssert not (compact and headed), "a compact table has no headings"
   let all = (if headed: @[header] else: @[]) & rows
   let first = (if headed: -1 else: 0) # (the row the first of `all` is)
   func cellLines(cell: Line): seq[Line] =
@@ -77,7 +84,7 @@ func ruledRows*(
     for k in 0 ..< r.high:
       for l in cellLines(r[k]):
         widths[k] = max(widths[k], l.drawnWidth(room))
-  const between = " │ " # (what follows each column but the last)
+  let between = (if compact: " " else: " │ ") # (what follows each column but the last)
 
   var column = indent
   for k in 0 ..< header.high:

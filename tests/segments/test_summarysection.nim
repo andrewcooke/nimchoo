@@ -16,10 +16,14 @@ proc fresh(name: string): Session =
 
 let section = extensions.get(summarySectionPoint).filterIt(it.name == "efforts")[0]
 
+proc forms(s: Session, ride: ActivityId): seq[seq[Line]] =
+  section.read(s, extensions, int64(ride)).mapIt(it())
+
 proc drawn(s: Session, ride: ActivityId): Option[seq[Line]] =
-  let d = section.read(s, extensions, int64(ride))
-  if d.isSome:
-    some(d.get()(100))
+  ## The first form, the tables.
+  let f = s.forms(ride)
+  if f.len > 0:
+    some(f[0])
   else:
     none(seq[Line])
 
@@ -78,6 +82,14 @@ suite "segments: the efforts of a ride in the summary":
     check slowest[6].styles == @["bronze"] and slowest[7].styles.len == 0
       # (alone then: no medal)
     check s.drawn(rides[0]).get[0].text == "efforts 1: 1 bronze"
+    let compact = s.forms(rides[2])
+    check compact.len == 2
+    let pieces = blockOf(compact[1])
+    check pieces[0].line.text == "efforts 1: 1 gold" and pieces[1].kind == bkTable and
+      pieces[1].compact and pieces[1].headings.len == 0
+    check pieces[1].rows[0].mapIt(it.text) ==
+      @["Cuesta", "3", "1.5km/+120m/8.0%", "1m20s", "1/3", "1/3", "1/3"]
+    check pieces[1].rows[0][4].styles == @["gold"]
   test "a retired segment is not shown; a ride with no efforts has no section":
     let s = fresh("retired")
     defer:

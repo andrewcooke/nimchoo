@@ -1,5 +1,5 @@
 ## What a page of the summary holds: the title, then what fits of the sections' blocks (`blocks`), each piece where its
-## section wrote it.  Pure: the blocks and the size of the window are given.
+## section wrote it.  The blocks and the size of the window are given.
 ##
 ## Fitting (dev/summary.md, F 22): the pieces are placed rank by rank, each rank round-robin across the sections in the
 ## user's order: a section's turn places its next part of the rank (a line, or a row of a table: the headings come with
@@ -9,11 +9,15 @@
 ## rows are added).  Blank lines with no style (and the one between two sections) are placed only when everything else
 ## is; blank lines side by side are one.  The sections with nothing shown end the page in a line of their names (in
 ## `bad`), room for which is kept while any is left out.  Every line but a table's is cut to the width (a table's last
-## column is wrapped).  `full` is everything, for output that is read after (`--full`, a pipe).
+## column is wrapped).  `full` is everything, for output that is read after (`--full`, a pipe).  Pure, but for `chosen`,
+## which makes the forms it needs.
+##
+## A section gives its block in one or more forms, widest first (`sections.Form`): the first whose lines are all as
+## wide as the window at most, drawn whole (`naturalWidth`), is shown, else the last (`chosen`).
 
 import std/[sequtils, strutils]
 import ../../core/[line, markup, ruled]
-import ./blocks
+import ./[blocks, sections]
 
 {.push raises: [].}
 
@@ -33,10 +37,37 @@ func tableLines(p: Piece, placed: seq[bool], room: Room): seq[Line] =
     else:
       newSeq[Line](p.rows[0].len)
   for l in ruledRows(
-    headings, p.rows, room, right = numberColumns(p.rows), rowStyles = p.rowStyles
+    headings,
+    p.rows,
+    room,
+    right = numberColumns(p.rows),
+    rowStyles = p.rowStyles,
+    compact = p.compact,
   ):
     if l.row < 0 or placed[l.row]:
       result.add l.line
+
+func naturalWidth*(pieces: seq[Piece], marked: bool): int =
+  ## How wide the pieces are when nothing is cut or wrapped: the widest line, every row of a table placed.
+  let unlimited = Room(columns: high(int) div 2, marked: marked)
+  for p in pieces:
+    case p.kind
+    of bkLine:
+      result = max(result, p.line.drawnWidth(unlimited))
+    of bkBlank:
+      discard
+    of bkTable:
+      for l in tableLines(p, p.rows.mapIt(true), unlimited):
+        result = max(result, l.drawnWidth(unlimited))
+
+proc chosen*(forms: seq[Form], room: Room): seq[Piece] =
+  ## Of a section's forms (widest first; one at least), the first that fits the room's width drawn whole, else the last:
+  ## each made only if those before it do not fit.
+  doAssert forms.len > 0
+  for f in forms:
+    result = blockOf(f())
+    if naturalWidth(result, room.marked) <= room.columns:
+      return
 
 func assembled(
     title: Line, sections: seq[Shown], placed: Placed, room: Room, cut: bool

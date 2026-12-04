@@ -89,6 +89,19 @@ suite "ruled tables: the only tables":
     if found.len > 0:
       echo "columns lined up by hand (use core/ruled.nim): ", found.join(", ")
 
+suite "ruled tables: compact":
+  test "no headings, a space between the columns, lined up, numbers to the right":
+    let ls = ruledRows(
+      newSeq[Line](3),
+      @[@["Farellones", "HC", "1/11"], @["Cuesta", "3", "12/40"]].mapIt(
+        it.mapIt(plain(it))
+      ),
+      Room(columns: 80),
+      right = {2},
+      compact = true,
+    )
+    check ls.mapIt(it.line.text) == @["Farellones HC  1/11", "Cuesta     3  12/40"]
+
 suite "ruled tables: alternate":
   test "with alternate, every other row is inside alt, all through":
     let ls = ruled(

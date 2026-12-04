@@ -39,7 +39,10 @@ const
   headingsStyle* = "th"
     ## a table's headings written in markup (`<th climb | gain/m>`): not drawn, read into cells (`summary/blocks`)
   rowStyle* = "tr" ## a table's row written in markup (`<tr Farellones | +1211>`)
-  tableStyles* = [headingsStyle, rowStyle]
+  compactRowStyle* = "tc"
+    ## a row of a compact table written in markup (`<tc Farellones | 14.5km/+1052m/7.2%>`): no headings, no lines
+    ## (`ruled.ruledRows(compact)`)
+  tableStyles* = [headingsStyle, rowStyle, compactRowStyle]
   cellEnd* = "|"
     ## (the style of the empty span that a `|` inside `th` or `tr` leaves in the markup's line, between two cells)
 

@@ -49,10 +49,10 @@ proc lines(cs: seq[ClimbOnRide], zone: Timezone): seq[Line] =
 
 proc read(
     st: Session, ext: Extensions, id: int64
-): Option[Drawn] {.nimcall, raises: [StoreError].} =
+): seq[Form] {.nimcall, raises: [StoreError].} =
   let ids = climbsOfActivities(st, @[ActivityId(id)])
   if ids.len == 0:
-    return none(Drawn)
+    return @[]
   let picked = chosenClimbs(st).toHashSet
   var cs: seq[ClimbOnRide]
   for k, s in summaries(st, ids): # (in the order of `ids`)
@@ -71,16 +71,16 @@ proc read(
       bestStart: int64(best.activity.startT),
     )
   if cs.len == 0:
-    return none(Drawn)
+    return @[]
   cs.sort(
     proc(a, b: ClimbOnRide): int =
       cmp(b.selected, a.selected)
   ) # (stable: the biggest first within each)
   let zone = local()
-  some(
-    proc(width: int): seq[Line] =
+  @[
+    proc(): seq[Line] =
       lines(cs, zone)
-  )
+  ]
 
 proc contribution*(): Contribution =
   ## The climbs of a ride, offered to the summary of the activities.

@@ -12,7 +12,7 @@ import ../subject/[subjects, views]
 import ../db/store
 import ../user/session
 import ../util/args/[args, usage]
-import ./[blocks, layout, params, screen, sections]
+import ./[layout, params, screen, sections]
 
 {.push raises: [].}
 
@@ -112,17 +112,19 @@ func title*(p: Pick, at, count: int): Line =
 
 proc readSections(
     st: Session, c: Chosen, id: int64
-): seq[(string, Drawn)] {.raises: [StoreError].} =
-  ## What each section has to show of the thing `id` (those with nothing left out), read in one transaction.
+): seq[(string, seq[Form])] {.raises: [StoreError].} =
+  ## The forms of what each section has to show of the thing `id` (those with nothing left out), read in one
+  ## transaction.
   st.reading:
     for s in c.sections:
-      let d = s.read(st, c.extensions, id)
-      if d.isSome:
-        result.add (s.name, d.get)
+      let forms = s.read(st, c.extensions, id)
+      if forms.len > 0:
+        result.add (s.name, forms)
 
-proc shownAt(drawn: seq[(string, Drawn)], width: int): seq[Shown] =
-  for (name, d) in drawn:
-    result.add Shown(name: name, pieces: blockOf(d(width)))
+proc shownAt(drawn: seq[(string, seq[Form])], room: Room): seq[Shown] =
+  ## Each section in the form that fits the room (`layout.chosen`).
+  for (name, forms) in drawn:
+    result.add Shown(name: name, pieces: chosen(forms, room))
 
 proc fullLines*(
     st: Session, c: Chosen, picks: seq[Pick], room: Room
@@ -132,7 +134,7 @@ proc fullLines*(
     if i > 0:
       result.add plain("")
     let drawn = readSections(st, c, p.id)
-    result.add full(title(p, i, picks.len), drawn.shownAt(room.columns), room)
+    result.add full(title(p, i, picks.len), drawn.shownAt(room), room)
 
 proc browse(
     g: Globals, st: Session, c: Chosen, picks: seq[Pick]
@@ -145,19 +147,15 @@ proc browse(
     endScreen(resizing)
   var at = 0
   var read = -1
-  var drawn: seq[(string, Drawn)]
+  var drawn: seq[(string, seq[Form])]
   while true:
     if read != at:
       drawn = readSections(st, c, picks[at].id)
       read = at
     let (width, height) = windowSize()
+    let room = Room(columns: width, marked: marked)
     drawPage(
-      page(
-        title(picks[at], at, picks.len),
-        drawn.shownAt(width),
-        Room(columns: width, marked: marked),
-        height - 1,
-      ),
+      page(title(picks[at], at, picks.len), drawn.shownAt(room), room, height - 1),
       paint,
     )
     let step = stepOf(nextKey(), at, picks.len)
