@@ -31,7 +31,7 @@ When something here is done, delete it (in the same commit).  Design steps are d
 
 ## Independent, any time
 
-* **Themes: which style wins a tie** (dev/themes.md, built 2026-12-04): decide between outer and inner (`nch --ties`),
+* **Themes: which style wins a tie** (dev/themes.md, built 2026-12-04): decide which end a tie drops (`nch --drop-on-tie`),
   then remove the switch or move it into the theme; make `alt` change the background if that looks better; and once the
   log has shown which ties happen, a test that the built-in themes draw those stacks without one.
 

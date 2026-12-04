@@ -107,7 +107,7 @@ suite "ui theme: nested rules and ties":
     check t.ties("select", "code") ==
       @[Tie(stack: "select+code", property: prFg, winner: some("select"))]
     var inner = t
-    inner.ties = twInner
+    inner.dropOnTie = tdOuter
     check inner.look("select", "code").fg == rgb(255, 0, 0)
     check inner.ties("select", "code")[0].winner == some("code")
     check $t.ties("select", "code")[0] == "select+code: fg from select (a tie)"

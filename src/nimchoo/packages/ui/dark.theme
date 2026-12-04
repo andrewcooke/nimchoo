@@ -4,7 +4,7 @@
 # reverse=yes|no (foreground and background swapped).  What a rule leaves out it does not touch.
 # A selector is style names joined by +, in any order: select+em is text inside both.  The line with no name is the base,
 # around all text.  Where rules give a property equally (code and select both give fg, in <select <code ...>>, and there
-# is no select+code), one style is dropped and the rest decide (`nch --ties`), and it is logged (`nch log`).
+# is no select+code), one style is dropped and the rest decide (`nch --drop-on-tie`), and it is logged (`nch log`).
 # A colour is #rrggbb, terminal (the terminal's own), one of the sixteen of the terminal's palette (red, bright-red ...),
 # or a reference to a rule above: code.fg, .fg (the base's), (select+em).bg.  A #rrggbb colour has components r g b h s v,
 # each 0-1 (code.fg.s), and COLOUR{...} changes them in turn: code.fg{v=v^2,h=h+0.1}, #a0a0c0{s=em.fg.v} (+ - * / ^ and

@@ -25,16 +25,16 @@ type Head* = object ## The options before the command name.
   g: Globals
   help, version, config: bool
   theme: Option[string] ## `--theme`
-  ties: TieWinner ## `--ties`
+  dropOnTie: TieDrop ## `--drop-on-tie`
   install: Option[Shell] ## `--install-completion`
 
-func takeTies(p: var Head, value: string): Problem =
-  ## `--ties outer|inner`.
+func takeDrop(p: var Head, value: string): Problem =
+  ## `--drop-on-tie inner|outer`.
   try:
-    p.ties = parseEnum[TieWinner](value)
+    p.dropOnTie = parseEnum[TieDrop](value)
     fine
   except ValueError:
-    refuse(~"`--ties` is outer or inner, not '{value}'")
+    refuse(~"`--drop-on-tie` is inner or outer, not '{value}'")
 
 func takeShell(p: var Head, value: string): Problem =
   ## `--install-completion [SHELL]`.
@@ -87,11 +87,11 @@ func headSpec*(): Spec[Head] =
       ),
       custom(
         Head,
-        ["--ties"],
+        ["--drop-on-tie"],
         "SIDE",
-        ~"which style wins where the theme's rules give a property equally, as `<select <code ...>>` when both give the colour and there is no rule `select+code`: `outer` or `inner` (default: outer; each such tie is logged once, see `nch log`)",
-        completion = Completion(kind: ckWords, words: @["outer", "inner"]),
-        body = takeTies(p, value),
+        ~"where the theme's rules give a property equally, as `<select <code ...>>` when both give the colour and there is no rule `select+code`, which style is dropped, so that the other decides: `inner` or `outer` (default: inner; each such tie is logged once, see `nch log`)",
+        completion = Completion(kind: ckWords, words: @["inner", "outer"]),
+        body = takeDrop(p, value),
       ),
       optionalValue(
         Head,
@@ -116,7 +116,7 @@ proc usageText*(room: Room): seq[Line] =
   ## The usage: the options every command takes, and the commands.
   usageOf(
     "usage: nch " & hoDbAndUser.headText &
-      " [--offline] [--theme NAME] [--ties SIDE] COMMAND [ARGS]",
+      " [--offline] [--theme NAME] [--drop-on-tie SIDE] COMMAND [ARGS]",
     room,
     options = headSpec().docs,
     notes = @[~"for help on a specific command: `nch COMMAND --help`"],
@@ -157,7 +157,7 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
   g.width = [some(helpWidth(stdout)), some(helpWidth(stderr))]
   let chosen = loadTheme(cacheDir(), head.theme)
   g.theme = chosen.theme
-  g.theme.ties = head.ties
+  g.theme.dropOnTie = head.dropOnTie
   g.ties = TieLog()
   if chosen.warning.isSome:
     g.warn chosen.warning.get
