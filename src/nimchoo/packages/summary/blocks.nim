@@ -53,12 +53,15 @@ func cellsOf(
     line: Line, style: string
 ): tuple[cells: seq[Line], outer: seq[StyleName]] =
   ## The cells of a `th` or `tr` line, and the styles round it (`<select <tr ...>>`); in each cell the styles inside it.
+  ## A table's line is all row: text outside its style is a bug in the section that wrote it.
   let mark = anyStyle(style)
   var cell: Line
   for s in line:
     let at = s.styles.find(mark)
     if at < 0:
-      continue # (text outside the table's style: not part of it)
+      doAssert s.text.len == 0,
+        "text outside the table's row: `" & s.text & "` beside <" & style & " ...>"
+      continue
     if result.cells.len == 0 and cell.len == 0:
       result.outer = s.styles[0 ..< at]
     let inner = s.styles[at + 1 ..^ 1]

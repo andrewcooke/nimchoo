@@ -52,6 +52,11 @@ suite "summary: a section's block":
     check ps[0].unitRanks == @[otherRank, selectedRank]
     check not ps[1].compact
     check blockOf(@[rowLine(@[plain("x"), plain("y")], compact = true)])[0].compact
+  test "text beside a table's row on its line is a bug, not dropped":
+    expect AssertionDefect:
+      discard blockOf(@[~"<tr a | b> trailing"])
+    expect AssertionDefect:
+      discard blockOf(@[~"leading <tc a | b>"])
   test "headings and rows made from lists read back as written":
     let ps = blockOf(
       @[headingsLine(@["a", "b"]), rowLine(@[plain("x|y"), ~"<em 2>"], selected = true)]
