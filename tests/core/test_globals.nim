@@ -3,24 +3,24 @@ import nimchoo/core/[globals, line, theme]
 import ../support/sources
 
 suite "globals: what is said, in the theme":
-  test "without colour, or with a default that changes nothing, the text is as it is":
-    let plain = Globals(theme: parseTheme("default fg=white"))
+  test "without colour, or with a base that changes nothing, the text is as it is":
+    let plain = Globals(theme: parseTheme("fg=white"))
     check plain.inTheme(osOut, "a\nb\n") == "a\nb\n"
     var g = Globals(theme: parseTheme("em weight=bold"))
     g.colour[osOut] = true
     check g.inTheme(osOut, "a\nb\n") == "a\nb\n"
 
-  test "in colour, each line is in the default look, and ends with a reset":
-    var g = Globals(theme: parseTheme("default fg=white"))
+  test "in colour, each line is in the base look, and ends with a reset":
+    var g = Globals(theme: parseTheme("fg=white"))
     g.colour[osErr] = true
     check g.inTheme(osErr, "a\n\nb\n") == "\e[37ma\e[0m\n\n\e[37mb\e[0m\n"
     check g.inTheme(osOut, "a") == "a" # (stdout is not in colour)
 
-  test "the lines of a table are drawn in the line style, even when default changes nothing":
+  test "the lines of a table are drawn in the line style, even when the base changes nothing":
     var g = Globals(theme: parseTheme("hide fg=bright-black"))
     g.colour[osOut] = true
     check g.inTheme(osOut, "a │ b") == "a \e[90m│\e[0m b"
-    var d = Globals(theme: parseTheme("default fg=white\nhide fg=bright-black"))
+    var d = Globals(theme: parseTheme("fg=white\nhide fg=bright-black"))
     d.colour[osOut] = true
     check d.inTheme(osOut, "a│") == "\e[37ma\e[0m\e[90m│\e[0m"
 

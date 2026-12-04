@@ -1,6 +1,21 @@
 # Themes: rules that nest, and values worked out from others (the design, 2026-12-04)
 
-Nothing here is built yet.  Each step is built only with the author's approval.
+Built (2026-12-04), the five steps below in one, with these differences from what is written further down:
+
+* **`nch --ties SIDE`** (`outer`, the default, or `inner`) says which style wins a tie, so that the author can compare
+  the two (decided 2026-12-04, while building: with the outer style winning, `alt fg=...` takes the colour of every
+  styled word of an alternate row).  To be removed, or moved into the theme, once decided (TODO.md).
+* **`alt` still gives `fg`** in the built-in dark theme, as `alt-default` did (the author: "leave alt as is"), so the
+  ties it makes show.  Giving `alt` a background instead was discussed as the likely better design.
+* **A selector given twice is an error whatever it gives** (simpler than "for the same property").
+* **Any well-formed name is accepted**, not only those the program uses: the shades' names come from packages that
+  `core` cannot see.
+* **No test of the built-in themes' ties yet**: the tests draw without colour, so no tie is met.  The stacks to test
+  come from the log after some use.
+* `tools/look.nim` lists the ties met by its lines like nch's, and by text given (`--inner` for the other side).
+
+Ties met at once with the built-in dark theme: `alt+hide` (activities), `select+gold`, `select+silver`, `select+bronze`
+(summary), `em+hide`, `select+hide` (look's lines).
 
 ## Why
 

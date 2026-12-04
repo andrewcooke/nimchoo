@@ -1,4 +1,4 @@
-import std/[options, os, strutils, tables, unittest]
+import std/[options, os, sequtils, strutils, unittest]
 import nimchoo/core/[errors, theme]
 import nimchoo/packages/themes/choose
 
@@ -20,8 +20,8 @@ suite "themes: which one is chosen":
   test "the built-in themes can be read, and have the styles the program uses":
     for b in builtIn:
       let t = parseTheme(b.data)
-      for name in ["default", "em", "hide", "good", "bad", "warn", "select"]:
-        check name in t.styles
+      for name in ["em", "hide", "good", "bad", "warn", "select"]:
+        check t.rules.anyIt(it.names == @[name])
 
   test "COLORFGBG says light for a light background, dark for a dark one, nothing otherwise":
     check lightBackground("0;15") == some(true)
@@ -69,8 +69,8 @@ suite "themes: reading the one chosen":
     check fileExists(themesDir(cache) / "light.theme")
     writeFile(themesDir(cache) / "light.theme", "default\nem underline=yes\n")
     let edited = loadTheme(some(cache), some("light"))
-    check edited.theme.styles["em"].underline == some(true)
-    check "good" notin edited.theme.styles
+    check edited.theme.given("em").underline == some(true)
+    check not edited.theme.rules.anyIt(it.names == @["good"])
     check r.theme.file.read == (tfCarried, themesDir(cache) / "light.theme")
     check edited.theme.file.read == (tfEdited, themesDir(cache) / "light.theme")
       # (where it was read, for `nch --config`)
@@ -108,5 +108,5 @@ suite "themes: reading the one chosen":
     let r = loadTheme(none(string), some("light"))
     check r.warning.isNone
     check r.theme.name == "light"
-    check "good" in r.theme.styles
+    check r.theme.rules.anyIt(it.names == @["good"])
     check r.theme.file.kind == tfProgram

@@ -62,7 +62,7 @@ func calendarSpec*(): Spec[Raw] =
         ["--shade"],
         shade,
         "NAME",
-        ~"colour the background of each day by a value (see the table below): by the theme's stops NAME-0 (the lowest shown) ... NAME-1 (the highest), or default-0 ... default-1.  Needs colour",
+        ~"colour the background of each day by a value (see the table below): by the theme's scale: its stops NAME+0 (the lowest shown) ... NAME+1 (the highest), or 0 ... 1.  Needs colour",
         completion = completesFrom(completeShades),
         valid = check(isWord, "the name of a shade"),
       ),

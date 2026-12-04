@@ -78,7 +78,7 @@ suite "ui markup: reading":
     check problem("a \\n").startsWith("at 3: a backslash goes only before")
 
 suite "ui markup: drawing":
-  let t = parseTheme("default fg=white\nem weight=bold\nred fg=red\nline underline=yes")
+  let t = parseTheme("fg=white\nem weight=bold\nred fg=red\nline underline=yes")
 
   func looks(t: Theme, text: string): seq[Look] =
     for sp in parseMarkup(text)[0]:
@@ -93,8 +93,11 @@ suite "ui markup: drawing":
     check p[4].underline
     check p[4].fg == Colour(kind: ckBasic, index: 1)
 
-  test "default inside a style goes back to the base look":
-    check looks(t, "<em <line <default x>>>")[0] == baseLook(t)
+  test "a number is a style, one at a time":
+    check parseMarkup("<fitness <0.37 x>>")[0][0].styles.mapIt($it) ==
+      @["fitness", "0.37"]
+    expect MarkupError:
+      discard parseMarkup("<0.3 <0.7 x>>")
 
   test "a style the theme does not have changes nothing":
     check looks(t, "<red a <blue b>>")[1] == looks(t, "<red a>")[0]

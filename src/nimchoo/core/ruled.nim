@@ -53,9 +53,9 @@ func ruledRows*(
   ## lines: a column about the selection in its style).  A row with styles in `rowStyles` (by row; none: plain) is in them
   ## all through, the lines between its columns too, outside the styles of its cells: a row of the selection is one band.
   ## Headings that are all empty are not shown (a list of labels and values: `nch packages NAME`).  With `alternate` (as every table
-  ## is unless it says otherwise), every other row of a band is in the `alt` version of its styles (`line.alternated`):
+  ## is unless it says otherwise), every other row of a band is inside `alt` (`line.alternated`):
   ## rows told apart.  A band is a run of rows side by side with the same `rowStyles` (the selected rows, the others), and
-  ## each alternates from its own first row, so a selected row is always in the selection's colour (`alt-select` on
+  ## each alternates from its own first row, so a selected row is always in the selection's colour (`alt+select` on
   ## every other one) and the selection still stands out.
   doAssert header.len > 0 and rows.allIt(it.len == header.len), "a cell for each column"
   doAssert rowStyles.len in [0, rows.len], "styles for every row, or none"

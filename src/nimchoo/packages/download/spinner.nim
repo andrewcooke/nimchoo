@@ -9,7 +9,7 @@
 ## (nothing that needs a garbage collector), behind a lock; so the looks of the line's styles are worked out from the
 ## theme before the thread starts, and it makes a small theme of its own from them.
 
-import std/[locks, monotimes, os, tables, times, typedthreads]
+import std/[locks, monotimes, os, times, typedthreads]
 import ../../core/theme
 import ../ui/live
 import ../ui/[style, units]
@@ -91,10 +91,13 @@ proc get(t: Text): string =
 
 proc loop(s: ptr Shared) {.thread.} =
   {.cast(gcsafe).}:
-    var theme: Theme
-    theme.styles[defaultStyle] = asStyle(s.looks[lsPlain])
-    theme.styles["hide"] = asStyle(s.looks[lsHide])
-    theme.styles["bad"] = asStyle(s.looks[lsBad])
+    let theme = Theme(
+      rules: @[
+        rule([], asStyle(s.looks[lsPlain])),
+        rule(["hide"], asStyle(s.looks[lsHide])),
+        rule(["bad"], asStyle(s.looks[lsBad])),
+      ]
+    )
     let live = s.maker(Paint(theme: theme, colour: s.colour))
     let start = getMonoTime()
     while true:

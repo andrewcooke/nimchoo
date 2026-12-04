@@ -125,7 +125,7 @@ describing itself (packages, `--points`, `--graph`; `nch db` shows the tables, `
   contribute (`map/frames`), chosen on its page (the browser remembers them; `--frames` says which files `--file` makes), `plot [SUBJECT]` draws the
   series over time that they contribute (`plot/frames`: `nch plot ff`, the fitness, fatigue and form of the selected models; `nch plot activity`, the altitude and channels of the selected rides, ticked on the page and overlaid from their starts, against time or distance), and `calendar [SUBJECT]` marks the days its frame gives (`calendar/frames`, one per
   subject), `--shade NAME` colouring the background by a value over time (`calendar/shades`: fitness, fatigue, form,
-  impulse; the theme's stops `NAME-0` ... `NAME-1`, else `default-0` ... `default-1`) and `--detail N` saying which months; the subjects are a registry (`subject/subjects`); each view names its default (`defaultSubject` of its command: plot, `activity`; map, calendar and summary, `activities`).  a view is **live**: made
+  impulse; the theme's scale, its stops `NAME+0` ... `NAME+1`, else `0` ... `1`) and `--detail N` saying which months; the subjects are a registry (`subject/subjects`); each view names its default (`defaultSubject` of its command: plot, `activity`; map, calendar and summary, `activities`).  a view is **live**: made
   again from the data as they are on every request; the page is the default and `--file` writes the files only (the web
   options are done once for every view: `web/view`).  `summary [SUBJECT]` is the view in the terminal: the selected things
   one at a time, in the selection's order (the keys move), each with the sections the packages contribute
@@ -292,7 +292,7 @@ four kinds of things go wrong, and each has one mechanism:
   `--max-gap`, d for the decays; in a range `ranges.fillUnits`: a spread takes the centre's unit or the one below it if its number
   is larger, `a-b` borrows the other side's, none given: the default).  a range with every unit written goes through.
 * **everything a person reads is in the theme** (decided 2026-11-18): a command writes with `g.say(osOut, text)` (plain
-  text, in the theme's `default`), `g.show(osOut, line)` (a `Line` of styled spans) and `failure(g, ...)`; styled text
+  text, in the theme's base), `g.show(osOut, line)` (a `Line` of styled spans) and `failure(g, ...)`; styled text
   in the code is `~"<good imported> {n} files, see `nch log`"` (`core/markup`: markup read when compiled, backticks are
   `<code ...>`, a style the built-in theme lacks is a compile error; a style can be a value, `<{leImported} ...>`, anything
   with a `style` function; nothing in a value is read as markup), or

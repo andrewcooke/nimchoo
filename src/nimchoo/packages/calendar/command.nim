@@ -28,7 +28,7 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   calendarSpec().argsDoc
 
 const intro = @[
-  ~"A subject (by default the activities of the selection: see `nch activities --select`) on a calendar: a row for each month that has a marked day, the days in columns by weekday (weeks start on Monday).  In the selection's colour: a marked day (for the activities, one when an activity started); dimmed: none.  The months either side of a gap are marked (a name in the warning colour, or a * without colour), as are the months that were left out (see `--detail`).  With `--shade NAME` the background of each day shows a value (each third of a day for a curve), by the theme's stops, NAME-0 for the lowest shown to NAME-1 for the highest, with any between (default-0 ... default-1 if the theme has none of its own), and a last line says what and how much."
+  ~"A subject (by default the activities of the selection: see `nch activities --select`) on a calendar: a row for each month that has a marked day, the days in columns by weekday (weeks start on Monday).  In the selection's colour: a marked day (for the activities, one when an activity started); dimmed: none.  The months either side of a gap are marked (a name in the warning colour, or a * without colour), as are the months that were left out (see `--detail`).  With `--shade NAME` the background of each day shows a value (each third of a day for a curve), by the theme's scale, NAME+0 for the lowest shown to NAME+1 for the highest, with any stops between (0 ... 1 if the theme has none of its own), and a last line says what and how much."
 ]
 
 const defaultSubject* = "activities" ## the subject when none is given
@@ -203,12 +203,12 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         "nch calendar",
         ~"`--shade` is a colour, and this output has none (a pipe, a file, or `NO_COLOR`)",
       )
-    if c.shade.isSome and not g.theme.hasShade(c.shade.get.name):
+    if c.shade.isSome and not g.theme.hasScale(c.shade.get.name):
       let name = c.shade.get.name
       return failure(
         g,
         "nch calendar",
-        ~"the theme {g.theme.name} has no colours for a shade: give it `default-0` and `default-1` (or `{name}-0` and `{name}-1`; and any stops between, `default-0.5`), each with a bg=#rrggbb (`nch --config` says where the theme is)",
+        ~"the theme {g.theme.name} has no scale for a shade: give it the stops `0` and `1` (or `{name}+0` and `{name}+1`; and any between, `0.5`), each with a bg=#rrggbb (`nch --config` says where the theme is)",
       )
     let stop = stopIfEmpty(g, st, c.subject, c.frame.readsSelection)
     if stop.isSome:

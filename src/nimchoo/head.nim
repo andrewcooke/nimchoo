@@ -3,8 +3,8 @@
 ## `run(globals, args): int`; see core/globals.nim for the exit codes), and the generated registry lists them all.  Options
 ## that every command can use (which database, which user) come before the command name and are parsed here.
 
-import std/[algorithm, options, sequtils, strformat, strutils, terminal]
-import ./core/[globals, manifest, registry as packageRegistry]
+import std/[algorithm, options, sequtils, sets, strformat, strutils, terminal]
+import ./core/[globals, manifest, registry as packageRegistry, theme]
 import ./[completion, introspect, settings]
 import ./packages/cache/cache
 import ./packages/themes/choose
@@ -25,7 +25,16 @@ type Head* = object ## The options before the command name.
   g: Globals
   help, version, config: bool
   theme: Option[string] ## `--theme`
+  ties: TieWinner ## `--ties`
   install: Option[Shell] ## `--install-completion`
+
+func takeTies(p: var Head, value: string): Problem =
+  ## `--ties outer|inner`.
+  try:
+    p.ties = parseEnum[TieWinner](value)
+    fine
+  except ValueError:
+    refuse(~"`--ties` is outer or inner, not '{value}'")
 
 func takeShell(p: var Head, value: string): Problem =
   ## `--install-completion [SHELL]`.
@@ -76,6 +85,14 @@ func headSpec*(): Spec[Head] =
         completion = completesFrom(completeThemes),
         body = (p.theme = some(value); fine),
       ),
+      custom(
+        Head,
+        ["--ties"],
+        "SIDE",
+        ~"which style wins where the theme's rules give a property equally, as `<select <code ...>>` when both give the colour and there is no rule `select+code`: `outer` or `inner` (default: outer; each such tie is logged once, see `nch log`)",
+        completion = Completion(kind: ckWords, words: @["outer", "inner"]),
+        body = takeTies(p, value),
+      ),
       optionalValue(
         Head,
         ["--install-completion"],
@@ -98,7 +115,8 @@ func headSpec*(): Spec[Head] =
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the options every command takes, and the commands.
   usageOf(
-    "usage: nch " & hoDbAndUser.headText & " [--offline] [--theme NAME] COMMAND [ARGS]",
+    "usage: nch " & hoDbAndUser.headText &
+      " [--offline] [--theme NAME] [--ties SIDE] COMMAND [ARGS]",
     room,
     options = headSpec().docs,
     notes = @[~"for help on a specific command: `nch COMMAND --help`"],
@@ -139,6 +157,8 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
   g.width = [some(helpWidth(stdout)), some(helpWidth(stderr))]
   let chosen = loadTheme(cacheDir(), head.theme)
   g.theme = chosen.theme
+  g.theme.ties = head.ties
+  g.ties = TieLog()
   if chosen.warning.isSome:
     g.warn chosen.warning.get
   if why.isSome:
@@ -179,5 +199,7 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
         g.warn ~"{g.log.problem.get} (continuing without a log)"
   g.log.log(lvInfo, name, leRun, fmt"[{nchCommit}] {rest.join("" "")}")
   result = provided[0].run(g, rest)
+  for tie in g.ties.found:
+    g.log.log(lvWarn, name, leAdvisory, "theme: " & tie)
   g.log.log(lvInfo, name, leExit, $result)
   g.log.close()

@@ -1,13 +1,16 @@
 # The theme for a terminal with a light background.  Copy it to make another (NAME.theme in this directory: `nch --theme NAME`).
-# One style per line: its name, then any of fg=, bg=, weight=bold|normal|dim, underline=yes|no, italic=yes|no,
-# reverse=yes|no (foreground and background swapped).
-# A colour is #rrggbb, terminal (the terminal's own), or one of the sixteen of the terminal's palette (red, bright-red ...).
-# What a style leaves out it keeps from the style around it; what default leaves out is the terminal's own.
-# A colour can be taken from a style above: NAME.fg and NAME.bg are its colours as drawn (select bg=code.fg).  And
-# v(COLOUR, GAMMA) is a colour with its value (V of HSV, 0-1) raised to GAMMA (more than 1 darker, less than 1 lighter):
-# alt-code fg=v(code.fg, 1.2), v(#a0a0c0, 2), v(code.bg, 2).  Only a #rrggbb colour has a value.
+# The styles here are those nch uses (`core/line.baseStyles`: a test checks that they are all here).
+# One rule per line: a selector, then any of fg=, bg=, weight=bold|normal|dim, underline=yes|no, italic=yes|no,
+# reverse=yes|no (foreground and background swapped).  What a rule leaves out it does not touch.
+# A selector is style names joined by +, in any order: select+em is text inside both.  The line with no name is the base,
+# around all text.  Where rules give a property equally (code and select both give fg, in <select <code ...>>, and there
+# is no select+code), one style is dropped and the rest decide (`nch --ties`), and it is logged (`nch log`).
+# A colour is #rrggbb, terminal (the terminal's own), one of the sixteen of the terminal's palette (red, bright-red ...),
+# or a reference to a rule above: code.fg, .fg (the base's), (select+em).bg.  A #rrggbb colour has components r g b h s v,
+# each 0-1 (code.fg.s), and COLOUR{...} changes them in turn: code.fg{v=v^2,h=h+0.1}, #a0a0c0{s=em.fg.v} (+ - * / ^ and
+# brackets; h wraps round, the others are clipped to 0-1).
+# A number 0-1 is a stop of a scale (the calendar's --shade): 0, 0.5, 1 for every shade, or fitness+0 ... for one.
 
-default
 em      fg=#000000  weight=bold
 hide    fg=#9e9e9e
 good    fg=#2e7d32
@@ -21,10 +24,9 @@ tag     reverse=yes
 gold    fg=#000000 bg=#f2d16b
 silver  fg=#000000 bg=#d6d9de
 bronze  fg=#000000 bg=#e3ae80
+# every other row of a table (of each band of rows: the selected, the others; not the usages')
+alt
 
-# alt-X: every other row of a table (of each band of rows: the selected, the others; not the usages') is in the alt version of each style
-# (alt-default for plain text).  One not given here is the style it stands for: alt-code is code.
-# the stops of a shade (a value as a colour: the calendar's --shade), cold (0) to hot (1), with any between (default-0.5);
-# fitness-0 ... fitness-1 (and fatigue, form, impulse) would give one shade stops of its own
-default-0  bg=#d0dcf5
-default-1  bg=#f5d0c8
+# the scale of a shade, cold (0) to hot (1)
+0  bg=#d0dcf5
+1  bg=#f5d0c8

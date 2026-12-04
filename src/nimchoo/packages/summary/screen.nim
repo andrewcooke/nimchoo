@@ -56,5 +56,5 @@ proc drawPage*(lines: seq[Line], paint: Paint) =
   ## The page, from the top of the window (in one write, so that it does not flicker).
   var shown: seq[string]
   for l in lines:
-    shown.add l.render(paint)
+    shown.add paint.shown(l)
   write home & shown.join("\n")

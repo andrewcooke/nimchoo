@@ -77,7 +77,7 @@ proc print*(l: Live, line: Line) =
 
 proc permanent(l: Live, f: var string) =
   for q in l.queued:
-    f.add eraseLine & q.render(l.paint) & "\n"
+    f.add eraseLine & l.paint.shown(q) & "\n"
   l.queued.setLen(0)
 
 proc frame(l: Live, lines: seq[Line]): string =
@@ -94,7 +94,7 @@ proc frame(l: Live, lines: seq[Line]): string =
     f.add up(l.drawn)
   l.permanent(f)
   for ln in shownLines:
-    f.add eraseLine & ln.truncated(w - 1).render(l.paint) & "\n"
+    f.add eraseLine & l.paint.shown(ln.truncated(w - 1)) & "\n"
   f.add eraseBelow
   l.drawn = shownLines.len
   l.lastDraw = l.now()

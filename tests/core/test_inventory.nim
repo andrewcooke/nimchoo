@@ -150,13 +150,14 @@ suite "the views":
     check cells.anyIt(span("src/nimchoo/packages/b/", "file") in it)
       # (the source path in the style of paths)
       # (the command in the style of commands)
-    check cells.anyIt(span("a", "alt-code") in it and span("db", "alt-code") in it)
-      # (the second field: on an alternate row, in the alt version of the style)
+    check cells.anyIt(
+      span("a", "alt", "code") in it and span("db", "alt", "code") in it
+    )
+      # (the second field: on an alternate row, inside alt)
       # (depends on: the names of packages in their style)
     check "contributed to by" in text and "c ×2 (priority 0, 2)" in text
-    check cells.anyIt(
-      it.anyIt(it.text == unbroken("b/p") and $it.styles[^1] in ["code", "alt-code"])
-    ) # (an extension point in its style)
+    check cells.anyIt(it.anyIt(it.text == unbroken("b/p") and $it.styles[^1] == "code"))
+      # (an extension point in its style)
     check "b/p (in b/points.nim, each a int) - " in text
       # (its module, and the type it holds: --points shows no type)
 

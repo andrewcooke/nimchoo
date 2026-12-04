@@ -12,7 +12,7 @@
 ## calendar does not depend on that package; the contribution is the link.
 ##
 ## Behind the days, a calendar may be *shaded* (`--shade NAME`, `calendarShadePoint`): a value over time as the background
-## colour, by the theme's stops `NAME-0` ... `NAME-1` (`core/theme`).  A shade is given intervals of time and gives a value
+## colour, by the theme's scale, `NAME+0` ... `NAME+1` or `0` ... `1` (`core/theme`).  A shade is given intervals of time and gives a value
 ## for each: a curve's value at the end of the interval (fitness: three a day, a cell being three columns), or a total
 ## over it (impulse: one a day).
 

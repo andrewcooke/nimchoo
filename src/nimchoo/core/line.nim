@@ -15,30 +15,25 @@ from std/unicode import Rune, runeLen, runeSubStr, runes
 
 const
   baseStyles* = [
-    "default", "em", "hide", "select", "good", "bad", "warn", "code", "file", "tag",
-    "gold", "silver", "bronze",
+    "em", "hide", "select", "good", "bad", "warn", "code", "file", "tag", "gold",
+    "silver", "bronze", "alt",
   ]
-    ## the styles the program uses, each for one thing: `default` around everything; `em` what to read first (titles,
+    ## the styles the program uses, each for one thing (plain text is in none: the theme's base): `em` what to read first (titles,
     ## headings); `hide` the bookkeeping, what was not recorded, the lines of tables; `select` the selection and nothing
     ## else; `good` done; `bad` failed, deleted; `warn` advisory; `code` literal text (a command, an option, a name in
     ## the program: what is between backticks); `file` the path of a file or a directory; `tag` a tag (reverse video and
     ## no colour of its own, so that a tag in a selected row is in the selection's colour: styles stack); `gold`,
-    ## `silver` and `bronze` the first three places of an effort (backgrounds, as on Strava's medals)
+    ## `silver` and `bronze` the first three places of an effort (backgrounds, as on Strava's medals); `alt` every other
+    ## row of a table that asks for it (`alternated`)
   codeStyle* = "code"
     ## the style of literal text (`` `nch climbs` `` in `~"..."` is `<code nch climbs>`): in colour the style marks it;
     ## without colour, and inside a warning or a failure, backticks round it do (`text`, `theme.render`)
   messageStyles* = ["warn", "bad"]
     ## the styles of a warning and a failure: what is in them is drawn all in them, backticks and all (no `code` inside,
     ## `ticked`), so that a message is one colour
-  altPrefix* = "alt-"
-    ## every other row of a table that asks for it (`alternated`) is in the alt version of each style: `alt-default` for
-    ## plain text, `alt-code` for `code` ...; a theme defines each as the style it stands for unless it says otherwise (`theme.parseTheme`)
-
-func withAlts(names: openArray[string]): seq[string] =
-  for n in names:
-    result.add n
-  for n in names:
-    result.add altPrefix & n
+  altStyle* = "alt"
+    ## every other row of a table that asks for it (`alternated`) is inside it: a theme says what changes there (`alt`,
+    ## `alt+code` ...)
 
 const
   headingsStyle* = "th"
@@ -48,9 +43,8 @@ const
   cellEnd* = "|"
     ## (the style of the empty span that a `|` inside `th` or `tr` leaves in the markup's line, between two cells)
 
-const programStyles* = withAlts(baseStyles)
-  ## the styles the program uses, each for one thing, and the `alt` version of each: the names in the code are checked
-  ## against these
+const programStyles* = baseStyles
+  ## the styles the program uses: the names in the code are checked against these
 
 type
   StyleName* = distinct string ## the name of a style
@@ -77,11 +71,12 @@ func anyStyle*(name: string): StyleName =
   ## The style `name`, whatever it is: for markup read while the program runs (a theme may define styles of its own).
   StyleName(name)
 
-func shaded*(name: string, k: float): StyleName =
-  ## The shade `k` (0 to 1, clipped) of the way along the style `name`'s ends (`theme.nim`): `fitness,0.37`.  Two decimals:
-  ## a hundred steps, more than an eye tells apart, and names that read well in a test.
-  doAssert name.len > 0 and ',' notin name
-  StyleName(name & "," & formatFloat(clamp(k, 0.0, 1.0), ffDecimal, 2))
+func shaded*(name: string, k: float): seq[StyleName] =
+  ## The number `k` (0 to 1, clipped) inside the style `name`: drawn from a scale of the theme (`theme.nim`), `fitness`'s if
+  ## it has one: `@[fitness, 0.37]`.  Two decimals: a hundred steps, more than an eye tells apart, and names that read
+  ## well in a test.
+  doAssert name.len > 0
+  @[StyleName(name), StyleName(formatFloat(clamp(k, 0.0, 1.0), ffDecimal, 2))]
 
 func span*(text: string): Span =
   ## A piece of plain text.
@@ -130,9 +125,9 @@ func width*(line: Line): int =
     result += s.text.runeLen
 
 func isCode*(s: Span): bool =
-  ## Whether the span is literal text (`codeStyle`, or its `alt` version).
+  ## Whether the span is literal text (`codeStyle`).
   for st in s.styles:
-    if string(st) == codeStyle or string(st) == altPrefix & codeStyle:
+    if string(st) == codeStyle:
       return true
 
 func joined*(line: Line): Line =
@@ -158,7 +153,7 @@ func room*(columns: int, marked = false): Room =
 func inMessage(s: Span): bool =
   ## Whether the span is in a warning or a failure (`messageStyles`), which is one colour.
   for st in s.styles:
-    if ($st).replace(altPrefix, "") in messageStyles:
+    if $st in messageStyles:
       return true
 
 func ticked*(s: Span, marked: bool): bool =
@@ -254,20 +249,13 @@ func bracketed*(line: Line, selected: bool): Line =
     @[span(" ")] & line
 
 func alternated*(line: Line): Line =
-  ## The line in the alt version of each of its styles (`alt-code` for `code`; `alt-default` for plain text): a row of a
-  ## table told from its neighbours (`ruled.ruledRows(alternate)`), whatever the theme makes of it.
+  ## The line inside `alt` (once): a row of a table told from its neighbours (`ruled.ruledRows(alternate)`), whatever the
+  ## theme makes of it.
   for s in line:
-    var styles: seq[StyleName]
-    for st in s.styles:
-      styles.add StyleName(
-        if ($st).startsWith(altPrefix):
-          $st
-        else:
-          altPrefix & $st
-      )
-    if styles.len == 0:
-      styles = @[StyleName(altPrefix & "default")]
-    result.add Span(text: s.text, styles: styles)
+    if StyleName(altStyle) in s.styles:
+      result.add s
+    else:
+      result.add Span(text: s.text, styles: @[StyleName(altStyle)] & s.styles)
 
 func wrapped*(line: Line, room: Room): seq[Line] =
   ## The line broken into lines that take at most `room.columns` as they are drawn there (`drawnWidth`) at spaces (a longer word has a line of its own, a newline

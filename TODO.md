@@ -31,6 +31,10 @@ When something here is done, delete it (in the same commit).  Design steps are d
 
 ## Independent, any time
 
+* **Themes: which style wins a tie** (dev/themes.md, built 2026-12-04): decide between outer and inner (`nch --ties`),
+  then remove the switch or move it into the theme; make `alt` change the background if that looks better; and once the
+  log has shown which ties happen, a test that the built-in themes draw those stacks without one.
+
 * **A spike in the speed at the start of an activity** (the author, 2026-11-30, the walk of 2024-04-07): probably GPS
   (the device's speed from GPS before its fix settles).  Look at the records, and whether `channels` should drop or the
   plot mark the first readings, as the cadence's doublings are undone.

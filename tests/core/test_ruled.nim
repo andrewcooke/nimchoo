@@ -90,7 +90,7 @@ suite "ruled tables: the only tables":
       echo "columns lined up by hand (use core/ruled.nim): ", found.join(", ")
 
 suite "ruled tables: alternate":
-  test "with alternate, every other row is in the alt version of its styles, all through":
+  test "with alternate, every other row is inside alt, all through":
     let ls = ruled(
       @["", ""],
       @[@[plain("a"), @[span("one", "code")]], @[plain("b"), @[span("two", "code")]]],
@@ -98,7 +98,7 @@ suite "ruled tables: alternate":
       alternate = true,
     )
     check ls[0] == @[span("a │ "), span("one", "code")]
-    check ls[1] == @[span("b │ ", "alt-default"), span("two", "alt-code")]
+    check ls[1] == @[span("b │ ", "alt"), span("two", "alt", "code")]
   test "each band of rows alternates from its own first row: a selected row is always in the selection's colour":
     let rows = @["s1", "s2", "s3", "o1", "o2", "s4"].mapIt(@[plain(it), plain("x")])
     let sel = @[styleName"select"]
@@ -110,7 +110,7 @@ suite "ruled tables: alternate":
       rowStyles = @[sel, sel, sel, none, none, sel],
     )
     check ls.mapIt($it.line[0].styles) ==
-      @["@[select]", "@[alt-select]", "@[select]", "@[]", "@[alt-default]", "@[select]"]
+      @["@[select]", "@[alt, select]", "@[select]", "@[]", "@[alt]", "@[select]"]
 
 suite "ruled: laid out as it is drawn":
   # (a code cell is drawn with its backticks where there is no colour, two columns wider than its text: the table is laid

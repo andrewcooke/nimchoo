@@ -38,6 +38,9 @@ type Globals* = object ## Options given before the command name, for every comma
     ## what the packages contribute to each other's extension points (`nch` fills it from the registry)
   theme*: Theme
     ## what the styles of text look like (`nch` chooses it: the `themes` package; empty: the terminal's own text)
+  ties*: TieLog
+    ## the ties of the theme met while drawing (`theme.Tie`), kept once each for `nch` to log when the command ends; nil:
+    ## not kept.  Shared, and written by what draws (`show`, the live views): the one mutable thing in `Globals`
   width*: array[OutStream, Option[int]]
     ## how wide text may be on each stream (`nch` fills it: `ui/live.helpWidth()`); none: not measured (a test), as a pipe
     ## (`textWidth`)
@@ -73,7 +76,7 @@ proc say*(f: File, text: string) {.raises: [].} =
     discard
 
 func inTheme*(g: Globals, o: OutStream, text: string): string =
-  ## `text`, plain, as it goes to `o`: in colour, in the theme's `default` look, with the lines of a table in their style
+  ## `text`, plain, as it goes to `o`: in colour, in the theme's base look, with the lines of a table in their style
   ## (`theme.Drawer`), and a reset at the end of each line, so that nothing runs on; so that all
   ## the text of a command looks alike.
   if not g.colour[o]:
@@ -83,7 +86,8 @@ func inTheme*(g: Globals, o: OutStream, text: string): string =
   for k, line in lines:
     if k > 0:
       d.text.add '\n'
-    d.draw(g.theme, baseLook(g.theme), line)
+    let base = baseLook(g.theme)
+    d.draw(base, base.over(g.theme.given(lineStyle)), line)
     d.endLine()
   d.text
 
@@ -98,15 +102,15 @@ proc say*(g: Globals, o: OutStream, text: string) =
 
 func paintOf*(g: Globals, o: OutStream): Paint =
   ## How lines are drawn on `o`: in the theme in force, in colour if `o` is.
-  Paint(theme: g.theme, colour: g.colour[o])
+  Paint(theme: g.theme, colour: g.colour[o], ties: g.ties)
 
 proc show*(g: Globals, o: OutStream, line: Line) =
   ## Write a styled line to `o`, drawn as `o` is.
-  file(o).say render(line, paintOf(g, o)) & "\n"
+  file(o).say paintOf(g, o).shown(line) & "\n"
 
 proc prompt*(g: Globals, o: OutStream, line: Line) =
   ## Write a styled line to `o` with no end of line, for a question whose answer is typed after it.
-  file(o).say render(line, paintOf(g, o))
+  file(o).say paintOf(g, o).shown(line)
   try:
     file(o).flushFile
   except IOError:

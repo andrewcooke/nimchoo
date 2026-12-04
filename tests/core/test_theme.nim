@@ -1,4 +1,4 @@
-import std/[options, strutils, tables, unittest]
+import std/[options, sequtils, sets, strutils, unittest]
 import nimchoo/core/errors
 import nimchoo/core/[line, theme]
 import nimchoo/packages/ui/style
@@ -10,214 +10,224 @@ proc problem(text: string): string =
   except ThemeError as e:
     e.msg
 
+func rgb(r, g, b: uint8): Colour =
+  Colour(kind: ckRgb, r: r, g: g, b: b)
+
+func look(t: Theme, names: varargs[string]): Look =
+  lookOf(t, names.mapIt(anyStyle(it)))
+
+func ties(t: Theme, names: varargs[string]): seq[Tie] =
+  looked(t, names.mapIt(anyStyle(it))).ties
+
 suite "ui theme: reading a theme file":
-  test "a style gives only the attributes it names":
+  test "a rule gives only the properties it names":
     let t =
       parseTheme("# a comment\n\nlink  underline=yes\nem fg=#ff8000 weight=bold\n")
-    check t.styles["link"].underline == some(true)
-    check t.styles["link"].fg.isNone
-    check t.styles["link"].weight.isNone
-    check t.styles["em"].fg == some(Colour(kind: ckRgb, r: 255, g: 128, b: 0))
-    check t.styles["em"].weight == some(wtBold)
+    check t.given("link").underline == some(true)
+    check t.given("link").fg.isNone
+    check t.given("link").weight.isNone
+    check t.given("em").fg == some(rgb(255, 128, 0))
+    check t.given("em").weight == some(wtBold)
 
-  test "the styles keep the order of the file, each followed by its alt-X":
-    let t = parseTheme("b\na\nc\n")
-    var names: seq[string]
-    for n in t.styles.keys:
-      names.add n
-    check names == @["b", "alt-b", "a", "alt-a", "c", "alt-c"]
+  test "the rules keep the order of the file; a selector's names are in any order":
+    let t = parseTheme("k\na\nc+a fg=red\n")
+    check t.rules.mapIt(it.selector) == @["k", "a", "c+a"]
+    check t.given("a+c").fg == some(Colour(kind: ckBasic, index: 1))
+
+  test "the line with no name is the base":
+    let t = parseTheme("fg=#808080 weight=bold\nem fg=#ffffff")
+    check t.given("").fg == some(rgb(128, 128, 128))
+    check baseLook(t).weight == wtBold
 
   test "colours are terminal, one of the sixteen, or #rrggbb":
     let t = parseTheme("x fg=terminal bg=bright-blue\ny fg=red bg=#000000")
-    check t.styles["x"].fg == some(Colour(kind: ckTerminal))
-    check t.styles["x"].bg == some(Colour(kind: ckBasic, index: 12))
-    check t.styles["y"].fg == some(Colour(kind: ckBasic, index: 1))
-    check t.styles["y"].bg == some(Colour(kind: ckRgb, r: 0, g: 0, b: 0))
+    check t.given("x").fg == some(Colour(kind: ckTerminal))
+    check t.given("x").bg == some(Colour(kind: ckBasic, index: 12))
+    check t.given("y").fg == some(Colour(kind: ckBasic, index: 1))
+    check t.given("y").bg == some(rgb(0, 0, 0))
 
   test "what cannot be used is refused, with its line":
-    check problem("a\na fg=red") == "line 2: the style a is given twice"
+    check problem("a\na fg=red") == "line 2: a is given twice"
+    check problem("a+c fg=red\nc+a bg=red") == "line 2: c+a is given twice"
+    check problem("fg=red\nbg=red") == "line 2: the line with no name is given twice"
     check problem("a fg=red fg=blue") == "line 1: fg is given twice"
     check problem("a size=2").startsWith("line 1: 'size' is not an attribute")
-    check problem("a fg=#12345").startsWith("line 1: '#12345' is not a colour")
-    check problem("a fg=orange").startsWith("line 1: 'orange' is not a colour")
-    check problem("a weight=heavy") ==
-      "line 1: weight is bold, normal or dim, not 'heavy'"
-    check problem("a underline=true") == "line 1: underline is yes or no, not 'true'"
-    check problem("a reverse=on") == "line 1: reverse is yes or no, not 'on'"
+    check problem("a fg=#12345").contains("is not a colour")
+    check problem("a fg=orange").contains("'orange' is not a colour")
+    check problem("a weight=heavy").contains("this is bold, normal or dim")
+    check problem("a underline=true").contains("this is yes or no")
     check problem("a fg").startsWith("line 1: 'fg' is not key=value")
     check problem("Bad fg=red").startsWith("line 1: 'Bad' is not a name of a style")
+    check problem("v fg=red").startsWith("line 1: 'v' is not a name of a style")
+    check problem("a+a fg=red").contains("a is named twice")
+    check problem("0+1 fg=#000000").contains("one number at most")
 
 suite "ui theme: looks":
   test "a style over a look replaces what it gives and keeps the rest":
     let t = parseTheme("bold weight=bold\nred fg=red\nplain-weight weight=normal")
-    let l = terminalLook.over(t.styles["bold"]).over(t.styles["red"])
+    let l = terminalLook.over(t.given("bold")).over(t.given("red"))
     check l.weight == wtBold
     check l.fg == Colour(kind: ckBasic, index: 1)
-    check l.over(t.styles["plain-weight"]).weight == wtNormal
-    check l.over(t.styles["plain-weight"]).fg == Colour(kind: ckBasic, index: 1)
+    check l.over(t.given("plain-weight")).weight == wtNormal
 
-  test "the base look is the terminal's own, with what default changes":
+  test "the base look is the terminal's own, with what the base gives":
     check baseLook(parseTheme("")) == terminalLook
-    check baseLook(parseTheme("default bg=black")).bg == Colour(kind: ckBasic, index: 0)
-    check baseLook(parseTheme("default bg=black")).fg == Colour(kind: ckTerminal)
+    check baseLook(parseTheme("bg=black")).bg == Colour(kind: ckBasic, index: 0)
+    check baseLook(parseTheme("bg=black")).fg == Colour(kind: ckTerminal)
 
   test "the terminal codes of a look":
     check terminalCodes(terminalLook) == ""
     let t = parseTheme(
-      "a fg=red\nb fg=bright-red bg=blue\nc fg=#010203 bg=#040506\nd weight=dim italic=yes underline=yes reverse=yes"
+      "a fg=red\nk fg=bright-red bg=blue\nc fg=#010203 bg=#040506\nd weight=dim italic=yes underline=yes reverse=yes"
     )
-    check terminalCodes(terminalLook.over(t.styles["a"])) == "\e[31m"
-    check terminalCodes(terminalLook.over(t.styles["b"])) == "\e[91;44m"
-    check terminalCodes(terminalLook.over(t.styles["c"])) == "\e[38;2;1;2;3;48;2;4;5;6m"
-    check terminalCodes(terminalLook.over(t.styles["d"])) == "\e[2;3;4;7m"
+    check terminalCodes(terminalLook.over(t.given("a"))) == "\e[31m"
+    check terminalCodes(terminalLook.over(t.given("k"))) == "\e[91;44m"
+    check terminalCodes(terminalLook.over(t.given("c"))) == "\e[38;2;1;2;3;48;2;4;5;6m"
+    check terminalCodes(terminalLook.over(t.given("d"))) == "\e[2;3;4;7m"
 
-suite "ui theme: NAME.fg, NAME.bg and v(COLOUR, GAMMA)":
-  func fgOf(t: Theme, name: string): Colour =
-    t.styles[name].fg.get
-
-  func rgb(r, g, b: uint8): Colour =
-    Colour(kind: ckRgb, r: r, g: g, b: b)
-
-  test "the value of a colour above, raised to gamma: more than 1 darker, less than 1 lighter":
-    let t = parseTheme(
-      "cmd fg=#a0a0c0\nalt-cmd fg=v(cmd.fg, 1.2)\ngrey fg=#808080\ndark fg=v(grey.fg, 2)\nlight fg=v(dark.fg, 0.5)"
-    )
-    check t.fgOf("alt-cmd") == rgb(0x97, 0x97, 0xb5)
-      # (V 0.753 → 0.711: the hue and saturation kept)
-    check t.fgOf("dark") == rgb(0x40, 0x40, 0x40)
-    check t.fgOf("light") == rgb(0x80, 0x80, 0x80)
-
-  test "black and white, and anything of value 1, stay as they are":
-    let t = parseTheme(
-      "w fg=#ffffff\nr fg=#ff0000\nk fg=#000000\na fg=v(w.fg, 3)\nb fg=v(r.fg, 3)\nc fg=v(k.fg, 0.2)"
-    )
-    check t.fgOf("a") == rgb(255, 255, 255) and t.fgOf("b") == rgb(255, 0, 0) and
-      t.fgOf("c") == rgb(0, 0, 0)
-
-  test "the colour is the one the style is drawn in: what it leaves out comes from default; bg from bg":
-    let t = parseTheme(
-      "default fg=#808080\nx weight=bold\ny fg=v(x.fg, 2)\nz bg=#808080\nw bg=v(z.bg, 2)"
-    )
-    check t.fgOf("y") == rgb(0x40, 0x40, 0x40)
-    check t.styles["w"].bg.get == rgb(0x40, 0x40, 0x40)
-
-  test "a space inside the brackets is part of the colour":
-    check parseTheme("a fg=#808080\nb fg=v(a.fg,2) weight=bold\nc fg=v( a.fg , 2 )")
-      .fgOf("c") == rgb(0x40, 0x40, 0x40)
-
-  test "a name not above, a colour with no value, or a gamma that is not a positive number, is an error on its line":
-    check problem("b fg=v(a.fg, 2)\na fg=#808080").contains(
-      "no style a above this line"
-    )
-    check problem("a fg=red\nb fg=v(a.fg, 2)").contains("not a #rrggbb colour")
-    check problem("a fg=#808080\nb fg=v(a.fg, 0)").contains("more than 0")
-    check problem("a fg=#808080\nb fg=v(a.fg, x)").contains("is a number")
-    check problem("a fg=#808080\nb fg=v(a)").contains("not v(COLOUR, GAMMA)")
-    check problem("a fg=#808080\nb fg=v(a.fg, 0)").contains("2") # (the line)
-
-  test "NAME.fg and NAME.bg are a style's colours as drawn, either one in fg= or bg=":
-    let t = parseTheme(
-      "default fg=#808080\na bg=#102030\nb fg=a.bg bg=a.fg\nc fg=red\nd bg=c.fg\ne fg=default.fg"
-    )
-    check t.fgOf("b") == rgb(0x10, 0x20, 0x30)
-    check t.styles["b"].bg.get == rgb(0x80, 0x80, 0x80) # (a's from default)
-    check t.styles["d"].bg.get == Colour(kind: ckBasic, index: 1)
-    check t.fgOf("e") == rgb(0x80, 0x80, 0x80)
-
-  test "v() takes a colour: #rrggbb, NAME.fg or NAME.bg, or another v()":
-    let t = parseTheme(
-      "a fg=#808080 bg=#ffffff\nb fg=v(#808080, 2)\nc fg=v(a.bg, 1)\nd bg=v(a.fg, 2)\ne fg=v(v(a.fg, 2), 0.5)"
-    )
-    check t.fgOf("b") == rgb(0x40, 0x40, 0x40)
-    check t.fgOf("c") == rgb(255, 255, 255)
-    check t.styles["d"].bg.get == rgb(0x40, 0x40, 0x40)
-    check t.fgOf("e") == rgb(0x80, 0x80, 0x80)
-
-  test "a style's colour is NAME.fg or NAME.bg: a bare name is an error, and so is any other part":
-    check problem("default fg=#808080\nhide fg=v(default, 2.5)").contains(
-      "'default' is a style: its colour is default.fg or default.bg"
-    )
-    check problem("a fg=#808080\nb fg=a").contains("a.fg or a.bg")
-    check problem("a fg=#808080\nb fg=a.weight").contains("NAME.fg or NAME.bg")
-    check problem("b fg=a.fg\na fg=#808080").contains("no style a above this line")
-    check problem("b fg=v(red, 2)").contains("red is not a #rrggbb colour")
-    check problem("b fg=v(#80808, 2)").contains("is not a colour")
-
-suite "ui theme: alt":
-  test "each style comes with its alt-X, defined as X; an alt-X line changes what it gives, the rest stays X's":
-    let t = parseTheme("cmd fg=#a0a0c0\npkg fg=#ffffff bg=#303040\nalt-pkg fg=#000000")
-    check t.styles["alt-cmd"] == t.styles["cmd"]
-    check t.styles["alt-pkg"].fg.get == Colour(kind: ckRgb, r: 0, g: 0, b: 0)
-    check t.styles["alt-pkg"].bg.get == t.styles["pkg"].bg.get # (pkg's background)
-    check "alt-nothing" notin t.styles
-
-  test "the alt-X line may come before X":
-    let t = parseTheme("alt-pkg fg=#000000\npkg fg=#ffffff bg=#303040")
-    check t.styles["alt-pkg"].fg.get == Colour(kind: ckRgb, r: 0, g: 0, b: 0) and
-      t.styles["alt-pkg"].bg.get == t.styles["pkg"].bg.get
-
-  test "an alt-X can be used in v() below X, and is given only once":
-    check parseTheme("cmd fg=#808080\nx fg=v(alt-cmd.fg, 2)").styles["x"].fg.get ==
-      Colour(kind: ckRgb, r: 0x40, g: 0x40, b: 0x40)
-    check problem("cmd fg=#808080\nalt-cmd fg=red\nalt-cmd fg=blue").contains(
-      "given twice"
-    )
-
-suite "ui theme: shades":
+suite "ui theme: nested rules and ties":
   let t = parseTheme(
-    "default fg=#a0a0a0\n" & "default-0 bg=#000000\n" & "default-1 bg=#ffffff\n" &
-      "form-0 bg=#ff0000 weight=bold\n" & "form-1 bg=#0000ff weight=bold\n" &
-      "three-0 bg=#000000\n" & "three-0.25 bg=#ff0000\n" & "three-1 bg=#ffffff\n"
+    "fg=#808080\nselect fg=#0000ff\ncode fg=#ff0000 weight=normal\nem weight=bold\nselect+em fg=#00ff00\ntag reverse=yes"
   )
-  test "a shade is drawn between its stops, else default's; its other attributes are the lower stop's":
-    let grey = lookOf(t, @[anyStyle("fitness,0.50")])
-    check grey.bg == Colour(kind: ckRgb, r: 128, g: 128, b: 128) and
-      grey.fg == Colour(kind: ckRgb, r: 160, g: 160, b: 160)
-    check lookOf(t, @[anyStyle("fitness,0.00")]).bg ==
-      Colour(kind: ckRgb, r: 0, g: 0, b: 0)
-    let form = lookOf(t, @[anyStyle("form,1.00")])
-    check form.bg == Colour(kind: ckRgb, r: 0, g: 0, b: 255) and form.weight == wtBold
-    check lookOf(t, @[anyStyle("alt-form,0.00")]).bg ==
-      Colour(kind: ckRgb, r: 255, g: 0, b: 0)
-  test "with a stop between, each side is drawn between the two stops it lies between":
-    check lookOf(t, @[anyStyle("three,0.25")]).bg ==
-      Colour(kind: ckRgb, r: 255, g: 0, b: 0)
-    check lookOf(t, @[anyStyle("three,0.00")]).bg ==
-      Colour(kind: ckRgb, r: 0, g: 0, b: 0)
-    check lookOf(t, @[anyStyle("three,1.00")]).bg ==
-      Colour(kind: ckRgb, r: 255, g: 255, b: 255)
-    # half way from black to red (only the value changes: red's hue) and from red to white (only the saturation)
-    check lookOf(t, @[anyStyle("three,0.12")]).bg.r in 115'u8 .. 130'u8
-    let pink = lookOf(t, @[anyStyle("three,0.62")]).bg
-    check pink.r == 255 and pink.g == pink.b and pink.g in 115'u8 .. 140'u8
-  test "what is not a shade or a stop is an ordinary name (and one the theme lacks changes nothing)":
-    check shadeOf("fitness,0.5") == some(("fitness", 0.5))
-    check shadeOf("fitness").isNone and shadeOf("fitness,2").isNone and
-      shadeOf(",0.5").isNone
-    check lookOf(t, @[anyStyle("fitness,x")]).bg == baseLook(t).bg
-    check stopOf("fitness-0.5") == some(("fitness", 0.5)) and
-      stopOf("fitness-1") == some(("fitness", 1.0))
-    check stopOf("fitness-2").isNone and stopOf("fitness").isNone and
-      stopOf("fitness-.5").isNone
-    check isStyleName("fitness-0.5") and not isStyleName("fitness-1.5") and
-      not isStyleName("a.b")
-  test "the stops run from 0 to 1, each place once, each with the same colours, #rrggbb":
-    check problem("a-0 bg=#000000\n").contains("run from a-0 to a-1")
-    check problem("a-1 bg=#000000\n").contains("run from a-0 to a-1")
-    check problem(
-      "a-0 bg=#000000\na-0.50 bg=#000000\na-0.5 bg=#000000\na-1 bg=#000000\n"
+  test "each property comes from the rule with the most names that gives it":
+    check t.look("select", "em").fg == rgb(0, 255, 0)
+    check t.look("em", "select").fg == rgb(0, 255, 0)
+    check t.look("select", "em").weight == wtBold
+    check t.look("select", "tag").fg == rgb(0, 0, 255) and
+      t.look("select", "tag").reverse
+    check t.look("select", "em", "tag").fg == rgb(0, 255, 0)
+    check t.ties("select", "em").len == 0
+
+  test "a style the theme lacks changes nothing":
+    check t.look("nosuch") == baseLook(t)
+
+  test "a tie drops the innermost style (the outer wins), or the outermost, and is reported":
+    check t.look("select", "code").fg == rgb(0, 0, 255)
+    check t.look("select", "code").weight == wtNormal # (not tied: only code gives it)
+    check t.ties("select", "code") ==
+      @[Tie(stack: "select+code", property: prFg, winner: some("select"))]
+    var inner = t
+    inner.ties = twInner
+    check inner.look("select", "code").fg == rgb(255, 0, 0)
+    check inner.ties("select", "code")[0].winner == some("code")
+    check $t.ties("select", "code")[0] == "select+code: fg from select (a tie)"
+
+  test "the ties met while drawing are kept once each":
+    let log = TieLog()
+    let p = Paint(theme: t, colour: true, ties: log)
+    discard p.shown(@[span("a", "select", "code"), span("b", "select", "code")])
+    check log.found.len == 1
+    discard p.shown(@[span("a", "select")])
+    check log.found.len == 1
+
+suite "ui theme: references and components":
+  func fgOf(t: Theme, name: string): Colour =
+    t.given(name).fg.get
+
+  test "a reference is the colour of text in those styles, from the rules above":
+    let t = parseTheme(
+      "fg=#808080\na bg=#102030\nk fg=a.bg bg=a.fg\nc fg=red\nd bg=c.fg\ne fg=.fg\nf weight=bold\nj weight=f.weight italic=c.underline"
     )
-      .contains("are one place")
-    check problem("a-0 bg=red\na-1 bg=blue\n").contains("#rrggbb")
-    check problem("a-0 bg=#000000\na-1 fg=#000000\n").contains(
+    check t.fgOf("k") == rgb(0x10, 0x20, 0x30)
+    check t.given("k").bg.get == rgb(0x80, 0x80, 0x80) # (a's from the base)
+    check t.given("d").bg.get == Colour(kind: ckBasic, index: 1)
+    check t.fgOf("e") == rgb(0x80, 0x80, 0x80)
+    check t.given("j").weight == some(wtBold) and t.given("j").italic == some(false)
+
+  test "a compound is referred to in brackets, and must need no tie broken":
+    let t = parseTheme("a fg=#ff0000\nk weight=bold\nx fg=(a+k).fg weight=(k+a).weight")
+    check t.fgOf("x") == rgb(255, 0, 0) and t.given("x").weight == some(wtBold)
+    check problem("a fg=#ff0000\nk fg=#00ff00\nx fg=(a+k).fg").contains(
+      "needs a tie broken"
+    )
+    check problem("a fg=#ff0000\nk fg=#00ff00\na+k fg=#0000ff\nx fg=(a+k).fg") ==
+      "no error"
+
+  test "components, assigned left to right: h wraps, the others are clipped":
+    let t = parseTheme(
+      "a fg=#808080\nk fg=a.fg{v=v^2}\nc fg=#ff0000{h=h+1/3}\nd fg=#ff0000{h=h-1/3}\ne fg=#808080{v=v+0.9}\nf fg=#102030{r=b,g=0,b=r}\nj fg=#ffffff{v = v * 2 - 1.5}"
+    )
+    check t.fgOf("k") == rgb(0x40, 0x40, 0x40)
+    check t.fgOf("c") == rgb(0, 255, 0)
+    check t.fgOf("d") == rgb(0, 0, 255)
+    check t.fgOf("e") == rgb(255, 255, 255)
+    check t.fgOf("f") == rgb(0x30, 0, 0x30)
+    check t.fgOf("j") == rgb(0x80, 0x80, 0x80)
+
+  test "a component of another colour, and brackets in a calculation":
+    let t = parseTheme(
+      "a fg=#ff0000\nk bg=#808080\nc fg=#000000{r=k.bg.v,g=(a.fg.r+0)/2}\nd fg=#000000{r=(a+k).fg.r}"
+    )
+    check t.fgOf("c") == rgb(0x80, 0x80, 0)
+    check t.fgOf("d") == rgb(255, 0, 0)
+
+  test "what cannot be worked out is refused":
+    check problem("k fg=a.fg\na fg=#808080").contains("no style a above this line")
+    check problem("a fg=red\nk fg=a.fg{v=v^2}").contains(
+      "only a #rrggbb colour has components"
+    )
+    check problem("a fg=#808080\nk fg=a").contains("a is a style: its colour is a.fg")
+    check problem("a fg=#808080\nk fg=a.size").contains("'size' is not a property")
+    check problem("a fg=#808080\nk fg=a.weight").contains("weight is not a colour")
+    check problem("a fg=#808080{q=1}").contains("'q' is not a component")
+    check problem("a fg=#808080{v=x}").contains("'x' is not a component")
+    check problem("a fg=#808080{v=1/0}").contains("is not a number")
+    check problem("a fg=#808080{v=0^-1}").contains("is not a number")
+    check problem("a fg=#808080{v=(0-1)^0.5}").contains("is not a number")
+    check problem("a fg=#808080{v=10^1000}").contains("too large")
+    check problem(
+      "a fg=#808080{v=1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000}"
+    )
+      .contains("too large")
+    check problem("x+0 bg=#000000\nx+1 bg=#ffffff\na fg=(x+0).bg").contains(
+      "not referred to"
+    )
+    check problem("a fg=#808080{v=v").contains("expected")
+
+suite "ui theme: scales":
+  let t = parseTheme(
+    "fg=#a0a0a0\n" & "0 bg=#000000\n" & "1 bg=#ffffff\n" &
+      "form+0 bg=#ff0000 weight=bold\n" & "form+1 bg=#0000ff weight=bold\n" &
+      "three+0 bg=#000000\n" & "three+0.25 bg=#ff0000\n" & "three+1 bg=#ffffff\n"
+  )
+  test "a number is drawn from the most specific scale: its colours between the stops, the rest the lower one's":
+    let grey = t.look("fitness", "0.50")
+    check grey.bg == rgb(128, 128, 128) and grey.fg == rgb(160, 160, 160)
+    check t.look("0.00").bg == rgb(0, 0, 0)
+    let form = t.look("form", "1.00")
+    check form.bg == rgb(0, 0, 255) and form.weight == wtBold
+    check t.look("alt", "form", "0.00").bg == rgb(255, 0, 0)
+
+  test "with a stop between, each side is drawn between the two stops it lies between":
+    check t.look("three", "0.25").bg == rgb(255, 0, 0)
+    check t.look("three", "1.00").bg == rgb(255, 255, 255)
+    check t.look("three", "0.12").bg.r in 115'u8 .. 130'u8
+    let pink = t.look("three", "0.62").bg
+    check pink.r == 255 and pink.g == pink.b and pink.g in 115'u8 .. 140'u8
+
+  test "whether a shade can be drawn, and names that are numbers":
+    check t.hasScale("fitness") and t.hasScale("form")
+    check not parseTheme("form+0 bg=#000000\nform+1 bg=#ffffff").hasScale("fitness")
+    check numberOf("0.5") == some(0.5) and numberOf("1") == some(1.0)
+    check numberOf("1.5").isNone and numberOf(".5").isNone and numberOf("a").isNone
+    check isStyleName("0.37") and isStyleName("fitness") and not isStyleName("a.b")
+
+  test "the stops run from 0 to 1, each with the same properties, colours #rrggbb":
+    check problem("a+0 bg=#000000\n").contains("run from a+0 to a+1")
+    check problem("1 bg=#000000\n").contains("run from 0 to 1")
+    check problem("0 bg=#000000\n0.0 bg=#000000\n1 bg=#000000").contains("given twice")
+    check problem("a+0 bg=red\na+1 bg=blue\n").contains("#rrggbb")
+    check problem("a+0 bg=#000000\na+1 fg=#000000\n").contains(
       "given in one and not the other"
     )
-    check problem("a-0 bg=#000000\na-0.5 bg=#808080\na-1 bg=#ffffff\n") == "no error"
+    check problem("a+0 bg=#000000\na+0.5 bg=#808080\na+1 bg=#ffffff\n") == "no error"
+
   test "a problem of the stops names the line of the stop, or none when it is not one stop's":
-    check "line" notin problem("a-0 bg=#000000\n")
-    check problem("a-0 bg=red\na-1 bg=#ffffff\n").startsWith("line 1: ")
-    check problem("# a theme\na-0 bg=#000000\na-1 fg=#000000\n").startsWith("line 3: ")
-  test "the built-in themes have default-0 and default-1":
+    check "line" notin problem("a+0 bg=#000000\n")
+    check problem("a+0 bg=red\na+1 bg=#ffffff\n").startsWith("line 1: ")
+    check problem("# a theme\na+0 bg=#000000\na+1 fg=#000000\n").startsWith("line 3: ")
+
+  test "the built-in themes have the scale for every shade":
     for (name, text) in builtInThemes:
       let th = parseTheme(text)
-      check "default-0" in th.styles and "default-1" in th.styles
+      check th.given("0").bg.isSome and th.given("1").bg.isSome

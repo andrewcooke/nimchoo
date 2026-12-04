@@ -197,7 +197,7 @@ first, as every delete does; everything in it can be made again).""",
 `nch calendar [SUBJECT]` draws a row for each month that has a marked day, the days in columns by weekday (weeks start on
 Monday).  `--detail N` says which months: those with a marked day (1), every month from the first to the last (2), or to this
 month (3); the default depends on what is shown.  `--shade NAME` colours the background by a value over time
-(`calendar/shades`: fitness, fatigue, form, impulse), by the theme's stops `NAME-0` ... `NAME-1` (`core/theme`).  It takes no criteria, like `climbs` and `map`: to see a
+(`calendar/shades`: fitness, fatigue, form, impulse), by the theme's scale, `NAME+0` ... `NAME+1` or `0` ... `1` (`core/theme`).  It takes no criteria, like `climbs` and `map`: to see a
 calendar of some activities, select them first (`nch activities CRITERIA --select`).  Without colour (a pipe, `NO_COLOR`)
 the cells are wider and carry marks, so nothing is lost.
 
@@ -675,10 +675,9 @@ built-in `dark` is used instead (how text looks is not worth stopping a command 
 The look is a few rules, each kept in one place (a helper, and where it can be checked, a test that refuses the next
 exception).  A new command follows them by using the helpers; it does not make its own.
 
-**Styles** (`style`, `core/line.nim`, `core/theme.nim`).  Nine, each for one thing, named in `core/line.baseStyles`
+**Styles** (`style`, `core/line.nim`, `core/theme.nim`).  Each for one thing, named in `core/line.baseStyles`
 (a name in the code is checked when it is compiled; a test checks that the built-in themes define them all):
 
-* `default`: around everything a command writes (`g.say()`, `g.show()`).
 * `em`: what to read first: a title, a heading.
 * `hide`: the bookkeeping, what was not recorded (`-`), and the lines of a table or a tree (`│ ─ ┼ └`, wherever they
   are: `theme.lineStyle`).
@@ -690,10 +689,15 @@ exception).  A new command follows them by using the helpers; it does not make i
 * `file`: the path of a file or a directory.
 * `tag`: a tag (`tags`).  Reverse video and no colour of its own, so that the style around it shows through: a tag in
   a selected row is reverse video in the selection's colour (styles stack, each giving only what it changes).
+* `gold`, `silver`, `bronze`: the first three places of an effort.
+* `alt`: every other row of a table (`line.alternated`).
+
+Plain text (what a command writes with `g.say()`, and what is in no style) is in the theme's base, the line with no
+name.
 
 What each looks like is the theme's (`dark.theme` and `light.theme` here; the author's in the cache's
-`system/themes/`): a style gives only what it changes, `NAME.fg` and `v(COLOUR, GAMMA)` make a colour from one above, and every style
-has an alt version, `alt-X`, defined as X unless the theme says otherwise.  Styled text in the code is `span(text,
+`system/themes/`): a rule gives only what it changes, for text in one style or in several (`alt+code`), and a value
+can be worked out from the rules above (`code.fg{v=v^2}`); a tie between rules is logged (`core/theme`, dev/themes.md).  Styled text in the code is `span(text,
 "bad")` or markup, `~"<good imported> {n} files"` (`core/markup`: read when compiled; the values plain text).  `tools/look.nim`
 shows a theme.  (The web pages' colours are their own, in their templates.)
 

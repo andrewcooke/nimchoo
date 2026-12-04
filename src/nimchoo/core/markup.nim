@@ -1,9 +1,9 @@
 ## Styled text written as markup, the way all output is written: `~"<good imported> {n} files <hide ({t:.1f}s)>"`.  A `<`
 ## opens a style, named by the word after it and ended by one space; the matching `>` closes it.  (Angle brackets, as they
 ## are rare in the program's text; `[` is in every synopsis.)  Text between backticks is literal text: `` `nch climbs` `` is
-## exactly `<code nch climbs>`.  Styles nest, and a nested one changes only the attributes it gives (`core/theme.nim`);
-## `<default ...>` goes back to the look of plain text, whatever is around it.  A backslash before `<`, `>`, a backtick, `|`
-## or a backslash is that character.
+## exactly `<code nch climbs>`.  Styles nest, and what text in several looks like is the theme's to say (`core/theme.nim`).
+## A number from 0 to 1 is a style too, drawn from a scale of the theme (`<fitness <0.37 ...>>`); two at once are refused.
+## A backslash before `<`, `>`, a backtick, `|` or a backslash is that character.
 ##
 ## **Tables**: `<th a | b>` is a table's headings and `<tr x | y>` a row (`line.tableStyles`): inside them a `|` ends a cell
 ## (it leaves an empty span in `line.cellEnd`), and `\|` is a bar (a backslash before `|` is a bar anywhere).  They are
@@ -16,7 +16,7 @@
 ## Reading the markup needs no theme, and every style name is checked against `programStyles` when the program is compiled
 ## (a name no theme defines changes nothing when drawn).
 
-import std/[macros, sequtils, strformat, strutils, sugar]
+import std/[macros, options, sequtils, strformat, strutils, sugar]
 import ./[errors, line, theme]
 
 {.push raises: [].}
@@ -69,7 +69,7 @@ func parseMarkup*(text: string): seq[Line] {.raises: [MarkupError].} =
         # a style given as a value (`<{e} ...>`): the macro puts it in
         j = text.find(holeEnd, j) + 1
       else:
-        while j < text.len and text[j] in {'a' .. 'z', '0' .. '9', '-'}:
+        while j < text.len and text[j] in {'a' .. 'z', '0' .. '9', '-', '.'}:
           inc j
       let name = text[i + 1 ..< j]
       if not isStyleName(name) and not name.startsWith(holeStart):
@@ -80,6 +80,8 @@ func parseMarkup*(text: string): seq[Line] {.raises: [MarkupError].} =
         raiseMarkup(
           fmt"the name of a style is followed by a space: <{name} text>", j + 1
         )
+      if name.numberOf.isSome and open.anyIt(it.name.numberOf.isSome):
+        raiseMarkup("a number inside another: a scale draws one at a time", i + 1)
       flush()
       open.add (name, i + 1, false, (result.len, result[^1].len))
       i = j + 1

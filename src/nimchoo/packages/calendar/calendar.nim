@@ -14,8 +14,9 @@
 ## a gap are in the warning style (with a `*` after them when there is no colour).
 ##
 ## With colour, a calendar may be *shaded* (`Shading`): each day's three columns (its two digits and the space after them)
-## have the background of a third of the day, a style `NAME,FRACTION` that the theme draws by the stops `NAME-0` ... `NAME-1`
-## (`core/theme`); the day's own style (marked, plain, hidden) is drawn over it.
+## have the background of a third of the day, a number inside the style `NAME` (`<fitness <0.37 ...>>`) that the theme
+## draws from a scale, its stops `NAME+0` ... `NAME+1` or `0` ... `1` (`core/theme`); the day's own style (marked, plain,
+## hidden) is inside it.
 ##
 ## Without colour (a pipe, NO_COLOR) the cells are wider and carry marks, so nothing is lost: a day
 ## with a mark `" [34]"`, a day of the background `"  34 "`, a day with neither `"  -- "`.
@@ -135,12 +136,12 @@ proc monthsShown*(
 func shadeSpan(
     text: string, shading: Option[Shading], key: int, styles: seq[StyleName]
 ): Span =
-  ## A column of a day: in its third's shade, if it has one, under the day's own styles.
+  ## A column of a day: its third's number in the shade's style, if it has one, outside the day's own styles.
   if shading.isSome and key in shading.get.fractions:
     Span(
       text: text,
       styles:
-        @[shaded(shading.get.style, shading.get.fractions.getOrDefault(key))] & styles,
+        shaded(shading.get.style, shading.get.fractions.getOrDefault(key)) & styles,
     )
   else:
     Span(text: text, styles: styles)
@@ -246,5 +247,5 @@ func legendLine*(shading: Shading, label: string, lo, hi: float): Line =
   ## What the shade shows: "shade: fitness of default, 12.3 ▕(the colours)▏ 1254.1".
   result = ~"shade: {label}, {lo:.1f} "
   for i in 0 .. 15:
-    result.add Span(text: " ", styles: @[shaded(shading.style, i / 15)])
+    result.add Span(text: " ", styles: shaded(shading.style, i / 15))
   result.add ~" {hi:.1f}"

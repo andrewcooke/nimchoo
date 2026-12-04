@@ -288,12 +288,12 @@ suite "calendar: detail and shades":
       )
       .monthRow("Aug")
     check aug.anyIt(
-      it.text == "2" and it.styles == @[shaded("fitness", 0.0), selectedStyle]
+      it.text == "2" and it.styles == shaded("fitness", 0.0) & selectedStyle
     )
     check aug.anyIt(
-      it.text == "7" and it.styles == @[shaded("fitness", 0.5), selectedStyle]
+      it.text == "7" and it.styles == shaded("fitness", 0.5) & selectedStyle
     )
-    check aug.anyIt(it.text == " " and it.styles == @[shaded("fitness", 1.0)])
+    check aug.anyIt(it.text == " " and it.styles == shaded("fitness", 1.0))
     # the label and the space after it are never shaded: "Aug " and then the days
     check aug[0].text == "Aug" and aug[1].text == " " and aug[1].styles.len == 0
     # a day with no value is not shaded
@@ -307,12 +307,12 @@ suite "calendar: detail and shades":
         @[row(at(2018, mAug, 27))], @[], utc(), dtData, later, plainScreen, some(sh)
       )
       .monthRow("Aug")
-    check aug.allIt(it.styles.allIt(',' notin $it))
+    check aug.allIt(it.styles.allIt(($it)[0] notin Digits))
   test "the legend: what, the lowest, the colours from low to high, the highest":
     let l = legendLine(Shading(style: "form"), "form of default", -12.25, 40.0)
     check l.text.startsWith("shade: form of default, -12.2 ") and
       l.text.endsWith(" 40.0")
-    check l.filterIt(it.styles.len > 0 and ($it.styles[0]).startsWith("form,")).len == 16
+    check l.filterIt(it.styles.len == 2 and $it.styles[0] == "form").len == 16
 
 suite "calendar: the widths are the constants'":
   test "every row is calendarWidth columns, the label its own, in colour and without, beside a gap or not":
