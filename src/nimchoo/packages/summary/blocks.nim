@@ -8,7 +8,7 @@
 ## others when there is room (dev/summary.md, F 11 and 22).  Pure.
 
 import std/[sequtils, strutils]
-import ../../core/line
+import ../../core/[line, ruled]
 import ../ui/vocabulary
 
 {.push raises: [].}
@@ -171,9 +171,10 @@ func isNumber*(text: string): bool =
       return false
   k == t.len
 
-func numberColumns*(rows: seq[seq[Line]]): set[0 .. 31] =
+func numberColumns*(rows: seq[seq[Line]], withUnits = false): set[0 .. 31] =
   ## The columns whose cells are all numbers (an empty cell or a dash, nothing recorded, aside; one at least), to be
-  ## aligned to the right.
+  ## aligned to the right; `withUnits`, a number may be followed by its unit (`14.5km`: in a compact table, which has no
+  ## headings to carry them, `ruled.unitInCell`).
   if rows.len == 0:
     return
   for c in 0 ..< min(32, rows[0].len):
@@ -183,7 +184,7 @@ func numberColumns*(rows: seq[seq[Line]]): set[0 .. 31] =
       let t = r[c].text.strip
       if t in ["", "-"]:
         continue
-      if t.isNumber:
+      if t.isNumber or (withUnits and t.unitInCell):
         any = true
       else:
         all = false

@@ -88,8 +88,8 @@ suite "segments: the efforts of a ride in the summary":
     check pieces[0].line.text == "efforts 1: 1 gold" and pieces[1].kind == bkTable and
       pieces[1].compact and pieces[1].headings.len == 0
     check pieces[1].rows[0].mapIt(it.text) ==
-      @["Cuesta", "3", "1.5km/+120m/8.0%", "1m20s", "1/3", "1/3", "1/3"]
-    check pieces[1].rows[0][4].styles == @["gold"]
+      @["Cuesta", "3", "1.5km", "+120m", "8.0%", "1m20s", "1/3", "1/3", "1/3"]
+    check pieces[1].rows[0][6].styles == @["gold"]
   test "a retired segment is not shown; a ride with no efforts has no section":
     let s = fresh("retired")
     defer:

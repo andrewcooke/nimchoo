@@ -72,6 +72,12 @@ suite "summary: columns of numbers":
       "a of b",
     ]:
       check not t.isNumber
+  test "in a compact table a number may carry its unit, and is still right-aligned":
+    let rows = @[@["14.5km", "+1052m", "7.2%", "HC"], @["5.9km", "+409m", "6.9%", "2"]].mapIt(
+      it.mapIt(plain(it))
+    )
+    check numberColumns(rows, withUnits = true) == {0, 1, 2}
+    check numberColumns(rows) == {}
   test "a column is right-aligned when its cells are all numbers (empty cells and dashes aside)":
     let rows = @[
       @[plain("a"), plain("5.5"), plain("-"), plain(""), plain("HC")],

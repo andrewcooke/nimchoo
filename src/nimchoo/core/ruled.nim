@@ -8,9 +8,10 @@
 ## The lines are box-drawing characters, which the theme draws in its `lineStyle` wherever they are (`theme.nim`).  A cell
 ## is a styled line (`line.nim`: a command's name in `code`), wrapped by words like text.  The one exception is a
 ## *compact* table, for where a table must fit a narrow window (a form of a section of the summary): no headings, and
-## a space between its columns, which are lined up all the same:
+## a space between its columns, which are lined up all the same, its numbers carrying their units (there are no headings
+## to carry them):
 ##
-##     Farellones₃      HC 14.5km/+1052m/7.2% 1h41m00s 1/11 1/9  -
+##     Farellones₃      HC 14.5km +1052m 7.2% 1h41m00s 1/11 1/9  -
 ## Pure: the room to lay out in is given (`line.Room`: how wide, and whether literal text is drawn with backticks there).
 
 import std/[sequtils, strutils, unicode]
@@ -65,10 +66,11 @@ func ruledRows*(
   ## columns (the module's documentation).
   doAssert header.len > 0 and rows.allIt(it.len == header.len), "a cell for each column"
   doAssert rowStyles.len in [0, rows.len], "styles for every row, or none"
-  for r in rows:
-    for k in right:
-      doAssert k >= r.len or not unitInCell(r[k].text),
-        "the unit of " & r[k].text & " belongs in its heading"
+  if not compact: # (a compact table has no headings: its units are in its cells)
+    for r in rows:
+      for k in right:
+        doAssert k >= r.len or not unitInCell(r[k].text),
+          "the unit of " & r[k].text & " belongs in its heading"
   let headed = header.anyIt(it.width > 0) # (no headings: no line for them, and no rule)
   doAssert not (compact and headed), "a compact table has no headings"
   let all = (if headed: @[header] else: @[]) & rows

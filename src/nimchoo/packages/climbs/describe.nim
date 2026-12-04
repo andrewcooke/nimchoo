@@ -41,11 +41,7 @@ func climbCells*(c: ClimbInfo): seq[string] =
   ]
 
 func compactClimbCells*(c: ClimbInfo): seq[string] =
-  ## The parts of a climb in fewer cells, for a table with no headings: name, category, and the length, gain and
-  ## gradient together with their units ("Farellones₃", "HC", "14.5km/+1052m/7.2%").
-  let numbers = climbCells(c)[2 .. 4]
-  @[
-    c.name,
-    c.category.get(notRecorded),
-    numbers[0] & "km/" & numbers[1] & "m/" & numbers[2] & "%",
-  ]
+  ## The parts of a climb for a table with no headings: the cells of `climbCells`, each number with its unit
+  ## ("Farellones₃", "HC", "14.5km", "+1052m", "7.2%").
+  let cells = climbCells(c)
+  @[cells[0], cells[1], cells[2] & "km", cells[3] & "m", cells[4] & "%"]

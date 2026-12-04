@@ -163,8 +163,9 @@ to what the data say.
     block instead, widest first, each a closure that makes it when called (most have one).  The view shows the first form
     whose lines, drawn whole, are as wide as the window at most, and asks for the next only when one is too wide (again
     on a resize: a list, not an iterator, so that it can go back); none fitting, the last, cut as before.  The efforts
-    give a compact form: no headings, no lines between the columns (`<tc ...>`, `ruled`'s one exception), each climb in
-    fewer cells (`Farellones₃ HC 14.5km/+1052m/7.2% 1h41m00s 1/11 1/9 -`).
+    give a compact form: no headings, no lines between the columns (`<tc ...>`, `ruled`'s one exception), each number of
+    a climb with its unit in its cell, right-aligned (`Farellones₃ HC 14.5km +1052m 7.2% 1h41m00s 1/11 1/9 -`; first
+    joined with `/`, which the author found pointless).
 
     The lines are placed rank by rank, each round-robin across the sections in the user's order (one line, or a table's
     first heading and row, a section a round), a line that does not fit skipped (its section keeps its turn); what is

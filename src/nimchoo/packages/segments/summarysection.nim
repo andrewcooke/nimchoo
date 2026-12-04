@@ -2,7 +2,7 @@
 ## is not retired, a table for each kind (`segments/kinds`: the climbs ...), each row the segment as its kind describes it
 ## (the selected first), then the time and its places (`ranks.standings`): all time, at the time, and the last 12 months;
 ## a place among the first three carries its medal (`places`).  The headline says how many, and the medals.  Two forms:
-## the tables, and the compact (`<tc ...>`: no headings or lines, each segment as its kind says in fewer cells,
+## the tables, and the compact (`<tc ...>`: no headings or lines, each segment as its kind says with its units in the cells,
 ## `Described.compact`) for a narrow window.
 
 import std/[options, sequtils, sets, times]

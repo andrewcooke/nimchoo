@@ -40,7 +40,7 @@ func tableLines(p: Piece, placed: seq[bool], room: Room): seq[Line] =
     headings,
     p.rows,
     room,
-    right = numberColumns(p.rows),
+    right = numberColumns(p.rows, withUnits = p.compact),
     rowStyles = p.rowStyles,
     compact = p.compact,
   ):

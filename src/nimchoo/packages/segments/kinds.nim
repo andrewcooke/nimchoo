@@ -12,7 +12,7 @@ type
     id*: int64
     cells*: seq[string] ## under the kind's headings, name first
     compact*: seq[string]
-      ## the same in fewer cells, for a table with no headings (each number with its unit), name first
+      ## the same for a table with no headings (each number with its unit), name first
     selected*: bool ## in the user's selection of its kind
 
   DescribeKind* =
