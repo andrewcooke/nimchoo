@@ -3,11 +3,10 @@
 ## summary needs nothing of the packages above it.  This is an extension point of this package (`summarySectionPoint`).
 ##
 ## A section is two steps (dev/summary.md, F 10 and 18).  Its `read` takes what it needs of one thing from the database,
-## once (the slow part), and gives the *forms* of its block, widest first: closures that hold what was read, typed only
-## inside the section, each making the block when called (most sections have one form; the efforts have a compact one
-## too).  A block is lines in the markup, each ranked by its styles (a headline in `em`, plain text, a table in `th` and
+## once (the slow part), and gives the *forms* of its block, widest first, each made from what was read (most sections
+## have one form; the efforts have a compact one too).  A block is lines in the markup, each ranked by its styles (a headline in `em`, plain text, a table in `th` and
 ## `tr`, or a compact one in `tc`, an aside in `hide`: `blocks`).  The view shows the first form that is narrow enough
-## for the window (`layout.chosen`, asking for the next only when one is too wide: again when the window is resized),
+## for the window (`layout.chosen`: again when the window is resized),
 ## and of it what fits, the most important first.  What is shown is the section's; which form, how and where is the
 ## view's.
 
@@ -19,8 +18,7 @@ import ../user/session
 {.push raises: [].}
 
 type
-  Form* = proc(): seq[Line] {.closure, raises: [].}
-    ## a form of the block of what was read
+  Form* = seq[Line] ## a form of the block of what was read
 
   ReadSection* = proc(st: Session, ext: Extensions, id: int64): seq[Form] {.
     nimcall, raises: [StoreError]

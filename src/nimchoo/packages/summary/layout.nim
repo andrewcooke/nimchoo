@@ -10,8 +10,7 @@
 ## is; blank lines side by side are one.  The sections with nothing shown end the page in a line of their names (in
 ## `bad`), room for which is kept while any is left out.  Every line but a table's is cut to the width (a table's last
 ## column is wrapped), and a table is widened to the window, the spaces spread evenly between its columns.  `full` is
-## everything, for output that is read after (`--full`, a pipe), nothing widened.  Pure, but for `chosen`,
-## which makes the forms it needs.
+## everything, for output that is read after (`--full`, a pipe), nothing widened.  Pure.
 ##
 ## A section gives its block in one or more forms, widest first (`sections.Form`): the first whose lines are all as
 ## wide as the window at most, drawn whole (`naturalWidth`), is shown, else the last (`chosen`).
@@ -63,12 +62,11 @@ func naturalWidth*(pieces: seq[Piece], marked: bool): int =
       for l in tableLines(p, p.rows.mapIt(true), unlimited, false):
         result = max(result, l.drawnWidth(unlimited))
 
-proc chosen*(forms: seq[Form], room: Room): seq[Piece] =
-  ## Of a section's forms (widest first; one at least), the first that fits the room's width drawn whole, else the last:
-  ## each made only if those before it do not fit.
+func chosen*(forms: seq[Form], room: Room): seq[Piece] =
+  ## Of a section's forms (widest first; one at least), the first that fits the room's width drawn whole, else the last.
   doAssert forms.len > 0
   for f in forms:
-    result = blockOf(f())
+    result = blockOf(f)
     if naturalWidth(result, room.marked) <= room.columns:
       return
 

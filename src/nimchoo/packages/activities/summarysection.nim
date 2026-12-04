@@ -60,10 +60,7 @@ proc read(
     tags: r.tags.splitWhitespace,
   )
   let zone = local()
-  @[
-    proc(): seq[Line] =
-      lines(ride, zone)
-  ]
+  @[lines(ride, zone)]
 
 proc contribution*(): Contribution =
   ## The ride, offered to the summary of the activities.

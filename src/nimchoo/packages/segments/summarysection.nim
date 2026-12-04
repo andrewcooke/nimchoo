@@ -96,12 +96,7 @@ proc read(
       tables.add t
   if tables.len == 0:
     return @[]
-  @[
-    proc(): seq[Line] =
-      lines(tables, false),
-    proc(): seq[Line] =
-      lines(tables, true),
-  ]
+  @[lines(tables, false), lines(tables, true)]
 
 proc contribution*(): Contribution =
   ## The efforts of a ride, offered to the summary of the activities.

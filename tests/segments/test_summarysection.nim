@@ -17,7 +17,7 @@ proc fresh(name: string): Session =
 let section = extensions.get(summarySectionPoint).filterIt(it.name == "efforts")[0]
 
 proc forms(s: Session, ride: ActivityId): seq[seq[Line]] =
-  section.read(s, extensions, int64(ride)).mapIt(it())
+  section.read(s, extensions, int64(ride))
 
 proc drawn(s: Session, ride: ActivityId): Option[seq[Line]] =
   ## The first form, the tables.

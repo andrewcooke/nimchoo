@@ -160,9 +160,10 @@ to what the data say.
       a use for it.
 23. **A section's forms** (2026-12-04): the width went from a section's contract, which it contradicted (for a section to
     decide by the width it would have to lay out its block, the view's work).  A section's *read* gives the forms of its
-    block instead, widest first, each a closure that makes it when called (most have one).  The view shows the first form
-    whose lines, drawn whole, are as wide as the window at most, and asks for the next only when one is too wide (again
-    on a resize: a list, not an iterator, so that it can go back); none fitting, the last, cut as before.  The efforts
+    block instead, widest first, each a list of lines (most have one; first built as closures that made a form only when
+    asked, which bought nothing: the forms lay out what was read, cheaply, and the author asked for plain lists).  The
+    view shows the first form whose lines, drawn whole, are as wide as the window at most (again on a resize); none
+    fitting, the last, cut as before.  The efforts
     give a compact form: no headings, no lines between the columns (`<tc ...>`, `ruled`'s one exception), each number of
     a climb with its unit in its cell, right-aligned (`Farellones₃ HC 14.5km +1052m 7.2% 1h41m00s 1/11 1/9 -`; first
     joined with `/`, which the author found pointless).

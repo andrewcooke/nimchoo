@@ -138,23 +138,8 @@ suite "summary: a section's forms":
     check naturalWidth(blockOf(compactForm), false) == "Farellones +1052m".len
     check naturalWidth(blockOf(@[plain("x".repeat(200))]), false) == 200
 
-  test "the first form that fits the width is shown, the next made only if it does not":
-    var made: seq[int]
-    let forms = @[
-      Form(
-        proc(): seq[Line] =
-          made.add 0
-          wideForm
-      ),
-      Form(
-        proc(): seq[Line] =
-          made.add 1
-          compactForm
-      ),
-    ]
-    check chosen(forms, room(80))[1].compact == false and made == @[0]
-    made = @[]
-    check chosen(forms, room(17))[1].compact and made == @[0, 1]
-    made = @[]
-    check chosen(forms, room(5))[1].compact and
-      made == @[0, 1] # (none fits: the last, to be cut)
+  test "the first form that fits the width is shown, else the last":
+    let forms = @[wideForm, compactForm]
+    check chosen(forms, room(80))[1].compact == false
+    check chosen(forms, room(17))[1].compact
+    check chosen(forms, room(5))[1].compact # (none fits: the last, to be cut)

@@ -77,10 +77,7 @@ proc read(
       cmp(b.selected, a.selected)
   ) # (stable: the biggest first within each)
   let zone = local()
-  @[
-    proc(): seq[Line] =
-      lines(cs, zone)
-  ]
+  @[lines(cs, zone)]
 
 proc contribution*(): Contribution =
   ## The climbs of a ride, offered to the summary of the activities.
