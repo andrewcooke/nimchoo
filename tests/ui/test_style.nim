@@ -1,5 +1,5 @@
-import std/[tables, unittest]
-import nimchoo/core/theme
+import std/[strutils, tables, unittest]
+import nimchoo/core/[line, theme]
 import nimchoo/packages/ui/style
 import nimchoo/core/markup
 
@@ -38,6 +38,16 @@ suite "ui style: rendering":
         names.add n
       for n in programStyles: # (each X with its alt-X)
         check n in names
+
+  test "in the built-in themes an alt-X that is written differs from X as drawn (a v() of a colour at full value does not)":
+    for t in builtInThemes:
+      let theme = parseTheme(t.text)
+      for line in t.text.splitLines:
+        if line.startsWith(altPrefix):
+          let alt = line.splitWhitespace[0]
+          let base = alt[altPrefix.len .. ^1]
+          checkpoint t.name & ": " & alt
+          check lookOf(theme, @[StyleName(alt)]) != lookOf(theme, @[StyleName(base)])
 
 suite "ui style: rendering looks that run on":
   test "spans side by side that look the same share their codes":

@@ -29,7 +29,7 @@ bronze  fg=#000000 bg=#b0703a
 alt-default fg=v(default.fg, 1.5)
 alt-code    fg=v(code.fg, 2)
 alt-file    fg=v(file.fg, 2)
-alt-select  fg=v(select.fg, 2)
+alt-select  fg=#7890c8
 
 # the stops of a shade (a value as a colour: the calendar's --shade), cold (0) to hot (1), with any between (default-0.5);
 # fitness-0 ... fitness-1 (and fatigue, form, impulse) would give one shade stops of its own
