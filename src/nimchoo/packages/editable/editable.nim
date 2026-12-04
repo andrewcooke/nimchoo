@@ -350,9 +350,7 @@ func table*[T](
       else:
         @[]
     )
-  for l in ruledRows(
-    header, cells, room, right = right, rowStyles = styles, alternate = false
-  ):
+  for l in ruledRows(header, cells, room, right = right, rowStyles = styles):
     result.add(
       if room.marked:
         bracketed(l.line, l.row >= 0 and selected[l.row])

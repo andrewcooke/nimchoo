@@ -33,12 +33,7 @@ func tableLines(p: Piece, placed: seq[bool], room: Room): seq[Line] =
     else:
       newSeq[Line](p.rows[0].len)
   for l in ruledRows(
-    headings,
-    p.rows,
-    room,
-    right = numberColumns(p.rows),
-    rowStyles = p.rowStyles,
-    alternate = p.rowStyles.allIt(it.len == 0),
+    headings, p.rows, room, right = numberColumns(p.rows), rowStyles = p.rowStyles
   ):
     if l.row < 0 or placed[l.row]:
       result.add l.line

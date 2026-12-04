@@ -128,14 +128,7 @@ proc table*(rows: seq[ListRow], zone: Timezone, verbose: bool, room: Room): seq[
       else:
         @[]
     )
-  for l in ruledRows(
-    header,
-    cells,
-    room,
-    right = {2, 3},
-    rowStyles = styles,
-    alternate = false, # (the selection is a band of its own)
-  ):
+  for l in ruledRows(header, cells, room, right = {2, 3}, rowStyles = styles):
     result.add(
       if room.marked:
         bracketed(l.line, l.row >= 0 and rows[l.row].selected)

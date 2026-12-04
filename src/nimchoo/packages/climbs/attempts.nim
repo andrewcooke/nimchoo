@@ -194,8 +194,7 @@ proc summaryLines*(
       else:
         plain(h)
     )
-  let table = ruledRows(headings, styled, room, right = right, alternate = false)
-    # (the selection's columns are a band of their own)
+  let table = ruledRows(headings, styled, room, right = right)
   for k, l in table:
     result.add l.line
     let last = k == table.high or table[k + 1].row != l.row
@@ -238,7 +237,6 @@ proc summaryLines*(
       Room(columns: room.columns - 4, marked: room.marked),
       right = {0, 1},
       rowStyles = chosen,
-      alternate = false, # (the selected rides are a band of their own)
     ):
       # (where there is no colour, a selected ride in brackets, as everywhere: the bracket in the indent, so nothing
       # moves)

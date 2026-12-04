@@ -696,8 +696,9 @@ suite "list: what is shown":
     let db = world("yellow")
     proc blueRows(lines: seq[Line]): seq[bool] =
       for l in lines:
-        if l.text.startsWith("20"): # the rows (they start with a date)
-          result.add l.anyIt(styleOf(it) == "select")
+        if l.text.startsWith("20"):
+          # the rows (they start with a date) (every other row of a band in alt-select)
+          result.add l.anyIt(styleOf(it) in ["select", "alt-select"])
 
     check shown(db, "--all").lines.blueRows == @[false, false] # nothing selected yet
     discard save(db, "--tags", "sport:cycling*") # the selection: the cycling one

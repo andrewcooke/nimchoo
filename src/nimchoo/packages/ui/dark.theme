@@ -24,7 +24,7 @@ gold    fg=#000000 bg=#d4af37
 silver  fg=#000000 bg=#b0b4bc
 bronze  fg=#000000 bg=#b0703a
 
-# alt-X: every other row of a table (all but the selection's and the usages') is in the alt version of each style
+# alt-X: every other row of a table (of each band of rows: the selected, the others; not the usages') is in the alt version of each style
 # (alt-default for plain text).  One not given here is the style it stands for: alt-code is code.
 alt-default fg=v(default.fg, 1.5)
 alt-code    fg=v(code.fg, 2)

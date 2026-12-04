@@ -99,6 +99,18 @@ suite "ruled tables: alternate":
     )
     check ls[0] == @[span("a │ "), span("one", "code")]
     check ls[1] == @[span("b │ ", "alt-default"), span("two", "alt-code")]
+  test "each band of rows alternates from its own first row: a selected row is always in the selection's colour":
+    let rows = @["s1", "s2", "s3", "o1", "o2", "s4"].mapIt(@[plain(it), plain("x")])
+    let sel = @[styleName"select"]
+    let none = newSeq[StyleName]()
+    let ls = ruledRows(
+      newSeq[string](2),
+      rows,
+      Room(columns: 80),
+      rowStyles = @[sel, sel, sel, none, none, sel],
+    )
+    check ls.mapIt($it.line[0].styles) ==
+      @["@[select]", "@[alt-select]", "@[select]", "@[]", "@[alt-default]", "@[select]"]
 
 suite "ruled: laid out as it is drawn":
   # (a code cell is drawn with its backticks where there is no colour, two columns wider than its text: the table is laid
