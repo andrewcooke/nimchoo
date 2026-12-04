@@ -66,7 +66,7 @@ func headText*(h: HeadOptions): string =
   of hoDbAndUser: "[--db PATH] [--user NAME]"
 
 func valueText*(d: OptDoc): string =
-  ## The option's value as the usage and the modes write it, after its name: "", " N", " [SHELL]", " [TAG...]".
+  ## The option's value as the usage and the modes write it, after its name: `""`, `" N"`, `" [SHELL]"`, `" [TAG...]"`.
   case d.arity
   of aFlag:
     ""

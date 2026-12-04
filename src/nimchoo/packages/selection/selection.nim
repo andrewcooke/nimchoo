@@ -9,7 +9,7 @@ import ../user/session
 
 func selectedSql*(user: UserId): Sql =
   ## The user's selection, as a piece of a query: "(select activity_id from activity_selection where user_id =
-  ## :selectionUser)", to follow `a.id in ` (the one way any package reads the table; a piece may be used more than once in
+  ## :selectionUser)", to follow `a.id in` (the one way any package reads the table; a piece may be used more than once in
   ## a query).
   sqlOf("(select activity_id from activity_selection where user_id = :selectionUser)")
     .with("selectionUser", user)
