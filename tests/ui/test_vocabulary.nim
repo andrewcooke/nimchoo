@@ -26,6 +26,7 @@ suite "vocabulary: the styles":
   test "the server's words: served is hidden, denied is bad":
     check $style(leServed) == "hide"
     check $style(leDenied) == "bad"
+    check $style(leTheme) == "warn"
   test "bookkeeping words are hidden":
     for e in [leStart, leRun, leExit, leDone, leNote]:
       check $style(e) == "hide"

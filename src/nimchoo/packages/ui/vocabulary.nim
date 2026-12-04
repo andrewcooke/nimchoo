@@ -49,14 +49,14 @@ func listDone*(
   @[countSpan(n, selected, marks), span(tail & extra)]
 
 func style*(e: LogEvent): StyleName =
-  ## How an event is shown: imported good, failed and deleted bad, advisory a warning, duplicate, unchanged and the
+  ## How an event is shown: imported good, failed and deleted bad, advisory and theme a warning, duplicate, unchanged and the
   ## bookkeeping words hidden.
   case e
   of leImported, leSaved, leDownloaded:
     styleName"good"
   of leFailed, leDeleted, leDenied:
     styleName"bad"
-  of leAdvisory:
+  of leAdvisory, leTheme:
     styleName"warn"
   of leDuplicate, leUnchanged, leStart, leRun, leExit, leDone, leNote, leServed:
     styleName"hide"

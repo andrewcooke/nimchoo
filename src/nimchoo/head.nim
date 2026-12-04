@@ -198,8 +198,10 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
       if g.log.problem.isSome:
         g.warn ~"{g.log.problem.get} (continuing without a log)"
   g.log.log(lvInfo, name, leRun, fmt"[{nchCommit}] {rest.join("" "")}")
+  if chosen.warning.isSome:
+    g.log.log(lvWarn, name, leTheme, chosen.warning.get)
   result = provided[0].run(g, rest)
   for tie in g.ties.found:
-    g.log.log(lvWarn, name, leAdvisory, "theme: " & tie)
+    g.log.log(lvWarn, name, leTheme, tie)
   g.log.log(lvInfo, name, leExit, $result)
   g.log.close()

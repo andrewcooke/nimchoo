@@ -33,6 +33,8 @@ type LogEvent* = enum
   leSaved = "saved" ## something was kept (the selection)
   leServed = "served" ## the web server answered a request
   leDenied = "denied" ## ... or refused one
+  leTheme = "theme"
+    ## the theme: a tie between its rules met while drawing (`core/theme`), or a theme that could not be used
 
 type
   Level* = enum
