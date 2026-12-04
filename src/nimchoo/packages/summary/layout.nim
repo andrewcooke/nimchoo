@@ -9,7 +9,8 @@
 ## rows are added).  Blank lines with no style (and the one between two sections) are placed only when everything else
 ## is; blank lines side by side are one.  The sections with nothing shown end the page in a line of their names (in
 ## `bad`), room for which is kept while any is left out.  Every line but a table's is cut to the width (a table's last
-## column is wrapped).  `full` is everything, for output that is read after (`--full`, a pipe).  Pure, but for `chosen`,
+## column is wrapped), and a table is widened to the window, the spaces spread evenly between its columns.  `full` is
+## everything, for output that is read after (`--full`, a pipe), nothing widened.  Pure, but for `chosen`,
 ## which makes the forms it needs.
 ##
 ## A section gives its block in one or more forms, widest first (`sections.Form`): the first whose lines are all as
@@ -29,8 +30,9 @@ type
   Placed = seq[seq[seq[bool]]]
     ## of each part (`blocks.unitRanks`) of each piece of each section, whether it is placed
 
-func tableLines(p: Piece, placed: seq[bool], room: Room): seq[Line] =
-  ## The table with the rows placed: drawn with them all, and the lines of the others left out.
+func tableLines(p: Piece, placed: seq[bool], room: Room, fill: bool): seq[Line] =
+  ## The table with the rows placed: drawn with them all, and the lines of the others left out; with `fill`, as wide as
+  ## the room (`ruled.ruledRows(fill)`).
   let headings =
     if p.headings.len > 0:
       p.headings
@@ -43,6 +45,7 @@ func tableLines(p: Piece, placed: seq[bool], room: Room): seq[Line] =
     right = numberColumns(p.rows, withUnits = p.compact),
     rowStyles = p.rowStyles,
     compact = p.compact,
+    fill = (if fill: room.columns else: 0),
   ):
     if l.row < 0 or placed[l.row]:
       result.add l.line
@@ -57,7 +60,7 @@ func naturalWidth*(pieces: seq[Piece], marked: bool): int =
     of bkBlank:
       discard
     of bkTable:
-      for l in tableLines(p, p.rows.mapIt(true), unlimited):
+      for l in tableLines(p, p.rows.mapIt(true), unlimited, false):
         result = max(result, l.drawnWidth(unlimited))
 
 proc chosen*(forms: seq[Form], room: Room): seq[Piece] =
@@ -72,7 +75,8 @@ proc chosen*(forms: seq[Form], room: Room): seq[Piece] =
 func assembled(
     title: Line, sections: seq[Shown], placed: Placed, room: Room, cut: bool
 ): seq[Line] =
-  ## The page as placed: blank lines side by side are one, and none ends it.
+  ## The page as placed: blank lines side by side are one, and none ends it.  `cut` (a page in the window, not `full`):
+  ## lines cut to the room, tables as wide as it.
   func put(lines: var seq[Line], l: Line) =
     if l.len == 0 and lines.len > 0 and lines[^1].len == 0:
       return
@@ -94,7 +98,7 @@ func assembled(
       of bkBlank:
         result.put newSeq[Span]()
       of bkTable:
-        for l in tableLines(p, placed[i][j], room):
+        for l in tableLines(p, placed[i][j], room, cut):
           result.put l
   while result.len > 1 and result[^1].len == 0:
     result.setLen(result.len - 1)

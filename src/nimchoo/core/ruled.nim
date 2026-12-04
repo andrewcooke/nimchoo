@@ -50,6 +50,7 @@ func ruledRows*(
     narrow = 0,
     alternate = true,
     compact = false,
+    fill = 0,
 ): seq[RuledLine] =
   ## The table, `indent` spaces in, as styled lines, each with the row it shows: every column but the last as wide as its
   ## widest cell (and its heading), or wrapped to `narrow` if that is not 0; those in `right` aligned to the right (the last
@@ -63,7 +64,9 @@ func ruledRows*(
   ## rows told apart.  A band is a run of rows side by side with the same `rowStyles` (the selected rows, the others), and
   ## each alternates from its own first row, so a selected row is always in the selection's colour (`alt+select` on
   ## every other one) and the selection still stands out.  A `compact` table has no headings and a space between its
-  ## columns (the module's documentation).
+  ## columns (the module's documentation).  With `fill`, a table narrower than that is widened to it, the spaces spread
+  ## evenly between the columns (the first gaps a space more when they do not divide: the summary, which fills its
+  ## window).
   doAssert header.len > 0 and rows.allIt(it.len == header.len), "a cell for each column"
   doAssert rowStyles.len in [0, rows.len], "styles for every row, or none"
   if not compact: # (a compact table has no headings: its units are in its cells)
@@ -97,6 +100,19 @@ func ruledRows*(
   for r in all:
     lastColumn = max(lastColumn, r[^1].drawnWidth(room))
   lastColumn = min(lastColumn, lastWidth)
+  var extra = newSeq[int](header.high) # (the spaces added in each gap, to `fill`)
+  if extra.len > 0 and fill > column + lastColumn:
+    let spare = fill - column - lastColumn
+    for k in 0 ..< extra.len:
+      extra[k] = spare div extra.len + (if k < spare mod extra.len: 1 else: 0)
+  func gap(k: int): string =
+    ## What follows column `k` (not the last), its spaces added on both sides of a line.
+    let before = extra[k] div 2
+    if compact:
+      " ".repeat(1 + extra[k])
+    else:
+      " ".repeat(1 + before) & "│" & " ".repeat(1 + extra[k] - before)
+
   var lines: seq[tuple[row: int, lead, text: Line]]
   var used = 0 # how wide the last column is
   for n, r in all:
@@ -118,7 +134,7 @@ func ruledRows*(
             piece & @[pad]
         )
         if not (lastEmpty and k == r.high - 1):
-          lead.add span(between)
+          lead.add span(gap(k))
       var text = (if i < cells[^1].len: cells[^1][i] else: @[])
       if header.high in right and text.width > 0:
         text = @[span(" ".repeat(max(0, lastColumn - text.drawnWidth(room))))] & text
@@ -146,7 +162,9 @@ func ruledRows*(
           # (the last column is empty all through: no line before it)
           rule.add "─".repeat(widths[k])
         else:
-          rule.add "─".repeat(widths[k]) & "─┼─"
+          let before = extra[k] div 2
+          rule.add "─".repeat(widths[k] + 1 + before) & "┼" &
+            "─".repeat(1 + extra[k] - before)
       result.add (-1, plain(" ".repeat(indent) & rule & "─".repeat(used)))
 
 func ruledRows*(

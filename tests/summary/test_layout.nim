@@ -10,6 +10,7 @@ func texts(ls: seq[Line]): seq[string] =
 
 let title = plain("title")
 let wide = room(80)
+  # (a page widens a table to the room: the tests of placing give a room as wide as the table, and one test widens)
 
 func table(prefix: string, n: int): seq[Line] =
   ## A table of `n` rows ("p1" ...), with headings.
@@ -30,12 +31,12 @@ suite "summary: fitting the window":
     check page(title, ss, wide, 5).texts == @["title", "a1", "a2", "b1", "b2"]
     check page(title, ss, wide, 8).texts == @["title", "a1", "a2", "a4", "b1", "b2"]
     # a table's headings come with its first row (the rule under them too)
-    check page(title, ss, wide, 9).texts ==
+    check page(title, ss, room(8), 9).texts ==
       @[
         "title", "a1", "a2", "a4", "b1", "b2", "name │ n", "─────┼──",
         "r1   │ 1",
       ]
-    check page(title, ss, wide, 10).texts ==
+    check page(title, ss, room(8), 10).texts ==
       @[
         "title", "a1", "a2", "a4", "b1", "b2", "name │ n", "─────┼──",
         "r1   │ 1", "r2   │ 2",
@@ -54,19 +55,19 @@ suite "summary: fitting the window":
         ],
       )
     ]
-    check page(title, ss, wide, 5).texts ==
+    check page(title, ss, room(10), 5).texts ==
       @["title", "a", "name   │ n", "───────┼──", "r2     │ 2"]
-    check page(title, ss, wide, 6).texts ==
+    check page(title, ss, room(10), 6).texts ==
       @[
         "title", "a", "name   │ n", "───────┼──", "r2     │ 2",
         "aside",
       ]
-    check page(title, ss, wide, 7).texts ==
+    check page(title, ss, room(10), 7).texts ==
       @[
         "title", "a", "name   │ n", "───────┼──", "r1     │ 1",
         "r2     │ 2", "aside",
       ]
-    check page(title, ss, wide, 8).texts ==
+    check page(title, ss, room(10), 8).texts ==
       @[
         "title", "a", "name   │ n", "───────┼──", "r1     │ 1",
         "r2     │ 2", "longer │ 3", "aside",
@@ -77,7 +78,7 @@ suite "summary: fitting the window":
     check page(title, ss, wide, 3).texts == @["title", "a1", "b1"]
   test "a table's rows give way from the bottom, and its headings never show alone":
     let ss = @[shown("a", table("r", 5))]
-    check page(title, ss, wide, 5).texts ==
+    check page(title, ss, room(8), 5).texts ==
       @["title", "name │ n", "─────┼──", "r1   │ 1", "r2   │ 2"]
     check page(title, @[shown("a", table("r", 5)), shown("b", @[~"<em b>"])], wide, 3).texts ==
       @["title", "b", "... a"]
@@ -112,8 +113,12 @@ suite "summary: fitting the window":
     ).texts == @["a lon…", "", "01234…"]
   test "a column of numbers is aligned to the right":
     let ss = @[shown("a", @[~"<th name | km>", ~"<tr a | 5.5>", ~"<tr b | 12.0>"])]
-    check page(title, ss, wide, 10).texts[^2 .. ^1] ==
+    check page(title, ss, room(11), 10).texts[^2 .. ^1] ==
       @["a    │  5.5", "b    │ 12.0"]
+  test "a table is widened to the room on a page, not in full":
+    let ss = @[shown("a", table("r", 1))]
+    check page(title, ss, room(12), 10).texts[^1] == "r1     │   1"
+    check full(title, ss, room(12)).texts[^1] == "r1   │ 1"
   test "full: everything, nothing cut":
     let ss =
       @[shown("a", @[~"<em a>", plain("0123456789")]), shown("b", @[~"<hide b>"])]
@@ -125,7 +130,7 @@ suite "summary: a section's forms":
 
   test "a compact table: no headings, a space between its columns, lined up, numbers with units to the right":
     let ps = blockOf(@[~"<tc a | 1.5km | 1>", ~"<tc bbb | 14.5km | 22>"])
-    check page(title, @[Shown(name: "x", pieces: ps)], wide, 10).texts ==
+    check page(title, @[Shown(name: "x", pieces: ps)], room(13), 10).texts ==
       @["title", "", "a    1.5km  1", "bbb 14.5km 22"]
 
   test "how wide a block is when nothing is cut or wrapped":

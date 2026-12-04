@@ -102,6 +102,26 @@ suite "ruled tables: compact":
     )
     check ls.mapIt(it.line.text) == @["Farellones HC  1/11", "Cuesta     3  12/40"]
 
+suite "ruled tables: filling a width":
+  test "the spaces are spread evenly between the columns, the first gaps a space more; the rule follows":
+    let rows = @[@["a", "1", "x"], @["bb", "22", "y"]].mapIt(it.mapIt(plain(it)))
+    let headed =
+      ruledRows(@["n", "k", "z"].mapIt(plain(it)), rows, Room(columns: 80), fill = 19)
+    check headed.mapIt(it.line.text) ==
+      @[
+        "n    │   k    │   z",
+        "─────┼────────┼────",
+        "a    │   1    │   x", "bb   │   22   │   y",
+      ]
+    let compact = ruledRows(
+      newSeq[Line](3), rows, Room(columns: 80), right = {1}, compact = true, fill = 12
+    )
+    check compact.mapIt(it.line.text) == @["a      1   x", "bb    22   y"]
+  test "a table as wide as the width, or wider, is as it was":
+    let rows = @[@["aaaa", "b"]].mapIt(it.mapIt(plain(it)))
+    check ruledRows(newSeq[Line](2), rows, Room(columns: 80), fill = 3) ==
+      ruledRows(newSeq[Line](2), rows, Room(columns: 80))
+
 suite "ruled tables: alternate":
   test "with alternate, every other row is inside alt, all through":
     let ls = ruled(
