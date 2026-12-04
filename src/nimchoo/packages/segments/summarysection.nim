@@ -1,6 +1,6 @@
 ## The efforts of a ride, as a section of the summary of an activity (`summary/sections`): every pass over a segment that
 ## is not retired, a table for each kind (`segments/kinds`: the climbs ...), each row the segment as its kind describes it
-## (the selected first), then the time and its places (`ranks.standings`): the last 12 months, all time, and at the time;
+## (the selected first), then the time and its places (`ranks.standings`): all time, at the time, and the last 12 months;
 ## a place among the first three carries its medal (`places`).  The headline says how many, and the medals.
 
 import std/[options, sequtils, sets, times]
@@ -16,8 +16,8 @@ import ../ui/interval
 
 {.push raises: [].}
 
-const placeHeadings = @["time", "12 months", "all time", "then"]
-  ## the headings of the cells after the kind's: the time, then the places (`placesOf`)
+const placeHeadings = @["time"] & Period.mapIt($it)
+  ## the headings of the cells after the kind's: the time, then the places (`Period`, in its order)
 
 type Table = object ## the efforts on the segments of one kind
   headings: seq[string]
@@ -32,13 +32,9 @@ func placeCell(p: Option[Place]): Line =
   else:
     plain(placeText(p.get))
 
-func placesOf(s: Standing): seq[Option[Place]] =
-  ## The places shown, in the order of `placeHeadings` after the time.
-  @[s.places[pdTwelveMonths], s.places[pdAllTime], some(s.atTheTime)]
-
 func best(s: Standing): Option[Medal] =
   ## The best medal of the effort, of any of its places.
-  for p in s.placesOf:
+  for p in s.places:
     if p.isSome:
       let m = p.get.medal
       if m.isSome and (result.isNone or m.get < result.get):
@@ -68,7 +64,7 @@ func lines(tables: seq[Table]): seq[Line] =
     for (d, s) in t.rows:
       result.add rowLine(
         d.cells.mapIt(plain(it)) & @[plain(exactInterval(s.elapsed))] &
-          s.placesOf.mapIt(placeCell(it)),
+          s.places.mapIt(placeCell(it)),
         selected = d.selected,
       )
 

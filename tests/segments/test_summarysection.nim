@@ -66,16 +66,16 @@ suite "segments: the efforts of a ride in the summary":
     let ps = blockOf(fastest)
     check ps[1].headings.mapIt(it.text) ==
       @[
-        "climb", "cat", "length/km", "gain/m", "gradient/%", "time", "12 months",
-        "all time", "then",
+        "climb", "cat", "length/km", "gain/m", "gradient/%", "time", "all time", "then",
+        "12 months",
       ]
     let row = ps[1].rows[0]
     check row.mapIt(it.text) ==
       @["Cuesta", "3", "1.5", "+120", "8.0", "1m20s", "1/3", "1/3", "1/3"]
     check row[6].styles == @["gold"] and row[8].styles == @["gold"]
     let slowest = blockOf(s.drawn(rides[0]).get)[1].rows[0]
-    check slowest.mapIt(it.text)[6 .. 8] == @["3/3", "3/3", "1/1"]
-    check slowest[6].styles == @["bronze"] and slowest[8].styles.len == 0
+    check slowest.mapIt(it.text)[6 .. 8] == @["3/3", "1/1", "3/3"]
+    check slowest[6].styles == @["bronze"] and slowest[7].styles.len == 0
       # (alone then: no medal)
     check s.drawn(rides[0]).get[0].text == "efforts 1: 1 bronze"
   test "a retired segment is not shown; a ride with no efforts has no section":

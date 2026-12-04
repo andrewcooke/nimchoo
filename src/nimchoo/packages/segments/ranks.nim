@@ -123,9 +123,11 @@ proc ridersOn*(
     )
 
 type
-  Period* = enum ## the efforts an effort is ranked among, by when they happened
-    pdAllTime ## every one
-    pdTwelveMonths ## in the twelve months up to now
+  Period* = enum
+    ## the efforts an effort is ranked among, by when they happened, in the order shown (the names are the headings)
+    pdAllTime = "all time" ## every one
+    pdThen = "then" ## those up to its own (all time, as it was then)
+    pdTwelveMonths = "12 months" ## in the twelve months up to now
 
   Place* = object ## where an effort ranks: 1 for the fastest; equal times share a place
     rank*, total*: int
@@ -135,8 +137,8 @@ type
     segment*: int64
     startT*: float ## Unix seconds, at the start gate
     elapsed*: float
-    places*: array[Period, Option[Place]] ## now; none for a period the effort is not in
-    atTheTime*: Place ## among the efforts up to its own (all time, as it was then)
+    places*: array[Period, Option[Place]]
+      ## none for a period the effort is not in (only the twelve months: it is always in the others)
 
   StandingRow =
     tuple[
@@ -171,13 +173,9 @@ proc standings*(
     ride = ride,
     twelveStart = twelveStart,
   ):
-    var s = Standing(
-      segment: r.segment,
-      startT: r.startT,
-      elapsed: r.elapsed,
-      atTheTime: Place(rank: r.fasterThen + 1, total: r.then),
-    )
+    var s = Standing(segment: r.segment, startT: r.startT, elapsed: r.elapsed)
     s.places[pdAllTime] = some(Place(rank: r.fasterAll + 1, total: r.all))
+    s.places[pdThen] = some(Place(rank: r.fasterThen + 1, total: r.then))
     if r.startT >= twelveStart:
       s.places[pdTwelveMonths] = some(Place(rank: r.fasterTwelve + 1, total: r.twelve))
     result.add s
