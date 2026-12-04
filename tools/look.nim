@@ -6,7 +6,6 @@
 ##     build/look light                  # a theme by its name: NAME.theme in the cache's themes, else the system standard
 ##     build/look THEME - < lines.txt    # each line of stdin (read as markup)
 ##     build/look --plain THEME ...      # without colour, as NO_COLOR would show it
-##     build/look --drop-outer THEME ... # a tie drops the outer style (as `nch --drop-on-tie outer`)
 ##
 ## The markup is that of `core/markup.nim`: `<NAME text>`, nesting, `\<` `\>` `\\`.  Each TEXT given is a line; a `\n` in one
 ## (as two characters, typed in the shell) is a newline too, so that a style running over lines can be tried.
@@ -101,11 +100,9 @@ proc whereThemesAre(): string =
 proc main() =
   var args = commandLineParams()
   let colour = "--plain" notin args
-  let dropOuter = "--drop-outer" in args
-  args = args.filterIt(it notin ["--plain", "--drop-outer"])
+  args = args.filterIt(it != "--plain")
   if args.len == 0:
-    quit "usage: look [--plain] [--drop-outer] THEME|NAME [TEXT... | -]\n(" &
-      whereThemesAre() & ")", 2
+    quit "usage: look [--plain] THEME|NAME [TEXT... | -]\n(" & whereThemesAre() & ")", 2
   # THEME is a file, else the name of a theme: the file of that name in the cache's themes (as nch would use it), else the
   # system standard of that name
   var path = args[0]
@@ -136,8 +133,6 @@ proc main() =
     quit fmt"look: {why}" & "\n(" & whereThemesAre() & ")", 1
   except ThemeError as e:
     quit fmt"look: {path}: {e.msg}", 1
-  if dropOuter:
-    t.dropOnTie = tdOuter
   let ties = TieLog()
   let texts = args[1 ..^ 1]
   if texts.len > 0:
@@ -156,7 +151,7 @@ proc main() =
       show(t, text, colour, ties)
   if ties.found.len > 0:
     echo ""
-    echo fmt"the ties met (each drops the {t.dropOnTie} style), where no one rule gives a property:"
+    echo "the ties met (each drops the outer style), where no one rule gives a property:"
     for tie in ties.found:
       echo "  " & tie
 

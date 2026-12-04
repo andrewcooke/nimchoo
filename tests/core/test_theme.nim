@@ -101,16 +101,13 @@ suite "ui theme: nested rules and ties":
   test "a style the theme lacks changes nothing":
     check t.look("nosuch") == baseLook(t)
 
-  test "a tie drops the innermost style (the outer wins), or the outermost, and is reported":
-    check t.look("select", "code").fg == rgb(0, 0, 255)
+  test "a tie drops the outermost style (the inner wins), and is reported":
+    check t.look("select", "code").fg == rgb(255, 0, 0)
+    check t.look("code", "select").fg == rgb(0, 0, 255)
     check t.look("select", "code").weight == wtNormal # (not tied: only code gives it)
     check t.ties("select", "code") ==
-      @[Tie(stack: "select+code", property: prFg, winner: some("select"))]
-    var inner = t
-    inner.dropOnTie = tdOuter
-    check inner.look("select", "code").fg == rgb(255, 0, 0)
-    check inner.ties("select", "code")[0].winner == some("code")
-    check $t.ties("select", "code")[0] == "select+code: fg from select (a tie)"
+      @[Tie(stack: "select+code", property: prFg, winner: some("code"))]
+    check $t.ties("select", "code")[0] == "select+code: fg from code (a tie)"
 
   test "the ties met while drawing are kept once each":
     let log = TieLog()

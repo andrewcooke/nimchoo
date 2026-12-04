@@ -19,8 +19,8 @@ suite "nch: the options before the command, and the command":
     let names = headSpec().docs.mapIt(it.names[0])
     check names ==
       @[
-        "--db", "--user", "--offline", "--theme", "--drop-on-tie",
-        "--install-completion", "--version", "--config", "-h",
+        "--db", "--user", "--offline", "--theme", "--install-completion", "--version",
+        "--config", "-h",
       ]
     check usageText(80).anyIt("--theme" in it.plainText)
   test "the exit codes: help and the version succeed; no command, an unknown one or a bad option is a usage error":

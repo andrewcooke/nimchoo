@@ -22,8 +22,8 @@
 ##
 ## **Drawing**: a piece of text is in a stack of styles, the outermost first (`line.Span`).  For each property on its own,
 ## the rules that give it and whose names are all in the stack are the candidates, and the one with the most names wins.
-## If no one rule wins (a **tie**), one end of the stack is dropped and the search starts again: the innermost, so that the
-## outer style wins, or the outermost (`Theme.dropOnTie`: `nch --drop-on-tie`, while the author compares the two).  Ties are reported
+## If no one rule wins (a **tie**), the outermost style is dropped and the search starts again, so that the inner style
+## wins, as it did before rules nested (decided 2026-12-04, after trying both: dev/themes.md).  Ties are reported
 ## (`drawn`), and logged once each (`TieLog`).  A number in the stack is drawn from a **scale**: the stops whose other
 ## names are all in the stack, a candidate with those names and one more (`fitness+0` ... before `0` ...): its colours are
 ## interpolated in HSV (`between`) between the two stops either side of the number, its other properties the lower
@@ -80,10 +80,6 @@ type
     selector*: string ## as written ("" for the base)
     style*: Style
 
-  TieDrop* = enum ## which end of the stack a tie drops (`nch --drop-on-tie`)
-    tdInner = "inner" ## the innermost style: the outer wins
-    tdOuter = "outer" ## the outermost style: the inner wins
-
   Tie* = object ## a property that no one rule gave, and how it was settled
     stack*: string ## the styles, outermost first, joined by +
     property*: Property
@@ -111,7 +107,6 @@ type
 
   Theme* = object
     rules*: seq[Rule] ## in the order of the file
-    dropOnTie*: TieDrop ## which end of the stack a tie drops
     name*: string
       ## what it is called (the file's name without `.theme`; "" when read from text)
     origin*: string
@@ -405,11 +400,7 @@ func looked*(theme: Theme, styles: seq[StyleName]): tuple[look: Look, ties: seq[
           winner = some(found[0].selector)
         break
       tied = true
-      case theme.dropOnTie
-      of tdInner:
-        stack.setLen(stack.len - 1)
-      of tdOuter:
-        stack.delete(0)
+      stack.delete(0)
     if tied:
       result.ties.add Tie(stack: full.join("+"), property: p, winner: winner)
 
