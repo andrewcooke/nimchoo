@@ -10,9 +10,7 @@ import ./cmdname
 export cmdname
 import ../../core/[extension, globals]
 import ../db/statement
-import ../importer/naming
-import ../cache/cache
-import ../names/[open, places]
+import ../names/places
 import ../selection/selection
 import ../db/store
 import ./deleterun as deleteRun
@@ -23,7 +21,7 @@ import ../ui/vocabulary
 import ../util/args/[args, usage]
 import ../near/near
 import ../subject/[sort, steps]
-import ./[rows, sorting, table]
+import ./[rename, rows, sorting, table]
 import ./criteria
 import ../text/fold/fold
 import ../util/lookup/lookup
@@ -470,33 +468,6 @@ proc listActivities*(
   result.lines.add listing(
     rows, zone, room, verbose, some(total), isSelection = request.action.select
   )
-
-proc renameActivities(
-    g: Globals, st: Session, ids: seq[ActivityId]
-): int {.raises: [].} =
-  ## `--rename`: forget the names of the activities and make them again, as an import does.
-  let names = openNames(
-    g,
-    st,
-    commandName,
-    proc(line: Line) {.closure, raises: [].} =
-      g.show(osErr, line),
-  )
-  if names.isNone:
-    return failure(g, "nch activities", noCacheDir)
-  try:
-    st.forgetNames(ids)
-    let n = ensureActivityNames(st, names.get)
-    g.done(
-      ~"named {counted(n.total, \"activity\", \"activities\")} again: {n.detailText}"
-    )
-    exitOk
-  except StoreError, DownloadError:
-    failure(
-      g,
-      "nch activities",
-      ~"{getCurrentExceptionMsg()} (the names not made are made by the next `nch import`)",
-    )
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch activities ARGS`; returns the exit status.

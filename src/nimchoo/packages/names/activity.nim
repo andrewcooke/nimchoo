@@ -137,6 +137,18 @@ proc around(
     if d <= radiusM:
       result.add (f, d)
 
+func pointOfReturn*(parts: openArray[Part]): Option[tuple[lon, lat: float]] =
+  ## Where a ride with this route turned round: the point furthest from its start (`shape`), whatever its shape; none for
+  ## one that never got far from its start (local), or has no positions.
+  var lons, lats: seq[float]
+  for part in parts:
+    lons.add part.lons
+    lats.add part.lats
+  let sh = shapeOf(lons, lats)
+  if sh.kind == skLocal:
+    return
+  some(projection(lons[0], lats[0]).unproject(sh.points[sh.turn]))
+
 proc nameActivity*(
     n: Names, parts: openArray[Part]
 ): ActivityNames {.raises: [StoreError, DownloadError].} =

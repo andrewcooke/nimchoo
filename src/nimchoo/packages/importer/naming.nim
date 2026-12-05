@@ -72,6 +72,35 @@ proc forgetNames*(st: Store, ids: seq[ActivityId]) {.raises: [StoreError].} =
     ids = jsonList(ids),
   )
 
+type RouteReader = object
+  ## the route of one activity after another (`partsOf`), its statement made once
+  st: Store
+  stmt: Stmt
+
+proc routeReader(st: Store): RouteReader {.raises: [StoreError].} =
+  RouteReader(
+    st: st,
+    stmt: prepareStmt(st.db, "select AsBinary(geom) from route where activity_id = ?"),
+  )
+
+proc partsOf(r: RouteReader, id: ActivityId): seq[Part] {.raises: [StoreError].} =
+  ## The route of the activity, as the namer takes it: the stored geometry (one blob, not a row for each position); for
+  ## an activity with no route (no stretch had two points), its positions.
+  r.stmt.bindInt(1, id)
+  if r.stmt.nextRow():
+    result = routeParts(r.stmt.blobAt(0))
+  r.stmt.rewind()
+  if result.len == 0:
+    var lons, lats: seq[float]
+    for c in readPositions(r.st.db, id):
+      lons.add c.lon
+      lats.add c.lat
+    result.add (lons, lats)
+
+proc routeOf*(st: Store, id: ActivityId): seq[Part] {.raises: [StoreError].} =
+  ## The route of one activity, as the namer takes it (its point of return: `names/activity.pointOfReturn`).
+  routeReader(st).partsOf(id)
+
 proc ensureActivityNames*(
     st: Store,
     names: Names,
@@ -80,23 +109,11 @@ proc ensureActivityNames*(
   ## Name the activities that have no name yet (the place they started); `progress` is told how far it has got.
   let todo = pending(st)
   result.total = todo.len
-  # the route of an activity is read as the stored geometry (one blob), not as a row for each position; an activity with no
-  # route (no stretch had two points) is read from its positions
-  let routeOf =
-    prepareStmt(st.db, "select AsBinary(geom) from route where activity_id = ?")
+  let routes = routeReader(st)
   for k, id in todo:
     var parts: seq[Part]
     timed "naming: read the route":
-      routeOf.bindInt(1, id)
-      if routeOf.nextRow():
-        parts = routeParts(routeOf.blobAt(0))
-      routeOf.rewind()
-    if parts.len == 0:
-      var lons, lats: seq[float]
-      for c in readPositions(st.db, id):
-        lons.add c.lon
-        lats.add c.lat
-      parts.add (lons, lats)
+      parts = routes.partsOf(id)
     var got: ActivityNames
     try:
       got = nameActivity(names, parts)

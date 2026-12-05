@@ -119,6 +119,7 @@ import ./activities/test_ranges
 import ./activities/test_criteria
 import ./activities/test_completion as sportCompletion
 import ./activities/test_table
+import ./activities/test_landmarkrides
 import ./activities/test_command
 import ./activities/test_mapframes
 import ./activities/test_plotframes

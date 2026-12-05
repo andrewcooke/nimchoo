@@ -27,6 +27,18 @@ type
     lmAdd
     lmDelete
 
+  PointKind* = enum
+    ptGiven ## a position, or a place's name
+    ptReturn
+      ## `return`: where the user's selected ride turned round (`rides.pointOfReturn`)
+
+  Point* = object ## where, as `--near` and `--at` say it
+    case kind*: PointKind
+    of ptGiven:
+      locus*: Locus
+    of ptReturn:
+      discard
+
   SuggestKind* = enum
     skSearch
     skNear
@@ -36,18 +48,20 @@ type
     of skSearch:
       text*: string
     of skNear:
-      near*: Locus ## a position or a place's name (resolved by the command)
+      near*: Point ## resolved by the command
 
   PickedLandmark* = object ## `--add NAME` at suggestion `pick` of `from`
     name*: string
     suggestions*: Suggest
     pick*: int ## 1-based
     radiusM*: float
+    rename*: bool ## name again the user's rides near it
 
   PlacedLandmark* = object ## `--add NAME --at LAT,LON`
     name*: string
-    at*: Locus
+    at*: Point
     radiusM*: float
+    rename*: bool ## name again the user's rides near it
 
   DeletedLandmark* = object
     name*: string
@@ -68,20 +82,34 @@ type
   Raw = object ## what the options fill in
     help: bool
     name, search: string
-    near, at: Option[Locus]
+    near, at: Option[Point]
     pick: int
     radiusM: float
+    rename: bool
+
+const returnWord* = "return"
+  ## the point of return of the selected ride, given for a position
+
+func parsePoint*(v: string): Option[Point] =
+  ## `return` (any case), or what `near.parseLocus` reads.
+  if v.toLowerAscii == returnWord:
+    return some(Point(kind: ptReturn))
+  let l = parseLocus(v)
+  if l.isSome:
+    some(Point(kind: ptGiven, locus: l.get))
+  else:
+    none(Point)
 
 func landmarkModes(): seq[Mode] =
   ## The modes, one for each `LandmarkMode`.
-  let place = "LAT,LON|PLACE"
+  let place = "LAT,LON|PLACE|return"
   @[
     lmList: mode("", ~"list the landmarks"),
     lmSearch: mode("--search TEXT", ~"suggest places by name"),
     lmNear: mode("--near " & place, ~"suggest places round a point"),
     lmAdd: mode(
       "--add NAME ((--search TEXT | --near " & place & ") --pick N | --at " & place &
-        ") [--size DISTANCE]",
+        ") [--size DISTANCE] [--rename]",
       ~"make a landmark at a suggestion, or at a point",
     ),
     lmDelete: mode("--delete NAME", ~"delete a landmark"),
@@ -102,14 +130,14 @@ func landmarkSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["--near"],
-        "LAT,LON|PLACE",
-        ~"suggest the features within 2 km of a position or of a place (a landmark, else the likeliest of the places that have the name, or it as a word or part of theirs, among those the names were loaded for), nearest first, numbered (the names for that area are fetched if need be)",
+        "LAT,LON|PLACE|return",
+        ~"suggest the features within 2 km of a position, of a place (a landmark, else the likeliest of the places that have the name, or it as a word or part of theirs, among those the names were loaded for), or of `return`, where your one selected ride turned round (its point furthest from the start); nearest first, numbered (the names for that area are fetched if need be)",
         body = (
           block:
-            p.near = parseLocus(value)
+            p.near = parsePoint(value)
             if p.near.isNone:
               return refuse(
-                ~"`--near` is a position as LAT,LON in degrees, or a place's name (not '{value}')"
+                ~"`--near` is a position as LAT,LON in degrees, a place's name or `return` (not '{value}')"
               )
             fine
         ),
@@ -140,14 +168,14 @@ func landmarkSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["--at"],
-        "LAT,LON|PLACE",
-        ~"the position of the landmark, if not at a suggestion: a position, or a place's name (as `--near`)",
+        "LAT,LON|PLACE|return",
+        ~"the position of the landmark, if not at a suggestion: a position, a place's name or `return` (as `--near`)",
         body = (
           block:
-            p.at = parseLocus(value)
+            p.at = parsePoint(value)
             if p.at.isNone:
               return refuse(
-                ~"`--at` is a position as LAT,LON in degrees, or a place's name (not '{value}')"
+                ~"`--at` is a position as LAT,LON in degrees, a place's name or `return` (not '{value}')"
               )
             fine
         ),
@@ -172,6 +200,12 @@ func landmarkSpec*(): Spec[Raw] =
         ),
       )
         .withUnit("m"),
+      flag(
+        Raw,
+        ["--rename"],
+        rename,
+        ~"then name again your rides that pass through the new landmark's circle (as `nch activities --rename`)",
+      ),
       custom(
         Raw,
         ["--delete"],
@@ -203,7 +237,9 @@ func finish(mode: LandmarkMode, raw: Raw): Parsed[Params] =
       return parsedOk(
         Params(
           action: laAddAt,
-          placed: PlacedLandmark(name: raw.name, at: raw.at.get, radiusM: raw.radiusM),
+          placed: PlacedLandmark(
+            name: raw.name, at: raw.at.get, radiusM: raw.radiusM, rename: raw.rename
+          ),
         )
       )
     let source =
@@ -215,7 +251,11 @@ func finish(mode: LandmarkMode, raw: Raw): Parsed[Params] =
       Params(
         action: laAddPicked,
         picked: PickedLandmark(
-          name: raw.name, suggestions: source, pick: raw.pick, radiusM: raw.radiusM
+          name: raw.name,
+          suggestions: source,
+          pick: raw.pick,
+          radiusM: raw.radiusM,
+          rename: raw.rename,
         ),
       )
     )

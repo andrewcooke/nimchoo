@@ -1,5 +1,6 @@
 import std/[math, unittest]
-import nimchoo/packages/names/shape
+import std/options
+import nimchoo/packages/names/[activity, shape]
 
 # routes on a flat patch near the equator: metres east/north turned into positions
 const mDeg = 360.0 / (2.0 * PI * 6_371_008.8)
@@ -86,3 +87,13 @@ suite "names: the shape of an activity":
     let sparse = shapeOfPoints(line((0.0, 0.0), (10_000.0, 0.0), step = 500.0))
     let dense = shapeOfPoints(line((0.0, 0.0), (10_000.0, 0.0), step = 2.0))
     check abs(sparse.points.len - dense.points.len) <= 1
+
+suite "names: the point of return":
+  test "the point furthest from the start, whatever the shape; none for a ride that stays near its start, or no points":
+    let r = route(line((0.0, 0.0), (10_000.0, 0.0)) & line((10_000.0, 0.0), (0.0, 0.0)))
+    let at = pointOfReturn([(r.lons, r.lats)])
+    check at.isSome and abs(at.get.lon / mDeg - 10_000.0) < 60.0 and
+      abs(at.get.lat) < 1e-6
+    let near = route(line((0.0, 0.0), (500.0, 0.0)) & line((500.0, 0.0), (0.0, 0.0)))
+    check pointOfReturn([(near.lons, near.lats)]).isNone
+    check pointOfReturn(newSeq[tuple[lons, lats: seq[float]]]()).isNone

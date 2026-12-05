@@ -13,8 +13,8 @@ suite "landmark: the command line":
       s.suggest.text == "yerba"
     let n = parseArgs(@["--near", "-33.344,-70.364"]).params
     check n.action == laNear and n.suggest.kind == skNear
-    check abs(n.suggest.near.at.lon + 70.364) < 1e-9 and
-      abs(n.suggest.near.at.lat + 33.344) < 1e-9
+    check abs(n.suggest.near.locus.at.lon + 70.364) < 1e-9 and
+      abs(n.suggest.near.locus.at.lat + 33.344) < 1e-9
   test "adding from a suggestion, or at a position":
     let a = parseArgs(
       @["--add", "Yerba Loca", "--search", "yerba", "--pick", "2", "--size", "1500m"]
@@ -44,14 +44,24 @@ suite "landmark: the command line":
       )
   test "--near and --at take a place's name too":
     let a = parseArgs(@["--add", "X", "--at", "Providencia"]).params
-    check a.placed.at == Locus(kind: loName, name: "Providencia")
-    check parseArgs(@["--near", "Farellones"]).params.suggest.near.kind == loName
+    check a.placed.at.locus == Locus(kind: loName, name: "Providencia")
+    check parseArgs(@["--near", "Farellones"]).params.suggest.near.locus.kind == loName
     check parseArgs(@["--near", "1x,2"]).problem.contains("--near")
     check parseArgs(@["--add", "X", "--at", "5"]).problem.contains("--at")
+  test "return is the selected ride's point of return, for --near and --at; --rename goes with --add":
+    check parseArgs(@["--near", "Return"]).params.suggest.near.kind == ptReturn
+    let a = parseArgs(@["--add", "Curva 14", "--at", "return", "--rename"])
+    check a.problem.len == 0 and a.params.placed.at.kind == ptReturn and
+      a.params.placed.rename
+    check not parseArgs(@["--add", "X", "--at", "1,2"]).params.placed.rename
+    check parseArgs(@["--add", "X", "--near", "return", "--pick", "2", "--rename"]).params.picked.rename
+    check parseArgs(@["--near", "return", "--rename"]).problem.len > 0
+    check parseArgs(@["--delete", "X", "--rename"]).problem.len > 0
   test "-y answers the question, as for every command":
     check parseArgs(@["--delete", "Casa", "-y"]).yOrN == ynYes
   test "mistakes":
-    check parseArgs(@["--add", "X"]).problem == "`--add` needs `--at LAT,LON|PLACE`"
+    check parseArgs(@["--add", "X"]).problem ==
+      "`--add` needs `--at LAT,LON|PLACE|return`"
       # (the shortest way: the usage under it shows the others)
     check parseArgs(@["--add", "X", "--search", "y"]).problem.contains("--pick")
     check parseArgs(@["--add", "X", "--at", "1,2", "--pick", "1"]).problem ==

@@ -17,11 +17,14 @@ import ./params
 import ./places
 import ./landmarks
 import ./suggest
+import ./rides
+import ../user/session
 
 {.push raises: [].}
 
 const commandName* = "landmarks" ## what the user types after `nch`
-const headOptions* = hoDb ## which of `--db` and `--user`, before the command, it reads
+const headOptions* = hoDbAndUser
+  ## which of `--db` and `--user`, before the command, it reads (the user only for `return` and `--rename`)
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch landmarks`, described (for tab completion).
@@ -32,7 +35,7 @@ const
     ~"Your own names for places.  Where something is named (a climb, a ride that turns round), a landmark whose circle holds the place comes before every name GeoNames has.  Without options, list the landmarks."
   ]
   notes = @[
-    ~"Landmarks are shared by all users (as the climbs are), so `--user` goes nowhere here."
+    ~"Landmarks are shared by all users (as the climbs are); `--user` says only whose selected ride `return` is, and whose rides `--rename` names again."
   ]
 
 proc usageText*(room: Room): seq[Line] =
@@ -60,17 +63,49 @@ func landmarkLines(rows: seq[Landmark], room: Room): seq[Line] =
     cells.add @[l.name, positionText((lon: l.lon, lat: l.lat)), kmNumber(l.radiusM)]
   ruled(@["landmark", "position", "radius/km"], cells, room, right = {2})
 
+type Resolved = object ## a position as given, found
+  case found: bool
+  of true:
+    pos: Position
+    said: Option[Line] ## which place or ride it is, when it was not given as a position
+  of false:
+    why: Line ## (`return`: there is no point of return)
+
 proc resolved(
-    st: Store, spot: Locus
-): tuple[pos: Position, said: Option[string]] {.raises: [StoreError].} =
-  ## A position as given: itself, or the place the name means (there is no search to try: the likeliest,
-  ## `places.placeNamed`), with a note of which.
-  case spot.kind
-  of loPoint:
-    (pos: spot.at, said: none(string))
-  of loName:
-    let p = placeNamed(st, spot.name)
-    (pos: (lon: p.lon, lat: p.lat), said: some(p.said))
+    g: Globals, st: Store, user: Option[Session], point: Point
+): Resolved {.raises: [StoreError].} =
+  ## A position as given: itself, the place the name means (there is no search to try: the likeliest,
+  ## `places.placeNamed`), or the selected ride's point of return, with a note of which.
+  case point.kind
+  of ptGiven:
+    case point.locus.kind
+    of loPoint:
+      Resolved(found: true, pos: point.locus.at, said: none(Line))
+    of loName:
+      let p = placeNamed(st, point.locus.name)
+      Resolved(found: true, pos: (lon: p.lon, lat: p.lat), said: some(plain(p.said)))
+  of ptReturn:
+    let r = landmarkRides(g).pointOfReturn(user.get) # (`usesUser`)
+    case r.kind
+    of rkFound:
+      Resolved(found: true, pos: r.at, said: some(~"the point of return of {r.ride}"))
+    of rkNone:
+      Resolved(found: false, why: r.why)
+
+func usesUser(p: Params): bool =
+  ## Whether the command needs the user: `return` (whose selection), `--rename` (whose rides).
+  func isReturn(s: Suggest): bool =
+    s.kind == skNear and s.near.kind == ptReturn
+
+  case p.action
+  of laList, laSearch, laDelete:
+    false
+  of laNear:
+    p.suggest.isReturn
+  of laAddAt:
+    p.placed.rename or p.placed.at.kind == ptReturn
+  of laAddPicked:
+    p.picked.rename or p.picked.suggestions.isReturn
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch landmarks ARGS`; returns the exit status.
@@ -87,10 +122,25 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     discard
   let p = parsed.params
   var st: Store
+  var user: Option[Session]
+    # (the user only when it is needed: the landmarks are everybody's, and a database with no user has them too)
   try:
-    st = openStore(g)
+    if p.usesUser:
+      user = some(openSession(g))
+      st = user.get.store
+    else:
+      st = openStore(g)
   except StoreError as e:
     return failure(g, "nch landmarks", e.msg)
+
+  proc renamed(at: Position, radiusM: float, rename: bool): int =
+    ## `--rename`: the user's rides near the new landmark named again.
+    if rename:
+      landmarkRides(g).renameNear(g, user.get, at, radiusM, "nch landmarks")
+        # (`usesUser`)
+    else:
+      exitOk
+
   try:
     case p.action
     of laDelete:
@@ -108,14 +158,16 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       return exitOk
     of laAddAt:
       let a = p.placed
-      let at = resolved(st, a.at)
+      let at = resolved(g, st, user, a.at)
+      if not at.found:
+        return failure(g, "nch landmarks", at.why)
       addLandmark(st, a.name, at.pos.lon, at.pos.lat, a.radiusM)
       var said = ~"made the landmark {a.name.strip} at {positionText(at.pos)}"
       if at.said.isSome:
-        said.add ~" ({at.said.get})"
+        said.add ~" (" & at.said.get & ~")"
       g.log.log(lvInfo, commandName, leSaved, said.text)
       g.done(said)
-      return exitOk
+      return renamed(at.pos, a.radiusM, a.rename)
     of laSearch, laNear, laAddPicked:
       let suggest = if p.action == laAddPicked: p.picked.suggestions else: p.suggest
       var found: seq[Suggestion]
@@ -124,9 +176,11 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         found = searchByName(st, suggest.text)
       of skNear:
         # the names round the position are read (and fetched) first
-        let near = resolved(st, suggest.near)
+        let near = resolved(g, st, user, suggest.near)
+        if not near.found:
+          return failure(g, "nch landmarks", near.why)
         if near.said.isSome:
-          g.show(osErr, plain(near.said.get))
+          g.show(osErr, near.said.get)
         let names = openNames(
           g,
           st,
@@ -154,7 +208,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         let said = ~"made the landmark {a.name.strip} at {s.name} ({positionText((lon: s.lon, lat: s.lat))})"
         g.log.log(lvInfo, commandName, leSaved, said.text)
         g.done(said)
-        return exitOk
+        return renamed((lon: s.lon, lat: s.lat), a.radiusM, a.rename)
       if found.len == 0:
         g.show(
           osOut,

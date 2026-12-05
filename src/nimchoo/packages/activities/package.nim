@@ -34,7 +34,7 @@ import ../../core/[extension, manifest]
 import
   ./[
     activityframes, calendarframe, command, criterion, mapframes, plotframes, subject,
-    summarysection,
+    summarysection, landmarkrides,
   ]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
@@ -44,6 +44,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     calendarframe.days(),
     calendarframe.shade(),
     summarysection.contribution(),
+    landmarkrides.contribution(),
   ] & mapframes.contributions() & plotframes.contributions() &
     activityframes.contributions()
 

@@ -68,8 +68,8 @@ suite "the commands of the packages":
       generated.commands.filterIt(it.name == name)[0]
 
     check named("users").unread(false, true) == some("--user")
-    check named("landmarks").unread(true, true) == some("--user")
-    check named("landmarks").unread(true, false).isNone
+    check named("landmarks").unread(true, true).isNone
+      # (the landmarks are everybody's, but `return` and `--rename` are of one user)
     check named("db").unread(false, true) == some("--user")
     check named("fit").unread(true, false) == some("--db")
     check named("log").unread(false, true) == some("--user")
@@ -291,11 +291,11 @@ suite "extension points":
         ]
       )
 
-  test "the real registry defines thirteen points, and every contribution is to one of them":
+  test "the real registry defines fourteen points, and every contribution is to one of them":
     check generated.points.mapIt(it.point.name).sorted ==
       @[
         "activities/criteria", "calendar/days", "calendar/frames", "calendar/shades",
-        "importer/after", "importer/steps", "map/frames", "plot/frames",
+        "importer/after", "importer/steps", "map/frames", "names/rides", "plot/frames",
         "segments/kinds", "subject/subjects", "summary/sections", "user/has",
         "web/pages",
       ]

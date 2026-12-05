@@ -10,13 +10,17 @@
 ##
 ## **Landmarks** (`nch landmarks`) are the author's own names for places, shared by all users, and come before every other
 ## name: a ride that turns round inside a landmark's circle is "<landmark> and back", a climb that tops out in it is called by
-## it.  Suggestions are found from the features and the rides.
+## it.  Suggestions are found from the features and the rides.  `return`, given for a position (`--near return`, `--add
+## NAME --at return`), is where the user's one selected ride turned round, and `--add ... --rename` names that user's rides
+## through the new landmark's circle again: both need the activities, which are above this package, so it defines the
+## point `names/rides` (`rides.nim`), which `activities` contributes.
 
 import ../../core/manifest
-import ./command
+import ./[command, rides]
 
 const package* = Package(
-  depends: @["args", "db", "download", "fold", "geo", "near", "profiling", "ui", "zip"],
+  depends:
+    @["args", "db", "download", "fold", "geo", "near", "profiling", "ui", "user", "zip"],
   fragments: @[
     fragment("001-schema.sql")
       # country, coverage, feature, country_cell, country_cell_done, landmark (the author's own names for places)
@@ -28,6 +32,13 @@ const package* = Package(
       run: command.run,
       args: command.args,
       head: command.headOptions,
+    )
+  ],
+  defines: @[
+    pointDecl(
+      landmarkRidesPoint,
+      summary =
+        "what `nch landmarks` needs of the activities above it: the point of return of the selected ride, and naming again the rides near a landmark",
     )
   ],
 )
