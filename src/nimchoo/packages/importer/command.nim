@@ -5,15 +5,16 @@
 import std/[cpuinfo, options]
 import ../../core/[errors, extension, globals, logfile]
 import ../db/[statement, store]
-import ../download/fetch
 import ../names/open
 import ../ui/[live, style, vocabulary]
 import ../util/args/[args, usage]
 import ../user/session
 import ./cmdname
 export cmdname
-import ./[after, batch, channel, display, events, logsink, naming, params, sinks]
-import ../ui/units
+import
+  ./[
+    after, batch, channel, display, events, logsink, naming, namingshown, params, sinks
+  ]
 
 const intro = @[
   ~"Put the activities in FIT files into the database.  Each PATH is a file, or a directory that is searched (recursively, following symbolic links) for *.fit files.  A file whose path, size and modification time are as when it was last looked at is skipped without being read (this includes files whose content could not be imported: `--slow` tries them again); a file that cannot be imported is reported and the others carry on.  What happened is written to the log (see `nch log --help`).  The new activities are then named, from the places they went through (the names are downloaded the first time they are needed).  The activities added become your selection, ready for `nch climbs` or `nch map` (if nothing was added the selection is left as it was).",
@@ -98,29 +99,7 @@ proc runImport(
           g.show(osErr, line),
       )
       if names.isSome:
-        # (a spinner while it goes on, on a terminal; the downloads it makes are said by their own lines)
-        let tell = names.get.dl.sink
-        let what = counted(todo, "activity", "activities")
-        tell(DownloadEvent(kind: deWorking, label: "naming " & what))
-        var told = false
-        defer:
-          if not told:
-            tell(DownloadEvent(kind: deWorkDone)) # (it failed: the line goes)
-        let counts = ensureActivityNames(st, names.get)
-        told = true
-        let named =
-          "named " & counted(counts.total, "activity", "activities") & ": " &
-          counts.detailText
-        tell(DownloadEvent(kind: deWorkDone, said: some(named)))
-        for e in counts.gpsErrors:
-          g.log.log(
-            lvWarn,
-            commandName,
-            leAdvisory,
-            e.where & "  " & counted(e.searches, "search", "searches") &
-              " for a place not made: positions too far apart (GPS errors)",
-          )
-        g.log.log(lvInfo, commandName, leDone, named)
+        discard nameShown(g, st, names.get, commandName)
   except StoreError, DownloadError:
     namingFailed = true
     discard failure(

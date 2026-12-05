@@ -4,9 +4,8 @@
 import std/options
 import ../../core/[errors, globals, ids, line, markup]
 import ../cache/cache
-import ../importer/naming
+import ../importer/[naming, namingshown]
 import ../names/open
-import ../ui/units
 import ../user/session
 import ./cmdname
 
@@ -15,7 +14,8 @@ import ./cmdname
 proc renameActivities*(
     g: Globals, st: Session, ids: seq[ActivityId], who = "nch " & commandName
 ): int {.raises: [].} =
-  ## Forget the names of the activities and make them again, saying how many; the exit status (a failure said as `who`).
+  ## Forget the names of the activities and make them again, as an import shows it (`namingshown`); the exit status (a
+  ## failure said as `who`).
   let names = openNames(
     g,
     st,
@@ -27,10 +27,7 @@ proc renameActivities*(
     return failure(g, who, noCacheDir)
   try:
     st.forgetNames(ids)
-    let n = ensureActivityNames(st, names.get)
-    g.done(
-      ~"named {counted(n.total, \"activity\", \"activities\")} again: {n.detailText}"
-    )
+    discard nameShown(g, st, names.get, commandName)
     exitOk
   except StoreError, DownloadError:
     failure(

@@ -34,9 +34,12 @@ proc logSink*(l: Log, command: string): Sink =
       l.log(lvError, command, leFailed, ev.url & "  " & ev.why)
 
 proc screenSink*(write: proc(line: Line) {.closure, raises: [].}): Sink =
-  ## Say each event, as a line (the progress is not: there is no animation without a terminal).
+  ## Say each event, as a line (the progress is not: there is no animation without a terminal; the end of the command's
+  ## own job is, as what was done: "named 37 activities: ...").
   result = proc(ev: DownloadEvent) {.closure, raises: [].} =
-    if ev.kind notin {deProgress, deReading, deFinished, deWorking, deWorkDone}:
+    if ev.kind == deWorkDone and ev.said.isSome:
+      write(plain(ev.said.get))
+    elif ev.kind notin {deProgress, deReading, deFinished, deWorking, deWorkDone}:
       write(
         if ev.kind == deFailed:
           failedLine(ev.url, ev.why)

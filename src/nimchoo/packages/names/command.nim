@@ -17,6 +17,7 @@ import ./params
 import ./places
 import ./landmarks
 import ./suggest
+import ../near/near
 import ./rides
 import ../user/session
 
@@ -67,7 +68,8 @@ type Resolved = object ## a position as given, found
   case found: bool
   of true:
     pos: Position
-    said: Option[Line] ## which place or ride it is, when it was not given as a position
+    said: Option[Line]
+      ## which place or ride it is, when it was not given as a position (a line of its own, in `hide`: bookkeeping)
   of false:
     why: Line ## (`return`: there is no point of return)
 
@@ -83,12 +85,16 @@ proc resolved(
       Resolved(found: true, pos: point.locus.at, said: none(Line))
     of loName:
       let p = placeNamed(st, point.locus.name)
-      Resolved(found: true, pos: (lon: p.lon, lat: p.lat), said: some(plain(p.said)))
+      Resolved(
+        found: true, pos: (lon: p.lon, lat: p.lat), said: some(~"<hide {p.said}>")
+      )
   of ptReturn:
     let r = landmarkRides(g).pointOfReturn(user.get) # (`usesUser`)
     case r.kind
     of rkFound:
-      Resolved(found: true, pos: r.at, said: some(~"the point of return of {r.ride}"))
+      Resolved(
+        found: true, pos: r.at, said: some(~"<hide the point of return of {r.ride}>")
+      )
     of rkNone:
       Resolved(found: false, why: r.why)
 
@@ -162,9 +168,9 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       if not at.found:
         return failure(g, "nch landmarks", at.why)
       addLandmark(st, a.name, at.pos.lon, at.pos.lat, a.radiusM)
-      var said = ~"made the landmark {a.name.strip} at {positionText(at.pos)}"
       if at.said.isSome:
-        said.add ~" (" & at.said.get & ~")"
+        g.show(osErr, at.said.get)
+      let said = ~"made the landmark <good {a.name.strip}> at {positionText(at.pos)} ({radiusText(a.radiusM / 1000.0)})"
       g.log.log(lvInfo, commandName, leSaved, said.text)
       g.done(said)
       return renamed(at.pos, a.radiusM, a.rename)
@@ -205,7 +211,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           )
         let s = found[a.pick - 1]
         addLandmark(st, a.name, s.lon, s.lat, a.radiusM)
-        let said = ~"made the landmark {a.name.strip} at {s.name} ({positionText((lon: s.lon, lat: s.lat))})"
+        let said = ~"made the landmark <good {a.name.strip}> at {s.name}, {positionText((lon: s.lon, lat: s.lat))} ({radiusText(a.radiusM / 1000.0)})"
         g.log.log(lvInfo, commandName, leSaved, said.text)
         g.done(said)
         return renamed((lon: s.lon, lat: s.lat), a.radiusM, a.rename)
