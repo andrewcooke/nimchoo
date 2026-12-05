@@ -25,6 +25,7 @@ func row(
 ): ListRow =
   ListRow(
     startT: UnixTime(t),
+    endT: UnixTime(t + int64(active)), # (no breaks)
     sport: sport,
     subSport: sub,
     distanceM:
@@ -198,9 +199,9 @@ suite "list table: the table":
         name = "Lo Barnechea and back",
       ),
       zone,
-    ) == "2018-03-04 09:12  cycling  36.7km 1h41m  Providencia / Lo Barnechea and back"
+    ) == "2018-03-04 09:12-10:53 (cycling) Providencia / Lo Barnechea and back"
     check activityText(row(aug27, "running", "", 0.0, 2.0), zone) ==
-      "2018-08-27 12:00  running  0.0km 2s"
+      "2018-08-27 12:00-12:00 (running)"
 
 suite "list table: positions":
   test "the start as every position is written; no GPS if there is no start":
@@ -288,7 +289,7 @@ suite "list table: looks":
   test "a plain row has no style at all":
     let lines = table(@[row(aug27, "cycling", "road", 5000.0, 600.0)], zone, false, 120)
     for sp in lines[2]:
-      check sp.styles.len == 0
+      check styleOf(sp) == ""
   test "a transition is dim all through, even with zeros":
     let lines = table(@[row(aug27, "transition", "", 0.0, 0.0)], zone, false, 120)
     for sp in lines[2]:
@@ -316,7 +317,7 @@ suite "list table: looks":
     check lookOf(onlyActive, 2, "0s") == "warn"
   test "the header has no style":
     for sp in table(@[row(aug27)], zone, false, 120)[0]:
-      check sp.styles.len == 0
+      check styleOf(sp) == ""
 
 suite "activities table: marks where there is no colour":
   test "the selected rows are in brackets, and every line is a column further in":

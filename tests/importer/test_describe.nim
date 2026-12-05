@@ -9,6 +9,7 @@ func ride(
 ): ActivityInfo =
   ActivityInfo(
     startT: UnixTime(1597384860),
+    endT: UnixTime(1597384860 + 6120),
     sport: "cycling",
     subSport: "road",
     distanceM: some(36700.0),
@@ -19,12 +20,18 @@ func ride(
   )
 
 suite "importer: saying an activity":
-  test "the line: start, sport, distance and active time, then place / name":
+  test "the line: start and end, the sport, then place / name":
     check activityLine(ride(), zone) ==
-      "2020-08-14 06:01  cycling  36.7km 1h41m  Providencia / Lo Barnechea and back"
-  test "verbose: the sub-sport, and the path last":
-    check activityLine(ride(), zone, verbose = true) ==
-      "2020-08-14 06:01  cycling/road  36.7km 1h41m  Providencia / Lo Barnechea and back  /x/a.fit"
+      "2020-08-14 06:01-07:43 (cycling) Providencia / Lo Barnechea and back"
+  test "an end on a later day has the days after it, counted by the dates in the zone":
+    var a = ride()
+    a.startT = UnixTime(1597447800) # 2020-08-14 23:30 UTC
+    a.endT = UnixTime(1597448400) # 2020-08-14 23:40
+    check activityLine(a, zone)[0 .. 22] == "2020-08-14 23:30-23:40 "
+    a.endT = UnixTime(1597450200) # 2020-08-15 00:10: twenty minutes, a day later
+    check activityLine(a, zone)[0 .. 23] == "2020-08-14 23:30-00:10+1"
+    a.endT = UnixTime(1597450200 + 2 * 86400)
+    check activityLine(a, zone)[0 .. 23] == "2020-08-14 23:30-00:10+3"
   test "the cells, to be lined up":
     check activityCells(ride(), zone, false) ==
       @[
@@ -38,7 +45,7 @@ suite "importer: saying an activity":
     check whereText(none(string), some("around Recoleta")) == "around Recoleta"
     check whereText(none(string), none(string)) == ""
     check activityLine(ride(none(string), none(string)), zone) ==
-      "2020-08-14 06:01  cycling  36.7km 1h41m"
+      "2020-08-14 06:01-07:43 (cycling)"
   test "no GPS is said where the place and name would be, only if there is nothing else":
     check whereText(none(string), none(string), noPositions = true) == noGps
     check whereText(some("Providencia"), none(string), noPositions = true) ==
@@ -48,9 +55,9 @@ suite "importer: saying an activity":
     check sportText("cycling", "road", true) == "cycling/road"
     check sportText("cycling", "generic", true) == "cycling"
     check sportText("", "", true) == "-"
-  test "not recorded (the sport, the distance) is a dash, in a line too":
-    let a = ActivityInfo(startT: UnixTime(1597384860))
-    check activityLine(a, zone) == "2020-08-14 06:01  -  - 0s"
+  test "no sport recorded: nothing said of it in the line":
+    let a = ActivityInfo(startT: UnixTime(1597384860), endT: UnixTime(1597384860))
+    check activityLine(a, zone) == "2020-08-14 06:01-06:01"
   test "the zone moves the time":
     let plus2 = newTimezone(
       "+2",

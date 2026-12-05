@@ -26,3 +26,32 @@ suite "testrun: the suites a shard did not run":
 
   test "a test is counted for the suite whose heading is above it, not for one assigned elsewhere":
     check unrun("[Suite] one\n[Suite] two\n  [OK] a\n", @["one"]) == @["one"]
+
+suite "testrun: what is shown of a shard that failed":
+  test "each failed test, from its checkpoints and first failed check; what passed and what the tests printed is not shown":
+    let output = """
+[Suite] a
+usage: nch something
+  [OK] fine
+some text a test printed
+    f: 1
+    /x/test_a.nim(3, 5): Check failed: f() == 2
+    f() was 1
+  [FAILED] wrong
+[Suite] b
+    Unhandled exception: no such file [IOError]
+  [FAILED] raised"""
+    check failures(output, 1) ==
+      @[
+        "FAILED a: wrong", "    f: 1",
+        "    /x/test_a.nim(3, 5): Check failed: f() == 2", "    f() was 1",
+        "FAILED b: raised", "    Unhandled exception: no such file [IOError]",
+      ]
+  test "a failure of an unknown kind shows all the test printed":
+    check failures("[Suite] a\nsomething odd\n  [FAILED] t", 1) ==
+      @["FAILED a: t", "something odd"]
+  test "a shard that stopped with no test failed shows the end of its output; one that passed, nothing":
+    check failures(
+      "[Suite] a\n  [OK] t\nError: unhandled exception: boom [AssertionDefect]", 1
+    )[^1] == "Error: unhandled exception: boom [AssertionDefect]"
+    check failures("[Suite] a\n  [OK] t", 0).len == 0

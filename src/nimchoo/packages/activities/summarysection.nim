@@ -8,7 +8,7 @@ import ../db/statement
 import ../fit/time
 import ../importer/[active, describe]
 import ../summary/sections
-import ../ui/interval
+import ../ui/[interval, units]
 import ../user/session
 
 {.push raises: [].}
@@ -17,25 +17,25 @@ type Ride = object ## what the section shows of an activity
   startT, endT: int64 ## Unix seconds
   distanceM: Option[float]
   activeS: float
+  totalS: float
   tags: seq[string] ## in the order of their folded forms
 
-func speedText(r: Ride): string =
+func speedText(r: Ride, t: float): string =
   ## "21.8km/h": the distance over the active time; "-" if either is missing.
-  if r.distanceM.isNone or r.activeS <= 0:
+  if r.distanceM.isNone or t <= 0:
     return "-"
-  let kmh = r.distanceM.get / r.activeS * 3.6
+  let kmh = r.distanceM.get / t * 3.6
   fmt"{kmh:.1f}km/h"
 
 proc lines(r: Ride, zone: Timezone): seq[Line] =
   let clock = proc(t: int64): string =
     dateTimeText(UnixTime(t), zone)[11 .. 15]
-  result.add ~"<em ride> {interval(r.activeS)} active of {interval(float(r.endT - r.startT))}, {speedText(r)}, {clock(r.startT)} to {clock(r.endT)}"
+  result.add ~"<em ride> {r.distanceM.map(km).get(\"-\")} @ {interval(r.activeS)},{interval(r.totalS)}: {speedText(r, r.activeS)},{speedText(r, r.totalS)}"
   if r.tags.len > 0:
-    var tags = plain("tags ")
-    for k, t in r.tags:
-      if k > 0:
-        tags.add span(" ")
-      tags.add ~"<tag {t}>"
+    result.add ~""
+    var tags = ~"<em tags>"
+    for t in r.tags:
+      tags.add ~" <tag {t}>"
     result.add tags
 
 proc read(
@@ -57,6 +57,7 @@ proc read(
     endT: r.endT,
     distanceM: r.distanceM,
     activeS: r.activeS,
+    totalS: float(r.endT - r.startT),
     tags: r.tags.splitWhitespace,
   )
   let zone = local()

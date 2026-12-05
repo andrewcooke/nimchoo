@@ -60,7 +60,13 @@ proc ask*(
     if k.get in {'\r', '\n'}:
       answer = default
       break
-  g.show(osErr, plain(if answer: "y" else: "n"))
+  g.show(
+    osErr,
+    if answer:
+      ~"y"
+    else:
+      ~"n",
+  )
   answer
 
 proc ask*(g: Globals, question: seq[Line], default: bool, yOrN: YesOrNo): bool =

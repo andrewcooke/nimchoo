@@ -119,6 +119,10 @@ suite "summary: fitting the window":
     let ss = @[shown("a", table("r", 1))]
     check page(title, ss, room(12), 10).texts[^1] == "r1     │   1"
     check full(title, ss, room(12)).texts[^1] == "r1   │ 1"
+  test "a line is widened to the room where it says, in fill: on a page, not in full":
+    let t = ~"<em title><fill><hide 1/2>"
+    check page(t, @[], room(12), 10).texts == @["title    1/2"]
+    check full(t, @[], room(12)).texts == @["title 1/2"]
   test "full: everything, nothing cut":
     let ss =
       @[shown("a", @[~"<em a>", plain("0123456789")]), shown("b", @[~"<hide b>"])]

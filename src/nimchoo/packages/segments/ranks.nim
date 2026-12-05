@@ -32,7 +32,7 @@ type
 
   AttemptRow =
     tuple[
-      segmentId, activityId, startT: int64,
+      segmentId, activityId, startT, endT: int64,
       sport: string,
       distanceM: Option[float],
       activeS: float,
@@ -58,8 +58,8 @@ proc attemptsOn*(
   for r in st.db.query(
     AttemptRow,
     sqlOf(
-      "select e.segment_id, a.id, a.start_epoch, " & sportSql() & ", a.distance_m, " &
-        activeSql() & """,
+      "select e.segment_id, a.id, a.start_epoch, a.end_epoch, " & sportSql() &
+        ", a.distance_m, " & activeSql() & """,
               nullif(a.start_place, ''), nullif(a.name, ''), e.elapsed_s,
               a.id in """
     ) & selectedSql(st.userId) &
@@ -77,6 +77,7 @@ proc attemptsOn*(
     let (sport, subSport) = sportParts(r.sport)
     let info = ActivityInfo(
       startT: UnixTime(r.startT),
+      endT: UnixTime(r.endT),
       sport: sport,
       subSport: subSport,
       distanceM: r.distanceM,

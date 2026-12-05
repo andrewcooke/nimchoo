@@ -26,7 +26,7 @@ export describe, units
 {.push raises: [].}
 
 type ListRow* = object
-  startT*: UnixTime
+  startT*, endT*: UnixTime
   sport*, subSport*: string ## "" if not recorded
   distanceM*: Option[float]
   activeS*: float
@@ -51,6 +51,7 @@ func info*(r: ListRow, verbose = false): ActivityInfo =
   ## The row as the standard description takes it.  ("no GPS" is said only if verbose: otherwise the positions are not read.)
   ActivityInfo(
     startT: r.startT,
+    endT: r.endT,
     sport: r.sport,
     subSport: r.subSport,
     distanceM: r.distanceM,
@@ -74,7 +75,7 @@ func zeroActive(r: ListRow): bool =
   not r.isTransition and r.activeS < 30.0
 
 proc activityText*(r: ListRow, zone: Timezone): string =
-  ## One activity in a sentence, the standard way: "2019-05-21 14:04  running  0.0km 2s".
+  ## One activity in a sentence, the standard way: "2019-05-21 14:04-14:05 (running)".
   activityLine(info(r), zone)
 
 proc table*(rows: seq[ListRow], zone: Timezone, verbose: bool, room: Room): seq[Line] =

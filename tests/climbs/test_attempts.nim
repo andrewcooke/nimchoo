@@ -158,9 +158,9 @@ suite "attempts: the lines":
       "2"
     )
     # (the selection's columns are side by side: one span, the line between them too, so that a background runs on)
-    check lines[0].filterIt(styleOf(it) == "select").mapIt(it.text.strip) ==
+    check lines[0].unfilled.filterIt(styleOf(it) == "select").mapIt(it.text.strip) ==
       @["best selected │ rank"]
-    check lines[2].filterIt(styleOf(it) == "select").len == 1
+    check lines[2].unfilled.filterIt(styleOf(it) == "select").len == 1
     let long = summaryLines(rows, false, true, utc(), 120).texts
     check long.len == 5 and long[0] == table[0] and long[2] == table[2]
     check long[3].strip.startsWith("1 │") and long[4].strip.startsWith("2 │") and

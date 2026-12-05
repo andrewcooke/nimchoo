@@ -18,8 +18,8 @@ func rowColumns*(verbose: bool, userId: UserId): Sql =
   ## What a row of the listing is made of (see table.nim); what is not recorded (or a place or name of '') is null.
   ## The path of the file (for `verbose`) is where it was last seen, else its name.
   sqlOf(
-    "a.start_epoch as start_epoch, " & sportSql() & " as sport, " &
-      "a.distance_m as dist, " & activeSql() & " as active, " &
+    "a.start_epoch as start_epoch, a.end_epoch as end_epoch, " & sportSql() &
+      " as sport, " & "a.distance_m as dist, " & activeSql() & " as active, " &
       # whether the user has it in their selection
       "a.id in "
   ) & selectedSql(userId) & (
@@ -44,14 +44,14 @@ func rowColumns*(verbose: bool, userId: UserId): Sql =
   )
 
 const rowFields* =
-  "start_epoch, sport, dist, active, chosen, path, pname, aname, slat, slon, tags"
+  "start_epoch, end_epoch, sport, dist, active, chosen, path, pname, aname, slat, slon, tags"
   ## the columns of a row, in the order `readRows` reads them
 
 proc readRows*(st: Store, query: Sql): seq[ListRow] {.raises: [StoreError].} =
   ## The rows a query gives (the columns `rowFields`), as listed.
   for r in st.db.query(
     tuple[
-      startT: int64,
+      startT, endT: int64,
       sport: string,
       dist: Option[float],
       active: float,
@@ -66,6 +66,7 @@ proc readRows*(st: Store, query: Sql): seq[ListRow] {.raises: [StoreError].} =
     let (sport, subSport) = sportParts(r.sport)
     result.add ListRow(
       startT: UnixTime(r.startT),
+      endT: UnixTime(r.endT),
       sport: sport,
       subSport: subSport,
       distanceM: r.dist,

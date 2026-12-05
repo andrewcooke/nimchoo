@@ -476,7 +476,8 @@ suite "list: the command":
       st.close()
     let r =
       listActivities(st, parseArgs(@["--names", "previous"], utc()).params, utc(), 120)
-    check r.lines.texts[0].startsWith("previous: 2018-08-27 12:00  running")
+    check r.lines.texts[0].startsWith("previous: 2018-08-27 12:00-") and
+      r.lines.texts[0].contains(" (running)")
   test "--near takes part in finding latest, as every criterion that does not use it":
     let db = world("nearlatest", true)
     # near Lisbon the latest is lisbon2 (no sub-sport: sport:cycling); of all, paris (running)

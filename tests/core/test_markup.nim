@@ -73,9 +73,14 @@ suite "ui markup: reading":
     check problem("a <em b") == "at 3: <em is not closed"
     check problem("< x>").startsWith("at 1: a < starts a style")
     check problem("<Em x>").startsWith("at 1: a < starts a style")
-    check problem("<em>") ==
+    check problem("<em!x>") ==
       "at 4: the name of a style is followed by a space: <em text>"
     check problem("a \\n").startsWith("at 3: a backslash goes only before")
+
+  test "a style with nothing in it may be written without its space; fill with nothing in it is a space":
+    check parseMarkup("a<em>b") == parseMarkup("a<em >b")
+    check parseMarkup("a<fill>b")[0] == @[span("a"), filling(" "), span("b")]
+    check (~"<em t><fill><hide 1/2>").text == "t 1/2"
 
 suite "ui markup: drawing":
   let t = parseTheme("fg=white\nem weight=bold\nred fg=red\nline underline=yes")

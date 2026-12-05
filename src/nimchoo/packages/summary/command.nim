@@ -108,7 +108,7 @@ func stepOf*(k: Key, at, count: int): Step =
 
 func title*(p: Pick, at, count: int): Line =
   ## The first line of a page: the thing as the subject says it, and where it is in the selection.
-  ~"<em {p.label}>  <hide {at + 1} of {count}>"
+  ~"<em {p.label}><fill><hide {at + 1}/{count}>"
 
 proc readSections(
     st: Session, c: Chosen, id: int64

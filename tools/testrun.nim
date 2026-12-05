@@ -7,8 +7,9 @@
 ##
 ## Every suite is run in exactly one shard.  The names are read from the test files (`suite "NAME":`); a `suite` whose name
 ## cannot be run by name stops the run, as it would never run, and a suite that its shard ran no test of fails it (a file
-## not imported by `tests/all.nim` has suites the binary does not hold: F1 of the fifth review).  A shard that fails has its whole output shown; the others
-## only their counts.  `nimble testdebug` still runs everything in one process (a debug build, for tracking a failure down).
+## not imported by `tests/all.nim` has suites the binary does not hold: F1 of the fifth review).  Of a shard that fails only
+## the failures are shown (`failures`: what the tests print otherwise, the usages and the passing tests, hid them); the
+## whole output of each shard is kept, `$TMPDIR/nch-test-shard-N/output.txt`.  `nimble testdebug` still runs everything in one process (a debug build, for tracking a failure down).
 
 import std/[os, osproc, sequtils, streams, strformat, strutils, times]
 
@@ -66,6 +67,47 @@ func unrun*(output: string, assigned: seq[string]): seq[string] =
       if current notin ran:
         ran.add current
   assigned.filterIt(it notin ran)
+
+func failures*(output: string, exitCode: int): seq[string] =
+  ## What to show of a shard's `output`: each failed test (its suite and name), with what std/unittest said of it (from
+  ## its first failed check or exception, and the checkpoints just before it: what the test printed before those is
+  ## noise; all it printed, if neither is found); and if the shard stopped with no test failed (a Defect ends the process), the end of its output.
+  const starts = ["Check failed", "Unhandled exception", "Expect Failed"]
+  const tail = 40
+  var suite = ""
+  var since: seq[string] # (the lines since the last test's result)
+  let lines = output.splitLines
+  for line in lines:
+    let s = line.strip
+    if s.startsWith("[Suite] "):
+      suite = s["[Suite] ".len ..^ 1]
+      since = @[]
+    elif s.startsWith("[OK] ") or s.startsWith("[SKIPPED] "):
+      since = @[]
+    elif s.startsWith("[FAILED] "):
+      let name = s["[FAILED] ".len ..^ 1]
+      result.add fmt"FAILED {suite}: {name}"
+      var first = since.len
+      for k, l in since:
+        if starts.anyIt(it in l):
+          first = k
+          break
+      # (the checkpoints, `checkpoint`, are printed just before the first failure, each indented four spaces)
+      while first < since.len and first > 0 and since[first - 1].startsWith("    ") and
+          since[first - 1].len > 4 and since[first - 1][4] != ' ':
+        dec first
+      result.add(
+        if first < since.len:
+          since[first ..^ 1]
+        else:
+          since
+      )
+      since = @[]
+    else:
+      since.add line
+  if exitCode != 0 and result.len == 0:
+    result.add fmt"the shard stopped (exit {exitCode}) with no test failed; the end of its output:"
+    result.add lines[max(0, lines.len - tail) ..^ 1]
 
 proc suiteNames(dir: string): seq[string] =
   ## The names of every suite in the test files under `dir`, each once; stops (quits) at a suite that cannot be run by name.
@@ -134,8 +176,8 @@ proc main(): int =
     ran += shards[i].output.count("[OK]") + bad + shards[i].output.count("[SKIPPED]")
     failed += bad
     if shards[i].code != 0 or bad > 0 or shards[i].unrun.len > 0:
-      echo fmt"--- shard {i} (exit {shards[i].code}):"
-      echo shards[i].output
+      for line in failures(shards[i].output, shards[i].code):
+        echo line
       for name in shards[i].unrun:
         echo fmt"testrun: no test ran in the suite '{name}' (is its file imported by tests/all.nim?)"
   let secs = (now() - started).inMilliseconds.float / 1000

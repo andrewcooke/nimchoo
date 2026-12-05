@@ -1,4 +1,4 @@
-import ../support/[rooms, sources]
+import ../support/[rooms, sources, styles]
 import std/[sequtils, strutils, unicode, unittest]
 import nimchoo/core/[line, ruled]
 
@@ -102,25 +102,21 @@ suite "ruled tables: compact":
     )
     check ls.mapIt(it.line.text) == @["Farellones HC  1/11", "Cuesta     3  12/40"]
 
-suite "ruled tables: filling a width":
-  test "the spaces are spread evenly between the columns, the first gaps a space more; the rule follows":
-    let rows = @[@["a", "1", "x"], @["bb", "22", "y"]].mapIt(it.mapIt(plain(it)))
-    let headed =
-      ruledRows(@["n", "k", "z"].mapIt(plain(it)), rows, Room(columns: 80), fill = 19)
-    check headed.mapIt(it.line.text) ==
+suite "ruled tables: where room may be added":
+  test "the spaces of each gap, and the rule's lines, are in fill; widened alike, the columns stay lined up":
+    let rows = @[@["a", "1", "x"], @["bb", "22", ""]].mapIt(it.mapIt(plain(it)))
+    let headed = ruledRows(@["n", "k", "z"].mapIt(plain(it)), rows, Room(columns: 80))
+    check headed[0].line.countIt(fillStyle in it.styles.mapIt($it)) == 4
+    check widened(headed.mapIt(it.line), 6).mapIt(it.text) ==
       @[
-        "n    │   k    │   z",
-        "─────┼────────┼────",
-        "a    │   1    │   x", "bb   │   22   │   y",
-      ]
-    let compact = ruledRows(
-      newSeq[Line](3), rows, Room(columns: 80), right = {1}, compact = true, fill = 12
-    )
-    check compact.mapIt(it.line.text) == @["a      1   x", "bb    22   y"]
-  test "a table as wide as the width, or wider, is as it was":
-    let rows = @[@["aaaa", "b"]].mapIt(it.mapIt(plain(it)))
-    check ruledRows(newSeq[Line](2), rows, Room(columns: 80), fill = 3) ==
-      ruledRows(newSeq[Line](2), rows, Room(columns: 80))
+        "n    │   k   │  z", "─────┼───────┼───",
+        "a    │   1   │  x", "bb   │   22",
+      ] # (6 columns more, shared among the four places of each line: 2, 2, 1, 1)
+    let compact =
+      ruledRows(newSeq[Line](3), rows, Room(columns: 80), right = {1}, compact = true)
+    check widened(compact.mapIt(it.line), 3).mapIt(it.text) == @[
+      "a     1  x", "bb   22"
+    ]
 
 suite "ruled tables: alternate":
   test "with alternate, every other row is inside alt, all through":
@@ -130,8 +126,8 @@ suite "ruled tables: alternate":
       80,
       alternate = true,
     )
-    check ls[0] == @[span("a │ "), span("one", "code")]
-    check ls[1] == @[span("b │ ", "alt"), span("two", "alt", "code")]
+    check ls[0].unfilled == @[span("a │ "), span("one", "code")]
+    check ls[1].unfilled == @[span("b │ ", "alt"), span("two", "alt", "code")]
   test "each band of rows alternates from its own first row: a selected row is always in the selection's colour":
     let rows = @["s1", "s2", "s3", "o1", "o2", "s4"].mapIt(@[plain(it), plain("x")])
     let sel = @[styleName"select"]

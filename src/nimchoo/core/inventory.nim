@@ -161,7 +161,7 @@ func pkg(name: string): Line =
 func pkgList(names: seq[string], between = ", "): Line =
   ## Names of packages, each in its style; "-" for none.
   if names.len == 0:
-    return plain("-")
+    return ~"-"
   for k, n in names:
     if k > 0:
       result.add span(between)
@@ -275,7 +275,7 @@ func summaryLines*(inv: Inventory, room: Room, filter = PackageFilter()): seq[Li
       what.add span(".")
     rows.add @[pkg(p.name), ~"{p.depends.len}/{p.dependents.len}", what]
   result = ruled(@["package", "U/B", "meaning"], rows, room, right = {1})
-  result.add plain("")
+  result.add ~"" # empty line
   for l in wrap("U/B: how many packages the package uses / is used by.", room.columns):
     result.add plain(l)
 
@@ -288,8 +288,8 @@ func pointNote(name, module, holds: string): Line =
   if holds.len > 0:
     parts.add ~"each a <code {holds}>"
   if parts.len == 0:
-    return plain("")
-  result = plain(" (")
+    return ~""
+  result = ~" ("
   for k, p in parts:
     if k > 0:
       result.add span(", ")
@@ -307,18 +307,18 @@ func detailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
     @[plain(label), value]
   result.add ~"<em package ><code {p.name}>  <hide layer {p.layer}>"
   if p.doc.len > 0:
-    result.add plain("")
+    result.add ~""
     var state: DocState
     for l in rst(p.doc, room.columns).split('\n'):
       result.add docLine(l, state)
-    result.add plain("")
+    result.add ~""
   fields.add field("source", ~"<file {p.path}>")
   fields.add field("depends on", pkgList(p.depends))
   fields.add field("used by", pkgList(p.dependents))
   fields.add field("fragments", plain(listOf(p.fragments)))
   fields.add field(
     "own tables",
-    (if p.tables.len == 0: plain("-")
+    (if p.tables.len == 0: ~"-"
     else: namedList(p.tables, styleName"code")),
   )
   var owners: seq[string]
@@ -339,15 +339,14 @@ func detailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
     reads.add span(o, "code")
     reads.add span(": ")
     reads.add namedList(byOwner[k], styleName"code")
-  fields.add field(
-    "access to external tables", (if reads.len == 0: plain("-") else: reads)
-  )
+  fields.add field("access to external tables", (if reads.len == 0: ~"-"
+    else: reads))
   if p.commands.len == 0:
-    fields.add field("commands", plain("-"))
+    fields.add field("commands", ~"-")
   for c in p.commands:
     fields.add field("command", ~"<code nch {c.name}> - {c.summary}")
   if p.defines.len == 0:
-    fields.add field("defines extension points", plain("-"))
+    fields.add field("defines extension points", ~"-")
   for d in p.defines:
     var holds = ""
     var added: seq[tuple[name: string, priority: int]]
@@ -361,14 +360,14 @@ func detailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
     var state: DocState
     fields.add field(
       "defines extension points",
-      ~"<code {unbroken(d.name)}>" & pointNote(d.name, d.module, holds) & plain(" - ") &
+      ~"<code {unbroken(d.name)}>" & pointNote(d.name, d.module, holds) & ~" - " &
         docLine(d.summary, state) & ~"; contributed to by " &
-        (if by.len == 0: plain("nothing") else: by),
+        (if by.len == 0: ~"nothing" else: by),
     )
   let adds = counted(p.contributes.mapIt((it.point, it.priority)))
   fields.add field(
     "contributes to extension points",
-    (if adds.len == 0: plain("-") else: namedList(adds, styleName"code")),
+    (if adds.len == 0: ~"-" else: namedList(adds, styleName"code")),
   )
   result.add ruled(@["", ""], fields, room, narrow = 20)
 
@@ -386,7 +385,7 @@ func pointLines*(inv: Inventory, room: Room): seq[Line] =
     rows.add @[
       ~"<code {pt.name}>" & pointNote(pt.name, pt.module, ""),
       pkg(pt.owner),
-      (if added.len == 0: plain("-") else: added),
+      (if added.len == 0: ~"-" else: added),
       (
         block:
           var state: DocState

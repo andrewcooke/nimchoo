@@ -86,13 +86,17 @@ suite "nch summary: what is shown":
       s.close()
     let lines = s.shown
     check lines.len == 7
-    check lines[0].contains("short") and lines[0].contains("20.0km") and
-      lines[0].endsWith("1 of 2")
+    check lines[0].contains("short") and not lines[0].contains("km") and
+      # (the title says which ride: when, not how far)
+    lines[0].endsWith(" 1/2")
     check lines[1] == "" # (each section after a blank line, the first too)
-    check lines[2].startsWith("ride 1h00m active of 1h00m, 20.0km/h, ") and
-      lines[2].contains(" to ")
+    checkpoint "line 2: " & lines[2]
+    check lines[2] == "ride 20.0km @ 1h00m,1h00m: 20.0km/h,20.0km/h"
+    checkpoint "line 3: " & lines[3]
     check lines[3] == ""
-    check lines[4].contains("long") and lines[4].endsWith("2 of 2")
+    checkpoint "line 4: " & lines[4]
+    check lines[4].contains("long")
+    check lines[4].endsWith(" 2/2")
   test "the ride's tags on a line of their own, after the word":
     let s = world("tags")
     defer:
@@ -102,7 +106,7 @@ suite "nch summary: what is shown":
          select id, 'bike:cotic', 'bike:cotic' from activity"""
     )
     let lines = s.shown
-    check lines[3] == "tags bike:cotic"
+    check lines[4] == "tags bike:cotic"
   test "the order kept with the selection is the order of the pages":
     let s = world("order")
     defer:

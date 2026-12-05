@@ -7,8 +7,9 @@
 ##
 ## **Tables**: `<th a | b>` is a table's headings and `<tr x | y>` a row (`line.tableStyles`): inside them a `|` ends a cell
 ## (it leaves an empty span in `line.cellEnd`), and `\|` is a bar (a backslash before `|` is a bar anywhere).  They are
-## not drawn: a view reads the lines into a table (`summary/blocks`).  A style with nothing in it (`<em >`) is an empty
-## span in it: a blank line that keeps its style (the summary ranks lines by them).
+## not drawn: a view reads the lines into a table (`summary/blocks`).  A style with nothing in it (`<em >`, or `<em>`) is an
+## empty span in it: a blank line that keeps its style (the summary ranks lines by them).  `<fill>` is a space where a
+## view that fills its window may add more (`line.fillStyle`): `<em title><fill><hide 1/15>`.
 ##
 ## A style may run over a newline: the text is read into lines (`style.Line`), and each span carries its styles, so a line
 ## is drawn on its own (it starts from nothing and ends with a reset), and can be cut or printed without the next.
@@ -29,6 +30,10 @@ func style*(s: StyleName): StyleName =
   ## A style given as a value (`~"<{s} ...>"`) is that style; anything else with a `style` function (a log event,
   ## `vocabulary.style`) can be given too.
   s
+
+func emptyText(name: string): string =
+  ## What a style with nothing in it holds: a space for `fill`, so that `a<fill>b` is `a b` until widened.
+  (if name == fillStyle: " " else: "")
 
 func parseMarkup*(text: string): seq[Line] {.raises: [MarkupError].} =
   ## The lines of `text`.
@@ -76,14 +81,19 @@ func parseMarkup*(text: string): seq[Line] {.raises: [MarkupError].} =
         raiseMarkup(
           "a < starts a style, so the name of one follows it (write \\< for a <)", i + 1
         )
-      if j >= text.len or text[j] != ' ':
+      if j >= text.len or text[j] notin {' ', '>'}:
         raiseMarkup(
           fmt"the name of a style is followed by a space: <{name} text>", j + 1
         )
       if name.numberOf.isSome and open.anyIt(it.name.numberOf.isSome):
         raiseMarkup("a number inside another: a scale draws one at a time", i + 1)
       flush()
-      open.add (name, i + 1, false, (result.len, result[^1].len))
+      if text[j] == '>': # (`<em>`: as `<em >`)
+        result[^1].add Span(
+          text: emptyText(name), styles: open.mapIt(anyStyle(it.name)) & anyStyle(name)
+        )
+      else:
+        open.add (name, i + 1, false, (result.len, result[^1].len))
       i = j + 1
     of '>':
       if open.len == 0:
@@ -96,7 +106,9 @@ func parseMarkup*(text: string): seq[Line] {.raises: [MarkupError].} =
       flush()
       if open[^1].before == (result.len, result[^1].len):
         # nothing in it: an empty span in its styles (a blank line that keeps them)
-        result[^1].add Span(styles: open.mapIt(anyStyle(it.name)))
+        result[^1].add Span(
+          text: emptyText(open[^1].name), styles: open.mapIt(anyStyle(it.name))
+        )
       discard open.pop()
       inc i
     of '|':
@@ -178,7 +190,8 @@ macro `~`*(literal: string{lit}): Line =
           error("~: cannot read the style {" & exprs[k] & "}", literal)
         names.add newCall(ident"style", e)
         continue
-      if $s notin programStyles and $s notin tableStyles and $s != cellEnd:
+      if $s notin programStyles and $s notin tableStyles and
+          $s notin [cellEnd, fillStyle]:
         error(
           "~: there is no style '" & $s & "' (the program uses " &
             programStyles.join(", ") & ")",

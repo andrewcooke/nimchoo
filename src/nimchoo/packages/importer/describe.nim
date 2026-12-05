@@ -1,13 +1,13 @@
 ## How an activity is said, wherever one is shown (the list, the climbs ...): like `__str__`.  The importer owns activities,
 ## so it says them; a command that shows one uses this and makes no format of its own.
 ##
-##     2020-08-14 06:01  cycling  36.7km 1h41m  Providencia / Lo Barnechea and back
-##     (verbose)  2020-08-14 06:01  cycling/road  36.7km 1h41m  Providencia / Lo Barnechea and back  /home/andrew/fit/x.fit
+##     2020-08-14 06:01-07:42 (cycling) Providencia / Lo Barnechea and back
+##     2020-08-14 22:10-01:30+1 (cycling) Providencia / around Recoleta
 ##
-## The start (date and time), the sport (with the sub-sport if verbose), the distance, the active time, then where it
-## started and what it is called, joined by " / " (and, if verbose, the path of the file it came from).  No space between
-## a number and its unit.  `activityCells` gives the parts as the cells of a table (under `activityHeadings`: the units in the
-## headings); `activityLine` one line, with the units.
+## `activityLine` says which activity: when it started and ended (the days after the start's day, as in a timetable, if
+## it ended on a later one), the sport (none if not recorded), then where it started and what it is called, joined by
+## " / ".  `activityCells` gives more, as the cells of a table (under `activityHeadings`: the units in the headings): the
+## start, the sport (with the sub-sport if verbose), the distance, the active time, where, and if verbose the path.
 ## Pure.
 
 import std/[options, times]
@@ -18,7 +18,7 @@ import ../ui/units
 {.push raises: [].}
 
 type ActivityInfo* = object
-  startT*: UnixTime
+  startT*, endT*: UnixTime ## the first record and the last
   sport*, subSport*: string ## "" if not recorded
   distanceM*: Option[float]
   activeS*: float
@@ -81,16 +81,24 @@ proc activityCells*(a: ActivityInfo, zone: Timezone, verbose: bool): seq[string]
   if verbose:
     result.add a.path
 
-proc activityLine*(a: ActivityInfo, zone: Timezone, verbose = false): string =
-  ## The activity on one line: "2020-08-14 06:01  cycling  36.7km 1h41m  Providencia / Lo Barnechea and back".
-  let c = activityCells(a, zone, verbose)
-  let distance =
-    if a.distanceM.isSome:
-      km(a.distanceM.get)
-    else:
-      notRecorded
-  result = c[0] & "  " & c[1] & "  " & distance & " " & c[3]
-  if c[4].len > 0:
-    result.add "  " & c[4]
-  if verbose and c[5].len > 0:
-    result.add "  " & c[5]
+proc daysLater(startT, endT: UnixTime, zone: Timezone): int =
+  ## How many days after the start's day (in the time zone) the end's day is.
+  proc day(t: UnixTime): Time =
+    let z = t.toTime.inZone(zone)
+    dateTime(z.year, z.month, z.monthday, zone = utc()).toTime
+
+  int((day(endT) - day(startT)).inDays)
+
+proc activityLine*(a: ActivityInfo, zone: Timezone): string =
+  ## The activity on one line: "2020-08-14 06:01-07:42 (cycling) Providencia / Lo Barnechea and back"; an end on a later
+  ## day has the days after it, "22:10-01:30+1".
+  result =
+    dateTimeText(a.startT, zone) & "-" & a.endT.toTime.inZone(zone).format("HH:mm")
+  let later = daysLater(a.startT, a.endT, zone)
+  if later > 0:
+    result.add "+" & $later
+  if a.sport.len > 0:
+    result.add " (" & a.sport & ")"
+  let where = whereText(a.place, a.name, a.noPositions)
+  if where.len > 0:
+    result.add " " & where

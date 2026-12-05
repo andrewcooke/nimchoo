@@ -55,9 +55,14 @@ func headline(tables: seq[Table]): Line =
   var first = true
   for m in Medal:
     if counts[m] > 0:
-      result.add plain(if first: ": " else: ", ")
+      result.add if first:
+        ~": "
+      else:
+        ~", "
       result.add ~"<{m} {counts[m]} {m}>"
       first = false
+  if first:
+    result.add ~": <hide no medals>"
 
 func lines(tables: seq[Table], compact: bool): seq[Line] =
   ## The headline, then each table: with its headings, or compact.

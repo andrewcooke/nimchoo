@@ -239,7 +239,7 @@ func oneOf(g: Grammar, s: OptSet): Line =
   if s.card == 1:
     g.listed(s)
   else:
-    plain("one of ") & g.listed(s)
+    ~"one of " & g.listed(s)
 
 type Pieces = seq[(Piece, seq[Term])]
 
@@ -438,7 +438,7 @@ func unmetWords(f: Form, have: OptSet, within = none(OptSet)): Line =
       parts.add n.said(have)
   for k, p in parts:
     if k > 0:
-      result.add plain(" and ")
+      result.add ~" and "
     result.add p
 
 func goesWith(
@@ -481,7 +481,7 @@ func forPrograms(g: Grammar, o: OptId): Line =
   for m in g.modes:
     if m.hidden and m.forms.anyIt(o in it.allowed):
       return ~"is for programs (with `{g.spelled(m.key)}`)"
-  plain("is not taken here")
+  ~"is not taken here"
 
 func positionalProblem(g: Grammar, m: CompiledMode, who: string, n: int): Option[Line] =
   ## What is wrong with the number of positionals for the mode, if no form takes it.  `who` is the mode's key, "" for a
@@ -565,20 +565,20 @@ func missingProblem(
   let key = modes.mapIt(it.key).foldl(a + b)
   var l: Line
   if parts.len > 2:
-    l.add plain("one of ")
+    l.add ~"one of "
     for k, p in parts:
       if k > 0:
-        l.add plain(", ")
+        l.add ~", "
       l.add p
   else:
     for k, p in parts:
       if k > 0:
-        l.add plain(" or ")
+        l.add ~" or "
       l.add p
   if key.card > 0:
     some(~"`{g.spelled(key)}` needs " & l)
   else:
-    some(l & plain(" is needed"))
+    some(l & ~" is needed")
 
 func problemIn(
     g: Grammar, modes: seq[CompiledMode], keyed: bool, t: Typed, given: OptSet
@@ -632,7 +632,7 @@ func problemIn(
   let missing = g.missingProblem(modes, t, given)
   if missing.isSome:
     return missing.get
-  plain("these options do not go together")
+  ~"these options do not go together"
 
 func match*(g: Grammar, t: Typed): Match =
   ## The mode that what is typed fits, or what is wrong.  No two modes may fit the same (`overlaps`).
@@ -666,7 +666,7 @@ func match*(g: Grammar, t: Typed): Match =
     for m in g.modes:
       if not m.hidden:
         keys = keys + m.key
-    return Match(kind: mkProblem, why: g.oneOf(keys) & plain(" is needed"))
+    return Match(kind: mkProblem, why: g.oneOf(keys) & ~" is needed")
   Match(kind: mkProblem, why: g.problemIn(open, false, t, given))
 
 func stillOpen*(g: Grammar, t: Typed, o: int): bool =

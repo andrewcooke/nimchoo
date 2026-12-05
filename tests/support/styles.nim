@@ -3,11 +3,21 @@ import std/[sequtils, strutils]
 import nimchoo/core/line
 
 func styleOf*(s: Span): string =
-  ## The innermost style of the span ("" for plain text).
-  if s.styles.len == 0:
+  ## The innermost style of the span ("" for plain text), but `fill`, which says where room may be added, not how it looks.
+  let looks = s.styles.filterIt($it != fillStyle)
+  if looks.len == 0:
     ""
   else:
-    $s.styles[^1]
+    $looks[^1]
+
+func unfilled*(line: Line): Line =
+  ## The line as it looks: without `fill` (where room may be added), the spans that are then alike joined.
+  for s in line:
+    let styles = s.styles.filterIt($it != fillStyle)
+    if result.len > 0 and result[^1].styles == styles:
+      result[^1].text.add s.text
+    else:
+      result.add Span(text: s.text, styles: styles)
 
 func texts*(lines: seq[Line]): seq[string] =
   ## Lines as they are shown without colour (a space not to be broken is a space).

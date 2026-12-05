@@ -8,8 +8,8 @@
 ## is compiled (`span("failed", "bad")`, `styleName"select"`): a misspelt style is a compile error.  The built-in themes
 ## define them all (a test checks); a theme that lacks one draws its text as the text around it.
 
-import std/strutils
-from std/unicode import Rune, runeLen, runeSubStr, runes
+import std/[sequtils, strutils]
+from std/unicode import Rune, runeLen, runeSubStr, runes, toUTF8
 
 {.push raises: [].}
 
@@ -43,6 +43,10 @@ const
     ## a row of a compact table written in markup (`<tc Farellones | 14.5km | +1052m>`): no headings, no lines
     ## (`ruled.ruledRows(compact)`)
   tableStyles* = [headingsStyle, rowStyle, compactRowStyle]
+  fillStyle* = "fill"
+    ## where a line may be widened (`widened`): its text (a space in markup if written empty, `<fill>`) is the least there
+    ## is, and room is added as more of its last character (a space if it has none) (`ruled` puts the gaps between columns in it); not drawn differently
+    ## (a theme may say otherwise)
   cellEnd* = "|"
     ## (the style of the empty span that a `|` inside `th` or `tr` leaves in the markup's line, between two cells)
 
@@ -221,17 +225,51 @@ func isBetween(text: string): bool =
       return false
   true
 
+func filling*(text: string): Span =
+  ## `text` where room may be added (`fillStyle`).
+  Span(text: text, styles: @[anyStyle(fillStyle)])
+
+func widened*(lines: seq[Line], extra: int): seq[Line] =
+  ## The lines, each with `extra` more columns, shared among its spans in `fillStyle` by their place in it: the k-th of
+  ## every line gets as many as the others' k-th, the first ones one more when they do not divide; a line with fewer gets
+  ## less (so the columns of a table, whose row with an empty last cell has no last gap, stay lined up).  Nothing in
+  ## `fillStyle`: the line as it is.
+  func isSpace(s: Span): bool =
+    anyStyle(fillStyle) in s.styles
+
+  let most = lines.mapIt(it.countIt(it.isSpace)).foldl(max(a, b), 0)
+  for l in lines:
+    var line = l
+    var k = 0
+    for s in line.mitems:
+      if s.isSpace and extra > 0:
+        let more = extra div most + (if k < extra mod most: 1 else: 0)
+        var fill = " "
+        for r in s.text.runes:
+          fill = r.toUTF8
+        s.text.add fill.repeat(more)
+        inc k
+    result.add line
+
 func merged*(line: Line): Line =
   ## The line with the spans that have the same styles side by side made one (empty ones dropped), and the plain spaces
   ## (and lines of a table) between two spans in the selection's style in that style: so that the selection (a row of it,
   ## the columns about it) is one band, without gaps between the columns.  (Only the selection: two names of packages side
   ## by side stay two.)
+  func between(s: Span): bool =
+    s.text.isBetween and s.styles.allIt(string(it) == fillStyle)
+
   var spans = joined(line)
-  for i in 1 ..< spans.high:
-    if spans[i].styles.len == 0 and spans[i].text.isBetween and
-        styleName"select" in spans[i - 1].styles and
-        spans[i - 1].styles == spans[i + 1].styles:
-      spans[i].styles = spans[i - 1].styles
+  var i = 1
+  while i < spans.high:
+    var j = i # (a run of spaces and lines: a gap between columns is three spans)
+    while j < spans.high and spans[j].between:
+      inc j
+    if j > i and styleName"select" in spans[i - 1].styles and
+        spans[i - 1].styles == spans[j].styles:
+      for k in i ..< j:
+        spans[k].styles = spans[i - 1].styles & spans[k].styles
+    i = max(j, i + 1)
   joined(spans)
 
 func stripped*(line: Line): Line =
