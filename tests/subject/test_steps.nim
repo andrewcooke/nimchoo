@@ -71,7 +71,7 @@ suite "subject: the steps as the usage says them":
         @[
           Step(line: ~"start."),
           Step(key: "w", line: ~"within."),
-          Step(line: plain("for each, until " & leave(inner) & ":"), inner: inner),
+          Step(line: ~"for each, until {leave(inner)}:", inner: inner),
           Step(line: ~"those of step #w# that #a# and #b# left out."),
         ],
         @[~"steps #w# to #b# are skipped."],

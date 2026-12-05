@@ -278,7 +278,7 @@ suite "usage: the synopsis made from the modes":
 
 suite "usage: the options in the synopsis's order, under the pieces":
   func o(name: string): OptDoc =
-    OptDoc(names: @[name], arity: aFlag, help: plain("help of " & name))
+    OptDoc(names: @[name], arity: aFlag, help: ~"help of {name}")
 
   let pieces = @[
     piece("PLACE", "[--from] [--near]", ~""),

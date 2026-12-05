@@ -1,6 +1,5 @@
 import std/[options, strutils, unittest]
-import nimchoo/core/markup
-import nimchoo/core/line
+import nimchoo/core/[line, markup]
 import nimchoo/packages/db/sqltext
 import nimchoo/packages/subject/sort
 

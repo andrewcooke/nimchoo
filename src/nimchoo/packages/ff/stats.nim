@@ -33,7 +33,7 @@ func top*(s: Standing): string =
   "top " & (if pc < 0.5: "<1%" elif pc >= 99.5: ">99%" else: $int(pc + 0.5) & "%")
 
 func curve(name: string, style: StyleName, standing: Option[Standing]): Line =
-  result.add plain(name & ": ")
+  result.add ~"{name}: "
   if standing.isNone:
     result.add ~"-"
     return

@@ -21,16 +21,16 @@ type Ride = object ## what the section shows of an activity
   tags: seq[string] ## in the order of their folded forms
 
 func speedText(r: Ride, t: float): string =
-  ## "21.8km/h": the distance over the active time; "-" if either is missing.
+  ## "21.8km/h": the distance over the time `t`; not recorded if either is missing.
   if r.distanceM.isNone or t <= 0:
-    return "-"
+    return notRecorded
   let kmh = r.distanceM.get / t * 3.6
   fmt"{kmh:.1f}km/h"
 
 proc lines(r: Ride, zone: Timezone): seq[Line] =
   let clock = proc(t: int64): string =
     dateTimeText(UnixTime(t), zone)[11 .. 15]
-  result.add ~"<em ride> {r.distanceM.map(km).get(\"-\")} @ {interval(r.activeS)},{interval(r.totalS)}: {speedText(r, r.activeS)},{speedText(r, r.totalS)}"
+  result.add ~"<em ride> {r.distanceM.map(km).get(notRecorded)} @ {interval(r.activeS)},{interval(r.totalS)}: {speedText(r, r.activeS)},{speedText(r, r.totalS)}"
   if r.tags.len > 0:
     result.add ~""
     var tags = ~"<em tags>"
