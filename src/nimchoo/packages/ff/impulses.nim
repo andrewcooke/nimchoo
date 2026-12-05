@@ -126,9 +126,7 @@ proc faultLines(
   for id, n in faults:
     let t = db.scalar(int64, "select start_epoch from activity where id = :id", id = id)
     let day = fromUnix(t).local.format("yyyy-MM-dd HH:mm")
-    result.add plain(
-      fmt"{day}: {count(n)} heart-rate readings above {top} bpm ignored: a fault of the sensor?"
-    )
+    result.add ~"{day}: {count(n)} heart-rate readings above {top} bpm ignored: a fault of the sensor?"
 
 const impulseTables* = @[
   "activity", "activity_tag", "ff_model", "ff_model_pattern", "file", "channel_series",

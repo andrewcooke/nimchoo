@@ -104,9 +104,7 @@ proc tablesLines(
   )
   if h.others > 0:
     result.add ~""
-    result.add plain(
-      fmt"and {h.others} tables of SQLite and SpatiaLite and the record of the fragments, {humanBytes(h.othersBytes)}"
-    )
+    result.add ~"and {h.others} tables of SQLite and SpatiaLite and the record of the fragments, {humanBytes(h.othersBytes)}"
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch db ARGS`; returns the exit status.

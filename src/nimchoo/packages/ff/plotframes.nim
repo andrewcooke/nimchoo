@@ -6,7 +6,7 @@
 ## `--file` each frame says its latest value for each model, and how it stands among the days before.
 
 import std/[options, strformat, times]
-import ../../core/[errors, extension, line]
+import ../../core/[errors, extension, line, markup]
 import ../plot/frames
 import ../ui/style
 import ../subject/subjects
@@ -40,9 +40,7 @@ proc makeCurve(
   for m in ms:
     let lumps = userLumps(st.db, st.userId, m)
     if lumps.len == 0:
-      result.warnings.add plain(
-        fmt"the model {m.name} counts no activity with an impulse"
-      )
+      result.warnings.add ~"the model {m.name} counts no activity with an impulse"
       continue
     let times = sampleTimes(lumps, period.first, period.last, period.zone)
     let values = scaledCurve(m, lumps, which, times)

@@ -167,15 +167,27 @@ suite "ui markup: ~, read when compiled":
 
 suite "ui markup: lines are written as markup":
   test "no sentence is made with fmt and then made a line (its values would be plain text: write it with ~)":
+    func madeFromText(text: string): seq[int] =
+      ## The lines (from 1) where `plain` or `span` is given `fmt` or `&"...`, however the call is broken over lines.
+      let code =
+        text.splitLines.mapIt(if it.strip.startsWith("#"): "" else: it).join("\n")
+      for name in ["plain", "span"]:
+        var at = code.find(name)
+        while at >= 0:
+          var k = at + name.len
+          if at == 0 or code[at - 1] notin IdentChars:
+            while k < code.len and code[k] in Whitespace + {'('}:
+              inc k
+            if code.continuesWith("fmt", k) or code.continuesWith("&\"", k):
+              result.add code[0 ..< at].count('\n') + 1
+          at = code.find(name, at + name.len)
+
     var found: seq[string]
     for s in sources("src"):
-      for n, line in s.text.splitLines.toSeq:
-        let code = line.strip
-        if code.startsWith("#"):
-          continue
-        for shape in ["plain(fmt", "plain fmt", "span(fmt", "plain(&\"", "span(&\""]:
-          if shape in code:
-            found.add s.path & ":" & $(n + 1)
+      for n in madeFromText(s.text):
+        found.add s.path & ":" & $n
+    check madeFromText("x = plain(\n  fmt\"{a}\")\n# plain(fmt\"\")\nexplain(fmt\"\")") ==
+      @[1]
     check found.len == 0
     if found.len > 0:
       echo found.join("\n")
