@@ -82,7 +82,7 @@ proc tablesLines(
       refers.add ~"`{r}`"
     var readers: Line
     if t.owner.isSome and t.owner.get == sharedOwner:
-      readers = plain("every package")
+      readers = ~"every package"
     elif not access.isNil:
       for k, r in access.readersOf(t.name):
         if k > 0:
@@ -90,11 +90,11 @@ proc tablesLines(
         readers.add ~"`{r}`"
     rows.add @[
       ~"`{t.name}`",
-      (if t.owner.isSome: ~"`{t.owner.get}`" else: plain("-")),
+      (if t.owner.isSome: ~"`{t.owner.get}`" else: ~"-"),
       plain(count(t.rows)),
       plain(humanBytes(t.bytes)),
-      (if refers.len == 0: plain("-") else: refers),
-      (if readers.len == 0: plain("-") else: readers),
+      (if refers.len == 0: ~"-" else: refers),
+      (if readers.len == 0: ~"-" else: readers),
     ]
   result = ruled(
     @["table", "owner package", "rows", "size", "refers to", "packages with access"],
@@ -103,7 +103,7 @@ proc tablesLines(
     right = {2, 3},
   )
   if h.others > 0:
-    result.add plain("")
+    result.add ~""
     result.add plain(
       fmt"and {h.others} tables of SQLite and SpatiaLite and the record of the fragments, {humanBytes(h.othersBytes)}"
     )
@@ -129,7 +129,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   if p.action == daShow:
     let free = freeSpace(path).get("")
     g.show(osOut, ~"<file {path}> ({humanBytes(size(path))}{free})")
-    g.show(osOut, plain(""))
+    g.show(osOut, ~"")
     try:
       g.showAll(osOut, tablesLines(g, path, g.room(osOut)))
     except StoreError as e:

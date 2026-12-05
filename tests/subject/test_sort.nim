@@ -1,4 +1,5 @@
 import std/[options, strutils, unittest]
+import nimchoo/core/markup
 import nimchoo/core/line
 import nimchoo/packages/db/sqltext
 import nimchoo/packages/subject/sort
@@ -10,12 +11,8 @@ func prefixValue(prefix, slot: string): Sql =
   sqlFrom("x.t", "").with(slot, prefix)
 
 const keys = @[
-  SortKey(
-    name: "size", help: plain("the biggest first"), descending: true, value: plainValue
-  ),
-  SortKey(
-    name: "tag", help: plain("alphabetically"), prefixed: true, value: prefixValue
-  ),
+  SortKey(name: "size", help: ~"the biggest first", descending: true, value: plainValue),
+  SortKey(name: "tag", help: ~"alphabetically", prefixed: true, value: prefixValue),
 ]
 
 suite "sort: the keys of --sort":

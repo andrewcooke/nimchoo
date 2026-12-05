@@ -172,7 +172,7 @@ func proseLines*(paragraphs: seq[Line], room: Room): seq[Line] =
   for k, p in paragraphs:
     let mark = stepMark(p)
     if k > 0 and not (mark > 0 and stepMark(paragraphs[k - 1]) > 0):
-      result.add plain("")
+      result.add ~""
     if mark == 0:
       result.add p.wrapped(room)
     else:
@@ -332,7 +332,7 @@ func assembled(
     parts.add @[~"<em {s.heading.toLowerAscii}:>"] & s.lines
   for k, p in parts:
     if k > 0:
-      result.add plain("")
+      result.add ~""
     result.add p
 
 func usageOf*(

@@ -134,7 +134,7 @@ proc environmentLines(room: Room): seq[Line] =
       elif v.default.isSome:
         ~"<file {v.default.get}> (default)"
       else:
-        plain("not set (default)")
+        ~"not set (default)"
     rows.add @[~"<code {v.name}>", value, v.what]
   ruled(@["variable", "value", "meaning"], rows, room)
 
@@ -182,7 +182,7 @@ proc configLines*(g: Globals, room: Room, commands: seq[string]): seq[Line] =
           ~"{g.theme.name}  ({g.theme.origin}) <file {g.theme.file.path}>  ({g.theme.file.kind})"
       )
     else:
-      plain("none: the terminal's own text"),
+      ~"none: the terminal's own text",
   )
   let log = envLogPath()
   rows.add row("log", pathOr(log, "off (NCH_LOG is empty)"))
@@ -197,5 +197,5 @@ proc configLines*(g: Globals, room: Room, commands: seq[string]): seq[Line] =
   )
   rows.add row("commands", commands.join(", "))
   result = ruled(@["", ""], rows, room)
-  result.add plain("")
+  result.add ~""
   result.add environmentLines(room)

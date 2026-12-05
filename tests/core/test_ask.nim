@@ -10,7 +10,7 @@ func keys(typed: string): KeyReader =
     else:
       none(char)
 
-let q = @[plain("delete 3 activities?")]
+let q = @[~"delete 3 activities?"]
 let g = Globals(offline: true)
 
 suite "ask: the one question":

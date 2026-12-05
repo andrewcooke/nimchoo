@@ -40,7 +40,7 @@ proc rowOf(c: ClimbOnRide, zone: Timezone): Line =
 
 proc lines(cs: seq[ClimbOnRide], zone: Timezone): seq[Line] =
   let first = cs[0]
-  let more = (if cs.len > 1: ~", and {cs.len - 1} more" else: plain(""))
+  let more = (if cs.len > 1: ~", and {cs.len - 1} more" else: ~"")
   result.add ~"<em climbs> {cs.len}: {first.climb.name} {gainText(first.climb.gainM)} in {exactInterval(first.elapsed)} ({first.rank} of {first.total})" &
     more
   result.add headingsLine(climbHeadings & @["time", "rank", "best"])

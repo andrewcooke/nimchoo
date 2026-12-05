@@ -52,15 +52,13 @@ func kind(): Kind[Thing] =
     patternProblem: noSpace,
     check: small,
     attrs: @[
-      valueAttr(
-        Thing, "--size", size, "N", plain("its size"), "size", readSize, showSize
-      ),
+      valueAttr(Thing, "--size", size, "N", ~"its size", "size", readSize, showSize),
       listAttr(
         Thing,
         "--labels",
         labels,
         "L...",
-        plain("its labels"),
+        ~"its labels",
         "labels",
         readLabels,
         showLabels,
@@ -73,10 +71,10 @@ func finish(mode: ActionKind, raw: Raw[Thing]): Parsed[Action[Thing]] =
 
 proc parse(args: varargs[string]): Parsed[Action[Thing]] =
   let modes = @[
-    akList: mode("[--names PATTERN...]", plain("list them")),
+    akList: mode("[--names PATTERN...]", ~"list them"),
     akAdd: changeMode(kind(), akAdd),
     akEdit: changeMode(kind(), akEdit),
-    akDelete: mode("[--names PATTERN...] --delete", plain("delete them")),
+    akDelete: mode("[--names PATTERN...] --delete", ~"delete them"),
   ]
   parseModes(
     @args,

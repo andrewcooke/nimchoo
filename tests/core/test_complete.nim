@@ -286,10 +286,8 @@ suite "tab completion: by the modes":
         name: "SUBJECT",
         completion: Completion(kind: ckWords, words: @["apples", "pears"]),
       ),
-      modes: @[
-        mode("[SUBJECT] [--kind K] [--names N...]", plain("list")),
-        mode("--stop", plain("stop")),
-      ],
+      modes:
+        @[mode("[SUBJECT] [--kind K] [--names N...]", ~"list"), mode("--stop", ~"stop")],
     )
 
   proc modeOffered(line: varargs[string]): seq[string] =

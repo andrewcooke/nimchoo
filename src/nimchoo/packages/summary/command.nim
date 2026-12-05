@@ -36,7 +36,7 @@ func sectionLines(sections: seq[SummarySection], room: Room): seq[Line] =
     rows.add @[plain(s.subject), plain(s.name), plain(s.summary)]
   if rows.len > 0:
     result = ruled(@["subject", "section", "what it shows"], rows, room)
-    result.add plain("")
+    result.add ~""
     result.add (~"the subject is {defaultSubject} when none is given.").wrapped(room)
 
 proc usageText*(g: Globals, room: Room): seq[Line] =
@@ -132,7 +132,7 @@ proc fullLines*(
   ## Every thing, every section in full, one after another (a blank line between), its tables wrapped to the room.
   for i, p in picks:
     if i > 0:
-      result.add plain("")
+      result.add ~""
     let drawn = readSections(st, c, p.id)
     result.add full(title(p, i, picks.len), drawn.shownAt(room), room)
 

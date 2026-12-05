@@ -1,6 +1,6 @@
 import std/[sequtils, strutils, unicode, unittest]
 import nimchoo/core/[line, markup]
-import nimchoo/packages/summary/[blocks, layout, sections]
+import nimchoo/packages/summary/[blocks, layout]
 
 func shown(name: string, lines: seq[Line]): Shown =
   Shown(name: name, pieces: blockOf(lines))

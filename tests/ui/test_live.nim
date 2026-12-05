@@ -1,5 +1,5 @@
 import std/[strutils, unittest]
-import nimchoo/core/theme
+import nimchoo/core/[theme, markup]
 import nimchoo/packages/ui/live
 import nimchoo/packages/ui/style
 
@@ -81,8 +81,8 @@ suite "live region: what is drawn":
     let f = newFake()
     let l = f.live
     l.show lines("status")
-    l.print plain("failed one")
-    l.print plain("failed two")
+    l.print ~"failed one"
+    l.print ~"failed two"
     l.show lines("status")
     check f.written[1] ==
       "\e[1A" & erase & "failed one\n" & erase & "failed two\n" & erase & "status\n" &
@@ -104,7 +104,7 @@ suite "live region: what is drawn":
   test "permanent lines are not cut":
     let f = newFake(w = 10)
     let l = f.live
-    l.print plain("a failure message much longer than the width")
+    l.print ~"a failure message much longer than the width"
     l.show lines("x")
     check f.written[0].contains("a failure message much longer than the width")
 
@@ -126,7 +126,7 @@ suite "live region: finishing":
   test "queued lines are printed even if no frame was ever drawn":
     let f = newFake()
     let l = f.live
-    l.print plain("failed early")
+    l.print ~"failed early"
     l.finish
     check f.written == @[erase & "failed early\n" & below] # cursor never hidden
 
@@ -134,7 +134,7 @@ suite "live region: finishing":
     let f = newFake()
     let l = f.live
     l.show lines("status")
-    l.print plain("last failure")
+    l.print ~"last failure"
     l.finish
     check f.written[1] == "\e[1A" & erase & "last failure\n" & below & show
 

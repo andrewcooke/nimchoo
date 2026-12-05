@@ -5,6 +5,7 @@
 
 import std/[options, strutils]
 import ../ui/style
+import ../../core/markup
 
 {.push raises: [].}
 
@@ -34,7 +35,7 @@ func top*(s: Standing): string =
 func curve(name: string, style: StyleName, standing: Option[Standing]): Line =
   result.add plain(name & ": ")
   if standing.isNone:
-    result.add plain("-")
+    result.add ~"-"
     return
   let s = standing.get
   let value = formatFloat(s.value, ffDecimal, 1)

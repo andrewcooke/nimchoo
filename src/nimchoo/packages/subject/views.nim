@@ -184,13 +184,13 @@ func frameTable*[T](
     return
   when named:
     result = tableLines(@["subject", "frame", "what it is"], rows, room)
-    result.add plain("")
+    result.add ~""
     result.add (
       ~"* drawn when `--frames` is not given; the subject is {default} when none is given."
     ).wrapped(room)
   else:
     result = tableLines(@["subject", "what it is"], rows, room)
-    result.add plain("")
+    result.add ~""
     result.add (~"the subject is {default} when none is given.").wrapped(room)
 
 proc stopIfEmpty*(

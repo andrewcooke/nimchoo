@@ -162,7 +162,7 @@ proc makeChosenRoutes(st: Session): FrameData {.raises: [StoreError].} =
   let rides = ridesUp(st, chosenClimbs(st))
   let routes = routesOf(st, rides)
   if rides.len == 0:
-    result.warnings.add plain("you have ridden none of the selected climbs")
+    result.warnings.add ~"you have ridden none of the selected climbs"
   result.geojson = featureCollection(routes.mapIt(routeFeature(it)))
 
 proc makeEfforts(st: Session): FrameData {.raises: [StoreError].} =

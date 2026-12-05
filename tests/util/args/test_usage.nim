@@ -73,10 +73,7 @@ suite "usage: the option list":
     check shownOptionLines(
       @[
         OptDoc(
-          names: @["--shell"],
-          metavar: some("SHELL"),
-          help: plain("which"),
-          arity: aOptional,
+          names: @["--shell"], metavar: some("SHELL"), help: ~"which", arity: aOptional
         )
       ],
       80,
@@ -191,9 +188,9 @@ suite "usage: what is typed is in cmd":
     let ls = usageOf(
       "usage: nch a",
       80,
-      notes = @[plain("the notes")],
-      sections = @[("Kinds", @[plain("  x")])],
-      intro = @[plain("the introduction")],
+      notes = @[~"the notes"],
+      sections = @[("Kinds", @[~"  x"])],
+      intro = @[~"the introduction"],
     )
     check ls.plainText == "usage: nch a\n\nthe introduction\n\nthe notes\n\nkinds:\n  x"
     check ls[^2] == @[span("kinds:", "em")]
@@ -222,10 +219,10 @@ suite "usage: laid out as it is drawn":
 
 suite "usage: the synopsis made from the modes":
   let modes = @[
-    mode("[SUBJECT] [--x N]", plain("show it")),
-    mode("--file", plain("make its files")),
-    mode("--worker", plain("for the server"), hidden = true),
-    mode("--stop", plain("stop the server")),
+    mode("[SUBJECT] [--x N]", ~"show it"),
+    mode("--file", ~"make its files"),
+    mode("--worker", ~"for the server", hidden = true),
+    mode("--stop", ~"stop the server"),
   ]
 
   test "a line for each shown mode, the options before the command on the first, the summaries in a column":
@@ -251,11 +248,8 @@ suite "usage: the synopsis made from the modes":
     check lines.anyIt(it.strip == "show it")
 
   test "a synopsis is never broken between an option and its value":
-    let long = @[
-      mode(
-        "--add NAME (--at LAT,LON | --near PLACE) [--size DISTANCE]", plain("make one")
-      )
-    ]
+    let long =
+      @[mode("--add NAME (--at LAT,LON | --near PLACE) [--size DISTANCE]", ~"make one")]
     for width in 30 .. 90:
       for line in modeSynopsis("cmd", hoNone, long, width).mapIt(it.plainText):
         let l = line.strip(chars = Whitespace + {'`'})
@@ -264,13 +258,13 @@ suite "usage: the synopsis made from the modes":
 
   test "after the lines, what each piece they name stands for, outer first, broken between words under itself":
     let withPieces = @[
-      mode("CRITERIA [--select]", plain("what they find")),
-      mode("--worker [UNSEEN]", plain("for the server"), hidden = true),
+      mode("CRITERIA [--select]", ~"what they find"),
+      mode("--worker [UNSEEN]", ~"for the server", hidden = true),
     ]
     let pieces = @[
-      piece("PLACE", "[--from LAT,LON] [--near LAT,LON]", plain("a place")),
-      piece("UNSEEN", "--frame F", plain("a frame")),
-      piece("CRITERIA", "[--names TEXT...] [PLACE]", plain("criteria")),
+      piece("PLACE", "[--from LAT,LON] [--near LAT,LON]", ~"a place"),
+      piece("UNSEEN", "--frame F", ~"a frame"),
+      piece("CRITERIA", "[--names TEXT...] [PLACE]", ~"criteria"),
     ]
     let lines = modeSynopsis("cmd", hoNone, withPieces, 100, pieces).mapIt(it.plainText)
     check lines[1] == "where: `CRITERIA` is `[--names TEXT...] [PLACE]`"
@@ -287,9 +281,9 @@ suite "usage: the options in the synopsis's order, under the pieces":
     OptDoc(names: @[name], arity: aFlag, help: plain("help of " & name))
 
   let pieces = @[
-    piece("PLACE", "[--from] [--near]", plain("")),
-    piece("CRITERIA", "[--names] [PLACE] [--radius] [LIMIT]", plain("")),
-    piece("LIMIT", "-n | --oldest", plain("")),
+    piece("PLACE", "[--from] [--near]", ~""),
+    piece("CRITERIA", "[--names] [PLACE] [--radius] [LIMIT]", ~""),
+    piece("LIMIT", "-n | --oldest", ~""),
   ]
   let docs = @[
     o("-h"),
@@ -310,10 +304,10 @@ suite "usage: the options in the synopsis's order, under the pieces":
 
   test "each where the synopsis first writes it; a piece whole where it is first named, under the outermost":
     let modes = @[
-      mode("[--select]", plain("")),
-      mode("--all [-n]", plain("")),
-      mode("CRITERIA [--select]", plain("")),
-      mode("--frame", plain(""), hidden = true),
+      mode("[--select]", ~""),
+      mode("--all [-n]", ~""),
+      mode("CRITERIA [--select]", ~""),
+      mode("--frame", ~"", hidden = true),
     ]
     check names(listed(docs, modes, pieces)) ==
       @[
@@ -323,7 +317,7 @@ suite "usage: the options in the synopsis's order, under the pieces":
         # (`-n`, written by `--all` first, is listed with its piece; the hidden mode's after; `-h`, in no line, last)
 
   test "the lines: a heading for each run under a piece, the help in one column":
-    let ls = listed(docs, @[mode("[--names] [PLACE] [--select]", plain(""))], pieces)
+    let ls = listed(docs, @[mode("[--names] [PLACE] [--select]", ~"")], pieces)
     check names(ls)[0 .. 3] == @["--names", "--from@PLACE", "--near@PLACE", "--select"]
     let lines = optionLines(ls, room(80, marked = true)).mapIt(it.plainText)
     check lines[0].startsWith("  `--names`")

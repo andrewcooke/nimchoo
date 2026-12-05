@@ -2,7 +2,7 @@
 ## packages above it (the real ones are tested with their providers: tests/activities/test_mapframes.nim and
 ## tests/climbs/test_mapframes.nim).
 
-import nimchoo/core/line
+import nimchoo/core/[line, markup]
 import std/[options, strutils]
 import nimchoo/core/[errors, extension]
 import nimchoo/packages/bundle/unpack
@@ -26,7 +26,7 @@ proc makeAlpha(st: Session): FrameData {.raises: [StoreError].} =
       "},\"geometry\":{\"type\":\"Point\",\"coordinates\":[" & $i & ",0]}}"
   FrameData(
     geojson: "{\"type\":\"FeatureCollection\",\"features\":[" & fs.join(",") & "]}\n",
-    warnings: @[plain("a warning from alpha")],
+    warnings: @[~"a warning from alpha"],
   )
 
 proc makeBeta(st: Session): FrameData {.raises: [StoreError].} =
@@ -76,9 +76,9 @@ proc testExtensions*(): Extensions =
     subjectPoint,
     Subject(
       name: "things",
-      summary: plain("the things"),
+      summary: ~"the things",
       selected: selectedCount,
-      emptyHint: plain("select some things"),
+      emptyHint: ~"select some things",
     ),
   )
   result.add contribute(mapFramePoint, frame("alpha", true, makeAlpha))

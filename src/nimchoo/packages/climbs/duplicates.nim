@@ -135,11 +135,11 @@ func duplicateLines*(groups: seq[Group], room: Room): seq[Line] =
   ## the climb: none of its near copies was matched by that ride), the most ridden first; then, at
   ## the end, one line that shows how to hide a climb (NAME is any of those above that is a copy of one with more efforts).
   if groups.len == 0:
-    return @[plain("no climbs overlap: nothing to tidy")]
+    return @[~"no climbs overlap: nothing to tidy"]
   result.add ~"climbs that are nearly the same (at least {int(round((1.0 - nearCopyLimit) * 100.0))}% of each is within {int(gateRadius)}m of the other), the most ridden first:"
   var anyToHide = false
   for g in groups:
-    result.add plain("")
+    result.add ~""
     var cells: seq[seq[string]]
     for m in g.members:
       cells.add climbCells(
@@ -162,6 +162,6 @@ func duplicateLines*(groups: seq[Group], room: Room): seq[Line] =
       if m.hideable and not m.retired:
         anyToHide = true
   if anyToHide:
-    result.add plain("")
+    result.add ~""
     result.add ~"hide: `nch climbs --edit 'NAME' --retire`"
       # (NAME: any climb above that is a copy of one with more efforts)
