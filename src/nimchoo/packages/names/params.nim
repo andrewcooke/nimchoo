@@ -65,6 +65,7 @@ type
 
   DeletedLandmark* = object
     name*: string
+    rename*: bool ## name again the user's rides that went through it
 
   Params* = object
     case action*: LandmarkAction
@@ -112,7 +113,7 @@ func landmarkModes(): seq[Mode] =
         ") [--size DISTANCE] [--rename]",
       ~"make a landmark at a suggestion, or at a point",
     ),
-    lmDelete: mode("--delete NAME", ~"delete a landmark"),
+    lmDelete: mode("--delete NAME [--rename]", ~"delete a landmark"),
   ]
 
 func landmarkSpec*(): Spec[Raw] =
@@ -204,7 +205,7 @@ func landmarkSpec*(): Spec[Raw] =
         Raw,
         ["--rename"],
         rename,
-        ~"then name again your rides that pass through the new landmark's circle (as `nch activities --rename`)",
+        ~"then name again your rides that pass through the landmark's circle, the new one's or the deleted one's (as `nch activities --rename`)",
       ),
       custom(
         Raw,
@@ -260,7 +261,11 @@ func finish(mode: LandmarkMode, raw: Raw): Parsed[Params] =
       )
     )
   of lmDelete:
-    parsedOk(Params(action: laDelete, deleted: DeletedLandmark(name: raw.name)))
+    parsedOk(
+      Params(
+        action: laDelete, deleted: DeletedLandmark(name: raw.name, rename: raw.rename)
+      )
+    )
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
   ## The command line, in one of the modes (`landmarkModes`).

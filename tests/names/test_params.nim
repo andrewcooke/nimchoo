@@ -56,7 +56,8 @@ suite "landmark: the command line":
     check not parseArgs(@["--add", "X", "--at", "1,2"]).params.placed.rename
     check parseArgs(@["--add", "X", "--near", "return", "--pick", "2", "--rename"]).params.picked.rename
     check parseArgs(@["--near", "return", "--rename"]).problem.len > 0
-    check parseArgs(@["--delete", "X", "--rename"]).problem.len > 0
+    check parseArgs(@["--delete", "X", "--rename"]).params.deleted.rename
+    check not parseArgs(@["--delete", "X"]).params.deleted.rename
   test "-y answers the question, as for every command":
     check parseArgs(@["--delete", "Casa", "-y"]).yOrN == ynYes
   test "mistakes":

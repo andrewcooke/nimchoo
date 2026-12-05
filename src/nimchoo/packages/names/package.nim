@@ -11,8 +11,8 @@
 ## **Landmarks** (`nch landmarks`) are the author's own names for places, shared by all users, and come before every other
 ## name: a ride that turns round inside a landmark's circle is "<landmark> and back", a climb that tops out in it is called by
 ## it.  Suggestions are found from the features and the rides.  `return`, given for a position (`--near return`, `--add
-## NAME --at return`), is where the user's one selected ride turned round, and `--add ... --rename` names that user's rides
-## through the new landmark's circle again: both need the activities, which are above this package, so it defines the
+## NAME --at return`), is where the user's one selected ride turned round, and `--rename` (with `--add` or `--delete`) names that
+## user's rides through the landmark's circle again: both need the activities, which are above this package, so it defines the
 ## point `names/rides` (`rides.nim`), which `activities` contributes.
 
 import ../../core/manifest

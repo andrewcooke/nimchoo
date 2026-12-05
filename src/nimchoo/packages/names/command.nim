@@ -104,8 +104,10 @@ func usesUser(p: Params): bool =
     s.kind == skNear and s.near.kind == ptReturn
 
   case p.action
-  of laList, laSearch, laDelete:
+  of laList, laSearch:
     false
+  of laDelete:
+    p.deleted.rename
   of laNear:
     p.suggest.isReturn
   of laAddAt:
@@ -157,11 +159,12 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       let refused = askDelete(g, fmt"the landmark {found.get.name}", parsed.yOrN)
       if refused.isSome:
         return refused.get
-      deleteLandmark(st, found.get.id)
-      let said = fmt"deleted the landmark {found.get.name}"
+      let l = found.get
+      deleteLandmark(st, l.id)
+      let said = fmt"deleted the landmark {l.name}"
       g.log.log(lvInfo, commandName, leDeleted, said)
       sayDeleted(g, plain(said))
-      return exitOk
+      return renamed((lon: l.lon, lat: l.lat), l.radiusM, d.rename)
     of laAddAt:
       let a = p.placed
       let at = resolved(g, st, user, a.at)

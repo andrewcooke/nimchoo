@@ -42,3 +42,19 @@ suite "landmarks and the rides: return and --rename":
     defer:
       s.close()
     check findLandmark(s.store, "Curva 15").isNone
+  test "deleting a landmark with --rename names the rides through it again":
+    let w = world("deleterename", fthr = false)
+    let g = testGlobals(w.db)
+    check landmarksCommand.run(g, @["--add", "Curva 14", "--at", "return"]) == exitOk
+    block:
+      let s = openSession(w.db, allFragments, access = allAccess)
+      s.db.execute("update activity set name = 'Curva 14 and back'")
+      s.close()
+    check landmarksCommand.run(g, @["--delete", "Curva 14", "--rename", "-y"]) == exitOk
+    let s = openSession(w.db, allFragments, access = allAccess)
+    defer:
+      s.close()
+    check findLandmark(s.store, "Curva 14").isNone
+    check s.db.scalar(
+      int, "select count(*) from activity where name = 'Curva 14 and back'"
+    ) == 0
