@@ -255,7 +255,8 @@ all of 2.
 The statistics (B) are the "second value" after which the critique recommends a point (critique 3A), so this is when it
 is made.  It also settles what an activity's own data are, which is what "each activity package presents its own data" needs.
 
-* **3a. A design note** (`dev/values.md`).  A point `activities/values`: each value has a name, a unit, an SQL expression
+* **3a. A design note** (`dev/values.md`; done 2026-12-06, and it changes some of what follows: the point is in
+  `subject`, not `activities`; values are worked out on demand first; `importer/after` stays for the selections).  A point `activities/values`: each value has a name, a unit, an SQL expression
   over the activity (or a stored column), and optionally how it is worked out when missing.  `activities` makes its
   sort keys, its range criteria, its optional columns and a summary line from them, so the closed lists in
   `activities/sorting.nim` and `table.nim` open.  The contributors are `importer` (distance, times), `altitude` (the

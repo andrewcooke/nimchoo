@@ -21,15 +21,17 @@ plan's (step 1 is done).
    FIT.)  (2f done: naming at import is `names`' contribution to `importer/after`, which is
    called after every import, and a contribution that fails makes the exit status 1).  (2g done: the rules of the
    low pgkinds are `core/kinds.pgUses`, checked on every declared dependency by the imports test.)  Step 2 is done.
-3. **An activity's values, and the summary's statistics** (dev/summary.md, parts B, C and E).  3a the design note
-   (`dev/values.md`: the point `activities/values`; stored or worked out; one way to work out what is missing; criteria
-   as values?; how a component names its subject), agreed before code; 3b each component draws its own data
-   (`series`, `altitude`, `ff`: frames and shade move out of `activities`); 3c the sections `impulse` and `zones`
-   (`ff`), then `users --edit --sections NAME...` and `--clear-sections`; 3d the statistics (B), as values, with "the
-   shape of an activity stored at import" (`names/shape.nim` computes the kind, the furthest distance, the turning point
-   and the retrace shares from the points: as columns of the activity they are queryable in SQL; first check what the
-   naming needs); 3e best times over fixed distances (C) with their ranks (E), reusing `segments/ranks` if the shapes
-   allow.
+3. **An activity's values, and the summary's statistics** (dev/summary.md, parts B, C and E).  (3a done: the design is
+   `dev/values.md`, decided with the author 2026-12-06; its first part, per-item values, is provisional and tried early.)
+   In the note's order: 3b each activity package presents its own data (`series`, `altitude`, `ff`: frames and shade move
+   out of `activities`, contributed by subject name), with a check of subject names; values per ride, the point in
+   `subject` (`activities`' and `climbs`' hand-written filters, keys, columns and totals made from them; then `ascent`,
+   measured); the try-out of per-item values (`climb-time`, `climb-rank`); the point that brings stored work up to date
+   (replacing `prepare` and the `ensure*` calls; `importer/after` shrunk to the selections); 3c the sections `impulse`
+   and `zones` (`ff`), then `users --edit --sections NAME...` and `--clear-sections`; 3d the statistics (B), as values,
+   with the shape of an activity (`names/shape.nim` computes the kind, the furthest distance, the turning point and the
+   retrace shares from the points: values, on demand first; first check what the naming needs); 3e best times over fixed
+   distances (C), cached per-item values, with their ranks (E), reusing `segments/ranks` if the shapes allow.
 4. **Segments** (dev/summary.md, part D; dev/segments.md, step 4).  4a the segment frames (`efforts`, `gates`) move from
    `climbs` to `segments`, asking `segments/kinds` (small, can come earlier); 4b **long climbs found whole**, a kind of
    segment (climb detection splits long climbs such as Camino a Farellones: dev/HISTORY.md, 2026-11-17), segments made
