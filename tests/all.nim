@@ -7,8 +7,7 @@ import ./[test_completion, test_head, test_introspect, test_settings, test_struc
 import
   ./activity/activities/[
     test_activityframes, test_cadence, test_calendarframe, test_command, test_criteria,
-    test_delete, test_landmarkrides, test_mapfeatures, test_mapframes, test_ranges,
-    test_table,
+    test_delete, test_landmarkrides, test_mapfeatures, test_mapframes, test_table,
   ]
 import ./activity/activities/test_completion as sportCompletion
 import
@@ -72,7 +71,9 @@ import ./library/readings/test_readings as readingsTest
 import ./library/ride/[test_clean, test_finish, test_stretch]
 import ./library/templating/test_templating
 import ./library/time/test_time as timeTest
-import ./library/ui/[test_interval, test_live, test_style, test_units, test_vocabulary]
+import
+  ./library/ui/
+    [test_interval, test_live, test_ranges, test_style, test_units, test_vocabulary]
 import ./library/version/test_version
 import ./library/warnings/test_warnings
 import ./library/xlsx/test_xlsx
@@ -90,7 +91,8 @@ import ./reference/names/test_completion as landmarkCompletion
 import ./reference/names/test_naming as namesNaming
 import ./reference/names/test_params as landmarkParams
 import ./reference/names/test_rides as landmarkRides
-import ./registry/subject/[test_sort, test_steps, test_subjects, test_views]
+import
+  ./registry/subject/[test_sort, test_steps, test_subjects, test_values, test_views]
 import ./resource/bundle/test_unpack
 import ./resource/cache/[test_cache, test_command, test_files]
 import

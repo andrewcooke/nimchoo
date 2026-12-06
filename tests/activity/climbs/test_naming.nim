@@ -6,7 +6,7 @@ import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/countries
 import nimchoo/pkg/activity/climbs/naming
 import nimchoo/pkg/activity/segments/[match, routes]
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[climbrows, env, namesdata, shims, testglobals]
 
 proc segmentAt(s: Session, lons: openArray[float], lat: float) =
@@ -24,7 +24,8 @@ proc world(name: string): tuple[net: Net, names: Names, st: Session] =
   let net = Net(chile: @[santiago, sanCristobal, pass, barrio].join("\n") & "\n")
   let top = getTempDir() / "nch-test-climbs-naming" / name
   removeDir(top)
-  let st = openSession(top / "x.db", allFragments, access = allAccess)
+  let st =
+    openSession(top / "x.db", allFragments, access = allAccess, extensions = extensions)
   (net, newNames(st, newDownloads(top / "data", envOf(net), silent())), st)
 
 suite "climbs: naming the segments":
@@ -59,7 +60,9 @@ suite "climbs: naming the segments":
   test "without the network it is an error, and the segments stay unnamed (null) for the next time":
     let top = getTempDir() / "nch-test-climbs-naming" / "offline"
     removeDir(top)
-    let st = openSession(top / "x.db", allFragments, access = allAccess)
+    let st = openSession(
+      top / "x.db", allFragments, access = allAccess, extensions = extensions
+    )
     defer:
       st.close()
     var env = envOf(Net())

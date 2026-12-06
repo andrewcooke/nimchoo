@@ -136,6 +136,9 @@ other views (`climbs`, `map`, `calendar`) take the selection.
   of activities themselves: `altitude` the altitude, `ff` the impulse (a frame of the plot, a shade of the calendar).
 * **A section of the summary** (`summarysection.nim`): the ride (its times, speed and tags), offered to `summary/sections`;
   the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
+* **Its values** (`activityvalues.nim`): the distance, the active time and the elapsed time, offered to
+  `subject/values`; with those of other packages they make the range options (`--distance 40km-`), the keys of `--sort`,
+  the columns of the table (those shown unless told otherwise, and those the command line used) and its totals.
 * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).""",
       path: "src/nimchoo/pkg/activity/activities/",
       kind: pgkActivity,
@@ -596,7 +599,9 @@ a value that is not recorded is a dash.  Intervals in `d h m s`, no leading zero
 two digits (`45s`, `22m05s`, `4h41m`, `2d03h07m`); seconds only under an hour.  A table column of numbers carries its
 unit in its heading (`distance/km`, `gradient/%`; `ruled` refuses `5.5km` in a right-aligned cell), but not a duration or a size.  What a person types is read back by `units.parseDistance` (`1.5km`, `100m`) and `parseTimeSpan` (`60s`, `2h30m`),
 which want the unit and a finite number above zero (`Distance` in metres, `TimeSpan` in seconds; `m` is metres in a
-distance and minutes in a duration: the option's kind says which).
+distance and minutes in a duration: the option's kind says which).  A range (`40km-`, `42km~2km`, `latest~10%`) is
+read by `ranges`; a figure of a kind (`quantity`: a distance, a time, a height, a gradient, a count) is written in a
+heading, a cell and a total, and read in a range, one way for its kind.
 
 **Tables** (`core/ruled.nim`).  Every table: lines between the columns, a rule under the headings, the last column
 wrapped to the window, and every other row in the alt styles unless the table says otherwise (the selection's tables
@@ -697,7 +702,9 @@ point `names/rides` (`rides.nim`), which `activities` contributes.
 
 Also the steps of a search that involve a subject's selection (`steps.nim`): the options `--all`, `--select`, `--also` and
 `--within`, the rules between them and the usage's numbered list of them, written once for every subject's command;
-`--sort KEY...` (`sort.nim`: the keys each subject offers, the better first, and the order as SQL);
+`--sort KEY...` (`sort.nim`: the keys each subject offers, the better first, and the order as SQL); the values of a
+subject's things (`values.nim`, dev/values.md: a figure declared once by the package that knows it, from which the
+command that lists makes a range option, a key of `--sort`, a column and a total);
 and what every view does with the subjects and their frames (`views.nim`: choosing them, the usage's table, the stop
 when the selection is empty).""",
       path: "src/nimchoo/pkg/registry/subject/",

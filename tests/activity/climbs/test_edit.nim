@@ -5,7 +5,7 @@ import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/climbs/[byname, command, report, work]
 import nimchoo/pkg/activity/segments/[edit, ordinal]
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[climbrows, rooms, styles, testglobals]
 
 let dir = getTempDir() / "nch-test-climbs-edit"
@@ -15,7 +15,7 @@ proc fresh(name: string, climbs: openArray[(string, float)]): string =
   removeDir(dir / name)
   createDir(dir / name)
   result = dir / name / "x.db"
-  let s = openSession(result, allFragments, access = allAccess)
+  let s = openSession(result, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   for (n, gain) in climbs:
@@ -32,13 +32,13 @@ proc climbs(db: string, args: varargs[string]): int =
   command.run(testGlobals(db), @args)
 
 proc q(db, sqlText: string, T: typedesc): T =
-  let s = openSession(db, allFragments, access = allAccess)
+  let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   s.db.scalar(T, sqlText)
 
 proc shown(db: string): seq[string] =
-  let s = openSession(db, allFragments, access = allAccess)
+  let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   for r in allSegments(s):
@@ -52,7 +52,7 @@ suite "nch climbs: names, and the list of all":
       fresh("list", [("Farellones", 300.0), ("Cuesta", 100.0), ("cuesta", 200.0)])
     check climbs(db, "--all") == exitOk
     check shown(db) == @["Farellones", "cuesta₂", "Cuesta₁"]
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
     check segmentLines(allSegments(s), 120).texts[0].startsWith("climb")
@@ -70,7 +70,7 @@ suite "nch climbs: names, and the list of all":
     check shown(db) == @["Farellones", "Cuesta", "Old road"]
   test "a number is never given twice: not after its climb is renamed away or deleted, nor when it comes back; until every climb is deleted":
     let db = fresh("again", [("Cuesta", 100.0), ("Cuesta", 200.0), ("Cuesta", 300.0)])
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
     proc add(name: string): int =
@@ -102,7 +102,7 @@ suite "nch climbs: names, and the list of all":
     check climbs(db, "--edit", "Cuesta", "--rename", "X") == exitFailure
     check climbs(db, "--edit", "Nowhere", "--rename", "X") == exitFailure
     check q(db, "select count(*) from segment where manual = 1", int) == 0
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
     expect StoreError:
@@ -145,7 +145,7 @@ suite "nch climbs: retiring":
       @["Farellones", "Cuesta₃", "Cuesta₁"] # (the gap shows: no ₂)
     check q(db, "select retired from segment where id = 2", int) == 1
     check q(db, "select count(*) from segment", int) == 4 # nothing is deleted
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
     check allSegments(s, retired = true)[0].name == "Cuesta₂"

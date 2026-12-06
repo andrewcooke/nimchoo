@@ -30,7 +30,7 @@ suite "activities frames: the routes":
     check kinds(j) == @["route", "route"]
   test "a route in several parts (a ride with pauses) can be drawn":
     let w = world(dir, "parts")
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute(
       "update route set geom = GeomFromText('MULTILINESTRING((-9.14 38.72, -9.13 38.72), (-9.12 38.72, -9.11 38.72))', 4326) where activity_id = 1"
     )
@@ -39,7 +39,7 @@ suite "activities frames: the routes":
     check parseFile(frameFile(w.cache, "routes"))["features"].len == 2
   test "none with a route is a note and an empty frame, not a failure":
     let w = world(dir, "noroute")
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("delete from activity_selection")
     s.db.execute(
       "insert into activity_selection(user_id, activity_id) values (:userId, 3)",
@@ -48,14 +48,16 @@ suite "activities frames: the routes":
     s.close()
     check map(w.db, "--frames", "routes") == exitOk # (activity 3 has no route)
     check kinds(parseFile(frameFile(w.cache, "routes"))).len == 0
-    let s2 = openSession(w.db, allFragments, access = newAllAccess(amEnforce))
+    let s2 = openSession(
+      w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
+    )
     defer:
       s2.close()
     check frameOf("routes").make(s2).warnings.mapIt(it.plainText) ==
       @["none of the 1 activities has a route (no positions in the files)"]
   test "only the user's own selection is drawn":
     let w = world(dir, "others")
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("insert into user(name, is_default) values ('bob', 0)")
     let bob = s.db.scalar(int64, "select id from user where name = 'bob'")
     s.db.execute(
@@ -97,7 +99,7 @@ suite "activities frames: the heat":
       # (every visit is in the finest level, three different cells)
     check perLevel[1].visits == 4 and perLevel[2].visits == 4 # (and in the coarser ones)
     check perLevel[1].cells <= 3 and perLevel[2].cells <= perLevel[1].cells
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     check s.db.scalar(int, "select count(*) from climbs_done") == 0
     s.close()
   test "a cell says how many different activities visited it":
@@ -138,7 +140,7 @@ suite "activities frames: the map, with the real registry":
     check map(w.db, "--frames", "routes") == exitOk
     check getLastModificationTime(path).toUnix != 1_000_000_000
     check files(w.cache).len == 1 # (one name for the frame, whatever the data)
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute(
       "update route set geom = GeomFromText('MULTILINESTRING((-9.14 38.72, -9.13 38.72))', 4326) where activity_id = 1"
     )
@@ -171,7 +173,9 @@ suite "activities frames: each declares the tables it reads":
       let w = world(dir, "declared" & name)
       withCells(w.db)
       let f = frameOf(name)
-      let s = openSession(w.db, allFragments, access = newAllAccess(amEnforce))
+      let s = openSession(
+        w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
+      )
       defer:
         s.close()
       startRecording()

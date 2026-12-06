@@ -4,7 +4,7 @@ import nimchoo/core/[globals, logfile]
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/command as landmarkCommand
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/testglobals
 
 let dir = getTempDir() / "nch-test-landmark-cmd"
@@ -13,7 +13,7 @@ proc fresh(name: string): string =
   removeDir(dir / name)
   createDir(dir / name)
   let db = dir / name / "x.db"
-  let s = openSession(db, allFragments, access = allAccess)
+  let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   s.db.execute("insert into country(iso, name, geoname_id) values ('CL', 'Chile', 1)")
@@ -36,7 +36,7 @@ proc landmark(db: string, args: varargs[string]): int =
   landmarkCommand.run(testGlobals(db), @args)
 
 proc q(db, sqlText: string, T: typedesc): T =
-  let s = openSession(db, allFragments, access = allAccess)
+  let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   s.db.scalar(T, sqlText)

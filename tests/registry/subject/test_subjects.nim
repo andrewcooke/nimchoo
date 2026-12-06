@@ -5,7 +5,7 @@ import nimchoo/core/[extension, line]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/registry/subject/subjects
+import nimchoo/pkg/registry/subject/[subjects, values]
 import nimchoo/pkg/view/calendar/frames as calendarFrames
 import nimchoo/pkg/view/map/frames as mapFrames
 import nimchoo/pkg/view/plot/frames as plotFrames
@@ -18,7 +18,7 @@ proc open(name: string): Session =
   createDir(dir)
   let path = dir / name & ".db"
   removeFile(path)
-  openSession(path, allFragments, access = allAccess)
+  openSession(path, allFragments, access = allAccess, extensions = extensions)
 
 proc addSelected(s: Session, tag: string) =
   s.db.execute(
@@ -50,7 +50,7 @@ suite "subjects: the real registry":
           result.add point.name & ": " & c.subject
 
     check named(plotFramePoint) & named(mapFramePoint) & named(calendarFramePoint) &
-      named(summarySectionPoint) == newSeq[string]()
+      named(summarySectionPoint) & named(valuePoint) == newSeq[string]()
     check extensions.get(plotFramePoint).len > 0
 
 suite "subjects: the activities' selection":
@@ -64,7 +64,13 @@ suite "subjects: the activities' selection":
     s.addSelected("b")
     check activities.selected(s) == 2
     s.db.execute("insert into user(name) values ('bob')")
-    let bob = openSession(dir / "sel.db", allFragments, some("bob"), access = allAccess)
+    let bob = openSession(
+      dir / "sel.db",
+      allFragments,
+      some("bob"),
+      access = allAccess,
+      extensions = extensions,
+    )
     defer:
       bob.close()
     check activities.selected(bob) == 0

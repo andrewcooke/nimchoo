@@ -7,16 +7,18 @@ import ../../../core/[errors, extension]
 import ../../library/time/time
 import ../../resource/db/statement
 import ../../spine/user/session
+import ../../registry/subject/values
 import ../../view/calendar/frames
 import ./[rows, sorting, table]
 
 {.push raises: [].}
 
 proc makeCalendar(st: Session): CalendarData {.raises: [StoreError].} =
-  let rows = selectionRows(st, false, defaultActivityOrder)
+  let columns = columnsOf(activityValues(st), @[])
+  let rows = selectionRows(st, false, defaultActivityOrder, columns)
   CalendarData(
     marks: rows.mapIt(it.startT),
-    summary: footerLine(rows, some(activityCount(st)), isSelection = true),
+    summary: footerLine(rows, columns, some(activityCount(st)), isSelection = true),
   )
 
 proc activityStarts(st: Session): seq[UnixTime] {.raises: [StoreError].} =

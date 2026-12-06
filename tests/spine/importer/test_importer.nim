@@ -11,7 +11,7 @@ import nimchoo/pkg/format/fit/[load, time]
 import nimchoo/pkg/spine/importer/[importer, readers, riding]
 import nimchoo/pkg/spine/series/step
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[arrays, choochoo, fitbuilder, rides, shims]
 
 const
@@ -29,6 +29,7 @@ proc openAll(path: string, user = defaultUser): Session =
     allFragments,
     (if user.len > 0: some(user) else: none(string)),
     access = allAccess,
+    extensions = extensions,
   )
 
 let dir = getTempDir() / "nch-test-import"

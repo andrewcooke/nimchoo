@@ -3,14 +3,16 @@ import nimchoo/core/ids
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/[failure, seen]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments
+from nimchoo/registry import allAccess, allFragments, extensions
 
 let dir = getTempDir() / "nch-test-seen"
 
 proc fresh(name: string): Session =
   removeDir(dir / name)
   createDir(dir / name)
-  openSession(dir / name / "x.db", allFragments, access = allAccess)
+  openSession(
+    dir / name / "x.db", allFragments, access = allAccess, extensions = extensions
+  )
 
 suite "seen: what the import remembers of a path":
   test "a file or a failure, read back as it was written":

@@ -6,11 +6,11 @@ import nimchoo/pkg/spine/importer/[importer, riding]
 import nimchoo/pkg/spine/series/stored
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/[countries, lookup, suggest]
-import nimchoo/pkg/activity/activities/[criteria, ranges, sorting]
+import nimchoo/pkg/activity/activities/[activityvalues, criteria, sorting]
 import nimchoo/pkg/activity/climbs/work
 import nimchoo/pkg/activity/climbs/criterion as climbsCriterion
 import nimchoo/pkg/activity/tags/tag
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 
 ## The queries that run for every file, every ride or every cell must find their rows through an index (a primary key,
 ## a unique key, or the spatial index), never by reading a whole table: one that does is correct on a test database and
@@ -40,7 +40,8 @@ func usesSpatialIndex(plan: seq[string]): bool =
     if "SpatialIndex" in line:
       return true
 
-let st = openSession(":memory:", allFragments, access = allAccess)
+let st =
+  openSession(":memory:", allFragments, access = allAccess, extensions = extensions)
 
 suite "query plans: no query reads a whole table":
   test "the check can fail: a column with no index is a scan":
@@ -103,8 +104,18 @@ suite "query plans: no query reads a whole table":
       names,
       Resolved(kind: rtStarts, typed: @["lisboa"]),
       paths,
-      Resolved(kind: rtDistance, range: NumRange(lo: some 1.0, hi: some 2.0)),
-      Resolved(kind: rtActive, range: NumRange(lo: some 1.0)),
+      Resolved(
+        kind: rtValue,
+        figure: distanceValue().sql,
+        slot: "d",
+        range: NumRange(lo: some 1.0, hi: some 2.0),
+      ),
+      Resolved(
+        kind: rtValue,
+        figure: activeValue().sql,
+        slot: "a",
+        range: NumRange(lo: some 1.0),
+      ),
       Resolved(kind: rtAfter, at: UnixTime(1)),
       Resolved(kind: rtBefore, at: UnixTime(2)),
       Resolved(kind: rtDates, days: @[Day(start: UnixTime(1), next: UnixTime(2))]),
@@ -117,7 +128,18 @@ suite "query plans: no query reads a whole table":
       ("tags", @[tags], false),
       ("names", @[names], false),
       ("paths", @[paths], false),
-      ("a range", @[Resolved(kind: rtDistance, range: NumRange(lo: some 1.0))], false),
+      (
+        "a range",
+        @[
+          Resolved(
+            kind: rtValue,
+            figure: distanceValue().sql,
+            slot: "d",
+            range: NumRange(lo: some 1.0),
+          )
+        ],
+        false,
+      ),
       ("no gps", @[Resolved(kind: rtGps, gps: gpsWithout)], false),
       (
         "dates",

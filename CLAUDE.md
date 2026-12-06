@@ -300,8 +300,8 @@ four kinds of things go wrong, and each has one mechanism:
   duration, the option's kind says which.  **a unit the program fills in is always confirmed** (decided 2026-11-22): a bare number is the
   fourth outcome of `parseArgs` (`pkUnit`, with the corrected arguments) and `core/unitfix.unitRetry` asks `did you mean ... [Yn]`
   (one key; not on a terminal it prints the corrected line and exits 2); how a unit is filled in only decides what is suggested
-  (`withUnit` with the option's default unit: km for a ride's distance, h for `--active`, m for a landmark's `--size`, s for
-  `--max-gap`, d for the decays; in a range `ranges.fillUnits`: a spread takes the centre's unit or the one below it if its number
+  (`withUnit` with the option's default unit: km for a ride's distance, h for `--active` (a value's range: its quantity's,
+  `ui/quantity.fill`), m for a landmark's `--size`, s for `--max-gap`, d for the decays; in a range `ui/ranges.fillUnits`: a spread takes the centre's unit or the one below it if its number
   is larger, `a-b` borrows the other side's, none given: the default).  a range with every unit written goes through.
 * **everything a person reads is in the theme** (decided 2026-11-18): a command writes with `g.say(osOut, text)` (plain
   text, in the theme's base), `g.show(osOut, line)` (a `Line` of styled spans) and `failure(g, ...)`; styled text

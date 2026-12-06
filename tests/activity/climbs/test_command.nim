@@ -3,7 +3,7 @@ import nimchoo/core/[globals, ids]
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/climbs/command as climbsCommand
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[climbdata, testglobals, userdata]
 
 proc climbs(path: string, args: varargs[string], user = ""): int =
@@ -23,7 +23,8 @@ suite "nch climbs":
     check climbs(path) == exitOk
     # ... and the catalogue is there to list, and the climbs were worked out on the way
     check climbs(path, "--all") == exitOk
-    let again = openSession(path, allFragments, access = allAccess)
+    let again =
+      openSession(path, allFragments, access = allAccess, extensions = extensions)
     defer:
       again.close()
     check again.count("segment") == 1 and again.count("climbs_done") == 1
@@ -40,7 +41,8 @@ suite "nch climbs":
     check climbs(path) == exitOk # (no climbs are selected: a note)
     check climbs(path, "--all") == exitOk
     check climbsCommand.run(testGlobals(path), @["--ridden", "--select"]) == exitOk
-    let chosen = openSession(path, allFragments, access = allAccess)
+    let chosen =
+      openSession(path, allFragments, access = allAccess, extensions = extensions)
     check chosen.count("climb_selection") == 1
     chosen.close()
     check climbs(path) == exitOk
@@ -50,12 +52,14 @@ suite "nch climbs":
     check climbsCommand.run(
       testGlobals(path), @["--categories", "hc", "--within", "--select"]
     ) == exitOk
-    let narrowed = openSession(path, allFragments, access = allAccess)
+    let narrowed =
+      openSession(path, allFragments, access = allAccess, extensions = extensions)
     check narrowed.count("climb_selection") == 0 # (the climb is no HC)
     narrowed.close()
     check climbsCommand.run(testGlobals(path), @["--ridden", "--also", "--select"]) ==
       exitOk
-    let added = openSession(path, allFragments, access = allAccess)
+    let added =
+      openSession(path, allFragments, access = allAccess, extensions = extensions)
     check added.count("climb_selection") == 1
     added.close()
 
@@ -75,17 +79,20 @@ suite "nch climbs":
     s.close()
     check climbs(path, "--all") == exitOk # (works the climbs out)
     check climbs(path, "--all", "--delete") == exitFailure
-    let before = openSession(path, allFragments, access = allAccess)
+    let before =
+      openSession(path, allFragments, access = allAccess, extensions = extensions)
     check before.count("segment") == 1
     before.close()
     check climbsCommand.run(testGlobals(path), @["--all", "--delete", "-y"]) == exitOk
-    let after = openSession(path, allFragments, access = allAccess)
+    let after =
+      openSession(path, allFragments, access = allAccess, extensions = extensions)
     check after.count("segment") == 0 and after.count("effort") == 0 and
       after.count("climbs_done") == 0
     check after.count("activity") == 1
     after.close()
     check climbs(path, "--all") == exitOk # (and they are worked out again)
-    let again = openSession(path, allFragments, access = allAccess)
+    let again =
+      openSession(path, allFragments, access = allAccess, extensions = extensions)
     defer:
       again.close()
     check again.count("segment") == 1

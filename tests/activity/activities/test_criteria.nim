@@ -7,13 +7,16 @@ import nimchoo/pkg/library/ui/units
 import nimchoo/pkg/resource/db/sqltext
 import nimchoo/pkg/spine/importer/active
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/activities/[criteria, sorting]
+import nimchoo/pkg/registry/subject/sort
+import nimchoo/pkg/activity/activities/[activityvalues, criteria, sorting]
 import nimchoo/pkg/activity/activities/command as activitiesCommand
 import nimchoo/pkg/activity/tags/tag
 from nimchoo/registry import extensions
 import ../../support/[rooms, styles]
 
 let utcZone = utc()
+let values = activityValues(extensions.get(valuePoint))
+  ## (as the command has them: the distance and the active time among them)
 
 func value(q: Sql, name: string): Arg =
   ## The value bound to `:name` (a test fails if there is none).
@@ -33,6 +36,13 @@ func find(fs: seq[Filter], kind: FilterKind): Filter =
     if f.kind == kind:
       return f
   raiseAssert "no filter of kind " & $kind
+
+func spread(fs: seq[Filter], name: string): Spread =
+  ## The range of the value named (a test that asks for one that is not there is wrong).
+  for f in fs:
+    if f.kind == ftValue and f.ranged.value.name == name:
+      return f.ranged.spread
+  raiseAssert "no range of " & name
 
 func hasKind(fs: seq[Filter], kind: FilterKind): bool =
   fs.anyIt(it.kind == kind)
@@ -78,7 +88,7 @@ suite "list: times":
 
 suite "list: the command line":
   proc cmdline(args: varargs[string]): Parsed[Request] =
-    parseArgs(@args, utcZone)
+    parseArgs(@args, utcZone, values = values)
 
   proc fs(args: varargs[string]): seq[Filter] =
     cmdline(args).params.scope.filtersOf
@@ -120,7 +130,7 @@ suite "list: the command line":
       @["--all", "--tags", "sport:cycling*"],
       @["-n", "1", "--last", "1"],
     ]:
-      check parseArgs(bad, utcZone).kind == pkProblem
+      check parseArgs(bad, utcZone, values = values).kind == pkProblem
   test "the options":
     let r = cmdline(
       "--select", "--first", "3", "--after", "2018-08-01", "--before", "2018-09-01",
@@ -208,16 +218,16 @@ suite "list: the command line":
     check cmdline("-n", "2", "--last", "2").problem.contains("together")
   test "--distance and --active are ranges; a value that starts with a dash is a value":
     let c = fs("--distance", "-5km", "--active", "1h30m-4h")
-    check c.find(ftDistance).spread.range == NumRange(hi: some 5000.0)
-    check c.find(ftActive).spread.range == NumRange(lo: some 5400.0, hi: some 14400.0)
+    check c.spread("distance").range == NumRange(hi: some 5000.0)
+    check c.spread("active").range == NumRange(lo: some 5400.0, hi: some 14400.0)
     for same in ["10km-50km", "10km-50000m"]:
-      check fs("--distance", same).find(ftDistance).spread.range ==
+      check fs("--distance", same).spread("distance").range ==
         NumRange(lo: some 10000.0, hi: some 50000.0)
-    check fs("--distance", "0.5km-").find(ftDistance).spread.range ==
-      NumRange(lo: some 500.0)
-    check fs("--distance", "500m-").find(ftDistance).spread.range ==
-      NumRange(lo: some 500.0)
-    check fs("--active", "30m-90m").find(ftActive).spread.range ==
+    check fs("--distance", "0.5km-").spread("distance").range == NumRange(
+      lo: some 500.0
+    )
+    check fs("--distance", "500m-").spread("distance").range == NumRange(lo: some 500.0)
+    check fs("--active", "30m-90m").spread("active").range ==
       NumRange(lo: some 1800.0, hi: some 5400.0)
   test "a unit left out is filled in and asked about, never taken as it is":
     for (given, asked) in [
@@ -229,20 +239,17 @@ suite "list: the command line":
     ]:
       let r = cmdline("--distance", given)
       check r.kind == pkUnit and r.fix.args == @["--distance", asked]
-    check fs("--distance", "42km~2000m").find(ftDistance).spread.range ==
+    check fs("--distance", "42km~2000m").spread("distance").range ==
       NumRange(lo: some 40000.0, hi: some 44000.0)
   test "--distance and --active around a value, or around latest":
     let c = fs("--distance", "42km~2km", "--active", "2h~15m")
-    check c.find(ftDistance).spread.range == NumRange(
-      lo: some 40000.0, hi: some 44000.0
-    )
-    check c.find(ftActive).spread.range == NumRange(lo: some 6300.0, hi: some 8100.0)
+    check c.spread("distance").range == NumRange(lo: some 40000.0, hi: some 44000.0)
+    check c.spread("active").range == NumRange(lo: some 6300.0, hi: some 8100.0)
     check not c.usesLatest
     let l = fs("--distance", "latest~10%", "--active", "latest~15m")
-    check l.find(ftDistance).spread.byReference and
-      l.find(ftDistance).spread.refers == rfLatest and
-      l.find(ftDistance).spread.tol == Tol(amount: 10.0, percent: true)
-    check l.find(ftActive).spread.tol == Tol(amount: 900.0)
+    check l.spread("distance").byReference and l.spread("distance").refers == rfLatest and
+      l.spread("distance").tol == Tol(amount: 10.0, percent: true)
+    check l.spread("active").tol == Tol(amount: 900.0)
     check l.usesLatest # (the range is not known until latest is found)
   test "latest as a name and a start place":
     let c = fs("--names", "latest", "--starts", "Latest", "Providencia")
@@ -257,10 +264,10 @@ suite "list: the command line":
     )
     check c.find(ftNames).listed.refers == some(rfPrevious) and
       c.find(ftStarts).listed.refers == some(rfPrevious)
-    check c.find(ftDistance).spread.refers == rfPrevious and
-      c.find(ftDistance).spread.tol == Tol(amount: 10.0, percent: true)
-    check c.find(ftActive).spread.refers == rfPrevious and
-      c.find(ftActive).spread.tol == Tol(amount: 900.0)
+    check c.spread("distance").refers == rfPrevious and
+      c.spread("distance").tol == Tol(amount: 10.0, percent: true)
+    check c.spread("active").refers == rfPrevious and
+      c.spread("active").tol == Tol(amount: 900.0)
     check c.find(ftFrom).place.refers == rfPrevious
     check c.usesPrevious and not c.usesLatest
     let mixed = fs("--names", "previous", "--distance", "latest~5km")
@@ -284,7 +291,7 @@ suite "list: the command line":
     check base.usesPrevious # (resolved before, in the command)
     check base.find(ftNear).place.refers == rfPrevious and
       base.find(ftNames).listed.refers == some(rfPrevious)
-    check not base.hasKind(ftDistance) # (all of it referred to latest)
+    check not base.hasKind(ftValue) # (all of it referred to latest)
   test "--from and --near latest use latest too, and the others that do not do not":
     check fs("--near", "latest").usesLatest
     check fs("--from", "latest").usesLatest
@@ -311,15 +318,13 @@ suite "list: the command line":
     check cmdline("--distance", "5mi-").problem.contains("cannot read")
     check cmdline("--distance", "latest~5mi").problem.contains("cannot read")
     check cmdline("--active", "2h30m-3").problem.contains(
-      "cannot read the active time range"
+      "cannot read the active range"
     ) # (which of the units of 2h30m is meant for the 3?)
     check cmdline("--active", "2h-1h").problem.contains("backwards")
     check cmdline("--distance").problem.contains("needs a value")
     check cmdline("--distance", "latest~").problem.contains("cannot read the distance")
     check cmdline("--distance", "~5").problem.contains("cannot read the distance")
-    check cmdline("--active", "latest~x").problem.contains(
-      "cannot read the active time"
-    )
+    check cmdline("--active", "latest~x").problem.contains("cannot read the active")
     check cmdline("--active", "2h~15").fix.args == @["--active", "2h~15m"]
   test "--distance and --active with no unit anywhere are the question, the unit added to the first number":
     for (args, fixed) in [
@@ -334,7 +339,7 @@ suite "list: the command line":
         @["--tags", "sport:cycling*", "--distance=40km-"],
       ),
     ]:
-      let r = parseArgs(args, utcZone)
+      let r = parseArgs(args, utcZone, values = values)
       check r.kind == pkUnit
       check r.fix.args == fixed
     check cmdline("--distance", "40-", "--active", "1-").fix.missing.len == 2
@@ -401,16 +406,18 @@ suite "list: the box and the sql":
     check q.value("passM") == arg(1000.0) # (the default)
     check not m.contains("a.start_point,")
   test "--gps and --no-gps":
-    check parseArgs(@["--gps"], utcZone).params.scope.filters.find(ftGps).gps == gpsWith
-    check parseArgs(@["--no-gps"], utcZone).params.scope.filters.find(ftGps).gps ==
-      gpsWithout
-    check parseArgs(@["--tags", "sport:cycling*"], utcZone).params.scope.filters
+    check parseArgs(@["--gps"], utcZone, values = values).params.scope.filters
+      .find(ftGps).gps == gpsWith
+    check parseArgs(@["--no-gps"], utcZone, values = values).params.scope.filters
+      .find(ftGps).gps == gpsWithout
+    check parseArgs(@["--tags", "sport:cycling*"], utcZone, values = values).params.scope.filters
       .hasKind(ftGps).not
-    check parseArgs(@["--gps", "--gps"], utcZone).problem == "`--gps` is given twice"
-    check parseArgs(@["--gps", "--no-gps"], utcZone).problem.contains(
+    check parseArgs(@["--gps", "--gps"], utcZone, values = values).problem ==
+      "`--gps` is given twice"
+    check parseArgs(@["--gps", "--no-gps"], utcZone, values = values).problem.contains(
       "cannot be used together"
     )
-    check parseArgs(@["--no-gps", "--gps"], utcZone).problem.contains(
+    check parseArgs(@["--no-gps", "--gps"], utcZone, values = values).problem.contains(
       "cannot be used together"
     )
     let with = matchSql(UserId(1), @[Resolved(kind: rtGps, gps: gpsWith)]).text
@@ -493,26 +500,34 @@ suite "list: the box and the sql":
     check m.value("tagPattern0") == arg("bike:*") and
       m.value("tagPattern1") == arg("arrayan")
     check not matchSql(UserId(1), @[]).text.contains("activity_tag")
-  test "ranges become inclusive comparisons, only for the ends given":
-    check rangeSql("a.distance_m", "distance", NumRange()).text == ""
-    let lo = rangeSql("a.distance_m", "distance", NumRange(lo: some 40000.0))
-    check lo.text == " and a.distance_m >= :distanceLo" and
-      lo.value("distanceLo") == arg(40000.0)
-    let hi = rangeSql("a.timer_s", "active", NumRange(hi: some 3600.0))
-    check hi.text == " and a.timer_s <= :activeHi" and
-      hi.value("activeHi") == arg(3600.0)
-    let both = rangeSql("a.x_s", "active", NumRange(lo: some 60.0, hi: some 120.5))
-    check both.text == " and a.x_s >= :activeLo and a.x_s <= :activeHi"
+  test "ranges become inclusive comparisons, an end not given as far as a figure goes":
+    let lo = rangeSql(sqlOf("a.distance_m"), "distance", NumRange(lo: some 40000.0))
+    check lo.text == " and (a.distance_m) between :distanceLo and :distanceHi" and
+      lo.value("distanceLo") == arg(40000.0) and lo.value("distanceHi") == arg(1e300)
+    let hi = rangeSql(sqlOf("a.timer_s"), "active", NumRange(hi: some 3600.0))
+    check hi.value("activeLo") == arg(-1e300) and hi.value("activeHi") == arg(3600.0)
+    let both =
+      rangeSql(sqlOf("a.x_s"), "active", NumRange(lo: some 60.0, hi: some 120.5))
     check both.value("activeHi") == arg(120.5) # (exact: not rounded to 3 decimals)
     let m = matchSql(
       UserId(1),
       @[
-        Resolved(kind: rtDistance, range: NumRange(lo: some 1000.0)),
-        Resolved(kind: rtActive, range: NumRange(hi: some 60.0)),
+        Resolved(
+          kind: rtValue,
+          figure: sqlOf("a.distance_m"),
+          slot: "rangedistance",
+          range: NumRange(lo: some 1000.0),
+        ),
+        Resolved(
+          kind: rtValue,
+          figure: sqlOf(activeSql()),
+          slot: "rangeactive",
+          range: NumRange(hi: some 60.0),
+        ),
       ],
     )
-    check m.text.contains("a.distance_m >= :distanceLo") and
-      m.text.contains(activeSql() & " <= :activeHi")
+    check m.text.contains("(a.distance_m) between :rangedistanceLo") and
+      m.text.contains("(" & activeSql() & ") between :rangeactiveLo")
     check not matchSql(UserId(1), @[]).text.contains("distance_m")
 
 suite "list: the two stages of a filter":
@@ -529,8 +544,8 @@ suite "list: the two stages of a filter":
     let refers = @[
       Filter(kind: ftNames, listed: Listed(refers: latest)),
       Filter(kind: ftStarts, listed: Listed(values: @["x"], refers: latest)),
-      Filter(kind: ftDistance, spread: spread),
-      Filter(kind: ftActive, spread: spread),
+      Filter(kind: ftValue, ranged: ValueRange(value: distanceValue(), spread: spread)),
+      Filter(kind: ftValue, ranged: ValueRange(value: activeValue(), spread: spread)),
       Filter(kind: ftFrom, place: Place(kind: plReferent, refers: rfLatest)),
       Filter(kind: ftNear, place: Place(kind: plReferent, refers: rfLatest)),
     ]
@@ -548,7 +563,10 @@ suite "list: the two stages of a filter":
       Filter(kind: ftBefore, at: UnixTime(2)),
       Filter(kind: ftDates, days: @[Day(start: UnixTime(1), next: UnixTime(2))]),
       Filter(kind: ftGps, gps: gpsWith),
-      Filter(kind: ftDistance, spread: Spread(byReference: false)),
+      Filter(
+        kind: ftValue,
+        ranged: ValueRange(value: distanceValue(), spread: Spread(byReference: false)),
+      ),
       Filter(kind: ftFrom, place: Place(kind: plPoint, lat: 1.0, lon: 2.0)),
     ]
     for f in plain:
@@ -557,7 +575,7 @@ suite "list: the two stages of a filter":
 
 suite "list: --names and --starts":
   proc parsed(args: varargs[string]): seq[Filter] =
-    parseArgs(@args, utcZone).params.scope.filtersOf
+    parseArgs(@args, utcZone, values = values).params.scope.filtersOf
 
   test "the words are alternatives; a name with spaces is one; a comma is part of a word":
     let c =
@@ -574,11 +592,10 @@ suite "list: --names and --starts":
       c.find(ftStarts).listed.values.len == 0
     check c.usesLatest and c.usesPrevious
     check not c.withoutLatest.usesLatest
-    check parseArgs(@["--names", "latest", "previous"], utcZone).problem.contains(
-      "cannot be used together"
-    )
+    check parseArgs(@["--names", "latest", "previous"], utcZone, values = values).problem
+      .contains("cannot be used together")
   test "a name needs some text; it is a criterion ":
-    check parseArgs(@["--names"], utcZone).problem.len > 0
+    check parseArgs(@["--names"], utcZone, values = values).problem.len > 0
   test "the sql: the folded text found in the column, none for nothing, an exact value for what latest came to":
     let m = matchSql(
       UserId(1),
@@ -610,8 +627,9 @@ suite "list: --names and --starts":
 
 suite "list: --paths":
   test "the words are alternatives; the sql looks in the file's name and in every path it was seen at":
-    let c =
-      parseArgs(@["--paths", "bowman", "run", "2026-10"], utcZone).params.scope.filters
+    let c = parseArgs(
+      @["--paths", "bowman", "run", "2026-10"], utcZone, values = values
+    ).params.scope.filters
     check c.find(ftPaths).paths == @["bowman", "run", "2026-10"]
     let m =
       matchSql(UserId(1), @[Resolved(kind: rtPaths, paths: c.find(ftPaths).paths)])
@@ -623,21 +641,22 @@ suite "list: --paths":
     check m.value("path0") == arg("bowman") and m.has("path2")
     check not matchSql(UserId(1), @[]).text.contains("seen_file")
   test "latest is just text here; a path needs some text and is a criterion":
-    check parseArgs(@["--paths", "latest"], utcZone).params.scope.filters
+    check parseArgs(@["--paths", "latest"], utcZone, values = values).params.scope.filters
       .find(ftPaths).paths == @["latest"]
-    check parseArgs(@["--paths"], utcZone).problem.len > 0
+    check parseArgs(@["--paths"], utcZone, values = values).problem.len > 0
 
 suite "list: --invert":
   test "it is a criterion on its own, and needs something to invert":
-    check parseArgs(@["--tags", "sport:cycling*", "--invert"], utcZone).params.scope.invert
-    check parseArgs(@["--invert"], utcZone).problem ==
+    check parseArgs(@["--tags", "sport:cycling*", "--invert"], utcZone, values = values).params.scope.invert
+    check parseArgs(@["--invert"], utcZone, values = values).problem ==
       "`--invert` goes with a filter (`--names`, `--tags`, `--distance` ...)"
-    check parseArgs(@["--invert", "--first", "2"], utcZone).problem.contains(
-      "`--invert` goes with a filter"
-    ) # (limits are not criteria)
-    check parseArgs(@["--invert", "--gps"], utcZone).problem == ""
-    check parseArgs(@["--invert", "--distance", "40km-"], utcZone).problem == ""
-    check parseArgs(@["--invert", "--names", "latest"], utcZone).problem == ""
+    check parseArgs(@["--invert", "--first", "2"], utcZone, values = values).problem
+      .contains("`--invert` goes with a filter") # (limits are not criteria)
+    check parseArgs(@["--invert", "--gps"], utcZone, values = values).problem == ""
+    check parseArgs(@["--invert", "--distance", "40km-"], utcZone, values = values).problem ==
+      ""
+    check parseArgs(@["--invert", "--names", "latest"], utcZone, values = values).problem ==
+      ""
   test "the sql negates all of the criteria together, treating an unknown as no match":
     let filters = @[
       Resolved(kind: rtNames, typed: @["toyo"]),
@@ -659,7 +678,9 @@ suite "list: --invert":
       .endsWith(
         " order by a.start_epoch desc nulls last, a.start_epoch desc, a.id desc limit :limit"
       )
-    let r = parseArgs(@["--distance", "latest~10%", "--invert"], utcZone).params.scope
+    let r = parseArgs(
+      @["--distance", "latest~10%", "--invert"], utcZone, values = values
+    ).params.scope
     check r.filters.usesLatest and r.invert and not r.filters.withoutLatest.usesLatest
 
 suite "list: criteria that other packages offer":
@@ -678,57 +699,69 @@ suite "list: criteria that other packages offer":
 
   test "an offered option is parsed with the others, and kept as given for its package to resolve":
     let c = parseArgs(
-      @["--odd", "a", "b", "-o", "c", "--tags", "sport:cycling*"], utcZone, @[offered]
+      @["--odd", "a", "b", "-o", "c", "--tags", "sport:cycling*"],
+      utcZone,
+      @[offered],
+      values,
     ).params.scope.filters
     check c.find(ftContributed).contributed.option == "--odd"
     check c.find(ftContributed).contributed.values == @["a", "b", "c"]
     check c.find(ftTags).patterns.mapIt($it) == @["sport:cycling*"]
   test "it is a criterion: it needs words, and it can be inverted":
-    check parseArgs(@["--odd"], utcZone, @[offered]).problem.len > 0
-    check parseArgs(@["--invert", "--odd", "x"], utcZone, @[offered]).problem == ""
-    check parseArgs(@["--all", "--odd", "x"], utcZone, @[offered]).problem.len > 0
+    check parseArgs(@["--odd"], utcZone, @[offered], values).problem.len > 0
+    check parseArgs(@["--invert", "--odd", "x"], utcZone, @[offered], values).problem ==
+      ""
+    check parseArgs(@["--all", "--odd", "x"], utcZone, @[offered], values).problem.len >
+      0
   test "without the package that offers it the option is unknown":
-    check parseArgs(@["--odd", "x"], utcZone).problem.contains("unexpected option")
+    check parseArgs(@["--odd", "x"], utcZone, values = values).problem.contains(
+      "unexpected option"
+    )
   test "it is in the usage":
     check "--odd, -o WORD..." in
-      optionLines(criteriaSpec(@[offered]).docs, 100).plainText
+      optionLines(criteriaSpec(@[offered], values).docs, 100).plainText
   test "the conditions are joined by the command, with and":
     let q =
       matchSql(UserId(1), @[Resolved(kind: rtCondition, condition: sqlOf("a.id = 7"))])
     check q.text.contains(" and (a.id = 7)")
   test "the conditions come in a fixed order, whatever the order of the filters":
-    let a = Resolved(kind: rtActive, range: NumRange(lo: some 1.0))
+    let a = Resolved(
+      kind: rtValue,
+      figure: sqlOf("a.distance_m"),
+      slot: "x",
+      range: NumRange(lo: some 1.0),
+    )
     let s = Resolved(kind: rtTags, tags: @[parsePattern("bike:*").pattern.get])
     check matchSql(UserId(1), @[a, s]).text == matchSql(UserId(1), @[s, a]).text
 
 suite "list: --delete":
   test "--delete is an action, not a criterion; -y answers its question":
-    let r = parseArgs(@["--delete", "-y"], utcZone)
+    let r = parseArgs(@["--delete", "-y"], utcZone, values = values)
     check r.params.action.kind == akDelete and r.yOrN == ynYes and
       r.params.scope.kind == scSelection
-    check parseArgs(@["--delete"], utcZone).yOrN == ynAsk
-    check parseArgs(@["--delete", "--no"], utcZone).yOrN == ynNo
-    check parseArgs(@["--tags", "sport:cycling*", "--delete"], utcZone).params.scope.kind ==
+    check parseArgs(@["--delete"], utcZone, values = values).yOrN == ynAsk
+    check parseArgs(@["--delete", "--no"], utcZone, values = values).yOrN == ynNo
+    check parseArgs(@["--tags", "sport:cycling*", "--delete"], utcZone, values = values).params.scope.kind ==
       scMatching
-    check parseArgs(@["--all", "--delete", "-y"], utcZone).problem == ""
-    check parseArgs(@["--delete", "--select"], utcZone).problem ==
+    check parseArgs(@["--all", "--delete", "-y"], utcZone, values = values).problem == ""
+    check parseArgs(@["--delete", "--select"], utcZone, values = values).problem ==
       "`--select` does not go with `--delete`"
-    check parseArgs(@["--delete", "-v"], utcZone).problem ==
+    check parseArgs(@["--delete", "-v"], utcZone, values = values).problem ==
       "`-v` does not go with `--delete`"
 
 suite "list: the usage":
   test "every option has a description (the compiler asks for it)":
-    for d in criteriaSpec().docs:
+    for d in criteriaSpec(values = values).docs:
       check d.help.len > 0
   test "the usage lists every option, at any width":
     for width in [60, 80, 120]:
-      let text = activitiesCommand.usageText(width).plainText
-      for d in criteriaSpec().docs:
+      let text = activitiesCommand.usageText(width, values = values).plainText
+      for d in criteriaSpec(values = values).docs:
         for n in d.names:
           check n in text
   test "the whole usage fits the width, except the synopsis lines":
     for width in [60, 80, 120]:
-      for l in activitiesCommand.usageText(width).plainText.splitLines:
+      for l in activitiesCommand.usageText(width, values = values).plainText.splitLines:
         if not (l.startsWith("usage: ") or l.startsWith("       nch ")):
           check l.runeLen <= width
   test "an option of another package would be listed and parsed from its description":
@@ -738,7 +771,8 @@ suite "list: the usage":
       help: ~"something offered by another package",
       arity: aList,
     )
-    check "--extra WORDS..." in optionLines(criteriaSpec().docs & extra, 100).plainText
+    check "--extra WORDS..." in
+      optionLines(criteriaSpec(values = values).docs & extra, 100).plainText
 
 suite "list: the criteria of the packages":
   test "no two offered criteria share a name, and none takes the name of an option of the command":
@@ -747,14 +781,14 @@ suite "list: the criteria of the packages":
       for n in o.doc.names:
         check n notin names
         names.add n
-    for d in criteriaSpec().docs:
+    for d in criteriaSpec(values = values).docs:
       for n in d.names:
         check n notin names
   test "the climbs offer --climbs, and it shows in the usage":
     check "--climbs" in
-      activitiesCommand.usageText(100, extensions.get(activityCriterionPoint)).plainText
+      activitiesCommand.usageText(100, extensions.get(activityCriterionPoint), values).plainText
 
 suite "list: --select":
   test "--select keeps what is listed; --save, its other name, is gone":
-    check parseArgs(@["--all", "--save"], utcZone).problem.len > 0
-    check parseArgs(@["--all", "--select"], utcZone).params.action.select
+    check parseArgs(@["--all", "--save"], utcZone, values = values).problem.len > 0
+    check parseArgs(@["--all", "--select"], utcZone, values = values).params.action.select

@@ -5,7 +5,7 @@ import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[fragment, statement, store]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[arrays, sources, testglobals]
 
 let dir = getTempDir() / "nch-test-db"
@@ -22,6 +22,7 @@ proc open(path: string, user = defaultUser): Session =
     allFragments,
     (if user.len > 0: some(user) else: none(string)),
     access = allAccess,
+    extensions = extensions,
   )
 
 proc count(s: Store, table: string): int =

@@ -45,7 +45,7 @@ suite "subject: the steps that involve the selection":
       "2. if --within, keep only those in the current things selection."
   test "activities and climbs take the same options from here":
     for (names, docs) in [
-      ("activities", activityCriteria.criteriaSpec().docs),
+      ("activities", activityCriteria.criteriaSpec(values = @[]).docs),
       ("climbs", climbParams.climbSpec().docs),
     ]:
       for o in ["--all", "--select", "--also", "--within"]:

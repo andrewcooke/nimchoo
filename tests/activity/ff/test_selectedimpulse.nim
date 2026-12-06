@@ -6,7 +6,7 @@ import nimchoo/core/line
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/ff/[impulses, selectedimpulse]
-from nimchoo/registry import allAccess, allFragments
+from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[env, rideworld]
 
 suite "ff: the impulse of the selected activities":
@@ -14,7 +14,7 @@ suite "ff: the impulse of the selected activities":
     useTestCache()
   test "by the first selected model, in time order; none before they are worked out":
     let w = world("selected-impulses")
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
     check selectedImpulses(s).lumps.len == 0 # (the prepare has not run)
@@ -25,7 +25,7 @@ suite "ff: the impulse of the selected activities":
     check got.lumps.mapIt(it.t) == got.lumps.mapIt(it.t).sorted
   test "only the selected activities; no model selected, a warning and nothing":
     let w = world("selected-impulses-none")
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
     discard ensureFirst(s)

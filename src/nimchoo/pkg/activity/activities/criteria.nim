@@ -9,12 +9,11 @@ import ../../library/geo/box
 import ../../library/near/near
 import ../../library/time/time
 import ../../resource/db/[distance, sqltext]
-import ../../spine/importer/active
 import ../../spine/selection/selection
-import ../../registry/subject/[sort, steps]
+import ../../registry/subject/[sort, steps, values]
 import ../tags/tag
-import ./[completion, criterion, ranges, request, sorting]
-export ranges, criterion, near, request
+import ./[completion, criterion, request, sorting]
+export criterion, near, request, values
 
 {.push raises: [].}
 
@@ -50,7 +49,7 @@ type
     paths: seq[string]
     tags: seq[TagPattern]
     contributed: seq[Contributed]
-    distance, active: Option[Spread]
+    ranges: seq[ValueRange] ## the range options of the values (`--distance`), each once
     afterT, beforeT: Option[UnixTime]
     days: seq[Day] ## --dates, in the order given, each once
     gps: Option[Gps]
@@ -65,6 +64,8 @@ type
     help: bool
     zone: Timezone
     offered: seq[Criterion] ## the criteria other packages offer
+    values: seq[Value]
+      ## the values of the activities (`subject/values`): a range option and a key of `--sort` each
     where: Where[Spot] ## --from, --near and --radius
     criteriaGiven: bool ## some option other than those that say what to display
 
@@ -181,71 +182,19 @@ func contributedOption(o: Criterion): Opt[ListState] =
     completion: o.doc.completion,
   )
 
-func distanceFill(v, unit: string): Option[string] =
-  ## `--distance 40-` -> `40km-`, `42km~200` -> `42km~200m`: for `withUnit`.
-  fillUnits(v, unit, distanceUnitsBelow)
-
-func timeFill(v, unit: string): Option[string] =
-  ## `--active 90-` -> `90h-`, `2h~15` -> `2h~15m`: for `withUnit`.
-  fillUnits(v, unit, timeUnitsBelow)
-
-type SpreadWords = object ## How a range of one kind is named in the problems with it.
-  what: string ## "distance", "active time"
-  shorter: string ## "smaller", "shorter": the end that comes first
-  around: string ## the forms of `~`: "42km~2km, 500m~50m"
-  ranges: string ## the forms of a range: "40km-, 10-50km, -5km, 500m-, 42~2km"
-  note: string ## after them: "; units d h m s"
-
-func takeSpread(
-    v: string, endOf: EndParser, w: SpreadWords, into: var Option[Spread]
-): Problem =
-  ## A range (`10km-50km`) or a spread (`42km~2km`, `latest~10%`) of one kind: the one reader of `--distance` and
-  ## `--active`.
-  if '~' in v:
-    let ar = parseAround(v, endOf)
-    if ar.isNone:
-      return refuse(
-        ~"cannot read the {w.what} '{v}' (use {w.around}, latest~10% or previous~10%)"
-      )
-    into = some(
-      if ar.get.byReference:
-        Spread(byReference: true, refers: ar.get.refers, tol: ar.get.tol)
-      else:
-        Spread(byReference: false, range: around(ar.get.centre, ar.get.tol))
-    )
-  else:
-    let r = parseRange(v, endOf)
-    if r.isNone:
-      if isBackwards(v, endOf):
-        return refuse(~"the {w.what} range '{v}' is backwards ({w.shorter} end first)")
-      return refuse(
-        ~"cannot read the {w.what} range '{v}' (use {w.ranges}, latest~10% or previous~10%{w.note})"
-      )
-    into = some(Spread(byReference: false, range: r.get))
-  fine
-
-const
-  distanceWords = SpreadWords(
-    what: "distance",
-    shorter: "smaller",
-    around: "42km~2km, 500m~50m",
-    ranges: "40km-, 10-50km, -5km, 500m-, 42~2km",
-  )
-  activeWords = SpreadWords(
-    what: "active time",
-    shorter: "shorter",
-    around: "2h~15m",
-    ranges: "1h-, 30m-2h, -45m, 2h~15m",
-    note: "; units d h m s",
-  )
-
-proc takeDistance(p: var ListState, name, v: string): Problem {.nimcall.} =
+proc takeValue(p: var ListState, name, text: string): Problem {.nimcall.} =
+  ## A value's range option (`--distance 40km-`): given again, the last counts.
   p.criteriaGiven = true
-  takeSpread(v, metresEnd, distanceWords, p.c.distance)
-
-proc takeActive(p: var ListState, name, v: string): Problem {.nimcall.} =
-  p.criteriaGiven = true
-  takeSpread(v, secondsEnd, activeWords, p.c.active)
+  let v = p.values.named(name)
+  var spread: Option[Spread]
+  let why = takeSpread(v, text, spread)
+  if spread.isSome:
+    for r in p.c.ranges.mitems:
+      if r.value.name == v.name:
+        r.spread = spread.get
+        return why
+    p.c.ranges.add ValueRange(value: v, spread: spread.get)
+  why
 
 proc takeWhen(p: var ListState, v: string, before: bool): Problem =
   ## --after T, --before T: the instant as written.
@@ -314,18 +263,20 @@ func activityModes(): seq[Mode] =
     ),
   ]
 
-func activityPieces(offered: seq[Criterion]): seq[Piece] =
-  ## The pieces of the modes' lines: the filters, those other packages offer among them (known when the program runs).
+func activityPieces(offered: seq[Criterion], values: seq[Value]): seq[Piece] =
+  ## The pieces of the modes' lines: the filters, those other packages offer among them and the values' ranges (known when
+  ## the program runs).
   var contributed = ""
   for o in offered:
     contributed.add " [" & o.doc.names[0] & o.doc.valueText & "]"
+  for v in values:
+    contributed.add " [" & v.optionName & " RANGE]"
   @[
     placePiece(true),
     piece(
       "FILTERS",
       "[--names TEXT...] [--starts TEXT...] [--paths TEXT...] [--tags TAG...]" &
-        contributed &
-        " [--distance RANGE] [--active RANGE] [--dates DATE... | [--after TIME] [--before TIME]]" &
+        contributed & " [--dates DATE... | [--after TIME] [--before TIME]]" &
         " [--gps | --no-gps] [PLACE] [--radius DISTANCE]",
       ~"a filter (`--names`, `--tags`, `--distance` ...)",
     ),
@@ -333,12 +284,12 @@ func activityPieces(offered: seq[Criterion]): seq[Piece] =
     piece("CRITERIA", "FILTERS [--invert] [LIMIT] | LIMIT", ~"criteria"),
   ]
 
-proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
+proc criteriaSpec*(offered: seq[Criterion] = @[], values: seq[Value]): Spec[ListState] =
   ## The options of `nch activities`, in the order the usage lists them, each with its help, and its modes; the criteria
-  ## that other packages offer come after the sports, names and paths.
+  ## that other packages offer, then the range option of each value, come after the sports, names and paths.
   result = Spec[ListState](
     modes: activityModes(),
-    pieces: activityPieces(offered),
+    pieces: activityPieces(offered, values),
     opts:
       @[
         listOption[ListState](
@@ -366,22 +317,6 @@ proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
           ~"activities that have a tag matching each (all of them: \"and\"), whatever its case or accents; `*` is anything: `--tags bike:cotic`, `--tags 'sport:cycling*'` (quoted, or the shell reads the `*`).  An import gives each activity its sport as a tag: `sport:cycling:road`, or `sport:cycling` when the file says nothing more",
           completion = completesFrom(completeTags),
         ),
-        custom(
-          ListState,
-          ["--distance"],
-          "RANGE",
-          ~"distance, with its unit (`km` or `m`; a unit left out is filled in, after asking: `10-50` as `10km-50km`, `42km~200` as `42km~200m`): 40km- (40 or more), 10km-50km, -5km (up to 5), 500m-; 42km~2km (between 40 and 44), latest~10%, previous~10%",
-          body = takeDistance(p, name, value),
-        )
-          .withUnit("km", distanceFill),
-        custom(
-          ListState,
-          ["--active"],
-          "RANGE",
-          ~"active time: 1h-, 30m-2h, -45m (units d h m s, as printed; a unit left out is filled in, after asking: `30-90m` as `30m-90m`, `2h~15` as `2h~15m`, a bare number as hours); 2h~15m, latest~10%, previous~10%",
-          body = takeActive(p, name, value),
-        )
-          .withUnit("h", timeFill),
         custom(
           ListState,
           ["--after"],
@@ -435,7 +370,11 @@ proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
           body = takeCount(p, name, value, true),
         ),
         sortOption(
-          ListState, words, activityKeys, "start", completesFrom(completeSortKeys)
+          ListState,
+          words,
+          activityKeys(values),
+          "start",
+          completesFrom(completeSortKeys),
         ),
       ] & stepOptions(ListState, words) &
       @[
@@ -460,12 +399,16 @@ proc criteriaSpec*(offered: seq[Criterion] = @[]): Spec[ListState] =
         helpFlag(ListState),
       ],
   )
-  var at = 0
-    # (the offered ones go before --distance: with the criteria that say what an activity is called or where)
-  while at < result.opts.len and "--distance" notin result.opts[at].names:
+  var at = 0 # (the offered ones and the values go before --dates)
+  while at < result.opts.len and "--after" notin result.opts[at].names:
     inc at
-  for k, o in offered:
-    result.opts.insert(contributedOption(o), at + k)
+  var added: seq[Opt[ListState]]
+  for o in offered:
+    added.add contributedOption(o)
+  for v in values:
+    added.add rangeOption[ListState](v, takeValue)
+  for k, o in added:
+    result.opts.insert(o, at + k)
   var inv = 0
   while inv < result.opts.len and "--invert" notin result.opts[inv].names:
     inc inv
@@ -501,10 +444,8 @@ func filtersOf(c: Collected, w: Where[Spot]): seq[Filter] =
     result.add Filter(kind: ftTags, patterns: c.tags)
   for o in c.contributed:
     result.add Filter(kind: ftContributed, contributed: o)
-  if c.distance.isSome:
-    result.add Filter(kind: ftDistance, spread: c.distance.get)
-  if c.active.isSome:
-    result.add Filter(kind: ftActive, spread: c.active.get)
+  for r in c.ranges:
+    result.add Filter(kind: ftValue, ranged: r)
   if c.afterT.isSome:
     result.add Filter(kind: ftAfter, at: c.afterT.get)
   if c.beforeT.isSome:
@@ -529,9 +470,10 @@ func finish(mode: ActivityMode, st: ListState): Parsed[Request] =
   let filters = filtersOf(st.c, w)
   var order = none(Sorting)
   if st.sortWords.len > 0:
-    order = sortingOf(activityKeys, st.sortWords)
+    let keys = activityKeys(st.values)
+    order = sortingOf(keys, st.sortWords)
     if order.isNone:
-      return problemWith[Request](sortProblem(activityKeys, st.sortWords))
+      return problemWith[Request](sortProblem(keys, st.sortWords))
   let ends = order.get(defaultActivityOrder)
   let limit =
     if st.first.isSome:
@@ -567,7 +509,7 @@ func finish(mode: ActivityMode, st: ListState): Parsed[Request] =
   parsedOk(Request(action: action, scope: scope, order: order))
 
 proc parseArgs*(
-    args: seq[string], zone: Timezone, offered: seq[Criterion] = @[]
+    args: seq[string], zone: Timezone, offered: seq[Criterion] = @[], values: seq[Value]
 ): Parsed[Request] =
   ## The command line of `nch activities`.  Options with values: `--tags A B`, `--names`, `--starts`,
   ## `--paths`, `--climbs` (words up to the next option), `--delete`, `--rename`, `--dates` (dates), `--after T`, `--before T`, `--from` and `--near` (LAT,LON, a place, latest, previous), `--radius DISTANCE` (`3km`, `500m`);
@@ -575,7 +517,10 @@ proc parseArgs*(
   ## (keep what is listed as the selection), and `-v`/`--verbose` (what to display).  With no
   ## criterion and no `--all` it is the selection that is meant.
   parseModes(
-    args, criteriaSpec(offered), ListState(zone: zone, offered: offered), finish
+    args,
+    criteriaSpec(offered, values),
+    ListState(zone: zone, offered: offered, values: values),
+    finish,
   )
 
 func textSql(
@@ -637,16 +582,6 @@ func datesSql(days: seq[Day]): Sql =
     result.args.add (a, arg(int64(d.start)))
     result.args.add (b, arg(int64(d.next)))
   result.text = " and (" & parts.join(" or ") & ")"
-
-func rangeSql*(column, name: string, r: NumRange): Sql =
-  ## " and a.distance_m >= :distanceLo and a.distance_m <= :distanceHi": the ends that are given, both inclusive.
-  ## (Not recorded, NULL, is never in a range.)
-  if r.lo.isSome:
-    result.text.add " and " & column & " >= :" & name & "Lo"
-    result.args.add (name & "Lo", arg(r.lo.get))
-  if r.hi.isSome:
-    result.text.add " and " & column & " <= :" & name & "Hi"
-    result.args.add (name & "Hi", arg(r.hi.get))
 
 func nearSql(
     centre: (float, float), km: float, idColumn, table, column, name: string
@@ -712,10 +647,8 @@ func matchSql*(
       filt = filt & tagsSql(f.tags)
     of rtCondition:
       filt = filt & sqlOf(" and (") & f.condition & sqlOf(")")
-    of rtDistance:
-      filt = filt & rangeSql("a.distance_m", "distance", f.range)
-    of rtActive:
-      filt = filt & rangeSql(activeSql(), "active", f.range)
+    of rtValue:
+      filt = filt & rangeSql(f.figure, f.slot, f.range)
     of rtGps:
       case f.gps
       of gpsWith:

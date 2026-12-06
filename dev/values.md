@@ -145,7 +145,11 @@ as points are checked by name.
 1. **3b** (done 2026-12-06): each activity package presents its own data.  The frames move to their packages (`ff` the impulse frame and
    shade, `altitude` the altitude frame, the readings' frames to `series` or the package that shows them), contributed
    by subject name; `activities` stops depending on `altitude` and `ff`.  With it, the check of subject names.
-2. **Values, per ride**: the point in `subject`; `activities` declares distance, active and elapsed from it, and its
+2. **Values, per ride** (decided with the author 2026-12-06: C3, a value used to filter or sort is a column too; K1, values
+   are figures, and the keys that are not (`start`, `tag:PREFIX`, the climbs' `name`) stay hand-written beside them; R1,
+   every value takes `latest~10%` and `previous~10%`.  `activities`' values done 2026-12-06: `subject/values.nim`,
+   `ui/quantity.nim`, `activities/activityvalues.nim`; a `Session` carries the registry's contributions, so that a
+   selection's kept order can name a value of any package): the point in `subject`; `activities` declares distance, active and elapsed from it, and its
    range filters, sort keys, columns and totals are made from the values; `climbs`' keys likewise.  Then `ascent`
    (`altitude`, a Nim function, on demand) as the first value from another package, with a measurement of how long it
    takes over every ride.

@@ -33,7 +33,9 @@ proc addActivity(s: Session, tag: string, startT: int) =
 proc world(name: string): Session =
   ## The default user has a ride on 1 July 2018, which is selected, and a run on 27 August, which is not.
   removeDir(dir / name)
-  result = openSession(dir / name / "x.db", allFragments, access = allAccess)
+  result = openSession(
+    dir / name / "x.db", allFragments, access = allAccess, extensions = extensions
+  )
   result.addActivity("ride", july1)
   result.addActivity("run", aug27)
   result.db.execute(

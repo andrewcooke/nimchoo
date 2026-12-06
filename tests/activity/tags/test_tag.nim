@@ -3,7 +3,7 @@ import nimchoo/core/ids
 import nimchoo/pkg/resource/db/[sqltext, statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/tags/tag
-from nimchoo/registry import allAccess, allFragments
+from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/shims
 
 let dir = getTempDir() / "nch-test-tags"
@@ -11,7 +11,9 @@ let dir = getTempDir() / "nch-test-tags"
 proc fresh(name: string): Session =
   removeDir(dir / name)
   createDir(dir / name)
-  openSession(dir / name / "x.db", allFragments, access = allAccess)
+  openSession(
+    dir / name / "x.db", allFragments, access = allAccess, extensions = extensions
+  )
 
 proc activity(s: Session, name: string): ActivityId =
   ## An activity (in a file of its own) of the session's user.

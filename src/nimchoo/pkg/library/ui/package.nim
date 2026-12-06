@@ -50,7 +50,9 @@
 ## two digits (`45s`, `22m05s`, `4h41m`, `2d03h07m`); seconds only under an hour.  A table column of numbers carries its
 ## unit in its heading (`distance/km`, `gradient/%`; `ruled` refuses `5.5km` in a right-aligned cell), but not a duration or a size.  What a person types is read back by `units.parseDistance` (`1.5km`, `100m`) and `parseTimeSpan` (`60s`, `2h30m`),
 ## which want the unit and a finite number above zero (`Distance` in metres, `TimeSpan` in seconds; `m` is metres in a
-## distance and minutes in a duration: the option's kind says which).
+## distance and minutes in a duration: the option's kind says which).  A range (`40km-`, `42km~2km`, `latest~10%`) is
+## read by `ranges`; a figure of a kind (`quantity`: a distance, a time, a height, a gradient, a count) is written in a
+## heading, a cell and a total, and read in a range, one way for its kind.
 ##
 ## **Tables** (`core/ruled.nim`).  Every table: lines between the columns, a rule under the headings, the last column
 ## wrapped to the window, and every other row in the alt styles unless the table says otherwise (the selection's tables

@@ -4,7 +4,7 @@ import std/[algorithm, options, os, sequtils, strutils, tables, unittest]
 import db_connector/db_sqlite
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 
 let dir = getTempDir() / "nch-test-schema"
 
@@ -39,7 +39,7 @@ suite "schema":
     createDir(dir)
     let path = dir / "fk.db"
     removeFile(path)
-    let s = openSession(path, allFragments, access = allAccess)
+    let s = openSession(path, allFragments, access = allAccess, extensions = extensions)
     var missing: seq[string]
     for table in s.db.query(
       string, "select name from sqlite_master where type = 'table' order by name"

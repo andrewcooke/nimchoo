@@ -2,7 +2,7 @@ import std/[options, os, unittest]
 import nimchoo/pkg/library/ui/units
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/[session, users]
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/userdata
 
 let dir = getTempDir() / "nch-test-users"
@@ -26,7 +26,8 @@ suite "users: what a delete says":
 suite "users: what belongs to a user":
   test "every table that names a user is emptied or goes with the user, so none is forgotten":
     let d = fresh("tables")
-    let s = openSession(d / "x.db", allFragments, access = allAccess)
+    let s =
+      openSession(d / "x.db", allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
     var withUser: seq[string]
@@ -49,9 +50,12 @@ suite "users: what belongs to a user":
 
   test "removing takes the user and everything under them":
     let d = fresh("remove")
-    openSession(d / "x.db", allFragments, access = allAccess).close()
+    openSession(d / "x.db", allFragments, access = allAccess, extensions = extensions)
+      .close()
     addUser(d / "x.db", "bob")
-    let bob = openSession(d / "x.db", allFragments, some("bob"), access = allAccess)
+    let bob = openSession(
+      d / "x.db", allFragments, some("bob"), access = allAccess, extensions = extensions
+    )
     fill(bob, "bobs")
     deleteUser(bob, findUser(bob, "bob"))
     check bob.db.scalar(int, "select count(*) from user where name = 'bob'") == 0

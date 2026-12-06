@@ -3,15 +3,18 @@ import nimchoo/core/[line, markup]
 import nimchoo/pkg/resource/db/sqltext
 import nimchoo/pkg/registry/subject/sort
 
-func plainValue(prefix, slot: string): Sql =
-  sqlFrom("x.n", "")
-
 func prefixValue(prefix, slot: string): Sql =
   sqlFrom("x.t", "").with(slot, prefix)
 
 const keys = @[
-  SortKey(name: "size", help: ~"the biggest first", descending: true, value: plainValue),
-  SortKey(name: "tag", help: ~"alphabetically", prefixed: true, value: prefixValue),
+  SortKey(
+    name: "size",
+    help: ~"the biggest first",
+    descending: true,
+    prefixed: false,
+    sql: sqlFrom("x.n", ""),
+  ),
+  SortKey(name: "tag", help: ~"alphabetically", prefixed: true, valueOf: prefixValue),
 ]
 
 suite "sort: the keys of --sort":

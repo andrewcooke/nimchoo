@@ -2,7 +2,7 @@ import std/[options, os, unittest]
 import nimchoo/core/errors
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments
+from nimchoo/registry import allAccess, allFragments, extensions
 
 let dir = getTempDir() / "nch-test-session"
 
@@ -18,6 +18,7 @@ proc open(path: string, user = defaultUser): Session =
     allFragments,
     (if user.len > 0: some(user) else: none(string)),
     access = allAccess,
+    extensions = extensions,
   )
 
 suite "session: the user a command works for":
@@ -58,14 +59,17 @@ suite "session: the user a command works for":
     a.db.execute("insert into user(name) values ('bob')")
     a.db.execute("delete from user where is_default = 1")
     a.close()
-    check openSession(path, allFragments, access = allAccess).userName == "bob"
+    check openSession(path, allFragments, access = allAccess, extensions = extensions).userName ==
+      "bob"
 
 suite "session: read-only":
   test "a database with no users is not given one":
     let path = tempDb("ro-empty")
     openStore(path, allFragments, allAccess).close()
     expect StoreError:
-      discard openSession(path, allFragments, access = allAccess, readOnly = true)
+      discard openSession(
+        path, allFragments, access = allAccess, readOnly = true, extensions = extensions
+      )
     let s = openStore(path, allFragments, allAccess)
     check s.db.scalar(int, "select count(*) from user") == 0
     s.close()
@@ -75,14 +79,30 @@ suite "session: read-only":
     let w = open(path)
     w.db.execute("insert into user(name) values ('bob')")
     w.close()
-    let s = openSession(path, allFragments, access = allAccess, readOnly = true)
+    let s = openSession(
+      path, allFragments, access = allAccess, readOnly = true, extensions = extensions
+    )
     check s.userName == defaultUser
     s.close()
-    let b = openSession(path, allFragments, some("bob"), allAccess, readOnly = true)
+    let b = openSession(
+      path,
+      allFragments,
+      some("bob"),
+      allAccess,
+      readOnly = true,
+      extensions = extensions,
+    )
     check b.userName == "bob"
     b.close()
     expect StoreError:
-      discard openSession(path, allFragments, some("carol"), allAccess, readOnly = true)
+      discard openSession(
+        path,
+        allFragments,
+        some("carol"),
+        allAccess,
+        readOnly = true,
+        extensions = extensions,
+      )
 
 suite "session: where the user is named":
   test "--user, else $NCH_USER, else the database's default user":
@@ -102,11 +122,21 @@ suite "session: where the user is named":
     open(path).close()
     expect StoreError:
       discard openSession(
-        path, allFragments, some("nobody"), allAccess, named = usEnvironment
+        path,
+        allFragments,
+        some("nobody"),
+        allAccess,
+        named = usEnvironment,
+        extensions = extensions,
       )
     try:
       discard openSession(
-        path, allFragments, some("nobody"), allAccess, named = usEnvironment
+        path,
+        allFragments,
+        some("nobody"),
+        allAccess,
+        named = usEnvironment,
+        extensions = extensions,
       )
     except StoreError as e:
       check e.msg == "no such user: nobody (from $NCH_USER)"

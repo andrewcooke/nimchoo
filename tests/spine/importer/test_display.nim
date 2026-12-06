@@ -4,7 +4,7 @@ import nimchoo/pkg/library/ui/[live, style, vocabulary]
 import nimchoo/pkg/resource/log/params as logParams
 import nimchoo/pkg/spine/importer/[batch, display, events, failure, sinks]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[fitbuilder, styles]
 
 const base = 900_000_000
@@ -147,7 +147,8 @@ suite "import display: a run":
     )
 
   proc run(f: Fake, d: string, advanceBy: int64): Summary =
-    let st = openSession(d / "x.db", allFragments, access = allAccess)
+    let st =
+      openSession(d / "x.db", allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
     let ticker: Sink = proc(ev: ImportEvent) {.closure, raises: [].} =

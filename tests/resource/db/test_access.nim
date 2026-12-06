@@ -5,7 +5,7 @@ import std/[algorithm, os, sequtils, strutils, tables, unittest]
 import nimchoo/core/[access, errors, ownership]
 import nimchoo/pkg/resource/db/[access, sqltext, statement, store]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/sources
 
 let dir = getTempDir() / "nch-test-access"
@@ -14,7 +14,9 @@ proc open(name: string): Session =
   createDir(dir)
   let path = dir / name & ".db"
   removeFile(path)
-  openSession(path, allFragments, access = newAllAccess(amEnforce))
+  openSession(
+    path, allFragments, access = newAllAccess(amEnforce), extensions = extensions
+  )
 
 proc refusal(s: Session, package, sql: string): string =
   ## What preparing `sql` as `package` says, "" if it is allowed.

@@ -8,7 +8,7 @@ import std/[options, tables, times]
 import ../../../core/errors
 import ../../library/time/time
 import ../../resource/db/[sqltext, statement, store]
-import ../../spine/importer/[active, describe]
+import ../../spine/importer/describe
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../tags/sport
@@ -34,8 +34,6 @@ type
     tuple[
       segmentId, activityId, startT, endT: int64,
       sport: string,
-      distanceM: Option[float],
-      activeS: float,
       place, name: Option[string],
       elapsed: float,
       selected: bool,
@@ -58,8 +56,7 @@ proc attemptsOn*(
   for r in st.db.query(
     AttemptRow,
     sqlOf(
-      "select e.segment_id, a.id, a.start_epoch, a.end_epoch, " & sportSql() &
-        ", a.distance_m, " & activeSql() & """,
+      "select e.segment_id, a.id, a.start_epoch, a.end_epoch, " & sportSql() & """,
               nullif(a.start_place, ''), nullif(a.name, ''), e.elapsed_s,
               a.id in """
     ) & selectedSql(st.userId) &
@@ -80,8 +77,6 @@ proc attemptsOn*(
       endT: UnixTime(r.endT),
       sport: sport,
       subSport: subSport,
-      distanceM: r.distanceM,
-      activeS: r.activeS,
       place: r.place,
       name: r.name,
     )

@@ -1,7 +1,7 @@
 import std/[os, unittest]
 import nimchoo/pkg/spine/importer/count
 import nimchoo/pkg/spine/user/[session, users]
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/userdata
 
 let dir = getTempDir() / "nch-test-count"
@@ -14,7 +14,8 @@ proc fresh(name: string): string =
 suite "importer: counting a user's activities":
   test "each user's own are counted":
     let d = fresh("count")
-    let a = openSession(d / "x.db", allFragments, access = allAccess)
+    let a =
+      openSession(d / "x.db", allFragments, access = allAccess, extensions = extensions)
     check activityCount.count(a.db, a.userId) == 0
     fill(a, "mine")
     check activityCount.count(a.db, a.userId) == 1

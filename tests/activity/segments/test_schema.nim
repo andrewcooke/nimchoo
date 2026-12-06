@@ -2,14 +2,16 @@ import std/[options, os, unittest]
 import nimchoo/core/errors
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[climbrows, userdata]
 
 let dir = getTempDir() / "nch-test-climbs-schema"
 
 proc fresh(name: string): Session =
   removeDir(dir / name)
-  openSession(dir / name / "x.db", allFragments, access = allAccess)
+  openSession(
+    dir / name / "x.db", allFragments, access = allAccess, extensions = extensions
+  )
 
 suite "segments: the tables":
   test "a segment has a route with altitude and a spatial index":

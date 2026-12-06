@@ -22,7 +22,7 @@ suite "climbs on the calendar":
   test "a day is marked for each attempt on a selected climb, and the line sums them up":
     let w = world(dir, "marks")
     withClimb(w.db) # (ridden once, by activity 1, at t = 1)
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
     check climbsFrame().make(s).marks.len == 0 # (nothing selected)

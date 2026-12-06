@@ -15,10 +15,13 @@ type
     name*: string
       ## as typed: "distance"; a key with a prefix is typed `name:PREFIX` ("tag:bike")
     help*: Line ## what it orders by: `~"the longest first"`
-    prefixed*: bool
     descending*: bool ## the larger value is the better
-    value*: proc(prefix, slot: string): Sql {.nimcall, noSideEffect, raises: [].}
-      ## the value of a row of the subject's query (null: none); `slot` names its values uniquely in the query
+    case prefixed*: bool
+    of false:
+      sql*: Sql ## the value of a row of the subject's query (null: none)
+    of true:
+      valueOf*: proc(prefix, slot: string): Sql {.nimcall, noSideEffect, raises: [].}
+        ## the value for the prefix; `slot` names its values uniquely in the query
 
   SortBy* = object ## one key of an order, as given
     key*: SortKey
@@ -26,6 +29,10 @@ type
       ## what follows the colon ("bike" of "tag:bike"); a key without a prefix has none
 
   Sorting* = seq[SortBy] ## the keys, the first counts most; never empty
+
+func `==`*(a, b: SortKey): bool =
+  ## The same key: a subject's keys are known by their names.
+  a.name == b.name and a.prefixed == b.prefixed
 
 func `$`*(s: SortBy): string =
   ## As typed and as kept: "distance", "tag:bike".
@@ -71,6 +78,12 @@ func sortProblem*(keys: seq[SortKey], words: seq[string]): Line =
 type TieBreak* = seq[tuple[column: string, descending: bool]]
   ## what decides between things the keys leave equal, the last a unique number (so the order is always the same)
 
+func valueSql(s: SortBy, slot: string): Sql =
+  if s.key.prefixed:
+    s.key.valueOf(s.prefix, slot)
+  else:
+    s.key.sql
+
 func orderSql*(order: Sorting, tieBreak: TieBreak, backwards = false): Sql =
   ## What follows `order by`: each key's value, the better first and none last, then `tieBreak`; `backwards`, the other
   ## way round (the last first: `--last`).
@@ -79,8 +92,7 @@ func orderSql*(order: Sorting, tieBreak: TieBreak, backwards = false): Sql =
     if descending != backwards: " desc" else: " asc"
   let nulls = if backwards: " nulls first, " else: " nulls last, "
   for k, s in order:
-    result =
-      result & s.key.value(s.prefix, fmt"sort{k}") & way(s.key.descending) & nulls
+    result = result & valueSql(s, fmt"sort{k}") & way(s.key.descending) & nulls
   result = result & tieBreak.mapIt(it.column & way(it.descending)).join(", ")
 
 func sortHelp(w: Words, keys: seq[SortKey], default: string): Line =

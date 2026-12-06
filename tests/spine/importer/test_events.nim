@@ -3,7 +3,7 @@ import nimchoo/core/line
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/spine/importer/[batch, events, failure, sinks]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[fitbuilder, styles]
 
 const base = 900_000_000
@@ -52,7 +52,8 @@ suite "import events: a run":
     let d = fresh("order")
     bytesToFile(d / "a.fit", tiny(base + 1))
     bytesToFile(d / "b.fit", tiny(base + 2))
-    let st = openSession(d / "x.db", allFragments, access = allAccess)
+    let st =
+      openSession(d / "x.db", allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
     let (evs, sum) = run(st, @[d])
@@ -74,7 +75,8 @@ suite "import events: a run":
     let d = fresh("outcomes")
     bytesToFile(d / "a.fit", tiny(base + 1))
     writeFile(d / "bad.fit", "junk")
-    let st = openSession(d / "x.db", allFragments, access = allAccess)
+    let st =
+      openSession(d / "x.db", allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
     discard run(st, @[d])
@@ -90,7 +92,8 @@ suite "import events: a run":
 
   test "a path that is not there is a failure with no start event":
     let d = fresh("missing")
-    let st = openSession(d / "x.db", allFragments, access = allAccess)
+    let st =
+      openSession(d / "x.db", allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
     let (evs, sum) = run(st, @[d / "nonesuch"])
@@ -115,7 +118,8 @@ suite "import events: failures by kind":
         )
       ),
     )
-    let st = openSession(d / "x.db", allFragments, access = allAccess)
+    let st =
+      openSession(d / "x.db", allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
     let (evs, sum) = run(st, @[d])
@@ -139,7 +143,8 @@ suite "import events: failures by kind":
       d / "2-nosession.fit",
       fitFile(defn(0, 20, @[(253, 4, uint32T)]) & b(0) & le32(base)),
     )
-    let st = openSession(d / "x.db", allFragments, access = allAccess)
+    let st =
+      openSession(d / "x.db", allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
     let (evs, sum) = run(st, @[d])
@@ -163,7 +168,8 @@ suite "import events: failures by kind":
     setFilePermissions(path, {})
     defer:
       setFilePermissions(path, {fpUserRead, fpUserWrite})
-    let st = openSession(d / "x.db", allFragments, access = allAccess)
+    let st =
+      openSession(d / "x.db", allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
     let (evs, _) = run(st, @[d])
@@ -182,7 +188,8 @@ suite "import events: advisories":
           le32(base)
       ),
     )
-    let st = openSession(d / "x.db", allFragments, access = allAccess)
+    let st =
+      openSession(d / "x.db", allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
     let (evs, sum) = run(st, @[d])

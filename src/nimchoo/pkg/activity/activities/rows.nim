@@ -1,14 +1,14 @@
 ## The rows of a listing of activities, as the table and the calendar show them: what a row is made of, and reading
 ## them from a query (`activities` runs the queries, so it may read the tables of `importer` and `selection`).
 
-import std/[options, strutils]
+import std/[options, sequtils, strutils, tables]
 import ../../../core/[errors, ids]
+import ../../library/lookup/lookup
 import ../../library/time/time
 import ../../resource/db/[sqltext, statement, store]
-import ../../spine/importer/active
 import ../../spine/selection/selection
 import ../../spine/user/session
-import ../../registry/subject/sort
+import ../../registry/subject/[sort, values]
 import ../tags/sport
 import ./[sorting, table]
 
@@ -18,8 +18,8 @@ func rowColumns*(verbose: bool, userId: UserId): Sql =
   ## What a row of the listing is made of (see table.nim); what is not recorded (or a place or name of '') is null.
   ## The path of the file (for `verbose`) is where it was last seen, else its name.
   sqlOf(
-    "a.start_epoch as start_epoch, a.end_epoch as end_epoch, " & sportSql() &
-      " as sport, " & "a.distance_m as dist, " & activeSql() & " as active, " &
+    "a.id as id, a.start_epoch as start_epoch, a.end_epoch as end_epoch, " & sportSql() &
+      " as sport, " &
       # whether the user has it in their selection
       "a.id in "
   ) & selectedSql(userId) & (
@@ -44,17 +44,42 @@ func rowColumns*(verbose: bool, userId: UserId): Sql =
   )
 
 const rowFields* =
-  "start_epoch, end_epoch, sport, dist, active, chosen, path, pname, aname, slat, slon, tags"
+  "id, start_epoch, end_epoch, sport, chosen, path, pname, aname, slat, slon, tags"
   ## the columns of a row, in the order `readRows` reads them
 
-proc readRows*(st: Store, query: Sql): seq[ListRow] {.raises: [StoreError].} =
-  ## The rows a query gives (the columns `rowFields`), as listed.
+proc figureOf*(
+    st: Store, v: Value, id: ActivityId
+): Option[float] {.raises: [StoreError].} =
+  ## The figure of one activity for a value (none: it has none).
+  st.db.scalar(
+    Option[float],
+    sqlOf("select (") & v.sql &
+      sqlOf(") from activity a join file f on f.id = a.file_id where a.id = :figureOf")
+      .with("figureOf", int64(id)),
+  )
+
+proc figures(
+    st: Store, v: Value, query: Sql
+): Table[int64, float] {.raises: [StoreError].} =
+  ## The figures of a value for the activities a query of rows gives (those that have one).
+  for (id, x) in st.db.query(
+    tuple[id: int64, x: Option[float]],
+    sqlOf("select a.id, (") & v.sql &
+      ") from activity a join file f on f.id = a.file_id where a.id in (select id from (" &
+      query & "))",
+  ):
+    if x.isSome:
+      result[id] = x.get
+
+proc readRows*(
+    st: Store, query: Sql, columns: seq[Value]
+): seq[ListRow] {.raises: [StoreError].} =
+  ## The rows a query gives (the columns `rowFields`), as listed, with the figures of the values `columns`.
+  let byValue = columns.mapIt(figures(st, it, query))
   for r in st.db.query(
     tuple[
-      startT, endT: int64,
+      id, startT, endT: int64,
       sport: string,
-      dist: Option[float],
-      active: float,
       chosen: bool,
       path: string,
       place, name: Option[string],
@@ -64,13 +89,21 @@ proc readRows*(st: Store, query: Sql): seq[ListRow] {.raises: [StoreError].} =
     query,
   ):
     let (sport, subSport) = sportParts(r.sport)
+    var figures: seq[Option[float]]
+    for f in byValue:
+      figures.add(
+        if r.id in f:
+          some(f.must(r.id))
+        else:
+          none(float)
+      )
     result.add ListRow(
+      id: ActivityId(r.id),
       startT: UnixTime(r.startT),
       endT: UnixTime(r.endT),
       sport: sport,
       subSport: subSport,
-      distanceM: r.dist,
-      activeS: r.active,
+      figures: figures,
       selected: r.chosen,
       path: r.path,
       place: r.place,
@@ -96,9 +129,11 @@ func orderedRows*(verbose: bool, userId: UserId, where: Sql, order: Sorting): Sq
     ") order by place desc"
 
 proc selectionRows*(
-    st: Session, verbose: bool, order: Sorting
+    st: Session, verbose: bool, order: Sorting, columns: seq[Value]
 ): seq[ListRow] {.raises: [StoreError].} =
-  ## The activities in the user's selection, in the order, its first last.
+  ## The activities in the user's selection, in the order, its first last, with the figures of `columns`.
   readRows(
-    st, orderedRows(verbose, st.userId, "a.id in " & selectedSql(st.userId), order)
+    st,
+    orderedRows(verbose, st.userId, "a.id in " & selectedSql(st.userId), order),
+    columns,
   )

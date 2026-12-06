@@ -24,7 +24,8 @@ proc world*(top, name: string): tuple[db, cache: string] =
   removeDir(top / name)
   result = (top / name / "x.db", top / name / "cache" / "user")
   putEnv("NCH_CACHE", top / name / "cache")
-  let s = openSession(result.db, allFragments, access = allAccess)
+  let s =
+    openSession(result.db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   for (tag, t, route) in [
@@ -81,7 +82,7 @@ proc kinds*(j: JsonNode): seq[string] =
 
 proc withClimb*(db: string) =
   ## A climb ridden by activity 1.
-  let s = openSession(db, allFragments, access = allAccess)
+  let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   s.db.execute(
@@ -96,7 +97,7 @@ proc withClimb*(db: string) =
 
 proc withRideAlongClimb*(db: string) =
   ## The positions of ride 1 over the climb (a point a second for the 60 s of its effort, along the climb's line).
-  let s = openSession(db, allFragments, access = allAccess)
+  let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   var coords: seq[Coord]
@@ -106,7 +107,7 @@ proc withRideAlongClimb*(db: string) =
 
 proc withCells*(db: string) =
   ## Where the two rides went: ride 1 two cells, one of them twice, ride 2 one cell.
-  let s = openSession(db, allFragments, access = allAccess)
+  let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   s.db.execute(

@@ -3,12 +3,12 @@ import nimchoo/core/errors
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/[landmarks, suggest]
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 
 proc fresh(name: string): Session =
   let top = getTempDir() / "nch-test-landmark" / name
   removeDir(top)
-  openSession(top / "x.db", allFragments, access = allAccess)
+  openSession(top / "x.db", allFragments, access = allAccess, extensions = extensions)
 
 proc feature(s: Session, id: int, name, cls, code: string, lon, lat: float, pop = 0) =
   s.db.execute(

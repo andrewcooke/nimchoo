@@ -1,10 +1,11 @@
 import std/[math, options, sequtils, strutils, times, unicode, unittest]
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/ui/style
-import nimchoo/pkg/activity/activities/table
+import nimchoo/pkg/activity/activities/[activityvalues, table]
 import ../../support/[rooms, styles]
 
 let zone = utc()
+let cols = @[distanceValue(), activeValue()] ## the columns shown unless told otherwise
 
 const
   aug27 = 1535371200'i64 # 2018-08-27 12:00 UTC
@@ -27,12 +28,7 @@ func row(
     endT: UnixTime(t + int64(active)), # (no breaks)
     sport: sport,
     subSport: sub,
-    distanceM:
-      if distance >= 0:
-        some(distance)
-      else:
-        none(float),
-    activeS: active,
+    figures: @[(if distance >= 0: some(distance) else: none(float)), some(active)],
     path: path,
     place: (if place.len > 0: some(place) else: none(string)),
       # (the test writes "" for none, as a short way to say it)
@@ -40,6 +36,14 @@ func row(
     position: position,
     selected: selected,
   )
+
+proc footer(
+    rows: seq[ListRow], choices = none(int), isSelection = false, marks = false
+): Line =
+  footerLine(rows, cols, choices, isSelection, marks)
+
+proc table(rows: seq[ListRow], zone: Timezone, verbose: bool, room: Room): seq[Line] =
+  table.table(rows, cols, zone, verbose, room)
 
 func texts(ls: seq[Line]): seq[string] =
   for l in ls:
@@ -51,19 +55,20 @@ suite "list table: the last line":
       row(0, "cycling", "", 1500.0, 600.0, selected = true),
       row(1, "cycling", "", 500.0, 60.0),
     ]
-    check footerLine(rows, some 5).text == "done: 2 of 5 activities, 2.0km, 11m00s"
-    check footerLine(rows, some 5).allIt(styleOf(it) == "")
-    check "selected" notin footerLine(rows, some 5).text # (the rows' colour says which)
+    check footerLine(rows, cols, some 5).text == "done: 2 of 5 activities, 2.0km, 11m00s"
+    check footerLine(rows, cols, some 5).allIt(styleOf(it) == "")
+    check "selected" notin footerLine(rows, cols, some 5).text
+      # (the rows' colour says which)
   test "the selection (listed, or just saved): the count in the select style, and nothing more said":
     let rows = @[row(0, selected = true), row(1, selected = true)]
-    let l = footerLine(rows, some 1113, isSelection = true)
+    let l = footerLine(rows, cols, some 1113, isSelection = true)
     check l.text.startsWith("done: 2 of 1,113 activities")
     check l.filterIt(styleOf(it) == "select").mapIt(it.text) == @["2"]
-    check footerLine(rows, some 1113, isSelection = true, marks = true).text.startsWith(
-      "done: [2] of 1,113 activities"
-    ) # (where there is no colour, in brackets)
+    check footerLine(rows, cols, some 1113, isSelection = true, marks = true).text
+      .startsWith("done: [2] of 1,113 activities")
+      # (where there is no colour, in brackets)
   test "a count with no totals":
-    check footerLine(@[], some 3).text == "done: 0 of 3 activities"
+    check footer(@[], some 3).text == "done: 0 of 3 activities"
 
 suite "list table: pieces":
   test "the sport; verbose, with the sub-sport only if it says something":
@@ -210,29 +215,28 @@ suite "list table: positions":
 
 suite "list table: the last line":
   test "how many, and of how many; the noun agrees with the last number":
-    check footerLine(@[], some 74).text == "done: 0 of 74 activities"
-    check footerLine(@[row(0)], some 1).text.startsWith("done: 1 of 1 activity")
-    check footerLine(@[row(0)]).text.startsWith("done: 1 activity")
-    check footerLine(@[row(0), row(1)]).text.startsWith("done: 2 activities")
-    check footerLine(@[row(0)], some 2).text.startsWith("done: 1 of 2 activities")
+    check footer(@[], some 74).text == "done: 0 of 74 activities"
+    check footer(@[row(0)], some 1).text.startsWith("done: 1 of 1 activity")
+    check footer(@[row(0)]).text.startsWith("done: 1 activity")
+    check footer(@[row(0), row(1)]).text.startsWith("done: 2 activities")
+    check footer(@[row(0)], some 2).text.startsWith("done: 1 of 2 activities")
   test "totals count only what is recorded":
-    check footerLine(
+    check footer(
       @[row(0, distance = 1500.0, active = 600.0), row(1), row(2, distance = 500.0)]
     ).text == "done: 3 activities, 2.0km, 10m00s"
   test "a count by sport only when there are several, most first, ties by name, with commas":
-    check footerLine(@[row(0, "cycling"), row(1, "cycling")]).text ==
+    check footer(@[row(0, "cycling"), row(1, "cycling")]).text ==
       "done: 2 activities, 0.0km, 0s"
-    check footerLine(
+    check footer(
       @[row(0, "running"), row(1, "cycling"), row(2, "running"), row(3, "swimming")]
     ).text == "done: 4 activities, 0.0km, 0s (2 running, 1 cycling, 1 swimming)"
-    check footerLine(@[row(0, ""), row(1, "cycling")]).text.endsWith(
-      "(1 cycling, 1 none)"
-    ) # (as `--sports none` says it)
+    check footer(@[row(0, ""), row(1, "cycling")]).text.endsWith("(1 cycling, 1 none)")
+      # (as `--sports none` says it)
     var many: seq[ListRow]
     for k in 0 ..< 1200:
       many.add row(k, "cycling")
     many.add row(1200, "running")
-    check footerLine(many).text.endsWith("(1,200 cycling, 1 running)")
+    check footer(many).text.endsWith("(1,200 cycling, 1 running)")
 
 suite "list table: looks":
   test "a row in the selection is in the select style all through; the others are not":

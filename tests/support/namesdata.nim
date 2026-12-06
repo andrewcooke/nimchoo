@@ -4,7 +4,7 @@
 import std/[options, os, strutils]
 import nimchoo/pkg/resource/download/[fetch, sources]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ./[shapefile, zips]
 
 proc gn*(id: int, name: string, lat, lon: float, cls, code: string, pop = 0): string =
@@ -72,4 +72,7 @@ proc envOf*(net: Net): Env =
 proc fresh*(name: string): tuple[st: Session, dir: string] =
   let top = getTempDir() / "nch-test-features" / name
   removeDir(top)
-  (openSession(top / "x.db", allFragments, access = allAccess), top / "data")
+  (
+    openSession(top / "x.db", allFragments, access = allAccess, extensions = extensions),
+    top / "data",
+  )

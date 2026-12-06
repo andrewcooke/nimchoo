@@ -4,7 +4,7 @@ import std/[options, os, strutils, unittest]
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/settings
-from nimchoo/registry import allAccess, allFragments, schema
+from nimchoo/registry import allAccess, allFragments, extensions, schema
 import ./support/[rooms, styles, testglobals]
 
 suite "nch --config: the settings":
@@ -32,7 +32,7 @@ suite "nch --config: the settings":
     removeDir dir
     createDir dir
     let path = dir / "y.db"
-    openSession(path, allFragments, access = allAccess).close()
+    openSession(path, allFragments, access = allAccess, extensions = extensions).close()
     check fragmentLines(path) ==
       @[
         "the schema has " & $schema.len &

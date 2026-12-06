@@ -1,27 +1,16 @@
-## The keys the activities are sorted by (`nch activities --sort`), each a value of the activity's row `a`.
+## The keys the activities are sorted by (`nch activities --sort`): when it started, the values of the activities
+## (`subject/values`: the distance, the active time, ... and those of other packages), and what follows a prefix in its
+## tags, each a value of the activity's row `a`.
 
-import std/[options, strformat]
-import ../../../core/[errors, line, markup]
+import std/[options, sequtils, strformat]
+import ../../../core/[errors, extension, line, markup]
 import ../../library/fold/fold
 import ../../resource/db/sqltext
-import ../../spine/importer/active
 import ../../spine/selection/selection
 import ../../spine/user/session
-import ../../registry/subject/sort
+import ../../registry/subject/[sort, values]
 
 {.push raises: [].}
-
-func startValue(prefix, slot: string): Sql =
-  sqlOf("a.start_epoch")
-
-func distanceValue(prefix, slot: string): Sql =
-  sqlOf("a.distance_m")
-
-func activeValue(prefix, slot: string): Sql =
-  sqlOf(activeSql())
-
-func elapsedValue(prefix, slot: string): Sql =
-  sqlOf("(a.end_epoch - a.start_epoch)")
 
 func tagValue(prefix, slot: string): Sql =
   ## What follows `PREFIX:` in the activity's tags that have it, the first alphabetically (case and accents aside).
@@ -33,36 +22,31 @@ func tagValue(prefix, slot: string): Sql =
 
 const
   startKey = SortKey(
-    name: "start", help: ~"the newest first", descending: true, value: startValue
+    name: "start",
+    help: ~"the newest first",
+    descending: true,
+    prefixed: false,
+    sql: sqlOf("a.start_epoch"),
   )
-  activityKeys* = @[
-    startKey,
-    SortKey(
-      name: "distance",
-      help: ~"the longest first",
-      descending: true,
-      value: distanceValue,
-    ),
-    SortKey(
-      name: "active",
-      help: ~"the most active time first",
-      descending: true,
-      value: activeValue,
-    ),
-    SortKey(
-      name: "elapsed",
-      help: ~"the most time from start to end first",
-      descending: true,
-      value: elapsedValue,
-    ),
-    SortKey(
-      name: "tag",
-      help: ~"what follows `PREFIX:` in its tag, alphabetically, as `tag:bike`",
-      prefixed: true,
-      value: tagValue,
-    ),
-  ]
+  tagKey = SortKey(
+    name: "tag",
+    help: ~"what follows `PREFIX:` in its tag, alphabetically, as `tag:bike`",
+    prefixed: true,
+    valueOf: tagValue,
+  )
   defaultActivityOrder* = @[SortBy(key: startKey)] ## the newest first
+
+func activityValues*(all: seq[Value]): seq[Value] =
+  ## The values of the activities, of those of every subject (`valuePoint`).
+  valuesOf(all, "activities")
+
+proc activityValues*(st: Session): seq[Value] =
+  ## The values of the activities the session's registry has.
+  activityValues(st.extensions.get(valuePoint))
+
+func activityKeys*(values: seq[Value]): seq[SortKey] =
+  ## The keys of `--sort`: the start, each value, the tags.
+  @[startKey] & values.mapIt(it.key) & @[tagKey]
 
 func activityOrderSql*(order: Sorting, backwards = false): Sql =
   ## What follows `order by` in a query of the activities (`a`): the order, then the newest, then the number.
@@ -73,9 +57,8 @@ proc keptActivityOrder*(st: Session): Sorting {.raises: [StoreError].} =
   let words = keptOrder(st)
   if words.len == 0:
     return defaultActivityOrder
-  let order = sortingOf(activityKeys, words)
+  let keys = activityKeys(activityValues(st))
+  let order = sortingOf(keys, words)
   if order.isNone:
-    raiseStore(
-      sortProblem(activityKeys, words).plainText & " (kept with the selection)"
-    )
+    raiseStore(sortProblem(keys, words).plainText & " (kept with the selection)")
   order.get

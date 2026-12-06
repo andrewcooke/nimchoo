@@ -3,10 +3,10 @@
 ## `--sort`, with `tag:` and each prefix of those tags.
 
 import std/[sequtils, strutils]
-import ../../../core/[errors, globals]
+import ../../../core/[errors, extension, globals]
 import ../../resource/db/[prefix, sqltext, statement]
 import ../../spine/user/session
-import ../../registry/subject/sort
+import ../../registry/subject/[sort, values]
 import ./sorting
 
 {.push raises: [].}
@@ -30,7 +30,9 @@ proc completeSortKeys*(
     g: Globals, typed: string
 ): seq[string] {.raises: [StoreError].} =
   ## The keys of `--sort` that start with `typed`: `tag:` with each prefix the user's tags have (`tag:bike`).
-  let plain = activityKeys.filterIt(not it.prefixed).mapIt(it.name)
+  let plain = activityKeys(activityValues(g.extensions.get(valuePoint)))
+    .filterIt(not it.prefixed)
+    .mapIt(it.name)
   var prefixes: seq[string]
   for t in completeTags(g, ""):
     if ':' in t:

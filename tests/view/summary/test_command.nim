@@ -28,7 +28,9 @@ proc addActivity(s: Session, name: string, startT: int, distance: float) =
 proc world(name: string): Session =
   ## Two selected rides: "long" (50 km) on 1 July 2018 and "short" (20 km) on 2 July.
   removeDir(dir / name)
-  result = openSession(dir / name / "x.db", allFragments, access = allAccess)
+  result = openSession(
+    dir / name / "x.db", allFragments, access = allAccess, extensions = extensions
+  )
   result.addActivity("long", 1530446400, 50000)
   result.addActivity("short", 1530532800, 20000)
   result.db.execute(

@@ -6,7 +6,7 @@ import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/[session, users]
 import nimchoo/pkg/activity/activities/completion
 import nimchoo/pkg/activity/tags/tag
-from nimchoo/registry import allAccess, allFragments
+from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/completiondb
 
 proc addActivity(s: Session, name: string, tags: varargs[string]) =
@@ -46,7 +46,8 @@ suite "completing tags":
     let s = freshDb("tags-users")
     s.addActivity("a", "sport:cycling")
     s.addUser("bob")
-    let b = openSession(s.path, allFragments, some("bob"), allAccess)
+    let b =
+      openSession(s.path, allFragments, some("bob"), allAccess, extensions = extensions)
     b.addActivity("b", "sport:running")
     b.close()
     let mine = s.completing()

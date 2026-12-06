@@ -11,7 +11,9 @@ let dir = getTempDir() / "nch-test-segments-section"
 
 proc fresh(name: string): Session =
   removeDir(dir / name)
-  openSession(dir / name / "x.db", allFragments, access = allAccess)
+  openSession(
+    dir / name / "x.db", allFragments, access = allAccess, extensions = extensions
+  )
 
 let section = extensions.get(summarySectionPoint).filterIt(it.name == "efforts")[0]
 

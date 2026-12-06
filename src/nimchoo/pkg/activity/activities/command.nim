@@ -5,7 +5,7 @@
 ##
 ## This module is newer than `importer` and reads its tables (activity, file, coords, route) directly.
 
-import std/[options, sequtils, strformat, tables, times]
+import std/[options, sequtils, strformat, strutils, tables, times]
 import ../../../core/[errors, extension, globals, logfile]
 import ../../library/args/[args, usage]
 import ../../library/fold/fold
@@ -16,7 +16,7 @@ import ../../resource/db/[statement, store]
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../reference/names/places
-import ../../registry/subject/[sort, steps]
+import ../../registry/subject/[sort, steps, values]
 import ./[cmdname, criteria, rename, rows, sorting, table]
 import ./deleterun as deleteRun
 export cmdname
@@ -72,12 +72,17 @@ const notes = ~~"""
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch activities`, described (for tab completion).
-  criteriaSpec(g.extensions.get(activityCriterionPoint)).argsDoc
+  criteriaSpec(
+    g.extensions.get(activityCriterionPoint),
+    activityValues(g.extensions.get(valuePoint)),
+  ).argsDoc
 
-proc usageText*(room: Room, offered: seq[Criterion] = @[]): seq[Line] =
+proc usageText*(
+    room: Room, offered: seq[Criterion] = @[], values: seq[Value]
+): seq[Line] =
   ## The usage: the synopsis (made from the modes), the introduction, the options (made from their descriptions) and the
   ## notes, all wrapped to `room`.
-  let spec = criteriaSpec(offered)
+  let spec = criteriaSpec(offered, values)
   usageOf(commandName, headOptions, spec.argsDoc, room, intro(), notes)
 
 proc startOf(
@@ -94,6 +99,7 @@ proc startOf(
 
 proc listing(
     rows: seq[ListRow],
+    columns: seq[Value],
     zone: Timezone,
     room: Room,
     verbose: bool,
@@ -102,27 +108,33 @@ proc listing(
 ): seq[Line] =
   ## The table and its last line (where there is no colour, `room.marked`, the selection in brackets; `isSelection`: the
   ## rows are the selection).
-  result = table(rows, zone, verbose, room)
-  result.add footerLine(rows, choices, isSelection, room.marked)
+  result = table(rows, columns, zone, verbose, room)
+  result.add footerLine(rows, columns, choices, isSelection, room.marked)
+
+func usedIn(order: Sorting): seq[string] =
+  ## The names of the keys of an order (a value sorted by is a column: `values.columnsOf`).
+  order.mapIt(it.key.name)
 
 proc showSelection*(
     st: Session, verbose: bool, order: Sorting, zone: Timezone, room: Room
 ): seq[Line] {.raises: [StoreError].} =
   ## The stored selection of the store's user, as a listing in the order.
-  let rows = selectionRows(st, verbose, order)
+  let columns = columnsOf(activityValues(st), usedIn(order))
+  let rows = selectionRows(st, verbose, order, columns)
   if rows.len == 0:
     return @[
       ~"nothing is selected: `nch activities --all` lists every activity; with criteria and `--select` some are chosen"
     ]
-  result =
-    listing(rows, zone, room, verbose, some(activityCount(st)), isSelection = true)
+  result = listing(
+    rows, columns, zone, room, verbose, some(activityCount(st)), isSelection = true
+  )
 
 proc latestAmong(
     st: Store, match: Sql
 ): Option[tuple[id: ActivityId, row: ListRow]] {.raises: [StoreError].} =
   ## The newest activity of those a query finds (one giving `id` and the row columns).
   let ordered = " from (" & match & ") order by start_epoch desc, id desc limit 1"
-  let rows = readRows(st, "select " & rowFields & ordered)
+  let rows = readRows(st, "select " & rowFields & ordered, @[])
   if rows.len == 0:
     return none(tuple[id: ActivityId, row: ListRow])
   some((id: st.db.scalar(ActivityId, "select id" & ordered), row: rows[0]))
@@ -142,6 +154,7 @@ proc previousSelected(
     "select " & rowColumns(false, st.userId) &
       " from activity a join file f on f.id = a.file_id where a.id in " &
       selectedSql(st.userId),
+    @[],
   )
   (
     id: st.db.scalar(ActivityId, sqlOf("select * from ") & selectedSql(st.userId)),
@@ -173,23 +186,15 @@ func nameOf(r: Referent): string =
   of rfLatest: "latest"
   of rfPrevious: "previous"
 
-proc anchorOf(
-    st: Store, id: ActivityId, row: ListRow
-): Anchor {.raises: [StoreError].} =
-  ## What a criterion can use of the activity: its row, its name and start place whole (they are not in the row unless it was
-  ## listed with -v) and where it started.
+proc anchorOf(st: Store, id: ActivityId): Anchor {.raises: [StoreError].} =
+  ## What a criterion can use of the activity: its name and start place whole and where it started (its values are read
+  ## from it as they are needed).
   let r = st.db.scalar(
     tuple[name, start: Option[string]],
     "select nullif(name, ''), nullif(start_place, '') from activity where id = :id",
     id = id,
   )
-  Anchor(
-    distanceM: row.distanceM,
-    activeS: row.activeS,
-    name: r.name,
-    startPlace: r.start,
-    start: startOf(st, id),
-  )
+  Anchor(id: id, name: r.name, startPlace: r.start, start: startOf(st, id))
 
 proc anchor(env: Env, r: Referent): Anchor =
   ## The activity `r` stands for (found before the filters are resolved: a missing one is a bug).
@@ -197,7 +202,11 @@ proc anchor(env: Env, r: Referent): Anchor =
     "the activity a criterion refers to was not looked for"
   env.anchors[r].get
 
-proc resolveFilter(f: Filter, env: Env): Resolved {.raises: [StoreError].} =
+func slotOf(v: Value): string =
+  ## What names the ends of a value's range in the query (a value's name may hold a hyphen, which SQL's names cannot).
+  "range" & v.name.filterIt(it.isAlphaNumeric).join
+
+proc resolveFilter(st: Store, f: Filter, env: Env): Resolved {.raises: [StoreError].} =
   ## The filter with its values: what it refers to is taken from `env`.  (A criterion that needs a value the activity does not
   ## have is an error that says so.)
   case f.kind
@@ -229,21 +238,17 @@ proc resolveFilter(f: Filter, env: Env): Resolved {.raises: [StoreError].} =
     Resolved(kind: rtTags, tags: f.patterns)
   of ftContributed:
     Resolved(kind: rtCondition, condition: env.conditions.must(f.contributed.option))
-  of ftDistance:
-    if not f.spread.byReference:
-      Resolved(kind: rtDistance, range: f.spread.range)
-    else:
-      let d = env.anchor(f.spread.refers).distanceM
-      if d.isNone:
-        raiseStore(fmt"the {nameOf(f.spread.refers)} activity has no recorded distance")
-      Resolved(kind: rtDistance, range: around(d.get, f.spread.tol))
-  of ftActive:
-    if not f.spread.byReference:
-      Resolved(kind: rtActive, range: f.spread.range)
-    else:
-      Resolved(
-        kind: rtActive, range: around(env.anchor(f.spread.refers).activeS, f.spread.tol)
-      )
+  of ftValue:
+    let (v, spread) = (f.ranged.value, f.ranged.spread)
+    let range =
+      if not spread.byReference:
+        spread.range
+      else:
+        let x = figureOf(st, v, env.anchor(spread.refers).id)
+        if x.isNone:
+          raiseStore(fmt"the {nameOf(spread.refers)} activity has no {v.name}")
+        around(x.get, spread.tol)
+    Resolved(kind: rtValue, figure: v.sql, slot: slotOf(v), range: range)
   of ftAfter:
     Resolved(kind: rtAfter, at: f.at)
   of ftBefore:
@@ -307,7 +312,7 @@ proc latestOf(
   for f in filters:
     let rest = f.withoutLatest
     if rest.isSome:
-      base.add resolveFilter(rest.get, env)
+      base.add resolveFilter(st, rest.get, env)
   latestAmong(
     st,
     matchSql(
@@ -334,10 +339,10 @@ proc findsAny(
     let found = latestOf(st, active, e, among)
     if found.isNone:
       return false
-    e.anchors[rfLatest] = some(anchorOf(st, found.get.id, found.get.row))
+    e.anchors[rfLatest] = some(anchorOf(st, found.get.id))
   var rs: seq[Resolved]
   for f in active:
-    rs.add resolveFilter(f, e)
+    rs.add resolveFilter(st, f, e)
   st.db.scalar(
     int, sqlOf("select exists (") & matchSql(st.userId, rs, among = among) & ")"
   ) == 1
@@ -361,13 +366,13 @@ proc resolveScope(
       let found = numbersAsIds(st, f.listed.values, result.notes)
       env.nameTexts = some(found.texts)
       env.nameIds = found.ids
-    of ftFrom, ftNear, ftStarts, ftPaths, ftTags, ftDistance, ftActive, ftAfter,
-        ftBefore, ftDates, ftGps:
+    of ftFrom, ftNear, ftStarts, ftPaths, ftTags, ftValue, ftAfter, ftBefore, ftDates,
+        ftGps:
       discard
   if usesPrevious(filters):
     let prev = previousSelected(st)
     result.notes.add ~"previous: {activityText(prev.row, zone)}"
-    env.anchors[rfPrevious] = some(anchorOf(st, prev.id, prev.row))
+    env.anchors[rfPrevious] = some(anchorOf(st, prev.id))
   # a place's name (the usage's steps): of the places it may mean, the first for which the steps from the filters to those
   # that use `latest` leave an activity (names/places.nim); two names are chosen one at a time, in the order given
   for f in filters:
@@ -388,9 +393,9 @@ proc resolveScope(
         "`latest` is the newest activity that meets the other criteria, and none does"
       )
     result.notes.add ~"latest: {activityText(found.get.row, zone)}"
-    env.anchors[rfLatest] = some(anchorOf(st, found.get.id, found.get.row))
+    env.anchors[rfLatest] = some(anchorOf(st, found.get.id))
   for f in filters:
-    result.filters.add resolveFilter(f, env)
+    result.filters.add resolveFilter(st, f, env)
   for (f, r) in zip(filters, result.filters):
     if f.kind in {ftFrom, ftNear}:
       let said =
@@ -457,24 +462,31 @@ proc listActivities*(
     result.saved = some(ids.len)
     listed = "a.id in " & selectedSql(st.userId)
   # the list; the select style marks those listed that are in the selection after the command
-  let rows = readRows(st, orderedRows(verbose, st.userId, listed, order))
+  var used = usedIn(order)
+  for f in request.scope.filtersOf:
+    if f.kind == ftValue:
+      used.add f.ranged.value.name
+  let columns = columnsOf(activityValues(st), used)
+  let rows = readRows(st, orderedRows(verbose, st.userId, listed, order), columns)
   let total = activityCount(st)
   result.lines.add listing(
-    rows, zone, room, verbose, some(total), isSelection = request.action.select
+    rows, columns, zone, room, verbose, some(total), isSelection = request.action.select
   )
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch activities ARGS`; returns the exit status.
   let zone = local()
   let offered = g.extensions.get(activityCriterionPoint)
-  let parsed = parseArgs(args, zone, offered)
+  let values = activityValues(g.extensions.get(valuePoint))
+  let parsed = parseArgs(args, zone, offered, values)
   case parsed.kind
   of pkHelp:
-    g.showAll osOut, usageText(g.room(osOut), offered)
+    g.showAll osOut, usageText(g.room(osOut), offered, values)
     return exitOk
   of pkProblem:
-    return
-      usageError(g, "nch activities", usageText(g.room(osErr), offered), parsed.problem)
+    return usageError(
+      g, "nch activities", usageText(g.room(osErr), offered, values), parsed.problem
+    )
   of pkUnit:
     return unitRetry(g, "nch activities", parsed.fix, run)
   of pkOk:

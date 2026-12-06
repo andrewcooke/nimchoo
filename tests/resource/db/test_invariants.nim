@@ -8,7 +8,7 @@ import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[arrays, climbrows, invariants]
 
 let dir = getTempDir() / "nch-test-invariants"
@@ -17,7 +17,7 @@ proc fresh(name: string): Session =
   createDir(dir)
   let path = dir / name & ".db"
   removeFile(path)
-  result = openSession(path, allFragments, access = allAccess)
+  result = openSession(path, allFragments, access = allAccess, extensions = extensions)
   let db = result.db
   db.execute(
     "insert into file(id, user_id, name, sha256, imported_epoch) values (1, :userId, 'a', 'x', 0)",

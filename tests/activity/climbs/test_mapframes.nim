@@ -40,12 +40,13 @@ suite "climbs frames: the climbs":
       ("update segment set name = 'Renamed'", "Renamed"),
       ("update climb set category = 'HC'", "HC"),
     ]:
-      let s = openSession(w.db, allFragments, access = allAccess)
+      let s =
+        openSession(w.db, allFragments, access = allAccess, extensions = extensions)
       s.db.execute(sql)
       s.close()
       check map(w.db, "--frames", "climbs") == exitOk
       check expected in readFile(path)
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("update segment set retired = 1")
     s.close()
     check map(w.db, "--frames", "climbs") == exitOk
@@ -54,7 +55,7 @@ suite "climbs frames: the climbs":
     let w = world(dir, "routesonly")
     withClimb(w.db)
     check map(w.db, "--frames", "routes") == exitOk
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
     check s.db.scalar(int, "select count(*) from climbs_done") == 0
@@ -62,7 +63,9 @@ suite "climbs frames: the climbs":
 suite "climbs frames: they only read":
   test "activities with no climbs worked out are a note, and nothing is worked out":
     let w = world(dir, "unworked")
-    let s = openSession(w.db, allFragments, access = newAllAccess(amEnforce))
+    let s = openSession(
+      w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
+    )
     defer:
       s.close()
     for name in ["climbs", "gates", "efforts"]:
@@ -76,7 +79,7 @@ suite "climbs frames: they only read":
     check s.db.scalar(int, "select count(*) from segment") == 0
   test "no note when the selected activities are worked out":
     let w = world(dir, "worked")
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
     s.db.execute("insert into climbs_done(activity_id) select id from activity")
@@ -110,7 +113,7 @@ suite "climbs frames: gates and efforts":
     ].getStr == "1m00s"
     let gateBefore =
       parseFile(frameFile(w.cache, "gates"))["features"][0]["geometry"]["coordinates"]
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("update effort set finish_epoch = 60, elapsed_s = 59")
     s.db.execute(
       "update segment set route = GeomFromText('LINESTRING Z(-9.14 38.72 10, -9.12 38.73 100)', 4326)"
@@ -137,7 +140,9 @@ suite "climbs frames: each declares the tables it reads":
       withClimb(w.db)
       withRideAlongClimb(w.db)
       let f = frameOf(name)
-      let s = openSession(w.db, allFragments, access = newAllAccess(amEnforce))
+      let s = openSession(
+        w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
+      )
       defer:
         s.close()
       startRecording()
@@ -169,7 +174,7 @@ suite "climbs frames: the line of an effort":
 
 suite "climbs frames: the climbs subject":
   proc chooseClimb(db: string) =
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
     s.db.execute(
@@ -203,7 +208,9 @@ suite "climbs frames: the climbs subject":
         continue
       inc n
       checkpoint f.name
-      let s = openSession(w.db, allFragments, access = newAllAccess(amEnforce))
+      let s = openSession(
+        w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
+      )
       defer:
         s.close()
       startRecording()
@@ -218,7 +225,7 @@ suite "climbs frames: the climbs subject":
     let w = world(dir, "subject-own")
     withClimb(w.db)
     chooseClimb(w.db)
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("delete from activity_selection")
     s.close()
     check map(w.db, "climbs", "--frames", "climbs") == exitOk

@@ -9,7 +9,7 @@ import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/format/fit/load
 import nimchoo/pkg/spine/importer/visits
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments
+from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[arrays, choochoo, shims]
 
 proc at(t: int, lon, lat: float): Coord =
@@ -47,7 +47,7 @@ proc importedRide(name: string): Session =
   let path = getTempDir() / "nch-test-visits" / name & ".db"
   createDir(parentDir(path))
   removeFile(path)
-  result = openSession(path, allFragments, access = allAccess)
+  result = openSession(path, allFragments, access = allAccess, extensions = extensions)
   var ws: seq[Warning]
   discard result.importFile(loadProfile(profilePath), "r.fit", readBytes(ride), ws)
 

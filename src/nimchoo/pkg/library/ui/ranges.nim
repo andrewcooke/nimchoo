@@ -1,6 +1,5 @@
-## Ranges typed on the command line: `40-` (40 or more), `10-50`, `-5` (up to 5), and
-## "around" ranges `42~2` (40 to 44), `2h~15m`, `latest~10%`, for distances and for active
-## times.  Pure.
+## Ranges typed on the command line: `40-` (40 or more), `10-50`, `-5` (up to 5), and "around" ranges `42~2` (40 to 44),
+## `2h~15m`, `latest~10%`, for any value with a quantity (`quantity.nim`: a distance, a time, a height, a number).  Pure.
 ##
 ## An end has its unit, read by the shared readers (`ui/units`): a distance `40km` or `500m`, a time as the program prints it
 ## (see pkg/library/ui/interval.nim): `45s`, `22m`, `1h30m`, `2d`.  A unit may be left out of a range, but **whenever the program
@@ -9,7 +8,7 @@
 ## Both ends of a range are inclusive, and either may be left out (not both).
 
 import std/[math, options, sequtils, strutils]
-import ../../library/ui/units
+import ./units
 
 {.push raises: [].}
 
@@ -36,8 +35,17 @@ type
     of true:
       refers*: Referent
 
-  NumRange* = object ## Metres or seconds.
+  NumRange* = object ## In the quantity's own unit: metres, seconds, ...
     lo*, hi*: Option[float]
+
+  Spread* = object
+    ## A range, or a spread around the value of another thing (`latest~10%`).
+    case byReference*: bool
+    of false:
+      range*: NumRange
+    of true:
+      refers*: Referent
+      tol*: Tol
 
 func isOpen*(r: NumRange): bool =
   ## Whether the range has no ends: anything is in it.
@@ -57,6 +65,16 @@ func secondsEnd*(s: string): Option[float] =
   if t.isSome:
     some(t.get.inSeconds)
   else:
+    none(float)
+
+func numberEnd*(s: string): Option[float] =
+  ## An end that is a plain number, 0 or more, with no unit (`5.5`, `12`).
+  let t = s.strip
+  if t.len == 0 or t.anyIt(it notin {'0' .. '9', '.'}) or t.count('.') > 1 or t[0] == '.':
+    return none(float)
+  try:
+    some(parseFloat(t))
+  except ValueError:
     none(float)
 
 type Side = object

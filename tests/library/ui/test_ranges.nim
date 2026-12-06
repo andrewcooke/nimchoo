@@ -1,5 +1,7 @@
+## The ranges typed on the command line (library/ui/ranges.nim).
+
 import std/[options, unittest]
-import nimchoo/pkg/activity/activities/ranges
+import nimchoo/pkg/library/ui/ranges
 
 suite "ranges: the ends are read by the shared readers":
   test "a distance end has its unit, in metres":

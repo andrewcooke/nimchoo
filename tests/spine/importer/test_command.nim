@@ -42,7 +42,7 @@ proc fresh(name: string): string =
   createDir(result)
 
 proc open(path: string): Session =
-  openSession(path, allFragments, access = allAccess)
+  openSession(path, allFragments, access = allAccess, extensions = extensions)
 
 suite "nch import: finding files":
   test "directories are searched recursively, for .fit and .FIT only":

@@ -12,7 +12,7 @@ import nimchoo/pkg/spine/user/command as userCommand
 import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/activity/ff/[calc, command, impulses, models, params]
 import nimchoo/pkg/activity/tags/tag
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[choochoo, rooms, shims, testglobals]
 
 const
@@ -33,6 +33,7 @@ proc open(path: string, user = ""): Session =
     allFragments,
     (if user.len > 0: some(user) else: none(string)),
     access = allAccess,
+    extensions = extensions,
   )
 
 proc importRide(s: Session, name = "ride.fit"): ImportResult =

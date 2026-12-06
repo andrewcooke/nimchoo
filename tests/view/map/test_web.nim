@@ -5,7 +5,7 @@
 import std/[httpclient, json, net, os, osproc, streams, strtabs, strutils, unittest]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 when defined(posix):
   import std/posix
 
@@ -21,7 +21,8 @@ proc fixture(name: string, selected = true): tuple[db, cache: string] =
   ## A database with two activities that have routes, selected (or not).
   removeDir(dir / name)
   result = (dir / name / "x.db", dir / name / "cache")
-  let s = openSession(result.db, allFragments, access = allAccess)
+  let s =
+    openSession(result.db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   for (tag, route) in [

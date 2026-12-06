@@ -2,7 +2,7 @@ import std/[os, unittest]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/active
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments
+from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/userdata
 
 let dir = getTempDir() / "nch-test-importer-active"
@@ -11,7 +11,9 @@ suite "active time: the riding less the breaks in which nothing was recorded":
   test "manual, carried and pause are taken off; a GPS error is no time missing":
     removeDir(dir)
     createDir(dir)
-    let s = openSession(dir / "x.db", allFragments, access = allAccess)
+    let s = openSession(
+      dir / "x.db", allFragments, access = allAccess, extensions = extensions
+    )
     defer:
       s.close()
     fill(s, "a")

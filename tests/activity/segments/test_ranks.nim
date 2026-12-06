@@ -3,14 +3,16 @@ import nimchoo/core/ids
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/segments/ranks
-from nimchoo/registry import allAccess, allFragments
+from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[climbrows, userdata]
 
 let dir = getTempDir() / "nch-test-segments-ranks"
 
 proc fresh(name: string): Session =
   removeDir(dir / name)
-  openSession(dir / name / "x.db", allFragments, access = allAccess)
+  openSession(
+    dir / name / "x.db", allFragments, access = allAccess, extensions = extensions
+  )
 
 proc at(y: int, m: Month, d: MonthdayRange): float =
   dateTime(y, m, d, zone = utc()).toTime.toUnixFloat

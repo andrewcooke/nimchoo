@@ -5,7 +5,7 @@ import nimchoo/core/ids
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/tags/[found, params, tag]
-from nimchoo/registry import allAccess, allFragments
+from nimchoo/registry import allAccess, allFragments, extensions
 
 let dir = getTempDir() / "nch-test-tags-found"
 
@@ -16,7 +16,9 @@ proc world(name: string): Session =
   ## Three activities: a (bike:cotic, sport:cycling), b (bike:uk, sport:cycling), c (sport:running); a and c selected.
   removeDir(dir / name)
   createDir(dir / name)
-  result = openSession(dir / name / "x.db", allFragments, access = allAccess)
+  result = openSession(
+    dir / name / "x.db", allFragments, access = allAccess, extensions = extensions
+  )
   for (n, tags) in [
     ("a", @["bike:cotic", "sport:cycling"]),
     ("b", @["bike:uk", "sport:cycling"]),

@@ -9,7 +9,7 @@
 ## A `Session` is used where a `Store` is (it converts), so only what needs the user says `Session`.
 
 import std/[options, os, strformat]
-import ../../../core/[access, errors, globals, ids]
+import ../../../core/[access, errors, extension, globals, ids]
 import ../../resource/db/[statement, store]
 export ids
 
@@ -24,6 +24,9 @@ type Session* = object
   userId*: UserId
   userName*: string
   isDefault*: bool ## the user is the default one (used when none is asked for)
+  extensions*: Extensions
+    ## what the packages contributed (`Globals.extensions`), for what is made from them where only the session is at hand:
+    ## the values that a selection's kept order names (`subject/values`)
 
 converter toStore*(s: Session): Store =
   s.store
@@ -54,11 +57,14 @@ proc openSession*(
     access: Access = nil,
     readOnly = false,
     named = usOption,
+    extensions: Extensions,
 ): Session {.raises: [StoreError].} =
   ## Open the database at `path` (as `openStore`) and find `user` (none: the default user, made if there are no
   ## users).  Raises StoreError if that cannot be done or the user does not exist (saying so names `$NCH_USER` if
   ## that is where the name came from, `named`).  With `readOnly` (as
-  ## `openReadOnly`) nothing is made or changed: a database with no users, or no default, is an error.
+  ## `openReadOnly`) nothing is made or changed: a database with no users, or no default, is an error.  `extensions` are
+  ## the registry's contributions (`Globals.extensions`; a test gives the real registry's): asked for, so that no session
+  ## lacks them by accident.
   let st =
     if readOnly:
       openReadOnly(path, fragments, access)
@@ -97,6 +103,7 @@ proc openSession*(
         st.db.scalar(string, "select name from user where id = :id", id = id.get),
       isDefault:
         st.db.scalar(bool, "select is_default from user where id = :id", id = id.get),
+      extensions: extensions,
     )
   except StoreError:
     close(st)
@@ -118,4 +125,12 @@ proc userAndSource*(
 proc openSession*(g: Globals): Session {.raises: [StoreError].} =
   ## The database and the user the global options point at (`userAndSource`; read-only if they say so).
   let (user, source) = userAndSource(g.user)
-  openSession(resolveDbPath(g.dbPath), g.fragments, user, g.access, g.readOnly, source)
+  openSession(
+    resolveDbPath(g.dbPath),
+    g.fragments,
+    user,
+    g.access,
+    g.readOnly,
+    source,
+    extensions = g.extensions,
+  )

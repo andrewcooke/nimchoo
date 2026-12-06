@@ -3,14 +3,16 @@ import nimchoo/core/ids
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/segments/[edit, make, match, shown]
-from nimchoo/registry import allAccess, allFragments
+from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[climbrows, paths, userdata]
 
 let dir = getTempDir() / "nch-test-segments-make"
 
 proc fresh(name: string): Session =
   removeDir(dir / name)
-  openSession(dir / name / "x.db", allFragments, access = allAccess)
+  openSession(
+    dir / name / "x.db", allFragments, access = allAccess, extensions = extensions
+  )
 
 let route = pathOf([(0.0, 0.0), (1000.0, 0.0)], 100.0, slope = 0.05)
 

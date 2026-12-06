@@ -3,14 +3,16 @@ import nimchoo/pkg/library/geo/cells
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/climbs/work
-from nimchoo/registry import allAccess, allFragments
+from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/climbrows
 
 let dir = getTempDir() / "nch-test-gatecells"
 
 proc fresh(name: string): Session =
   removeDir(dir / name)
-  openSession(dir / name / "x.db", allFragments, access = allAccess)
+  openSession(
+    dir / name / "x.db", allFragments, access = allAccess, extensions = extensions
+  )
 
 proc addActivity(s: Session, sha: string): int64 =
   s.db.execute(

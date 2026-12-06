@@ -8,42 +8,43 @@ import ../../registry/subject/sort
 
 {.push raises: [].}
 
-func gainValue(prefix, slot: string): Sql =
-  sqlOf("c.gain_m")
-
-func lengthValue(prefix, slot: string): Sql =
-  sqlOf("s.length_m")
-
-func gradientValue(prefix, slot: string): Sql =
-  sqlOf("c.gradient_pct")
-
-func effortsValue(prefix, slot: string): Sql =
-  sqlOf("(select count(*) from effort e where e.segment_id = s.id)")
-
-func nameValue(prefix, slot: string): Sql =
-  sqlOf("nullif(s.name, '') collate nocase")
-
 const
-  gainKey =
-    SortKey(name: "gain", help: ~"the most first", descending: true, value: gainValue)
+  gainKey = SortKey(
+    name: "gain",
+    help: ~"the most first",
+    descending: true,
+    prefixed: false,
+    sql: sqlOf("c.gain_m"),
+  )
   climbKeys* = @[
     gainKey,
     SortKey(
-      name: "length", help: ~"the longest first", descending: true, value: lengthValue
+      name: "length",
+      help: ~"the longest first",
+      descending: true,
+      prefixed: false,
+      sql: sqlOf("s.length_m"),
     ),
     SortKey(
       name: "gradient",
       help: ~"the steepest first",
       descending: true,
-      value: gradientValue,
+      prefixed: false,
+      sql: sqlOf("c.gradient_pct"),
     ),
     SortKey(
       name: "efforts",
       help: ~"the most ridden first",
       descending: true,
-      value: effortsValue,
+      prefixed: false,
+      sql: sqlOf("(select count(*) from effort e where e.segment_id = s.id)"),
     ),
-    SortKey(name: "name", help: ~"alphabetically", value: nameValue),
+    SortKey(
+      name: "name",
+      help: ~"alphabetically",
+      prefixed: false,
+      sql: sqlOf("nullif(s.name, '') collate nocase"),
+    ),
   ]
   defaultClimbOrder* = @[SortBy(key: gainKey)] ## the biggest first
   climbKeyWords* = climbKeys.mapIt(it.name) ## what completion offers

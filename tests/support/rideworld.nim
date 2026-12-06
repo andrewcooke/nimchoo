@@ -9,7 +9,7 @@ import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/format/fit/load
 import nimchoo/pkg/spine/series/step
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments
+from nimchoo/registry import allAccess, allFragments, extensions
 import ./[choochoo, shims]
 
 let dir = getTempDir() / "nch-test-rides"
@@ -22,7 +22,8 @@ proc world*(
   createDir(dir / name)
   result = (dir / name / "x.db", dir / name / "cache" / "user")
   putEnv("NCH_CACHE", dir / name / "cache")
-  let s = openSession(result.db, allFragments, access = allAccess)
+  let s =
+    openSession(result.db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   var ws: seq[Warning]

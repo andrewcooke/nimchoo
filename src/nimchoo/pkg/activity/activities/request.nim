@@ -12,12 +12,13 @@
 ## handles it.  Pure.
 
 import std/options
+import ../../../core/ids
 import ../../library/time/time
 import ../../library/ui/units
 import ../../resource/db/sqltext
-import ../../registry/subject/[sort, subjects]
+import ../../registry/subject/[sort, subjects, values]
 import ../tags/tag
-import ./[criterion, ranges]
+import ./criterion
 export Among
 
 {.push raises: [].}
@@ -28,15 +29,6 @@ type
     values*: seq[string]
     refers*: Option[Referent]
     none*: bool ## `none` was given: an activity with no value (it is not a text to find)
-
-  Spread* = object
-    ## `--distance`, `--active`: a range, or around that of another activity.
-    case byReference*: bool
-    of false:
-      range*: NumRange
-    of true:
-      refers*: Referent
-      tol*: Tol
 
   PlaceKind* = enum
     plPoint
@@ -67,8 +59,7 @@ type
     ftPaths
     ftTags
     ftContributed
-    ftDistance
-    ftActive
+    ftValue
     ftAfter
     ftBefore
     ftDates
@@ -88,8 +79,8 @@ type
     of ftContributed:
       contributed*: Contributed
         ## an option that another package offers (`--climbs`), as given
-    of ftDistance, ftActive:
-      spread*: Spread ## metres, seconds
+    of ftValue:
+      ranged*: ValueRange ## a value's range option (`--distance`), as given
     of ftAfter, ftBefore:
       at*: UnixTime ## the activity starts at or after (before) this instant
     of ftDates:
@@ -107,8 +98,7 @@ type
     rtPaths
     rtTags
     rtCondition
-    rtDistance
-    rtActive
+    rtValue
     rtGps
     rtAfter
     rtBefore
@@ -132,8 +122,10 @@ type
     of rtCondition:
       condition*: Sql
         ## from the package that offers the criterion: true for the activities that meet it
-    of rtDistance, rtActive:
-      range*: NumRange ## metres, seconds (open: any)
+    of rtValue:
+      figure*: Sql ## the value's SQL
+      slot*: string ## names its ends uniquely in the query
+      range*: NumRange ## in the value's unit
     of rtGps:
       gps*: Gps
     of rtAfter, rtBefore:
@@ -146,8 +138,7 @@ type
 
   Anchor* = object
     ## What an activity that a criterion refers to (the latest, the previous) is, as far as a criterion can use it.
-    distanceM*: Option[float]
-    activeS*: float
+    id*: ActivityId ## (its values are read from it: `subject/values`)
     name*, startPlace*: Option[string] ## none: not recorded
     start*: Option[(float, float)]
       ## where it started (latitude, longitude); none if it has no positions
@@ -239,8 +230,8 @@ func refersTo*(f: Filter, r: Referent): bool =
   case f.kind
   of ftNames, ftStarts:
     f.listed.refers == some(r)
-  of ftDistance, ftActive:
-    f.spread.byReference and f.spread.refers == r
+  of ftValue:
+    f.ranged.spread.byReference and f.ranged.spread.refers == r
   of ftFrom, ftNear:
     f.place.kind == plReferent and f.place.refers == r
   of ftPaths, ftTags, ftContributed, ftAfter, ftBefore, ftDates, ftGps:
@@ -272,7 +263,7 @@ func withoutLatest*(f: Filter): Option[Filter] =
         some(rest)
     else:
       some(f)
-  of ftDistance, ftActive:
+  of ftValue:
     if f.refersTo(rfLatest):
       none(Filter)
     else:

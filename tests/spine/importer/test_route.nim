@@ -5,7 +5,7 @@ import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/route
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 
 func coord(t: int64, lon, lat: float): Coord =
   Coord(t: UnixTime(t), lon: lon, lat: lat)
@@ -105,7 +105,9 @@ suite "route: in the database":
 
   proc store(name: string): Session =
     removeDir(dir / name)
-    openSession(dir / name / "x.db", allFragments, access = allAccess)
+    openSession(
+      dir / name / "x.db", allFragments, access = allAccess, extensions = extensions
+    )
 
   test "SpatiaLite is there: a route can be stored and asked how far it is":
     let s = store("sp")

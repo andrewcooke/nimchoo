@@ -3,14 +3,14 @@ import nimchoo/core/errors
 import nimchoo/pkg/library/geo/cells
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments
+from nimchoo/registry import allAccess, allFragments, extensions
 
 proc readOnlyDb(name: string): Store =
   ## A session that cannot write and has no SpatiaLite: the functions are ours, not its.
   let path = getTempDir() / "nch-test-functions" / name & ".db"
   createDir(parentDir(path))
   removeFile(path)
-  openSession(path, allFragments, access = allAccess).close()
+  openSession(path, allFragments, access = allAccess, extensions = extensions).close()
   openReadOnly(path, allFragments, allAccess)
 
 suite "sql functions: the grid of cells":

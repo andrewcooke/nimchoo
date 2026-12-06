@@ -4,7 +4,7 @@ import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/resource/download/[fetch, handle, sources]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/countries
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[shapefile, shims, zips]
 
 let shapes = [
@@ -71,7 +71,10 @@ proc envOf(net: Net): Env =
 proc fresh(name: string): tuple[st: Session, dir: string] =
   let top = getTempDir() / "nch-test-names" / name
   removeDir(top)
-  (openSession(top / "x.db", allFragments, access = allAccess), top / "data")
+  (
+    openSession(top / "x.db", allFragments, access = allAccess, extensions = extensions),
+    top / "data",
+  )
 
 func cellOf(lon, lat: float): (int, int) =
   (int(floor(lon * cellsPerDegree.float)), int(floor(lat * cellsPerDegree.float)))

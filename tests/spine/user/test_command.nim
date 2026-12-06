@@ -23,13 +23,13 @@ proc edit(db, name: string, args: varargs[string]): int =
   user(db, @["--edit", name] & @args)
 
 proc q(db, sqlText: string, T: typedesc): T =
-  let s = openSession(db, allFragments, access = allAccess)
+  let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   s.db.scalar(T, sqlText)
 
 proc lines(db: string): seq[string] =
-  let s = openSession(db, allFragments, access = allAccess)
+  let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   userLines(s, extensions.get(userHasPoint), 120).mapIt(it.text)
@@ -160,7 +160,7 @@ suite "nch users":
   test "when the default user is destroyed, another becomes the default":
     let db = fresh("defaultgone")
     check user(db, "--add", "bob") == exitOk
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("delete from user where name = 'default'")
     s.close()
     check q(db, "select name from user where is_default = 1", string) == "bob"
@@ -186,7 +186,7 @@ suite "nch users":
   test "the activities of each user are counted":
     let db = fresh("counts")
     check user(db, "--add", "bob") == exitOk
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     for i in 1 .. 1200:
       s.db.execute(
         "insert into file(user_id, name, sha256, imported_epoch) values ((select id from user where name = 'bob'), :name, :sha256, 0)",
@@ -209,7 +209,7 @@ suite "nch users":
   test "the profile goes with the user":
     let db = fresh("cascade")
     check user(db, "--add", "bob", "--fthr", "150") == exitOk
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("delete from user where name = 'bob'")
     s.close()
     check q(db, "select count(*) from user_profile", int) == 0
@@ -230,7 +230,9 @@ suite "nch users":
   test "other commands see a made user":
     let db = fresh("others")
     check user(db, "--add", "bob") == exitOk
-    let s = openSession(db, allFragments, some("bob"), access = allAccess)
+    let s = openSession(
+      db, allFragments, some("bob"), access = allAccess, extensions = extensions
+    )
     defer:
       s.close()
     check s.userName == "bob"
@@ -239,7 +241,9 @@ suite "nch users --delete":
   test "without -y nothing is deleted; with -y the user and everything of theirs go":
     let db = fresh("remove")
     check user(db, "--add", "bob") == exitOk
-    let bob = openSession(db, allFragments, some("bob"), access = allAccess)
+    let bob = openSession(
+      db, allFragments, some("bob"), access = allAccess, extensions = extensions
+    )
     fill(bob, "bobs")
     bob.close()
     check user(db, "--delete", "bob", "--no") == exitFailure

@@ -103,7 +103,7 @@ suite "nch __complete: it changes nothing":
     let cache = top / "cache"
     putEnv("NCH_CACHE", cache)
     let db = top / "x.db"
-    openSession(db, allFragments, access = allAccess).close()
+    openSession(db, allFragments, access = allAccess, extensions = extensions).close()
     let before = readFile(db)
     let g = testGlobals(db, readOnly = true)
     var asked = 0

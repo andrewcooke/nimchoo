@@ -17,7 +17,7 @@ proc world(name: string): string =
   ## A database with two activities, the first of them selected; its path.
   removeDir(dir / name)
   result = dir / name / "x.db"
-  let s = openSession(result, allFragments, access = allAccess)
+  let s = openSession(result, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   for (tag, t) in [("ride", 1530446400), ("run", 1535371200)]:
@@ -42,7 +42,9 @@ proc frame(): CalendarFrame =
 
 suite "activities frame on a calendar":
   test "a mark at the start of each selected activity, and the line that sums them up":
-    let s = openSession(world("marks"), allFragments, access = allAccess)
+    let s = openSession(
+      world("marks"), allFragments, access = allAccess, extensions = extensions
+    )
     defer:
       s.close()
     let made = frame().make(s)
@@ -51,8 +53,12 @@ suite "activities frame on a calendar":
       "match selected" notin made.summary.text
 
   test "every table the frame reads is in its declaration":
-    let s =
-      openSession(world("declared"), allFragments, access = newAllAccess(amEnforce))
+    let s = openSession(
+      world("declared"),
+      allFragments,
+      access = newAllAccess(amEnforce),
+      extensions = extensions,
+    )
     defer:
       s.close()
     startRecording()
@@ -69,14 +75,19 @@ suite "activities: the days under every calendar":
     all[0]
 
   test "the start of every activity of the user, selected or not":
-    let s = openSession(world("background"), allFragments, access = allAccess)
+    let s = openSession(
+      world("background"), allFragments, access = allAccess, extensions = extensions
+    )
     defer:
       s.close()
     check background().make(s) == @[UnixTime(1530446400), UnixTime(1535371200)]
 
   test "every table the background reads is in its declaration":
     let s = openSession(
-      world("background-declared"), allFragments, access = newAllAccess(amEnforce)
+      world("background-declared"),
+      allFragments,
+      access = newAllAccess(amEnforce),
+      extensions = extensions,
     )
     defer:
       s.close()

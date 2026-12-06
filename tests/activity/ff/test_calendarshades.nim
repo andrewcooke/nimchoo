@@ -18,7 +18,9 @@ suite "calendar shades":
     useTestCache()
   test "a curve gives its value at the end of each interval; the impulse, the sum over each":
     let w = world("shades")
-    let s = openSession(w.db, allFragments, access = newAllAccess(amEnforce))
+    let s = openSession(
+      w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
+    )
     defer:
       s.close()
     let shades = extensions.get(calendarShadePoint)
@@ -42,7 +44,9 @@ suite "the shades and frames of one model: what they need":
     useTestCache()
   test "with no FTHR, the one error; with no model selected, a warning, the same for each":
     let w = world("needs", fthr = false)
-    let s = openSession(w.db, allFragments, access = newAllAccess(amEnforce))
+    let s = openSession(
+      w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
+    )
     defer:
       s.close()
     let ivs: seq[Interval] = @[(1535300000'i64, 1535400000'i64)]

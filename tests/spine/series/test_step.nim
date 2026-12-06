@@ -10,7 +10,7 @@ import nimchoo/pkg/format/fit/load
 import nimchoo/pkg/spine/importer/[importer, steps]
 import nimchoo/pkg/spine/series/[step, stored]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[arrays, choochoo, fitbuilder, shims]
 
 const
@@ -27,7 +27,7 @@ proc openDb(name: string): Session =
   createDir(dir)
   let path = dir / name & ".db"
   removeFile(path)
-  openSession(path, allFragments, access = allAccess)
+  openSession(path, allFragments, access = allAccess, extensions = extensions)
 
 proc imp(s: Session, data: seq[byte], ws: var seq[Warning]): ImportResult =
   s.importFile(p, "x.fit", data, ws, @[seriesStep])

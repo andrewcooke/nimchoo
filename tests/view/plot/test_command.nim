@@ -73,7 +73,9 @@ suite "nch plot":
       "after=2018-08-01&before=2018-09-01"
   test "each frame reads only the tables it declares":
     let w = world("plot-tables")
-    let s = openSession(w.db, allFragments, access = newAllAccess(amEnforce))
+    let s = openSession(
+      w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
+    )
     defer:
       s.close()
     let period = periodOf(parseArgs(@[]).params, 1600000000, utc())
@@ -97,7 +99,7 @@ suite "nch plot":
 
   test "the inside of an activity: the page lists the selected ones; the worker makes a frame for one; --file one each":
     let w = world("plot-activity")
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     let id = s.db.scalar(int64, "select id from activity")
     s.close()
     check run(w.db, "activity", "--worker") == exitOk
@@ -138,7 +140,8 @@ suite "nch plot":
       rows(w.cache / "plot-activity-distance.csv")[^1].split(',')[^1].parseFloat
     check abs(device - 11.978) < 0.01
     block:
-      let t = openSession(w.db, allFragments, access = allAccess)
+      let t =
+        openSession(w.db, allFragments, access = allAccess, extensions = extensions)
       t.db.execute("delete from series where reading = 'distance'")
       t.close()
     check run(w.db, "activity", "--file", "--frames", "distance") == exitOk

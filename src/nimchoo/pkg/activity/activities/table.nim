@@ -1,31 +1,30 @@
-## The listing `nch activities` prints: a row for each activity and a last line with the
-## totals.  Pure (the time zone is a parameter, the rows are styled lines), so tests
-## need no database or terminal.  An activity is said the standard way (describe.nim).
+## The listing `nch activities` prints: a row for each activity and a last line with the totals.  Pure (the time zone is a
+## parameter, the rows are styled lines), so tests need no database or terminal.  An activity is said the standard way
+## (describe.nim); its figures are those of the values listed (`subject/values`: those shown unless told otherwise, the
+## distance and the active time, and those the command line used), each written as its quantity says.
 ##
-##     start             sport    distance  active  place / name
-##     2018-03-04 09:12  cycling   102.7km   4h41m  Providencia / Lo Barnechea and back
-##     2018-07-26 17:40  cycling     5.5km  22m05s  Providencia
+##     start            │ sport   │ distance/km │ active │ place / name
+##     2018-03-04 09:12 │ cycling │       102.7 │  4h41m │ Providencia / Lo Barnechea and back
+##     2018-07-26 17:40 │ cycling │         5.5 │ 22m05s │ Providencia
 ##     done: 2 of 1,310 activities, 108.2km, 5h03m
-##
-## `active` is the time the timer ran (as Strava's moving time), not the time from
-## start to finish.  Nothing here is stored: the rows are read from the activities.
 
-import std/[algorithm, math, options, strformat, strutils, tables, times]
-import ../../../core/[globals, markup, ruled]
+import std/[algorithm, math, options, sequtils, strformat, strutils, tables, times]
+import ../../../core/[globals, ids, markup, ruled]
 import ../../library/geo/position
 import ../../library/time/time
-import ../../library/ui/[interval, style, units, vocabulary]
+import ../../library/ui/[style, units, vocabulary]
 import ../../spine/importer/describe
+import ../../registry/subject/values
 export describe, units
 
 {.push raises: [].}
 
 type ListRow* = object
+  id*: ActivityId
   startT*, endT*: UnixTime
   sport*, subSport*: string ## "" if not recorded
-  distanceM*: Option[float]
-  activeS*: float
-    ## worked out from the riding and its breaks (`importer/active`): always known
+  figures*: seq[Option[float]]
+    ## the figures of the values listed (the columns: `values.columnsOf`), in their order; none: not recorded
   path*: string ## where the file was imported from (its name if not known)
   place*: Option[string] ## where it started, as text (none if not known)
   name*: Option[string] ## what it is called (none if nothing)
@@ -49,8 +48,6 @@ func info*(r: ListRow, verbose = false): ActivityInfo =
     endT: r.endT,
     sport: r.sport,
     subSport: r.subSport,
-    distanceM: r.distanceM,
-    activeS: r.activeS,
     place: r.place,
     name: r.name,
     path: r.path,
@@ -60,46 +57,60 @@ func info*(r: ListRow, verbose = false): ActivityInfo =
 func isTransition(r: ListRow): bool =
   r.sport == transition
 
-func zeroDistance(r: ListRow): bool =
-  ## A distance that shows as "0.0" (under 50 m; not "not recorded"): often a stray
+func stray(r: ListRow, v: Value, x: Option[float]): bool =
+  ## A figure under the value's `strayBelow` (a distance that shows as "0.0", an active time under 30 s): often a stray
   ## recording, so the number is marked.  Not for transitions, which are like that.
-  not r.isTransition and r.distanceM.isSome and r.distanceM.get < 50.0
-
-func zeroActive(r: ListRow): bool =
-  ## ... and an active time under 30 s.
-  not r.isTransition and r.activeS < 30.0
+  not r.isTransition and x.isSome and v.strayBelow.isSome and x.get < v.strayBelow.get
 
 proc activityText*(r: ListRow, zone: Timezone): string =
   ## One activity in a sentence, the standard way: "2019-05-21 14:04-14:05 (running)".
   activityLine(info(r), zone)
 
-proc table*(rows: seq[ListRow], zone: Timezone, verbose: bool, room: Room): seq[Line] =
-  ## The header and a line for each row, as a table (`core/ruled.nim`, the last column wrapped to the room; distance and
-  ## active to the right): the start, the sport, the distance, the active time and "place / name" of each activity
-  ## (describe.nim), and if `verbose` the sub-sport after the sport, the tags (each in `tag`), and the path of the file
-  ## last.  No lines at all if there are no rows.
+proc table*(
+    rows: seq[ListRow], columns: seq[Value], zone: Timezone, verbose: bool, room: Room
+): seq[Line] =
+  ## The header and a line for each row, as a table (`core/ruled.nim`, the last column wrapped to the room; the figures to
+  ## the right): the start, the sport, the figure of each value of `columns` (the rows' `figures`), and "place / name" of
+  ## each activity (describe.nim), and if `verbose` the sub-sport after the sport, the tags (each in `tag`), and the path
+  ## of the file last.  No lines at all if there are no rows.
   ##
   ## Styles: a row in the selection is `select` all through (a band, the lines between the columns too); a transition row
-  ## is `hide` all through; "-" (not recorded) is `hide`; a distance or an active time that shows as zero is `warn`.  With
+  ## is `hide` all through; "-" (not recorded) is `hide`; a figure under its value's `strayBelow` is `warn`.  With
   ## `room.marked` (where there is no colour) a row in the selection is also in brackets, `[...]`, as a day of the calendar
   ## is, and every line is one column further in.
   if rows.len == 0:
     return
+  const first = 2 # the first column of the figures (after the start and the sport)
   var header = activityHeadings
+  header.insert(columns.mapIt(heading(it.quantity, it.name)), first)
   if verbose:
     header.add ["tags", "path"]
-  const first = 2 # the distance column; the active time follows (`right` below)
   var cells: seq[seq[Line]]
   var styles: seq[seq[StyleName]]
   for r in rows:
-    let texts = activityCells(info(r, verbose), zone, verbose)
+    doAssert r.figures.len == columns.len
+    var texts = activityCells(info(r, verbose), zone, verbose)
+    var warned: seq[int] # the columns of the figures that are stray
+    for k, v in columns:
+      let x = r.figures[k]
+      texts.insert(
+        x
+          .map(
+            proc(f: float): string =
+              cell(v.quantity, f)
+          )
+          .get(notRecorded),
+        first + k,
+      )
+      if r.stray(v, x):
+        warned.add first + k
     var line: seq[Line]
     for c, text in texts:
       var style = none(StyleName) # (plain; a row in a style of its own has no others)
       if not (r.isTransition or r.selected):
         if text == notRecorded or text == noGps:
           style = some(styleName"hide")
-        elif (c == first and r.zeroDistance) or (c == first + 1 and r.zeroActive):
+        elif c in warned:
           style = some(styleName"warn")
       line.add(
         if style.isSome:
@@ -124,7 +135,10 @@ proc table*(rows: seq[ListRow], zone: Timezone, verbose: bool, room: Room): seq[
       else:
         @[]
     )
-  for l in ruledRows(header, cells, room, right = {2, 3}, rowStyles = styles):
+  var right: set[0 .. 31]
+  for k in 0 ..< columns.len:
+    right.incl first + k
+  for l in ruledRows(header, cells, room, right = right, rowStyles = styles):
     result.add(
       if room.marked:
         bracketed(l.line, l.row >= 0 and rows[l.row].selected)
@@ -146,19 +160,25 @@ func bySport*(sports: openArray[string]): seq[(string, int)] =
         result = cmp(a[0], b[0])
   )
 
-func footerDetail(rows: seq[ListRow]): string =
-  ## ", 2,013.4km, 4d02h12m (13 running, 2 swimming)": the total distance and active time (of those that have them), and how
-  ## many of each sport if there are several (a sport not recorded is "none"); "" for no rows.
+func footerDetail(rows: seq[ListRow], columns: seq[Value]): string =
+  ## ", 2,013.4km, 4d02h12m (13 running, 2 swimming)": the total of each value that has one (`Value.total`: of the rows
+  ## that have the figure), and how many of each sport if there are several (a sport not recorded is "none"); "" for no
+  ## rows.
   if rows.len == 0:
     return ""
-  var metres, seconds = 0.0
+  for k, v in columns:
+    let xs = rows.filterIt(it.figures[k].isSome).mapIt(it.figures[k].get)
+    case v.total
+    of toSum:
+      result.add ", " & total(v.quantity, sum(xs))
+    of toMax:
+      if xs.len > 0:
+        result.add ", " & total(v.quantity, max(xs))
+    of toNone:
+      discard
   var sports: seq[string]
   for r in rows:
-    if r.distanceM.isSome:
-      metres += r.distanceM.get
-    seconds += r.activeS
     sports.add(if r.sport.len > 0: r.sport else: "none")
-  result = fmt", {km(metres)}, {interval(seconds)}"
   let parts = bySport(sports)
   if parts.len > 1:
     var text: seq[string]
@@ -167,7 +187,11 @@ func footerDetail(rows: seq[ListRow]): string =
     result.add fmt" ({text.join("", "")})"
 
 func footerLine*(
-    rows: seq[ListRow], choices = none(int), isSelection = false, marks = false
+    rows: seq[ListRow],
+    columns: seq[Value],
+    choices = none(int),
+    isSelection = false,
+    marks = false,
 ): Line =
   ## The last line (`footer`) as styled spans, after "done: " like the end of an import: "done: 11 of 1,113 activities,
   ## 1,057.9km, 2d10h52m", the count in the selection's style when the rows listed are the selection (`isSelection`:
@@ -180,6 +204,6 @@ func footerLine*(
       "activities",
       isSelection,
       marks,
-      footerDetail(rows),
+      footerDetail(rows, columns),
     )
   )

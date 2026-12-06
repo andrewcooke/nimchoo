@@ -10,7 +10,7 @@ import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/visits
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/altitude/stored
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ./arrays
 
 const metre* = 360.0 / (2.0 * PI * 6_371_008.8)
@@ -29,7 +29,9 @@ func altitude*(x: float): float =
 
 proc fresh*(name: string): Session =
   removeDir(dir / name)
-  openSession(dir / name / "x.db", allFragments, access = allAccess)
+  openSession(
+    dir / name / "x.db", allFragments, access = allAccess, extensions = extensions
+  )
 
 proc addRide*(
     s: Session,

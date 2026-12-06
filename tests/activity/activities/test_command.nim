@@ -1,5 +1,5 @@
 import std/[algorithm, options, os, sequtils, strutils, times, unittest]
-import nimchoo/core/[globals, ids, logfile]
+import nimchoo/core/[extension, globals, ids, logfile]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
@@ -14,6 +14,7 @@ import nimchoo/pkg/activity/tags/[step, tag]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[arrays, climbrows, rooms, styles, testglobals]
 
+let values = activityValues(extensions.get(valuePoint)) ## (as the command has them)
 let dir = getTempDir() / "nch-test-select"
 
 const
@@ -78,7 +79,7 @@ proc world(name: string, together = false): string =
   ## running/trail), lisbon2 (bob, 15 Aug, cycling with no sub-sport).
   removeDir(dir / name)
   result = dir / name / "x.db"
-  let s = openSession(result, allFragments, access = allAccess)
+  let s = openSession(result, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   s.db.execute("insert into user(name) values ('bob')")
@@ -105,7 +106,7 @@ proc world(name: string, together = false): string =
 
 proc tagged(db, name: string, tags: varargs[string]) =
   ## Give the activity of the file `name` these tags.
-  let s = openSession(db, allFragments, access = allAccess)
+  let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   let a = ActivityId(
@@ -129,7 +130,7 @@ proc save(db: string, args: varargs[string]): int =
 
 proc chosen(db: string): seq[string] =
   ## The tags of the selected activities of the default user.
-  let s = openSession(db, allFragments, access = allAccess)
+  let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   result = s.db.query(
@@ -161,7 +162,7 @@ suite "list: the command":
 
   test "--gps and --no-gps: with and without positions":
     let db = world("gps")
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     s.db.putTrack(
       s.db.scalar(
         int64,
@@ -199,7 +200,9 @@ suite "list: the command":
     check chosen(db) == @["lisbon1", "paris"] # (not bob's lisbon2)
     check listCommand.run(testGlobals(db, user = "bob"), @["--all", "--select"]) ==
       exitOk
-    let b = openSession(db, allFragments, some("bob"), access = allAccess)
+    let b = openSession(
+      db, allFragments, some("bob"), access = allAccess, extensions = extensions
+    )
     defer:
       b.close()
     check b.db.scalar(
@@ -306,7 +309,7 @@ suite "list: the command":
 
   proc setNumbers(db, tag: string, distanceM, activeS: string) =
     ## Give the activity of the file `tag` its distance (NULL: "null") and active time (its riding, with no breaks).
-    let st = openSession(db, allFragments, access = allAccess)
+    let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
     st.db.execute(
@@ -441,7 +444,7 @@ suite "list: the command":
     check chosen(db) == @["lisbon1", "lisbon2"]
     discard save(db, "--tags", "sport:running*") # paris
     check chosen(db) == @["paris"]
-    let st = openSession(db, allFragments, access = allAccess)
+    let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     st.db.execute(
       "update activity set start_point = null where file_id = (select id from file where name = 'lisbon2')"
     )
@@ -472,11 +475,12 @@ suite "list: the command":
   test "the line says which one it used":
     let db = numbered("previous7")
     discard save(db, "--first", "1")
-    let st = openSession(db, allFragments, access = allAccess)
+    let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
-    let r =
-      listActivities(st, parseArgs(@["--names", "previous"], utc()).params, utc(), 120)
+    let r = listActivities(
+      st, parseArgs(@["--names", "previous"], utc(), values = values).params, utc(), 120
+    )
     check r.lines.texts[0].startsWith("previous: 2018-08-27 12:00-") and
       r.lines.texts[0].contains(" (running)")
   test "--near takes part in finding latest, as every criterion that does not use it":
@@ -525,7 +529,7 @@ suite "list: the command":
 
   test "--from a place by its name: a landmark, or a place the names were loaded for; one that is not there is an error":
     let db = world("nearplace", true)
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     addLandmark(s, "Alfama", -9.13, 38.73, 500.0)
     s.close()
     discard save(db, "--from", "alfama", "--radius", "5km")
@@ -536,7 +540,7 @@ suite "list: the command":
 
   test "a place's name means the first of the places it may mean near which the search finds something":
     let db = world("placechoice", true)
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("insert into country(iso, name, geoname_id) values ('XX', 'X', 1)")
     for (id, name, pop, lon, lat) in [
       (1, "Gare", 9000, 2.35, 48.85), # where paris starts, the biggest
@@ -593,7 +597,7 @@ suite "list: the command":
 
   test "near across the date line":
     let db = world("dateline")
-    let st = openSession(db, allFragments, access = allAccess)
+    let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     addActivity(
       st,
       st.userId,
@@ -637,7 +641,7 @@ suite "list: the command":
     let db = world("latest", true)
     discard save(db, "--from", "latest", "--radius", "50km")
     check chosen(db) == @["paris"] # (the latest is in Paris)
-    let st = openSession(db, allFragments, access = allAccess)
+    let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     st.db.execute(
       "update activity set start_point = null where file_id = (select id from file where name = 'lisbon2')"
     )
@@ -667,7 +671,7 @@ suite "list: the command":
     let db = world("cascade", true)
     discard save(db, "--all")
     check chosen(db).len == 3
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("delete from file where name = 'lisbon2'")
     s.close()
     check chosen(db) == @["lisbon1", "paris"]
@@ -676,10 +680,10 @@ suite "list: what is shown":
   proc shown(
       db: string, args: varargs[string]
   ): tuple[lines: seq[Line], saved: Option[int]] =
-    let st = openSession(db, allFragments, access = allAccess)
+    let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
-    let p = parseArgs(@args, utc())
+    let p = parseArgs(@args, utc(), values = values)
     doAssert p.problem == "", p.problem
     listActivities(st, p.params, utc(), 120)
 
@@ -693,6 +697,23 @@ suite "list: what is shown":
     check r.lines.texts[3] == "2018-08-27 12:00 │ running │        12.3 │  1h01m"
     check r.lines.texts[^1] ==
       "done: 2 of 2 activities, 24.7km, 2h02m (1 cycling, 1 running)"
+
+  test "a value used to filter or sort is a column, with its total; one not used is not":
+    let db = world("columns")
+    check "elapsed" notin shown(db, "--all").lines.texts[0]
+    let sorted = shown(db, "--all", "--sort", "elapsed").lines.texts
+    check sorted[0] ==
+      "start            │ sport   │ distance/km │ active │ elapsed │ place / name"
+    check sorted[2] ==
+      "2018-07-01 12:00 │ cycling │        12.3 │  1h01m │   1h01m"
+    check sorted[^1] ==
+      "done: 2 of 2 activities, 24.7km, 2h02m, 2h02m (1 cycling, 1 running)"
+    check shown(db, "--elapsed", "1h-").lines.texts[0] == sorted[0]
+
+  test "any value can be measured against latest or previous":
+    let db = world("values-latest")
+    let r = shown(db, "--elapsed", "latest~1%").lines.texts
+    check r[0].startsWith("latest: 2018-08-27") and r[^1].startsWith("done: 2 of 2")
 
   test "the select style marks what is in the selection after the command, whatever is listed":
     let db = world("yellow")
@@ -709,10 +730,10 @@ suite "list: what is shown":
     check shown(db, "--tags", "sport:cycling*").lines.blueRows ==
       @[true] # (it is selected)
     check "match selected" notin shown(db, "--tags", "sport:cycling*").lines.texts[^1]
-    let st = openSession(db, allFragments, access = allAccess)
+    let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
-    let p = parseArgs(@[], utc())
+    let p = parseArgs(@[], utc(), values = values)
     check showSelection(st, false, defaultActivityOrder, utc(), 120).blueRows ==
       @[true] # the selection: all are
     check shown(db, "--all", "--select").lines.blueRows ==
@@ -756,7 +777,7 @@ suite "list: what is shown":
     check r.lines.texts[^1].startsWith("done: 1 of ")
     check "selected" notin r.lines.texts[^1] and "saved" notin r.lines.texts[^1]
     check r.lines[^1].anyIt(styleOf(it) == "select" and it.text == "1")
-    let st = openSession(db, allFragments, access = allAccess)
+    let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
     let again = showSelection(st, false, defaultActivityOrder, utc(), 120)
@@ -767,7 +788,7 @@ suite "list: what is shown":
   test "--sort: the first of the order is printed last; --select keeps the order with the selection":
     let db = world("sorted", true)
     block:
-      let s = openSession(db, allFragments, access = allAccess)
+      let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
       defer:
         s.close()
       s.db.execute("update activity set distance_m = 1000.0 * id")
@@ -800,7 +821,7 @@ suite "list: what is shown":
   test "--first and --last are the ends of the order: of --sort, else the newest first":
     let db = world("sortedends", true)
     block:
-      let s = openSession(db, allFragments, access = allAccess)
+      let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
       defer:
         s.close()
       s.db.execute("update activity set distance_m = 1000.0 * id")
@@ -819,13 +840,13 @@ suite "list: what is shown":
 
   test "--sort: a key that is none is a usage error":
     for args in [@["--sort", "speed"], @["--sort", "tag"], @["--sort"]]:
-      check parseArgs(args, utc()).problem.len > 0
+      check parseArgs(args, utc(), values = values).problem.len > 0
     check "'speed' is not a key to sort by" in
-      parseArgs(@["--sort", "speed"], utc()).problem
+      parseArgs(@["--sort", "speed"], utc(), values = values).problem
 
   test "an empty selection, and a list with nothing in it":
     let db = world("shownempty")
-    let st = openSession(db, allFragments, access = allAccess)
+    let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
     check showSelection(st, false, defaultActivityOrder, utc(), 120).texts[0].startsWith(
@@ -843,7 +864,7 @@ suite "list: what is shown":
 
   test "-v says where it started and what it is called: the stored text":
     let db = world("verbose-place")
-    let st = openSession(db, allFragments, access = allAccess)
+    let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     st.db.execute(
       """update activity set start_place = 'Lisbon', name = 'Sintra and back'
       where file_id in (select id from file where name = 'lisbon1')"""
@@ -861,7 +882,7 @@ suite "list: what is shown":
 
   test "-v says no GPS where the place and name would be, for an activity with no start; the sub-sport follows the sport":
     let db = world("verbose-noplace")
-    let st = openSession(db, allFragments, access = allAccess)
+    let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     st.db.execute(
       "update activity set start_point = null where file_id in (select id from file where name = 'paris')"
     )
@@ -889,7 +910,7 @@ suite "list: what is shown":
 
 proc named(db: string) =
   ## lisbon1: "São Pedro and back" from Lisboa; lisbon2 (bob): "São Pedro and back" from Almada; paris: no name, no start.
-  let s = openSession(db, allFragments, access = allAccess)
+  let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   s.db.execute(
@@ -918,7 +939,7 @@ suite "list: --names and --starts":
   test "a whole number that no name holds is the number of an activity":
     let db = world("names-number", true)
     named(db)
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     let paris = s.db.scalar(
       int64,
       "select a.id from activity a join file f on f.id = a.file_id where f.name = 'paris'",
@@ -950,7 +971,7 @@ suite "list: --names and --starts":
     check chosen(db) == @["paris"]
     discard save(db, "--starts", "none")
     check chosen(db) == @["paris"]
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("update activity set name = '' where name is null")
     s.close()
     discard save(db, "--names", "none")
@@ -974,7 +995,7 @@ suite "list: --names and --starts":
   test "a quote in a name is a character: found, found whole by previous, and a hostile text is only text":
     let db = world("quotes", true)
     named(db)
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute(
       """update activity set name = 'O''Higgins Park', start_place = 'Providencia'
       where file_id in (select id from file where name = 'lisbon1')"""
@@ -987,17 +1008,18 @@ suite "list: --names and --starts":
     check chosen(db) == @["lisbon1"]
     discard save(db, "--names", "x'; drop table activity; --")
     check chosen(db).len == 0
-    let after = openSession(db, allFragments, access = allAccess)
+    let after =
+      openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       after.close()
     check after.db.scalar(int, "select count(*) from activity") == 3
   test "-v shows the start place and the name":
     let db = world("shownnames", true)
     named(db)
-    let st = openSession(db, allFragments, access = allAccess)
+    let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
-    let p = parseArgs(@["-v", "--all"], utc())
+    let p = parseArgs(@["-v", "--all"], utc(), values = values)
     let rows = listActivities(st, p.params, utc(), 120).lines.texts
     check rows[0].contains("place / name") and rows[0].endsWith("path")
     check rows[2].contains("Lisboa") and rows[2].contains("São Pedro and back")
@@ -1008,7 +1030,7 @@ suite "list: --names and --starts":
 
 suite "list: --paths":
   proc seen(db, tag, path: string) =
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
     s.db.execute(
@@ -1047,10 +1069,12 @@ suite "list: --paths":
   test "-v has a path column, last":
     let db = world("pathcolumn")
     seen(db, "lisbon1", "/x/bike/a.fit")
-    let st = openSession(db, allFragments, access = allAccess)
+    let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
-    let rows = listActivities(st, parseArgs(@["-v", "--all"], utc()).params, utc(), 120).lines.texts
+    let rows = listActivities(
+      st, parseArgs(@["-v", "--all"], utc(), values = values).params, utc(), 120
+    ).lines.texts
     check rows[0].endsWith("path") and rows[2].endsWith("/x/bike/a.fit")
 
 suite "list: --invert":
@@ -1092,7 +1116,7 @@ suite "list: --climbs":
   proc climbs(db: string) =
     ## Two climbs called Sintra (200 m and 100 m) and one called Cabo da Roca; lisbon1 rode Sintra₁ and Cabo da Roca,
     ## lisbon2 (bob's) rode Sintra₂, paris rode nothing.
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
     for (name, gain) in [("Sintra", 200.0), ("Sintra", 100.0), ("Cabo da Roca", 50.0)]:
@@ -1131,7 +1155,7 @@ suite "list: --climbs":
   test "retired climbs are found too; it combines with the others; --invert gives the rides that did not":
     let db = world("climbretired", true)
     climbs(db)
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("update segment set retired = 1 where id = 1")
     s.close()
     discard save(db, "--climbs", "sintra₁")
@@ -1150,12 +1174,13 @@ suite "list: --climbs":
 suite "nch activities --rename":
   test "it forgets the names of the activities and makes them again (offline here: they are left for the next import)":
     let db = world("rename", true)
-    let s = openSession(db, allFragments, access = allAccess)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("update activity set name = 'Old name', start_place = 'Old place'")
     s.close()
     let g = testGlobals(db)
     check listCommand.run(g, @["--all", "--rename"]) == exitOk
-    let after = openSession(db, allFragments, access = allAccess)
+    let after =
+      openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       after.close()
     check after.db.scalar(int, "select count(*) from activity where name = 'Old name'") ==

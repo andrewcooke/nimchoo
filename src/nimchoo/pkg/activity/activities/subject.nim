@@ -6,7 +6,7 @@ import std/[options, times]
 import ../../../core/[errors, extension, markup]
 import ../../library/time/time
 import ../../resource/db/[sqltext, statement]
-import ../../spine/importer/[active, describe]
+import ../../spine/importer/describe
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../registry/subject/subjects
@@ -19,12 +19,11 @@ proc pickActivities*(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
   ## The selected activities in the selection's order (`--sort`, kept with it; else the newest first), each said the
   ## standard way (`importer/describe`: when it started and ended, the sport, where).
   let zone = local()
-  for (id, startEpoch, endEpoch, sport, distance, active, place, name) in st.db.query(
-    (int64, int64, int64, string, Option[float], float, Option[string], Option[string]),
+  for (id, startEpoch, endEpoch, sport, place, name) in st.db.query(
+    (int64, int64, int64, string, Option[string], Option[string]),
     sqlOf(
-      "select a.id, a.start_epoch, a.end_epoch, " & sportSql() & ", a.distance_m, " &
-        activeSql() &
-        ", nullif(a.start_place, ''), nullif(a.name, '') from activity a where a.id in "
+      "select a.id, a.start_epoch, a.end_epoch, " & sportSql() &
+        ", nullif(a.start_place, ''), nullif(a.name, '') from activity a join file f on f.id = a.file_id where a.id in "
     ) & selectedSql(st.userId) & sqlOf(" order by ") &
       activityOrderSql(keptActivityOrder(st)),
   ):
@@ -34,8 +33,6 @@ proc pickActivities*(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
       endT: UnixTime(endEpoch),
       sport: s,
       subSport: subSport,
-      distanceM: distance,
-      activeS: active,
       place: place,
       name: name,
     )

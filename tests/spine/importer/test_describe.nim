@@ -12,8 +12,6 @@ func ride(
     endT: UnixTime(1597384860 + 6120),
     sport: "cycling",
     subSport: "road",
-    distanceM: some(36700.0),
-    activeS: 6060.0,
     place: place,
     name: name,
     path: path,
@@ -32,14 +30,11 @@ suite "importer: saying an activity":
     check activityLine(a, zone)[0 .. 23] == "2020-08-14 23:30-00:10+1"
     a.endT = UnixTime(1597450200 + 2 * 86400)
     check activityLine(a, zone)[0 .. 23] == "2020-08-14 23:30-00:10+3"
-  test "the cells, to be lined up":
+  test "the cells, to be lined up (a listing puts its figures after the sport)":
     check activityCells(ride(), zone, false) ==
-      @[
-        "2020-08-14 06:01", "cycling", "36.7", "1h41m",
-        "Providencia / Lo Barnechea and back",
-      ]
+      @["2020-08-14 06:01", "cycling", "Providencia / Lo Barnechea and back"]
     check activityCells(ride(), zone, true)[1] == "cycling/road" and
-      activityCells(ride(), zone, true).len == 6
+      activityCells(ride(), zone, true).len == 4
   test "place and name, whichever there are; nothing to say leaves the line short":
     check whereText(some("Providencia"), none(string)) == "Providencia"
     check whereText(none(string), some("around Recoleta")) == "around Recoleta"

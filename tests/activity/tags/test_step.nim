@@ -7,7 +7,7 @@ import nimchoo/pkg/format/fit/load
 import nimchoo/pkg/spine/importer/[importer, steps]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/tags/[step, tag]
-from nimchoo/registry import allAccess, allFragments
+from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[choochoo, shims]
 
 const
@@ -33,7 +33,9 @@ suite "tags: the sport as a tag":
   test "an import with labels gives their tags too, and warns of one that cannot be a tag":
     removeDir(dir / "labels")
     createDir(dir / "labels")
-    let s = openSession(dir / "labels" / "x.db", allFragments, access = allAccess)
+    let s = openSession(
+      dir / "labels" / "x.db", allFragments, access = allAccess, extensions = extensions
+    )
     defer:
       s.close()
     var ws: seq[Warning]
@@ -50,7 +52,9 @@ suite "tags: the sport as a tag":
   test "an import gives a ride its sport as a tag":
     removeDir(dir)
     createDir(dir)
-    let s = openSession(dir / "x.db", allFragments, access = allAccess)
+    let s = openSession(
+      dir / "x.db", allFragments, access = allAccess, extensions = extensions
+    )
     defer:
       s.close()
     var ws: seq[Warning]

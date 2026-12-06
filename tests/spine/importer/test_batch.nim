@@ -8,7 +8,7 @@ import nimchoo/pkg/format/fit/[default, model]
 import nimchoo/pkg/spine/importer/[batch, readers]
 import nimchoo/pkg/spine/importer/command as importCommand
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[fitbuilder, shims, testglobals]
 
 proc importCmd(g: Globals, args: seq[string]): int =
@@ -43,7 +43,7 @@ proc fresh(name: string): string =
   createDir(result)
 
 proc open(path: string): Session =
-  openSession(path, allFragments, access = allAccess)
+  openSession(path, allFragments, access = allAccess, extensions = extensions)
 
 proc count(s: Session, table: string): int =
   s.db.scalar(int, "select count(*) from " & table)

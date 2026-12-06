@@ -3,7 +3,7 @@ import nimchoo/core/ids
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/tags/[sport, tag]
-from nimchoo/registry import allAccess, allFragments
+from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/userdata
 
 let dir = getTempDir() / "nch-test-tags-sport"
@@ -18,7 +18,9 @@ suite "tags: an activity's sport":
   test "the sport is the sport: tag, as given; the first of several; none, nothing; another tag is not one":
     removeDir(dir)
     createDir(dir)
-    let s = openSession(dir / "x.db", allFragments, access = allAccess)
+    let s = openSession(
+      dir / "x.db", allFragments, access = allAccess, extensions = extensions
+    )
     defer:
       s.close()
     for name in ["none", "one", "two", "case", "other"]:

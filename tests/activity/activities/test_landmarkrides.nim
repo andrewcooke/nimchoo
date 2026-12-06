@@ -4,14 +4,14 @@ import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/[landmarks, rides]
 import nimchoo/pkg/reference/names/command as landmarksCommand
-from nimchoo/registry import allAccess, allFragments
+from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[rideworld, testglobals]
 
 suite "landmarks and the rides: return and --rename":
   test "the point of return of the one selected ride; none for no selection, or two":
     let w = world("return", fthr = false)
     let g = testGlobals(w.db)
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
     let r = selectedReturn(g, s)
@@ -23,13 +23,15 @@ suite "landmarks and the rides: return and --rename":
     let w = world("returnrename", fthr = false)
     let g = testGlobals(w.db)
     block:
-      let s = openSession(w.db, allFragments, access = allAccess)
+      let s =
+        openSession(w.db, allFragments, access = allAccess, extensions = extensions)
       s.db.execute("update activity set name = 'Old name'")
       s.close()
     check landmarksCommand.run(g, @["--add", "Curva 14", "--at", "return", "--rename"]) ==
       exitOk
     block:
-      let s = openSession(w.db, allFragments, access = allAccess)
+      let s =
+        openSession(w.db, allFragments, access = allAccess, extensions = extensions)
       defer:
         s.close()
       check findLandmark(s.store, "Curva 14").isSome
@@ -38,7 +40,7 @@ suite "landmarks and the rides: return and --rename":
       s.db.execute("delete from activity_selection")
     check landmarksCommand.run(g, @["--add", "Curva 15", "--at", "return"]) ==
       exitFailure
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
     check findLandmark(s.store, "Curva 15").isNone
@@ -47,11 +49,12 @@ suite "landmarks and the rides: return and --rename":
     let g = testGlobals(w.db)
     check landmarksCommand.run(g, @["--add", "Curva 14", "--at", "return"]) == exitOk
     block:
-      let s = openSession(w.db, allFragments, access = allAccess)
+      let s =
+        openSession(w.db, allFragments, access = allAccess, extensions = extensions)
       s.db.execute("update activity set name = 'Curva 14 and back'")
       s.close()
     check landmarksCommand.run(g, @["--delete", "Curva 14", "--rename", "-y"]) == exitOk
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
     check findLandmark(s.store, "Curva 14").isNone

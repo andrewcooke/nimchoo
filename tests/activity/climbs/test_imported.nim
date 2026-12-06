@@ -12,7 +12,9 @@ let dir = getTempDir() / "nch-test-climbs-imported"
 
 proc fresh(name: string): Session =
   removeDir(dir / name)
-  openSession(dir / name / "x.db", allFragments, access = allAccess)
+  openSession(
+    dir / name / "x.db", allFragments, access = allAccess, extensions = extensions
+  )
 
 proc addActivity(s: Session, sha: string): int64 =
   s.db.execute(

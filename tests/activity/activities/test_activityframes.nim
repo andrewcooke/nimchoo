@@ -1,7 +1,6 @@
 import std/[math, options, sequtils, unittest]
 import nimchoo/core/[extension, ids]
 import nimchoo/pkg/library/readings/readings
-import nimchoo/pkg/library/ride/stretch
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
@@ -49,7 +48,7 @@ suite "activity: the frames of one activity":
 suite "activity: cadence, and a run's steps":
   test "a ride's cadence is in rpm and it has no steps; a run's is drawn only as steps, twice as many":
     let w = world("activity-steps", ride = "2018-03-04-qdp.fit") # (one with cadence)
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
       useTestCache()
@@ -85,7 +84,7 @@ suite "activity: cadence, and a run's steps":
 
   test "a walk's cadence is steps too":
     let w = world("activity-walk-steps", ride = "2018-03-04-qdp.fit")
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
       useTestCache()

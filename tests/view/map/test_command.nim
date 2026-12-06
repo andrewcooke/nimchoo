@@ -7,7 +7,7 @@ import nimchoo/pkg/resource/cache/cache
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/view/map/command as mapCommand
-from nimchoo/registry import allAccess, allFragments, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[env, testframes, testglobals]
 
 let dir = getTempDir() / "nch-test-map"
@@ -17,7 +17,8 @@ proc world(name: string, selected = 2): tuple[db, cache: string] =
   removeDir(dir / name)
   result = (dir / name / "x.db", dir / name / "cache" / "user")
   putEnv("NCH_CACHE", dir / name / "cache")
-  let s = openSession(result.db, allFragments, access = allAccess)
+  let s =
+    openSession(result.db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
   for i in 1 .. selected:
@@ -84,7 +85,7 @@ suite "map: the command, with frames of its own":
     check run(w.db, "things", "--file") == exitOk
     let path = w.cache / "map-things-alpha.geojson"
     setLastModificationTime(path, fromUnix(1_000_000_000))
-    let s = openSession(w.db, allFragments, access = allAccess)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("delete from activity_selection where activity_id = 1")
     s.close()
     check run(w.db, "things", "--file") == exitOk
