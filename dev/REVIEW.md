@@ -14,6 +14,9 @@ colours and scripts in frames, a closed list of an activity's values in `activit
 followed from where it is used.  The plan: make the wiring visible; a neutral ride below the importer; a point for an
 activity's values, with the summary's statistics; segments; then, if wanted, power, an ASCII plot and GPX.
 
+**The plan is on hold** while splitting packages along their kinds is settled: `kind-splitting.md`, then a critical
+review of it.
+
 # Appendix E: the whole system after the parser's modes (the fifth review, 2026-11-30)
 
 Scope.  TODO.md item 2: a whole-system review at a milestone, before the summary's part A.  Since the fourth (2026-11-20,

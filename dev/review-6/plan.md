@@ -1,5 +1,9 @@
 # The plan for the next iteration (2026-12-06)
 
+**On hold** (the author, 2026-12-06): splitting packages along their kinds is to be settled first
+(`kind-splitting.md`, then a critical review of it).  The plan is revised afterwards: some of its steps (2a, 2b to 2d,
+4a, question 4) are splits of that kind, and the roles of step 1 depend on the outcome.
+
 Drawn from the sixth review's notes (`structure-review.md`, the author's questions; `structure-kinds.md`, the
 classification; `structure-critique.md`, the critical review; `redesign.md` and `redesign-critique.md`, the redesign from
 zero and its opposition) and from TODO.md.  A proposal: each step is discussed and approved before it starts.
