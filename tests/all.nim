@@ -7,13 +7,15 @@ import ./[test_completion, test_head, test_introspect, test_settings, test_struc
 import
   ./activity/activities/[
     test_activityframes, test_cadence, test_calendarframe, test_command, test_criteria,
-    test_delete, test_landmarkrides, test_mapfeatures, test_mapframes, test_plotframes,
-    test_ranges, test_table,
+    test_delete, test_landmarkrides, test_mapfeatures, test_mapframes, test_ranges,
+    test_table,
   ]
 import ./activity/activities/test_completion as sportCompletion
 import
-  ./activity/altitude/
-    [test_blend, test_ensure, test_fill, test_profile, test_stored, test_terraintiles]
+  ./activity/altitude/[
+    test_blend, test_ensure, test_fill, test_plotframe, test_profile, test_stored,
+    test_terraintiles,
+  ]
 import
   ./activity/climbs/[
     test_attempts, test_calendarframe, test_chosen, test_command, test_criterion,
@@ -28,7 +30,10 @@ import ./activity/climbs/test_mapfeatures as climbsMapFeatures
 import ./activity/climbs/test_mapframes as climbsMapFrames
 import ./activity/climbs/test_params as climbsParams
 import
-  ./activity/ff/[test_calc, test_calendarshades, test_curve, test_impulses, test_stats]
+  ./activity/ff/[
+    test_calc, test_calendarshades, test_curve, test_impulses, test_selectedimpulse,
+    test_stats,
+  ]
 import ./activity/ff/test_completion as ffCompletion
 import ./activity/ff/test_params as ffParamsTest
 import
@@ -126,6 +131,7 @@ import ./view/calendar/test_frames as calendarFrames
 import ./view/map/[test_command, test_geojson, test_page, test_params, test_web]
 import ./view/map/test_registry as mapRegistry
 import ./view/plot/test_command as plotCommandTest
+import ./view/plot/test_frames as plotFramesTest
 import ./view/plot/test_params as plotParamsTest
 import ./view/summary/[test_blocks, test_layout]
 import ./view/summary/test_command as summaryCommand

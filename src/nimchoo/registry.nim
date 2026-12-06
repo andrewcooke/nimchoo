@@ -130,10 +130,10 @@ other views (`climbs`, `map`, `calendar`) take the selection.
   `map/frames` with the style of each.
 * **A calendar frame** (`calendarframe.nim`): the days of the selected activities and the line that sums them up, offered to
   `calendar/frames`.
-* **A plot frame** (`plotframes.nim`): the impulse of the selected activities each day (by the first selected model),
-  offered to `plot/frames`.
 * **The inside of an activity** (`activityframes.nim`): a second subject, `activity`, whose things are the selected
-  activities one by one, and its frames on the axis of one activity: the altitude (`altitude`), and each other reading (`series`).
+  activities one by one, with where a line over its time breaks (its gaps: the breaks over time), and its frames on the axis
+  of one activity: each reading the device recorded (`series`), and the breaks.  Other packages present what they know
+  of activities themselves: `altitude` the altitude, `ff` the impulse (a frame of the plot, a shade of the calendar).
 * **A section of the summary** (`summarysection.nim`): the ride (its times, speed and tags), offered to `summary/sections`;
   the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
 * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).""",
@@ -163,7 +163,9 @@ device's: neither gets it in the type of the ride's.
   The blend is done when the altitude is read, so σ can change without rewriting anything.
 * **What is done to the heights** (the GMTED2010 terms ask that modifications be described): they are interpolated
   bilinearly to each position, put on even steps of distance, smoothed by a Gaussian of σ = 100 m and added to the
-  device's altitude (a ride without one takes the smoothed heights).  NOTICE has the tiles' attribution.""",
+  device's altitude (a ride without one takes the smoothed heights).  NOTICE has the tiles' attribution.
+* **The plot of an activity** (`plotframe.nim`): the altitude, a frame of the subject `activity` (`plot/frames`), with
+  the device's and the terrain's faint beside it.""",
       path: "src/nimchoo/pkg/activity/altitude/",
       kind: pgkActivity,
     ),
@@ -217,7 +219,9 @@ section it replaced, is kept but not contributed (the author, 2026-12-03, in cas
 * **The models selection** (`model_selection`) is a subject's, called `ff` in the views (`subject.nim`; the steps of
   `subject/steps`, `--names` its criteria): `nch plot ff` draws the fitness, fatigue and form of each selected model
   (`plotframes.nim`; the curves are `curve.nim`, their latest values `stats.nim`), and `nch calendar --shade fitness`
-  (or fatigue, form) shades the days by the first selected model's (`calendarshades.nim`).  The built-in models are selected for every user from the start (a
+  (or fatigue, form) shades the days by the first selected model's (`calendarshades.nim`).  For the activities' views
+  it offers the impulse of the selected activities, by the first selected model (`selectedimpulse.nim`): a frame of
+  `nch plot activities`, a bar a day, and the shade `nch calendar --shade impulse`.  The built-in models are selected for every user from the start (a
   trigger on `user`, and the seed).
 * **The impulses**: an activity's is worked out from its heart rate with a model and the user's FTHR, one lump for each
   stretch of riding (the importer's `readStretches`), at its centre (`calc` is the arithmetic, pure; `impulses` stores them in

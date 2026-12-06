@@ -142,7 +142,7 @@ as points are checked by name.
 
 ## The order of the work
 
-1. **3b**: each activity package presents its own data.  The frames move to their packages (`ff` the impulse frame and
+1. **3b** (done 2026-12-06): each activity package presents its own data.  The frames move to their packages (`ff` the impulse frame and
    shade, `altitude` the altitude frame, the readings' frames to `series` or the package that shows them), contributed
    by subject name; `activities` stops depending on `altitude` and `ff`.  With it, the check of subject names.
 2. **Values, per ride**: the point in `subject`; `activities` declares distance, active and elapsed from it, and its

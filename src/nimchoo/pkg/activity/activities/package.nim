@@ -22,10 +22,10 @@
 ##   `map/frames` with the style of each.
 ## * **A calendar frame** (`calendarframe.nim`): the days of the selected activities and the line that sums them up, offered to
 ##   `calendar/frames`.
-## * **A plot frame** (`plotframes.nim`): the impulse of the selected activities each day (by the first selected model),
-##   offered to `plot/frames`.
 ## * **The inside of an activity** (`activityframes.nim`): a second subject, `activity`, whose things are the selected
-##   activities one by one, and its frames on the axis of one activity: the altitude (`altitude`), and each other reading (`series`).
+##   activities one by one, with where a line over its time breaks (its gaps: the breaks over time), and its frames on the axis
+##   of one activity: each reading the device recorded (`series`), and the breaks.  Other packages present what they know
+##   of activities themselves: `altitude` the altitude, `ff` the impulse (a frame of the plot, a shade of the calendar).
 ## * **A section of the summary** (`summarysection.nim`): the ride (its times, speed and tags), offered to `summary/sections`;
 ##   the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
 ## * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).
@@ -34,7 +34,7 @@ import ../../../core/[extension, manifest]
 import
   ./[
     activityframes, calendarframe, command, criterion, landmarkrides, mapframes,
-    plotframes, subject, summarysection,
+    subject, summarysection,
   ]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
@@ -42,17 +42,15 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     subject.contribution(),
     calendarframe.contribution(),
     calendarframe.days(),
-    calendarframe.shade(),
     summarysection.contribution(),
     landmarkrides.contribution(),
-  ] & mapframes.contributions() & plotframes.contributions() &
-    activityframes.contributions()
+  ] & mapframes.contributions() & activityframes.contributions()
 
 const package* = Package(
   depends: @[
-    "altitude", "args", "bundle", "cache", "calendar", "db", "ff", "fold", "geo",
-    "importer", "lookup", "map", "names", "near", "plot", "readings", "ride",
-    "selection", "series", "subject", "summary", "tags", "time", "ui", "user",
+    "args", "bundle", "cache", "calendar", "db", "fold", "geo", "importer", "lookup",
+    "map", "names", "near", "plot", "readings", "ride", "selection", "series",
+    "subject", "summary", "tags", "time", "ui", "user",
   ],
   commands: @[
     CommandDecl(

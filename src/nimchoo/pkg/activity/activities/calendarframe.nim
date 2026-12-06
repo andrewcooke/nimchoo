@@ -1,17 +1,14 @@
 ## The frame of the activities on a calendar (`calendar/frames`): the days of the selected activities, and the line that sums
 ## them up, as `nch activities` ends its listing; the days drawn under every calendar (`calendar/days`): the days any of
-## the user's activities started on; and a shade (`calendar/shades`): the impulse of the selected activities each day, by
-## the first selected model (as on the plot: `plotframes.selectedImpulses`).
+## the user's activities started on.
 
 import std/[options, sequtils, strformat]
 import ../../../core/[errors, extension]
 import ../../library/time/time
 import ../../resource/db/statement
 import ../../spine/user/session
-import ../../registry/subject/subjects
-import ../ff/impulses
 import ../../view/calendar/frames
-import ./[plotframes, rows, sorting, table]
+import ./[rows, sorting, table]
 
 {.push raises: [].}
 
@@ -53,37 +50,5 @@ proc contribution*(): Contribution =
       readsSelection: true,
       tables: @["activity", "file", "activity_selection", "activity_tag", "ride_break"],
       make: makeCalendar,
-    ),
-  )
-
-proc makeImpulseShade(
-    st: Session, intervals: seq[Interval]
-): ShadeData {.nimcall, raises: [StoreError].} =
-  ## The impulse of the selected activities in each interval (the intervals are in time order, the impulses too).
-  let got = selectedImpulses(st)
-  if got.model.isNone:
-    result.warnings = got.warnings
-    return
-  result.label = fmt"impulse of the selected activities, by {got.model.get.name}"
-  result.values = newSeq[float](intervals.len)
-  var k = 0
-  for (t, v) in got.lumps:
-    while k < intervals.len and intervals[k].t1 <= t:
-      inc k
-    if k < intervals.len and t >= intervals[k].t0:
-      result.values[k] += v
-
-proc shade*(): Contribution =
-  ## The impulse of the selected activities, offered to the calendar as a shade.
-  contribute(
-    calendarShadePoint,
-    CalendarShade(
-      name: "impulse",
-      summary:
-        "the impulse of the selected activities each day, by the first selected model",
-      kind: skDaily,
-      tables: selectionImpulseTables,
-      prepare: some(Prepare(ensureFirst)),
-      make: makeImpulseShade,
     ),
   )

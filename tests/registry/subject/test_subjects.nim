@@ -6,6 +6,10 @@ import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/subjects
+import nimchoo/pkg/view/calendar/frames as calendarFrames
+import nimchoo/pkg/view/map/frames as mapFrames
+import nimchoo/pkg/view/plot/frames as plotFrames
+import nimchoo/pkg/view/summary/sections
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 
 let dir = getTempDir() / "nch-test-subjects"
@@ -35,6 +39,19 @@ suite "subjects: the real registry":
     let all = extensions.get(subjectPoint)
     check all.mapIt(it.name).deduplicate.len == all.len
     check all.allIt(it.summary.len > 0 and it.name.len > 0)
+
+  test "every contribution that names a subject names one that is registered":
+    # (a subject is named by a string, so that a package need not depend on the one that manages it; a point whose
+    # contributions name a subject belongs in this list)
+    let names = extensions.get(subjectPoint).mapIt(it.name)
+    proc named[T](point: ExtensionPoint[T]): seq[string] =
+      for c in extensions.get(point):
+        if c.subject notin names:
+          result.add point.name & ": " & c.subject
+
+    check named(plotFramePoint) & named(mapFramePoint) & named(calendarFramePoint) &
+      named(summarySectionPoint) == newSeq[string]()
+    check extensions.get(plotFramePoint).len > 0
 
 suite "subjects: the activities' selection":
   test "how many it holds follows the selection, and is the user's own":

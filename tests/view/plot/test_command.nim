@@ -111,10 +111,13 @@ suite "nch plot":
     check hr[0] == "time,series,value"
     check hr.len > 2000 and hr[1].split(',')[1] == "\"default\""
       # (for the page, the frame's own name: the page knows which activity it asked for)
+    check hr.anyIt(it.endsWith(",nan"))
+      # (the line broken at the ride's pauses, by the plot: the frame gives its readings as they are)
     check run(w.db, "activity", "--worker", "--frame", "breaks", "--activity", $id) ==
       exitOk
     let breaks = rows(w.cache / ("plot-activity-breaks-" & $id & ".csv"))
     check breaks.len > 1 and breaks[1].split(',')[1] == "\"pause\""
+    check not breaks.anyIt(it.endsWith(",nan")) # (rules are not lines)
     check run(w.db, "activity", "--file", "--frames", "breaks") == exitOk
     check rows(w.cache / "plot-activity-breaks.csv")[1].split(',')[1].endsWith(
       ": pause\""

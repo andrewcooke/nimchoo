@@ -1,16 +1,15 @@
-## The impulse of the selected activities (`plotframes.selectedImpulses`), which the plot's frame and the calendar's shade
+## The impulse of the selected activities (ff/selectedimpulse.nim), which the plot's frame and the calendar's shade
 ## show: worked out by the first selected model, once its `prepare` has worked them out.
 
 import std/[algorithm, options, sequtils, unittest]
 import nimchoo/core/line
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/activities/plotframes
-import nimchoo/pkg/activity/ff/impulses
+import nimchoo/pkg/activity/ff/[impulses, selectedimpulse]
 from nimchoo/registry import allAccess, allFragments
 import ../../support/[env, rideworld]
 
-suite "activities: the impulse of the selected activities":
+suite "ff: the impulse of the selected activities":
   teardown:
     useTestCache()
   test "by the first selected model, in time order; none before they are worked out":

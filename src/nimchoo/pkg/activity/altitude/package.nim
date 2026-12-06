@@ -16,18 +16,20 @@
 ## * **What is done to the heights** (the GMTED2010 terms ask that modifications be described): they are interpolated
 ##   bilinearly to each position, put on even steps of distance, smoothed by a Gaussian of σ = 100 m and added to the
 ##   device's altitude (a ride without one takes the smoothed heights).  NOTICE has the tiles' attribution.
+## * **The plot of an activity** (`plotframe.nim`): the altitude, a frame of the subject `activity` (`plot/frames`), with
+##   the device's and the terrain's faint beside it.
 
 import ../../../core/[extension, manifest]
 import ../../spine/importer/after
-import ./imported
+import ./[imported, plotframe]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(afterImportPoint, storeNewTerrain)]
+  @[contribute(afterImportPoint, storeNewTerrain)] & plotframe.contributions()
 
 const package* = Package(
   depends: @[
-    "bytes", "db", "download", "geo", "importer", "readings", "ride", "series", "time",
-    "ui", "user", "zip",
+    "bytes", "db", "download", "geo", "importer", "plot", "readings", "ride", "series",
+    "time", "ui", "user", "zip",
   ],
   fragments: @[
     fragment("001-schema.sql")

@@ -23,8 +23,8 @@ plan's (step 1 is done).
    low pgkinds are `core/kinds.pgUses`, checked on every declared dependency by the imports test.)  Step 2 is done.
 3. **An activity's values, and the summary's statistics** (dev/summary.md, parts B, C and E).  (3a done: the design is
    `dev/values.md`, decided with the author 2026-12-06; its first part, per-item values, is provisional and tried early.)
-   In the note's order: 3b each activity package presents its own data (`series`, `altitude`, `ff`: frames and shade move
-   out of `activities`, contributed by subject name), with a check of subject names; values per ride, the point in
+   (3b done: `altitude` and `ff` present their own frames and shade, by subject name, checked by a test; a plot breaks
+   the lines of one activity at its subject's gaps.)  In the note's order: values per ride, the point in
    `subject` (`activities`' and `climbs`' hand-written filters, keys, columns and totals made from them; then `ascent`,
    measured); the try-out of per-item values (`climb-time`, `climb-rank`); the point that brings stored work up to date
    (replacing `prepare` and the `ensure*` calls; `importer/after` shrunk to the selections); 3c the sections `impulse`

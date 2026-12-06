@@ -9,11 +9,12 @@
 ## (`axActivity`: for an activity, by its id, as its heart rate is; the page overlays the activities ticked, each from
 ## its start; a frame whose values grow along the activity, `along`, can be the x axis instead: the distance).  The frames
 ## of a subject share an axis (a test checks it): the page draws them on one.  A frame gives its
-## series (each a name and its points; a NaN value breaks a line: a pause) and, for `--file`, lines said after the files
+## series (each a name and its points; a NaN value breaks a line, and the plot breaks the lines over one
+## activity at its subject's gaps, `Subject.gaps`: a pause) and, for `--file`, lines said after the files
 ## (the latest values).  A frame that fails raises `StoreError` with what to say.  The page draws each frame shown in a
 ## panel of its own, one above the other, on the same axis.
 
-import std/[options, times]
+import std/[math, options, times]
 import ../../../core/[errors, extension, ids, line]
 import ../../spine/user/session
 import ../../registry/subject/subjects
@@ -109,6 +110,26 @@ type
 
 const plotFramePoint* = extensionPoint(PlotFrame, "plot/frames")
   ## The frames the packages that manage a subject offer the plot.
+
+const
+  deviceSeries* = "device"
+    ## the series of what the device recorded, drawn faint beside what is shown from it (a ride's altitude, a run's
+    ## steps)
+  recordedOpacity* = 0.3
+    ## what a device recorded, beside what is shown from it, is always the lightest line (the author, 2026-11-30)
+
+func breakAt*(points: seq[Point], gaps: seq[TimeGap]): seq[Point] =
+  ## The points with a NaN between two that have a gap between them (nothing was recorded there), so that the line
+  ## breaks.  Both in time order.
+  var k = 0
+  for i, (t, v) in points:
+    if i > 0:
+      let before = points[i - 1][0]
+      while k < gaps.len and gaps[k].t1 <= before:
+        inc k
+      if k < gaps.len and gaps[k].t0 < t:
+        result.add (t, NaN)
+    result.add (t, v)
 
 func inPeriod*(period: Period, t: int64): bool =
   ## Whether an instant is in the period.

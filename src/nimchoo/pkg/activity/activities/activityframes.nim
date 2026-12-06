@@ -1,9 +1,10 @@
-## The inside of an activity, as a subject (`activity`, beside `activities`): its altitude and its other readings (heart rate,
-## speed, ...) over its own time, offered to `plot/frames` on the axis of one activity.  The things to show are the selected
-## activities, one by one (`subject.pickActivities`, in the selection's order): the page ticks the first, and overlays those ticked, each
-## from its start.  A line breaks at the ride's breaks of the kinds over time (`timeBreaks`: manual, carried, pause, as
-## the import stored them in `ride_break`), so that a pause is a gap; not at a blink (noise) nor at a GPS error (nothing
-## is missing in time).  A frame is made for each reading of `Recorded` (`readings`), so a reading added there is
+## The inside of an activity, as a subject (`activity`, beside `activities`): its readings (heart rate, speed, ...) over its
+## own time, offered to `plot/frames` on the axis of one activity (other packages add theirs to the subject: `altitude`
+## the altitude).  The things to show are the selected activities, one by one (`subject.pickActivities`, in the
+## selection's order): the page ticks the first, and overlays those ticked, each from its start.  The subject's gaps
+## (`timeGaps`) are the ride's breaks of the kinds over time (`timeBreaks`: manual, carried, pause, as the import stored
+## them in `ride_break`), where the plot breaks every line, whoever drew it, so that a pause is a gap; not at a blink
+## (noise) nor at a GPS error (nothing is missing in time).  A frame is made for each reading of `Recorded` (`readings`), so a reading added there is
 ## drawn here with no more code.  The speed is drawn in km/h and the distance in km (`shownAs`); the distance is the
 ## device's, else the distance along the positions, and can be the x axis (`along`): the device's distance does not
 ## advance while the timer is off, so on that axis every break is a gap of no width.  The cadence of an activity on foot
@@ -13,7 +14,7 @@
 ## rules (`breaks`, `breakStyles`): a GPS error a red line; carried and manual bands, orange and green; a pause a grey
 ## band darker the longer it is, with one ride ticked only.
 
-import std/[math, options, sequtils, strutils, times]
+import std/[math, options, strutils, times]
 import ../../../core/[errors, extension, ids, markup]
 import ../../library/geo/geo
 import ../../library/readings/readings
@@ -25,7 +26,6 @@ import ../../spine/selection/selection
 import ../../spine/series/stored
 import ../../spine/user/session
 import ../../registry/subject/subjects
-import ../altitude/[blend, stored]
 import ../tags/sport
 import ../../view/plot/frames
 import ./[cadence, subject]
@@ -35,86 +35,33 @@ import ./[cadence, subject]
 proc selected(st: Session): int {.raises: [StoreError].} =
   selectedCount(st)
 
+proc timeGaps(st: Session, id: int64): seq[TimeGap] {.nimcall, raises: [StoreError].} =
+  ## The breaks of the activity over time (`timeBreaks`): a line breaks at a pause, not at a blink (noise) nor at a GPS
+  ## error (nothing is missing in time).
+  for b in readBreaks(st.db, ActivityId(id)).breaks:
+    if b.kind in timeBreaks:
+      result.add (int64(b.startT), int64(b.endT))
+
 const activitySubject = Subject(
   name: "activity",
   summary: ~"the inside of each selected activity, over its own time (tick them on the page; see `nch activities --select`)",
   selected: selected,
   emptyHint: ~"see `nch activities --select`",
   pick: some[PickList](pickActivities),
+  gaps: some[GapList](timeGaps),
 )
 
-func breakAt*(points: seq[Point], breaks: seq[Break]): seq[Point] =
-  ## The points with a NaN between two that have a break of `timeBreaks` between them (nothing was recorded there), so
-  ## that the line breaks.  Both in time order.
-  var k = 0
-  for i, (t, v) in points:
-    if i > 0:
-      let before = points[i - 1][0]
-      while k < breaks.len and int64(breaks[k].endT) <= before:
-        inc k
-      var j = k
-      while j < breaks.len and int64(breaks[j].startT) < t:
-        if breaks[j].kind in timeBreaks:
-          result.add (t, NaN)
-          break
-        inc j
-    result.add (t, v)
+func plotData(named: openArray[(string, seq[Point])]): PlotData =
+  ## Each series that has points.
+  for (name, points) in named:
+    if points.len > 0:
+      result.series.add Series(name: name, points: points)
 
-proc seriesOf(
-    st: Session, id: ActivityId, named: openArray[(string, seq[Point])]
-): PlotData {.raises: [StoreError].} =
-  ## Each series that has points, broken where the activity has a break of the kinds a line breaks at.
-  if named.anyIt(it[1].len > 0):
-    let (_, breaks) = readBreaks(st.db, id)
-    for (name, points) in named:
-      if points.len > 0:
-        result.series.add Series(name: name, points: breakAt(points, breaks))
-
-proc seriesOf(
-    st: Session, id: ActivityId, points: seq[Point]
-): PlotData {.raises: [StoreError].} =
-  seriesOf(st, id, [("default", points)])
-
-const
-  recordedOpacity = 0.3
-    ## what a device recorded, beside what is shown from it, is always the lightest line (the author, 2026-11-30)
-  deviceSeries = "device"
-    ## what the device recorded, faint beside what is shown: the altitude beside the ride's, a cadence on foot beside it
-    ## undoubled
-  terrainSeries = "terrain" ## the height of the ground under the ride, faint beside it
-  altitudeLines = @[
-    LineStyle(series: deviceSeries, opacity: recordedOpacity, alone: true),
-    LineStyle(series: terrainSeries, opacity: 0.6, alone: true),
-  ]
-    ## the two the ride's altitude is made from, faint and with one ride only (the author, 2026-11-30: to see what the
-    ## blend keeps and what it drops); the device's the lighter, as what a device recorded always is
-
-func flatPoints(stretches: seq[seq[Height]]): seq[Point] =
-  for stretch in stretches:
-    for (t, v) in stretch:
-      result.add (int64(t), v)
-
-proc makeAltitude(
-    st: Session, id: ActivityId
-): PlotData {.nimcall, raises: [StoreError].} =
-  ## The ride's altitude (`altitude`: the device's and the terrain's blended), in its stretches of riding, and the two it is
-  ## made from, as they are (`altitudeLines`); nothing for a ride whose heights of the ground are not stored yet (never the
-  ## device's alone: that would be a second altitude).
-  let layers = rideLayers(st.db, id)
-  if layers.isNone:
-    return
-  seriesOf(
-    st,
-    id,
-    [
-      ("default", flatPoints(layers.get.ride)),
-      (deviceSeries, flatPoints(layers.get.device)),
-      (terrainSeries, flatPoints(layers.get.ground)),
-    ],
-  )
+func plotData(points: seq[Point]): PlotData =
+  plotData([("default", points)])
 
 type Recorded* = range[rdHeartRate .. rdDistance]
-  ## the readings drawn as the device recorded them (the altitude is drawn blended: `makeAltitude`)
+  ## the readings drawn as the device recorded them (the altitude is drawn blended, by `altitude`)
 
 func shownAs*(ch: Recorded): tuple[unit: string, factor: float] =
   ## How a reading is drawn: the unit, and what its value (in the reading's own unit) is multiplied by to give it.
@@ -167,7 +114,7 @@ proc cadenceOf(
       still.add (int64(t), 0.0)
       moving.breakOff(int64(t))
       device.breakOff(int64(t))
-  seriesOf(st, id, [("default", moving), (zeroSeries, still), (deviceSeries, device)])
+  plotData([("default", moving), (zeroSeries, still), (deviceSeries, device)])
 
 proc makeCadence(
     st: Session, id: ActivityId
@@ -190,7 +137,7 @@ template readingMaker(ch: Recorded): MakeActivityPlot =
     let factor = shownAs(ch).factor
     for (t, v) in readSeries(st.db, id, ch):
       points.add (int64(t), v * factor)
-    seriesOf(st, id, points)
+    plotData(points)
 
 proc alongPositions(st: Session, id: ActivityId): seq[Point] {.raises: [StoreError].} =
   ## The distance in metres along the activity's positions (after cleaning), at each of them, adding up within each
@@ -213,7 +160,7 @@ proc makeDistance(
   if points.len == 0:
     for (t, v) in alongPositions(st, id):
       points.add (t, v * factor)
-  seriesOf(st, id, points)
+  plotData(points)
 
 proc makers(): array[Recorded, MakeActivityPlot] =
   for ch in Recorded:
@@ -279,25 +226,8 @@ func frameName*(ch: Recorded): string =
   ch.name.replace("_", "")
 
 proc contributions*(): seq[Contribution] =
-  ## The subject, and its frames: the altitude, each other reading, then the breaks.
+  ## The subject, and its frames: each reading the device recorded, then the breaks.
   result.add contribute(subjectPoint, activitySubject)
-  result.add contribute(
-    plotFramePoint,
-    PlotFrame(
-      subject: activitySubject.name,
-      name: "altitude",
-      summary:
-        "the altitude of the activity: the device's and the terrain's blended, and with one ride the two faint (none until the terrain is stored, at import or `nch climbs`)",
-      shown: true,
-      readsSelection: true,
-      tables: @["activity", "ride_break", "series", "terrain"],
-      unit: "m",
-      mark: mkLine,
-      lines: altitudeLines,
-      axis: axActivity,
-      makeActivity: makeAltitude,
-    ),
-  )
   let made = makers()
   for ch in Recorded:
     let isDistance = ch == rdDistance
@@ -317,9 +247,11 @@ proc contributions*(): seq[Contribution] =
         shown: ch in shownChannels,
         readsSelection: true,
         tables:
-          @["activity", "ride_break", "series"] &
-          (if ch == rdCadence: @["activity_tag"] else: @[]),
-          # (whether it is a run: its sport)
+          @["activity", "series"] & (if ch == rdCadence: @["activity_tag"]
+          else: @[]) & (
+            # (whether it is a run: its sport)
+            if isDistance: @["ride_break"] else: @[]
+          ), # (along the positions, by stretch)
         unit: shownAs(ch).unit,
         mark: mkLine,
         lines: (if ch == rdCadence: zeroLines else: @[]),
@@ -339,7 +271,7 @@ proc contributions*(): seq[Contribution] =
             "the steps a minute of a run or a walk: twice the cadence its device recorded, which counts one foot, with the device's doublings undone (what it recorded faint, with one ride)",
           shown: false,
           readsSelection: true,
-          tables: @["activity", "activity_tag", "ride_break", "series"],
+          tables: @["activity", "activity_tag", "series"],
           unit: stepsUnit,
           mark: mkLine,
           lines:

@@ -161,7 +161,7 @@ proc ofActivities(
 ): PlotData {.raises: [StoreError].} =
   ## A frame of one activity, made for the one the page asks for (its series as the frame names them: the page knows which
   ## activity it asked for), or for every one of the subject's (`--file`: each series named by its activity, and by its
-  ## own name too unless that is "default").
+  ## own name too unless that is "default").  Its lines break at the thing's gaps (`Subject.gaps`).
   let picks = c.subject.pick.get()(st)
   var wanted = picks
   if p.activity.isSome:
@@ -172,6 +172,11 @@ proc ofActivities(
       )
   for pick in wanted:
     let made = f.makeActivity(st, ActivityId(pick.id))
+    let gaps =
+      if f.mark == mkLine and made.series.len > 0 and c.subject.gaps.isSome:
+        c.subject.gaps.get()(st, pick.id)
+      else:
+        @[]
     for s in made.series:
       let name =
         if p.activity.isSome:
@@ -180,7 +185,7 @@ proc ofActivities(
           pick.label
         else:
           pick.label & ": " & s.name
-      result.series.add Series(name: name, points: s.points)
+      result.series.add Series(name: name, points: breakAt(s.points, gaps))
     result.notes.add made.notes
     result.warnings.add made.warnings
 

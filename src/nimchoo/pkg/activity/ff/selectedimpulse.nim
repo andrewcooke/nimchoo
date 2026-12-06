@@ -1,19 +1,21 @@
-## The frame of the activities on a plot (`plot/frames`): the impulse of the selected activities each day, worked out with
-## the first selected model (by name: the author's choice, 2026-11-23), as bars.  It follows the activity selection, not the
-## model's tags.  The impulses that are lacking are worked out first (`prepare`: `ff.ensureFirst`).
+## The impulse of the selected activities, worked out with the first selected model (by name: the author's choice,
+## 2026-11-23), for the views of the activities: a frame of the plot (`plot/frames`, bars a day) and a shade of the
+## calendar (`calendar/shades`).  It follows the activity selection, not the model's tags.  The impulses that are lacking
+## are worked out first (`prepare`: `ensureFirst`).
 
-import std/[algorithm, options, tables]
+import std/[algorithm, options, strformat, tables]
 import ../../../core/[errors, extension, line]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../registry/subject/subjects
-import ../ff/[calc, curve, impulses]
-import ../../view/plot/frames
+import ../../view/calendar/frames as calendar
+import ../../view/plot/frames as plot
+import ./[calc, curve, impulses]
 
 {.push raises: [].}
 
-const selectionImpulseTables* =
+const selectionImpulseTables =
   impulseTables &
   @["activity_selection"] ## what the impulse of the selected activities reads
 
@@ -23,8 +25,7 @@ proc selectedImpulses*(
     raises: [StoreError]
 .} =
   ## The impulses of the selected activities, worked out with the first selected model, in time order; no model, and a
-  ## warning, if none is selected.  (The plot's frame and the calendar's shade, whose `prepare` works out those lacking:
-  ## `ensureFirst`.)
+  ## warning, if none is selected.
   let got = firstModel(st, "impulse")
   result.warnings = got.warnings
   if got.model.isNone:
@@ -43,6 +44,7 @@ proc selectedImpulses*(
 proc makeImpulse(
     st: Session, period: Period
 ): PlotData {.nimcall, raises: [StoreError].} =
+  ## The impulse of each day, a bar a day.
   let got = selectedImpulses(st)
   result.warnings = got.warnings
   if got.model.isNone:
@@ -58,16 +60,35 @@ proc makeImpulse(
   s.points.sort()
   result.series.add s
 
+proc makeImpulseShade(
+    st: Session, intervals: seq[Interval]
+): ShadeData {.nimcall, raises: [StoreError].} =
+  ## The impulse in each interval (the intervals are in time order, the impulses too).
+  let got = selectedImpulses(st)
+  if got.model.isNone:
+    result.warnings = got.warnings
+    return
+  result.label = fmt"impulse of the selected activities, by {got.model.get.name}"
+  result.values = newSeq[float](intervals.len)
+  var k = 0
+  for (t, v) in got.lumps:
+    while k < intervals.len and intervals[k].t1 <= t:
+      inc k
+    if k < intervals.len and t >= intervals[k].t0:
+      result.values[k] += v
+
 proc contributions*(): seq[Contribution] =
-  ## The frame of the activities, offered to the plot.
+  ## The impulse of the selected activities, offered to the plot of the activities as a frame and to the calendar as a
+  ## shade.
+  const summary =
+    "the impulse of the selected activities each day, by the first selected model"
   @[
     contribute(
       plotFramePoint,
       PlotFrame(
         subject: "activities",
         name: "impulse",
-        summary:
-          "the impulse of the selected activities each day, by the first selected model",
+        summary: summary,
         shown: true,
         readsSelection: true,
         tables: selectionImpulseTables,
@@ -77,5 +98,16 @@ proc contributions*(): seq[Contribution] =
         axis: axDays,
         make: makeImpulse,
       ),
-    )
+    ),
+    contribute(
+      calendarShadePoint,
+      CalendarShade(
+        name: "impulse",
+        summary: summary,
+        kind: skDaily,
+        tables: selectionImpulseTables,
+        prepare: some(Prepare(ensureFirst)),
+        make: makeImpulseShade,
+      ),
+    ),
   ]

@@ -271,7 +271,12 @@ is made.  It also settles what an activity's own data are, which is what "each a
   * **how an activity package names the subject it contributes to** without depending on `activities` (3b).  Not by moving the
     subject's name into the spine, which would put a view's vocabulary in the importer.  Instead, a subject is named by
     a name the registry checks at start, as points are checked by name now.
-* **3b. Each activity package presents its own data.**  `channels` contributes its 8 plot frames, `altitude` the altitude
+* **3b. Each activity package presents its own data** (done 2026-12-06, A1 and B1 with the author: `altitude` contributes
+  the altitude frame (`altitude/plotframe.nim`) and `ff` the impulse frame and shade (`ff/selectedimpulse.nim`), each for a
+  subject named by a string; the frames of the readings the device recorded stay in `activities`, which has the spine's
+  `series` already; a line over one activity breaks where its subject says, `Subject.gaps` (the breaks over time), done
+  by the plot for every frame of lines, whoever made it; a test checks that every frame and section names a registered
+  subject; `activities` no longer depends on `altitude` or `ff`).  Was: `channels` contributes its 8 plot frames, `altitude` the altitude
   frame, and `ff` the impulse frame and the impulse shade (`activities/plotframes.nim`, `calendarframe.nim`: `ff`'s data,
   drawn by `activities` today).  `activities` keeps what is the activity's own: the subject, the criteria, the list, the
   ride's summary section, the routes and the heat (from the spine's tables), and the breaks.  It stops depending on

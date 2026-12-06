@@ -11,7 +11,9 @@
 ## * **The models selection** (`model_selection`) is a subject's, called `ff` in the views (`subject.nim`; the steps of
 ##   `subject/steps`, `--names` its criteria): `nch plot ff` draws the fitness, fatigue and form of each selected model
 ##   (`plotframes.nim`; the curves are `curve.nim`, their latest values `stats.nim`), and `nch calendar --shade fitness`
-##   (or fatigue, form) shades the days by the first selected model's (`calendarshades.nim`).  The built-in models are selected for every user from the start (a
+##   (or fatigue, form) shades the days by the first selected model's (`calendarshades.nim`).  For the activities' views
+##   it offers the impulse of the selected activities, by the first selected model (`selectedimpulse.nim`): a frame of
+##   `nch plot activities`, a bar a day, and the shade `nch calendar --shade impulse`.  The built-in models are selected for every user from the start (a
 ##   trigger on `user`, and the seed).
 ## * **The impulses**: an activity's is worked out from its heart rate with a model and the user's FTHR, one lump for each
 ##   stretch of riding (the importer's `readStretches`), at its centre (`calc` is the arithmetic, pure; `impulses` stores them in
@@ -25,15 +27,16 @@
 ## The tables (`ff_model`, `ff_model_pattern`, `model_selection`, `impulse`) are this package's.
 
 import ../../../core/[extension, manifest]
-import ./[calendarshades, command, models, plotframes, subject]
+import ./[calendarshades, command, models, plotframes, selectedimpulse, subject]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[subject.contribution()] & plotframes.contributions() & calendarshades.contributions()
+  @[subject.contribution()] & plotframes.contributions() & calendarshades.contributions() &
+    selectedimpulse.contributions()
 
 const package* = Package(
   depends: @[
     "args", "calendar", "db", "readings", "series", "editable", "time", "fold",
-    "hashing", "importer", "plot", "subject", "tags", "ui", "user",
+    "hashing", "importer", "plot", "selection", "subject", "tags", "ui", "user",
   ],
   fragments: @[
     fragment("001-schema.sql").withSeed(seedDefaultModel, seedVersion)

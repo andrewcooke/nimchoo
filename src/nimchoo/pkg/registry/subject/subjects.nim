@@ -30,6 +30,13 @@ type
   PickList* = proc(st: Session): seq[Pick] {.nimcall, raises: [StoreError].}
     ## The things of the user's selection of the subject, in its order (kept with it, else the newest first).
 
+  TimeGap* = tuple[t0, t1: int64]
+    ## A stretch of a thing's own time (Unix seconds) in which nothing was recorded: a ride's pause.
+
+  GapList* =
+    proc(st: Session, id: int64): seq[TimeGap] {.nimcall, raises: [StoreError].}
+    ## The gaps in the time of one thing (by its `Pick.id`), in time order.
+
   Prepare* = proc(st: Session): seq[Line] {.nimcall, raises: [StoreError].}
     ## What a frame (or a shade) needs written before it is made, in a transaction of its own, and what to say of it (ff's
     ## impulses).  A view makes each frame in a transaction that only reads (one per frame: the frames of a view need not
@@ -42,6 +49,9 @@ type
     emptyHint*: Line ## what to do about it: "see `nch activities --select`"
     pick*: Option[PickList]
       ## the things of the selection one by one, for a view that shows them so; none: the subject is not shown so
+    gaps*: Option[GapList]
+      ## where a line over a thing's own time breaks (a ride's pauses), so that every line of it breaks at the same
+      ## places, whoever drew it; none: nowhere
 
 func emptyText*(s: Subject): Line =
   ## What a view says, as a warning, when the selection it would show is empty: nothing to show is no failure.
