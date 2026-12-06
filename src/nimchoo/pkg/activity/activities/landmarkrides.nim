@@ -5,10 +5,9 @@ import std/options
 import ../../../core/[errors, extension, globals, ids, markup]
 import ../../library/geo/position
 import ../../resource/db/statement
-import ../../spine/importer/naming
 import ../../spine/selection/selection
 import ../../spine/user/session
-import ../../reference/names/[activity, rides]
+import ../../reference/names/[activity, naming, rides]
 import ./[criteria, rename, request, subject]
 
 {.push raises: [].}

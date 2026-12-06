@@ -1,6 +1,6 @@
 ## Naming the activities: each that has no name yet (null) gets its start place and its name from the places near its
-## route (see names/activity.nim), kept on the activity as text.  Done at the end of `nch import`, so the names are
-## decided in the run that imports; the first time (or after a migration) it names every activity.  If the names are
+## route (see activity.nim), kept on the activity as text (the importer's `named.nim` writes it).  Done after every
+## `nch import` (a contribution to `importer/after`, `imported.nim`), so the names are decided in the run that imports; the first time (or after a migration) it names every activity.  If the names are
 ## needed and cannot be had it is a DownloadError: the activities named so far keep their names, the rest stay null.  With `--offline`
 ## the activities whose places are not in the cache are left null too, and counted (`left`), without an error.
 
@@ -9,8 +9,8 @@ import ../../../core/[errors, line, markup]
 import ../../library/profiling/profiling
 import ../../library/ui/units
 import ../../resource/db/[statement, store]
-import ../../reference/names/[activity, countries, lookup]
-import ./[route, track]
+import ../../spine/importer/[named, route, track]
+import ./[activity, countries, lookup]
 
 {.push raises: [].}
 
@@ -53,20 +53,6 @@ func detailText*(n: Named): string =
     result.add "; " & counted(gps, "GPS error", "GPS errors")
   if n.left > 0:
     result.add "; " & n.leftText.plainText
-
-proc pending*(st: Store): seq[ActivityId] {.raises: [StoreError].} =
-  ## The activities not named yet, in the order they began.
-  st.db.query(
-    ActivityId, "select id from activity where name is null order by start_epoch, id"
-  )
-
-proc forgetNames*(st: Store, ids: seq[ActivityId]) {.raises: [StoreError].} =
-  ## Forget the start place and the name of these activities (null), so that `ensureActivityNames` makes them again: after a
-  ## landmark is added, or the rules change (`nch activities --rename`).
-  st.db.execute(
-    "update activity set start_place = null, name = null where id in (select value from json_each(:ids))",
-    ids = jsonList(ids),
-  )
 
 type RouteReader = object
   ## the route of one activity after another (`partsOf`), its statement made once
@@ -127,12 +113,7 @@ proc ensureActivityNames*(
       )
       result.gpsErrors.add GpsErrors(where: where, searches: got.gpsErrors)
     timed "naming: write the name":
-      st.db.execute(
-        "update activity set start_place = :startPlace, name = :name where id = :id",
-        startPlace = got.start,
-        name = got.name,
-        id = id,
-      )
+      st.writeName(id, got.start, got.name)
     if got.name.len > 0:
       inc result.named
     elif got.start.len > 0:

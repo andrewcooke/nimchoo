@@ -3,8 +3,8 @@ import nimchoo/core/[errors, ids, line]
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/resource/download/[fetch, handle]
-import nimchoo/pkg/spine/importer/[coord, naming]
-import nimchoo/pkg/reference/names/countries
+import nimchoo/pkg/spine/importer/[coord, named]
+import nimchoo/pkg/reference/names/[countries, naming]
 import ../../support/[arrays, namesdata, shims]
 
 const home = (-70.65, -33.46) # Santiago
@@ -49,7 +49,7 @@ proc world(name: string): tuple[names: Names, st: Store, net: Net] =
   let (st, dir) = fresh(name)
   (newNames(st, newDownloads(dir, envOf(net), silent())), st, net)
 
-suite "import: naming the activities":
+suite "names: naming the activities":
   test "activities with no name get a start and a name, once; the order is the order they began":
     let w = world("once")
     defer:

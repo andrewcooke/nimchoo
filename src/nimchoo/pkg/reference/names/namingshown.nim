@@ -1,5 +1,5 @@
-## Naming the activities that have no name, as a command shows it (`nch import`, and the renaming of `nch activities
-## --rename` and `nch landmarks --rename`): on a terminal a line that turns a spinner while it goes on ("naming 37
+## Naming the activities that have no name, as a command shows it (the renaming of `nch activities --rename` and `nch
+## landmarks --rename`; `nch import` shows it as its other steps after the files, `imported.nim`): on a terminal a line that turns a spinner while it goes on ("naming 37
 ## activities") and is left as what was done; elsewhere that line alone.  What was done, and the GPS errors, go to the log.
 
 import std/options
@@ -7,8 +7,8 @@ import ../../../core/[errors, globals, logfile]
 import ../../library/ui/units
 import ../../resource/db/store
 import ../../resource/download/fetch
-import ../../reference/names/countries
-import ./naming
+import ../../spine/importer/named
+import ./[countries, naming]
 
 {.push raises: [].}
 

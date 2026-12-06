@@ -81,6 +81,7 @@ import
   ]
 import ./reference/names/test_command as landmarkCommand
 import ./reference/names/test_completion as landmarkCompletion
+import ./reference/names/test_naming as namesNaming
 import ./reference/names/test_params as landmarkParams
 import ./reference/names/test_rides as landmarkRides
 import ./registry/subject/[test_sort, test_steps, test_subjects, test_views]
@@ -107,10 +108,10 @@ import
     test_extract, test_importer, test_logsink, test_params, test_paths, test_pool,
     test_route, test_seen, test_series, test_stretch, test_visits, test_walk, test_work,
   ]
+import ./spine/importer/test_after as importerAfter
 import ./spine/importer/test_command as importCommandTests
 import ./spine/importer/test_describe as importerDescribe
 import ./spine/importer/test_fuzz as importerFuzz
-import ./spine/importer/test_naming as importerNaming
 import ./spine/selection/[test_imported, test_selection]
 import ./spine/user/[test_command, test_params, test_session, test_users, test_zones]
 import ./spine/user/test_completion as userCompletion

@@ -675,7 +675,10 @@ name: a ride that turns round inside a landmark's circle is "<landmark> and back
 it.  Suggestions are found from the features and the rides.  `return`, given for a position (`--near return`, `--add
 NAME --at return`), is where the user's one selected ride turned round, and `--rename` (with `--add` or `--delete`) names that
 user's rides through the landmark's circle again: both need the activities, which are above this package, so it defines the
-point `names/rides` (`rides.nim`), which `activities` contributes.""",
+point `names/rides` (`rides.nim`), which `activities` contributes.
+
+**Naming at import**: after every `nch import` (its point `importer/after`), the activities without a name are named
+(`imported.nim`, `naming.nim`); the importer writes the name, as `activity` is its table (`importer/named.nim`).""",
       path: "src/nimchoo/pkg/reference/names/",
       kind: pgkReference,
     ),
@@ -855,8 +858,8 @@ written.
   modification time are as when it was last seen is skipped unread (`--slow` reads everything); a file with content already
   imported is a duplicate; a file that cannot be read is reported and the others carry on.  One transaction per file, files
   decoded on several threads and written by one, in order.  What happened is written to the log in full, and shown on the
-  screen as two lines that follow the run.  The new activities are then named (`names`), and last the packages that asked
-  do their part.
+  screen as two lines that follow the run.  Then the packages that asked do their part (`importer/after`): `names` names
+  the activities, through `named.nim` (the name is a column of `activity`).
 * **Extension points.**  `importer/steps`: what a package adds to the reading of each FIT file (`channels` writes the
   heart rate, speed and the other channels), without the importer knowing about it.  `importer/after`: what a package does once an import has finished,
   with the new activities (`selection` makes them the selection).

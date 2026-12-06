@@ -218,7 +218,9 @@ program working and the tests passing.
   stops reading FIT's names).
 * **2e. The plumbing.**  `walk`, `batch`, `pool` and `decodeFile` choose a reader by extension (a `case`, not a point,
   while there are two formats or fewer).
-* **2f. Naming at import is a contribution.**  `importer/naming.nim` and `namingshown.nim` move to `names`, which
+* **2f. Naming at import is a contribution** (done 2026-12-06: the importer keeps `named.nim`, its owner's functions
+  on the name's columns; the contributions are called after every import, new activities or none, and one that fails
+  makes the exit status 1, decided with the author).  `importer/naming.nim` and `namingshown.nim` move to `names`, which
   contributes to `importer/after` and so depends on `importer`.  The importer stops depending on `names`.  `activities`
   and `climbs` are above both, so there is no cycle.  What `nch import` prints about naming comes from the contribution,
   as altitude's and climbs' lines do.  `activities --rename` calls `names` directly.  The spine then uses no reference

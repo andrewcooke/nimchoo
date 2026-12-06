@@ -47,3 +47,13 @@ suite "selection: after an import":
     check second.len == 1 and second[0].text == "selected the 2 new activities"
     check s.db.query(int64, "select activity_id from activity_selection order by 1") ==
       @[b, c]
+
+  test "an import that added nothing leaves the selection as it was, and says nothing":
+    let s = fresh("nothing")
+    defer:
+      s.close()
+    let a = s.addActivity("a")
+    let ctx = quietContext(Globals(offline: true))
+    discard selectNewActivities.run(s, @[ActivityId(a)], ctx)
+    check selectNewActivities.run(s, @[], ctx).len == 0
+    check s.db.query(int64, "select activity_id from activity_selection") == @[a]

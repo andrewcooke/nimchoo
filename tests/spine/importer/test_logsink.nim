@@ -120,8 +120,9 @@ suite "import log: the command":
     let ls = readFile(path).splitLines.filterIt(it.len > 0)
     check ls.allIt("a.fit" notin it) # (no file lines)
     check ls[1].endsWith("done       1 file, 0 imported, 1 unchanged, 0 failed")
-    check ls.len == 3 and "1 left unnamed (`--offline`)" in ls[2]
-      # (offline the activity was left unnamed the first time: it is tried again)
+    checkpoint ls.join("\n")
+    check ls[2 .. ^1].anyIt("1 left unnamed (`--offline`)" in it)
+      # (offline the activity was left unnamed the first time: it is tried again, by an import that adds nothing)
 
   test "no log, no file":
     let d = fresh("nolog")

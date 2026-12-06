@@ -14,13 +14,22 @@
 ## NAME --at return`), is where the user's one selected ride turned round, and `--rename` (with `--add` or `--delete`) names that
 ## user's rides through the landmark's circle again: both need the activities, which are above this package, so it defines the
 ## point `names/rides` (`rides.nim`), which `activities` contributes.
+##
+## **Naming at import**: after every `nch import` (its point `importer/after`), the activities without a name are named
+## (`imported.nim`, `naming.nim`); the importer writes the name, as `activity` is its table (`importer/named.nim`).
 
-import ../../../core/manifest
-import ./[command, rides]
+import ../../../core/[extension, manifest]
+import ../../spine/importer/after
+import ./[command, imported, rides]
+
+proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
+  @[contribute(afterImportPoint, nameNewActivities)]
 
 const package* = Package(
-  depends:
-    @["args", "db", "download", "fold", "geo", "near", "profiling", "ui", "user", "zip"],
+  depends: @[
+    "args", "db", "download", "fold", "geo", "importer", "near", "profiling", "ui",
+    "user", "zip",
+  ],
   fragments: @[
     fragment("001-schema.sql")
       # country, coverage, feature, country_cell, country_cell_done, landmark (the author's own names for places)
@@ -42,4 +51,5 @@ const package* = Package(
         "what `nch landmarks` needs of the activities above it: the point of return of the selected ride, and naming again the rides near a landmark",
     )
   ],
+  contributes: contributions,
 )

@@ -1,5 +1,5 @@
-## `nch import`: put the activities of FIT files into the database, and name them.  When it is done the packages that
-## asked (the point `afterImportPoint`) do their part: `selection` makes the new activities the selection.  (The module is
+## `nch import`: put the activities of FIT files into the database.  When it is done the packages that asked (the point
+## `afterImportPoint`) do their part: `names` names the activities, `selection` makes the new ones the selection.  (The module is
 ## not called `import` because that is a Nim keyword.)
 
 import std/[cpuinfo, options]
@@ -8,16 +8,11 @@ import ../../library/args/[args, usage]
 import ../../library/ui/[live, style, vocabulary]
 import ../../resource/db/[statement, store]
 import ../user/session
-import ../../reference/names/open
-import
-  ./[
-    after, batch, channel, cmdname, display, events, logsink, naming, namingshown,
-    params, sinks,
-  ]
+import ./[after, batch, channel, cmdname, display, events, logsink, params, sinks]
 export cmdname
 
 const intro = @[
-  ~"Put the activities in FIT files into the database.  Each PATH is a file, or a directory that is searched (recursively, following symbolic links) for *.fit files.  A file whose path, size and modification time are as when it was last looked at is skipped without being read (this includes files whose content could not be imported: `--slow` tries them again); a file that cannot be imported is reported and the others carry on.  What happened is written to the log (see `nch log --help`).  The new activities are then named, from the places they went through (the names are downloaded the first time they are needed).  The activities added become your selection, ready for `nch climbs` or `nch map` (if nothing was added the selection is left as it was).",
+  ~"Put the activities in FIT files into the database.  Each PATH is a file, or a directory that is searched (recursively, following symbolic links) for *.fit files.  A file whose path, size and modification time are as when it was last looked at is skipped without being read (this includes files whose content could not be imported: `--slow` tries them again); a file that cannot be imported is reported and the others carry on.  What happened is written to the log (see `nch log --help`).  The new activities are then named, from the places they went through (the names are downloaded the first time they are needed).  The activities added become your selection, ready for `nch climbs` or `nch map` (if nothing was added the selection is left as it was).  The exit status is 1 if a file could not be imported or a step after the import failed (the activities imported stay).",
   ~"A PATH can be a template that gives tags: in a part of it (between two /), `{{name}}` catches text that becomes the tag `name:TEXT`, `{{}}` text that is the tag itself, and `*` matches any text and gives no tag.  `nch import ~/fit/bike/{{bike}}` imports every file under ~/fit/bike/cotic with the tag `bike:cotic`, and so on for each directory there; `nch import '~/fit/{{bike}}/*/{{}}.fit'` gives `bike:...` from the directory and the file's name as a tag (quoted, so that the shell leaves the `*` alone).  What cannot be a tag (a space, a dot) is a warning, and the file is imported without it.  Every activity also has its sport as a tag (`sport:cycling:road`).  Tags are given only to files imported for the first time: a file already in the database keeps the tags it has.",
 ]
 
@@ -85,73 +80,54 @@ proc runImport(
   except StoreError as e:
     return failure(g, "nch import", e.msg)
   let summary = importPaths(st, targets, opts, sink)
-  # the activities without a name (these, and any from before the names existed) are named now: the names are decided
-  # in the run that imports, or the command says why not
-  var namingFailed = false
-  try:
-    let todo = pending(st).len
-    if todo > 0:
-      let names = openNames(
-        g,
-        st,
-        commandName,
-        proc(line: Line) {.closure, raises: [].} =
-          g.show(osErr, line),
-      )
-      if names.isSome:
-        discard nameShown(g, st, names.get, commandName)
-  except StoreError, DownloadError:
-    namingFailed = true
-    discard failure(
-      g,
-      "nch import",
-      ~"{getCurrentExceptionMsg()} (the activities are imported; they are named by the next `nch import`)",
-    )
-  # what the packages that asked do with the new activities (the selection is made of them)
+  # what the packages that asked do after an import, whether or not it brought new activities (the names, the selection,
+  # the terrain, the climbs); one that fails does not undo the import, but the run has failed
+  var afterFailed = false
   try:
     let ids = newActivities(st, before)
-    if ids.len > 0:
-      for step in g.extensions.get(afterImportPoint):
-        # what follows the work of a step that takes a while: two live lines on a terminal, nothing otherwise.  The display is
-        # made when the first frame is wanted; if it is never drawn (a short run) nothing stays.
-        var live: Option[Live]
-        var drawn = false
-        let show = proc(lines: seq[Line], final: bool) {.closure, raises: [].} =
-          if opts.quiet or not canLive():
-            return
-          if live.isNone:
-            live = some(newTerminalLive(paintOf(g, osErr)))
-          if final:
-            if drawn:
-              live.get.keep(lines)
-            else:
-              live.get.finish()
-            live = none(Live)
-          elif live.get.due():
-            drawn = true
-            live.get.show(lines)
-        try:
-          let ctx = AfterContext(
-            g: g,
-            show: show,
-            say: proc(line: Line) {.closure, raises: [].} =
-              g.showAll(osErr, @[line]),
-          )
-          for said in step.run(st, ids, ctx):
-            g.log.log(lvInfo, commandName, leSaved, said.text)
-            if not opts.quiet:
-              g.done(~"<{said.style} {said.text}>")
-        except StoreError, DownloadError:
-          if live.isSome:
-            live.get.finish() # (the display of a step that stopped)
-          discard failure(
-            g,
-            "nch import",
-            ~"{step.failed} (the activities are imported): {getCurrentExceptionMsg()}",
-          )
+    for step in g.extensions.get(afterImportPoint):
+      # what follows the work of a step that takes a while: two live lines on a terminal, nothing otherwise.  The display is
+      # made when the first frame is wanted; if it is never drawn (a short run) nothing stays.
+      var live: Option[Live]
+      var drawn = false
+      let show = proc(lines: seq[Line], final: bool) {.closure, raises: [].} =
+        if opts.quiet or not canLive():
+          return
+        if live.isNone:
+          live = some(newTerminalLive(paintOf(g, osErr)))
+        if final:
+          if drawn:
+            live.get.keep(lines)
+          else:
+            live.get.finish()
+          live = none(Live)
+        elif live.get.due():
+          drawn = true
+          live.get.show(lines)
+      try:
+        let ctx = AfterContext(
+          g: g,
+          show: show,
+          say: proc(line: Line) {.closure, raises: [].} =
+            g.showAll(osErr, @[line]),
+        )
+        for said in step.run(st, ids, ctx):
+          g.log.log(lvInfo, commandName, leSaved, said.text)
+          if not opts.quiet:
+            g.done(~"<{said.style} {said.text}>")
+      except StoreError, DownloadError:
+        afterFailed = true
+        if live.isSome:
+          live.get.finish() # (the display of a step that stopped)
+        discard failure(
+          g,
+          "nch import",
+          ~"{step.failed} (the activities are imported): {getCurrentExceptionMsg()}",
+        )
   except StoreError as e:
+    afterFailed = true
     discard failure(g, "nch import", ~"the new activities could not be listed: {e.msg}")
-  if summary.failed > 0 or namingFailed: exitFailure else: exitOk
+  if summary.failed > 0 or afterFailed: exitFailure else: exitOk
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch import ARGS`; returns the exit status.

@@ -11,8 +11,8 @@
 ##   modification time are as when it was last seen is skipped unread (`--slow` reads everything); a file with content already
 ##   imported is a duplicate; a file that cannot be read is reported and the others carry on.  One transaction per file, files
 ##   decoded on several threads and written by one, in order.  What happened is written to the log in full, and shown on the
-##   screen as two lines that follow the run.  The new activities are then named (`names`), and last the packages that asked
-##   do their part.
+##   screen as two lines that follow the run.  Then the packages that asked do their part (`importer/after`): `names` names
+##   the activities, through `named.nim` (the name is a column of `activity`).
 ## * **Extension points.**  `importer/steps`: what a package adds to the reading of each FIT file (`channels` writes the
 ##   heart rate, speed and the other channels), without the importer knowing about it.  `importer/after`: what a package does once an import has finished,
 ##   with the new activities (`selection` makes them the selection).
@@ -35,8 +35,8 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 
 const package* = Package(
   depends: @[
-    "args", "bytes", "db", "download", "fit", "geo", "hashing", "names", "profiling",
-    "readings", "time", "ui", "user", "warnings",
+    "args", "bytes", "db", "fit", "geo", "hashing", "profiling", "readings", "time",
+    "ui", "user", "warnings",
   ],
   fragments: @[
     # file, activity, track (the positions as arrays), ride_break, route, seen_file, route_cell (the cells of the grid
@@ -46,7 +46,7 @@ const package* = Package(
   commands: @[
     CommandDecl(
       name: command.commandName,
-      summary: "put the activities of FIT files into the database, and name them",
+      summary: "put the activities of FIT files into the database",
       run: command.run,
       args: command.args,
       head: command.headOptions,
@@ -63,7 +63,7 @@ const package* = Package(
       afterImportPoint,
       ptkPipeline,
       summary =
-        "what packages do once an import has finished, with the new activities (the selection is made of them), in dependency order, which they rely on (climbs after altitude)",
+        "what packages do after every import, with the new activities, if any (the names, the selection, the terrain, the climbs), in dependency order, which they rely on (climbs after altitude)",
     ),
   ],
   contributes: contributions,

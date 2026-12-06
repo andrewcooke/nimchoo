@@ -4,9 +4,9 @@
 import std/options
 import ../../../core/[errors, globals, ids, line, markup]
 import ../../resource/cache/cache
-import ../../spine/importer/[naming, namingshown]
+import ../../spine/importer/named
 import ../../spine/user/session
-import ../../reference/names/open
+import ../../reference/names/[namingshown, open]
 import ./cmdname
 
 {.push raises: [].}
@@ -14,7 +14,7 @@ import ./cmdname
 proc renameActivities*(
     g: Globals, st: Session, ids: seq[ActivityId], who = "nch " & commandName
 ): int {.raises: [].} =
-  ## Forget the names of the activities and make them again, as an import shows it (`namingshown`); the exit status (a
+  ## Forget the names of the activities and make them again, showing it (`namingshown`); the exit status (a
   ## failure said as `who`).
   let names = openNames(
     g,

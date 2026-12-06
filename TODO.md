@@ -16,7 +16,8 @@ plan's (step 1 is done).
    measures; FIT's field names are one table, `fit/readings.nim`; the importer reads every reading, and a step no longer
    names fields; position joins the readings in 2c, with its type.)  2c (after 2f) one store for every series, `series` (spine), float64 values, `track` gone:
    position a series of pairs, altitude a series of its own (decided 2026-12-06); 2d the neutral record of a ride, the sport a neutral name; 2e a
-   reader chosen by extension; 2f naming at import contributed by `names` to `importer/after`; 2g the imports test checks
+   reader chosen by extension; (2f done: naming at import is `names`' contribution to `importer/after`, which is
+   called after every import, and a contribution that fails makes the exit status 1); 2g the imports test checks
    the rules of the low pgkinds (library, resource, view), and CLAUDE.md says so in a line.
 3. **An activity's values, and the summary's statistics** (dev/summary.md, parts B, C and E).  3a the design note
    (`dev/values.md`: the point `activities/values`; stored or worked out; one way to work out what is missing; criteria
