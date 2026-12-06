@@ -30,7 +30,7 @@ type
   PointKind* = enum
     ptGiven ## a position, or a place's name
     ptReturn
-      ## `return`: where the user's selected ride turned round (`rides.pointOfReturn`)
+      ## `return`: where the user's selected ride turned round (`rides.selectedReturn`)
 
   Point* = object ## where, as `--near` and `--at` say it
     case kind*: PointKind

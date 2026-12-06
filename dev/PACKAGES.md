@@ -136,7 +136,7 @@ const package* = Package(depends: @["db", "fit", "importer"], contributes: contr
 ```
 
 * `core` knows no domain type.  A `Contribution` holds its value type-erased (a boxed `T` under a common base); `get(point)`
-  gives the typed list back, by priority and then in dependency order.  The point is named by a constant, so a typo is a
+  gives the typed list back, in dependency order (the one order of every point: a point that relies on it says so).  The point is named by a constant, so a typo is a
   compile error; the constant's name ends in `Point`, and every call to `contribute` names it (a test checks), so a grep
   for it finds every contribution; `contribute` records where it is called and what it is given, for `nch packages
   --point POINT` (2026-12-06).  Two points that share a name but not a type are refused when the registry is made

@@ -21,11 +21,11 @@ proc seven(): int =
   7
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(pointP, 7, priority = 2), contribute(pointP, 8)]
+  @[contribute(pointP, 7), contribute(pointP, 8)]
 
 const contributedAt =
   staticRead(currentSourcePath()).splitLines.find(
-    "  @[contribute(pointP, 7, priority = 2), contribute(pointP, 8)]"
+    "  @[contribute(pointP, 7), contribute(pointP, 8)]"
   ) + 1 ## the line of the calls above, found (formatting moves it)
 
 func frag(name, sql: string): Fragment =
@@ -89,7 +89,7 @@ suite "the inventory of packages":
     check inv.points.len == 1
     let p = inv.points[0]
     check p.name == "b/p" and p.owner == "b" and p.typeName == "int"
-    check p.contributors.mapIt((it.package, it.priority)) == @[("c", 0), ("c", 2)]
+    check p.contributors.mapIt(it.package) == @["c", "c"]
     check inv.lookup("c").get.contributes.mapIt(it.point) == @["b/p", "b/p"]
 
   test "a contribution says where it is made, and what it is when it can":
@@ -112,7 +112,7 @@ suite "the inventory of packages":
     check cells[0] == @[span("extension point ", "em"), span("b/p", "code")]
     check "b in b/points.nim" in text and "a number" in text and "int" in text
     let rows = cells.texts.filterIt(fmt"test_inventory.nim:{contributedAt}" in it)
-    check rows.len == 2 and rows[0].startsWith("c ") and "(priority 2)" in rows[1]
+    check rows.len == 2 and rows.allIt(it.startsWith("c "))
     check world().lookupPoint("b/q").isNone
 
 suite "the filters of the list":
@@ -161,9 +161,7 @@ suite "the views":
           "Package b is for b things.  Defines nch bee and the extension point b/p."
         )
     )
-    check lines.anyIt(
-      it.startsWith("c ") and it.endsWith("Contributes to b/p ×2 (priority 0, 2).")
-    )
+    check lines.anyIt(it.startsWith("c ") and it.endsWith("Contributes to b/p ×2."))
     # (the name of a command is in the style of commands, the rest is not)
     let b = cells.filterIt(it.text.startsWith("b "))[0]
     check b.filterIt(it.styles == @[styleName"code"]).mapIt(it.text) ==
@@ -192,10 +190,9 @@ suite "the views":
     )
       # (the second field: on an alternate row, inside alt)
       # (depends on: the names of packages in their style)
-    check "contributed to by" in text and "c ×2 (priority 0, 2)" in text
+    check "contributed to by" in text and "c ×2" in text
     let c = detailLines(world(), "c", 200).texts.join("\n")
-    check "contributes to" in c and
-      fmt"b/p: (test_inventory.nim:{contributedAt}) (priority 2)" in c
+    check "contributes to" in c and fmt"b/p: (test_inventory.nim:{contributedAt})" in c
     check cells.anyIt(it.anyIt(it.text == unbroken("b/p") and $it.styles[^1] == "code"))
       # (an extension point in its style)
     check "b/p (in b/points.nim, each a int) - " in text

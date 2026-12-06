@@ -173,6 +173,7 @@ import ./segments/test_display as segmentsDisplay
 import ./names/test_params as landmarkParams
 import ./names/test_completion as landmarkCompletion
 import ./names/test_command as landmarkCommand
+import ./names/test_rides as landmarkRides
 import ./download/test_fetch
 import ./download/test_handle
 import

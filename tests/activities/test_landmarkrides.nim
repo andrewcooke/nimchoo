@@ -14,10 +14,10 @@ suite "landmarks and the rides: return and --rename":
     let s = openSession(w.db, allFragments, access = allAccess)
     defer:
       s.close()
-    let r = landmarkRides(g).pointOfReturn(s)
+    let r = selectedReturn(g, s)
     check r.kind == rkFound and r.ride.startsWith("2018-08-27")
     s.db.execute("delete from activity_selection")
-    let none = landmarkRides(g).pointOfReturn(s)
+    let none = selectedReturn(g, s)
     check none.kind == rkNone and none.why.text.contains("there are 0")
   test "a landmark at return, with --rename: the ride is named again; without a ride selected it fails and makes nothing":
     let w = world("returnrename", fthr = false)

@@ -215,7 +215,7 @@ suite "extension points":
   const pointAString = ExtensionPoint[string](name: "test/a")
 
   proc ints(): seq[Contribution] {.nimcall, raises: [].} =
-    @[contribute(pointA, 3, priority = 1), contribute(pointA, 1)]
+    @[contribute(pointA, 3), contribute(pointA, 1)]
 
   proc moreInts(): seq[Contribution] {.nimcall, raises: [].} =
     @[contribute(pointA, 2), contribute(pointB, "b")]
@@ -238,10 +238,10 @@ suite "extension points":
       ),
     )
 
-  test "a point gives its values by priority, then in dependency order":
+  test "a point gives its values in dependency order, each package's in the order it gave them":
     let e =
       collectExtensions(@[defining(), with("one", ints), with("two", moreInts, "one")])
-    check e.get(pointA) == @[1, 2, 3]
+    check e.get(pointA) == @[3, 1, 2]
     check e.get(pointB) == @["b"]
 
   test "a point nobody contributed to is empty":
@@ -255,7 +255,7 @@ suite "extension points":
   test "each contribution says which package made it":
     let e =
       collectExtensions(@[defining(), with("one", ints), with("two", moreInts, "one")])
-    check e.contributions("test/a").mapIt(it.source) == @["one", "two", "one"]
+    check e.contributions("test/a").mapIt(it.source) == @["one", "one", "two"]
     check e.contributions("test/b").mapIt(it.source) == @["two"]
     check e.points == @["test/a", "test/b"]
 

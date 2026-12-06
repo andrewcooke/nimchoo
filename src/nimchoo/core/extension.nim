@@ -3,6 +3,11 @@
 ## package lists a contribution in its `package.nim`.  `core` knows no domain type, so a contribution holds
 ## its value type-erased; `get` gives the typed list back.
 ##
+## A point takes any number of contributions, none included, and gives them in **dependency order**: a package's after
+## those of the packages it depends on (on the same level, in the order the registry lists them).  That is the one order
+## of every point; a point whose readers rely on it says so in its summary (`importer/after`: climbs after altitude), and
+## `depends` is what makes it hold.  A view that wants another order sorts.
+##
 ## All in memory: the registry collects the contributions when `nch` starts and `nch` puts them in `Globals`.
 ## Nothing here touches the database or the disk.
 
@@ -22,7 +27,6 @@ type
     ## One value offered to a point, its type erased (see `contribute`).
     point*: string
     typeName*: string ## `$T`, to notice two points that share a name but not a type
-    priority*: int ## lower first; equal priorities keep dependency order
     source*: string ## the package that made it (the registry puts it in)
     module*: string
       ## the file of the call to `contribute`, from the packages' directory: "activities/mapframes.nim"
@@ -61,12 +65,7 @@ func isIdentifier(text: string): bool =
   text.len > 0 and text[0] in IdentStartChars and text.allCharsInSet(IdentChars)
 
 func contributed*[T](
-    point: ExtensionPoint[T],
-    value: T,
-    priority: int,
-    module: string,
-    line: int,
-    expression: string,
+    point: ExtensionPoint[T], value: T, module: string, line: int, expression: string
 ): Contribution =
   ## What `contribute` makes; called only by it, which knows where it is called from.
   var name = none(string)
@@ -78,22 +77,18 @@ func contributed*[T](
   Boxed[T](
     point: point.name,
     typeName: $T,
-    priority: priority,
     module: module,
     line: line,
     name: name,
     value: value,
   )
 
-template contribute*[T](
-    point: ExtensionPoint[T], value: T, priority = 0
-): Contribution =
+template contribute*[T](point: ExtensionPoint[T], value: T): Contribution =
   ## Offer `value` to `point`.  The type is checked here, by the compiler; where the call is, and what is contributed,
   ## are kept for `nch packages --point`.
   contributed(
     point,
     value,
-    priority,
     (
       block:
         const module = moduleOf(instantiationInfo(-1, true).filename)
@@ -108,10 +103,9 @@ func add*(e: var Extensions, c: Contribution) =
   e.byPoint.mgetOrPut(c.point, @[]).add c
 
 func get*[T](e: Extensions, point: ExtensionPoint[T]): seq[T] =
-  ## The values contributed to `point`: by priority, then in the order they were added (dependency order).
+  ## The values contributed to `point`, in the order they were added: dependency order, the one order of every point.
   ## Two points of one name but different types are a bug (the registry refuses them when it is built).
-  let all = e.byPoint.getOrDefault(point.name)
-  for c in all.sortedByIt(it.priority): # (stable)
+  for c in e.byPoint.getOrDefault(point.name):
     doAssert c of Boxed[T], "extension point '" & point.name & "' holds a " & c.typeName
     result.add Boxed[T](c).value
 
@@ -122,5 +116,5 @@ func points*(e: Extensions): seq[string] =
   result.sort
 
 func contributions*(e: Extensions, point: string): seq[Contribution] =
-  ## What was contributed to the point, in the order `get` gives it: by priority, then in dependency order.
-  result = e.byPoint.getOrDefault(point).sortedByIt(it.priority) # (stable)
+  ## What was contributed to the point, in the order `get` gives it (dependency order).
+  e.byPoint.getOrDefault(point)

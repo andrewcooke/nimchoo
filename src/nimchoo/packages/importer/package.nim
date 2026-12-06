@@ -61,7 +61,7 @@ const package* = Package(
     pointDecl(
       afterImportPoint,
       summary =
-        "what packages do once an import has finished, with the new activities (the selection is made of them)",
+        "what packages do once an import has finished, with the new activities (the selection is made of them), in dependency order, which they rely on (climbs after altitude)",
     ),
   ],
   contributes: contributions,

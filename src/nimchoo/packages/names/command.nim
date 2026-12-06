@@ -89,7 +89,7 @@ proc resolved(
         found: true, pos: (lon: p.lon, lat: p.lat), said: some(~"<hide {p.said}>")
       )
   of ptReturn:
-    let r = landmarkRides(g).pointOfReturn(user.get) # (`usesUser`)
+    let r = selectedReturn(g, user.get) # (`usesUser`)
     case r.kind
     of rkFound:
       Resolved(
@@ -144,8 +144,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   proc renamed(at: Position, radiusM: float, rename: bool): int =
     ## `--rename`: the user's rides near the new landmark named again.
     if rename:
-      landmarkRides(g).renameNear(g, user.get, at, radiusM, "nch landmarks")
-        # (`usesUser`)
+      renameRidesNear(g, user.get, at, radiusM, "nch landmarks") # (`usesUser`)
     else:
       exitOk
 

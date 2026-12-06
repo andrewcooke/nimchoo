@@ -16,7 +16,6 @@ type
   Contributed* = object
     ## one contribution: who made it, to which point, what it is and where it is made
     package*, point*: string
-    priority*: int
     name*: Option[string] ## what is contributed, when it says (`Contribution.name`)
     module*: string ## the file of the call to `contribute`, from the packages' directory
     line*: int
@@ -59,12 +58,7 @@ func lookup*(inv: Inventory, name: string): Option[PackageInfo] =
 
 func contributed(c: Contribution): Contributed =
   Contributed(
-    package: c.source,
-    point: c.point,
-    priority: c.priority,
-    name: c.name,
-    module: c.module,
-    line: c.line,
+    package: c.source, point: c.point, name: c.name, module: c.module, line: c.line
   )
 
 func inventoryOf*(
@@ -182,32 +176,28 @@ func pkgList(names: seq[string], between = ", "): Line =
       result.add span(between)
     result.add span(n, "code")
 
-func counted(
-    items: seq[tuple[name: string, priority: int]], withPriorities = true
-): seq[string] =
-  ## Each name once, in the order first given, with how many times it is there ("map/frames ×2") and (if `withPriorities`)
-  ## its priorities when any is not 0 (the order of the contributions: `core/extension.nim`); each kept on one line when
-  ## wrapped.  The one way a list of names is counted (`namedList` draws it).
-  var names: seq[string]
-  var priorities: seq[seq[int]]
-  for it in items:
-    let at = names.find(it.name)
+func counted(names: seq[string]): seq[string] =
+  ## Each name once, in the order first given, with how many times it is there ("map/frames ×2"); each kept on one line
+  ## when wrapped.  The one way a list of names is counted (`namedList` draws it).
+  var seen: seq[string]
+  var times: seq[int]
+  for n in names:
+    let at = seen.find(n)
     if at < 0:
-      names.add it.name
-      priorities.add @[it.priority]
+      seen.add n
+      times.add 1
     else:
-      priorities[at].add it.priority
-  for k, n in names:
-    var text = n
-    if priorities[k].len > 1:
-      text.add fmt" ×{priorities[k].len}"
-    if withPriorities and priorities[k].anyIt(it != 0):
-      let ps = priorities[k].mapIt($it).join(", ")
-      text.add fmt" (priority {ps})"
-    result.add unbroken(text)
+      inc times[at]
+  for k, n in seen:
+    result.add unbroken(
+      if times[k] > 1:
+        fmt"{n} ×{times[k]}"
+      else:
+        n
+    )
 
 func namedList(items: seq[string], style: StyleName, between = ", "): Line =
-  ## Items of `counted()` (or plain names), the name of each in `style` and what follows it ("×2", the priorities) not.
+  ## Items of `counted()` (or plain names), the name of each in `style` and what follows it ("×2") not.
   for k, it in items:
     if k > 0:
       result.add span(between)
@@ -284,7 +274,7 @@ func summaryLines*(inv: Inventory, room: Room, filter = PackageFilter()): seq[Li
         what.add d
       what.add span(".")
     if p.contributes.len > 0:
-      let adds = counted(p.contributes.mapIt((it.point, it.priority)))
+      let adds = counted(p.contributes.mapIt(it.point))
       what.add ~"  Contributes to "
       what.add namedList(adds, styleName"code")
       what.add span(".")
@@ -317,13 +307,10 @@ func whereMade(c: Contributed): Line =
 
 func contributionLine(c: Contributed): Line =
   ## What a contribution is and where it is made: "`heartrate` (activities/activityframes.nim:304)".
-  result =
-    if c.name.isSome:
-      ~"<code {c.name.get}> (" & whereMade(c) & ~")"
-    else:
-      ~"(" & whereMade(c) & ~")"
-  if c.priority != 0:
-    result.add ~" (priority {c.priority})"
+  if c.name.isSome:
+    ~"<code {c.name.get}> (" & whereMade(c) & ~")"
+  else:
+    ~"(" & whereMade(c) & ~")"
 
 func lookupPoint*(inv: Inventory, name: string): Option[PointInfo] =
   ## The extension point called `name`, if there is one.
@@ -384,13 +371,13 @@ func detailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
     fields.add field("defines extension points", ~"-")
   for d in p.defines:
     var holds = ""
-    var added: seq[tuple[name: string, priority: int]]
+    var added: seq[string]
       # (who contributes to it, in the order the contributions are used)
     for pt in inv.points:
       if pt.name == d.name:
         holds = pt.typeName
         for c in pt.contributors:
-          added.add (c.package, c.priority)
+          added.add c.package
     let by = namedList(counted(added), styleName"code")
     var state: DocState
     fields.add field(
@@ -408,15 +395,11 @@ func detailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
 
 func pointLines*(inv: Inventory, room: Room): seq[Line] =
   ## Each extension point as a row: who defines it (and the module, if its name does not say it), who contributes to it (in the order the contributions are used; a package that
-  ## adds more than one is named once, "c ×2"), and what it is.  The type it holds and the priorities are in the detail of
-  ## the package that defines it (`detailLines()`).
+  ## adds more than one is named once, "c ×2"), and what it is.  The type it holds is in the detail of the package that
+  ## defines it (`detailLines()`), and each contribution in that of the point (`pointDetailLines()`).
   var rows: seq[seq[Line]]
   for pt in inv.points:
-    # (a package that adds more than one is named once, "c ×2"; the priorities are in the detail of the package)
-    let added = namedList(
-      counted(pt.contributors.mapIt((it.package, it.priority)), withPriorities = false),
-      styleName"code",
-    )
+    let added = namedList(counted(pt.contributors.mapIt(it.package)), styleName"code")
     rows.add @[
       ~"<code {pt.name}>" & pointNote(pt.name, pt.module, ""),
       pkg(pt.owner),
@@ -458,8 +441,7 @@ func pointDetailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
     rows.add @[
       pkg(c.package),
       (if c.name.isSome: ~"<code {c.name.get}>" else: ~"-"),
-      whereMade(c) & (if c.priority != 0: ~" (priority {c.priority})"
-      else: ~""),
+      whereMade(c),
     ]
   result.add ruled(
     @["contributed by (in order)", "what", "where it is made"], rows, room

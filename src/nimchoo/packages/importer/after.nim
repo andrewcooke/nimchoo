@@ -2,7 +2,8 @@
 ## activities the selection.  The importer calls each contribution once per import, after the files are committed and
 ## the activities named, with the activities that are new (this user's, in the order of their ids) and a context (the
 ## settings of the run, and how to be seen), and says what it reports, a line each.  One that fails does not undo the import:
-## a warning says what was not done.
+## a warning says what was not done.  The contributions run in dependency order, and rely on it: climbs are found on the
+## altitude that `altitude` has just worked out (`climbs` depends on `altitude`, which is what makes it hold).
 
 import ../../core/[errors, extension, globals]
 import ../ui/style

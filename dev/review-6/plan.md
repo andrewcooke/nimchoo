@@ -141,7 +141,10 @@ the author still finds a path hard to follow, we know which one and can aim at i
   1a point at `package.nim` instead of the code.  Instead every call to `contribute` names its point's constant, which
   ends in `Point` (five were renamed; a test checks), so a grep for the constant finds every contribution.*  Was:  Every contribution is named on one line of its `package.nim`; the `contributions()`
   procedures that join others (`activities` joins nine) go.  A grep for a point finds every contributor.
-* **1c. A point says its cardinality and its order.**  `one` or `many` (checked when the registry is built, so
+* **1c. A point says its cardinality and its order.**  *Done differently (the author, 2026-12-06): no point needs a cardinality.  `names/rides`
+  joins its contributors' answers (the one ride found among them all), so it takes any number like the others; every
+  point gives its contributions in dependency order, written once in `core/extension.nim`, and `importer/after` says
+  it relies on it.  `priority` is deleted.*  Was:  `one` or `many` (checked when the registry is built, so
   `names/rides` no longer asserts at run time); `importer/after` says that it runs in dependency order.  `priority` is
   deleted (used by nothing).
 * **1d. A point says its kind** in its summary: presentation, pipeline, variant or reach-up (`structure-kinds.md`, part 2),
