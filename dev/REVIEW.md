@@ -1,4 +1,20 @@
-# nimchoo: the whole system after the parser's modes (fifth review, 2026-11-30)
+# nimchoo: the package structure (sixth review, 2026-12-06)
+
+Scope.  Not a whole-system review for bugs, as the five before it were, but a reconsideration of the package
+structure: the packages, their dependencies, the extension points and where commands live, tested against three
+changes (a power meter, plots as ASCII in the terminal, GPX beside FIT).  The notes are in `dev/review-6/`:
+`structure-review.md` (the author's questions), `structure-kinds.md` (the packages and points classified, the mechanism
+reviewed, existing approaches), `structure-critique.md` (a critical review from the code), `redesign.md` (a redesign
+from zero) and `redesign-critique.md` (the redesign opposed).  **`plan.md` is the summary and the plan**: what the notes
+agree on, what they reject, and the order for the next iteration.
+
+In short: no large change is needed.  The views knowing no domain type is right and is kept.  The costs are where a
+word crosses a boundary in one implementation's terms (FIT's field names at import, heart rate in the training model,
+colours and scripts in frames, a closed list of an activity's values in `activities`), and wiring that cannot be
+followed from where it is used.  The plan: make the wiring visible; a neutral ride below the importer; a point for an
+activity's values, with the summary's statistics; segments; then, if wanted, power, an ASCII plot and GPX.
+
+# Appendix E: the whole system after the parser's modes (the fifth review, 2026-11-30)
 
 Scope.  TODO.md item 2: a whole-system review at a milestone, before the summary's part A.  Since the fourth (2026-11-20,
 appendix D): the terrain model and the altitude blend, the tests in parallel shards, completion of positionals, each view's

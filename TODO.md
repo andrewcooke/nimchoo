@@ -2,7 +2,7 @@
 
 Open work only, in the order agreed with the author (2026-11-30; what was half done is closed; the fifth review's plan
 done 2026-12-02): the foundations the new ideas need, then the summary and its parts.  Finished work is in git and in dev/HISTORY.md (with the
-reasoning behind decisions); the reviews are in dev/REVIEW.md (the fifth on top, the others as appendices D, C, B and A).
+reasoning behind decisions); the reviews are in dev/REVIEW.md (the sixth on top, the package structure, with its plan in `dev/review-6/plan.md`; the others as appendices E, D, C, B and A).
 When something here is done, delete it (in the same commit).  Design steps are discussed with the author before they start.
 
 ## 1. The summary, and what it needs
