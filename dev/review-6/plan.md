@@ -190,19 +190,27 @@ program working and the tests passing.
   reading, in one table; `track` goes.  Today positions and the device's altitude are the importer's table `track` (raw
   int32s, 14 bytes a reading, 88 MB) and the rest are `channel_series` (gaps and changes in LEB128, about 2 bytes a
   reading), split by who owns the table, not by any difference in the data.
-  * **Position is one series whose values are pairs**: one row, one array of times, the changes of latitude and
-    longitude interleaved in one blob (a packing of its own), read as a `Position`.  The two come from one fix and every
-    use wants both, so the type keeps them together rather than two rows kept in step by hand.
+  * **A package of its own, `series`, in the spine above the importer** (decided 2026-12-06): it owns the table (its
+    rows refer to `activity`, so it cannot be below the importer), writes every series through `importer/steps` as
+    `channels` does now, and reads them back for everyone.  The importer keeps the positions in memory for what it does at
+    import (cleaning, breaks, the route and its cells, the start) and stores none.  `channels` becomes `series`; its
+    cadence correction goes to `activities`, beside the plot's frames.
+  * **Every value a float64 in its reading's unit** (decided 2026-12-06): degrees, metres, bpm; a blob of little-endian
+    floats.  No packings, no steps, no stored ranges.  What is a reading at all (0 bpm is no heart rate) is a rule of
+    meaning, in `readings`, beside the unit.  The times stay as gaps in LEB128.  The cost is disk: about 370 MB of values
+    where packed they take about 100 (estimated from the row counts; measured after).
+  * **Position is one series of pairs**: one row, one array of times, latitude and longitude interleaved, read as a
+    `Position`.  The two come from one fix and every use wants both, so the type keeps them together rather than two
+    rows kept in step by hand.  The positions stored are the cleaned ones.
   * **Altitude is a series of its own**, not part of the position: it is usually another sensor (a barometer), and a
     record can have it without a position (before the fix, in a tunnel), which `track` throws away today.  `altitude`
-    blends it with the terrain at the positions, matched by time.
-  * The storage of series (the table, the packings, the readers) moves below the importer, which needs the positions at
-    import (cleaning, breaks, the route and its cells, the start, naming); where exactly (the importer, or a package of
-    its own below it) is decided when the step starts.  `channels` keeps the presentation of its series (frames, the
-    summary).  `alt_fit`'s FIT encoding goes with `track`: altitude in a unit of its own (decimetres, as `terrain`).
-  * About 15 files read `track` (the importer, `altitude`, `climbs`, `activities`, `ff`) and change.  The size of the
-    store, estimated at about 50 MB for what `track` holds now, is measured before and after.  The database is rebuilt
-    by importing again.
+    blends it with the terrain at the positions, matched by time.  `Coord.alt` goes.
+  * About 15 files read `track` (`altitude`, `climbs`, `activities`, `ff`, naming) and change; `readTrack` becomes a
+    reader of the position series, still split at the breaks.  The size of the database and the time of a full import
+    are measured before and after.  The database is rebuilt by importing again.
+  * **After 2f** (decided 2026-12-06): the importer's naming reads the positions of a ride with no route, and after 2c
+    they are `series`', above the importer; once naming is a contribution of `names` (reference, above the spine) it can
+    read them.
 * **2d. The neutral record.**  `ActivityData`, the timer's segments and breaks, and the neutral half of
   `importer/extract.nim` (sorting, de-duplicating, `distanceOf`, `parts`, `breaksOf`) go to a package (`ride`?) that the
   FIT reader produces and the importer consumes: a ride is its sessions' times, timer segments and breaks, and its
@@ -316,4 +324,5 @@ Left:
 6. **No features to test the structure** in this iteration (power, an ASCII plot, GPX).
 7. **One store for every series** (2c): `track` goes; position is one series whose values are pairs (latitude and
    longitude from one fix, kept together by the type); altitude is a series of its own (another sensor, and present
-   without a position).
+   without a position); the store is a package of its own, `series`, in the spine; every value a float64 in its
+   reading's unit; 2f before 2c.
