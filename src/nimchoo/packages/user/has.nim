@@ -13,5 +13,5 @@ type UserHas* = object
   count*: proc(db: DbConn, user: UserId): int {.nimcall, raises: [StoreError].}
     ## how many the user has
 
-const userHas* = extensionPoint(UserHas, "user/has")
+const userHasPoint* = extensionPoint(UserHas, "user/has")
   ## What a package offers to say of a user: a count with its name.

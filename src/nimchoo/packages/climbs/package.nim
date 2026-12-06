@@ -30,8 +30,8 @@ import ./[calendarframe, command, criterion, imported, mapframes, segmentkind, s
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[
-    contribute(activityCriterion, climbCriterion),
-    contribute(afterImport, workNewClimbs),
+    contribute(activityCriterionPoint, climbCriterion),
+    contribute(afterImportPoint, workNewClimbs),
     subject.contribution(),
     segmentkind.contribution(),
     calendarframe.contribution(),

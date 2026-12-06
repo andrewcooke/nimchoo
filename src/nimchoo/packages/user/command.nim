@@ -97,13 +97,13 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   try:
     case p.action
     of uaList:
-      g.showAll(osOut, userLines(st, g.extensions.get(userHas), g.room(osOut)))
+      g.showAll(osOut, userLines(st, g.extensions.get(userHasPoint), g.room(osOut)))
       g.done(listDone(userCount(st), none(int), "user", "users"))
       return exitOk
     of uaDelete:
       let id = findUser(st, p.delete.name)
       var has: seq[string]
-      for h in g.extensions.get(userHas):
+      for h in g.extensions.get(userHasPoint):
         has.add counted(h.count(st.db, id), h.one, h.heading)
       let what = deleteText(has, p.delete.name)
       let refused = askDelete(g, fmt"{what} from {st.path}", parsed.yOrN)

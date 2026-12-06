@@ -14,7 +14,7 @@ import ../importer/after
 import ./imported
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(afterImport, selectNewActivities)]
+  @[contribute(afterImportPoint, selectNewActivities)]
 
 const package* = Package(
   depends: @["db", "importer", "ui", "user"],

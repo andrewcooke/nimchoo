@@ -200,7 +200,7 @@ proc serveWeb*(
   let cfg = ServerConfig(
     token: t.token,
     cacheDir: userDir(cacheDir),
-    pages: g.extensions.get(webPage),
+    pages: g.extensions.get(webPagePoint),
     baseArgs: args,
     log: g.log,
     logCommand: command,

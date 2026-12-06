@@ -7,7 +7,7 @@ import nimchoo/registry
 proc target(raw: string): Target =
   parseTarget(raw).get
 
-let pages = registry.extensions.get(webPage)
+let pages = registry.extensions.get(webPagePoint)
 
 proc route(t: Target): Option[Route] =
   ## (with the pages the packages offer)

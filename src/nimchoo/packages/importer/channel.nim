@@ -48,5 +48,5 @@ type
     n*: int
     one*, many*: string
 
-const importStep* = extensionPoint(ImportStep, "importer/steps")
+const importStepPoint* = extensionPoint(ImportStep, "importer/steps")
   ## What other packages add to an import: `channels` contributes its step to this (dev/PACKAGES.md).

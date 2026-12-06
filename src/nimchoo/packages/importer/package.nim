@@ -31,7 +31,7 @@ import ../user/has
 import ./[after, channel, command, count]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(userHas, activityCount)]
+  @[contribute(userHasPoint, activityCount)]
 
 const package* = Package(
   depends: @[
@@ -54,12 +54,12 @@ const package* = Package(
   ],
   defines: @[
     pointDecl(
-      importStep,
+      importStepPoint,
       summary =
         "what packages add to the reading of each FIT file (the heart rate): the fields they want and where they write",
     ),
     pointDecl(
-      afterImport,
+      afterImportPoint,
       summary =
         "what packages do once an import has finished, with the new activities (the selection is made of them)",
     ),

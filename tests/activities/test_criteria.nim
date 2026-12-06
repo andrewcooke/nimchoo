@@ -746,7 +746,7 @@ suite "list: the usage":
 suite "list: the criteria of the packages":
   test "no two offered criteria share a name, and none takes the name of an option of the command":
     var names: seq[string]
-    for o in extensions.get(activityCriterion):
+    for o in extensions.get(activityCriterionPoint):
       for n in o.doc.names:
         check n notin names
         names.add n
@@ -755,7 +755,7 @@ suite "list: the criteria of the packages":
         check n notin names
   test "the climbs offer --climbs, and it shows in the usage":
     check "--climbs" in
-      activitiesCommand.usageText(100, extensions.get(activityCriterion)).plainText
+      activitiesCommand.usageText(100, extensions.get(activityCriterionPoint)).plainText
 
 suite "list: --select":
   test "--select keeps what is listed; --save, its other name, is gone":

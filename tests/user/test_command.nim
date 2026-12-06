@@ -38,7 +38,7 @@ proc lines(db: string): seq[string] =
   let s = openSession(db, allFragments, access = allAccess)
   defer:
     s.close()
-  userLines(s, extensions.get(userHas), 120).mapIt(it.text)
+  userLines(s, extensions.get(userHasPoint), 120).mapIt(it.text)
 
 suite "nch users":
   test "a new database has the default user, with no FTHR and no activities":

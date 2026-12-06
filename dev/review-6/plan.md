@@ -137,7 +137,9 @@ the author still finds a path hard to follow, we know which one and can aim at i
 
 * **1a. Where each contribution is made.**  `contribute` (`core/extension.nim`) records `instantiationInfo`; `nch packages
   --points` and `nch packages NAME` print the file, line and procedure of each contribution.
-* **1b. One flat list per package.**  Every contribution is named on one line of its `package.nim`; the `contributions()`
+* **1b. One flat list per package.**  *Dropped (the author, 2026-12-06): moving every call into `package.nim` would make
+  1a point at `package.nim` instead of the code.  Instead every call to `contribute` names its point's constant, which
+  ends in `Point` (five were renamed; a test checks), so a grep for the constant finds every contribution.*  Was:  Every contribution is named on one line of its `package.nim`; the `contributions()`
   procedures that join others (`activities` joins nine) go.  A grep for a point finds every contributor.
 * **1c. A point says its cardinality and its order.**  `one` or `many` (checked when the registry is built, so
   `names/rides` no longer asserts at run time); `importer/after` says that it runs in dependency order.  `priority` is

@@ -78,7 +78,7 @@ const notes = ~~"""
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch activities`, described (for tab completion).
-  criteriaSpec(g.extensions.get(activityCriterion)).argsDoc
+  criteriaSpec(g.extensions.get(activityCriterionPoint)).argsDoc
 
 proc usageText*(room: Room, offered: seq[Criterion] = @[]): seq[Line] =
   ## The usage: the synopsis (made from the modes), the introduction, the options (made from their descriptions) and the
@@ -472,7 +472,7 @@ proc listActivities*(
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch activities ARGS`; returns the exit status.
   let zone = local()
-  let offered = g.extensions.get(activityCriterion)
+  let offered = g.extensions.get(activityCriterionPoint)
   let parsed = parseArgs(args, zone, offered)
   case parsed.kind
   of pkHelp:

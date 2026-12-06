@@ -275,6 +275,24 @@ suite "the real registry":
           inc seen
     check seen > 40
 
+  test "every call to `contribute` names its point's constant, which ends in `Point` (so a grep finds them all)":
+    var calls = 0
+    for f in sources("src/nimchoo/packages"):
+      var at = f.text.find("contribute(")
+      while at >= 0:
+        var k = at + "contribute(".len
+        while f.text[k] in Whitespace:
+          inc k
+        var point = ""
+        while f.text[k] in IdentChars + {'.'}:
+          point.add f.text[k]
+          inc k
+        checkpoint f.path & ": contribute(" & point
+        check point.endsWith("Point")
+        inc calls
+        at = f.text.find("contribute(", k)
+    check calls > 30 # (39 on 2026-12-06: the loops make more contributions than calls)
+
 suite "the inventory and the access model say the same":
   test "who may read each table of the real registry is what `nch db` shows":
     let inv = inventoryOf(

@@ -15,7 +15,7 @@ import ../subject/subjects
 import ./[command, frames, params]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(webPage, pageOf(command.commandName, plotSpec(), isWord))]
+  @[contribute(webPagePoint, pageOf(command.commandName, plotSpec(), isWord))]
 
 const package* = Package(
   depends:

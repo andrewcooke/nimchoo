@@ -37,7 +37,7 @@ type
     token*: string
     cacheDir*: string
     pages*: seq[WebPage]
-      ## the commands it may run for a page (the packages offer them: `webPage`)
+      ## the commands it may run for a page (the packages offer them: `webPagePoint`)
     baseArgs*: seq[string] ## the options before the command (--db ..., --user ...)
     log*: Log
     logCommand*: string

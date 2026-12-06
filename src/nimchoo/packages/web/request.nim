@@ -4,7 +4,7 @@
 ## The server runs `nch` commands named in URLs, and any web page open in the browser
 ## can send requests to localhost, so the rules are strict: the Host header must be
 ## ours (against DNS rebinding), the token must be right, only the commands that
-## packages have offered as pages (`webPage`) may be run, with only their options, and the
+## packages have offered as pages (`webPagePoint`) may be run, with only their options, and the
 ## values must be of the kind a cache file name can hold.
 
 import std/[options, sequtils, strutils, uri]
@@ -35,7 +35,7 @@ type
     valid*: Validator ## of the value
 
   WebPage* = object
-    ## A command the server may run for a page, as a package offers it (the point `webPage`): the command
+    ## A command the server may run for a page, as a package offers it (the point `webPagePoint`): the command
     ## and the options it may be given.
     command*: string
     word*: Validator
@@ -73,7 +73,7 @@ func pageOf*[P](command: string, spec: Spec[P], word: Validator = nil): WebPage 
     of aOptional, aList, aListOrNone:
       raiseAssert "an option of a page's address has one value or none: " & name
 
-const webPage* = extensionPoint(WebPage, "web/pages")
+const webPagePoint* = extensionPoint(WebPage, "web/pages")
   ## The pages the server may run, offered by the packages that have them (`map`, `plot`).
 
 const

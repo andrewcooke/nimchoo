@@ -1,5 +1,5 @@
 ## `nch import`: put the activities of FIT files into the database, and name them.  When it is done the packages that
-## asked (the point `afterImport`) do their part: `selection` makes the new activities the selection.  (The module is
+## asked (the point `afterImportPoint`) do their part: `selection` makes the new activities the selection.  (The module is
 ## not called `import` because that is a Nim keyword.)
 
 import std/[cpuinfo, options]
@@ -111,7 +111,7 @@ proc runImport(
   try:
     let ids = newActivities(st, before)
     if ids.len > 0:
-      for step in g.extensions.get(afterImport):
+      for step in g.extensions.get(afterImportPoint):
         # what follows the work of a step that takes a while: two live lines on a terminal, nothing otherwise.  The display is
         # made when the first frame is wanted; if it is never drawn (a short run) nothing stays.
         var live: Option[Live]
@@ -171,7 +171,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     g,
     p.paths,
     ImportOptions(
-      steps: g.extensions.get(importStep),
+      steps: g.extensions.get(importStepPoint),
       quiet: p.quiet,
       slow: p.slow,
       jobs: p.jobs.get(defaultJobs()),

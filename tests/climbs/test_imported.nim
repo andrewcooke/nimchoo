@@ -37,7 +37,7 @@ useTestCache() # (the places are looked for in the test cache, never the real on
 
 suite "climbs: after an import":
   test "the point has the contribution":
-    check extensions.get(afterImport).anyIt(it.failed == workNewClimbs.failed)
+    check extensions.get(afterImportPoint).anyIt(it.failed == workNewClimbs.failed)
 
   test "the climbs of the activities not looked at are found, and said; a second time there is nothing":
     let s = fresh("work")

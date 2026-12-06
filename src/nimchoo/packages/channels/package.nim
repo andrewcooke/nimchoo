@@ -13,7 +13,7 @@ import ../importer/channel
 import ./step
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(importStep, channelsStep)]
+  @[contribute(importStepPoint, channelsStep)]
 
 const package* = Package(
   depends: @["bytes", "db", "fit", "importer", "ui", "warnings"],

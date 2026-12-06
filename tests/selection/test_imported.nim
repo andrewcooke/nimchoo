@@ -31,8 +31,9 @@ proc addActivity(s: Session, sha: string): int64 =
 
 suite "selection: after an import":
   test "the point has the contribution":
-    check extensions.get(afterImport).anyIt(it.failed == selectNewActivities.failed)
-      # (others do their part too: climbs/test_imported.nim, altitude)
+    check extensions.get(afterImportPoint).anyIt(
+      it.failed == selectNewActivities.failed
+    ) # (others do their part too: climbs/test_imported.nim, altitude)
 
   test "the new activities replace the selection, and the report is in the colour of the selection":
     let s = fresh("replace")

@@ -26,7 +26,7 @@ import ../importer/channel
 import ./[command, step]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(importStep, tagsStep)]
+  @[contribute(importStepPoint, tagsStep)]
 
 const package* = Package(
   depends: @[

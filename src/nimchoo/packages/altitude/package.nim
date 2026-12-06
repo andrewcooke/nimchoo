@@ -22,7 +22,7 @@ import ../importer/after
 import ./imported
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(afterImport, storeNewTerrain)]
+  @[contribute(afterImportPoint, storeNewTerrain)]
 
 const package* = Package(
   depends: @["bytes", "db", "download", "fit", "geo", "importer", "ui", "user", "zip"],
