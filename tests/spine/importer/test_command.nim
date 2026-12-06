@@ -94,7 +94,7 @@ suite "nch import: finding files":
     let r = importReport(st, @[d / "nonesuch", d / "empty"])
     check r.failed == 2
     check r.lines[0].contains("no such file or directory")
-    check r.lines[1].contains("no .fit files found")
+    check r.lines[1].contains("no files found that `nch import` reads (*.fit)")
     check r.lines[^1] == "read: 2 files, 0 imported, 2 failed (not found 2)"
 
 suite "nch import: a mixed run":

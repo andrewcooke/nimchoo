@@ -4,19 +4,17 @@
 ## and announced is the same as if there were no threads.
 ##
 ## What the workers read (`config`) is set before they start and not changed until they have
-## finished.  Each loads its own copy of the profile, so no object is shared between threads.
+## finished.  Each makes its own readers (`readers.Shared`), so no object is shared between threads.
 
-import std/[options, sets, typedthreads]
-import ../../../core/errors
+import std/[sets, typedthreads]
 import ../../library/profiling/profiling
-import ../../format/fit/load
-import ./[importer, work]
+import ./[readers, work]
 
 {.push raises: [].}
 
 type
   Config* = object
-    profileBytes*: string ## the spreadsheet; each worker loads it
+    shared*: Shared ## what each worker makes its readers from
     known*: HashSet[string] ## hashes of the contents already in the database
 
   Message = object
@@ -40,20 +38,13 @@ proc worker(id: int) {.thread.} =
   {.cast(gcsafe).}:
     let isKnown: KnownCheck = proc(digest: string): bool {.closure, raises: [].} =
       digest in config.known
-    var profile: Option[Profile] # (loaded when a file first needs it)
-    let source: ProfileSource = proc(): Profile {.
-        closure, raises: [ProfileError, XlsxError]
-    .} =
-      if profile.isNone:
-        profile = some(loadProfileFromBytes(config.profileBytes))
-        # (a profile that cannot be loaded raises, for every file that needs it: that is `fkProfile`, which is not remembered)
-      profile.get
+    let readers = newReaders(config.shared)
     while true:
       let job = jobs.recv()
       if job.stop:
         break
       var m = Message()
-      m.prepared = prepareFile(source, isKnown, job)
+      m.prepared = prepareFile(readers, isKnown, job)
       results.send m
     results.send Message(finished: true, phases: takePhases())
 

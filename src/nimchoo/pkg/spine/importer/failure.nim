@@ -11,11 +11,12 @@ type FailureKind* = enum
   fkMonitor = "monitor"
     ## a file of another type than activity (monitoring...): no activity expected
   fkBadTime = "bad_time" ## times that are not calendar times
-  fkBadFormat = "bad_format" ## not a readable FIT file
+  fkBadFormat = "bad_format" ## not a readable file of its format
   fkUnreadable = "unreadable" ## the file could not be read
   fkNotFound = "not_found" ## no such path, or nothing to import in it
   fkStore = "database" ## the database refused
-  fkProfile = "profile" ## the FIT profile could not be loaded: not the file's fault
+  fkProfile = "profile"
+    ## a reader could not be made (the FIT profile could not be loaded): not the file's fault
 
 func remembered*(k: FailureKind): bool =
   ## Whether the failure is the file's own (its content decides it), and so is kept with the file's size and time and

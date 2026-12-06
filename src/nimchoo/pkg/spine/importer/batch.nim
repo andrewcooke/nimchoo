@@ -2,14 +2,13 @@
 ## changed, import the rest, one transaction per file.  Everything that
 ## happens is announced as an event (events.nim); nothing is printed here.
 
-import std/[algorithm, monotimes, options, os, sets, tables, times]
+import std/[algorithm, monotimes, options, os, sets, strformat, tables, times]
 import ../../../core/[errors, ids]
 import ../../library/profiling/profiling
 import ../../library/warnings/warnings
 import ../../resource/db/[checkpointer, store]
-import ../../format/fit/[default, model]
 import ../user/session
-import ./[events, failure, importer, paths, pool, seen, steps, walk, work]
+import ./[events, failure, importer, paths, pool, readers, seen, steps, walk, work]
 
 {.push raises: [].}
 
@@ -18,11 +17,13 @@ type
     quiet*, slow*: bool
     jobs*: int
       ## threads that prepare the files (decode them); 1 or less: none, in this thread
-    profile*: ProfileSource ## nil: the embedded profile
+    profile*: Option[ProfileSource]
+      ## none: the default (the workers can share only that)
     steps*: seq[ImportStep] ## what modules add to an import (heart rate, ...)
 
   Candidate = object
     path: string ## as found, for display
+    format: Format
     key: string ## absolute and normalised: what is remembered
     size, mtime: int64
     labels: seq[PathLabel]
@@ -36,9 +37,10 @@ type
     problems: seq[Problem] ## paths that do not exist, empty directories
 
 proc candidate(
-    path: string, labels: seq[PathLabel] = @[]
+    file: Readable, labels: seq[PathLabel] = @[]
 ): Candidate {.raises: [OSError].} =
-  ## The file at `path`, statted.
+  ## The file, statted.
+  let path = file.path
   let info = getFileInfo(path)
   let key =
     try:
@@ -47,6 +49,7 @@ proc candidate(
       path
   Candidate(
     path: path,
+    format: file.format,
     key: key,
     size: int64(info.size),
     mtime: info.lastWriteTime.toUnix,
@@ -54,7 +57,7 @@ proc candidate(
   )
 
 proc collect(args: seq[string]): Found =
-  ## The files to import: files as given, FIT files found in directories, those a template means (`paths.nim`), with what
+  ## The files to import: files as given, those `nch import` reads found in directories, those a template means (`paths.nim`), with what
   ## it caught; each once (the first path that reaches it, with what that caught), sorted by path.
   var known: seq[string]
   for arg in args:
@@ -67,22 +70,28 @@ proc collect(args: seq[string]): Found =
         else:
           here = t.t.get.expand
           if here.len == 0:
-            result.problems.add Problem(path: arg, message: "no .fit files match")
+            result.problems.add Problem(
+              path: arg,
+              message: fmt"no files match that `nch import` reads ({patterns()})",
+            )
       elif dirExists(arg):
-        for f in fitFiles(arg):
-          here.add Matched(path: f)
+        for f in readableFiles(arg):
+          here.add Matched(file: f)
         if here.len == 0:
-          result.problems.add Problem(path: arg, message: "no .fit files found")
+          result.problems.add Problem(
+            path: arg,
+            message: fmt"no files found that `nch import` reads ({patterns()})",
+          )
       elif fileExists(arg):
-        here.add Matched(path: arg)
+        here.add Matched(file: Readable(path: arg, format: formatNamed(arg)))
       else:
         result.problems.add Problem(path: arg, message: "no such file or directory")
     except OSError as e:
       result.problems.add Problem(path: arg, message: e.msg)
     for m in here:
-      let path = m.path
+      let path = m.file.path
       try:
-        let c = candidate(path, m.labels)
+        let c = candidate(m.file, m.labels)
         if c.key notin known:
           known.add c.key
           result.files.add c
@@ -143,22 +152,7 @@ proc importPaths*(
     if not (c.key in table and table.getOrDefault(c.key).matches(c.size, c.mtime)):
       work.add k
 
-  var cached: Option[Profile]
-  var profileBytes = ""
-  var profileProblem = none(string)
-    # said at the end if the author's profile cannot be used
-  let profile: ProfileSource = proc(): Profile {.
-      closure, raises: [ProfileError, XlsxError]
-  .} =
-    if cached.isNone:
-      if opts.profile.isNil:
-        let d = defaultProfile()
-        profileProblem = d.problem
-        profileBytes = d.bytes
-        cached = some(d.profile)
-      else:
-        cached = some(opts.profile())
-    cached.get
+  let readers = newReaders(opts.profile)
   # here, the database says whether a content is in it already (so also what was written earlier in
   # this run); the workers have a list made when they start
   let askDatabase: KnownCheck = proc(digest: string): bool {.closure, raises: [].} =
@@ -168,7 +162,7 @@ proc importPaths*(
       false
   var pool: Pool
   var pooled = false
-  if work.len > 1 and opts.jobs > 1 and opts.profile.isNil:
+  if work.len > 1 and opts.jobs > 1 and readers.canShare:
     var known: HashSet[string]
     try:
       known = knownDigests(st)
@@ -176,14 +170,13 @@ proc importPaths*(
       result.warnings.add "cannot read which files are in the database, checking each one: " &
         e.msg
     try:
-      discard profile() # (the workers load their own copy of this spreadsheet)
       pool = startPool(
-        min(opts.jobs, work.len), Config(profileBytes: profileBytes, known: known)
+        min(opts.jobs, work.len), Config(shared: readers.shared, known: known)
       )
       pooled = pool.started > 0
     except NchError as e:
       # (no workers: each file is then reported with the same problem, as it is not the file's fault)
-      result.warnings.add "cannot load the profile: " & e.msg
+      result.warnings.add "cannot make the readers: " & e.msg
   # How much is with the workers (or finished and waiting for its turn): at most `maxFiles` files
   # and `maxBytes` of FIT files (the decoded files take two or three times that in memory).  A wide
   # window means less waiting for a slow file at the front; counting bytes lets any number of tiny
@@ -201,7 +194,10 @@ proc importPaths*(
     )
     :
       pool.submit Job(
-        stop: false, index: work[submitted], path: found.files[work[submitted]].path
+        stop: false,
+        index: work[submitted],
+        path: found.files[work[submitted]].path,
+        format: found.files[work[submitted]].format,
       )
       inFlight += found.files[work[submitted]].size
       inc submitted
@@ -259,7 +255,9 @@ proc importPaths*(
       inFlight -= c.size
       feed()
     else:
-      prep = prepareFile(profile, askDatabase, Job(stop: false, index: k, path: c.path))
+      prep = prepareFile(
+        readers, askDatabase, Job(stop: false, index: k, path: c.path, format: c.format)
+      )
     var fileId: Option[ids.FileId]
       # (what the file was imported as, or its content already was)
     var noticed: seq[Warning] # (what the import steps said about the file)
@@ -355,6 +353,5 @@ proc importPaths*(
       stderr.write report()
     except IOError:
       discard
-  if profileProblem.isSome:
-    result.warnings.add profileProblem.get
+  result.warnings.add readers.problems
   emit ImportEvent(kind: evFinish, summary: result)

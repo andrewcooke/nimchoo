@@ -105,8 +105,8 @@ import
 import ./resource/web/test_fuzz as webFuzz
 import
   ./spine/importer/[
-    test_active, test_batch, test_count, test_display, test_events, test_extract,
-    test_importer, test_logsink, test_params, test_paths, test_pool, test_route,
+    test_active, test_batch, test_count, test_display, test_events, test_importer,
+    test_logsink, test_params, test_paths, test_pool, test_readers, test_route,
     test_seen, test_visits, test_walk, test_work,
   ]
 import ./spine/importer/test_after as importerAfter

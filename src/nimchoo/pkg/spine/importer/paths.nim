@@ -5,11 +5,11 @@
 ## text that becomes the label `name: TEXT`, `{}` text that becomes a label with no name, and `*` matches text and keeps
 ## nothing; each is at least one character, and a part may mix them with plain text (`{}.fit`, `2025-*`, `{bike}-{year}`).
 ## The parts before the first that holds one are the directory searched from (`~` is the home directory).  A template
-## whose last part matches a directory means every `.fit` file under it (`walk.nim`), each with what the directory's path
-## caught; one whose last part matches a file means that file, if it is a `.fit` file.  Pure but for `expand`.
+## whose last part matches a directory means every file under it that `nch import` reads (`walk.nim`), each with what the directory's path
+## caught; one whose last part matches a file means that file, if it is one.  Pure but for `expand`.
 
 import std/[algorithm, options, os, strutils]
-import ./[steps, walk]
+import ./[readers, steps, walk]
 
 {.push raises: [].}
 
@@ -33,7 +33,7 @@ type
     parts: seq[seq[Piece]] ## each part after it, as its pieces
 
   Matched* = object ## A file a template means, and what was caught on the way to it.
-    path*: string
+    file*: Readable
     labels*: seq[PathLabel]
 
 func isTemplate*(arg: string): bool =
@@ -152,7 +152,7 @@ func matchPart(pieces: seq[Piece], name: string): Option[seq[PathLabel]] =
     none(seq[PathLabel])
 
 proc expand*(t: PathTemplate): seq[Matched] {.raises: [OSError].} =
-  ## The `.fit` files the template means, in the order of a walk that sorts each directory, each with what was caught.
+  ## The files the template means that `nch import` reads (`readers.formatOf`), in the order of a walk that sorts each directory, each with what was caught.
   proc visit(
       dir: string, k: int, labels: seq[PathLabel], found: var seq[Matched]
   ) {.raises: [OSError].} =
@@ -169,10 +169,14 @@ proc expand*(t: PathTemplate): seq[Matched] {.raises: [OSError].} =
       let isDir = kind in {pcDir, pcLinkToDir}
       if k == t.parts.high:
         if isDir:
-          for f in fitFiles(path):
-            found.add Matched(path: f, labels: here)
-        elif path.isFit:
-          found.add Matched(path: path, labels: here)
+          for f in readableFiles(path):
+            found.add Matched(file: f, labels: here)
+        else:
+          let format = formatOf(path)
+          if format.isSome:
+            found.add Matched(
+              file: Readable(path: path, format: format.get), labels: here
+            )
       elif isDir:
         visit(path, k + 1, here, found)
 

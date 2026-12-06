@@ -13,9 +13,9 @@ import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/ride/activity
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/format/fit/load
-import nimchoo/pkg/spine/importer/[extract, route, visits]
+import nimchoo/pkg/spine/importer/[route, visits]
 import nimchoo/pkg/spine/series/[arrays, step]
-import ../../support/[choochoo, fitmutate, fuzzfiles]
+import ../../support/[choochoo, fitmutate, fuzzfiles, rides]
 
 const small = ["sdk", "other", "python-fitparse"]
 

@@ -227,7 +227,9 @@ program working and the tests passing.
       none) and passes through those it does not, as it found them; the word lives in the tag.  `ride/sport.nim` has an
       enum of the sports the program has rules about and `parseSport` (an unknown word is a plain `skOther`), so that
       "on foot" is a set the compiler checks.
-* **2e. The plumbing.**  `walk`, `batch`, `pool` and `decodeFile` choose a reader by extension (a `case`, not a point,
+* **2e. The plumbing** (done 2026-12-06: `importer/readers.nim`, the formats as an enum of extensions and a `Readers`
+  that makes each reader when a file first needs it; a worker makes its own from `Shared`, plain data; a file named by
+  hand keeps being tried as FIT whatever its extension).  `walk`, `batch`, `pool` and `decodeFile` choose a reader by extension (a `case`, not a point,
   while there are two formats or fewer).
 * **2f. Naming at import is a contribution** (done 2026-12-06: the importer keeps `named.nim`, its owner's functions
   on the name's columns; the contributions are called after every import, new activities or none, and one that fails

@@ -8,7 +8,7 @@ import ../../library/bytes/bytes
 import ../../library/hashing/hashing
 import ../../library/profiling/profiling
 import ../../library/warnings/warnings
-import ./[failure, importer]
+import ./[failure, importer, readers]
 
 {.push raises: [].}
 
@@ -18,6 +18,7 @@ type
     of false:
       index*: int ## which file (its place among the files to look at)
       path*: string
+      format*: Format
     of true:
       discard ## tells a worker to end
 
@@ -44,9 +45,9 @@ type
 type KnownCheck* = proc(digest: string): bool {.closure, raises: [].}
   ## Whether a content (its hash) is in the database already.
 
-proc prepareFile*(profile: ProfileSource, isKnown: KnownCheck, job: Job): Prepared =
-  ## Read, hash and decode the file.  A file whose content `isKnown` is not decoded (and `profile`,
-  ## which can be costly to make, is asked for only when a file is decoded).
+proc prepareFile*(readers: Readers, isKnown: KnownCheck, job: Job): Prepared =
+  ## Read, hash and decode the file.  A file whose content `isKnown` is not decoded (and its reader, which can be costly
+  ## to make, is made only when a file is decoded).
   doAssert not job.stop
   let t0 = getMonoTime()
   proc took(): int64 =
@@ -73,7 +74,7 @@ proc prepareFile*(profile: ProfileSource, isKnown: KnownCheck, job: Job): Prepar
     )
   var warnings: seq[Warning]
   try:
-    let decoded = decodeFile(profile(), data, warnings)
+    let decoded = decodeFile(readers, job.format, data, warnings)
     Prepared(
       index: job.index,
       outcome: poDecoded,

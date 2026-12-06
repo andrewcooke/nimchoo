@@ -1,11 +1,10 @@
-## libFuzzer target: the importer's reader of FIT files (`readActivities`), which reads every reading.
+## libFuzzer target: the reader of FIT files and what is made of a ride (`readActivities`: `fit/activity`, `ride/finish`).
 
 import nimchoo/core/errors
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/format/fit/load
-import nimchoo/pkg/spine/importer/extract
 import ./harness
-import ../support/choochoo
+import ../support/[choochoo, rides]
 
 let profile = loadProfile(sdkProfile)
 

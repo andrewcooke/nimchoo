@@ -1,16 +1,15 @@
-## Importing a FIT file into the database: its activities and their
+## Importing a file into the database: its activities and their
 ## coordinates, in one transaction.  Importing the same file again (same
 ## content, same user) does nothing.
 
 import std/[options, sets, times]
 import ../../../core/errors
 import ../../library/profiling/profiling
-import ../../library/ride/[activity, stretch]
+import ../../library/ride/[activity, finish, stretch]
 import ../../library/warnings/warnings
 import ../../resource/db/[multirow, statement, store]
-import ../../format/fit/model
 import ../user/session
-import ./[extract, route, steps, visits]
+import ./[readers, route, steps, visits]
 
 {.push raises: [].}
 
@@ -64,24 +63,21 @@ proc insertVisits(
     st.run()
     i += n
 
-type ProfileSource* = proc(): Profile {.closure, raises: [ProfileError, XlsxError].}
-  ## the FIT profile to decode with; it can fail (a worker loads its own copy): the file is then not at fault
-  ## Gives the profile; called only when a file has to be decoded.
-
 type Decoded* = object
-  ## What the contents of a FIT file come to, worked out with no database: the activities, the
+  ## What the contents of a file come to, worked out with no database: the activities, the
   ## route of each as bytes (see route.nim), in the same order.  Everything here is plain data, so
   ## it can be made on any thread and handed to the one that writes the database.
   activities*: seq[ActivityData]
   routes*: seq[Option[string]]
 
 proc decodeFile*(
-    profile: Profile, data: seq[byte], ws: var seq[Warning]
-): Decoded {.raises: [FitError, ImportError].} =
-  ## Decode a FIT file into its activities.  Warnings are added to `ws` (also if it then raises
-  ## FitError, the file being unreadable, or ImportError, it having no activity).
+    readers: Readers, format: Format, data: seq[byte], ws: var seq[Warning]
+): Decoded {.raises: [FitError, ImportError, ProfileError, XlsxError].} =
+  ## Decode a file of the format into its activities (its recording, `readers.nim`, made into activities by the rules
+  ## every format shares, `ride/finish.nim`).  Warnings are added to `ws` (also if it then raises: the file unreadable,
+  ## it having no activity, or the reader not to be made: `readers.read`).
   timed "decode":
-    result.activities = readActivities(profile, data, ws)
+    result.activities = finish(readers.read(format, data, ws), ws)
   timed "route: bytes":
     for a in result.activities:
       result.routes.add routeWkb(a)

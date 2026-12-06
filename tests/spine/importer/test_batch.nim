@@ -1,11 +1,11 @@
 ## `nch import` remembers the paths it has seen: a path whose size and
 ## modification time are unchanged is skipped without being read.
 
-import std/[os, strutils, times, unittest]
+import std/[options, os, strutils, times, unittest]
 import nimchoo/core/globals
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/format/fit/[default, model]
-import nimchoo/pkg/spine/importer/batch
+import nimchoo/pkg/spine/importer/[batch, readers]
 import nimchoo/pkg/spine/importer/command as importCommand
 import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allAccess, allFragments, newAllAccess
@@ -54,9 +54,11 @@ type Counted = ref object
 proc counting(c: Counted): ImportOptions =
   ## Options whose profile source counts how often it is asked.
   ImportOptions(
-    profile: proc(): Profile {.closure, raises: [].} =
-      inc c.loads
-      realProfile()
+    profile: some[ProfileSource](
+      proc(): Profile {.closure, raises: [].} =
+        inc c.loads
+        realProfile()
+    )
   )
 
 suite "import: skipping what has not changed":

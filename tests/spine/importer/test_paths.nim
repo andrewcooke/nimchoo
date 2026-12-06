@@ -24,7 +24,7 @@ proc tree(): string =
 
 proc found(arg: string): seq[(string, seq[PathLabel])] =
   for m in parseTemplate(arg).t.get.expand:
-    result.add (m.path.relativePath(dir), m.labels)
+    result.add (m.file.path.relativePath(dir), m.labels)
 
 suite "import paths: templates":
   test "a path with { or * is a template; others are files and directories as they are":

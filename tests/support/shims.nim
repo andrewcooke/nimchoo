@@ -10,11 +10,12 @@ import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/resource/download/fetch
 import nimchoo/pkg/format/fit/model
-import nimchoo/pkg/spine/importer/[after, batch, events, importer, sinks, steps]
+import
+  nimchoo/pkg/spine/importer/[after, batch, events, importer, readers, sinks, steps]
 import nimchoo/pkg/spine/series/step
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/tags/tag
-import ./styles
+import ./[rides, styles]
 
 type Report* = ref object
   ## The plain output of a whole run, collected instead of printed.
@@ -63,7 +64,9 @@ proc importFile*(
   let known = knownFile(s, digest)
   if known.isSome:
     return ImportResult(outcome: ioDuplicate, fileId: known.get)
-  writeDecoded(s, name, digest, decodeFile(p, data, ws), steps, labels)
+  writeDecoded(
+    s, name, digest, decodeFile(readersOf(p), fmFit, data, ws), steps, labels
+  )
 
 proc noShow(lines: seq[Line], final: bool) {.raises: [].} =
   discard

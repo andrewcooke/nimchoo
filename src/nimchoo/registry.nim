@@ -24,7 +24,7 @@
 ## * `fold <pkg/library/fold/package.html>`_ - Comparing text without regard to case or accents.
 ## * `geo <pkg/library/geo/package.html>`_ - Flat geometry for rides, in metres.
 ## * `hashing <pkg/library/hashing/package.html>`_ - SHA-256 as the hex text used wherever something is named by its content.
-## * `importer <pkg/spine/importer/package.html>`_ - Putting the activities of FIT files into the database, and describing them.
+## * `importer <pkg/spine/importer/package.html>`_ - Putting the activities of files (FIT) into the database, and describing them.
 ## * `log <pkg/resource/log/package.html>`_ - Reading the log.
 ## * `lookup <pkg/library/lookup/package.html>`_ - Table lookups that have to succeed (`must()`, `mustMut()`).
 ## * `map <pkg/view/map/package.html>`_ - The map: a view of a subject, drawn from the frames that the packages managing it contribute.
@@ -845,25 +845,25 @@ and `plot` contribute (the views share what they do with the web options: `view.
       name: "importer",
       package: pkgImporter.package,
       summary:
-        "Putting the activities of FIT files into the database, and describing them.",
+        "Putting the activities of files (FIT) into the database, and describing them.",
       doc:
-        """Putting the activities of FIT files into the database, and describing them.
+        """Putting the activities of files (FIT) into the database, and describing them.
 
 This package owns the tables `file`, `activity`, `ride_break`, `route`, `route_cell` and `seen_file`.  An
 activity's riding is cut by its breaks, each of a kind (`ride/stretch.nim`: manual, carried, pause, error), and each user takes
 the kinds it needs: the stretches of riding (`riding.readStretches`, for the climbs and the impulses) end at manual,
 carried and error.  What a device measured each second (the positions after the cleaning of `ride/clean.nim`, the heart
 rate, the speed ...) is not kept here: the importer hands it to its steps (`StepInput`), and `series` stores it.
-A file is read by its format's reader into a ride's recording (`fit/activity.nim`), and `ride` makes the activities of
-it (`extract.nim` joins the two).
+A file is read by its format's reader (`readers.nim`: FIT's is `fit/activity.nim`) into a ride's recording, and `ride`
+makes the activities of it (`importer.decodeFile`).
 
-* **`nch import PATH...`.**  A path is a file or a directory searched for `*.fit` files (`walk.nim`: links to files and directories are followed, a directory is entered once, so a loop ends and a file reached twice is one), or a template (`paths.nim`: `{name}`, `{}` and `*` in its parts) whose catches are given to the import steps with each file (`PathLabel`: `tags` makes tags of them).  A file whose path, size and
+* **`nch import PATH...`.**  A path is a file or a directory searched for the files it reads (`readers.nim`: a format is an extension, `*.fit`; `walk.nim`: links to files and directories are followed, a directory is entered once, so a loop ends and a file reached twice is one), or a template (`paths.nim`: `{name}`, `{}` and `*` in its parts) whose catches are given to the import steps with each file (`PathLabel`: `tags` makes tags of them).  A file whose path, size and
   modification time are as when it was last seen is skipped unread (`--slow` reads everything); a file with content already
   imported is a duplicate; a file that cannot be read is reported and the others carry on.  One transaction per file, files
   decoded on several threads and written by one, in order.  What happened is written to the log in full, and shown on the
   screen as two lines that follow the run.  Then the packages that asked do their part (`importer/after`): `names` names
   the activities, through `named.nim` (the name is a column of `activity`).
-* **Extension points.**  `importer/steps`: what a package adds to the reading of each FIT file (`series` writes the
+* **Extension points.**  `importer/steps`: what a package adds to the reading of each file (`series` writes the
   readings: position, altitude, heart rate, speed and the rest), without the importer knowing about it.  `importer/after`: what a package does once an import has finished,
   with the new activities (`selection` makes them the selection).
 * **Describing an activity** (decided 2026-11-05): an activity is said the same way wherever it appears, like `__str__`, by
