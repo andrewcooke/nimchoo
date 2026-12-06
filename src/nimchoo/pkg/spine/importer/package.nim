@@ -1,10 +1,12 @@
 ## Putting the activities of FIT files into the database, and describing them.
 ##
 ## This package owns the tables `file`, `activity`, `ride_break`, `route`, `route_cell` and `seen_file`.  An
-## activity's riding is cut by its breaks, each of a kind (`stretch.nim`: manual, carried, pause, error), and each user takes
+## activity's riding is cut by its breaks, each of a kind (`ride/stretch.nim`: manual, carried, pause, error), and each user takes
 ## the kinds it needs: the stretches of riding (`riding.readStretches`, for the climbs and the impulses) end at manual,
-## carried and error.  What a device measured each second (the positions after the cleaning of `clean.nim`, the heart
+## carried and error.  What a device measured each second (the positions after the cleaning of `ride/clean.nim`, the heart
 ## rate, the speed ...) is not kept here: the importer hands it to its steps (`StepInput`), and `series` stores it.
+## A file is read by its format's reader into a ride's recording (`fit/activity.nim`), and `ride` makes the activities of
+## it (`extract.nim` joins the two).
 ##
 ## * **`nch import PATH...`.**  A path is a file or a directory searched for `*.fit` files (`walk.nim`: links to files and directories are followed, a directory is entered once, so a loop ends and a file reached twice is one), or a template (`paths.nim`: `{name}`, `{}` and `*` in its parts) whose catches are given to the import steps with each file (`PathLabel`: `tags` makes tags of them).  A file whose path, size and
 ##   modification time are as when it was last seen is skipped unread (`--slow` reads everything); a file with content already
@@ -34,8 +36,8 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 
 const package* = Package(
   depends: @[
-    "args", "bytes", "db", "fit", "geo", "hashing", "profiling", "readings", "time",
-    "ui", "user", "warnings",
+    "args", "bytes", "db", "fit", "geo", "hashing", "profiling", "ride", "time", "ui",
+    "user", "warnings",
   ],
   fragments: @[
     # file, activity, ride_break, route, seen_file, route_cell (the cells of the grid

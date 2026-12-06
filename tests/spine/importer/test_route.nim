@@ -1,8 +1,9 @@
 import std/[options, os, unittest]
 import nimchoo/pkg/library/bytes/bytes
+import nimchoo/pkg/library/ride/[activity, coord, stretch]
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/spine/importer/[coord, extract, route, stretch]
+import nimchoo/pkg/spine/importer/route
 import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allAccess, allFragments, newAllAccess
 

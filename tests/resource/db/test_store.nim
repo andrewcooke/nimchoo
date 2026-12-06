@@ -1,9 +1,9 @@
 import std/[algorithm, options, os, sequtils, sets, strutils, unittest]
 import db_connector/db_sqlite
 import nimchoo/core/[errors, globals]
+import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[fragment, statement, store]
-import nimchoo/pkg/spine/importer/coord
 import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allAccess, allFragments, newAllAccess
 import ../../support/[arrays, sources, testglobals]

@@ -111,7 +111,7 @@ review, `plan.md`).
 
 | pgkind | what it is | packages (2026-12-06) |
 |---|---|---|
-| **library** | code with no tables, no command and no state of its own | `args`, `fold`, `geo`, `ui`, `zip`, ... |
+| **library** | code with no tables, no command and no state of its own | `args`, `fold`, `geo`, `readings`, `ride`, `ui`, `zip`, ... |
 | **resource** | owns one place outside the data: the database file, the cache, the log, the network, the server | `db`, `cache`, `log`, `download`, `bundle`, `themes`, `web` |
 | **format** | knows a file's layout, and reads it into the program's own terms | `fit` |
 | **spine** | owns what everything else refers to: the user, the activity and its raw data, the selection; runs the import | `user`, `importer`, `series`, `selection` |

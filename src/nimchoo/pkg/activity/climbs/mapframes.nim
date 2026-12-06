@@ -7,10 +7,10 @@
 
 import std/[options, sequtils, strformat, tables]
 import ../../../core/[errors, extension, ids, line, markup]
+import ../../library/ride/coord
 import ../../library/ui/units
 import ../../resource/bundle/unpack
 import ../../resource/db/statement
-import ../../spine/importer/coord
 import ../../spine/selection/selection
 import ../../spine/series/stored as series
 import ../../spine/user/session

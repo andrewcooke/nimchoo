@@ -5,23 +5,13 @@
 
 import std/options
 import ../../../core/[errors, extension, ids]
-import ../../library/readings/readings
-import ../../library/time/time
+import ../../library/ride/[coord, recording]
 import ../../library/warnings/warnings
 import ../../resource/db/statement
-import ./coord
 
 {.push raises: [].}
 
 type
-  Sample* = object ## One reading of one field.
-    t*: UnixTime
-    v*: float
-
-  Samples* = array[ScalarReading, seq[Sample]]
-    ## The readings of an activity that are one number: in time order, one per second at most (the positions are
-    ## `StepInput.coords`).
-
   PathLabel* = object
     ## What a template of an import path caught from a file's path (`paths.nim`): `{bike}` caught "cotic" is the key
     ## "bike" and the value "cotic"; `{}` has no key.
@@ -29,11 +19,12 @@ type
     value*: string
 
   StepInput* = object ## What a step is given of an activity, besides its id.
-    sport*, subSport*: string
-      ## what the file says it was (the FIT profile's names; "" if it does not say): kept by no table of the importer
-      ## (the `tags` step makes it a tag)
+    sport*, subSport*: Option[string]
+      ## what the file says it was, in the program's words where the reader knows them (`ride/sport.nim`): kept by no
+      ## table of the importer (the `tags` step makes it a tag)
     samples*: Samples ## the readings
-    coords*: seq[Coord] ## the positions, in time order, after the cleaning (clean.nim)
+    coords*: seq[Coord]
+      ## the positions, in time order, after the cleaning (`ride/clean.nim`)
     labels*: seq[PathLabel]
       ## what the template of the path caught (none for a plain path)
 

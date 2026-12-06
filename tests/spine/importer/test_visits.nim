@@ -2,11 +2,12 @@ import std/[options, os, unittest]
 import nimchoo/core/errors
 import nimchoo/pkg/library/bytes/bytes
 import nimchoo/pkg/library/geo/cells
+import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/format/fit/load
-import nimchoo/pkg/spine/importer/[extract, visits]
+import nimchoo/pkg/spine/importer/visits
 import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allAccess, allFragments
 import ../../support/[arrays, choochoo, shims]

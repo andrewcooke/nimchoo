@@ -18,12 +18,11 @@ let p = loadProfile(profilePath)
 let dir = getTempDir() / "nch-test-tags-step"
 
 suite "tags: the sport as a tag":
-  test "sport:SPORT:SUB-SPORT, or sport:SPORT when the sub-sport says nothing; no sport, no tag":
-    check $sportTag("cycling", "road").get == "sport:cycling:road"
-    check $sportTag("cycling", "generic").get == "sport:cycling"
-    check $sportTag("cycling", "").get == "sport:cycling"
-    check $sportTag("open_water", "").get == "sport:open_water"
-    check sportTag("", "road").isNone
+  test "sport:SPORT:SUB-SPORT, or sport:SPORT when there is no sub-sport; no sport, no tag":
+    check $sportTag(some("cycling"), some("road")).get == "sport:cycling:road"
+    check $sportTag(some("cycling"), none(string)).get == "sport:cycling"
+    check $sportTag(some("open_water"), none(string)).get == "sport:open_water"
+    check sportTag(none(string), some("road")).isNone
 
   test "what a template of the path caught is a tag: key:value, or the value; what cannot be one is said":
     check $labelTag(PathLabel(key: some("bike"), value: "Cotic")).tag.get == "bike:Cotic"

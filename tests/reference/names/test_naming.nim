@@ -1,9 +1,10 @@
 import std/[strutils, unittest]
 import nimchoo/core/[errors, ids, line]
+import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/resource/download/[fetch, handle]
-import nimchoo/pkg/spine/importer/[coord, named]
+import nimchoo/pkg/spine/importer/named
 import nimchoo/pkg/reference/names/[countries, naming]
 import ../../support/[arrays, namesdata, shims]
 

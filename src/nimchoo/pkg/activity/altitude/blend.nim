@@ -23,9 +23,9 @@ import std/[math, options]
 import ../../../core/[errors, ids]
 import ../../library/geo/geo
 import ../../library/readings/readings
+import ../../library/ride/coord
 import ../../library/time/time
 import ../../resource/db/store
-import ../../spine/importer/coord
 import ../../spine/series/stored as series
 import ./[profile, stored]
 

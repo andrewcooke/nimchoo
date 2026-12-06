@@ -211,11 +211,22 @@ program working and the tests passing.
   * **After 2f** (decided 2026-12-06): the importer's naming reads the positions of a ride with no route, and after 2c
     they are `series`', above the importer; once naming is a contribution of `names` (reference, above the spine) it can
     read them.
-* **2d. The neutral record.**  `ActivityData`, the timer's segments and breaks, and the neutral half of
+* **2d. The neutral record** (done 2026-12-06).  `ActivityData`, the timer's segments and breaks, and the neutral half of
   `importer/extract.nim` (sorting, de-duplicating, `distanceOf`, `parts`, `breaksOf`) go to a package (`ride`?) that the
   FIT reader produces and the importer consumes: a ride is its sessions' times, timer segments and breaks, and its
   series (2c).  The sport becomes a neutral name, mapped in the reader (`tags/sport.nim`
   stops reading FIT's names).
+  * **Decided 2026-12-06** (to be checked against a second format when there is one):
+    * **A reader hands over the raw recording** (`ride.Recording`): what the file says, unsorted and uncleaned (the
+      sessions' times and sport, the positions as fixes, the samples of each reading, the timer's events).  One neutral
+      `finish` makes the activities of it (sorting, the last of a second, records to sessions, cleaning, the timer's
+      segments, breaks, parts, distance), so a second reader only decodes, and every rule is written once.
+    * **`ride` is a library** holding the recording, `ActivityData`, `finish`, and `coord`, `clean` and `stretch` (pure
+      already) from the importer; the FIT half is `fit/activity.nim`.  The importer keeps what touches the database.
+    * **The sport is text in our words**: the reader translates the names it knows (a table in `fit`: `generic` is
+      none) and passes through those it does not, as it found them; the word lives in the tag.  `ride/sport.nim` has an
+      enum of the sports the program has rules about and `parseSport` (an unknown word is a plain `skOther`), so that
+      "on foot" is a set the compiler checks.
 * **2e. The plumbing.**  `walk`, `batch`, `pool` and `decodeFile` choose a reader by extension (a `case`, not a point,
   while there are two formats or fewer).
 * **2f. Naming at import is a contribution** (done 2026-12-06: the importer keeps `named.nim`, its owner's functions

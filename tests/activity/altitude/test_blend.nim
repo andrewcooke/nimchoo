@@ -1,7 +1,7 @@
 import std/[math, options, sequtils, unittest]
 import nimchoo/core/ids
+import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
-import nimchoo/pkg/spine/importer/coord
 import nimchoo/pkg/spine/series/stored as series
 import nimchoo/pkg/activity/altitude/[blend, profile, stored]
 import ../../support/climbdata

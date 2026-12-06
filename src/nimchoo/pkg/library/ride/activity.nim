@@ -1,0 +1,28 @@
+## An activity as `finish` makes it of a recording: one session of a file, or one part of it, with its positions cleaned,
+## its riding and its breaks.
+
+import std/options
+import ../time/time
+import ./[coord, recording, stretch]
+
+{.push raises: [].}
+
+type ActivityData* = object
+  ## One session of a file, or one part of it: a session is cut at each break longer than `splitS` (`finish.parts`).
+  session*: int ## position of the session in the file
+  part*: int ## which part of the session, from 0: almost always 0, the whole session
+  startT*, endT*: UnixTime
+  sport*, subSport*: Option[string]
+    ## not stored by the importer: given to the import steps (`tags` makes it a tag)
+  distanceM*: Option[float]
+    ## the ground covered, ours (`finish.distanceOf`): not the file's total, which covers the whole file
+  coords*: seq[Coord] ## in time order, one per second at most, cleaned (`clean.nim`)
+  samples*: Samples ## the readings
+  riding*: Span
+    ## from the first start of the timer to its last stop (without the timer's empty bits at either end: those
+    ## that hold no position, in an activity that has some), covering all coords
+  breaks*: seq[Break] ## inside the riding, in time order (see stretch.nim)
+
+func stretches*(a: ActivityData): seq[Span] =
+  ## The activity's stretches of riding (stretch.nim).
+  stretchesOf(a.riding, a.breaks)

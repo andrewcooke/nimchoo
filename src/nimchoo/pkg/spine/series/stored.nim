@@ -6,9 +6,10 @@
 import std/options
 import ../../../core/[errors, ids]
 import ../../library/readings/readings
+import ../../library/ride/coord
 import ../../library/time/time
 import ../../resource/db/[statement, store]
-import ../importer/[coord, riding]
+import ../importer/riding
 import ./arrays
 
 {.push raises: [].}

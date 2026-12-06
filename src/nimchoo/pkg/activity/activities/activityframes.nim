@@ -17,9 +17,10 @@ import std/[math, options, sequtils, strutils, times]
 import ../../../core/[errors, extension, ids, markup]
 import ../../library/geo/geo
 import ../../library/readings/readings
+import ../../library/ride/[sport, stretch]
 import ../../library/time/time
 import ../../resource/db/[sqltext, statement]
-import ../../spine/importer/[riding, stretch]
+import ../../spine/importer/riding
 import ../../spine/selection/selection
 import ../../spine/series/stored
 import ../../spine/user/session
@@ -125,13 +126,10 @@ func shownAs*(ch: Recorded): tuple[unit: string, factor: float] =
   of rdHeartRate, rdCadence, rdTemperature, rdPower:
     (ch.unit, 1.0)
 
-const footSports = ["running", "walking", "hiking"]
-  ## the sports on foot, whose cadence is a step counter's (the FIT standard counts one foot's strides a minute)
-
 proc isOnFoot(st: Session, id: ActivityId): bool {.raises: [StoreError].} =
   ## Whether the activity is on foot (its sport: `tags/sport`).
   let text = st.db.scalar(string, "select " & sportSql(":id"), id = id)
-  sportParts(text).sport in footSports
+  parseSport(sportParts(text).sport) in onFoot
 
 const
   zeroSeries = "zero"

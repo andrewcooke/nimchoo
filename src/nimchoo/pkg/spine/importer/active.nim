@@ -4,7 +4,7 @@
 ## is not kept (it is wrong after a power cycle, and covers a whole file).  Pure.
 
 import std/[sequtils, strutils]
-import ./stretch
+import ../../library/ride/stretch
 
 {.push raises: [].}
 

@@ -2,9 +2,9 @@
 ## make a second user.
 
 import db_connector/db_sqlite
+import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[statement, store]
-import nimchoo/pkg/spine/importer/coord
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/altitude/stored
 import ./arrays

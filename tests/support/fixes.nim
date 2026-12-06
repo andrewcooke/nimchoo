@@ -2,8 +2,8 @@
 ## lists `profileOf` and `blendStretch` take.
 
 import std/options
+import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
-import nimchoo/pkg/spine/importer/coord
 import nimchoo/pkg/activity/altitude/[blend, profile]
 
 type Fix* = object

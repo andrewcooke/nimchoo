@@ -1,12 +1,12 @@
-## An activity's riding and its breaks as the database holds them (`activity`, `ride_break`; see stretch.nim): the
+## An activity's riding and its breaks as the database holds them (`activity`, `ride_break`; see `ride/stretch.nim`): the
 ## stretches of riding are the riding cut at its breaks.  Whoever analyses a ride's positions as a line (climbs, efforts)
 ## reads them by stretch (`series/stored.readTrack`), and so cannot join the two sides of a break.
 
 import std/[options, strutils]
 import ../../../core/[errors, ids]
+import ../../library/ride/stretch
 import ../../library/time/time
 import ../../resource/db/[statement, store]
-import ./stretch
 
 {.push raises: [].}
 
@@ -38,6 +38,6 @@ proc readBreaks*(
     result.breaks.add Break(startT: UnixTime(s), endT: UnixTime(e), kind: k)
 
 proc readStretches*(db: DbConn, id: ActivityId): seq[Span] {.raises: [StoreError].} =
-  ## The stretches of riding of an activity, in time order (stretch.nim).
+  ## The stretches of riding of an activity, in time order (`ride/stretch.nim`).
   let (riding, breaks) = readBreaks(db, id)
   stretchesOf(riding, breaks)

@@ -3,9 +3,9 @@
 ## `climbs` (tests/activity/activities/test_mapframes.nim, tests/activity/climbs/test_mapframes.nim).
 
 import std/[json, options, os, strutils]
+import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/spine/importer/coord
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/view/map/command as mapCommand
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess

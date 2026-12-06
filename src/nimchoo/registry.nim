@@ -33,6 +33,7 @@
 ## * `plot <pkg/view/plot/package.html>`_ - A subject over time: `nch plot`, the view that draws the series packages contribute (`plot/frames`).
 ## * `profiling <pkg/library/profiling/package.html>`_ - Timers for finding out where a long job spends its time.
 ## * `readings <pkg/library/readings/package.html>`_ - What a ride's device measures, named by meaning: heart rate, speed, altitude, ...
+## * `ride <pkg/library/ride/package.html>`_ - A ride as any reader gives it, and the activities made of it: the timer, the breaks, the positions.
 ## * `segments <pkg/activity/segments/package.html>`_ - Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.
 ## * `selection <pkg/spine/selection/package.html>`_ - The selection: the activities that commands work on unless told otherwise.
 ## * `series <pkg/spine/series/package.html>`_ - The readings of an activity, stored: heart rate, speed, altitude, position and the rest.
@@ -73,6 +74,7 @@ import ./pkg/library/lookup/package as pkgLookup
 import ./pkg/library/near/package as pkgNear
 import ./pkg/library/profiling/package as pkgProfiling
 import ./pkg/library/readings/package as pkgReadings
+import ./pkg/library/ride/package as pkgRide
 import ./pkg/library/templating/package as pkgTemplating
 import ./pkg/library/time/package as pkgTime
 import ./pkg/library/ui/package as pkgUi
@@ -490,6 +492,25 @@ and its unit; a reader gives values in that unit.  How a reading is stored is no
       kind: pgkLibrary,
     ),
     Registered(
+      name: "ride",
+      package: pkgRide.package,
+      summary:
+        "A ride as any reader gives it, and the activities made of it: the timer, the breaks, the positions.",
+      doc:
+        """A ride as any reader gives it, and the activities made of it: the timer, the breaks, the positions.
+
+The vocabulary between a format's reader and the importer, so that neither speaks in the other's terms.  A reader (FIT's
+is `fit/activity.nim`) decodes a file into a `Recording` (`recording.nim`): what the file says, unsorted and uncleaned:
+the sessions' times and sport, the positions as fixes, the samples of each reading, the timer's events.  `finish`
+(`finish.nim`) makes the activities of it (`ActivityData`, `activity.nim`), by rules written once for every format:
+time order and the last of a second, records to their sessions, the positions cleaned (`clean.nim`), the timer's
+segments, the breaks between them (`stretch.nim`), a session cut at a break of more than 12 hours, the ground covered.
+The sport is text in the program's words, which a reader translates where it knows them and passes through where it
+does not; `sport.nim` names those the program has rules about.  Pure: no database, no files.""",
+      path: "src/nimchoo/pkg/library/ride/",
+      kind: pgkLibrary,
+    ),
+    Registered(
       name: "templating",
       package: pkgTemplating.package,
       summary: "Page templates: text with `{{tags}}` filled in from values.",
@@ -829,10 +850,12 @@ and `plot` contribute (the views share what they do with the web options: `view.
         """Putting the activities of FIT files into the database, and describing them.
 
 This package owns the tables `file`, `activity`, `ride_break`, `route`, `route_cell` and `seen_file`.  An
-activity's riding is cut by its breaks, each of a kind (`stretch.nim`: manual, carried, pause, error), and each user takes
+activity's riding is cut by its breaks, each of a kind (`ride/stretch.nim`: manual, carried, pause, error), and each user takes
 the kinds it needs: the stretches of riding (`riding.readStretches`, for the climbs and the impulses) end at manual,
-carried and error.  What a device measured each second (the positions after the cleaning of `clean.nim`, the heart
+carried and error.  What a device measured each second (the positions after the cleaning of `ride/clean.nim`, the heart
 rate, the speed ...) is not kept here: the importer hands it to its steps (`StepInput`), and `series` stores it.
+A file is read by its format's reader into a ride's recording (`fit/activity.nim`), and `ride` makes the activities of
+it (`extract.nim` joins the two).
 
 * **`nch import PATH...`.**  A path is a file or a directory searched for `*.fit` files (`walk.nim`: links to files and directories are followed, a directory is entered once, so a loop ends and a file reached twice is one), or a template (`paths.nim`: `{name}`, `{}` and `*` in its parts) whose catches are given to the import steps with each file (`PathLabel`: `tags` makes tags of them).  A file whose path, size and
   modification time are as when it was last seen is skipped unread (`--slow` reads everything); a file with content already

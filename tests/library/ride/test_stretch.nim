@@ -1,6 +1,6 @@
 import std/[options, unittest]
+import nimchoo/pkg/library/ride/stretch
 import nimchoo/pkg/library/time/time
-import nimchoo/pkg/spine/importer/stretch
 
 func auto(seconds: int64, metres: float): Gap =
   Gap(seconds: seconds, metres: metres, stoppedBy: trAuto, restartedBy: trAuto)

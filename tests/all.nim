@@ -46,8 +46,9 @@ import
   ]
 import
   ./format/fit/[
-    test_basetype, test_command, test_decode, test_fuzz, test_header, test_load,
-    test_load_errors, test_params, test_profilefuzz, test_sdkcsv, test_time, test_tokens,
+    test_activity, test_basetype, test_command, test_decode, test_fuzz, test_header,
+    test_load, test_load_errors, test_params, test_profilefuzz, test_sdkcsv, test_time,
+    test_tokens,
   ]
 import ./format/fit/test_readings as fitReadingsTest
 import ./library/args/[test_args, test_usage]
@@ -63,6 +64,7 @@ import ./library/lookup/test_lookup
 import ./library/near/[test_distance, test_near]
 import ./library/profiling/test_profiling
 import ./library/readings/test_readings as readingsTest
+import ./library/ride/[test_clean, test_finish, test_stretch]
 import ./library/templating/test_templating
 import ./library/time/test_time as timeTest
 import ./library/ui/[test_interval, test_live, test_style, test_units, test_vocabulary]
@@ -103,9 +105,9 @@ import
 import ./resource/web/test_fuzz as webFuzz
 import
   ./spine/importer/[
-    test_active, test_batch, test_clean, test_count, test_display, test_events,
-    test_extract, test_importer, test_logsink, test_params, test_paths, test_pool,
-    test_route, test_seen, test_stretch, test_visits, test_walk, test_work,
+    test_active, test_batch, test_count, test_display, test_events, test_extract,
+    test_importer, test_logsink, test_params, test_paths, test_pool, test_route,
+    test_seen, test_visits, test_walk, test_work,
   ]
 import ./spine/importer/test_after as importerAfter
 import ./spine/importer/test_command as importCommandTests

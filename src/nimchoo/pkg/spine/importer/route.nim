@@ -7,8 +7,8 @@
 
 import std/options
 import ../../library/bytes/bytes
+import ../../library/ride/[activity, coord]
 import ../../library/time/time
-import ./extract
 
 {.push raises: [].}
 
@@ -19,7 +19,7 @@ const
 
 func routeWkb*(a: ActivityData): Option[string] =
   ## The WKB of the route (as bytes in a string), a part for each stretch of riding, or none if no stretch has two points
-  ## (a line needs two).  Each coordinate is in the stretch whose interval holds its time (extract.nim makes sure there is
+  ## (a line needs two).  Each coordinate is in the stretch whose interval holds its time (`ride/finish.nim` makes sure there is
   ## exactly one).  Points are longitude, latitude.
   var parts: seq[(int, int)] # (index of the first coordinate, how many) of each stretch
   var k = 0 # coords are in time order, stretches too

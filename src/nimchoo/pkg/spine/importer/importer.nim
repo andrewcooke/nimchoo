@@ -5,11 +5,12 @@
 import std/[options, sets, times]
 import ../../../core/errors
 import ../../library/profiling/profiling
+import ../../library/ride/[activity, stretch]
 import ../../library/warnings/warnings
 import ../../resource/db/[multirow, statement, store]
 import ../../format/fit/model
 import ../user/session
-import ./[extract, route, steps, stretch, visits]
+import ./[extract, route, steps, visits]
 
 {.push raises: [].}
 

@@ -1,13 +1,10 @@
-## One position of an activity: a second, where, and what the device measured besides (kept in its own module so that
-## `extract` and `clean` can both use it).
+## One position of an activity: a second, where, and what the device measured besides (a module of its own, so that
+## `clean` needs nothing else).
 
 import std/options
-import ../../library/time/time
+import ../time/time
 
 {.push raises: [].}
-
-const semicircleDegrees* = 180.0 / 2147483648.0
-  ## degrees per FIT semicircle (the unit the file stores a position in)
 
 type Coord* = object
   t*: UnixTime

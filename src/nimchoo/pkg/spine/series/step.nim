@@ -6,11 +6,12 @@
 import std/[math, strformat]
 import ../../../core/[errors, ids]
 import ../../library/readings/readings
+import ../../library/ride/[coord, recording]
 import ../../library/time/time
 import ../../library/ui/units
 import ../../library/warnings/warnings
 import ../../resource/db/statement
-import ../importer/[coord, steps]
+import ../importer/steps
 import ./arrays
 
 {.push raises: [].}

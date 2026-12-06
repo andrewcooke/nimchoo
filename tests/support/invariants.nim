@@ -9,8 +9,9 @@ import std/strutils
 import db_connector/db_sqlite
 import nimchoo/core/[errors, ids]
 import nimchoo/pkg/library/readings/readings
+import nimchoo/pkg/library/ride/stretch
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/spine/importer/[stretch, visits]
+import nimchoo/pkg/spine/importer/visits
 import nimchoo/pkg/spine/series/stored
 
 const stretchKinds = block:

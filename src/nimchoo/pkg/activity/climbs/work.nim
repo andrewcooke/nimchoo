@@ -25,9 +25,9 @@ import ../../../core/[errors, ids]
 import ../../library/geo/geo
 import ../../library/lookup/lookup
 import ../../library/profiling/profiling
+import ../../library/ride/coord
 import ../../library/ui/units
 import ../../resource/db/[statement, store]
-import ../../spine/importer/coord
 import ../../spine/series/stored as series
 import ../altitude/[blend, profile]
 import ../segments/[make, match, overlap, routes]

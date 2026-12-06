@@ -10,6 +10,7 @@ import std/[os, random, strutils, tables, unittest]
 import nimchoo/core/errors
 import nimchoo/pkg/library/bytes/bytes
 import nimchoo/pkg/library/readings/readings
+import nimchoo/pkg/library/ride/activity
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/format/fit/load
 import nimchoo/pkg/spine/importer/[extract, route, visits]

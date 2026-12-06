@@ -4,9 +4,9 @@
 import std/[math, options, tables]
 import nimchoo/core/ids
 import nimchoo/pkg/library/readings/readings
+import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/spine/importer/coord
 import nimchoo/pkg/spine/series/[arrays, stored]
 
 proc putArrays(db: DbConn, activityId: int64, rd: Reading, a: Arrays) =

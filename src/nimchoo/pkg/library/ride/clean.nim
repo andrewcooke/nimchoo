@@ -21,8 +21,8 @@
 ## at other rides: a ride's cleaned data must not depend on what was imported before it.
 
 import std/[algorithm, math, options]
-import ../../library/geo/geo
-import ../../library/time/time
+import ../geo/geo
+import ../time/time
 import ./coord
 
 {.push raises: [].}

@@ -3,8 +3,8 @@
 
 import std/options
 import ../../library/geo/cells
+import ../../library/ride/coord
 import ../../library/time/time
-import ./extract
 
 {.push raises: [].}
 

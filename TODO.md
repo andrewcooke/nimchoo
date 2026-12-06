@@ -15,7 +15,8 @@ plan's (step 1 is done).
    only the importer depends on `fit`.)  (2b done: `readings`, a library, names what a device
    measures; FIT's field names are one table, `fit/readings.nim`; the importer reads every reading, and a step no longer
    names fields.)  (2c done: one store for every series, `series` (spine), float64 values in the reading's unit; `track` and
-   `channels` gone; position a series of pairs, altitude a series of its own.)  2d the neutral record of a ride, the sport a neutral name; 2e a
+   `channels` gone; position a series of pairs, altitude a series of its own.)  (2d done: `ride`, a library, the recording a reader gives and the
+   activities `finish` makes of it; the FIT half is `fit/activity.nim`; the sport is text in our words.)  2e a
    reader chosen by extension; (2f done: naming at import is `names`' contribution to `importer/after`, which is
    called after every import, and a contribution that fails makes the exit status 1); 2g the imports test checks
    the rules of the low pgkinds (library, resource, view), and CLAUDE.md says so in a line.

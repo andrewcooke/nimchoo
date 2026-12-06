@@ -3,11 +3,12 @@ import nimchoo/core/[errors, ids]
 import nimchoo/pkg/library/bytes/bytes
 import nimchoo/pkg/library/hashing/hashing
 import nimchoo/pkg/library/readings/readings
+import nimchoo/pkg/library/ride/[activity, stretch]
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/format/fit/[load, time]
-import nimchoo/pkg/spine/importer/[extract, importer, riding, stretch]
+import nimchoo/pkg/spine/importer/[importer, riding]
 import nimchoo/pkg/spine/series/step
 import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allAccess, allFragments, newAllAccess

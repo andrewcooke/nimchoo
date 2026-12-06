@@ -1,10 +1,10 @@
 import std/[algorithm, options, os, sequtils, strutils, times, unittest]
 import nimchoo/core/[globals, ids, logfile]
 import nimchoo/pkg/library/args/args
+import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/[statement, store]
-import nimchoo/pkg/spine/importer/coord
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/landmarks
 import nimchoo/pkg/activity/activities/[criteria, sorting]
@@ -48,7 +48,16 @@ proc addActivity(
     endT = startT + 3661, # (no breaks: 1h01m active)
   )
   let a = s.db.scalar(int64, "select max(id) from activity")
-  let sportT = sportTag(sport, subSport) # (as an import gives it)
+  let sportT = sportTag(
+    if sport.len > 0:
+      some(sport)
+    else:
+      none(string),
+    if subSport.len > 0:
+      some(subSport)
+    else:
+      none(string),
+  ) # (as an import gives it)
   if sportT.isSome:
     discard s.db.addTags(ActivityId(a), [sportT.get])
   s.db.execute(

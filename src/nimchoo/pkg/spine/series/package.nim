@@ -18,7 +18,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[contribute(importStepPoint, seriesStep)]
 
 const package* = Package(
-  depends: @["bytes", "db", "importer", "readings", "time", "ui", "warnings"],
+  depends: @["bytes", "db", "importer", "readings", "ride", "time", "ui", "warnings"],
   fragments: @[
     fragment("001-schema.sql")
       # series: the readings of an activity as arrays, a row for each activity and reading

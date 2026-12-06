@@ -49,12 +49,12 @@ type
       ## what a template of an import path caught cannot be a tag (no tag was given; the file was imported)
     wkBadReading
       ## readings that cannot be what the device measures (dropped; one warning to an activity, with the count)
-    # cleaning the positions (importer/clean.nim); one warning of each kind to an activity, with the count
+    # cleaning the positions (ride/clean.nim); one warning of each kind to an activity, with the count
     wkStalePosition ## positions the device wrote again while moving (dropped)
     wkBadPosition ## positions far from where the ride was (a spike or a burst: dropped)
     wkPoorFirstFix ## the positions before a jump in the first seconds (dropped)
     wkPositionJump ## a jump that did not return: the stretch is split there
-    # the device's distance (importer/extract.distanceOf); one warning to an activity, with the count
+    # the device's distance (ride/finish.distanceOf); one warning to an activity, with the count
     wkDistanceJump
       ## increases of the device's distance faster than a ride goes that the positions do not bear out (each replaced by
       ## the positions' distance, or capped where there are none)

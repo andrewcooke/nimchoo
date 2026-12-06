@@ -90,7 +90,7 @@ imported before it, and a rebuild could give different arrays.
 
 ## Built (2026-11-13)
 
-Steps 1 to 5 of the design are in: `importer/clean.nim` (pure), wired in `extract.nim` before the stretches are worked out, with one
+Steps 1 to 5 of the design are in: `ride/clean.nim` (pure; `importer/clean.nim` until 2026-12-06), wired in `ride/finish.nim` before the stretches are worked out, with one
 advisory per kind and activity.  Changed from the design while testing against the author's 1,113 bike files: a jump that does not return
 splits the stretch only at 100 m or more (27 of 35 first splits were under 100 m; a split would have broken a climb across it), and the
 device's speed counts only for steps of 5 s or less.  Result: 18,125 stale positions in 477 activities, 387 spike or burst positions in

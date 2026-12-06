@@ -1,9 +1,9 @@
 import std/[math, options, sequtils, unittest]
 import nimchoo/core/[extension, ids]
 import nimchoo/pkg/library/readings/readings
+import nimchoo/pkg/library/ride/stretch
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/spine/importer/stretch
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/activities/activityframes
 import nimchoo/pkg/activity/tags/tag

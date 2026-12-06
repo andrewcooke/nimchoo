@@ -1,5 +1,5 @@
 ## The tags an import gives an activity: its sport, from what its file says, `sport:SPORT:SUB-SPORT`
-## (`sport:cycling:road`), or `sport:SPORT` when the sub-sport is not recorded or "generic" (no sport, no tag); and what
+## (`sport:cycling:road`), or `sport:SPORT` when the sub-sport is not said (no sport, no tag; the words are the reader's, `ride/sport.nim`); and what
 ## the template of the import path caught (`importer/paths.nim`): `{bike}` that caught "cotic" is `bike:cotic`, `{}` that
 ## caught "foo" is `foo`.  What cannot be a tag (a space, a dot) is a warning, and no tag.  An import step
 ## (`importer/steps`): the importer calls `write` for each activity, inside the transaction that imports it, after the
@@ -14,16 +14,16 @@ import ./[sport, tag]
 
 {.push raises: [].}
 
-func sportTag*(sport, subSport: string): Option[Tag] =
-  ## The sport as a tag (the FIT profile's names: lower case, `_` for a space), or none if there is no sport.  A name that
-  ## cannot be a tag (it never is in the profile) gives none too.
-  if sport.len == 0:
+func sportTag*(sport, subSport: Option[string]): Option[Tag] =
+  ## The sport as a tag, `sport:SPORT:SUB-SPORT` or `sport:SPORT`, or none if there is no sport.  A name that cannot be a
+  ## tag gives none too.
+  if sport.isNone:
     return none(Tag)
   let text =
-    if subSport.len == 0 or subSport == "generic":
-      fmt"{sportKey}{sport}"
+    if subSport.isNone:
+      fmt"{sportKey}{sport.get}"
     else:
-      fmt"{sportKey}{sport}:{subSport}"
+      fmt"{sportKey}{sport.get}:{subSport.get}"
   parseTag(text).tag
 
 func labelTag*(l: PathLabel): tuple[tag: Option[Tag], problem: Option[string]] =

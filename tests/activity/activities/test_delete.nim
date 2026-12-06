@@ -32,7 +32,7 @@ proc selected(s: Session): seq[ActivityId] =
 
 proc sportIs(s: Session, a: int64, sport: string) =
   ## Give the activity `a` its sport, as an import does (a tag).
-  discard s.db.addTags(ActivityId(a), [sportTag(sport, "").get])
+  discard s.db.addTags(ActivityId(a), [sportTag(some(sport), none(string)).get])
 
 proc tagFile(s: Session, name, tag: string) =
   ## Give the activities of the file `name` the tag.
@@ -45,7 +45,7 @@ proc tagFile(s: Session, name, tag: string) =
 
 proc sportOfFile(s: Session, name, sport: string) =
   ## Give the activities of the file `name` their sport, as an import does.
-  s.tagFile(name, $sportTag(sport, "").get)
+  s.tagFile(name, $sportTag(some(sport), none(string)).get)
 
 proc extra(s: Session, tag: string, session, startT: int, sport = "") =
   ## A second activity (another session) in the file `tag`.
