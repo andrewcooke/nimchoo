@@ -99,7 +99,7 @@ dispute.
 | the pgkinds written down; the low pgkinds' rules checked | kinds A, kind-splitting and its review | do: written in 1, checked after 2 |
 | `fit/time` belongs in a library, not in `fit` | kinds E, critique 7, redesign 1, kind-splitting S1 | do (2a) |
 | a neutral record of a ride: readings by meaning, formats as adapters | kinds "use cases", critique 1A, redesign 1, redesign-critique, kind-splitting S2 | **do** (2) |
-| the importer uses no reference data: naming at import is a contribution | kind-splitting S3, its review R5 | do, without splitting `names` (2e) |
+| the importer uses no reference data: naming at import is a contribution | kind-splitting S3, its review R5 | do, without splitting `names` (2f) |
 | an activity's derived values need one home; "worked out on demand" is written three ways | critique 3, redesign 2, redesign-critique 4 | do, narrowed (3) |
 | each activity package presents its own data | kind-splitting S8, its review R2 and R7 | do, with the values (3) |
 | a point says how many contributors it takes and in what order; delete the unused `priority` | kinds C, critique (agrees on C) | do (1) |
@@ -119,7 +119,7 @@ Ideas that were raised and then **rejected or deferred** by the notes themselves
   they are decided together or not at all.  The moment to look again: landmarks made editable (4b), for both.
 * **A declared `pgkind` in each `Package`**: not taken.  Most of a pgkind is already in the `Package`: fragments or not,
   commands or not, which points it contributes to.  A declared pgkind would say those facts a second time.  The check
-  derives what it needs (1e, 2f).
+  derives what it needs (1e, 2g).
 * **Exports per package (kinds B3, B2)**: deferred.  They guard against a failure that has not happened, and they do
   nothing about reading the wiring.
 * **Frames as SQL** (redesign 3): only where a frame is already nearly a query: the calendar's instants and shades,
@@ -175,31 +175,54 @@ from, using only the program's own output.  If that works, the redesign has no p
 FIT leaves the importer's contract; formats become adapters below it (`structure-critique.md`, 1A).  Each step leaves the
 program working and the tests passing.
 
-* **2a. Time to a library.**  `fit/time` becomes a package of its own (`time`?).  `activities`, `calendar`, `ff`,
+* **2a. Time to a library** (done 2026-12-06: `time`).  `fit/time` becomes a package of its own.  `activities`, `calendar`, `ff`,
   `climbs`, `segments`, `altitude` and `channels` stop depending on `fit` for it (37 imports in 8 packages, the
   importer's 11 among them).  After it, no view depends on a format.
-* **2b. The readings named by meaning, low down.**  The vocabulary of `ChannelKind` (its name, unit and title) moves
-  below the importer.  Packing and storage stay in `channels`; FIT's field names (`enhanced_speed` before `speed`) move
-  to the FIT side.  `ImportStep.channels` becomes a `set[ChannelKind]`; `Samples` is keyed by kind.
-* **2c. The neutral record.**  `ActivityData`, the timer's segments and breaks, and the neutral half of
+* **2b. The readings named by meaning, low down.**  A library package, `readings`: `Reading` (heart rate, cadence,
+  temperature, power, speed, distance, altitude, position), each with its name, title and unit.  It is below `fit` and the
+  importer, so the FIT reader can name what it produces (after 2c).  FIT's field names, the first a record has winning
+  (`enhanced_speed` before `speed`, `enhanced_altitude` before `altitude`), are one table in `fit`,
+  `array[Reading, seq[string]]`, and nowhere else (today they are in `channels/kinds.nim` and in the importer's
+  `coordOf`).  `Samples` becomes `array[Reading, seq[Sample]]`.  Proposed, to confirm when 2b starts: the reader reads
+  every reading it knows and `ImportStep.channels` goes (the one step that asks for any asks for all, and distance is
+  always read), rather than a `set[Reading]` for each step.
+* **2c. One store for every series (decided 2026-12-06).**  A ride's per-second data is a set of series, one for each
+  reading, in one table; `track` goes.  Today positions and the device's altitude are the importer's table `track` (raw
+  int32s, 14 bytes a reading, 88 MB) and the rest are `channel_series` (gaps and changes in LEB128, about 2 bytes a
+  reading), split by who owns the table, not by any difference in the data.
+  * **Position is one series whose values are pairs**: one row, one array of times, the changes of latitude and
+    longitude interleaved in one blob (a packing of its own), read as a `Position`.  The two come from one fix and every
+    use wants both, so the type keeps them together rather than two rows kept in step by hand.
+  * **Altitude is a series of its own**, not part of the position: it is usually another sensor (a barometer), and a
+    record can have it without a position (before the fix, in a tunnel), which `track` throws away today.  `altitude`
+    blends it with the terrain at the positions, matched by time.
+  * The storage of series (the table, the packings, the readers) moves below the importer, which needs the positions at
+    import (cleaning, breaks, the route and its cells, the start, naming); where exactly (the importer, or a package of
+    its own below it) is decided when the step starts.  `channels` keeps the presentation of its series (frames, the
+    summary).  `alt_fit`'s FIT encoding goes with `track`: altitude in a unit of its own (decimetres, as `terrain`).
+  * About 15 files read `track` (the importer, `altitude`, `climbs`, `activities`, `ff`) and change.  The size of the
+    store, estimated at about 50 MB for what `track` holds now, is measured before and after.  The database is rebuilt
+    by importing again.
+* **2d. The neutral record.**  `ActivityData`, the timer's segments and breaks, and the neutral half of
   `importer/extract.nim` (sorting, de-duplicating, `distanceOf`, `parts`, `breaksOf`) go to a package (`ride`?) that the
-  FIT reader produces and the importer consumes.  The sport becomes a neutral name, mapped in the reader (`tags/sport.nim`
+  FIT reader produces and the importer consumes: a ride is its sessions' times, timer segments and breaks, and its
+  series (2c).  The sport becomes a neutral name, mapped in the reader (`tags/sport.nim`
   stops reading FIT's names).
-* **2d. The plumbing.**  `walk`, `batch`, `pool` and `decodeFile` choose a reader by extension (a `case`, not a point,
+* **2e. The plumbing.**  `walk`, `batch`, `pool` and `decodeFile` choose a reader by extension (a `case`, not a point,
   while there are two formats or fewer).
-* **2e. Naming at import is a contribution.**  `importer/naming.nim` and `namingshown.nim` move to `names`, which
+* **2f. Naming at import is a contribution.**  `importer/naming.nim` and `namingshown.nim` move to `names`, which
   contributes to `importer/after` and so depends on `importer`.  The importer stops depending on `names`.  `activities`
   and `climbs` are above both, so there is no cycle.  What `nch import` prints about naming comes from the contribution,
   as altitude's and climbs' lines do.  `activities --rename` calls `names` directly.  The spine then uses no reference
   data.
-* **2f. The pgkinds checked.**  The imports test (`tests/core/test_imports.nim`) refuses an edge that breaks a rule of the
+* **2g. The pgkinds checked.**  The imports test (`tests/core/test_imports.nim`) refuses an edge that breaks a rule of the
   low pgkinds (library, resource, view), naming the two packages, their pgkinds and the rule.  The pgkinds come from 1e.  It
-  goes here because 2a and 2e remove the last edges that would fail it (a view on `fit`; the spine on `names`).
+  goes here because 2a and 2f remove the last edges that would fail it (a view on `fit`; the spine on `names`).
 
 After 2, a second format (GPX, say) would be one package and a line in the `case`.  **TODO's truncated FIT file** fits naturally just
-after 2c, since it is a change to the FIT reader alone.
+after 2d, since it is a change to the FIT reader alone.
 
-The alternative is to leave 2b to 2d until a second format is actually wanted, and do 2a, 2e and 2f only.  That is
+The alternative is to leave 2b to 2e until a second format is actually wanted, and do 2a, 2f and 2g only.  That is
 cheaper now, but step 3 adds stages that read readings, and each one would be written in FIT's words.  I recommend doing
 all of 2.
 
@@ -266,7 +289,7 @@ iteration unless the author wants to.
 ## At the end
 
 A whole-system review (the seventh) in a fresh session, before a squash.  In particular: whether 1 answered the
-complaint; whether the pgkinds held, which means the check of 2f passing without exceptions added along the way; and
+complaint; whether the pgkinds held, which means the check of 2g passing without exceptions added along the way; and
 whether 3's values and the reach-ups that remain still look right.
 
 ## Housekeeping
@@ -277,7 +300,7 @@ became its steps 1 to 4 (the "TODO §1.x" above are of TODO.md before that).
 
 Left:
 
-* CLAUDE.md, after 1e and 2f: the pgkinds and the check in "general structure", in a line, pointing at dev/PACKAGES.md.
+* CLAUDE.md, after 1e and 2g: the pgkinds and the check in "general structure", in a line, pointing at dev/PACKAGES.md.
 * `dev/small-fixes.md~`: the author's list of small questions (`NCH_USER`, `nch help`, `--inflate`, the log file's
   place, ...), in no file of its own and not in git.  To go through with the author, or into TODO.md.
 
@@ -291,3 +314,6 @@ Left:
 5. **`nch landmarks` and `nch users`** stay where they are (keeping `names/rides` and `user/has`), and are decided
    together at 4b.
 6. **No features to test the structure** in this iteration (power, an ASCII plot, GPX).
+7. **One store for every series** (2c): `track` goes; position is one series whose values are pairs (latitude and
+   longitude from one fix, kept together by the type); altitude is a series of its own (another sensor, and present
+   without a position).

@@ -12,10 +12,11 @@ Each step is discussed with the author before it starts; the plan has the detail
 plan's (step 1 is done).
 
 2. **The neutral ride** (medium).  (2a done: `UnixTime` is the library `time`; `fit/time` keeps FIT's own seconds, and
-   only the importer depends on `fit`.)  2b the readings named by meaning, below the
-   importer, FIT's field names on the FIT side; 2c the neutral record of a ride, the sport a neutral name; 2d a reader
-   chosen by extension; 2e naming at import contributed by `names` to `importer/after`; 2f the imports test checks the
-   rules of the low pgkinds (library, resource, view), and CLAUDE.md says so in a line.
+   only the importer depends on `fit`.)  2b the readings named by meaning (`readings`, a library),
+   FIT's field names one table in `fit`; 2c one store for every series, `track` gone: position a series of pairs,
+   altitude a series of its own (decided 2026-12-06); 2d the neutral record of a ride, the sport a neutral name; 2e a
+   reader chosen by extension; 2f naming at import contributed by `names` to `importer/after`; 2g the imports test checks
+   the rules of the low pgkinds (library, resource, view), and CLAUDE.md says so in a line.
 3. **An activity's values, and the summary's statistics** (dev/summary.md, parts B, C and E).  3a the design note
    (`dev/values.md`: the point `activities/values`; stored or worked out; one way to work out what is missing; criteria
    as values?; how a component names its subject), agreed before code; 3b each component draws its own data
