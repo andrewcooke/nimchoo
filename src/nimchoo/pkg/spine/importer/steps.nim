@@ -38,7 +38,7 @@ type
       ## what the template of the path caught (none for a plain path)
 
   ImportStep* = object
-    label*, labels*: string ## what it writes, one and many: "channel reading(s)"
+    label*, labels*: string ## what it writes, one and many: "reading(s)"
     write*: proc(
       db: DbConn, activityId: ActivityId, input: StepInput, warnings: var seq[Warning]
     ): int {.nimcall, raises: [StoreError].}

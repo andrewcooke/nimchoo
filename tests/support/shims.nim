@@ -10,7 +10,7 @@ import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/resource/download/fetch
 import nimchoo/pkg/format/fit/model
-import nimchoo/pkg/spine/importer/[after, batch, channel, events, importer, sinks]
+import nimchoo/pkg/spine/importer/[after, batch, events, importer, sinks, steps]
 import nimchoo/pkg/spine/series/step
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/tags/tag

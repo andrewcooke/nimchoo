@@ -4,7 +4,7 @@
 ## file, so it must be cheap and must not raise.
 
 import ../../library/warnings/warnings
-import ./[channel, failure]
+import ./[failure, steps]
 
 {.push raises: [].}
 

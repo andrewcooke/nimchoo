@@ -1,7 +1,7 @@
 ## Import paths with templates (src/nimchoo/pkg/spine/importer/paths.nim).
 
 import std/[options, os, sequtils, strutils, unittest]
-import nimchoo/pkg/spine/importer/[channel, paths]
+import nimchoo/pkg/spine/importer/[paths, steps]
 
 let dir = getTempDir() / "nch-test-paths"
 

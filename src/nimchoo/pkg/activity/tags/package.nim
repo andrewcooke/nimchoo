@@ -22,7 +22,7 @@
 ## a template in its path (`importer/paths.nim`).
 
 import ../../../core/[extension, manifest]
-import ../../spine/importer/channel
+import ../../spine/importer/steps
 import ./[command, step]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =

@@ -8,7 +8,7 @@ import ../../library/args/[args, usage]
 import ../../library/ui/[live, style, vocabulary]
 import ../../resource/db/[statement, store]
 import ../user/session
-import ./[after, batch, channel, cmdname, display, events, logsink, params, sinks]
+import ./[after, batch, cmdname, display, events, logsink, params, sinks, steps]
 export cmdname
 
 const intro = @[

@@ -9,7 +9,7 @@ import ../../library/warnings/warnings
 import ../../resource/db/[checkpointer, store]
 import ../../format/fit/[default, model]
 import ../user/session
-import ./[channel, events, failure, importer, paths, pool, seen, walk, work]
+import ./[events, failure, importer, paths, pool, seen, steps, walk, work]
 
 {.push raises: [].}
 

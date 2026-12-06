@@ -9,7 +9,7 @@ import ../../library/warnings/warnings
 import ../../resource/db/[multirow, statement, store]
 import ../../format/fit/model
 import ../user/session
-import ./[channel, extract, route, stretch, visits]
+import ./[extract, route, steps, stretch, visits]
 
 {.push raises: [].}
 

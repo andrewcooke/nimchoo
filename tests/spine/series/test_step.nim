@@ -6,7 +6,7 @@ import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/format/fit/load
-import nimchoo/pkg/spine/importer/[channel, importer]
+import nimchoo/pkg/spine/importer/[importer, steps]
 import nimchoo/pkg/spine/series/[step, stored]
 import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allAccess, allFragments, newAllAccess
@@ -16,7 +16,7 @@ const
   profilePath = sdkProfile
   ride = testSource / "personal/2018-08-27-rec.fit"
   everything = testSource / "python-fitparse/Edge810-Vector-2013-08-16-15-35-10.fit"
-    # an Edge 810 with Vector pedals: every channel
+    # an Edge 810 with Vector pedals: every reading
   base = 900_000_000
 
 let p = loadProfile(profilePath)
@@ -99,12 +99,12 @@ suite "series: import":
       "select group_concat(reading) from (select reading from series order by 1)",
     ) == "distance,heart_rate,position,speed"
       # (no altitude: this device did not record it)
-    check r.extras[0].n == s.db.scalar(int, "select count(*) from channels") + r.coords
+    check r.extras[0].n == s.db.scalar(int, "select count(*) from readings") + r.coords
       # (and a position each)
     # they lie in the activity's time range
     check s.db.scalar(
       int,
-      """select count(*) from channels h join activity a on a.id = h.activity_id
+      """select count(*) from readings h join activity a on a.id = h.activity_id
       where h.t < a.start_epoch or h.t > a.end_epoch + 1""",
     ) == 0
 
@@ -121,7 +121,7 @@ suite "series: import":
     for i in 1 ..< d.len:
       check d[i][1] >= d[i - 1][1] # the distance never goes back
     s.db.materialise()
-    check s.db.scalar(float, "select max(value) from channels where channel = 'speed'") <
+    check s.db.scalar(float, "select max(value) from readings where reading = 'speed'") <
       30.0 # m/s
 
   test "the stored rows, unpacked, are the readings the step made":

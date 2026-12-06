@@ -5,7 +5,7 @@ import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/format/fit/[load, reader, records, time]
-import nimchoo/pkg/spine/importer/[channel, extract, stretch]
+import nimchoo/pkg/spine/importer/[extract, steps, stretch]
 import ../../support/[choochoo, fitbuilder]
 
 const

@@ -164,12 +164,12 @@ were found with a script that reads every `import`; SQL reads are not imports, s
 
 Where a *low* package must call code that it cannot know at run time.  **One is built** (2026-11-09):
 
-* **import steps** (`importer/channel.nim`: `importStepPoint`): work for each activity as it is written; `series` contributes.
+* **import steps** (`importer/steps.nim`: `importStepPoint`): work for each activity as it is written; `series` contributes.
 
 How it works (`core/extension.nim`, all in memory; nothing to do with the database):
 
 ```nim
-# importer/channel.nim: the package that defines the point owns its type
+# importer/steps.nim: the package that defines the point owns its type
 const importStepPoint* = ExtensionPoint[ImportStep](name: "importer/steps")
 
 # series/package.nim

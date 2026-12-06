@@ -53,7 +53,7 @@ suite "activity: the frames of one activity":
     check shownAs(rdDistance) == ("km", 0.001)
     check shownAs(rdHeartRate) == ("bpm", 1.0)
 
-  test "a frame's name is the channel's as one word":
+  test "a frame's name is the reading's as one word":
     check frameName(rdHeartRate) == "heartrate"
     check frameName(rdDistance) == "distance"
 

@@ -27,7 +27,7 @@
 
 import ../../../core/[extension, manifest]
 import ../user/has
-import ./[after, channel, command, count]
+import ./[after, command, count, steps]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[contribute(userHasPoint, activityCount)]

@@ -21,7 +21,7 @@ type
     name*: string
       ## unique among points: the package, then what is contributed, `"importer/steps"`
     module*: string
-      ## where it is declared, from the packages' directory: "spine/importer/channel.nim"
+      ## where it is declared, from the packages' directory: "spine/importer/steps.nim"
 
   Contribution* = ref object of RootObj
     ## One value offered to a point, its type erased (see `contribute`).
@@ -42,7 +42,7 @@ type
     byPoint: Table[string, seq[Contribution]]
 
 func moduleOf*(file: string): string =
-  ## A source file's path from the packages' directory ("spine/importer/channel.nim"), or its name if it is not in one.
+  ## A source file's path from the packages' directory ("spine/importer/steps.nim"), or its name if it is not in one.
   const marker = "/pkg/"
   let at = file.rfind(marker)
   if at >= 0:

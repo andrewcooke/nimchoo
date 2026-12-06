@@ -9,7 +9,7 @@
 ## caught; one whose last part matches a file means that file, if it is a `.fit` file.  Pure but for `expand`.
 
 import std/[algorithm, options, os, strutils]
-import ./[channel, walk]
+import ./[steps, walk]
 
 {.push raises: [].}
 

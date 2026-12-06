@@ -11,7 +11,7 @@
 ## fragment is needed.
 
 import ../../../core/[extension, manifest]
-import ../importer/channel
+import ../importer/steps
 import ./step
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =

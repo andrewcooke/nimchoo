@@ -63,18 +63,18 @@ proc putHeart*(db: DbConn, activityId: int64, rows: seq[(UnixTime, int)]) =
   putSeries(db, activityId, rdHeartRate, values)
 
 proc materialise*(db: DbConn) =
-  ## Temporary tables `coords` (each position, with the device's altitude at its second), `heartrate` and `channels` (every
+  ## Temporary tables `coords` (each position, with the device's altitude at its second), `heartrate` and `readings` (every
   ## reading that is one number) with the rows the arrays hold, so that a test can ask SQL about them (the program never
   ## does: it reads the arrays).
   db.execute("drop table if exists temp.coords")
   db.execute("drop table if exists temp.heartrate")
-  db.execute("drop table if exists temp.channels")
+  db.execute("drop table if exists temp.readings")
   db.execute(
     "create temp table coords(activity_id integer, t integer, lon real, lat real, alt real)"
   )
   db.execute("create temp table heartrate(activity_id integer, t integer, bpm integer)")
   db.execute(
-    "create temp table channels(activity_id integer, channel text, t integer, value real)"
+    "create temp table readings(activity_id integer, reading text, t integer, value real)"
   )
   for id in db.query(
     int64, "select activity_id from series where reading = 'position' order by 1"
@@ -100,7 +100,7 @@ proc materialise*(db: DbConn) =
     for rd in ScalarReading:
       for (t, v) in readSeries(db, ActivityId(id), rd):
         db.execute(
-          "insert into temp.channels values (:id, :name, :t, :v)",
+          "insert into temp.readings values (:id, :name, :t, :v)",
           id = id,
           name = rd.name,
           t = int64(t),

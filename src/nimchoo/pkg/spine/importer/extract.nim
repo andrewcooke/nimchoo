@@ -34,7 +34,7 @@ import ../../library/time/time
 import ../../library/ui/units
 import ../../library/warnings/warnings
 import ../../format/fit/[model, reader, readings, records, time]
-import ./[channel, clean, coord, stretch]
+import ./[clean, coord, steps, stretch]
 export coord
 
 {.push raises: [].}

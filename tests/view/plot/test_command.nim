@@ -159,7 +159,7 @@ suite "nch plot":
       @[pageOf("plot", plotSpec(), isWord)],
     ).isNone
 
-  test "the frames of a subject share an axis; the activity has the altitude and a frame for each channel":
+  test "the frames of a subject share an axis; the activity has the altitude and a frame for each reading":
     var axes: seq[(string, Axis)]
     for f in extensions.get(plotFramePoint):
       check isWord(f.name)

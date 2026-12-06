@@ -10,7 +10,7 @@ import ../../library/time/time
 import ../../library/ui/units
 import ../../library/warnings/warnings
 import ../../resource/db/statement
-import ../importer/[channel, coord]
+import ../importer/[coord, steps]
 import ./arrays
 
 {.push raises: [].}
