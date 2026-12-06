@@ -29,6 +29,7 @@ const package* = Package(
   defines: @[
     pointDecl(
       summarySectionPoint,
+      ptkPresentation,
       summary =
         "the sections of a summary, contributed by the packages that know a subject: what they show of one of its things, as lines ranked by their styles",
     )

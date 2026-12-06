@@ -10,8 +10,8 @@ When something here is done, delete it (in the same commit).  Design steps are d
 
 Each step is discussed with the author before it starts; the plan has the detail and the reasons.
 
-1. **See the wiring, and the pgkinds** (small).  (1a done: `nch packages --point POINT`, and each contribution's file and line in `nch packages NAME`.)  (1b dropped: every call to `contribute` names its point's constant, which ends in `Point`, a test checks.)  (1c done: every point takes any number of contributions, in dependency order; `priority` gone; `names/rides` joins its contributors' answers.)  1d a
-   point says its ptkind (presentation, pipeline, variant, reach-up); 1e the pgkinds (package kinds; a point's is its ptkind) in dev/PACKAGES.md,
+1. **See the wiring, and the pgkinds** (small).  (1a done: `nch packages --point POINT`, and each contribution's file and line in `nch packages NAME`.)  (1b dropped: every call to `contribute` names its point's constant, which ends in `Point`, a test checks.)  (1c done: every point takes any number of contributions, in dependency order; `priority` gone; `names/rides` joins its contributors' answers.)  (1d done: each point declares its ptkind, and `--points` is a table for each.)
+   1e the pgkinds (package kinds; a point's is its ptkind) in dev/PACKAGES.md,
    and `nch packages` shows each package's, worked out from its `Package`.  Then the author follows `nch plot activity`
    to a heart-rate series, and a summary line to its climb, from the program's output alone.  This answers "`nch
    packages --points` is hard to understand" (the author, 2026-11-17), or says what is still hard.

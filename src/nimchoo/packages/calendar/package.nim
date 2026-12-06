@@ -30,16 +30,19 @@ const package* = Package(
   defines: @[
     pointDecl(
       calendarFramePoint,
+      ptkPresentation,
       summary =
         "the frame of a subject on a calendar, contributed by the package that manages it: the instants whose days are marked, and a last line",
     ),
     pointDecl(
       calendarDaysPoint,
+      ptkPresentation,
       summary =
         "the days drawn under every frame, whatever the subject: the instants whose days are drawn plain, not dimmed (the activities)",
     ),
     pointDecl(
       calendarShadePoint,
+      ptkPresentation,
       summary =
         "the values a calendar may be shaded by (`--shade`): a value for each interval of time, a curve's or a total",
     ),

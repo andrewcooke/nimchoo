@@ -29,6 +29,7 @@ const package* = Package(
   defines: @[
     pointDecl(
       webPagePoint,
+      ptkVariant,
       summary =
         "the commands the server may run for a page, and the options they may be given (`map`, `plot`, ...)",
     )

@@ -37,6 +37,7 @@ const package* = Package(
   defines: @[
     pointDecl(
       landmarkRidesPoint,
+      ptkReachUp,
       summary =
         "what `nch landmarks` needs of the activities above it: the point of return of the selected ride, and naming again the rides near a landmark",
     )

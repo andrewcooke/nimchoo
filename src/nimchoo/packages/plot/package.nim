@@ -32,6 +32,7 @@ const package* = Package(
   defines: @[
     pointDecl(
       plotFramePoint,
+      ptkPresentation,
       summary =
         "the frames of a plot, contributed by the packages that manage a subject: series over time, drawn as lines or bars",
     )

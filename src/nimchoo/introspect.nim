@@ -108,7 +108,7 @@ func packagesSpec*(): Spec[Raw] =
       customFlag(
         Raw,
         ["--points"],
-        ~"the extension points: who defines each, and who contributes to it, in the order the contributions are used",
+        ~"the extension points, in a table for each kind (presentation, pipeline, variant, reach-up: each said above its table): who defines each, and who contributes to it, in the order the contributions are used",
         body = fine, # (the mode says it)
       ),
       custom(

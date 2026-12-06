@@ -30,8 +30,17 @@ type
       ## which of `--db` and `--user`, before its name, it reads (`headOptions` of its command module); `nch` refuses the
       ## others
 
+  PtKind* = enum
+    ## The kind of an extension point (its ptkind): what it is for, between the package that defines it and those that
+    ## contribute.  In the order `nch packages --points` lists them: the reach-ups, the exceptions, last.
+    ptkPresentation
+    ptkPipeline
+    ptkVariant
+    ptkReachUp
+
   PointDecl* = object
     ## An extension point a package defines (`core/extension.nim`), so that it can be listed even with no contributor.
+    kind*: PtKind
     name*: string
       ## the point's name: `point.name`, which starts with the package's: "importer/after"
     module*: string ## where the point is declared: "importer/after.nim"
@@ -58,9 +67,25 @@ type
     path*: string
       ## its directory, from the top of the project: "src/nimchoo/packages/util/args/"
 
-func pointDecl*[T](point: ExtensionPoint[T], summary: string): PointDecl =
-  ## The declaration of `point` for its package's `defines`.
-  PointDecl(name: point.name, module: point.module, summary: summary)
+const ptKinds*: array[PtKind, tuple[name, what: string]] = [
+  ptkPresentation: (
+    "presentation",
+    "data pushed up to a view, which draws it without knowing who made it",
+  ),
+  ptkPipeline: ("pipeline", "work done by other packages while the import writes"),
+  ptkVariant: (
+    "variant",
+    "an open list, which the package that defines it goes through without knowing its members",
+  ),
+  ptkReachUp: (
+    "reach-up",
+    "a command low down needs something of a package above it: the point exists only because no command may hide a cycle",
+  ),
+] ## the name of each ptkind, and what it is
+
+func pointDecl*[T](point: ExtensionPoint[T], kind: PtKind, summary: string): PointDecl =
+  ## The declaration of `point`, of ptkind `kind`, for its package's `defines`.
+  PointDecl(kind: kind, name: point.name, module: point.module, summary: summary)
 
 func unread*(c: CommandDecl, db, user: bool): Option[string] =
   ## The option before the command that was given (`db`: `--db`, `user`: `--user`) and that the command does not read,

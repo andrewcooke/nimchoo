@@ -34,6 +34,7 @@ const package* = Package(
   defines: @[
     pointDecl(
       segmentKindPoint,
+      ptkVariant,
       summary =
         "the kinds of segment, from the packages whose tables make them: how their segments are described",
     )

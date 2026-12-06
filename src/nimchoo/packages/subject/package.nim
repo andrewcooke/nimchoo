@@ -14,6 +14,7 @@ const package* = Package(
   defines: @[
     pointDecl(
       subjectPoint,
+      ptkVariant,
       summary =
         "the subjects a view can show (activities, ...): a name, a summary, whether it is the default, and how many its selection holds",
     )

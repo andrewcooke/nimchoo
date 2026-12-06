@@ -44,7 +44,7 @@ proc world(): Inventory {.raises: [].} =
         "Package b is for b things.\n\nIt has a **paragraph** more, and `a phrase that is long enough to be wrapped over two lines of the detail`.",
       package: Package(
         depends: @["a", "db"],
-        defines: @[pointDecl(pointP, "a number")],
+        defines: @[pointDecl(pointP, ptkVariant, "a number")],
         commands: @[CommandDecl(name: "bee", summary: "does b things")],
       ),
     ),
@@ -195,7 +195,8 @@ suite "the views":
     check "contributes to" in c and fmt"b/p: (test_inventory.nim:{contributedAt})" in c
     check cells.anyIt(it.anyIt(it.text == unbroken("b/p") and $it.styles[^1] == "code"))
       # (an extension point in its style)
-    check "b/p (in b/points.nim, each a int) - " in text
+    check "b/p (variant, in b/points.nim, each a int) - " in text
+      # (its ptkind first)
       # (its module, and the type it holds: --points shows no type)
 
   test "literal text in the documentation is code, also when it is wrapped over lines":
@@ -211,9 +212,12 @@ suite "the views":
     check cells.anyIt(span("c", "code") in it)
     check cells.anyIt(span("b/p", "code") in it) # (the name of the point in its style)
     check cells.anyIt(span("b/p", "code") in it)
-    check lines[0].startsWith("extension point") and
-      "contributed to by (in order)" in lines[0]
-    check lines[1].startsWith("─") and "┼" in lines[1]
+    check lines[0] == "" and lines[1] == "variant: " & ptKinds[ptkVariant].what
+      # (under the name of its ptkind, and what that is)
+    check cells[1][0] == span("variant", "em")
+    check lines[3].startsWith("extension point") and
+      "contributed to by (in order)" in lines[3]
+    check lines[4].startsWith("─") and "┼" in lines[4]
     check lines.anyIt(it.startsWith("b/p (in b/points.nim)") and " │ c ×2 " in it)
       # (where it is declared, as the name does not say; c adds twice: named once)
 
@@ -289,6 +293,18 @@ suite "the real registry":
         inc calls
         at = f.text.find("contribute(", k)
     check calls > 30 # (39 on 2026-12-06: the loops make more contributions than calls)
+
+  test "the points in a table for each ptkind, in the order of the ptkinds: the reach-ups last":
+    var titles: seq[string]
+    for line in pointLines(inv, 200).texts:
+      if ptKinds.anyIt(line.startsWith(it.name & ": ")):
+        titles.add line
+    check titles.len == PtKind.high.ord + 1
+    for kind in PtKind:
+      check titles[kind.ord].startsWith(ptKinds[kind].name & ": ")
+    check inv.points.filterIt(it.kind == ptkReachUp).mapIt(it.name) ==
+      @["activities/criteria", "names/rides", "user/has"]
+        # (the exceptions: each a candidate to remove, `dev/review-6/plan.md`, 4b)
 
 suite "the inventory and the access model say the same":
   test "who may read each table of the real registry is what `nch db` shows":

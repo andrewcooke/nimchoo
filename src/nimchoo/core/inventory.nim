@@ -36,6 +36,7 @@ type
     contributes*: seq[Contributed]
 
   PointInfo* = object
+    kind*: PtKind
     name*, owner*, module*, summary*, typeName*: string
     contributors*: seq[Contributed] ## in the order they are used
 
@@ -107,8 +108,9 @@ func inventoryOf*(
           info.contributes.add c.contributed
     result.packages.add info
   for (owner, d) in points:
-    var info =
-      PointInfo(name: d.name, owner: owner, module: d.module, summary: d.summary)
+    var info = PointInfo(
+      kind: d.kind, name: d.name, owner: owner, module: d.module, summary: d.summary
+    )
     for c in extensions.contributions(d.name):
       info.typeName = c.typeName
       info.contributors.add c.contributed
@@ -284,10 +286,12 @@ func summaryLines*(inv: Inventory, room: Room, filter = PackageFilter()): seq[Li
   for l in wrap("U/B: how many packages the package uses / is used by.", room.columns):
     result.add plain(l)
 
-func pointNote(name, module, holds: string): Line =
-  ## What follows a point's name: the module that declares it when the name does not say it (`activities/criteria` is in
-  ## `activities/criterion.nim`), and the type it holds.
+func pointNote(name, module, holds: string, kind = none(PtKind)): Line =
+  ## What follows a point's name: its ptkind (if given), the module that declares it when the name does not say it
+  ## (`activities/criteria` is in `activities/criterion.nim`), and the type it holds.
   var parts: seq[Line]
+  if kind.isSome:
+    parts.add ~"<em {ptKinds[kind.get].name}>"
   if module != name & ".nim":
     parts.add ~"in <file {module}>"
   if holds.len > 0:
@@ -382,8 +386,8 @@ func detailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
     var state: DocState
     fields.add field(
       "defines extension points",
-      ~"<code {unbroken(d.name)}>" & pointNote(d.name, d.module, holds) & ~" - " &
-        docLine(d.summary, state) & ~"; contributed to by " &
+      ~"<code {unbroken(d.name)}>" & pointNote(d.name, d.module, holds, some(d.kind)) &
+        ~" - " & docLine(d.summary, state) & ~"; contributed to by " &
         (if by.len == 0: ~"nothing" else: by),
     )
   if p.contributes.len == 0:
@@ -394,27 +398,35 @@ func detailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
   result.add ruled(@["", ""], fields, room, narrow = 20)
 
 func pointLines*(inv: Inventory, room: Room): seq[Line] =
-  ## Each extension point as a row: who defines it (and the module, if its name does not say it), who contributes to it (in the order the contributions are used; a package that
-  ## adds more than one is named once, "c ×2"), and what it is.  The type it holds is in the detail of the package that
-  ## defines it (`detailLines()`), and each contribution in that of the point (`pointDetailLines()`).
-  var rows: seq[seq[Line]]
-  for pt in inv.points:
-    let added = namedList(counted(pt.contributors.mapIt(it.package)), styleName"code")
-    rows.add @[
-      ~"<code {pt.name}>" & pointNote(pt.name, pt.module, ""),
-      pkg(pt.owner),
-      (if added.len == 0: ~"-" else: added),
-      (
-        block:
-          var state: DocState
-          docLine(pt.summary, state)
-      ),
-    ]
-  ruled(
-    @["extension point", "defined by", "contributed to by (in order)", "what it is"],
-    rows,
-    room,
-  )
+  ## The extension points in a table for each ptkind, under its name and what it is, the reach-ups last; each point a row:
+  ## who defines it (and the module, if its name does not say it), who contributes to it (in the order the contributions
+  ## are used; a package that adds more than one is named once, "c ×2"), and what it is.  The type it holds is in the
+  ## detail of the package that defines it (`detailLines()`), and each contribution in that of the point
+  ## (`pointDetailLines()`).
+  for kind in PtKind:
+    var rows: seq[seq[Line]]
+    for pt in inv.points:
+      if pt.kind != kind:
+        continue
+      let added = namedList(counted(pt.contributors.mapIt(it.package)), styleName"code")
+      var state: DocState
+      rows.add @[
+        ~"<code {pt.name}>" & pointNote(pt.name, pt.module, ""),
+        pkg(pt.owner),
+        (if added.len == 0: ~"-" else: added),
+        docLine(pt.summary, state),
+      ]
+    if rows.len == 0:
+      continue
+    result.add ~"" # (above each table, the first too: apart from the command line)
+    let (title, what) = ptKinds[kind]
+    result.add ~"<em {title}>: {what}"
+    result.add ~""
+    result.add ruled(
+      @["extension point", "defined by", "contributed to by (in order)", "what it is"],
+      rows,
+      room,
+    )
 
 func pointDetailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
   ## One extension point: who defines it, where, what it holds and what it is for, then each contribution in the order
@@ -426,6 +438,7 @@ func pointDetailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
   result.add ~""
   var state: DocState
   var fields = @[
+    @[~"kind", ~"<em {ptKinds[pt.kind].name}>: {ptKinds[pt.kind].what}"],
     @[~"defined by", pkg(pt.owner) & ~" in <file {pt.module}>"],
     @[~"what it is", docLine(pt.summary, state)],
   ]

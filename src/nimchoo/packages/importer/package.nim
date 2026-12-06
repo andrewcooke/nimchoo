@@ -55,11 +55,13 @@ const package* = Package(
   defines: @[
     pointDecl(
       importStepPoint,
+      ptkPipeline,
       summary =
         "what packages add to the reading of each FIT file (the heart rate): the fields they want and where they write",
     ),
     pointDecl(
       afterImportPoint,
+      ptkPipeline,
       summary =
         "what packages do once an import has finished, with the new activities (the selection is made of them), in dependency order, which they rely on (climbs after altitude)",
     ),

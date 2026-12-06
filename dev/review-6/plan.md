@@ -151,7 +151,7 @@ the author still finds a path hard to follow, we know which one and can aim at i
   deleted (used by nothing).
 * **1d. A point says its ptkind**.  *Decided (the author, 2026-12-06): declared on each point (`pointDecl`, required);
   `--points` is four tables, one under each ptkind, reach-ups last.  `calendar/days` is presentation, not a reach-up
-  (data pushed up to a view), so there are three reach-ups.*  Was: in its summary: presentation, pipeline, variant or reach-up (`structure-kinds.md`, part 2),
+  (data pushed up to a view), so there are three reach-ups.  Done.*  Was: in its summary: presentation, pipeline, variant or reach-up (`structure-kinds.md`, part 2),
   and `nch packages --points` groups by it.  The reach-ups stand out as the exceptions they are.
 * **1e. The pgkinds written down** in dev/PACKAGES.md: the table above, the rules of the low pgkinds, the principle of
   ownership (the owner writes and presents), and the kinds of point.  `nch packages` shows each package's pgkind, worked

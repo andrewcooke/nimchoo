@@ -34,6 +34,7 @@ const package* = Package(
   defines: @[
     pointDecl(
       userHasPoint,
+      ptkReachUp,
       summary =
         "what packages say a user has, for `nch users`: a count with its name (the activities)",
     )
