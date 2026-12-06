@@ -1,0 +1,127 @@
+import ../../support/testglobals
+import nimchoo/pkg/resource/db/statement
+import std/[unittest]
+import nimchoo/core/globals
+import nimchoo/pkg/activity/climbs/command as climbsCommand
+import nimchoo/pkg/resource/db/store
+import nimchoo/pkg/spine/user/session
+import nimchoo/core/ids
+from nimchoo/registry import allFragments, allAccess, newAllAccess
+import ../../support/climbdata
+import ../../support/userdata
+
+proc climbs(path: string, args: varargs[string], user = ""): int =
+  climbsCommand.run(testGlobals(path, user), @args)
+
+suite "nch climbs":
+  test "help, and a bad option":
+    check climbsCommand.run(Globals(), @["--help"]) == exitOk
+    check climbsCommand.run(Globals(), @["--bogus"]) == exitUsage
+    check climbsCommand.run(Globals(), @["extra"]) == exitUsage
+
+  test "an empty selection is said, with what to do, and is not an error":
+    let s = fresh("command-empty")
+    addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
+    let path = s.path
+    s.close()
+    check climbs(path) == exitOk
+    # ... and the catalogue is there to list, and the climbs were worked out on the way
+    check climbs(path, "--all") == exitOk
+    let again = openSession(path, allFragments, access = allAccess)
+    defer:
+      again.close()
+    check again.count("segment") == 1 and again.count("climbs_done") == 1
+
+  test "the climbs of the selected activities (--ridden), kept as the climbs selection":
+    let s = fresh("command-selected")
+    addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
+    s.db.execute(
+      "insert into activity_selection(user_id, activity_id) select :userId, id from activity",
+      userId = s.userId,
+    )
+    let path = s.path
+    s.close()
+    check climbs(path) == exitOk # (no climbs are selected: a note)
+    check climbs(path, "--all") == exitOk
+    check climbsCommand.run(testGlobals(path), @["--ridden", "--select"]) == exitOk
+    let chosen = openSession(path, allFragments, access = allAccess)
+    check chosen.count("climb_selection") == 1
+    chosen.close()
+    check climbs(path) == exitOk
+    check climbsCommand.run(testGlobals(path), @["-v"]) == exitOk
+    check climbsCommand.run(testGlobals(path), @["--everyone", "-v"]) == exitOk
+    # --within finds within the climbs selection (and --select then keeps what it found); --also adds
+    check climbsCommand.run(
+      testGlobals(path), @["--categories", "hc", "--within", "--select"]
+    ) == exitOk
+    let narrowed = openSession(path, allFragments, access = allAccess)
+    check narrowed.count("climb_selection") == 0 # (the climb is no HC)
+    narrowed.close()
+    check climbsCommand.run(testGlobals(path), @["--ridden", "--also", "--select"]) ==
+      exitOk
+    let added = openSession(path, allFragments, access = allAccess)
+    check added.count("climb_selection") == 1
+    added.close()
+
+  test "--names looks at all the climbs; a text that no climb has is refused, as `activities --climbs` refuses it":
+    let s = fresh("command-name")
+    addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
+    let path = s.path
+    s.close()
+    check climbsCommand.run(testGlobals(path), @["--names", "unnamed"]) == exitOk
+      # (nothing is selected)
+    check climbsCommand.run(testGlobals(path), @["--names", "nonesuch"]) == exitFailure
+
+  test "--all --delete: nothing without -y; with -y the climbs and their efforts go, the rides stay, and they come back":
+    let s = fresh("command-delete")
+    addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
+    let path = s.path
+    s.close()
+    check climbs(path, "--all") == exitOk # (works the climbs out)
+    check climbs(path, "--all", "--delete") == exitFailure
+    let before = openSession(path, allFragments, access = allAccess)
+    check before.count("segment") == 1
+    before.close()
+    check climbsCommand.run(testGlobals(path), @["--all", "--delete", "-y"]) == exitOk
+    let after = openSession(path, allFragments, access = allAccess)
+    check after.count("segment") == 0 and after.count("effort") == 0 and
+      after.count("climbs_done") == 0
+    check after.count("activity") == 1
+    after.close()
+    check climbs(path, "--all") == exitOk # (and they are worked out again)
+    let again = openSession(path, allFragments, access = allAccess)
+    defer:
+      again.close()
+    check again.count("segment") == 1
+    check climbsCommand.run(testGlobals(path), @["--delete", "-y"]) == exitUsage
+
+  test "a selection with no climbs in it is not an error":
+    let s = fresh("command-none")
+    addRide(s, "default", "flat", 1_000_000, 5.0, @[0.0, 5.0, 10.0])
+    s.db.execute(
+      "insert into activity_selection(user_id, activity_id) select :userId, id from activity",
+      userId = s.userId,
+    )
+    let path = s.path
+    s.close()
+    check climbs(path) == exitOk
+
+  test "no climbs found yet is not an error either":
+    let s = fresh("command-nothing")
+    let path = s.path
+    s.close()
+    check climbs(path, "--all") == exitOk
+
+  test "it works for the user named before the command":
+    let s = fresh("command-user")
+    addUser(s.path, "bob")
+    addRide(s, "bob", "two", 2_000_000, 4.0, eastbound(4.0))
+    let bob = UserId(s.db.scalar(int64, "select id from user where name = 'bob'"))
+    s.db.execute(
+      "insert into activity_selection(user_id, activity_id) select :userId, id from activity",
+      userId = bob,
+    )
+    let path = s.path
+    s.close()
+    check climbs(path, user = "bob") == exitOk
+    check climbs(path) == exitOk # the default user selected nothing: a note

@@ -1,10 +1,10 @@
 {.push warning[UnreachableCode]: off.} # (`expect` around procedures that never return)
 import std/[options, sets, strutils, unittest]
 import nimchoo/core/errors
-import nimchoo/packages/fit/header
-import nimchoo/packages/fit/load
-import nimchoo/packages/fit/tokens
-import nimchoo/packages/util/xlsx/xlsx
+import nimchoo/pkg/format/fit/header
+import nimchoo/pkg/format/fit/load
+import nimchoo/pkg/format/fit/tokens
+import nimchoo/pkg/library/xlsx/xlsx
 import ../support/fitbuilder
 
 suite "errors":

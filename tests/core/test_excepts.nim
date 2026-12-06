@@ -6,8 +6,8 @@ import std/[strutils, unittest]
 import ../support/sources
 
 const allowed = [
-  "src/nimchoo/packages/web/server.nim", # (the top of a request, and of the server)
-  "src/nimchoo/packages/download/fetch.nim",
+  "src/nimchoo/pkg/resource/web/server.nim", # (the top of a request, and of the server)
+  "src/nimchoo/pkg/resource/download/fetch.nim",
     # (std/httpclient is declared to raise anything)
 ]
 

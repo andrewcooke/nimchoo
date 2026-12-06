@@ -68,7 +68,7 @@ suite "spans: styled text is written as markup":
     for s in sources("src"):
       if not s.path.endsWith("registry.nim") and
           not s.path.startsWith("src/nimchoo/core/") and
-          not s.path.startsWith("src/nimchoo/packages/ui/"):
+          not s.path.startsWith("src/nimchoo/pkg/library/ui/"):
         for line in literalStyles(s.text):
           bad.add s.path & ":" & $line
     check bad.len == 0

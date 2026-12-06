@@ -3,10 +3,10 @@
 
 import std/[algorithm, sequtils, sets, strutils, tables]
 import nimchoo/core/errors
-import nimchoo/packages/util/bytes/bytes
-import nimchoo/packages/fit/command
-import nimchoo/packages/fit/load
-import nimchoo/packages/fit/tokens
+import nimchoo/pkg/library/bytes/bytes
+import nimchoo/pkg/format/fit/command
+import nimchoo/pkg/format/fit/load
+import nimchoo/pkg/format/fit/tokens
 import ./support/csvcompare
 import ./support/choochoo
 

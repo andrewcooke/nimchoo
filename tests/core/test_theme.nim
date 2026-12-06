@@ -1,7 +1,7 @@
 import std/[options, sequtils, sets, strutils, unittest]
 import nimchoo/core/errors
 import nimchoo/core/[line, theme]
-import nimchoo/packages/ui/style
+import nimchoo/pkg/library/ui/style
 
 proc problem(text: string): string =
   try:

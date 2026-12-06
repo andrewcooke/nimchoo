@@ -2,9 +2,9 @@
 ## countries, and a network that serves them.
 
 import std/[options, os, strutils]
-import nimchoo/packages/user/session
-import nimchoo/packages/download/fetch
-import nimchoo/packages/download/sources
+import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/resource/download/fetch
+import nimchoo/pkg/resource/download/sources
 from nimchoo/registry import allFragments, allAccess, newAllAccess
 import ./[shapefile, zips]
 

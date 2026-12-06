@@ -65,7 +65,7 @@ type
     doc*: string
       ## the whole `##` comment: what the package is for (the generator reads it from the file)
     path*: string
-      ## its directory, from the top of the project: "src/nimchoo/packages/util/args/"
+      ## its directory, from the top of the project: "src/nimchoo/pkg/library/args/"
 
 const ptKinds*: array[PtKind, tuple[name, what: string]] = [
   ptkPresentation: (

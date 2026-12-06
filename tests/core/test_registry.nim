@@ -2,7 +2,7 @@
 
 import std/[algorithm, options, os, sequtils, strutils, unittest]
 import nimchoo/core/[extension, globals, line, manifest, registry]
-import nimchoo/packages/importer/channel
+import nimchoo/pkg/spine/importer/channel
 import nimchoo/core/errors
 import nimchoo/registry as generated
 import ../../tools/genregistry
@@ -96,7 +96,7 @@ suite "the commands of the packages":
   test "each package says where it is: its directory, which holds its package.nim":
     let top = currentSourcePath().parentDir.parentDir.parentDir
     for p in generated.packages:
-      check p.path.startsWith("src/nimchoo/packages/") and p.path.endsWith("/")
+      check p.path.startsWith("src/nimchoo/pkg/") and p.path.endsWith("/")
       check fileExists(top / p.path / "package.nim")
       check p.path.endsWith("/" & p.name & "/")
 
@@ -114,11 +114,11 @@ suite "the generated registry":
 
   test "the registry on disk is the one the generator would write, formatted":
     check readFile(source / "registry.nim") ==
-      formatted(registryText(findPackages(source / "packages")))
+      formatted(registryText(findPackages(source / "pkg")))
 
   test "the packages in the registry are the packages on disk, in dependency order":
     check generated.packages.names.sorted ==
-      findPackages(source / "packages").mapIt(it.name).sorted
+      findPackages(source / "pkg").mapIt(it.name).sorted
 
   test "a package inside a package is refused":
     let root = getTempDir() / "nch-test-genregistry"
@@ -142,11 +142,7 @@ suite "the generated registry":
     defer:
       removeDir root
     check findPackages(root) ==
-      @[
-        Found(
-          name: "a", importPath: "packages/group/a/package", doc: "Package a.\n\nMore."
-        )
-      ]
+      @[Found(name: "a", importPath: "pkg/group/a/package", doc: "Package a.\n\nMore.")]
 
   test "the documentation of a package is the ## comment at the top of its package.nim":
     check docOf("## One.\n##\n## Two.\nimport x\n## not this\n") == "One.\n\nTwo."
@@ -173,7 +169,7 @@ suite "the generated registry":
       check "must start with a `##` comment" in m
       check "one-line summary" in m and "For example" in m and
         "    ## What `fresh` is for" in m
-      check "text/fold/package.nim" in m # (a model to look at)
+      check "library/fold/package.nim" in m # (a model to look at)
 
   test "a first line too long to be a summary is refused, and the message says how to fix it":
     let root = getTempDir() / "nch-test-genregistry4"

@@ -1,9 +1,9 @@
 ## libFuzzer target: the importer's reader of FIT files (`readActivities`), with and without the heart-rate channel.
 
 import nimchoo/core/errors
-import nimchoo/packages/fit/load
-import nimchoo/packages/importer/extract
-import nimchoo/packages/util/warnings/warnings
+import nimchoo/pkg/format/fit/load
+import nimchoo/pkg/spine/importer/extract
+import nimchoo/pkg/library/warnings/warnings
 import ./harness
 import ../support/choochoo
 

@@ -13,10 +13,10 @@
 import std/[options, os, sequtils, sets, strformat, strutils]
 import nimchoo/core/errors
 import nimchoo/core/theme
-import nimchoo/packages/cache/cache
-import nimchoo/packages/themes/choose
+import nimchoo/pkg/resource/cache/cache
+import nimchoo/pkg/resource/themes/choose
 import nimchoo/core/markup
-import nimchoo/packages/ui/style
+import nimchoo/pkg/library/ui/style
 
 const examples = [
   "<good imported> 3 files <hide (1.2s)>",
@@ -92,7 +92,7 @@ proc whereThemesAre(): string =
   ## Where the themes are, to say with a usage or a file that cannot be read.
   let cache = cacheDir()
   result =
-    "the built-in themes are in src/nimchoo/packages/ui/ (dark.theme, light.theme)"
+    "the built-in themes are in src/nimchoo/pkg/library/ui/ (dark.theme, light.theme)"
   if cache.isSome:
     let names = themeNames(cache).mapIt(it & themeExtension).join(", ")
     result.add fmt"; nch uses those in {themesDir(cache.get)} ({names})"

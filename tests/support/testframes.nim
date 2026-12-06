@@ -1,15 +1,15 @@
 ## A subject and some map frames that belong to no package: what the map is tested with, to show that it needs nothing of the
-## packages above it (the real ones are tested with their providers: tests/activities/test_mapframes.nim and
-## tests/climbs/test_mapframes.nim).
+## packages above it (the real ones are tested with their providers: tests/activity/activities/test_mapframes.nim and
+## tests/activity/climbs/test_mapframes.nim).
 
 import nimchoo/core/[line, markup]
 import std/[options, strutils]
 import nimchoo/core/[errors, extension]
-import nimchoo/packages/bundle/unpack
-import nimchoo/packages/db/statement
-import nimchoo/packages/map/frames
-import nimchoo/packages/subject/subjects
-import nimchoo/packages/user/session
+import nimchoo/pkg/resource/bundle/unpack
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/view/map/frames
+import nimchoo/pkg/registry/subject/subjects
+import nimchoo/pkg/spine/user/session
 
 proc selectedCount(st: Session): int {.raises: [StoreError].} =
   st.db.scalar(

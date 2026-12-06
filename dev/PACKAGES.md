@@ -190,7 +190,7 @@ remains true: the columns of a table are the API to everyone who reads it; chang
 readers.  They are now visible, acyclic and few, and the typed readers and the tests find a broken one.
 
 **Built (2026-11-09)**: the rule is `core/access.nim` (pure; `refusal`), made from the owners (`core/ownership.nim`), the
-`depends` and the foreign keys by `accessOf` in `core/registry.nim`; `packages/db/access.nim` is SQLite's authorizer and the
+`depends` and the foreign keys by `accessOf` in `core/registry.nim`; `pkg/resource/db/access.nim` is SQLite's authorizer and the
 file-to-package rule; the registry makes `allAccess`, which `nch.nim` puts in `Globals.access` and the tests give their
 stores.  A violation is a `StoreError` naming the package, the table and the statement.  What was settled on the way:
 
@@ -271,7 +271,7 @@ In this order:
    (`profile.nim`).
 7. **The fragments**: they come from the registry (`Package.fragments`, in dependency order; the build refuses a
    fragment in the wrong package and a `references` to a package not in `depends`), `modules.nim` and the `ddl.nim` files are
-   gone, and `tests/db/test_orders.nim` builds the schema in other valid orders and from a database made before a
+   gone, and `tests/resource/db/test_orders.nim` builds the schema in other valid orders and from a database made before a
    package's later fragments, and compares.
 
 The second round (2026-11-10, REVIEW.md §4 and §5) built the rest: the commands went into their packages (there is no
@@ -303,7 +303,7 @@ and the inventory.
   something is named, so `names` read the `landmark` table, while `landmark/suggest` read `names`' `feature` table by
   SQL: a cycle the imports did not show.  `names` is the fundamental package.  An extension point for "name sources"
   was considered and rejected until a second kind of own name exists.  The helper `columns` was a second accidental
-  edge (`landmark/command` took it from `climbs/report`) and is `packages/ui/columns.nim`.
+  edge (`landmark/command` took it from `climbs/report`) and is `pkg/library/ui/columns.nim`.
 * **The selection** is two things: the stored selection (a table, the address bits, the content key; package
   `selection`, which `climbs` and `map` use) and the search language of `nch activities` (`criteria`,
   `ranges`, which live with the command).  They were one package, and the pair made a loop: `climbs` reads the stored

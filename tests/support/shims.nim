@@ -4,25 +4,25 @@
 
 import std/options
 import ./env # (first: a test program answers `--inflate` as nch does)
-import nimchoo/packages/user/session
+import nimchoo/pkg/spine/user/session
 import nimchoo/core/globals
 import nimchoo/core/ids
 import nimchoo/core/line
-import nimchoo/packages/db/statement
-import nimchoo/packages/db/store
-import nimchoo/packages/importer/after
-import nimchoo/packages/tags/tag
-import nimchoo/packages/util/hashing/hashing
-import nimchoo/packages/download/fetch
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/resource/db/store
+import nimchoo/pkg/spine/importer/after
+import nimchoo/pkg/activity/tags/tag
+import nimchoo/pkg/library/hashing/hashing
+import nimchoo/pkg/resource/download/fetch
 import ./styles
-import nimchoo/packages/importer/channel
+import nimchoo/pkg/spine/importer/channel
 import nimchoo/core/errors
-import nimchoo/packages/importer/sinks
-import nimchoo/packages/importer/batch
-import nimchoo/packages/importer/events
-import nimchoo/packages/importer/importer
-import nimchoo/packages/fit/model
-import nimchoo/packages/util/warnings/warnings
+import nimchoo/pkg/spine/importer/sinks
+import nimchoo/pkg/spine/importer/batch
+import nimchoo/pkg/spine/importer/events
+import nimchoo/pkg/spine/importer/importer
+import nimchoo/pkg/format/fit/model
+import nimchoo/pkg/library/warnings/warnings
 
 type Report* = ref object
   ## The plain output of a whole run, collected instead of printed.

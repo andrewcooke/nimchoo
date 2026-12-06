@@ -5,7 +5,7 @@
 {.used.} # (imported for what it does when loaded)
 
 import std/os
-import nimchoo/packages/util/zip/zipchild
+import nimchoo/pkg/library/zip/zipchild
 
 proc useTestCache*() =
   putEnv("NCH_CACHE", getTempDir() / "nch-test-cache")

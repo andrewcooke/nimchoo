@@ -13,11 +13,11 @@
 ## copied here, so keep the two in step.
 
 import std/[algorithm, math, options, os, sequtils, strutils, tables, times]
-import nimchoo/packages/geo/geo
-import nimchoo/packages/segments/match
-import nimchoo/packages/importer/track
-import nimchoo/packages/db/statement
-import nimchoo/packages/user/session
+import nimchoo/pkg/library/geo/geo
+import nimchoo/pkg/activity/segments/match
+import nimchoo/pkg/spine/importer/track
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allFragments, allAccess
 
 const

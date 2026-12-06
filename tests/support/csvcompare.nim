@@ -10,7 +10,7 @@
 ##    are skipped.
 
 import std/[algorithm, os, parsecsv, sequtils, sets, streams, strutils, tables]
-import nimchoo/packages/fit/load
+import nimchoo/pkg/format/fit/load
 import ./choochoo
 
 type

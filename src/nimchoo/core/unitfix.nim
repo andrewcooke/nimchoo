@@ -1,7 +1,7 @@
 ## A number typed without its unit, and the question that follows (`nch activities: --radius 3 has no unit; did you mean`).
 ##
 ## Units are required in input (`3km`, `90s`: `ui/units`), but a bare number is not a mistake to be lost in a message: the
-## parser (`util/args`) reads it as if the option's default unit were there and says so, as the fourth outcome of a
+## parser (`args`) reads it as if the option's default unit were there and says so, as the fourth outcome of a
 ## command's `parseArgs` (`pkUnit`, beside valid, help and a problem), carrying the **corrected arguments**.  What to do
 ## about it is the same for every command, so it is written once, here: `unitRetry` is what a command's `run` calls for
 ## that outcome (as it calls `usageError` for a problem).  It asks (`core/ask`: default yes, `-y` and `--no` answer at once), and on yes the command runs

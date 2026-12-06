@@ -25,7 +25,7 @@ type
     summary*, doc*: string
       ## what the package is for: its `##` documentation, and the first line of it
     path*: string
-      ## its directory, from the top of the project ("src/nimchoo/packages/fit/")
+      ## its directory, from the top of the project ("src/nimchoo/pkg/format/fit/")
     layer*: int
       ## 0 for a package that depends on nothing, else one more than the highest of those it depends on
     depends*, dependents*: seq[string]
@@ -292,7 +292,8 @@ func pointNote(name, module, holds: string, kind = none(PtKind)): Line =
   var parts: seq[Line]
   if kind.isSome:
     parts.add ~"<em {ptKinds[kind.get].name}>"
-  if module != name & ".nim":
+  if module.split('/', 1)[^1] != name & ".nim":
+    # (the module is said with its pgkind: "view/plot/frames.nim")
     parts.add ~"in <file {module}>"
   if holds.len > 0:
     parts.add ~"each a <code {holds}>"

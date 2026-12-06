@@ -1,15 +1,15 @@
 ## A small world to draw maps of, with the real registry: two activities with routes and one without, all selected; a climb ridden by
 ## the first; the positions of that ride; the cells two rides went through.  Shared by the tests of the frames of `activities` and of
-## `climbs` (tests/activities/test_mapframes.nim, tests/climbs/test_mapframes.nim).
+## `climbs` (tests/activity/activities/test_mapframes.nim, tests/activity/climbs/test_mapframes.nim).
 
 import ./climbrows
 import ./testglobals
 import std/[json, options, os, strutils]
-import nimchoo/packages/db/statement
-import nimchoo/packages/fit/time
-import nimchoo/packages/importer/coord
-import nimchoo/packages/map/command as mapCommand
-import nimchoo/packages/user/session
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/spine/importer/coord
+import nimchoo/pkg/view/map/command as mapCommand
+import nimchoo/pkg/spine/user/session
 import ./arrays
 
 from nimchoo/registry import allFragments, allAccess, newAllAccess, extensions

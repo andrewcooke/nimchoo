@@ -11,7 +11,7 @@
 import std/[options, os, strformat, strutils]
 import ./core/[complete, globals, manifest]
 import ./core/markup
-import ./packages/util/atomic/atomic
+import ./pkg/library/atomic/atomic
 
 {.push raises: [].}
 

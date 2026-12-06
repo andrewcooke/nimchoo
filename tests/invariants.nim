@@ -1,7 +1,7 @@
 ## Check the invariants of tests/support/invariants.nim over a real database,
 ## read only: `nimble invariants [PATH]` (default: the author's database).
 
-import nimchoo/packages/db/store
+import nimchoo/pkg/resource/db/store
 import std/[os]
 from nimchoo/registry import allAccess, allFragments
 import ./support/invariants

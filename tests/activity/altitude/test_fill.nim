@@ -1,0 +1,58 @@
+import std/[options, os, tables, unittest]
+import nimchoo/core/ids
+import nimchoo/pkg/activity/altitude/[blend, fill, stored, terraintiles]
+import nimchoo/pkg/resource/download/handle
+import ../../support/[climbdata, shims, tiles]
+
+proc terrainOf(net: TileNet, name: string): Terrain =
+  let dir = getTempDir() / "nch-test-terrain-fill" / name
+  removeDir(dir)
+  newTerrain(newDownloads(dir, envOf(net), silent()))
+
+suite "terrain heights filled":
+  test "every activity with a track gets the heights of its positions, once":
+    let s = fresh("terrain-fill")
+    s.addRide("default", "a", 1000, 5.0, eastbound(5.0), withTerrain = false)
+      # (from 500 m west of 0°: two tiles)
+    s.addRide(
+      "default",
+      "b",
+      50_000,
+      5.0,
+      eastbound(5.0),
+      withAltitude = false,
+      withTerrain = false,
+    )
+    let net = TileNet()
+    net.tiles["N00/N00W001"] = flatTile(130)
+    net.tiles["N00/N00E000"] = flatTile(130)
+    var terrain = terrainOf(net, "all")
+    var told: seq[(int, int)]
+    let progress = proc(done, total: int) {.closure, raises: [].} =
+      told.add((done, total))
+    let filled = fillTerrain(s.store, terrain, progress)
+    check filled.rides == 2 and filled.waiting == 0 and filled.missing.len == 0
+    check told == @[(1, 2), (2, 2)]
+    check readHeights(s.db, ActivityId(1)).get.len == eastbound(5.0).len
+    check lacking(s.store).len == 0
+    check fillTerrain(s.store, terrain).rides == 0
+    # the ride without the device's altitude takes the terrain's
+    for part in rideLayers(s.db, ActivityId(2)).get.ride:
+      for (_, metres) in part:
+        check abs(metres - 130.0) < 1e-9
+
+  test "a ride whose tile cannot be had waits, and is filled when it can be":
+    let s = fresh("terrain-fill-waits")
+    s.addRide("default", "a", 1000, 5.0, eastbound(5.0), withTerrain = false)
+    let net = TileNet()
+    net.tiles["N00/N00E000"] = flatTile(130)
+    var first = terrainOf(net, "waits")
+    let filled = fillTerrain(s.store, first)
+    check filled.rides == 0 and filled.waiting == 1
+    check filled.missing == @["N00/N00W001"]
+    check readHeights(s.db, ActivityId(1)).isNone
+    check rideLayers(s.db, ActivityId(1)).isNone
+    net.tiles["N00/N00W001"] = flatTile(130)
+    var second = terrainOf(net, "waits-again")
+    check fillTerrain(s.store, second).rides == 1
+    check readHeights(s.db, ActivityId(1)).isSome

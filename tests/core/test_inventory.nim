@@ -38,7 +38,7 @@ proc world(): Inventory {.raises: [].} =
     Registered(name: "a", package: Package(depends: @["db"]), summary: "Package a."),
     Registered(
       name: "b",
-      path: "src/nimchoo/packages/b/",
+      path: "src/nimchoo/pkg/b/",
       summary: "Package b is for b things.",
       doc:
         "Package b is for b things.\n\nIt has a **paragraph** more, and `a phrase that is long enough to be wrapped over two lines of the detail`.",
@@ -182,7 +182,7 @@ suite "the views":
     check "db: dbt; a: ta" in text # (it may read the tables of a, and of db: by owner)
     check "nch bee - does b things" in text
     check cells.anyIt(span("nch bee", "code") in it)
-    check cells.anyIt(span("src/nimchoo/packages/b/", "file") in it)
+    check cells.anyIt(span("src/nimchoo/pkg/b/", "file") in it)
       # (the source path in the style of paths)
       # (the command in the style of commands)
     check cells.anyIt(
@@ -264,8 +264,8 @@ suite "the real registry":
 
   test "each contribution of the registry is where it says: a call to `contribute` in that file, at that line":
     var files: Table[string, seq[string]]
-    for f in sources("src/nimchoo/packages"):
-      files[f.path.replace("src/nimchoo/packages/", "")] = f.text.splitLines
+    for f in sources("src/nimchoo/pkg"):
+      files[f.path.replace("src/nimchoo/pkg/", "")] = f.text.splitLines
     var seen = 0
     for pt in inv.points:
       for c in pt.contributors:
@@ -278,7 +278,7 @@ suite "the real registry":
 
   test "every call to `contribute` names its point's constant, which ends in `Point` (so a grep finds them all)":
     var calls = 0
-    for f in sources("src/nimchoo/packages"):
+    for f in sources("src/nimchoo/pkg"):
       var at = f.text.find("contribute(")
       while at >= 0:
         var k = at + "contribute(".len

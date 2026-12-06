@@ -1,0 +1,175 @@
+import std/[options, strutils, unittest]
+import nimchoo/pkg/library/near/near
+import nimchoo/pkg/library/ui/units
+import nimchoo/pkg/activity/climbs/params
+import nimchoo/pkg/registry/subject/[steps, subjects]
+import nimchoo/pkg/library/args/args
+
+suite "climbs: the command line":
+  test "no arguments: the climbs selection; --all: every climb":
+    let p = parseArgs(@[])
+    check p.problem.len == 0 and p.params.action == caList and
+      p.params.list.search.kind == seSelection
+    let a = parseArgs(@["--all"])
+    check a.problem.len == 0 and a.params.action == caList and
+      a.params.list.search == Search(kind: seAll) and not a.params.list.criteria.given
+  test "rename and auto":
+    let r = parseArgs(@["--edit", "Morro La Cabra₁", "--rename", "  La Cabra  "])
+    check r.problem.len == 0 and r.params.action == caEdit and
+      r.params.edit.climb == "Morro La Cabra₁"
+    check r.params.edit.change.kind == ckRename and
+      r.params.edit.change.newName == "La Cabra"
+    let a = parseArgs(@["--edit", "X", "--auto"])
+    check a.problem.len == 0 and a.params.edit.change.kind == ckAuto
+  test "mistakes":
+    check parseArgs(@["--edit", "X"]).problem ==
+      "`--edit` needs one of `--rename NEW`, `--auto`, `--retire`, `--unretire`"
+    check parseArgs(@["--edit", "X", "--rename", "Y", "--auto"]).problem.contains(
+      "cannot be used together"
+    )
+    check parseArgs(@["--rename", "Y"]).problem == "`--rename` goes with `--edit NAME`"
+    check parseArgs(@["--auto"]).problem == "`--auto` goes with `--edit NAME`"
+    check parseArgs(@["--edit", " ", "--auto"]).problem.contains("needs the name")
+    check parseArgs(@["Cerro"]).problem == "unexpected argument Cerro"
+  test "names that are refused":
+    check nameProblem("Cerro Calán").isNone
+    check nameProblem("  ").get.contains("empty")
+    check nameProblem("x".repeat(61)).get.contains("at most")
+    check nameProblem("a\nb").get.contains("control")
+    check nameProblem("Cuesta₂").get.contains("subscript")
+    check nameProblem("Cuesta (the 2/3 one)").isNone
+    check parseArgs(@["--edit", "X", "--rename", "Cuesta₂"]).problem.contains(
+      "subscript"
+    )
+  test "an old-style (n/m) at the end is just text now":
+    check nameProblem("Cuesta (2/3)").isNone
+
+suite "climbs: retiring":
+  test "retire and unretire go with --edit; --retired and --duplicates are lists":
+    check parseArgs(@["--edit", "X₂", "--retire"]).params.edit.change.kind == ckRetire
+    check parseArgs(@["--edit", "X₂", "--unretire"]).params.edit.change.kind ==
+      ckUnretire
+    check parseArgs(@["--retired"]).params.action == caRetired
+    check parseArgs(@["--duplicates"]).params.action == caDuplicates
+    check parseArgs(@["--retire"]).problem == "`--retire` goes with `--edit NAME`"
+    check parseArgs(@["--unretire"]).problem == "`--unretire` goes with `--edit NAME`"
+    check parseArgs(@["--edit", "X", "--retire", "--unretire"]).problem.contains(
+      "cannot be used together"
+    )
+    check parseArgs(@["--edit", "X", "--retire", "--rename", "Y"]).problem.contains(
+      "cannot be used together"
+    )
+    check parseArgs(@["--edit", "X"]).problem.contains("--retire")
+    check parseArgs(@["--retired", "--duplicates"]).problem.contains(
+      "cannot be used together"
+    )
+    check parseArgs(@["--all", "--retired"]).problem.contains("cannot be used together")
+    check parseArgs(@["--edit", "X", "--retire", "--retired"]).problem ==
+      "`--edit` and `--retired` cannot be used together"
+    check parseArgs(@["--edit", "X", "--retire", "--all"]).problem ==
+      "`--all` and `--edit` cannot be used together"
+
+suite "climbs params: --delete":
+  test "--delete needs --all, and -y answers it":
+    let c = parseArgs(@["--all", "--delete", "-y"])
+    check c.problem == "" and c.params.action == caDeleteAll and c.yOrN == ynYes
+      # (twice: no pause)
+    check parseArgs(@["--delete"]).problem == "`--delete` goes with `--all`"
+    check parseArgs(@["--all", "--delete", "--retired"]).problem.len > 0
+    check parseArgs(@["--all", "--delete", "--edit", "X", "--retire"]).problem.len > 0
+
+suite "climbs params: --names, -v, --everyone":
+  test "names, and the flags":
+    let c = parseArgs(@["--names", "farellones", "cuesta", "-v", "--everyone"])
+    check c.problem == "" and c.params.action == caList and
+      c.params.list.search.kind == seFound
+    check c.params.list.criteria.names == @["farellones", "cuesta"] and
+      c.params.list.attempts.verbose and c.params.list.attempts.everyone
+  test "--names needs text and goes with nothing that changes, or lists for tidying":
+    check parseArgs(@["--names"]).problem.len > 0
+    for o in [
+      @["--retired"],
+      @["--duplicates"],
+      @["--delete", "--all"],
+      @["--edit", "X", "--retire"],
+    ]:
+      check parseArgs(@["--names", "x"] & o).problem.len > 0
+  test "-v and --everyone go with the attempts only (--all shows them too)":
+    for o in [@["--retired"], @["--duplicates"], @["--edit", "X", "--retire"]]:
+      check parseArgs(@["-v"] & o).problem.len > 0
+      check parseArgs(@["--everyone"] & o).problem.len > 0
+    check parseArgs(@["-v", "--all"]).problem == ""
+
+suite "climbs params: criteria":
+  test "each criterion is read, and they go together":
+    let p = parseArgs(
+      @[
+        "--names", "Farellones", "62", "--ridden", "--from", "-33.42,-70.63",
+        "--radius", "5km", "--categories", "hc", "1", "--select", "-v",
+      ]
+    )
+    check p.problem == ""
+    let l = p.params.list
+    check l.search.kind == seFound and l.search.select and l.attempts.verbose
+    let c = l.criteria
+    check c.names == @["Farellones", "62"] and c.ridden and c.categories == @["HC", "1"]
+    check c.start == some(Locus(kind: loPoint, at: (lon: -70.63, lat: -33.42))) and
+      c.startKm == 5.0 and c.passes.isNone
+
+  test "--near takes a place's name, and the radius has a default":
+    let c = parseArgs(@["--near", "Providencia"]).params.list.criteria
+    check c.passes == some(Locus(kind: loName, name: "Providencia")) and
+      c.passKm == defaultPassRadius.inKm and c.start.isNone
+    check parseArgs(@["--from", "0,0"]).params.list.criteria.startKm ==
+      defaultStartRadius.inKm
+
+  test "the radius has its unit; with none it is the question, km added":
+    let q = parseArgs(@["--near", "0,0", "--radius", "3"])
+    check q.kind == pkUnit and q.fix.args == @["--near", "0,0", "--radius", "3km"]
+    check parseArgs(@["--near", "0,0", "--radius", "500m"]).params.list.criteria.passKm ==
+      0.5
+    for bad in ["-1km", "nan", "3mi", "infkm"]:
+      check parseArgs(@["--near", "0,0", "--radius", bad]).problem.contains("radius")
+
+  test "--all --radius is refused, and --radius alone":
+    check parseArgs(@["--all", "--radius", "3km"]).problem ==
+      "`--radius` does not go with `--all`"
+    check parseArgs(@["--radius", "3km"]).problem ==
+      "`--radius` goes with `--from` or `--near`"
+  test "--select keeps what --all finds too; --save is gone":
+    check parseArgs(@["--all", "--select"]).params.list.search.select
+    check parseArgs(@["--ridden", "--save"]).problem.len > 0
+
+  test "--also adds the climbs selection to what is found, --within searches only it":
+    let a = parseArgs(@["--ridden", "--also"]).params.list
+    check a.search == Search(kind: seFound, among: amEvery, also: true)
+    let w = parseArgs(@["--categories", "1", "--within", "--select"]).params.list
+    check w.search == Search(kind: seFound, select: true, among: amSelection)
+    check parseArgs(@["--ridden", "--also", "--select"]).problem == ""
+    check parseArgs(@["--also"]).problem == "`--also` goes with criteria"
+    check parseArgs(@["--within"]).problem == "`--within` goes with criteria"
+    check parseArgs(@["--within", "--all"]).problem ==
+      "`--within` does not go with `--all`"
+    check parseArgs(@["--ridden", "--within", "--also"]).problem ==
+      "`--within` and `--also` cannot be used together"
+
+  test "mistakes":
+    check parseArgs(@["--select"]).problem ==
+      "`--select` goes with `--sort KEY...`, criteria or `--all`"
+    check parseArgs(@["--invert"]).problem == "`--invert` goes with criteria"
+    check parseArgs(@["--radius", "3"]).problem.contains(
+      "goes with `--from` or `--near`"
+    )
+    check parseArgs(@["--near", "1x,2"]).problem.contains("cannot read the position")
+    check parseArgs(@["--near", "0,0", "--radius", "0km"]).problem.contains(
+      "more than 0"
+    )
+    check parseArgs(@["--near", "0,0", "--radius", "0"]).problem.contains("radius")
+      # (a bare 0 is read as 0km, and refused: there is no use asking)
+    check parseArgs(@["--categories", "5"]).problem.contains("not a category")
+    check parseArgs(@["--ridden", "--retired"]).problem ==
+      "`--ridden` does not go with `--retired`"
+    check parseArgs(@["--ridden", "--edit", "X", "--retire"]).problem ==
+      "`--ridden` does not go with `--edit`"
+    check parseArgs(@["--all", "--names", "x"]).problem ==
+      "`--names` does not go with `--all`"

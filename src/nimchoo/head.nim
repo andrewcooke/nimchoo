@@ -6,15 +6,15 @@
 import std/[algorithm, options, sequtils, sets, strformat, strutils, terminal]
 import ./core/[globals, manifest, registry as packageRegistry, theme]
 import ./[completion, introspect, settings]
-import ./packages/cache/cache
-import ./packages/themes/choose
-import ./packages/ui/live
-import ./packages/user/completion as userCompletion
-import ./packages/util/args/[args, usage]
+import ./pkg/resource/cache/cache
+import ./pkg/resource/themes/choose
+import ./pkg/library/ui/live
+import ./pkg/spine/user/completion as userCompletion
+import ./pkg/library/args/[args, usage]
 import ./registry
 import ./core/logfile
-import ./packages/util/version/version
-import ./packages/util/zip/zipchild
+import ./pkg/library/version/version
+import ./pkg/library/zip/zipchild
 
 {.push raises: [].}
 

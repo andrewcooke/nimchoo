@@ -4,8 +4,8 @@
 
 import std/[algorithm, editdistance, options, sequtils, strformat, strutils]
 import ./core/[errors, globals, inventory, manifest]
-import ./packages/ui/[live, style, vocabulary]
-import ./packages/util/args/[args, usage]
+import ./pkg/library/ui/[live, style, vocabulary]
+import ./pkg/library/args/[args, usage]
 import ./registry as generated
 
 {.push raises: [].}

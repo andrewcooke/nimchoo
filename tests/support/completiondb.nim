@@ -4,7 +4,7 @@ import ./testglobals
 
 import std/os
 import nimchoo/core/globals
-import nimchoo/packages/user/session
+import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allFragments, allAccess
 
 let completionDir* = getTempDir() / "nch-test-completion-providers"

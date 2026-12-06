@@ -1,16 +1,16 @@
 ## Statements that must hold of the data in any nimchoo database.  What the
 ## schema cannot say (a constraint over two tables, an order, a decision that
 ## must have been made) is written here as a query that finds the offenders.
-## Used by tests/db/test_invariants.nim (small databases, including ones made
+## Used by tests/resource/db/test_invariants.nim (small databases, including ones made
 ## to break them) and by tests/invariants.nim (`nimble invariants`: the
 ## author's own database, read only).
 
 import std/[strutils]
 import db_connector/db_sqlite
 import nimchoo/core/[errors, ids]
-import nimchoo/packages/db/statement
-import nimchoo/packages/channels/[kinds, stored]
-import nimchoo/packages/importer/[stretch, track, visits]
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/activity/channels/[kinds, stored]
+import nimchoo/pkg/spine/importer/[stretch, track, visits]
 
 const stretchKinds = block:
   ## the kinds of break that end a stretch, as an SQL list: `('manual', 'carried', 'error')`

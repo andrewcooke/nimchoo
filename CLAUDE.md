@@ -24,7 +24,7 @@ the choochoo directory parallel to this one).  what i want to do is:
   `dev/REVIEW.md`, `dev/PACKAGES.md`, `dev/CLEANING.md`, `dev/NAMING.md` (naming rides after their climbs: tried and reverted, read it before trying again), `dev/editable-objects.md` (one shared piece for the named things made by hand: the design, 2026-11-22), `dev/tags.md` (tags, and the selection's explicit operations: the design, 2026-11-22), `dev/ff.md` (the rework of fitness and fatigue: the design, begun 2026-11-23), `dev/plot-activity.md` (a plot of one activity's channels: the design, 2026-11-25), `dev/terrain.md` (a ride's altitude, the device's and a terrain model's blended: the design, 2026-11-28), `dev/parser.md` (the command line's modes declared as the synopsis's lines: the design, 2026-11-30), `dev/themes.md` (themes: rules that nest, and values worked out from others: the design, 2026-12-04), and `dev/display-arch/`: the design of the display and the plan of its migration, `plan.md`), `README.md`, `TODO.md`, `NOTICE`, `CLAUDE.md` (and `AGENTS.md`, a link to
   it), `nimchoo.nimble`, `config.nims`, `.github/`, `.claude/`.  git-ignored output: `nch` (the program, `nimble prod`), `build/`
   (`build/nch-test`, the test build), `.fuzz/` (the fuzzers' binaries and corpus), `doc/` (`nimble docs`).
-* the built-in FIT profile is `src/nimchoo/packages/fit/Profile.xlsx` (embedded into the program).
+* the built-in FIT profile is `src/nimchoo/pkg/format/fit/Profile.xlsx` (embedded into the program).
 
 ## TODO.md, dev/HISTORY.md, dev/REVIEW.md
 
@@ -64,8 +64,8 @@ its rules are in the `##` comment at the top of its `package.nim`** (not here): 
 `nch packages NAME` or on the documentation site (`nimble docs`, published by github pages).  `nch packages` is the program
 describing itself (packages, `--points`, `--point POINT` (each contribution and the file and line where it is made), `--graph`; `nch db` shows the tables, `nch --config` the settings in force); use it to see how things fit.
 
-* a package is a directory under `src/nimchoo/packages/` that contains a `package.nim`; its **name is its directory's
-  name** (unique; compared as nim compares names); directories without one only group (`text/`, `util/`).  `package.nim`
+* a package is a directory under `src/nimchoo/pkg/` that contains a `package.nim`; its **name is its directory's
+  name** (unique; compared as nim compares names); each sits directly under the directory of its pgkind (`pkg/library/zip/`).  `package.nim`
   starts with its documentation (a `##` comment: the first line is a summary of up to 100 characters; the registry
   generator refuses a package without one and says what to write) and has one constant, `package`, of type `Package`:
   `depends`, `fragments`, `commands`, `defines` (its extension points, each with its ptkind, the kind of point it is: presentation, pipeline, variant or reach-up, and a summary) and `contributes`.
@@ -206,7 +206,7 @@ cache can be deleted; nothing outside the author's machine depends on anything h
   tuples or objects; filtering, joining, ranking and spatial search are sql, not loops in nim.
   values are given by **name**: `db.scalar(int, "select count(*) from climb where gain_m > :gain", gain = 100.0)`.  a `?` is
   a compile error, and so are a `:name` with no value and a value with no `:name` (checked when the text is a
-  literal; at run time otherwise).  a query built from pieces is an `Sql` (`packages/db/sqltext.nim`: text with `:names`,
+  literal; at run time otherwise).  a query built from pieces is an `Sql` (`pkg/resource/db/sqltext.nim`: text with `:names`,
   values by name, pieces joined with `&`), so that no value can fall out of step.  the prepared statements that are
   run many times (`prepareStmt`, the importer's inserts) bind by position: they are for loops over thousands of rows.
 * **a failure is never stored as a result**: raise, or warn and leave the work undone.
@@ -224,12 +224,12 @@ four kinds of things go wrong, and each has one mechanism:
 
 1. **bugs are Defects.**  a violated precondition or a "can't happen" case uses `doAssert`/`raiseAssert` (or the
    built-in bounds checks).  never caught, never turned into a warning.  a table lookup that must succeed uses
-   `must`/`mustMut` (`packages/util/lookup`), which asserts instead of raising `KeyError`.
+   `must`/`mustMut` (`pkg/library/lookup`), which asserts instead of raising `KeyError`.
 2. **input we cannot use is an exception**: a corrupt FIT file, a bad profile, a file that is not an xlsx.  all are
    subtypes of `NchError` (`core/errors.nim`), raised with the `raiseFit` / `raiseProfile` / ... helpers and listed in
    `{.raises.}`.  corrupt input must never reach a Defect (the fuzz tests check this for FIT files, zip files and workbooks).
 3. **ordinary absence is an `Option`**.  no sentinel values.
-4. **oddities we can recover from are warnings**, collected (`packages/util/warnings`, each with a `WarningKind`), never
+4. **oddities we can recover from are warnings**, collected (`pkg/library/warnings`, each with a `WarningKind`), never
    logged or printed by library code.
 
 * `try` only at boundaries: the commands, and where a third-party or `std` call is wrapped into one of our errors.
@@ -238,7 +238,7 @@ four kinds of things go wrong, and each has one mechanism:
   `except Exception` as a bug, `raiseAssert`, so that a Defect still stops the program: decided 2026-12-01, B7).  a guard
   test lists the places (`tests/core/test_excepts.nim`).
 * every module starts with `{.push raises: [].}` after its imports, so a proc raises nothing unless it says so.
-  (the exceptions are the two async modules, `childasync.nim` and `packages/web/workers.nim`: async code is not `raises: []`.)
+  (the exceptions are the two async modules, `childasync.nim` and `pkg/resource/web/workers.nim`: async code is not `raises: []`.)
 * **commands** (`core/globals.nim`): `run(globals, args): int` is `{.raises: [].}`; 0 for success, 1 when the work
   failed (one line on stderr, no trace), 2 for a usage error.
 
@@ -255,7 +255,7 @@ four kinds of things go wrong, and each has one mechanism:
   modules: relative inside `src/`, `nimchoo/...` in tests.
 * `func` for pure functions, `proc` for anything with effects.  results are returned, not written to out
   parameters (except `var` collectors and iterators).  plain value objects; kinds are variant objects.  `let` by
-  default.  no module-level mutable state (exceptions today: `packages/util/profiling`, the stop flag of `packages/db/checkpointer.nim`, an atomic, the channels and the settings of the workers in `packages/importer/pool.nim`: Nim's `Channel` must be global, and the authorizer's thread variables in `packages/db/access.nim`, which SQLite's callback reads; `tests/core/test_rules.nim` holds the list).
+  default.  no module-level mutable state (exceptions today: `pkg/library/profiling`, the stop flag of `pkg/resource/db/checkpointer.nim`, an atomic, the channels and the settings of the workers in `pkg/spine/importer/pool.nim`: Nim's `Channel` must be global, and the authorizer's thread variables in `pkg/resource/db/access.nim`, which SQLite's callback reads; `tests/core/test_rules.nim` holds the list).
 * templates only where a proc cannot do it; no macros unless they remove real repetition.
 * **options that take a list** (decided 2026-11-12): the option has a **plural** name (`--tags`, `--names`, `--starts`, `--paths`,
   `--climbs`, `--frames`; an action keeps its name: `--delete KIND...` of `cache`, `--add TAG...` of `tags`; a test checks them all), its values are **separated by
@@ -269,7 +269,7 @@ four kinds of things go wrong, and each has one mechanism:
   activities and climbs are written once (the `near` package: reading, help, defaults 10km and 1km); `--radius` goes with them
   (on its own it is `--from latest` for activities), and `landmarks --near` and `--at` read a point and a place's name with the same `near.parseSpot`.  in `--names` (activities and climbs) and `--climbs` a whole number
   that no name holds is the **number** of an activity or a climb (`nch activities --names 737`): a name that holds it wins.
-* **options describe themselves** (`util/args`: every option carries its names, value placeholder and help, which the compiler requires), and the option list of a command's usage is made from the descriptions, in the order the synopsis writes them (a piece's options together under its name: `usage.listed`) (`util/args/usage.nim`, wrapped to the terminal's width, `ui/live.helpWidth`: 120 when piped), so it cannot differ from what the parser accepts.  every command declares its **modes**, what may be given together, as the lines of its synopsis (`--edit NAME (--rename NEW | --auto)`: dev/parser.md, `core/modes`); the synopsis, tab completion and a page's address are made from them, and `parseModes` finds the mode and hands it to the command's `finish`.  a command's `parseArgs` gives a `Parsed[T]`: valid parameters (a variant on the action: a combination that means nothing cannot be represented), help asked for, or a problem.
+* **options describe themselves** (`args`: every option carries its names, value placeholder and help, which the compiler requires), and the option list of a command's usage is made from the descriptions, in the order the synopsis writes them (a piece's options together under its name: `usage.listed`) (`args/usage.nim`, wrapped to the terminal's width, `ui/live.helpWidth`: 120 when piped), so it cannot differ from what the parser accepts.  every command declares its **modes**, what may be given together, as the lines of its synopsis (`--edit NAME (--rename NEW | --auto)`: dev/parser.md, `core/modes`); the synopsis, tab completion and a page's address are made from them, and `parseModes` finds the mode and hands it to the command's `finish`.  a command's `parseArgs` gives a `Parsed[T]`: valid parameters (a variant on the action: a combination that means nothing cannot be represented), help asked for, or a problem.
 * **a line a person reads is written as markup, `~"..."`** (`~"climb {id} has {n} efforts"`, `~"{x:.1f}km"`: the same
   braces and formats as `fmt`, checked when compiled, and styles; decided 2026-11-09 for `fmt`, 2026-12-03 for `~`, the
   author: "my original expectation was that ~ would replace fmt").  **a sentence or a list is never made as a string and

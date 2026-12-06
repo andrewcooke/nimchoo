@@ -9,11 +9,11 @@
 ## It opens the database for writing (SpatiaLite is not loaded in a read-only session): give it a copy.
 
 import std/[algorithm, math, options, os, strutils, tables]
-import nimchoo/packages/geo/geo
-import nimchoo/packages/segments/match
-import nimchoo/packages/importer/track
-import nimchoo/packages/db/statement
-import nimchoo/packages/user/session
+import nimchoo/pkg/library/geo/geo
+import nimchoo/pkg/activity/segments/match
+import nimchoo/pkg/spine/importer/track
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allFragments, allAccess
 
 const

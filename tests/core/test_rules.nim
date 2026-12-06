@@ -9,16 +9,16 @@ const
   generated = ["src/nimchoo/registry.nim"]
     ## (written by `nimble registry`, documented by it)
   withoutPush = [
-    "src/nimchoo/packages/web/workers.nim", # (async code is not `raises: []`)
-    "src/nimchoo/packages/util/childasync/childasync.nim", # (the same)
-    "src/nimchoo/packages/importer/cmdname.nim", # (constants only)
+    "src/nimchoo/pkg/resource/web/workers.nim", # (async code is not `raises: []`)
+    "src/nimchoo/pkg/library/childasync/childasync.nim", # (the same)
+    "src/nimchoo/pkg/spine/importer/cmdname.nim", # (constants only)
   ]
   withState = [
-    "src/nimchoo/packages/util/profiling/profiling.nim", # (the timings, by phase)
-    "src/nimchoo/packages/db/checkpointer.nim", # (the stop flag, an atomic)
-    "src/nimchoo/packages/importer/pool.nim",
+    "src/nimchoo/pkg/library/profiling/profiling.nim", # (the timings, by phase)
+    "src/nimchoo/pkg/resource/db/checkpointer.nim", # (the stop flag, an atomic)
+    "src/nimchoo/pkg/spine/importer/pool.nim",
       # (the channels of the workers: Nim's `Channel` must be global)
-    "src/nimchoo/packages/db/access.nim",
+    "src/nimchoo/pkg/resource/db/access.nim",
       # (the authorizer's thread variables, which SQLite's callback reads)
   ]
 
@@ -79,10 +79,10 @@ suite "the tests mirror the source (F5)":
     for d in testDirs:
       let rel = d[min(d.len, "tests/".len) .. ^1]
       checkpoint d
-      check d == "tests" or dirExists(repository / "src/nimchoo/packages" / rel) or
+      check d == "tests" or dirExists(repository / "src/nimchoo/pkg" / rel) or
         dirExists(repository / "src/nimchoo" / rel)
-    for s in sources("src/nimchoo/packages"):
+    for s in sources("src/nimchoo/pkg"):
       if s.path.extractFilename == "package.nim":
-        let rel = s.path.parentDir["src/nimchoo/packages/".len .. ^1]
+        let rel = s.path.parentDir["src/nimchoo/pkg/".len .. ^1]
         checkpoint "tests/" & rel
         check ("tests/" & rel) in testDirs

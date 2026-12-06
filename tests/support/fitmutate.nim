@@ -1,4 +1,4 @@
-## Damage for FIT files, for the fuzzer (tests/fit/test_fuzz.nim).  Some of it
+## Damage for FIT files, for the fuzzer (tests/format/fit/test_fuzz.nim).  Some of it
 ## is blind (bit flips, truncation, splices); most of it knows the structure of
 ## the file: a walker finds the records, the definitions and their fields, and
 ## the mutations change what the decoder trusts (field sizes, base types, field
@@ -8,7 +8,7 @@
 ## by the decoder and not just reported as a bad checksum.
 
 import std/[random, sequtils]
-import nimchoo/packages/fit/crc
+import nimchoo/pkg/format/fit/crc
 
 type
   FieldAt* = object

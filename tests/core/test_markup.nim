@@ -2,7 +2,7 @@ import ../support/sources
 import std/[sequtils, strutils, unittest]
 import nimchoo/core/errors
 import nimchoo/core/[line, theme]
-import nimchoo/packages/ui/[style, vocabulary]
+import nimchoo/pkg/library/ui/[style, vocabulary]
 import nimchoo/core/markup
 import nimchoo/core/logfile
 

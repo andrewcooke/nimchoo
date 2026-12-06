@@ -3,12 +3,12 @@
 ## that uses one ends with `useTestCache()`.
 
 import std/os
-import nimchoo/packages/db/statement
-import nimchoo/packages/fit/load
-import nimchoo/packages/channels/step
-import nimchoo/packages/user/session
-import nimchoo/packages/util/bytes/bytes
-import nimchoo/packages/util/warnings/warnings
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/format/fit/load
+import nimchoo/pkg/activity/channels/step
+import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/library/bytes/bytes
+import nimchoo/pkg/library/warnings/warnings
 import ./shims
 from nimchoo/registry import allFragments, allAccess
 import ./choochoo

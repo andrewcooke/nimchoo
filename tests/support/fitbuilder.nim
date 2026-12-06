@@ -1,6 +1,6 @@
 ## Helpers for building small FIT files by hand in tests.
 
-import nimchoo/packages/fit/crc
+import nimchoo/pkg/format/fit/crc
 
 const
   enumT* = 0x00

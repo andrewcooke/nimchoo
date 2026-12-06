@@ -1,4 +1,4 @@
-## Damage for zip files, for the fuzzers (tests/util/zip/test_fuzz.nim, tests/util/xlsx/test_fuzz.nim): blind changes, and
+## Damage for zip files, for the fuzzers (tests/library/zip/test_fuzz.nim, tests/library/xlsx/test_fuzz.nim): blind changes, and
 ## changes to the numbers that a zip reader trusts, in the local headers, the central directory and the end record.
 
 import std/[random, strutils]

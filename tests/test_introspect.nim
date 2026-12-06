@@ -5,7 +5,7 @@ import std/[options, sequtils, strutils, unittest]
 from std/unicode import runeLen
 import nimchoo/core/registry
 import nimchoo/introspect
-import nimchoo/packages/util/args/args
+import nimchoo/pkg/library/args/args
 from nimchoo/registry import allAccess, commands, schema
 import ./support/styles
 from nimchoo/registry import allFragments

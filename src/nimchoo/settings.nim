@@ -4,13 +4,13 @@
 
 import std/[options, os, sequtils, strformat, strutils]
 import ./core/[access, errors, globals, logfile, ruled]
-import ./packages/cache/cache
-import ./packages/db/store
-import ./packages/fit/default
-import ./packages/ui/[style, units]
+import ./pkg/resource/cache/cache
+import ./pkg/resource/db/store
+import ./pkg/format/fit/default
+import ./pkg/library/ui/[style, units]
 import ./core/markup
-import ./packages/user/session
-import ./packages/util/version/version
+import ./pkg/spine/user/session
+import ./pkg/library/version/version
 import ./registry as generated
 
 {.push raises: [].}

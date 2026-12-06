@@ -73,7 +73,7 @@ suite "ruled tables: the only tables":
     # (the exceptions: the two that make the tables, the log file's own format, a developer's timings, the diagram of
     # the layers, and the calendar's grid (a margin as wide as its labels, not a table); and padding a number with zeros, `align($m, 2, '0')`, which is not a column)
     const allowed = [
-      "core/ruled.nim", "util/args/usage.nim", "core/logfile.nim",
+      "core/ruled.nim", "library/args/usage.nim", "core/logfile.nim",
       "profiling/profiling.nim", "core/inventory.nim", "calendar/calendar.nim",
     ]
     var found: seq[string]

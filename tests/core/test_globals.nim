@@ -39,7 +39,7 @@ suite "globals: nothing writes to the terminal behind the theme's back":
       "ui/live.nim", # (the live display: its lines are drawn in the theme)
       "summary/screen.nim", # (the summary's page: its lines are drawn in the theme)
       "ui/interrupt.nim", # (a newline after Ctrl-C)
-      "util/zip/zipchild.nim", # (a child process's report to its parent)
+      "library/zip/zipchild.nim", # (a child process's report to its parent)
       "importer/batch.nim", # (the profiling report, for developers)
       "fit/command.nim", # (its lines go through `inTheme`)
     ]
@@ -121,7 +121,7 @@ suite "globals: the width of a window":
     check g.textWidth(osOut) == 100 and g.textWidth(osErr) == 60
   test "only `nch` asks the terminal: a command takes the width from its Globals":
     var found: seq[string]
-    for s in sources("src/nimchoo/packages"):
+    for s in sources("src/nimchoo/pkg"):
       if s.path.endsWith("command.nim") and "helpWidth(" in s.text:
         found.add s.path
     check found.len == 0

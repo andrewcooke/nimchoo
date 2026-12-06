@@ -97,12 +97,12 @@ suite "the database library":
   test "only db and core may import db_connector":
     let t = tree {
       "core/f.nim": "import db_connector/db_sqlite",
-      "packages/db/package.nim": "",
-      "packages/db/store.nim":
+      "pkg/resource/db/package.nim": "",
+      "pkg/resource/db/store.nim":
         "import db_connector/db_sqlite\nfrom db_connector/sqlite3 import step",
       "packages/a/package.nim": "",
       "packages/a/one.nim": "import std/os, db_connector/db_sqlite",
-      "packages/a/two.nim": "import ../db/store",
+      "packages/a/two.nim": "import ../resource/db/store",
     }
     check rawDatabaseImports(t) == @["packages/a/one.nim"]
 

@@ -5,7 +5,7 @@ import std/[options, os, osproc, strutils, unittest]
 import ./support/env
 import nimchoo/completion
 import nimchoo/core/[globals, manifest, optdoc]
-import nimchoo/packages/user/session
+import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allAccess, allFragments, commands, extensions
 
 suite "nch --install-completion: the shell":

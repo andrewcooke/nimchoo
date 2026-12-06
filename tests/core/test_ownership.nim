@@ -3,8 +3,8 @@
 
 import std/[options, os, sequtils, sets, tables, unittest]
 import nimchoo/core/ownership
-import nimchoo/packages/db/statement
-import nimchoo/packages/db/store
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/resource/db/store
 import nimchoo/core/errors
 from nimchoo/registry import allFragments, allAccess, newAllAccess
 

@@ -5,8 +5,8 @@ import support/rooms
 import std/[options, os, strutils, unittest]
 import nimchoo/settings
 from nimchoo/registry import allAccess, allFragments, schema
-import nimchoo/packages/db/[statement, store]
-import nimchoo/packages/user/session
+import nimchoo/pkg/resource/db/[statement, store]
+import nimchoo/pkg/spine/user/session
 import ./support/styles
 
 suite "nch --config: the settings":

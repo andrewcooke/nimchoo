@@ -35,7 +35,7 @@ task fmtcheck, "Stop if a file is not in nph's format (the git hook checks what 
   exec "nph --check " & formatted
 
 task registry,
-  "Write src/nimchoo/registry.nim: the packages found under src/nimchoo/packages (the other tasks run this first)":
+  "Write src/nimchoo/registry.nim: the packages found under src/nimchoo/pkg (the other tasks run this first)":
   exec "nim c -r --hints:off -o:tools/genregistry tools/genregistry.nim"
 
 task docs, "Write the generated documentation to doc/ (git-ignored); it must end without warnings":
@@ -58,7 +58,7 @@ task test,
 
 task prod,
   "Build ./nch for use: optimised (-d:release); this is the build the author runs":
-  # The git commit is handed to the compiler as a define, so that only src/nimchoo/packages/util/version/version.nim changes between
+  # The git commit is handed to the compiler as a define, so that only src/nimchoo/pkg/library/version/version.nim changes between
   # builds and the rest comes from Nim's cache (no --forceBuild: about 4 to 6 s for a typical edit, not 18).
   exec "nimble registry"
   let (hash, hashCode) = gorgeEx("git rev-parse --short HEAD")
@@ -82,12 +82,12 @@ task fuzzlong,
   # under tests/data/fuzz/ so that the quick run replays it)
   if getEnv("NCH_FUZZ_ROUNDS") == "":
     putEnv("NCH_FUZZ_ROUNDS", "1500")
-  exec "nim c -r -d:release --checks:on --hints:off tests/fit/test_fuzz.nim"
-  exec "nim c -r -d:release --checks:on --hints:off tests/importer/test_fuzz.nim"
-  exec "nim c -r -d:release --checks:on --hints:off tests/util/zip/test_fuzz.nim"
-  exec "nim c -r -d:release --checks:on --hints:off tests/util/xlsx/test_fuzz.nim"
-  exec "nim c -r -d:release --checks:on --hints:off tests/fit/test_profilefuzz.nim"
-  exec "nim c -r -d:release --checks:on --hints:off tests/web/test_fuzz.nim"
+  exec "nim c -r -d:release --checks:on --hints:off tests/format/fit/test_fuzz.nim"
+  exec "nim c -r -d:release --checks:on --hints:off tests/spine/importer/test_fuzz.nim"
+  exec "nim c -r -d:release --checks:on --hints:off tests/library/zip/test_fuzz.nim"
+  exec "nim c -r -d:release --checks:on --hints:off tests/library/xlsx/test_fuzz.nim"
+  exec "nim c -r -d:release --checks:on --hints:off tests/format/fit/test_profilefuzz.nim"
+  exec "nim c -r -d:release --checks:on --hints:off tests/resource/web/test_fuzz.nim"
 
 task fuzz,
   "Level-2 fuzzing, coverage-guided (needs clang): nimble fuzz TARGET [SECONDS] (fit importer zip xlsx profile request); not part of nimble test":

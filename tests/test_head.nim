@@ -5,7 +5,7 @@ import std/[os, sequtils, strutils, unittest]
 import ./support/[env, rooms]
 import nimchoo/core/[globals, line, optdoc]
 import nimchoo/head
-import nimchoo/packages/util/args/args
+import nimchoo/pkg/library/args/args
 
 let dir = getTempDir() / "nch-test-head"
 removeDir(dir)

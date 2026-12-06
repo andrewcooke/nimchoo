@@ -1,0 +1,109 @@
+## The order of a subject's things (`--sort KEY...`, dev/summary.md, part A): the keys a subject offers, read from the
+## command line, and the order they make as SQL.  Each key has one direction, the better first; a thing with no value for
+## a key is last.  A selection keeps its order as the words of its keys, so a retag or a rebuild cannot leave it stale.
+
+import std/[options, sequtils, strformat, strutils]
+import ../../../core/line
+import ../../../core/markup
+import ../../resource/db/sqltext
+import ../../library/args/args
+import ./steps
+
+{.push raises: [].}
+
+type
+  SortKey* = object
+    name*: string
+      ## as typed: "distance"; a key with a prefix is typed `name:PREFIX` ("tag:bike")
+    help*: Line ## what it orders by: `~"the longest first"`
+    prefixed*: bool
+    descending*: bool ## the larger value is the better
+    value*: proc(prefix, slot: string): Sql {.nimcall, noSideEffect, raises: [].}
+      ## the value of a row of the subject's query (null: none); `slot` names its values uniquely in the query
+
+  SortBy* = object ## one key of an order, as given
+    key*: SortKey
+    prefix*: string
+      ## what follows the colon ("bike" of "tag:bike"); a key without a prefix has none
+
+  Sorting* = seq[SortBy] ## the keys, the first counts most; never empty
+
+func `$`*(s: SortBy): string =
+  ## As typed and as kept: "distance", "tag:bike".
+  if s.key.prefixed:
+    fmt"{s.key.name}:{s.prefix}"
+  else:
+    s.key.name
+
+func words*(order: Sorting): seq[string] =
+  ## The order as kept with a selection.
+  order.mapIt($it)
+
+func typed(key: SortKey): string =
+  if key.prefixed:
+    fmt"{key.name}:PREFIX"
+  else:
+    key.name
+
+func sortingOf*(keys: seq[SortKey], words: seq[string]): Option[Sorting] =
+  ## The order the words say; none if one is not a key (`sortProblem` says which).
+  var order: Sorting
+  for w in words:
+    let (name, prefix) =
+      if ':' in w:
+        let at = w.find(':')
+        (w[0 ..< at], some(w[at + 1 .. ^1]))
+      else:
+        (w, none(string))
+    let found = keys.filterIt(it.name == name.toLowerAscii)
+    if found.len == 0 or found[0].prefixed != prefix.isSome or
+        (prefix.isSome and prefix.get.len == 0):
+      return none(Sorting)
+    order.add SortBy(key: found[0], prefix: prefix.get(""))
+  some(order)
+
+func sortProblem*(keys: seq[SortKey], words: seq[string]): Line =
+  ## What is wrong with the words of `--sort`.
+  let bad = words.filterIt(sortingOf(keys, @[it]).isNone)
+  doAssert bad.len > 0
+  let known = keys.mapIt(typed(it)).join(" ")
+  ~"'{bad[0]}' is not a key to sort by (they are {known})"
+
+type TieBreak* = seq[tuple[column: string, descending: bool]]
+  ## what decides between things the keys leave equal, the last a unique number (so the order is always the same)
+
+func orderSql*(order: Sorting, tieBreak: TieBreak, backwards = false): Sql =
+  ## What follows `order by`: each key's value, the better first and none last, then `tieBreak`; `backwards`, the other
+  ## way round (the last first: `--last`).
+  doAssert order.len > 0 and tieBreak.len > 0
+  func way(descending: bool): string =
+    if descending != backwards: " desc" else: " asc"
+  let nulls = if backwards: " nulls first, " else: " nulls last, "
+  for k, s in order:
+    result =
+      result & s.key.value(s.prefix, fmt"sort{k}") & way(s.key.descending) & nulls
+  result = result & tieBreak.mapIt(it.column & way(it.descending)).join(", ")
+
+func sortHelp(w: Words, keys: seq[SortKey], default: string): Line =
+  var each: Line
+  for k, key in keys:
+    if k > 0:
+      each.add span(", ")
+    each.add ~"`{typed(key)}` (" & key.help & ~")"
+  ~"list the {w.things} in the order of the KEYs, the first counting most and each the better first: " &
+    each &
+    ~".  The first is printed last, next to the prompt.  The default is `{default}`; with `--select`, the {w.selection} keeps the order"
+
+template sortOption*(
+    P: typedesc, w: Words, keys: seq[SortKey], default: string, offers: Completion
+): Opt[P] =
+  ## `--sort KEY...`, for the parse state `P` (which has a field `sortWords: seq[string]`, read by `sortingOf`).
+  listOption[P](
+    ["--sort"],
+    proc(p: var P, name: string, values: seq[string]): Problem {.nimcall.} =
+      p.sortWords.add values
+      fine,
+    "KEY...",
+    sortHelp(w, keys, default),
+    completion = offers,
+  )

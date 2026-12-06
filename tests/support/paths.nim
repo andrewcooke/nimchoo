@@ -1,7 +1,7 @@
 ## Made-up routes for tests of the climbs: waypoints in metres east and north of the origin on the equator.
 
-import nimchoo/packages/segments/match
-import nimchoo/packages/geo/geo
+import nimchoo/pkg/activity/segments/match
+import nimchoo/pkg/library/geo/geo
 
 let pr* = projection(0.0, 0.0)
 

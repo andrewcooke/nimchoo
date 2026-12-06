@@ -1,6 +1,6 @@
 ## What an option is, for people (the usage) and for the shell (tab completion).  It is in `core` so that a command's
 ## declaration (`CommandDecl.args`) can carry the descriptions of its options and `nch __complete` can read them from the
-## registry; the parser that makes them (`util/args`) re-exports these types.
+## registry; the parser that makes them (`args`) re-exports these types.
 
 import std/options
 import ./[errors, globals, line]

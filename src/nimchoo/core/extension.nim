@@ -21,7 +21,7 @@ type
     name*: string
       ## unique among points: the package, then what is contributed, `"importer/steps"`
     module*: string
-      ## where it is declared, from the packages' directory: "importer/channel.nim"
+      ## where it is declared, from the packages' directory: "spine/importer/channel.nim"
 
   Contribution* = ref object of RootObj
     ## One value offered to a point, its type erased (see `contribute`).
@@ -29,7 +29,7 @@ type
     typeName*: string ## `$T`, to notice two points that share a name but not a type
     source*: string ## the package that made it (the registry puts it in)
     module*: string
-      ## the file of the call to `contribute`, from the packages' directory: "activities/mapframes.nim"
+      ## the file of the call to `contribute`, from the packages' directory: "activity/activities/mapframes.nim"
     line*: int ## and its line
     name*: Option[string]
       ## what is contributed, when it says: the value's `name` (a frame's, a subject's), or the expression given to
@@ -42,8 +42,8 @@ type
     byPoint: Table[string, seq[Contribution]]
 
 func moduleOf*(file: string): string =
-  ## A source file's path from the packages' directory ("importer/channel.nim"), or its name if it is not in one.
-  const marker = "/packages/"
+  ## A source file's path from the packages' directory ("spine/importer/channel.nim"), or its name if it is not in one.
+  const marker = "/pkg/"
   let at = file.rfind(marker)
   if at >= 0:
     file[at + marker.len .. ^1]

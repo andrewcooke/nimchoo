@@ -3,11 +3,11 @@
 
 import std/[options, sequtils, strutils, tables]
 import nimchoo/core/errors
-import nimchoo/packages/cache/cache
-import nimchoo/packages/fit/[load, reader]
-import nimchoo/packages/util/xlsx/xlsx
-import nimchoo/packages/util/zip/zipbytes
-import nimchoo/packages/web/request
+import nimchoo/pkg/resource/cache/cache
+import nimchoo/pkg/format/fit/[load, reader]
+import nimchoo/pkg/library/xlsx/xlsx
+import nimchoo/pkg/library/zip/zipbytes
+import nimchoo/pkg/resource/web/request
 import ./fuzzsamples
 
 proc useZip*(z: string) {.raises: [ZipError].} =

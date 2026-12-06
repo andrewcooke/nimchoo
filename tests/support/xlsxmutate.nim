@@ -1,9 +1,9 @@
-## Damage for xlsx files, for the fuzzers (tests/util/xlsx/test_fuzz.nim, tests/fit/test_profilefuzz.nim): either the
+## Damage for xlsx files, for the fuzzers (tests/library/xlsx/test_fuzz.nim, tests/format/fit/test_profilefuzz.nim): either the
 ## zip container (zipmutate) or the xml of one part, which is put back in a container that is whole, so that the damage
 ## reaches the xml reader and the profile loader and is not just refused as a bad zip.
 
 import std/[algorithm, random, tables]
-import nimchoo/packages/util/zip/zipbytes
+import nimchoo/pkg/library/zip/zipbytes
 import ./[textmutate, xlsxbuilder, zipmutate, zips]
 
 proc partsOf*(xlsx: string): seq[(string, string)] =

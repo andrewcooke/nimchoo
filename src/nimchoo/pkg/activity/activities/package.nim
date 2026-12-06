@@ -1,0 +1,75 @@
+## The activities: listing them, choosing the selection, and deleting.
+##
+## `nch activities` with no arguments shows the selection; with criteria (or `--all`), what is listed is found in the steps
+## the usage numbers (`nch activities -h`: written once, there).  **The selection's style (`select`) marks the activities listed that are
+## in the selection after the command.**  `--all` means everything, not just the selection.  Nothing is deleted
+## without an answer yes (`core/ask`: the question says what would be deleted; `-y` answers it).  Criteria belong to this command alone; the
+## other views (`climbs`, `map`, `calendar`) take the selection.
+##
+## * **A request** (`request.nim`): what the command line asks, as a value that cannot say what means nothing: an action (list, delete,
+##   rename) on a scope (the selection, every activity, those that match filters, with an optional limit: the first or last N of the order).  A
+##   `Filter` is a criterion as typed (it may refer to `latest` or `previous`); resolving it (`command.nim`) gives a `Resolved` one.
+## * **Criteria** (`criteria.nim`): the command line parsed into a `Request`, and the `Resolved` filters turned into SQL in one place
+##   (`matchSql()`, which takes no reference), used to list, count and save.  `latest` and `previous` refer to an activity (the newest of those that meet
+##   the other criteria; the one that was selected before).  `--invert` negates all of them taken together.
+## * **The point `activities/criteria`**: a package may offer an option that picks activities (a `Criterion`: the option's
+##   description, and `resolve()`, which gives an SQL condition on the activity `a` and its file `f`).  `climbs` offers `--climbs`.
+##   The offered options appear in `--help` and are parsed like the others; the SQL pieces carry the package that wrote them,
+##   so this package may run a condition that reads tables it does not.
+## * **A subject** (`subject.nim`): contributes the activities to `subject/subjects`, as the default, with how many the user's
+##   selection holds.
+## * **Map frames** (`mapframes.nim`): the routes of the selected activities and the heat (how often each place was visited), offered to
+##   `map/frames` with the style of each.
+## * **A calendar frame** (`calendarframe.nim`): the days of the selected activities and the line that sums them up, offered to
+##   `calendar/frames`.
+## * **A plot frame** (`plotframes.nim`): the impulse of the selected activities each day (by the first selected model),
+##   offered to `plot/frames`.
+## * **The inside of an activity** (`activityframes.nim`): a second subject, `activity`, whose things are the selected
+##   activities one by one, and its frames on the axis of one activity: the altitude (`altitude`), and each channel (`channels`).
+## * **A section of the summary** (`summarysection.nim`): the ride (its times, speed and tags), offered to `summary/sections`;
+##   the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
+## * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).
+
+import ../../../core/[extension, manifest]
+import
+  ./[
+    activityframes, calendarframe, command, criterion, mapframes, plotframes, subject,
+    summarysection, landmarkrides,
+  ]
+
+proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
+  @[
+    subject.contribution(),
+    calendarframe.contribution(),
+    calendarframe.days(),
+    calendarframe.shade(),
+    summarysection.contribution(),
+    landmarkrides.contribution(),
+  ] & mapframes.contributions() & plotframes.contributions() &
+    activityframes.contributions()
+
+const package* = Package(
+  depends: @[
+    "altitude", "args", "bundle", "cache", "calendar", "channels", "db", "fit", "fold",
+    "geo", "importer", "lookup", "near", "map", "ff", "names", "plot", "selection",
+    "subject", "summary", "tags", "ui", "user",
+  ],
+  commands: @[
+    CommandDecl(
+      name: command.commandName,
+      summary: "the activities: show them, choose the ones other commands use",
+      run: command.run,
+      args: command.args,
+      head: command.headOptions,
+    )
+  ],
+  contributes: contributions,
+  defines: @[
+    pointDecl(
+      activityCriterionPoint,
+      ptkReachUp,
+      summary =
+        "options that pick activities, offered to `nch activities` (`--climbs`): a description and what it means as SQL",
+    )
+  ],
+)

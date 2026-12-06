@@ -1,4 +1,4 @@
-## Writes `src/nimchoo/registry.nim`: the list of the packages found under `src/nimchoo/packages/`.  Run by
+## Writes `src/nimchoo/registry.nim`: the list of the packages found under `src/nimchoo/pkg/`.  Run by
 ## the nimble tasks (`nimble registry`), because Nim does not notice a new directory by itself.  A test
 ## makes the text again and compares it with the file, so a stale registry fails the tests.  The text is formatted by
 ## `nph` before it is written (`formatted`), so that the file is the same after `nimble registry` as after `nimble fmt`.
@@ -18,7 +18,7 @@ const maxSummary* = 100 ## the longest first line of a package's documentation
 
 type Found* = object ## a package directory, found on disk
   name*: string
-  importPath*: string ## from `src/nimchoo`, without `.nim`: "packages/text/fold/package"
+  importPath*: string ## from `src/nimchoo`, without `.nim`: "pkg/library/fold/package"
   doc*: string ## the `##` comment at the top of package.nim, without the marks
 
 func docOf*(text: string): string =
@@ -59,7 +59,7 @@ paragraphs.  Documentation comments are RST: put code in backquotes.  For exampl
     import ../../core/manifest
     const package* = Package(depends: @[], fragments: @[])
 
-(Any other package.nim is a model, for example src/nimchoo/packages/text/fold/package.nim.)"""
+(Any other package.nim is a model, for example src/nimchoo/pkg/library/fold/package.nim.)"""
 
 func summaryTooLong*(name, path: string, summary: string): string =
   ## The message for a first line that is too long to be a summary.
@@ -70,7 +70,7 @@ func summaryTooLong*(name, path: string, summary: string): string =
 proc findPackages*(
     root: string
 ): seq[Found] {.raises: [OSError, ValueError, IOError].} =
-  ## The packages under `root` (the `packages` directory), sorted by import path.
+  ## The packages under `root` (the `pkg` directory), sorted by import path.
   var dirs: seq[string]
   for path in walkDirRec(root, yieldFilter = {pcFile}, relative = true):
     if path.lastPathPart == "package.nim":
@@ -99,7 +99,7 @@ proc findPackages*(
         "the documentation in " & path &
           " holds three double quotes in a row, which the registry cannot carry",
       )
-    result.add Found(name: name, importPath: "packages" / d / "package", doc: doc)
+    result.add Found(name: name, importPath: "pkg" / d / "package", doc: doc)
 
 func nimString(s: string): string =
   ## `s` as a Nim string literal on one line.
@@ -129,7 +129,7 @@ func registryText*(found: seq[Found]): string =
     result.add "## * `" & f.name & " <" & f.importPath & ".html>`_ - " & summaryOf(
       f.doc
     ) & "\n"
-  result.add "\nimport ./core/[access, errors, extension, fragment, manifest]\nimport ./core/registry as coreRegistry\nimport ./packages/db/store as dbStore\n"
+  result.add "\nimport ./core/[access, errors, extension, fragment, manifest]\nimport ./core/registry as coreRegistry\nimport ./pkg/resource/db/store as dbStore\n"
   for f in found:
     result.add "import ./" & f.importPath & " as pkg" & f.name.capitalizeAscii & "\n"
   result.add "\nconst packages*: seq[Registered] = inDependencyOrder(\n  @[\n"
@@ -165,8 +165,7 @@ when isMainModule:
   let source = currentSourcePath().parentDir.parentDir / "src" / "nimchoo"
   try:
     writeFile(
-      source / "registry.nim",
-      formatted(registryText(findPackages(source / "packages"))),
+      source / "registry.nim", formatted(registryText(findPackages(source / "pkg")))
     )
   except CatchableError as e:
     stderr.writeLine "genregistry: " & e.msg
