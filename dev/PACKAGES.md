@@ -125,9 +125,10 @@ review, `plan.md`).
   (`importer` owns `activity`); the activity packages hang off it.
 * **`user` is context**: who a command is for.  Any package above the libraries may read it (the views and `web` do).
 * **The rules that bite are on the low pgkinds**: a library uses only libraries; a resource uses no data; a view uses
-  no activity, format or reference package (only libraries, resources, `subject` and `user`).  The others may use what
-  is below them, and the graph among them stays a DAG, as the registry checks.  The imports test is to check these
-  (plan step 2f, after the neutral ride removes the last edges that break them).
+  only libraries, resources and the registries (`subject`), and `user`.  The others may use what they need (an activity
+  package uses the views whose points it contributes to), and the graph stays a DAG, as the registry checks.  The rules
+  are written once, `core/kinds.pgUses` (with `contextPackage`, `user`), and the imports test checks every declared
+  dependency against them (2026-12-06; `near`'s spatial SQL moved to `db` and `editable` stopped naming `subject` first).
 * **The directory is a claim, checked** (`tests/core/test_inventory.nim`): a library has no tables, commands or
   points; a view defines presentation points and owns no tables; an activity package owns tables or has a command.
 

@@ -1,7 +1,8 @@
-## The rule about imports (dev/PACKAGES.md, "Layout and rules" 4), on made-up trees and on the real one.
+## The rule about imports (dev/PACKAGES.md, "Layout and rules" 4), on made-up trees and on the real one; and the rules of
+## the pgkinds (`core/kinds.pgUses`), on every declared dependency.
 
-import std/[os, sequtils, strutils, tables, unittest]
-import nimchoo/core/ownership
+import std/[options, os, sequtils, strutils, tables, unittest]
+import nimchoo/core/[kinds, ownership]
 import nimchoo/registry as generated
 import ../support/[importgraph, sources]
 
@@ -118,6 +119,19 @@ suite "the packages of nimchoo":
     check bad.mapIt(it.file & " imports " & it.imports & ": " & it.why) ==
       newSeq[string]()
 
+  test "every dependency a package declares follows the rule of its pgkind (core/kinds)":
+    var kindOf: Table[string, PgKind]
+    for p in generated.packages:
+      kindOf[p.name] = p.kind
+    var bad: seq[string]
+    for p in generated.packages:
+      for d in p.package.depends:
+        let why = ruleBroken(p.kind, kindOf[d], d)
+        if why.isSome:
+          bad.add p.name & " (" & pgKinds[p.kind].name & ") uses " & d & " (" &
+            pgKinds[kindOf[d]].name & "): " & why.get
+    check bad == newSeq[string]()
+
   test "no file outside db and core imports db_connector (db re-exports the types)":
     var t: Table[string, string]
     for s in sources("src/nimchoo"):
@@ -135,6 +149,29 @@ suite "the packages of nimchoo":
     for table, owner in tableOwners(generated.allFragments):
       tables.mgetOrPut(owner, @[]).add table
     check unusedDepends(t, depends, tables) == newSeq[string]()
+
+suite "the rules of the pgkinds":
+  test "a library uses libraries; a resource no data; a view no activity, format, reference or spine package":
+    check ruleBroken(pgkLibrary, pgkLibrary, "geo").isNone
+    check ruleBroken(pgkLibrary, pgkResource, "db").get ==
+      "a library uses only libraries"
+    check ruleBroken(pgkResource, pgkResource, "db").isNone
+    check ruleBroken(pgkResource, pgkFormat, "fit").isSome
+    check ruleBroken(pgkView, pgkRegistry, "subject").isNone
+    for k in [pgkFormat, pgkSpine, pgkReference, pgkActivity]:
+      check ruleBroken(pgkView, k, "x").isSome
+    check ruleBroken(pgkActivity, pgkView, "map").isNone
+      # (contributing to a view's point)
+
+  test "the user is context: any package above the libraries may use it":
+    check ruleBroken(pgkView, pgkSpine, contextPackage).isNone
+    check ruleBroken(pgkResource, pgkSpine, contextPackage).isNone
+    check ruleBroken(pgkLibrary, pgkSpine, contextPackage).isSome
+    check ruleBroken(pgkView, pgkSpine, "importer").isSome
+
+  test "a pgkind with a rule says it in words":
+    for k in PgKind:
+      check (pgUses[k].may == {PgKind.low .. PgKind.high}) == (pgUses[k].rule.len == 0)
 
 suite "declared and not used":
   test "a dependency neither imported nor read in SQL is found; one read in SQL is not":

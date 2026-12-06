@@ -68,6 +68,35 @@ const ptKinds*: array[PtKind, tuple[name, what: string]] = [
   ),
 ] ## the name of each ptkind, and what it is
 
+const contextPackage* = "user"
+  ## the package that any package above the libraries may use, whatever its pgkind: who a command is for (`web` and the
+  ## views read it)
+
+const pgUses*: array[PgKind, tuple[may: set[PgKind], rule: string]] = [
+  pgkLibrary: ({pgkLibrary}, "a library uses only libraries"),
+  pgkResource:
+    ({pgkLibrary, pgkResource}, "a resource uses no data: only libraries and resources"),
+  pgkFormat: ({PgKind.low .. PgKind.high}, ""),
+  pgkSpine: ({PgKind.low .. PgKind.high}, ""),
+  pgkReference: ({PgKind.low .. PgKind.high}, ""),
+  pgkRegistry: ({PgKind.low .. PgKind.high}, ""),
+  pgkActivity: ({PgKind.low .. PgKind.high}, ""),
+  pgkView: (
+    {pgkLibrary, pgkResource, pgkRegistry},
+    "a view uses only libraries, resources and the registries: it knows no activity, format, reference or spine package",
+  ),
+]
+  ## the pgkinds that a package of each pgkind may use, and the rule in words; the low pgkinds' rules are the ones that
+  ## bite, and among the others the registry keeps the graph a DAG (dev/PACKAGES.md, "Pgkinds and ptkinds").  Checked
+  ## against every declared dependency by `tests/core/test_imports.nim`.
+
+func ruleBroken*(user, used: PgKind, usedName: string): Option[string] =
+  ## The rule that a package of pgkind `user` breaks by using `usedName`, of pgkind `used`; none if it may.
+  if used in pgUses[user].may or (usedName == contextPackage and user != pgkLibrary):
+    none(string)
+  else:
+    some(pgUses[user].rule)
+
 func pgKindNamed*(name: string): Option[PgKind] =
   ## The pgkind called `name` (as its directory is), if there is one.
   for k in PgKind:

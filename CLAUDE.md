@@ -81,6 +81,8 @@ describing itself (packages, `--points`, `--point POINT` (each contribution and 
   missing dependency, a package or command name used twice, or a contribution to a point nobody defines stops the build.
 * **imports** (`tests/core/test_imports.nim`): a file imports only its own package, `core`, standard and third-party
   libraries, and the packages in its `depends`; `depends` must also name the packages whose **tables** it reads in SQL.
+  **a package's pgkind limits what it may depend on** (`core/kinds.pgUses`: a library only libraries, a resource no data,
+  a view only libraries, resources and `subject`; `user` is context, open to all but the libraries), checked by the same test.
   only a `package.nim` imports a package's `command.nim`; its other files are libraries for the packages that depend on it.
   `db_connector` is imported by `db` (and `core/fragment.nim`) only.
 * **tables** belong to the package whose fragments make them.  a package may write only its own tables and read those

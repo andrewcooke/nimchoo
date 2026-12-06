@@ -238,7 +238,8 @@ program working and the tests passing.
   and `climbs` are above both, so there is no cycle.  What `nch import` prints about naming comes from the contribution,
   as altitude's and climbs' lines do.  `activities --rename` calls `names` directly.  The spine then uses no reference
   data.
-* **2g. The pgkinds checked.**  The imports test (`tests/core/test_imports.nim`) refuses an edge that breaks a rule of the
+* **2g. The pgkinds checked** (done 2026-12-06: the rules in `core/kinds.pgUses`, with `user` as context; `near/distance`
+  moved to `db`, and `editable`'s parse takes the command's type for the selection's flags, `Raw[T, X]`).  The imports test (`tests/core/test_imports.nim`) refuses an edge that breaks a rule of the
   low pgkinds (library, resource, view), naming the two packages, their pgkinds and the rule.  The pgkinds come from 1e.  It
   goes here because 2a and 2f remove the last edges that would fail it (a view on `fit`; the spine on `names`).
 
