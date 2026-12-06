@@ -10,7 +10,7 @@ When something here is done, delete it (in the same commit).  Design steps are d
 
 Each step is discussed with the author before it starts; the plan has the detail and the reasons.
 
-1. **See the wiring, and the pkinds** (small).  1a each contribution's file, line and procedure in `nch packages`; 1b one
+1. **See the wiring, and the pkinds** (small).  (1a done: `nch packages --point POINT`, and each contribution's file and line in `nch packages NAME`.)  1b one
    flat list of contributions per `package.nim`; 1c a point says one or many and its order, `priority` deleted; 1d a
    point says its kind (presentation, pipeline, variant, reach-up); 1e the pkinds (package kinds) in dev/PACKAGES.md,
    and `nch packages` shows each package's, worked out from its `Package`.  Then the author follows `nch plot activity`

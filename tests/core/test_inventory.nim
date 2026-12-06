@@ -1,17 +1,32 @@
 ## What `nch packages` shows (core/inventory.nim), on made-up packages and on the real registry.
 
 import ../support/rooms
-import std/[algorithm, options, sequtils, strutils, unittest]
+import std/[algorithm, options, sequtils, strformat, strutils, tables, unittest]
 import
   nimchoo/core/
     [access, errors, extension, fragment, inventory, line, manifest, registry]
 import nimchoo/registry as generated
-import ../support/styles
+import ../support/[sources, styles]
 
 const pointP = ExtensionPoint[int](name: "b/p", module: "b/points.nim")
 
+type Named = object
+  name*: string
+
+const pointN = ExtensionPoint[Named](name: "b/n", module: "b/points.nim")
+const pointF =
+  ExtensionPoint[proc(): int {.nimcall.}](name: "b/f", module: "b/points.nim")
+
+proc seven(): int =
+  7
+
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[contribute(pointP, 7, priority = 2), contribute(pointP, 8)]
+
+const contributedAt =
+  staticRead(currentSourcePath()).splitLines.find(
+    "  @[contribute(pointP, 7, priority = 2), contribute(pointP, 8)]"
+  ) + 1 ## the line of the calls above, found (formatting moves it)
 
 func frag(name, sql: string): Fragment =
   Fragment(name: name, sql: sql)
@@ -74,9 +89,31 @@ suite "the inventory of packages":
     check inv.points.len == 1
     let p = inv.points[0]
     check p.name == "b/p" and p.owner == "b" and p.typeName == "int"
-    check p.contributors == @[("c", 0), ("c", 2)]
-    check inv.lookup("c").get.contributes == @[("b/p", 2), ("b/p", 0)] or
-      inv.lookup("c").get.contributes.len == 2
+    check p.contributors.mapIt((it.package, it.priority)) == @[("c", 0), ("c", 2)]
+    check inv.lookup("c").get.contributes.mapIt(it.point) == @["b/p", "b/p"]
+
+  test "a contribution says where it is made, and what it is when it can":
+    let p = world().points[0]
+    check p.contributors.allIt(
+      it.module == "test_inventory.nim" and it.line == contributedAt
+    ) # (the line of `contributions()` above; a file outside the packages is named alone)
+    check p.contributors.allIt(it.name.isNone) # (a number has no name)
+    check contribute(pointN, Named(name: "x")).name == some("x") # (its `name`)
+    check contribute(pointF, seven).name == some("seven") # (a procedure, by its name)
+    check contribute(
+      pointF,
+      proc(): int =
+        8,
+    ).name.isNone # (an expression says nothing)
+
+  test "the detail of a point: each contribution, in order, with where it is made":
+    let cells = pointDetailLines(world(), "b/p", 200)
+    let text = cells.texts.join("\n")
+    check cells[0] == @[span("extension point ", "em"), span("b/p", "code")]
+    check "b in b/points.nim" in text and "a number" in text and "int" in text
+    let rows = cells.texts.filterIt(fmt"test_inventory.nim:{contributedAt}" in it)
+    check rows.len == 2 and rows[0].startsWith("c ") and "(priority 2)" in rows[1]
+    check world().lookupPoint("b/q").isNone
 
 suite "the filters of the list":
   # (db on layer 0; a uses db; b uses a and db; c uses b, a and db.  Tables: dbt of db, every package reads it; ta of a,
@@ -156,6 +193,9 @@ suite "the views":
       # (the second field: on an alternate row, inside alt)
       # (depends on: the names of packages in their style)
     check "contributed to by" in text and "c ×2 (priority 0, 2)" in text
+    let c = detailLines(world(), "c", 200).texts.join("\n")
+    check "contributes to" in c and
+      fmt"b/p: (test_inventory.nim:{contributedAt}) (priority 2)" in c
     check cells.anyIt(it.anyIt(it.text == unbroken("b/p") and $it.styles[^1] == "code"))
       # (an extension point in its style)
     check "b/p (in b/points.nim, each a int) - " in text
@@ -220,6 +260,20 @@ suite "the real registry":
     check inv.points.anyIt(
       it.name == "importer/after" and it.contributors.anyIt(it.package == "selection")
     )
+
+  test "each contribution of the registry is where it says: a call to `contribute` in that file, at that line":
+    var files: Table[string, seq[string]]
+    for f in sources("src/nimchoo/packages"):
+      files[f.path.replace("src/nimchoo/packages/", "")] = f.text.splitLines
+    var seen = 0
+    for pt in inv.points:
+      for c in pt.contributors:
+        check c.module in files
+        if c.module in files:
+          let lines = files[c.module]
+          check c.line in 1 .. lines.len and "contribute(" in lines[c.line - 1]
+          inc seen
+    check seen > 40
 
 suite "the inventory and the access model say the same":
   test "who may read each table of the real registry is what `nch db` shows":

@@ -62,7 +62,7 @@ nimchoo is a set of **packages**, so that the system can be extended with new fi
 package without editing the others (the design and its reasons: dev/PACKAGES.md).  **what a package is for, what it owns and
 its rules are in the `##` comment at the top of its `package.nim`** (not here): read it before working on a package, with
 `nch packages NAME` or on the documentation site (`nimble docs`, published by github pages).  `nch packages` is the program
-describing itself (packages, `--points`, `--graph`; `nch db` shows the tables, `nch --config` the settings in force); use it to see how things fit.
+describing itself (packages, `--points`, `--point POINT` (each contribution and the file and line where it is made), `--graph`; `nch db` shows the tables, `nch --config` the settings in force); use it to see how things fit.
 
 * a package is a directory under `src/nimchoo/packages/` that contains a `package.nim`; its **name is its directory's
   name** (unique; compared as nim compares names); directories without one only group (`text/`, `util/`).  `package.nim`
@@ -92,7 +92,7 @@ describing itself (packages, `--points`, `--graph`; `nch db` shows the tables, `
   is a package of its own unless it is plainly one package's interface.  **no command hides a cycle**: when a command
   would need a package above its own, that package defines an extension point and the higher one contributes to it.
 * **extension points** (`core/extension.nim`) are for exactly that, and each package documents the ones it defines
-  (`nch packages --points` lists them all with their contributors).  a command reads them with
+  (`nch packages --points` lists them all with their contributors; `--point POINT` says where each contribution is made).  a command reads them with
   `g.extensions.get(point)` (it cannot import the registry).
 * **tests mirror the packages**: `tests/<group>/<package>/test_*.nim` (`tests/core/` mirrors `core/`), all imported by
   `tests/all.nim`; when a package moves, its tests move with it.

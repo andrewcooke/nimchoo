@@ -17,6 +17,7 @@ type
     vList
     vDetail
     vPoints
+    vPoint
     vTree
 
   Params* = object ## what `nch packages` is asked to show
@@ -30,10 +31,12 @@ type
       filter*: PackageFilter ## `-U`, `-B`, `-T`: which packages
     of vPoints:
       discard
+    of vPoint:
+      point*: string
 
   Raw = object ## what the options fill in
     help, reverse: bool
-    name: string
+    name, point: string
     filter: PackageFilter
 
 proc inventory(): Inventory =
@@ -50,6 +53,12 @@ proc completePackages(g: Globals, typed: string): seq[string] {.nimcall, raises:
     if p.name.startsWith(typed):
       result.add p.name
 
+proc completePoints(g: Globals, typed: string): seq[string] {.nimcall, raises: [].} =
+  ## The names of the extension points that start with what is typed.
+  for pt in inventory().points:
+    if pt.name.startsWith(typed):
+      result.add pt.name
+
 proc completeTables(g: Globals, typed: string): seq[string] {.nimcall, raises: [].} =
   ## The names of the tables that start with what is typed.
   for t in inventory().tables:
@@ -63,6 +72,9 @@ func packagesSpec*(): Spec[Raw] =
       vList: mode("[-U NAME] [-B NAME] [-T TABLE]", ~"the packages"),
       vDetail: mode("PACKAGE", ~"one package, all about it"),
       vPoints: mode("--points", ~"the extension points"),
+      vPoint: mode(
+        "--point POINT", ~"one extension point: each contribution, and where it is made"
+      ),
       vTree: mode(
         "PACKAGE --graph [--reverse]",
         ~"the tree of what it uses (with `--reverse`, of what uses it)",
@@ -99,6 +111,14 @@ func packagesSpec*(): Spec[Raw] =
         ~"the extension points: who defines each, and who contributes to it, in the order the contributions are used",
         body = fine, # (the mode says it)
       ),
+      custom(
+        Raw,
+        ["--point"],
+        "POINT",
+        ~"one extension point (`plot/frames`): who defines it and what it is for, then each contribution in the order they are used, with what it is and the file and line where it is made",
+        completion = completesFrom(completePoints),
+        body = (p.point = value; fine),
+      ),
       customFlag(
         Raw,
         ["--graph"],
@@ -124,6 +144,8 @@ func finish(mode: View, raw: Raw): Parsed[Params] =
     parsedOk(Params(view: vDetail, package: raw.name))
   of vPoints:
     parsedOk(Params(view: vPoints))
+  of vPoint:
+    parsedOk(Params(view: vPoint, point: raw.point))
   of vTree:
     parsedOk(Params(view: vTree, root: raw.name, reverse: raw.reverse))
 
@@ -144,7 +166,7 @@ proc parseArgs*(args: seq[string]): Parsed[Params] =
   parseModes(args, packagesSpec(), Raw(), finish)
 
 const intro = @[
-  ~"The program describing itself: its packages, the ones that use the fewest others first, each with how many packages it uses and is used by (U/B) and what it is for; `-U`, `-B` and `-T` keep those that use a package, are used by one, or touch a table.  With the name of a package, its documentation and everything else about it: its layer, its tables, the commands it provides, the extension points it defines and those it contributes to."
+  ~"The program describing itself: its packages, the ones that use the fewest others first, each with how many packages it uses and is used by (U/B) and what it is for; `-U`, `-B` and `-T` keep those that use a package, are used by one, or touch a table.  With the name of a package, its documentation and everything else about it: its layer, its tables, the commands it provides, the extension points it defines and those it contributes to, each with the file and line where it is made.  With `--point`, one extension point and everything contributed to it."
 ]
 
 proc usageText*(room: Room): seq[Line] =
@@ -210,6 +232,14 @@ proc packagesMain(g: Globals, args: seq[string]): int {.raises: [].} =
     g.showAll(osOut, detailLines(inv, p.package, room))
   of vPoints:
     g.showAll(osOut, pointLines(inv, room))
+  of vPoint:
+    if inv.lookupPoint(p.point).isNone:
+      return failure(
+        g,
+        "nch packages",
+        unknown("extension point", p.point, inv.points.mapIt(it.name)),
+      )
+    g.showAll(osOut, pointDetailLines(inv, p.point, room))
   of vTree:
     for (prefix, name) in treeLines(inv, p.root, p.reverse):
       g.show(osOut, ~"{prefix}<code {name}>")

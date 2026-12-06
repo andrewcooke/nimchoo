@@ -13,7 +13,13 @@ import
 {.push raises: [].}
 
 type
-  Addition* = tuple[point: string, priority: int]
+  Contributed* = object
+    ## one contribution: who made it, to which point, what it is and where it is made
+    package*, point*: string
+    priority*: int
+    name*: Option[string] ## what is contributed, when it says (`Contribution.name`)
+    module*: string ## the file of the call to `contribute`, from the packages' directory
+    line*: int
 
   PackageInfo* = object
     name*: string
@@ -28,12 +34,11 @@ type
     fragments*: seq[string]
     commands*: seq[tuple[name, summary: string]]
     defines*: seq[PointDecl]
-    contributes*: seq[Addition]
+    contributes*: seq[Contributed]
 
   PointInfo* = object
     name*, owner*, module*, summary*, typeName*: string
-    contributors*: seq[tuple[package: string, priority: int]]
-      ## in the order they are used
+    contributors*: seq[Contributed] ## in the order they are used
 
   TableInfo* = object
     name*, owner*: string
@@ -51,6 +56,16 @@ func lookup*(inv: Inventory, name: string): Option[PackageInfo] =
   for p in inv.packages:
     if sameName(p.name, name):
       return some(p)
+
+func contributed(c: Contribution): Contributed =
+  Contributed(
+    package: c.source,
+    point: c.point,
+    priority: c.priority,
+    name: c.name,
+    module: c.module,
+    line: c.line,
+  )
 
 func inventoryOf*(
     packages: seq[Registered],
@@ -95,14 +110,14 @@ func inventoryOf*(
     for point in extensions.points:
       for c in extensions.contributions(point):
         if sameName(c.source, p.name):
-          info.contributes.add (point, c.priority)
+          info.contributes.add c.contributed
     result.packages.add info
   for (owner, d) in points:
     var info =
       PointInfo(name: d.name, owner: owner, module: d.module, summary: d.summary)
     for c in extensions.contributions(d.name):
       info.typeName = c.typeName
-      info.contributors.add (c.source, c.priority)
+      info.contributors.add c.contributed
     result.points.add info
   result.points.sort(
     proc(a, b: PointInfo): int =
@@ -296,6 +311,26 @@ func pointNote(name, module, holds: string): Line =
     result.add p
   result.add span(")")
 
+func whereMade(c: Contributed): Line =
+  ## The file and line of the call to `contribute`: "activities/activityframes.nim:304".
+  ~"<file {c.module}:{c.line}>"
+
+func contributionLine(c: Contributed): Line =
+  ## What a contribution is and where it is made: "`heartrate` (activities/activityframes.nim:304)".
+  result =
+    if c.name.isSome:
+      ~"<code {c.name.get}> (" & whereMade(c) & ~")"
+    else:
+      ~"(" & whereMade(c) & ~")"
+  if c.priority != 0:
+    result.add ~" (priority {c.priority})"
+
+func lookupPoint*(inv: Inventory, name: string): Option[PointInfo] =
+  ## The extension point called `name`, if there is one.
+  for pt in inv.points:
+    if pt.name == name:
+      return some(pt)
+
 func detailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
   ## Everything about one package, as styled lines: the title, the documentation, and the fields in two columns (what each
   ## is, wrapped narrow, and what it holds).  `name` must be that of a package.
@@ -364,11 +399,11 @@ func detailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
         docLine(d.summary, state) & ~"; contributed to by " &
         (if by.len == 0: ~"nothing" else: by),
     )
-  let adds = counted(p.contributes.mapIt((it.point, it.priority)))
-  fields.add field(
-    "contributes to extension points",
-    (if adds.len == 0: ~"-" else: namedList(adds, styleName"code")),
-  )
+  if p.contributes.len == 0:
+    fields.add field("contributes to", ~"-")
+  for k, c in p.contributes:
+    let label = (if k == 0: "contributes to" else: "")
+    fields.add field(label, ~"<code {c.point}>: " & contributionLine(c))
   result.add ruled(@["", ""], fields, room, narrow = 20)
 
 func pointLines*(inv: Inventory, room: Room): seq[Line] =
@@ -396,6 +431,38 @@ func pointLines*(inv: Inventory, room: Room): seq[Line] =
     @["extension point", "defined by", "contributed to by (in order)", "what it is"],
     rows,
     room,
+  )
+
+func pointDetailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
+  ## One extension point: who defines it, where, what it holds and what it is for, then each contribution in the order
+  ## they are used, with what it is and where it is made.  `name` must be that of a point.
+  let found = inv.lookupPoint(name)
+  doAssert found.isSome
+  let pt = found.get
+  result.add ~"<em extension point ><code {pt.name}>"
+  result.add ~""
+  var state: DocState
+  var fields = @[
+    @[~"defined by", pkg(pt.owner) & ~" in <file {pt.module}>"],
+    @[~"what it is", docLine(pt.summary, state)],
+  ]
+  if pt.typeName.len > 0:
+    fields.add @[~"each a", ~"<code {pt.typeName}>"]
+  result.add ruled(@["", ""], fields, room, narrow = 20)
+  result.add ~""
+  if pt.contributors.len == 0:
+    result.add ~"nothing contributes to it"
+    return
+  var rows: seq[seq[Line]]
+  for c in pt.contributors:
+    rows.add @[
+      pkg(c.package),
+      (if c.name.isSome: ~"<code {c.name.get}>" else: ~"-"),
+      whereMade(c) & (if c.priority != 0: ~" (priority {c.priority})"
+      else: ~""),
+    ]
+  result.add ruled(
+    @["contributed by (in order)", "what", "where it is made"], rows, room
   )
 
 func neighbours(inv: Inventory, name: string, reverse: bool): seq[string] =

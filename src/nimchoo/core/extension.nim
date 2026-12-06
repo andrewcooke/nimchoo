@@ -6,7 +6,7 @@
 ## All in memory: the registry collects the contributions when `nch` starts and `nch` puts them in `Globals`.
 ## Nothing here touches the database or the disk.
 
-import std/[algorithm, os, strutils, tables]
+import std/[algorithm, options, os, strutils, tables]
 
 {.push raises: [].}
 
@@ -24,6 +24,12 @@ type
     typeName*: string ## `$T`, to notice two points that share a name but not a type
     priority*: int ## lower first; equal priorities keep dependency order
     source*: string ## the package that made it (the registry puts it in)
+    module*: string
+      ## the file of the call to `contribute`, from the packages' directory: "activities/mapframes.nim"
+    line*: int ## and its line
+    name*: Option[string]
+      ## what is contributed, when it says: the value's `name` (a frame's, a subject's), or the expression given to
+      ## `contribute` when that is one identifier (a procedure: `selectNewActivities`)
 
   Boxed[T] = ref object of Contribution
     value: T
@@ -51,9 +57,51 @@ template extensionPoint*(T: typedesc, pointName: string): ExtensionPoint[T] =
     ),
   )
 
-func contribute*[T](point: ExtensionPoint[T], value: T, priority = 0): Contribution =
-  ## Offer `value` to `point`.  The type is checked here, by the compiler.
-  Boxed[T](point: point.name, typeName: $T, priority: priority, value: value)
+func isIdentifier(text: string): bool =
+  text.len > 0 and text[0] in IdentStartChars and text.allCharsInSet(IdentChars)
+
+func contributed*[T](
+    point: ExtensionPoint[T],
+    value: T,
+    priority: int,
+    module: string,
+    line: int,
+    expression: string,
+): Contribution =
+  ## What `contribute` makes; called only by it, which knows where it is called from.
+  var name = none(string)
+  when compiles(value.name):
+    when value.name is string:
+      name = some(value.name)
+  if name.isNone and expression.isIdentifier:
+    name = some(expression)
+  Boxed[T](
+    point: point.name,
+    typeName: $T,
+    priority: priority,
+    module: module,
+    line: line,
+    name: name,
+    value: value,
+  )
+
+template contribute*[T](
+    point: ExtensionPoint[T], value: T, priority = 0
+): Contribution =
+  ## Offer `value` to `point`.  The type is checked here, by the compiler; where the call is, and what is contributed,
+  ## are kept for `nch packages --point`.
+  contributed(
+    point,
+    value,
+    priority,
+    (
+      block:
+        const module = moduleOf(instantiationInfo(-1, true).filename)
+        module
+    ),
+    instantiationInfo(-1).line,
+    astToStr(value),
+  )
 
 func add*(e: var Extensions, c: Contribution) =
   ## Add a contribution.  The registry calls this in dependency order.

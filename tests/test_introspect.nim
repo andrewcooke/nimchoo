@@ -25,6 +25,11 @@ suite "nch packages: the command line":
 
   test "the other views":
     check parseArgs(@["--points"]).params.view == vPoints
+    let one = parseArgs(@["--point", "plot/frames"]).params
+    check one.view == vPoint and one.point == "plot/frames"
+    check parseArgs(@["--point"]).problem.contains("--point")
+    check parseArgs(@["--point", "plot/frames", "db"]).problem != ""
+    check parseArgs(@["--point", "plot/frames", "--points"]).problem != ""
     check parseArgs(@["--dot"]).problem.contains("--dot") # (a tool now: tools/dot.nim)
     check parseArgs(@["--graph"]).problem == "`--graph` needs a package"
     check parseArgs(@["--graph", "db"]).params.view == vTree
