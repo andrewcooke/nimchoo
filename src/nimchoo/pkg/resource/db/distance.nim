@@ -8,7 +8,7 @@
 ## distance's.
 
 import std/[math, strformat]
-import ../../resource/db/sqltext
+import ./sqltext
 
 {.push raises: [].}
 

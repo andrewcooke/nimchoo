@@ -29,6 +29,8 @@
 ## * **Functions of our own in SQL** (`functions.nim`, registered in every connection, also a read-only one): `fold(text)`, `haversine_m` and
 ##   the grid of cells (`cell()`, `cell_coarse`, `cell_lon`, `cell_lat`, `cell_dx`, `cell_dy`), each the same function as in `geo`,
 ##   so that SQL and Nim cannot compute a cell differently.  Deterministic, so they may be used in an index.
+## * **Spatial conditions** (`distance.nim`): `withinSql`, whether a geometry comes within a distance of a point, quickly
+##   (the distance in degrees decides first, the exact one only near the edge), for the searches by place.
 ## * **Recording what is read**: `startRecording()` and `stopRecording()` (`access.nim`) note the tables the authorizer sees read,
 ##   so that a test can check what a view declares it reads (`map/frames`).
 ## * The `db` package owns the table `fragment` and SpatiaLite's metadata.  The user is the `user` package's.  `nch db` says

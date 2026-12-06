@@ -6,9 +6,9 @@ import ../../../core/ids
 import ../../library/args/args
 import ../../library/fold/fold
 import ../../library/geo/box
-import ../../library/near/[distance, near]
+import ../../library/near/near
 import ../../library/time/time
-import ../../resource/db/sqltext
+import ../../resource/db/[distance, sqltext]
 import ../../spine/importer/active
 import ../../spine/selection/selection
 import ../../registry/subject/[sort, steps]

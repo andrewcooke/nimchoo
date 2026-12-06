@@ -4,8 +4,8 @@
 
 import std/[json, options]
 import ../../../core/errors
-import ../../library/near/[distance, near]
-import ../../resource/db/[sqltext, statement]
+import ../../library/near/near
+import ../../resource/db/[distance, sqltext, statement]
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../reference/names/places

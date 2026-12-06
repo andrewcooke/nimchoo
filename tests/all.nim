@@ -61,7 +61,7 @@ import ./library/fold/test_fold
 import ./library/geo/[test_box, test_cells, test_geo, test_position]
 import ./library/hashing/test_hashing
 import ./library/lookup/test_lookup
-import ./library/near/[test_distance, test_near]
+import ./library/near/test_near
 import ./library/profiling/test_profiling
 import ./library/readings/test_readings as readingsTest
 import ./library/ride/[test_clean, test_finish, test_stretch]
@@ -90,8 +90,8 @@ import ./resource/bundle/test_unpack
 import ./resource/cache/[test_cache, test_command, test_files]
 import
   ./resource/db/[
-    test_access, test_checkpointer, test_command, test_functions, test_holding,
-    test_invariants, test_multirow, test_orders, test_plans, test_schema,
+    test_access, test_checkpointer, test_command, test_distance, test_functions,
+    test_holding, test_invariants, test_multirow, test_orders, test_plans, test_schema,
     test_statement, test_store,
   ]
 import ./resource/download/[test_fetch, test_handle]
