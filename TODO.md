@@ -1,19 +1,16 @@
 # TODO
 
 Open work only, in the order agreed with the author (2026-12-06: the sixth review's plan, `dev/review-6/plan.md`, which
-takes in the summary's parts that were §1 here): the wiring made visible, the neutral ride, an activity's values with the
+takes in the summary's parts that were §1 here; its step 1, the wiring made visible, is done): the neutral ride, an activity's values with the
 summary's statistics, then segments.  Finished work is in git and in dev/HISTORY.md (with the
 reasoning behind decisions); the reviews are in dev/REVIEW.md (the sixth on top, the package structure, with its plan in `dev/review-6/plan.md`; the others as appendices E, D, C, B and A).
 When something here is done, delete it (in the same commit).  Design steps are discussed with the author before they start.
 
 ## 1. The sixth review's plan (`dev/review-6/plan.md`, agreed 2026-12-06)
 
-Each step is discussed with the author before it starts; the plan has the detail and the reasons.
+Each step is discussed with the author before it starts; the plan has the detail and the reasons.  The numbers are the
+plan's (step 1 is done).
 
-1. **See the wiring, and the pgkinds** (small).  (1a done: `nch packages --point POINT`, and each contribution's file and line in `nch packages NAME`.)  (1b dropped: every call to `contribute` names its point's constant, which ends in `Point`, a test checks.)  (1c done: every point takes any number of contributions, in dependency order; `priority` gone; `names/rides` joins its contributors' answers.)  (1d done: each point declares its ptkind, and `--points` is a table for each.)
-   (1e done: a package's pgkind is its directory, `pkg/<pgkind>/<name>/`; `nch packages` shows it.)  Then the author follows `nch plot activity`
-   to a heart-rate series, and a summary line to its climb, from the program's output alone.  This answers "`nch
-   packages --points` is hard to understand" (the author, 2026-11-17), or says what is still hard.
 2. **The neutral ride** (medium).  2a `fit/time` a library of its own; 2b the readings named by meaning, below the
    importer, FIT's field names on the FIT side; 2c the neutral record of a ride, the sport a neutral name; 2d a reader
    chosen by extension; 2e naming at import contributed by `names` to `importer/after`; 2f the imports test checks the

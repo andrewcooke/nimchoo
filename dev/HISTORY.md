@@ -4,6 +4,20 @@ The finished tasks and the reasoning behind decisions, as TODO.md held them unti
 became open work only).  **Not current guidance**: names of commands, files and modules here are those of their
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.
 
+## The wiring made visible, and the pgkinds (2026-12-06, dev/review-6/plan.md step 1)
+
+The author found `nch packages --points` hard to understand (2026-11-17).  The question was whether the wiring needed
+more than to be seen, so it was made visible first: `nch packages --point POINT` and each contribution's file and line
+(1a); every call to `contribute` names its point's constant, ending in `Point` (1b, in place of a lint); every point
+takes any number of contributions in dependency order, `priority` gone, and `names/rides` joins its contributors'
+answers rather than refusing a second one (1c); each point declares its ptkind and `--points` is a table for each,
+reach-ups last (1d); a package's pgkind is its directory, `pkg/<pgkind>/<name>/` (flat: the mapping should be visible in
+an import), `packages/` shortened to `pkg/`, `util/` and `text/` folded into `library/`, `--kind PGKIND` and `--table`
+(1e).  "Kind" alone named too many things: a package's is its pgkind and a point's its ptkind.  The trial: the author
+followed `nch plot activity` to a heart-rate series and a summary line to its climb with `nch packages` alone, and found
+the packages and the points easier to understand.  With it, the imports were put in one order by `nimble fmt`
+(`tools/importorder.nim`: nph changes only the layout, and the order had drifted).
+
 ## The efforts of a ride in the summary, with medals (2026-12-03, dev/segments.md step 3)
 
 One section, `efforts` (`segments`), replaced the climbs section: the efforts of the ride on any segment, a table for
