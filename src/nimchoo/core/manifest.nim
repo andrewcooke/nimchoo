@@ -3,8 +3,8 @@
 ## This module imports no package: `core` is below all of them.
 
 import std/options
-import ./[extension, fragment, globals, optdoc]
-export optdoc
+import ./[extension, fragment, globals, kinds, optdoc]
+export optdoc, kinds
 export fragment
 
 {.push raises: [].}
@@ -29,14 +29,6 @@ type
     head*: HeadOptions
       ## which of `--db` and `--user`, before its name, it reads (`headOptions` of its command module); `nch` refuses the
       ## others
-
-  PtKind* = enum
-    ## The kind of an extension point (its ptkind): what it is for, between the package that defines it and those that
-    ## contribute.  In the order `nch packages --points` lists them: the reach-ups, the exceptions, last.
-    ptkPresentation
-    ptkPipeline
-    ptkVariant
-    ptkReachUp
 
   PointDecl* = object
     ## An extension point a package defines (`core/extension.nim`), so that it can be listed even with no contributor.
@@ -66,22 +58,7 @@ type
       ## the whole `##` comment: what the package is for (the generator reads it from the file)
     path*: string
       ## its directory, from the top of the project: "src/nimchoo/pkg/library/args/"
-
-const ptKinds*: array[PtKind, tuple[name, what: string]] = [
-  ptkPresentation: (
-    "presentation",
-    "data pushed up to a view, which draws it without knowing who made it",
-  ),
-  ptkPipeline: ("pipeline", "work done by other packages while the import writes"),
-  ptkVariant: (
-    "variant",
-    "an open list, which the package that defines it goes through without knowing its members",
-  ),
-  ptkReachUp: (
-    "reach-up",
-    "a command low down needs something of a package above it: the point exists only because no command may hide a cycle",
-  ),
-] ## the name of each ptkind, and what it is
+    kind*: PgKind ## its pgkind: the directory it sits in (the generator reads it)
 
 func pointDecl*[T](point: ExtensionPoint[T], kind: PtKind, summary: string): PointDecl =
   ## The declaration of `point`, of ptkind `kind`, for its package's `defines`.

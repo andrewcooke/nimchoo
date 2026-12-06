@@ -28,7 +28,7 @@ type
       root*: string
       reverse*: bool ## what depends on `root`, not what it depends on
     of vList:
-      filter*: PackageFilter ## `-U`, `-B`, `-T`: which packages
+      filter*: PackageFilter ## `--kind`, `-U`, `-B`, `--table`: which packages
     of vPoints:
       discard
     of vPoint:
@@ -65,11 +65,21 @@ proc completeTables(g: Globals, typed: string): seq[string] {.nimcall, raises: [
     if t.name.startsWith(typed):
       result.add t.name
 
+func takeKind(p: var Raw, value: string): Problem =
+  ## `--kind PGKIND`: a pgkind, by its name.
+  let kind = pgKindNamed(value)
+  if kind.isNone:
+    let names = PgKind.toSeq.mapIt(pgKinds[it].name).join(", ")
+    return refuse(~"no pgkind is called '{value}' (they are: {names})")
+  p.filter.kind = kind
+  fine
+
 func packagesSpec*(): Spec[Raw] =
   ## The options of `nch packages`, each with its help, and its modes (one for each `View`).
   Spec[Raw](
     modes: @[
-      vList: mode("[-U NAME] [-B NAME] [-T TABLE]", ~"the packages"),
+      vList:
+        mode("[--kind PGKIND] [-U NAME] [-B NAME] [--table TABLE]", ~"the packages"),
       vDetail: mode("PACKAGE", ~"one package, all about it"),
       vPoints: mode("--points", ~"the extension points"),
       vPoint: mode(
@@ -81,6 +91,15 @@ func packagesSpec*(): Spec[Raw] =
       ),
     ],
     opts: @[
+      custom(
+        Raw,
+        ["--kind"],
+        "PGKIND",
+        ~"only the packages of this pgkind, the kind of package they are (the directory they are in): one of library, resource, format, spine, reference, registry, activity, view",
+        completion =
+          Completion(kind: ckWords, words: PgKind.toSeq.mapIt(pgKinds[it].name)),
+        body = takeKind(p, value),
+      ),
       custom(
         Raw,
         ["-U"],
@@ -99,9 +118,9 @@ func packagesSpec*(): Spec[Raw] =
       ),
       custom(
         Raw,
-        ["-T"],
+        ["--table"],
         "TABLE",
-        ~"only the packages that own TABLE or may read it (`-U`, `-B` and `-T` go together, each narrowing the list further)",
+        ~"only the packages that own TABLE or may read it (`--kind`, `-U`, `-B` and `--table` go together, each narrowing the list further)",
         completion = completesFrom(completeTables),
         body = (p.filter.table = some(value); fine),
       ),
@@ -166,7 +185,7 @@ proc parseArgs*(args: seq[string]): Parsed[Params] =
   parseModes(args, packagesSpec(), Raw(), finish)
 
 const intro = @[
-  ~"The program describing itself: its packages, the ones that use the fewest others first, each with how many packages it uses and is used by (U/B) and what it is for; `-U`, `-B` and `-T` keep those that use a package, are used by one, or touch a table.  With the name of a package, its documentation and everything else about it: its layer, its tables, the commands it provides, the extension points it defines and those it contributes to, each with the file and line where it is made.  With `--point`, one extension point and everything contributed to it."
+  ~"The program describing itself: its packages, the ones that use the fewest others first, each with its kind (its pgkind: the directory it is in), how many packages it uses and is used by (U/B) and what it is for; `--kind`, `-U`, `-B` and `--table` keep those of a pgkind, that use a package, are used by one, or touch a table.  With the name of a package, its documentation and everything else about it: its layer, its tables, the commands it provides, the extension points it defines and those it contributes to, each with the file and line where it is made.  With `--point`, one extension point and everything contributed to it."
 ]
 
 proc usageText*(room: Room): seq[Line] =
@@ -222,7 +241,7 @@ proc packagesMain(g: Globals, args: seq[string]): int {.raises: [].} =
       return failure(
         g,
         "nch packages",
-        ~"`-T`: " & unknown("table", f.table.get, inv.tables.mapIt(it.name)),
+        ~"`--table`: " & unknown("table", f.table.get, inv.tables.mapIt(it.name)),
       )
     let kept = inv.packages.countIt(inv.keeps(f, it))
     if kept > 0:

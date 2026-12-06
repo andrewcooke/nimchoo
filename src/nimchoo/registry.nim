@@ -132,6 +132,7 @@ other views (`climbs`, `map`, `calendar`) take the selection.
   the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
 * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).""",
       path: "src/nimchoo/pkg/activity/activities/",
+      kind: pgkActivity,
     ),
     Registered(
       name: "altitude",
@@ -158,6 +159,7 @@ device's: neither gets it in the type of the ride's.
   bilinearly to each position, put on even steps of distance, smoothed by a Gaussian of σ = 100 m and added to the
   device's altitude (a ride without one takes the smoothed heights).  NOTICE has the tiles' attribution.""",
       path: "src/nimchoo/pkg/activity/altitude/",
+      kind: pgkActivity,
     ),
     Registered(
       name: "channels",
@@ -175,6 +177,7 @@ training impulse out of the heart rate).  The speed and the distance are the dev
 GPS), not worked out from the positions: dev/plot-activity.md says why.  A channel is added by adding it to the list
 (no fragment is needed); a channel that needs handling of its own can be a package of its own, as this one is.""",
       path: "src/nimchoo/pkg/activity/channels/",
+      kind: pgkActivity,
     ),
     Registered(
       name: "climbs",
@@ -205,6 +208,7 @@ Contributes to `importer/after` (`imported.nim`): the climbs of the new activiti
 efforts section of the summary (`segments`) describes them, the selected first.  `summarysection.nim`, the climbs
 section it replaced, is kept but not contributed (the author, 2026-12-03, in case it is wanted again).""",
       path: "src/nimchoo/pkg/activity/climbs/",
+      kind: pgkActivity,
     ),
     Registered(
       name: "ff",
@@ -238,6 +242,7 @@ section it replaced, is kept but not contributed (the author, 2026-12-03, in cas
 
 The tables (`ff_model`, `ff_model_pattern`, `model_selection`, `impulse`) are this package's.""",
       path: "src/nimchoo/pkg/activity/ff/",
+      kind: pgkActivity,
     ),
     Registered(
       name: "segments",
@@ -264,6 +269,7 @@ table for each kind, each effort with its time and its places in the last 12 mon
 (`ranks.standings`), the first three places with their medals, gold, silver and bronze (`places.nim`, the theme's
 styles of those names).""",
       path: "src/nimchoo/pkg/activity/segments/",
+      kind: pgkActivity,
     ),
     Registered(
       name: "tags",
@@ -294,6 +300,7 @@ The design and what was decided are in `dev/tags.md`.  This package holds the ta
 `activities --tags` chooses activities by them, and shows them with `-v`; an import gives them from the sport and from
 a template in its path (`importer/paths.nim`).""",
       path: "src/nimchoo/pkg/activity/tags/",
+      kind: pgkActivity,
     ),
     Registered(
       name: "fit",
@@ -306,6 +313,7 @@ SDK's own CSV output (`nimble csvreport`).  The profile, which the SDK ships as 
 into types, scales, offsets and sub-fields (`load`, `model`).  `nch fit FILE` prints a file as text or as SDK-format CSV.
 A corrupt file is a `FitError`, never a crash: the decoder is fuzzed (dev/HISTORY.md).""",
       path: "src/nimchoo/pkg/format/fit/",
+      kind: pgkFormat,
     ),
     Registered(
       name: "args",
@@ -335,6 +343,7 @@ given twice is one list, handed to its option once, and has a value unless its a
 the check's words, on the command line and in a page's address (the hidden mode's options, the worker's).  The words are
 read once, by `core/modes.readWords`, which the server's matching of an address and tab completion also use.""",
       path: "src/nimchoo/pkg/library/args/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "atomic",
@@ -345,6 +354,7 @@ read once, by `core/modes.readWords`, which the server's matching of an address 
 The one way the program writes a file that others read: the text goes to a file of its own, which is then renamed over the
 target.""",
       path: "src/nimchoo/pkg/library/atomic/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "bytes",
@@ -354,6 +364,7 @@ target.""",
       doc:
         """Numbers in bytes: reading them out, writing them in few (LEB128, `leb128.nim`), and reading a file.""",
       path: "src/nimchoo/pkg/library/bytes/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "child",
@@ -363,6 +374,7 @@ target.""",
 
 The one way the program does it (the web server runs its worker so).  `childasync` is the same for an event loop.""",
       path: "src/nimchoo/pkg/library/child/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "childasync",
@@ -375,6 +387,7 @@ The one way the program does it (the web server runs its worker so).  `childasyn
 The same steps as `child`, with `sleepAsync` between looks at the child's pipes.  It is a package of its own because async
 code is not `raises: []`.""",
       path: "src/nimchoo/pkg/library/childasync/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "editable",
@@ -393,6 +406,7 @@ command puts its own modes to list and delete before them), the action of the mo
 table.  What is stored, and how, stays with the type's package (a table is written by its owner).  A type that is also
 a subject adds the steps of its selection (`subject/steps`) to the same parse: the selection is not this package's.""",
       path: "src/nimchoo/pkg/library/editable/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "fold",
@@ -403,6 +417,7 @@ a subject adds the steps of its selection (`subject/steps`) to the same parse: t
 One function does it everywhere: `foldText()` in the program, and the SQL function `fold()` that the database registers on
 every connection, so a name compared in a query is compared as it is in code.""",
       path: "src/nimchoo/pkg/library/fold/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "geo",
@@ -421,6 +436,7 @@ Also the **grid of cells** (`cells.nim`) that says where a ride went: latitude a
 each an integer (`(iy << 32) | ix`), with `coarsen()` for the coarser levels and `reach()` for how many cells a distance in
 metres is at a latitude.  One function for each, written here, is what SQL uses too (`db/functions.nim`).""",
       path: "src/nimchoo/pkg/library/geo/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "hashing",
@@ -431,6 +447,7 @@ metres is at a latitude.  One function for each, written here, is what SQL uses 
 
 Files, fragments of the schema, selections, the data impulses are made from, bundled files.""",
       path: "src/nimchoo/pkg/library/hashing/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "lookup",
@@ -440,6 +457,7 @@ Files, fragments of the schema, selections, the data impulses are made from, bun
 
 A lookup that cannot fail is a bug if it does, so these assert instead of raising `KeyError` (CLAUDE.md, error handling).""",
       path: "src/nimchoo/pkg/library/lookup/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "near",
@@ -458,6 +476,7 @@ distance with its unit, 10km round a start and 1km round a route unless it says,
 with the same `parseLocus`.  What is read is a `Locus` (a point or a name), or, where `latest` and `previous` may be
 given, a `Spot`; not given is `none`.""",
       path: "src/nimchoo/pkg/library/near/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "profiling",
@@ -468,6 +487,7 @@ given, a `Spot`; not given is `none`.""",
 Off unless the environment has `NCH_PROFILE`; then each `timed("phase")` adds its time to a table printed at the end.  It
 holds the program's only module-level mutable state, apart from the stop flag of the database's checkpointer.""",
       path: "src/nimchoo/pkg/library/profiling/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "templating",
@@ -478,6 +498,7 @@ holds the program's only module-level mutable state, apart from the stop flag of
 A subset of Mustache, enough for the pages and small enough to read in one sitting.  A comment must not contain a tag (the
 engine ends a comment at the first closing braces).""",
       path: "src/nimchoo/pkg/library/templating/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "ui",
@@ -553,6 +574,7 @@ under their headings, in `em`, lower case, with a colon ("commands:").
 The live display (`live`) redraws a block of lines in place on a terminal, and says how wide the output may be
 (`helpWidth()`, 120 when piped).""",
       path: "src/nimchoo/pkg/library/ui/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "version",
@@ -564,6 +586,7 @@ The live display (`live`) redraws a block of lines in place on a terminal, and s
 
 Both are found when the program is compiled.""",
       path: "src/nimchoo/pkg/library/version/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "warnings",
@@ -574,6 +597,7 @@ Both are found when the program is compiled.""",
 They are collected, never logged or printed by library code, each with a kind (`WarningKind`) so that they can be counted
 and filtered.  The importer turns them into advisories in its log.""",
       path: "src/nimchoo/pkg/library/warnings/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "xlsx",
@@ -585,6 +609,7 @@ An xlsx file is a zip of XML files; this reads just enough of them (shared strin
 profile.  Its input is checked against what the standard library's XML parser cannot take (character references that are
 not characters: Nim issue 26681), and it is fuzzed (dev/HISTORY.md).""",
       path: "src/nimchoo/pkg/library/xlsx/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "zip",
@@ -598,6 +623,7 @@ child process that cannot use much memory, because zippy cannot stop at a size a
 `gzipbytes` reads a gzip file (a terrain tile).
 Used for xlsx files and for downloads.""",
       path: "src/nimchoo/pkg/library/zip/",
+      kind: pgkLibrary,
     ),
     Registered(
       name: "names",
@@ -620,6 +646,7 @@ NAME --at return`), is where the user's one selected ride turned round, and `--r
 user's rides through the landmark's circle again: both need the activities, which are above this package, so it defines the
 point `names/rides` (`rides.nim`), which `activities` contributes.""",
       path: "src/nimchoo/pkg/reference/names/",
+      kind: pgkReference,
     ),
     Registered(
       name: "subject",
@@ -633,6 +660,7 @@ Also the steps of a search that involve a subject's selection (`steps.nim`): the
 and what every view does with the subjects and their frames (`views.nim`: choosing them, the usage's table, the stop
 when the selection is empty).""",
       path: "src/nimchoo/pkg/registry/subject/",
+      kind: pgkRegistry,
     ),
     Registered(
       name: "bundle",
@@ -645,6 +673,7 @@ when the selection is empty).""",
 The FIT profile, the licence notice, the page templates and the themes are unpacked to the cache directory's `system/` part and never
 overwritten once changed; delete one to get the built-in version again.""",
       path: "src/nimchoo/pkg/resource/bundle/",
+      kind: pgkResource,
     ),
     Registered(
       name: "cache",
@@ -660,6 +689,7 @@ command and its options spelt out (`map-activities-routes.geojson`) and made aga
 (`web`) serves these files.  `nch cache` says what is there, by kind, and how big; `nch cache --delete KIND` deletes (it asks
 first, as every delete does; everything in it can be made again).""",
       path: "src/nimchoo/pkg/resource/cache/",
+      kind: pgkResource,
     ),
     Registered(
       name: "db",
@@ -703,6 +733,7 @@ first, as every delete does; everything in it can be made again).""",
 * The `db` package owns the table `fragment` and SpatiaLite's metadata.  The user is the `user` package's.  `nch db` says
   where the database is and how big; `nch db --delete` deletes it.""",
       path: "src/nimchoo/pkg/resource/db/",
+      kind: pgkResource,
     ),
     Registered(
       name: "download",
@@ -716,6 +747,7 @@ Everything it downloads is listed in `sources` (where from, what the file is, ho
 (size, free space, the zip inflated in a child) and announced as events, which go to the log and to the screen (a line
 that turns while the program waits).  Tests never use the network: every `Globals` in a test says `offline: true`.""",
       path: "src/nimchoo/pkg/resource/download/",
+      kind: pgkResource,
     ),
     Registered(
       name: "log",
@@ -728,6 +760,7 @@ did: the time, the level, the command, an event word (`start`, `imported`, `fail
 `nch log` shows it filtered by command and event, with the events in the colours they have on the screen; `--last` shows the
 latest run.  The words and their colours are in `ui/vocabulary`.""",
       path: "src/nimchoo/pkg/resource/log/",
+      kind: pgkResource,
     ),
     Registered(
       name: "themes",
@@ -743,6 +776,7 @@ some terminals set (a light background: `light`); else `dark`.  A theme that can
 built-in `dark` is used instead (how text looks is not worth stopping a command for).  The format of the file is in
 `core/theme.nim`; `tools/look.nim` shows what a theme looks like; `nch --config` says which theme is in force and the file it was read from (as carried, edited, or your own).""",
       path: "src/nimchoo/pkg/resource/themes/",
+      kind: pgkResource,
     ),
     Registered(
       name: "web",
@@ -769,6 +803,7 @@ load from a CDN, with their integrity hashes, are in `libraries.cdn` (built in, 
 `system/` part, where it can be edited).  The extension point `web/pages` is defined here; `map`
 and `plot` contribute (the views share what they do with the web options: `view.nim`).""",
       path: "src/nimchoo/pkg/resource/web/",
+      kind: pgkResource,
     ),
     Registered(
       name: "importer",
@@ -804,6 +839,7 @@ written.
   questions about places are joins on integers; `visits.nim` is the definition, written with the samples at import.
 * Deleting activities is `remove.nim`; `activities --delete` calls it.""",
       path: "src/nimchoo/pkg/spine/importer/",
+      kind: pgkSpine,
     ),
     Registered(
       name: "selection",
@@ -821,6 +857,7 @@ It is what `climbs`, `map`, `calendar` and the like use.
   selection has the default order.
 * Contributes to `importer/after`: after an import the new activities become the selection (if there are none, it stays).""",
       path: "src/nimchoo/pkg/spine/selection/",
+      kind: pgkSpine,
     ),
     Registered(
       name: "user",
@@ -842,6 +879,7 @@ if the default is deleted another becomes it.  Deleting a user deletes everythin
 * The extension point `user/has`: the packages whose data hangs off a user contribute a count with its name (`importer`:
   the activities).  `nch users` shows each as a column and says them when it asks before a delete.""",
       path: "src/nimchoo/pkg/spine/user/",
+      kind: pgkSpine,
     ),
     Registered(
       name: "calendar",
@@ -864,6 +902,7 @@ sums them up), and reads the subjects from `subject/subjects`.  A subject has at
 frame it draws the days of `calendar/days` (`activities`: the days any activity started on), so that the marked days
 are seen among the days you rode.""",
       path: "src/nimchoo/pkg/view/calendar/",
+      kind: pgkView,
     ),
     Registered(
       name: "map",
@@ -892,6 +931,7 @@ drawn generically from its style: `frames.nim` has the contract).  The css and t
 put into the page.  `geojson.nim` writes a file of features, for the providers.
 Offers its page to the server (`web/pages`).""",
       path: "src/nimchoo/pkg/view/map/",
+      kind: pgkView,
     ),
     Registered(
       name: "plot",
@@ -910,6 +950,7 @@ starts).  The page is live (each frame made again whenever it is shown) and draw
 days) may be in the page's address.  Offers its page to the server (`web/pages`); the
 web options are done as every view does them (`web/view`).""",
       path: "src/nimchoo/pkg/view/plot/",
+      kind: pgkView,
     ),
     Registered(
       name: "summary",
@@ -931,6 +972,7 @@ efforts), and reads the subjects from `subject/subjects`.  A section reads once 
 (`blocks`), in one or more forms, widest first (the view shows the first that fits the window: `layout.chosen`);
 what is shown is the section's, which form, how and where the view's (dev/summary.md, part F).""",
       path: "src/nimchoo/pkg/view/summary/",
+      kind: pgkView,
     ),
   ]
 )

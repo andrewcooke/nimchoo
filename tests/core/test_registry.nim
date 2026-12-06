@@ -123,26 +123,48 @@ suite "the generated registry":
   test "a package inside a package is refused":
     let root = getTempDir() / "nch-test-genregistry"
     removeDir root
-    createDir root / "a" / "b"
-    writeFile(root / "a" / "package.nim", "## A.\n")
-    writeFile(root / "a" / "b" / "package.nim", "## B.\n")
+    createDir root / "library" / "a" / "b"
+    writeFile(root / "library" / "a" / "package.nim", "## A.\n")
+    writeFile(root / "library" / "a" / "b" / "package.nim", "## B.\n")
     defer:
       removeDir root
     expect ValueError:
       discard findPackages(root)
 
-  test "a directory without package.nim only groups":
+  test "a package's pgkind is the directory it is in, directly":
     let root = getTempDir() / "nch-test-genregistry2"
     removeDir root
-    createDir root / "group" / "a"
+    createDir root / "view" / "a"
     writeFile(
-      root / "group" / "a" / "package.nim",
+      root / "view" / "a" / "package.nim",
       "## Package a.\n##\n## More.\n\nconst x = 1\n",
     )
     defer:
       removeDir root
     check findPackages(root) ==
-      @[Found(name: "a", importPath: "pkg/group/a/package", doc: "Package a.\n\nMore.")]
+      @[
+        Found(
+          name: "a",
+          kind: pgkView,
+          importPath: "pkg/view/a/package",
+          doc: "Package a.\n\nMore.",
+        )
+      ]
+
+  test "a package anywhere else is refused, saying where it should be":
+    for wrong in [@["group", "a"], @["a"], @["view", "group", "a"]]:
+      let root = getTempDir() / "nch-test-genregistry5"
+      removeDir root
+      createDir root / wrong.join("/")
+      writeFile(root / wrong.join("/") / "package.nim", "## Package a.\n")
+      try:
+        discard findPackages(root)
+        check false
+      except ValueError as e:
+        checkpoint e.msg
+        check "is not directly under the directory of its pgkind" in e.msg and
+          "/PGKIND/a/" in e.msg and "library, resource" in e.msg
+      removeDir root
 
   test "the documentation of a package is the ## comment at the top of its package.nim":
     check docOf("## One.\n##\n## Two.\nimport x\n## not this\n") == "One.\n\nTwo."
@@ -155,8 +177,10 @@ suite "the generated registry":
   test "a package without documentation is refused, with what to write and an example":
     let root = getTempDir() / "nch-test-genregistry3"
     removeDir root
-    createDir root / "fresh"
-    writeFile(root / "fresh" / "package.nim", "import x\nconst package* = 1\n")
+    createDir root / "library" / "fresh"
+    writeFile(
+      root / "library" / "fresh" / "package.nim", "import x\nconst package* = 1\n"
+    )
     defer:
       removeDir root
     try:
@@ -174,8 +198,10 @@ suite "the generated registry":
   test "a first line too long to be a summary is refused, and the message says how to fix it":
     let root = getTempDir() / "nch-test-genregistry4"
     removeDir root
-    createDir root / "wordy"
-    writeFile(root / "wordy" / "package.nim", "## " & repeat("long ", 30) & "\n")
+    createDir root / "library" / "wordy"
+    writeFile(
+      root / "library" / "wordy" / "package.nim", "## " & repeat("long ", 30) & "\n"
+    )
     defer:
       removeDir root
     try:

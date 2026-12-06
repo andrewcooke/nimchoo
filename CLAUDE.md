@@ -69,7 +69,11 @@ describing itself (packages, `--points`, `--point POINT` (each contribution and 
   starts with its documentation (a `##` comment: the first line is a summary of up to 100 characters; the registry
   generator refuses a package without one and says what to write) and has one constant, `package`, of type `Package`:
   `depends`, `fragments`, `commands`, `defines` (its extension points, each with its ptkind, the kind of point it is: presentation, pipeline, variant or reach-up, and a summary) and `contributes`.
-* `core/` is not a package: `errors`, `ids`, the `Package`, `CommandDecl` and `Fragment` types, `theme.nim` (what a theme says: `Globals` carries the one in force), `Globals` and the exit
+* **a package's pgkind** (package kind) is the directory it sits in: library, resource, format, spine, reference,
+  registry, activity or view (`pkg/view/map/`; `core/kinds.nim` says what each is, and an extension point's ptkind:
+  presentation, pipeline, variant or reach-up; the design and the rules of the low pgkinds: dev/PACKAGES.md, "Pgkinds and
+  ptkinds").  the generator refuses a package anywhere else, and a test checks the claim against what the package does.
+* `core/` is not a package: `errors`, `ids`, the `Package`, `CommandDecl` and `Fragment` types, `theme.nim` (what a theme says: `Globals` carries the one in force), `kinds.nim` (the pgkinds and the ptkinds), `Globals` and the exit
   codes, the log, `ownership.nim`, `registry.nim` (the dependency order), `inventory.nim` (what `nch packages` shows),
   `optdoc.nim` (`OptDoc`, what an option is), `ruled.nim` (every table: lines between the columns, a rule under the headings; a test refuses columns lined up any other way; the one exception is a compact table, no headings and a space between its columns, for a form of a summary's section that must fit a narrow window: decided 2026-12-04), `line.nim` (the styled line, and the style names the program uses), `markup.nim` (`~"..."`: styled text written as markup, read when compiled), `ask.nim` (the one question every confirmation is, with `-y`, and how a refusal ends), `keys.nim` (a key from the terminal, raw: the arrows, a resize), `modes.nim` (a command's modes: the lines of its synopsis, read once, dev/parser.md), `unitfix.nim` (a bare number's unit, confirmed) and `complete.nim` (what tab completion offers, from the options' descriptions).
 * **the registry**: `nimble registry` (run first by the other tasks) writes `src/nimchoo/registry.nim` from the packages
@@ -94,7 +98,7 @@ describing itself (packages, `--points`, `--point POINT` (each contribution and 
 * **extension points** (`core/extension.nim`) are for exactly that, and each package documents the ones it defines
   (`nch packages --points` lists them all with their contributors; `--point POINT` says where each contribution is made).  a command reads them with
   `g.extensions.get(point)` (it cannot import the registry).
-* **tests mirror the packages**: `tests/<group>/<package>/test_*.nim` (`tests/core/` mirrors `core/`), all imported by
+* **tests mirror the packages**: `tests/<pgkind>/<package>/test_*.nim` (`tests/core/` mirrors `core/`), all imported by
   `tests/all.nim`; when a package moves, its tests move with it.
 * per-second data is stored per activity, as arrays; other data refers to it by time (never by array index), and the
   arrays are never changed once written (an alternative needs a reason).

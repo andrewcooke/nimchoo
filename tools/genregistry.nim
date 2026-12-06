@@ -12,12 +12,14 @@
 ## its text in the registry (`nch packages` shows it) and writes the front page of the documentation, which lists the
 ## packages with the first line of each.
 
-import std/[algorithm, os, osproc, sequtils, strutils]
+import std/[algorithm, options, os, osproc, sequtils, strutils]
+import ../src/nimchoo/core/kinds
 
 const maxSummary* = 100 ## the longest first line of a package's documentation
 
 type Found* = object ## a package directory, found on disk
   name*: string
+  kind*: PgKind ## the directory it is in
   importPath*: string ## from `src/nimchoo`, without `.nim`: "pkg/library/fold/package"
   doc*: string ## the `##` comment at the top of package.nim, without the marks
 
@@ -82,6 +84,17 @@ proc findPackages*(
         raise newException(
           ValueError, "package '" & other & "' contains the package '" & d & "'"
         )
+    let parts = d.split('/')
+    let kind = (if parts.len == 2: pgKindNamed(parts[0]) else: none(PgKind))
+    if kind.isNone:
+      let names = PgKind.toSeq.mapIt(pgKinds[it].name).join(", ")
+      raise newException(
+        ValueError,
+        "the package in '" & d &
+          "' is not directly under the directory of its pgkind: put it in " & root &
+          "/PGKIND/" & d.lastPathPart & "/, where PGKIND is one of " & names &
+          " (dev/PACKAGES.md)",
+      )
     let name = d.lastPathPart
     if name.len == 0 or not name.allIt(it in IdentChars) or name[0] notin IdentStartChars:
       raise newException(
@@ -99,7 +112,9 @@ proc findPackages*(
         "the documentation in " & path &
           " holds three double quotes in a row, which the registry cannot carry",
       )
-    result.add Found(name: name, importPath: "pkg" / d / "package", doc: doc)
+    result.add Found(
+      name: name, kind: kind.get, importPath: "pkg" / d / "package", doc: doc
+    )
 
 func nimString(s: string): string =
   ## `s` as a Nim string literal on one line.
@@ -139,6 +154,7 @@ func registryText*(found: seq[Found]): string =
     result.add field("summary", nimString(summaryOf(f.doc)))
     result.add field("doc", "\"\"\"" & f.doc & "\"\"\"")
     result.add field("path", nimString("src/nimchoo/" & f.importPath.parentDir & "/"))
+    result.add field("kind", $f.kind)
     result.add "    ),\n"
   result.add "  ]\n)\n"
   result.add "\nconst commands*: seq[CommandDecl] = collectCommands(packages)\n"

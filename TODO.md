@@ -11,8 +11,7 @@ When something here is done, delete it (in the same commit).  Design steps are d
 Each step is discussed with the author before it starts; the plan has the detail and the reasons.
 
 1. **See the wiring, and the pgkinds** (small).  (1a done: `nch packages --point POINT`, and each contribution's file and line in `nch packages NAME`.)  (1b dropped: every call to `contribute` names its point's constant, which ends in `Point`, a test checks.)  (1c done: every point takes any number of contributions, in dependency order; `priority` gone; `names/rides` joins its contributors' answers.)  (1d done: each point declares its ptkind, and `--points` is a table for each.)
-   1e the pgkinds (package kinds; a point's is its ptkind) in dev/PACKAGES.md,
-   and `nch packages` shows each package's, worked out from its `Package`.  Then the author follows `nch plot activity`
+   (1e done: a package's pgkind is its directory, `pkg/<pgkind>/<name>/`; `nch packages` shows it.)  Then the author follows `nch plot activity`
    to a heart-rate series, and a summary line to its climb, from the program's output alone.  This answers "`nch
    packages --points` is hard to understand" (the author, 2026-11-17), or says what is still hard.
 2. **The neutral ride** (medium).  2a `fit/time` a library of its own; 2b the readings named by meaning, below the
@@ -39,6 +38,14 @@ Each step is discussed with the author before it starts; the plan has the detail
 
 ## Independent, any time
 
+* **The screen and the log, and "done"** (the author, 2026-12-06): what a command says on the screen and what it
+  writes to the log are separate calls, kept in step by hand (`nch import` logs each step's line with `g.log.log`, then
+  shows it with `g.done`), and whether a "done:" line is logged depends on the command.  The line itself has one form
+  (`g.done`, `core/globals.nim`; lists through `listDone`, `ui/vocabulary.nim`), but which commands end with one is
+  convention: `nch packages` does for its list, not for `PACKAGE`, `--points` or `--point`.  The guard test ("every list
+  command ends with it", `tests/library/ui/test_vocabulary.nim`) names six commands by hand, so a new list is not
+  caught.  To discuss: `g.done` logging too (one call for both); which commands end with "done:" (every list and every
+  change?), and a test that finds them rather than naming them.
 * **Plot frames name theme styles, not colours** (`#d62728`: "everything a person reads is in the theme", applied to
   frames; the sixth review's plan, "alongside").
 * **`calendar/days`** (a view's point that names the activities in its summary, one contributor): when the calendar is

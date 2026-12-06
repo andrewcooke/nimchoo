@@ -34,10 +34,21 @@ func frag(name, sql: string): Fragment =
 proc world(): Inventory {.raises: [].} =
   ## db <- a <- b <- c, with c also naming a (which b implies); b defines a point that c contributes to.
   let packages = @[
-    Registered(name: "db", package: Package(), summary: "Package db is the base."),
-    Registered(name: "a", package: Package(depends: @["db"]), summary: "Package a."),
+    Registered(
+      name: "db",
+      kind: pgkResource,
+      package: Package(),
+      summary: "Package db is the base.",
+    ),
+    Registered(
+      name: "a",
+      kind: pgkLibrary,
+      package: Package(depends: @["db"]),
+      summary: "Package a.",
+    ),
     Registered(
       name: "b",
+      kind: pgkRegistry,
       path: "src/nimchoo/pkg/b/",
       summary: "Package b is for b things.",
       doc:
@@ -50,6 +61,7 @@ proc world(): Inventory {.raises: [].} =
     ),
     Registered(
       name: "c",
+      kind: pgkActivity,
       package: Package(depends: @["b", "a", "db"], contributes: contributions),
     ),
   ]
@@ -122,6 +134,10 @@ suite "the filters of the list":
     let inv = world()
     inv.packages.filterIt(inv.keeps(f, it)).mapIt(it.name)
 
+  test "--kind: those of a pgkind":
+    check kept(PackageFilter(kind: some(pgkRegistry))) == @["b"]
+    check kept(PackageFilter(kind: some(pgkView))).len == 0
+
   test "-U: those that use a package; -B: those a package uses":
     check kept(PackageFilter()) == @["db", "a", "b", "c"]
     check kept(PackageFilter(uses: some("a"))) == @["b", "c"]
@@ -129,7 +145,7 @@ suite "the filters of the list":
     check kept(PackageFilter(usedBy: some("a"))) == @["db"]
     check kept(PackageFilter(uses: some("c"))).len == 0
 
-  test "-T: those that own the table or may read it":
+  test "--table: those that own the table or may read it":
     check kept(PackageFilter(table: some("ta"))) == @["a", "b", "c"]
     check kept(PackageFilter(table: some("tb"))) == @["b", "c"]
     check kept(PackageFilter(table: some("dbt"))) == @["db", "a", "b", "c"]
@@ -145,7 +161,9 @@ suite "the views":
     let cells = summaryLines(world(), 200)
     let lines = cells.texts
     check lines[0].startsWith("package") and "meaning" in lines[0] and
-      " │ U/B │ " in lines[0]
+      " │ kind     │ U/B │ " in lines[0]
+    check lines.anyIt(it.startsWith("b ") and " │ registry │ " in it)
+      # (its pgkind, beside its name)
     check lines[1].startsWith("────") and "┼" in lines[1]
       # (the rule under the headings)
     check lines.anyIt(it.startsWith("U/B: how many packages"))
@@ -181,14 +199,14 @@ suite "the views":
     check "used by" in text and "tb" in text
     check "db: dbt; a: ta" in text # (it may read the tables of a, and of db: by owner)
     check "nch bee - does b things" in text
-    check cells.anyIt(span("nch bee", "code") in it)
-    check cells.anyIt(span("src/nimchoo/pkg/b/", "file") in it)
-      # (the source path in the style of paths)
-      # (the command in the style of commands)
     check cells.anyIt(
-      span("a", "alt", "code") in it and span("db", "alt", "code") in it
-    )
-      # (the second field: on an alternate row, inside alt)
+      span("nch bee", "code") in it or span("nch bee", "alt", "code") in it
+    ) # (the command in the style of commands)
+    check cells.anyIt(span("registry", "em") in it)
+      # (the first field: its pgkind, named in em)
+    check cells.anyIt(span("src/nimchoo/pkg/b/", "alt", "file") in it)
+      # (the second field, the source, on an alternate row: the path in the style of paths, inside alt)
+    check cells.anyIt(span("a", "code") in it and span("db", "code") in it)
       # (depends on: the names of packages in their style)
     check "contributed to by" in text and "c ×2" in text
     let c = detailLines(world(), "c", 200).texts.join("\n")
@@ -305,6 +323,26 @@ suite "the real registry":
     check inv.points.filterIt(it.kind == ptkReachUp).mapIt(it.name) ==
       @["activities/criteria", "names/rides", "user/has"]
         # (the exceptions: each a candidate to remove, `dev/review-6/plan.md`, 4b)
+
+  test "each package does what its pgkind says (the directory it is in is a claim, checked)":
+    for p in inv.packages:
+      checkpoint p.name & " is a " & pgKinds[p.kind].name
+      case p.kind
+      of pgkLibrary:
+        check p.tables.len == 0 and p.commands.len == 0 and p.defines.len == 0 and
+          p.contributes.len == 0
+      of pgkView:
+        check p.tables.len == 0 and p.defines.len > 0 and
+          p.defines.allIt(it.kind == ptkPresentation)
+      of pgkActivity:
+        check p.tables.len > 0 or p.commands.len > 0
+      of pgkResource, pgkFormat, pgkSpine, pgkReference, pgkRegistry:
+        discard
+          # (what they are is not in what a package declares: the directory says it)
+
+  test "every pgkind has packages, and each package one":
+    for k in PgKind:
+      check inv.packages.anyIt(it.kind == k)
 
 suite "the inventory and the access model say the same":
   test "who may read each table of the real registry is what `nch db` shows":

@@ -50,7 +50,12 @@ What a package is, from `structure-kinds.md` and `kind-splitting.md`, revised by
 presentation, pipeline, variant, reach-up; step 1d).  "Kind" alone is used for too many things already (a channel's
 kind, a warning's kind, a segment's kind), so each has a word of its own (the author, 2026-12-06).  The earlier notes
 (`structure-kinds.md`, which called them roles, and `kind-splitting.md`) say "kind"; the commits of 2026-12-06 say
-"pgkind"; they mean pgkind.
+"pkind"; they mean pgkind.
+
+*Revised in 1e (the author, 2026-12-06): "component" and "domain type" are one pgkind, **activity** (the split decided
+no rule, and kept `activities` apart from the packages about activities); a package's pgkind is the directory it sits
+in, `pkg/<pgkind>/<name>/`.  The current table is in dev/PACKAGES.md, "Pgkinds and ptkinds"; below, as decided before
+1e.*
 
 | pgkind | what it is | examples |
 |---|---|---|
@@ -79,9 +84,8 @@ component, format or reference** (only libraries, resources, `subject` and `user
 component, domain type) are allowed nearly everything below, and the graph among them stays a DAG, as the registry
 already checks.  So the check is short, and the table of every pair of pgkinds is documentation, not a test.
 
-One open case: `web` (a resource) imports `user/session`.  Either `user` counts as context that any package above the
-libraries may read (57 files import `user/session`), or `web` is handed the user by its caller.  I recommend the first:
-"who the command is for" is not data in the sense the rule means.
+`web` (a resource) imports `user/session`: decided (the author, 2026-12-06), `user` counts as context that any package
+above the libraries may read.
 
 ## What the notes agree on
 
@@ -97,7 +101,7 @@ dispute.
 | a neutral record of a ride: readings by meaning, formats as adapters | kinds "use cases", critique 1A, redesign 1, redesign-critique, kind-splitting S2 | **do** (2) |
 | the importer uses no reference data: naming at import is a contribution | kind-splitting S3, its review R5 | do, without splitting `names` (2e) |
 | an activity's derived values need one home; "worked out on demand" is written three ways | critique 3, redesign 2, redesign-critique 4 | do, narrowed (3) |
-| each component presents its own data | kind-splitting S8, its review R2 and R7 | do, with the values (3) |
+| each activity package presents its own data | kind-splitting S8, its review R2 and R7 | do, with the values (3) |
 | a point says how many contributors it takes and in what order; delete the unused `priority` | kinds C, critique (agrees on C) | do (1) |
 | the points with one contributor ("reach-up") are visible, and few: 3 of 14 | kinds, critique 5, kind-splitting | name them (1); keep `names/rides` and `user/has` |
 | domain packages should name theme styles, not colours | critique 6, redesign 4 | do for plots; leave the map's scripts |
@@ -153,10 +157,13 @@ the author still finds a path hard to follow, we know which one and can aim at i
   `--points` is four tables, one under each ptkind, reach-ups last.  `calendar/days` is presentation, not a reach-up
   (data pushed up to a view), so there are three reach-ups.  Done.*  Was: in its summary: presentation, pipeline, variant or reach-up (`structure-kinds.md`, part 2),
   and `nch packages --points` groups by it.  The reach-ups stand out as the exceptions they are.
-* **1e. The pgkinds written down** in dev/PACKAGES.md: the table above, the rules of the low pgkinds, the principle of
+* **1e. The pgkinds written down**  *Done differently (the author, 2026-12-06): a package's pgkind is the directory
+  it sits in (`pkg/<pgkind>/<name>/`, checked by the generator; a test checks the claim against what the package does);
+  "component" and "domain type" became one pgkind, activity; `nch packages` shows the pgkind, and `--kind` keeps one.
+  Written down in dev/PACKAGES.md, "Pgkinds and ptkinds".*  Was: in dev/PACKAGES.md: the table above, the rules of the low pgkinds, the principle of
   ownership (the owner writes and presents), and the kinds of point.  `nch packages` shows each package's pgkind, worked
   out from its `Package` where that is enough (no fragments and no command: library or resource; contributes to a view's
-  point: component; defines one: view).  Where it is not enough, say so, and that decides whether a declaration is needed
+  point: activity package; defines one: view).  Where it is not enough, say so, and that decides whether a declaration is needed
   after all.  TODO's "`nch packages --points` is hard to understand" is closed by 1a to 1e, or is rewritten as what is
   still hard.
 
@@ -196,10 +203,10 @@ The alternative is to leave 2b to 2d until a second format is actually wanted, a
 cheaper now, but step 3 adds stages that read readings, and each one would be written in FIT's words.  I recommend doing
 all of 2.
 
-## 3. An activity's values, the components presenting themselves, and the summary's statistics (TODO §1, parts B, C and E)
+## 3. An activity's values, the activity packages presenting themselves, and the summary's statistics (TODO §1, parts B, C and E)
 
 The statistics (B) are the "second value" after which the critique recommends a point (critique 3A), so this is when it
-is made.  It also settles what an activity's own data are, which is what "each component presents its own data" needs.
+is made.  It also settles what an activity's own data are, which is what "each activity package presents its own data" needs.
 
 * **3a. A design note** (`dev/values.md`).  A point `activities/values`: each value has a name, a unit, an SQL expression
   over the activity (or a stored column), and optionally how it is worked out when missing.  `activities` makes its
@@ -213,14 +220,14 @@ is made.  It also settles what an activity's own data are, which is what "each c
     segment detection (across rides) are sketched on paper as the hard cases, to make sure the design does not shut
     them out.  They are not built here.
   * whether `activities/criteria` (a reach-up today) becomes a special case of values.
-  * **how a component names the subject it contributes to** without depending on `activities` (3b).  Not by moving the
+  * **how an activity package names the subject it contributes to** without depending on `activities` (3b).  Not by moving the
     subject's name into the spine, which would put a view's vocabulary in the importer.  Instead, a subject is named by
     a name the registry checks at start, as points are checked by name now.
-* **3b. Each component presents its own data.**  `channels` contributes its 8 plot frames, `altitude` the altitude
+* **3b. Each activity package presents its own data.**  `channels` contributes its 8 plot frames, `altitude` the altitude
   frame, and `ff` the impulse frame and the impulse shade (`activities/plotframes.nim`, `calendarframe.nim`: `ff`'s data,
   drawn by `activities` today).  `activities` keeps what is the activity's own: the subject, the criteria, the list, the
   ride's summary section, the routes and the heat (from the spine's tables), and the breaks.  It stops depending on
-  `channels`, `altitude` and `ff`.  The test of it: a new component (power, say) would add frames without editing `activities`.
+  `channels`, `altitude` and `ff`.  The test of it: a new activity package (power, say) would add frames without editing `activities`.
 * **3c. The `impulse` and `zones` sections** (`ff`), already next in TODO §1.1; then `users --edit --sections NAME...` and
   `--clear-sections`.
 * **3d. The statistics (B)**, as values.
@@ -277,7 +284,7 @@ Left:
 ## Decided (the author, 2026-12-06)
 
 1. **Step 1 first**, as a test of whether the wiring complaint needs more than visibility.
-2. **The pgkinds**: "component" in place of "ingest stage"; `user` is context that any package above the libraries may
+2. **The pgkinds**: "component" (in 1e, merged with "domain type" as **activity**) in place of "ingest stage"; `user` is context that any package above the libraries may
    read (`web`'s case).
 3. **Step 2 in full**, before step 3, so that step 3's values are written against the neutral record.
 4. **Values**: the design note (3a) first, agreed before code; then 3b to 3e, one at a time.

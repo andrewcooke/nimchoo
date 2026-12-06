@@ -22,6 +22,7 @@ type
 
   PackageInfo* = object
     name*: string
+    kind*: PgKind ## its pgkind: the directory it is in
     summary*, doc*: string
       ## what the package is for: its `##` documentation, and the first line of it
     path*: string
@@ -85,6 +86,7 @@ func inventoryOf*(
   for p in packages:
     var info = PackageInfo(
       name: p.name,
+      kind: p.kind,
       summary: p.summary,
       doc: p.doc,
       path: p.path,
@@ -143,13 +145,16 @@ func listOf(items: seq[string]): string =
     items.join(", ")
 
 type PackageFilter* = object
-  ## What narrows the list of packages (`nch packages -U NAME -B NAME -T TABLE`): each given is one more test.
+  ## What narrows the list of packages (`nch packages --kind PGKIND -U NAME -B NAME --table TABLE`): each given is one more test.
+  kind*: Option[PgKind] ## of this pgkind
   uses*: Option[string] ## that use this package (it is in their `depends`)
   usedBy*: Option[string] ## that this package uses (they are in its `depends`)
   table*: Option[string] ## that own this table or may read it
 
 func keeps*(inv: Inventory, f: PackageFilter, p: PackageInfo): bool =
   ## Whether the package passes every test of the filter.  The names are those of a package and a table (checked before).
+  if f.kind.isSome and p.kind != f.kind.get:
+    return false
   if f.uses.isSome and not p.depends.hasName(f.uses.get):
     return false
   if f.usedBy.isSome:
@@ -244,7 +249,7 @@ func docLine(text: string, state: var DocState): Line =
 
 func summaryLines*(inv: Inventory, room: Room, filter = PackageFilter()): seq[Line] =
   ## One line for each package, those that use fewest first and, of those, the most used first (the more fundamental
-  ## first): how many packages it uses and is used by (`U/B`, explained under the table), and what it is for, then what it provides (commands, in `code`; the extension points it defines; those it contributes to).  Only those
+  ## first): its pgkind, how many packages it uses and is used by (`U/B`, explained under the table), and what it is for, then what it provides (commands, in `code`; the extension points it defines; those it contributes to).  Only those
   ## the filter keeps.  As styled lines.
   var order = inv.packages.filterIt(inv.keeps(filter, it))
   order.sort(
@@ -280,8 +285,13 @@ func summaryLines*(inv: Inventory, room: Room, filter = PackageFilter()): seq[Li
       what.add ~"  Contributes to "
       what.add namedList(adds, styleName"code")
       what.add span(".")
-    rows.add @[pkg(p.name), ~"{p.depends.len}/{p.dependents.len}", what]
-  result = ruled(@["package", "U/B", "meaning"], rows, room, right = {1})
+    rows.add @[
+      pkg(p.name),
+      plain(pgKinds[p.kind].name),
+      ~"{p.depends.len}/{p.dependents.len}",
+      what,
+    ]
+  result = ruled(@["package", "kind", "U/B", "meaning"], rows, room, right = {2})
   result.add ~"" # empty line
   for l in wrap("U/B: how many packages the package uses / is used by.", room.columns):
     result.add plain(l)
@@ -339,6 +349,7 @@ func detailLines*(inv: Inventory, name: string, room: Room): seq[Line] =
     for l in rst(p.doc, room.columns).split('\n'):
       result.add docLine(l, state)
     result.add ~""
+  fields.add field("kind", ~"<em {pgKinds[p.kind].name}>: {pgKinds[p.kind].what}")
   fields.add field("source", ~"<file {p.path}>")
   fields.add field("depends on", pkgList(p.depends))
   fields.add field("used by", pkgList(p.dependents))

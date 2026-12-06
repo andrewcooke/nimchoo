@@ -38,28 +38,26 @@ its disposal.  The checks catch mistakes; they do not contain a hostile package.
 ```
 src/nimchoo/
   core/                      the framework (not a package; has no package.nim)
-  packages/
-    text/                    a directory with no package.nim only groups
+  pkg/
+    library/                 a pgkind: the directory of the packages of that kind (dev/review-6/plan.md, 2026-12-06)
       fold/                  a package, called "fold"
         package.nim
         fold.nim             implementation files: internal, whatever they are called
-      other/
+    resource/
+      db/
         package.nim
-        xyz.nim
-    db/
-      package.nim
-      001-schema.sql
-      pqr.nim
-    spatial/
-      climbs/  (package.nim, 001-schema.sql, foo.nim)
-      sectors/ (package.nim, 001-schema.sql, bar.nim)
+        001-schema.sql
+        store.nim
+    activity/
+      climbs/  (package.nim, 001-schema.sql, detect.nim, ...)
 ```
 
-1. **A package is a directory that contains `package.nim`.**  Its **name is the name of that directory** (not the
-   path), and it is unique among all packages (compared as Nim compares names: ignoring underscores and case except that of the first letter).  Directories
-   above it only group; moving a package to another group changes nothing but import paths.
+1. **A package is a directory that contains `package.nim`, directly under the directory of its pgkind**
+   (`pkg/<pgkind>/<name>/`; the registry generator refuses one anywhere else, and says where to put it).  Its **name is
+   the name of its directory** (not the path), and it is unique among all packages (compared as Nim compares names:
+   ignoring underscores and case except that of the first letter).  The pgkind directories hold nothing but packages.
 2. **No nesting**: a package directory contains no other `package.nim` anywhere below it.  It may have
-   implementation subdirectories.  A grouping directory holds no code.
+   implementation subdirectories.  A pgkind directory holds no code.
 3. **A package may contain** SQL files (`NNN-description.sql`) and implementation files.
 4. **Imports** (checked by a test, which reads every `import` line): a file imports only from its own package, from
    `core`, from standard libraries and third-party libraries, and from the files of packages listed in its
@@ -100,6 +98,51 @@ a *new* directory, because Nim does not recompile a module whose files have not 
 generated file **is checked in** (decided 2026-11-09), with a test that makes it again and fails if it differs, so plain
 `nim c` works on a fresh clone and a stale registry cannot go unnoticed.  It replaced the dispatcher's table of
 commands and the usage list; It also holds `allFragments`, `allAccess` and `extensions` (what the packages contribute to each other).  `modules.nim` is gone.
+
+## Pgkinds and ptkinds (2026-12-06)
+
+What a package is, and what an extension point is for, each a word of its own because "kind" alone already means too
+much (a channel's, a warning's, a segment's).  The names and one-line descriptions are written once, in
+`core/kinds.nim`; `nch packages` shows a package's pgkind (`--kind PGKIND` keeps one) and `nch packages --points` the
+points under their ptkinds.  The reasoning is in `dev/review-6/` (`structure-kinds.md`, `kind-splitting.md` and its
+review, `plan.md`).
+
+**pgkind**, a package's kind, is the directory it sits in, the lowest first:
+
+| pgkind | what it is | packages (2026-12-06) |
+|---|---|---|
+| **library** | code with no tables, no command and no state of its own | `args`, `fold`, `geo`, `ui`, `zip`, ... |
+| **resource** | owns one place outside the data: the database file, the cache, the log, the network, the server | `db`, `cache`, `log`, `download`, `bundle`, `themes`, `web` |
+| **format** | knows a file's layout, and reads it into the program's own terms | `fit` |
+| **spine** | owns what everything else refers to: the user, the activity and its raw data, the selection; runs the import | `user`, `importer`, `selection` |
+| **reference** | tables not made from rides: loaded or made by hand, and looked up | `names` |
+| **registry** | holds an open list that the views and the activity packages share | `subject` |
+| **activity** | owns an aspect of an activity in its own tables, or manages activities or a type of its own with a plural command; may write at import, and presents to the views | `activities`, `altitude`, `channels`, `climbs`, `ff`, `segments`, `tags` |
+| **view** | draws a subject from what is contributed, knowing no activity package | `calendar`, `map`, `plot`, `summary` |
+
+* **The owner of a table writes it (the access model) and presents it.**  That is why an activity package both writes
+  at import and contributes frames and sections: one principle, not two roles.  The activity itself is the spine's
+  (`importer` owns `activity`); the activity packages hang off it.
+* **`user` is context**: who a command is for.  Any package above the libraries may read it (the views and `web` do).
+* **The rules that bite are on the low pgkinds**: a library uses only libraries; a resource uses no data; a view uses
+  no activity, format or reference package (only libraries, resources, `subject` and `user`).  The others may use what
+  is below them, and the graph among them stays a DAG, as the registry checks.  The imports test is to check these
+  (plan step 2f, after the neutral ride removes the last edges that break them).
+* **The directory is a claim, checked** (`tests/core/test_inventory.nim`): a library has no tables, commands or
+  points; a view defines presentation points and owns no tables; an activity package owns tables or has a command.
+
+**ptkind**, an extension point's kind, is declared with the point (`pointDecl(point, ptkPresentation, summary)`):
+
+| ptkind | what it is | defined by (mostly) |
+|---|---|---|
+| **presentation** | data pushed up to a view, which draws it without knowing who made it | views |
+| **pipeline** | work done by other packages while the import writes | the spine |
+| **variant** | an open list, which the package that defines it goes through without knowing its members | registry, resources, activity packages |
+| **reach-up** | a command low down needs something of a package above it: exists only because no command may hide a cycle | low plural commands |
+
+A point's ptkind mostly follows from its definer's pgkind, but not always (`user/has` is the spine's and a reach-up),
+so it is declared.  The reach-ups are the exceptions: three on 2026-12-06 (`activities/criteria`, `names/rides`,
+`user/has`), each a candidate to remove (plan, 4b).
 
 ## Layers: libraries below, commands above
 
@@ -239,15 +282,15 @@ The mechanism stays (CLAUDE.md), per package.  Added:
 
 ## Tests
 
-`tests/` mirrors the packages by name (`tests/<group>/<package>/test_*.nim`; `tests/core/` mirrors `core/`).  **When a
+`tests/` mirrors the packages (`tests/<pgkind>/<package>/test_*.nim`; `tests/core/` mirrors `core/`).  **When a
 package moves, its tests move with it, in the same commit**, and `tests/all.nim` is updated.  Tests never touch the network or the
 real cache.  A package's tests may import its internals.  Running only the tests of one package and of those that
 depend on it becomes possible (the DAG says which) and is worth a nimble task: the suite is 45 seconds.
 
 ## Third parties
 
-A contributor puts `fred/` under `packages/`, and the packages in it are named without the group (so they need
-unique names; the build says when they are not).  A package's tables must be unique too.  The package list is
+A contributor puts each package in the directory of its pgkind, like any other (`pkg/activity/fred/`), so it needs a
+unique name (the build says when it is not).  A package's tables must be unique too.  The package list is
 whatever the registry finds; nothing else needs editing.
 
 ## How it was built (2026-11-09)

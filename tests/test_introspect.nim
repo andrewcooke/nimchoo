@@ -3,7 +3,7 @@
 import support/rooms
 import std/[options, sequtils, strutils, unittest]
 from std/unicode import runeLen
-import nimchoo/core/registry
+import nimchoo/core/[kinds, registry]
 import nimchoo/introspect
 import nimchoo/pkg/library/args/args
 from nimchoo/registry import allAccess, commands, schema
@@ -13,12 +13,14 @@ from nimchoo/registry import allFragments
 suite "nch packages: the command line":
   test "no arguments is the list; a name is the detail":
     check parseArgs(@[]).params.view == vList
-    let f = parseArgs(@["-U", "db", "-B", "climbs", "-T", "effort"]).params
+    let f = parseArgs(@["-U", "db", "-B", "climbs", "--table", "effort"]).params
     check f.view == vList and f.filter.uses == some("db") and
       f.filter.usedBy == some("climbs") and f.filter.table == some("effort")
     check parseArgs(@["-L", "1"]).problem.contains("-L")
-    check parseArgs(@["-T", "effort", "--points"]).problem ==
-      "`-T` does not go with `--points`"
+    check parseArgs(@["--kind", "view"]).params.filter.kind == some(pgkView)
+    check parseArgs(@["--kind", "vew"]).problem.contains("no pgkind is called 'vew'")
+    check parseArgs(@["--table", "effort", "--points"]).problem ==
+      "`--table` does not go with `--points`"
     check parseArgs(@["-U", "db", "climbs"]).problem == "`-U` takes no package"
     let p = parseArgs(@["importer"])
     check p.problem == "" and p.params.view == vDetail and p.params.package == "importer"
