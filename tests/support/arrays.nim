@@ -11,7 +11,7 @@ import nimchoo/pkg/activity/channels/series as channelSeries
 func channelNamed(name: string): Option[ChannelKind] =
   ## The channel stored under this name.
   for ch in ChannelKind:
-    if specs[ch].name == name:
+    if ch.name == name:
       return some(ch)
 
 proc putTrack*(db: DbConn, activityId: int64, coords: seq[Coord]) =
@@ -45,7 +45,7 @@ proc putChannel*(
     "insert into channel_series(activity_id, channel, start_epoch, n_readings, gaps_s, readings) values (?, ?, ?, ?, ?, ?)",
   )
   st.bindInt(1, activityId)
-  st.bindText(2, specs[ch].name)
+  st.bindText(2, ch.name)
   st.bindInt(3, int64(a.start))
   st.bindInt(4, a.count)
   st.bindBlob(5, a.gaps)
@@ -57,7 +57,7 @@ proc putHeart*(db: DbConn, activityId: int64, rows: seq[(UnixTime, int)]) =
   var stored: seq[(UnixTime, int64)]
   for (t, bpm) in rows:
     stored.add (t, int64(bpm))
-  putChannel(db, activityId, chHeartRate, stored)
+  putChannel(db, activityId, rdHeartRate, stored)
 
 proc materialise*(db: DbConn) =
   ## Temporary tables `coords` and `heartrate` (and `channels`, every channel) with the rows the arrays hold, so that a test can ask SQL about them (the program
@@ -94,7 +94,7 @@ proc materialise*(db: DbConn) =
         t = int64(t),
         v = v,
       )
-      if ch == chHeartRate:
+      if ch == rdHeartRate:
         db.execute(
           "insert into temp.heartrate values (:id, :t, :bpm)",
           id = id,

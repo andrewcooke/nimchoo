@@ -159,7 +159,6 @@ proc importPaths*(
       else:
         cached = some(opts.profile())
     cached.get
-  let channels = channelsOf(opts.steps)
   # here, the database says whether a content is in it already (so also what was written earlier in
   # this run); the workers have a list made when they start
   let askDatabase: KnownCheck = proc(digest: string): bool {.closure, raises: [].} =
@@ -179,8 +178,7 @@ proc importPaths*(
     try:
       discard profile() # (the workers load their own copy of this spreadsheet)
       pool = startPool(
-        min(opts.jobs, work.len),
-        Config(profileBytes: profileBytes, channels: channels, known: known),
+        min(opts.jobs, work.len), Config(profileBytes: profileBytes, known: known)
       )
       pooled = pool.started > 0
     except NchError as e:
@@ -261,9 +259,7 @@ proc importPaths*(
       inFlight -= c.size
       feed()
     else:
-      prep = prepareFile(
-        profile, channels, askDatabase, Job(stop: false, index: k, path: c.path)
-      )
+      prep = prepareFile(profile, askDatabase, Job(stop: false, index: k, path: c.path))
     var fileId: Option[ids.FileId]
       # (what the file was imported as, or its content already was)
     var noticed: seq[Warning] # (what the import steps said about the file)

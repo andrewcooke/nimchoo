@@ -13,10 +13,9 @@ proc LLVMFuzzerTestOneInput(
     data: ptr UncheckedArray[byte], len: csize_t
 ): cint {.exportc, cdecl.} =
   let bytes = asBytes(data, len)
-  for channels in [@[], @["heart_rate"]]:
-    var ws: seq[Warning]
-    try:
-      discard readActivities(profile, bytes, ws, channels)
-    except FitError, ImportError:
-      discard
+  var ws: seq[Warning]
+  try:
+    discard readActivities(profile, bytes, ws)
+  except FitError, ImportError:
+    discard
   0

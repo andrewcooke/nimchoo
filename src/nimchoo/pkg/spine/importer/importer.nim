@@ -74,20 +74,13 @@ type Decoded* = object
   activities*: seq[ActivityData]
   routes*: seq[Option[string]]
 
-func channelsOf*(steps: seq[ImportStep]): seq[string] =
-  ## The record fields the import steps want besides the position (see channel.nim), once each.
-  for step in steps:
-    for ch in step.channels:
-      if ch notin result:
-        result.add ch
-
 proc decodeFile*(
-    profile: Profile, data: seq[byte], channels: seq[string], ws: var seq[Warning]
+    profile: Profile, data: seq[byte], ws: var seq[Warning]
 ): Decoded {.raises: [FitError, ImportError].} =
   ## Decode a FIT file into its activities.  Warnings are added to `ws` (also if it then raises
   ## FitError, the file being unreadable, or ImportError, it having no activity).
   timed "decode":
-    result.activities = readActivities(profile, data, ws, channels)
+    result.activities = readActivities(profile, data, ws)
   timed "route: bytes":
     for a in result.activities:
       result.routes.add routeWkb(a)

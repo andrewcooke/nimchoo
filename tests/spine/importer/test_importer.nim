@@ -2,6 +2,7 @@ import std/[options, os, sequtils, tables, unittest]
 import nimchoo/core/[errors, ids]
 import nimchoo/pkg/library/bytes/bytes
 import nimchoo/pkg/library/hashing/hashing
+import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/[statement, store]
@@ -387,7 +388,7 @@ suite "import: the riding and its breaks":
 suite "import: decoding apart from writing":
   test "decodeFile needs no database: activities, their routes as bytes, and the warnings":
     var ws: seq[Warning]
-    let d = decodeFile(p, tiny, @[], ws)
+    let d = decodeFile(p, tiny, ws)
     check d.activities.len == 1 and d.routes.len == 1
     check d.activities[0].coords.len == 3
     check d.routes[0].isSome and d.routes[0].get.len == 9 + 9 + 3 * 16
@@ -396,24 +397,18 @@ suite "import: decoding apart from writing":
 
   test "a real ride: the route has a point for each coordinate":
     var ws: seq[Warning]
-    let d = decodeFile(p, readBytes(ride), @["heart_rate"], ws)
+    let d = decodeFile(p, readBytes(ride), ws)
     check d.activities[0].coords.len == 2099 and
-      d.activities[0].samples["heart_rate"].len == 2099
+      d.activities[0].samples[rdHeartRate].len == 2099
     check d.routes[0].get.len == 9 + 1 * 9 + 2099 * 16 # one stretch
 
   test "a file that cannot be used raises, and the warnings so far are kept":
     var ws: seq[Warning]
     expect FitError:
-      discard decodeFile(p, b(1, 2, 3), @[], ws)
+      discard decodeFile(p, b(1, 2, 3), ws)
     let noSession = fitFile(defn(0, 20, @[(253, 4, uint32T)]) & b(0) & le32(base))
     expect ImportError:
-      discard decodeFile(p, noSession, @[], ws)
-
-  test "channelsOf lists the fields the steps want, once each":
-    let a = ImportStep(channels: @["heart_rate", "cadence"])
-    let c = ImportStep(channels: @["heart_rate", "power"])
-    check channelsOf(@[a, c]) == @["heart_rate", "cadence", "power"]
-    check channelsOf(@[]).len == 0
+      discard decodeFile(p, noSession, ws)
 
   test "knownFile finds a file by its content, only for the user it was imported for":
     let path = tempDb("known")
@@ -439,7 +434,7 @@ suite "import: decoding apart from writing":
     var ws: seq[Warning]
     let viaFile = one.importFile(p, "r.fit", readBytes(ride), ws)
     var ws2: seq[Warning]
-    let d = decodeFile(p, readBytes(ride), @[], ws2)
+    let d = decodeFile(p, readBytes(ride), ws2)
     let viaParts = two.writeDecoded("r.fit", sha256Hex(readBytes(ride)), d, @[])
     check viaParts.outcome == ioImported and viaParts.coords == viaFile.coords and
       viaParts.stretches == viaFile.stretches and

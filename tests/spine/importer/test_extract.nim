@@ -1,6 +1,7 @@
-import std/[options, os, sequtils, strutils, tables, unittest]
+import std/[options, os, sequtils, strutils, unittest]
 import nimchoo/core/errors
 import nimchoo/pkg/library/bytes/bytes
+import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/format/fit/[load, reader, records, time]
@@ -113,7 +114,7 @@ suite "activities: a session cut at a break of more than 12 hours":
     )
     for t in [0, 100, resume, resume + 100]:
       result.coords.add Coord(t: at(t), lon: -90.0, lat: -45.0)
-      result.samples.mgetOrPut("distance", @[]).add Sample(t: at(t), v: float(t))
+      result.samples[rdDistance].add Sample(t: at(t), v: float(t))
 
   test "the parts: their times, positions, samples and breaks; the long break in neither":
     let p = parts(activity(splitS + 1))
@@ -122,7 +123,7 @@ suite "activities: a session cut at a break of more than 12 hours":
     check (p[0].startT, p[0].endT, p[0].riding.endT) == (at(0), at(100), at(100))
     check (p[1].startT, p[1].riding.startT) == (at(splitS + 101), at(splitS + 101))
     check p[0].coords.len == 2 and p[1].coords.len == 2
-    check p[0].samples["distance"].len == 2 and p[1].samples["distance"].len == 2
+    check p[0].samples[rdDistance].len == 2 and p[1].samples[rdDistance].len == 2
     check p[0].breaks.mapIt(it.startT) == @[at(40)]
     check p[1].breaks.mapIt(it.startT) == @[at(splitS + 141)]
   test "a break of 12 hours exactly, or less, cuts nothing":

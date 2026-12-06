@@ -36,7 +36,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 const package* = Package(
   depends: @[
     "args", "bytes", "db", "download", "fit", "geo", "hashing", "names", "profiling",
-    "time", "ui", "user", "warnings",
+    "readings", "time", "ui", "user", "warnings",
   ],
   fragments: @[
     # file, activity, track (the positions as arrays), ride_break, route, seen_file, route_cell (the cells of the grid

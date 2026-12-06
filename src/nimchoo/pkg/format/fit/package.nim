@@ -9,7 +9,8 @@ import ../../../core/manifest
 import ./command
 
 const package* = Package(
-  depends: @["args", "bundle", "bytes", "lookup", "time", "warnings", "xlsx"],
+  depends:
+    @["args", "bundle", "bytes", "lookup", "readings", "time", "warnings", "xlsx"],
   fragments: @[],
   commands: @[
     CommandDecl(

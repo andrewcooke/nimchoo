@@ -18,12 +18,12 @@ proc readStored*(
 ): seq[(UnixTime, int64)] {.raises: [StoreError].} =
   ## (time, stored value) in time order (none if the activity does not have the channel).
   let head =
-    db.query(tuple[start, n: int64], headSql, activityId = id, channel = specs[ch].name)
+    db.query(tuple[start, n: int64], headSql, activityId = id, channel = ch.name)
   if head.len == 0:
     return
   let arrays = prepareStmt(db, arraysSql)
   arrays.bindInt(1, id)
-  arrays.bindText(2, specs[ch].name)
+  arrays.bindText(2, ch.name)
   if not arrays.nextRow():
     return
   unpack(

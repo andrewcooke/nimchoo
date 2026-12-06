@@ -49,13 +49,13 @@ suite "activity: the frames of one activity":
     check breakAt(@[], breaks).len == 0
 
   test "the speed is drawn in km/h and the distance in km; the others in their own units":
-    check shownAs(chSpeed) == ("km/h", 3.6)
-    check shownAs(chDistance) == ("km", 0.001)
-    check shownAs(chHeartRate) == ("bpm", 1.0)
+    check shownAs(rdSpeed) == ("km/h", 3.6)
+    check shownAs(rdDistance) == ("km", 0.001)
+    check shownAs(rdHeartRate) == ("bpm", 1.0)
 
   test "a frame's name is the channel's as one word":
-    check frameName(chHeartRate) == "heartrate"
-    check frameName(chDistance) == "distance"
+    check frameName(rdHeartRate) == "heartrate"
+    check frameName(rdDistance) == "distance"
 
 suite "activity: cadence, and a run's steps":
   test "a ride's cadence is in rpm and it has no steps; a run's is drawn only as steps, twice as many":
@@ -140,7 +140,7 @@ suite "activity: the zeros of a cadence":
     var rows: seq[(UnixTime, int64)]
     for i, v in rpm:
       rows.add (UnixTime(1000 + i), int64(v))
-    s.db.putChannel(1, chCadence, rows)
+    s.db.putChannel(1, rdCadence, rows)
     var cadence: PlotFrame
     for f in extensions.get(plotFramePoint):
       if f.subject == "activity" and f.name == "cadence":

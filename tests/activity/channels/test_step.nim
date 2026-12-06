@@ -1,4 +1,4 @@
-import std/[options, os, random, sets, tables, unittest]
+import std/[options, os, random, unittest]
 import nimchoo/core/[errors, ids]
 import nimchoo/pkg/library/bytes/bytes
 import nimchoo/pkg/library/time/time
@@ -43,61 +43,49 @@ let hand = fitFile(
     le32(base + 3) & le32(base) & b(2)
 )
 
-func samples(field: string, values: seq[(int, float)]): Samples =
+func samples(rd: Reading, values: seq[(int, float)]): Samples =
   for (t, v) in values:
-    result.mgetOrPut(field, @[]).add Sample(t: UnixTime(t), v: v)
+    result[rd].add Sample(t: UnixTime(t), v: v)
 
 suite "channels: the list":
-  test "each channel's name is its own, it has fields, and its readings fit its packing":
-    var names: HashSet[string]
+  test "each channel's readings fit its packing":
     for ch in ChannelKind:
       let s = specs[ch]
-      checkpoint s.name
-      check s.name notin names and s.fields.len > 0 and s.step > 0
-      names.incl s.name
+      checkpoint ch.name
+      check s.step > 0
       check s.lowest <= s.highest
       check s.lowest in s.packing.range and s.highest in s.packing.range
-
-  test "the import step asks for every field of every channel, once each":
-    var all: seq[string]
-    for ch in ChannelKind:
-      for f in specs[ch].fields:
-        if f notin all:
-          all.add f
-    check channelsStep.channels == all
 
 suite "channels: the readings of an activity":
   test "heart rate: rounded, in order; outside 1 to 254 is no heart rate, and is counted":
     let ss =
-      samples("heart_rate", @[(1, 60.0), (2, 0.0), (3, 61.6), (4, 300.0), (5, 254.0)])
-    let r = readings(ss, chHeartRate)
+      samples(rdHeartRate, @[(1, 60.0), (2, 0.0), (3, 61.6), (4, 300.0), (5, 254.0)])
+    let r = readings(ss, rdHeartRate)
     check r.rows ==
       @[(UnixTime(1), 60'i64), (UnixTime(3), 62'i64), (UnixTime(5), 254'i64)]
     check r.dropped == 2
-    check readings(Samples(), chHeartRate).rows.len == 0
+    check readings(default(Samples), rdHeartRate).rows.len == 0
 
-  test "speed: stored in its steps (mm/s); the first field a second has wins, the other fills in":
-    var ss = samples("enhanced_speed", @[(1, 5.0), (3, 7.25)])
-    for x in samples("speed", @[(1, 99.0), (2, 6.5)])["speed"]:
-      ss.mgetOrPut("speed", @[]).add x
-    let r = readings(ss, chSpeed)
+  test "speed: stored in its steps (mm/s)":
+    let ss = samples(rdSpeed, @[(1, 5.0), (2, 6.5), (3, 7.25)])
+    let r = readings(ss, rdSpeed)
     check r.rows ==
       @[(UnixTime(1), 5000'i64), (UnixTime(2), 6500'i64), (UnixTime(3), 7250'i64)]
     check r.dropped == 0
-    check value(chSpeed, 7250) == 7.25
+    check value(rdSpeed, 7250) == 7.25
 
   test "a value that is no number, or past the stored range, is dropped and counted":
-    let ss = samples("temperature", @[(1, -5.0), (2, NaN), (3, 101.0), (4, 30.0)])
-    let r = readings(ss, chTemperature)
+    let ss = samples(rdTemperature, @[(1, -5.0), (2, NaN), (3, 101.0), (4, 30.0)])
+    let r = readings(ss, rdTemperature)
     check r.rows == @[(UnixTime(1), -5'i64), (UnixTime(4), 30'i64)]
     check r.dropped == 2
-    check readings(samples("cadence", @[(1, 0.0)]), chCadence).rows.len == 1
+    check readings(samples(rdCadence, @[(1, 0.0)]), rdCadence).rows.len == 1
       # (a cadence of zero is a reading)
 
   test "every packing gives back what it was given, at both ends of the readings":
     for ch in ChannelKind:
       let s = specs[ch]
-      checkpoint s.name
+      checkpoint ch.name
       let rows =
         @[(UnixTime(10), s.lowest), (UnixTime(11), s.highest), (UnixTime(70), s.lowest)]
       let packed = pack(ch, rows)
@@ -110,32 +98,32 @@ suite "channels: the readings of an activity":
       let t = UnixTime(1000 + i + i div 10) # (a second missing every ten)
       hr.add (t, 120'i64)
       dist.add (t, int64(i) * 700) # 7 m a second
-    check pack(chHeartRate, hr).gaps.len == 3600
-    check pack(chHeartRate, hr).values.len == 3600
-    check pack(chDistance, dist).values.len == 2 * 3599 + 1
-    check unpack(chDistance, pack(chDistance, dist)) == dist
+    check pack(rdHeartRate, hr).gaps.len == 3600
+    check pack(rdHeartRate, hr).values.len == 3600
+    check pack(rdDistance, dist).values.len == 2 * 3599 + 1
+    check unpack(rdDistance, pack(rdDistance, dist)) == dist
 
   test "a distance that goes back is kept as it was":
     let rows =
       @[(UnixTime(1), 500'i64), (UnixTime(2), 499'i64), (UnixTime(3), 1200'i64)]
-    check unpack(chDistance, pack(chDistance, rows)) == rows
+    check unpack(rdDistance, pack(rdDistance, rows)) == rows
 
   test "arrays that do not hold what the count says, or hold what is no reading, are a StoreError":
-    var packed = pack(chPower, @[(UnixTime(1), 100'i64)])
+    var packed = pack(rdPower, @[(UnixTime(1), 100'i64)])
     packed.count = 2
     expect StoreError:
-      discard unpack(chPower, packed)
+      discard unpack(rdPower, packed)
     packed.count = 0 # (bytes left over)
     expect StoreError:
-      discard unpack(chPower, packed)
-    var hr = pack(chHeartRate, @[(UnixTime(1), 100'i64)])
+      discard unpack(rdPower, packed)
+    var hr = pack(rdHeartRate, @[(UnixTime(1), 100'i64)])
     hr.values = "\x00" # (a heart rate of 0)
     expect StoreError:
-      discard unpack(chHeartRate, hr)
-    var d = pack(chDistance, @[(UnixTime(1), 100'i64)])
+      discard unpack(rdHeartRate, hr)
+    var d = pack(rdDistance, @[(UnixTime(1), 100'i64)])
     d.values = "\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\x7F" # (a change too large to be one)
     expect StoreError:
-      discard unpack(chDistance, d)
+      discard unpack(rdDistance, d)
 
   test "random bytes never get past a StoreError":
     var r = initRand(11)
@@ -200,7 +188,7 @@ suite "channels: import":
     check s.db.scalar(int, "select count(*) from channel_series") ==
       ChannelKind.high.ord + 1
     let id = ActivityId(s.db.scalar(int64, "select id from activity"))
-    let d = readChannel(s.db, id, chDistance)
+    let d = readChannel(s.db, id, rdDistance)
     check d.len > 0 and d[^1][1] > 1000.0 # metres, not centimetres
     for i in 1 ..< d.len:
       check d[i][1] >= d[i - 1][1] # the distance never goes back
@@ -218,11 +206,11 @@ suite "channels: import":
     s.db.materialise()
     let rows =
       s.db.query(tuple[t, bpm: int64], "select t, bpm from heartrate order by t")
-    let decoded = readStored(s.db, id, chHeartRate)
+    let decoded = readStored(s.db, id, rdHeartRate)
     check decoded.len == rows.len and rows.len == 2099
     for i in 0 ..< rows.len:
       check int64(decoded[i][0]) == rows[i].t and decoded[i][1] == rows[i].bpm
-    check readStored(s.db, id, chPower).len == 0 # (a channel it does not have)
+    check readStored(s.db, id, rdPower).len == 0 # (a channel it does not have)
 
   test "without the step nothing is written; the table is empty":
     let s = openDb("nostep")

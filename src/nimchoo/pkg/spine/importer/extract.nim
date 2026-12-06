@@ -25,14 +25,15 @@
 ## * a session is cut at each break longer than `splitS` (the device off for a day and more): each part is an activity
 ##   (`parts`), with the session's number and its own.
 
-import std/[algorithm, math, options, sequtils, strformat, strutils, tables]
+import std/[algorithm, math, options, sequtils, strformat, strutils]
 import ../../../core/errors
 import ../../library/geo/geo
 import ../../library/profiling/profiling
+import ../../library/readings/readings
 import ../../library/time/time
 import ../../library/ui/units
 import ../../library/warnings/warnings
-import ../../format/fit/[model, reader, records, time]
+import ../../format/fit/[model, reader, readings, records, time]
 import ./[channel, clean, coord, stretch]
 export coord
 
@@ -70,7 +71,7 @@ type
     distanceM*: Option[float]
       ## the ground covered, ours (`distanceOf`): not the file's total, which covers the whole file
     coords*: seq[Coord] ## in time order, one per second at most
-    samples*: Samples ## the other fields asked for (see `readActivities`), by name
+    samples*: Samples ## the readings (`readActivities`)
     riding*: Span
       ## from the first start of the timer to its last stop (without the timer's empty bits at either end: those
       ## that hold no position, in an activity that has some), covering all coords
@@ -82,23 +83,9 @@ type
     offset: int ## file offset, for warnings
 
   RawSample = object
-    channel: string
+    reading: Reading
     s: Sample
     index: int
-
-func firstNum(r: Record, name: string): Option[float] =
-  ## First value of a numeric field.
-  let f = r.field(name)
-  if f.isSome:
-    case f.get.kind
-    of vkInt:
-      if f.get.ints.len > 0:
-        return some(float(f.get.ints[0]))
-    of vkFloat:
-      if f.get.floats.len > 0:
-        return some(f.get.floats[0])
-    of vkString:
-      discard
 
 func firstInt(r: Record, name: string): Option[int64] =
   let f = r.field(name)
@@ -146,12 +133,8 @@ func coordOf(r: Record, t: UnixTime, index, offset: int): Option[RawCoord] =
   let lon = r.firstInt("position_long")
   if lat.isNone or lon.isNone:
     return
-  var alt = r.firstNum("enhanced_altitude")
-  if alt.isNone:
-    alt = r.firstNum("altitude")
-  var speed = r.firstNum("enhanced_speed")
-  if speed.isNone:
-    speed = r.firstNum("speed")
+  let alt = r.reading(rdAltitude)
+  let speed = r.reading(rdSpeed)
   some(
     RawCoord(
       c: Coord(
@@ -320,14 +303,9 @@ func splitAt(a: ActivityData, b: Break): (ActivityData, ActivityData) =
   second.part = a.part + 1
   first.coords = a.coords.filterIt(it.t < mid)
   second.coords = a.coords.filterIt(it.t >= mid)
-  first.samples.clear()
-  second.samples.clear()
-  for name, list in a.samples:
-    let (before, after) = (list.filterIt(it.t < mid), list.filterIt(it.t >= mid))
-    if before.len > 0:
-      first.samples[name] = before
-    if after.len > 0:
-      second.samples[name] = after
+  for rd, list in a.samples:
+    first.samples[rd] = list.filterIt(it.t < mid)
+    second.samples[rd] = list.filterIt(it.t >= mid)
   first.breaks = a.breaks.filterIt(it.endT <= b.startT)
   second.breaks = a.breaks.filterIt(it.startT >= b.endT)
   (first, second)
@@ -341,9 +319,6 @@ func parts*(a: ActivityData): seq[ActivityData] =
       result.add before
       rest = after
   result.add rest
-
-const distanceField = "distance"
-  ## the `record` field of the ground covered, which the importer always reads (`distanceOf`)
 
 const windingFactor = 1.5
   ## how much longer than the straight line between two positions the road between them may be
@@ -459,35 +434,28 @@ func cleaningWarnings(c: Cleaned, ws: var seq[Warning]) =
       0,
       fmt"{c.splits.len} jumps that did not return: split at second {int64(c.splits[0])} (and later)"
 
-proc uniqueSamples(raw: var seq[RawSample]): Table[string, seq[Sample]] =
-  ## By channel, in time order; of several in one second the last (by appearance) is kept.
+proc uniqueSamples(raw: var seq[RawSample]): Samples =
+  ## By reading, in time order; of several in one second the last (by appearance) is kept.
   ## (The duplicate seconds are already warned about for the coordinates.)
   raw.sort do(a, b: RawSample) -> int:
     result = cmp(a.s.t, b.s.t)
     if result == 0:
       result = cmp(a.index, b.index)
   for x in raw:
-    let list = addr result.mgetOrPut(x.channel, @[])
+    let list = addr result[x.reading]
     if list[].len > 0 and list[][^1].t == x.s.t:
       list[][^1] = x.s
     else:
       list[].add x.s
 
 proc readActivities*(
-    p: Profile, data: sink seq[byte], ws: var seq[Warning], channels: seq[string] = @[]
+    p: Profile, data: sink seq[byte], ws: var seq[Warning]
 ): seq[ActivityData] {.raises: [FitError, ImportError].} =
   ## The activities in a FIT file, in order of start time (`session` is the
   ## position of the session message in the file).  Warnings (the reader's and
   ## ours) are added to `ws`.  Raises FitError if the file cannot be read,
-  ## ImportError if it holds no usable activity.  `channels` are `record` fields
-  ## wanted besides the position: their values go to each activity's `samples`
-  ## (a record that lacks one, or has an invalid value, gives none).  The `distance` field is always read
-  ## (`distanceOf`).
-  let channels =
-    if distanceField in channels:
-      channels
-    else:
-      channels & distanceField
+  ## ImportError if it holds no usable activity.  Every reading goes to each activity's `samples` (a record that lacks
+  ## one, or has an invalid value, gives none).
   var
     r = initReader(p, data)
     sessions: seq[ActivityData]
@@ -518,11 +486,11 @@ proc readActivities*(
               ws.add wkPositionOffEarth,
                 ev.offset,
                 fmt"a position at {c.lat:.1f},{c.lon:.1f} is not on the Earth (dropped)"
-          for name in channels:
-            let v = rec.firstNum(name)
+          for rd in Reading:
+            let v = rec.reading(rd)
             if v.isSome:
               rawSamples.add RawSample(
-                channel: name,
+                reading: rd,
                 s: Sample(t: fitToUnix(rec.timestamp.get), v: v.get),
                 index: count,
               )
@@ -583,7 +551,7 @@ proc readActivities*(
     splits[i] = cleaned.splits
     cleaningWarnings(cleaned, ws)
   # the other fields go to sessions the same way
-  for name, list in uniqueSamples(rawSamples):
+  for rd, list in uniqueSamples(rawSamples):
     var first = 0 # the samples of a session are those before the next one starts
     for k in 0 ..< sessions.len:
       let limit =
@@ -598,7 +566,7 @@ proc readActivities*(
         let kept = list[first ..< after].filterIt(sessions[k].holds(it.t))
         outside[k] += after - first - kept.len
         if kept.len > 0:
-          sessions[k].samples[name] = kept
+          sessions[k].samples[rd] = kept
       first = after
   for k, n in outside:
     if n > 0:
@@ -623,6 +591,5 @@ proc readActivities*(
   for s in sessions:
     for p in s.parts:
       var p = p
-      p.distanceM =
-        distanceOf(p.samples.getOrDefault(distanceField), p.coords, p.stretches, ws)
+      p.distanceM = distanceOf(p.samples[rdDistance], p.coords, p.stretches, ws)
       result.add p

@@ -50,6 +50,7 @@ import
     test_basetype, test_command, test_decode, test_fuzz, test_header, test_load,
     test_load_errors, test_params, test_profilefuzz, test_sdkcsv, test_time, test_tokens,
   ]
+import ./format/fit/test_readings as fitReadingsTest
 import ./library/args/[test_args, test_usage]
 import ./library/atomic/test_atomic
 import ./library/bytes/[test_bytes, test_leb128]
@@ -62,6 +63,7 @@ import ./library/hashing/test_hashing
 import ./library/lookup/test_lookup
 import ./library/near/[test_distance, test_near]
 import ./library/profiling/test_profiling
+import ./library/readings/test_readings as readingsTest
 import ./library/templating/test_templating
 import ./library/time/test_time as timeTest
 import ./library/ui/[test_interval, test_live, test_style, test_units, test_vocabulary]

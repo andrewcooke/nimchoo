@@ -146,9 +146,9 @@ proc arrayViolations(db: DbConn): seq[string] {.raises: [StoreError].} =
   for id in db.query(
     int64,
     "select activity_id from channel_series where channel = :hr order by activity_id",
-    hr = specs[chHeartRate].name,
+    hr = rdHeartRate.name,
   ):
-    for (_, bpm) in readStored(db, ActivityId(id), chHeartRate):
+    for (_, bpm) in readStored(db, ActivityId(id), rdHeartRate):
       if bpm < 1 or bpm > 250:
         badHeart.add $id
         break

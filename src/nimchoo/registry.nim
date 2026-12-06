@@ -33,6 +33,7 @@
 ## * `near <pkg/library/near/package.html>`_ - `--from`, `--near` and `--radius`: where a thing is, for the commands that search by place.
 ## * `plot <pkg/view/plot/package.html>`_ - A subject over time: `nch plot`, the view that draws the series packages contribute (`plot/frames`).
 ## * `profiling <pkg/library/profiling/package.html>`_ - Timers for finding out where a long job spends its time.
+## * `readings <pkg/library/readings/package.html>`_ - What a ride's device measures, named by meaning: heart rate, speed, altitude, ...
 ## * `segments <pkg/activity/segments/package.html>`_ - Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.
 ## * `selection <pkg/spine/selection/package.html>`_ - The selection: the activities that commands work on unless told otherwise.
 ## * `subject <pkg/registry/subject/package.html>`_ - Subjects: what the views are views of (the activities, the climbs).
@@ -72,6 +73,7 @@ import ./pkg/library/hashing/package as pkgHashing
 import ./pkg/library/lookup/package as pkgLookup
 import ./pkg/library/near/package as pkgNear
 import ./pkg/library/profiling/package as pkgProfiling
+import ./pkg/library/readings/package as pkgReadings
 import ./pkg/library/templating/package as pkgTemplating
 import ./pkg/library/time/package as pkgTime
 import ./pkg/library/ui/package as pkgUi
@@ -171,13 +173,14 @@ device's: neither gets it in the type of the ride's.
       doc:
         """The channels of an activity: heart rate, cadence, temperature, power, speed and distance.
 
-An import step (`importer/steps`): for each channel of the list (`kinds.nim`, the one place a channel is described: its
-name, the record fields it is read from, its unit and how it is stored), the values of its fields, one reading per
-second at most, are kept as arrays (`series.nim`), a row of `channel_series` for each activity and channel it has.  A
+An import step (`importer/steps`): for each channel of the list (`kinds.nim`: which readings are kept, and how each is
+stored; its name, title and unit are the reading's, the `readings` package), its readings, one a second at most, are
+kept as arrays (`series.nim`), a row of `channel_series` for each activity and channel it has.  A
 value outside a channel's stored range is dropped, with a warning.  `stored.nim` reads them back (`ff` works the
 training impulse out of the heart rate).  The speed and the distance are the device's (from a wheel, or its own from
 GPS), not worked out from the positions: dev/plot-activity.md says why.  A channel is added by adding it to the list
-(no fragment is needed); a channel that needs handling of its own can be a package of its own, as this one is.""",
+(and to `readings`, and to `fit`'s fields for it; no fragment is needed); a channel that needs handling of its own can
+be a package of its own, as this one is.""",
       path: "src/nimchoo/pkg/activity/channels/",
       kind: pgkActivity,
     ),
@@ -489,6 +492,20 @@ given, a `Spot`; not given is `none`.""",
 Off unless the environment has `NCH_PROFILE`; then each `timed("phase")` adds its time to a table printed at the end.  It
 holds the program's only module-level mutable state, apart from the stop flag of the database's checkpointer.""",
       path: "src/nimchoo/pkg/library/profiling/",
+      kind: pgkLibrary,
+    ),
+    Registered(
+      name: "readings",
+      package: pkgReadings.package,
+      summary:
+        "What a ride's device measures, named by meaning: heart rate, speed, altitude, ...",
+      doc:
+        """What a ride's device measures, named by meaning: heart rate, speed, altitude, ...
+
+The vocabulary that a format's reader, the importer and the packages that store and show readings share, so that none
+of them speaks in one format's terms (FIT's field names are `fit`'s alone).  Each reading says its name, its title
+and its unit; a reader gives values in that unit.  How a reading is stored is not here.""",
+      path: "src/nimchoo/pkg/library/readings/",
       kind: pgkLibrary,
     ),
     Registered(

@@ -1,0 +1,40 @@
+## The readings (the `readings` package) in FIT's words: the fields of a `record` that hold each, the first a record has
+## winning (`enhanced_speed`, which holds more, before `speed`).  The only place that names them; the profile has already
+## scaled each to the reading's unit.
+
+import std/options
+import ../../library/readings/readings
+import ./records
+
+{.push raises: [].}
+
+const readingFields*: array[Reading, seq[string]] = [
+  rdHeartRate: @["heart_rate"],
+  rdCadence: @["cadence"],
+  rdTemperature: @["temperature"],
+  rdPower: @["power"],
+  rdSpeed: @["enhanced_speed", "speed"],
+  rdDistance: @["distance"],
+  rdAltitude: @["enhanced_altitude", "altitude"],
+]
+
+func firstNum*(r: Record, name: string): Option[float] =
+  ## The first value of a numeric field.
+  let f = r.field(name)
+  if f.isSome:
+    case f.get.kind
+    of vkInt:
+      if f.get.ints.len > 0:
+        return some(float(f.get.ints[0]))
+    of vkFloat:
+      if f.get.floats.len > 0:
+        return some(f.get.floats[0])
+    of vkString:
+      discard
+
+func reading*(r: Record, rd: Reading): Option[float] =
+  ## The value of a reading in a record: of the first of its fields that the record has.
+  for name in readingFields[rd]:
+    result = r.firstNum(name)
+    if result.isSome:
+      return

@@ -44,9 +44,7 @@ type
 type KnownCheck* = proc(digest: string): bool {.closure, raises: [].}
   ## Whether a content (its hash) is in the database already.
 
-proc prepareFile*(
-    profile: ProfileSource, channels: seq[string], isKnown: KnownCheck, job: Job
-): Prepared =
+proc prepareFile*(profile: ProfileSource, isKnown: KnownCheck, job: Job): Prepared =
   ## Read, hash and decode the file.  A file whose content `isKnown` is not decoded (and `profile`,
   ## which can be costly to make, is asked for only when a file is decoded).
   doAssert not job.stop
@@ -75,7 +73,7 @@ proc prepareFile*(
     )
   var warnings: seq[Warning]
   try:
-    let decoded = decodeFile(profile(), data, channels, warnings)
+    let decoded = decodeFile(profile(), data, warnings)
     Prepared(
       index: job.index,
       outcome: poDecoded,

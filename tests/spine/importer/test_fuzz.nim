@@ -35,7 +35,7 @@ suite "importer fuzzing":
   proc fuzz(
       paths: seq[string], rounds: int, seed: int64
   ): tuple[stats: string, report: seq[string]] =
-    ## Damage each file `rounds` times; read each result with and without the channels.
+    ## Damage each file `rounds` times, and read each result.
     var originals: seq[seq[byte]]
     for path in paths:
       originals.add readBytes(path)
@@ -46,17 +46,16 @@ suite "importer fuzzing":
       for round in 0 ..< rounds:
         let data = r.mutate(originals[i], originals)
         inc runs
-        for channels in [@[], chstep.channelsStep.channels]:
-          var ws: seq[Warning]
-          try:
-            intoArrays(readActivities(p, data, ws, channels))
-            inc ok
-          except FitError, ImportError:
-            inc rejected
-          except Exception as e: # the point of the test: anything else is a bug
-            let signature = signatureOf(e)
-            if signature notin failures:
-              failures[signature] = saveFailure("import", path, round, data)
+        var ws: seq[Warning]
+        try:
+          intoArrays(readActivities(p, data, ws))
+          inc ok
+        except FitError, ImportError:
+          inc rejected
+        except Exception as e: # the point of the test: anything else is a bug
+          let signature = signatureOf(e)
+          if signature notin failures:
+            failures[signature] = saveFailure("import", path, round, data)
     for sig, saved in failures:
       result.report.add sig & "  (saved: " & saved & ")"
     result.stats =
@@ -88,9 +87,8 @@ suite "importer fuzzing":
     let paths = savedFailures("importer")
     check paths.len >= 1
     for path in paths:
-      for channels in [@[], chstep.channelsStep.channels]:
-        var ws: seq[Warning]
-        try:
-          intoArrays(readActivities(p, readBytes(path), ws, channels))
-        except FitError, ImportError:
-          discard
+      var ws: seq[Warning]
+      try:
+        intoArrays(readActivities(p, readBytes(path), ws))
+      except FitError, ImportError:
+        discard

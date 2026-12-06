@@ -51,5 +51,5 @@ proc write(
       warnings.add wkPathTag, 0, fmt"the path gave no tag: {lt.problem.get}"
   result = db.addTags(activity, tags)
 
-let tagsStep* = ImportStep(label: "tag", labels: "tags", channels: @[], write: write)
+let tagsStep* = ImportStep(label: "tag", labels: "tags", write: write)
   ## The import step of this package (`package.nim` contributes it).

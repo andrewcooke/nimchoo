@@ -45,7 +45,7 @@ func unpack*(
 ): seq[(UnixTime, int64)] {.raises: [StoreError].} =
   ## The readings back.  A StoreError if the arrays do not hold the count of readings the row says, exactly, each a
   ## reading of the channel.
-  let name = specs[ch].name
+  let name = ch.name
   template broken() =
     raiseStore(
       fmt"the {name} arrays of an activity do not hold the readings their count says"

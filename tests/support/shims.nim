@@ -62,9 +62,7 @@ proc importFile*(
   let known = knownFile(s, digest)
   if known.isSome:
     return ImportResult(outcome: ioDuplicate, fileId: known.get)
-  writeDecoded(
-    s, name, digest, decodeFile(p, data, channelsOf(steps), ws), steps, labels
-  )
+  writeDecoded(s, name, digest, decodeFile(p, data, ws), steps, labels)
 
 proc noShow(lines: seq[Line], final: bool) {.raises: [].} =
   discard

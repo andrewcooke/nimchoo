@@ -1,19 +1,17 @@
-## The channels: the fields of a FIT `record` kept for each activity, one list from which the import step, the storage and
-## the readers are all made.  A channel says its name (in the table `channel_series`), the record fields it is read from (the
-## first that a record has wins: `enhanced_speed` before `speed`), its unit, how a value is stored (a whole number of steps
-## of a size: the speed in mm/s, as FIT has it; packed as a byte or two, or as the change from the one before) and which
-## stored values are readings at all (the rest are dropped when they are imported, with a warning).  Pure.
+## The channels: the readings (the `readings` package) kept for each activity, one list from which the import step, the
+## storage and the readers are all made.  A channel says how a value is stored (a whole number of steps of a size: the
+## speed in mm/s; packed as a byte or two, or as the change from the one before) and which stored values are readings at
+## all (the rest are dropped when they are imported, with a warning); its name (in the table `channel_series`), title and
+## unit are the reading's.  Pure.
+
+import ../../library/readings/readings
+export readings
 
 {.push raises: [].}
 
 type
-  ChannelKind* = enum ## A field of the records that is kept.
-    chHeartRate
-    chCadence
-    chTemperature
-    chPower
-    chSpeed
-    chDistance
+  ChannelKind* = range[rdHeartRate .. rdDistance]
+    ## The readings that are kept as channels (the altitude is the importer's, in `track`).
 
   Packing* = enum ## How the values are stored.
     pkU8 ## each an unsigned byte
@@ -24,75 +22,32 @@ type
       ## by a little a reading (the distance: about 2 bytes a reading, where 4 would hold the total)
 
   ChannelSpec* = object
-    name*: string ## in the table and in messages: "heart_rate"
-    title*: string ## what a person reads: "heart rate"
-    fields*: seq[string] ## the record fields, the first a record has wins
-    unit*: string ## of a value: "bpm"
     packing*: Packing
     step*: float ## what one stored unit is, in `unit` (0.001 for the speed: mm/s)
     lowest*, highest*: int64
       ## the stored values that are readings; the others are dropped
 
 const specs*: array[ChannelKind, ChannelSpec] = [
-  chHeartRate: ChannelSpec(
+  rdHeartRate: ChannelSpec(
     # the field is a byte, whose 255 is FIT's "invalid" (the decoder drops it: a strap that has lost contact writes it);
     # zero is not a heart rate either: nothing known gives it a meaning, and none of the author's readings is zero
-    name: "heart_rate",
-    title: "heart rate",
-    fields: @["heart_rate"],
-    unit: "bpm",
     packing: pkU8,
     step: 1.0,
     lowest: 1,
     highest: 254,
   ),
-  chCadence: ChannelSpec(
+  rdCadence: ChannelSpec(
     # (zero is a reading: not pedalling)
-    name: "cadence",
-    title: "cadence",
-    fields: @["cadence"],
-    unit: "rpm",
     packing: pkU8,
     step: 1.0,
     lowest: 0,
     highest: 254,
   ),
-  chTemperature: ChannelSpec(
-    name: "temperature",
-    title: "temperature",
-    fields: @["temperature"],
-    unit: "°C",
-    packing: pkI8,
-    step: 1.0,
-    lowest: -100,
-    highest: 100,
-  ),
-  chPower: ChannelSpec(
-    name: "power",
-    title: "power",
-    fields: @["power"],
-    unit: "W",
-    packing: pkU16,
-    step: 1.0,
-    lowest: 0,
-    highest: 65534,
-  ),
-  chSpeed: ChannelSpec(
-    name: "speed",
-    title: "speed",
-    fields: @["enhanced_speed", "speed"],
-    unit: "m/s",
-    packing: pkU16,
-    step: 0.001,
-    lowest: 0,
-    highest: 65534,
-  ),
-  chDistance: ChannelSpec(
+  rdTemperature: ChannelSpec(packing: pkI8, step: 1.0, lowest: -100, highest: 100),
+  rdPower: ChannelSpec(packing: pkU16, step: 1.0, lowest: 0, highest: 65534),
+  rdSpeed: ChannelSpec(packing: pkU16, step: 0.001, lowest: 0, highest: 65534),
+  rdDistance: ChannelSpec(
     # the device's distance (a wheel's, or its own from GPS: dev/plot-activity.md says why it is preferred)
-    name: "distance",
-    title: "distance",
-    fields: @["distance"],
-    unit: "m",
     packing: pkIncrement,
     step: 0.01,
     lowest: 0,

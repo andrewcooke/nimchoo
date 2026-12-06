@@ -332,7 +332,6 @@ suite "extension points":
   test "the real registry gives the importer its steps: the channels and the tags":
     let steps = generated.extensions.get(importStepPoint)
     check steps.mapIt(it.labels).sorted == @["channel readings", "tags"]
-    check "heart_rate" in steps.filterIt(it.labels == "channel readings")[0].channels
 
 suite "fragments":
   func withFragments(

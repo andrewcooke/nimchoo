@@ -114,12 +114,12 @@ proc makeAltitude(
 func shownAs*(ch: ChannelKind): tuple[unit: string, factor: float] =
   ## How a channel is drawn: the unit, and what its value (in the channel's own unit) is multiplied by to give it.
   case ch
-  of chSpeed:
+  of rdSpeed:
     ("km/h", 3.6)
-  of chDistance:
+  of rdDistance:
     ("km", 0.001)
-  of chHeartRate, chCadence, chTemperature, chPower:
-    (specs[ch].unit, 1.0)
+  of rdHeartRate, rdCadence, rdTemperature, rdPower:
+    (ch.unit, 1.0)
 
 const footSports = ["running", "walking", "hiking"]
   ## the sports on foot, whose cadence is a step counter's (the FIT standard counts one foot's strides a minute)
@@ -148,7 +148,7 @@ proc cadenceOf(
     if line.len > 0 and not line[^1][1].isNaN:
       line.add (t, NaN)
 
-  let recorded = readChannel(st.db, id, chCadence)
+  let recorded = readChannel(st.db, id, rdCadence)
   let shown =
     if onFoot:
       undoubled(recorded)
@@ -204,9 +204,9 @@ proc makeDistance(
     st: Session, id: ActivityId
 ): PlotData {.nimcall, raises: [StoreError].} =
   ## The device's distance, else the distance along the positions (dev/plot-activity.md: the device's is preferred).
-  let factor = shownAs(chDistance).factor
+  let factor = shownAs(rdDistance).factor
   var points: seq[Point]
-  for (t, v) in readChannel(st.db, id, chDistance):
+  for (t, v) in readChannel(st.db, id, rdDistance):
     points.add (int64(t), v * factor)
   if points.len == 0:
     for (t, v) in alongPositions(st, id):
@@ -218,20 +218,20 @@ proc makers(): array[ChannelKind, MakeActivityPlot] =
     # (each its own proc: a {.nimcall.} proc cannot hold the channel)
     result[ch] =
       case ch
-      of chHeartRate:
-        channelMaker(chHeartRate)
-      of chCadence:
+      of rdHeartRate:
+        channelMaker(rdHeartRate)
+      of rdCadence:
         makeCadence
-      of chTemperature:
-        channelMaker(chTemperature)
-      of chPower:
-        channelMaker(chPower)
-      of chSpeed:
-        channelMaker(chSpeed)
-      of chDistance:
+      of rdTemperature:
+        channelMaker(rdTemperature)
+      of rdPower:
+        channelMaker(rdPower)
+      of rdSpeed:
+        channelMaker(rdSpeed)
+      of rdDistance:
         makeDistance
 
-const shownChannels = {chHeartRate} ## drawn unless told otherwise, with the altitude
+const shownChannels = {rdHeartRate} ## drawn unless told otherwise, with the altitude
 
 const breakStyles = block:
   ## How each kind of break is drawn (the author, 2026-11-25): a GPS error a red line; carried orange and manual green,
@@ -274,7 +274,7 @@ proc makeBreaks(
 
 func frameName*(ch: ChannelKind): string =
   ## What the user ticks or types: the channel's name as one word ("heartrate").
-  specs[ch].name.replace("_", "")
+  ch.name.replace("_", "")
 
 proc contributions*(): seq[Contribution] =
   ## The subject, and its frames: the altitude, each channel, then the breaks.
@@ -298,18 +298,17 @@ proc contributions*(): seq[Contribution] =
   )
   let made = makers()
   for ch in ChannelKind:
-    let s = specs[ch]
-    let isDistance = ch == chDistance
+    let isDistance = ch == rdDistance
     result.add contribute(
       plotFramePoint,
       PlotFrame(
         subject: activitySubject.name,
         name: frameName(ch),
         summary:
-          "the " & s.title & " of the activity, as the device recorded it" & (
+          "the " & ch.title & " of the activity, as the device recorded it" & (
             if isDistance:
               " (else along its positions); can be the x axis, and is drawn with several rides only"
-            elif ch == chCadence:
+            elif ch == rdCadence:
               " (not of a run or a walk: see steps)"
             else: ""
           ),
@@ -318,18 +317,18 @@ proc contributions*(): seq[Contribution] =
         tables:
           @["activity", "channel_series", "ride_break"] &
           (if isDistance: @["track"] else: @[]) &
-          (if ch == chCadence: @["activity_tag"] else: @[]),
+          (if ch == rdCadence: @["activity_tag"] else: @[]),
           # (whether it is a run: its sport)
         unit: shownAs(ch).unit,
         mark: mkLine,
-        lines: (if ch == chCadence: zeroLines else: @[]),
+        lines: (if ch == rdCadence: zeroLines else: @[]),
         axis: axActivity,
         makeActivity: made[ch],
         along: isDistance,
         several: isDistance,
       ),
     )
-    if ch == chCadence:
+    if ch == rdCadence:
       result.add contribute(
         plotFramePoint,
         PlotFrame(

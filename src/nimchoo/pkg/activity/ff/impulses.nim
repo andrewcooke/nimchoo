@@ -25,7 +25,7 @@ type Calculated* = object
 proc readings(
     db: DbConn, activityId: ActivityId
 ): seq[(UnixTime, int)] {.raises: [StoreError].} =
-  for (t, bpm) in readStored(db, activityId, chHeartRate):
+  for (t, bpm) in readStored(db, activityId, rdHeartRate):
     result.add (t, int(bpm))
 
 proc stretchesOf(
@@ -80,7 +80,7 @@ proc missing(
         order by a.id""",
     userId = userId,
     modelId = modelId,
-    heartRate = specs[chHeartRate].name,
+    heartRate = rdHeartRate.name,
   )
 
 proc calculateMissing*(

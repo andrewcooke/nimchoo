@@ -17,7 +17,6 @@ import ./[importer, work]
 type
   Config* = object
     profileBytes*: string ## the spreadsheet; each worker loads it
-    channels*: seq[string] ## the record fields the import steps want
     known*: HashSet[string] ## hashes of the contents already in the database
 
   Message = object
@@ -54,7 +53,7 @@ proc worker(id: int) {.thread.} =
       if job.stop:
         break
       var m = Message()
-      m.prepared = prepareFile(source, config.channels, isKnown, job)
+      m.prepared = prepareFile(source, isKnown, job)
       results.send m
     results.send Message(finished: true, phases: takePhases())
 

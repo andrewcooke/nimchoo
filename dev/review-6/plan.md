@@ -178,14 +178,14 @@ program working and the tests passing.
 * **2a. Time to a library** (done 2026-12-06: `time`).  `fit/time` becomes a package of its own.  `activities`, `calendar`, `ff`,
   `climbs`, `segments`, `altitude` and `channels` stop depending on `fit` for it (37 imports in 8 packages, the
   importer's 11 among them).  After it, no view depends on a format.
-* **2b. The readings named by meaning, low down.**  A library package, `readings`: `Reading` (heart rate, cadence,
+* **2b. The readings named by meaning, low down** (done 2026-12-06; position is added in 2c, with its pair type).  A library package, `readings`: `Reading` (heart rate, cadence,
   temperature, power, speed, distance, altitude, position), each with its name, title and unit.  It is below `fit` and the
   importer, so the FIT reader can name what it produces (after 2c).  FIT's field names, the first a record has winning
   (`enhanced_speed` before `speed`, `enhanced_altitude` before `altitude`), are one table in `fit`,
   `array[Reading, seq[string]]`, and nowhere else (today they are in `channels/kinds.nim` and in the importer's
-  `coordOf`).  `Samples` becomes `array[Reading, seq[Sample]]`.  Proposed, to confirm when 2b starts: the reader reads
-  every reading it knows and `ImportStep.channels` goes (the one step that asks for any asks for all, and distance is
-  always read), rather than a `set[Reading]` for each step.
+  `coordOf`).  `Samples` becomes `array[Reading, seq[Sample]]`.  The reader reads every reading it knows and
+  `ImportStep.channels` goes (the one step that asked for any asked for all, and distance was always read), rather than
+  a `set[Reading]` for each step.
 * **2c. One store for every series (decided 2026-12-06).**  A ride's per-second data is a set of series, one for each
   reading, in one table; `track` goes.  Today positions and the device's altitude are the importer's table `track` (raw
   int32s, 14 bytes a reading, 88 MB) and the rest are `channel_series` (gaps and changes in LEB128, about 2 bytes a
