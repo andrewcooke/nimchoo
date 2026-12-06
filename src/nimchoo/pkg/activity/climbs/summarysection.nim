@@ -5,9 +5,9 @@
 
 import std/[algorithm, options, sequtils, sets, times]
 import ../../../core/[errors, extension, ids, line, markup]
+import ../../library/time/time
 import ../../library/ui/interval
 import ../../resource/db/store
-import ../../format/fit/time
 import ../../spine/importer/describe
 import ../../spine/user/session
 import ../../view/summary/[blocks, sections]

@@ -1,6 +1,6 @@
 import std/[math, options, sequtils, unittest]
 import nimchoo/pkg/library/geo/geo
-import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/spine/importer/extract
 import nimchoo/pkg/activity/altitude/[blend, profile]
 

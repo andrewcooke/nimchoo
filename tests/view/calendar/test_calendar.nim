@@ -1,6 +1,6 @@
 import std/[options, sequtils, strutils, tables, times, unittest]
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/ui/[style, vocabulary]
-import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/view/calendar/calendar
 import ../../support/[styles, zones]
 

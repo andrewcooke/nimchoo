@@ -1,6 +1,6 @@
 import std/[options, unittest]
 import nimchoo/core/[errors, ids]
-import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/activity/altitude/stored
 import ../../support/climbdata
 

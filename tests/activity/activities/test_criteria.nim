@@ -2,9 +2,9 @@ import std/[options, sequtils, strutils, times, unittest]
 from std/unicode import runeLen
 import nimchoo/core/[errors, extension, ids]
 import nimchoo/pkg/library/args/[args, usage]
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/ui/units
 import nimchoo/pkg/resource/db/sqltext
-import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/spine/importer/active
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/activities/[criteria, sorting]

@@ -2,7 +2,7 @@
 ## `extract` and `clean` can both use it).
 
 import std/options
-import ../../format/fit/time
+import ../../library/time/time
 
 {.push raises: [].}
 

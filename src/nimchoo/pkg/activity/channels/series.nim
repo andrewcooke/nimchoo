@@ -6,7 +6,7 @@
 import std/[options, strformat]
 import ../../../core/errors
 import ../../library/bytes/[bytes, leb128]
-import ../../format/fit/time
+import ../../library/time/time
 import ./kinds
 
 {.push raises: [].}

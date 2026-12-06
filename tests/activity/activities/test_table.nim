@@ -1,6 +1,6 @@
 import std/[math, options, sequtils, strutils, times, unicode, unittest]
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/ui/style
-import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/activity/activities/table
 import ../../support/[rooms, styles]
 

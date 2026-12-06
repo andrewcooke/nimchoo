@@ -16,8 +16,8 @@
 import std/[math, options, sequtils, strutils, times]
 import ../../../core/[errors, extension, ids, markup]
 import ../../library/geo/geo
+import ../../library/time/time
 import ../../resource/db/[sqltext, statement]
-import ../../format/fit/time
 import ../../spine/importer/[stretch, track]
 import ../../spine/selection/selection
 import ../../spine/user/session

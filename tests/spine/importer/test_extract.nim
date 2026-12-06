@@ -1,6 +1,7 @@
 import std/[options, os, sequtils, strutils, tables, unittest]
 import nimchoo/core/errors
 import nimchoo/pkg/library/bytes/bytes
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/format/fit/[load, reader, records, time]
 import nimchoo/pkg/spine/importer/[channel, extract, series, stretch]

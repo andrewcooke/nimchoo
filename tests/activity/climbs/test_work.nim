@@ -1,7 +1,7 @@
 import std/[strutils, unittest]
 import nimchoo/core/ids
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[statement, store]
-import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/activity/altitude/stored
 import nimchoo/pkg/activity/climbs/work
 import ../../support/[climbdata, invariants, userdata]

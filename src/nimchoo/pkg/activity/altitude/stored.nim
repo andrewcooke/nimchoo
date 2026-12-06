@@ -6,8 +6,8 @@
 import std/[math, options, strformat]
 import ../../../core/[errors, ids]
 import ../../library/bytes/leb128
+import ../../library/time/time
 import ../../resource/db/[statement, store]
-import ../../format/fit/time
 
 {.push raises: [].}
 

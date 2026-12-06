@@ -1,7 +1,8 @@
 import std/[times, unittest]
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/format/fit/time
 
-suite "time":
+suite "fit: time":
   test "fit epoch":
     check fitToUnix(FitTime(0)) == UnixTime(631065600)
     check fitToTime(FitTime(0)).utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'") ==
@@ -32,6 +33,4 @@ suite "time":
     check not compiles(FitTime(1) < UnixTime(1))
     check not compiles(fitToUnix(UnixTime(1)))
     check not compiles(UnixTime(1) == FitTime(1))
-    check not compiles(UnixTime(1) < 5) # (a plain number is not a time)
-    check UnixTime(10) - UnixTime(4) == 6 # the difference is a number of seconds
     check FitTime(10) + 5 == FitTime(15)

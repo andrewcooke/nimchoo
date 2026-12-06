@@ -5,8 +5,8 @@
 
 import std/[options, sequtils, strformat]
 import ../../../core/[errors, extension]
+import ../../library/time/time
 import ../../resource/db/statement
-import ../../format/fit/time
 import ../../spine/user/session
 import ../../registry/subject/subjects
 import ../ff/impulses

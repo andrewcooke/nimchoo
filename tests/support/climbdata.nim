@@ -4,8 +4,8 @@
 
 import std/[math, options, os, strutils]
 import nimchoo/core/ids
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/spine/importer/[extract, visits]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/altitude/stored

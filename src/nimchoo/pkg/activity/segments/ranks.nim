@@ -6,8 +6,8 @@
 
 import std/[options, tables, times]
 import ../../../core/errors
+import ../../library/time/time
 import ../../resource/db/[sqltext, statement, store]
-import ../../format/fit/time
 import ../../spine/importer/[active, describe]
 import ../../spine/selection/selection
 import ../../spine/user/session

@@ -5,10 +5,10 @@
 import std/[options, sequtils, strformat]
 import ../../../core/[errors, extension, ids, line, markup]
 import ../../library/geo/cells
+import ../../library/time/time
 import ../../library/ui/units
 import ../../resource/bundle/unpack
 import ../../resource/db/statement
-import ../../format/fit/time
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../tags/sport

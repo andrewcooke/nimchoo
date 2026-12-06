@@ -23,8 +23,8 @@
 
 import std/[algorithm, options, sequtils, sets, strformat, strutils, tables, times]
 import ../../../core/markup
+import ../../library/time/time
 import ../../library/ui/[style, vocabulary]
-import ../../format/fit/time
 
 {.push raises: [].}
 

@@ -7,8 +7,8 @@
 
 import std/[options, strutils]
 import ../../../core/[errors, ids]
+import ../../library/time/time
 import ../../resource/db/[statement, store]
-import ../../format/fit/time
 import ./[coord, series, stretch]
 
 {.push raises: [].}

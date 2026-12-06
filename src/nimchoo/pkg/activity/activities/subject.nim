@@ -4,8 +4,8 @@
 
 import std/[options, times]
 import ../../../core/[errors, extension, markup]
+import ../../library/time/time
 import ../../resource/db/[sqltext, statement]
-import ../../format/fit/time
 import ../../spine/importer/[active, describe]
 import ../../spine/selection/selection
 import ../../spine/user/session

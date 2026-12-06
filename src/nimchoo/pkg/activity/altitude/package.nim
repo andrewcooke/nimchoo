@@ -25,7 +25,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[contribute(afterImportPoint, storeNewTerrain)]
 
 const package* = Package(
-  depends: @["bytes", "db", "download", "fit", "geo", "importer", "ui", "user", "zip"],
+  depends: @["bytes", "db", "download", "time", "geo", "importer", "ui", "user", "zip"],
   fragments: @[
     fragment("001-schema.sql")
       # terrain: the height of the ground under each position of a track

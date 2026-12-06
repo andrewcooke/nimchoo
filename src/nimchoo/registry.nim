@@ -40,6 +40,7 @@
 ## * `tags <pkg/activity/tags/package.html>`_ - Tags: small labels on activities ("bike:cotic", "sport:cycling:road"), to choose them by.
 ## * `templating <pkg/library/templating/package.html>`_ - Page templates: text with `{{tags}}` filled in from values.
 ## * `themes <pkg/resource/themes/package.html>`_ - The themes in the cache, and which theme is in force.
+## * `time <pkg/library/time/package.html>`_ - Instants as Unix seconds (`UnixTime`), as the database holds them.
 ## * `ui <pkg/library/ui/package.html>`_ - How the program looks: the rules of everything a person reads, and the helpers that keep them.
 ## * `user <pkg/spine/user/package.html>`_ - The users, and which one a command works for.
 ## * `version <pkg/library/version/package.html>`_ - What `nch --version` says: the version in nimchoo.nimble and the git commit it was built from.
@@ -72,6 +73,7 @@ import ./pkg/library/lookup/package as pkgLookup
 import ./pkg/library/near/package as pkgNear
 import ./pkg/library/profiling/package as pkgProfiling
 import ./pkg/library/templating/package as pkgTemplating
+import ./pkg/library/time/package as pkgTime
 import ./pkg/library/ui/package as pkgUi
 import ./pkg/library/version/package as pkgVersion
 import ./pkg/library/warnings/package as pkgWarnings
@@ -498,6 +500,18 @@ holds the program's only module-level mutable state, apart from the stop flag of
 A subset of Mustache, enough for the pages and small enough to read in one sitting.  A comment must not contain a tag (the
 engine ends a comment at the first closing braces).""",
       path: "src/nimchoo/pkg/library/templating/",
+      kind: pgkLibrary,
+    ),
+    Registered(
+      name: "time",
+      package: pkgTime.package,
+      summary: "Instants as Unix seconds (`UnixTime`), as the database holds them.",
+      doc: """Instants as Unix seconds (`UnixTime`), as the database holds them.
+
+A distinct type, so that the compiler keeps it apart from a plain count of seconds and from a format's own count
+(FIT's seconds since 1989, `fit/time`, which converts to this).  The packages that store or show a time use this, not a
+format's.""",
+      path: "src/nimchoo/pkg/library/time/",
       kind: pgkLibrary,
     ),
     Registered(

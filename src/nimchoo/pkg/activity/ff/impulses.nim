@@ -7,9 +7,9 @@
 
 import std/[options, strformat, tables, times]
 import ../../../core/[errors, line, markup]
+import ../../library/time/time
 import ../../library/ui/units
 import ../../resource/db/[statement, store]
-import ../../format/fit/time
 import ../../spine/importer/track
 import ../../spine/user/[profile, session, zones]
 import ../channels/[kinds, stored]

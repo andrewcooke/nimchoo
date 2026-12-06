@@ -9,9 +9,9 @@
 import std/[algorithm, options, sequtils, tables, times]
 import ../../../core/[errors, markup, ruled]
 import ../../library/lookup/lookup
+import ../../library/time/time
 import ../../library/ui/[interval, style, units, vocabulary]
 import ../../resource/db/[sqltext, statement, store]
-import ../../format/fit/time
 import ../../spine/importer/describe
 import ../../spine/user/session
 import ../segments/[display, ranks, shown]

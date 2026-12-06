@@ -2,9 +2,9 @@
 ## that sums them up.
 
 import ../../../core/[errors, extension, globals, markup]
+import ../../library/time/time
 import ../../library/ui/units
 import ../../resource/db/statement
-import ../../format/fit/time
 import ../../spine/user/session
 import ../../view/calendar/frames
 import ./chosen

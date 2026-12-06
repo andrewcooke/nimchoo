@@ -3,7 +3,7 @@
 import std/[json, options, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/library/geo/cells
-import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/activity/activities/mapfeatures
 
 const line = """{"type":"LineString","coordinates":[[1,2],[3,4]]}"""

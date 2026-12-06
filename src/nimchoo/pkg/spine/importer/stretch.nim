@@ -24,7 +24,7 @@
 ## Pure: the importer measures the gap and asks.
 
 import std/options
-import ../../format/fit/time
+import ../../library/time/time
 
 {.push raises: [].}
 

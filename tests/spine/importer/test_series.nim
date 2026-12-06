@@ -1,6 +1,6 @@
 import std/[options, sequtils, unittest]
 import nimchoo/core/errors
-import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/spine/importer/[coord, series]
 
 proc rides(n: int): seq[Coord] =

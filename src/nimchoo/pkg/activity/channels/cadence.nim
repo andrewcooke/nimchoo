@@ -20,7 +20,7 @@
 ## readings (where pulling away makes the baseline half the cadence).  Pure.
 
 import std/[algorithm, sequtils]
-import ../../format/fit/time
+import ../../library/time/time
 
 {.push raises: [].}
 

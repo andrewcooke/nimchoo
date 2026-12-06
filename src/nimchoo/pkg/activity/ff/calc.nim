@@ -14,7 +14,7 @@
 
 import std/[math, options]
 import ../../../core/ids
-import ../../format/fit/time
+import ../../library/time/time
 import ../../spine/user/zones
 import ../tags/tag
 

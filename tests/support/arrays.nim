@@ -2,8 +2,8 @@
 
 import std/options
 import nimchoo/core/ids
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/spine/importer/[coord, series, track]
 import nimchoo/pkg/activity/channels/[kinds, stored]
 import nimchoo/pkg/activity/channels/series as channelSeries

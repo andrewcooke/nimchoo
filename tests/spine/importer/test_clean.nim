@@ -1,6 +1,6 @@
 import std/[algorithm, options, sequtils, unittest]
 import nimchoo/pkg/library/geo/geo
-import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/spine/importer/[clean, extract]
 import ../../support/paths
 

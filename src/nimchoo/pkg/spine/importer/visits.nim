@@ -3,7 +3,7 @@
 
 import std/options
 import ../../library/geo/cells
-import ../../format/fit/time
+import ../../library/time/time
 import ./extract
 
 {.push raises: [].}

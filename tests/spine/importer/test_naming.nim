@@ -1,8 +1,8 @@
 import std/[strutils, unittest]
 import nimchoo/core/[errors, ids, line]
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/resource/download/[fetch, handle]
-import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/spine/importer/[coord, naming]
 import nimchoo/pkg/reference/names/countries
 import ../../support/[arrays, namesdata, shims]

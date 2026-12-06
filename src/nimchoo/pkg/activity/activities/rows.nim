@@ -3,8 +3,8 @@
 
 import std/[options, strutils]
 import ../../../core/[errors, ids]
+import ../../library/time/time
 import ../../resource/db/[sqltext, statement, store]
-import ../../format/fit/time
 import ../../spine/importer/active
 import ../../spine/selection/selection
 import ../../spine/user/session

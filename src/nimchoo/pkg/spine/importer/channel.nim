@@ -6,9 +6,9 @@
 
 import std/[options, tables]
 import ../../../core/[errors, extension, ids]
+import ../../library/time/time
 import ../../library/warnings/warnings
 import ../../resource/db/statement
-import ../../format/fit/time
 
 {.push raises: [].}
 

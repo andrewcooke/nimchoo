@@ -4,10 +4,10 @@
 
 import std/[algorithm, math, sets, strformat, tables]
 import ../../../core/[errors, ids]
+import ../../library/time/time
 import ../../library/ui/units
 import ../../library/warnings/warnings
 import ../../resource/db/statement
-import ../../format/fit/time
 import ../../spine/importer/channel
 import ./[kinds, series]
 

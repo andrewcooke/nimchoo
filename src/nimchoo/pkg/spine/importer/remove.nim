@@ -6,8 +6,8 @@
 
 import std/algorithm
 import ../../../core/errors
+import ../../library/time/time
 import ../../resource/db/[statement, store]
-import ../../format/fit/time
 import ../user/session
 
 {.push raises: [].}

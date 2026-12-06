@@ -2,6 +2,7 @@ import std/[options, os, sequtils, tables, unittest]
 import nimchoo/core/[errors, ids]
 import nimchoo/pkg/library/bytes/bytes
 import nimchoo/pkg/library/hashing/hashing
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/format/fit/[load, time]

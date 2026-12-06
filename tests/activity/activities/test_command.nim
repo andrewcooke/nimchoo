@@ -1,9 +1,9 @@
 import std/[algorithm, options, os, sequtils, strutils, times, unittest]
 import nimchoo/core/[globals, ids, logfile]
 import nimchoo/pkg/library/args/args
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/[statement, store]
-import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/spine/importer/coord
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/landmarks

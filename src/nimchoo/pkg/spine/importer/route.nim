@@ -7,7 +7,7 @@
 
 import std/options
 import ../../library/bytes/bytes
-import ../../format/fit/time
+import ../../library/time/time
 import ./extract
 
 {.push raises: [].}

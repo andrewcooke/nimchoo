@@ -4,8 +4,8 @@
 
 import std/[json, math, options, strutils]
 import ../../../core/ids
+import ../../library/time/time
 import ../../library/ui/[interval, units]
-import ../../format/fit/time
 import ../activities/mapfeatures
 
 {.push raises: [].}

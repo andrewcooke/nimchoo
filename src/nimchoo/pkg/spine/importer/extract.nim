@@ -29,6 +29,7 @@ import std/[algorithm, math, options, sequtils, strformat, strutils, tables]
 import ../../../core/errors
 import ../../library/geo/geo
 import ../../library/profiling/profiling
+import ../../library/time/time
 import ../../library/ui/units
 import ../../library/warnings/warnings
 import ../../format/fit/[model, reader, records, time]

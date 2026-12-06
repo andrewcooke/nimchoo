@@ -3,8 +3,8 @@
 
 import std/[json, os, sequtils, strutils, unittest]
 import nimchoo/core/[access, extension, globals, line]
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[access, statement]
-import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/spine/importer/coord
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/climbs/mapframes

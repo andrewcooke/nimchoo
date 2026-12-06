@@ -1,9 +1,10 @@
 import std/[options, os, random, sets, tables, unittest]
 import nimchoo/core/[errors, ids]
 import nimchoo/pkg/library/bytes/bytes
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/format/fit/[load, time]
+import nimchoo/pkg/format/fit/load
 import nimchoo/pkg/spine/importer/[channel, importer]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/channels/[kinds, series, step, stored]

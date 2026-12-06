@@ -22,8 +22,8 @@
 import std/[math, options]
 import ../../../core/[errors, ids]
 import ../../library/geo/geo
+import ../../library/time/time
 import ../../resource/db/store
-import ../../format/fit/time
 import ../../spine/importer/[coord, track]
 import ./[profile, stored]
 

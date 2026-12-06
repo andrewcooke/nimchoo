@@ -3,9 +3,9 @@
 
 import std/[os, strutils, unittest]
 import nimchoo/core/[access, extension]
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/[access, statement]
-import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/views
 import nimchoo/pkg/view/calendar/frames

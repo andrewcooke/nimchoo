@@ -12,7 +12,7 @@
 import std/[math, options]
 import ../../../core/errors
 import ../../library/bytes/bytes
-import ../../format/fit/time
+import ../../library/time/time
 import ./coord
 
 {.push raises: [].}

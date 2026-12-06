@@ -11,7 +11,8 @@ When something here is done, delete it (in the same commit).  Design steps are d
 Each step is discussed with the author before it starts; the plan has the detail and the reasons.  The numbers are the
 plan's (step 1 is done).
 
-2. **The neutral ride** (medium).  2a `fit/time` a library of its own; 2b the readings named by meaning, below the
+2. **The neutral ride** (medium).  (2a done: `UnixTime` is the library `time`; `fit/time` keeps FIT's own seconds, and
+   only the importer depends on `fit`.)  2b the readings named by meaning, below the
    importer, FIT's field names on the FIT side; 2c the neutral record of a ride, the sport a neutral name; 2d a reader
    chosen by extension; 2e naming at import contributed by `names` to `importer/after`; 2f the imports test checks the
    rules of the low pgkinds (library, resource, view), and CLAUDE.md says so in a line.

@@ -7,8 +7,8 @@ import ../../library/args/args
 import ../../library/fold/fold
 import ../../library/geo/box
 import ../../library/near/[distance, near]
+import ../../library/time/time
 import ../../resource/db/sqltext
-import ../../format/fit/time
 import ../../spine/importer/active
 import ../../spine/selection/selection
 import ../../registry/subject/[sort, steps]

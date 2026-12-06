@@ -3,9 +3,9 @@
 
 import std/[options, strformat, strutils, times]
 import ../../../core/[errors, extension, line, markup]
+import ../../library/time/time
 import ../../library/ui/[interval, units]
 import ../../resource/db/statement
-import ../../format/fit/time
 import ../../spine/importer/[active, describe]
 import ../../spine/user/session
 import ../../view/summary/sections

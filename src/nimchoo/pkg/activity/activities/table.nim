@@ -13,8 +13,8 @@
 import std/[algorithm, math, options, strformat, strutils, tables, times]
 import ../../../core/[globals, markup, ruled]
 import ../../library/geo/position
+import ../../library/time/time
 import ../../library/ui/[interval, style, units, vocabulary]
-import ../../format/fit/time
 import ../../spine/importer/describe
 export describe, units
 

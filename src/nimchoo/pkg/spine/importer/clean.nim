@@ -22,7 +22,7 @@
 
 import std/[algorithm, math, options]
 import ../../library/geo/geo
-import ../../format/fit/time
+import ../../library/time/time
 import ./coord
 
 {.push raises: [].}

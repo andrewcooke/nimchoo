@@ -1,5 +1,5 @@
 import std/[options, unittest]
-import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/spine/importer/stretch
 
 func auto(seconds: int64, metres: float): Gap =

@@ -1,5 +1,5 @@
 import std/[math, options, unittest]
-import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/spine/user/zones
 import nimchoo/pkg/activity/ff/calc
 import nimchoo/pkg/activity/tags/tag

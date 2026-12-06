@@ -63,6 +63,7 @@ import ./library/lookup/test_lookup
 import ./library/near/[test_distance, test_near]
 import ./library/profiling/test_profiling
 import ./library/templating/test_templating
+import ./library/time/test_time as timeTest
 import ./library/ui/[test_interval, test_live, test_style, test_units, test_vocabulary]
 import ./library/version/test_version
 import ./library/warnings/test_warnings

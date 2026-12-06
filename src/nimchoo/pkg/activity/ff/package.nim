@@ -32,7 +32,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 
 const package* = Package(
   depends: @[
-    "args", "calendar", "channels", "db", "editable", "fit", "fold", "hashing",
+    "args", "calendar", "channels", "db", "editable", "time", "fold", "hashing",
     "importer", "plot", "subject", "tags", "ui", "user",
   ],
   fragments: @[

@@ -11,8 +11,8 @@
 ## Pure.
 
 import std/[options, times]
+import ../../library/time/time
 import ../../library/ui/[interval, units]
-import ../../format/fit/time
 
 {.push raises: [].}
 

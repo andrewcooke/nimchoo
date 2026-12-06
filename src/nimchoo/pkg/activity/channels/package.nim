@@ -16,7 +16,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[contribute(importStepPoint, channelsStep)]
 
 const package* = Package(
-  depends: @["bytes", "db", "fit", "importer", "ui", "warnings"],
+  depends: @["bytes", "db", "time", "importer", "ui", "warnings"],
   fragments: @[
     fragment("001-schema.sql") # channel_series: the readings of each channel as arrays
   ],

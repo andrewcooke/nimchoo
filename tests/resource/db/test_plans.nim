@@ -1,7 +1,7 @@
 import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/ids
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[statement, store]
-import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/spine/importer/[importer, track]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/[countries, lookup, suggest]

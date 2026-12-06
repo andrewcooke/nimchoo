@@ -9,9 +9,9 @@
 import std/[options, sequtils, strformat, tables, times]
 import ../../../core/[errors, extension, globals]
 import ../../library/args/[args, usage]
+import ../../library/time/time
 import ../../library/ui/[style, units]
 import ../../resource/db/store
-import ../../format/fit/time
 import ../../spine/user/session
 import ../../registry/subject/[subjects, views]
 import ./[calendar, frames, params]

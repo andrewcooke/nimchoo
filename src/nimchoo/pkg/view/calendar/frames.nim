@@ -18,8 +18,8 @@
 
 import std/options
 import ../../../core/[errors, extension]
+import ../../library/time/time
 import ../../library/ui/style
-import ../../format/fit/time
 import ../../spine/user/session
 import ../../registry/subject/subjects
 

@@ -2,6 +2,7 @@ import std/[options, os, unittest]
 import nimchoo/core/errors
 import nimchoo/pkg/library/bytes/bytes
 import nimchoo/pkg/library/geo/cells
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/format/fit/[load, time]
