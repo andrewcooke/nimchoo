@@ -1,9 +1,9 @@
 import std/[options, strutils, unittest]
 import nimchoo/core/line
-import nimchoo/pkg/activity/ff/[calc, params]
+import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/editable/editable
 import nimchoo/pkg/registry/subject/[steps, subjects]
-import nimchoo/pkg/library/args/args
+import nimchoo/pkg/activity/ff/[calc, params]
 import nimchoo/pkg/activity/tags/tag
 
 proc action(args: varargs[string]): Action[Model] =

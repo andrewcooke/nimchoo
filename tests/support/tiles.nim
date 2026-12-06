@@ -3,8 +3,8 @@
 
 import std/[options, tables]
 import zippy
-import nimchoo/pkg/activity/altitude/terraintiles
 import nimchoo/pkg/resource/download/[fetch, sources]
+import nimchoo/pkg/activity/altitude/terraintiles
 
 proc tileOf*(height: proc(row, col: int): int): string =
   ## The inflated bytes of a tile whose sample at (row, col) is `height(row, col)` (-32768: a void).

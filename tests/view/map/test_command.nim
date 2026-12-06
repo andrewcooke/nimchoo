@@ -1,15 +1,14 @@
 ## `nch map` with a subject and frames that belong to no package (tests/support/testframes.nim): the map needs nothing of the
 ## packages above it.  The real frames are tested with their providers.
 
-import ../../support/testglobals
 import std/[json, os, strutils, times, unittest]
 import nimchoo/core/globals
 import nimchoo/pkg/resource/cache/cache
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/view/map/command as mapCommand
 import nimchoo/pkg/spine/user/session
-import ../../support/[env, testframes]
-from nimchoo/registry import allFragments, allAccess, newAllAccess
+import nimchoo/pkg/view/map/command as mapCommand
+from nimchoo/registry import allAccess, allFragments, newAllAccess
+import ../../support/[env, testframes, testglobals]
 
 let dir = getTempDir() / "nch-test-map"
 

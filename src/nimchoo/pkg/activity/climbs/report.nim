@@ -3,16 +3,12 @@
 ## gate, stops included.  The formatting is pure.
 
 import std/[options, sequtils, strformat, strutils, tables, unicode]
-import ../../../core/ruled
-import ../../resource/db/statement
-import ../../resource/db/store
-import ../../../core/errors
-import ../../library/ui/style
-import ../../../core/markup
+import ../../../core/[errors, markup, ruled]
+import ../../library/fold/fold
+import ../../library/ui/[style, units]
+import ../../resource/db/[statement, store]
 import ../segments/[display, shown]
 import ./[describe, work]
-import ../../library/fold/fold
-import ../../library/ui/units
 
 {.push raises: [].}
 

@@ -1,12 +1,12 @@
 import std/[json, os, sequtils, strutils, tables, unittest]
-import ../../support/env
+import nimchoo/core/extension
+import nimchoo/pkg/library/templating/templating
 import nimchoo/pkg/resource/bundle/unpack
 import nimchoo/pkg/resource/cache/cache
-import nimchoo/pkg/view/map/[frames, page]
 import nimchoo/pkg/resource/web/[libraries, pages]
-import nimchoo/pkg/library/templating/templating
-import nimchoo/core/extension
+import nimchoo/pkg/view/map/[frames, page]
 from nimchoo/registry import extensions
+import ../../support/env
 
 let libs = parseLibraries(librariesBundle.data).toTable
 

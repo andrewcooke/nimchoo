@@ -1,9 +1,8 @@
 ## libFuzzer target: the FIT reader as `nch fit` uses it, as text and as CSV.
 
 import nimchoo/core/errors
-import nimchoo/pkg/format/fit/command
-import nimchoo/pkg/format/fit/load
 import nimchoo/pkg/library/warnings/warnings
+import nimchoo/pkg/format/fit/[command, load]
 import ./harness
 import ../support/choochoo
 

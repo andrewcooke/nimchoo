@@ -8,12 +8,10 @@
 
 import std/[os, random, strutils, tables, unittest]
 import nimchoo/core/errors
-import nimchoo/pkg/format/fit/command
 import nimchoo/pkg/library/bytes/bytes
-import nimchoo/pkg/format/fit/load
 import nimchoo/pkg/library/warnings/warnings
-import ../../support/[fitmutate, fuzzfiles]
-import ../../support/choochoo
+import nimchoo/pkg/format/fit/[command, load]
+import ../../support/[choochoo, fitmutate, fuzzfiles]
 
 suite "FIT fuzzing":
   let p = loadProfile(sdkProfile)

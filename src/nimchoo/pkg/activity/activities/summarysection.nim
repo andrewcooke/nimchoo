@@ -2,14 +2,13 @@
 ## ended (the headline), then its tags.  The title of the page already says the distance and the active time.
 
 import std/[options, strformat, strutils, times]
-import ../../../core/[errors, extension, line]
-import ../../../core/markup
+import ../../../core/[errors, extension, line, markup]
+import ../../library/ui/[interval, units]
 import ../../resource/db/statement
 import ../../format/fit/time
 import ../../spine/importer/[active, describe]
-import ../../view/summary/sections
-import ../../library/ui/[interval, units]
 import ../../spine/user/session
+import ../../view/summary/sections
 
 {.push raises: [].}
 

@@ -1,7 +1,7 @@
 import std/[strutils, unittest]
+import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/near/near
 import nimchoo/pkg/reference/names/params
-import nimchoo/pkg/library/args/args
 
 suite "landmark: the command line":
   test "no arguments lists":

@@ -7,22 +7,15 @@
 ## Whatever the climbs, all their attempts count, those of the selected rides and the others.
 
 import std/[algorithm, options, sequtils, tables, times]
-import ../../../core/ruled
-import ../../resource/db/[sqltext, statement]
-import ../../resource/db/store
-import ../../../core/errors
+import ../../../core/[errors, markup, ruled]
+import ../../library/lookup/lookup
+import ../../library/ui/[interval, style, units, vocabulary]
+import ../../resource/db/[sqltext, statement, store]
 import ../../format/fit/time
 import ../../spine/importer/describe
-import ../../library/lookup/lookup
-import ../../library/ui/style
-import ../../../core/markup
-import ../../library/ui/units
-import ../../library/ui/vocabulary
+import ../../spine/user/session
 import ../segments/[display, ranks, shown]
 import ./[describe, report]
-import ../../spine/user/session
-
-import ../../library/ui/interval
 
 {.push raises: [].}
 

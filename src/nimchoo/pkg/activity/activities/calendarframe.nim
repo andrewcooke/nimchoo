@@ -7,10 +7,10 @@ import std/[options, sequtils, strformat]
 import ../../../core/[errors, extension]
 import ../../resource/db/statement
 import ../../format/fit/time
-import ../../view/calendar/frames
-import ../ff/impulses
-import ../../registry/subject/subjects
 import ../../spine/user/session
+import ../../registry/subject/subjects
+import ../ff/impulses
+import ../../view/calendar/frames
 import ./[plotframes, rows, sorting, table]
 
 {.push raises: [].}

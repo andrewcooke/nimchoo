@@ -1,14 +1,12 @@
 ## `nch packages` (src/nimchoo/introspect.nim): its command line and its views.
 
-import support/rooms
 import std/[options, sequtils, strutils, unittest]
 from std/unicode import runeLen
 import nimchoo/core/[kinds, registry]
-import nimchoo/introspect
 import nimchoo/pkg/library/args/args
-from nimchoo/registry import allAccess, commands, schema
-import ./support/styles
-from nimchoo/registry import allFragments
+import nimchoo/introspect
+from nimchoo/registry import allAccess, allFragments, commands, schema
+import support/[rooms, styles]
 
 suite "nch packages: the command line":
   test "no arguments is the list; a name is the detail":

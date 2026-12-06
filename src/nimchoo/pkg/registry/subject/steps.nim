@@ -5,8 +5,7 @@
 ## the references between them (`#key#`), so a step is added without counting again.
 
 import std/[sequtils, strformat, strutils]
-import ../../../core/line
-import ../../../core/markup
+import ../../../core/[line, markup]
 import ../../library/args/args
 import ./subjects
 

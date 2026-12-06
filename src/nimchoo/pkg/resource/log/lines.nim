@@ -8,10 +8,8 @@
 ## but match no filter.  Pure: no files, no terminal.
 
 import std/[options, strutils]
-import ../../library/ui/style
-import ../../../core/markup
-import ../../../core/logfile
-import ../../library/ui/vocabulary
+import ../../../core/[logfile, markup]
+import ../../library/ui/[style, vocabulary]
 
 {.push raises: [].}
 

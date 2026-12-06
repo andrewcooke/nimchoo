@@ -4,13 +4,12 @@
 
 import std/[json, options]
 import ../../../core/errors
+import ../../library/near/[distance, near]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/selection/selection
-import ../../reference/names/places
-import ../../library/near/[distance, near]
 import ../../spine/user/session
-import ../../registry/subject/subjects
-import ../../registry/subject/sort
+import ../../reference/names/places
+import ../../registry/subject/[sort, subjects]
 import ./[attempts, params, sorting]
 
 {.push raises: [].}

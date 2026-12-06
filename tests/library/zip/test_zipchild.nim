@@ -1,6 +1,5 @@
 import std/[monotimes, os, strutils, tables, times, unittest]
-import nimchoo/pkg/library/zip/zipbytes
-import nimchoo/pkg/library/zip/zipchild
+import nimchoo/pkg/library/zip/[zipbytes, zipchild]
 import ../../support/zips
 
 const exe = "./build/nch-test" ## the program (built by `nimble test`), run as the child

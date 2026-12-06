@@ -1,11 +1,10 @@
 import std/[options, os, sequtils, times, unittest]
-import nimchoo/core/[ids, line]
+import nimchoo/core/[extension, ids, line]
 import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/segments/[places, ranks]
 import nimchoo/pkg/view/summary/[blocks, sections]
-import nimchoo/pkg/spine/user/session
-import nimchoo/core/extension
-from nimchoo/registry import allFragments, allAccess, extensions
+from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[climbrows, userdata]
 
 let dir = getTempDir() / "nch-test-segments-section"

@@ -1,8 +1,7 @@
 import std/[options, sequtils, unittest]
 import nimchoo/core/errors
 import nimchoo/pkg/format/fit/time
-import nimchoo/pkg/spine/importer/coord
-import nimchoo/pkg/spine/importer/series
+import nimchoo/pkg/spine/importer/[coord, series]
 
 proc rides(n: int): seq[Coord] =
   ## n positions from a simple generator: semicircles anywhere on the Earth, gaps in time, some altitudes.

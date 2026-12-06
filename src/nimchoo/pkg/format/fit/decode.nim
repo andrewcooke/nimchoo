@@ -12,13 +12,10 @@
 ## invariant is a bug and an AssertionDefect, see pkg/library/lookup.)
 
 import std/[options, tables]
-import ../../library/lookup/lookup
-import ./model
-import ../../library/warnings/warnings
-import ./basetype
 import ../../library/bytes/bytes
-import ./records
-import ./tokens
+import ../../library/lookup/lookup
+import ../../library/warnings/warnings
+import ./[basetype, model, records, tokens]
 
 {.push raises: [].}
 

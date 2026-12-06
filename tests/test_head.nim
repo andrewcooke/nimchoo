@@ -2,10 +2,10 @@
 ## codes, and the log of a run.  (F3 of the fifth review: `src/nch.nim` is a main module, so this was untested.)
 
 import std/[os, sequtils, strutils, unittest]
-import ./support/[env, rooms]
 import nimchoo/core/[globals, line, optdoc]
-import nimchoo/head
 import nimchoo/pkg/library/args/args
+import nimchoo/head
+import ./support/[env, rooms]
 
 let dir = getTempDir() / "nch-test-head"
 removeDir(dir)

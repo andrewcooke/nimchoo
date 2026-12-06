@@ -9,8 +9,7 @@
 import std/[monotimes, os, random, strutils, tables, times, unittest]
 import nimchoo/core/errors
 import nimchoo/pkg/format/fit/load
-import ../../support/[fuzzcheck, fuzzfiles, fuzzsamples, xlsxmutate]
-import ../../support/choochoo
+import ../../support/[choochoo, fuzzcheck, fuzzfiles, fuzzsamples, xlsxmutate]
 
 let slowMs = parseInt(getEnv("NCH_FUZZ_SLOW_MS", "10000"))
   ## a profile that takes longer than this to load is a failure (a loop that does not end, say): generous, for the shards run

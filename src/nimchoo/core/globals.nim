@@ -6,8 +6,7 @@
 ## that escapes is a bug and is left to crash with a trace.
 
 import std/[options, strutils]
-import ./[access, extension, fragment, line, markup, theme]
-import ./logfile
+import ./[access, extension, fragment, line, logfile, markup, theme]
 export logfile.Log, logfile.Level, logfile.LogEvent
 
 {.push raises: [].}

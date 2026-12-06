@@ -1,8 +1,7 @@
 ## libFuzzer target: the server's request checks (an address; see tests/support/fuzzcheck.nim for what must hold).
 
 import ./harness
-import ../support/fuzzcheck
-import ../support/webpages
+import ../support/[fuzzcheck, webpages]
 
 let pages = testPages
 

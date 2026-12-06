@@ -2,8 +2,8 @@
 
 import std/[options, strutils]
 import ../../../core/errors
-import ../../library/warnings/warnings
 import ../../library/bytes/bytes
+import ../../library/warnings/warnings
 import ./crc
 
 {.push raises: [].}

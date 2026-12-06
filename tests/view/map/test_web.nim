@@ -2,10 +2,10 @@
 ## on any free port, and asked for things over plain HTTP.  Needs a built ./build/nch-test (the
 ## `test` task builds it); without one these tests are skipped.
 
-import nimchoo/pkg/resource/db/statement
 import std/[httpclient, json, net, os, osproc, streams, strtabs, strutils, unittest]
+import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess, newAllAccess
+from nimchoo/registry import allAccess, allFragments, newAllAccess
 when defined(posix):
   import std/posix
 

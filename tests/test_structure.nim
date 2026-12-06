@@ -1,8 +1,7 @@
 ## Rules about the layout of the source that the compiler does not check.
 
 import std/[os, unittest]
-import ./support/importgraph
-import ./support/sources
+import ./support/[importgraph, sources]
 
 suite "structure":
   test "only nch.nim and a package.nim import a command module":

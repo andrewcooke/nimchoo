@@ -1,20 +1,17 @@
 ## `nch plot` with the real frames (the models' and the activities'), on a ride with heart rate.
 
-import ../../support/testglobals
 import std/[options, os, sequtils, strutils, times, unittest]
-import nimchoo/core/globals
+import nimchoo/core/[access, extension, globals, ids]
 import nimchoo/pkg/resource/cache/cache
-import nimchoo/pkg/resource/db/[access, store]
-import nimchoo/pkg/view/plot/[command as plotCommand, frames]
-import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/resource/db/[access, statement, store]
 import nimchoo/pkg/resource/web/request
-import nimchoo/pkg/view/plot/params
+import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/[subjects, views]
 import nimchoo/pkg/activity/channels/kinds
-import nimchoo/core/[access, extension, ids]
-import nimchoo/pkg/resource/db/statement
-import ../../support/[env, rideworld]
-from nimchoo/registry import allFragments, allAccess, newAllAccess, extensions
+import nimchoo/pkg/view/plot/[frames, params]
+import nimchoo/pkg/view/plot/command as plotCommand
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
+import ../../support/[env, rideworld, testglobals]
 
 proc run(db: string, args: varargs[string]): int =
   plotCommand.run(testGlobals(db), @args)

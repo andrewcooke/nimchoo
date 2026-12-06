@@ -5,9 +5,9 @@
 import std/[os, sequtils, strutils, unittest]
 import nimchoo/core/errors
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/reference/names/[landmarks, places]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess
+import nimchoo/pkg/reference/names/[landmarks, places]
+from nimchoo/registry import allAccess, allFragments
 
 proc fresh(name: string): Session =
   let top = getTempDir() / "nch-test-places" / name

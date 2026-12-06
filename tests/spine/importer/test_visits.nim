@@ -1,18 +1,14 @@
-import ../../support/arrays
-import nimchoo/pkg/spine/importer/series
-import nimchoo/pkg/format/fit/time
 import std/[options, os, unittest]
-import ../../support/shims
 import nimchoo/core/errors
+import nimchoo/pkg/library/bytes/bytes
+import nimchoo/pkg/library/geo/cells
+import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/format/fit/[load, time]
-import nimchoo/pkg/library/geo/cells
-import nimchoo/pkg/spine/importer/[extract, visits]
+import nimchoo/pkg/spine/importer/[extract, series, visits]
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/library/bytes/bytes
-import nimchoo/pkg/library/warnings/warnings
-from nimchoo/registry import allFragments, allAccess
-import ../../support/choochoo
+from nimchoo/registry import allAccess, allFragments
+import ../../support/[arrays, choochoo, shims]
 
 proc at(t: int, lon, lat: float): Coord =
   Coord(t: UnixTime(t), lon: lon, lat: lat, alt: none(float))

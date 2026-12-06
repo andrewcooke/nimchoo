@@ -2,11 +2,10 @@
 ## the options, the parse and the table are made.  Pure.
 
 import std/[options, strformat, strutils]
-import ../../../core/line
+import ../../../core/[line, markup]
 import ../../library/args/args
-import ../../library/ui/units
-import ../../../core/markup
 import ../../library/editable/editable
+import ../../library/ui/units
 import ../../registry/subject/steps
 import ../tags/tag
 import ./[calc, completion]

@@ -3,17 +3,11 @@ import
     atomics, monotimes, nativesockets, net, options, os, sets, strutils, tables, times,
     unittest,
   ]
-import nimchoo/pkg/resource/download/fetch
-import nimchoo/pkg/resource/download/sinks
-import nimchoo/pkg/resource/download/sources
-import nimchoo/pkg/resource/download/spinner
-import nimchoo/core/[line, logfile]
-import nimchoo/pkg/library/ui/live
-import nimchoo/pkg/library/ui/style
 import zippy
-import ../../support/zips
-import ../../support/styles
-import ../../support/patience
+import nimchoo/core/[line, logfile]
+import nimchoo/pkg/library/ui/[live, style]
+import nimchoo/pkg/resource/download/[fetch, sinks, sources, spinner]
+import ../../support/[patience, styles, zips]
 
 type Net = ref object
   ## A made-up network and disk: what the server has, and what was asked of it.

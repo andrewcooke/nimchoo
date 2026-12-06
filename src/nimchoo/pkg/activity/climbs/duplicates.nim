@@ -6,13 +6,10 @@
 ## (`nch climbs --edit NAME --retire`).
 
 import std/[algorithm, math, options, strformat, tables]
-import ../../../core/ruled
-import ../../library/ui/style
-import ../../../core/markup
-import ../../resource/db/statement
+import ../../../core/[errors, markup, ruled]
 import ../../library/lookup/lookup
-import ../../resource/db/store
-import ../../../core/errors
+import ../../library/ui/style
+import ../../resource/db/[statement, store]
 import ../segments/[display, match, overlap, shown]
 import ./[describe, report]
 

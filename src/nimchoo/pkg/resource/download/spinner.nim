@@ -10,10 +10,8 @@
 ## theme before the thread starts, and it makes a small theme of its own from them.
 
 import std/[locks, monotimes, os, times, typedthreads]
-import ../../../core/theme
-import ../../library/ui/live
-import ../../library/ui/[style, units]
-import ../../../core/markup
+import ../../../core/[markup, theme]
+import ../../library/ui/[live, style, units]
 import ./fetch
 
 {.push raises: [].}

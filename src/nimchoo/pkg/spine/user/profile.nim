@@ -1,8 +1,8 @@
 ## The user's profile (`user_profile`, which this package owns): the threshold heart rate and the heart-rate zones.
 
 import std/options
-import ../../resource/db/[statement, store]
 import ../../../core/errors
+import ../../resource/db/[statement, store]
 import ./zones
 
 {.push raises: [].}

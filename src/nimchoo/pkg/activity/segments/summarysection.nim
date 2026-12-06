@@ -6,15 +6,12 @@
 ## `Described.compact`) for a narrow window.
 
 import std/[options, sequtils, sets, times]
-import ../../../core/[errors, extension, ids, line]
-import ../../../core/markup
+import ../../../core/[errors, extension, ids, line, markup]
+import ../../library/ui/[interval, units]
 import ../../resource/db/[sqltext, statement]
-import ../../view/summary/[blocks, sections]
-import ../../library/ui/units
 import ../../spine/user/session
+import ../../view/summary/[blocks, sections]
 import ./[kinds, places, ranks]
-
-import ../../library/ui/interval
 
 {.push raises: [].}
 

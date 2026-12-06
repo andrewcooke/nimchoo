@@ -3,8 +3,7 @@
 
 import std/options
 import ../../../core/logfile
-import ../../library/ui/live
-import ../../library/ui/[style, units]
+import ../../library/ui/[live, style, units]
 import ./[fetch, spinner]
 
 {.push raises: [].}

@@ -3,12 +3,12 @@
 
 import std/options
 import ../../../core/[errors, extension, globals, ids, markup]
-import ../../resource/db/statement
 import ../../library/geo/position
+import ../../resource/db/statement
 import ../../spine/importer/naming
-import ../../reference/names/[activity, rides]
 import ../../spine/selection/selection
 import ../../spine/user/session
+import ../../reference/names/[activity, rides]
 import ./[criteria, rename, request, subject]
 
 {.push raises: [].}

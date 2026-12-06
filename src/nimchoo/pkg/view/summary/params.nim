@@ -3,9 +3,9 @@
 ## to say (`subject/subjects`, `summary/sections`), so the command checks the name, not the parser.
 
 import std/options
+import ../../../core/markup
 import ../../library/args/args
 import ../../registry/subject/[subjects, views]
-import ../../../core/markup
 import ./sections
 
 {.push raises: [].}

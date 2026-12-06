@@ -1,26 +1,18 @@
-import ../../support/climbrows
-import ../../support/testglobals
-import ../../support/rooms
-import ../../support/arrays
-import nimchoo/pkg/spine/importer/coord
-import nimchoo/pkg/format/fit/time
 import std/[algorithm, options, os, sequtils, strutils, times, unittest]
-import nimchoo/core/globals
-import nimchoo/pkg/activity/segments/ordinal
-import nimchoo/pkg/activity/activities/sorting
-import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/resource/db/store
-import nimchoo/pkg/spine/user/session
-import nimchoo/core/ids
-from nimchoo/registry import allFragments, allAccess, newAllAccess, extensions
-import nimchoo/pkg/activity/activities/command as listCommand
-import nimchoo/pkg/reference/names/landmarks
-import nimchoo/pkg/activity/activities/criteria
-import nimchoo/pkg/activity/tags/[step, tag]
+import nimchoo/core/[globals, ids, logfile]
 import nimchoo/pkg/library/args/args
-import nimchoo/core/logfile
 import nimchoo/pkg/library/ui/style
-import ../../support/styles
+import nimchoo/pkg/resource/db/[statement, store]
+import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/spine/importer/coord
+import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/reference/names/landmarks
+import nimchoo/pkg/activity/activities/[criteria, sorting]
+import nimchoo/pkg/activity/activities/command as listCommand
+import nimchoo/pkg/activity/segments/ordinal
+import nimchoo/pkg/activity/tags/[step, tag]
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
+import ../../support/[arrays, climbrows, rooms, styles, testglobals]
 
 let dir = getTempDir() / "nch-test-select"
 

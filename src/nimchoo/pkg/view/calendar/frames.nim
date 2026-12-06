@@ -18,10 +18,10 @@
 
 import std/options
 import ../../../core/[errors, extension]
-import ../../format/fit/time
 import ../../library/ui/style
-import ../../registry/subject/subjects
+import ../../format/fit/time
 import ../../spine/user/session
+import ../../registry/subject/subjects
 
 {.push raises: [].}
 

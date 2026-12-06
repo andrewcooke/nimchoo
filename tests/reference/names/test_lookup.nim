@@ -1,12 +1,9 @@
 import std/[math, strutils, unittest]
-import nimchoo/pkg/resource/db/statement
 import nimchoo/core/errors
-import ../../support/shims
-import nimchoo/pkg/resource/db/store
-import nimchoo/pkg/reference/names/countries
+import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/resource/download/handle
-import nimchoo/pkg/reference/names/lookup
-import ../../support/[namesdata, userdata]
+import nimchoo/pkg/reference/names/[countries, lookup]
+import ../../support/[namesdata, shims, userdata]
 
 proc world(name: string): tuple[names: Names, st: Store, net: Net] =
   let net = Net(chile: @[santiago, sanCristobal, pass, barrio].join("\n") & "\n")

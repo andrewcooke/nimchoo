@@ -1,8 +1,7 @@
 import std/[algorithm, options, sequtils, unittest]
-import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/library/geo/geo
-import nimchoo/pkg/spine/importer/clean
-import nimchoo/pkg/spine/importer/extract
+import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/spine/importer/[clean, extract]
 import ../../support/paths
 
 const t0 = 1_000_000

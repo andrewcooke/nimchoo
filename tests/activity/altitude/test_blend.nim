@@ -1,8 +1,8 @@
 import std/[math, options, sequtils, unittest]
 import nimchoo/core/ids
-import nimchoo/pkg/activity/altitude/[blend, profile, stored]
 import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/spine/importer/[coord, track]
+import nimchoo/pkg/activity/altitude/[blend, profile, stored]
 import ../../support/climbdata
 
 proc stretch(

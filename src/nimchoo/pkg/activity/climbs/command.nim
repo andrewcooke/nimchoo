@@ -4,28 +4,17 @@
 ## import (`imported.nim`) and, for any still lacking, by this command, and kept (see work.nim).  The climbs are shared by all users.
 
 import std/[algorithm, options, strformat, times]
-import ../../../core/[ask, globals]
-import ../../resource/db/store
-import ../../spine/user/session
-import ../../../core/errors
-import ../../../core/logfile
-import ../../library/ui/live
-import ../../library/ui/[style, vocabulary]
+import ../../../core/[ask, errors, globals, line, logfile]
 import ../../library/args/[args, usage]
 import ../../library/near/near
+import ../../library/ui/[live, style, units, vocabulary]
+import ../../resource/db/store
+import ../../spine/user/session
 import ../../registry/subject/[sort, steps]
-import ./params
-import ./attempts
-import ./[chosen, found, sorting]
-import ./duplicates
-import ../segments/edit
-import ./byname
-import ./naming
-import ./report
-import ./work
-import ../../library/ui/units
 import ../altitude/ensure
-import ../../../core/line
+import ../segments/edit
+import
+  ./[attempts, byname, chosen, duplicates, found, naming, params, report, sorting, work]
 
 {.push raises: [].}
 

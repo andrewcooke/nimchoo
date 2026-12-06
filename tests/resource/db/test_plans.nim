@@ -1,21 +1,16 @@
 import std/[options, sequtils, strutils, unittest]
-import nimchoo/pkg/activity/climbs/work
-import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/resource/db/store
-import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/format/fit/time
 import nimchoo/core/ids
-import nimchoo/pkg/spine/importer/importer
-import nimchoo/pkg/spine/importer/track
+import nimchoo/pkg/resource/db/[statement, store]
+import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/spine/importer/[importer, track]
+import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/reference/names/[countries, lookup, suggest]
+import nimchoo/pkg/activity/activities/[criteria, ranges, sorting]
 import nimchoo/pkg/activity/channels/stored
-import nimchoo/pkg/reference/names/suggest
-from nimchoo/registry import allFragments, allAccess, newAllAccess
-import nimchoo/pkg/reference/names/countries
-import nimchoo/pkg/reference/names/lookup
-import nimchoo/pkg/activity/activities/[criteria, sorting]
-import nimchoo/pkg/activity/tags/tag
+import nimchoo/pkg/activity/climbs/work
 import nimchoo/pkg/activity/climbs/criterion as climbsCriterion
-import nimchoo/pkg/activity/activities/ranges
+import nimchoo/pkg/activity/tags/tag
+from nimchoo/registry import allAccess, allFragments, newAllAccess
 
 ## The queries that run for every file, every ride or every cell must find their rows through an index (a primary key,
 ## a unique key, or the spatial index), never by reading a whole table: one that does is correct on a test database and

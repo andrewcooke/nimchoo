@@ -20,10 +20,10 @@
 ## the database.
 
 import std/[math, options]
-import ../../resource/db/store
 import ../../../core/[errors, ids]
-import ../../format/fit/time
 import ../../library/geo/geo
+import ../../resource/db/store
+import ../../format/fit/time
 import ../../spine/importer/[coord, track]
 import ./[profile, stored]
 

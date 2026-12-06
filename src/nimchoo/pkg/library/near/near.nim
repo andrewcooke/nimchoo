@@ -4,9 +4,9 @@
 ## on a field of the command's builder), and turn it into their criteria in `finish`.
 
 import std/[options, strformat, strutils]
+import ../args/args
 import ../geo/position
 import ../ui/units
-import ../args/args
 
 {.push raises: [].}
 

@@ -15,8 +15,8 @@
 
 import std/[options, times]
 import ../../../core/[errors, extension, ids, line]
-import ../../registry/subject/subjects
 import ../../spine/user/session
+import ../../registry/subject/subjects
 
 {.push raises: [].}
 

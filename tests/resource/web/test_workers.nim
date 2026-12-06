@@ -1,6 +1,5 @@
 import std/[asyncdispatch, monotimes, os, strutils, times, unittest]
-import nimchoo/pkg/resource/web/handler
-import nimchoo/pkg/resource/web/workers
+import nimchoo/pkg/resource/web/[handler, workers]
 import ../../support/patience
 
 # (the program run is /bin/sh, and its "arguments" are `-c SCRIPT`: the workers do not care what the program is)

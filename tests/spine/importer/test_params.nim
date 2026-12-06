@@ -1,6 +1,6 @@
 import std/[options, unittest]
-import nimchoo/pkg/spine/importer/params
 import nimchoo/pkg/library/args/args
+import nimchoo/pkg/spine/importer/params
 
 suite "nch import: the command line":
   test "several paths, and the options that go with them":

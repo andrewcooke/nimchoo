@@ -1,8 +1,7 @@
 import std/[options, unittest]
 import db_connector/db_sqlite
-import nimchoo/pkg/resource/db/multirow
-import nimchoo/pkg/resource/db/statement
 import nimchoo/core/errors
+import nimchoo/pkg/resource/db/[multirow, statement]
 
 proc fill(db: DbConn, count: int) =
   ## Insert `count` rows (n, n * 2, a text for the odd ones, NULL for the even) with as few statements as the helper allows.

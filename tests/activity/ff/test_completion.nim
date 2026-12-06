@@ -1,8 +1,8 @@
 ## Completing the names of models (src/nimchoo/pkg/activity/ff/completion.nim).
 
 import std/unittest
-import nimchoo/pkg/activity/ff/completion
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/activity/ff/completion
 import ../../support/completiondb
 
 suite "completing models":

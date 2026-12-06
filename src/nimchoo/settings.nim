@@ -3,15 +3,14 @@
 ## needs the whole registry.
 
 import std/[options, os, sequtils, strformat, strutils]
-import ./core/[access, errors, globals, logfile, ruled]
-import ./pkg/resource/cache/cache
-import ./pkg/resource/db/store
+import ./registry as generated
+import ./core/[access, errors, globals, logfile, markup, ruled]
 import ./pkg/format/fit/default
 import ./pkg/library/ui/[style, units]
-import ./core/markup
-import ./pkg/spine/user/session
 import ./pkg/library/version/version
-import ./registry as generated
+import ./pkg/resource/cache/cache
+import ./pkg/resource/db/store
+import ./pkg/spine/user/session
 
 {.push raises: [].}
 

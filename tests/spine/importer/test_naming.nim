@@ -1,18 +1,11 @@
-import nimchoo/core/ids
-import nimchoo/core/line
-import ../../support/arrays
-import nimchoo/pkg/spine/importer/coord
-import nimchoo/pkg/format/fit/time
-import nimchoo/pkg/resource/db/statement
 import std/[strutils, unittest]
-import ../../support/shims
-import nimchoo/pkg/resource/db/store
-import nimchoo/pkg/resource/download/fetch
-import nimchoo/core/errors
-import nimchoo/pkg/spine/importer/naming
+import nimchoo/core/[errors, ids, line]
+import nimchoo/pkg/resource/db/[statement, store]
+import nimchoo/pkg/resource/download/[fetch, handle]
+import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/spine/importer/[coord, naming]
 import nimchoo/pkg/reference/names/countries
-import nimchoo/pkg/resource/download/handle
-import ../../support/namesdata
+import ../../support/[arrays, namesdata, shims]
 
 const home = (-70.65, -33.46) # Santiago
 const barnechea = (-70.52, -33.35) # Lo Barnechea, about 18 km away

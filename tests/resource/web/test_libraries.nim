@@ -1,6 +1,6 @@
 import std/[strutils, tables, unittest]
-import nimchoo/pkg/resource/web/libraries
 import nimchoo/pkg/library/templating/templating
+import nimchoo/pkg/resource/web/libraries
 
 suite "libraries: the file of CDN libraries":
   test "name = value lines; comments, blank lines and lines that are not that are left out":

@@ -1,9 +1,8 @@
 import std/[options, sequtils, strutils, tables, times, unittest]
+import nimchoo/pkg/library/ui/[style, vocabulary]
 import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/view/calendar/calendar
-import nimchoo/pkg/library/ui/[style, vocabulary]
-import ../../support/zones
-import ../../support/styles
+import ../../support/[styles, zones]
 
 proc at(y: int, m: Month, d: int, h = 12, min = 0): int64 =
   dateTime(y, m, d, h, min, 0, 0, utc()).toTime.toUnix

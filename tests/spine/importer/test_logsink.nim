@@ -1,13 +1,9 @@
-import ../../support/testglobals
 import std/[os, sequtils, strutils, unittest]
-import nimchoo/pkg/spine/importer/logsink
-import nimchoo/pkg/spine/importer/events
-import nimchoo/pkg/spine/importer/failure
-import nimchoo/pkg/spine/importer/command as importCommand
-import nimchoo/core/globals
-import nimchoo/core/logfile
+import nimchoo/core/[globals, logfile]
 import nimchoo/pkg/library/warnings/warnings
-import ../../support/fitbuilder
+import nimchoo/pkg/spine/importer/[events, failure, logsink]
+import nimchoo/pkg/spine/importer/command as importCommand
+import ../../support/[fitbuilder, testglobals]
 
 proc importCmd(g: Globals, args: seq[string]): int =
   ## `nch import ARGS`

@@ -1,14 +1,13 @@
 ## Helpers for tests that delete a user's data: fill a user with one of everything, count rows,
 ## make a second user.
 
-import nimchoo/pkg/activity/altitude/stored
-import nimchoo/pkg/spine/user/session
+import db_connector/db_sqlite
+import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/spine/importer/coord
+import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/activity/altitude/stored
 import ./arrays
-import nimchoo/pkg/resource/db/statement
-import db_connector/db_sqlite
-import nimchoo/pkg/resource/db/store
 
 proc count*(s: Store, table: string): int =
   s.db.scalar(int, "select count(*) from " & table)

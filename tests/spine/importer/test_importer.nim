@@ -1,24 +1,14 @@
-import ../../support/arrays
-import nimchoo/pkg/resource/db/statement
-import std/[options, os, sequtils, unittest]
-import nimchoo/core/ids
-import nimchoo/pkg/format/fit/time
-import nimchoo/pkg/spine/importer/[stretch, track]
-import ../../support/shims
-import nimchoo/pkg/spine/importer/extract
-import nimchoo/pkg/spine/importer/importer
-import std/tables
-import nimchoo/pkg/resource/db/store
-import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/spine/importer/channel
-import nimchoo/pkg/library/hashing/hashing
-import nimchoo/core/errors
+import std/[options, os, sequtils, tables, unittest]
+import nimchoo/core/[errors, ids]
 import nimchoo/pkg/library/bytes/bytes
-from nimchoo/registry import allFragments, allAccess, newAllAccess
-import nimchoo/pkg/format/fit/load
+import nimchoo/pkg/library/hashing/hashing
 import nimchoo/pkg/library/warnings/warnings
-import ../../support/fitbuilder
-import ../../support/choochoo
+import nimchoo/pkg/resource/db/[statement, store]
+import nimchoo/pkg/format/fit/[load, time]
+import nimchoo/pkg/spine/importer/[channel, extract, importer, stretch, track]
+import nimchoo/pkg/spine/user/session
+from nimchoo/registry import allAccess, allFragments, newAllAccess
+import ../../support/[arrays, choochoo, fitbuilder, shims]
 
 const
   profilePath = sdkProfile

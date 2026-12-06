@@ -1,7 +1,7 @@
 import std/[math, options, os, strutils, tables, unittest]
 import nimchoo/core/errors
-import nimchoo/pkg/activity/altitude/terraintiles
 import nimchoo/pkg/resource/download/[fetch, handle, sources]
+import nimchoo/pkg/activity/altitude/terraintiles
 import ../../support/[shims, tiles]
 
 let sloped = tileOf(

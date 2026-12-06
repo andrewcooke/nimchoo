@@ -4,17 +4,17 @@
 
 import std/[cpuinfo, options]
 import ../../../core/[errors, extension, globals, logfile]
-import ../../resource/db/[statement, store]
-import ../../reference/names/open
-import ../../library/ui/[live, style, vocabulary]
 import ../../library/args/[args, usage]
+import ../../library/ui/[live, style, vocabulary]
+import ../../resource/db/[statement, store]
 import ../user/session
-import ./cmdname
-export cmdname
+import ../../reference/names/open
 import
   ./[
-    after, batch, channel, display, events, logsink, naming, namingshown, params, sinks
+    after, batch, channel, cmdname, display, events, logsink, naming, namingshown,
+    params, sinks,
   ]
+export cmdname
 
 const intro = @[
   ~"Put the activities in FIT files into the database.  Each PATH is a file, or a directory that is searched (recursively, following symbolic links) for *.fit files.  A file whose path, size and modification time are as when it was last looked at is skipped without being read (this includes files whose content could not be imported: `--slow` tries them again); a file that cannot be imported is reported and the others carry on.  What happened is written to the log (see `nch log --help`).  The new activities are then named, from the places they went through (the names are downloaded the first time they are needed).  The activities added become your selection, ready for `nch climbs` or `nch map` (if nothing was added the selection is left as it was).",

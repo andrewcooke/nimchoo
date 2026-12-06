@@ -7,9 +7,9 @@
 
 import std/[options, strformat]
 import ../../../core/[errors, ids]
+import ../../library/warnings/warnings
 import ../../resource/db/statement
 import ../../spine/importer/channel
-import ../../library/warnings/warnings
 import ./[sport, tag]
 
 {.push raises: [].}

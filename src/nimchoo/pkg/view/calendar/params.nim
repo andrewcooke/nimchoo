@@ -3,10 +3,9 @@
 ## (`subject/subjects`, `calendar/shades`), so the command checks the names, not the parser.
 
 import std/[options, strutils]
-import ../../../core/[extension, globals]
+import ../../../core/[errors, extension, globals]
 import ../../library/args/args
 import ../../registry/subject/[subjects, views]
-import ../../../core/errors
 import ./[calendar, frames]
 
 {.push raises: [].}

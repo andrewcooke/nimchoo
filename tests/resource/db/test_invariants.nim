@@ -1,18 +1,15 @@
 ## The invariants (tests/support/invariants.nim) hold of a good small database
 ## and are caught when broken.  (`nimble invariants` runs them over a real one.)
 
-import ../../support/climbrows
-import nimchoo/pkg/resource/db/statement
-import ../../support/arrays
-import nimchoo/pkg/format/fit/time
-import nimchoo/pkg/spine/importer/coord
 import std/[os, strutils, unittest]
 import db_connector/db_sqlite
-import nimchoo/pkg/resource/db/store
-import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess, newAllAccess
 import nimchoo/pkg/library/geo/cells
-import ../../support/invariants
+import nimchoo/pkg/resource/db/[statement, store]
+import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/spine/importer/coord
+import nimchoo/pkg/spine/user/session
+from nimchoo/registry import allAccess, allFragments, newAllAccess
+import ../../support/[arrays, climbrows, invariants]
 
 let dir = getTempDir() / "nch-test-invariants"
 

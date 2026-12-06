@@ -1,7 +1,7 @@
 import std/[asyncdispatch, monotimes, os, times, unittest]
-import ../../support/patience
 import nimchoo/pkg/library/child/child
 import nimchoo/pkg/library/childasync/childasync
+import ../../support/patience
 
 proc sh(script: string, ms = 5000): ChildResult =
   runChild("/bin/sh", @["-c", script], ms)

@@ -8,8 +8,7 @@ import ../../library/bytes/bytes
 import ../../library/hashing/hashing
 import ../../library/profiling/profiling
 import ../../library/warnings/warnings
-import ./failure
-import ./importer
+import ./[failure, importer]
 
 {.push raises: [].}
 

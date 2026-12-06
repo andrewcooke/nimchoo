@@ -14,11 +14,11 @@
 
 import std/[algorithm, math, options, os, sequtils, strutils, tables, times]
 import nimchoo/pkg/library/geo/geo
-import nimchoo/pkg/activity/segments/match
-import nimchoo/pkg/spine/importer/track
 import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/spine/importer/track
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess
+import nimchoo/pkg/activity/segments/match
+from nimchoo/registry import allAccess, allFragments
 
 const
   lengthTol = 0.05

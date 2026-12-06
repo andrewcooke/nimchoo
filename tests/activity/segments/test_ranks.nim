@@ -1,9 +1,9 @@
 import std/[options, os, times, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/activity/segments/ranks
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess
+import nimchoo/pkg/activity/segments/ranks
+from nimchoo/registry import allAccess, allFragments
 import ../../support/[climbrows, userdata]
 
 let dir = getTempDir() / "nch-test-segments-ranks"

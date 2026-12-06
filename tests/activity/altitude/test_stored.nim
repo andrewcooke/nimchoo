@@ -1,7 +1,7 @@
 import std/[options, unittest]
 import nimchoo/core/[errors, ids]
-import nimchoo/pkg/activity/altitude/stored
 import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/activity/altitude/stored
 import ../../support/climbdata
 
 func heights(pairs: openArray[(int, float)]): seq[Height] =

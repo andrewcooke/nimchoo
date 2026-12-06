@@ -17,15 +17,14 @@
 ## them.  Days are the user's timezone's (this computer's).
 
 import std/[options, sequtils, strformat, strutils, times]
-import ../../resource/cache/cache
-import ../../library/atomic/atomic
-import ../../../core/[extension, globals, ids]
-import ../../../core/errors
-import ../../registry/subject/[subjects, views]
-import ../../library/ui/style
+import ../../../core/[errors, extension, globals, ids]
 import ../../library/args/[args, usage]
+import ../../library/atomic/atomic
+import ../../library/ui/style
+import ../../resource/cache/cache
 import ../../resource/web/[pages, view]
 import ../../spine/user/session
+import ../../registry/subject/[subjects, views]
 import ./[frames, page, params]
 
 {.push raises: [].}

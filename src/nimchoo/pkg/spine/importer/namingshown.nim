@@ -4,10 +4,10 @@
 
 import std/options
 import ../../../core/[errors, globals, logfile]
+import ../../library/ui/units
 import ../../resource/db/store
 import ../../resource/download/fetch
 import ../../reference/names/countries
-import ../../library/ui/units
 import ./naming
 
 {.push raises: [].}

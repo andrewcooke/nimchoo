@@ -2,15 +2,15 @@
 ## then flat), a point a second, put into a database as an import would (the coordinates, the stretches, the route and the cells
 ## the ride went through: a ride without its cells is not found by the climbs, as with the importer).
 
-import nimchoo/pkg/resource/db/statement
 import std/[math, options, os, strutils]
+import nimchoo/core/ids
+import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/spine/importer/[extract, visits]
-import ./arrays
-import nimchoo/core/ids
-import nimchoo/pkg/activity/altitude/stored
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess, newAllAccess
+import nimchoo/pkg/activity/altitude/stored
+from nimchoo/registry import allAccess, allFragments, newAllAccess
+import ./arrays
 
 const metre* = 360.0 / (2.0 * PI * 6_371_008.8)
   # degrees of longitude per metre at the equator

@@ -3,8 +3,8 @@
 
 import std/[options, strformat, unicode]
 import ../../../core/[errors, ids]
-import ../../resource/db/[sqltext, statement, store]
 import ../../library/fold/fold
+import ../../resource/db/[sqltext, statement, store]
 
 {.push raises: [].}
 

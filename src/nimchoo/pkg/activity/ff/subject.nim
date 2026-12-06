@@ -1,10 +1,9 @@
 ## The models as a subject (`subject/subjects`), called `ff` in the views: the user's models selection, whose fitness,
 ## fatigue and form `nch plot ff` draws.
 
-import ../../../core/markup
-import ../../../core/[errors, extension]
-import ../../registry/subject/subjects
+import ../../../core/[errors, extension, markup]
 import ../../spine/user/session
+import ../../registry/subject/subjects
 import ./models
 
 {.push raises: [].}

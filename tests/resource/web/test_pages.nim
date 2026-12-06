@@ -1,12 +1,9 @@
-import ../../support/rooms
 import std/[json, options, os, sequtils, strutils, unittest]
-import nimchoo/pkg/library/args/[args, usage]
 import nimchoo/core/globals
+import nimchoo/pkg/library/args/[args, usage]
 import nimchoo/pkg/resource/cache/cache
-import nimchoo/pkg/resource/web/pages
-import nimchoo/pkg/resource/web/request
-import nimchoo/pkg/resource/web/webopts
-import ../../support/styles
+import nimchoo/pkg/resource/web/[pages, request, webopts]
+import ../../support/[rooms, styles]
 
 let dir = getTempDir() / "nch-test-pages"
 

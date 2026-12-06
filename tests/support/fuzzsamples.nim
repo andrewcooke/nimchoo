@@ -1,7 +1,7 @@
 ## Valid inputs for the fuzzers to damage, and for libFuzzer to start from (tools/fuzz.nim): a zip, an xlsx workbook, a
 ## small profile, addresses.
 
-import std/[strutils]
+import std/strutils
 import ./[fitbuilder, xlsxbuilder, zips]
 
 proc zipBases*(): seq[string] =

@@ -8,10 +8,9 @@
 
 import std/[options, sets, typedthreads]
 import ../../../core/errors
-import ../../format/fit/load
 import ../../library/profiling/profiling
-import ./importer
-import ./work
+import ../../format/fit/load
+import ./[importer, work]
 
 {.push raises: [].}
 

@@ -1,7 +1,7 @@
 import std/[options, strutils, unittest]
+import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/near/near
 import nimchoo/pkg/library/ui/units
-import nimchoo/pkg/library/args/args
 
 func problemText(p: Problem): string =
   if p.isSome: p.get.plainText else: ""

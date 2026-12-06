@@ -1,7 +1,6 @@
-import ../../support/rooms
 import std/[options, sequtils, strutils, unicode, unittest]
 import nimchoo/pkg/library/args/[args, usage]
-import ../../support/styles
+import ../../support/[rooms, styles]
 
 func doc(names: openArray[string], metavar, help: string): OptDoc =
   OptDoc(

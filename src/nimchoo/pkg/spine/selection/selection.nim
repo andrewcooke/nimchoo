@@ -1,8 +1,8 @@
 ## The selection: the activities that commands work on unless they are told otherwise, kept in the database for the user.
 
 import std/json
-import ../../resource/db/[sqltext, statement, store]
 import ../../../core/[errors, ids]
+import ../../resource/db/[sqltext, statement, store]
 import ../user/session
 
 {.push raises: [].}

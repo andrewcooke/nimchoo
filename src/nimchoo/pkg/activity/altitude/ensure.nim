@@ -6,9 +6,9 @@
 
 import std/[options, strformat, strutils]
 import ../../../core/[errors, globals, line, markup]
+import ../../library/ui/units
 import ../../resource/db/store
 import ../../resource/download/handle
-import ../../library/ui/units
 import ./[fill, terraintiles]
 
 {.push raises: [].}

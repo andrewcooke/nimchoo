@@ -6,26 +6,20 @@
 ## This module is newer than `importer` and reads its tables (activity, file, coords, route) directly.
 
 import std/[options, sequtils, strformat, tables, times]
-import ./cmdname
-export cmdname
-import ../../../core/[extension, globals]
-import ../../resource/db/statement
-import ../../reference/names/places
-import ../../spine/selection/selection
-import ../../resource/db/store
-import ./deleterun as deleteRun
-import ../../../core/errors
-import ../../../core/logfile
-import ../../library/ui/style
-import ../../library/ui/vocabulary
+import ../../../core/[errors, extension, globals, logfile]
 import ../../library/args/[args, usage]
-import ../../library/near/near
-import ../../registry/subject/[sort, steps]
-import ./[rename, rows, sorting, table]
-import ./criteria
 import ../../library/fold/fold
 import ../../library/lookup/lookup
+import ../../library/near/near
+import ../../library/ui/[style, vocabulary]
+import ../../resource/db/[statement, store]
+import ../../spine/selection/selection
 import ../../spine/user/session
+import ../../reference/names/places
+import ../../registry/subject/[sort, steps]
+import ./[cmdname, criteria, rename, rows, sorting, table]
+import ./deleterun as deleteRun
+export cmdname
 
 {.push raises: [].}
 

@@ -9,14 +9,11 @@
 ## passed in (`Env`), so tests serve made-up bytes and a made-up amount of room.
 
 import std/[httpclient, options, os, strutils, tables]
-import ../../../core/errors
-import ../../library/lookup/lookup
-import ../../library/zip/[gzipbytes, zipbytes]
-import ../../library/zip/zipchild
+import ../../../core/[errors, line, markup]
 import ../../library/atomic/atomic
-import ../../../core/line
+import ../../library/lookup/lookup
 import ../../library/ui/units
-import ../../../core/markup
+import ../../library/zip/[gzipbytes, zipbytes, zipchild]
 import ./sources
 when defined(posix):
   import std/posix

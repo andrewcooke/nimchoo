@@ -1,18 +1,15 @@
 ## `nch import` remembers the paths it has seen: a path whose size and
 ## modification time are unchanged is skipped without being read.
 
-import ../../support/testglobals
-import nimchoo/pkg/resource/db/statement
 import std/[os, strutils, times, unittest]
-import ../../support/shims
+import nimchoo/core/globals
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/format/fit/[default, model]
 import nimchoo/pkg/spine/importer/batch
 import nimchoo/pkg/spine/importer/command as importCommand
-import nimchoo/core/globals
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess, newAllAccess
-import nimchoo/pkg/format/fit/default
-import nimchoo/pkg/format/fit/model
-import ../../support/fitbuilder
+from nimchoo/registry import allAccess, allFragments, newAllAccess
+import ../../support/[fitbuilder, shims, testglobals]
 
 proc importCmd(g: Globals, args: seq[string]): int =
   ## `nch import ARGS`

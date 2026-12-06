@@ -24,8 +24,8 @@
 ## section it replaced, is kept but not contributed (the author, 2026-12-03, in case it is wanted again).
 
 import ../../../core/[extension, manifest]
-import ../activities/criterion
 import ../../spine/importer/after
+import ../activities/criterion
 import ./[calendarframe, command, criterion, imported, mapframes, segmentkind, subject]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =

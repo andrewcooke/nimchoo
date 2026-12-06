@@ -2,8 +2,8 @@
 ## said when it cannot be read.
 
 import std/[options, strformat]
-import ../../resource/db/[statement, store]
 import ../../../core/errors
+import ../../resource/db/[statement, store]
 import ./match
 
 {.push raises: [].}

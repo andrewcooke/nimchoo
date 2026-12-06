@@ -3,12 +3,10 @@
 ## is fetched, unpacked or made again when needed.
 
 import std/[options, sequtils, strutils]
-import ./cache
-import ../../../core/[ask, globals, ruled]
+import ../../../core/[ask, globals, logfile, ruled]
 import ../../library/args/[args, usage]
 import ../../library/ui/[style, units]
-import ../../../core/logfile
-import ./[files, params]
+import ./[cache, files, params]
 
 {.push raises: [].}
 

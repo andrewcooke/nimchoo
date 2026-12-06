@@ -1,7 +1,6 @@
-import std/sequtils
-import std/[options, strutils, unittest]
-import nimchoo/pkg/resource/web/request
+import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/extension
+import nimchoo/pkg/resource/web/request
 import nimchoo/registry
 
 proc target(raw: string): Target =

@@ -5,8 +5,8 @@
 
 import std/[algorithm, strutils, tables]
 import ../../../core/[errors, globals]
-import ../../resource/db/store
 import ../../library/fold/fold
+import ../../resource/db/store
 import ../segments/shown
 
 {.push raises: [].}

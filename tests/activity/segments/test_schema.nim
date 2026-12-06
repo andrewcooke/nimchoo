@@ -1,10 +1,9 @@
-import ../../support/climbrows
+import std/[options, os, unittest]
 import nimchoo/core/errors
 import nimchoo/pkg/resource/db/statement
-import std/[options, os, unittest]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess, newAllAccess
-import ../../support/userdata
+from nimchoo/registry import allAccess, allFragments, newAllAccess
+import ../../support/[climbrows, userdata]
 
 let dir = getTempDir() / "nch-test-climbs-schema"
 

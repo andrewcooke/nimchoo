@@ -26,18 +26,13 @@
 ##   (`parts`), with the session's number and its own.
 
 import std/[algorithm, math, options, sequtils, strformat, strutils, tables]
-import ./channel
 import ../../../core/errors
-import ../../format/fit/model
-import ../../library/profiling/profiling
-import ../../library/warnings/warnings
-import ../../format/fit/reader
-import ../../format/fit/records
-import ../../format/fit/time
-import ../../library/ui/units
 import ../../library/geo/geo
-import ./stretch
-import ./[clean, coord]
+import ../../library/profiling/profiling
+import ../../library/ui/units
+import ../../library/warnings/warnings
+import ../../format/fit/[model, reader, records, time]
+import ./[channel, clean, coord, stretch]
 export coord
 
 {.push raises: [].}

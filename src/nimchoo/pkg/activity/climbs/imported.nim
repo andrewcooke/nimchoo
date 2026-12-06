@@ -7,11 +7,10 @@
 
 import std/strformat
 import ../../../core/[errors, ids, line]
+import ../../library/ui/[units, vocabulary]
 import ../../spine/importer/after
 import ../../spine/user/session
-import ../../library/ui/vocabulary
 import ./[attempts, chosen, naming, report, work]
-import ../../library/ui/units
 
 {.push raises: [].}
 

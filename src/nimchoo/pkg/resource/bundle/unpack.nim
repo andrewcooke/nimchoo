@@ -16,9 +16,9 @@
 ## cannot be used is never an error: the program's own copy is used.
 
 import std/[algorithm, options, os, strutils, tables]
-import ../cache/cache
 import ../../library/atomic/atomic
 import ../../library/hashing/hashing
+import ../cache/cache
 
 {.push raises: [].}
 

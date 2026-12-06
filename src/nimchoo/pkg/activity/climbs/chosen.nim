@@ -2,9 +2,8 @@
 ## views show, as `activity_selection` is the activities'.  Chosen by `nch climbs CRITERIA --select` and by an import.
 
 import std/[json, options]
-import ../../resource/db/[sqltext, statement]
-import ../../resource/db/store
 import ../../../core/[errors, line]
+import ../../resource/db/[sqltext, statement, store]
 import ../../spine/user/session
 import ../../registry/subject/sort
 import ./sorting

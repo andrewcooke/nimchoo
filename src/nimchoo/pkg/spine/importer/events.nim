@@ -3,9 +3,8 @@
 ## lines, draw a live display, write a log.  A sink gets every event of every
 ## file, so it must be cheap and must not raise.
 
-import ./channel
 import ../../library/warnings/warnings
-import ./failure
+import ./[channel, failure]
 
 {.push raises: [].}
 

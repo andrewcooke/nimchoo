@@ -5,9 +5,8 @@
 ## (`core/unitfix.nim` says what a command does about it).  Pure.
 
 import std/[math, options, sequtils, strutils]
-import ../../../core/[ask, line, modes, optdoc, unitfix]
+import ../../../core/[ask, line, markup, modes, optdoc, unitfix]
 import ../ui/units
-import ../../../core/markup
 export optdoc, line, markup, unitfix, ask.YesOrNo
 
 {.push raises: [].}

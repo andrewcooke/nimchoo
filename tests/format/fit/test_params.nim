@@ -1,8 +1,8 @@
 ## `nch fit`: the command line (src/nimchoo/pkg/format/fit/params.nim).
 
 import std/[options, unittest]
-import nimchoo/pkg/format/fit/params
 import nimchoo/pkg/library/args/args
+import nimchoo/pkg/format/fit/params
 
 suite "nch fit: the command line":
   test "one file, with --csv and --profile":

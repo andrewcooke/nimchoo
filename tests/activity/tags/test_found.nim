@@ -3,9 +3,9 @@
 import std/[options, os, sequtils, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/activity/tags/[found, params, tag]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess
+import nimchoo/pkg/activity/tags/[found, params, tag]
+from nimchoo/registry import allAccess, allFragments
 
 let dir = getTempDir() / "nch-test-tags-found"
 

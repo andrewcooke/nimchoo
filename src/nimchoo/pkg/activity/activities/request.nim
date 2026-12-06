@@ -12,9 +12,9 @@
 ## handles it.  Pure.
 
 import std/options
-import ../../format/fit/time
-import ../../resource/db/sqltext
 import ../../library/ui/units
+import ../../resource/db/sqltext
+import ../../format/fit/time
 import ../../registry/subject/[sort, subjects]
 import ../tags/tag
 import ./[criterion, ranges]

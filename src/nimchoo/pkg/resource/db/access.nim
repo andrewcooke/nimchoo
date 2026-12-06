@@ -7,9 +7,9 @@
 ## the connection's pointer from SQLite, and the statement helpers get nothing but the connection.  It is set
 ## around a `prepare` and cleared after, so it never outlives one call.
 
-import std/[algorithm, os, options, strutils]
+import std/[algorithm, options, os, strutils]
 import db_connector/db_sqlite
-from db_connector/sqlite3 import set_authorizer, SQLITE_OK, SQLITE_READ, SQLITE_INSERT
+from db_connector/sqlite3 import set_authorizer, SQLITE_INSERT, SQLITE_OK, SQLITE_READ
 import ../../../core/access
 
 {.push raises: [].}

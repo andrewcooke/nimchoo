@@ -1,11 +1,10 @@
 ## Completing climbs by name (src/nimchoo/pkg/activity/climbs/completion.nim).
 
-import ../../support/climbrows
 import std/unittest
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/activity/climbs/completion
 import nimchoo/pkg/spine/user/session
-import ../../support/completiondb
+import nimchoo/pkg/activity/climbs/completion
+import ../../support/[climbrows, completiondb]
 
 proc addSegment(s: Session, name: string, n = 1) =
   ## A climb with this name; `n` is its kept number (given when the climb is named: a second of the name is 2).

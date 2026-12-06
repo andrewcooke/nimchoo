@@ -6,7 +6,7 @@
 import std/[algorithm, options, sequtils, sets, strformat, strutils, tables]
 import
   ./[
-    access, errors, extension, fragment, manifest, line, markup, names, ownership,
+    access, errors, extension, fragment, line, manifest, markup, names, ownership,
     ruled, wrap,
   ]
 

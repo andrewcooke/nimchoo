@@ -4,9 +4,8 @@
 ## knows them only by name (the log's command column).
 
 import std/[options, os, sequtils, strutils]
-import ../../../core/globals
+import ../../../core/[globals, logfile]
 import ../../library/args/[args, usage]
-import ../../../core/logfile
 import ../../library/ui/style
 import ./[lines, params]
 

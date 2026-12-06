@@ -22,10 +22,9 @@
 ## with a mark `" [34]"`, a day of the background `"  34 "`, a day with neither `"  -- "`.
 
 import std/[algorithm, options, sequtils, sets, strformat, strutils, tables, times]
-import ../../format/fit/time
-import ../../library/ui/style
 import ../../../core/markup
-import ../../library/ui/vocabulary
+import ../../library/ui/[style, vocabulary]
+import ../../format/fit/time
 
 {.push raises: [].}
 

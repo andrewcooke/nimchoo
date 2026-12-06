@@ -1,10 +1,10 @@
 import std/[options, strutils, unittest]
 import nimchoo/core/errors
+import nimchoo/pkg/library/near/near
+import nimchoo/pkg/library/ui/units
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/climbs/[found, params, work]
-import nimchoo/pkg/library/near/near
-import nimchoo/pkg/library/ui/units
 import ../../support/climbdata
 
 proc world(name: string): Session =

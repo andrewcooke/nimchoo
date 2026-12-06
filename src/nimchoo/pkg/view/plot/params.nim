@@ -5,11 +5,10 @@
 ## checks the names, not the parser.
 
 import std/[options, strutils, times]
-import ../../../core/[extension, globals]
+import ../../../core/[errors, extension, globals]
 import ../../library/args/args
-import ../../registry/subject/[subjects, views]
-import ../../../core/errors
 import ../../resource/web/[request, webopts]
+import ../../registry/subject/[subjects, views]
 import ./frames
 
 {.push raises: [].}

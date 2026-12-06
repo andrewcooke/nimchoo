@@ -1,10 +1,8 @@
 ## The channels of an activity as the database holds them: the rows of `channel_series` (series.nim).
 
-import ../../resource/db/statement
-import ../../resource/db/store
-import ../../../core/errors
+import ../../../core/[errors, ids]
+import ../../resource/db/[statement, store]
 import ../../format/fit/time
-import ../../../core/ids
 import ./[kinds, series]
 
 {.push raises: [].}

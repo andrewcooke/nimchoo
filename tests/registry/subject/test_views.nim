@@ -1,16 +1,15 @@
-import ../../support/rooms
 import std/[sequtils, strutils, unittest]
-import nimchoo/core/line
+import nimchoo/core/[extension, line]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/registry/subject/[subjects, views]
-import nimchoo/core/extension
-import nimchoo/pkg/view/plot/frames as plotFrames
-import nimchoo/pkg/view/map/frames as mapFrames
-import nimchoo/pkg/view/calendar/frames as calendarFrames
-import nimchoo/pkg/view/plot/command as plotCommand
-import nimchoo/pkg/view/map/command as mapCommand
 import nimchoo/pkg/view/calendar/command as calendarCommand
+import nimchoo/pkg/view/calendar/frames as calendarFrames
+import nimchoo/pkg/view/map/command as mapCommand
+import nimchoo/pkg/view/map/frames as mapFrames
+import nimchoo/pkg/view/plot/command as plotCommand
+import nimchoo/pkg/view/plot/frames as plotFrames
 from nimchoo/registry import extensions
+import ../../support/rooms
 
 type Toy = object ## a frame of no view: what the helpers need, and nothing else
   subject, name, summary: string

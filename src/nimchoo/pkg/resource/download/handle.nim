@@ -4,9 +4,9 @@
 ## had with `couldNot`.  So the packages that download (`names`, `altitude`) know nothing of caches or sinks.
 
 import std/[options, os]
-import ../cache/cache
 import ../../../core/[errors, globals, line]
 import ../../library/ui/live
+import ../cache/cache
 import ./[fetch, sinks, sources]
 
 {.push raises: [].}

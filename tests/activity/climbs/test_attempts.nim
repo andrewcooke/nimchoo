@@ -1,15 +1,11 @@
-import ../../support/rooms
-import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/resource/db/statement
-import nimchoo/core/[errors, ids]
 import std/[sequtils, strutils, times, unittest]
-import nimchoo/pkg/activity/climbs/[attempts, found, params]
-import nimchoo/pkg/activity/climbs/report
-import nimchoo/pkg/activity/segments/display
-import nimchoo/pkg/activity/climbs/work
+import nimchoo/core/[errors, ids]
 import nimchoo/pkg/library/ui/style
-import ../../support/[climbdata, userdata]
-import ../../support/styles
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/activity/climbs/[attempts, found, params, report, work]
+import nimchoo/pkg/activity/segments/display
+import ../../support/[climbdata, rooms, styles, userdata]
 
 proc ridden(s: Session): seq[int64] =
   ## The climbs the selected activities went up (`--ridden`).

@@ -1,15 +1,13 @@
 ## Importing with threads must give exactly what importing without them does: the same database
 ## (ids included), the same events in the same order.  The threads only read and decode.
 
-import nimchoo/pkg/resource/db/statement
 import std/[options, os, strutils, unittest]
-import ../../support/shims
-from ../../support/env import useTestCache
+import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/batch
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess, newAllAccess
-import ../../support/fitbuilder
-import ../../support/choochoo
+from nimchoo/registry import allAccess, allFragments, newAllAccess
+import ../../support/[choochoo, fitbuilder, shims]
+from ../../support/env import useTestCache
 
 const
   base = 900_000_000

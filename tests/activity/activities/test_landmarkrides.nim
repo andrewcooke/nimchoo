@@ -1,11 +1,11 @@
-import ../../support/[rideworld, testglobals]
 import std/[options, strutils, unittest]
 import nimchoo/core/[globals, line]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess
-import nimchoo/pkg/reference/names/command as landmarksCommand
 import nimchoo/pkg/reference/names/[landmarks, rides]
+import nimchoo/pkg/reference/names/command as landmarksCommand
+from nimchoo/registry import allAccess, allFragments
+import ../../support/[rideworld, testglobals]
 
 suite "landmarks and the rides: return and --rename":
   test "the point of return of the one selected ride; none for no selection, or two":

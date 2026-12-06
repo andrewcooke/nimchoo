@@ -4,17 +4,16 @@
 ## that every command can use (which database, which user) come before the command name and are parsed here.
 
 import std/[algorithm, options, sequtils, sets, strformat, strutils, terminal]
-import ./core/[globals, manifest, registry as packageRegistry, theme]
-import ./[completion, introspect, settings]
-import ./pkg/resource/cache/cache
-import ./pkg/resource/themes/choose
-import ./pkg/library/ui/live
-import ./pkg/spine/user/completion as userCompletion
+import ./[completion, introspect, registry, settings]
+import ./core/[globals, logfile, manifest, theme]
+import ./core/registry as packageRegistry
 import ./pkg/library/args/[args, usage]
-import ./registry
-import ./core/logfile
+import ./pkg/library/ui/live
 import ./pkg/library/version/version
 import ./pkg/library/zip/zipchild
+import ./pkg/resource/cache/cache
+import ./pkg/resource/themes/choose
+import ./pkg/spine/user/completion as userCompletion
 
 {.push raises: [].}
 

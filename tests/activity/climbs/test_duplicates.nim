@@ -1,12 +1,8 @@
-import ../../support/climbrows
-import ../../support/rooms
-import nimchoo/pkg/resource/db/statement
 import std/[sequtils, strutils, unittest]
-import nimchoo/pkg/activity/climbs/duplicates
-import nimchoo/pkg/activity/climbs/work
-import nimchoo/pkg/resource/db/store
 import nimchoo/core/[errors, line]
-import ../../support/[climbdata, userdata]
+import nimchoo/pkg/resource/db/[statement, store]
+import nimchoo/pkg/activity/climbs/[duplicates, work]
+import ../../support/[climbdata, climbrows, rooms, userdata]
 
 suite "climbs: duplicates":
   test "a climb whose route cannot be read is an error, not an empty route":

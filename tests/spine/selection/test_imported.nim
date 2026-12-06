@@ -1,15 +1,12 @@
-import nimchoo/core/ids
 import std/[os, sequtils, unittest]
-import nimchoo/core/extension
-import nimchoo/core/globals
+import nimchoo/core/[extension, globals, ids]
+import nimchoo/pkg/library/ui/[style, vocabulary]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/after
-import ../../support/shims
 import nimchoo/pkg/spine/selection/imported
-import nimchoo/pkg/library/ui/vocabulary
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/library/ui/style
-from nimchoo/registry import allFragments, allAccess, newAllAccess, extensions
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
+import ../../support/shims
 
 let dir = getTempDir() / "nch-test-imported"
 

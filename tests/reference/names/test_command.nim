@@ -1,12 +1,11 @@
-import ../../support/testglobals
-import nimchoo/pkg/resource/db/statement
 import std/[os, strutils, unittest]
 import db_connector/db_sqlite
 import nimchoo/core/[globals, logfile]
-import nimchoo/pkg/resource/db/store
+import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/command as landmarkCommand
-from nimchoo/registry import allFragments, allAccess, newAllAccess
+from nimchoo/registry import allAccess, allFragments, newAllAccess
+import ../../support/testglobals
 
 let dir = getTempDir() / "nch-test-landmark-cmd"
 

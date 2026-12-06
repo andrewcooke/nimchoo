@@ -4,12 +4,11 @@
 ## makes the files of its frames with `makeFrameFiles`.
 
 import std/options
-import ../../../core/[errors, globals, line]
+import ../../../core/[errors, globals, line, markup]
+import ../../library/atomic/atomic
 import ../cache/cache
-import ../../../core/markup
 import ../db/store
 import ../../spine/user/session
-import ../../library/atomic/atomic
 import ./[launch, pages, webopts]
 
 {.push raises: [].}

@@ -19,8 +19,8 @@
 ## what it is.
 
 import std/[json, options, os, sequtils, strformat, strutils, uri]
-import ../cache/cache
 import ../../../core/logfile
+import ../cache/cache
 import ./[pages, request]
 
 {.push raises: [].}

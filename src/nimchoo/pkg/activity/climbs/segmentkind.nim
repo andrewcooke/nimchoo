@@ -4,8 +4,8 @@
 import std/[algorithm, options, sets, tables]
 import ../../../core/[errors, extension]
 import ../../resource/db/[sqltext, statement]
-import ../segments/[display, kinds, shown]
 import ../../spine/user/session
+import ../segments/[display, kinds, shown]
 import ./[chosen, describe, report]
 
 {.push raises: [].}

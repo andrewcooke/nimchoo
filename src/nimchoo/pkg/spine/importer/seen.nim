@@ -4,9 +4,8 @@
 ## batches, so a run over thousands of files makes few transactions.
 
 import std/[options, tables]
-import ../../resource/db/statement
-import ../../resource/db/store
 import ../../../core/errors
+import ../../resource/db/[statement, store]
 import ../user/session
 import ./failure
 

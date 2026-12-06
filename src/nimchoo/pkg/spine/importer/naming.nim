@@ -5,15 +5,11 @@
 ## the activities whose places are not in the cache are left null too, and counted (`left`), without an error.
 
 import std/strformat
-import ../../resource/db/statement
-import ../../resource/db/store
-import ../../../core/[errors, line]
-import ../../library/ui/units
-import ../../../core/markup
-import ../../reference/names/activity
-import ../../reference/names/countries
-import ../../reference/names/lookup
+import ../../../core/[errors, line, markup]
 import ../../library/profiling/profiling
+import ../../library/ui/units
+import ../../resource/db/[statement, store]
+import ../../reference/names/[activity, countries, lookup]
 import ./[route, track]
 
 {.push raises: [].}

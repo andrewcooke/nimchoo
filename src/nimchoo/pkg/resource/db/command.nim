@@ -4,14 +4,10 @@
 
 import std/[options, os, strformat]
 import db_connector/db_sqlite
-import ../../../core/[access, ask, globals, ruled]
+import ../../../core/[access, ask, errors, globals, logfile, ruled]
 import ../../library/args/[args, usage]
-import ../../library/ui/units
-import ../../../core/errors
-import ../../../core/logfile
-import ../../library/ui/[style]
-import ./statement
-import ./[holding, params, store]
+import ../../library/ui/[style, units]
+import ./[holding, params, statement, store]
 
 {.push raises: [].}
 

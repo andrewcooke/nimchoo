@@ -1,17 +1,13 @@
-import ../../support/climbrows
-import nimchoo/pkg/resource/db/statement
 import std/[options, os, strutils, unittest]
-import ../../support/shims
+import nimchoo/core/[errors, line]
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/resource/download/[fetch, handle]
+import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/reference/names/countries
 import nimchoo/pkg/activity/climbs/naming
 import nimchoo/pkg/activity/segments/[match, routes]
-import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/resource/download/fetch
-import nimchoo/core/errors
-from nimchoo/registry import allFragments, allAccess, newAllAccess
-import nimchoo/pkg/reference/names/countries
-import nimchoo/pkg/resource/download/handle
-import ../../support/[env, namesdata, testglobals]
-import nimchoo/core/line
+from nimchoo/registry import allAccess, allFragments, newAllAccess
+import ../../support/[climbrows, env, namesdata, shims, testglobals]
 
 proc segmentAt(s: Session, lons: openArray[float], lat: float) =
   ## A segment along a line of latitude, with altitudes that rise.

@@ -4,8 +4,8 @@
 ## Every name in it can be used in a page template.
 
 import std/[sequtils, strutils]
-import ../bundle/unpack
 import ../../library/templating/templating
+import ../bundle/unpack
 
 {.push raises: [].}
 

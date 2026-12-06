@@ -1,7 +1,6 @@
 import std/[options, sequtils, strutils, unittest]
-import nimchoo/core/[line, theme]
+import nimchoo/core/[line, markup, theme]
 import nimchoo/pkg/library/ui/style
-import nimchoo/core/markup
 
 suite "ui style: rendering":
   let paint = Paint(

@@ -1,6 +1,6 @@
 import std/[options, sequtils, unittest]
-import nimchoo/pkg/activity/ff/stats
 import nimchoo/pkg/library/ui/style
+import nimchoo/pkg/activity/ff/stats
 
 suite "ff stats: standing among the earlier days":
   test "the value, and how many of the days before were higher":

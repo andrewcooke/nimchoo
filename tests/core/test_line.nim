@@ -1,7 +1,6 @@
-import ../support/rooms
 import std/[sequtils, unittest]
 import nimchoo/core/line
-import ../support/styles
+import ../support/[rooms, styles]
 
 suite "lines: measuring and cutting":
   test "width counts characters, over all spans":

@@ -1,7 +1,7 @@
-import ../../support/testglobals
 import std/[os, unittest]
 import nimchoo/core/globals
 import nimchoo/pkg/resource/cache/command as cacheCommand
+import ../../support/testglobals
 
 let dir = getTempDir() / "nch-test-cache"
 

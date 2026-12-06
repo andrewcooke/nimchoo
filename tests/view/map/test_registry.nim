@@ -3,8 +3,8 @@
 
 import std/[json, options, sequtils, unittest]
 import nimchoo/core/extension
-import nimchoo/pkg/view/map/[frames, page]
 import nimchoo/pkg/registry/subject/[subjects, views]
+import nimchoo/pkg/view/map/[frames, page]
 from nimchoo/registry import extensions
 
 suite "map: the registry of frames":

@@ -5,8 +5,8 @@
 ## the next time.
 
 import std/options
-import ../../resource/db/[statement, store]
 import ../../../core/[errors, ids]
+import ../../resource/db/[statement, store]
 import ../../spine/importer/track
 import ./[stored, terraintiles]
 

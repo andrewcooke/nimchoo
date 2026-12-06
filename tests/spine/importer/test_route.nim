@@ -1,11 +1,10 @@
 import std/[options, os, unittest]
-import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/format/fit/time
-import nimchoo/pkg/spine/importer/extract
-import nimchoo/pkg/spine/importer/[coord, route, stretch]
 import nimchoo/pkg/library/bytes/bytes
-from nimchoo/registry import allFragments, allAccess, newAllAccess
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/spine/importer/[coord, extract, route, stretch]
+import nimchoo/pkg/spine/user/session
+from nimchoo/registry import allAccess, allFragments, newAllAccess
 
 func coord(t: int64, lon, lat: float): Coord =
   Coord(t: UnixTime(t), lon: lon, lat: lat)

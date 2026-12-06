@@ -1,18 +1,14 @@
-import ../../support/testglobals
-import nimchoo/pkg/resource/db/statement
+import std/[algorithm, options, os, sequtils, strutils, unittest]
 import zippy
+import nimchoo/core/globals
 import nimchoo/pkg/resource/cache/cache
+import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/resource/download/[fetch, sources]
-import ../../support/tiles
-import std/[options, algorithm, os, sequtils, strutils, unittest]
-import ../../support/shims
 import nimchoo/pkg/spine/importer/batch
 import nimchoo/pkg/spine/importer/command as importCommand
-import nimchoo/core/globals
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess, newAllAccess, extensions
-import ../../support/fitbuilder
-import ../../support/choochoo
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
+import ../../support/[choochoo, fitbuilder, shims, testglobals, tiles]
 
 proc importCmd(g: Globals, args: seq[string]): int =
   ## `nch import ARGS`

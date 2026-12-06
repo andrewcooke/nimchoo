@@ -2,7 +2,7 @@ import std/[os, unittest]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/active
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess
+from nimchoo/registry import allAccess, allFragments
 import ../../support/userdata
 
 let dir = getTempDir() / "nch-test-importer-active"

@@ -1,9 +1,8 @@
 ## The ordering of packages (core/registry.nim) and the generator of the registry (tools/genregistry.nim).
 
 import std/[algorithm, options, os, sequtils, strutils, unittest]
-import nimchoo/core/[extension, globals, line, manifest, registry]
+import nimchoo/core/[errors, extension, globals, line, manifest, registry]
 import nimchoo/pkg/spine/importer/channel
-import nimchoo/core/errors
 import nimchoo/registry as generated
 import ../../tools/genregistry
 import ../support/sources

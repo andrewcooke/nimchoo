@@ -7,10 +7,10 @@
 
 import std/[options, strformat, times]
 import ../../../core/[errors, extension, line, markup]
-import ../../view/plot/frames
 import ../../library/ui/style
-import ../../registry/subject/subjects
 import ../../spine/user/session
+import ../../registry/subject/subjects
+import ../../view/plot/frames
 import ./[calc, curve, impulses, models, stats]
 
 {.push raises: [].}

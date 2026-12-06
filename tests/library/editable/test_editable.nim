@@ -1,8 +1,8 @@
-import ../../support/rooms
 import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/line
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/editable/editable
+import ../../support/rooms
 
 type Thing = object ## a toy type: not a model
   name: string

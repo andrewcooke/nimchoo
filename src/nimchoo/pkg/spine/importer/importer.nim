@@ -3,16 +3,13 @@
 ## content, same user) does nothing.
 
 import std/[options, sets, times]
-import ../../resource/db/multirow
-import ../../resource/db/statement
-import ../../resource/db/store
-import ./channel
 import ../../../core/errors
-import ../../format/fit/model
 import ../../library/profiling/profiling
 import ../../library/warnings/warnings
-import ./[extract, route, series, stretch, visits]
+import ../../resource/db/[multirow, statement, store]
+import ../../format/fit/model
 import ../user/session
+import ./[channel, extract, route, series, stretch, visits]
 
 {.push raises: [].}
 

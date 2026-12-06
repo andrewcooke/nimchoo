@@ -9,8 +9,8 @@
 
 import std/[os, posix, strutils, tempfiles]
 import zippy
-import ./zipbytes
 import ../child/child
+import ./zipbytes
 
 {.push raises: [].}
 

@@ -1,14 +1,8 @@
 import std/[algorithm, options, os, sequtils, strutils, tables, unittest]
-import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/library/bytes/bytes
-import nimchoo/pkg/format/fit/reader
-import nimchoo/pkg/format/fit/records
-import nimchoo/pkg/format/fit/load
 import nimchoo/pkg/library/warnings/warnings
-import nimchoo/pkg/format/fit/tokens
-import ../../support/fitbuilder
-import ../../support/choochoo
-import ../../support/fuzzsamples
+import nimchoo/pkg/format/fit/[load, reader, records, time, tokens]
+import ../../support/[choochoo, fitbuilder, fuzzsamples]
 
 const
   profilePath = sdkProfile

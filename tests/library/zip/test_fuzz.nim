@@ -5,9 +5,9 @@
 ## NCH_FUZZ_ROUNDS (default 60) scales the length: 40 files per round.
 
 import std/[monotimes, os, random, sequtils, strutils, tables, times, unittest]
+import zippy
 import nimchoo/core/errors
 import nimchoo/pkg/library/zip/[gzipbytes, zipbytes]
-import zippy
 import ../../support/[fuzzcheck, fuzzfiles, fuzzsamples, zipmutate]
 
 suite "zip fuzzing":

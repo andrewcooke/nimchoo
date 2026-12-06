@@ -1,7 +1,6 @@
 import std/[options, os, sets, strutils, unittest]
 import nimchoo/core/line
-import nimchoo/pkg/library/ui/style
-import nimchoo/pkg/library/ui/vocabulary
+import nimchoo/pkg/library/ui/[style, vocabulary]
 import ../../support/sources
 
 suite "vocabulary: the events":

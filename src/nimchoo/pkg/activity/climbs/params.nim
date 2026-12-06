@@ -1,15 +1,14 @@
 ## The command line of `nch climbs`, parsed.  Pure.  With no criteria it lists the climbs selection; criteria (or `--all`)
 ## search every climb, and `--select` keeps what they find as the selection, as `nch activities` does.
 
+import std/[math, options, strformat, strutils, unicode]
 import ../../library/args/args
-import ../../library/ui/units
 import ../../library/near/near
+import ../../library/ui/units
 import ../../reference/names/landmarks
 import ../../registry/subject/[sort, steps]
-import ./completion
 import ../segments/[display, match, overlap]
-import ./[detect, sorting]
-import std/[math, options, strformat, strutils, unicode]
+import ./[completion, detect, sorting]
 
 {.push raises: [].}
 

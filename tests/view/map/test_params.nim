@@ -1,8 +1,7 @@
 import std/[options, sequtils, strformat, strutils, unittest]
-import nimchoo/pkg/view/map/params
 import nimchoo/pkg/library/args/args
-import nimchoo/pkg/resource/web/webopts
-import nimchoo/pkg/resource/web/request
+import nimchoo/pkg/resource/web/[request, webopts]
+import nimchoo/pkg/view/map/params
 import ../../support/webpages
 
 suite "map: the command line":

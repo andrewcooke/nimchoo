@@ -14,20 +14,19 @@
 ## band darker the longer it is, with one ride ticked only.
 
 import std/[math, options, sequtils, strutils, times]
-import ../../../core/[errors, extension, ids]
-import ../altitude/[blend, stored]
-import ../channels/[cadence, kinds, stored]
+import ../../../core/[errors, extension, ids, markup]
+import ../../library/geo/geo
 import ../../resource/db/[sqltext, statement]
 import ../../format/fit/time
-import ../../library/geo/geo
 import ../../spine/importer/[stretch, track]
+import ../../spine/selection/selection
+import ../../spine/user/session
+import ../../registry/subject/subjects
+import ../altitude/[blend, stored]
+import ../channels/[cadence, kinds, stored]
+import ../tags/sport
 import ../../view/plot/frames
 import ./subject
-import ../../spine/selection/selection
-import ../../registry/subject/subjects
-import ../tags/sport
-import ../../../core/markup
-import ../../spine/user/session
 
 {.push raises: [].}
 

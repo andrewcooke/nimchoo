@@ -2,12 +2,12 @@
 ## deleting the others, finding them by patterns of names, and the models selection of a user.
 
 import std/[json, options, sequtils, strformat]
+import ../../../core/[errors, ids]
+import ../../library/fold/fold
 import ../../library/hashing/hashing
 import ../../resource/db/[sqltext, statement, store]
-import ../../../core/[errors, ids]
 import ../../registry/subject/subjects
 import ../tags/tag
-import ../../library/fold/fold
 import ./calc
 
 {.push raises: [].}

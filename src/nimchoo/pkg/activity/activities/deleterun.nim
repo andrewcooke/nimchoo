@@ -5,20 +5,13 @@
 ## the sports, which are tags, and `importer` is below `tags`.)
 
 import std/[options, strformat, strutils, times]
-import ./cmdname
-import ../../../core/[ask, globals]
+import ../../../core/[ask, errors, globals, logfile, markup]
+import ../../library/ui/[live, style, units]
 import ../../resource/db/[statement, store]
-import ../../spine/importer/describe
-import ../tags/sport
-import ../../../core/errors
-import ../../../core/logfile
-import ../../library/ui/live
-import ../../library/ui/style
-import ../../../core/markup
-import ../../spine/importer/remove
-import ./table
+import ../../spine/importer/[describe, remove]
 import ../../spine/user/session
-import ../../library/ui/units
+import ../tags/sport
+import ./[cmdname, table]
 
 {.push raises: [].}
 

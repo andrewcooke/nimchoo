@@ -4,11 +4,8 @@
 
 import std/[algorithm, options]
 import ../../../core/errors
-import ./model
 import ../../library/warnings/warnings
-import ./decode
-import ./records
-import ./tokens
+import ./[decode, model, records, tokens]
 
 {.push raises: [].}
 

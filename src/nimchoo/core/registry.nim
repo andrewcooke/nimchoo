@@ -2,8 +2,7 @@
 ## made-up packages; the generated file calls it at compile time, where an error stops the build.
 
 import std/[algorithm, strutils, tables]
-import ./errors
-import ./[access, extension, fragment, line, names, ownership, manifest]
+import ./[access, errors, extension, fragment, line, manifest, names, ownership]
 export names
 
 {.push raises: [].}

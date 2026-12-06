@@ -1,6 +1,6 @@
 import std/[options, strutils, unittest]
-import nimchoo/pkg/spine/user/params
 import nimchoo/pkg/library/args/args
+import nimchoo/pkg/spine/user/params
 
 suite "user: names and FTHR":
   test "names: 1 to 32 of letters, digits and _ . -, not starting with -":

@@ -26,12 +26,15 @@ proc requireNph() =
   if found.strip != nphVersion:
     quit "nph is '" & found.strip & "' but the format is that of '" & nphVersion & "' (v0.7.0)"
 
-task fmt, "Format the sources with nph":
+task fmt, "Put the imports in order (tools/importorder.nim), then format the sources with nph":
   requireNph()
+  exec "nim c -r --hints:off -o:build/importorder tools/importorder.nim " & formatted
   exec "nph " & formatted
 
-task fmtcheck, "Stop if a file is not in nph's format (the git hook checks what is committed)":
+task fmtcheck,
+  "Stop if a file is not in nph's format (the git hook checks what is committed) or its imports are not in order (as nimble test does)":
   requireNph()
+  exec "nim c -r --hints:off -o:build/importorder tools/importorder.nim --check " & formatted
   exec "nph --check " & formatted
 
 task registry,

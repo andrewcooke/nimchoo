@@ -2,10 +2,9 @@
 ## `importer/after`), so that the commands that work on the selection are ready to use on the ride just imported.
 
 import std/strformat
-import ../../../core/ids
-import ../../../core/errors
-import ../importer/after
+import ../../../core/[errors, ids]
 import ../../library/ui/vocabulary
+import ../importer/after
 import ../user/session
 import ./selection
 

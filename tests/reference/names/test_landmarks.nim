@@ -1,10 +1,9 @@
-import nimchoo/pkg/resource/db/statement
 import std/[options, os, unittest]
-import nimchoo/pkg/spine/user/session
 import nimchoo/core/errors
-import nimchoo/pkg/reference/names/landmarks
-import nimchoo/pkg/reference/names/suggest
-from nimchoo/registry import allFragments, allAccess, newAllAccess
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/reference/names/[landmarks, suggest]
+from nimchoo/registry import allAccess, allFragments, newAllAccess
 
 proc fresh(name: string): Session =
   let top = getTempDir() / "nch-test-landmark" / name

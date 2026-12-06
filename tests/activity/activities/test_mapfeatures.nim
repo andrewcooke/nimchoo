@@ -1,10 +1,10 @@
 ## The routes and the heat as GeoJSON features (activities/mapfeatures.nim).
 
 import std/[json, options, unittest]
-import nimchoo/pkg/activity/activities/mapfeatures
-import nimchoo/pkg/format/fit/time
-import nimchoo/pkg/library/geo/cells
 import nimchoo/core/ids
+import nimchoo/pkg/library/geo/cells
+import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/activity/activities/mapfeatures
 
 const line = """{"type":"LineString","coordinates":[[1,2],[3,4]]}"""
 

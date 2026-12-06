@@ -1,15 +1,15 @@
 import std/[math, options, sequtils, unittest]
 import nimchoo/core/[extension, ids]
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/spine/user/session
-import ../../support/[arrays, climbdata, env, rideworld]
-from nimchoo/registry import allFragments, allAccess, extensions
-import nimchoo/pkg/activity/activities/activityframes
-import nimchoo/pkg/activity/channels/kinds
-import nimchoo/pkg/view/plot/frames
 import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/spine/importer/stretch
+import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/activity/activities/activityframes
+import nimchoo/pkg/activity/channels/kinds
 import nimchoo/pkg/activity/tags/tag
+import nimchoo/pkg/view/plot/frames
+from nimchoo/registry import allAccess, allFragments, extensions
+import ../../support/[arrays, climbdata, env, rideworld]
 
 func shape(points: seq[Point]): seq[string] =
   ## each point as its time, or "|" where the line breaks

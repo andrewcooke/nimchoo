@@ -8,9 +8,8 @@
 ## among your rides; the step is in the usages of `activities` and `climbs`).  Pure database code.
 
 import std/[options, sequtils, strformat, strutils]
-import ../../resource/db/[sqltext, statement]
-import ../../resource/db/store
 import ../../../core/errors
+import ../../resource/db/[sqltext, statement, store]
 import ./codes
 
 {.push raises: [].}

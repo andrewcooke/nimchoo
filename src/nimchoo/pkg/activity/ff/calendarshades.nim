@@ -4,9 +4,9 @@
 
 import std/[options, strformat]
 import ../../../core/[errors, extension]
-import ../../view/calendar/frames
-import ../../registry/subject/subjects
 import ../../spine/user/session
+import ../../registry/subject/subjects
+import ../../view/calendar/frames
 import ./[calc, curve, impulses]
 
 {.push raises: [].}

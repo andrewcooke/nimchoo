@@ -1,11 +1,11 @@
 import std/[options, os, sequtils, strutils, unittest]
 import nimchoo/core/[globals, keys, line]
+import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/[statement, store]
+import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/view/summary/[command, params]
-import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/library/args/args
-from nimchoo/registry import allFragments, allAccess, extensions
+from nimchoo/registry import allAccess, allFragments, extensions
 
 let dir = getTempDir() / "nch-test-summary"
 let g = Globals(fragments: allFragments, access: allAccess, extensions: extensions)

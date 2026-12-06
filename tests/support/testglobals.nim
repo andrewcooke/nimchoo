@@ -4,7 +4,7 @@
 
 import std/options
 import nimchoo/core/[extension, globals, logfile]
-from nimchoo/registry import allFragments, allAccess, extensions
+from nimchoo/registry import allAccess, allFragments, extensions
 
 proc testGlobals*(
     db: string,

@@ -5,8 +5,7 @@
 ## view's own type (`MapFrame`, `PlotFrame`): anything with `subject`, `name`, `summary` and `shown`.
 
 import std/[options, sequtils, strutils]
-import ../../../core/[errors, extension, globals, line]
-import ../../../core/markup
+import ../../../core/[errors, extension, globals, line, markup]
 import ../../library/args/[args, usage]
 import ../../spine/user/session
 import ./subjects

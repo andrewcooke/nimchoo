@@ -8,10 +8,9 @@
 ## values must be of the kind a cache file name can hold.
 
 import std/[options, sequtils, strutils, uri]
-import ../../../core/extension
-import ../cache/cache
+import ../../../core/[extension, modes]
 import ../../library/args/args
-import ../../../core/modes
+import ../cache/cache
 
 {.push raises: [].}
 

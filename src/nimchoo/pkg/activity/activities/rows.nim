@@ -4,12 +4,12 @@
 import std/[options, strutils]
 import ../../../core/[errors, ids]
 import ../../resource/db/[sqltext, statement, store]
-import ../../spine/selection/selection
 import ../../format/fit/time
-import ../../spine/user/session
 import ../../spine/importer/active
-import ../tags/sport
+import ../../spine/selection/selection
+import ../../spine/user/session
 import ../../registry/subject/sort
+import ../tags/sport
 import ./[sorting, table]
 
 {.push raises: [].}

@@ -1,14 +1,10 @@
-import nimchoo/pkg/resource/db/statement
 import std/[options, os, strutils, unittest]
-import ../../support/shims
-import nimchoo/pkg/resource/db/store
 import nimchoo/core/errors
-import nimchoo/pkg/resource/download/fetch
-import nimchoo/pkg/reference/names/countries
-import nimchoo/pkg/resource/download/handle
-import nimchoo/pkg/reference/names/features
 import nimchoo/pkg/library/geo/box
-import ../../support/[namesdata, zips]
+import nimchoo/pkg/resource/db/[statement, store]
+import nimchoo/pkg/resource/download/[fetch, handle]
+import nimchoo/pkg/reference/names/[countries, features]
+import ../../support/[namesdata, shims, zips]
 
 proc box(lon0, lat0, lon1, lat1: float): Box =
   Box(minX: lon0, minY: lat0, maxX: lon1, maxY: lat1)

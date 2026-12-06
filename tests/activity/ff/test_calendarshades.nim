@@ -1,13 +1,12 @@
 ## The shades of the models and of the activities on a calendar, on a ride with heart rate.
 
 import std/[options, sequtils, unittest]
-import nimchoo/core/[errors, line]
-import nimchoo/core/[access, extension]
-import nimchoo/pkg/view/calendar/frames
+import nimchoo/core/[access, errors, extension, line]
 import nimchoo/pkg/resource/db/[access, statement]
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/view/calendar/frames
+from nimchoo/registry import allFragments, extensions, newAllAccess
 import ../../support/[env, rideworld]
-from nimchoo/registry import allFragments, newAllAccess, extensions
 
 proc prepared(sh: CalendarShade, s: Session): seq[Line] =
   ## What the calendar does first: the shade's `prepare`.

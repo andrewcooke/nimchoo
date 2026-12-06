@@ -5,8 +5,8 @@ import std/options
 import ../../../core/[errors, globals, ids, line, markup]
 import ../../resource/cache/cache
 import ../../spine/importer/[naming, namingshown]
-import ../../reference/names/open
 import ../../spine/user/session
+import ../../reference/names/open
 import ./cmdname
 
 {.push raises: [].}

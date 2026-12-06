@@ -1,10 +1,11 @@
 import std/[strutils, unittest]
 import nimchoo/core/errors
-import nimchoo/pkg/activity/activities/criterion
-import nimchoo/pkg/activity/climbs/[criterion as climbsCriterion, work]
+import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/[sqltext, statement]
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/library/args/args
+import nimchoo/pkg/activity/activities/criterion
+import nimchoo/pkg/activity/climbs/work
+import nimchoo/pkg/activity/climbs/criterion as climbsCriterion
 import ../../support/climbdata
 
 proc world(name: string): Session =

@@ -7,11 +7,8 @@
 ## affects the screen only; the log is always complete.
 
 import ../../../core/[line, logfile]
-import ./events
-import ./failure
-import ./cmdname
-import ./sinks
 import ../../library/ui/units
+import ./[cmdname, events, failure, sinks]
 
 {.push raises: [].}
 

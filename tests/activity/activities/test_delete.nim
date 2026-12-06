@@ -1,19 +1,15 @@
-import ../../support/climbrows
-import ../../support/testglobals
+import std/[options, os, times, unittest]
+import nimchoo/core/[globals, ids]
+import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/statement
-import std/[options, times, os, unittest]
-import nimchoo/core/globals
-import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/activities/deleterun
-import nimchoo/pkg/activity/tags/[step, tag]
-import nimchoo/core/ids
 import nimchoo/pkg/spine/importer/remove
 import nimchoo/pkg/spine/selection/selection
+import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/activity/activities/deleterun
 import nimchoo/pkg/activity/activities/command as activitiesCommand
-import nimchoo/pkg/library/ui/style
-from nimchoo/registry import allFragments, allAccess, newAllAccess
-import ../../support/userdata
-import ../../support/styles
+import nimchoo/pkg/activity/tags/[step, tag]
+from nimchoo/registry import allAccess, allFragments, newAllAccess
+import ../../support/[climbrows, styles, testglobals, userdata]
 
 let dir = getTempDir() / "nch-test-delete"
 

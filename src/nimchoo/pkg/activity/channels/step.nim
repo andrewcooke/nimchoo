@@ -3,14 +3,13 @@
 ## transaction that imports it.)
 
 import std/[algorithm, math, sets, strformat, tables]
+import ../../../core/[errors, ids]
 import ../../library/ui/units
 import ../../library/warnings/warnings
 import ../../resource/db/statement
+import ../../format/fit/time
 import ../../spine/importer/channel
 import ./[kinds, series]
-import ../../../core/errors
-import ../../format/fit/time
-import ../../../core/ids
 
 {.push raises: [].}
 

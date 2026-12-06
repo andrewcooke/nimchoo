@@ -1,8 +1,7 @@
 import std/[options, strutils, unittest]
 import db_connector/db_sqlite
+import nimchoo/core/[errors, ids]
 import nimchoo/pkg/resource/db/statement
-import nimchoo/core/errors
-import nimchoo/core/ids
 
 proc memory(): DbConn =
   result = open(":memory:", "", "", "")

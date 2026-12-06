@@ -1,14 +1,13 @@
 ## The keys the activities are sorted by (`nch activities --sort`), each a value of the activity's row `a`.
 
 import std/[options, strformat]
-import ../../../core/[errors, line]
-import ../../../core/markup
+import ../../../core/[errors, line, markup]
+import ../../library/fold/fold
 import ../../resource/db/sqltext
 import ../../spine/importer/active
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../registry/subject/sort
-import ../../library/fold/fold
 
 {.push raises: [].}
 

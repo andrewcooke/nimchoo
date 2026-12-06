@@ -1,8 +1,8 @@
 ## `nch tags`: the command line (src/nimchoo/pkg/activity/tags/params.nim).
 
 import std/[sequtils, strutils, unittest]
-import nimchoo/pkg/activity/tags/[params, tag]
 import nimchoo/pkg/library/args/args
+import nimchoo/pkg/activity/tags/[params, tag]
 
 suite "nch tags: the command line":
   test "no criteria: the selection; --all: everything; --names: a criterion, --within narrows it":

@@ -4,11 +4,8 @@
 
 import std/[sets, strutils, tables, unittest]
 import nimchoo/pkg/library/bytes/bytes
-import nimchoo/pkg/format/fit/command
-import nimchoo/pkg/format/fit/load
-import nimchoo/pkg/format/fit/tokens
-import ../../support/csvcompare
-import ../../support/choochoo
+import nimchoo/pkg/format/fit/[command, load, tokens]
+import ../../support/[choochoo, csvcompare]
 
 let p = loadProfile(sdkProfile)
 let composites = compositeNames(p)

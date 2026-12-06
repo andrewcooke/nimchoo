@@ -13,10 +13,10 @@
 ## pandas; this integrates exactly, so an irregular recording interval has no effect.
 
 import std/[math, options]
-import ../../format/fit/time
-import ../tags/tag
-import ../../spine/user/zones
 import ../../../core/ids
+import ../../format/fit/time
+import ../../spine/user/zones
+import ../tags/tag
 
 {.push raises: [].}
 

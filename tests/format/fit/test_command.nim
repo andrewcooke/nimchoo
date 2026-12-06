@@ -1,15 +1,9 @@
 import std/[os, osproc, strutils, tables, unittest]
-import nimchoo/core/errors
+import nimchoo/core/[errors, globals]
 import nimchoo/pkg/library/bytes/bytes
-import nimchoo/core/globals
+import nimchoo/pkg/format/fit/[default, load, reader, records, tokens]
 import nimchoo/pkg/format/fit/command as fitCommand
-import nimchoo/pkg/format/fit/reader
-import nimchoo/pkg/format/fit/records
-import nimchoo/pkg/format/fit/default
-import nimchoo/pkg/format/fit/load
-import nimchoo/pkg/format/fit/tokens
-import ../../support/fitbuilder
-import ../../support/choochoo
+import ../../support/[choochoo, fitbuilder]
 
 const
   profilePath = sdkProfile

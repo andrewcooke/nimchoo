@@ -10,8 +10,8 @@ import ../../resource/db/[sqltext, statement, store]
 import ../../format/fit/time
 import ../../spine/importer/[active, describe]
 import ../../spine/selection/selection
-import ../tags/sport
 import ../../spine/user/session
+import ../tags/sport
 
 {.push raises: [].}
 

@@ -1,7 +1,6 @@
 import std/[strutils, unittest]
-import nimchoo/core/[theme, markup]
-import nimchoo/pkg/library/ui/live
-import nimchoo/pkg/library/ui/style
+import nimchoo/core/[markup, theme]
+import nimchoo/pkg/library/ui/[live, style]
 
 const
   hide = "\e[?25l"

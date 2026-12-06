@@ -3,8 +3,8 @@
 ## take, and may give an `Inflater` that inflates where a runaway is contained (`zipchild.nim`).
 
 import zippy/crc
-import ./zipbytes
 import ../bytes/bytes
+import ./zipbytes
 
 {.push raises: [].}
 

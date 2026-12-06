@@ -1,7 +1,6 @@
 import std/[json, os, sequtils, strformat, strutils, unittest, uri]
-import nimchoo/pkg/resource/web/[handler, libraries, pages]
-import nimchoo/pkg/resource/web/request
 import nimchoo/core/logfile
+import nimchoo/pkg/resource/web/[handler, libraries, pages, request]
 import ../../support/webpages
 
 const

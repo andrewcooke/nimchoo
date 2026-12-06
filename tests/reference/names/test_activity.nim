@@ -1,15 +1,9 @@
 import std/[math, options, strutils, unittest]
-import ../../support/shims
-import nimchoo/pkg/resource/db/store
-import nimchoo/pkg/resource/download/fetch
 import nimchoo/core/errors
-import nimchoo/pkg/reference/names/landmarks
-import nimchoo/pkg/reference/names/activity
-import nimchoo/pkg/reference/names/countries
-import nimchoo/pkg/resource/download/handle
-import nimchoo/pkg/reference/names/lookup
-import nimchoo/pkg/reference/names/shape
-import ../../support/namesdata
+import nimchoo/pkg/resource/db/store
+import nimchoo/pkg/resource/download/[fetch, handle]
+import nimchoo/pkg/reference/names/[activity, countries, landmarks, lookup, shape]
+import ../../support/[namesdata, shims]
 
 func f(name, code: string, isPlace = false): Found =
   Found(name: name, code: code, isPlace: isPlace)

@@ -8,9 +8,8 @@
 ## NCH_FUZZ_ROUNDS (default 60) scales the length: 400 addresses per round.
 
 import std/[options, os, random, strformat, strutils, tables, unittest]
-import ../../support/webpages
 import nimchoo/pkg/resource/web/request
-import ../../support/[fuzzcheck, fuzzfiles, fuzzsamples, textmutate]
+import ../../support/[fuzzcheck, fuzzfiles, fuzzsamples, textmutate, webpages]
 let pages = testPages
 
 const pieces = [

@@ -1,8 +1,8 @@
 ## The command line of `nch users`, parsed.  Pure.
 
+import std/[options, sequtils, strutils]
 import ../../library/args/args
 import ./[completion, zones]
-import std/[options, sequtils, strutils]
 
 {.push raises: [].}
 

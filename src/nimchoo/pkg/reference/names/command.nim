@@ -3,23 +3,14 @@
 ## features of GeoNames by part of their name or by nearness to a position, and pick one to make a landmark of.
 
 import std/[options, strformat, strutils]
+import ../../../core/[ask, errors, globals, logfile, ruled]
+import ../../library/args/[args, usage]
 import ../../library/geo/position
-import ../../../core/ruled
-import ../../../core/[ask, globals]
+import ../../library/near/near
 import ../../library/ui/[units, vocabulary]
 import ../../resource/db/store
-import ../../../core/errors
-import ./lookup
-import ./open
-import ../../../core/logfile
-import ../../library/args/[args, usage]
-import ./params
-import ./places
-import ./landmarks
-import ./suggest
-import ../../library/near/near
-import ./rides
 import ../../spine/user/session
+import ./[landmarks, lookup, open, params, places, rides, suggest]
 
 {.push raises: [].}
 

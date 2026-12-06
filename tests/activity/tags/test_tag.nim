@@ -1,10 +1,10 @@
 import std/[options, os, sequtils, strutils, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/resource/db/[sqltext, statement, store]
-import nimchoo/pkg/activity/tags/tag
-import ../../support/shims
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess
+import nimchoo/pkg/activity/tags/tag
+from nimchoo/registry import allAccess, allFragments
+import ../../support/shims
 
 let dir = getTempDir() / "nch-test-tags"
 

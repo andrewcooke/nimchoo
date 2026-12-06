@@ -1,14 +1,13 @@
 ## The frame of the climbs on a calendar (`calendar/frames`): the days you went up a climb of the climbs selection, and a line
 ## that sums them up.
 
-import ../../../core/[errors, extension, globals]
-import ../../../core/markup
-import ../../view/calendar/frames
+import ../../../core/[errors, extension, globals, markup]
+import ../../library/ui/units
 import ../../resource/db/statement
 import ../../format/fit/time
 import ../../spine/user/session
+import ../../view/calendar/frames
 import ./chosen
-import ../../library/ui/units
 
 {.push raises: [].}
 

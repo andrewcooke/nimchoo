@@ -9,14 +9,11 @@
 ## the old pages); one for another database or user is refused.  `--stop` stops the server, from anywhere (`/stop`).
 
 import std/[net, options, os, osproc, strformat, strutils]
-import ../cache/cache
-import ../../../core/[extension, globals, line]
-import ../db/store
-import ../../../core/markup
-import ../../../core/logfile
-import ../../library/ui/interrupt
-import ../../library/ui/vocabulary
+import ../../../core/[extension, globals, line, logfile, markup]
+import ../../library/ui/[interrupt, vocabulary]
 import ../../library/version/version
+import ../cache/cache
+import ../db/store
 import ./[handler, libraries, request, server, token]
 
 {.push raises: [].}

@@ -7,9 +7,9 @@
 ## left over at the end of an activity) and kept until `release`.
 
 import std/[strutils, tables]
-import ../../library/lookup/lookup
 import db_connector/db_sqlite
 import ../../../core/errors
+import ../../library/lookup/lookup
 import ./[access, statement]
 
 {.push raises: [].}

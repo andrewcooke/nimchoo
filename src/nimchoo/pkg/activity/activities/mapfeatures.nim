@@ -5,8 +5,8 @@
 
 import std/[json, math, options, strutils, times]
 import ../../../core/ids
-import ../../format/fit/time
 import ../../library/geo/cells
+import ../../format/fit/time
 
 {.push raises: [].}
 

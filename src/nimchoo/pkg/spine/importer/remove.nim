@@ -5,11 +5,10 @@
 ## activities back; a file that still holds other activities (a file can hold several) stays, and so does its memory.
 
 import std/algorithm
-import ../../resource/db/statement
-import ../../resource/db/store
 import ../../../core/errors
-import ../user/session
+import ../../resource/db/[statement, store]
 import ../../format/fit/time
+import ../user/session
 
 {.push raises: [].}
 

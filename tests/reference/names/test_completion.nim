@@ -2,8 +2,8 @@
 
 import std/unittest
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/reference/names/completion
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/reference/names/completion
 import ../../support/completiondb
 
 suite "completing landmarks":

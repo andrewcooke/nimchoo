@@ -6,8 +6,7 @@
 import std/options
 import ../../../core/errors
 import ../../library/geo/geo
-import ./landmarks
-import ./[climbpick, countries, lookup]
+import ./[climbpick, countries, landmarks, lookup]
 
 {.push raises: [].}
 

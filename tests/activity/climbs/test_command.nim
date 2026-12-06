@@ -1,14 +1,10 @@
-import ../../support/testglobals
-import nimchoo/pkg/resource/db/statement
-import std/[unittest]
-import nimchoo/core/globals
-import nimchoo/pkg/activity/climbs/command as climbsCommand
-import nimchoo/pkg/resource/db/store
+import std/unittest
+import nimchoo/core/[globals, ids]
+import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
-import nimchoo/core/ids
-from nimchoo/registry import allFragments, allAccess, newAllAccess
-import ../../support/climbdata
-import ../../support/userdata
+import nimchoo/pkg/activity/climbs/command as climbsCommand
+from nimchoo/registry import allAccess, allFragments, newAllAccess
+import ../../support/[climbdata, testglobals, userdata]
 
 proc climbs(path: string, args: varargs[string], user = ""): int =
   climbsCommand.run(testGlobals(path, user), @args)

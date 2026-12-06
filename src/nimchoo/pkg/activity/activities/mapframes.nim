@@ -4,16 +4,16 @@
 
 import std/[options, sequtils, strformat]
 import ../../../core/[errors, extension, ids, line, markup]
+import ../../library/geo/cells
+import ../../library/ui/units
 import ../../resource/bundle/unpack
 import ../../resource/db/statement
 import ../../format/fit/time
-import ../../library/geo/cells
-import ../../view/map/[frames, geojson]
 import ../../spine/selection/selection
-import ../tags/sport
-import ./mapfeatures
 import ../../spine/user/session
-import ../../library/ui/units
+import ../tags/sport
+import ../../view/map/[frames, geojson]
+import ./mapfeatures
 
 {.push raises: [].}
 

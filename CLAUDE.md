@@ -255,8 +255,12 @@ four kinds of things go wrong, and each has one mechanism:
   exported thing (not the borrowed operators of a distinct type).  comments say *why*, not what the next line does, and only where the code cannot say it and it matters (a measurement, a decision, a trap): **rewrite the code to be clear before adding a comment** (the author, 2026-12-02); history belongs in dev/HISTORY.md.
 * `camelCase` for procs, variables, fields and constants; `PascalCase` for types; lower-case one-word module
   names.  enum members carry a short tag of their type (`wkDataSize`, `vkInt`).
-* export with `*` only what other modules need.  `std/` imports first, as one bracketed list, then project
-  modules: relative inside `src/`, `nimchoo/...` in tests.
+* export with `*` only what other modules need.  the imports at the top of a module are in one order, put there by
+  `nimble fmt` (`tools/importorder.nim`, before nph; a test checks every file): `std/` as one bracketed list, third-party,
+  `core`, the packages by pgkind (the lowest first) and name, the rest of the project, the module's own package; a bracket
+  for each directory, its names sorted; a module renamed with `as` on a line of its own; `export` last.  an import whose
+  place matters carries a comment and stays where it is, with those above it (`tests/all.nim` imports `support/env`
+  first).  paths are relative inside `src/`, `nimchoo/...` in tests.
 * `func` for pure functions, `proc` for anything with effects.  results are returned, not written to out
   parameters (except `var` collectors and iterators).  plain value objects; kinds are variant objects.  `let` by
   default.  no module-level mutable state (exceptions today: `pkg/library/profiling`, the stop flag of `pkg/resource/db/checkpointer.nim`, an atomic, the channels and the settings of the workers in `pkg/spine/importer/pool.nim`: Nim's `Channel` must be global, and the authorizer's thread variables in `pkg/resource/db/access.nim`, which SQLite's callback reads; `tests/core/test_rules.nim` holds the list).

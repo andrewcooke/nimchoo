@@ -5,9 +5,8 @@
 ## forgotten when climbs are deleted (`forgetUnheld`): deleting every climb starts them again, as in a new database.  Names are compared folded (case, accents and
 ## the spaces at the ends do not matter), and climbs with no name share the group "unnamed".  Pure SQL on the tables.
 
-import ../../resource/db/statement
-import ../../resource/db/store
 import ../../../core/errors
+import ../../resource/db/[statement, store]
 
 {.push raises: [].}
 

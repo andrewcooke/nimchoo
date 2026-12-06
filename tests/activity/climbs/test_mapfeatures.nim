@@ -1,8 +1,8 @@
 ## The climbs, their gates and the efforts as GeoJSON features (climbs/mapfeatures.nim).
 
 import std/[json, options, unittest]
-import nimchoo/pkg/activity/climbs/mapfeatures
 import nimchoo/core/ids
+import nimchoo/pkg/activity/climbs/mapfeatures
 
 const line = """{"type":"LineString","coordinates":[[1,2],[3,4]]}"""
 

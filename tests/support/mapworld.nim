@@ -2,17 +2,14 @@
 ## the first; the positions of that ride; the cells two rides went through.  Shared by the tests of the frames of `activities` and of
 ## `climbs` (tests/activity/activities/test_mapframes.nim, tests/activity/climbs/test_mapframes.nim).
 
-import ./climbrows
-import ./testglobals
 import std/[json, options, os, strutils]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/spine/importer/coord
-import nimchoo/pkg/view/map/command as mapCommand
 import nimchoo/pkg/spine/user/session
-import ./arrays
-
-from nimchoo/registry import allFragments, allAccess, newAllAccess, extensions
+import nimchoo/pkg/view/map/command as mapCommand
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
+import ./[arrays, climbrows, testglobals]
 
 proc wkt(points: int, lon0, lat0: float): string =
   ## A straight line of many points (so simplifying has something to remove).

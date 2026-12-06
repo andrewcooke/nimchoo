@@ -2,10 +2,9 @@
 
 import std/[algorithm, options, os, sequtils, strutils, tables, unittest]
 import db_connector/db_sqlite
-import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/resource/db/store
+import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess, newAllAccess
+from nimchoo/registry import allAccess, allFragments, newAllAccess
 
 let dir = getTempDir() / "nch-test-schema"
 

@@ -1,13 +1,12 @@
 ## The subjects registry (subject/subjects.nim) and the activities as the default subject.
 
 import std/[options, os, sequtils, unittest]
-import nimchoo/core/line
+import nimchoo/core/[extension, line]
 import nimchoo/pkg/library/args/args
-import nimchoo/core/extension
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess, newAllAccess, extensions
+import nimchoo/pkg/registry/subject/subjects
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 
 let dir = getTempDir() / "nch-test-subjects"
 

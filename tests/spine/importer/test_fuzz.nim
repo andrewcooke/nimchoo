@@ -8,13 +8,14 @@
 
 import std/[os, random, strutils, tables, unittest]
 import nimchoo/core/errors
-import nimchoo/pkg/spine/importer/[extract, route, series, visits]
-import nimchoo/pkg/activity/channels/[kinds, series as chseries, step as chstep]
 import nimchoo/pkg/library/bytes/bytes
-import nimchoo/pkg/format/fit/load
 import nimchoo/pkg/library/warnings/warnings
-import ../../support/[fitmutate, fuzzfiles]
-import ../../support/choochoo
+import nimchoo/pkg/format/fit/load
+import nimchoo/pkg/spine/importer/[extract, route, series, visits]
+import nimchoo/pkg/activity/channels/kinds
+import nimchoo/pkg/activity/channels/series as chseries
+import nimchoo/pkg/activity/channels/step as chstep
+import ../../support/[choochoo, fitmutate, fuzzfiles]
 
 const small = ["sdk", "other", "python-fitparse"]
 

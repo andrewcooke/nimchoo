@@ -1,12 +1,9 @@
 import std/[options, os, sequtils, strutils, unittest]
-import nimchoo/pkg/resource/log/command as logCommand
-import nimchoo/pkg/resource/log/params
+import nimchoo/core/[globals, line, logfile, optdoc, theme]
 import nimchoo/pkg/library/args/args
-import nimchoo/core/logfile
-import nimchoo/pkg/library/ui/vocabulary
-import nimchoo/pkg/resource/log/lines
-import nimchoo/core/[globals, line, optdoc, theme]
-import nimchoo/pkg/library/ui/style
+import nimchoo/pkg/library/ui/[style, vocabulary]
+import nimchoo/pkg/resource/log/[lines, params]
+import nimchoo/pkg/resource/log/command as logCommand
 
 let colour = Paint(theme: parseTheme("bad fg=red weight=bold"), colour: true)
 

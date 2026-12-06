@@ -6,10 +6,10 @@ import std/[algorithm, options, tables]
 import ../../../core/[errors, extension, line]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/selection/selection
+import ../../spine/user/session
+import ../../registry/subject/subjects
 import ../ff/[calc, curve, impulses]
 import ../../view/plot/frames
-import ../../registry/subject/subjects
-import ../../spine/user/session
 
 {.push raises: [].}
 

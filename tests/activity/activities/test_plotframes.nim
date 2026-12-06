@@ -3,12 +3,12 @@
 
 import std/[algorithm, options, sequtils, unittest]
 import nimchoo/core/line
-import nimchoo/pkg/activity/activities/plotframes
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/activity/ff/impulses
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/activity/activities/plotframes
+import nimchoo/pkg/activity/ff/impulses
+from nimchoo/registry import allAccess, allFragments
 import ../../support/[env, rideworld]
-from nimchoo/registry import allFragments, allAccess
 
 suite "activities: the impulse of the selected activities":
   teardown:

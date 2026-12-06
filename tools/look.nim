@@ -11,12 +11,10 @@
 ## (as two characters, typed in the shell) is a newline too, so that a style running over lines can be tried.
 
 import std/[options, os, sequtils, sets, strformat, strutils]
-import nimchoo/core/errors
-import nimchoo/core/theme
+import nimchoo/core/[errors, markup, theme]
+import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/cache/cache
 import nimchoo/pkg/resource/themes/choose
-import nimchoo/core/markup
-import nimchoo/pkg/library/ui/style
 
 const examples = [
   "<good imported> 3 files <hide (1.2s)>",

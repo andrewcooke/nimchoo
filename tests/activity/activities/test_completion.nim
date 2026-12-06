@@ -3,11 +3,11 @@
 import std/[options, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/spine/user/[session, users]
 import nimchoo/pkg/activity/activities/completion
 import nimchoo/pkg/activity/tags/tag
-import nimchoo/pkg/spine/user/[session, users]
+from nimchoo/registry import allAccess, allFragments
 import ../../support/completiondb
-from nimchoo/registry import allFragments, allAccess
 
 proc addActivity(s: Session, name: string, tags: varargs[string]) =
   ## An activity of the user of `s`, with these tags.

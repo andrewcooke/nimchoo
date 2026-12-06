@@ -1,9 +1,9 @@
 import std/[math, options, os, random, unittest]
 import nimchoo/core/errors
-import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/library/geo/cells
+import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess
+from nimchoo/registry import allAccess, allFragments
 
 proc readOnlyDb(name: string): Store =
   ## A session that cannot write and has no SpatiaLite: the functions are ours, not its.

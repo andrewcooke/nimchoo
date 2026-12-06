@@ -2,9 +2,8 @@
 ## code, used by the naming (a landmark comes before every other name) and by `nch landmarks`.
 
 import std/[options, strformat, unicode]
-import ../../resource/db/statement
-import ../../resource/db/store
 import ../../../core/errors
+import ../../resource/db/[statement, store]
 
 {.push raises: [].}
 

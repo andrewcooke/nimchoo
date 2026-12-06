@@ -1,16 +1,12 @@
-import ../../support/testglobals
-import ../../support/arrays
-import ../../support/sources
-import nimchoo/pkg/format/fit/time
-import nimchoo/pkg/spine/importer/coord
 import std/[algorithm, options, os, sequtils, sets, strutils, unittest]
 import db_connector/db_sqlite
-import nimchoo/pkg/resource/db/fragment
-import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/resource/db/store
-import nimchoo/pkg/spine/user/session
 import nimchoo/core/[errors, globals]
-from nimchoo/registry import allFragments, allAccess, newAllAccess
+import nimchoo/pkg/resource/db/[fragment, statement, store]
+import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/spine/importer/coord
+import nimchoo/pkg/spine/user/session
+from nimchoo/registry import allAccess, allFragments, newAllAccess
+import ../../support/[arrays, sources, testglobals]
 
 let dir = getTempDir() / "nch-test-db"
 

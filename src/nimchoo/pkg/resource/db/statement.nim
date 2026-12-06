@@ -14,14 +14,13 @@ import std/[macros, options, strformat]
 from std/strutils import IdentChars, IdentStartChars
 import db_connector/db_sqlite
 from db_connector/sqlite3 import
-  PStmt, bind_parameter_count, bind_parameter_name, column_count, column_double,
-  column_int64, column_name, column_type, SQLITE_INTEGER, SQLITE_FLOAT, SQLITE_TEXT,
-  SQLITE_NULL, SQLITE_BLOB, prepare_v2, bind_int64, bind_double, bind_null, bind_text,
-  bind_blob, SQLITE_TRANSIENT, step, reset, clear_bindings, finalize, errmsg,
-  last_insert_rowid, exec, free, SQLITE_OK, SQLITE_DONE, SQLITE_ROW, column_blob,
-  column_bytes
-import ../../../core/errors
-import ../../../core/ids
+  bind_blob, bind_double, bind_int64, bind_null, bind_parameter_count,
+  bind_parameter_name, bind_text, clear_bindings, column_blob, column_bytes,
+  column_count, column_double, column_int64, column_name, column_type, errmsg, exec,
+  finalize, free, last_insert_rowid, prepare_v2, PStmt, reset, SQLITE_BLOB, SQLITE_DONE,
+  SQLITE_FLOAT, SQLITE_INTEGER, SQLITE_NULL, SQLITE_OK, SQLITE_ROW, SQLITE_TEXT,
+  SQLITE_TRANSIENT, step
+import ../../../core/[errors, ids]
 import ./[access, sqltext]
 export sqltext, access.packageOfFile, db_sqlite.DbConn
 

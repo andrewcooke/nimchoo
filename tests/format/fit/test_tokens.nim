@@ -1,12 +1,8 @@
 import std/[options, os, sequtils, sets, strutils, unittest]
 import nimchoo/core/errors
-import nimchoo/pkg/format/fit/crc
-import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/library/bytes/bytes
-import nimchoo/pkg/format/fit/load
-import nimchoo/pkg/format/fit/tokens
-import ../../support/fitbuilder
-import ../../support/choochoo
+import nimchoo/pkg/format/fit/[crc, load, time, tokens]
+import ../../support/[choochoo, fitbuilder]
 
 const dataDirs = [testSource / "sdk", testSource / "personal"]
 

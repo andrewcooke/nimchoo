@@ -6,11 +6,9 @@
 ## them all, for a place or a window of time, uses `readPositions`.)
 
 import std/[options, strutils]
-import ../../resource/db/statement
-import ../../resource/db/store
-import ../../../core/errors
+import ../../../core/[errors, ids]
+import ../../resource/db/[statement, store]
 import ../../format/fit/time
-import ../../../core/ids
 import ./[coord, series, stretch]
 
 {.push raises: [].}

@@ -5,11 +5,10 @@
 ## activity, calls the step's `write` with the values in time order.
 
 import std/[options, tables]
-import ../../../core/[errors, extension]
-import ../../../core/ids
+import ../../../core/[errors, extension, ids]
+import ../../library/warnings/warnings
 import ../../resource/db/statement
 import ../../format/fit/time
-import ../../library/warnings/warnings
 
 {.push raises: [].}
 

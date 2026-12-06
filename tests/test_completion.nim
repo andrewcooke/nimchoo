@@ -1,12 +1,11 @@
 ## `nch --install-completion` and `nch __complete` (src/nimchoo/completion.nim): the shells, the script and where it goes.
 
-import ./support/testglobals
 import std/[options, os, osproc, strutils, unittest]
-import ./support/env
-import nimchoo/completion
 import nimchoo/core/[globals, manifest, optdoc]
 import nimchoo/pkg/spine/user/session
+import nimchoo/completion
 from nimchoo/registry import allAccess, allFragments, commands, extensions
+import ./support/[env, testglobals]
 
 suite "nch --install-completion: the shell":
   test "bash is the one shell, and the default":

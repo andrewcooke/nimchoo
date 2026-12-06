@@ -6,14 +6,13 @@
 ## impulses: see the trigger in 001-schema.sql.)
 
 import std/[options, strformat, tables, times]
-import ../../resource/db/statement
-import ../../resource/db/store
 import ../../../core/[errors, line, markup]
-import ../../format/fit/time
-import ../channels/[kinds, stored]
-import ../../spine/importer/track
 import ../../library/ui/units
+import ../../resource/db/[statement, store]
+import ../../format/fit/time
+import ../../spine/importer/track
 import ../../spine/user/[profile, session, zones]
+import ../channels/[kinds, stored]
 import ./[calc, models]
 
 {.push raises: [].}

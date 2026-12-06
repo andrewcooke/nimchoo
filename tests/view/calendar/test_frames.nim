@@ -3,8 +3,8 @@
 
 import std/[sequtils, unittest]
 import nimchoo/core/extension
-import nimchoo/pkg/view/calendar/frames
 import nimchoo/pkg/registry/subject/[subjects, views]
+import nimchoo/pkg/view/calendar/frames
 import nimchoo/pkg/view/calendar/command as calendarCommand
 from nimchoo/registry import extensions
 

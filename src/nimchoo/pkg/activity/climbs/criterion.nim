@@ -4,10 +4,10 @@
 
 import std/[options, strutils]
 import ../../../core/errors
-import ../activities/criterion
+import ../../library/args/args
 import ../../resource/db/sqltext
 import ../../spine/user/session
-import ../../library/args/args
+import ../activities/criterion
 import ./[completion, report]
 
 {.push raises: [].}

@@ -3,7 +3,7 @@ import nimchoo/core/ids
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/[failure, seen]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess
+from nimchoo/registry import allAccess, allFragments
 
 let dir = getTempDir() / "nch-test-seen"
 

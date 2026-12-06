@@ -1,19 +1,11 @@
 ## `nch fit`: read a FIT file and dump it as text or as SDK-format CSV.
 
 import std/[options, strutils, times]
-import ../../library/bytes/bytes
-import ./time
-import ../../../core/globals
+import ../../../core/[errors, globals]
 import ../../library/args/[args, usage]
-import ./params
-import ./csvout
-import ./reader
-import ./records
-import ./default
-import ./load
-import ../../../core/errors
-import ./model
+import ../../library/bytes/bytes
 import ../../library/warnings/warnings
+import ./[csvout, default, load, model, params, reader, records, time]
 
 {.push raises: [].}
 

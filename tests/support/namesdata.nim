@@ -2,10 +2,9 @@
 ## countries, and a network that serves them.
 
 import std/[options, os, strutils]
+import nimchoo/pkg/resource/download/[fetch, sources]
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/resource/download/fetch
-import nimchoo/pkg/resource/download/sources
-from nimchoo/registry import allFragments, allAccess, newAllAccess
+from nimchoo/registry import allAccess, allFragments, newAllAccess
 import ./[shapefile, zips]
 
 proc gn*(id: int, name: string, lat, lon: float, cls, code: string, pop = 0): string =

@@ -3,8 +3,8 @@
 ## `on delete cascade`, so deleting the row removes it all (a test checks every table with a `user_id`).
 
 import std/[strformat, strutils]
-import ../../resource/db/[statement, store]
 import ../../../core/errors
+import ../../resource/db/[statement, store]
 
 {.push raises: [].}
 

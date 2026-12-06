@@ -9,8 +9,7 @@
 ## A `Session` is used where a `Store` is (it converts), so only what needs the user says `Session`.
 
 import std/[options, os, strformat]
-import ../../../core/[errors, globals, ids]
-import ../../../core/access
+import ../../../core/[access, errors, globals, ids]
 import ../../resource/db/[statement, store]
 export ids
 

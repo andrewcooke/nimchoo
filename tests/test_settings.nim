@@ -1,13 +1,11 @@
 ## `nch --config` (`settings.nim`).
 
-import ./support/testglobals
-import support/rooms
 import std/[options, os, strutils, unittest]
-import nimchoo/settings
-from nimchoo/registry import allAccess, allFragments, schema
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
-import ./support/styles
+import nimchoo/settings
+from nimchoo/registry import allAccess, allFragments, schema
+import ./support/[rooms, styles, testglobals]
 
 suite "nch --config: the settings":
   let dir = getTempDir() / "nch-test-introspect"

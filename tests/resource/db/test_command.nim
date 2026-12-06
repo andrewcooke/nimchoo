@@ -1,10 +1,10 @@
-import ../../support/testglobals
 import std/[os, unittest]
 import nimchoo/core/[ask, globals]
-import nimchoo/pkg/resource/db/command as dbCommand
 import nimchoo/pkg/resource/db/params
+import nimchoo/pkg/resource/db/command as dbCommand
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess, newAllAccess
+from nimchoo/registry import allAccess, allFragments, newAllAccess
+import ../../support/testglobals
 
 let dir = getTempDir() / "nch-test-dbcommand"
 

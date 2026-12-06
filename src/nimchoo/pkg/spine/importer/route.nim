@@ -6,9 +6,9 @@
 ## 1.9 s to read them as text.)
 
 import std/options
-import ./extract
-import ../../format/fit/time
 import ../../library/bytes/bytes
+import ../../format/fit/time
+import ./extract
 
 {.push raises: [].}
 

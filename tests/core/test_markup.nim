@@ -1,10 +1,7 @@
-import ../support/sources
 import std/[sequtils, strutils, unittest]
-import nimchoo/core/errors
-import nimchoo/core/[line, theme]
+import nimchoo/core/[errors, line, logfile, markup, theme]
 import nimchoo/pkg/library/ui/[style, vocabulary]
-import nimchoo/core/markup
-import nimchoo/core/logfile
+import ../support/sources
 
 proc problem(text: string): string =
   try:

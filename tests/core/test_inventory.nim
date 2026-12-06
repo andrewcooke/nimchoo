@@ -1,12 +1,11 @@
 ## What `nch packages` shows (core/inventory.nim), on made-up packages and on the real registry.
 
-import ../support/rooms
 import std/[algorithm, options, sequtils, strformat, strutils, tables, unittest]
 import
   nimchoo/core/
     [access, errors, extension, fragment, inventory, line, manifest, registry]
 import nimchoo/registry as generated
-import ../support/[sources, styles]
+import ../support/[rooms, sources, styles]
 
 const pointP = ExtensionPoint[int](name: "b/p", module: "b/points.nim")
 

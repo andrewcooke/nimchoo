@@ -1,9 +1,9 @@
 import std/[options, strutils, unittest]
+import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/near/near
 import nimchoo/pkg/library/ui/units
-import nimchoo/pkg/activity/climbs/params
 import nimchoo/pkg/registry/subject/[steps, subjects]
-import nimchoo/pkg/library/args/args
+import nimchoo/pkg/activity/climbs/params
 
 suite "climbs: the command line":
   test "no arguments: the climbs selection; --all: every climb":

@@ -5,10 +5,9 @@
 ## made from these.
 
 import std/math
-import ../../resource/db/statement
-import ../../resource/db/store
 import ../../../core/errors
 import ../../library/geo/box
+import ../../resource/db/[statement, store]
 import ./[countries, features]
 
 {.push raises: [].}

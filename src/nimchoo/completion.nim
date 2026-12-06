@@ -9,8 +9,7 @@
 ## fails: the tab key must not break the command line being typed.
 
 import std/[options, os, strformat, strutils]
-import ./core/[complete, globals, manifest]
-import ./core/markup
+import ./core/[complete, globals, manifest, markup]
 import ./pkg/library/atomic/atomic
 
 {.push raises: [].}

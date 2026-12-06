@@ -5,8 +5,7 @@
 ## activity, a map and a calendar of the activities).
 
 import std/[options, sequtils]
-import ../../../core/[errors, extension, line]
-import ../../../core/markup
+import ../../../core/[errors, extension, line, markup]
 import ../../library/args/args
 import ../../spine/user/session
 

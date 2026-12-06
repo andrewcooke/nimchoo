@@ -1,29 +1,19 @@
-import ../../support/testglobals
-import ../../support/rooms
-import nimchoo/pkg/resource/db/statement
-import std/[os, options, sequtils, strutils, unittest]
-import ../../support/shims
-import nimchoo/core/globals
-import nimchoo/core/line
-import nimchoo/pkg/resource/db/store
-import nimchoo/pkg/spine/user/session
-import nimchoo/core/errors
+import std/[options, os, sequtils, strutils, unittest]
+import nimchoo/core/[errors, globals, line]
 import nimchoo/pkg/library/bytes/bytes
-import nimchoo/pkg/spine/importer/importer
-import nimchoo/pkg/activity/ff/command
-import nimchoo/pkg/activity/ff/calc
-import nimchoo/pkg/activity/ff/impulses
-import nimchoo/pkg/activity/ff/models
-import nimchoo/pkg/activity/ff/params
 import nimchoo/pkg/library/editable/editable
-import nimchoo/pkg/registry/subject/subjects
-import nimchoo/pkg/activity/tags/tag
-from nimchoo/registry import allFragments, allAccess, newAllAccess
-import nimchoo/pkg/activity/channels/step
-import nimchoo/pkg/format/fit/load
-import nimchoo/pkg/spine/user/command as userCommand
 import nimchoo/pkg/library/warnings/warnings
-import ../../support/choochoo
+import nimchoo/pkg/resource/db/[statement, store]
+import nimchoo/pkg/format/fit/load
+import nimchoo/pkg/spine/importer/importer
+import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/spine/user/command as userCommand
+import nimchoo/pkg/registry/subject/subjects
+import nimchoo/pkg/activity/channels/step
+import nimchoo/pkg/activity/ff/[calc, command, impulses, models, params]
+import nimchoo/pkg/activity/tags/tag
+from nimchoo/registry import allAccess, allFragments, newAllAccess
+import ../../support/[choochoo, rooms, shims, testglobals]
 
 const
   profilePath = sdkProfile

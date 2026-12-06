@@ -1,7 +1,7 @@
 import std/[options, strutils, unittest]
-import nimchoo/pkg/view/plot/params
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/web/webopts
+import nimchoo/pkg/view/plot/params
 
 suite "plot: the command line":
   test "the subject, the period, the frames of --file":

@@ -4,10 +4,10 @@
 
 import std/[sequtils, strutils]
 import ../../../core/[errors, globals]
-import ../../registry/subject/sort
-import ./sorting
 import ../../resource/db/[prefix, sqltext, statement]
 import ../../spine/user/session
+import ../../registry/subject/sort
+import ./sorting
 
 {.push raises: [].}
 

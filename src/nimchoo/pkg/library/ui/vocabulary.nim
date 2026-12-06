@@ -8,9 +8,9 @@
 
 import std/options
 import ../../../core/logfile
+import ./[style, units]
 export logfile.parseEvent
 export logfile.LogEvent
-import ./[style, units]
 
 {.push raises: [].}
 

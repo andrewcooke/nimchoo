@@ -7,16 +7,17 @@
 
 import std/[options, sequtils, strformat, tables]
 import ../../../core/[errors, extension, ids, line, markup]
+import ../../library/ui/units
 import ../../resource/bundle/unpack
 import ../../resource/db/statement
 import ../../spine/importer/[coord, track]
-import ../../view/map/[frames, geojson]
-import ../activities/[mapfeatures as activityFeatures, mapframes as activityFrames]
 import ../../spine/selection/selection
 import ../../spine/user/session
+import ../activities/mapfeatures as activityFeatures
+import ../activities/mapframes as activityFrames
 import ../segments/[display, match, routes, shown]
+import ../../view/map/[frames, geojson]
 import ./[attempts, chosen, mapfeatures]
-import ../../library/ui/units
 
 {.push raises: [].}
 

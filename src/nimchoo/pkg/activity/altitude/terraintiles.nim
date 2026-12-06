@@ -13,9 +13,9 @@
 
 import std/[math, options, strformat, tables]
 import ../../../core/errors
-import ../../resource/download/[fetch, handle, sources]
 import ../../library/bytes/bytes
 import ../../library/zip/[gzipbytes, zipbytes]
+import ../../resource/download/[fetch, handle, sources]
 
 {.push raises: [].}
 

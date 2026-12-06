@@ -3,10 +3,10 @@
 ## the views are made of is `core/inventory.nim`; here are the command line and the printing.
 
 import std/[algorithm, editdistance, options, sequtils, strformat, strutils]
-import ./core/[errors, globals, inventory, manifest]
-import ./pkg/library/ui/[live, style, vocabulary]
-import ./pkg/library/args/[args, usage]
 import ./registry as generated
+import ./core/[errors, globals, inventory, manifest]
+import ./pkg/library/args/[args, usage]
+import ./pkg/library/ui/[live, style, vocabulary]
 
 {.push raises: [].}
 

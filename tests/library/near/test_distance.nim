@@ -1,7 +1,7 @@
 import std/[math, options, os, strformat, unittest]
-import nimchoo/pkg/resource/db/[sqltext, statement, store]
 import nimchoo/pkg/library/near/distance
-from nimchoo/registry import allFragments, allAccess
+import nimchoo/pkg/resource/db/[sqltext, statement, store]
+from nimchoo/registry import allAccess, allFragments
 
 suite "near: whether a line comes within a distance, quickly":
   test "the bounds hold: surely within is no further than the radius, surely beyond is no nearer":

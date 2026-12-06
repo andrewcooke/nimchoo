@@ -1,17 +1,12 @@
-import ../../support/climbrows
-import nimchoo/core/ids
 import std/[options, os, sequtils, strutils, unittest]
-import ../../support/env
-import nimchoo/core/[extension, globals]
+import nimchoo/core/[extension, globals, ids]
+import nimchoo/pkg/library/ui/[style, vocabulary]
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/activity/climbs/[chosen, imported]
-import nimchoo/pkg/library/ui/vocabulary
-import ../../support/climbdata
 import nimchoo/pkg/spine/importer/after
-import ../../support/shims
-import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess, extensions
+import nimchoo/pkg/activity/climbs/[chosen, imported]
+from nimchoo/registry import allAccess, allFragments, extensions
+import ../../support/[climbdata, climbrows, env, shims]
 
 let dir = getTempDir() / "nch-test-climbs-imported"
 

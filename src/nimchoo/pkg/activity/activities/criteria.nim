@@ -2,17 +2,17 @@
 ## turned into SQL.  Pure: no database, no clock, no terminal (the time zone is a parameter), so all of it is tested directly.
 
 import std/[algorithm, math, options, strformat, strutils, times]
-import ../../format/fit/time
-import ../../library/args/args
-import ../../library/near/[distance, near]
-import ../../library/geo/box
-import ../../resource/db/sqltext
-import ../../spine/selection/selection
 import ../../../core/ids
+import ../../library/args/args
 import ../../library/fold/fold
-import ../tags/tag
-import ../../registry/subject/[sort, steps]
+import ../../library/geo/box
+import ../../library/near/[distance, near]
+import ../../resource/db/sqltext
+import ../../format/fit/time
 import ../../spine/importer/active
+import ../../spine/selection/selection
+import ../../registry/subject/[sort, steps]
+import ../tags/tag
 import ./[completion, criterion, ranges, request, sorting]
 export ranges, criterion, near, request
 

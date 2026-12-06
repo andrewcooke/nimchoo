@@ -4,8 +4,8 @@
 ## Pure: lines of styled spans (see pkg/library/ui/style.nim), drawn with or without colour by the caller.
 
 import std/[options, strutils]
-import ../../library/ui/style
 import ../../../core/markup
+import ../../library/ui/style
 
 {.push raises: [].}
 

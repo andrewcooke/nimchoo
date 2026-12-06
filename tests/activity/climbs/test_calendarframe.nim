@@ -2,13 +2,13 @@
 
 import std/[os, unittest]
 import nimchoo/core/extension
-import nimchoo/pkg/view/calendar/frames
+import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/format/fit/time
-import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/view/calendar/frames
+from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/mapworld
-from nimchoo/registry import allFragments, allAccess, extensions
 
 let dir = getTempDir() / "nch-test-climbs-calendar"
 

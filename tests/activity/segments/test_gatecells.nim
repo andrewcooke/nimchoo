@@ -1,10 +1,10 @@
-import ../../support/climbrows
 import std/[algorithm, options, os, unittest]
-import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/library/geo/cells
-import nimchoo/pkg/activity/climbs/work
+import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess
+import nimchoo/pkg/activity/climbs/work
+from nimchoo/registry import allAccess, allFragments
+import ../../support/climbrows
 
 let dir = getTempDir() / "nch-test-gatecells"
 

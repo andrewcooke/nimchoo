@@ -4,8 +4,8 @@
 ## not a kind and is never touched.
 
 import std/[os, strutils]
-import ./cache
 import ../../library/ui/units
+import ./cache
 
 {.push raises: [].}
 

@@ -1,12 +1,12 @@
 ## Test data written the way the importer writes it: the positions and the channels of an activity as arrays.
 
 import std/options
+import nimchoo/core/ids
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/format/fit/time
-import nimchoo/pkg/activity/channels/[kinds, series as channelSeries]
-import nimchoo/core/ids
-import nimchoo/pkg/activity/channels/stored
 import nimchoo/pkg/spine/importer/[coord, series, track]
+import nimchoo/pkg/activity/channels/[kinds, stored]
+import nimchoo/pkg/activity/channels/series as channelSeries
 
 func channelNamed(name: string): Option[ChannelKind] =
   ## The channel stored under this name.

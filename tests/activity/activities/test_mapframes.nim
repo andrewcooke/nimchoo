@@ -1,17 +1,15 @@
 ## The frames of the activities on a map (activities/mapframes.nim): what each contains, that each is made from the data as they are
 ## and from the user's own selection, that each declares the tables it reads, and the map end to end with the real registry.
 
-import ../../support/testglobals
 import std/[json, os, sequtils, strutils, times, unittest]
-import nimchoo/core/[access, extension, line]
-import nimchoo/pkg/activity/activities/mapframes
+import nimchoo/core/[access, extension, globals, line]
 import nimchoo/pkg/resource/db/[access, statement]
-import nimchoo/pkg/view/map/frames
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/activity/activities/mapframes
+import nimchoo/pkg/view/map/frames
 import nimchoo/pkg/view/map/command as mapCommand
-import nimchoo/core/globals
-import ../../support/mapworld
-from nimchoo/registry import allFragments, allAccess, newAllAccess, extensions
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
+import ../../support/[mapworld, testglobals]
 
 let dir = getTempDir() / "nch-test-activities-frames"
 

@@ -11,16 +11,11 @@
 ## start to finish.  Nothing here is stored: the rows are read from the activities.
 
 import std/[algorithm, math, options, strformat, strutils, tables, times]
-import ../../format/fit/time
+import ../../../core/[globals, markup, ruled]
 import ../../library/geo/position
+import ../../library/ui/[interval, style, units, vocabulary]
+import ../../format/fit/time
 import ../../spine/importer/describe
-import ../../library/ui/interval
-import ../../library/ui/style
-import ../../../core/markup
-import ../../../core/globals
-import ../../../core/ruled
-import ../../library/ui/units
-import ../../library/ui/vocabulary
 export describe, units
 
 {.push raises: [].}

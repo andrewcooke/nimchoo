@@ -1,8 +1,7 @@
 import std/[options, unittest]
 import nimchoo/core/logfile
+import nimchoo/pkg/library/ui/[style, vocabulary]
 import nimchoo/pkg/resource/log/lines
-import nimchoo/pkg/library/ui/style
-import nimchoo/pkg/library/ui/vocabulary
 
 const
   run1 = "2026-11-02T10:00:00Z INFO  import    run        /a"

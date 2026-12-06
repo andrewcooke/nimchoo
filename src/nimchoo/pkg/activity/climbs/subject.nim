@@ -1,10 +1,9 @@
 ## The climbs as a subject (`subject/subjects`): the user's climbs selection, which the views show with `nch map climbs` and
 ## `nch calendar climbs`.
 
-import ../../../core/markup
-import ../../../core/[errors, extension]
-import ../../registry/subject/subjects
+import ../../../core/[errors, extension, markup]
 import ../../spine/user/session
+import ../../registry/subject/subjects
 import ./chosen
 
 {.push raises: [].}

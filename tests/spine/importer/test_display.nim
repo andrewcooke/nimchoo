@@ -1,18 +1,11 @@
 import std/[os, sequtils, strutils, unittest]
-import nimchoo/pkg/spine/importer/display
-import nimchoo/pkg/spine/importer/sinks
-import nimchoo/pkg/spine/importer/batch
-import nimchoo/pkg/spine/importer/events
-import nimchoo/pkg/spine/importer/failure
-import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/resource/log/params as logParams
 import nimchoo/pkg/library/args/args
-from nimchoo/registry import allFragments, allAccess, newAllAccess
-import nimchoo/pkg/library/ui/live
-import nimchoo/pkg/library/ui/style
-import nimchoo/pkg/library/ui/vocabulary
-import ../../support/fitbuilder
-import ../../support/styles
+import nimchoo/pkg/library/ui/[live, style, vocabulary]
+import nimchoo/pkg/resource/log/params as logParams
+import nimchoo/pkg/spine/importer/[batch, display, events, failure, sinks]
+import nimchoo/pkg/spine/user/session
+from nimchoo/registry import allAccess, allFragments, newAllAccess
+import ../../support/[fitbuilder, styles]
 
 const base = 900_000_000
 

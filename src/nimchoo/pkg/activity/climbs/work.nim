@@ -21,19 +21,16 @@
 ## (or `clearClimbs`, `nch climbs --all --delete`, starts the climbs again).
 
 import std/[math, options, tables]
-import ../../resource/db/statement
-import ../../resource/db/store
-import ../../../core/errors
-import ../../../core/ids
-import ../../spine/importer/coord
-import ../../spine/importer/track
-import ../altitude/[blend, profile]
+import ../../../core/[errors, ids]
+import ../../library/geo/geo
 import ../../library/lookup/lookup
 import ../../library/profiling/profiling
-import ../../library/geo/geo
+import ../../library/ui/units
+import ../../resource/db/[statement, store]
+import ../../spine/importer/[coord, track]
+import ../altitude/[blend, profile]
 import ../segments/[make, match, overlap, routes]
 import ./detect
-import ../../library/ui/units
 
 {.push raises: [].}
 

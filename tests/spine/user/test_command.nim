@@ -1,17 +1,11 @@
-import ../../support/testglobals
-import ../../support/rooms
-import nimchoo/pkg/resource/db/statement
 import std/[options, os, sequtils, strutils, unittest]
 import db_connector/db_sqlite
-import nimchoo/core/globals
-import nimchoo/core/line
-import nimchoo/pkg/resource/db/store
-import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess, newAllAccess, extensions
-import nimchoo/core/logfile
-import nimchoo/core/extension
-import nimchoo/pkg/spine/user/[command as userCommand, has]
-import ../../support/userdata
+import nimchoo/core/[extension, globals, line, logfile]
+import nimchoo/pkg/resource/db/[statement, store]
+import nimchoo/pkg/spine/user/[has, session]
+import nimchoo/pkg/spine/user/command as userCommand
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
+import ../../support/[rooms, testglobals, userdata]
 
 let dir = getTempDir() / "nch-test-user"
 

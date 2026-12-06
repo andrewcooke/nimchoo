@@ -1,7 +1,6 @@
 import std/[strutils, tables, unittest]
 import nimchoo/pkg/library/xlsx/xlsx
-import ../../support/xlsxbuilder
-import ../../support/choochoo
+import ../../support/[choochoo, xlsxbuilder]
 
 const profile = sdkProfile
 

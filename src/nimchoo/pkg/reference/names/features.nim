@@ -9,13 +9,11 @@
 ## class (6), feature code (7) and population (14).
 
 import std/[math, options, os, strutils, tables, times]
-import ../../resource/db/statement
-import ../../resource/db/store
-import ../../resource/download/[fetch, handle]
-import ../../resource/download/sources
 import ../../../core/errors
-import ../../library/zip/zipbytes
 import ../../library/geo/box
+import ../../library/zip/zipbytes
+import ../../resource/db/[statement, store]
+import ../../resource/download/[fetch, handle, sources]
 import ./countries
 
 {.push raises: [].}

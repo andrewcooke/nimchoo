@@ -1,7 +1,7 @@
 import std/[options, os, tables, unittest]
 import nimchoo/core/ids
-import nimchoo/pkg/activity/altitude/[blend, fill, stored, terraintiles]
 import nimchoo/pkg/resource/download/handle
+import nimchoo/pkg/activity/altitude/[blend, fill, stored, terraintiles]
 import ../../support/[climbdata, shims, tiles]
 
 proc terrainOf(net: TileNet, name: string): Terrain =

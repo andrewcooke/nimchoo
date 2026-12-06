@@ -20,8 +20,7 @@ import std/[math, options, strutils]
 import ../../../core/errors
 import ../../library/geo/geo
 import ../../library/profiling/profiling
-import ./landmarks
-import ./[codes, countries, lookup, shape]
+import ./[codes, countries, landmarks, lookup, shape]
 
 {.push raises: [].}
 

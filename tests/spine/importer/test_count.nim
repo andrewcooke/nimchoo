@@ -1,7 +1,7 @@
 import std/[os, unittest]
 import nimchoo/pkg/spine/importer/count
 import nimchoo/pkg/spine/user/[session, users]
-from nimchoo/registry import allFragments, allAccess, newAllAccess
+from nimchoo/registry import allAccess, allFragments, newAllAccess
 import ../../support/userdata
 
 let dir = getTempDir() / "nch-test-count"

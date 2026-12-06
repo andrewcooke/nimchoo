@@ -8,14 +8,13 @@
 
 import std/[options, sequtils, strformat, tables, times]
 import ../../../core/[errors, extension, globals]
-import ../../format/fit/time
-import ../../registry/subject/[subjects, views]
-import ../../library/ui/[style]
-import ../../resource/db/store
-import ../../spine/user/session
 import ../../library/args/[args, usage]
+import ../../library/ui/[style, units]
+import ../../resource/db/store
+import ../../format/fit/time
+import ../../spine/user/session
+import ../../registry/subject/[subjects, views]
 import ./[calendar, frames, params]
-import ../../library/ui/units
 
 {.push raises: [].}
 

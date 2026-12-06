@@ -1,9 +1,8 @@
-import ../../support/rooms
 import std/[math, options, sequtils, strutils, times, unicode, unittest]
+import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/activity/activities/table
-import nimchoo/pkg/library/ui/style
-import ../../support/styles
+import ../../support/[rooms, styles]
 
 let zone = utc()
 

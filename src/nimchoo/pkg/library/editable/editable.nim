@@ -4,12 +4,10 @@
 ## package.
 
 import std/[options, sequtils, strutils]
-import ../../../core/[line, optdoc]
-import ../ui/vocabulary
-import ../../../core/markup
+import ../../../core/[line, markup, optdoc, ruled]
 import ../args/args
+import ../ui/vocabulary
 import ../../registry/subject/steps
-import ../../../core/ruled
 
 {.push raises: [].}
 

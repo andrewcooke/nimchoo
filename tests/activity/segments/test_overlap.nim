@@ -1,9 +1,8 @@
-import ../../support/climbrows
 import std/unittest
-import nimchoo/pkg/activity/segments/[match, overlap]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import ../../support/[climbdata, paths]
+import nimchoo/pkg/activity/segments/[match, overlap]
+import ../../support/[climbdata, climbrows, paths]
 
 proc withRoutes(name: string, routes: openArray[Path]): Session =
   ## A database with these routes as segments 1, 2, ... (no altitudes: 0).

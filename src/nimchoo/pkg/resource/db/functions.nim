@@ -15,8 +15,8 @@ import std/options
 import db_connector/db_sqlite
 import db_connector/sqlite3 as lowlevel
 import ../../../core/errors
-import ../../library/geo/[cells, geo]
 import ../../library/fold/fold
+import ../../library/geo/[cells, geo]
 
 {.push raises: [].}
 

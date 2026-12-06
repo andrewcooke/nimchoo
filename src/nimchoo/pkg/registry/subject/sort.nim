@@ -3,10 +3,9 @@
 ## a key is last.  A selection keeps its order as the words of its keys, so a retag or a rebuild cannot leave it stale.
 
 import std/[options, sequtils, strformat, strutils]
-import ../../../core/line
-import ../../../core/markup
-import ../../resource/db/sqltext
+import ../../../core/[line, markup]
 import ../../library/args/args
+import ../../resource/db/sqltext
 import ./steps
 
 {.push raises: [].}

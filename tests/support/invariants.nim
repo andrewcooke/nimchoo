@@ -5,12 +5,12 @@
 ## to break them) and by tests/invariants.nim (`nimble invariants`: the
 ## author's own database, read only).
 
-import std/[strutils]
+import std/strutils
 import db_connector/db_sqlite
 import nimchoo/core/[errors, ids]
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/activity/channels/[kinds, stored]
 import nimchoo/pkg/spine/importer/[stretch, track, visits]
+import nimchoo/pkg/activity/channels/[kinds, stored]
 
 const stretchKinds = block:
   ## the kinds of break that end a stretch, as an SQL list: `('manual', 'carried', 'error')`

@@ -12,8 +12,8 @@
 ## ground just beyond an end counts, which made no difference on the same climbs.  Measured and compared with the code
 ## these replace (dev/HISTORY.md, 2026-11-11).
 
-import ../../resource/db/[sqltext, statement, store]
 import ../../../core/errors
+import ../../resource/db/[sqltext, statement, store]
 import ./[match, routes]
 
 {.push raises: [].}

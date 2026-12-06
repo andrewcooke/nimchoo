@@ -10,10 +10,10 @@
 ## and draws the rest.
 
 import std/[json, options, sequtils, strformat, strutils]
-import ../../resource/bundle/unpack
-import ./frames
-import ../../resource/web/[libraries, pages]
 import ../../library/templating/templating
+import ../../resource/bundle/unpack
+import ../../resource/web/[libraries, pages]
+import ./frames
 
 {.push raises: [].}
 

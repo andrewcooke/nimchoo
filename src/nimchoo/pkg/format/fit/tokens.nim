@@ -8,11 +8,9 @@
 
 import std/[options, sets]
 import ../../../core/errors
-import ./basetype
 import ../../library/bytes/bytes
-import ./header
-import ./time
 import ../../library/warnings/warnings
+import ./[basetype, header, time]
 export warnings
 
 {.push raises: [].}

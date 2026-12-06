@@ -3,9 +3,9 @@
 
 import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/[complete, errors, globals, line, manifest, optdoc]
-from nimchoo/registry import commands, extensions
-import nimchoo/head
 import nimchoo/pkg/library/args/args
+import nimchoo/head
+from nimchoo/registry import commands, extensions
 
 func opt(names: openArray[string], arity = aFlag, completion = Completion()): OptDoc =
   OptDoc(names: @names, arity: arity, completion: completion)

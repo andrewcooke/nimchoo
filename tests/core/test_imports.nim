@@ -1,8 +1,8 @@
 ## The rule about imports (dev/PACKAGES.md, "Layout and rules" 4), on made-up trees and on the real one.
 
 import std/[os, sequtils, strutils, tables, unittest]
-import nimchoo/registry as generated
 import nimchoo/core/ownership
+import nimchoo/registry as generated
 import ../support/[importgraph, sources]
 
 proc tree(files: openArray[(string, string)]): Table[string, string] =

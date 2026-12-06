@@ -1,12 +1,11 @@
 ## The command line of `nch landmarks`, parsed.  Pure.
 
-import ../../library/args/args
-import ../../library/ui/units
-import ./completion
 import std/[options, strutils]
-import ./landmarks
+import ../../library/args/args
 import ../../library/geo/position
 import ../../library/near/near
+import ../../library/ui/units
+import ./[completion, landmarks]
 export position.Position, near.Locus, near.LocusKind
 
 {.push raises: [].}

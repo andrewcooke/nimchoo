@@ -1,9 +1,9 @@
 import std/[os, tables, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/activity/segments/[edit, make, match, shown]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess
+import nimchoo/pkg/activity/segments/[edit, make, match, shown]
+from nimchoo/registry import allAccess, allFragments
 import ../../support/[climbrows, paths, userdata]
 
 let dir = getTempDir() / "nch-test-segments-make"

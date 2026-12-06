@@ -1,10 +1,8 @@
 import std/[options, os, unittest]
 import nimchoo/pkg/library/ui/units
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess, newAllAccess
-import nimchoo/pkg/spine/user/users
-
+import nimchoo/pkg/spine/user/[session, users]
+from nimchoo/registry import allAccess, allFragments, newAllAccess
 import ../../support/userdata
 
 let dir = getTempDir() / "nch-test-users"

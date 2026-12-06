@@ -11,18 +11,16 @@
 ## This module is above `subject`: it reads the registry of subjects and of frames, and nothing of the packages that provide them.
 
 import std/[options, sequtils, strformat]
-import ../../resource/cache/cache
-import ../../library/atomic/atomic
-import ../../../core/[extension, globals]
-import ../../../core/errors
-import ../../registry/subject/[subjects, views]
-import ../../library/ui/[style]
+import ../../../core/[errors, extension, globals]
 import ../../library/args/[args, usage]
-import ../../resource/web/pages
-import ../../resource/web/view
-import ./[frames, page, params]
+import ../../library/atomic/atomic
+import ../../library/ui/style
+import ../../resource/cache/cache
 import ../../resource/db/store
+import ../../resource/web/[pages, view]
 import ../../spine/user/session
+import ../../registry/subject/[subjects, views]
+import ./[frames, page, params]
 
 {.push raises: [].}
 

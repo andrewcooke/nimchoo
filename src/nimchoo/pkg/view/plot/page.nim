@@ -7,9 +7,9 @@
 ## frame: it draws lines or bars, by what each frame says.
 
 import std/[json, options]
+import ../../library/templating/templating
 import ../../resource/bundle/unpack
 import ../../resource/web/[libraries, pages]
-import ../../library/templating/templating
 import ../../registry/subject/subjects
 import ./frames
 

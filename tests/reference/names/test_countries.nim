@@ -1,14 +1,11 @@
-import nimchoo/pkg/resource/db/statement
 import std/[math, options, os, sequtils, strutils, unittest]
-import ../../support/shims
-import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/resource/download/fetch
-import nimchoo/pkg/resource/download/sources
 import nimchoo/core/errors
-from nimchoo/registry import allFragments, allAccess, newAllAccess
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/resource/download/[fetch, handle, sources]
+import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/countries
-import nimchoo/pkg/resource/download/handle
-import ../../support/[shapefile, zips]
+from nimchoo/registry import allAccess, allFragments, newAllAccess
+import ../../support/[shapefile, shims, zips]
 
 let shapes = [
   CountryShape(

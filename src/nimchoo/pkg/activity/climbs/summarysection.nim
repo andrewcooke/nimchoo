@@ -4,16 +4,14 @@
 ## user's best.  The headline says how many, and the first; then a table, its rows given way from the bottom.
 
 import std/[algorithm, options, sequtils, sets, times]
-import ../../../core/[errors, extension, ids, line]
-import ../../../core/markup
+import ../../../core/[errors, extension, ids, line, markup]
+import ../../library/ui/interval
 import ../../resource/db/store
 import ../../format/fit/time
 import ../../spine/importer/describe
-import ../../view/summary/[blocks, sections]
 import ../../spine/user/session
+import ../../view/summary/[blocks, sections]
 import ./[attempts, chosen, describe]
-
-import ../../library/ui/interval
 
 {.push raises: [].}
 

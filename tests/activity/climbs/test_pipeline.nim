@@ -1,10 +1,10 @@
 import std/[math, options, unittest]
-import nimchoo/pkg/activity/climbs/detect
-import nimchoo/pkg/activity/segments/match
-import nimchoo/pkg/activity/altitude/[blend, profile]
 import nimchoo/pkg/library/geo/geo
 import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/spine/importer/extract
+import nimchoo/pkg/activity/altitude/[blend, profile]
+import nimchoo/pkg/activity/climbs/detect
+import nimchoo/pkg/activity/segments/match
 
 const metre = 360.0 / (2.0 * PI * earthRadius)
 

@@ -1,8 +1,8 @@
 import std/[options, os, unittest]
+import nimchoo/core/errors
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
-import nimchoo/core/errors
-from nimchoo/registry import allFragments, allAccess
+from nimchoo/registry import allAccess, allFragments
 
 let dir = getTempDir() / "nch-test-session"
 

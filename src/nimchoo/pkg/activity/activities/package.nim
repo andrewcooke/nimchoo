@@ -33,8 +33,8 @@
 import ../../../core/[extension, manifest]
 import
   ./[
-    activityframes, calendarframe, command, criterion, mapframes, plotframes, subject,
-    summarysection, landmarkrides,
+    activityframes, calendarframe, command, criterion, landmarkrides, mapframes,
+    plotframes, subject, summarysection,
   ]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =

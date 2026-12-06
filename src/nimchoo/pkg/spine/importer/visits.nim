@@ -2,8 +2,8 @@
 ## with the times of its first and last sample.  This is the definition of `route_cell`.  Pure.
 
 import std/options
-import ../../format/fit/time
 import ../../library/geo/cells
+import ../../format/fit/time
 import ./extract
 
 {.push raises: [].}

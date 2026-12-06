@@ -1,20 +1,17 @@
-import ../../support/rooms
-import nimchoo/pkg/library/ui/units
-import nimchoo/pkg/resource/db/sqltext
-import nimchoo/core/extension
-from nimchoo/registry import extensions
-import nimchoo/core/errors
-import nimchoo/pkg/spine/user/session
 import std/[options, sequtils, strutils, times, unittest]
 from std/unicode import runeLen
-import nimchoo/pkg/format/fit/time
-import nimchoo/core/ids
-import nimchoo/pkg/activity/activities/[criteria, sorting]
-import nimchoo/pkg/spine/importer/active
-import nimchoo/pkg/activity/tags/tag
-import nimchoo/pkg/activity/activities/command as activitiesCommand
+import nimchoo/core/[errors, extension, ids]
 import nimchoo/pkg/library/args/[args, usage]
-import ../../support/styles
+import nimchoo/pkg/library/ui/units
+import nimchoo/pkg/resource/db/sqltext
+import nimchoo/pkg/format/fit/time
+import nimchoo/pkg/spine/importer/active
+import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/activity/activities/[criteria, sorting]
+import nimchoo/pkg/activity/activities/command as activitiesCommand
+import nimchoo/pkg/activity/tags/tag
+from nimchoo/registry import extensions
+import ../../support/[rooms, styles]
 
 let utcZone = utc()
 

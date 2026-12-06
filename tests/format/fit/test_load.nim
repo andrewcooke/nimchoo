@@ -1,6 +1,5 @@
 import std/[algorithm, sequtils, tables, unittest]
-import nimchoo/pkg/format/fit/basetype
-import nimchoo/pkg/format/fit/load
+import nimchoo/pkg/format/fit/[basetype, load]
 import ../../support/choochoo
 
 const path = sdkProfile

@@ -6,12 +6,10 @@
 ## `Names` is the handle the module's functions share: the store and the downloads (`download/handle`).
 
 import std/[math, options, os, strutils, tempfiles]
-import ../../resource/db/statement
-import ../../resource/db/store
-import ../../resource/download/[fetch, handle]
-import ../../resource/download/sources
 import ../../../core/errors
 import ../../library/zip/zipbytes
+import ../../resource/db/[statement, store]
+import ../../resource/download/[fetch, handle, sources]
 import ./countryinfo
 
 {.push raises: [].}

@@ -1,9 +1,9 @@
 import std/[options, os, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/activity/tags/[sport, tag]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allFragments, allAccess
+import nimchoo/pkg/activity/tags/[sport, tag]
+from nimchoo/registry import allAccess, allFragments
 import ../../support/userdata
 
 let dir = getTempDir() / "nch-test-tags-sport"

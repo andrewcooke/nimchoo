@@ -3,8 +3,8 @@
 
 import std/[options, strutils, unittest]
 import nimchoo/core/line
-import nimchoo/pkg/activity/altitude/[ensure, fill]
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/activity/altitude/[ensure, fill]
 import ../../support/[climbdata, env, testglobals]
 
 suite "terrain, as the commands ask for it":

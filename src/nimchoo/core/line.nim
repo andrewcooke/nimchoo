@@ -9,7 +9,7 @@
 ## define them all (a test checks); a theme that lacks one draws its text as the text around it.
 
 import std/[sequtils, strutils]
-from std/unicode import Rune, runeLen, runeSubStr, runes, toUTF8
+from std/unicode import Rune, runeLen, runes, runeSubStr, toUTF8
 
 {.push raises: [].}
 

@@ -1,8 +1,8 @@
 import std/[options, os, strutils, tables, times, unittest]
-import nimchoo/pkg/resource/bundle/unpack
-import ../../support/env
-import nimchoo/pkg/resource/cache/cache
 import nimchoo/pkg/library/hashing/hashing
+import nimchoo/pkg/resource/bundle/unpack
+import nimchoo/pkg/resource/cache/cache
+import ../../support/env
 
 let dir = getTempDir() / "nch-test-bundle"
 

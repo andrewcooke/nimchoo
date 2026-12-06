@@ -1,5 +1,4 @@
-import std/[math, unittest]
-import std/options
+import std/[math, options, unittest]
 import nimchoo/pkg/reference/names/[activity, shape]
 
 # routes on a flat patch near the equator: metres east/north turned into positions

@@ -1,6 +1,6 @@
-import ../support/[rooms, sources, styles]
 import std/[sequtils, strutils, unicode, unittest]
 import nimchoo/core/[line, ruled]
+import ../support/[rooms, sources, styles]
 
 func ruledLines(
     header: seq[string],

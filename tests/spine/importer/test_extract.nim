@@ -1,16 +1,10 @@
 import std/[options, os, sequtils, strutils, tables, unittest]
 import nimchoo/core/errors
-import nimchoo/pkg/spine/importer/[channel, extract]
-import nimchoo/pkg/spine/importer/series
-import nimchoo/pkg/spine/importer/stretch
-import nimchoo/pkg/format/fit/reader
-import nimchoo/pkg/format/fit/records
-import nimchoo/pkg/format/fit/time
 import nimchoo/pkg/library/bytes/bytes
-import nimchoo/pkg/format/fit/load
 import nimchoo/pkg/library/warnings/warnings
-import ../../support/fitbuilder
-import ../../support/choochoo
+import nimchoo/pkg/format/fit/[load, reader, records, time]
+import nimchoo/pkg/spine/importer/[channel, extract, series, stretch]
+import ../../support/[choochoo, fitbuilder]
 
 const
   profilePath = sdkProfile

@@ -8,9 +8,9 @@
 ## command may run it though it could not read the tables the condition reads.
 
 import ../../../core/[errors, extension]
+import ../../library/args/args
 import ../../resource/db/sqltext
 import ../../spine/user/session
-import ../../library/args/args
 
 {.push raises: [].}
 

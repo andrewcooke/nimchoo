@@ -9,14 +9,9 @@
 ## terminal; the sink only keeps the counts and asks the Live when to draw.
 
 import std/os
-import ../../library/ui/live
-import ../../../core/markup
-import ../../library/ui/style
-import ../../library/ui/vocabulary
-import ../../../core/globals
-import ./sinks
-import ./events
-import ../../library/ui/units
+import ../../../core/[globals, markup]
+import ../../library/ui/[live, style, units, vocabulary]
+import ./[events, sinks]
 
 {.push raises: [].}
 

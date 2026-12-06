@@ -1,13 +1,12 @@
 ## The access rules at work in the database layer (pkg/resource/db/access.nim): a statement is refused while it is
 ## prepared, naming the package and the table; and the package of a statement is the one its file is in.
 
-import std/[os, strutils, unittest]
-import std/[algorithm, sequtils, tables]
+import std/[algorithm, os, sequtils, strutils, tables, unittest]
 import nimchoo/core/[access, errors, ownership]
 import nimchoo/pkg/resource/db/[access, sqltext, statement, store]
 import nimchoo/pkg/spine/user/session
+from nimchoo/registry import allAccess, allFragments, newAllAccess
 import ../../support/sources
-from nimchoo/registry import allFragments, allAccess, newAllAccess
 
 let dir = getTempDir() / "nch-test-access"
 

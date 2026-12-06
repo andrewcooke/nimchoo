@@ -1,8 +1,7 @@
 import std/[strutils, unittest]
 import db_connector/db_sqlite
-import nimchoo/pkg/resource/db/functions
-import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/library/fold/fold
+import nimchoo/pkg/resource/db/[functions, statement]
 
 proc folded(value: string): string =
   ## `fold()` in SQL

@@ -4,11 +4,10 @@
 ## lower limit (over the sea a tile gives the seabed).  Written once, and never changed.
 
 import std/[math, options, strformat]
-import ../../resource/db/statement
-import ../../resource/db/store
 import ../../../core/[errors, ids]
-import ../../format/fit/time
 import ../../library/bytes/leb128
+import ../../resource/db/[statement, store]
+import ../../format/fit/time
 
 {.push raises: [].}
 

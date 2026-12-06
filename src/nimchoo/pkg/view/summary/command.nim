@@ -6,12 +6,11 @@
 ## one after another.  The sections are in the order the packages are built, the more fundamental first (the ride, then its efforts).
 
 import std/[options, sequtils, strformat, terminal]
-import ../../../core/[errors, extension, globals, keys, line, ruled]
-import ../../../core/markup
-import ../../registry/subject/[subjects, views]
+import ../../../core/[errors, extension, globals, keys, line, markup, ruled]
+import ../../library/args/[args, usage]
 import ../../resource/db/store
 import ../../spine/user/session
-import ../../library/args/[args, usage]
+import ../../registry/subject/[subjects, views]
 import ./[layout, params, screen, sections]
 
 {.push raises: [].}

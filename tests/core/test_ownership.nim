@@ -2,11 +2,9 @@
 ## fragments, compared with what SQLite makes when they are applied one at a time.
 
 import std/[options, os, sequtils, sets, tables, unittest]
-import nimchoo/core/ownership
-import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/resource/db/store
-import nimchoo/core/errors
-from nimchoo/registry import allFragments, allAccess, newAllAccess
+import nimchoo/core/[errors, ownership]
+import nimchoo/pkg/resource/db/[statement, store]
+from nimchoo/registry import allAccess, allFragments, newAllAccess
 
 func frag(name, sql: string): Fragment =
   Fragment(name: name, sql: sql)

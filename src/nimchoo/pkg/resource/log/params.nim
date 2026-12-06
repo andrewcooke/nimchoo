@@ -2,8 +2,8 @@
 
 import std/[options, strutils]
 import ../../../core/[globals, logfile]
-import ../../library/ui/vocabulary
 import ../../library/args/args
+import ../../library/ui/vocabulary
 import ./lines
 
 {.push raises: [].}

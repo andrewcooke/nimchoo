@@ -1,6 +1,6 @@
 import std/[math, options, unittest]
-import nimchoo/pkg/activity/segments/match
 import nimchoo/pkg/library/geo/geo
+import nimchoo/pkg/activity/segments/match
 import ../../support/paths
 
 proc noisy(p: Path, wander: float): Path =

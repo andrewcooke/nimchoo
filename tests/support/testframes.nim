@@ -2,14 +2,13 @@
 ## packages above it (the real ones are tested with their providers: tests/activity/activities/test_mapframes.nim and
 ## tests/activity/climbs/test_mapframes.nim).
 
-import nimchoo/core/[line, markup]
 import std/[options, strutils]
-import nimchoo/core/[errors, extension]
+import nimchoo/core/[errors, extension, line, markup]
 import nimchoo/pkg/resource/bundle/unpack
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/view/map/frames
-import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/registry/subject/subjects
+import nimchoo/pkg/view/map/frames
 
 proc selectedCount(st: Session): int {.raises: [StoreError].} =
   st.db.scalar(

@@ -3,10 +3,9 @@
 
 import std/[math, options, sequtils, sets, strutils, tables]
 import ../../../core/errors
-import ./basetype
 import ../../library/lookup/lookup
 import ../../library/xlsx/xlsx
-import ./model
+import ./[basetype, model]
 export errors, model
 
 {.push raises: [].}

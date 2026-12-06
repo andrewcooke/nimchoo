@@ -6,17 +6,11 @@
 ## `user/has`: each is a column of the list and a part of what a delete says it will remove.
 
 import std/[options, strformat]
-import ../../../core/[ask, extension, globals, ruled]
-import ../../resource/db/statement
-import ../../resource/db/store
-import ../../../core/errors
-import ../../../core/logfile
+import ../../../core/[ask, errors, extension, globals, logfile, ruled]
 import ../../library/args/[args, usage]
-import ./[has, params, zones]
-import ./users
-import ./profile
-import ./session
 import ../../library/ui/[units, vocabulary]
+import ../../resource/db/[statement, store]
+import ./[has, params, profile, session, users, zones]
 
 {.push raises: [].}
 

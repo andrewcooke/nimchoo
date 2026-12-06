@@ -5,8 +5,8 @@ import std/[options, os, unittest]
 import nimchoo/core/[errors, globals, line]
 import nimchoo/pkg/resource/cache/cache
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/resource/web/[view, webopts]
+import nimchoo/pkg/spine/user/session
 import ../../support/[styles, testglobals]
 
 let dir = getTempDir() / "nch-test-view"

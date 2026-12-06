@@ -3,15 +3,10 @@
 ## names.  If the names cannot be had (no network) it is a DownloadError and the command stops.
 
 import std/[options, strformat, strutils]
-import ../../resource/db/statement
-import ../../resource/db/store
-import ../../../core/[errors, globals, line, logfile]
-import ../../reference/names/climb
-import ../../reference/names/climbpick
-import ../../reference/names/countries
-import ../../reference/names/open
+import ../../../core/[errors, globals, line, logfile, markup]
 import ../../library/ui/units
-import ../../../core/markup
+import ../../resource/db/[statement, store]
+import ../../reference/names/[climb, climbpick, countries, open]
 import ../segments/[edit, routes]
 
 {.push raises: [].}

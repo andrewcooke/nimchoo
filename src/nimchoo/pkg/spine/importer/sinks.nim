@@ -9,14 +9,10 @@
 ## noticed in a file that was imported anyway).
 
 import std/[strutils, tables]
-import ../../../core/[globals, line, logfile]
+import ../../../core/[globals, line, logfile, markup]
+import ../../library/ui/[units, vocabulary]
 import ../../library/warnings/warnings
-import ./events
-import ./cmdname
-import ../../library/ui/vocabulary
-import ../../../core/markup
-import ./failure
-import ../../library/ui/units
+import ./[cmdname, events, failure]
 
 {.push raises: [].}
 

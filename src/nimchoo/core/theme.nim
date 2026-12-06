@@ -30,7 +30,7 @@
 ## one's.  A scale has stops at 0 and 1, each giving the same properties, colours `#rrggbb` (checked when read).
 
 import std/[algorithm, math, options, sequtils, sets, strformat, strutils]
-from std/unicode import Rune, runes, `$`, `==`
+from std/unicode import `$`, `==`, Rune, runes
 import ./[errors, line]
 
 {.push raises: [].}

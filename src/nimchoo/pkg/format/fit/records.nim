@@ -4,9 +4,7 @@
 
 import std/[options, tables]
 import ../../library/lookup/lookup
-import ./model
-import ./basetype
-import ./time
+import ./[basetype, model, time]
 export time.FitTime
 
 {.push raises: [].}

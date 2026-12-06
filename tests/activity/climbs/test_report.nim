@@ -1,12 +1,8 @@
-import ../../support/rooms
 import std/[options, strutils, unicode, unittest]
-import nimchoo/pkg/activity/climbs/report
-import nimchoo/pkg/activity/climbs/work
+import nimchoo/pkg/library/ui/[style, units]
 import nimchoo/pkg/resource/db/store
-import nimchoo/pkg/library/ui/units
-import nimchoo/pkg/library/ui/style
-import ../../support/[climbdata, userdata]
-import ../../support/styles
+import nimchoo/pkg/activity/climbs/[report, work]
+import ../../support/[climbdata, rooms, styles, userdata]
 
 suite "climbs report: the words":
   test "kilometres to a tenth, the unit attached":

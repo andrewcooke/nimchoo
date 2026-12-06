@@ -1,14 +1,11 @@
-import ../../support/climbrows
 import std/[options, unittest]
-import nimchoo/core/errors
-import nimchoo/pkg/registry/subject/sort
-import nimchoo/core/extension
+import nimchoo/core/[errors, extension]
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/registry/subject/[sort, subjects]
 import nimchoo/pkg/activity/climbs/[chosen, sorting, work]
 import nimchoo/registry
-import ../../support/climbdata
+import ../../support/[climbdata, climbrows]
 
 proc world(name: string): Session =
   ## A climb, ridden twice by the default user.

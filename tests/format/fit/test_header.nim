@@ -1,11 +1,9 @@
 import std/[options, sequtils, unittest]
 import nimchoo/core/errors
-import nimchoo/pkg/format/fit/crc
-import nimchoo/pkg/format/fit/header
 import nimchoo/pkg/library/bytes/bytes
 import nimchoo/pkg/library/warnings/warnings
-import ../../support/fitbuilder
-import ../../support/choochoo
+import nimchoo/pkg/format/fit/[crc, header]
+import ../../support/[choochoo, fitbuilder]
 
 const
   sdkDir = testSource / "sdk/"

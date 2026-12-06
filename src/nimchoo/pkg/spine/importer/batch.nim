@@ -3,23 +3,13 @@
 ## happens is announced as an event (events.nim); nothing is printed here.
 
 import std/[algorithm, monotimes, options, os, sets, tables, times]
-import ../../resource/db/checkpointer
-import ../../resource/db/store
-import ../user/session
-import ./channel
-import ../../../core/errors
-import ../../../core/ids
-import ../../format/fit/default
-import ../../format/fit/model
+import ../../../core/[errors, ids]
 import ../../library/profiling/profiling
 import ../../library/warnings/warnings
-import ./events
-import ./failure
-import ./importer
-import ./pool
-import ./work
-import ./seen
-import ./[paths, walk]
+import ../../resource/db/[checkpointer, store]
+import ../../format/fit/[default, model]
+import ../user/session
+import ./[channel, events, failure, importer, paths, pool, seen, walk, work]
 
 {.push raises: [].}
 

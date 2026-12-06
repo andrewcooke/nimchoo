@@ -1,14 +1,9 @@
 import std/[options, strutils, unittest]
-import ../../support/shims
-import nimchoo/pkg/resource/db/store
 import nimchoo/core/errors
-import nimchoo/pkg/resource/download/fetch
-import nimchoo/pkg/reference/names/landmarks
-import nimchoo/pkg/reference/names/climb
-import nimchoo/pkg/reference/names/climbpick
-import nimchoo/pkg/reference/names/countries
-import nimchoo/pkg/resource/download/handle
-import ../../support/[namesdata, userdata]
+import nimchoo/pkg/resource/db/store
+import nimchoo/pkg/resource/download/[fetch, handle]
+import nimchoo/pkg/reference/names/[climb, climbpick, countries, landmarks]
+import ../../support/[namesdata, shims, userdata]
 
 # a climb in Chile that goes up towards the Paso Los Libertadores (-70.12, -32.83): from 600 m below to the pass
 let lons = @[-70.14, -70.135, -70.13, -70.125, -70.12]
