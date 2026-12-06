@@ -17,7 +17,7 @@ const words* =
   ## how the models are named in the steps that involve their selection
 
 type
-  Raw* = editable.Raw[Model]
+  Raw* = editable.Raw[Model, Steps]
 
   ModelMode = enum ## the modes of `nch ff`, in the order of `modelModes`
     fmSelection
@@ -85,9 +85,9 @@ func renameModel(m: var Model, name: string) =
 func modelCheck(m: Model): Option[string] =
   problem(m)
 
-func modelKind*(): Kind[Model] =
+func modelKind*(): Kind[Model, Steps] =
   ## A model, as an editable type: its attributes (each an option of `--add` and `--edit`, and a column).
-  Kind[Model](
+  Kind[Model, Steps](
     one: "model",
     many: "models",
     nameOf: modelNameOf,
@@ -99,6 +99,7 @@ func modelKind*(): Kind[Model] =
     attrs: @[
       valueAttr(
         Model,
+        Steps,
         "--gamma",
         gamma,
         "G",
@@ -109,6 +110,7 @@ func modelKind*(): Kind[Model] =
       ),
       valueAttr(
         Model,
+        Steps,
         "--zero",
         zero,
         "Z",
@@ -119,6 +121,7 @@ func modelKind*(): Kind[Model] =
       ),
       valueAttr(
         Model,
+        Steps,
         "--one",
         one,
         "O",
@@ -129,6 +132,7 @@ func modelKind*(): Kind[Model] =
       ),
       valueAttr(
         Model,
+        Steps,
         "--max-gap",
         maxGapS,
         "DURATION",
@@ -140,6 +144,7 @@ func modelKind*(): Kind[Model] =
       ),
       valueAttr(
         Model,
+        Steps,
         "--fitness-decay",
         fitnessDecayD,
         "DURATION",
@@ -151,6 +156,7 @@ func modelKind*(): Kind[Model] =
       ),
       valueAttr(
         Model,
+        Steps,
         "--fatigue-decay",
         fatigueDecayD,
         "DURATION",
@@ -162,6 +168,7 @@ func modelKind*(): Kind[Model] =
       ),
       valueAttr(
         Model,
+        Steps,
         "--fitness-scale",
         fitnessScale,
         "S",
@@ -172,6 +179,7 @@ func modelKind*(): Kind[Model] =
       ),
       valueAttr(
         Model,
+        Steps,
         "--fatigue-scale",
         fatigueScale,
         "S",
@@ -182,6 +190,7 @@ func modelKind*(): Kind[Model] =
       ),
       listAttr(
         Model,
+        Steps,
         "--tags",
         patterns,
         "PATTERN...",
@@ -193,7 +202,7 @@ func modelKind*(): Kind[Model] =
     ],
   )
 
-func modelModes(kind: Kind[Model]): seq[Mode] =
+func modelModes(kind: Kind[Model, Steps]): seq[Mode] =
   ## The modes, one for each `ModelMode`: those that list and delete, then `--add` and `--edit` (`changeMode`).
   @[
     fmSelection: mode("", ~"the models selection"),

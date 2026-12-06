@@ -7,8 +7,9 @@
 ## `--add` and `--edit`), the modes of `--add` and `--edit` with the piece `VALUES` (`changeMode`, `valuesPiece`: the
 ## command puts its own modes to list and delete before them), the action of the mode found (`Action`), applying the values given (`made`, `edited`) and the
 ## table.  What is stored, and how, stays with the type's package (a table is written by its owner).  A type that is also
-## a subject adds the steps of its selection (`subject/steps`) to the same parse: the selection is not this package's.
+## a subject adds the steps of its selection (`subject/steps`) to the same parse, in a field whose type the command
+## chooses (`Raw[T, X]`): the selection is not this package's, and a library knows no subject.
 
 import ../../../core/manifest
 
-const package* = Package(depends: @["args", "subject", "ui"])
+const package* = Package(depends: @["args", "ui"])

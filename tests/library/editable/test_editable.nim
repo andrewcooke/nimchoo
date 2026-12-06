@@ -42,8 +42,8 @@ func small(t: Thing): Option[string] =
   else:
     none(string)
 
-func kind(): Kind[Thing] =
-  Kind[Thing](
+func kind(): Kind[Thing, NoSteps] =
+  Kind[Thing, NoSteps](
     one: "thing",
     many: "things",
     nameOf: nameOf,
@@ -52,9 +52,12 @@ func kind(): Kind[Thing] =
     patternProblem: noSpace,
     check: small,
     attrs: @[
-      valueAttr(Thing, "--size", size, "N", ~"its size", "size", readSize, showSize),
+      valueAttr(
+        Thing, NoSteps, "--size", size, "N", ~"its size", "size", readSize, showSize
+      ),
       listAttr(
         Thing,
+        NoSteps,
         "--labels",
         labels,
         "L...",
@@ -66,7 +69,7 @@ func kind(): Kind[Thing] =
     ],
   )
 
-func finish(mode: ActionKind, raw: Raw[Thing]): Parsed[Action[Thing]] =
+func finish(mode: ActionKind, raw: Raw[Thing, NoSteps]): Parsed[Action[Thing]] =
   actionOf(raw, mode) # (the toy's modes are in the order of `ActionKind`)
 
 proc parse(args: varargs[string]): Parsed[Action[Thing]] =
@@ -78,12 +81,12 @@ proc parse(args: varargs[string]): Parsed[Action[Thing]] =
   ]
   parseModes(
     @args,
-    Spec[Raw[Thing]](
-      opts: options(kind()) & @[helpFlag(Raw[Thing])],
+    Spec[Raw[Thing, NoSteps]](
+      opts: options(kind()) & @[helpFlag(Raw[Thing, NoSteps])],
       modes: modes,
       pieces: @[valuesPiece(kind())],
     ),
-    Raw[Thing](kind: kind()),
+    Raw[Thing, NoSteps](kind: kind()),
     finish,
   )
 

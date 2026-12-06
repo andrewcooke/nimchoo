@@ -7,33 +7,35 @@ import std/[options, sequtils, strutils]
 import ../../../core/[line, markup, optdoc, ruled]
 import ../args/args
 import ../ui/vocabulary
-import ../../registry/subject/steps
 
 {.push raises: [].}
 
 type
-  Raw*[T] = object
-    ## What the options fill in.  `steps` is for a type that is also a subject (its command adds `subject/stepOptions`).
+  NoSteps* = object ## `X` for a type that is not a subject: nothing to add to the parse
+
+  Raw*[T, X] = object
+    ## What the options fill in.  `steps` is the command's own (`X`): a type that is also a subject has the steps of its
+    ## selection there (its command adds `subject/stepOptions`, which fill a field of that name); another, an empty object.
     help*: bool
-    kind*: Kind[T]
+    kind*: Kind[T, X]
       ## the declaration (the parse is made of plain procs: they read it here)
     add*, edit*, base*, rename*: Option[string]
     names*: seq[string] ## `--names`: patterns of names
     draft*: T ## the values given, on a blank `T`
     given*: seq[string] ## the options of the attributes given (`--gamma`), in order
-    steps*: Steps
+    steps*: X
 
-  Attr*[T] = object
+  Attr*[T, X] = object
     ## An attribute: its option, how it is copied from the values given, and its column.
-    opt*: Opt[Raw[T]]
+    opt*: Opt[Raw[T, X]]
     copy*: proc(dst: var T, src: T) {.nimcall, noSideEffect, raises: [].}
     heading*: string ## with its unit: "max gap/s"
     show*: proc(t: T): Line {.nimcall, noSideEffect, raises: [].}
     right*: bool ## the column is aligned to the right (numbers)
 
-  Kind*[T] = object ## An editable type, declared once.
+  Kind*[T, X] = object ## An editable type, declared once.
     one*, many*: string ## "model", "models"
-    attrs*: seq[Attr[T]]
+    attrs*: seq[Attr[T, X]]
     nameOf*: proc(t: T): string {.nimcall, noSideEffect, raises: [].}
     rename*: proc(t: var T, name: string) {.nimcall, noSideEffect, raises: [].}
     nameProblem*:
@@ -69,44 +71,50 @@ type
 
 # The options.  Each is a plain proc (as `Apply` needs), generic in the type.
 
-proc takeAdd[T](p: var Raw[T], name, value: string): Problem {.nimcall, raises: [].} =
+proc takeAdd[T, X](
+    p: var Raw[T, X], name, value: string
+): Problem {.nimcall, raises: [].} =
   p.add = some(value)
   fine
 
-proc takeBase[T](p: var Raw[T], name, value: string): Problem {.nimcall, raises: [].} =
+proc takeBase[T, X](
+    p: var Raw[T, X], name, value: string
+): Problem {.nimcall, raises: [].} =
   p.base = some(value)
   fine
 
-proc takeEdit[T](p: var Raw[T], name, value: string): Problem {.nimcall, raises: [].} =
+proc takeEdit[T, X](
+    p: var Raw[T, X], name, value: string
+): Problem {.nimcall, raises: [].} =
   p.edit = some(value)
   fine
 
-proc takeRename[T](
-    p: var Raw[T], name, value: string
+proc takeRename[T, X](
+    p: var Raw[T, X], name, value: string
 ): Problem {.nimcall, raises: [].} =
   p.rename = some(value)
   fine
 
-proc takeDelete[T](
-    p: var Raw[T], name, value: string
+proc takeDelete[T, X](
+    p: var Raw[T, X], name, value: string
 ): Problem {.nimcall, raises: [].} =
   fine # (the mode says it)
 
-proc takeNames[T](
-    p: var Raw[T], name: string, values: seq[string]
+proc takeNames[T, X](
+    p: var Raw[T, X], name: string, values: seq[string]
 ): Problem {.nimcall, raises: [].} =
   p.names.add values
   fine
 
-func one[T](
+func one[T, X](
     names: openArray[string],
-    apply: Apply[Raw[T]],
+    apply: Apply[Raw[T, X]],
     metavar: Option[string],
     help: Line,
     completion = Completion(),
-): Opt[Raw[T]] =
+): Opt[Raw[T, X]] =
   ## An option of the type's command: with a value if it has a `metavar`, else a flag.
-  Opt[Raw[T]](
+  Opt[Raw[T, X]](
     names: @names,
     arity: (if metavar.isSome: aOne else: aFlag),
     apply: apply,
@@ -115,40 +123,42 @@ func one[T](
     completion: completion,
   )
 
-func options*[T](kind: Kind[T]): seq[Opt[Raw[T]]] =
+func options*[T, X](kind: Kind[T, X]): seq[Opt[Raw[T, X]]] =
   ## The options of the type's command, in the order of its usage: the names to list, the actions, then the attributes.
   result = @[
-    listOption[Raw[T]](
+    listOption[Raw[T, X]](
       ["--names"],
-      takeNames[T],
+      takeNames[T, X],
       "PATTERN...",
       ~"the {kind.many} with any of these names (case and accents aside; `*` is anything: `cycling:*`)",
       completion = kind.names,
     ),
-    one[T](
+    one[T, X](
       ["--add"],
-      takeAdd[T],
+      takeAdd[T, X],
       some("NAME"),
       ~"make a {kind.one} called NAME, with the values given (`VALUES`)",
     ),
-    one[T](
+    one[T, X](
       ["--base"],
-      takeBase[T],
+      takeBase[T, X],
       some("NAME"),
       ~"(with `--add`) copy the values of that {kind.one}, then use those given",
       kind.names,
     ),
-    one[T](
+    one[T, X](
       ["--edit"],
-      takeEdit[T],
+      takeEdit[T, X],
       some("NAME"),
       ~"change that {kind.one}: the values given (`VALUES`), or `--rename`",
       kind.names,
     ),
-    one[T](["--rename"], takeRename[T], some("NEW"), ~"(with `--edit`) the new name"),
-    one[T](
+    one[T, X](
+      ["--rename"], takeRename[T, X], some("NEW"), ~"(with `--edit`) the new name"
+    ),
+    one[T, X](
       ["--delete"],
-      takeDelete[T],
+      takeDelete[T, X],
       none(string),
       ~"delete the {kind.many} listed (with no criteria, the selection).  It asks first, saying which (`-y` answers yes)",
     ),
@@ -159,7 +169,7 @@ func options*[T](kind: Kind[T]): seq[Opt[Raw[T]]] =
 # What the type's package writes for each attribute.
 
 template valueAttr*(
-    T: typedesc,
+    T, X: typedesc,
     optName: static string,
     field: untyped,
     metavarText: string,
@@ -169,15 +179,17 @@ template valueAttr*(
     showValue: untyped,
     rightAligned = true,
     unitText = none(string),
-): Attr[T] =
+): Attr[T, X] =
   ## An attribute with one value: `parseValue(name, value, x: var F): Problem` reads it into `x` (the field's type), and
   ## `showValue(x): string` writes it in the table.  `unitText`: what a bare number is taken to have, after asking (none:
   ## the value has no unit).
-  Attr[T](
-    opt: Opt[Raw[T]](
+  Attr[T, X](
+    opt: Opt[Raw[T, X]](
       names: @[optName],
       arity: aOne,
-      apply: proc(p: var Raw[T], name, value: string): Problem {.nimcall, raises: [].} =
+      apply: proc(
+          p: var Raw[T, X], name, value: string
+      ): Problem {.nimcall, raises: [].} =
         var x: typeof(p.draft.field)
         let why = parseValue(name, value, x)
         if why.isSome:
@@ -201,7 +213,7 @@ template valueAttr*(
   )
 
 template listAttr*(
-    T: typedesc,
+    T, X: typedesc,
     optName: static string,
     field: untyped,
     metavarText: string,
@@ -209,15 +221,15 @@ template listAttr*(
     headingText: string,
     parseValue: untyped,
     showValue: untyped,
-): Attr[T] =
+): Attr[T, X] =
   ## An attribute with any number of values (none is a value: `--tags` alone clears them): `parseValue(name, values, x:
   ## var F): Problem` and `showValue(x): Line`.
-  Attr[T](
-    opt: Opt[Raw[T]](
+  Attr[T, X](
+    opt: Opt[Raw[T, X]](
       names: @[optName],
       arity: aListOrNone,
       applyList: proc(
-          p: var Raw[T], name: string, values: seq[string]
+          p: var Raw[T, X], name: string, values: seq[string]
       ): Problem {.nimcall, raises: [].} =
         var x: typeof(p.draft.field)
         let why = parseValue(name, values, x)
@@ -239,7 +251,7 @@ template listAttr*(
 
 # What is asked.
 
-func changeMode*[T](kind: Kind[T], asked: ActionKind): Mode =
+func changeMode*[T, X](kind: Kind[T, X], asked: ActionKind): Mode =
   ## The mode of `--add` or `--edit` (`core/modes`), for the type's command to put beside those that list and delete;
   ## `VALUES` is `valuesPiece`.  `--edit` changes something: a new name or a value.
   case asked
@@ -250,14 +262,14 @@ func changeMode*[T](kind: Kind[T], asked: ActionKind): Mode =
   of akList, akDelete:
     raiseAssert "the type's command has its own modes to list and delete"
 
-func valuesPiece*[T](kind: Kind[T]): Piece =
+func valuesPiece*[T, X](kind: Kind[T, X]): Piece =
   ## `VALUES`: any of the attributes' options, as the lines of `changeMode` name them.
   var parts: seq[string]
   for a in kind.attrs:
     parts.add "[" & a.opt.names[0] & a.opt.doc.valueText & "]"
   piece("VALUES", parts.join(" "), ~"a value of the {kind.one}")
 
-func actionOf*[T](raw: Raw[T], asked: ActionKind): Parsed[Action[T]] =
+func actionOf*[T, X](raw: Raw[T, X], asked: ActionKind): Parsed[Action[T]] =
   ## The action of the mode found (`asked`: its modes say which options go together), or what is wrong with the names
   ## given.  (The values given are checked against the rest of the thing only when it is made: `made`, `edited` and
   ## `Kind.check`.)
@@ -299,21 +311,21 @@ func actionOf*[T](raw: Raw[T], asked: ActionKind): Parsed[Action[T]] =
   of akList:
     parsedOk(Action[T](kind: akList, names: raw.names))
 
-func withGiven[T](kind: Kind[T], start: T, a: Action[T]): T =
+func withGiven[T, X](kind: Kind[T, X], start: T, a: Action[T]): T =
   result = start
   for g in a.given:
     for at in kind.attrs:
       if g in at.opt.names:
         at.copy(result, a.draft)
 
-func made*[T](kind: Kind[T], a: Action[T], base: T): T =
+func made*[T, X](kind: Kind[T, X], a: Action[T], base: T): T =
   ## The thing `--add` makes: the values of `base`, then those given, called by the name given.  (`kind.check` says
   ## whether it can be.)
   doAssert a.kind == akAdd
   result = kind.withGiven(base, a)
   kind.rename(result, a.name)
 
-func edited*[T](kind: Kind[T], a: Action[T], old: T): T =
+func edited*[T, X](kind: Kind[T, X], a: Action[T], old: T): T =
   ## What `--edit` makes of `old`: the values given, and the new name if there is one.
   doAssert a.kind == akEdit
   result = kind.withGiven(old, a)
@@ -322,8 +334,8 @@ func edited*[T](kind: Kind[T], a: Action[T], old: T): T =
 
 # The table.
 
-func table*[T](
-    kind: Kind[T], things: seq[T], selected: seq[bool], room: Room
+func table*[T, X](
+    kind: Kind[T, X], things: seq[T], selected: seq[bool], room: Room
 ): seq[Line] =
   ## The things as a table (`core/ruled`): the name, then each attribute.  A selected one is a band in the selection's
   ## style (where there is no colour, `room.marked`, in brackets too).  No lines if there are none.
