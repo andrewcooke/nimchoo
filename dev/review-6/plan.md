@@ -2,7 +2,7 @@
 
 Drawn from the sixth review's notes: `structure-review.md` (the author's questions), `structure-kinds.md` (the
 classification), `structure-critique.md` (the critical review), `redesign.md` and `redesign-critique.md` (the redesign
-from zero and its opposition), and `kind-splitting.md` (splitting packages along their pkinds, with its critical review at
+from zero and its opposition), and `kind-splitting.md` (splitting packages along their pgkinds, with its critical review at
 the end).  Also drawn from TODO.md.  It is a proposal: each step is discussed and approved before it starts.
 
 ## In short
@@ -13,11 +13,11 @@ In some, **a word crosses a boundary in one implementation's terms**: FIT's fiel
 training model, hex colours and scripts in frames, a fixed list of an activity's values in `activities`.  In others,
 **the wiring cannot be followed from where it is used**.
 
-Splitting packages until each has one pkind was considered and mostly not taken (`kind-splitting.md`, its review).  The
-pkinds are worth writing down and, where they bite, checking.  But the check needs few splits, and the reach-up points
+Splitting packages until each has one pgkind was considered and mostly not taken (`kind-splitting.md`, its review).  The
+pgkinds are worth writing down and, where they bite, checking.  But the check needs few splits, and the reach-up points
 that the splits would remove are cheaper than the packages that would remove them.  What is kept from it:
 
-* the pkinds, with one change: a **component** in place of "ingest stage" (below);
+* the pgkinds, with one change: a **component** in place of "ingest stage" (below);
 * the check, for the rules that matter (libraries, resources, views), **derived from what packages do**;
 * the splits that are small or already planned: `time` out of `fit`, the format out of the importer, the segment frames
   into `segments`, naming at import out of the importer (without splitting `names`);
@@ -29,10 +29,10 @@ features TODO already has (the summary's statistics, best times, segments), and 
 
 The order:
 
-1. **See the wiring, and the pkinds**: small, and aimed at the author's complaint.  It also decides whether anything bigger
+1. **See the wiring, and the pgkinds**: small, and aimed at the author's complaint.  It also decides whether anything bigger
    is needed.
 2. **The neutral ride**, with time as a library and naming out of the importer: before more stages are written at import
-   in FIT's words.  The pkinds are checked at its end.
+   in FIT's words.  The pgkinds are checked at its end.
 3. **An activity's values, and the summary's statistics**: one new point, the TODO features that need it, and the
    components presenting themselves.
 4. **Segments**: TODO's next block, after the segment frames move out of `climbs`.
@@ -42,15 +42,17 @@ motivated the discussion, not work wanted now (the author, 2026-12-06: TODO is l
 
 Small TODO items fill the gaps, as now.
 
-## The pkinds
+## The pgkinds
 
 What a package is, from `structure-kinds.md` and `kind-splitting.md`, revised by the latter's review.
 
-**pkind** is short for **package kind**.  "Kind" alone is used for too many things already (a channel's kind, a warning's
-kind, a segment's kind, a point's kind), so the kind of a package has a word of its own.  The earlier notes
-(`structure-kinds.md`, which called them roles, and `kind-splitting.md`) say "kind"; they mean pkind.
+**pgkind** is short for **package kind**, and **ptkind** for **point kind** (the kind of an extension point:
+presentation, pipeline, variant, reach-up; step 1d).  "Kind" alone is used for too many things already (a channel's
+kind, a warning's kind, a segment's kind), so each has a word of its own (the author, 2026-12-06).  The earlier notes
+(`structure-kinds.md`, which called them roles, and `kind-splitting.md`) say "kind"; the commits of 2026-12-06 say
+"pgkind"; they mean pgkind.
 
-| pkind | what it is | examples |
+| pgkind | what it is | examples |
 |---|---|---|
 | **library** | no tables, no command, no state | `ui`, `geo`, `fold`, `args`, `zip`, `xlsx`, `time` (after 2a) |
 | **resource** | owns one place outside the data: the database file, the cache, the log, the network, the server | `db`, `cache`, `log`, `download`, `bundle`, `themes`, `web` |
@@ -65,17 +67,17 @@ kind, a segment's kind, a point's kind), so the kind of a package has a word of 
 Two things changed from `kind-splitting.md`:
 
 * **"Ingest stage" is gone.**  It said *when* a package writes (at import), not *what* it is, so packages fell between
-  pkinds and needed "facets" that were allowed in one direction only.  The principle under both is ownership: **the owner
-  of a table writes it (the access model) and presents it**.  A component is that principle as a pkind; a domain type is a
+  pgkinds and needed "facets" that were allowed in one direction only.  The principle under both is ownership: **the owner
+  of a table writes it (the access model) and presents it**.  A component is that principle as a pgkind; a domain type is a
   component the user manages by name.
 * **The labels follow the imports.**  `segments` makes its efforts from rides and contributes a summary section, so it is
   a component, not reference.  `selection` is the user's state, read by every command with a selection, so it is spine,
   not a stage of the import (its contribution to `importer/after` is incidental).
 
-The rules that bite are on the low pkinds: **a library uses only libraries; a resource uses no data; a view uses no
+The rules that bite are on the low pgkinds: **a library uses only libraries; a resource uses no data; a view uses no
 component, format or reference** (only libraries, resources, `subject` and `user`).  The rows above them (spine,
 component, domain type) are allowed nearly everything below, and the graph among them stays a DAG, as the registry
-already checks.  So the check is short, and the table of every pair of pkinds is documentation, not a test.
+already checks.  So the check is short, and the table of every pair of pgkinds is documentation, not a test.
 
 One open case: `web` (a resource) imports `user/session`.  Either `user` counts as context that any package above the
 libraries may read (57 files import `user/session`), or `web` is handed the user by its caller.  I recommend the first:
@@ -90,14 +92,14 @@ dispute.
 |---|---|---|
 | the presentation points (frames, sections) keep the types apart; keep them | all | keep, unchanged |
 | make the wiring findable: each contribution's file, line and procedure; one flat list per `package.nim` | critique 2A/2B, redesign-critique 10 | **do first** (1) |
-| the pkinds written down; the low pkinds' rules checked | kinds A, kind-splitting and its review | do: written in 1, checked after 2 |
+| the pgkinds written down; the low pgkinds' rules checked | kinds A, kind-splitting and its review | do: written in 1, checked after 2 |
 | `fit/time` belongs in a library, not in `fit` | kinds E, critique 7, redesign 1, kind-splitting S1 | do (2a) |
 | a neutral record of a ride: readings by meaning, formats as adapters | kinds "use cases", critique 1A, redesign 1, redesign-critique, kind-splitting S2 | **do** (2) |
 | the importer uses no reference data: naming at import is a contribution | kind-splitting S3, its review R5 | do, without splitting `names` (2e) |
 | an activity's derived values need one home; "worked out on demand" is written three ways | critique 3, redesign 2, redesign-critique 4 | do, narrowed (3) |
 | each component presents its own data | kind-splitting S8, its review R2 and R7 | do, with the values (3) |
 | a point says how many contributors it takes and in what order; delete the unused `priority` | kinds C, critique (agrees on C) | do (1) |
-| the points with one contributor ("reach-up") are visible, and few: 4 of 14 | kinds, critique 5, kind-splitting | name them (1); keep `names/rides` and `user/has` |
+| the points with one contributor ("reach-up") are visible, and few: 3 of 14 | kinds, critique 5, kind-splitting | name them (1); keep `names/rides` and `user/has` |
 | domain packages should name theme styles, not colours | critique 6, redesign 4 | do for plots; leave the map's scripts |
 | segment frames belong to `segments`, not `climbs` | critique 8, kind-splitting S7 | do, at the start of 4 |
 | thresholds generalised from heart rate | critique 4, kind-splitting S5 | only when a second threshold is wanted |
@@ -107,12 +109,12 @@ Ideas that were raised and then **rejected or deferred** by the notes themselves
 * **A rewrite into layers and lists, with thin commands at the top** (redesign 5, 6): rejected.  The hub moves rather than
   goes away, and the lists are shotgun edits (redesign-critique 7, 8).
 * **Merging packages; moving every command to the top**: rejected by both critiques.
-* **Splitting every package to one pkind** (kind-splitting S4, S5): held.  Removing `names/rides` and `user/has` would cost
+* **Splitting every package to one pgkind** (kind-splitting S4, S5): held.  Removing `names/rides` and `user/has` would cost
   five packages (`places`, `naming`, `landmarks` for `names`; `user` and `profile` for `user`) and a change to "a plural
   command goes with the package that owns its type".  Both splits move a plural command away from its table's owner, so
   they are decided together or not at all.  The moment to look again: landmarks made editable (4b), for both.
-* **A declared `pkind` in each `Package`**: not taken.  Most of a pkind is already in the `Package`: fragments or not,
-  commands or not, which points it contributes to.  A declared pkind would say those facts a second time.  The check
+* **A declared `pgkind` in each `Package`**: not taken.  Most of a pgkind is already in the `Package`: fragments or not,
+  commands or not, which points it contributes to.  A declared pgkind would say those facts a second time.  The check
   derives what it needs (1e, 2f).
 * **Exports per package (kinds B3, B2)**: deferred.  They guard against a failure that has not happened, and they do
   nothing about reading the wiring.
@@ -130,7 +132,7 @@ Where the notes disagree, my view:
   it, and step 3 will add stages.  So it goes before 3, not after.
 * **Where the plot's point lives**: in `plot`, as long as an ASCII plot is a second output of `nch plot` (the critique).
 
-## 1. See the wiring, and the pkinds (small: about a day or two)
+## 1. See the wiring, and the pgkinds (small: about a day or two)
 
 The cheapest answer to "opaque callbacks".  It also tells us whether anything more radical is needed: if, after it,
 the author still finds a path hard to follow, we know which one and can aim at it.
@@ -147,10 +149,12 @@ the author still finds a path hard to follow, we know which one and can aim at i
   it relies on it.  `priority` is deleted.*  Was:  `one` or `many` (checked when the registry is built, so
   `names/rides` no longer asserts at run time); `importer/after` says that it runs in dependency order.  `priority` is
   deleted (used by nothing).
-* **1d. A point says its kind** in its summary: presentation, pipeline, variant or reach-up (`structure-kinds.md`, part 2),
+* **1d. A point says its ptkind**.  *Decided (the author, 2026-12-06): declared on each point (`pointDecl`, required);
+  `--points` is four tables, one under each ptkind, reach-ups last.  `calendar/days` is presentation, not a reach-up
+  (data pushed up to a view), so there are three reach-ups.*  Was: in its summary: presentation, pipeline, variant or reach-up (`structure-kinds.md`, part 2),
   and `nch packages --points` groups by it.  The reach-ups stand out as the exceptions they are.
-* **1e. The pkinds written down** in dev/PACKAGES.md: the table above, the rules of the low pkinds, the principle of
-  ownership (the owner writes and presents), and the kinds of point.  `nch packages` shows each package's pkind, worked
+* **1e. The pgkinds written down** in dev/PACKAGES.md: the table above, the rules of the low pgkinds, the principle of
+  ownership (the owner writes and presents), and the kinds of point.  `nch packages` shows each package's pgkind, worked
   out from its `Package` where that is enough (no fragments and no command: library or resource; contributes to a view's
   point: component; defines one: view).  Where it is not enough, say so, and that decides whether a declaration is needed
   after all.  TODO's "`nch packages --points` is hard to understand" is closed by 1a to 1e, or is rewritten as what is
@@ -181,8 +185,8 @@ program working and the tests passing.
   and `climbs` are above both, so there is no cycle.  What `nch import` prints about naming comes from the contribution,
   as altitude's and climbs' lines do.  `activities --rename` calls `names` directly.  The spine then uses no reference
   data.
-* **2f. The pkinds checked.**  The imports test (`tests/core/test_imports.nim`) refuses an edge that breaks a rule of the
-  low pkinds (library, resource, view), naming the two packages, their pkinds and the rule.  The pkinds come from 1e.  It
+* **2f. The pgkinds checked.**  The imports test (`tests/core/test_imports.nim`) refuses an edge that breaks a rule of the
+  low pgkinds (library, resource, view), naming the two packages, their pgkinds and the rule.  The pgkinds come from 1e.  It
   goes here because 2a and 2e remove the last edges that would fail it (a view on `fit`; the spine on `names`).
 
 After 2, a second format (GPX, say) would be one package and a line in the `case`.  **TODO's truncated FIT file** fits naturally just
@@ -255,7 +259,7 @@ iteration unless the author wants to.
 ## At the end
 
 A whole-system review (the seventh) in a fresh session, before a squash.  In particular: whether 1 answered the
-complaint; whether the pkinds held, which means the check of 2f passing without exceptions added along the way; and
+complaint; whether the pgkinds held, which means the check of 2f passing without exceptions added along the way; and
 whether 3's values and the reach-ups that remain still look right.
 
 ## Housekeeping
@@ -266,14 +270,14 @@ became its steps 1 to 4 (the "TODO §1.x" above are of TODO.md before that).
 
 Left:
 
-* CLAUDE.md, after 1e and 2f: the pkinds and the check in "general structure", in a line, pointing at dev/PACKAGES.md.
+* CLAUDE.md, after 1e and 2f: the pgkinds and the check in "general structure", in a line, pointing at dev/PACKAGES.md.
 * `dev/small-fixes.md~`: the author's list of small questions (`NCH_USER`, `nch help`, `--inflate`, the log file's
   place, ...), in no file of its own and not in git.  To go through with the author, or into TODO.md.
 
 ## Decided (the author, 2026-12-06)
 
 1. **Step 1 first**, as a test of whether the wiring complaint needs more than visibility.
-2. **The pkinds**: "component" in place of "ingest stage"; `user` is context that any package above the libraries may
+2. **The pgkinds**: "component" in place of "ingest stage"; `user` is context that any package above the libraries may
    read (`web`'s case).
 3. **Step 2 in full**, before step 3, so that step 3's values are written against the neutral record.
 4. **Values**: the design note (3a) first, agreed before code; then 3b to 3e, one at a time.

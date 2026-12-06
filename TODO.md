@@ -10,15 +10,15 @@ When something here is done, delete it (in the same commit).  Design steps are d
 
 Each step is discussed with the author before it starts; the plan has the detail and the reasons.
 
-1. **See the wiring, and the pkinds** (small).  (1a done: `nch packages --point POINT`, and each contribution's file and line in `nch packages NAME`.)  (1b dropped: every call to `contribute` names its point's constant, which ends in `Point`, a test checks.)  (1c done: every point takes any number of contributions, in dependency order; `priority` gone; `names/rides` joins its contributors' answers.)  1d a
-   point says its kind (presentation, pipeline, variant, reach-up); 1e the pkinds (package kinds) in dev/PACKAGES.md,
+1. **See the wiring, and the pgkinds** (small).  (1a done: `nch packages --point POINT`, and each contribution's file and line in `nch packages NAME`.)  (1b dropped: every call to `contribute` names its point's constant, which ends in `Point`, a test checks.)  (1c done: every point takes any number of contributions, in dependency order; `priority` gone; `names/rides` joins its contributors' answers.)  1d a
+   point says its ptkind (presentation, pipeline, variant, reach-up); 1e the pgkinds (package kinds; a point's is its ptkind) in dev/PACKAGES.md,
    and `nch packages` shows each package's, worked out from its `Package`.  Then the author follows `nch plot activity`
    to a heart-rate series, and a summary line to its climb, from the program's output alone.  This answers "`nch
    packages --points` is hard to understand" (the author, 2026-11-17), or says what is still hard.
 2. **The neutral ride** (medium).  2a `fit/time` a library of its own; 2b the readings named by meaning, below the
    importer, FIT's field names on the FIT side; 2c the neutral record of a ride, the sport a neutral name; 2d a reader
    chosen by extension; 2e naming at import contributed by `names` to `importer/after`; 2f the imports test checks the
-   rules of the low pkinds (library, resource, view), and CLAUDE.md says so in a line.
+   rules of the low pgkinds (library, resource, view), and CLAUDE.md says so in a line.
 3. **An activity's values, and the summary's statistics** (dev/summary.md, parts B, C and E).  3a the design note
    (`dev/values.md`: the point `activities/values`; stored or worked out; one way to work out what is missing; criteria
    as values?; how a component names its subject), agreed before code; 3b each component draws its own data
