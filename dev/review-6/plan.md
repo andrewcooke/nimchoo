@@ -256,12 +256,11 @@ whether 3's values and the reach-ups that remain still look right.
 ## Housekeeping
 
 Done 2026-12-06: the six notes are in `dev/review-6/`.  dev/REVIEW.md has the sixth review on top (the fifth is appendix
-E), and CLAUDE.md and TODO.md say so.  The editor backups whose text is in the files they back up were deleted.
+E), and CLAUDE.md and TODO.md say so.  The editor backups whose text is in the files they back up were deleted.  Once the plan was agreed, TODO.md's §1
+became its steps 1 to 4 (the "TODO §1.x" above are of TODO.md before that).
 
 Left:
 
-* TODO.md, once this plan is agreed: §1 is reordered into steps 3 and 4 above; new entries for 1 and 2; "`nch packages
-  --points` is hard to understand" points at step 1.
 * CLAUDE.md, after 1e and 2f: the pkinds and the check in "general structure", in a line, pointing at dev/PACKAGES.md.
 * `dev/small-fixes.md~`: the author's list of small questions (`NCH_USER`, `nch help`, `--inflate`, the log file's
   place, ...), in no file of its own and not in git.  To go through with the author, or into TODO.md.

@@ -1,35 +1,49 @@
 # TODO
 
-Open work only, in the order agreed with the author (2026-11-30; what was half done is closed; the fifth review's plan
-done 2026-12-02): the foundations the new ideas need, then the summary and its parts.  Finished work is in git and in dev/HISTORY.md (with the
+Open work only, in the order agreed with the author (2026-12-06: the sixth review's plan, `dev/review-6/plan.md`, which
+takes in the summary's parts that were §1 here): the wiring made visible, the neutral ride, an activity's values with the
+summary's statistics, then segments.  Finished work is in git and in dev/HISTORY.md (with the
 reasoning behind decisions); the reviews are in dev/REVIEW.md (the sixth on top, the package structure, with its plan in `dev/review-6/plan.md`; the others as appendices E, D, C, B and A).
 When something here is done, delete it (in the same commit).  Design steps are discussed with the author before they start.
 
-## 1. The summary, and what it needs
+## 1. The sixth review's plan (`dev/review-6/plan.md`, agreed 2026-12-06)
 
-1. **A text summary of an activity, and what it needs** (the author, 2026-11-30: `dev/summary.md`, the ideas sorted,
-   not designed).  Parts: (A) the selection in an explicit order (done: `--sort`, `--first`/`--last`; items by position, `[0]`,
-   left for later); (B) statistics of each activity (the total climb, ...); (C) best times over fixed
-   distances (50 km ...); (D) segments beyond climbs; (E) rankings: all time, the last 12 months, and the one it had when it happened; (F) the view
-   itself (`summary`?), one activity at a time, the keys moving through the selection, its sections contributed by the
-   packages.  Suggested order: A, F with what exists, B, C and E, D.  Questions in the note.
-   Done (2026-12-03): the profile's ceiling and zones; `nch summary` with the sections `ride` and `climbs`
-   (dev/summary.md, F 18-21), the sections' blocks ranked by their styles, with tables in the markup (F 22).  Segments a package of
-   their own, climbs a kind of them, and the ranks of their efforts (E) (dev/segments.md, steps 1 and 2).  The efforts in the
-   summary, with medals (step 3).  Then: the sections `impulse` and `zones` (`ff`), then `users --edit --sections NAME...` and
-   `--clear-sections` (the order), then the statistics (B; "the shape of an activity stored at import" belongs there),
-   best times over distances with their rankings (C, E), then segments (D), with what goes with them.  Then:
-2. **The shape of an activity stored at import** (idea): `names/shape.nim` computes the kind, the furthest distance, the
-  turning point and the retrace shares in Nim from the points; storing them as columns of the activity when it is imported
-  would make them queryable in SQL, without SQL ever needing the points (it is faster in Nim, dev/HISTORY.md, 2026-11-11).
-  Not designed: check first what the naming needs and whether the stored name is enough.
-3. **Long climbs found whole**, a kind of segment (dev/segments.md, after step 3; it should find long climbs such as Camino a Farellones, which climb detection splits: dev/HISTORY.md,
-   2026-11-17); **the cache manifest**.
-4. **With the segments**, the related items: `nch climbs` simpler and more, the last line of `nch climbs` with totals, the
-   selection's style in `nch climbs` (under "independent" below), efforts inheriting their activity's tags (step 6 of
-   tags, below), and a unique index on `effort` (below).
+Each step is discussed with the author before it starts; the plan has the detail and the reasons.
+
+1. **See the wiring, and the pkinds** (small).  1a each contribution's file, line and procedure in `nch packages`; 1b one
+   flat list of contributions per `package.nim`; 1c a point says one or many and its order, `priority` deleted; 1d a
+   point says its kind (presentation, pipeline, variant, reach-up); 1e the pkinds (package kinds) in dev/PACKAGES.md,
+   and `nch packages` shows each package's, worked out from its `Package`.  Then the author follows `nch plot activity`
+   to a heart-rate series, and a summary line to its climb, from the program's output alone.  This answers "`nch
+   packages --points` is hard to understand" (the author, 2026-11-17), or says what is still hard.
+2. **The neutral ride** (medium).  2a `fit/time` a library of its own; 2b the readings named by meaning, below the
+   importer, FIT's field names on the FIT side; 2c the neutral record of a ride, the sport a neutral name; 2d a reader
+   chosen by extension; 2e naming at import contributed by `names` to `importer/after`; 2f the imports test checks the
+   rules of the low pkinds (library, resource, view), and CLAUDE.md says so in a line.
+3. **An activity's values, and the summary's statistics** (dev/summary.md, parts B, C and E).  3a the design note
+   (`dev/values.md`: the point `activities/values`; stored or worked out; one way to work out what is missing; criteria
+   as values?; how a component names its subject), agreed before code; 3b each component draws its own data
+   (`channels`, `altitude`, `ff`: frames and shade move out of `activities`); 3c the sections `impulse` and `zones`
+   (`ff`), then `users --edit --sections NAME...` and `--clear-sections`; 3d the statistics (B), as values, with "the
+   shape of an activity stored at import" (`names/shape.nim` computes the kind, the furthest distance, the turning point
+   and the retrace shares from the points: as columns of the activity they are queryable in SQL; first check what the
+   naming needs); 3e best times over fixed distances (C) with their ranks (E), reusing `segments/ranks` if the shapes
+   allow.
+4. **Segments** (dev/summary.md, part D; dev/segments.md, step 4).  4a the segment frames (`efforts`, `gates`) move from
+   `climbs` to `segments`, asking `segments/kinds` (small, can come earlier); 4b **long climbs found whole**, a kind of
+   segment (climb detection splits long climbs such as Camino a Farellones: dev/HISTORY.md, 2026-11-17), segments made
+   by hand with `nch segments`, `nch landmarks` editable (below), and the one rule for `nch landmarks` and `nch users`
+   (move each above its table's owner, removing `names/rides` and `user/has`, or keep both); **the cache manifest**; 4c
+   the related items below: `nch climbs` simpler and more, its last line with totals, the selection's style there,
+   efforts inheriting their activity's tags, the unique index on `effort`, and the activity of a climb's best effort;
+   detected segments (Strava's sense) designed only.
 
 ## Independent, any time
+
+* **Plot frames name theme styles, not colours** (`#d62728`: "everything a person reads is in the theme", applied to
+  frames; the sixth review's plan, "alongside").
+* **`calendar/days`** (a view's point that names the activities in its summary, one contributor): when the calendar is
+  next touched, either each subject's frame says which days to draw plain, or accept that days are days of activity.
 
 * **Themes: the ties** (dev/themes.md, built 2026-12-04): make `alt` change the background if that looks better; and once
   the log (`nch log theme`) has shown which ties happen, a test that the built-in themes draw those stacks without one.
@@ -59,7 +73,8 @@ When something here is done, delete it (in the same commit).  Design steps are d
   page, so that the list of rides to tick is one piece the two pages share.  The author (2026-11-26): the plot's page is
   ugly; its controls should float over the plot and hide or expand; much more to work out, with the author, before it
   starts.
-* **A FIT file cut off at its end is imported, up to where it stops** (the author, 2026-11-25).  Now any truncated file fails
+* **A FIT file cut off at its end is imported, up to where it stops** (the author, 2026-11-25; best just after step 2c
+  above, as a change to the FIT reader alone).  Now any truncated file fails
   as a whole (decided early: dev/HISTORY.md, "a truncated or corrupt FIT file fails as a whole").  A device that stops
   mid-ride (a flat battery) leaves a file whose header says no size (data size 0), with no checksum, cut off in the middle
   of its last message: `../choochoo/data/test/source/other/2018-04-15-09-18-20.fit` (an Edge 1030: 712,012 good bytes,
@@ -88,7 +103,7 @@ When something here is done, delete it (in the same commit).  Design steps are d
     import, `sport:cycling:road`; `--sports` and `--sub-sports` gone, `--tags` completes the user's tags) and step 4 (import paths with templates: `{name}`, `{}`, `*`; a template may end at a
     directory, `~/fit/bike/{bike}`; tags only for files imported the first time) and step 5 (`nch tags`).  Left:
     6. later, with `nch efforts`: efforts inherit their activity's tags.
-* **`nch climbs`: simpler, and more** (the author, 2026-11-20): simplified (the list mixes the selected and the
+* **`nch climbs`: simpler, and more** (step 4c above; the author, 2026-11-20): simplified (the list mixes the selected and the
   not-selected: the best of all attempts beside the best of the selected ones, a rank of the selected among all) and
   extended (the best and the most recent attempts).  To design with the author.
 * **The last line of `nch climbs` with totals** (the author, 2026-11-20): "done: 3 of 184 climbs" could go on as the
@@ -143,9 +158,6 @@ When something here is done, delete it (in the same commit).  Design steps are d
 
 * **Lines for the calendar** (the author, 2026-11-20): `nch calendar` drawn with lines, as the tables are (a rule under
   the weekday names, lines between the month, the days and the year?).  To look at with the author.
-* **`nch packages --points`** is hard to understand (the author, 2026-11-17).  Since 2026-11-18 it is a ruled table (point,
-  defined by, added to by, what it is; the types and priorities are in `nch packages NAME`); the author is going through the
-  packages soon and may change it again.
 * **The log**: level filtering (`--level warn`); the `saved` word is green for every use (low priority).
 * **The map**: labels, a legend, landmarks on the map, style rules by
   property (colour by sport or year).
@@ -154,7 +166,7 @@ When something here is done, delete it (in the same commit).  Design steps are d
 * **`ff`**: a form column (fitness minus fatigue).
 * **More climb features**: the elevation profile of a climb, the lead/lag comparison, the near-miss report, `exclude`, a way to retire many climbs
   (auto-retire of duplicates was tried and dropped: it retired long climbs into shorter near copies).
-* **The activity of a climb's best effort** (the author, 2026-12-03): find the activity with the top-ranked effort on a
+* **The activity of a climb's best effort** (step 4c above; the author, 2026-12-03): find the activity with the top-ranked effort on a
   given climb (to select it, see it in the summary or on the map).  `nch activities --climbs NAME` already finds the rides
   that went up it; what is missing is ordering or limiting them by their time on it (a sort key, `--sort climb-time`
   with `--first 1`?, or from `nch climbs`, whose verbose rows list the attempts).  To discuss.
