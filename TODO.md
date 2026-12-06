@@ -26,10 +26,8 @@ plan's (step 1 is done).
    (3b done: `altitude` and `ff` present their own frames and shade, by subject name, checked by a test; a plot breaks
    the lines of one activity at its subject's gaps.)  (Values per ride begun: the point `subject/values`, and
    `activities`' distance, active and elapsed made from it; `climbs`' gain, length, gradient and efforts too (range
-   options, `--sort` keys, the efforts' column and total); next `ascent`.)  In the note's order:
-   values per ride, the point in
-   `subject` (`activities`' and `climbs`' hand-written filters, keys, columns and totals made from them; then `ascent`,
-   measured); the try-out of per-item values (`climb-time`, `climb-rank`); the point that brings stored work up to date
+   options, `--sort` keys, the efforts' column and total); and `ascent`, from `altitude`, an SQL function of its own
+   (`db/functions`), measured.)  In the note's order, what is left: the try-out of per-item values (`climb-time`, `climb-rank`); the point that brings stored work up to date
    (replacing `prepare` and the `ensure*` calls; `importer/after` shrunk to the selections); 3c the sections `impulse`
    and `zones` (`ff`), then `users --edit --sections NAME...` and `--clear-sections`; 3d the statistics (B), as values,
    with the shape of an activity (`names/shape.nim` computes the kind, the furthest distance, the turning point and the

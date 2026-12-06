@@ -32,6 +32,8 @@ type
     db: DbConn
     access: Access
       ## kept alive for as long as SQLite may ask it (the authorizer holds a pointer)
+    remembered: seq[Remembered]
+      ## the contributed functions of SQL (`register`), kept alive for as long as SQLite may call them
 
   Conn = ref ConnObj
     ## Owns the connection: it is closed when the last `Store` that points here goes, or earlier
@@ -185,6 +187,11 @@ proc close*(s: Store) {.raises: [].} =
   ## Close the database now (it is also closed when the last copy of the store goes, so this is
   ## only needed to let go of the file at a particular moment).  Closing twice is fine.
   closeConn(s.conn)
+
+proc register*(s: Store, fns: seq[SqlFunction]) {.raises: [StoreError].} =
+  ## Make the contributed functions of SQL (`functions.sqlFunctionPoint`) known to the connection, for as long as it is open.
+  for f in fns:
+    s.conn.remembered.add remember(s.db, f)
 
 proc reclaim*(s: Store) {.raises: [StoreError].} =
   ## Give the space of deleted rows back to the file system (the free pages are removed from the end of the file).

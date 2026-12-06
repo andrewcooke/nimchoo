@@ -1,7 +1,7 @@
 import std/[math, options, os, random, unittest]
 import nimchoo/core/errors
 import nimchoo/pkg/library/geo/cells
-import nimchoo/pkg/resource/db/[statement, store]
+import nimchoo/pkg/resource/db/[functions, statement, store]
 import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allAccess, allFragments, extensions
 
@@ -100,3 +100,31 @@ suite "sql functions: the grid of cells":
       discard s.db.scalar(int, "select cell_lon(5, -1)")
     expect StoreError:
       discard s.db.scalar(int, "select cell_dy(5, 5, -1.0)")
+
+var asked: seq[int64] # (what the contributed function below was asked, in turn)
+
+proc halved(db: DbConn, id: int64): Option[float] {.nimcall, raises: [StoreError].} =
+  asked.add id
+  if id < 0:
+    raiseStore("no figure for a negative id")
+  if id == 0:
+    none(float)
+  else:
+    some(float(id) / 2)
+
+suite "sql functions: contributed":
+  test "a contributed function's figure of a row is worked out once while the connection is open; null for none":
+    let s = readOnlyDb("contributed")
+    s.register(@[SqlFunction(name: "halved", figure: halved)])
+    asked = @[]
+    check s.db.scalar(float, "select halved(4) + halved(4) + halved(6)") == 7.0
+    check s.db.scalar(float, "select halved(4)") == 2.0
+    check asked == @[4'i64, 6]
+    check s.db.scalar(bool, "select halved(0) is null and halved(null) is null")
+    check asked == @[4'i64, 6, 0]
+
+  test "a contributed function's failure is the statement's":
+    let s = readOnlyDb("contributed-failure")
+    s.register(@[SqlFunction(name: "halved", figure: halved)])
+    expect StoreError:
+      discard s.db.scalar(float, "select halved(-1)")

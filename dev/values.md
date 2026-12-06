@@ -78,8 +78,12 @@ ride where I was fastest" is one ride per climb, not one figure per ride, so it 
   `climbs` stores): nothing new is stored.
 * A value given as a Nim function (one that needs the per-second series, which SQL cannot read: `ascent`, from the
   ride's altitude blended with the terrain; an average heart rate; the shape of a ride, TODO's "stored at import") is
-  worked out, when a command uses it, for the things in play, into a **temporary table** of the command; the sorting
-  and filtering are then the same SQL as for any other value.
+  an **SQL function** of the thing's id, contributed to `db/functions` and registered in every session's connection
+  (`ascent_m(a.id)`), so its value's SQL is like any other.  SQLite calls it only for the rows a statement looks at, and
+  what it gives is remembered while the connection is open, so each thing's figure is worked out once however often the
+  listing asks (to filter, order, show and total: three times for `nch activities`, 16 s against 3.9 s for `--all
+  --sort ascent` over 1,121 rides, 2026-12-06).  (Built instead of the temporary table first planned, which would have
+  had to know beforehand which things were in play.)
 * **Cached** (`cache` in the declaration): the figures go into a permanent table instead, and only those missing are
   worked out.  The table is **the owning package's own**, with a column that says its unit (`altitude` owns
   `ride_ascent(activity_id, ascent_m)`): the access model and "a column says its unit" hold, at the cost of a fragment
@@ -150,9 +154,10 @@ as points are checked by name.
    every value takes `latest~10%` and `previous~10%`.  `activities`' values done 2026-12-06: `subject/values.nim`,
    `ui/quantity.nim`, `activities/activityvalues.nim`; a `Session` carries the registry's contributions, so that a
    selection's kept order can name a value of any package): the point in `subject`; `activities` declares distance, active and elapsed from it, and its
-   range filters, sort keys, columns and totals are made from the values; `climbs`' keys likewise.  Then `ascent`
-   (`altitude`, a Nim function, on demand) as the first value from another package, with a measurement of how long it
-   takes over every ride.
+   range filters, sort keys, columns and totals are made from the values; `climbs`' keys likewise (done 2026-12-06).
+   Then `ascent` (`altitude`, a Nim function, on demand) as the first value from another package, with a measurement of
+   how long it takes over every ride: done 2026-12-06 (`altitude/ascent.nim`: the blended altitude smoothed by 10 m
+   more, its rises added up; about 3.4 ms a ride, 3.9 s for every ride; the choice of smoothing is in the module).
 3. **The try-out of per-item values**: `climb-time` and `climb-rank`, one combination first, used for real before the
    rest is generalised (section 1 is provisional).
 4. **The point that brings stored work up to date**, replacing `prepare` and the `ensure*` calls, `importer/after`

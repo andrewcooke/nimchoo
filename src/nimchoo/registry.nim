@@ -168,7 +168,10 @@ device's: neither gets it in the type of the ride's.
   bilinearly to each position, put on even steps of distance, smoothed by a Gaussian of σ = 100 m and added to the
   device's altitude (a ride without one takes the smoothed heights).  NOTICE has the tiles' attribution.
 * **The plot of an activity** (`plotframe.nim`): the altitude, a frame of the subject `activity` (`plot/frames`), with
-  the device's and the terrain's faint beside it.""",
+  the device's and the terrain's faint beside it.
+* **The ascent** (`ascent.nim`): the height a ride climbed, from its altitude smoothed by 10 m more, worked out when asked:
+  the SQL function `ascent_m(activity_id)` (`db/functions`) and the value `ascent` of the activities (`--ascent 1000m-`,
+  `--sort ascent`).""",
       path: "src/nimchoo/pkg/activity/altitude/",
       kind: pgkActivity,
     ),
@@ -778,7 +781,8 @@ first, as every delete does; everything in it can be made again).""",
   package may be read, but cannot make the runner write.
 * **Functions of our own in SQL** (`functions.nim`, registered in every connection, also a read-only one): `fold(text)`, `haversine_m` and
   the grid of cells (`cell()`, `cell_coarse`, `cell_lon`, `cell_lat`, `cell_dx`, `cell_dy`), each the same function as in `geo`,
-  so that SQL and Nim cannot compute a cell differently.  Deterministic, so they may be used in an index.
+  so that SQL and Nim cannot compute a cell differently.  Deterministic, so they may be used in an index.  A package above
+  may add one (the point `db/functions`, registered by every session: `ascent_m`, from `altitude`).
 * **Spatial conditions** (`distance.nim`): `withinSql`, whether a geometry comes within a distance of a point, quickly
   (the distance in degrees decides first, the exact one only near the edge), for the searches by place.
 * **Recording what is read**: `startRecording()` and `stopRecording()` (`access.nim`) note the tables the authorizer sees read,

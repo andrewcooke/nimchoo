@@ -71,7 +71,7 @@ func onSteps(d: openArray[float], v: openArray[Option[float]], n: int): seq[floa
         let u = max(0.0, min(1.0, (x - d[i]) / (d[i + 1] - d[i])))
         v[i].get + u * (v[i + 1].get - v[i].get)
 
-func smoothed(x: openArray[float], sigma: float): seq[float] =
+func smoothed*(x: openArray[float], sigma: float): seq[float] =
   ## The Gaussian of σ = `sigma` metres over the steps, leaving out the NaNs (the weights of those used make the sum); NaN where
   ## there is nothing within reach.  Near an end of the stretch the window shrinks to stay even about the step (the last
   ## step is not averaged at all): a window cut off on one side would average only the higher (or lower) side of a slope,

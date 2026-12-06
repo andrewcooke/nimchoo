@@ -18,18 +18,22 @@
 ##   device's altitude (a ride without one takes the smoothed heights).  NOTICE has the tiles' attribution.
 ## * **The plot of an activity** (`plotframe.nim`): the altitude, a frame of the subject `activity` (`plot/frames`), with
 ##   the device's and the terrain's faint beside it.
+## * **The ascent** (`ascent.nim`): the height a ride climbed, from its altitude smoothed by 10 m more, worked out when asked:
+##   the SQL function `ascent_m(activity_id)` (`db/functions`) and the value `ascent` of the activities (`--ascent 1000m-`,
+##   `--sort ascent`).
 
 import ../../../core/[extension, manifest]
 import ../../spine/importer/after
-import ./[imported, plotframe]
+import ./[ascent, imported, plotframe]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(afterImportPoint, storeNewTerrain)] & plotframe.contributions()
+  @[contribute(afterImportPoint, storeNewTerrain)] & plotframe.contributions() &
+    ascent.contributions()
 
 const package* = Package(
   depends: @[
     "bytes", "db", "download", "geo", "importer", "plot", "readings", "ride", "series",
-    "time", "ui", "user", "zip",
+    "subject", "time", "ui", "user", "zip",
   ],
   fragments: @[
     fragment("001-schema.sql")

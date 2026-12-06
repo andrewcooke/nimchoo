@@ -10,7 +10,7 @@
 
 import std/[options, os, strformat]
 import ../../../core/[access, errors, extension, globals, ids]
-import ../../resource/db/[statement, store]
+import ../../resource/db/[functions, statement, store]
 export ids
 
 {.push raises: [].}
@@ -64,13 +64,14 @@ proc openSession*(
   ## that is where the name came from, `named`).  With `readOnly` (as
   ## `openReadOnly`) nothing is made or changed: a database with no users, or no default, is an error.  `extensions` are
   ## the registry's contributions (`Globals.extensions`; a test gives the real registry's): asked for, so that no session
-  ## lacks them by accident.
+  ## lacks them by accident; the functions of SQL among them (`db/functions`) are registered in its connection.
   let st =
     if readOnly:
       openReadOnly(path, fragments, access)
     else:
       openStore(path, fragments, access)
   try:
+    st.register(extensions.get(sqlFunctionPoint))
     if readOnly:
       discard # (the users are as they are)
     elif st.db.scalar(int, "select count(*) from user") == 0:

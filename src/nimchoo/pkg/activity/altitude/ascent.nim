@@ -1,0 +1,70 @@
+## A ride's ascent: the height it climbed, worked out from its altitude (`blend`) when asked, never stored.  The altitude
+## keeps the device's detail below `sigmaM`, its noise too, so it is smoothed once more, by a Gaussian of `ascentSigmaM`
+## over the steps, before its rises are added up (within each stretch of riding, never across a break).
+##
+## There is no right amount: the ascent falls steadily as the smoothing grows (a road climbs at every scale), and a terrain
+## model alone, unsmoothed, gives about three times the device's.  10 m is where, on short rides, the steep fall from the
+## noise gives way to the slower one from the road (measured 2026-12-06 on six rides: Farellones and back, 1391 m unsmoothed,
+## 1330 m at 10 m, 1194 m at 80 m).  Blending and adding up take about 3.4 ms a ride (3.8 s for 1,117 rides).
+##
+## Offered as the SQL function `ascent_m(activity_id)` (`db/functions`: each ride's worked out once while the connection is
+## open, however often a listing asks), null for a ride whose heights of the ground have not been stored, and as the value `ascent` of the activities (`subject/values`), the SQL over the activity `a`.
+
+import std/options
+import ../../../core/[errors, extension, ids, markup]
+import ../../resource/db/[functions, sqltext, store]
+import ../../spine/series/stored as series
+import ../../registry/subject/values
+import ./[blend, profile]
+
+{.push raises: [].}
+
+const ascentSigmaM = 10.0
+  ## the scale (metres along the ground) of the smoothing before the rises are added up
+
+func isNaN(x: float): bool =
+  x != x
+
+func rises*(elev: openArray[float]): float =
+  ## The rises added up, from one step to the next that has an altitude (NaN: none, skipped).
+  var last = NaN
+  for x in elev:
+    if not x.isNaN:
+      if not last.isNaN and x > last:
+        result += x - last
+      last = x
+
+proc ascentOf(db: DbConn, id: ActivityId): Option[float] {.raises: [StoreError].} =
+  ## The height the activity climbed, in metres; none until the heights of the ground are stored for it.
+  let profiles = rideProfiles(db, id, readTrack(db, id))
+  if profiles.isNone:
+    return none(float)
+  var total = 0.0
+  for p in profiles.get:
+    total += rises(smoothed(p.elev, ascentSigmaM))
+  some(total)
+
+proc ascentFigure(
+    db: DbConn, id: int64
+): Option[float] {.nimcall, raises: [StoreError].} =
+  ascentOf(db, ActivityId(id))
+
+func ascentValue(): Value =
+  Value(
+    subject: "activities",
+    name: "ascent",
+    quantity: quHeight,
+    descending: true,
+    help: ~"the height climbed (none until the ride's heights of the ground are stored)",
+    first: ~"the most climbed first",
+    total: toSum,
+    shown: false,
+    sql: sqlOf("ascent_m(a.id)"),
+  )
+
+proc contributions*(): seq[Contribution] =
+  ## The function `ascent_m` and the value `ascent`.
+  @[
+    contribute(sqlFunctionPoint, SqlFunction(name: "ascent_m", figure: ascentFigure)),
+    contribute(valuePoint, ascentValue()),
+  ]

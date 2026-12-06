@@ -28,7 +28,8 @@
 ##   package may be read, but cannot make the runner write.
 ## * **Functions of our own in SQL** (`functions.nim`, registered in every connection, also a read-only one): `fold(text)`, `haversine_m` and
 ##   the grid of cells (`cell()`, `cell_coarse`, `cell_lon`, `cell_lat`, `cell_dx`, `cell_dy`), each the same function as in `geo`,
-##   so that SQL and Nim cannot compute a cell differently.  Deterministic, so they may be used in an index.
+##   so that SQL and Nim cannot compute a cell differently.  Deterministic, so they may be used in an index.  A package above
+##   may add one (the point `db/functions`, registered by every session: `ascent_m`, from `altitude`).
 ## * **Spatial conditions** (`distance.nim`): `withinSql`, whether a geometry comes within a distance of a point, quickly
 ##   (the distance in degrees decides first, the exact one only near the edge), for the searches by place.
 ## * **Recording what is read**: `startRecording()` and `stopRecording()` (`access.nim`) note the tables the authorizer sees read,
@@ -36,12 +37,20 @@
 ## * The `db` package owns the table `fragment` and SpatiaLite's metadata.  The user is the `user` package's.  `nch db` says
 ##   where the database is and how big; `nch db --delete` deletes it.
 
-import ../../../core/manifest
-import ./command
+import ../../../core/[extension, manifest]
+import ./[command, functions]
 
 const package* = Package(
   depends: @["args", "fold", "geo", "hashing", "lookup", "ui"],
   fragments: @[],
+  defines: @[
+    pointDecl(
+      sqlFunctionPoint,
+      ptkVariant,
+      summary =
+        "functions of SQL written in Nim by the packages above (an activity's ascent), registered in every session's connection",
+    )
+  ],
   commands: @[
     CommandDecl(
       name: command.commandName,

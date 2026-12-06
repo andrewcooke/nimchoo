@@ -12,8 +12,8 @@ import
 import ./activity/activities/test_completion as sportCompletion
 import
   ./activity/altitude/[
-    test_blend, test_ensure, test_fill, test_plotframe, test_profile, test_stored,
-    test_terraintiles,
+    test_ascent, test_blend, test_ensure, test_fill, test_plotframe, test_profile,
+    test_stored, test_terraintiles,
   ]
 import
   ./activity/climbs/[
