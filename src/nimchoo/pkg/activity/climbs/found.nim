@@ -1,15 +1,20 @@
 ## The climbs that criteria find (`nch climbs CRITERIA`, `--all`): one query, each criterion a condition on `segment` (the names
 ## are matched as they are shown, with their numbers, so those are found first: `attempts.namedClimbs`).  Retired climbs are
 ## never found, as they are in no list.
+##
+## A value's range may be measured against another climb (`--gain previous~10%`): `previous` is the climbs selection,
+## if it is one climb; `latest` the climb ridden most recently of those the other criteria find (as an activity's
+## `latest` is the newest of those that meet the others).
 
-import std/[json, options]
+import std/[json, options, sequtils, strformat, strutils, tables]
 import ../../../core/errors
 import ../../library/near/near
 import ../../resource/db/[distance, sqltext, statement]
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../reference/names/places
-import ../../registry/subject/[sort, subjects]
+import ../../registry/subject/[sort, subjects, values]
+import ../segments/[display, shown]
 import ./[attempts, params, sorting]
 
 {.push raises: [].}
@@ -35,6 +40,50 @@ func placeCondition(passes: bool, lat, lon, km: float): Sql =
       .with("startLon", lon)
       .with("startLat", lat)
       .with("startM", km * 1000.0)
+
+func rangeCondition(r: ValueRange, around: Option[float]): Sql =
+  ## The condition of a value's range: as given, or (`around`: the figure of the climb it refers to) around that.
+  let range =
+    if r.spread.byReference:
+      ranges.around(around.get, r.spread.tol)
+    else:
+      r.spread.range
+  sqlOf("1") &
+    rangeSql(
+      r.value.sql, "range" & r.value.name.filterIt(it.isAlphaNumeric).join, range
+    )
+
+proc figureOf(
+    st: Session, v: Value, id: int64
+): Option[float] {.raises: [StoreError].} =
+  ## A climb's figure for a value (none: it has none).
+  st.db.scalar(
+    Option[float],
+    sqlOf("select (") & v.sql &
+      sqlOf(
+        ") from segment s join climb c on c.segment_id = s.id where s.id = :figureOf"
+      )
+      .with("figureOf", id),
+  )
+
+func referenced(c: ClimbCriteria, r: Referent): bool =
+  c.ranges.anyIt(it.spread.byReference and it.spread.refers == r)
+
+func nameOf(r: Referent): string =
+  case r
+  of rfLatest: "latest"
+  of rfPrevious: "previous"
+
+proc rangesOf(
+    st: Session, c: ClimbCriteria, r: Referent, referred: array[Referent, Option[int64]]
+): seq[Sql] {.raises: [StoreError].} =
+  ## The conditions of the ranges measured against the climb `r` stands for (found: `referred`).
+  for v in c.ranges:
+    if v.spread.byReference and v.spread.refers == r:
+      let x = figureOf(st, v.value, referred[r].get)
+      if x.isNone:
+        raiseStore(fmt"the {nameOf(r)} climb has no {v.value.name}")
+      result.add rangeCondition(v, x)
 
 func searchOf(st: Session, conditions: seq[Sql], among: Among, invert: bool): Sql =
   ## The climbs (not retired) among those `among` says that meet every condition (or, `invert`, do not).
@@ -73,6 +122,20 @@ proc foundClimbs*(
   ## A place's name is the first of the places it may mean for which the other criteria find a climb (the usage's steps;
   ## names/places.nim): `--from` is chosen first, without `--near`, then `--near`.
   var conditions: seq[Sql]
+  let names = shownNames(st)
+  var referred: array[Referent, Option[int64]]
+  if c.referenced(rfPrevious):
+    let chosen = st.db.query(
+      int64,
+      "select segment_id from climb_selection where user_id = :userId",
+      userId = st.userId,
+    )
+    if chosen.len != 1:
+      raiseStore(
+        fmt"`previous` needs a climbs selection of exactly one climb, and it has {chosen.len} (see `nch climbs`)"
+      )
+    referred[rfPrevious] = some(chosen[0])
+    result.notes.add "previous: " & names.getOrDefault(chosen[0], unnamed)
   if c.names.len > 0:
     conditions.add sqlOf("s.id in (select value from json_each(:named))").with(
       "named", jsonList(namedClimbs(st, c.names))
@@ -84,6 +147,10 @@ proc foundClimbs*(
   if c.categories.len > 0:
     conditions.add sqlOf("c.category in (select value from json_each(:categories))")
       .with("categories", $(%c.categories))
+  for r in c.ranges:
+    if not r.spread.byReference:
+      conditions.add rangeCondition(r, none(float))
+  conditions.add rangesOf(st, c, rfPrevious, referred)
   for (near, passes) in [(c.start, false), (c.passes, true)]:
     if near.isNone:
       continue
@@ -110,6 +177,22 @@ proc foundClimbs*(
       said = p.said
     result.notes.add nearNote(passes, lat, lon, said, km)
     conditions.add placeCondition(passes, lat, lon, km)
+  if c.referenced(rfLatest):
+    # (the climb ridden most recently of those the other criteria find)
+    let latest = st.db.queryOne(
+      int64,
+      sqlOf(
+        "select s.id from segment s join climb c on c.segment_id = s.id where s.id in ("
+      ) & searchOf(st, conditions, among, false) &
+        ") order by (select max(a.start_epoch) from effort e join activity a on a.id = e.activity_id where e.segment_id = s.id) desc nulls last, s.id limit 1",
+    )
+    if latest.isNone:
+      raiseStore(
+        "`latest` is the climb ridden most recently of those that meet the other criteria, and none does"
+      )
+    referred[rfLatest] = latest
+    result.notes.add "latest: " & names.getOrDefault(latest.get, unnamed)
+    conditions.add rangesOf(st, c, rfLatest, referred)
   var query = searchOf(st, conditions, among, c.invert)
   if also:
     # (--also: the climbs selection is added, after the criteria)

@@ -25,7 +25,8 @@ plan's (step 1 is done).
    `dev/values.md`, decided with the author 2026-12-06; its first part, per-item values, is provisional and tried early.)
    (3b done: `altitude` and `ff` present their own frames and shade, by subject name, checked by a test; a plot breaks
    the lines of one activity at its subject's gaps.)  (Values per ride begun: the point `subject/values`, and
-   `activities`' distance, active and elapsed made from it; next the climbs' keys, then `ascent`.)  In the note's order:
+   `activities`' distance, active and elapsed made from it; `climbs`' gain, length, gradient and efforts too (range
+   options, `--sort` keys, the efforts' column and total); next `ascent`.)  In the note's order:
    values per ride, the point in
    `subject` (`activities`' and `climbs`' hand-written filters, keys, columns and totals made from them; then `ascent`,
    measured); the try-out of per-item values (`climb-time`, `climb-rank`); the point that brings stored work up to date

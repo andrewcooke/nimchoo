@@ -14,6 +14,7 @@ import ../../library/ui/[interval, style, units, vocabulary]
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/importer/describe
 import ../../spine/user/session
+import ../../registry/subject/values
 import ../segments/[display, ranks, shown]
 import ./[describe, report]
 
@@ -24,6 +25,8 @@ type Summary* = object
   manual*: bool ## its name was given by a person
   attempts*: seq[Attempt] ## the user's, oldest first
   riders*: seq[Rider] ## each person's best, the fastest first
+  figures*: seq[Option[float]]
+    ## the figures of the values listed beside the description (`summaryLines`' `extra`), in their order
 
 # --- which climbs
 
@@ -64,10 +67,12 @@ type ClimbRow =
     id: int64, lengthM, gainM, gradient: float, category: Option[string], manual: bool
   ]
 
-proc summaries*(st: Session, ids: seq[int64]): seq[Summary] {.raises: [StoreError].} =
-  ## The climbs `ids`, in that order, with the user's attempts and everyone's best times.  Three queries for all of them
-  ## (not three for each): the ranks are the database's (`rank()`: equal times share a rank, the next is one plus the
-  ## number of faster times).
+proc summaries*(
+    st: Session, ids: seq[int64], extra: seq[Value] = @[]
+): seq[Summary] {.raises: [StoreError].} =
+  ## The climbs `ids`, in that order, with the user's attempts, everyone's best times and the figures of the values
+  ## `extra`.  Three queries for all of them, and one a value (not three for each): the ranks are the database's
+  ## (`rank()`: equal times share a rank, the next is one plus the number of faster times).
   if ids.len == 0:
     return
   let names = shownNames(st)
@@ -87,10 +92,31 @@ proc summaries*(st: Session, ids: seq[int64]): seq[Summary] {.raises: [StoreErro
     sums.mustMut(r.id).manual = r.manual
   let attempts = attemptsOn(st, ids)
   let riders = ridersOn(st, ids)
+  var figures: seq[Table[int64, float]]
+  for v in extra:
+    var byId: Table[int64, float]
+    for (id, x) in st.db.query(
+      tuple[id: int64, x: Option[float]],
+      sqlOf("select s.id, (") & v.sql &
+        sqlOf(
+          ") from segment s join climb c on c.segment_id = s.id where s.id in (select value from json_each(:ids))"
+        )
+        .with("ids", wanted),
+    ):
+      if x.isSome:
+        byId[id] = x.get
+    figures.add byId
   for id in ids:
     var s = sums.must(id)
     s.attempts = attempts.getOrDefault(id)
     s.riders = riders.getOrDefault(id)
+    for f in figures:
+      s.figures.add(
+        if id in f:
+          some(f.must(id))
+        else:
+          none(float)
+      )
     result.add s
 
 # --- the lines
@@ -110,7 +136,11 @@ func best(s: Summary, selectedOnly = false): Option[Attempt] =
       result = some(a)
 
 proc summaryLines*(
-    rows: seq[Summary], everyone, verbose: bool, zone: Timezone, room: Room
+    rows: seq[Summary],
+    everyone, verbose: bool,
+    zone: Timezone,
+    room: Room,
+    extra: seq[Value] = @[],
 ): seq[Line] =
   ## A table of the climbs (`core/ruled.nim`), each the standard way, then how the user did on it:
   ##
@@ -121,9 +151,10 @@ proc summaryLines*(
   ## selected rides, with its date, and where that one ranks among all the user's own attempts, then how many there are.  Or, with `everyone`, the people: how many have ridden it, the fastest and who,
   ## and where the user's best is among them.  With `verbose` the attempts (or the people's best times) follow each
   ## climb, the fastest first; those of the selected rides in the selection's colour and, where `room.marked` (there is no
-  ## colour), in brackets.
+  ## colour), in brackets.  The values `extra` (those used that the description lacks: the efforts) follow the
+  ## description, a column each (the rows' `figures`).
   let header =
-    climbHeadings & (
+    climbHeadings & extra.mapIt(heading(it.quantity, it.name)) & (
       if everyone:
         @["riders", "fastest", "by", "you", ""]
       else:
@@ -160,14 +191,26 @@ proc summaryLines*(
           (if chosen.isSome: $chosen.get.rank else: notRecorded),
           $s.attempts.len,
         ]
-    cells.add climbCells(s.climb) & tail &
+    var figures: seq[string]
+    for k, v in extra:
+      figures.add s.figures[k]
+        .map(
+          proc(x: float): string =
+            cell(v.quantity, x)
+        )
+        .get(notRecorded)
+    cells.add climbCells(s.climb) & figures & tail &
       @[(if s.manual: "manual" else: "")] # (a name given by a person)
-  var right: set[0 .. 31] = {2, 3, 4, 5, 6}
-  if not everyone:
-    right = right + {7, 8}
+  let n = extra.len # (the columns after the description move along)
+  var right: set[0 .. 31] = {2, 3, 4}
+  for c in 5 .. 6 + n:
+    right.incl c
   var selectedCols: set[0 .. 31] = {}
   if not everyone:
-    selectedCols = {6, 7}
+    right.incl 7 + n
+    right.incl 8 + n
+    selectedCols.incl 6 + n
+    selectedCols.incl 7 + n
   var styled: seq[seq[Line]]
   for row in cells:
     var line: seq[Line]

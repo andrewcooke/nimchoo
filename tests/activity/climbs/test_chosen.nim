@@ -65,7 +65,7 @@ suite "climbs selection":
     check keptClimbOrder(s).words == @["length"]
     check chosenClimbs(s, keptClimbOrder(s)) == @[all[1], all[2], all[0]]
     check chosenClimbs(s) == @[all[2], all[0], all[1]] # (the biggest first)
-    check chosenClimbs(s, sortingOf(climbKeys, @["name"]).get) ==
+    check chosenClimbs(s, sortingOf(climbKeys(climbValues(s)), @["name"]).get) ==
       @[all[1], all[0], all[2]] # (alphabetically, the unnamed last)
     s.reorderClimbSelection(@["efforts", "gradient"])
     check keptClimbOrder(s).words == @["efforts", "gradient"]

@@ -46,7 +46,7 @@ suite "subject: the steps that involve the selection":
   test "activities and climbs take the same options from here":
     for (names, docs) in [
       ("activities", activityCriteria.criteriaSpec(values = @[]).docs),
-      ("climbs", climbParams.climbSpec().docs),
+      ("climbs", climbParams.climbSpec(@[]).docs),
     ]:
       for o in ["--all", "--select", "--also", "--within"]:
         check docs.countIt(o in it.names) == 1

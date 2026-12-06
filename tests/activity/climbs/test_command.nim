@@ -1,10 +1,13 @@
-import std/unittest
-import nimchoo/core/[globals, ids]
+import std/[options, sequtils, strutils, times, unittest]
+import nimchoo/core/[errors, extension, globals, ids, line]
+import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/registry/subject/values
+import nimchoo/pkg/activity/climbs/[attempts, found, params, report, sorting]
 import nimchoo/pkg/activity/climbs/command as climbsCommand
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
-import ../../support/[climbdata, testglobals, userdata]
+import ../../support/[climbdata, rooms, testglobals, userdata]
 
 proc climbs(path: string, args: varargs[string], user = ""): int =
   climbsCommand.run(testGlobals(path, user), @args)
@@ -128,3 +131,57 @@ suite "nch climbs":
     s.close()
     check climbs(path, user = "bob") == exitOk
     check climbs(path) == exitOk # the default user selected nothing: a note
+
+suite "nch climbs: the values":
+  test "a value's range finds the climbs; around the one selected (previous) or the one ridden last (latest)":
+    let s = fresh("command-values")
+    addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
+    addRide(s, "default", "two", 2_000_000, 5.0, eastbound(5.0))
+    let path = s.path
+    s.close()
+    check climbs(path, "--all") == exitOk # (the climbs worked out)
+    let st =
+      openSession(path, allFragments, access = allAccess, extensions = extensions)
+    defer:
+      st.close()
+    let values = climbValues(st)
+    proc search(args: varargs[string]): Found =
+      let p = params.parseArgs(@args, values)
+      doAssert p.kind == pkOk, p.why.plainText
+      foundClimbs(st, p.params.list.criteria)
+
+    check search("--gain", "10m-").ids.len == 1
+    check search("--gain", "10km-").ids.len == 0
+    check search("--efforts", "2-").ids.len == 1 and
+      search("--efforts", "3-").ids.len == 0
+    let latest = search("--gain", "latest~1%")
+    check latest.ids.len == 1 and latest.notes[0].startsWith("latest: ")
+    expect StoreError:
+      discard search("--gain", "previous~1%") # (no climb is selected)
+    st.db.execute(
+      "insert into climb_selection(user_id, segment_id) select :userId, id from segment",
+      userId = st.userId,
+    )
+    check search("--length", "previous~1%").ids.len == 1
+
+  test "a value used that the description lacks is a column (the efforts), with its total":
+    let s = fresh("command-columns")
+    addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
+    addRide(s, "default", "two", 2_000_000, 5.0, eastbound(5.0))
+    let path = s.path
+    s.close()
+    check climbs(path, "--all") == exitOk
+    let st =
+      openSession(path, allFragments, access = allAccess, extensions = extensions)
+    defer:
+      st.close()
+    let values = climbValues(st)
+    let extra = columnsOf(values, @["efforts"]).filterIt(not it.shown)
+    check extra.mapIt(it.name) == @["efforts"]
+    let ids = foundClimbs(st, ClimbCriteria()).ids
+    let lines = summaryLines(summaries(st, ids, extra), false, false, utc(), 200, extra)
+    check lines[0].plainText.contains("gradient/% │ efforts │")
+    check lines[2].plainText.contains("│       2 │")
+    check totalsText(st, columnsOf(values, @["efforts"]), ids) == ", 2"
+    check totalsText(st, columnsOf(values, @[]), ids) == ""
+      # (gain, length, gradient: no total)

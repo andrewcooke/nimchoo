@@ -6,7 +6,8 @@ import std/[options, sequtils, strformat, strutils, tables, unicode]
 import ../../../core/[errors, markup, ruled]
 import ../../library/fold/fold
 import ../../library/ui/[style, units]
-import ../../resource/db/[statement, store]
+import ../../resource/db/[sqltext, statement, store]
+import ../../registry/subject/values
 import ../segments/[display, shown]
 import ./[describe, work]
 
@@ -148,3 +149,26 @@ func workedText*(worked: Worked): string =
   let activities = counted(worked.activities, "activity", "activities")
   let climbs = counted(worked.segments, "new climb", "new climbs")
   fmt"{activities}: {climbs}, {counted(worked.efforts, ""effort"", ""efforts"")}"
+
+proc totalsText*(
+    st: Store, values: seq[Value], ids: seq[int64]
+): string {.raises: [StoreError].} =
+  ## ", 1,234m": the total of each value that has one (`Value.total`), over the climbs `ids`, for the last line.
+  for v in values:
+    let how =
+      case v.total
+      of toSum: "sum"
+      of toMax: "max"
+      of toNone: ""
+    if how.len == 0 or ids.len == 0:
+      continue
+    let x = st.db.scalar(
+      Option[float],
+      sqlOf("select " & how & "((") & v.sql &
+        sqlOf(
+          ")) from segment s join climb c on c.segment_id = s.id where s.id in (select value from json_each(:ids))"
+        )
+        .with("ids", jsonList(ids)),
+    )
+    if x.isSome:
+      result.add ", " & total(v.quantity, x.get)

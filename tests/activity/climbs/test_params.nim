@@ -1,9 +1,16 @@
 import std/[options, strutils, unittest]
+import nimchoo/core/extension
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/near/near
 import nimchoo/pkg/library/ui/units
-import nimchoo/pkg/registry/subject/[steps, subjects]
-import nimchoo/pkg/activity/climbs/params
+import nimchoo/pkg/registry/subject/[steps, subjects, values]
+import nimchoo/pkg/activity/climbs/[params, sorting]
+from nimchoo/registry import extensions
+
+let climbsValues = climbValues(extensions.get(valuePoint)) ## (as the command has them)
+
+proc parseArgs(args: seq[string]): Parsed[Params] =
+  params.parseArgs(args, climbsValues)
 
 suite "climbs: the command line":
   test "no arguments: the climbs selection; --all: every climb":

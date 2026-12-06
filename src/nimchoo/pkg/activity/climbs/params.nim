@@ -6,7 +6,7 @@ import ../../library/args/args
 import ../../library/near/near
 import ../../library/ui/units
 import ../../reference/names/landmarks
-import ../../registry/subject/[sort, steps]
+import ../../registry/subject/[sort, steps, values]
 import ../segments/[display, match, overlap]
 import ./[completion, detect, sorting]
 
@@ -32,6 +32,7 @@ type
     passes*: Option[Locus] ## whose line passes near a point (`--near`)
     radius*: Option[Distance] ## `--radius` (none: each its default)
     categories*: seq[string] ## of these categories (`categoryNames`)
+    ranges*: seq[ValueRange] ## whose values are in these ranges (`--gain 100m-`)
     invert*: bool ## those the others do NOT find
 
   Listing* = object ## what `nch climbs` lists, and how
@@ -86,6 +87,9 @@ type
     names, categories: seq[string]
     where: Where[Locus] ## `--from`, `--near`, `--radius`
     sortWords: seq[string] ## `--sort KEY...`, as typed
+    values: seq[Value]
+      ## the values of the climbs (`subject/values`): a range option and a key of `--sort` each
+    ranges: seq[ValueRange] ## the range options given, each once
 
 func nameProblem*(s: string): Option[string] =
   ## What is wrong with `s` as the name of a climb; none if it can be one.
@@ -113,6 +117,19 @@ proc takeCategories(
     p.categories.add c
   fine
 
+proc takeValue(p: var Raw, name, text: string): Problem {.nimcall.} =
+  ## A value's range option (`--gain 100m-`): given again, the last counts.
+  let v = p.values.named(name)
+  var spread: Option[Spread]
+  let why = takeSpread(v, text, spread)
+  if spread.isSome:
+    for r in p.ranges.mitems:
+      if r.value.name == v.name:
+        r.spread = spread.get
+        return why
+    p.ranges.add ValueRange(value: v, spread: spread.get)
+  why
+
 const words* =
   Words(things: "climbs", every: "every climb", selection: "climbs selection")
   ## how the climbs are named in the steps that involve the selection
@@ -135,21 +152,26 @@ func climbModes(): seq[Mode] =
     cmDuplicates: mode("--duplicates", ~"the climbs that overlap"),
   ]
 
-func climbPieces(): seq[Piece] =
+func climbPieces(values: seq[Value]): seq[Piece] =
+  var ranges = ""
+  for v in values:
+    ranges.add " [" & v.optionName & " RANGE]"
   @[
     placePiece(false),
     piece(
       "CRITERIA",
-      "[--names TEXT...] [--ridden] [PLACE [--radius DISTANCE]] [--categories CAT...]",
+      "[--names TEXT...] [--ridden] [PLACE [--radius DISTANCE]] [--categories CAT...]" &
+        ranges,
       ~"criteria",
     ),
   ]
 
-func climbSpec*(): Spec[Raw] =
-  ## The options of `nch climbs`, and its modes: the options that change a climb go under `--edit`.
+func climbSpec*(values: seq[Value]): Spec[Raw] =
+  ## The options of `nch climbs`, and its modes: the options that change a climb go under `--edit`; the range option of
+  ## each value follows `--categories`.
   result = Spec[Raw](
     modes: climbModes(),
-    pieces: climbPieces(),
+    pieces: climbPieces(values),
     opts:
       @[
         listOption[Raw](
@@ -177,7 +199,11 @@ func climbSpec*(): Spec[Raw] =
           ~"the climbs that the criteria do NOT find (all of them taken together)",
         ),
         sortOption(
-          Raw, words, climbKeys, "gain", Completion(kind: ckWords, words: climbKeyWords)
+          Raw,
+          words,
+          climbKeys(values),
+          "gain",
+          Completion(kind: ckWords, words: climbKeyWords(values)),
         ),
       ] & stepOptions(Raw, words) &
       @[
@@ -257,11 +283,16 @@ func climbSpec*(): Spec[Raw] =
     inc at
   for k, o in nearOptions(Raw, where, "the climbs"):
     result.opts.insert(o, at + k)
+  var ranged = at # (the values' after --categories)
+  while ranged < result.opts.len and "--categories" notin result.opts[ranged].names:
+    inc ranged
+  for k, v in values:
+    result.opts.insert(rangeOption[Raw](v, takeValue), ranged + 1 + k)
 
 func given*(c: ClimbCriteria): bool =
   ## Whether any criterion is given (none: every climb, `--all`).
   c.names.len > 0 or c.ridden or c.start.isSome or c.passes.isSome or
-    c.categories.len > 0
+    c.categories.len > 0 or c.ranges.len > 0
 
 func startKm*(c: ClimbCriteria): float =
   ## The radius of `--from`.
@@ -280,6 +311,7 @@ func criteriaOf(raw: Raw): ClimbCriteria =
     passes: raw.where.passes,
     radius: raw.where.radius,
     categories: raw.categories,
+    ranges: raw.ranges,
     invert: raw.invert,
   )
 
@@ -291,9 +323,10 @@ func finish(mode: ClimbMode, raw: Raw): Parsed[Params] =
     let criteria = criteriaOf(raw)
     var order = none(Sorting)
     if raw.sortWords.len > 0:
-      order = sortingOf(climbKeys, raw.sortWords)
+      let keys = climbKeys(raw.values)
+      order = sortingOf(keys, raw.sortWords)
       if order.isNone:
-        return problemWith[Params](sortProblem(climbKeys, raw.sortWords))
+        return problemWith[Params](sortProblem(keys, raw.sortWords))
     parsedOk(
       Params(
         action: caList,
@@ -323,6 +356,6 @@ func finish(mode: ClimbMode, raw: Raw): Parsed[Params] =
   of cmDuplicates:
     parsedOk(Params(action: caDuplicates))
 
-proc parseArgs*(args: seq[string]): Parsed[Params] =
-  ## The command line, in one of the modes (`climbModes`).
-  parseModes(args, climbSpec(), Raw(), finish)
+proc parseArgs*(args: seq[string], values: seq[Value]): Parsed[Params] =
+  ## The command line, in one of the modes (`climbModes`), with the range options and the keys of the climbs' `values`.
+  parseModes(args, climbSpec(values), Raw(values: values), finish)

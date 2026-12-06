@@ -1,8 +1,8 @@
 ## The climbs selection: the climbs a user has chosen (`climb_selection`), what `nch climbs` lists and the climbs subject's
 ## views show, as `activity_selection` is the activities'.  Chosen by `nch climbs CRITERIA --select` and by an import.
 
-import std/[json, options]
-import ../../../core/[errors, line]
+import std/json
+import ../../../core/errors
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/user/session
 import ../../registry/subject/sort
@@ -64,11 +64,4 @@ proc keptClimbOrder*(st: Session): Sorting {.raises: [StoreError].} =
     "select key from climb_selection_order where user_id = :userId order by n",
     userId = st.userId,
   )
-  if words.len == 0:
-    return defaultClimbOrder
-  let order = sortingOf(climbKeys, words)
-  if order.isNone:
-    raiseStore(
-      sortProblem(climbKeys, words).plainText & " (kept with the climbs selection)"
-    )
-  order.get
+  keptOrderOf(st, words)

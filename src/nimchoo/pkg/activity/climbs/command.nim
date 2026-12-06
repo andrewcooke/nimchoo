@@ -3,14 +3,14 @@
 ## does); `--edit NAME` changes one (its name, or whether it is hidden); `--retired` and `--duplicates` are lists for tidying.  The climbs of the activities that have not been looked at are worked out by an
 ## import (`imported.nim`) and, for any still lacking, by this command, and kept (see work.nim).  The climbs are shared by all users.
 
-import std/[algorithm, options, strformat, times]
-import ../../../core/[ask, errors, globals, line, logfile]
+import std/[algorithm, options, sequtils, strformat, times]
+import ../../../core/[ask, errors, extension, globals, line, logfile]
 import ../../library/args/[args, usage]
 import ../../library/near/near
 import ../../library/ui/[live, style, units, vocabulary]
 import ../../resource/db/store
 import ../../spine/user/session
-import ../../registry/subject/[sort, steps]
+import ../../registry/subject/[sort, steps, values]
 import ../altitude/ensure
 import ../segments/edit
 import
@@ -24,7 +24,7 @@ const headOptions* = hoDbAndUser
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch climbs`, described (for tab completion).
-  climbSpec().argsDoc
+  climbSpec(climbValues(g.extensions.get(valuePoint))).argsDoc
 
 func intro(): seq[Line] =
   ## The introduction: the steps of a search (`subject/steps`, with the place-name steps of `near`), and where climbs come
@@ -60,9 +60,9 @@ const notes = ~~"""
   The climbs are shared by all users (`--user` says whose selection is used, and whose attempts are "yours").
   """
 
-proc usageText*(room: Room): seq[Line] =
+proc usageText*(room: Room, values: seq[Value]): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
-  usageOf(commandName, headOptions, climbSpec().argsDoc, room, intro(), notes)
+  usageOf(commandName, headOptions, climbSpec(values).argsDoc, room, intro(), notes)
 
 func retiredText(n: int): string =
   ## Said when a list leaves out the retired climbs.
@@ -180,13 +180,14 @@ proc workOut(g: Globals, st: Session): Worked {.raises: [StoreError, DownloadErr
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch climbs ARGS`; returns the exit status.
-  let parsed = parseArgs(args)
+  let values = climbValues(g.extensions.get(valuePoint))
+  let parsed = parseArgs(args, values)
   case parsed.kind
   of pkHelp:
-    g.showAll osOut, usageText(g.room(osOut))
+    g.showAll osOut, usageText(g.room(osOut), values)
     return exitOk
   of pkProblem:
-    return usageError(g, "nch climbs", usageText(g.room(osErr)), parsed.why)
+    return usageError(g, "nch climbs", usageText(g.room(osErr), values), parsed.why)
   of pkUnit:
     return unitRetry(g, "nch climbs", parsed.fix, run)
   of pkOk:
@@ -235,9 +236,13 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     )
     let list = p.list
     var ids: seq[int64]
+    var used: seq[string] # (the values used to filter or sort: each is seen)
+    for r in list.criteria.ranges:
+      used.add r.value.name
     case list.search.kind
     of seSelection:
       let order = list.order.get(keptClimbOrder(st))
+      used.add order.mapIt(it.key.name)
       if list.search.select:
         st.reorderClimbSelection(order.words)
       ids = chosenClimbs(st, order)
@@ -249,6 +254,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         return exitOk
     of seAll, seFound:
       let order = list.order.get(defaultClimbOrder)
+      used.add order.mapIt(it.key.name)
       let found = foundClimbs(
         st, list.criteria, list.search.searchedAmong, list.search.addsSelection, order
       )
@@ -268,12 +274,16 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           if list.search.select: " (the climbs selection is now empty)" else: ""
         g.show(osOut, ~"no climb meets the criteria{what}")
         return exitOk
+    let columns = columnsOf(values, used)
+    let extra = columns.filterIt(not it.shown) # (the description has the others)
     for l in summaryLines(
-      summaries(st, ids.reversed), # (the first is printed last, next to the prompt)
+      summaries(st, ids.reversed, extra),
+        # (the first is printed last, next to the prompt)
       list.attempts.everyone,
       list.attempts.verbose,
       local(),
       g.room(osOut),
+      extra,
     ):
       g.show(osOut, l)
     # (the last line, as the activities': the count in the selection's style when the climbs listed are the selection)
@@ -286,6 +296,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         "climbs",
         list.search.isSelection,
         not g.colour[osOut],
+        totalsText(st, columns, ids),
       )
     )
     exitOk
