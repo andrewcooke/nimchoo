@@ -1,28 +1,26 @@
 import std/[math, options, sequtils, unittest]
 import nimchoo/pkg/library/geo/geo
 import nimchoo/pkg/library/time/time
-import nimchoo/pkg/spine/importer/extract
 import nimchoo/pkg/activity/altitude/[blend, profile]
+import ../../support/fixes
 
 const metre = 360.0 / (2.0 * PI * earthRadius)
   # degrees of longitude per metre at the equator
 
-func at(t: int, east: float, alt = none(float)): Coord =
+func at(t: int, east: float, alt = none(float)): Fix =
   ## A recorded point `east` metres from the origin, on the equator.
-  Coord(t: UnixTime(t), lon: east * metre, lat: 0.0, alt: alt)
+  Fix(t: UnixTime(t), lon: east * metre, lat: 0.0, alt: alt)
 
-proc ride(
-    speed: float, seconds: int, alt: proc(east: float): Option[float]
-): seq[Coord] =
+proc ride(speed: float, seconds: int, alt: proc(east: float): Option[float]): seq[Fix] =
   for s in 0 .. seconds:
     let east = speed * float(s)
     result.add at(1000 + s, east, alt(east))
 
-func noGround(coords: openArray[Coord]): seq[Option[float]] =
+func noGround(coords: openArray[Fix]): seq[Option[float]] =
   ## No height of the ground anywhere (a void): the profile is the device's.
   newSeq[Option[float]](coords.len)
 
-func profile(coords: openArray[Coord]): Profile =
+func profile(coords: openArray[Fix]): Profile =
   profileOf(coords, noGround(coords))
 
 suite "altitude: the profile of a stretch of ride, for the climbs":
@@ -103,7 +101,7 @@ suite "altitude: the profile of a stretch of ride, for the climbs":
       check abs(p.elev[k] - b[k].get) < 1e-6
 
   test "too little to make a profile":
-    check profile(newSeq[Coord]()).len == 0
+    check profile(newSeq[Fix]()).len == 0
     check profile(@[at(0, 0.0, some(1.0))]).len == 0
     check profile(@[at(0, 0.0, some(1.0)), at(1, 3.0, some(2.0))]).len == 0
       # under one step

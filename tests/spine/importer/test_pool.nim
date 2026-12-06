@@ -55,8 +55,7 @@ proc snapshot(s: Session): string =
     "select group_concat(id || ':' || name || ':' || sha256, ';') from (select * from file order by id)",
     "select group_concat(id || ':' || file_id || ':' || session || ':' || start_epoch || ':' || end_epoch || ':' || riding_start_epoch || ':' || riding_end_epoch || ':' || ifnull(name, ''), ';') from (select * from activity order by id)",
     "select group_concat(activity_id || ':' || start_epoch || ':' || end_epoch || ':' || kind, ';') from (select * from ride_break order by activity_id, start_epoch, kind)",
-    "select group_concat(activity_id || ':' || start_epoch || ':' || end_epoch || ':' || n_readings || ':' || hex(offsets_s) || hex(lon_semi) || hex(lat_semi) || hex(alt_fit), ';') from (select * from track order by activity_id)",
-    "select group_concat(activity_id || ':' || channel || ':' || start_epoch || ':' || n_readings || ':' || hex(gaps_s) || hex(readings), ';') from (select * from channel_series order by activity_id, channel)",
+    "select group_concat(activity_id || ':' || reading || ':' || start_epoch || ':' || n_readings || ':' || hex(gaps_s) || hex(values_f64), ';') from (select * from series order by activity_id, reading)",
     "select group_concat(activity_id || ':' || hex(geom), ';') from (select * from route order by activity_id)",
     "select group_concat(path || ':' || size_bytes || ':' || ifnull(file_id, '') || ':' || ifnull(failure, '') || ':' || ifnull(message, ''), ';') from (select * from seen_file order by path)",
   ]:

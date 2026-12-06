@@ -719,10 +719,13 @@ func matchSql*(
     of rtGps:
       case f.gps
       of gpsWith:
-        filt = filt & " and exists (select 1 from track k where k.activity_id = a.id)"
+        filt =
+          filt &
+          " and exists (select 1 from series k where k.activity_id = a.id and k.reading = 'position')"
       of gpsWithout:
         filt =
-          filt & " and not exists (select 1 from track k where k.activity_id = a.id)"
+          filt &
+          " and not exists (select 1 from series k where k.activity_id = a.id and k.reading = 'position')"
     of rtAfter:
       filt = filt & sqlOf(" and a.start_epoch >= :afterT").with("afterT", int64(f.at))
     of rtBefore:

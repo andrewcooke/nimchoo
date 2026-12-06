@@ -63,16 +63,13 @@ proc addRide*(
   let a = s.db.scalar(int64, "select max(id) from activity")
   var wkt: seq[string]
   var coords: seq[Coord]
+  var alts: seq[Option[float]]
   var t = startT
   var stretches: seq[(int, int)] # (start, end) times of each stretch
   var since = startT
   for i, x in xs:
-    coords.add Coord(
-      t: UnixTime(t),
-      lon: x * metre,
-      lat: northM * metre,
-      alt: (if withAltitude: some(altitude(x)) else: none(float)),
-    )
+    coords.add Coord(t: UnixTime(t), lon: x * metre, lat: northM * metre)
+    alts.add (if withAltitude: some(altitude(x)) else: none(float))
     wkt.add formatFloat(x * metre, ffDecimal, 9) & " " &
       formatFloat(northM * metre, ffDecimal, 9)
     if i in breaksAfter:
@@ -82,7 +79,7 @@ proc addRide*(
     else:
       inc t
   stretches.add (since, t - 1)
-  s.db.putTrack(a, coords)
+  s.db.putTrack(a, coords, alts)
   if withTerrain and coords.len > 0:
     var heights: seq[Height]
     for i, c in coords:

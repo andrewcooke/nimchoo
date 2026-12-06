@@ -186,7 +186,7 @@ program working and the tests passing.
   `coordOf`).  `Samples` becomes `array[Reading, seq[Sample]]`.  The reader reads every reading it knows and
   `ImportStep.channels` goes (the one step that asked for any asked for all, and distance was always read), rather than
   a `set[Reading]` for each step.
-* **2c. One store for every series (decided 2026-12-06).**  A ride's per-second data is a set of series, one for each
+* **2c. One store for every series (decided 2026-12-06; done 2026-12-06).**  A ride's per-second data is a set of series, one for each
   reading, in one table; `track` goes.  Today positions and the device's altitude are the importer's table `track` (raw
   int32s, 14 bytes a reading, 88 MB) and the rest are `channel_series` (gaps and changes in LEB128, about 2 bytes a
   reading), split by who owns the table, not by any difference in the data.

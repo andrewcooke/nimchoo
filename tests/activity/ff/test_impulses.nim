@@ -6,10 +6,10 @@ import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/format/fit/load
 import nimchoo/pkg/spine/importer/importer
+import nimchoo/pkg/spine/series/step
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/spine/user/command as userCommand
 import nimchoo/pkg/registry/subject/subjects
-import nimchoo/pkg/activity/channels/step
 import nimchoo/pkg/activity/ff/[calc, command, impulses, models, params]
 import nimchoo/pkg/activity/tags/tag
 from nimchoo/registry import allAccess, allFragments, newAllAccess
@@ -37,7 +37,7 @@ proc open(path: string, user = ""): Session =
 
 proc importRide(s: Session, name = "ride.fit"): ImportResult =
   var ws: seq[Warning]
-  s.importFile(p, name, readBytes(ride), ws, @[channelsStep])
+  s.importFile(p, name, readBytes(ride), ws, @[seriesStep])
 
 proc q(s: Session, sqlText: string, T: typedesc): T =
   s.db.scalar(T, sqlText)
@@ -132,8 +132,7 @@ suite "model: impulses, worked out when wanted":
     s.setFthr(154)
     let r = s.importRide()
     check r.extras.len == 1
-    check s.q("select n_readings from channel_series where channel = 'heart_rate'", int) ==
-      2099
+    check s.q("select n_readings from series where reading = 'heart_rate'", int) == 2099
     check s.q("select count(*) from impulse", int) == 0
   test "when wanted they are worked out, close to the original's algorithm; asking again does nothing":
     let s = open(fresh("wanted"))
@@ -163,7 +162,7 @@ suite "model: impulses, worked out when wanted":
       s.close()
     s.setFthr(154)
     discard s.importRide()
-    s.db.execute("delete from channel_series")
+    s.db.execute("delete from series where reading = 'heart_rate'")
     check calculateMissing(s.db, s.userId, s.defaultM) == Calculated()
   test "a changed FTHR deletes that user's impulses (only theirs), an unchanged one does not":
     let path = fresh("trigger")
@@ -384,8 +383,8 @@ suite "nch users: the FTHR and the impulses":
     defer:
       v.close()
     check v.q("select count(*) from impulse", int) == 0
-    check v.q("select n_readings from channel_series where channel = 'heart_rate'", int) ==
-      2099 # (the heart rate stays)
+    check v.q("select n_readings from series where reading = 'heart_rate'", int) == 2099
+      # (the heart rate stays)
   test "changing the zones deletes the impulses; setting the same ones, or clearing the default, does not":
     let db = fresh("userzones")
     let s = open(db)

@@ -1,11 +1,10 @@
 ## Putting the activities of FIT files into the database, and describing them.
 ##
-## This package owns the tables `file`, `activity`, `track`, `ride_break`, `route`, `route_cell` and `seen_file`.  An
+## This package owns the tables `file`, `activity`, `ride_break`, `route`, `route_cell` and `seen_file`.  An
 ## activity's riding is cut by its breaks, each of a kind (`stretch.nim`: manual, carried, pause, error), and each user takes
-## the kinds it needs: the stretches of riding (`track.readStretches`, for the climbs and the impulses) end at manual,
-## carried and error.  Per-second data is kept per
-## activity, as arrays (`track`: the positions after the cleaning of `clean.nim`, encoded by `series.nim`; the other fields of the records, heart rate, speed ..., are in `channels`); other data refers to it by time and never by array index, and the arrays are never changed once
-## written.
+## the kinds it needs: the stretches of riding (`riding.readStretches`, for the climbs and the impulses) end at manual,
+## carried and error.  What a device measured each second (the positions after the cleaning of `clean.nim`, the heart
+## rate, the speed ...) is not kept here: the importer hands it to its steps (`StepInput`), and `series` stores it.
 ##
 ## * **`nch import PATH...`.**  A path is a file or a directory searched for `*.fit` files (`walk.nim`: links to files and directories are followed, a directory is entered once, so a loop ends and a file reached twice is one), or a template (`paths.nim`: `{name}`, `{}` and `*` in its parts) whose catches are given to the import steps with each file (`PathLabel`: `tags` makes tags of them).  A file whose path, size and
 ##   modification time are as when it was last seen is skipped unread (`--slow` reads everything); a file with content already
@@ -13,8 +12,8 @@
 ##   decoded on several threads and written by one, in order.  What happened is written to the log in full, and shown on the
 ##   screen as two lines that follow the run.  Then the packages that asked do their part (`importer/after`): `names` names
 ##   the activities, through `named.nim` (the name is a column of `activity`).
-## * **Extension points.**  `importer/steps`: what a package adds to the reading of each FIT file (`channels` writes the
-##   heart rate, speed and the other channels), without the importer knowing about it.  `importer/after`: what a package does once an import has finished,
+## * **Extension points.**  `importer/steps`: what a package adds to the reading of each FIT file (`series` writes the
+##   readings: position, altitude, heart rate, speed and the rest), without the importer knowing about it.  `importer/after`: what a package does once an import has finished,
 ##   with the new activities (`selection` makes them the selection).
 ## * **Describing an activity** (decided 2026-11-05): an activity is said the same way wherever it appears, like `__str__`, by
 ##   `describe.nim`: `2020-08-14 06:01  cycling  36.7km 1h41m  Providencia / Lo Barnechea and back` (start, sport, distance,
@@ -39,7 +38,7 @@ const package* = Package(
     "ui", "user", "warnings",
   ],
   fragments: @[
-    # file, activity, track (the positions as arrays), ride_break, route, seen_file, route_cell (the cells of the grid
+    # file, activity, ride_break, route, seen_file, route_cell (the cells of the grid
     # each activity went through)
     fragment("001-schema.sql")
   ],

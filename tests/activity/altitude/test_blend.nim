@@ -1,28 +1,37 @@
 import std/[math, options, sequtils, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/library/time/time
-import nimchoo/pkg/spine/importer/[coord, track]
+import nimchoo/pkg/spine/importer/coord
+import nimchoo/pkg/spine/series/stored as series
 import nimchoo/pkg/activity/altitude/[blend, profile, stored]
 import ../../support/climbdata
 
-proc stretch(
-    metres: float, every: float, device: proc(x: float): Option[float]
-): seq[Coord] =
+type Ride = object ## positions, and the device's altitude at each
+  coords: seq[Coord]
+  device: seq[Option[float]]
+
+proc stretch(metres: float, every: float, device: proc(x: float): Option[float]): Ride =
   ## Positions along the equator every `every` metres, a second apart, with the device's altitude at each.
   var x = 0.0
   var t = 1000
   while x <= metres + 1e-9:
-    result.add Coord(t: UnixTime(t), lon: x * metre, lat: 0.0, alt: device(x))
+    result.coords.add Coord(t: UnixTime(t), lon: x * metre, lat: 0.0)
+    result.device.add device(x)
     x += every
     inc t
+
+iterator pairs(r: Ride): (int, Coord) =
+  for i, c in r.coords:
+    yield (i, c)
+
+func blendStretch(r: Ride, ground: openArray[Option[float]]): seq[Option[float]] =
+  blendStretch(r.coords, r.device, ground)
 
 func xOf(c: Coord): float =
   c.lon / metre
 
-proc groundAt(
-    cs: seq[Coord], ground: proc(x: float): Option[float]
-): seq[Option[float]] =
-  for c in cs:
+proc groundAt(cs: Ride, ground: proc(x: float): Option[float]): seq[Option[float]] =
+  for c in cs.coords:
     result.add ground(c.xOf)
 
 proc flat(metres: float): proc(x: float): Option[float] =
@@ -132,9 +141,9 @@ suite "the blend":
   test "a device whose readings are isolated (every other position) adds nothing: the terrain alone, never NaN":
     let cs = stretch(1000, 5, flat(250))
     var sparse = cs
-    for i in 0 ..< sparse.len:
+    for i in 0 ..< sparse.device.len:
       if i mod 2 == 1:
-        sparse[i].alt = none(float)
+        sparse.device[i] = none(float)
     let a = blendStretch(sparse, sparse.groundAt(flat(300)))
     for v in a:
       check v.isSome and abs(v.get - 300.0) < 1e-6
@@ -144,17 +153,18 @@ suite "the blend":
       none(float)
     let cs = stretch(500, 5, nothing)
     check blendStretch(cs, cs.groundAt(nothing)).allIt(it.isNone)
-    let still = @[
-      Coord(t: UnixTime(1), alt: some(10.0)),
-      Coord(t: UnixTime(2), alt: some(12.0)),
-      Coord(t: UnixTime(3), alt: none(float)),
-    ]
+    let still = Ride(
+      coords: @[Coord(t: UnixTime(1)), Coord(t: UnixTime(2)), Coord(t: UnixTime(3))],
+      device: @[some(10.0), some(12.0), none(float)],
+    )
     let a = blendStretch(still, [some(20.0), some(20.0), some(20.0)])
     check abs(a[1].get - a[0].get - 2.0) < 1e-9
       # (one difference for the place: the device's detail kept)
     check a[0].get in 18.0 .. 20.0
     check a[2] == some(20.0)
-    check blendStretch(newSeq[Coord](), newSeq[Option[float]]()).len == 0
+    check blendStretch(
+      newSeq[Coord](), newSeq[Option[float]](), newSeq[Option[float]]()
+    ).len == 0
 
   test "a ride's altitude: by stretch, the device's level moved to the terrain's; none until its heights are stored":
     let s = fresh("terrain-blend")
@@ -186,7 +196,7 @@ suite "the blend":
       for i, (t, metres) in part:
         check t == positions[k][i].t
         check abs(metres - (altitude(positions[k][i].lon / metre) - 50.0)) < 0.25
-          # (the track keeps the device's altitude to 0.2 m)
+          # (the blend of the device's altitude and the terrain's, on even steps)
     let profiles = rideProfiles(s.db, id, positions).get
     check profiles.len == 2
     for p in profiles:

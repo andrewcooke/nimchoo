@@ -7,7 +7,7 @@ import nimchoo/pkg/resource/db/[access, statement, store]
 import nimchoo/pkg/resource/web/request
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/[subjects, views]
-import nimchoo/pkg/activity/channels/kinds
+import nimchoo/pkg/activity/activities/activityframes
 import nimchoo/pkg/view/plot/[frames, params]
 import nimchoo/pkg/view/plot/command as plotCommand
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
@@ -136,7 +136,7 @@ suite "nch plot":
     check abs(device - 11.978) < 0.01
     block:
       let t = openSession(w.db, allFragments, access = allAccess)
-      t.db.execute("delete from channel_series where channel = 'distance'")
+      t.db.execute("delete from series where reading = 'distance'")
       t.close()
     check run(w.db, "activity", "--file", "--frames", "distance") == exitOk
     let along =
@@ -169,7 +169,7 @@ suite "nch plot":
           check axis == f.axis
       axes.add (f.subject, f.axis)
     let mine = framesOf(extensions.get(plotFramePoint), "activity")
-    check mine.len == 1 + ChannelKind.high.ord + 1 + 1 + 1
+    check mine.len == 1 + Recorded.high.ord - Recorded.low.ord + 1 + 1 + 1
       # altitude, the channels, a run's steps, the breaks
     check mine.filterIt(it.mark == mkRule).mapIt(it.name) == @["breaks"]
     check mine.allIt(it.axis == axActivity)

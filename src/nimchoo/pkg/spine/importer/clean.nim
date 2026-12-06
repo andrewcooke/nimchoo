@@ -17,7 +17,7 @@
 ##    stretch is split there if the jump is `splitM` (100 m) or more (a shorter one is a position corrected: kept) (nothing measures distance, a climb or an effort across it: there is no telling which side is
 ##    wrong).
 ##
-## A dropped position leaves that second without one; the other channels of the second are untouched.  Nothing here looks
+## A dropped position leaves that second without one; the other readings of the second are untouched.  Nothing here looks
 ## at other rides: a ride's cleaned data must not depend on what was imported before it.
 
 import std/[algorithm, math, options]

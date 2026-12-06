@@ -14,15 +14,15 @@ plan's (step 1 is done).
 2. **The neutral ride** (medium).  (2a done: `UnixTime` is the library `time`; `fit/time` keeps FIT's own seconds, and
    only the importer depends on `fit`.)  (2b done: `readings`, a library, names what a device
    measures; FIT's field names are one table, `fit/readings.nim`; the importer reads every reading, and a step no longer
-   names fields; position joins the readings in 2c, with its type.)  2c (after 2f) one store for every series, `series` (spine), float64 values, `track` gone:
-   position a series of pairs, altitude a series of its own (decided 2026-12-06); 2d the neutral record of a ride, the sport a neutral name; 2e a
+   names fields.)  (2c done: one store for every series, `series` (spine), float64 values in the reading's unit; `track` and
+   `channels` gone; position a series of pairs, altitude a series of its own.)  2d the neutral record of a ride, the sport a neutral name; 2e a
    reader chosen by extension; (2f done: naming at import is `names`' contribution to `importer/after`, which is
    called after every import, and a contribution that fails makes the exit status 1); 2g the imports test checks
    the rules of the low pgkinds (library, resource, view), and CLAUDE.md says so in a line.
 3. **An activity's values, and the summary's statistics** (dev/summary.md, parts B, C and E).  3a the design note
    (`dev/values.md`: the point `activities/values`; stored or worked out; one way to work out what is missing; criteria
    as values?; how a component names its subject), agreed before code; 3b each component draws its own data
-   (`channels`, `altitude`, `ff`: frames and shade move out of `activities`); 3c the sections `impulse` and `zones`
+   (`series`, `altitude`, `ff`: frames and shade move out of `activities`); 3c the sections `impulse` and `zones`
    (`ff`), then `users --edit --sections NAME...` and `--clear-sections`; 3d the statistics (B), as values, with "the
    shape of an activity stored at import" (`names/shape.nim` computes the kind, the furthest distance, the turning point
    and the retrace shares from the points: as columns of the activity they are queryable in SQL; first check what the

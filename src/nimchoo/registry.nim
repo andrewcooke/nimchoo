@@ -13,7 +13,6 @@
 ## * `bytes <pkg/library/bytes/package.html>`_ - Numbers in bytes: reading them out, writing them in few (LEB128, `leb128.nim`), and reading a file.
 ## * `cache <pkg/resource/cache/package.html>`_ - The cache directory: where files that commands make go, and what they are called.
 ## * `calendar <pkg/view/calendar/package.html>`_ - A subject on a calendar: by default the days the selected activities started on.
-## * `channels <pkg/activity/channels/package.html>`_ - The channels of an activity: heart rate, cadence, temperature, power, speed and distance.
 ## * `child <pkg/library/child/package.html>`_ - Running a child process and collecting what it says.
 ## * `childasync <pkg/library/childasync/package.html>`_ - Running a child process from an event loop, so that other requests are served meanwhile.
 ## * `climbs <pkg/activity/climbs/package.html>`_ - Climbs: found in the rides, named, and ranked.
@@ -36,6 +35,7 @@
 ## * `readings <pkg/library/readings/package.html>`_ - What a ride's device measures, named by meaning: heart rate, speed, altitude, ...
 ## * `segments <pkg/activity/segments/package.html>`_ - Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.
 ## * `selection <pkg/spine/selection/package.html>`_ - The selection: the activities that commands work on unless told otherwise.
+## * `series <pkg/spine/series/package.html>`_ - The readings of an activity, stored: heart rate, speed, altitude, position and the rest.
 ## * `subject <pkg/registry/subject/package.html>`_ - Subjects: what the views are views of (the activities, the climbs).
 ## * `summary <pkg/view/summary/package.html>`_ - A subject's selected things one at a time, in the terminal, with what the packages say of each.
 ## * `tags <pkg/activity/tags/package.html>`_ - Tags: small labels on activities ("bike:cotic", "sport:cycling:road"), to choose them by.
@@ -55,7 +55,6 @@ import ./core/registry as coreRegistry
 import ./pkg/resource/db/store as dbStore
 import ./pkg/activity/activities/package as pkgActivities
 import ./pkg/activity/altitude/package as pkgAltitude
-import ./pkg/activity/channels/package as pkgChannels
 import ./pkg/activity/climbs/package as pkgClimbs
 import ./pkg/activity/ff/package as pkgFf
 import ./pkg/activity/segments/package as pkgSegments
@@ -92,6 +91,7 @@ import ./pkg/resource/themes/package as pkgThemes
 import ./pkg/resource/web/package as pkgWeb
 import ./pkg/spine/importer/package as pkgImporter
 import ./pkg/spine/selection/package as pkgSelection
+import ./pkg/spine/series/package as pkgSeries
 import ./pkg/spine/user/package as pkgUser
 import ./pkg/view/calendar/package as pkgCalendar
 import ./pkg/view/map/package as pkgMap
@@ -131,7 +131,7 @@ other views (`climbs`, `map`, `calendar`) take the selection.
 * **A plot frame** (`plotframes.nim`): the impulse of the selected activities each day (by the first selected model),
   offered to `plot/frames`.
 * **The inside of an activity** (`activityframes.nim`): a second subject, `activity`, whose things are the selected
-  activities one by one, and its frames on the axis of one activity: the altitude (`altitude`), and each channel (`channels`).
+  activities one by one, and its frames on the axis of one activity: the altitude (`altitude`), and each other reading (`series`).
 * **A section of the summary** (`summarysection.nim`): the ride (its times, speed and tags), offered to `summary/sections`;
   the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
 * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).""",
@@ -163,25 +163,6 @@ device's: neither gets it in the type of the ride's.
   bilinearly to each position, put on even steps of distance, smoothed by a Gaussian of σ = 100 m and added to the
   device's altitude (a ride without one takes the smoothed heights).  NOTICE has the tiles' attribution.""",
       path: "src/nimchoo/pkg/activity/altitude/",
-      kind: pgkActivity,
-    ),
-    Registered(
-      name: "channels",
-      package: pkgChannels.package,
-      summary:
-        "The channels of an activity: heart rate, cadence, temperature, power, speed and distance.",
-      doc:
-        """The channels of an activity: heart rate, cadence, temperature, power, speed and distance.
-
-An import step (`importer/steps`): for each channel of the list (`kinds.nim`: which readings are kept, and how each is
-stored; its name, title and unit are the reading's, the `readings` package), its readings, one a second at most, are
-kept as arrays (`series.nim`), a row of `channel_series` for each activity and channel it has.  A
-value outside a channel's stored range is dropped, with a warning.  `stored.nim` reads them back (`ff` works the
-training impulse out of the heart rate).  The speed and the distance are the device's (from a wheel, or its own from
-GPS), not worked out from the positions: dev/plot-activity.md says why.  A channel is added by adding it to the list
-(and to `readings`, and to `fit`'s fields for it; no fragment is needed); a channel that needs handling of its own can
-be a package of its own, as this one is.""",
-      path: "src/nimchoo/pkg/activity/channels/",
       kind: pgkActivity,
     ),
     Registered(
@@ -847,12 +828,11 @@ and `plot` contribute (the views share what they do with the web options: `view.
       doc:
         """Putting the activities of FIT files into the database, and describing them.
 
-This package owns the tables `file`, `activity`, `track`, `ride_break`, `route`, `route_cell` and `seen_file`.  An
+This package owns the tables `file`, `activity`, `ride_break`, `route`, `route_cell` and `seen_file`.  An
 activity's riding is cut by its breaks, each of a kind (`stretch.nim`: manual, carried, pause, error), and each user takes
-the kinds it needs: the stretches of riding (`track.readStretches`, for the climbs and the impulses) end at manual,
-carried and error.  Per-second data is kept per
-activity, as arrays (`track`: the positions after the cleaning of `clean.nim`, encoded by `series.nim`; the other fields of the records, heart rate, speed ..., are in `channels`); other data refers to it by time and never by array index, and the arrays are never changed once
-written.
+the kinds it needs: the stretches of riding (`riding.readStretches`, for the climbs and the impulses) end at manual,
+carried and error.  What a device measured each second (the positions after the cleaning of `clean.nim`, the heart
+rate, the speed ...) is not kept here: the importer hands it to its steps (`StepInput`), and `series` stores it.
 
 * **`nch import PATH...`.**  A path is a file or a directory searched for `*.fit` files (`walk.nim`: links to files and directories are followed, a directory is entered once, so a loop ends and a file reached twice is one), or a template (`paths.nim`: `{name}`, `{}` and `*` in its parts) whose catches are given to the import steps with each file (`PathLabel`: `tags` makes tags of them).  A file whose path, size and
   modification time are as when it was last seen is skipped unread (`--slow` reads everything); a file with content already
@@ -860,8 +840,8 @@ written.
   decoded on several threads and written by one, in order.  What happened is written to the log in full, and shown on the
   screen as two lines that follow the run.  Then the packages that asked do their part (`importer/after`): `names` names
   the activities, through `named.nim` (the name is a column of `activity`).
-* **Extension points.**  `importer/steps`: what a package adds to the reading of each FIT file (`channels` writes the
-  heart rate, speed and the other channels), without the importer knowing about it.  `importer/after`: what a package does once an import has finished,
+* **Extension points.**  `importer/steps`: what a package adds to the reading of each FIT file (`series` writes the
+  readings: position, altitude, heart rate, speed and the rest), without the importer knowing about it.  `importer/after`: what a package does once an import has finished,
   with the new activities (`selection` makes them the selection).
 * **Describing an activity** (decided 2026-11-05): an activity is said the same way wherever it appears, like `__str__`, by
   `describe.nim`: `2020-08-14 06:01  cycling  36.7km 1h41m  Providencia / Lo Barnechea and back` (start, sport, distance,
@@ -891,6 +871,26 @@ It is what `climbs`, `map`, `calendar` and the like use.
   selection has the default order.
 * Contributes to `importer/after`: after an import the new activities become the selection (if there are none, it stays).""",
       path: "src/nimchoo/pkg/spine/selection/",
+      kind: pgkSpine,
+    ),
+    Registered(
+      name: "series",
+      package: pkgSeries.package,
+      summary:
+        "The readings of an activity, stored: heart rate, speed, altitude, position and the rest.",
+      doc:
+        """The readings of an activity, stored: heart rate, speed, altitude, position and the rest.
+
+An import step (`importer/steps`): for each reading (the `readings` package, the one place a reading is described: its
+name, title, unit and the values that are readings at all), its values, one a second at most, are kept as arrays
+(`arrays.nim`: the times as gaps, the values as float64s in the reading's unit), a row of `series` for each activity and
+reading it has; the positions (latitude and longitude, a pair) are those the importer's cleaning left.  A value that is
+not a reading is dropped, with a warning.  `stored.nim` reads them back, and the positions by stretch of riding
+(`readTrack`).  The altitude is the device's, as it recorded it: `altitude` blends it with the terrain's.  The speed and
+the distance are the device's (from a wheel, or its own from GPS), not worked out from the positions:
+dev/plot-activity.md says why.  A reading is added in `readings` and in a format's reader (`fit/readings.nim`); no
+fragment is needed.""",
+      path: "src/nimchoo/pkg/spine/series/",
       kind: pgkSpine,
     ),
     Registered(
@@ -977,7 +977,7 @@ Offers its page to the server (`web/pages`).""",
 
 `nch plot [SUBJECT]` serves a page that draws the frames of a subject, each a set of series over time that the package
 managing the subject contributes (`frames.nim`): the fitness, fatigue and form of the selected models (`nch plot ff`),
-the impulse of the selected activities each day (`nch plot`), and the altitude and channels of a selected ride over its
+the impulse of the selected activities each day (`nch plot`), and the altitude and readings of a selected ride over its
 own time (`nch plot activity`: frames over the time of one activity, which the page ticks and overlays from their
 starts).  The page is live (each frame made again whenever it is shown) and draws with Observable Plot, a panel a frame;
 `--file` makes a CSV file a frame and says the latest values.  The span of time (`--after`, `--before`, for frames over

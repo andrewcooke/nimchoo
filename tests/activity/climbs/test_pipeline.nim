@@ -1,14 +1,14 @@
 import std/[math, options, unittest]
 import nimchoo/pkg/library/geo/geo
 import nimchoo/pkg/library/time/time
-import nimchoo/pkg/spine/importer/extract
-import nimchoo/pkg/activity/altitude/[blend, profile]
+import nimchoo/pkg/activity/altitude/profile
 import nimchoo/pkg/activity/climbs/detect
 import nimchoo/pkg/activity/segments/match
+import ../../support/fixes
 
 const metre = 360.0 / (2.0 * PI * earthRadius)
 
-proc rideAt(speed: float, t0: int): seq[Coord] =
+proc rideAt(speed: float, t0: int): seq[Fix] =
   ## A ride east along the equator at a steady speed, a point a second: 1 km flat, 3 km up at 4 %
   ## (120 m), 2 km flat.
   let seconds = int(6000.0 / speed)
@@ -21,9 +21,9 @@ proc rideAt(speed: float, t0: int): seq[Coord] =
         100.0 + (x - 1000.0) * 0.04
       else:
         220.0
-    result.add Coord(t: UnixTime(t0 + s), lon: x * metre, lat: 0.0, alt: some(alt))
+    result.add Fix(t: UnixTime(t0 + s), lon: x * metre, lat: 0.0, alt: some(alt))
 
-func asPath(coords: openArray[Coord]): Path =
+func asPath(coords: openArray[Fix]): Path =
   for c in coords:
     result.lon.add c.lon
     result.lat.add c.lat
@@ -59,9 +59,9 @@ suite "climbs: from a ride to a stored climb and back":
     # (that the climb found again in the second ride is the stored one is test_overlap.nim and test_work.nim)
 
   test "a flat ride finds nothing, and matches nothing":
-    var flat: seq[Coord]
+    var flat: seq[Fix]
     for s in 0 .. 1000:
-      flat.add Coord(
+      flat.add Fix(
         t: UnixTime(s), lon: 5.0 * float(s) * metre, lat: 0.0, alt: some(50.0)
       )
     check findClimbs(profileOf(flat, newSeq[Option[float]](flat.len))).len == 0

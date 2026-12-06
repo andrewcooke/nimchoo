@@ -9,7 +9,7 @@ import ../../library/warnings/warnings
 import ../../resource/db/[multirow, statement, store]
 import ../../format/fit/model
 import ../user/session
-import ./[channel, extract, route, series, stretch, visits]
+import ./[channel, extract, route, stretch, visits]
 
 {.push raises: [].}
 
@@ -136,10 +136,6 @@ proc writeDecoded*(
     let routeStmt = prepareStmt(
       s.db, "insert into route(activity_id, geom) values (?, GeomFromWKB(?, 4326))"
     )
-    let trackStmt = prepareStmt(
-      s.db,
-      "insert into track(activity_id, start_epoch, end_epoch, n_readings, offsets_s, lon_semi, lat_semi, alt_fit) values (?, ?, ?, ?, ?, ?, ?, ?)",
-    )
     let startStmt = prepareStmt(
       s.db, "update activity set start_point = MakePoint(?, ?, 4326) where id = ?"
     )
@@ -154,18 +150,6 @@ proc writeDecoded*(
       timed "insert breaks":
         for b in a.breaks:
           insertBreak(breakStmt, activityId, b)
-      if a.coords.len > 0:
-        timed "insert track":
-          let arrays = encodePositions(a.coords)
-          trackStmt.bindInt(1, activityId)
-          trackStmt.bindInt(2, int64(arrays.t0))
-          trackStmt.bindInt(3, int64(a.coords[^1].t))
-          trackStmt.bindInt(4, arrays.count)
-          trackStmt.bindBlob(5, arrays.t)
-          trackStmt.bindBlob(6, arrays.lon)
-          trackStmt.bindBlob(7, arrays.lat)
-          trackStmt.bindBlob(8, arrays.alt)
-          trackStmt.run()
       timed "insert cells":
         insertVisits(visitInsert, activityId, visitsOf(a.coords))
       if a.coords.len > 0: # where it started: the first position
@@ -186,7 +170,11 @@ proc writeDecoded*(
               s.db,
               activityId,
               StepInput(
-                sport: a.sport, subSport: a.subSport, samples: a.samples, labels: labels
+                sport: a.sport,
+                subSport: a.subSport,
+                samples: a.samples,
+                coords: a.coords,
+                labels: labels,
               ),
               result.warnings,
             )

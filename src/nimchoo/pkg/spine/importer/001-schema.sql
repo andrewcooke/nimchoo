@@ -1,5 +1,5 @@
 -- The tables of the importer module: imported FIT files, the activities in
--- them (one per FIT session), their coordinates and stretches, and the
+-- them (one per FIT session), their breaks, routes and cells, and the
 -- paths already looked at.  A time ending `_epoch` is Unix seconds UTC; one ending `_s`, seconds of duration or offset;
 -- lon/lat are degrees (SRID 4326) unless the name says otherwise.  Everything belongs to a user and goes with them
 -- (on delete cascade), which is how `nch --user NAME destroy` works.
@@ -39,20 +39,6 @@ create table activity (
 -- has no positions.  Written when the activity is imported.
 select RecoverGeometryColumn('activity', 'start_point', 4326, 'POINT', 'XY');
 select CreateSpatialIndex('activity', 'start_point');
-
--- The positions of an activity as arrays (importer/series.nim), one row for the activity: the times as offsets in seconds from
--- start_epoch (int32), the longitudes and latitudes in FIT semicircles (int32), the altitudes in FIT's encoding, 0.2 m from
--- -500 m (uint16), all little-endian.
--- Written once at import after the positions are cleaned (importer/clean.nim), and never changed.
-create table track (
-  activity_id integer primary key references activity(id) on delete cascade,
-  start_epoch integer not null,       -- the time of the first position
-  end_epoch integer not null,         -- the time of the last
-  n_readings integer not null,
-  offsets_s blob not null,
-  lon_semi blob not null,
-  lat_semi blob not null,
-  alt_fit blob not null) strict;
 
 -- The breaks of an activity's riding, each with its kind (importer/stretch.nim, `BreakKind`): 'manual' (the rider
 -- stopped the timer), 'carried' (a car, a train), 'pause' (the device paused and the rider stayed put) and 'error' (the

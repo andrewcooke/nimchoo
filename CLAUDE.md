@@ -204,7 +204,7 @@ cache can be deleted; nothing outside the author's machine depends on anything h
 * **packages declare what they use.**  a package imports only its declared dependencies (checked by a test);
   shared code is a package of its own, not part of the module that needed it first.
 * **a column says its unit**: a word and its unit (`distance_m`, `elapsed_s`, `radius_m`); an instant, Unix seconds, ends in
-  `_epoch` (`start_epoch`); an offset or a duration in `_s`; an encoded value says its encoding (`lon_semi`, `alt_fit`).  a test
+  `_epoch` (`start_epoch`); an offset or a duration in `_s`; an encoded value says its encoding (`values_f64`, `heights_dm`).  a test
   refuses a column ending in `_t` or `_at` (decided 2026-11-25).
 * **let the database do database work.**  values are bound, never put into sql text; rows are read into typed
   tuples or objects; filtering, joining, ranking and spatial search are sql, not loops in nim.

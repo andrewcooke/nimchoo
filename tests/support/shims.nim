@@ -11,6 +11,7 @@ import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/resource/download/fetch
 import nimchoo/pkg/format/fit/model
 import nimchoo/pkg/spine/importer/[after, batch, channel, events, importer, sinks]
+import nimchoo/pkg/spine/series/step
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/tags/tag
 import ./styles
@@ -52,12 +53,12 @@ proc importFile*(
     name: string,
     data: seq[byte],
     ws: var seq[Warning],
-    steps: seq[ImportStep] = @[],
+    steps: seq[ImportStep] = @[seriesStep],
     labels: seq[PathLabel] = @[],
 ): ImportResult {.raises: [FitError, ImportError, StoreError, ProfileError, XlsxError].} =
   ## Import the FIT file `data` (called `name` in the database) for the store's user, as a batch does one file: nothing is
   ## written unless the whole file imports, and a file already imported (the same content) is recognised by its hash.
-  ## Warnings are added to `ws`.
+  ## Warnings are added to `ws`.  The steps are `series`' (the positions and the other readings) unless others are given.
   let digest = sha256Hex(data)
   let known = knownFile(s, digest)
   if known.isSome:

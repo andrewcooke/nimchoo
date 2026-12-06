@@ -1,6 +1,6 @@
 import std/unittest
 import nimchoo/pkg/library/time/time
-import nimchoo/pkg/activity/channels/cadence
+import nimchoo/pkg/activity/activities/cadence
 
 proc readings(values: openArray[int]): seq[(UnixTime, float)] =
   ## a reading a second

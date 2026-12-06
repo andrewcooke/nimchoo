@@ -2,7 +2,7 @@
 ##
 ## `nch plot [SUBJECT]` serves a page that draws the frames of a subject, each a set of series over time that the package
 ## managing the subject contributes (`frames.nim`): the fitness, fatigue and form of the selected models (`nch plot ff`),
-## the impulse of the selected activities each day (`nch plot`), and the altitude and channels of a selected ride over its
+## the impulse of the selected activities each day (`nch plot`), and the altitude and readings of a selected ride over its
 ## own time (`nch plot activity`: frames over the time of one activity, which the page ticks and overlays from their
 ## starts).  The page is live (each frame made again whenever it is shown) and draws with Observable Plot, a panel a frame;
 ## `--file` makes a CSV file a frame and says the latest values.  The span of time (`--after`, `--before`, for frames over

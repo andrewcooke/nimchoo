@@ -8,7 +8,7 @@ import ./records
 
 {.push raises: [].}
 
-const readingFields*: array[Reading, seq[string]] = [
+const readingFields*: array[ScalarReading, seq[string]] = [
   rdHeartRate: @["heart_rate"],
   rdCadence: @["cadence"],
   rdTemperature: @["temperature"],
@@ -17,6 +17,9 @@ const readingFields*: array[Reading, seq[string]] = [
   rdDistance: @["distance"],
   rdAltitude: @["enhanced_altitude", "altitude"],
 ]
+
+const positionFields* = (lat: "position_lat", lon: "position_long")
+  ## the fields of a position, in semicircles
 
 func firstNum*(r: Record, name: string): Option[float] =
   ## The first value of a numeric field.
@@ -32,7 +35,7 @@ func firstNum*(r: Record, name: string): Option[float] =
     of vkString:
       discard
 
-func reading*(r: Record, rd: Reading): Option[float] =
+func reading*(r: Record, rd: ScalarReading): Option[float] =
   ## The value of a reading in a record: of the first of its fields that the record has.
   for name in readingFields[rd]:
     result = r.firstNum(name)

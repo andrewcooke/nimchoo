@@ -25,7 +25,7 @@
 ## * **A plot frame** (`plotframes.nim`): the impulse of the selected activities each day (by the first selected model),
 ##   offered to `plot/frames`.
 ## * **The inside of an activity** (`activityframes.nim`): a second subject, `activity`, whose things are the selected
-##   activities one by one, and its frames on the axis of one activity: the altitude (`altitude`), and each channel (`channels`).
+##   activities one by one, and its frames on the axis of one activity: the altitude (`altitude`), and each other reading (`series`).
 ## * **A section of the summary** (`summarysection.nim`): the ride (its times, speed and tags), offered to `summary/sections`;
 ##   the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
 ## * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).
@@ -50,9 +50,9 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 
 const package* = Package(
   depends: @[
-    "altitude", "args", "bundle", "cache", "calendar", "channels", "db", "time", "fold",
-    "geo", "importer", "lookup", "near", "map", "ff", "names", "plot", "selection",
-    "subject", "summary", "tags", "ui", "user",
+    "altitude", "args", "bundle", "cache", "calendar", "db", "readings", "series",
+    "time", "fold", "geo", "importer", "lookup", "near", "map", "ff", "names", "plot",
+    "selection", "subject", "summary", "tags", "ui", "user",
   ],
   commands: @[
     CommandDecl(

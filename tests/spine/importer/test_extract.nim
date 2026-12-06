@@ -5,7 +5,7 @@ import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/format/fit/[load, reader, records, time]
-import nimchoo/pkg/spine/importer/[channel, extract, series, stretch]
+import nimchoo/pkg/spine/importer/[channel, extract, stretch]
 import ../../support/[choochoo, fitbuilder]
 
 const
@@ -77,7 +77,7 @@ suite "activities: a session and its coordinates":
     check a[0].coords.mapIt(it.t) == @[unixBase, unixBase + 1, unixBase + 2]
     check a[0].coords[0].lat == 45.0
     check a[0].coords[0].lon == -90.0
-    check a[0].coords[0].alt == some(200.0)
+    check a[0].samples[rdAltitude][0].v == 200.0
 
   test "a record without a position makes no coordinate":
     let body =
@@ -213,7 +213,7 @@ suite "activities: real files":
     check a[0].coords[0].t == a[0].startT
     check abs(a[0].distanceM.get - 11978.11) < 0.01 * 11978.11
       # (the device's own field, summed: within 1% of the session's total)
-    check a[0].coords[0].alt.isNone # this device recorded no altitude
+    check a[0].samples[rdAltitude].len == 0 # this device recorded no altitude
 
   test "a multisport file: every position goes to exactly one session":
     var ws: seq[Warning]
@@ -631,7 +631,6 @@ suite "activities: damaged values are dropped before they reach the arrays":
     let (a, ws) = activities(body)
     check a[0].coords.len == 2
     check ws.kinds.count(wkPositionOffEarth) == 1
-    check encodePositions(a[0].coords).count == 2
 
   test "a record far outside its session (a damaged timestamp) is dropped, with a warning":
     let body =
@@ -640,7 +639,6 @@ suite "activities: damaged values are dropped before they reach the arrays":
     let (a, ws) = activities(body)
     check a[0].coords.len == 2
     check ws.kinds.count(wkOutsideSession) == 1
-    check encodePositions(a[0].coords).count == 2
 
   test "a record within an hour of its session is kept":
     let body =

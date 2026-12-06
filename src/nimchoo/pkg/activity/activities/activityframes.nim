@@ -1,14 +1,14 @@
-## The inside of an activity, as a subject (`activity`, beside `activities`): its altitude and its channels (heart rate,
+## The inside of an activity, as a subject (`activity`, beside `activities`): its altitude and its other readings (heart rate,
 ## speed, ...) over its own time, offered to `plot/frames` on the axis of one activity.  The things to show are the selected
 ## activities, one by one (`subject.pickActivities`, in the selection's order): the page ticks the first, and overlays those ticked, each
 ## from its start.  A line breaks at the ride's breaks of the kinds over time (`timeBreaks`: manual, carried, pause, as
 ## the import stored them in `ride_break`), so that a pause is a gap; not at a blink (noise) nor at a GPS error (nothing
-## is missing in time).  A frame is made for each channel of the list (`channels/kinds.nim`), so a channel added there is
+## is missing in time).  A frame is made for each reading of `Recorded` (`readings`), so a reading added there is
 ## drawn here with no more code.  The speed is drawn in km/h and the distance in km (`shownAs`); the distance is the
 ## device's, else the distance along the positions, and can be the x axis (`along`): the device's distance does not
 ## advance while the timer is off, so on that axis every break is a gap of no width.  The cadence of an activity on foot
 ## (a run, a walk) is drawn as steps a minute (`steps`, twice what the device records: the FIT standard counts one foot's
-## strides), with the device's doublings undone (`channels/cadence`), so the cadence frame holds every other sport, in rpm,
+## strides), with the device's doublings undone (`cadence.nim`), so the cadence frame holds every other sport, in rpm,
 ## and each axis has one unit.  The breaks themselves are a frame of
 ## rules (`breaks`, `breakStyles`): a GPS error a red line; carried and manual bands, orange and green; a pause a grey
 ## band darker the longer it is, with one ride ticked only.
@@ -16,17 +16,18 @@
 import std/[math, options, sequtils, strutils, times]
 import ../../../core/[errors, extension, ids, markup]
 import ../../library/geo/geo
+import ../../library/readings/readings
 import ../../library/time/time
 import ../../resource/db/[sqltext, statement]
-import ../../spine/importer/[stretch, track]
+import ../../spine/importer/[riding, stretch]
 import ../../spine/selection/selection
+import ../../spine/series/stored
 import ../../spine/user/session
 import ../../registry/subject/subjects
 import ../altitude/[blend, stored]
-import ../channels/[cadence, kinds, stored]
 import ../tags/sport
 import ../../view/plot/frames
-import ./subject
+import ./[cadence, subject]
 
 {.push raises: [].}
 
@@ -111,8 +112,11 @@ proc makeAltitude(
     ],
   )
 
-func shownAs*(ch: ChannelKind): tuple[unit: string, factor: float] =
-  ## How a channel is drawn: the unit, and what its value (in the channel's own unit) is multiplied by to give it.
+type Recorded* = range[rdHeartRate .. rdDistance]
+  ## the readings drawn as the device recorded them (the altitude is drawn blended: `makeAltitude`)
+
+func shownAs*(ch: Recorded): tuple[unit: string, factor: float] =
+  ## How a reading is drawn: the unit, and what its value (in the reading's own unit) is multiplied by to give it.
   case ch
   of rdSpeed:
     ("km/h", 3.6)
@@ -139,7 +143,7 @@ proc cadenceOf(
     st: Session, id: ActivityId, onFoot: bool, factor: float
 ): PlotData {.raises: [StoreError].} =
   ## The cadence, times `factor`, if the activity is on foot (`onFoot`) or is not (not `onFoot`); else nothing.  On foot
-  ## the device's doublings are undone (`channels/cadence`), and what it recorded is a faint line beside.
+  ## the device's doublings are undone (`cadence.nim`), and what it recorded is a faint line beside.
   if isOnFoot(st, id) != onFoot:
     return
   # (each a line of its own, broken where the other has its readings, so that one stretch of zeros is not joined to the
@@ -148,7 +152,7 @@ proc cadenceOf(
     if line.len > 0 and not line[^1][1].isNaN:
       line.add (t, NaN)
 
-  let recorded = readChannel(st.db, id, rdCadence)
+  let recorded = readSeries(st.db, id, rdCadence)
   let shown =
     if onFoot:
       undoubled(recorded)
@@ -182,11 +186,11 @@ proc makeSteps(
   ## doublings undone.
   cadenceOf(st, id, true, 2.0)
 
-template channelMaker(ch: ChannelKind): MakeActivityPlot =
+template readingMaker(ch: Recorded): MakeActivityPlot =
   proc(st: Session, id: ActivityId): PlotData {.nimcall, raises: [StoreError].} =
     var points: seq[Point]
     let factor = shownAs(ch).factor
-    for (t, v) in readChannel(st.db, id, ch):
+    for (t, v) in readSeries(st.db, id, ch):
       points.add (int64(t), v * factor)
     seriesOf(st, id, points)
 
@@ -206,28 +210,28 @@ proc makeDistance(
   ## The device's distance, else the distance along the positions (dev/plot-activity.md: the device's is preferred).
   let factor = shownAs(rdDistance).factor
   var points: seq[Point]
-  for (t, v) in readChannel(st.db, id, rdDistance):
+  for (t, v) in readSeries(st.db, id, rdDistance):
     points.add (int64(t), v * factor)
   if points.len == 0:
     for (t, v) in alongPositions(st, id):
       points.add (t, v * factor)
   seriesOf(st, id, points)
 
-proc makers(): array[ChannelKind, MakeActivityPlot] =
-  for ch in ChannelKind:
-    # (each its own proc: a {.nimcall.} proc cannot hold the channel)
+proc makers(): array[Recorded, MakeActivityPlot] =
+  for ch in Recorded:
+    # (each its own proc: a {.nimcall.} proc cannot hold the reading)
     result[ch] =
       case ch
       of rdHeartRate:
-        channelMaker(rdHeartRate)
+        readingMaker(rdHeartRate)
       of rdCadence:
         makeCadence
       of rdTemperature:
-        channelMaker(rdTemperature)
+        readingMaker(rdTemperature)
       of rdPower:
-        channelMaker(rdPower)
+        readingMaker(rdPower)
       of rdSpeed:
-        channelMaker(rdSpeed)
+        readingMaker(rdSpeed)
       of rdDistance:
         makeDistance
 
@@ -272,12 +276,12 @@ proc makeBreaks(
     if points.len > 0:
       result.series.add Series(name: $kind, points: points)
 
-func frameName*(ch: ChannelKind): string =
-  ## What the user ticks or types: the channel's name as one word ("heartrate").
+func frameName*(ch: Recorded): string =
+  ## What the user ticks or types: the reading's name as one word ("heartrate").
   ch.name.replace("_", "")
 
 proc contributions*(): seq[Contribution] =
-  ## The subject, and its frames: the altitude, each channel, then the breaks.
+  ## The subject, and its frames: the altitude, each other reading, then the breaks.
   result.add contribute(subjectPoint, activitySubject)
   result.add contribute(
     plotFramePoint,
@@ -288,7 +292,7 @@ proc contributions*(): seq[Contribution] =
         "the altitude of the activity: the device's and the terrain's blended, and with one ride the two faint (none until the terrain is stored, at import or `nch climbs`)",
       shown: true,
       readsSelection: true,
-      tables: @["activity", "ride_break", "terrain", "track"],
+      tables: @["activity", "ride_break", "series", "terrain"],
       unit: "m",
       mark: mkLine,
       lines: altitudeLines,
@@ -297,7 +301,7 @@ proc contributions*(): seq[Contribution] =
     ),
   )
   let made = makers()
-  for ch in ChannelKind:
+  for ch in Recorded:
     let isDistance = ch == rdDistance
     result.add contribute(
       plotFramePoint,
@@ -315,8 +319,7 @@ proc contributions*(): seq[Contribution] =
         shown: ch in shownChannels,
         readsSelection: true,
         tables:
-          @["activity", "channel_series", "ride_break"] &
-          (if isDistance: @["track"] else: @[]) &
+          @["activity", "ride_break", "series"] &
           (if ch == rdCadence: @["activity_tag"] else: @[]),
           # (whether it is a run: its sport)
         unit: shownAs(ch).unit,
@@ -338,7 +341,7 @@ proc contributions*(): seq[Contribution] =
             "the steps a minute of a run or a walk: twice the cadence its device recorded, which counts one foot, with the device's doublings undone (what it recorded faint, with one ride)",
           shown: false,
           readsSelection: true,
-          tables: @["activity", "channel_series", "ride_break", "activity_tag"],
+          tables: @["activity", "activity_tag", "ride_break", "series"],
           unit: stepsUnit,
           mark: mkLine,
           lines:

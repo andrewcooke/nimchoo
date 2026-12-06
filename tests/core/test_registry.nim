@@ -329,9 +329,9 @@ suite "extension points":
     check "selection" in after
     check after.find("altitude") in 0 ..< after.find("climbs")
 
-  test "the real registry gives the importer its steps: the channels and the tags":
+  test "the real registry gives the importer its steps: the readings and the tags":
     let steps = generated.extensions.get(importStepPoint)
-    check steps.mapIt(it.labels).sorted == @["channel readings", "tags"]
+    check steps.mapIt(it.labels).sorted == @["readings", "tags"]
 
 suite "fragments":
   func withFragments(

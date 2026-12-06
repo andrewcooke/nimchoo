@@ -21,13 +21,13 @@ type Lines* = object
   stdout*, stderr*: seq[Line]
 
 func extrasText(c: Counts): string =
-  ## ", 8,396 channel readings" for what import steps wrote (nothing if they wrote none).
+  ## ", 8,396 readings" for what import steps wrote (nothing if they wrote none).
   for x in c.extras:
     if x.n > 0:
       result.add ", " & counted(x.n, x.one, x.many)
 
 func countsText*(c: Counts): string =
-  ## What a file that was imported made: "2 activities, 3 stretches, 4,000 coordinates, 8,396 channel readings" (on the
+  ## What a file that was imported made: "2 activities, 3 stretches, 4,000 coordinates, 8,396 readings" (on the
   ## screen and in the log).
   counted(c.activities, "activity", "activities") & ", " &
     counted(c.stretches, "stretch", "stretches") & ", " &

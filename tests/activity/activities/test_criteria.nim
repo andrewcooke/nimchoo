@@ -415,11 +415,11 @@ suite "list: the box and the sql":
     )
     let with = matchSql(UserId(1), @[Resolved(kind: rtGps, gps: gpsWith)]).text
     check with.contains(
-      " and exists (select 1 from track k where k.activity_id = a.id)"
+      " and exists (select 1 from series k where k.activity_id = a.id and k.reading = 'position')"
     )
     let without = matchSql(UserId(1), @[Resolved(kind: rtGps, gps: gpsWithout)]).text
     check without.contains(
-      " and not exists (select 1 from track k where k.activity_id = a.id)"
+      " and not exists (select 1 from series k where k.activity_id = a.id and k.reading = 'position')"
     )
     check not matchSql(UserId(1), @[]).text.contains("coords")
 

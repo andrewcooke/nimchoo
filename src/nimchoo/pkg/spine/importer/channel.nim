@@ -9,6 +9,7 @@ import ../../library/readings/readings
 import ../../library/time/time
 import ../../library/warnings/warnings
 import ../../resource/db/statement
+import ./coord
 
 {.push raises: [].}
 
@@ -17,8 +18,9 @@ type
     t*: UnixTime
     v*: float
 
-  Samples* = array[Reading, seq[Sample]]
-    ## The readings of an activity: in time order, one per second at most.
+  Samples* = array[ScalarReading, seq[Sample]]
+    ## The readings of an activity that are one number: in time order, one per second at most (the positions are
+    ## `StepInput.coords`).
 
   PathLabel* = object
     ## What a template of an import path caught from a file's path (`paths.nim`): `{bike}` caught "cotic" is the key
@@ -31,6 +33,7 @@ type
       ## what the file says it was (the FIT profile's names; "" if it does not say): kept by no table of the importer
       ## (the `tags` step makes it a tag)
     samples*: Samples ## the readings
+    coords*: seq[Coord] ## the positions, in time order, after the cleaning (clean.nim)
     labels*: seq[PathLabel]
       ## what the template of the path caught (none for a plain path)
 
@@ -47,4 +50,4 @@ type
     one*, many*: string
 
 const importStepPoint* = extensionPoint(ImportStep, "importer/steps")
-  ## What other packages add to an import: `channels` contributes its step to this (dev/PACKAGES.md).
+  ## What other packages add to an import: `series` contributes the readings, `tags` the tags (dev/PACKAGES.md).

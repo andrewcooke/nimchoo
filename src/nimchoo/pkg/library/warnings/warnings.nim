@@ -48,7 +48,7 @@ type
     wkPathTag
       ## what a template of an import path caught cannot be a tag (no tag was given; the file was imported)
     wkBadReading
-      ## readings that cannot be what the channel measures (dropped; one warning to an activity, with the count)
+      ## readings that cannot be what the device measures (dropped; one warning to an activity, with the count)
     # cleaning the positions (importer/clean.nim); one warning of each kind to an activity, with the count
     wkStalePosition ## positions the device wrote again while moving (dropped)
     wkBadPosition ## positions far from where the ride was (a spike or a burst: dropped)

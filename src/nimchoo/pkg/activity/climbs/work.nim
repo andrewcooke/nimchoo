@@ -11,7 +11,7 @@
 ##      times, so a ride with no altitude gets efforts on known climbs);
 ##   2. its climbs (from the altitude): one that is not a stored segment again becomes a segment;
 ##   3. a new segment is matched against the ride it came from and every earlier ride that may have gone over it.
-## A ride is read as its stretches of riding (importer/track.nim) and everything above is done in each
+## A ride is read as its stretches of riding (importer/riding.nim) and everything above is done in each
 ## stretch, never across a break: a pause the device made by itself is inside a stretch, and a stop by
 ## hand or a jump (a car, a train) is between two, so an effort or a climb cannot include road the rider
 ## did not ride.
@@ -27,7 +27,8 @@ import ../../library/lookup/lookup
 import ../../library/profiling/profiling
 import ../../library/ui/units
 import ../../resource/db/[statement, store]
-import ../../spine/importer/[coord, track]
+import ../../spine/importer/coord
+import ../../spine/series/stored as series
 import ../altitude/[blend, profile]
 import ../segments/[make, match, overlap, routes]
 import ./detect
@@ -243,7 +244,8 @@ proc ensureClimbs*(
     tuple[id: ActivityId, ready: bool],
     "select a.id, t.activity_id is null or h.activity_id is not null from activity a " &
       "left join climbs_done d on d.activity_id = a.id " &
-      "left join track t on t.activity_id = a.id left join terrain h on h.activity_id = a.id " &
+      "left join series t on t.activity_id = a.id and t.reading = 'position' " &
+      "left join terrain h on h.activity_id = a.id " &
       "where d.activity_id is null order by a.start_epoch, a.id",
   )
   var upTo = todo.len # those before the first that waits

@@ -160,7 +160,7 @@ suite "delete: the command":
     defer:
       after.close()
     for t in [
-      "activity", "track", "ride_break", "activity_selection", "effort", "climbs_done",
+      "activity", "series", "ride_break", "activity_selection", "effort", "climbs_done",
       "file", "seen_file",
     ]:
       check after.count(t) == 0
@@ -181,7 +181,7 @@ suite "delete: the command":
       after.close()
     check after.count("activity") == 1 and
       after.db.scalar(string, "select name from file") == "b"
-    check after.count("seen_file") == 1 and after.count("track") == 1
+    check after.count("seen_file") == 1 and after.count("series") == 1
   test "only the user's own selection is looked at: --user":
     let d = fresh("user")
     openSession(d, allFragments, access = allAccess).close()

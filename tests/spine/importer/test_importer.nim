@@ -1,4 +1,4 @@
-import std/[options, os, sequtils, tables, unittest]
+import std/[options, os, sequtils, unittest]
 import nimchoo/core/[errors, ids]
 import nimchoo/pkg/library/bytes/bytes
 import nimchoo/pkg/library/hashing/hashing
@@ -7,7 +7,8 @@ import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/format/fit/[load, time]
-import nimchoo/pkg/spine/importer/[channel, extract, importer, stretch, track]
+import nimchoo/pkg/spine/importer/[extract, importer, riding, stretch]
+import nimchoo/pkg/spine/series/step
 import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allAccess, allFragments, newAllAccess
 import ../../support/[arrays, choochoo, fitbuilder, shims]
@@ -129,6 +130,7 @@ suite "import: a real ride":
     check abs(s.db.scalar(float, "select distance_m from activity") - 11978.11) <
       0.01 * 11978.11 # (ours, from the records: within 1% of the session's total)
     check s.db.scalar(int, "select count(*) from coords where alt is null") == 2099
+      # (this device recorded no altitude)
 
   test "the route has a part for each stretch, and is where the points are":
     let s = openAll(tempDb("ride-route"))
@@ -324,14 +326,14 @@ suite "import: files that cannot be imported":
     let s = openAll(tempDb("rollback"))
     defer:
       s.close()
-    s.db.execute("drop table track") # an insert will fail
+    s.db.execute("drop table route_cell") # an insert will fail
     var ws: seq[Warning]
     expect StoreError:
       discard s.importFile(p, "tiny.fit", tiny, ws)
     check s.count("file") == 0
     check s.count("activity") == 0
     # and the connection is usable afterwards
-    s.db.execute("create table track(x)")
+    s.db.execute("create table route_cell(x)")
 
 proc allStretches(s: Session): seq[seq[Span]] =
   ## The stretches of each activity, in the order of their ids.
@@ -435,11 +437,12 @@ suite "import: decoding apart from writing":
     let viaFile = one.importFile(p, "r.fit", readBytes(ride), ws)
     var ws2: seq[Warning]
     let d = decodeFile(p, readBytes(ride), ws2)
-    let viaParts = two.writeDecoded("r.fit", sha256Hex(readBytes(ride)), d, @[])
+    let viaParts =
+      two.writeDecoded("r.fit", sha256Hex(readBytes(ride)), d, @[seriesStep])
     check viaParts.outcome == ioImported and viaParts.coords == viaFile.coords and
       viaParts.stretches == viaFile.stretches and
       viaParts.activities == viaFile.activities
-    for table in ["file", "activity", "track", "ride_break", "route"]:
+    for table in ["file", "activity", "series", "ride_break", "route"]:
       check one.count(table) == two.count(table)
     one.db.materialise()
     two.db.materialise()
@@ -449,7 +452,7 @@ suite "import: decoding apart from writing":
     let three = openAll(tempDb("write3"))
     defer:
       three.close()
-    three.db.execute("drop table track")
+    three.db.execute("drop table route_cell")
     expect StoreError:
       discard three.writeDecoded("r.fit", "x", d, @[])
     check three.count("file") == 0

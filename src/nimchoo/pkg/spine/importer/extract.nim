@@ -11,7 +11,7 @@
 ##   if it is more than `sessionSlackS` outside that session's time (a damaged
 ##   timestamp: real rides have none outside, measured 2026-11-20);
 ## * a session lasting more than `maxSessionS` refuses the file (its times are
-##   damaged), so an activity's times always fit the arrays (`series.nim`);
+##   damaged), an activity's times are damaged no further;
 ## * a position off the Earth is dropped with a warning;
 ## * records are put in time order, records in the same second keep the last;
 ## * a record without a position makes no coordinate;
@@ -83,7 +83,7 @@ type
     offset: int ## file offset, for warnings
 
   RawSample = object
-    reading: Reading
+    reading: ScalarReading
     s: Sample
     index: int
 
@@ -129,11 +129,10 @@ func sessionOf(
 
 func coordOf(r: Record, t: UnixTime, index, offset: int): Option[RawCoord] =
   ## The coordinate of a record, if it has a position.
-  let lat = r.firstInt("position_lat")
-  let lon = r.firstInt("position_long")
+  let lat = r.firstInt(positionFields.lat)
+  let lon = r.firstInt(positionFields.lon)
   if lat.isNone or lon.isNone:
     return
-  let alt = r.reading(rdAltitude)
   let speed = r.reading(rdSpeed)
   some(
     RawCoord(
@@ -141,7 +140,6 @@ func coordOf(r: Record, t: UnixTime, index, offset: int): Option[RawCoord] =
         t: t,
         lon: float(lon.get) * semicircleDegrees,
         lat: float(lat.get) * semicircleDegrees,
-        alt: alt,
         speed: speed,
       ),
       index: index,
@@ -486,7 +484,7 @@ proc readActivities*(
               ws.add wkPositionOffEarth,
                 ev.offset,
                 fmt"a position at {c.lat:.1f},{c.lon:.1f} is not on the Earth (dropped)"
-          for rd in Reading:
+          for rd in ScalarReading:
             let v = rec.reading(rd)
             if v.isSome:
               rawSamples.add RawSample(

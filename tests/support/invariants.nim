@@ -8,9 +8,10 @@
 import std/strutils
 import db_connector/db_sqlite
 import nimchoo/core/[errors, ids]
+import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/spine/importer/[stretch, track, visits]
-import nimchoo/pkg/activity/channels/[kinds, stored]
+import nimchoo/pkg/spine/importer/[stretch, visits]
+import nimchoo/pkg/spine/series/stored
 
 const stretchKinds = block:
   ## the kinds of break that end a stretch, as an SQL list: `('manual', 'carried', 'error')`
@@ -60,16 +61,17 @@ const allInvariants* = [
       "and (b.start_epoch < a.riding_start_epoch or b.end_epoch > a.riding_end_epoch))",
   ),
   Invariant(
-    name: "the positions of an activity lie within the activity",
+    name:
+      "the readings of an activity start within the activity (that they end in it: `arrayViolations`)",
     offenders:
-      "select cast(a.id as text) from activity a where exists (select 1 from track t " &
-      "where t.activity_id = a.id and (t.start_epoch < a.start_epoch or t.end_epoch > a.end_epoch))",
+      "select cast(a.id as text) from activity a where exists (select 1 from series t " &
+      "where t.activity_id = a.id and (t.start_epoch < a.start_epoch or t.start_epoch > a.end_epoch))",
   ),
   Invariant(
     name: "an activity has a start point exactly when it has positions",
     offenders:
       "select cast(a.id as text) from activity a where (a.start_point is null) = " &
-      "exists (select 1 from track t where t.activity_id = a.id)",
+      "exists (select 1 from series t where t.activity_id = a.id and t.reading = 'position')",
   ),
   Invariant(
     name: "the visits of an activity to cells are in order and disjoint",
@@ -81,8 +83,8 @@ const allInvariants* = [
   Invariant(
     name: "an activity has visits to cells exactly when it has positions",
     offenders:
-      "select cast(a.id as text) from activity a where exists (select 1 from track t " &
-      "where t.activity_id = a.id) != exists (select 1 from route_cell r where r.activity_id = a.id)",
+      "select cast(a.id as text) from activity a where exists (select 1 from series t " &
+      "where t.activity_id = a.id and t.reading = 'position') != exists (select 1 from route_cell r where r.activity_id = a.id)",
   ),
   Invariant(
     name: "every climb with a route has the cells round both its gates",
@@ -105,7 +107,7 @@ const allInvariants* = [
     name: "every activity with positions has a naming decision",
     offenders:
       "select cast(id as text) from activity where start_place is null and exists " &
-      "(select 1 from track t where t.activity_id = activity.id)",
+      "(select 1 from series t where t.activity_id = activity.id and t.reading = 'position')",
   ),
   Invariant(
     name: "a climb has positive length and gain",
@@ -127,9 +129,16 @@ const allInvariants* = [
 
 proc arrayViolations(db: DbConn): seq[string] {.raises: [StoreError].} =
   ## The invariants that need the arrays decoded (SQL cannot read them).
-  var badVisits, badHeart: seq[string]
-  for id in db.query(int64, "select activity_id from track order by activity_id"):
-    let expected = visitsOf(readPositions(db, ActivityId(id)))
+  var badVisits, badHeart, badEnd: seq[string]
+  for (id, endT) in db.query(
+    (int64, int64),
+    "select t.activity_id, a.end_epoch from series t join activity a on a.id = t.activity_id " &
+      "where t.reading = 'position' order by 1",
+  ):
+    let positions = readPositions(db, ActivityId(id))
+    if positions.len > 0 and int64(positions[^1].t) > endT:
+      badEnd.add $id
+    let expected = visitsOf(positions)
     let stored = db.query(
       tuple[cell, tIn, tOut: int64],
       "select cell, in_epoch, out_epoch from route_cell where activity_id = :id order by in_epoch",
@@ -145,16 +154,19 @@ proc arrayViolations(db: DbConn): seq[string] {.raises: [StoreError].} =
       badVisits.add $id
   for id in db.query(
     int64,
-    "select activity_id from channel_series where channel = :hr order by activity_id",
+    "select activity_id from series where reading = :hr order by activity_id",
     hr = rdHeartRate.name,
   ):
-    for (_, bpm) in readStored(db, ActivityId(id), rdHeartRate):
+    for (_, bpm) in readSeries(db, ActivityId(id), rdHeartRate):
       if bpm < 1 or bpm > 250:
         badHeart.add $id
         break
   if badVisits.len > 0:
     result.add "the visits of an activity to cells are those of its stored positions: " &
       $badVisits.len & " (" & badVisits[0 ..< min(badVisits.len, 5)].join(", ") & ")"
+  if badEnd.len > 0:
+    result.add "the positions of an activity end within the activity: " & $badEnd.len &
+      " (" & badEnd[0 ..< min(badEnd.len, 5)].join(", ") & ")"
   if badHeart.len > 0:
     result.add "heart rates are plausible (1 to 250 bpm): " & $badHeart.len & " (" &
       badHeart[0 ..< min(badHeart.len, 5)].join(", ") & ")"

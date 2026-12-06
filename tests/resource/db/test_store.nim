@@ -46,10 +46,9 @@ suite "database: opening and bringing the schema up to date":
     defer:
       s.close()
     for t in [
-      "user", "file", "activity", "track", "ride_break", "route", "seen_file",
-      "segment", "effort", "climbs_done", "channel_series", "landmark", "ff_model",
-      "impulse", "country", "coverage", "feature", "activity_selection", "user_profile",
-      "fragment",
+      "user", "file", "activity", "series", "ride_break", "route", "seen_file",
+      "segment", "effort", "climbs_done", "landmark", "ff_model", "impulse", "country",
+      "coverage", "feature", "activity_selection", "user_profile", "fragment",
     ]:
       checkpoint t
       check s.db.scalar(
@@ -81,7 +80,7 @@ suite "database: opening and bringing the schema up to date":
       for i in 1 ..< words.high:
         if words[i - 1].toLowerAscii == "create" and words[i].toLowerAscii == "table":
           tables.add words[i + 1].split('(')[0]
-    check "track" in tables and "effort" in tables
+    check "series" in tables and "effort" in tables
     const units =
       ["_m", "_s", "_epoch", "_pct", "_d", "_per_10s", "_deg", "_bytes", "_bpm"]
       ## what a measurement ends in: metres, seconds, an instant, a percentage, days, an impulse's rate, degrees, bytes,
@@ -446,7 +445,7 @@ suite "database: cascades":
       "insert into seen_file(user_id, path, size_bytes, modified_epoch, file_id) values (1, '/p', 1, 1, 1)"
     )
     s.db.execute("delete from user where id = 1")
-    for t in ["file", "activity", "track", "ride_break", "seen_file"]:
+    for t in ["file", "activity", "series", "ride_break", "seen_file"]:
       check s.count(t) == 0
 
 suite "database: the schema":

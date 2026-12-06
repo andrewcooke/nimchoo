@@ -114,10 +114,10 @@ review, `plan.md`).
 | **library** | code with no tables, no command and no state of its own | `args`, `fold`, `geo`, `ui`, `zip`, ... |
 | **resource** | owns one place outside the data: the database file, the cache, the log, the network, the server | `db`, `cache`, `log`, `download`, `bundle`, `themes`, `web` |
 | **format** | knows a file's layout, and reads it into the program's own terms | `fit` |
-| **spine** | owns what everything else refers to: the user, the activity and its raw data, the selection; runs the import | `user`, `importer`, `selection` |
+| **spine** | owns what everything else refers to: the user, the activity and its raw data, the selection; runs the import | `user`, `importer`, `series`, `selection` |
 | **reference** | tables not made from rides: loaded or made by hand, and looked up | `names` |
 | **registry** | holds an open list that the views and the activity packages share | `subject` |
-| **activity** | owns an aspect of an activity in its own tables, or manages activities or a type of its own with a plural command; may write at import, and presents to the views | `activities`, `altitude`, `channels`, `climbs`, `ff`, `segments`, `tags` |
+| **activity** | owns an aspect of an activity in its own tables, or manages activities or a type of its own with a plural command; may write at import, and presents to the views | `activities`, `altitude`, `climbs`, `ff`, `segments`, `tags` |
 | **view** | draws a subject from what is contributed, knowing no activity package | `calendar`, `map`, `plot`, `summary` |
 
 * **The owner of a table writes it (the access model) and presents it.**  That is why an activity package both writes
@@ -164,7 +164,7 @@ were found with a script that reads every `import`; SQL reads are not imports, s
 
 Where a *low* package must call code that it cannot know at run time.  **One is built** (2026-11-09):
 
-* **import steps** (`importer/channel.nim`: `importStepPoint`): work for each activity as it is written; `channels` contributes.
+* **import steps** (`importer/channel.nim`: `importStepPoint`): work for each activity as it is written; `series` contributes.
 
 How it works (`core/extension.nim`, all in memory; nothing to do with the database):
 
@@ -172,10 +172,10 @@ How it works (`core/extension.nim`, all in memory; nothing to do with the databa
 # importer/channel.nim: the package that defines the point owns its type
 const importStepPoint* = ExtensionPoint[ImportStep](name: "importer/steps")
 
-# channels/package.nim
+# series/package.nim
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(importStepPoint, channelsStep)]
-const package* = Package(depends: @["db", "fit", "importer"], contributes: contributions)
+  @[contribute(importStepPoint, seriesStep)]
+const package* = Package(depends: @["db", "importer", "readings"], contributes: contributions)
 ```
 
 * `core` knows no domain type.  A `Contribution` holds its value type-erased (a boxed `T` under a common base); `get(point)`
@@ -187,7 +187,7 @@ const package* = Package(depends: @["db", "fit", "importer"], contributes: contr
 * The generated registry holds `extensions`, made when `nch` starts.  A command package cannot import the registry
   (the registry imports its `package.nim`), so `nch.nim` copies it into `Globals.extensions` and a command reads
   `g.extensions.get(importStepPoint)`.  Libraries get the list as an argument (`ImportOptions.steps`): no global.
-* A test that builds a `Globals` gets no steps unless it passes them (`@[channelsStep]`).
+* A test that builds a `Globals` gets no steps unless it passes them (`@[seriesStep]`).
 
 **Deferred, until something needs them** (decided 2026-11-09):
 

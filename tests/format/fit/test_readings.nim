@@ -8,9 +8,9 @@ func value(name: string, v: float): FieldValue =
   FieldValue(meta: Meta(name: name), kind: vkFloat, floats: @[v])
 
 suite "fit: the readings":
-  test "every reading has its fields, and no field holds two readings":
-    var seen: HashSet[string]
-    for rd in Reading:
+  test "every reading has its fields, and no field holds two readings (position has two of its own)":
+    var seen = [positionFields.lat, positionFields.lon].toHashSet
+    for rd in ScalarReading:
       checkpoint rd.name
       check readingFields[rd].len > 0
       for f in readingFields[rd]:

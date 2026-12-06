@@ -44,7 +44,7 @@ func unzigzag*(u: uint64): int64 =
 
 func putGaps*(times: openArray[int64]): string =
   ## Times in order, as the gap from each to the one before (the first from itself, so 0), each in LEB128: a byte a time
-  ## while the gaps are under two minutes.  How the arrays of an activity keep their times (`channels`, `altitude`).
+  ## while the gaps are under two minutes.  How the arrays of an activity keep their times (`series`, `altitude`).
   for i, t in times:
     let before =
       if i == 0:

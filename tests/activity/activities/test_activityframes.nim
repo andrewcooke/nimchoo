@@ -1,11 +1,11 @@
 import std/[math, options, sequtils, unittest]
 import nimchoo/core/[extension, ids]
+import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/stretch
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/activities/activityframes
-import nimchoo/pkg/activity/channels/kinds
 import nimchoo/pkg/activity/tags/tag
 import nimchoo/pkg/view/plot/frames
 from nimchoo/registry import allAccess, allFragments, extensions
@@ -137,10 +137,10 @@ suite "activity: the zeros of a cadence":
       s.close()
     s.addRide("default", "a", 1000, 5.0, eastbound(5.0))
     let rpm = [90, 92, 0, 0, 88, 0, 91]
-    var rows: seq[(UnixTime, int64)]
+    var rows: seq[(UnixTime, float)]
     for i, v in rpm:
-      rows.add (UnixTime(1000 + i), int64(v))
-    s.db.putChannel(1, rdCadence, rows)
+      rows.add (UnixTime(1000 + i), float(v))
+    s.db.putSeries(1, rdCadence, rows)
     var cadence: PlotFrame
     for f in extensions.get(plotFramePoint):
       if f.subject == "activity" and f.name == "cadence":

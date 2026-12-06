@@ -5,14 +5,14 @@ import nimchoo/pkg/library/geo/cells
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/format/fit/[load, time]
-import nimchoo/pkg/spine/importer/[extract, series, visits]
+import nimchoo/pkg/format/fit/load
+import nimchoo/pkg/spine/importer/[extract, visits]
 import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allAccess, allFragments
 import ../../support/[arrays, choochoo, shims]
 
 proc at(t: int, lon, lat: float): Coord =
-  Coord(t: UnixTime(t), lon: lon, lat: lat, alt: none(float))
+  Coord(t: UnixTime(t), lon: lon, lat: lat)
 
 const
   a = (-70.6500, -33.4500) # (two samples within one cell: 1/1024 degree is about 100 m)
@@ -56,40 +56,13 @@ proc rows(s: Session): seq[tuple[activityId, cell, tIn, tOut: int64]] =
     "select activity_id, cell, in_epoch, out_epoch from route_cell order by activity_id, in_epoch",
   )
 
-suite "track: the positions as arrays":
-  test "the arrays hold the positions that coords does":
-    let s = importedRide("track")
-    defer:
-      s.close()
-    let st = prepareStmt(
-      s.db,
-      "select start_epoch, n_readings, offsets_s, lon_semi, lat_semi, alt_fit from track",
-    )
-    check st.nextRow()
-    let p = Positions(
-      t0: UnixTime(s.db.scalar(int64, "select start_epoch from track")),
-      count: s.db.scalar(int, "select n_readings from track"),
-      t: st.blobAt(2),
-      lon: st.blobAt(3),
-      lat: st.blobAt(4),
-      alt: st.blobAt(5),
-    )
-    let decoded = decodePositions(p)
-    s.db.materialise()
-    let rows = s.db.query(
-      tuple[t: int64, lon, lat: float], "select t, lon, lat from coords order by t"
-    )
-    check decoded.len == rows.len and decoded.len > 100
-    for i in 0 ..< rows.len:
-      check int64(decoded[i].t) == rows[i].t
-      check abs(decoded[i].lon - rows[i].lon) < 1e-9 and
-        abs(decoded[i].lat - rows[i].lat) < 1e-9
-  test "deleting an activity deletes its track":
+suite "series: the positions of an import":
+  test "deleting an activity deletes its positions":
     let s = importedRide("track-delete")
     defer:
       s.close()
     s.db.execute("delete from activity")
-    check s.db.scalar(int, "select count(*) from track") == 0
+    check s.db.scalar(int, "select count(*) from series") == 0
 
 suite "route_cell: written with the samples":
   test "a real ride has visits, and they are what the samples say":

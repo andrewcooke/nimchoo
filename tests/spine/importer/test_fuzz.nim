@@ -9,24 +9,23 @@
 import std/[os, random, strutils, tables, unittest]
 import nimchoo/core/errors
 import nimchoo/pkg/library/bytes/bytes
+import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/format/fit/load
-import nimchoo/pkg/spine/importer/[extract, route, series, visits]
-import nimchoo/pkg/activity/channels/kinds
-import nimchoo/pkg/activity/channels/series as chseries
-import nimchoo/pkg/activity/channels/step as chstep
+import nimchoo/pkg/spine/importer/[extract, route, visits]
+import nimchoo/pkg/spine/series/[arrays, step]
 import ../../support/[choochoo, fitmutate, fuzzfiles]
 
 const small = ["sdk", "other", "python-fitparse"]
 
 proc intoArrays(activities: seq[ActivityData]) =
-  ## What the import makes from each activity before it writes it (importer.nim, channels/step.nim).
+  ## What the import makes from each activity before it writes it (importer.nim, series/step.nim).
   for a in activities:
-    discard encodePositions(a.coords)
     discard visitsOf(a.coords)
     discard routeWkb(a)
-    for ch in ChannelKind:
-      discard chseries.pack(ch, chstep.readings(a.samples, ch).rows)
+    for rd in ScalarReading:
+      let r = readingsOf(a.samples, rd)
+      discard pack(r.times, r.values)
 
 suite "importer fuzzing":
   let p = loadProfile(sdkProfile)

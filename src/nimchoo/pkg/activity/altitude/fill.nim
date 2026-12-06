@@ -1,4 +1,4 @@
-## Storing the terrain heights of the activities that lack them: every activity with a track and no row in `terrain`
+## Storing the terrain heights of the activities that lack them: every activity with positions and no row in `terrain`
 ## (all users together), each in a transaction of its own.  Done after an import (`imported.nim`) and before anything
 ## that needs a ride's altitude works it out, so a database made before this, or an import that could not fetch a tile,
 ## is caught up.  A ride whose tiles cannot all be had is left without (never a failure stored); it is looked at again
@@ -7,7 +7,7 @@
 import std/options
 import ../../../core/[errors, ids]
 import ../../resource/db/[statement, store]
-import ../../spine/importer/track
+import ../../spine/series/stored as series
 import ./[stored, terraintiles]
 
 {.push raises: [].}
@@ -18,11 +18,11 @@ type Filled* = object ## What `fillTerrain` did.
   missing*: seq[string] ## the tiles that could not be had
 
 proc lacking*(st: Store): seq[ActivityId] {.raises: [StoreError].} =
-  ## The activities with a track and no terrain heights, in the order of their ids.
+  ## The activities with positions and no terrain heights, in the order of their ids.
   st.db.query(
     ActivityId,
-    "select t.activity_id from track t left join terrain h on h.activity_id = t.activity_id " &
-      "where h.activity_id is null order by t.activity_id",
+    "select t.activity_id from series t left join terrain h on h.activity_id = t.activity_id " &
+      "where t.reading = 'position' and h.activity_id is null order by t.activity_id",
   )
 
 proc fillTerrain*(
@@ -35,7 +35,7 @@ proc fillTerrain*(
   for k, id in todo:
     let positions = readPositions(st.db, id)
     doAssert positions.len > 0,
-      "a track has positions (it is written only then: importer.nim)"
+      "a position series has positions (it is written only then: series/step.nim)"
     var have = true
     for c in positions:
       have = have and terrain.load(c.lat, c.lon) # (a lookup once the tile is read)

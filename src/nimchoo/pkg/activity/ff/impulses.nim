@@ -5,14 +5,15 @@
 ## `calculateMissing` finds what is lacking.  (A change of the threshold heart rate or the zones deletes the user's
 ## impulses: see the trigger in 001-schema.sql.)
 
-import std/[options, strformat, tables, times]
+import std/[math, options, strformat, tables, times]
 import ../../../core/[errors, line, markup]
+import ../../library/readings/readings
 import ../../library/time/time
 import ../../library/ui/units
 import ../../resource/db/[statement, store]
-import ../../spine/importer/track
+import ../../spine/importer/riding
+import ../../spine/series/stored as series
 import ../../spine/user/[profile, session, zones]
-import ../channels/[kinds, stored]
 import ./[calc, models]
 
 {.push raises: [].}
@@ -25,8 +26,8 @@ type Calculated* = object
 proc readings(
     db: DbConn, activityId: ActivityId
 ): seq[(UnixTime, int)] {.raises: [StoreError].} =
-  for (t, bpm) in readStored(db, activityId, rdHeartRate):
-    result.add (t, int(bpm))
+  for (t, bpm) in readSeries(db, activityId, rdHeartRate):
+    result.add (t, int(round(bpm)))
 
 proc stretchesOf(
     db: DbConn, activityId: ActivityId
@@ -75,7 +76,7 @@ proc missing(
     ActivityId,
     """select a.id from activity a join file f on f.id = a.file_id
         where f.user_id = :userId
-          and exists (select 1 from channel_series h where h.activity_id = a.id and h.channel = :heartRate)
+          and exists (select 1 from series h where h.activity_id = a.id and h.reading = :heartRate)
           and not exists (select 1 from impulse i where i.activity_id = a.id and i.model_id = :modelId)
         order by a.id""",
     userId = userId,
@@ -128,7 +129,7 @@ proc faultLines(
     result.add ~"{day}: {count(n)} heart-rate readings above {top} bpm ignored: a fault of the sensor?"
 
 const impulseTables* = @[
-  "activity", "activity_tag", "ff_model", "ff_model_pattern", "file", "channel_series",
+  "activity", "activity_tag", "ff_model", "ff_model_pattern", "file", "series",
   "impulse", "model_selection", "ride_break", "user_profile",
 ]
   ## what is read to show impulses (those lacking are worked out first, by the frame's or shade's `prepare`): the tables

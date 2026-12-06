@@ -7,8 +7,8 @@ import nimchoo/pkg/library/bytes/bytes
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/format/fit/load
+import nimchoo/pkg/spine/series/step
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/channels/step
 from nimchoo/registry import allAccess, allFragments
 import ./[choochoo, shims]
 
@@ -31,7 +31,7 @@ proc world*(
     "r.fit",
     readBytes(testSource / "personal/" & ride),
     ws,
-    @[channelsStep],
+    @[seriesStep],
   )
   s.db.execute(
     "insert into activity_selection(user_id, activity_id) select :userId, id from activity",

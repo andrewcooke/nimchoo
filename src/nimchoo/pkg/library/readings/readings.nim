@@ -1,4 +1,5 @@
-## The readings: what a device measures, each with its name, its title and its unit.  Pure.
+## The readings: what a device measures, each with its name, its title and its unit, and the values that are readings at
+## all.  Pure.
 
 {.push raises: [].}
 
@@ -11,6 +12,9 @@ type
     rdSpeed
     rdDistance
     rdAltitude
+    rdPosition ## a pair: latitude and longitude, from one fix
+
+  ScalarReading* = range[rdHeartRate .. rdAltitude] ## the readings that are one number
 
   ReadingSpec* = object
     name*: string ## in tables and in messages: "heart_rate"
@@ -27,6 +31,20 @@ const readingSpecs*: array[Reading, ReadingSpec] = [
     # (the device's: a wheel's, or its own from GPS)
   rdAltitude: ReadingSpec(name: "altitude", title: "altitude", unit: "m"),
     # (the device's: a barometer's, usually; `altitude` blends it with the terrain's)
+  rdPosition: ReadingSpec(name: "position", title: "position", unit: "°"),
+]
+
+const validValues*: array[ScalarReading, Slice[float]] = [
+  # (what a reader gives outside these is no reading, and is dropped with a warning)
+  rdHeartRate: 1.0 .. 254.0,
+    # zero is not a heart rate: nothing known gives it a meaning, and none of the author's readings is zero (255 is FIT's
+    # "invalid", which the decoder drops: a strap that has lost contact writes it)
+  rdCadence: 0.0 .. 254.0, # (zero is a reading: not pedalling)
+  rdTemperature: -100.0 .. 100.0,
+  rdPower: 0.0 .. 65534.0,
+  rdSpeed: 0.0 .. 65.534,
+  rdDistance: 0.0 .. 42_949_672.94,
+  rdAltitude: -500.0 .. 12_606.8,
 ]
 
 func name*(rd: Reading): string =
@@ -36,6 +54,10 @@ func name*(rd: Reading): string =
 func title*(rd: Reading): string =
   ## What a person reads: "heart rate".
   readingSpecs[rd].title
+
+func width*(rd: Reading): int =
+  ## How many numbers a reading is: two for a position, one for the others.
+  if rd == rdPosition: 2 else: 1
 
 func unit*(rd: Reading): string =
   ## Of a value, as a reader gives it: "bpm".

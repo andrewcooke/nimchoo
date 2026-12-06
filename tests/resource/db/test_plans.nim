@@ -2,11 +2,11 @@ import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[statement, store]
-import nimchoo/pkg/spine/importer/[importer, track]
+import nimchoo/pkg/spine/importer/[importer, riding]
+import nimchoo/pkg/spine/series/stored
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/[countries, lookup, suggest]
 import nimchoo/pkg/activity/activities/[criteria, ranges, sorting]
-import nimchoo/pkg/activity/channels/stored
 import nimchoo/pkg/activity/climbs/work
 import nimchoo/pkg/activity/climbs/criterion as climbsCriterion
 import nimchoo/pkg/activity/tags/tag
@@ -71,8 +71,6 @@ suite "query plans: no query reads a whole table":
   test "what runs for each file or activity finds its rows by key":
     for (what, text) in [
       ("is the file known", knownFileSql),
-      ("the positions of an activity", track.headSql),
-      ("the arrays of the positions", track.arraysSql),
       ("the riding of an activity", ridingSql),
       ("the breaks of an activity", breaksSql),
       (
@@ -83,8 +81,8 @@ suite "query plans: no query reads a whole table":
         "the cells read",
         "select count(*) from coverage where country = ? and cell_lon = ? and cell_lat = ?",
       ),
-      ("a channel of an activity", stored.headSql),
-      ("the arrays of a channel", stored.arraysSql),
+      ("a reading of an activity", stored.headSql),
+      ("the arrays of a reading", stored.arraysSql),
       (
         "the efforts on a climb",
         "select e.elapsed_s from effort e where e.segment_id = ?",

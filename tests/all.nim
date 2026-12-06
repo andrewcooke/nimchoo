@@ -6,15 +6,14 @@ import ./support/env # (first: the tests use a cache and a log of their own)
 import ./[test_completion, test_head, test_introspect, test_settings, test_structure]
 import
   ./activity/activities/[
-    test_activityframes, test_calendarframe, test_command, test_criteria, test_delete,
-    test_landmarkrides, test_mapfeatures, test_mapframes, test_plotframes, test_ranges,
-    test_table,
+    test_activityframes, test_cadence, test_calendarframe, test_command, test_criteria,
+    test_delete, test_landmarkrides, test_mapfeatures, test_mapframes, test_plotframes,
+    test_ranges, test_table,
   ]
 import ./activity/activities/test_completion as sportCompletion
 import
   ./activity/altitude/
     [test_blend, test_ensure, test_fill, test_profile, test_stored, test_terraintiles]
-import ./activity/channels/[test_cadence, test_step]
 import
   ./activity/climbs/[
     test_attempts, test_calendarframe, test_chosen, test_command, test_criterion,
@@ -106,13 +105,15 @@ import
   ./spine/importer/[
     test_active, test_batch, test_clean, test_count, test_display, test_events,
     test_extract, test_importer, test_logsink, test_params, test_paths, test_pool,
-    test_route, test_seen, test_series, test_stretch, test_visits, test_walk, test_work,
+    test_route, test_seen, test_stretch, test_visits, test_walk, test_work,
   ]
 import ./spine/importer/test_after as importerAfter
 import ./spine/importer/test_command as importCommandTests
 import ./spine/importer/test_describe as importerDescribe
 import ./spine/importer/test_fuzz as importerFuzz
 import ./spine/selection/[test_imported, test_selection]
+import ./spine/series/test_arrays
+import ./spine/series/test_step as seriesStep
 import ./spine/user/[test_command, test_params, test_session, test_users, test_zones]
 import ./spine/user/test_completion as userCompletion
 import ./support/timing

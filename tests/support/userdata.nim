@@ -53,4 +53,4 @@ proc addUser*(path, name: string) =
   c.execute("insert or ignore into user(name) values (:name)", name = name)
   c.close()
 
-const tables* = ["file", "activity", "track", "seen_file", "activity_selection"]
+const tables* = ["file", "activity", "series", "seen_file", "activity_selection"]

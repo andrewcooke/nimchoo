@@ -10,8 +10,9 @@ import ../../../core/[errors, extension, ids, line, markup]
 import ../../library/ui/units
 import ../../resource/bundle/unpack
 import ../../resource/db/statement
-import ../../spine/importer/[coord, track]
+import ../../spine/importer/coord
 import ../../spine/selection/selection
+import ../../spine/series/stored as series
 import ../../spine/user/session
 import ../activities/mapfeatures as activityFeatures
 import ../activities/mapframes as activityFrames
@@ -174,7 +175,7 @@ proc makeEfforts(st: Session): FrameData {.raises: [StoreError].} =
 const
   climbTables = @[
     "activity", "climb", "climbs_done", "effort", "segment", "activity_selection",
-    "track",
+    "series",
   ] ## what the three frames of the activities read (they work nothing out)
   chosenTables = @["climb", "climb_selection", "segment"]
     ## what the climbs subject's climbs and gates read
