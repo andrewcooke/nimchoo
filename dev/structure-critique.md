@@ -184,8 +184,12 @@ reader most when:
 
      No text on that path names its next step, so it can only be followed with grep.
    * `nch packages --points` says which package contributes, not which file or proc.
-   * 23 exported proc-typed fields hold the code, and some of the records they sit in have 8 to 12 fields
-     (`PlotFrame`, `MapFrame`, `View`).
+   * The points carry about 18 kinds of procedure, across 14 points.  Most are named types (`MakePlot`,
+     `MakeActivityPlot`, `MakeFrame`, `MakeCalendar`, `ReadSection`, `Prepare`, `PickList`, `DescribeKind`); a few are
+     fields written inline (`ImportStep.write`, `AfterImport.run`, those of `names/rides` and `user/has`).  Some of
+     the records they sit in have 8 to 12 fields (`PlotFrame`, `MapFrame`).  (First written here as "23 exported
+     proc-typed fields": that count mixed in downloads, editing, the web view and keys, and left out the named types;
+     corrected 2026-12-06, `dev/redesign-critique.md` point 1.)
    * The summary passes `Extensions` into a section, which reads a point of its own, so `summary` → `segments` →
      `segments/kinds` → `climbs` is three hops to know what one line of the summary says.
 
