@@ -1,6 +1,7 @@
 # Splitting packages along their kinds (a proposal, 2026-12-06)
 
-A proposal, for a critical review before anything is decided.  The plan (`plan.md`) is on hold until this is settled.
+A proposal, for a critical review before anything was decided.  The review is at the end; what was taken from both is in
+the revised plan (`plan.md`, 2026-12-06).
 Facts are from the code on 2026-12-06: `nch packages`, `nch packages --points`, `nch db`, each `package.nim`, and what each
 package imports from the others.
 
