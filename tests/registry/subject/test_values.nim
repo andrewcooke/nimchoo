@@ -51,6 +51,9 @@ suite "values: each quantity written and read one way":
       total(quDistance, 102650.0) == "102.7km"
     check cell(quHeight, 1234.4) == "1,234" and total(quHeight, 1234.4) == "1,234m"
     check cell(quDuration, 5400.0) == "1h30m" and total(quDuration, 5400.0) == "1h30m"
+    check cell(quDuration, 6650.0) == "1h51m" # (to the minute from an hour)
+    check cell(quExactDuration, 6650.0) == "1h50m50s" and
+      total(quExactDuration, 6650.0) == "1h50m50s" # (a climb's time: to the second)
     check cell(quGradient, 5.55) == "5.5" or cell(quGradient, 5.55) == "5.6"
     check total(quGradient, 5.0) == "5.0%"
     check cell(quCount, 12.0) == "12" and total(quCount, 1200.0) == "1,200"
@@ -58,12 +61,15 @@ suite "values: each quantity written and read one way":
     check endParser(quDistance)("5km") == some(5000.0)
     check endParser(quHeight)("500m") == some(500.0)
     check endParser(quDuration)("1h30m") == some(5400.0)
+    check endParser(quExactDuration)("1h50m50s") == some(6650.0)
     check endParser(quGradient)("5.5") == some(5.5)
     check endParser(quCount)("3") == some(3.0)
     check endParser(quCount)("3km").isNone and endParser(quDistance)("3").isNone
   test "a bare number is given a unit after asking, where the quantity has one":
     check fill(quDistance).get.unit == "km" and fill(quHeight).get.unit == "m"
     check fill(quDuration).get.unit == "h"
+    check fill(quExactDuration).get.unit == "m"
+      # (a climb's time: minutes, not hours nor seconds)
     check fill(quGradient).isNone and fill(quCount).isNone
 
 suite "values: what a subject's command makes of them":

@@ -78,7 +78,7 @@ func climbTimeValue(): Value =
   Value(
     subject: "activities",
     name: "climb-time",
-    quantity: quDuration,
+    quantity: quExactDuration,
     descending: false,
     help: ~"the time up a climb, gate to gate",
     first: ~"the fastest up the climb first: `climb-time:CLIMB`",

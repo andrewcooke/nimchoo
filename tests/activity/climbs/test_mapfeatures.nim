@@ -59,7 +59,7 @@ suite "climbs features":
           name: "Cerro",
           startT: 1535371200.4,
           finishT: 1535371260.6,
-          elapsedS: 60.2,
+          elapsedS: 3650.2,
           startM: 1253.4,
           points: @[(-70.1, -33.2), (-70.2, -33.3), (-70.3, -33.4)],
         )
@@ -70,5 +70,5 @@ suite "climbs features":
       p["id"].getInt == 7
     check p["start"].getStr == "2018-08-27T12:00:00Z" and
       p["finish"].getStr == "2018-08-27T12:01:01Z"
-    check p["elapsed"].getStr == "1m00s" and p["started"].getStr == "1.3km"
+    check p["elapsed"].getStr == "1h00m50s" and p["started"].getStr == "1.3km"
     check j["geometry"]["coordinates"].len == 3

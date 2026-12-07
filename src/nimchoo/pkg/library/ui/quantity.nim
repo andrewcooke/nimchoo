@@ -12,6 +12,9 @@ type Quantity* = enum
   ## What kind of figure: each kept in its own unit (`ranges.NumRange`), written as the rules of `ui` say.
   quDistance ## metres, written in km
   quDuration ## seconds, written as an interval (`4h41m`)
+  quExactDuration
+    ## seconds, written to the second at every size (`1h50m50s`): a time compared with others (a climb's), where two
+    ## that differ by seconds must not look the same (`interval.exactInterval`)
   quHeight ## metres, written in m
   quGradient ## per cent
   quCount ## a number of things
@@ -26,7 +29,7 @@ func heading*(q: Quantity, name: string): string =
     name & "/m"
   of quGradient:
     name & "/%"
-  of quDuration, quCount:
+  of quDuration, quExactDuration, quCount:
     name
 
 func cell*(q: Quantity, x: float): string =
@@ -36,6 +39,8 @@ func cell*(q: Quantity, x: float): string =
     kmNumber(x)
   of quDuration:
     interval(x)
+  of quExactDuration:
+    exactInterval(x)
   of quHeight, quCount:
     count(int64(round(x)))
   of quGradient:
@@ -48,6 +53,8 @@ func total*(q: Quantity, x: float): string =
     km(x)
   of quDuration:
     interval(x)
+  of quExactDuration:
+    exactInterval(x)
   of quHeight:
     count(int64(round(x))) & "m"
   of quGradient:
@@ -59,7 +66,7 @@ func endParser*(q: Quantity): EndParser =
   ## How an end of a range of the figure is read: with its unit (`40km`, `2h30m`, `500m`), or a plain number.
   case q
   of quDistance, quHeight: metresEnd
-  of quDuration: secondsEnd
+  of quDuration, quExactDuration: secondsEnd
   of quGradient, quCount: numberEnd
 
 func distanceFill(v, unit: string): Option[string] =
@@ -82,6 +89,8 @@ func fill*(q: Quantity): Option[Fill] =
     some(Fill(unit: "m", add: distanceFill))
   of quDuration:
     some(Fill(unit: "h", add: timeFill))
+  of quExactDuration:
+    some(Fill(unit: "m", add: timeFill)) # (a time to the second is short: a climb's)
   of quGradient, quCount:
     none(Fill)
 
@@ -92,6 +101,8 @@ func forms*(q: Quantity): string =
     "40km- (40 or more), 10km-50km, -5km (up to 5), 500m-, 42km~2km (40 to 44)"
   of quDuration:
     "1h- (an hour or more), 30m-2h, -45m (up to 45 minutes), 2h~15m"
+  of quExactDuration:
+    "20m- (20 minutes or more), 15m-25m, -1h30m (up to an hour and a half), 1h40m~2m"
   of quHeight:
     "1000m- (1000 or more), 200m-500m, -100m (up to 100), 1km~100m"
   of quGradient:
@@ -103,6 +114,6 @@ func units*(q: Quantity): string =
   ## What the units of a range are, said after its forms ("" for none).
   case q
   of quDistance, quHeight: "units km and m"
-  of quDuration: "units d h m s, as printed"
+  of quDuration, quExactDuration: "units d h m s, as printed"
   of quGradient: "in per cent, no unit"
   of quCount: "a number, no unit"
