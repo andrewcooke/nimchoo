@@ -9,14 +9,15 @@ import std/strformat
 import ../../../core/[errors, ids, line]
 import ../../library/ui/[units, vocabulary]
 import ../../spine/importer/after
+import ../../spine/upkeep/step
 import ../../spine/user/session
 import ./[attempts, chosen, naming, report, work]
 
 {.push raises: [].}
 
 proc workOutClimbs(
-    st: Session, ids: seq[ActivityId], ctx: AfterContext
-): seq[ImportReport] {.raises: [StoreError, DownloadError].} =
+    st: Session, ids: seq[ActivityId], ctx: StepContext
+): seq[StepReport] {.raises: [StoreError, DownloadError].} =
   ## Find the climbs of every activity not yet looked at (not only `ids`: a re-import catches up too), the two lines of
   ## `nch climbs` following it (`climbingLines`), then name those that have no name yet, as `nch climbs` does (`nameClimbs`).
   let worked = ensureClimbs(
@@ -26,17 +27,17 @@ proc workOutClimbs(
   )
   if worked.activities > 0:
     ctx.show(climbingLines(worked.activities, worked.activities, worked), true)
-    result.add ImportReport(text: fmt"climbs for {workedText(worked)}")
+    result.add StepReport(text: fmt"climbs for {workedText(worked)}")
   if worked.waiting > 0:
     let rides = counted(worked.waiting, "activity", "activities")
-    result.add ImportReport(
+    result.add StepReport(
       text: fmt"the climbs of {rides} wait for the heights of the ground",
       style: styleName"warn",
     )
   # the climbs of the new activities are the climbs selection, as they are the activities' (none: it is empty)
   let chosen = climbsOfActivities(st, ids)
   st.replaceClimbSelection(chosen)
-  result.add ImportReport(
+  result.add StepReport(
     text:
       case chosen.len
       of 0:
@@ -50,7 +51,7 @@ proc workOutClimbs(
   let named = nameClimbs(ctx.g, st, "import", ctx.say)
   if named.named + named.nothing > 0:
     let climbs = counted(named.named + named.nothing, "climb", "climbs")
-    result.add ImportReport(
+    result.add StepReport(
       text:
         fmt"named {climbs}: {count(named.named)} with a name, {count(named.nothing)} with none near"
     )

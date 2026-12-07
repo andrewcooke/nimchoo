@@ -44,6 +44,7 @@
 ## * `themes <pkg/resource/themes/package.html>`_ - The themes in the cache, and which theme is in force.
 ## * `time <pkg/library/time/package.html>`_ - Instants as Unix seconds (`UnixTime`), as the database holds them.
 ## * `ui <pkg/library/ui/package.html>`_ - How the program looks: the rules of everything a person reads, and the helpers that keep them.
+## * `upkeep <pkg/spine/upkeep/package.html>`_ - Keeping what is worked out from the activities up to date, whoever changed them (`upkeep/tasks`).
 ## * `user <pkg/spine/user/package.html>`_ - The users, and which one a command works for.
 ## * `version <pkg/library/version/package.html>`_ - What `nch --version` says: the version in nimchoo.nimble and the git commit it was built from.
 ## * `warnings <pkg/library/warnings/package.html>`_ - Warnings: oddities in a file that do not stop us reading it.
@@ -94,6 +95,7 @@ import ./pkg/resource/web/package as pkgWeb
 import ./pkg/spine/importer/package as pkgImporter
 import ./pkg/spine/selection/package as pkgSelection
 import ./pkg/spine/series/package as pkgSeries
+import ./pkg/spine/upkeep/package as pkgUpkeep
 import ./pkg/spine/user/package as pkgUser
 import ./pkg/view/calendar/package as pkgCalendar
 import ./pkg/view/map/package as pkgMap
@@ -161,8 +163,8 @@ device's: neither gets it in the type of the ride's.
 * **The terrain** is AWS's Terrain Tiles (SRTM, voids filled; `terraintiles.nim`, the only file that knows the source),
   fetched a tile (one degree square, about 13 MB) at a time when a ride needs it and kept in the cache (`data/terrain/`).
 * **The table `terrain`** (owned here) holds the raw height of the ground under each position of a track, with the
-  positions' times (`stored.nim`), looked up once: after an import (`imported.nim`, the point `importer/after`), and for
-  any ride that still lacks them before the climbs are worked out (`ensure.nim`, `fill.nim`).  A ride whose tile cannot be had is left without, never a failure stored.
+  positions' times (`stored.nim`), looked up once, for every ride that lacks them, by the task `terrain` (`kept.nim`, the point `upkeep/tasks`: after an
+  import, and before the climbs are worked out; `ensure.nim`, `fill.nim`).  A ride whose tile cannot be had is left without, never a failure stored.
   The blend is done when the altitude is read, so σ can change without rewriting anything.
 * **What is done to the heights** (the GMTED2010 terms ask that modifications be described): they are interpolated
   bilinearly to each position, put on even steps of distance, smoothed by a Gaussian of σ = 100 m and added to the
@@ -170,8 +172,8 @@ device's: neither gets it in the type of the ride's.
 * **The plot of an activity** (`plotframe.nim`): the altitude, a frame of the subject `activity` (`plot/frames`), with
   the device's and the terrain's faint beside it.
 * **The ascent** (`ascent.nim`): the height a ride climbed, from its altitude smoothed by 10 m more, stored in the table
-  `ride_ascent` after an import (for every ride with terrain heights and no ascent: so a change of method, a fragment
-  that empties the table, is caught up by the next import), and offered as the SQL function `ascent_m(activity_id)`
+  `ride_ascent` by the task `ascent` (for every ride with terrain heights and no ascent: so a change of method, a
+  fragment that empties the table, is caught up by the next run), and offered as the SQL function `ascent_m(activity_id)`
   (`db/functions`: the stored figure, else worked out) and the value `ascent` of the activities (`--ascent 1000m-`,
   `--sort ascent`).""",
       path: "src/nimchoo/pkg/activity/altitude/",
@@ -940,6 +942,24 @@ the distance are the device's (from a wheel, or its own from GPS), not worked ou
 dev/plot-activity.md says why.  A reading is added in `readings` and in a format's reader (`fit/readings.nim`); no
 fragment is needed.""",
       path: "src/nimchoo/pkg/spine/series/",
+      kind: pgkSpine,
+    ),
+    Registered(
+      name: "upkeep",
+      package: pkgUpkeep.package,
+      summary:
+        "Keeping what is worked out from the activities up to date, whoever changed them (`upkeep/tasks`).",
+      doc:
+        """Keeping what is worked out from the activities up to date, whoever changed them (`upkeep/tasks`).
+
+* **The point** (`upkeep.nim`): a package that keeps something worked out from the activities (the terrain heights,
+  the ascent) contributes a task that brings it up to date, named, with the tasks it needs first.  What changes the
+  activities runs them all (`nch import`, before `importer/after`); a command that reads what a task keeps asks for that
+  one first (`nch climbs`: `terrain`), so that what could not be done at the change (a tile that could not be had) is
+  done when it is wanted.  A task with nothing to do finds that out with a count, and does nothing.
+* **A step** (`step.nim`): how a piece of work that follows a command is run and seen (the lines that follow it on a
+  terminal, what it says on the screen and in the log, its failure), for these tasks and for `importer/after`.""",
+      path: "src/nimchoo/pkg/spine/upkeep/",
       kind: pgkSpine,
     ),
     Registered(

@@ -5,14 +5,15 @@ import std/strformat
 import ../../../core/[errors, ids]
 import ../../library/ui/vocabulary
 import ../importer/after
+import ../upkeep/step
 import ../user/session
 import ./selection
 
 {.push raises: [].}
 
 proc selectImported(
-    st: Session, ids: seq[ActivityId], ctx: AfterContext
-): seq[ImportReport] {.raises: [StoreError].} =
+    st: Session, ids: seq[ActivityId], ctx: StepContext
+): seq[StepReport] {.raises: [StoreError].} =
   if ids.len == 0:
     return # (an import that added nothing leaves the selection as it was)
   st.replaceSelection(ids)
@@ -21,7 +22,7 @@ proc selectImported(
       "the new activity"
     else:
       fmt"the {ids.len} new activities"
-  @[ImportReport(text: fmt"selected {what}", style: selectedStyle)]
+  @[StepReport(text: fmt"selected {what}", style: selectedStyle)]
 
 let selectNewActivities* =
   AfterImport(run: selectImported, failed: "the new activities could not be selected")

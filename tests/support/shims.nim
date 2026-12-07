@@ -13,6 +13,7 @@ import nimchoo/pkg/format/fit/model
 import
   nimchoo/pkg/spine/importer/[after, batch, events, importer, readers, sinks, steps]
 import nimchoo/pkg/spine/series/step
+import nimchoo/pkg/spine/upkeep/step as upkeepStep
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/tags/tag
 import ./[rides, styles]
@@ -74,9 +75,9 @@ proc noShow(lines: seq[Line], final: bool) {.raises: [].} =
 proc noSay(line: Line) {.raises: [].} =
   discard
 
-func quietContext*(g: Globals): AfterContext =
+func quietContext*(g: Globals): StepContext =
   ## A context with no display, for a contribution to `importer/after` run where there is none: the settings are `g`'s.
-  AfterContext(g: g, show: noShow, say: noSay)
+  StepContext(g: g, show: noShow, say: noSay)
 
 proc tagsOf*(st: Store, activity: ActivityId): seq[Tag] {.raises: [StoreError].} =
   ## The tags of the activity, as they were given, in order.

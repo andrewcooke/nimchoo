@@ -6,6 +6,7 @@ import std/options
 import ../../../core/[errors, ids, line, logfile, markup]
 import ../../library/ui/[style, units]
 import ../../spine/importer/[after, named]
+import ../../spine/upkeep/step
 import ../../spine/user/session
 import ./[naming, open]
 
@@ -17,8 +18,8 @@ func namingLines*(done, total: int): seq[Line] =
   @[~"<em naming {d}> / {t} activities"]
 
 proc nameImported(
-    st: Session, ids: seq[ActivityId], ctx: AfterContext
-): seq[ImportReport] {.raises: [StoreError, DownloadError].} =
+    st: Session, ids: seq[ActivityId], ctx: StepContext
+): seq[StepReport] {.raises: [StoreError, DownloadError].} =
   ## Name the activities that have none, the line of `namingLines` following it; say what was done.  The GPS errors go to
   ## the log.
   let todo = pending(st.store).len
@@ -28,7 +29,7 @@ proc nameImported(
   if names.isNone:
     let left = counted(todo, "activity", "activities")
     return @[
-      ImportReport(
+      StepReport(
         text:
           "no names yet for " & left & ": there is no cache directory to keep them in",
         style: styleName"warn",
@@ -50,7 +51,7 @@ proc nameImported(
         " for a place not made: positions too far apart (GPS errors)",
     )
   @[
-    ImportReport(
+    StepReport(
       text:
         "named " & counted(named.total, "activity", "activities") & ": " &
         named.detailText

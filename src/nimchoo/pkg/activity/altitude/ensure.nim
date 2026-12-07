@@ -1,7 +1,8 @@
 ## The way into the terrain heights for a command: `ensureTerrain(g, st, ...)` stores the heights of every activity that
 ## lacks them, fetching the tiles (`download/handle`: the cache, `--offline`, the downloads told in the log and on the
-## screen).  Called by the import (`imported.nim`) and by whatever works out from a ride's altitude (the climbs), before it
-## does, so that a command needs to know nothing of tiles or downloads.  What it says is made here too: the line that
+## screen).  Called by the task `terrain` (`kept.nim`, the point `upkeep/tasks`), which the import runs and whatever
+## works out from a ride's altitude asks for first (the climbs), so that a command needs to know nothing of tiles or
+## downloads.  What it says is made here too: the line that
 ## follows the work, and the warning for rides left without.
 
 import std/[options, strformat, strutils]

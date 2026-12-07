@@ -6,6 +6,7 @@ import nimchoo/core/[errors, extension, globals, ids, logfile]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/after
 import nimchoo/pkg/spine/importer/command as importCommand
+import nimchoo/pkg/spine/upkeep/step
 import nimchoo/pkg/spine/user/session
 import ../../support/[fitbuilder, testglobals]
 
@@ -25,13 +26,13 @@ proc tiny(startAt: int): string =
     result.add char(x)
 
 proc counting(
-    st: Session, ids: seq[ActivityId], ctx: AfterContext
-): seq[ImportReport] {.raises: [StoreError, DownloadError].} =
-  @[ImportReport(text: "called with " & $ids.len & " new")]
+    st: Session, ids: seq[ActivityId], ctx: StepContext
+): seq[StepReport] {.raises: [StoreError, DownloadError].} =
+  @[StepReport(text: "called with " & $ids.len & " new")]
 
 proc failing(
-    st: Session, ids: seq[ActivityId], ctx: AfterContext
-): seq[ImportReport] {.raises: [StoreError, DownloadError].} =
+    st: Session, ids: seq[ActivityId], ctx: StepContext
+): seq[StepReport] {.raises: [StoreError, DownloadError].} =
   raiseStore("it broke")
 
 proc withSteps(steps: varargs[AfterImport]): Extensions =

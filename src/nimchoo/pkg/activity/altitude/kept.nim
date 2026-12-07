@@ -1,21 +1,20 @@
-## What `altitude` does once an import has finished (the point `importer/after`): the terrain heights of every activity
-## that lacks them (not only the new ones: an import that could not fetch a tile is caught up by the next), then the ascent
+## What `altitude` keeps up to date (the point `upkeep/tasks`): `terrain`, the terrain heights of every activity that
+## lacks them (not only the new ones: what could not fetch a tile is caught up by the next run), and `ascent`, the ascent
 ## of every activity that has them and lacks it, so that the wait, and the downloads, are at the import and not at the
-## first command that wants a ride's altitude or searches by its ascent.  It comes before the steps of the packages that
-## use the altitude, which depend on this one.
+## first command that wants a ride's altitude or searches by its ascent.
 
 import std/options
-import ../../../core/[errors, ids, line, markup]
+import ../../../core/[errors, line, markup]
 import ../../library/ui/units
-import ../../spine/importer/after
+import ../../spine/upkeep/[step, upkeep]
 import ../../spine/user/session
 import ./[ascent, ensure]
 
 {.push raises: [].}
 
 proc storeTerrain(
-    st: Session, ids: seq[ActivityId], ctx: AfterContext
-): seq[ImportReport] {.raises: [StoreError, DownloadError].} =
+    st: Session, ctx: StepContext
+): seq[StepReport] {.raises: [StoreError, DownloadError].} =
   ## Store the heights of every activity that lacks them, the line of `fillingLines` following it; say what was done and,
   ## in the style of a warning, what is left for want of a tile.
   let e = ensureTerrain(
@@ -30,18 +29,19 @@ proc storeTerrain(
   if all > 0:
     ctx.show(fillingLines(all, all), true)
   if e.filled.rides > 0:
-    result.add ImportReport(
+    result.add StepReport(
       text: "terrain heights for " & counted(e.filled.rides, "activity", "activities")
     )
   let waiting = waitingText(e)
   if waiting.isSome:
-    result.add ImportReport(text: waiting.get, style: styleName"warn")
+    result.add StepReport(text: waiting.get, style: styleName"warn")
 
-let storeNewTerrain* = AfterImport(
+const terrainTask* = Upkeep(
+  name: "terrain",
   run: storeTerrain,
   failed:
-    "the terrain heights of the activities that lack them could not be stored (the next `nch import` tries again)",
-) ## after an import: the terrain heights of the activities that lack them
+    "the terrain heights of the activities that lack them could not be stored (tried again when wanted)",
+) ## the terrain heights of the activities that lack them
 
 func ascentLines(done, total: int): seq[Line] =
   ## The line that follows the work: "ascent 120 / 1,114 activities".
@@ -49,8 +49,8 @@ func ascentLines(done, total: int): seq[Line] =
   @[~"<em ascent {d}> / {t} activities"]
 
 proc storeAscents(
-    st: Session, ids: seq[ActivityId], ctx: AfterContext
-): seq[ImportReport] {.raises: [StoreError, DownloadError].} =
+    st: Session, ctx: StepContext
+): seq[StepReport] {.raises: [StoreError, DownloadError].} =
   ## Store the ascent of every activity that has terrain heights and lacks it, the line of `ascentLines` following it.
   let n = fillAscents(
     st.db,
@@ -59,10 +59,12 @@ proc storeAscents(
   )
   if n > 0:
     ctx.show(ascentLines(n, n), true)
-    result.add ImportReport(text: "ascent of " & counted(n, "activity", "activities"))
+    result.add StepReport(text: "ascent of " & counted(n, "activity", "activities"))
 
-let storeNewAscents* = AfterImport(
+const ascentTask* = Upkeep(
+  name: "ascent",
+  needs: @["terrain"],
   run: storeAscents,
   failed:
-    "the ascent of the activities that lack it could not be stored (the next `nch import` tries again)",
-) ## after an import: the ascent of the activities that have terrain heights and lack it
+    "the ascent of the activities that lack it could not be stored (tried again when wanted)",
+) ## the ascent of the activities that have terrain heights and lack it

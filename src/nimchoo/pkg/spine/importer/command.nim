@@ -1,12 +1,13 @@
-## `nch import`: put the activities of FIT files into the database.  When it is done the packages that asked (the point
-## `afterImportPoint`) do their part: `names` names the activities, `selection` makes the new ones the selection.  (The module is
+## `nch import`: put the activities of FIT files into the database.  When it is done what is kept is brought up to date
+## (`upkeep/tasks`), then the packages that asked (the point `afterImportPoint`) do their part: `names` names the activities, `selection` makes the new ones the selection.  (The module is
 ## not called `import` because that is a Nim keyword.)
 
 import std/[cpuinfo, options]
 import ../../../core/[errors, extension, globals, logfile]
 import ../../library/args/[args, usage]
-import ../../library/ui/[live, style, vocabulary]
+import ../../library/ui/[live, style]
 import ../../resource/db/[statement, store]
+import ../upkeep/[step, upkeep]
 import ../user/session
 import
   ./[after, batch, cmdname, display, events, logsink, params, readers, sinks, steps]
@@ -81,50 +82,20 @@ proc runImport(
   except StoreError as e:
     return failure(g, "nch import", e.msg)
   let summary = importPaths(st, targets, opts, sink)
-  # what the packages that asked do after an import, whether or not it brought new activities (the names, the selection,
-  # the terrain, the climbs); one that fails does not undo the import, but the run has failed
-  var afterFailed = false
+  # what is kept up to date (the terrain), then what the packages that asked do after an import, whether or not it brought
+  # new activities (the names, the climbs, the selection); one that fails does not undo the import, but the run has failed
+  var afterFailed = not bringUpToDate(g, st, commandName, opts.quiet)
   try:
     let ids = newActivities(st, before)
     for step in g.extensions.get(afterImportPoint):
-      # what follows the work of a step that takes a while: two live lines on a terminal, nothing otherwise.  The display is
-      # made when the first frame is wanted; if it is never drawn (a short run) nothing stays.
-      var live: Option[Live]
-      var drawn = false
-      let show = proc(lines: seq[Line], final: bool) {.closure, raises: [].} =
-        if opts.quiet or not canLive():
-          return
-        if live.isNone:
-          live = some(newTerminalLive(paintOf(g, osErr)))
-        if final:
-          if drawn:
-            live.get.keep(lines)
-          else:
-            live.get.finish()
-          live = none(Live)
-        elif live.get.due():
-          drawn = true
-          live.get.show(lines)
-      try:
-        let ctx = AfterContext(
-          g: g,
-          show: show,
-          say: proc(line: Line) {.closure, raises: [].} =
-            g.showAll(osErr, @[line]),
-        )
-        for said in step.run(st, ids, ctx):
-          g.log.log(lvInfo, commandName, leSaved, said.text)
-          if not opts.quiet:
-            g.done(~"<{said.style} {said.text}>")
-      except StoreError, DownloadError:
+      let run = step.run
+      let work = proc(
+          st: Session, ctx: StepContext
+      ): seq[StepReport] {.closure, raises: [StoreError, DownloadError].} =
+        run(st, ids, ctx)
+      let failed = step.failed & " (the activities are imported)"
+      if not runStep(g, st, commandName, opts.quiet, failed, work):
         afterFailed = true
-        if live.isSome:
-          live.get.finish() # (the display of a step that stopped)
-        discard failure(
-          g,
-          "nch import",
-          ~"{step.failed} (the activities are imported): {getCurrentExceptionMsg()}",
-        )
   except StoreError as e:
     afterFailed = true
     discard failure(g, "nch import", ~"the new activities could not be listed: {e.msg}")

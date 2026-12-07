@@ -51,7 +51,7 @@ const package* = Package(
   depends: @[
     "activities", "altitude", "args", "bundle", "calendar", "db", "fold", "geo",
     "importer", "lookup", "map", "names", "near", "profiling", "ride", "segments",
-    "selection", "series", "subject", "summary", "time", "ui", "user",
+    "selection", "series", "subject", "summary", "time", "ui", "upkeep", "user",
   ],
   fragments: @[
     fragment("001-schema.sql"),

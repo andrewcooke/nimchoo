@@ -123,6 +123,7 @@ import ./spine/importer/test_fuzz as importerFuzz
 import ./spine/selection/[test_imported, test_selection]
 import ./spine/series/test_arrays
 import ./spine/series/test_step as seriesStep
+import ./spine/upkeep/test_upkeep
 import ./spine/user/[test_command, test_params, test_session, test_users, test_zones]
 import ./spine/user/test_completion as userCompletion
 import ./support/timing

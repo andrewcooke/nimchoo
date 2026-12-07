@@ -3,6 +3,7 @@
 import std/[algorithm, options, os, sequtils, strutils, unittest]
 import nimchoo/core/[errors, extension, globals, line, manifest, registry]
 import nimchoo/pkg/spine/importer/steps
+import nimchoo/pkg/spine/upkeep/upkeep
 import nimchoo/registry as generated
 import ../../tools/genregistry
 import ../support/sources
@@ -312,22 +313,23 @@ suite "extension points":
         ]
       )
 
-  test "the real registry defines sixteen points, and every contribution is to one of them":
+  test "the real registry defines seventeen points, and every contribution is to one of them":
     check generated.points.mapIt(it.point.name).sorted ==
       @[
         "activities/criteria", "calendar/days", "calendar/frames", "calendar/shades",
         "db/functions", "importer/after", "importer/steps", "map/frames", "names/rides",
         "plot/frames", "segments/kinds", "subject/subjects", "subject/values",
-        "summary/sections", "user/has", "web/pages",
+        "summary/sections", "upkeep/tasks", "user/has", "web/pages",
       ]
     for name in generated.extensions.points:
       check name in generated.points.mapIt(it.point.name)
       for c in generated.extensions.contributions(name):
         check c.source.len > 0
-    # the heights of the ground are stored before the climbs are worked out from them (climbs depends on altitude)
-    let after = generated.extensions.contributions("importer/after").mapIt(it.source)
-    check "selection" in after
-    check after.find("altitude") in 0 ..< after.find("climbs")
+    check "selection" in
+      generated.extensions.contributions("importer/after").mapIt(it.source)
+    # the heights of the ground are kept, and stored before the ascent is worked out from them
+    check generated.extensions.get(upkeepPoint).mapIt(it.name)[0 .. 1] ==
+      @["terrain", "ascent"]
 
   test "the real registry gives the importer its steps: the readings and the tags":
     let steps = generated.extensions.get(importStepPoint)

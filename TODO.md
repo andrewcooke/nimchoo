@@ -29,7 +29,8 @@ plan's (step 1 is done).
    options, `--sort` keys, the efforts' column and total); and `ascent`, from `altitude`, an SQL function of its own
    (`db/functions`), measured, and stored after an import (`ride_ascent`).)  (`climb-time`, a value of one climb, done 2026-12-07: `--climb-time CLIMB RANGE`, `--sort climb-time:CLIMB`;
    `climb-rank` waits until it is used.)  In the note's order, what is left: the point that brings stored work up to date
-   (replacing `prepare` and the `ensure*` calls; `importer/after` shrunk to the selections; a changed landmark renames
+   (begun: `upkeep/tasks`, terrain and ascent; next the climbs and their names, then landmarks' renaming, the impulses,
+   and `importer/after` shrunk, the five steps of dev/values.md; replacing `prepare` and the `ensure*` calls; `importer/after` shrunk to the selections; a changed landmark renames
    the rides through its circle by itself, so `--rename` goes from `landmarks` and `activities`: ride names are always
    the program's, the author, 2026-12-06); 3c the sections `impulse`
    and `zones` (`ff`), then `users --edit --sections NAME...` and `--clear-sections`; 3d the statistics (B), as values,

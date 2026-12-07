@@ -17,7 +17,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[contribute(afterImportPoint, selectNewActivities)]
 
 const package* = Package(
-  depends: @["db", "importer", "ui", "user"],
+  depends: @["db", "importer", "ui", "upkeep", "user"],
   fragments: @[
     fragment("001-schema.sql"), # selection
     fragment("002-order.sql"), # activity_selection_order

@@ -88,9 +88,12 @@ The work that is stored today is brought up to date in three ways, each written 
 (`importer/after`: `altitude`'s terrain, `names`, `climbs`), by the command itself (`nch climbs` calls `ensureClimbs`),
 and by a hook a view calls before drawing (`prepare`: `ff`'s `ensureFirst`, `ensureSelected`).
 
-**One extension point for it** (in the spine, beside `importer/after`, so that what contributes can; its name is to be
-chosen).  A contribution says its name (`climbs`, `impulses`, `terrain`, `names`), how much is missing (an SQL count:
-rides not looked at, impulses lacking) and how to work it out, with progress.  It is called:
+**One extension point for it**: `upkeep/tasks`, of the spine package `upkeep` (begun 2026-12-07: `altitude`'s
+`terrain` and `ascent` are its first tasks; `nch climbs` asks it for `terrain`).  A contribution says its name (`climbs`, `impulses`, `terrain`, `names`), the tasks it needs first, and how to work
+it out, with progress (a task with nothing to do finds that out with an SQL count of what is missing: rides not looked
+at, impulses lacking, and does nothing; a separate count was not needed so far).  A change deletes or nulls what it
+invalidates, which so becomes missing; the import runs every task, and a command that reads runs those it needs, so
+that what a change could not do (a tile not had) is done when wanted.  It is called:
 
 * after every import, every contribution, in dependency order (as `importer/after` is now);
 * by a command before it reads, only those it needs: a value's declaration says what it needs (`climb-time` needs
@@ -149,7 +152,11 @@ as points are checked by name.
 3. **The try-out of values of one item**: `climb-time`, done 2026-12-07 (above); `climb-rank` waits for it to be
    used.
 4. **The point that brings stored work up to date**, replacing `prepare` and the `ensure*` calls, `importer/after`
-   shrunk.
+   shrunk.  In five steps: (1) the point, `upkeep/tasks`, with terrain and ascent, done 2026-12-07; (2) the climbs and
+   their names, `nch climbs` and `climb-time` declaring that they need `climbs`; (3) a changed landmark nulls the names
+   of the rides through its circle, the point names them, `--rename` goes; (4) the impulses, and the views' `prepare`
+   hooks go; (5) `importer/after` the two selection steps only, and an import that adds nothing leaves both selections
+   alone.
 5. **3c**: the `impulse` and `zones` sections (`ff`), then `users --edit --sections NAME...` and `--clear-sections`.
 6. **3d**: the statistics (summary.md B), as values.
 7. **3e**: best times over fixed distances, cached values of one item (the distance), with their ranks.

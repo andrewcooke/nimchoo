@@ -10,8 +10,8 @@
 ## * **The terrain** is AWS's Terrain Tiles (SRTM, voids filled; `terraintiles.nim`, the only file that knows the source),
 ##   fetched a tile (one degree square, about 13 MB) at a time when a ride needs it and kept in the cache (`data/terrain/`).
 ## * **The table `terrain`** (owned here) holds the raw height of the ground under each position of a track, with the
-##   positions' times (`stored.nim`), looked up once: after an import (`imported.nim`, the point `importer/after`), and for
-##   any ride that still lacks them before the climbs are worked out (`ensure.nim`, `fill.nim`).  A ride whose tile cannot be had is left without, never a failure stored.
+##   positions' times (`stored.nim`), looked up once, for every ride that lacks them, by the task `terrain` (`kept.nim`, the point `upkeep/tasks`: after an
+##   import, and before the climbs are worked out; `ensure.nim`, `fill.nim`).  A ride whose tile cannot be had is left without, never a failure stored.
 ##   The blend is done when the altitude is read, so σ can change without rewriting anything.
 ## * **What is done to the heights** (the GMTED2010 terms ask that modifications be described): they are interpolated
 ##   bilinearly to each position, put on even steps of distance, smoothed by a Gaussian of σ = 100 m and added to the
@@ -19,25 +19,23 @@
 ## * **The plot of an activity** (`plotframe.nim`): the altitude, a frame of the subject `activity` (`plot/frames`), with
 ##   the device's and the terrain's faint beside it.
 ## * **The ascent** (`ascent.nim`): the height a ride climbed, from its altitude smoothed by 10 m more, stored in the table
-##   `ride_ascent` after an import (for every ride with terrain heights and no ascent: so a change of method, a fragment
-##   that empties the table, is caught up by the next import), and offered as the SQL function `ascent_m(activity_id)`
+##   `ride_ascent` by the task `ascent` (for every ride with terrain heights and no ascent: so a change of method, a
+##   fragment that empties the table, is caught up by the next run), and offered as the SQL function `ascent_m(activity_id)`
 ##   (`db/functions`: the stored figure, else worked out) and the value `ascent` of the activities (`--ascent 1000m-`,
 ##   `--sort ascent`).
 
 import ../../../core/[extension, manifest]
-import ../../spine/importer/after
-import ./[ascent, imported, plotframe]
+import ../../spine/upkeep/upkeep
+import ./[ascent, kept, plotframe]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[
-    contribute(afterImportPoint, storeNewTerrain),
-    contribute(afterImportPoint, storeNewAscents),
-  ] & plotframe.contributions() & ascent.contributions()
+  @[contribute(upkeepPoint, terrainTask), contribute(upkeepPoint, ascentTask)] &
+    plotframe.contributions() & ascent.contributions()
 
 const package* = Package(
   depends: @[
     "bytes", "db", "download", "geo", "importer", "plot", "readings", "ride", "series",
-    "subject", "time", "ui", "user", "zip",
+    "subject", "time", "ui", "upkeep", "user", "zip",
   ],
   fragments: @[
     fragment("001-schema.sql"),
