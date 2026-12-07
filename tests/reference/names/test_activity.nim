@@ -131,7 +131,7 @@ suite "names: an activity's name, from a route":
     let w = world("landmark")
     defer:
       w.st.close()
-    addLandmark(w.st, "Mi destino", barnechea[0], barnechea[1], 1500.0)
+    addLandmark(w.st, @[], "Mi destino", barnechea[0], barnechea[1], 1500.0)
     let r = path([home, barnechea, home])
     let got = nameActivity(w.names, [(r.lons, r.lats)])
     check got.name == "Mi destino and back" and got.start == "Santiago"
@@ -139,7 +139,7 @@ suite "names: an activity's name, from a route":
     let w = world("loop landmark")
     defer:
       w.st.close()
-    addLandmark(w.st, "Mi cuesta", -70.40, -33.40, 1000.0)
+    addLandmark(w.st, @[], "Mi cuesta", -70.40, -33.40, 1000.0)
     let r = path([home, (-70.40, -33.46), (-70.40, -33.35), (-70.65, -33.35), home])
     check nameActivity(w.names, [(r.lons, r.lats)]).name == "loop via Mi cuesta"
   test "offline with nothing loaded: an OfflineError, nothing is fetched, nothing half-named":

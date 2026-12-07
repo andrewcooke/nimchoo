@@ -22,7 +22,8 @@
 ## times of each ride's efforts on it.  Offers the frames `climbs`, `gates` and `efforts` of the activities to the map (`mapframes.nim`).
 ## Keeps the climbs and their names up to date (`kept.nim`, the tasks `climbs` and `climb-names` of `upkeep/tasks`: an
 ## import runs them, and `nch climbs` and the value `climb-time` ask for them first).  Contributes to `importer/after`
-## (`imported.nim`): the climbs of the new activities are the climbs selection.
+## (`imported.nim`): the climbs of the new activities are the climbs selection; and to `names/landmarks`: a landmark made or
+## deleted forgets the names of the climbs that top out in it.
 ##
 ## **The climbs are a subject** (`subject.nim`, display step 6): each user has a climbs selection (`climb_selection`,
 ## `chosen.nim`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
@@ -33,6 +34,7 @@
 import ../../../core/[extension, manifest]
 import ../../spine/importer/after
 import ../../spine/upkeep/upkeep
+import ../../reference/names/changes
 import ../activities/criterion
 import
   ./[
@@ -45,6 +47,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     contribute(activityCriterionPoint, climbCriterion),
     contribute(upkeepPoint, climbsTask),
     contribute(upkeepPoint, climbNamesTask),
+    contribute(landmarkChangePoint, climbNamesChange),
     contribute(afterImportPoint, selectNewClimbs),
     subject.contribution(),
     segmentkind.contribution(),

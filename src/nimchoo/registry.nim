@@ -207,7 +207,8 @@ activities --climb-time farellones₂ -1h50m`, `--sort climb-time:farellones₂`
 times of each ride's efforts on it.  Offers the frames `climbs`, `gates` and `efforts` of the activities to the map (`mapframes.nim`).
 Keeps the climbs and their names up to date (`kept.nim`, the tasks `climbs` and `climb-names` of `upkeep/tasks`: an
 import runs them, and `nch climbs` and the value `climb-time` ask for them first).  Contributes to `importer/after`
-(`imported.nim`): the climbs of the new activities are the climbs selection.
+(`imported.nim`): the climbs of the new activities are the climbs selection; and to `names/landmarks`: a landmark made or
+deleted forgets the names of the climbs that top out in it.
 
 **The climbs are a subject** (`subject.nim`, display step 6): each user has a climbs selection (`climb_selection`,
 `chosen.nim`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
@@ -702,7 +703,8 @@ name: a ride that turns round inside a landmark's circle is "<landmark> and back
 it.  Suggestions are found from the features and the rides.  `return`, given for a position (`--near return`, `--add
 NAME --at return`), is where the user's one selected ride turned round: it needs the activities, which are above this
 package, so it defines the point `names/rides` (`rides.nim`), which `activities` contributes.  A landmark made or deleted
-takes the names of the rides through its circle with it (every user's), and they are named again straight away.
+takes the names made from what is in its circle with it (every user's), and they are made again straight away: the
+point `names/landmarks` (`changes.nim`), to which this package gives the rides' and `climbs` the climbs'.
 
 **The names of the rides are the program's**: the task `ride-names` (`kept.nim`, the point `upkeep/tasks`) names every
 activity that has none (`naming.nim`), run by an import and by `nch landmarks` when a landmark changes; the importer

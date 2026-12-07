@@ -1,12 +1,12 @@
 ## The landmarks: places the author has named, each a position and a radius (see 001-schema.sql).  Pure database
 ## code, used by the naming (a landmark comes before every other name) and by `nch landmarks`.  A landmark made or
-## deleted takes the names of the rides through its circle with it (every user's: the landmarks are shared), so that the
-## task `ride-names` (`kept.nim`) names them again from the landmarks as they are.
+## deleted takes the names made from what is in its circle with it (`changes.nim`), so that they are made again from the
+## landmarks as they are.
 
 import std/[options, strformat, unicode]
-import ../../../core/[errors, ids]
-import ../../resource/db/[sqltext, statement, store]
-import ../../spine/importer/[named, passes]
+import ../../../core/errors
+import ../../resource/db/[statement, store]
+import ./changes
 
 {.push raises: [].}
 
@@ -56,21 +56,11 @@ func problem(name: string, lon, lat, radiusM: float): Option[string] =
   if result.isNone and (lon < -180.0 or lon > 180.0 or lat < -90.0 or lat > 90.0):
     result = some("a position is from -90 to 90 north and -180 to 180 east")
 
-proc forgetNamesThrough(st: Store, lon, lat, radiusM: float) {.raises: [StoreError].} =
-  ## The rides whose route passes through the circle lose their names (null: not named yet).
-  forgetNames(
-    st,
-    st.db.query(
-      ActivityId,
-      sqlOf("select a.id from activity a where ") &
-        routePassesSql("a.id", "circle", lat, lon, radiusM),
-    ),
-  )
-
 proc addLandmark*(
-    st: Store, name: string, lon, lat, radiusM: float
+    st: Store, changes: seq[LandmarkChange], name: string, lon, lat, radiusM: float
 ) {.raises: [StoreError].} =
-  ## Make a landmark; the name must not be used already (without regard to case or accents).
+  ## Make a landmark; the name must not be used already (without regard to case or accents).  The names made from what
+  ## is in its circle are forgotten (`changes`: the point `names/landmarks`).
   let why = problem(name, lon, lat, radiusM)
   if why.isSome:
     raiseStore(why.get)
@@ -87,7 +77,7 @@ proc addLandmark*(
     lat = lat,
     radiusM = radiusM,
   )
-  forgetNamesThrough(st, lon, lat, radiusM)
+  changes.forgetThrough(st, lon, lat, radiusM)
 
 proc findLandmark*(st: Store, name: string): Option[Landmark] {.raises: [StoreError].} =
   ## The landmark called `name`, without regard to case or accents.
@@ -97,10 +87,12 @@ proc findLandmark*(st: Store, name: string): Option[Landmark] {.raises: [StoreEr
     name = name.strip,
   )
 
-proc deleteLandmark*(st: Store, l: Landmark) {.raises: [StoreError].} =
-  ## Delete the landmark.
+proc deleteLandmark*(
+    st: Store, changes: seq[LandmarkChange], l: Landmark
+) {.raises: [StoreError].} =
+  ## Delete the landmark; the names made from what is in its circle are forgotten (as `addLandmark`).
   st.db.execute("delete from landmark where id = :id", id = l.id)
-  forgetNamesThrough(st, l.lon, l.lat, l.radiusM)
+  changes.forgetThrough(st, l.lon, l.lat, l.radiusM)
 
 proc landmarkAt*(
     st: Store, lon, lat: float

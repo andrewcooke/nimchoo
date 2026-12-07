@@ -3,13 +3,17 @@
 ## `climbs`).  Two tasks, as two steps of `nch climbs`: a climb that is not named cannot be asked for by name, and naming
 ## needs the names of places, which may wait for a download when the climbs need not.  An import runs both, so that the
 ## wait is there and not at the first `nch climbs` or `nch map` after it; what reads the climbs asks for them first (it is
-## idempotent: a second pass looks at nothing).
+## idempotent: a second pass looks at nothing).  A landmark made or deleted forgets the names of the climbs that top out
+## in it (`climbNamesChange`, to `names/landmarks`), and `climb-names` makes them again.
 
 import std/strformat
 import ../../../core/[errors, line]
 import ../../library/ui/units
+import ../../resource/db/[statement, store]
 import ../../spine/upkeep/[step, upkeep]
 import ../../spine/user/session
+import ../../reference/names/changes
+import ../segments/edit
 import ./[naming, report, work]
 
 {.push raises: [].}
@@ -58,3 +62,23 @@ const climbNamesTask* = Upkeep(
   run: nameTheClimbs,
   failed: "the climbs that have no name could not be named",
 ) ## the names of the climbs that have none
+
+proc forgetClimbNames(
+    st: Store, lon, lat, radiusM: float
+) {.nimcall, raises: [StoreError].} =
+  ## The climbs whose top is in the circle lose the names the program found (a landmark holding the top names the climb:
+  ## `names/climb.nim`, by the same distance); a name given by hand stays.
+  forgetFoundNames(
+    st,
+    st.db.query(
+      int64,
+      """select s.id from segment s join climb c on c.segment_id = s.id
+        where haversine_m(:lon, :lat, ST_X(EndPoint(s.route)), ST_Y(EndPoint(s.route))) <= :radiusM""",
+      lon = lon,
+      lat = lat,
+      radiusM = radiusM,
+    ),
+  )
+
+const climbNamesChange* = LandmarkChange(forget: forgetClimbNames, task: "climb-names")
+  ## a landmark made or deleted: the names of the climbs that top out in it

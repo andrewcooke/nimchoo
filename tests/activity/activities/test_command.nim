@@ -534,7 +534,7 @@ suite "list: the command":
   test "--from a place by its name: a landmark, or a place the names were loaded for; one that is not there is an error":
     let db = world("nearplace", true)
     let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
-    addLandmark(s, "Alfama", -9.13, 38.73, 500.0)
+    addLandmark(s, @[], "Alfama", -9.13, 38.73, 500.0)
     s.close()
     discard save(db, "--from", "alfama", "--radius", "5km")
     check chosen(db) == @["lisbon1"] # (as --from 38.73,-9.13 --radius 5)

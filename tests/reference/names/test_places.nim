@@ -51,7 +51,7 @@ suite "names: a place by its name":
     defer:
       s.close()
     s.feature(1, "Home", "P", "PPL", -71.0, -34.0, 1000)
-    addLandmark(s, "home", -70.61, -33.43, 500.0)
+    addLandmark(s, @[], "home", -70.61, -33.43, 500.0)
     let found = placesMatching(s, "Home", mWhole)
     check found.len == 2 and found[0].what == "your landmark" and found[0].lat == -33.43
 

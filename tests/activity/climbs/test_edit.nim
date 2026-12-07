@@ -3,7 +3,7 @@ import db_connector/db_sqlite
 import nimchoo/core/[errors, globals]
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/climbs/[byname, command, report, work]
+import nimchoo/pkg/activity/climbs/[byname, command, kept, report, work]
 import nimchoo/pkg/activity/segments/[edit, ordinal]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[climbrows, rooms, styles, testglobals]
@@ -132,6 +132,35 @@ suite "nch climbs: names, and the list of all":
     check climbs(db, "--edit", "unnamed", "--rename", "Mine") == exitOk
     check q(db, "select count(*) from segment where name is null", int) == 0
       # (nothing left for the program)
+
+suite "climbs and the landmarks":
+  test "a landmark changed forgets the names found of the climbs that top out in it, not those given by hand, nor others":
+    let db = fresh("landmark", [("Cuesta", 100.0), ("Cuesta", 90.0), ("Mine", 80.0)])
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
+    defer:
+      s.close()
+    rename(s, 3, "Mine")
+    climbNamesChange.forget(s, -70.01, -33.0, 500.0) # (the top of every climb)
+    check s.db.scalar(int, "select count(*) from segment where name is null") == 2
+    check s.db.scalar(string, "select name from segment where id = 3") == "Mine"
+    climbNamesChange.forget(s, -71.0, -34.0, 500.0) # (far away: nothing)
+    check s.db.scalar(int, "select count(*) from segment where name is null") == 2
+    check climbNamesChange.task == "climb-names"
+  test "a name found again the same keeps its number; another is numbered as a new name":
+    let db = fresh("again", [("Cuesta", 100.0), ("Cuesta", 90.0)])
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
+    defer:
+      s.close()
+    forgetFoundNames(s, @[1'i64, 2])
+    setFoundName(s, 2, "Cuesta")
+    check s.db.scalar(int, "select name_n from segment where id = 2") == 2
+    setFoundName(s, 1, "Curva 14")
+    check s.db.scalar(int, "select name_n from segment where id = 1") == 1
+    check s.db.scalar(int, "select count(*) from segment where name_was is not null") ==
+      0
+    setFoundName(s, 1, "Cuesta")
+      # (no name forgotten: a change of name is numbered again)
+    check s.db.scalar(int, "select name_n from segment where id = 1") == 3
 
 suite "nch climbs: retiring":
   test "a retired climb is hidden from the list but keeps its place in the numbering; unretire shows it again":

@@ -30,8 +30,8 @@ suite "landmark: the landmarks":
     let s = fresh("basic")
     defer:
       s.close()
-    addLandmark(s, "Yerba Loca", -70.364, -33.344, 1000.0)
-    addLandmark(s, "casa", -70.6, -33.4, 500.0)
+    addLandmark(s, @[], "Yerba Loca", -70.364, -33.344, 1000.0)
+    addLandmark(s, @[], "casa", -70.6, -33.4, 500.0)
     check s.listLandmarks().len == 2
     check s.listLandmarks()[0].name == "casa" # (by name without regard to case)
     let at = s.landmarkAt(-70.3645, -33.3445)
@@ -39,48 +39,48 @@ suite "landmark: the landmarks":
     check s.landmarkAt(-70.364, -33.36).isNone # 1.8 km away: outside the 1 km circle
     let found = s.findLandmark("YERBA loca")
     check found.isSome and found.get.name == "Yerba Loca"
-    s.deleteLandmark(found.get)
+    s.deleteLandmark(@[], found.get)
     check s.findLandmark("Yerba Loca").isNone
     check s.listLandmarks().len == 1
   test "names are the same without regard to accents or capitals, not only ASCII ones":
     let s = fresh("accents")
     defer:
       s.close()
-    addLandmark(s, "Ñuñoa", -70.6, -33.45, 500.0)
+    addLandmark(s, @[], "Ñuñoa", -70.6, -33.45, 500.0)
     expect StoreError:
-      addLandmark(s, "ñuñoa", -70.5, -33.4, 500.0)
+      addLandmark(s, @[], "ñuñoa", -70.5, -33.4, 500.0)
     expect StoreError:
-      addLandmark(s, "NUNOA", -70.5, -33.4, 500.0)
+      addLandmark(s, @[], "NUNOA", -70.5, -33.4, 500.0)
     check s.findLandmark("ñUÑOA").get.name == "Ñuñoa"
   test "the radius is a circle in metres: a position at 900 m is in, at 1,100 m is out":
     let s = fresh("circle")
     defer:
       s.close()
-    addLandmark(s, "A", 0.0, 0.0, 1000.0)
+    addLandmark(s, @[], "A", 0.0, 0.0, 1000.0)
     check s.landmarkAt(0.0, 900.0 / 111_195.0).isSome
     check s.landmarkAt(0.0, 1100.0 / 111_195.0).isNone
   test "when circles overlap the nearer centre wins":
     let s = fresh("overlap")
     defer:
       s.close()
-    addLandmark(s, "far", 0.0, 0.0, 5000.0)
-    addLandmark(s, "near", 0.02, 0.0, 5000.0)
+    addLandmark(s, @[], "far", 0.0, 0.0, 5000.0)
+    addLandmark(s, @[], "near", 0.02, 0.0, 5000.0)
     check s.landmarkAt(0.018, 0.0).get.landmark.name == "near"
   test "a name is used once (without regard to case); bad names, positions and radii are refused":
     let s = fresh("refuse")
     defer:
       s.close()
-    addLandmark(s, "A", 1.0, 1.0, 1000.0)
+    addLandmark(s, @[], "A", 1.0, 1.0, 1000.0)
     expect StoreError:
-      addLandmark(s, "a", 2.0, 2.0, 1000.0)
+      addLandmark(s, @[], "a", 2.0, 2.0, 1000.0)
     expect StoreError:
-      addLandmark(s, " ", 2.0, 2.0, 1000.0)
+      addLandmark(s, @[], " ", 2.0, 2.0, 1000.0)
     expect StoreError:
-      addLandmark(s, "B", 200.0, 2.0, 1000.0)
+      addLandmark(s, @[], "B", 200.0, 2.0, 1000.0)
     expect StoreError:
-      addLandmark(s, "B", 2.0, 100.0, 1000.0)
+      addLandmark(s, @[], "B", 2.0, 100.0, 1000.0)
     expect StoreError:
-      addLandmark(s, "B", 2.0, 2.0, 50.0)
+      addLandmark(s, @[], "B", 2.0, 2.0, 50.0)
     check s.listLandmarks().len == 1
 
 suite "landmark: suggestions":

@@ -3,7 +3,7 @@
 ## features of GeoNames by part of their name or by nearness to a position, and pick one to make a landmark of.
 
 import std/[options, strformat, strutils]
-import ../../../core/[ask, errors, globals, logfile, ruled]
+import ../../../core/[ask, errors, extension, globals, logfile, ruled]
 import ../../library/args/[args, usage]
 import ../../library/geo/position
 import ../../library/near/near
@@ -11,7 +11,7 @@ import ../../library/ui/[units, vocabulary]
 import ../../resource/db/store
 import ../../spine/upkeep/upkeep
 import ../../spine/user/session
-import ./[landmarks, lookup, open, params, places, rides, suggest]
+import ./[changes, landmarks, lookup, open, params, places, rides, suggest]
 
 {.push raises: [].}
 
@@ -127,9 +127,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   except StoreError as e:
     return failure(g, "nch landmarks", e.msg)
 
+  let changes = g.extensions.get(landmarkChangePoint)
   proc named(): int =
-    ## The rides whose names the landmark took, named again (`usesUser`).
-    if bringUpToDate(g, user.get, commandName, quiet = false, @["ride-names"]):
+    ## What the landmark took the names of, named again (`usesUser`).
+    if bringUpToDate(g, user.get, commandName, quiet = false, changes.tasksOf):
       exitOk
     else:
       exitFailure
@@ -145,7 +146,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       if refused.isSome:
         return refused.get
       let l = found.get
-      deleteLandmark(st, l)
+      deleteLandmark(st, changes, l)
       let said = fmt"deleted the landmark {l.name}"
       g.log.log(lvInfo, commandName, leDeleted, said)
       sayDeleted(g, plain(said))
@@ -155,7 +156,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       let at = resolved(g, st, user, a.at)
       if not at.found:
         return failure(g, "nch landmarks", at.why)
-      addLandmark(st, a.name, at.pos.lon, at.pos.lat, a.radiusM)
+      addLandmark(st, changes, a.name, at.pos.lon, at.pos.lat, a.radiusM)
       if at.said.isSome:
         g.show(osErr, at.said.get)
       let said = ~"made the landmark <good {a.name.strip}> at {positionText(at.pos)} ({radiusText(a.radiusM / 1000.0)})"
@@ -198,7 +199,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
             g, "nch landmarks", ~"there is no suggestion {a.pick} ({found.len} found)"
           )
         let s = found[a.pick - 1]
-        addLandmark(st, a.name, s.lon, s.lat, a.radiusM)
+        addLandmark(st, changes, a.name, s.lon, s.lat, a.radiusM)
         let said = ~"made the landmark <good {a.name.strip}> at {s.name}, {positionText((lon: s.lon, lat: s.lat))} ({radiusText(a.radiusM / 1000.0)})"
         g.log.log(lvInfo, commandName, leSaved, said.text)
         g.done(said)

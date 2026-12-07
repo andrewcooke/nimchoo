@@ -91,7 +91,7 @@ suite "names: naming a route":
     let w = world("landmark")
     defer:
       w.st.close()
-    addLandmark(w.st, "Mi paso", -70.12, -32.83, 1000.0)
+    addLandmark(w.st, @[], "Mi paso", -70.12, -32.83, 1000.0)
     let r = nameClimb(w.names, lons, lats)
     check r.isSome and r.get.name == "Mi paso" and r.get.kind == pkLandmark and
       r.get.tier == 0

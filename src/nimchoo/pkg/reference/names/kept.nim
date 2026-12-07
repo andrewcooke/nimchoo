@@ -3,12 +3,13 @@
 ## the names are decided in the run that changed them.
 
 import std/options
-import ../../../core/[errors, line, logfile, markup]
+import ../../../core/[errors, ids, line, logfile, markup]
 import ../../library/ui/[style, units]
-import ../../spine/importer/named
+import ../../resource/db/[sqltext, statement, store]
+import ../../spine/importer/[named, passes]
 import ../../spine/upkeep/[step, upkeep]
 import ../../spine/user/session
-import ./[naming, open]
+import ./[changes, naming, open]
 
 {.push raises: [].}
 
@@ -63,3 +64,19 @@ const rideNamesTask* = Upkeep(
   run: nameRides,
   failed: "the activities could not be named (tried again when wanted)",
 ) ## the names of the activities that have none
+
+proc forgetRideNames(
+    st: Store, lon, lat, radiusM: float
+) {.nimcall, raises: [StoreError].} =
+  ## The rides whose route passes through the circle lose their names (null: not named yet), every user's.
+  forgetNames(
+    st,
+    st.db.query(
+      ActivityId,
+      sqlOf("select a.id from activity a where ") &
+        routePassesSql("a.id", "circle", lat, lon, radiusM),
+    ),
+  )
+
+const rideNamesChange* = LandmarkChange(forget: forgetRideNames, task: "ride-names")
+  ## a landmark made or deleted: the names of the rides through it
