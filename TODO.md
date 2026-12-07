@@ -46,6 +46,8 @@ plan's (step 1 is done).
 
 ## Independent, any time
 
+* **Compact output for `nch activities` and `nch climbs`, as `nch summary` has** (the author, 2026-12-07): a form that
+  fits a narrow window, as a summary's sections offer one (`<tc ...>`: no headings, a space between columns).
 * **The start's syntax** (the author, 2026-12-06; undecided): `--after`, `--before` and `--dates` as one value-like
   option.  S1 keep them; S2 `--start RANGE` with `..` between dates (`2018-08-01..2018-09-01`, `2018-08..`), other
   ranges keeping `-`; S3 S2 with `..` in every range (`10km..50km`, `40km..`; recommended: one syntax, no clash with a
