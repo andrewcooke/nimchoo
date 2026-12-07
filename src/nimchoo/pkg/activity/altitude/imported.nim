@@ -1,14 +1,15 @@
 ## What `altitude` does once an import has finished (the point `importer/after`): the terrain heights of every activity
-## that lacks them (not only the new ones: an import that could not fetch a tile is caught up by the next), so that the
-## wait, and the downloads, are at the import and not at the first command that wants a ride's altitude.  It comes before
-## the steps of the packages that use the altitude, which depend on this one.
+## that lacks them (not only the new ones: an import that could not fetch a tile is caught up by the next), then the ascent
+## of every activity that has them and lacks it, so that the wait, and the downloads, are at the import and not at the
+## first command that wants a ride's altitude or searches by its ascent.  It comes before the steps of the packages that
+## use the altitude, which depend on this one.
 
 import std/options
-import ../../../core/[errors, ids, line]
+import ../../../core/[errors, ids, line, markup]
 import ../../library/ui/units
 import ../../spine/importer/after
 import ../../spine/user/session
-import ./ensure
+import ./[ascent, ensure]
 
 {.push raises: [].}
 
@@ -41,3 +42,27 @@ let storeNewTerrain* = AfterImport(
   failed:
     "the terrain heights of the activities that lack them could not be stored (the next `nch import` tries again)",
 ) ## after an import: the terrain heights of the activities that lack them
+
+func ascentLines(done, total: int): seq[Line] =
+  ## The line that follows the work: "ascent 120 / 1,114 activities".
+  let (d, t) = (count(done), count(total))
+  @[~"<em ascent {d}> / {t} activities"]
+
+proc storeAscents(
+    st: Session, ids: seq[ActivityId], ctx: AfterContext
+): seq[ImportReport] {.raises: [StoreError, DownloadError].} =
+  ## Store the ascent of every activity that has terrain heights and lacks it, the line of `ascentLines` following it.
+  let n = fillAscents(
+    st.db,
+    proc(done, total: int) {.closure, raises: [].} =
+      ctx.show(ascentLines(done, total), false),
+  )
+  if n > 0:
+    ctx.show(ascentLines(n, n), true)
+    result.add ImportReport(text: "ascent of " & counted(n, "activity", "activities"))
+
+let storeNewAscents* = AfterImport(
+  run: storeAscents,
+  failed:
+    "the ascent of the activities that lack it could not be stored (the next `nch import` tries again)",
+) ## after an import: the ascent of the activities that have terrain heights and lack it

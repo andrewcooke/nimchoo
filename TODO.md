@@ -27,7 +27,7 @@ plan's (step 1 is done).
    the lines of one activity at its subject's gaps.)  (Values per ride begun: the point `subject/values`, and
    `activities`' distance, active and elapsed made from it; `climbs`' gain, length, gradient and efforts too (range
    options, `--sort` keys, the efforts' column and total); and `ascent`, from `altitude`, an SQL function of its own
-   (`db/functions`), measured.)  In the note's order, what is left: the try-out of per-item values (`climb-time`, `climb-rank`); the point that brings stored work up to date
+   (`db/functions`), measured, and stored after an import (`ride_ascent`).)  In the note's order, what is left: the try-out of per-item values (`climb-time`, `climb-rank`); the point that brings stored work up to date
    (replacing `prepare` and the `ensure*` calls; `importer/after` shrunk to the selections; a changed landmark renames
    the rides through its circle by itself, so `--rename` goes from `landmarks` and `activities`: ride names are always
    the program's, the author, 2026-12-06); 3c the sections `impulse`

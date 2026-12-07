@@ -18,8 +18,10 @@
 ##   device's altitude (a ride without one takes the smoothed heights).  NOTICE has the tiles' attribution.
 ## * **The plot of an activity** (`plotframe.nim`): the altitude, a frame of the subject `activity` (`plot/frames`), with
 ##   the device's and the terrain's faint beside it.
-## * **The ascent** (`ascent.nim`): the height a ride climbed, from its altitude smoothed by 10 m more, worked out when asked:
-##   the SQL function `ascent_m(activity_id)` (`db/functions`) and the value `ascent` of the activities (`--ascent 1000m-`,
+## * **The ascent** (`ascent.nim`): the height a ride climbed, from its altitude smoothed by 10 m more, stored in the table
+##   `ride_ascent` after an import (for every ride with terrain heights and no ascent: so a change of method, a fragment
+##   that empties the table, is caught up by the next import), and offered as the SQL function `ascent_m(activity_id)`
+##   (`db/functions`: the stored figure, else worked out) and the value `ascent` of the activities (`--ascent 1000m-`,
 ##   `--sort ascent`).
 
 import ../../../core/[extension, manifest]
@@ -27,8 +29,10 @@ import ../../spine/importer/after
 import ./[ascent, imported, plotframe]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(afterImportPoint, storeNewTerrain)] & plotframe.contributions() &
-    ascent.contributions()
+  @[
+    contribute(afterImportPoint, storeNewTerrain),
+    contribute(afterImportPoint, storeNewAscents),
+  ] & plotframe.contributions() & ascent.contributions()
 
 const package* = Package(
   depends: @[
@@ -36,8 +40,9 @@ const package* = Package(
     "subject", "time", "ui", "user", "zip",
   ],
   fragments: @[
-    fragment("001-schema.sql")
+    fragment("001-schema.sql"),
       # terrain: the height of the ground under each position of a track
+    fragment("002-ascent.sql"), # ride_ascent: the height each activity climbed
   ],
   contributes: contributions,
 )
