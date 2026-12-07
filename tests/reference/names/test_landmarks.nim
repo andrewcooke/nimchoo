@@ -39,7 +39,7 @@ suite "landmark: the landmarks":
     check s.landmarkAt(-70.364, -33.36).isNone # 1.8 km away: outside the 1 km circle
     let found = s.findLandmark("YERBA loca")
     check found.isSome and found.get.name == "Yerba Loca"
-    s.deleteLandmark(found.get.id)
+    s.deleteLandmark(found.get)
     check s.findLandmark("Yerba Loca").isNone
     check s.listLandmarks().len == 1
   test "names are the same without regard to accents or capitals, not only ASCII ones":

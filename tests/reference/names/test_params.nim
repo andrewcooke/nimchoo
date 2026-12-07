@@ -48,16 +48,11 @@ suite "landmark: the command line":
     check parseArgs(@["--near", "Farellones"]).params.suggest.near.locus.kind == loName
     check parseArgs(@["--near", "1x,2"]).problem.contains("--near")
     check parseArgs(@["--add", "X", "--at", "5"]).problem.contains("--at")
-  test "return is the selected ride's point of return, for --near and --at; --rename goes with --add":
+  test "return is the selected ride's point of return, for --near and --at; there is no --rename":
     check parseArgs(@["--near", "Return"]).params.suggest.near.kind == ptReturn
-    let a = parseArgs(@["--add", "Curva 14", "--at", "return", "--rename"])
-    check a.problem.len == 0 and a.params.placed.at.kind == ptReturn and
-      a.params.placed.rename
-    check not parseArgs(@["--add", "X", "--at", "1,2"]).params.placed.rename
-    check parseArgs(@["--add", "X", "--near", "return", "--pick", "2", "--rename"]).params.picked.rename
-    check parseArgs(@["--near", "return", "--rename"]).problem.len > 0
-    check parseArgs(@["--delete", "X", "--rename"]).params.deleted.rename
-    check not parseArgs(@["--delete", "X"]).params.deleted.rename
+    let a = parseArgs(@["--add", "Curva 14", "--at", "return"])
+    check a.problem.len == 0 and a.params.placed.at.kind == ptReturn
+    check parseArgs(@["--delete", "X", "--rename"]).problem.len > 0
   test "-y answers the question, as for every command":
     check parseArgs(@["--delete", "Casa", "-y"]).yOrN == ynYes
   test "mistakes":

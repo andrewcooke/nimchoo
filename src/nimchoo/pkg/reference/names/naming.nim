@@ -46,7 +46,7 @@ func leftText*(n: Named): Line =
 
 func detailText*(n: Named): string =
   ## "3 with a name, 2 with only a start place, 1 with neither; 2 GPS errors; 4 left unnamed (`--offline`)": what naming did,
-  ## said alike on the screen, in the log and by `nch activities --rename`.
+  ## said alike on the screen and in the log.
   result =
     fmt"{count(n.named)} with a name, {count(n.startOnly)} with only a start place, {count(n.nothing)} with neither"
   let gps = n.gpsErrorCount

@@ -116,8 +116,8 @@ in the selection after the command.**  `--all` means everything, not just the se
 without an answer yes (`core/ask`: the question says what would be deleted; `-y` answers it).  Criteria belong to this command alone; the
 other views (`climbs`, `map`, `calendar`) take the selection.
 
-* **A request** (`request.nim`): what the command line asks, as a value that cannot say what means nothing: an action (list, delete,
-  rename) on a scope (the selection, every activity, those that match filters, with an optional limit: the first or last N of the order).  A
+* **A request** (`request.nim`): what the command line asks, as a value that cannot say what means nothing: an action (list or
+  delete) on a scope (the selection, every activity, those that match filters, with an optional limit: the first or last N of the order).  A
   `Filter` is a criterion as typed (it may refer to `latest` or `previous`); resolving it (`command.nim`) gives a `Resolved` one.
 * **Criteria** (`criteria.nim`): the command line parsed into a `Request`, and the `Resolved` filters turned into SQL in one place
   (`matchSql()`, which takes no reference), used to list, count and save.  `latest` and `previous` refer to an activity (the newest of those that meet
@@ -700,12 +700,13 @@ for a bad connection: the program needs the internet for names and says so.  Thi
 **Landmarks** (`nch landmarks`) are the author's own names for places, shared by all users, and come before every other
 name: a ride that turns round inside a landmark's circle is "<landmark> and back", a climb that tops out in it is called by
 it.  Suggestions are found from the features and the rides.  `return`, given for a position (`--near return`, `--add
-NAME --at return`), is where the user's one selected ride turned round, and `--rename` (with `--add` or `--delete`) names that
-user's rides through the landmark's circle again: both need the activities, which are above this package, so it defines the
-point `names/rides` (`rides.nim`), which `activities` contributes.
+NAME --at return`), is where the user's one selected ride turned round: it needs the activities, which are above this
+package, so it defines the point `names/rides` (`rides.nim`), which `activities` contributes.  A landmark made or deleted
+takes the names of the rides through its circle with it (every user's), and they are named again straight away.
 
-**Naming at import**: after every `nch import` (its point `importer/after`), the activities without a name are named
-(`imported.nim`, `naming.nim`); the importer writes the name, as `activity` is its table (`importer/named.nim`).""",
+**The names of the rides are the program's**: the task `ride-names` (`kept.nim`, the point `upkeep/tasks`) names every
+activity that has none (`naming.nim`), run by an import and by `nch landmarks` when a landmark changes; the importer
+writes the name, as `activity` is its table (`importer/named.nim`).""",
       path: "src/nimchoo/pkg/reference/names/",
       kind: pgkReference,
     ),

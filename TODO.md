@@ -29,10 +29,9 @@ plan's (step 1 is done).
    options, `--sort` keys, the efforts' column and total); and `ascent`, from `altitude`, an SQL function of its own
    (`db/functions`), measured, and stored after an import (`ride_ascent`).)  (`climb-time`, a value of one climb, done 2026-12-07: `--climb-time CLIMB RANGE`, `--sort climb-time:CLIMB`;
    `climb-rank` waits until it is used.)  In the note's order, what is left: the point that brings stored work up to date
-   (begun: `upkeep/tasks`, terrain and ascent, the climbs and their names; next landmarks' renaming, the impulses,
-   and `importer/after` shrunk, the five steps of dev/values.md; replacing `prepare` and the `ensure*` calls; `importer/after` shrunk to the selections; a changed landmark renames
-   the rides through its circle by itself, so `--rename` goes from `landmarks` and `activities`: ride names are always
-   the program's, the author, 2026-12-06); 3c the sections `impulse`
+   (begun: `upkeep/tasks`, terrain and ascent, the climbs and their names, the names of the rides (a landmark made or
+   deleted names the rides through it again; `--rename` gone); next the impulses, and `importer/after` shrunk to the
+   selections, the five steps of dev/values.md; replacing `prepare` and the `ensure*` calls); 3c the sections `impulse`
    and `zones` (`ff`), then `users --edit --sections NAME...` and `--clear-sections`; 3d the statistics (B), as values,
    with the shape of an activity (`names/shape.nim` computes the kind, the furthest distance, the turning point and the
    retrace shares from the points: values, on demand first; first check what the naming needs); 3e best times over fixed
@@ -144,9 +143,7 @@ plan's (step 1 is done).
 ## Larger, not scheduled
 
 * **Arrays: what is left.**  Built and measured (2026-11-13, dev/HISTORY.md "The arrays"): the cleaning, the arrays and every reader;
-   `coords` and `heartrate` are gone.  Left: (b) a **landmark for Cerro San Cristóbal** (`nch landmarks --add "Cerro San Cristóbal" --at
-   -33.4253,-70.6331`), so the 98 rides over it are named after it (dev/NAMING.md says why a landmark and not a rule); the rides
-   already named are named again by `nch activities --all --rename`; (c) a **simpler
+   `coords` and `heartrate` are gone.  Left: (c) a **simpler
    `route`**, also stored as a single connected line beside the multi-part one, for the uses where segmentation does not matter (21% of
    routes have several parts and SpatiaLite's resampling returns NULL for them; dev/HISTORY.md, 2026-11-11); (d) the stretches the
    cleaning splits are extra parts of the route: look at one on the map.

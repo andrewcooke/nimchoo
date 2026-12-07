@@ -118,8 +118,6 @@ suite "list: the command line":
     check d.action.kind == akDelete and d.scope.kind == scAll
     expect FieldDefect:
       discard d.action.verbose # (a delete shows nothing: there is no -v to ask)
-    expect FieldDefect:
-      discard cmdline("--rename").params.action.select
     check cmdline("--all", "-n", "3").params.scope.allLimit ==
       some(Limit(kind: lkFirst, count: 3, order: defaultActivityOrder))
     expect FieldDefect:
@@ -133,8 +131,7 @@ suite "list: the command line":
     for bad in [
       @["--delete", "-v"],
       @["--delete", "--select", "--all"],
-      @["--rename", "--delete"],
-      @["--rename", "-v"],
+      @["--all", "--rename"], # (the names are the program's: there is no --rename)
       @["--all", "--tags", "sport:cycling*"],
       @["-n", "1", "--last", "1"],
     ]:

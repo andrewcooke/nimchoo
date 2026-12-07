@@ -1275,27 +1275,3 @@ suite "list: --climb-time":
     )
     expect StoreError:
       discard find(s, "selected")
-
-suite "nch activities --rename":
-  test "it forgets the names of the activities and makes them again (offline here: they are left for the next import)":
-    let db = world("rename", true)
-    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
-    s.db.execute("update activity set name = 'Old name', start_place = 'Old place'")
-    s.close()
-    let g = testGlobals(db)
-    check listCommand.run(g, @["--all", "--rename"]) == exitOk
-    let after =
-      openSession(db, allFragments, access = allAccess, extensions = extensions)
-    defer:
-      after.close()
-    check after.db.scalar(int, "select count(*) from activity where name = 'Old name'") ==
-      0
-  test "with nothing selected or nothing found it says so; it does not go with --select, --delete or -v":
-    let db = world("renamenone")
-    let g = testGlobals(db)
-    check listCommand.run(g, @["--rename"]) == exitOk
-      # (nothing selected: a warning, as for --delete)
-    check listCommand.run(g, @["--tags", "sport:rowing*", "--rename"]) == exitOk
-      # (a tag nobody has: nothing found, a warning)
-    check listCommand.run(g, @["--all", "--rename", "--select"]) == exitUsage
-    check listCommand.run(g, @["--all", "--rename", "-v"]) == exitUsage

@@ -11,19 +11,20 @@
 ## **Landmarks** (`nch landmarks`) are the author's own names for places, shared by all users, and come before every other
 ## name: a ride that turns round inside a landmark's circle is "<landmark> and back", a climb that tops out in it is called by
 ## it.  Suggestions are found from the features and the rides.  `return`, given for a position (`--near return`, `--add
-## NAME --at return`), is where the user's one selected ride turned round, and `--rename` (with `--add` or `--delete`) names that
-## user's rides through the landmark's circle again: both need the activities, which are above this package, so it defines the
-## point `names/rides` (`rides.nim`), which `activities` contributes.
+## NAME --at return`), is where the user's one selected ride turned round: it needs the activities, which are above this
+## package, so it defines the point `names/rides` (`rides.nim`), which `activities` contributes.  A landmark made or deleted
+## takes the names of the rides through its circle with it (every user's), and they are named again straight away.
 ##
-## **Naming at import**: after every `nch import` (its point `importer/after`), the activities without a name are named
-## (`imported.nim`, `naming.nim`); the importer writes the name, as `activity` is its table (`importer/named.nim`).
+## **The names of the rides are the program's**: the task `ride-names` (`kept.nim`, the point `upkeep/tasks`) names every
+## activity that has none (`naming.nim`), run by an import and by `nch landmarks` when a landmark changes; the importer
+## writes the name, as `activity` is its table (`importer/named.nim`).
 
 import ../../../core/[extension, manifest]
-import ../../spine/importer/after
-import ./[command, imported, rides]
+import ../../spine/upkeep/upkeep
+import ./[command, kept, rides]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(afterImportPoint, nameNewActivities)]
+  @[contribute(upkeepPoint, rideNamesTask)]
 
 const package* = Package(
   depends: @[

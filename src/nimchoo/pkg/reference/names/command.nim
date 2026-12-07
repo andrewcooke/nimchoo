@@ -9,6 +9,7 @@ import ../../library/geo/position
 import ../../library/near/near
 import ../../library/ui/[units, vocabulary]
 import ../../resource/db/store
+import ../../spine/upkeep/upkeep
 import ../../spine/user/session
 import ./[landmarks, lookup, open, params, places, rides, suggest]
 
@@ -16,7 +17,7 @@ import ./[landmarks, lookup, open, params, places, rides, suggest]
 
 const commandName* = "landmarks" ## what the user types after `nch`
 const headOptions* = hoDbAndUser
-  ## which of `--db` and `--user`, before the command, it reads (the user only for `return` and `--rename`)
+  ## which of `--db` and `--user`, before the command, it reads (the user only for `return`)
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch landmarks`, described (for tab completion).
@@ -27,7 +28,7 @@ const
     ~"Your own names for places.  Where something is named (a climb, a ride that turns round), a landmark whose circle holds the place comes before every name GeoNames has.  Without options, list the landmarks."
   ]
   notes = @[
-    ~"Landmarks are shared by all users (as the climbs are); `--user` says only whose selected ride `return` is, and whose rides `--rename` names again."
+    ~"Landmarks are shared by all users (as the climbs are); `--user` says only whose selected ride `return` is.  A landmark made or deleted names again the rides that pass through its circle, every user's."
   ]
 
 proc usageText*(room: Room): seq[Line] =
@@ -90,21 +91,15 @@ proc resolved(
       Resolved(found: false, why: r.why)
 
 func usesUser(p: Params): bool =
-  ## Whether the command needs the user: `return` (whose selection), `--rename` (whose rides).
-  func isReturn(s: Suggest): bool =
-    s.kind == skNear and s.near.kind == ptReturn
-
+  ## Whether the command needs a user: `return` (whose selection), and a landmark made or deleted (the rides named again
+  ## are every user's, but what is brought up to date is asked for by a user).
   case p.action
   of laList, laSearch:
     false
-  of laDelete:
-    p.deleted.rename
   of laNear:
-    p.suggest.isReturn
-  of laAddAt:
-    p.placed.rename or p.placed.at.kind == ptReturn
-  of laAddPicked:
-    p.picked.rename or p.picked.suggestions.isReturn
+    p.suggest.kind == skNear and p.suggest.near.kind == ptReturn
+  of laDelete, laAddAt, laAddPicked:
+    true
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch landmarks ARGS`; returns the exit status.
@@ -132,12 +127,12 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   except StoreError as e:
     return failure(g, "nch landmarks", e.msg)
 
-  proc renamed(at: Position, radiusM: float, rename: bool): int =
-    ## `--rename`: the user's rides near the new landmark named again.
-    if rename:
-      renameRidesNear(g, user.get, at, radiusM, "nch landmarks") # (`usesUser`)
-    else:
+  proc named(): int =
+    ## The rides whose names the landmark took, named again (`usesUser`).
+    if bringUpToDate(g, user.get, commandName, quiet = false, @["ride-names"]):
       exitOk
+    else:
+      exitFailure
 
   try:
     case p.action
@@ -150,11 +145,11 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       if refused.isSome:
         return refused.get
       let l = found.get
-      deleteLandmark(st, l.id)
+      deleteLandmark(st, l)
       let said = fmt"deleted the landmark {l.name}"
       g.log.log(lvInfo, commandName, leDeleted, said)
       sayDeleted(g, plain(said))
-      return renamed((lon: l.lon, lat: l.lat), l.radiusM, d.rename)
+      return named()
     of laAddAt:
       let a = p.placed
       let at = resolved(g, st, user, a.at)
@@ -166,7 +161,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       let said = ~"made the landmark <good {a.name.strip}> at {positionText(at.pos)} ({radiusText(a.radiusM / 1000.0)})"
       g.log.log(lvInfo, commandName, leSaved, said.text)
       g.done(said)
-      return renamed(at.pos, a.radiusM, a.rename)
+      return named()
     of laSearch, laNear, laAddPicked:
       let suggest = if p.action == laAddPicked: p.picked.suggestions else: p.suggest
       var found: seq[Suggestion]
@@ -207,7 +202,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         let said = ~"made the landmark <good {a.name.strip}> at {s.name}, {positionText((lon: s.lon, lat: s.lat))} ({radiusText(a.radiusM / 1000.0)})"
         g.log.log(lvInfo, commandName, leSaved, said.text)
         g.done(said)
-        return renamed((lon: s.lon, lat: s.lat), a.radiusM, a.rename)
+        return named()
       if found.len == 0:
         g.show(
           osOut,

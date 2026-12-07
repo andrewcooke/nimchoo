@@ -69,7 +69,7 @@ suite "the commands of the packages":
 
     check named("users").unread(false, true) == some("--user")
     check named("landmarks").unread(true, true).isNone
-      # (the landmarks are everybody's, but `return` and `--rename` are of one user)
+      # (the landmarks are everybody's, but `return` is of one user)
     check named("db").unread(false, true) == some("--user")
     check named("fit").unread(true, false) == some("--db")
     check named("log").unread(false, true) == some("--user")
@@ -328,8 +328,8 @@ suite "extension points":
     check "selection" in
       generated.extensions.contributions("importer/after").mapIt(it.source)
     # the heights of the ground are kept, and stored before the ascent is worked out from them
-    check generated.extensions.get(upkeepPoint).mapIt(it.name)[0 .. 1] ==
-      @["terrain", "ascent"]
+    let tasks = generated.extensions.get(upkeepPoint).mapIt(it.name)
+    check tasks.find("terrain") in 0 ..< tasks.find("ascent")
 
   test "the real registry gives the importer its steps: the readings and the tags":
     let steps = generated.extensions.get(importStepPoint)

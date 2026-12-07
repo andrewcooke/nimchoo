@@ -1,6 +1,5 @@
 ## What `nch landmarks` needs of the activities, which are above this package (they are named from it): the point of
-## return of the selected ride (`return`, a word for a position), and naming again the rides near a new landmark
-## (`--rename`).  This is an extension point of this package (`landmarkRidesPoint`), contributed by `activities`; every
+## return of the selected ride (`return`, a word for a position).  This is an extension point of this package (`landmarkRidesPoint`), contributed by `activities`; every
 ## package that knows of rides may contribute, and their answers are joined (`combined`).
 
 import ../../../core/[errors, extension, globals, line, markup]
@@ -26,11 +25,6 @@ type
   LandmarkRides* = object
     pointOfReturn*: proc(st: Session): Returned {.nimcall, raises: [StoreError].}
       ## where the user's one selected ride turned round (`names/activity.pointOfReturn`)
-    renameNear*: proc(
-      g: Globals, st: Session, at: Position, radiusM: float, who: string
-    ): int {.nimcall, raises: [].}
-      ## name again the user's rides whose route passes within `radiusM` of `at` (as `nch activities --rename`, and
-      ## saying so); the exit status (a failure said as `who`, the command)
 
 const landmarkRidesPoint* = extensionPoint(LandmarkRides, "names/rides")
   ## what `nch landmarks` needs of the activities
@@ -58,13 +52,3 @@ proc selectedReturn*(g: Globals, st: Session): Returned {.raises: [StoreError].}
   for r in g.extensions.get(landmarkRidesPoint):
     answers.add r.pointOfReturn(st)
   combined(answers)
-
-proc renameRidesNear*(
-    g: Globals, st: Session, at: Position, radiusM: float, who: string
-): int =
-  ## Every package that knows of rides names again those near `at`; a failure if any of them failed.
-  result = exitOk
-  for r in g.extensions.get(landmarkRidesPoint):
-    let status = r.renameNear(g, st, at, radiusM, who)
-    if status != exitOk:
-      result = status

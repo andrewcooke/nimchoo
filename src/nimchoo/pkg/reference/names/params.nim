@@ -54,17 +54,14 @@ type
     suggestions*: Suggest
     pick*: int ## 1-based
     radiusM*: float
-    rename*: bool ## name again the user's rides near it
 
   PlacedLandmark* = object ## `--add NAME --at LAT,LON`
     name*: string
     at*: Point
     radiusM*: float
-    rename*: bool ## name again the user's rides near it
 
   DeletedLandmark* = object
     name*: string
-    rename*: bool ## name again the user's rides that went through it
 
   Params* = object
     case action*: LandmarkAction
@@ -85,7 +82,6 @@ type
     near, at: Option[Point]
     pick: int
     radiusM: float
-    rename: bool
 
 const returnWord* = "return"
   ## the point of return of the selected ride, given for a position
@@ -109,10 +105,10 @@ func landmarkModes(): seq[Mode] =
     lmNear: mode("--near " & place, ~"suggest places round a point"),
     lmAdd: mode(
       "--add NAME ((--search TEXT | --near " & place & ") --pick N | --at " & place &
-        ") [--size DISTANCE] [--rename]",
+        ") [--size DISTANCE]",
       ~"make a landmark at a suggestion, or at a point",
     ),
-    lmDelete: mode("--delete NAME [--rename]", ~"delete a landmark"),
+    lmDelete: mode("--delete NAME", ~"delete a landmark"),
   ]
 
 func landmarkSpec*(): Spec[Raw] =
@@ -200,12 +196,6 @@ func landmarkSpec*(): Spec[Raw] =
         ),
       )
         .withUnit("m"),
-      flag(
-        Raw,
-        ["--rename"],
-        rename,
-        ~"then name again your rides that pass through the landmark's circle, the new one's or the deleted one's (as `nch activities --rename`)",
-      ),
       custom(
         Raw,
         ["--delete"],
@@ -237,9 +227,7 @@ func finish(mode: LandmarkMode, raw: Raw): Parsed[Params] =
       return parsedOk(
         Params(
           action: laAddAt,
-          placed: PlacedLandmark(
-            name: raw.name, at: raw.at.get, radiusM: raw.radiusM, rename: raw.rename
-          ),
+          placed: PlacedLandmark(name: raw.name, at: raw.at.get, radiusM: raw.radiusM),
         )
       )
     let source =
@@ -251,20 +239,12 @@ func finish(mode: LandmarkMode, raw: Raw): Parsed[Params] =
       Params(
         action: laAddPicked,
         picked: PickedLandmark(
-          name: raw.name,
-          suggestions: source,
-          pick: raw.pick,
-          radiusM: raw.radiusM,
-          rename: raw.rename,
+          name: raw.name, suggestions: source, pick: raw.pick, radiusM: raw.radiusM
         ),
       )
     )
   of lmDelete:
-    parsedOk(
-      Params(
-        action: laDelete, deleted: DeletedLandmark(name: raw.name, rename: raw.rename)
-      )
-    )
+    parsedOk(Params(action: laDelete, deleted: DeletedLandmark(name: raw.name)))
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
   ## The command line, in one of the modes (`landmarkModes`).

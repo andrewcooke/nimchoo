@@ -1,14 +1,11 @@
-## What `nch landmarks` needs of the activities (`names/rides`): the point of return of the selected ride, and naming
-## again the rides that pass near a new landmark.
+## What `nch landmarks` needs of the activities (`names/rides`): the point of return of the selected ride.
 
 import std/options
-import ../../../core/[errors, extension, globals, ids, markup]
-import ../../library/geo/position
-import ../../resource/db/statement
+import ../../../core/[errors, extension, markup]
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../reference/names/[activity, naming, rides]
-import ./[criteria, rename, request, subject]
+import ./subject
 
 {.push raises: [].}
 
@@ -32,24 +29,6 @@ proc pointOfReturn(st: Session): Returned {.nimcall, raises: [StoreError].} =
     )
   Returned(kind: rkFound, at: at.get, ride: pickActivities(st)[0].label)
 
-proc renameNear(
-    g: Globals, st: Session, at: Position, radiusM: float, who: string
-): int {.nimcall, raises: [].} =
-  try:
-    let ids = st.db.query(
-      ActivityId,
-      matchSql(
-        st.userId,
-        @[Resolved(kind: rtNear, lat: at.lat, lon: at.lon, km: radiusM / 1000.0)],
-      ),
-    )
-    renameActivities(g, st, ids, who)
-  except StoreError as e:
-    failure(g, who, e.msg)
-
 proc contribution*(): Contribution =
   ## The rides, offered to `nch landmarks`.
-  contribute(
-    landmarkRidesPoint,
-    LandmarkRides(pointOfReturn: pointOfReturn, renameNear: renameNear),
-  )
+  contribute(landmarkRidesPoint, LandmarkRides(pointOfReturn: pointOfReturn))

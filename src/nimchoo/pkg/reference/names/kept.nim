@@ -1,31 +1,31 @@
-## What `names` does once an import has finished (the point `importer/after`): it names every activity that has no name
-## (not only the new ones: what a run left unnamed, offline or failing, is named by the next), so that the names are
-## decided in the run that imports.
+## What `names` keeps up to date (the point `upkeep/tasks`): `ride-names`, the name of every activity that has none (the
+## new ones, those a landmark made or deleted took the names of, and what a run left unnamed, offline or failing), so that
+## the names are decided in the run that changed them.
 
 import std/options
-import ../../../core/[errors, ids, line, logfile, markup]
+import ../../../core/[errors, line, logfile, markup]
 import ../../library/ui/[style, units]
-import ../../spine/importer/[after, named]
-import ../../spine/upkeep/step
+import ../../spine/importer/named
+import ../../spine/upkeep/[step, upkeep]
 import ../../spine/user/session
 import ./[naming, open]
 
 {.push raises: [].}
 
-func namingLines*(done, total: int): seq[Line] =
+func namingLines(done, total: int): seq[Line] =
   ## The line that follows the work, as the import's do: "naming 120 / 1,114 activities".
   let (d, t) = (count(done), count(total))
   @[~"<em naming {d}> / {t} activities"]
 
-proc nameImported(
-    st: Session, ids: seq[ActivityId], ctx: StepContext
+proc nameRides(
+    st: Session, ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
   ## Name the activities that have none, the line of `namingLines` following it; say what was done.  The GPS errors go to
   ## the log.
   let todo = pending(st.store).len
   if todo == 0:
     return
-  let names = openNames(ctx.g, st.store, "import", ctx.say)
+  let names = openNames(ctx.g, st.store, ctx.command, ctx.say)
   if names.isNone:
     let left = counted(todo, "activity", "activities")
     return @[
@@ -45,7 +45,7 @@ proc nameImported(
   for e in named.gpsErrors:
     ctx.g.log.log(
       lvWarn,
-      "import",
+      ctx.command,
       leAdvisory,
       e.where & "  " & counted(e.searches, "search", "searches") &
         " for a place not made: positions too far apart (GPS errors)",
@@ -58,7 +58,8 @@ proc nameImported(
     )
   ]
 
-let nameNewActivities* = AfterImport(
-  run: nameImported,
-  failed: "the activities could not be named (the next `nch import` tries again)",
-) ## after an import: the names of the activities that have none
+const rideNamesTask* = Upkeep(
+  name: "ride-names",
+  run: nameRides,
+  failed: "the activities could not be named (tried again when wanted)",
+) ## the names of the activities that have none

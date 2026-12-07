@@ -156,7 +156,7 @@ as points are checked by name.
    shrunk.  In five steps: (1) the point, `upkeep/tasks`, with terrain and ascent, done 2026-12-07; (2) the climbs and
    their names (`climbs`, `climb-names`), `nch climbs` and `climb-time` asking for them (a value's `needs`), done
    2026-12-07; (3) a changed landmark nulls the names
-   of the rides through its circle, the point names them, `--rename` goes; (4) the impulses, and the views' `prepare`
+   of the rides through its circle, the point names them (`ride-names`), `--rename` goes, done 2026-12-07; (4) the impulses, and the views' `prepare`
    hooks go; (5) `importer/after` the two selection steps only, and an import that adds nothing leaves both selections
    alone.
 5. **3c**: the `impulse` and `zones` sections (`ff`), then `users --edit --sections NAME...` and `--clear-sections`.

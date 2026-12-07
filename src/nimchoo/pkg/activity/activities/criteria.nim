@@ -5,10 +5,10 @@ import std/[algorithm, math, options, strformat, strutils, times]
 import ../../../core/ids
 import ../../library/args/args
 import ../../library/fold/fold
-import ../../library/geo/box
 import ../../library/near/near
 import ../../library/time/time
 import ../../resource/db/[distance, sqltext]
+import ../../spine/importer/passes
 import ../../spine/selection/selection
 import ../../registry/subject/[sort, steps, values]
 import ../tags/tag
@@ -248,7 +248,6 @@ type ActivityMode = enum
   amFound
   amAll
   amDelete
-  amRename
 
 func activityModes(): seq[Mode] =
   ## The modes, one for each `ActivityMode`.
@@ -263,10 +262,6 @@ func activityModes(): seq[Mode] =
     ),
     amDelete: mode(
       "[CRITERIA [--within] | --all [--first N | --last N]] --delete", ~"delete them"
-    ),
-    amRename: mode(
-      "[CRITERIA [--within] | --all [--first N | --last N]] --rename",
-      ~"name them again",
     ),
   ]
 
@@ -387,12 +382,6 @@ proc criteriaSpec*(offered: seq[Criterion] = @[], values: seq[Value]): Spec[List
       @[
         customFlag(
           ListState,
-          ["--rename"],
-          ~"name the activities again (with no criteria and no `--all`, those of the selection): where each started and what it is called, from the places and your landmarks as they are now (after `nch landmarks --add`, say)",
-          body = fine, # (the mode says it)
-        ),
-        customFlag(
-          ListState,
           ["--delete"],
           ~"delete the activities (with no criteria and no `--all`, those of the selection) and everything made from them: coordinates, route, heart rate, impulses, efforts.  The climbs found in them stay (they are shared), and so do the names on those.  The file of an activity is forgotten as well: importing its folder again would bring the activity back.  It asks first, saying what would be deleted (`-y` answers yes; with no terminal and no `-y` nothing is deleted)",
           body = fine, # (the mode says it)
@@ -499,8 +488,6 @@ func finish(mode: ActivityMode, st: ListState): Parsed[Request] =
     case mode
     of amDelete:
       Action(kind: akDelete)
-    of amRename:
-      Action(kind: akRename)
     of amSelection, amFound, amAll:
       Action(kind: akList, verbose: st.verbose, select: search.select)
   let scope =
@@ -524,7 +511,7 @@ proc parseArgs*(
     args: seq[string], zone: Timezone, offered: seq[Criterion] = @[], values: seq[Value]
 ): Parsed[Request] =
   ## The command line of `nch activities`.  Options with values: `--tags A B`, `--names`, `--starts`,
-  ## `--paths`, `--climbs` (words up to the next option), `--delete`, `--rename`, `--dates` (dates), `--after T`, `--before T`, `--from` and `--near` (LAT,LON, a place, latest, previous), `--radius DISTANCE` (`3km`, `500m`);
+  ## `--paths`, `--climbs` (words up to the next option), `--delete`, `--dates` (dates), `--after T`, `--before T`, `--from` and `--near` (LAT,LON, a place, latest, previous), `--radius DISTANCE` (`3km`, `500m`);
   ## `--first N` (or `-n N`), `--last N`, `--invert`, `--all` (every activity), `--select`
   ## (keep what is listed as the selection), and `-v`/`--verbose` (what to display).  With no
   ## criterion and no `--all` it is the selection that is meant.
@@ -595,29 +582,6 @@ func datesSql(days: seq[Day]): Sql =
     result.args.add (b, arg(int64(d.next)))
   result.text = " and (" & parts.join(" or ") & ")"
 
-func nearSql(
-    centre: (float, float), km: float, idColumn, table, column, name: string
-): Sql =
-  ## " and (the row's box meets the circle's)", with the point and the radius bound as :NAMELon, :NAMELat and :NAMEM for
-  ## the test of the distance that follows.
-  let (lat, lon) = centre
-  var probes: seq[string]
-  for k, b in circleBoxes(lon, lat, km * 1000.0):
-    let n = name & "Box" & $k
-    probes.add inBox(
-      idColumn,
-      table,
-      column,
-      ":" & n & "West, :" & n & "South, :" & n & "East, :" & n & "North",
-    )
-    result.args.add (n & "West", arg(b.minX))
-    result.args.add (n & "South", arg(b.minY))
-    result.args.add (n & "East", arg(b.maxX))
-    result.args.add (n & "North", arg(b.maxY))
-  result.text = " and (" & probes.join(" or ") & ")"
-  result =
-    result.with(name & "Lon", lon).with(name & "Lat", lat).with(name & "M", km * 1000)
-
 func matchSql*(
     userId: UserId,
     filters: seq[Resolved],
@@ -681,16 +645,14 @@ func matchSql*(
       # activities that START within the radius: the spatial index finds those in a box, and the distance on the ground
       # decides (an activity without a start is never near)
       filt =
-        filt & nearSql((f.lat, f.lon), f.km, "a.id", "activity", "start_point", "start") &
+        filt & " and " &
+        boxMeetsSql(
+          "a.id", "activity", "start_point", "start", f.lat, f.lon, f.km * 1000
+        ) &
         " and ST_Distance(a.start_point, MakePoint(:startLon, :startLat, 4326), 1) <= :startM"
     of rtNear:
-      # activities whose ROUTE passes within the radius: the index of the routes (a route's row is its activity's id) finds
-      # those whose box meets the circle's, and the distance on the ground from the point to the line decides (quickly:
-      # `near/distance`)
-      filt =
-        filt & nearSql((f.lat, f.lon), f.km, "a.id", "route", "geom", "pass") &
-        " and exists (select 1 from route r where r.activity_id = a.id and " &
-        withinSql("r.geom", "pass", f.lat, f.km * 1000) & ")"
+      # activities whose ROUTE passes within the radius
+      filt = filt & " and " & routePassesSql("a.id", "pass", f.lat, f.lon, f.km * 1000)
   # an activity that fails a test because a value is not recorded (null) fails to match, so it matches the inverse
   result =
     result & (

@@ -18,7 +18,7 @@ import ../../spine/upkeep/upkeep
 import ../../spine/user/session
 import ../../reference/names/places
 import ../../registry/subject/[sort, steps, values]
-import ./[cmdname, criteria, rename, rows, sorting, table]
+import ./[cmdname, criteria, rows, sorting, table]
 import ./deleterun as deleteRun
 export cmdname
 
@@ -54,9 +54,7 @@ func intro(): seq[Line] =
         ),
         Step(line: ~"apply `--first` and `--last`, in the order of `--sort`."),
         alsoStep(words),
-        Step(
-          line: ~"if `--delete` or `--rename`, delete or rename the result, and stop."
-        ),
+        Step(line: ~"if `--delete`, delete the result, and stop."),
         selectStep(words),
         displayStep(words),
       ],
@@ -543,19 +541,6 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           ~"nothing is selected: `nch activities CRITERIA --select` chooses activities, or give criteria or `--all`",
         zone,
       )
-    of akRename:
-      let m = matchingIds(st, request.scope, zone)
-      for l in m.notes:
-        g.show(osOut, l)
-      if m.ids.len == 0:
-        g.warn(
-          if request.scope.searches:
-            ~"no activity meets the criteria: nothing to rename"
-          else:
-            ~"nothing is selected: `nch activities CRITERIA --select` chooses activities, or give criteria or `--all`"
-        )
-        return exitOk
-      return renameActivities(g, st, m.ids)
     of akList:
       let r = listActivities(st, request, zone, g.room(osOut))
       if r.saved.isSome:

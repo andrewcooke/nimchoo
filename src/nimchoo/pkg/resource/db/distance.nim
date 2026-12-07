@@ -7,7 +7,8 @@
 ## distance (SQLite does not evaluate the rest of an `or` or an `and` once it is decided).  The answer is the exact
 ## distance's.
 
-import std/[math, strformat]
+import std/[math, strformat, strutils]
+import ../../library/geo/box
 import ./sqltext
 
 {.push raises: [].}
@@ -37,3 +38,24 @@ func withinSql*(geometry, name: string, lat, metres: float): Sql =
   )
     .with(name & "Sure", sure)
     .with(name & "Maybe", maybe)
+
+func boxMeetsSql*(idColumn, table, column, name: string, lat, lon, metres: float): Sql =
+  ## The condition that the box of the row of `table` whose `ROWID` is `idColumn` meets the box of the circle of `metres`
+  ## round the point (the spatial index: `inBox`), with the point and the radius bound as `:{name}Lon`, `:{name}Lat` and
+  ## `:{name}M` for the test of the distance that follows (`withinSql`, or an exact distance).
+  var probes: seq[string]
+  for k, b in circleBoxes(lon, lat, metres):
+    let n = name & "Box" & $k
+    probes.add inBox(
+      idColumn,
+      table,
+      column,
+      ":" & n & "West, :" & n & "South, :" & n & "East, :" & n & "North",
+    )
+    result.args.add (n & "West", arg(b.minX))
+    result.args.add (n & "South", arg(b.minY))
+    result.args.add (n & "East", arg(b.maxX))
+    result.args.add (n & "North", arg(b.maxY))
+  result.text = "(" & probes.join(" or ") & ")"
+  result =
+    result.with(name & "Lon", lon).with(name & "Lat", lat).with(name & "M", metres)

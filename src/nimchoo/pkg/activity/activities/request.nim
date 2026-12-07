@@ -2,7 +2,7 @@
 ##
 ## An **action** (show them, delete them, name them again) on a **scope** (the selection, every activity, or those that match
 ## **filters**).  The command line is parsed into one (`criteria.parseArgs`); the combinations the options could be given in that
-## mean nothing (`--delete -v`, `--rename --select`, `--all` with a criterion, `--first` with `--last`) are refused there and
+## mean nothing (`--delete -v`, `--delete --select`, `--all` with a criterion, `--first` with `--last`) are refused there and
 ## are not representable here.
 ##
 ## Two stages of filters, two types.  A `Filter` is a criterion as it was typed: a value that may refer to `latest` or `previous`
@@ -155,7 +155,6 @@ type
   ActionKind* = enum
     akList ## show them
     akDelete ## delete them (and everything made from them)
-    akRename ## name them again
 
   Action* = object
     case kind*: ActionKind
@@ -163,7 +162,7 @@ type
       verbose*: bool ## -v: show more of each activity
       select*: bool
         ## --select: what is listed replaces the selection (the usage's steps)
-    of akDelete, akRename:
+    of akDelete:
       discard ## (they show nothing: no `-v`, no `--select`)
 
   ScopeKind* = enum

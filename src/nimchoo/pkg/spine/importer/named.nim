@@ -1,5 +1,5 @@
 ## An activity's name and start place: columns of `activity`, which this package owns, so they are written here; `names`
-## decides them (its contribution to `importer/after`, and `nch activities --rename`).  Null is "not named yet"; '' is
+## decides them (its task `ride-names` of `upkeep/tasks`).  Null is "not named yet"; '' is
 ## "looked, and nothing to call it".
 
 import ../../../core/[errors, ids]
@@ -26,7 +26,7 @@ proc writeName*(
 
 proc forgetNames*(st: Store, ids: seq[ActivityId]) {.raises: [StoreError].} =
   ## Forget the start place and the name of these activities (null), so that they are named again: after a landmark is
-  ## added, or the rules change (`nch activities --rename`).
+  ## made or deleted.
   st.db.execute(
     "update activity set start_place = null, name = null where id in (select value from json_each(:ids))",
     ids = jsonList(ids),
