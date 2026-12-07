@@ -15,6 +15,10 @@ from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[arrays, climbrows, rooms, styles, testglobals]
 
 let values = activityValues(extensions.get(valuePoint)) ## (as the command has them)
+
+func climbTimeNeeds(values: seq[Value]): seq[string] =
+  ## What the activities' value `climb-time` reads, as the command finds it.
+  tasksOf(values, @["climb-time"])
 let dir = getTempDir() / "nch-test-select"
 
 const
@@ -1204,6 +1208,23 @@ suite "list: --climb-time":
     let p = parseArgs(@args, utc(), values = values)
     doAssert p.problem == "", p.problem
     listActivities(st, p.params, utc(), 120).lines.texts
+
+  test "the climbs are brought up to date first (and only when the value is asked about)":
+    proc logged(db: string, args: varargs[string]): string =
+      let path = db.parentDir / "nch.log"
+      removeFile(path)
+      var g = testGlobals(db)
+      g.log = openLog(path)
+      discard listCommand.run(g, @args)
+      g.log.close()
+      readFile(path)
+
+    let db = world("climbtimeupkeep", true)
+    climbTimes(db)
+    check "climbs" notin logged(db, "--all")
+    let text = logged(db, "--climb-time", "sintra₁", "-1h")
+    check "climbs for " in text or "the climbs of " in text
+    check climbTimeNeeds(values) == @["climb-names"]
 
   test "a ride is found if any of its efforts on the climb is in the range":
     let db = world("climbtime", true)

@@ -14,6 +14,7 @@ import ../../library/near/near
 import ../../library/ui/[style, vocabulary]
 import ../../resource/db/[statement, store]
 import ../../spine/selection/selection
+import ../../spine/upkeep/upkeep
 import ../../spine/user/session
 import ../../reference/names/places
 import ../../registry/subject/[sort, steps, values]
@@ -520,6 +521,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     return failure(g, "nch activities", e.msg)
   defer:
     st.close()
+  # what the values asked about read (the climbs, for `climb-time`), brought up to date first
+  let tasks = tasksOf(values, request.valuesUsed)
+  if tasks.len > 0 and not bringUpToDate(g, st, commandName, quiet = false, tasks):
+    return exitFailure
   try:
     case request.action.kind
     of akDelete:

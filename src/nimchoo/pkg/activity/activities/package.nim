@@ -54,7 +54,7 @@ const package* = Package(
   depends: @[
     "args", "bundle", "cache", "calendar", "db", "fold", "geo", "importer", "lookup",
     "map", "names", "near", "plot", "readings", "ride", "selection", "series",
-    "subject", "summary", "tags", "time", "ui", "user",
+    "subject", "summary", "tags", "time", "ui", "upkeep", "user",
   ],
   commands: @[
     CommandDecl(

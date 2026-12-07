@@ -93,6 +93,14 @@ suite "list: the command line":
   proc fs(args: varargs[string]): seq[Filter] =
     cmdline(args).params.scope.filtersOf
 
+  test "the values used: those filtered by, and the keys of --sort and of a limit's order":
+    check cmdline("--all").params.valuesUsed.len == 0
+    check cmdline("--distance", "10km-", "--sort", "ascent", "tag:bike").params.valuesUsed ==
+      @["distance", "ascent", "tag"]
+    check cmdline("--first", "2", "--sort", "elapsed").params.valuesUsed.contains(
+      "elapsed"
+    )
+
   test "--select and --all":
     check cmdline().params.scope.kind == scSelection and
       cmdline().params.action.kind == akList and not cmdline().params.action.select

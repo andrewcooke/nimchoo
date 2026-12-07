@@ -274,3 +274,18 @@ func withoutLatest*(f: Filter): Option[Filter] =
       some(f)
   of ftPaths, ftTags, ftContributed, ftAfter, ftBefore, ftDates, ftGps:
     some(f)
+
+func valuesUsed*(r: Request): seq[string] =
+  ## The names of the keys the request filters or sorts by (those of values among them).
+  for f in r.scope.filtersOf:
+    if f.kind == ftValue:
+      result.add f.ranged.value.name
+  var orders: seq[Sorting]
+  if r.order.isSome:
+    orders.add r.order.get
+  let limit = r.scope.limitOf
+  if limit.isSome:
+    orders.add limit.get.order
+  for order in orders:
+    for k in order:
+      result.add k.key.name

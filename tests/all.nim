@@ -25,6 +25,7 @@ import ./activity/climbs/test_completion as climbCompletion
 import ./activity/climbs/test_describe as climbsDescribe
 import ./activity/climbs/test_edit as climbsEdit
 import ./activity/climbs/test_imported as climbsImported
+import ./activity/climbs/test_kept as climbsKept
 import ./activity/climbs/test_mapfeatures as climbsMapFeatures
 import ./activity/climbs/test_mapframes as climbsMapFrames
 import ./activity/climbs/test_params as climbsParams

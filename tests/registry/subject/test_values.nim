@@ -86,6 +86,14 @@ suite "values: what a subject's command makes of them":
     check columnsOf(mine, newSeq[string]()).mapIt(it.name) == @["distance"]
     check columnsOf(mine, @["efforts", "start"]).mapIt(it.name) ==
       @["distance", "efforts"]
+  test "the tasks the values used read the work of: each once, and none for the others":
+    var a = value("a", quCount)
+    a.needs = @["climb-names"]
+    var b = value("b", quCount)
+    b.needs = @["climb-names", "terrain"]
+    let all = @[a, b, value("c", quCount)]
+    check tasksOf(all, @["a", "b"]) == @["climb-names", "terrain"]
+    check tasksOf(all, @["c", "start"]).len == 0
   test "a value is a key of --sort, by its name":
     let k = values[1].key
     check k.name == "gain" and not k.prefixed and k.sql.text == "t.gain"

@@ -25,9 +25,10 @@ type
     ## A line for the screen (the downloads a step makes say theirs through it).
 
   StepContext* = object
-    ## What a step is given besides the database: the settings of the run (the cache, `--offline`, the log), and the
-    ## two ways to be seen.
+    ## What a step is given besides the database: the settings of the run (the cache, `--offline`, the log), the command
+    ## it is run for, and the two ways to be seen.
     g*: Globals
+    command*: string ## what the log calls the command it is run for: "import"
     show*: Show
     say*: Say
 
@@ -58,6 +59,7 @@ proc runStep*(
       live.get.show(lines)
   let ctx = StepContext(
     g: g,
+    command: command,
     show: show,
     say: proc(line: Line) {.closure, raises: [].} =
       g.showAll(osErr, @[line]),

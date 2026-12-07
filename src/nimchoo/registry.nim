@@ -205,7 +205,9 @@ Offers `--climbs TEXT...` to `nch activities` (the point `activities/criteria`):
 climb whose name holds the text.  Offers the activities the value `climb-time` (`climbtime.nim`), of one climb: `nch
 activities --climb-time farellones₂ -1h50m`, `--sort climb-time:farellones₂` (the fastest first), and a column of the
 times of each ride's efforts on it.  Offers the frames `climbs`, `gates` and `efforts` of the activities to the map (`mapframes.nim`).
-Contributes to `importer/after` (`imported.nim`): the climbs of the new activities.
+Keeps the climbs and their names up to date (`kept.nim`, the tasks `climbs` and `climb-names` of `upkeep/tasks`: an
+import runs them, and `nch climbs` and the value `climb-time` ask for them first).  Contributes to `importer/after`
+(`imported.nim`): the climbs of the new activities are the climbs selection.
 
 **The climbs are a subject** (`subject.nim`, display step 6): each user has a climbs selection (`climb_selection`,
 `chosen.nim`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,

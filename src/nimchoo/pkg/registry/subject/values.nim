@@ -61,6 +61,8 @@ type
     sql*: Sql
       ## the figure of a thing, in the subject's query (null: it has none); of a value of one item, of one of its rows
     item*: Option[ItemOf] ## what it is of, if it is a value of one item
+    needs*: seq[string]
+      ## the tasks of `upkeep/tasks` whose work it reads, which a command asks for before it uses the value ("climb-names")
 
   ValueRange* = object ## A range option of a value, as given.
     value*: Value
@@ -110,6 +112,14 @@ func synopsis*(v: Value): string =
     "[" & v.optionName & " " & v.item.get.metavar & " RANGE]"
   else:
     "[" & v.optionName & " RANGE]"
+
+func tasksOf*(values: seq[Value], names: seq[string]): seq[string] =
+  ## The tasks of `upkeep/tasks` that the values called `names` read the work of, each once.
+  for v in values:
+    if v.name in names:
+      for t in v.needs:
+        if t notin result:
+          result.add t
 
 func named*(values: seq[Value], option: string): Value =
   ## The value whose range option is `option` (a bug if none is: the options are made from the values).

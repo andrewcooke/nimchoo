@@ -20,7 +20,7 @@ proc storeTerrain(
   let e = ensureTerrain(
     ctx.g,
     st.store,
-    "import",
+    ctx.command,
     ctx.say,
     proc(done, total: int) {.closure, raises: [].} =
       ctx.show(fillingLines(done, total), false),

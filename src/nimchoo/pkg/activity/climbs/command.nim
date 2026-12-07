@@ -1,14 +1,14 @@
 ## `nch climbs`: the climbs.  With no arguments the climbs selection, with the time of each and where it ranks; criteria
 ## (`found.nim`) or `--all` search every climb, and `--select` keeps what they find as the selection (as `nch activities`
 ## does); `--edit NAME` changes one (its name, or whether it is hidden); `--retired` and `--duplicates` are lists for tidying.  The climbs of the activities that have not been looked at are worked out by an
-## import (`imported.nim`) and, for any still lacking, by this command (after the task `terrain` of `upkeep/tasks`: the
-## heights they are found on), and kept (see work.nim).  The climbs are shared by all users.
+## import and, for any still lacking, by this command (the tasks `climbs` and `climb-names` of `upkeep/tasks`,
+## which it asks for before it reads), and kept (see work.nim).  The climbs are shared by all users.
 
 import std/[algorithm, options, sequtils, strformat, times]
 import ../../../core/[ask, errors, extension, globals, line, logfile]
 import ../../library/args/[args, usage]
 import ../../library/near/near
-import ../../library/ui/[live, style, units, vocabulary]
+import ../../library/ui/[style, units, vocabulary]
 import ../../resource/db/store
 import ../../spine/upkeep/upkeep
 import ../../spine/user/session
@@ -124,32 +124,6 @@ proc deleteClimbs(g: Globals, st: Store, yOrN: YesOrNo): int {.raises: [StoreErr
   sayDeleted(g, fmt"deleted {what}")
   exitOk
 
-proc workOut(g: Globals, st: Session): Worked {.raises: [StoreError].} =
-  ## The climbs of the rides not looked at, followed by their line on a terminal (which stays on the screen at the end, as
-  ## the import's do).
-  let climbing =
-    if canLive():
-      some(newTerminalLive(paintOf(g, osErr)))
-    else:
-      none(Live)
-  var shown = false
-  result = ensureClimbs(
-    st,
-    proc(done, total: int, soFar: Worked) {.closure, raises: [].} =
-      if climbing.isSome and (done == total or climbing.get.due()):
-        shown = true
-        climbing.get.show(climbingLines(done, total, soFar))
-    ,
-  )
-  if climbing.isSome:
-    if shown:
-      climbing.get.keep(climbingLines(result.activities, result.activities, result))
-    else:
-      climbing.get.finish()
-  if result.waiting > 0:
-    let rides = counted(result.waiting, "activity", "activities")
-    g.warn fmt"the climbs of {rides} wait for the heights of the ground"
-
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch climbs ARGS`; returns the exit status.
   let values = climbValues(g.extensions.get(valuePoint))
@@ -189,25 +163,9 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       return deleteClimbs(g, st, parsed.yOrN)
     of caList:
       discard
-    if not bringUpToDate(g, st, commandName, quiet = false, @["terrain"]):
+    # the climbs of the rides not looked at, and the names of the climbs that have none, before they are read
+    if not bringUpToDate(g, st, commandName, quiet = false, @["climb-names"]):
       return exitFailure
-    let worked = workOut(g, st)
-    if worked.activities > 0:
-      g.done(plain(workedText(worked)))
-      g.log.log(
-        lvInfo,
-        commandName,
-        leDone,
-        fmt"worked out {counted(worked.activities, ""activity"", ""activities"")}: {counted(worked.segments, ""new climb"", ""new climbs"")}, {counted(worked.efforts, ""effort"", ""efforts"")}",
-      )
-    # names for the climbs that have none yet: from the places near them, fetched the first time
-    discard nameClimbs(
-      g,
-      st,
-      commandName,
-      proc(line: Line) {.closure, raises: [].} =
-        g.show(osErr, line),
-    )
     let list = p.list
     var ids: seq[int64]
     var used: seq[string] # (the values used to filter or sort: each is seen)

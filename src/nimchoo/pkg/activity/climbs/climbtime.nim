@@ -95,6 +95,7 @@ func climbTimeValue(): Value =
         at: sqlOf("e.start_epoch"),
       )
     ),
+    needs: @["climb-names"], # (the efforts, and the names a climb is found by)
   )
 
 proc contribution*(): Contribution =

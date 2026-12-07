@@ -89,7 +89,8 @@ The work that is stored today is brought up to date in three ways, each written 
 and by a hook a view calls before drawing (`prepare`: `ff`'s `ensureFirst`, `ensureSelected`).
 
 **One extension point for it**: `upkeep/tasks`, of the spine package `upkeep` (begun 2026-12-07: `altitude`'s
-`terrain` and `ascent` are its first tasks; `nch climbs` asks it for `terrain`).  A contribution says its name (`climbs`, `impulses`, `terrain`, `names`), the tasks it needs first, and how to work
+`terrain` and `ascent`, `climbs`' `climbs` and `climb-names`; `nch climbs` asks for `climb-names`, and `nch activities`
+for what the values it filters or sorts by need, `Value.needs`).  A contribution says its name (`climbs`, `impulses`, `terrain`, `names`), the tasks it needs first, and how to work
 it out, with progress (a task with nothing to do finds that out with an SQL count of what is missing: rides not looked
 at, impulses lacking, and does nothing; a separate count was not needed so far).  A change deletes or nulls what it
 invalidates, which so becomes missing; the import runs every task, and a command that reads runs those it needs, so
@@ -153,7 +154,8 @@ as points are checked by name.
    used.
 4. **The point that brings stored work up to date**, replacing `prepare` and the `ensure*` calls, `importer/after`
    shrunk.  In five steps: (1) the point, `upkeep/tasks`, with terrain and ascent, done 2026-12-07; (2) the climbs and
-   their names, `nch climbs` and `climb-time` declaring that they need `climbs`; (3) a changed landmark nulls the names
+   their names (`climbs`, `climb-names`), `nch climbs` and `climb-time` asking for them (a value's `needs`), done
+   2026-12-07; (3) a changed landmark nulls the names
    of the rides through its circle, the point names them, `--rename` goes; (4) the impulses, and the views' `prepare`
    hooks go; (5) `importer/after` the two selection steps only, and an import that adds nothing leaves both selections
    alone.
