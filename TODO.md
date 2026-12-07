@@ -28,7 +28,9 @@ plan's (step 1 is done).
    `activities`' distance, active and elapsed made from it; `climbs`' gain, length, gradient and efforts too (range
    options, `--sort` keys, the efforts' column and total); and `ascent`, from `altitude`, an SQL function of its own
    (`db/functions`), measured.)  In the note's order, what is left: the try-out of per-item values (`climb-time`, `climb-rank`); the point that brings stored work up to date
-   (replacing `prepare` and the `ensure*` calls; `importer/after` shrunk to the selections); 3c the sections `impulse`
+   (replacing `prepare` and the `ensure*` calls; `importer/after` shrunk to the selections; a changed landmark renames
+   the rides through its circle by itself, so `--rename` goes from `landmarks` and `activities`: ride names are always
+   the program's, the author, 2026-12-06); 3c the sections `impulse`
    and `zones` (`ff`), then `users --edit --sections NAME...` and `--clear-sections`; 3d the statistics (B), as values,
    with the shape of an activity (`names/shape.nim` computes the kind, the furthest distance, the turning point and the
    retrace shares from the points: values, on demand first; first check what the naming needs); 3e best times over fixed
