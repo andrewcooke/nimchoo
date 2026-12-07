@@ -27,48 +27,32 @@ A value is **declared once, by the package that knows it**:
 A package may declare several, each **named by hand** (not made by a rule from another: the names matter more than the
 lines saved).  The author will polish names, help and totals as the interface settles: first ones are defaults.
 
-**Per ride, or per item.**  Most values have one figure per ride (distance, ascent).  Some have one per *item* of the
-ride: a ride's time up each climb it went up, that effort's rank among all efforts on the climb.  A per-item value is
-declared once (`climb-time`, `climb-rank`, by `climbs`), with what its items are (climbs: by name, number, or
-`selected`, read by the package that knows them) and the combinations that make sense for it (`min`, `max`, `sum`,
-`count`).  Which items and which combination are said where it is used, so that there is one declaration and no
-explosion of names:
+**Per ride, or of one item.**  Most values have one figure per ride (distance, ascent).  Some are a figure only once an
+*item* is named: a ride's time up a climb.  Such a value is declared once (`climb-time`, by `climbs`), with what its
+item is: a reader (`ItemOf.find`) that the package which knows the items supplies, and the SQL of the ride's rows of the
+item (its efforts on the climb).  Built 2026-12-07; this replaces the first design (a combination, `min:selected`,
+over several items), which the author turned down when it was tried: a figure must never come from another climb than
+the one asked about (a time "under an hour on Farellones" skewed by a short climb elsewhere).
 
-* as a filter, the option is the value and its argument says how, then the range:
-  `--climb-time min:selected -20m` (the rides whose fastest time on the selected climbs is under 20 minutes),
-  `--climb-rank min:selected -3` (a top three on any of them);
-* as a sort key, which is one word in a list (`--sort KEY...`), the value and its argument joined by a colon, as
-  `tag:bike` is now: `--sort climb-time:min:selected`;
-* where one combination is plainly the one (the fastest, the best rank) it may be the default:
-  `--climb-time selected -20m`.
+* **One item, always.**  The item is one climb: its name as `nch climbs` shows it, or part of it, or `selected`, the
+  climb of the climbs selection.  A text that means several climbs is an error that lists them with their length and
+  gain ("'farellones' is in the names of 3 climbs; give one: Farellones₁ (15.5km, +1125m), ..."), unless one name is the
+  whole text (`farellones 2` is Farellones₂); `selected` is an error unless the climbs selection holds one.
+* **As a filter**, the option takes the item, then the range: `--climb-time farellones₂ -1h50m` (an option of two
+  values, `args.aPair`; a bare number in the range is given its unit after asking, as in any range).  A ride is found
+  if **any** of its rows of the item is in the range (a ride that went up twice, once in range, is found).
+* **As a sort key**, the item follows a colon: `--sort climb-time:farellones₂`, the better first (for a time, the
+  fastest).  A ride is sorted by its best row of the item, of those in the range when the same value and item is also
+  a filter.  The key's SQL needs the database (the item is found), so an order is resolved before it is used
+  (`values.resolvedKey`, `activities/sorting.resolvedOrder`, and a kept order when it is read).
+* **As a column**, as any value used: the ride's rows in the range, oldest first, separated by spaces (`1m00s 2m00s`).
+  It has no total.
+* `latest~10%` and `previous~10%` measure from the latest or the previous ride's best row of the item.
 
-**Who defines what, in `--climb-time min:selected -20m`.**
-
-* **The shape is the shared code's** (the values code in `subject`), written once for every per-item value: the
-  argument is `COMBINATION:ITEMS`, split at the first colon; the combinations are one fixed list, defined there (`min`,
-  `max`, `sum`, `count`); in a sort key the value's name comes first (`climb-time:min:selected`).
-* **Each per-item value's declaration says which combinations it allows**, a subset of that list (`climb-time`: `min`,
-  `max`, `sum`; `climb-rank`: `min`, `max`, as a sum of ranks means nothing), and may name a default (so
-  `--climb-time selected` is `min:selected`).  A combination it does not allow is an error that names those it does.
-* **ITEMS is read by the package that owns the items**: the shared code does not know what a climb is, so it hands the
-  text after the colon (`selected`, `farellones`, `62`) to a reader in the declaration, which `climbs` supplies; it gives
-  the set of climbs as SQL, or the sentence to say ("no climb has 'x' in its name"), as `--climbs` reads names now.
-
-So `climb-time` is declared as:
-
-    name:          climb-time
-    quantity:      duration
-    better:        less
-    per item:      SQL for this ride's time on this climb (from the efforts)
-    combinations:  min (the default), max, sum
-    items:         climbs' reader of `selected`, names and numbers
-
-and the shared code puts them together into one SQL expression for each ride ("the `min` of this ride's times, over its
-efforts on the climbs ITEMS gave"), which filters and sorts as any other value does.
-
-The rank is not stored: sorting by the time is the ranking (as dev/summary.md E has it).  "For each selected climb, the
-ride where I was fastest" is one ride per climb, not one figure per ride, so it is not a value: it is a criterion
-(section 4), and the design leaves room for it (steps 3e and 4).
+The rank is not stored: sorting by the time is the ranking (as dev/summary.md E has it).  `climb-rank` (a ride's
+effort's rank among everyone's) is not built: try `climb-time` first.  "For each selected climb, the ride where I was
+fastest" is one ride per climb, not one figure per ride, so it is not a value: it is a criterion (section 4), and the
+design leaves room for it (steps 3e and 4).
 
 ## 2. Stored, or worked out when asked
 
@@ -123,7 +107,7 @@ The hard cases, sketched so that the design does not shut them out (not built he
   model (activities without an impulse for it); a change of FTHR or zones deletes them, as now, and so makes them missing.
 * **segment detection** (across rides): "missing" is the rides not yet looked at (`climbs_done` today); a new segment
   is matched against earlier rides inside the work, as now.
-* **best times over fixed distances** (summary.md C, step 3e): a per-item value (the items are the distances), cached,
+* **best times over fixed distances** (summary.md C, step 3e): a value of one item (the item is the distance), cached,
   its work a contribution; the first new user of caching.
 
 ## 4. Criteria
@@ -162,10 +146,10 @@ as points are checked by name.
    how long it takes over every ride: done 2026-12-06 (`altitude/ascent.nim`: the blended altitude smoothed by 10 m
    more, its rises added up; about 3.4 ms a ride, 3.9 s for every ride, so stored after an import since 2026-12-07; the
    choice of smoothing is in the module).
-3. **The try-out of per-item values**: `climb-time` and `climb-rank`, one combination first, used for real before the
-   rest is generalised (section 1 is provisional).
+3. **The try-out of values of one item**: `climb-time`, done 2026-12-07 (above); `climb-rank` waits for it to be
+   used.
 4. **The point that brings stored work up to date**, replacing `prepare` and the `ensure*` calls, `importer/after`
    shrunk.
 5. **3c**: the `impulse` and `zones` sections (`ff`), then `users --edit --sections NAME...` and `--clear-sections`.
 6. **3d**: the statistics (summary.md B), as values.
-7. **3e**: best times over fixed distances, cached per-item values, with their ranks.
+7. **3e**: best times over fixed distances, cached values of one item (the distance), with their ranks.

@@ -123,9 +123,8 @@ type
       condition*: Sql
         ## from the package that offers the criterion: true for the activities that meet it
     of rtValue:
-      figure*: Sql ## the value's SQL
-      slot*: string ## names its ends uniquely in the query
-      range*: NumRange ## in the value's unit
+      asked*: Asked ## the value, with its item found and its range (in its unit)
+      slot*: string ## names its values uniquely in the query
     of rtGps:
       gps*: Gps
     of rtAfter, rtBefore:

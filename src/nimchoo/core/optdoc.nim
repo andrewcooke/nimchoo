@@ -32,6 +32,8 @@ type
   Arity* = enum
     aFlag ## no value
     aOne ## one value
+    aPair
+      ## two values, the next two words whatever they are (`--climb-time CLIMB RANGE`): its placeholder is two words
     aOptional
       ## one value that may be left out: the next word is it unless that is an option
     aList ## one value or more (the words up to the next option)
@@ -70,7 +72,7 @@ func valueText*(d: OptDoc): string =
   case d.arity
   of aFlag:
     ""
-  of aOne, aList:
+  of aOne, aPair, aList:
     " " & d.metavar.get
   of aOptional, aListOrNone:
     " [" & d.metavar.get & "]"

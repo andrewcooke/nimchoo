@@ -61,13 +61,19 @@ type
     ## Take an option that has a list of values (`--tags a b`): the words up to the next option, of every time it is
     ## given; called once, after the other options.  None only for `aListOrNone`.
 
+  ApplyPair*[P] =
+    proc(p: var P, name, first, second: string): Problem {.nimcall, raises: [].}
+    ## Take an option of two values (`--climb-time farellones₂ -1h50m`).
+
   Opt*[P] = object
     names*: seq[string] ## "-h", "--help"
     arity*: Arity
       ## no value, one, one that may be left out (the next word is it unless that is an option: `apply` is then given "", as
-      ## `nch --install-completion [SHELL]`), or a list (`applyList` is used, not `apply`): the one fact, which `doc` hands on
+      ## `nch --install-completion [SHELL]`), two (`applyPair` is used: `--climb-time CLIMB RANGE`, a bare number in the
+      ## second given its unit after asking), or a list (`applyList` is used, not `apply`): the one fact, which `doc` hands on
     apply*: Apply[P]
     applyList*: ApplyList[P]
+    applyPair*: ApplyPair[P]
     metavar*: Option[string]
       ## how the usage shows its value; none: it takes none (a flag)
     help*: Line
@@ -236,6 +242,32 @@ proc walk[P](
           return why
         if g.values.len > 0:
           v = g.values[0]
+      of aPair:
+        let both = o.metavar.get
+        if g.inline:
+          return
+            refuse(~"`{name}` takes two values, after a space each: `{name} {both}`")
+        if g.missing:
+          return refuse(~"`{name}` needs two values: `{name} {both}`")
+        let why = o.refused(name, g.values)
+        if why.isSome:
+          return why
+        var second = g.values[1]
+        if o.unit.isSome:
+          # (the unit is the second's: the first names what it is of)
+          let fixed = o.unit.get.add(second, o.unit.get.unit)
+          if fixed.isSome:
+            seen.bare.add Bare(
+              at: g.at,
+              inName: false,
+              fixed: fixed.get,
+              item: Unitless(option: name, value: second, unit: o.unit.get.unit),
+            )
+            second = fixed.get
+        let why2 = o.applyPair(p, name, g.values[0], second)
+        if why2.isSome:
+          return why2
+        continue
       of aList, aListOrNone:
         raiseAssert "taken above"
       if o.unit.isSome and v.len > 0:

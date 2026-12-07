@@ -77,7 +77,7 @@ suite "values: what a subject's command makes of them":
     check valuesOf(values, "things").mapIt(it.name) == @["distance", "gain", "efforts"]
   test "the columns: those shown unless told otherwise, and those used, in order":
     let mine = valuesOf(values, "things")
-    check columnsOf(mine, @[]).mapIt(it.name) == @["distance"]
+    check columnsOf(mine, newSeq[string]()).mapIt(it.name) == @["distance"]
     check columnsOf(mine, @["efforts", "start"]).mapIt(it.name) ==
       @["distance", "efforts"]
   test "a value is a key of --sort, by its name":

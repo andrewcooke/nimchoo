@@ -200,7 +200,9 @@ ridden most recently of those the other criteria find) and a key of `--sort`; a 
 is a column of its own, and a value with a total is summed on the last line.
 
 Offers `--climbs TEXT...` to `nch activities` (the point `activities/criteria`): the activities that have an effort on a
-climb whose name holds the text.  Offers the frames `climbs`, `gates` and `efforts` of the activities to the map (`mapframes.nim`).
+climb whose name holds the text.  Offers the activities the value `climb-time` (`climbtime.nim`), of one climb: `nch
+activities --climb-time farellones₂ -1h50m`, `--sort climb-time:farellones₂` (the fastest first), and a column of the
+times of each ride's efforts on it.  Offers the frames `climbs`, `gates` and `efforts` of the activities to the map (`mapframes.nim`).
 Contributes to `importer/after` (`imported.nim`): the climbs of the new activities.
 
 **The climbs are a subject** (`subject.nim`, display step 6): each user has a climbs selection (`climb_selection`,
@@ -327,7 +329,8 @@ A corrupt file is a `FitError`, never a crash: the decoder is fuzzed (dev/HISTOR
         """One command-line parser for all the commands, and the usage text made from the same descriptions.
 
 A command describes its options as a list (`Opt`s made with `flag()`, `text()`, `number()`, `whole()`, `custom()`, `customFlag()`,
-`optionalValue()` and `listOption()`).  Each option carries its description, which the compiler requires: its names, the placeholder for its
+`optionalValue()` and `listOption()`; an option of two values, `aPair`, as `--climb-time CLIMB RANGE`, is an `Opt` with
+`applyPair`).  Each option carries its description, which the compiler requires: its names, the placeholder for its
 value, its help, and what could
 complete it (`OptDoc`).  The option list of a command's usage is made from the descriptions (`usage.nim`), wrapped to the
 width of the terminal (`ui/live.helpWidth`), so it cannot differ from what the parser accepts; only the introduction and

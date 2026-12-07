@@ -17,7 +17,9 @@
 ## is a column of its own, and a value with a total is summed on the last line.
 ##
 ## Offers `--climbs TEXT...` to `nch activities` (the point `activities/criteria`): the activities that have an effort on a
-## climb whose name holds the text.  Offers the frames `climbs`, `gates` and `efforts` of the activities to the map (`mapframes.nim`).
+## climb whose name holds the text.  Offers the activities the value `climb-time` (`climbtime.nim`), of one climb: `nch
+## activities --climb-time farellones₂ -1h50m`, `--sort climb-time:farellones₂` (the fastest first), and a column of the
+## times of each ride's efforts on it.  Offers the frames `climbs`, `gates` and `efforts` of the activities to the map (`mapframes.nim`).
 ## Contributes to `importer/after` (`imported.nim`): the climbs of the new activities.
 ##
 ## **The climbs are a subject** (`subject.nim`, display step 6): each user has a climbs selection (`climb_selection`,
@@ -31,8 +33,8 @@ import ../../spine/importer/after
 import ../activities/criterion
 import
   ./[
-    calendarframe, climbvalues, command, criterion, imported, mapframes, segmentkind,
-    subject,
+    calendarframe, climbtime, climbvalues, command, criterion, imported, mapframes,
+    segmentkind, subject,
   ]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
@@ -42,6 +44,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     subject.contribution(),
     segmentkind.contribution(),
     calendarframe.contribution(),
+    climbtime.contribution(),
   ] & mapframes.contributions() & climbvalues.contributions()
 
 const package* = Package(

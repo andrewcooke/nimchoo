@@ -1,5 +1,5 @@
-import std/[options, sequtils, strutils, times, unittest]
-import nimchoo/core/[errors, extension, globals, ids, line]
+import std/[sequtils, strutils, times, unittest]
+import nimchoo/core/[errors, globals, ids, line]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
@@ -183,5 +183,5 @@ suite "nch climbs: the values":
     check lines[0].plainText.contains("gradient/% │ efforts │")
     check lines[2].plainText.contains("│       2 │")
     check totalsText(st, columnsOf(values, @["efforts"]), ids) == ", 2"
-    check totalsText(st, columnsOf(values, @[]), ids) == ""
+    check totalsText(st, columnsOf(values, newSeq[string]()), ids) == ""
       # (gain, length, gradient: no total)

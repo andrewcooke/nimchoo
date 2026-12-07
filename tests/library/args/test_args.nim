@@ -311,6 +311,58 @@ suite "args: a number given without its unit":
     check parseModes(@["--far", "nan"], dspec, D(), finishD).kind == pkProblem
     check parseModes(@["--far", "3mi"], dspec, D(), finishD).kind == pkProblem
 
+type T = object
+  help: bool
+  climb: string
+  within: string
+  name: string
+
+func takeTime(p: var T, name, first, second: string): Problem {.nimcall, raises: [].} =
+  if parseTimeSpan(second.strip(trailing = false, chars = {'-'})).isNone:
+    return refuse(~"a time with its unit")
+  (p.climb, p.within) = (first, second)
+  fine
+
+let tspec = Spec[T](
+  modes: @[mode("[--time CLIMB SPAN] [--name NAME]", ~"")],
+  opts: @[
+    Opt[T](
+      names: @["--time"],
+      arity: aPair,
+      applyPair: takeTime,
+      metavar: some("CLIMB SPAN"),
+      help: ~"a time on a climb",
+    ).withUnit("m"),
+    text(T, ["--name"], name, "NAME", ~"the name"),
+    helpFlag(T),
+  ],
+)
+
+func finishT(mode: DMode, raw: T): Parsed[T] =
+  parsedOk(raw)
+
+suite "args: an option of two values":
+  test "it takes the next two words, whatever they are":
+    let r =
+      parseModes(@["--time", "farellones", "-90m", "--name", "x"], tspec, T(), finishT)
+    check r.kind == pkOk
+    check r.params.climb == "farellones" and r.params.within == "-90m" and
+      r.params.name == "x"
+
+  test "a bare number in the second is given the unit, after asking; the first is left as it is":
+    let u = parseModes(@["--time", "62", "20"], tspec, T(), finishT)
+    check u.kind == pkUnit
+    check u.fix.args == @["--time", "62", "20m"]
+
+  test "one value, or the --name=value form, is a problem that shows the two":
+    check parseModes(@["--time", "farellones"], tspec, T(), finishT).problem ==
+      "`--time` needs two values: `--time CLIMB SPAN`"
+    check parseModes(@["--time=farellones", "20m"], tspec, T(), finishT).problem ==
+      "`--time` takes two values, after a space each: `--time CLIMB SPAN`"
+
+  test "the synopsis writes it with its two placeholders":
+    check tspec.docs[0].arity == aPair and tspec.docs[0].valueText == " CLIMB SPAN"
+
 suite "args: an option's arity is one fact":
   test "each kind of option says its arity, and the description has the same":
     check spec.opts[0].arity == aFlag and spec.opts[1].arity == aOne

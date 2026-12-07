@@ -69,7 +69,7 @@ func pageOf*[P](command: string, spec: Spec[P], word: Validator = nil): WebPage 
       doAssert o.valid.ok != nil,
         "an option of a page's address needs a check for its value: " & name
       result.options.add PageOption(name: name, valid: o.valid.ok)
-    of aOptional, aList, aListOrNone:
+    of aOptional, aPair, aList, aListOrNone:
       raiseAssert "an option of a page's address has one value or none: " & name
 
 const webPagePoint* = extensionPoint(WebPage, "web/pages")

@@ -182,8 +182,8 @@ func contributedOption(o: Criterion): Opt[ListState] =
     completion: o.doc.completion,
   )
 
-proc takeValue(p: var ListState, name, text: string): Problem {.nimcall.} =
-  ## A value's range option (`--distance 40km-`): given again, the last counts.
+proc takeRange(p: var ListState, name, item, text: string): Problem =
+  ## A value's range option (`--distance 40km-`, `--climb-time farellones₂ -1h50m`): given again, the last counts.
   p.criteriaGiven = true
   let v = p.values.named(name)
   var spread: Option[Spread]
@@ -191,10 +191,17 @@ proc takeValue(p: var ListState, name, text: string): Problem {.nimcall.} =
   if spread.isSome:
     for r in p.c.ranges.mitems:
       if r.value.name == v.name:
+        r.item = item
         r.spread = spread.get
         return why
-    p.c.ranges.add ValueRange(value: v, spread: spread.get)
+    p.c.ranges.add ValueRange(value: v, item: item, spread: spread.get)
   why
+
+proc takeValue(p: var ListState, name, text: string): Problem {.nimcall.} =
+  takeRange(p, name, "", text)
+
+proc takeItemValue(p: var ListState, name, item, text: string): Problem {.nimcall.} =
+  takeRange(p, name, item, text)
 
 proc takeWhen(p: var ListState, v: string, before: bool): Problem =
   ## --after T, --before T: the instant as written.
@@ -270,7 +277,7 @@ func activityPieces(offered: seq[Criterion], values: seq[Value]): seq[Piece] =
   for o in offered:
     contributed.add " [" & o.doc.names[0] & o.doc.valueText & "]"
   for v in values:
-    contributed.add " [" & v.optionName & " RANGE]"
+    contributed.add " " & v.synopsis
   @[
     placePiece(true),
     piece(
@@ -406,7 +413,12 @@ proc criteriaSpec*(offered: seq[Criterion] = @[], values: seq[Value]): Spec[List
   for o in offered:
     added.add contributedOption(o)
   for v in values:
-    added.add rangeOption[ListState](v, takeValue)
+    added.add(
+      if v.item.isSome:
+        itemRangeOption[ListState](v, takeItemValue)
+      else:
+        rangeOption[ListState](v, takeValue)
+    )
   for k, o in added:
     result.opts.insert(o, at + k)
   var inv = 0
@@ -648,7 +660,7 @@ func matchSql*(
     of rtCondition:
       filt = filt & sqlOf(" and (") & f.condition & sqlOf(")")
     of rtValue:
-      filt = filt & rangeSql(f.figure, f.slot, f.range)
+      filt = filt & " and (" & conditionSql(f.asked, f.slot) & ")"
     of rtGps:
       case f.gps
       of gpsWith:

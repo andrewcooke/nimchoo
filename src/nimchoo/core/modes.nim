@@ -180,6 +180,11 @@ func readSeq(r: var Reader, docs: seq[OptDoc], written: var seq[string]): seq[Te
           if r.peek != d.metavar.get:
             r.fail(w & " is written so: " & shown)
           inc r.at
+        of aPair:
+          let two = d.metavar.get.split(' ')
+          if two.len != 2 or r.words[r.at ..< min(r.at + 2, r.words.len)] != two:
+            r.fail(w & " is written so: " & shown)
+          r.at += 2
         of aOptional, aListOrNone:
           if r.words[r.at ..< min(r.at + 3, r.words.len)] != @["[", d.metavar.get, "]"]:
             r.fail(w & " is written so: " & shown)
@@ -741,7 +746,7 @@ type
       values*: seq[string]
         ## none for a flag, an optional value left out or a list given none (a list given twice: each time its own)
       inline*: bool ## `--name=value`
-      missing*: bool ## one value is wanted, and the words end
+      missing*: bool ## a value is wanted (one, or the two of a pair), and the words end
     of gkUnknown, gkPositional:
       discard
 
@@ -754,7 +759,7 @@ type
 
 func readWords*(docs: seq[OptDoc], words: seq[string], leading = false): Read =
   ## What each word is: an option and its values (`--name=value` is `--name value`; an option with one value takes the
-  ## next word whatever it is; an optional value or a list takes the words that are not written as options, up to the
+  ## next word whatever it is, one with two the next two; an optional value or a list takes the words that are not written as options, up to the
   ## next that is), a word that looks like an option but is not one of `docs`, or a positional.  `leading`: stop at the
   ## first positional (the options before the command).  The parser applies this, the server matches an address with it
   ## and completion reads the words done with it, so the three cannot read a line differently.
@@ -790,6 +795,13 @@ func readWords*(docs: seq[OptDoc], words: seq[string], leading = false): Read =
           g.values.add words[i]
         else:
           g.missing = true
+      of aPair:
+        for _ in 0 .. 1:
+          if i + 1 < words.len:
+            inc i
+            g.values.add words[i]
+          else:
+            g.missing = true
       of aOptional:
         if i + 1 < words.len and not words[i + 1].isOptionWord:
           inc i

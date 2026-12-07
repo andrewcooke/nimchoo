@@ -23,8 +23,9 @@ type ListRow* = object
   id*: ActivityId
   startT*, endT*: UnixTime
   sport*, subSport*: string ## "" if not recorded
-  figures*: seq[Option[float]]
-    ## the figures of the values listed (the columns: `values.columnsOf`), in their order; none: not recorded
+  figures*: seq[seq[float]]
+    ## the figures of the values listed (the columns: `values.columnsOf`), in their order: one, or none (not recorded),
+    ## or for a value of one item, those of its rows (a climb ridden twice), oldest first
   path*: string ## where the file was imported from (its name if not known)
   place*: Option[string] ## where it started, as text (none if not known)
   name*: Option[string] ## what it is called (none if nothing)
@@ -57,10 +58,10 @@ func info*(r: ListRow, verbose = false): ActivityInfo =
 func isTransition(r: ListRow): bool =
   r.sport == transition
 
-func stray(r: ListRow, v: Value, x: Option[float]): bool =
+func stray(r: ListRow, v: Value, xs: seq[float]): bool =
   ## A figure under the value's `strayBelow` (a distance that shows as "0.0", an active time under 30 s): often a stray
   ## recording, so the number is marked.  Not for transitions, which are like that.
-  not r.isTransition and x.isSome and v.strayBelow.isSome and x.get < v.strayBelow.get
+  not r.isTransition and v.strayBelow.isSome and xs.anyIt(it < v.strayBelow.get)
 
 proc activityText*(r: ListRow, zone: Timezone): string =
   ## One activity in a sentence, the standard way: "2019-05-21 14:04-14:05 (running)".
@@ -92,17 +93,15 @@ proc table*(
     var texts = activityCells(info(r, verbose), zone, verbose)
     var warned: seq[int] # the columns of the figures that are stray
     for k, v in columns:
-      let x = r.figures[k]
+      let xs = r.figures[k]
       texts.insert(
-        x
-          .map(
-            proc(f: float): string =
-              cell(v.quantity, f)
-          )
-          .get(notRecorded),
+        if xs.len == 0:
+          notRecorded
+        else:
+          xs.mapIt(cell(v.quantity, it)).join(" "),
         first + k,
       )
-      if r.stray(v, x):
+      if r.stray(v, xs):
         warned.add first + k
     var line: seq[Line]
     for c, text in texts:
@@ -167,7 +166,9 @@ func footerDetail(rows: seq[ListRow], columns: seq[Value]): string =
   if rows.len == 0:
     return ""
   for k, v in columns:
-    let xs = rows.filterIt(it.figures[k].isSome).mapIt(it.figures[k].get)
+    doAssert v.item.isNone or v.total == toNone,
+      "a value of one item, with several figures a row, has no total"
+    let xs = rows.filterIt(it.figures[k].len > 0).mapIt(it.figures[k][0])
     case v.total
     of toSum:
       result.add ", " & total(v.quantity, sum(xs))

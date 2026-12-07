@@ -99,7 +99,7 @@ proc startOf(
 
 proc listing(
     rows: seq[ListRow],
-    columns: seq[Value],
+    columns: seq[Asked],
     zone: Timezone,
     room: Room,
     verbose: bool,
@@ -108,19 +108,17 @@ proc listing(
 ): seq[Line] =
   ## The table and its last line (where there is no colour, `room.marked`, the selection in brackets; `isSelection`: the
   ## rows are the selection).
-  result = table(rows, columns, zone, verbose, room)
-  result.add footerLine(rows, columns, choices, isSelection, room.marked)
-
-func usedIn(order: Sorting): seq[string] =
-  ## The names of the keys of an order (a value sorted by is a column: `values.columnsOf`).
-  order.mapIt(it.key.name)
+  let values = columns.mapIt(it.value)
+  result = table(rows, values, zone, verbose, room)
+  result.add footerLine(rows, values, choices, isSelection, room.marked)
 
 proc showSelection*(
     st: Session, verbose: bool, order: Sorting, zone: Timezone, room: Room
 ): seq[Line] {.raises: [StoreError].} =
   ## The stored selection of the store's user, as a listing in the order.
-  let columns = columnsOf(activityValues(st), usedIn(order))
-  let rows = selectionRows(st, verbose, order, columns)
+  let sorted = resolvedOrder(st, order)
+  let columns = columnsOf(activityValues(st), sorted.used)
+  let rows = selectionRows(st, verbose, sorted.order, columns)
   if rows.len == 0:
     return @[
       ~"nothing is selected: `nch activities --all` lists every activity; with criteria and `--select` some are chosen"
@@ -206,7 +204,9 @@ func slotOf(v: Value): string =
   ## What names the ends of a value's range in the query (a value's name may hold a hyphen, which SQL's names cannot).
   "range" & v.name.filterIt(it.isAlphaNumeric).join
 
-proc resolveFilter(st: Store, f: Filter, env: Env): Resolved {.raises: [StoreError].} =
+proc resolveFilter(
+    st: Session, f: Filter, env: Env
+): Resolved {.raises: [StoreError].} =
   ## The filter with its values: what it refers to is taken from `env`.  (A criterion that needs a value the activity does not
   ## have is an error that says so.)
   case f.kind
@@ -240,15 +240,24 @@ proc resolveFilter(st: Store, f: Filter, env: Env): Resolved {.raises: [StoreErr
     Resolved(kind: rtCondition, condition: env.conditions.must(f.contributed.option))
   of ftValue:
     let (v, spread) = (f.ranged.value, f.ranged.spread)
-    let range =
+    var asked = Asked(value: v)
+    if v.item.isSome:
+      asked.item = some(v.item.get.find(st, f.ranged.item))
+    asked.range = some(
       if not spread.byReference:
         spread.range
       else:
-        let x = figureOf(st, v, env.anchor(spread.refers).id)
+        let x = figureOf(st, asked, env.anchor(spread.refers).id)
         if x.isNone:
-          raiseStore(fmt"the {nameOf(spread.refers)} activity has no {v.name}")
+          let what =
+            if v.item.isSome:
+              fmt"{v.name} on {f.ranged.item}"
+            else:
+              v.name
+          raiseStore(fmt"the {nameOf(spread.refers)} activity has no {what}")
         around(x.get, spread.tol)
-    Resolved(kind: rtValue, figure: v.sql, slot: slotOf(v), range: range)
+    )
+    Resolved(kind: rtValue, asked: asked, slot: slotOf(v))
   of ftAfter:
     Resolved(kind: rtAfter, at: f.at)
   of ftBefore:
@@ -347,6 +356,12 @@ proc findsAny(
     int, sqlOf("select exists (") & matchSql(st.userId, rs, among = among) & ")"
   ) == 1
 
+func askedOf(filters: seq[Resolved]): seq[Asked] =
+  ## The values the filters ask about, with their ranges.
+  for f in filters:
+    if f.kind == rtValue:
+      result.add f.asked
+
 proc resolveScope(
     st: Session, scope: Scope, zone: Timezone
 ): Search {.raises: [StoreError].} =
@@ -409,6 +424,10 @@ proc resolveScope(
       result.notes.add plain(nearNote(f.kind == ftNear, r.lat, r.lon, said, r.km))
   result.invert = scope.inverts
   result.limit = scope.limitOf
+  if result.limit.isSome:
+    var limit = result.limit.get
+    limit.order = resolvedOrder(st, limit.order, askedOf(result.filters)).order
+    result.limit = some(limit)
 
 proc matchingIds(
     st: Session, scope: Scope, zone: Timezone
@@ -436,13 +455,19 @@ proc listActivities*(
   let verbose = request.action.verbose
   if not request.scope.searches:
     # no criteria: the selection, kept in the order given if asked
-    let order = request.order.get(keptActivityOrder(st))
+    let order =
+      if request.order.isSome:
+        resolvedOrder(st, request.order.get).order
+      else:
+        keptActivityOrder(st)
     if request.action.select:
       st.reorderSelection(order.words)
     result.lines = showSelection(st, verbose, order, zone, room)
     return
-  let order = request.order.get(defaultActivityOrder)
   let r = resolveScope(st, request.scope, zone)
+  let sorted =
+    resolvedOrder(st, request.order.get(defaultActivityOrder), askedOf(r.filters))
+  let order = sorted.order
   result.lines = r.notes
   # the usage's steps: every activity, or the selection (--within); the filters; the limit
   let found = matchSql(st.userId, r.filters, sqlOf("a.id"), r.invert, r.limit, r.among)
@@ -462,11 +487,7 @@ proc listActivities*(
     result.saved = some(ids.len)
     listed = "a.id in " & selectedSql(st.userId)
   # the list; the select style marks those listed that are in the selection after the command
-  var used = usedIn(order)
-  for f in request.scope.filtersOf:
-    if f.kind == ftValue:
-      used.add f.ranged.value.name
-  let columns = columnsOf(activityValues(st), used)
+  let columns = columnsOf(activityValues(st), askedOf(r.filters) & sorted.used)
   let rows = readRows(st, orderedRows(verbose, st.userId, listed, order), columns)
   let total = activityCount(st)
   result.lines.add listing(

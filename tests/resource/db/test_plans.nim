@@ -106,15 +106,18 @@ suite "query plans: no query reads a whole table":
       paths,
       Resolved(
         kind: rtValue,
-        figure: distanceValue().sql,
+        asked: Asked(
+          value: Value(sql: distanceValue().sql),
+          range: some(NumRange(lo: some 1.0, hi: some 2.0)),
+        ),
         slot: "d",
-        range: NumRange(lo: some 1.0, hi: some 2.0),
       ),
       Resolved(
         kind: rtValue,
-        figure: activeValue().sql,
+        asked: Asked(
+          value: Value(sql: activeValue().sql), range: some(NumRange(lo: some 1.0))
+        ),
         slot: "a",
-        range: NumRange(lo: some 1.0),
       ),
       Resolved(kind: rtAfter, at: UnixTime(1)),
       Resolved(kind: rtBefore, at: UnixTime(2)),
@@ -133,9 +136,11 @@ suite "query plans: no query reads a whole table":
         @[
           Resolved(
             kind: rtValue,
-            figure: distanceValue().sql,
+            asked: Asked(
+              value: Value(sql: distanceValue().sql),
+              range: some(NumRange(lo: some 1.0)),
+            ),
             slot: "d",
-            range: NumRange(lo: some 1.0),
           )
         ],
         false,

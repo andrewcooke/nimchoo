@@ -1,5 +1,5 @@
 import std/[algorithm, options, os, sequtils, strutils, times, unittest]
-import nimchoo/core/[extension, globals, ids, logfile]
+import nimchoo/core/[errors, extension, globals, ids, logfile]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
@@ -1170,6 +1170,90 @@ suite "list: --climbs":
     discard save(db, "--tags", "sport:cycling*")
     check list(db, "--climbs", "nowhere", "--select") == exitFailure
     check chosen(db) == @["lisbon1"]
+
+suite "list: --climb-time":
+  proc climbTimes(db: string) =
+    ## The climbs of `--climbs` (two Sintra and one Cabo da Roca), every activity the default user's; on Sintra₁,
+    ## lisbon1 has two efforts (60 s, then 120 s: it went up twice) and lisbon2 one of 90 s.
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
+    defer:
+      s.close()
+    for (name, gain) in [("Sintra", 200.0), ("Sintra", 100.0), ("Cabo da Roca", 50.0)]:
+      s.db.execute(
+        "insert into segment(length_m, name, route) values (1000, :name, GeomFromText('LINESTRING Z(0 0 0, 0.01 0 10)', 4326))",
+        name = name,
+      )
+      s.db.climbOfLast(gain, 5.0)
+      assignNumber(s, lastInsertId(s.db))
+    for (tag, start, elapsed) in [
+      ("lisbon1", 1, 60), ("lisbon1", 100, 120), ("lisbon2", 1, 90)
+    ]:
+      s.db.execute(
+        """insert into effort(segment_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
+        select 1, a.id, :start, :start + :elapsed, :elapsed, 0 from activity a join file f on f.id = a.file_id
+        where f.name = :name""",
+        start = start,
+        elapsed = elapsed,
+        name = tag,
+      )
+
+  proc shown(db: string, args: varargs[string]): seq[string] =
+    let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
+    defer:
+      st.close()
+    let p = parseArgs(@args, utc(), values = values)
+    doAssert p.problem == "", p.problem
+    listActivities(st, p.params, utc(), 120).lines.texts
+
+  test "a ride is found if any of its efforts on the climb is in the range":
+    let db = world("climbtime", true)
+    climbTimes(db)
+    discard save(db, "--climb-time", "sintra₁", "-80s")
+    check chosen(db) == @["lisbon1"]
+    discard save(db, "--climb-time", "sintra 1", "100s-")
+    check chosen(db) == @["lisbon1"] # (its second effort)
+    discard save(db, "--climb-time", "sintra₁", "70s-100s")
+    check chosen(db) == @["lisbon2"]
+    discard save(db, "--climb-time", "cabo", "-1h")
+    check chosen(db).len == 0
+
+  test "its column shows the efforts in the range, oldest first; it sorts by the fastest of them":
+    let db = world("climbtimecolumn", true)
+    climbTimes(db)
+    let all =
+      shown(db, "--climb-time", "sintra₁", "-1h", "--sort", "climb-time:sintra₁")
+    check all[0].contains("│  climb-time │")
+    check all[2].endsWith("│       1m30s") # (lisbon2)
+    check all[3].endsWith("│ 1m00s 2m00s") # (lisbon1, the fastest: printed last)
+    # with a range, a ride is sorted by its best effort in it: lisbon1's 60 s is not, so lisbon2's 90 s is the fastest
+    let slow =
+      shown(db, "--climb-time", "sintra₁", "80s-", "--sort", "climb-time:sintra₁")
+    check slow[2].endsWith("│      2m00s") # (lisbon1, only the effort in the range)
+    check slow[3].endsWith("│      1m30s") # (lisbon2: printed last, the fastest)
+
+  test "a name that means several climbs is an error that lists them; selected is the climbs selection's one":
+    let db = world("climbtimenames", true)
+    climbTimes(db)
+    check save(db, "--climb-time", "sintra", "-1h") == 1
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
+    defer:
+      s.close()
+    let find = values.filterIt(it.name == "climb-time")[0].item.get.find
+    try:
+      discard find(s, "sintra")
+      check false
+    except StoreError as e:
+      check e.msg.contains("Sintra₁ (1.0km, +200m), Sintra₂ (1.0km, +100m)")
+      check e.msg.contains("typed as a digit: `sintra 1` for Sintra₁")
+    s.db.execute(
+      "insert into climb_selection(user_id, segment_id) values (:u, 2)", u = s.userId
+    )
+    check find(s, "selected") == 2
+    s.db.execute(
+      "insert into climb_selection(user_id, segment_id) values (:u, 1)", u = s.userId
+    )
+    expect StoreError:
+      discard find(s, "selected")
 
 suite "nch activities --rename":
   test "it forgets the names of the activities and makes them again (offline here: they are left for the next import)":

@@ -14,11 +14,13 @@ import ./[rows, sorting, table]
 {.push raises: [].}
 
 proc makeCalendar(st: Session): CalendarData {.raises: [StoreError].} =
-  let columns = columnsOf(activityValues(st), @[])
+  let columns = columnsOf(activityValues(st), newSeq[Asked]())
   let rows = selectionRows(st, false, defaultActivityOrder, columns)
   CalendarData(
     marks: rows.mapIt(it.startT),
-    summary: footerLine(rows, columns, some(activityCount(st)), isSelection = true),
+    summary: footerLine(
+      rows, columns.mapIt(it.value), some(activityCount(st)), isSelection = true
+    ),
   )
 
 proc activityStarts(st: Session): seq[UnixTime] {.raises: [StoreError].} =

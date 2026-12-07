@@ -155,7 +155,7 @@ func climbModes(): seq[Mode] =
 func climbPieces(values: seq[Value]): seq[Piece] =
   var ranges = ""
   for v in values:
-    ranges.add " [" & v.optionName & " RANGE]"
+    ranges.add " " & v.synopsis
   @[
     placePiece(false),
     piece(

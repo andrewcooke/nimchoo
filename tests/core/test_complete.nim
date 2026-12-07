@@ -304,3 +304,26 @@ suite "tab completion: by the modes":
     check modeOffered("shown", "apples", "--") == @["--kind", "--names"]
     check modeOffered("shown", "apples", "") ==
       @["--kind", "--names"] # (one subject at most: the options that still fit)
+
+proc timeDocs(g: Globals): ArgsDoc {.nimcall, raises: [].} =
+  ## a command with an option of two values (as `--climb-time CLIMB RANGE`)
+  ArgsDoc(
+    options: @[
+      opt(
+        ["--time"], aPair, Completion(kind: ckWords, words: @["farellones", "fuente"])
+      ),
+      opt(["--force"]),
+    ]
+  )
+
+suite "tab completion: an option of two values":
+  test "the first is offered as the option says; the second, nothing; then the options again":
+    let cmds = @[CommandDecl(name: "time", args: timeDocs)]
+    proc offer(line: varargs[string]): Offer =
+      complete(headDocs(), cmds, Globals(), @line)
+
+    check offer("time", "--time", "f").words == @["farellones", "fuente"]
+    check offer("time", "--time", "farellones", "").words.len == 0
+    check offer("time", "--time", "farellones", "-").words.len == 0
+      # (a range may start with a dash: it is not an option)
+    check offer("time", "--time", "farellones", "-1h", "--f").words == @["--force"]

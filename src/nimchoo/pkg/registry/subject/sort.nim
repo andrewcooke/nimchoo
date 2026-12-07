@@ -27,6 +27,8 @@ type
     key*: SortKey
     prefix*: string
       ## what follows the colon ("bike" of "tag:bike"); a key without a prefix has none
+    resolved*: Option[Sql]
+      ## its SQL, worked out with the database before the order is used (a value of one item: `values.resolvedKey`)
 
   Sorting* = seq[SortBy] ## the keys, the first counts most; never empty
 
@@ -79,7 +81,9 @@ type TieBreak* = seq[tuple[column: string, descending: bool]]
   ## what decides between things the keys leave equal, the last a unique number (so the order is always the same)
 
 func valueSql(s: SortBy, slot: string): Sql =
-  if s.key.prefixed:
+  if s.resolved.isSome:
+    s.resolved.get
+  elif s.key.prefixed:
     s.key.valueOf(s.prefix, slot)
   else:
     s.key.sql

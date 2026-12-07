@@ -3,7 +3,6 @@
 
 import std/[options, sequtils, strutils, tables]
 import ../../../core/[errors, ids]
-import ../../library/lookup/lookup
 import ../../library/time/time
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/selection/selection
@@ -48,33 +47,43 @@ const rowFields* =
   ## the columns of a row, in the order `readRows` reads them
 
 proc figureOf*(
-    st: Store, v: Value, id: ActivityId
+    st: Store, a: Asked, id: ActivityId
 ): Option[float] {.raises: [StoreError].} =
-  ## The figure of one activity for a value (none: it has none).
+  ## The figure of one activity for a value (none: it has none; of a value of one item, its best: `figureSql`).
   st.db.scalar(
     Option[float],
-    sqlOf("select (") & v.sql &
+    sqlOf("select (") & figureSql(a, "figure") &
       sqlOf(") from activity a join file f on f.id = a.file_id where a.id = :figureOf")
       .with("figureOf", int64(id)),
   )
 
 proc figures(
-    st: Store, v: Value, query: Sql
-): Table[int64, float] {.raises: [StoreError].} =
-  ## The figures of a value for the activities a query of rows gives (those that have one).
-  for (id, x) in st.db.query(
-    tuple[id: int64, x: Option[float]],
-    sqlOf("select a.id, (") & v.sql &
-      ") from activity a join file f on f.id = a.file_id where a.id in (select id from (" &
-      query & "))",
-  ):
-    if x.isSome:
-      result[id] = x.get
+    st: Store, a: Asked, query: Sql
+): Table[int64, seq[float]] {.raises: [StoreError].} =
+  ## The figures of a column for the activities a query of rows gives (those that have any: `values.cellSql`).
+  let among =
+    sqlOf(
+      " from activity a join file f on f.id = a.file_id where a.id in (select id from ("
+    ) & query & "))"
+  if a.value.item.isNone:
+    for (id, x) in st.db.query(
+      tuple[id: int64, x: Option[float]],
+      sqlOf("select a.id, (") & cellSql(a, "cell") & ")" & among,
+    ):
+      if x.isSome:
+        result[id] = @[x.get]
+  else:
+    for (id, x) in st.db.query(
+      tuple[id: int64, x: Option[string]],
+      sqlOf("select a.id, ") & cellSql(a, "cell") & among,
+    ):
+      if x.isSome:
+        result[id] = figures(x)
 
 proc readRows*(
-    st: Store, query: Sql, columns: seq[Value]
+    st: Store, query: Sql, columns: seq[Asked]
 ): seq[ListRow] {.raises: [StoreError].} =
-  ## The rows a query gives (the columns `rowFields`), as listed, with the figures of the values `columns`.
+  ## The rows a query gives (the columns `rowFields`), as listed, with the figures of `columns`.
   let byValue = columns.mapIt(figures(st, it, query))
   for r in st.db.query(
     tuple[
@@ -89,14 +98,9 @@ proc readRows*(
     query,
   ):
     let (sport, subSport) = sportParts(r.sport)
-    var figures: seq[Option[float]]
+    var figures: seq[seq[float]]
     for f in byValue:
-      figures.add(
-        if r.id in f:
-          some(f.must(r.id))
-        else:
-          none(float)
-      )
+      figures.add f.getOrDefault(r.id)
     result.add ListRow(
       id: ActivityId(r.id),
       startT: UnixTime(r.startT),
@@ -129,7 +133,7 @@ func orderedRows*(verbose: bool, userId: UserId, where: Sql, order: Sorting): Sq
     ") order by place desc"
 
 proc selectionRows*(
-    st: Session, verbose: bool, order: Sorting, columns: seq[Value]
+    st: Session, verbose: bool, order: Sorting, columns: seq[Asked]
 ): seq[ListRow] {.raises: [StoreError].} =
   ## The activities in the user's selection, in the order, its first last, with the figures of `columns`.
   readRows(

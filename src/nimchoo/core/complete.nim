@@ -62,10 +62,13 @@ proc valueOffer(d: OptDoc, g: Globals, typed: string): Offer =
   ## What may be the value of this option.
   d.completion.offerOf(g, typed)
 
-func pending(docs: seq[OptDoc], read: Read): tuple[waiting, listing: int] =
-  ## After the words read: the option whose value the next word is (-1: none), and the list option the next word may be
-  ## one more value of (-1: none).
-  result = (-1, -1)
+func pending(
+    docs: seq[OptDoc], read: Read
+): tuple[waiting, listing: int, unoffered: bool] =
+  ## After the words read: the option whose value the next word is (-1: none), the list option the next word may be one
+  ## more value of (-1: none), and whether the next word is a value of which nothing is offered (the second of a pair:
+  ## a range, which only the person knows).
+  result = (-1, -1, false)
   if read.given.len == 0 or read.given[^1].kind != gkOption or read.given[^1].inline:
     return
   let last = read.given[^1]
@@ -75,6 +78,12 @@ func pending(docs: seq[OptDoc], read: Read): tuple[waiting, listing: int] =
   of aOne:
     if last.missing:
       result.waiting = last.option
+  of aPair:
+    if last.missing:
+      if last.values.len == 0:
+        result.waiting = last.option
+      else:
+        result.unoffered = true
   of aOptional:
     if last.values.len == 0:
       result.waiting = last.option
@@ -108,7 +117,9 @@ proc scan(args: ArgsDoc, g: Globals, done: seq[string], typed: string): Offer =
   ## option, the value of the option before it, one more value of a list, or a positional.
   let docs = args.options
   let read = readWords(docs, done)
-  let (waiting, listing) = docs.pending(read)
+  let (waiting, listing, unoffered) = docs.pending(read)
+  if unoffered:
+    return nothing()
   let seen = read.typed
   # a command's modes: only what can still fit a mode that is shown, and not an option given already (but a list); the
   # options before the command have none

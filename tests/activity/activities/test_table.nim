@@ -28,7 +28,7 @@ func row(
     endT: UnixTime(t + int64(active)), # (no breaks)
     sport: sport,
     subSport: sub,
-    figures: @[(if distance >= 0: some(distance) else: none(float)), some(active)],
+    figures: @[(if distance >= 0: @[distance] else: @[]), @[active]],
     path: path,
     place: (if place.len > 0: some(place) else: none(string)),
       # (the test writes "" for none, as a short way to say it)

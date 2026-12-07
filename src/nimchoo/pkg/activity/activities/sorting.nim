@@ -52,8 +52,20 @@ func activityOrderSql*(order: Sorting, backwards = false): Sql =
   ## What follows `order by` in a query of the activities (`a`): the order, then the newest, then the number.
   orderSql(order, @[("a.start_epoch", true), ("a.id", true)], backwards)
 
+proc resolvedOrder*(
+    st: Session, order: Sorting, asked: seq[Asked] = @[]
+): tuple[order: Sorting, used: seq[Asked]] {.raises: [StoreError].} =
+  ## The order ready to use (a key of a value of one item has its item found: `values.resolvedKey`, measured in the range
+  ## of `asked`, the filters, of the same value and item), and the values it sorts by, as asked (each is a column).
+  let values = activityValues(st)
+  for k, by in order:
+    let r = resolvedKey(st, values, by, asked, "sort" & $k & "item")
+    result.order.add r.by
+    if r.asked.isSome:
+      result.used.add r.asked.get
+
 proc keptActivityOrder*(st: Session): Sorting {.raises: [StoreError].} =
-  ## The order of the user's selection (the default if none is kept).
+  ## The order of the user's selection (the default if none is kept), ready to use (`resolvedOrder`).
   let words = keptOrder(st)
   if words.len == 0:
     return defaultActivityOrder
@@ -61,4 +73,4 @@ proc keptActivityOrder*(st: Session): Sorting {.raises: [StoreError].} =
   let order = sortingOf(keys, words)
   if order.isNone:
     raiseStore(sortProblem(keys, words).plainText & " (kept with the selection)")
-  order.get
+  resolvedOrder(st, order.get).order

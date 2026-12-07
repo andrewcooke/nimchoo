@@ -514,15 +514,18 @@ suite "list: the box and the sql":
       @[
         Resolved(
           kind: rtValue,
-          figure: sqlOf("a.distance_m"),
+          asked: Asked(
+            value: Value(sql: sqlOf("a.distance_m")),
+            range: some(NumRange(lo: some 1000.0)),
+          ),
           slot: "rangedistance",
-          range: NumRange(lo: some 1000.0),
         ),
         Resolved(
           kind: rtValue,
-          figure: sqlOf(activeSql()),
+          asked: Asked(
+            value: Value(sql: sqlOf(activeSql())), range: some(NumRange(hi: some 60.0))
+          ),
           slot: "rangeactive",
-          range: NumRange(hi: some 60.0),
         ),
       ],
     )
@@ -727,9 +730,10 @@ suite "list: criteria that other packages offer":
   test "the conditions come in a fixed order, whatever the order of the filters":
     let a = Resolved(
       kind: rtValue,
-      figure: sqlOf("a.distance_m"),
+      asked: Asked(
+        value: Value(sql: sqlOf("a.distance_m")), range: some(NumRange(lo: some 1.0))
+      ),
       slot: "x",
-      range: NumRange(lo: some 1.0),
     )
     let s = Resolved(kind: rtTags, tags: @[parsePattern("bike:*").pattern.get])
     check matchSql(UserId(1), @[a, s]).text == matchSql(UserId(1), @[s, a]).text
