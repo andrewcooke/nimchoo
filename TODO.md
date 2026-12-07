@@ -52,7 +52,8 @@ plan's (step 1 is done).
   date's hyphens).  With it, the place option `--starts` named for a place (the author typed `--starts
   2026-12-04..2026-12-06` expecting dates).
 * **`--select` with nothing found empties the selection** (2026-12-06): (a) refuse, keep the selection, say so and exit 1
-  (recommended), or (b) keep it and say the selection is now empty.
+  (recommended), or (b) keep it and say the selection is now empty.  Likewise an import that adds nothing replaces both
+  selections (activities, climbs) with nothing: probably it should leave them (seen 2026-12-07).
 * **The screen and the log, and "done"** (the author, 2026-12-06): what a command says on the screen and what it
   writes to the log are separate calls, kept in step by hand (`nch import` logs each step's line with `g.log.log`, then
   shows it with `g.done`), and whether a "done:" line is logged depends on the command.  The line itself has one form
