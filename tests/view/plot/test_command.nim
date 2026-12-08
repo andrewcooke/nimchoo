@@ -25,7 +25,7 @@ suite "nch plot":
     useTestCache() # (each world points NCH_CACHE at its own)
   test "ff: a CSV for each frame, a series for each selected model, the jump of the ride drawn where it is":
     let w = world("plot-ff")
-    check run(w.db, "ff", "--before", "2018-09-01", "--file") == exitOk
+    check run(w.db, "ff", "--days", "..2018-08-31", "--file") == exitOk
     for frame in ["fitness", "fatigue", "form"]:
       check fileExists(w.cache / "plot-ff-" & frame & "-to-2018-08-31.csv")
       check isCacheFileName("plot-ff-" & frame & "-to-2018-08-31.csv")
@@ -64,14 +64,13 @@ suite "nch plot":
     check run(v.db, "ff", "--file") == exitOk
   test "an address with the period and a frame is one the server accepts, and the worker parses it the same":
     let r = route(
-      parseTarget("/plot/ff?after=2018-08-01&before=2018-09-01&frame=form").get,
+      parseTarget("/plot/ff?days=2018-08-01..2018-08-31&frame=form").get,
       @[pageOf("plot", plotSpec(), isWord)],
     )
     check r.isSome and
-      r.get.args ==
-      @["ff", "--after", "2018-08-01", "--before", "2018-09-01", "--frame", "form"]
+      r.get.args == @["ff", "--days", "2018-08-01..2018-08-31", "--frame", "form"]
     check webQuery(parseArgs(r.get.args & @["--worker"]).params) ==
-      "after=2018-08-01&before=2018-09-01"
+      "days=2018-08-01..2018-08-31"
   test "each frame reads only the tables it declares":
     let w = world("plot-tables")
     let s = openSession(
@@ -149,7 +148,7 @@ suite "nch plot":
       rows(w.cache / "plot-activity-distance.csv")[^1].split(',')[^1].parseFloat
     check abs(along - device) / device < 0.05
       # (the positions agree with the device to within 5%)
-    check run(w.db, "activity", "--after", "2018-01-01", "--file") == exitUsage
+    check run(w.db, "activity", "--days", "2018..", "--file") == exitUsage
     check run(w.db, "activity", "--worker", "--activity", $id) == exitUsage
       # (no --frame)
 

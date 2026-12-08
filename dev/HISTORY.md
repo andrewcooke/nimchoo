@@ -4155,3 +4155,8 @@ of our own, `library/zoneinfo`, rather than a dependency; a boundary map, timezo
 other way, and still needs the rules).  The file's zone is checked against it to the quarter hour (an advisory) and is
 used, as it is, where the zone cannot be had (no places, no rules, a "slim" file's rule with summer time): a warning.
 Rebuild: names and features are read again (`~/reboot.sh`).
+
+`nch plot --days DAYS` (2026-12-08) replaces `--after` and `--before`: one range of days, read as `--starts` reads its
+dates (a day, a month or a year, each the whole of it; `a..b`, open at either end), so `activities/starts.nim` moved to
+the `ui` library as `clockspans.nim` (a view may use only libraries); `--days` refuses a time within a day.  The page's
+address carries `days=2025-11-01..2026-02-28`.  Rebuild: no.

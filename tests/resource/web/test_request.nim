@@ -129,16 +129,16 @@ suite "serve request: what is asked for":
     for bad in ["/map?frames=heat", "/map?frames=routes,heat", "/map?frame=heat,routes"]:
       check route(target(bad)).isNone
   test "plot: the subject, the period and the frame":
-    let r = route(target("/plot/ff?after=2018-08-01&before=2018-09-01&frame=form")).get
+    let r = route(target("/plot/ff?days=2018-08..2018-09&frame=form")).get
     check r.command == "plot"
-    check r.args ==
-      @["ff", "--after", "2018-08-01", "--before", "2018-09-01", "--frame", "form"]
+    check r.args == @["ff", "--days", "2018-08..2018-09", "--frame", "form"]
     check route(target("/plot")).get.args.len == 0
   test "plot: no other option or value":
     for bad in [
       "/plot?file=1", "/plot?worker=1", "/plot?port=1", "/plot?frames=form",
-      "/plot?before=yesterday", "/plot?before=2018-8-1", "/plot?after=2018-08-0x",
-      "/plot?model=x", "/plot/FF", "/plot/ff/x", "/plot?frame=a,b", "/ff", "/Plot",
+      "/plot?days=yesterday", "/plot?days=2018-8-1", "/plot?days=2018-08-0x",
+      "/plot?days=2018-08-01%2010:00", "/plot?after=2018-08-01", "/plot?model=x",
+      "/plot/FF", "/plot/ff/x", "/plot?frame=a,b", "/ff", "/Plot",
     ]:
       check route(target(bad)).isNone
   test "what the options go with is the command's modes: an address that the worker would refuse is refused":

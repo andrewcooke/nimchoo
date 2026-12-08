@@ -5,24 +5,21 @@ import nimchoo/pkg/view/plot/params
 
 suite "plot: the command line":
   test "the subject, the period, the frames of --file":
-    let p = parseArgs(
-      @[
-        "ff", "--after", "2018-08-01", "--before", "2018-09-01", "--file", "--frames",
-        "form",
-      ]
-    ).params
+    let p = parseArgs(@["ff", "--days", "2018-08", "--file", "--frames", "form"]).params
     check p.asked.subject == some("ff") and p.firstDay == some(1533081600'i64) and
       p.lastDay == some(1535673600'i64) and p.asked.frames == @["form"] and
       p.web.kind == wkFile
     check parseArgs(@[]).params.asked.subject.isNone
+    let open = parseArgs(@["--days", "..2018-08-31"]).params
+    check open.firstDay.isNone and open.lastDay == some(1535673600'i64)
+    check parseArgs(@["--days", "2018-08-01.."]).params.lastDay.isNone
   test "problems":
     check parseArgs(@["a", "b"]).problem == "one subject at most"
     check parseArgs(@["ff", "--stop"]).problem == "`--stop` takes no subject"
-    check parseArgs(@["--after", "2018-09-01", "--after", "2018-09-02"]).problem ==
-      "`--after` is given twice"
-    check parseArgs(@["--after", "2018-09-01", "--before", "2018-08-02"]).problem
-      .contains("not before")
-    check parseArgs(@["--after", "yesterday"]).problem.contains("is a day")
+    check parseArgs(@["--days", "2018-09", "--days", "2018-10"]).problem ==
+      "`--days` is given twice"
+    for bad in ["2018-09..2018-08", "yesterday", "14:00", "2018-09-01T10:00"]:
+      check parseArgs(@["--days", bad]).problem.contains("is a day, a month or a year")
     check parseArgs(@["--frame", "x"]).problem ==
       "`--frame` is for programs (with `--worker`)"
     check parseArgs(@["--frames", "x"]).problem == "`--frames` goes with `--file`"

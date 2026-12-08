@@ -205,12 +205,12 @@ suite "serve handler: the second command":
     let csv = "plot-ff-form-to-2018-09-05"
     writeFile(s.cache / (csv & ".csv"), "time,series,value\n")
     s.fake.result = WorkerResult(stdout: s.cache / (csv & ".csv") & "\n")
-    let r = handle(s, port, get("/plot/ff?before=2018-09-06&frame=form"))
+    let r = handle(s, port, get("/plot/ff?days=..2018-09-05&frame=form"))
     check r.code == 200 and r.header("Content-Type") == "text/csv; charset=utf-8"
     check r.body == "time,series,value\n"
     check s.fake.calls[^1] ==
       @[
-        "--db", "/x/y.db", "plot", "--worker", "ff", "--before", "2018-09-06",
+        "--db", "/x/y.db", "plot", "--worker", "ff", "--days", "..2018-09-05",
         "--frame", "form",
       ]
 

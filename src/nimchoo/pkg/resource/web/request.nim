@@ -181,11 +181,6 @@ func plainNumber*(value: string): bool =
   isOptionValue(value) and value.len in 1 .. 8 and value.allIt(it in {'0' .. '9', '.'}) and
     value.count('.') <= 1 and value[0] != '.' and value[^1] != '.'
 
-func day*(value: string): bool =
-  ## A day, "2018-08-31".
-  isOptionValue(value) and value.len == 10 and value[4] == '-' and value[7] == '-' and
-    value.allIt(it in {'0' .. '9', '-'})
-
 func route*(t: Target, pages: seq[WebPage]): Option[Route] =
   ## What a request is for: a file of the cache directory (`/files/NAME`), or a command
   ## (`/COMMAND?option=value...`, or `/COMMAND/WORD?...` if the page takes a word) that a page offers, with only its options,

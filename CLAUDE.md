@@ -280,7 +280,7 @@ four kinds of things go wrong, and each has one mechanism:
   (on its own it is `--from latest` for activities), and `landmarks --near` and `--at` read a point and a place's name with the same `near.parseSpot`.  **no ids anywhere** (the
   author, 2026-12-08): an id is internal, never typed (a number in `--names` or `--climbs` is text) nor shown (a test refuses
   one in a `fmt` or `~` text); a ride is named by what is shown of it, "Place / Name", which `--names` searches.
-  **`--starts TIME...`** is when a ride started (decided 2026-12-07, `activities/starts.nim`): a time written to a precision
+  **`--starts TIME...`** is when a ride started (decided 2026-12-07, `ui/clockspans.nim`, which `nch plot --days` reads too): a time written to a precision
   is the whole of it (`2025`, `2025-11`, `2025-11-03`, `2025-11-03T09:30`), a time of day alone is on any day, `a..b`
   runs from the start of `a` to the end of `b`; read on the computer's clock, with a warning when the zones the rides
   were in would choose others (`activity.zone_offset_s`: the zone of the places near the start, from GeoNames, and the

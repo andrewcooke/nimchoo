@@ -38,9 +38,9 @@ type
 
   Period* = object ## The period of time a plot shows.
     first*: Option[int64]
-      ## the instant it starts (`--after`); none: as early as there are data
+      ## the instant it starts (`--days`); none: as early as there are data
     last*: int64
-      ## the instant it ends: the end of the last day (`--before`, else of today)
+      ## the instant it ends: the end of the last day (`--days`, else of today)
     now*: int64 ## when it is made
     zone*: Timezone ## whose days: the user's (this computer's)
 

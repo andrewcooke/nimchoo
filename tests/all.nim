@@ -7,8 +7,7 @@ import ./[test_completion, test_head, test_introspect, test_settings, test_struc
 import
   ./activity/activities/[
     test_activityframes, test_cadence, test_calendarframe, test_command, test_criteria,
-    test_delete, test_landmarkrides, test_mapfeatures, test_mapframes, test_starts,
-    test_table,
+    test_delete, test_landmarkrides, test_mapfeatures, test_mapframes, test_table,
   ]
 import ./activity/activities/test_completion as sportCompletion
 import
@@ -74,8 +73,10 @@ import ./library/ride/[test_clean, test_finish, test_stretch]
 import ./library/templating/test_templating
 import ./library/time/test_time as timeTest
 import
-  ./library/ui/
-    [test_interval, test_live, test_ranges, test_style, test_units, test_vocabulary]
+  ./library/ui/[
+    test_clockspans, test_interval, test_live, test_ranges, test_style, test_units,
+    test_vocabulary,
+  ]
 import ./library/version/test_version
 import ./library/warnings/test_warnings
 import ./library/xlsx/test_xlsx

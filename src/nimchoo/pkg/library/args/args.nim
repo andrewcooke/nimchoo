@@ -21,7 +21,7 @@ type
   Check* = object ## what an option's values may be, and how a refusal says it
     ok*: Validator ## nil: anything (the option reads it)
     what*: string
-      ## "a day, like 2018-08-27": "`--after` is a day, like 2018-08-27 (not 'x')"
+      ## "a day, like 2025-11-03": "`--days` is a day, like 2025-11-03 (not 'x')"
 
   AddUnit* =
     proc(value, unit: string): Option[string] {.nimcall, noSideEffect, raises: [].}

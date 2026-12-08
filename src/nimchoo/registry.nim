@@ -620,7 +620,8 @@ unit in its heading (`distance/km`, `gradient/%`; `ruled` refuses `5.5km` in a r
 which want the unit and a finite number above zero (`Distance` in metres, `TimeSpan` in seconds; `m` is metres in a
 distance and minutes in a duration: the option's kind says which).  A range (`40km..`, `42km~2km`, `latest~10%`) is
 read by `ranges`; a figure of a kind (`quantity`: a distance, a time, a height, a gradient, a count) is written in a
-heading, a cell and a total, and read in a range, one way for its kind.
+heading, a cell and a total, and read in a range, one way for its kind.  A span of time as written (`2025-11`,
+`2025-11..2026-02`, `06:00..09:00`: `nch activities --starts`, `nch plot --days`) is read by `clockspans`.
 
 **Tables** (`core/ruled.nim`).  Every table: lines between the columns, a rule under the headings, the last column
 wrapped to the window, and every other row in the alt styles unless the table says otherwise (the selection's tables
@@ -1088,7 +1089,7 @@ managing the subject contributes (`frames.nim`): the fitness, fatigue and form o
 the impulse of the selected activities each day (`nch plot`), and the altitude and readings of a selected ride over its
 own time (`nch plot activity`: frames over the time of one activity, which the page ticks and overlays from their
 starts).  The page is live (each frame made again whenever it is shown) and draws with Observable Plot, a panel a frame;
-`--file` makes a CSV file a frame and says the latest values.  The span of time (`--after`, `--before`, for frames over
+`--file` makes a CSV file a frame and says the latest values.  The span of time (`--days`, for frames over
 days) may be in the page's address.  Offers its page to the server (`web/pages`); the
 web options are done as every view does them (`web/view`).""",
       path: "src/nimchoo/pkg/view/plot/",

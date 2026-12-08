@@ -29,7 +29,7 @@ type
   Collected = object
     ## The criteria as the options give them, one field to each (`finish` makes the `Filter`s of them).
     names: Listed
-    starts: seq[StartSpan] ## --starts, in the order given, each once
+    starts: seq[ClockSpan] ## --starts, in the order given, each once
     paths: seq[string]
     tags: seq[TagPattern]
     contributed: seq[Contributed]
@@ -113,13 +113,13 @@ proc takeStarts(
     let t = v.strip
     if t.len == 0:
       continue
-    let span = parseStart(t)
+    let span = parseClockSpan(t)
     if span.isNone:
       if isMixed(t):
         return refuse(
           ~"`{name}` '{t}' has a date at one end and a time of day at the other: a range is of dates, or of times of day"
         )
-      if isBackwardsStart(t):
+      if isBackwards(t):
         return refuse(~"`{name}` '{t}' is backwards: its first date is after its last")
       return refuse(
         ~"`{name}` takes a date or a time, as 2025, 2025-11, 2025-11-03, 2025-11-03T09:30 or 14:00, or a range of them, 2025-11-01..2025-11-15 (not '{t}')"
@@ -500,10 +500,14 @@ func clockSql(clock: Clock, own: bool): string =
   else:
     computer
 
-func startsSql(spans: seq[StartSpan], clock: Clock, own: bool): Sql =
+func ofTimeOfDay(clock: string): string =
+  ## The time of day of a clock's text, in SQL (`clock` is an SQL expression).
+  "substr(" & clock & ", " & $(timeOfDayAt + 1) & ")"
+
+func startsSql(spans: seq[ClockSpan], clock: Clock, own: bool): Sql =
   ## " and ((<clock> >= :startL0 and <clock> < :startH0) or ...) and (...)": the activity started in one of the spans of
   ## dates, and in one of those of times of day.
-  var kinds: array[StartKind, seq[string]]
+  var kinds: array[SpanKind, seq[string]]
   for i, s in spans:
     let at =
       case s.kind
@@ -521,7 +525,7 @@ func startsSql(spans: seq[StartSpan], clock: Clock, own: bool): Sql =
       ends.add at & " < :" & n
       result.args.add (n, arg(s.hi.get))
     kinds[s.kind].add "(" & ends.join(if s.passesMidnight: " or " else: " and ") & ")"
-  for k in StartKind:
+  for k in SpanKind:
     if kinds[k].len > 0:
       result.text.add " and (" & kinds[k].join(" or ") & ")"
 

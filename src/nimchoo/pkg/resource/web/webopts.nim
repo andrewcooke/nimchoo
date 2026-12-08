@@ -88,7 +88,7 @@ template webOptions*(P: typedesc, field: untyped, page, data: string): seq[Opt[P
 
 func webModes*(view, file, worker: string): seq[Mode] =
   ## The modes of a view, one for each `WebKind`: `view` is the part every mode but `--stop` takes (the subject and
-  ## what the page is of: `[SUBJECT] [--after DAY] [--before DAY]`), `file` what `--file` takes besides, `worker` what the
+  ## what the page is of: `[SUBJECT] [--days DAYS]`), `file` what `--file` takes besides, `worker` what the
   ## worker takes besides (the options of the page's address: `[--frame FRAME]`).  A line a page's address makes fits the
   ## worker's mode, as `view` is the same.
   @[

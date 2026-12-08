@@ -13,12 +13,12 @@
 
 import std/options
 import ../../../core/ids
-import ../../library/ui/units
+import ../../library/ui/[clockspans, units]
 import ../../resource/db/sqltext
 import ../../registry/subject/[sort, subjects, values]
 import ../tags/tag
-import ./[criterion, starts]
-export Among, starts
+import ./criterion
+export Among, clockspans
 
 {.push raises: [].}
 
@@ -69,7 +69,7 @@ type
     of ftNames:
       listed*: Listed
     of ftStarts:
-      spans*: seq[StartSpan]
+      spans*: seq[ClockSpan]
         ## --starts: of each kind, any ("or"); the two kinds both ("and")
       clock*: Clock
     of ftPaths:
@@ -110,7 +110,7 @@ type
       exact*: seq[string]
         ## the whole of what is shown (what `latest` or `previous` came to)
     of rtStarts:
-      spans*: seq[StartSpan]
+      spans*: seq[ClockSpan]
       clock*: Clock
       own*: bool
         ## read each in the zone it was ridden in, where it is known (to see whether that would change the answer)

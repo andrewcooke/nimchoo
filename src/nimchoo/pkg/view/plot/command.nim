@@ -5,10 +5,10 @@
 ##
 ## A subject's frames are over days (made for the period asked for) or over the time of one activity (the `activity`
 ## subject: made for each of the subject's things that the page ticks, `&activity=ID`, or for every one with `--file`, a
-## series each; `--after` and `--before` mean nothing there and are refused).
+## series each; `--days` means nothing there and is refused).
 ##
 ## A plot is a live view: each frame is made again from the data as they are whenever it is shown.  The page is the
-## subject's (`/plot/ff`, `plot-ff.html`, with `--after` and `--before` in its address and its name) and lists every frame of
+## subject's (`/plot/ff`, `plot-ff.html`, with `--days` in its address and its name) and lists every frame of
 ## it; the frames ticked are fetched from the same address with `frame=NAME` (the worker with `--frame`), and the browser
 ## remembers which are ticked.  The files are named by the subject, the frame and the period (`plot-ff-fitness.csv`);
 ## `--file` makes those of `--frames`, and says what the frames have to say after them (the latest values).
@@ -20,7 +20,7 @@ import std/[options, sequtils, strformat, strutils, times]
 import ../../../core/[errors, extension, globals, ids]
 import ../../library/args/[args, usage]
 import ../../library/atomic/atomic
-import ../../library/ui/style
+import ../../library/ui/[ranges, style]
 import ../../resource/cache/cache
 import ../../resource/web/[pages, view]
 import ../../spine/user/session
@@ -86,7 +86,7 @@ proc choose(g: Globals, p: Params): Parsed[Chosen] =
   let axis = listed[0].axis # (chooseView refused a subject with none)
   if axis == axActivity and (p.firstDay.isSome or p.lastDay.isSome):
     return problemWith[Chosen](
-      ~"`--after` and `--before` are for a plot over days: the frames of {subject.name} are over the time of one activity"
+      ~"`--days` is for a plot over days: the frames of {subject.name} are over the time of one activity"
     )
   if axis == axActivity and subject.pick.isNone:
     return problemWith[Chosen](
@@ -107,8 +107,8 @@ proc civilOf(t: int64, tz: Timezone): int64 =
   dateTime(d.year, d.month, d.monthday, 0, 0, 0, 0, utc()).toTime.toUnix
 
 proc periodOf*(p: Params, now: int64, tz: Timezone): Period =
-  ## The period of time the options ask for: from the start of `--after` (else as early as there are data) to the end of the
-  ## day before `--before` (else of today), in the timezone.
+  ## The period of time `--days` asks for: from the start of its first day (else as early as there are data) to the end
+  ## of its last (else of today), in the timezone.
   let lastDay = p.lastDay.get(civilOf(now, tz))
   Period(
     first: (if p.firstDay.isSome: some(dayStart(p.firstDay.get, tz))
@@ -139,14 +139,21 @@ proc fileStem(subject: string, frame: Option[string], p: Params): string =
   (parts & periodParts(p)).join("-")
 
 proc webQuery*(p: Params): string =
-  ## What the address of the page says besides the subject: the period asked for (before the defaults are filled in, so that a
-  ## page asked for tomorrow is tomorrow's).
-  var q: seq[string]
-  if p.firstDay.isSome:
-    q.add "after=" & dayText(p.firstDay.get)
-  if p.lastDay.isSome:
-    q.add "before=" & dayText(p.lastDay.get + 86400)
-  q.join("&")
+  ## What the address of the page says besides the subject: the days asked for (before the defaults are filled in, so that a
+  ## page asked for tomorrow is tomorrow's), as `--days` reads them.
+  if p.firstDay.isNone and p.lastDay.isNone:
+    return ""
+  let first =
+    if p.firstDay.isSome:
+      dayText(p.firstDay.get)
+    else:
+      ""
+  let last =
+    if p.lastDay.isSome:
+      dayText(p.lastDay.get)
+    else:
+      ""
+  "days=" & first & rangeSep & last
 
 proc csvOf(made: PlotData, tz: Timezone): string =
   ## The CSV of a frame: `time,series,value`, a row a point, the time with its offset (`2026-11-23T00:00:00-03:00`).

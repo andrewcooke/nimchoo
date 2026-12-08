@@ -103,7 +103,7 @@ suite "query plans: no query reads a whole table":
     let all = @[
       tags,
       names,
-      Resolved(kind: rtStarts, spans: @[parseStart("2018..").get], clock: ckLocal),
+      Resolved(kind: rtStarts, spans: @[parseClockSpan("2018..").get], clock: ckLocal),
       paths,
       Resolved(
         kind: rtValue,
@@ -122,7 +122,7 @@ suite "query plans: no query reads a whole table":
       ),
       Resolved(
         kind: rtStarts,
-        spans: @[parseStart("06:00..09:00").get],
+        spans: @[parseClockSpan("06:00..09:00").get],
         clock: ckUtc,
         own: true,
       ),
@@ -155,7 +155,7 @@ suite "query plans: no query reads a whole table":
         @[
           Resolved(
             kind: rtStarts,
-            spans: @["2018", "2020-02-03"].mapIt(parseStart(it).get),
+            spans: @["2018", "2020-02-03"].mapIt(parseClockSpan(it).get),
             clock: ckLocal,
           )
         ],

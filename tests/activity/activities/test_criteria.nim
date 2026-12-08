@@ -116,7 +116,7 @@ suite "list: the command line":
     check r.action.select and
       r.scope.limit == some(Limit(kind: lkFirst, count: 3, order: defaultActivityOrder))
     let c = r.scope.filters
-    check c.find(ftStarts).spans == @[parseStart("2018-08").get] and
+    check c.find(ftStarts).spans == @[parseClockSpan("2018-08").get] and
       c.find(ftStarts).clock == ckUtc
     # several, each once, in the order given (and a repeated option adds to them, as every list does)
     let days =
@@ -406,7 +406,7 @@ suite "list: the box and the sql":
     let fullQ = matchSql(
       UserId(1),
       @[
-        Resolved(kind: rtStarts, spans: @[parseStart("2018..").get], clock: ckUtc),
+        Resolved(kind: rtStarts, spans: @[parseClockSpan("2018..").get], clock: ckUtc),
         Resolved(kind: rtFrom, lat: 38.7, lon: -9.1, km: 5.0),
       ],
       sqlOf("a.id, a.start_epoch"),
@@ -425,7 +425,7 @@ suite "list: the box and the sql":
     check fullQ.value("limit") == arg(2)
   test "--starts in the sql: the clock's text, its dates any, its times of day any, the two both":
     let spans =
-      @["2018-08", "2019", "06:00..09:00", "22:00..02:00"].mapIt(parseStart(it).get)
+      @["2018-08", "2019", "06:00..09:00", "22:00..02:00"].mapIt(parseClockSpan(it).get)
     let q =
       matchSql(UserId(1), @[Resolved(kind: rtStarts, spans: spans, clock: ckLocal)])
     let at = "datetime(a.start_epoch, 'unixepoch', 'localtime')"
@@ -529,7 +529,7 @@ suite "list: the two stages of a filter":
       Filter(kind: ftNames, listed: Listed(values: @["toyo"])),
       Filter(kind: ftPaths, paths: @["x"]),
       Filter(kind: ftTags, patterns: @[parsePattern("bike:*").pattern.get]),
-      Filter(kind: ftStarts, spans: @[parseStart("2018").get]),
+      Filter(kind: ftStarts, spans: @[parseClockSpan("2018").get]),
       Filter(kind: ftGps, gps: gpsWith),
       Filter(
         kind: ftValue,
