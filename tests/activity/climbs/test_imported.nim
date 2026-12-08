@@ -1,6 +1,6 @@
 ## What `climbs` does after an import (climbs/imported.nim): the climbs of the new activities are the climbs selection.
 
-import std/[os, sequtils, unittest]
+import std/[sequtils, unittest]
 import nimchoo/core/[extension, globals, ids]
 import nimchoo/pkg/library/ui/[style, vocabulary]
 import nimchoo/pkg/resource/db/statement

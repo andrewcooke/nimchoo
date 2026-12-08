@@ -25,7 +25,7 @@
 ##   `--sort ascent`).
 
 import ../../../core/[extension, manifest]
-import ../../spine/upkeep/upkeep
+import ../../registry/upkeep/upkeep
 import ./[ascent, kept, plotframe]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =

@@ -88,7 +88,8 @@ The work that is stored today is brought up to date in three ways, each written 
 (`importer/after`: `altitude`'s terrain, `names`, `climbs`), by the command itself (`nch climbs` calls `ensureClimbs`),
 and by a hook a view calls before drawing (`prepare`: `ff`'s `ensureFirst`, `ensureSelected`).
 
-**One extension point for it**: `upkeep/tasks`, of the spine package `upkeep` (begun 2026-12-07: `altitude`'s
+**One extension point for it**: `upkeep/tasks`, of the registry package `upkeep` (a registry so that the views may
+use it: it was a spine package until step 4) (begun 2026-12-07: `altitude`'s
 `terrain` and `ascent`, `climbs`' `climbs` and `climb-names`; `nch climbs` asks for `climb-names`, and `nch activities`
 for what the values it filters or sorts by need, `Value.needs`).  A contribution says its name (`climbs`, `impulses`, `terrain`, `names`), the tasks it needs first, and how to work
 it out, with progress (a task with nothing to do finds that out with an SQL count of what is missing: rides not looked
@@ -156,8 +157,9 @@ as points are checked by name.
    shrunk.  In five steps: (1) the point, `upkeep/tasks`, with terrain and ascent, done 2026-12-07; (2) the climbs and
    their names (`climbs`, `climb-names`), `nch climbs` and `climb-time` asking for them (a value's `needs`), done
    2026-12-07; (3) a changed landmark nulls the names
-   of the rides through its circle, the point names them (`ride-names`), `--rename` goes, done 2026-12-07; (4) the impulses, and the views' `prepare`
-   hooks go; (5) `importer/after` the two selection steps only, and an import that adds nothing leaves both selections
+   of the rides through its circle, the point names them (`ride-names`), `--rename` goes, done 2026-12-07; (4) the impulses (`impulses`; a user
+   with no FTHR is a warning, not a failure), and the views' `prepare` hooks go (frames, shades and sections say their
+   `needs`), done 2026-12-08; (5) `importer/after` the two selection steps only, and an import that adds nothing leaves both selections
    alone.
 5. **3c**: the `impulse` and `zones` sections (`ff`), then `users --edit --sections NAME...` and `--clear-sections`.
 6. **3d**: the statistics (summary.md B), as values.

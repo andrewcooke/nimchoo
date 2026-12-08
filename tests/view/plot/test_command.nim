@@ -7,6 +7,7 @@ import nimchoo/pkg/resource/db/[access, statement, store]
 import nimchoo/pkg/resource/web/request
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/[subjects, views]
+import nimchoo/pkg/registry/upkeep/upkeep
 import nimchoo/pkg/activity/activities/activityframes
 import nimchoo/pkg/view/plot/[frames, params]
 import nimchoo/pkg/view/plot/command as plotCommand
@@ -49,7 +50,7 @@ suite "nch plot":
     let impulse = rows(w.cache / "plot-activities-impulse.csv")
     check impulse.len == 2 and impulse[1].startsWith("2018-08-27T00:00:00")
     check abs(impulse[1].split(',')[2].parseFloat - 72.44) < 0.1
-  test "the page lists every frame; the worker makes one frame for it; no FTHR is a failure":
+  test "the page lists every frame; the worker makes one frame for it; with no FTHR the impulses wait (a warning, not a failure)":
     let w = world("plot-page")
     check run(w.db, "ff", "--worker") == exitOk
     let page = readFile(w.cache / "plot-ff.html")
@@ -60,7 +61,7 @@ suite "nch plot":
     check run(w.db, "ff", "--worker", "--frame", "nope") == exitUsage
     check run(w.db, "nope", "--file") == exitUsage
     let v = world("plot-nofthr", fthr = false)
-    check run(v.db, "ff", "--file") == exitFailure
+    check run(v.db, "ff", "--file") == exitOk
   test "an address with the period and a frame is one the server accepts, and the worker parses it the same":
     let r = route(
       parseTarget("/plot/ff?after=2018-08-01&before=2018-09-01&frame=form").get,
@@ -82,8 +83,7 @@ suite "nch plot":
     let activity = ActivityId(s.db.scalar(int64, "select id from activity"))
     for f in extensions.get(plotFramePoint):
       startRecording()
-      if f.prepare.isSome:
-        discard f.prepare.get()(s)
+      discard upkept(testGlobals(w.db), s, "test", f.needs)
       s.reading: # (as the view makes it: a frame writes nothing)
         case f.axis
         of axDays:

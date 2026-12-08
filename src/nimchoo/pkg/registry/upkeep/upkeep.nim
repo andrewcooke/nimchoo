@@ -5,9 +5,9 @@
 ## not do (a tile that could not be had) is done when it is wanted.  A task does nothing when there is nothing to do, and
 ## finds that out quickly (a count in sql).
 
-import std/[sequtils, sets]
-import ../../../core/[errors, extension, globals]
-import ../user/session
+import std/[sequtils, sets, strutils]
+import ../../../core/[errors, extension, globals, line]
+import ../../spine/user/session
 import ./step
 
 {.push raises: [].}
@@ -37,19 +37,27 @@ func wantedOf(tasks: seq[Upkeep], names: seq[string]): HashSet[string] =
       doAssert task.len == 1, "no upkeep task is called " & name
       todo.add task[0].needs
 
+func allTasks*(g: Globals): seq[string] =
+  ## The name of every task (what a change of the activities runs: the import).
+  g.extensions.get(upkeepPoint).mapIt(it.name)
+
 proc bringUpToDate*(
-    g: Globals, st: Session, command: string, quiet: bool, names: seq[string] = @[]
-): bool =
-  ## Run the tasks called `names` (none: all), with those they need, in dependency order, as `command` (`runStep`: shown
-  ## unless `quiet`); false if one failed (said; the others still run).
+    g: Globals, st: Session, command: string, shown: Shown, names: seq[string]
+): Done =
+  ## Run the tasks called `names`, with those they need, in dependency order, as `command` (`runStep`, showing what
+  ## `shown` says); what they said and what they could not do (one failing does not stop the others).
   let tasks = g.extensions.get(upkeepPoint)
-  let wanted =
-    if names.len == 0:
-      tasks.mapIt(it.name).toHashSet
-    else:
-      wantedOf(tasks, names)
-  result = true
+  let wanted = wantedOf(tasks, names)
   for task in tasks:
     if task.name in wanted:
-      if not runStep(g, st, command, quiet, task.failed, task.run):
-        result = false
+      result = result & runStep(g, st, command, shown, task.failed, task.run)
+
+proc upkept*(
+    g: Globals, st: Session, command: string, names: seq[string]
+): seq[Line] {.raises: [StoreError].} =
+  ## For a view, as `command`: the tasks called `names`, shown by the view (`shNothing`): what they said, as lines; a
+  ## `StoreError` if one could not be done (the view fails, saying why).
+  let done = bringUpToDate(g, st, command, shNothing, names)
+  if not done.ok:
+    raiseStore(done.failures.join("; "))
+  done.said.mapIt(lineOf(it))

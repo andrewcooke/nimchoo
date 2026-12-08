@@ -16,12 +16,10 @@
 ## for each: a curve's value at the end of the interval (fitness: three a day, a cell being three columns), or a total
 ## over it (impulse: one a day).
 
-import std/options
 import ../../../core/[errors, extension]
 import ../../library/time/time
 import ../../library/ui/style
 import ../../spine/user/session
-import ../../registry/subject/subjects
 
 {.push raises: [].}
 
@@ -65,8 +63,8 @@ type
     summary*: string ## one line
     kind*: ShadeKind
     tables*: seq[string] ## the tables it reads
-    prepare*: Option[Prepare]
-      ## what it needs written before it is made, done first (the impulses); none: nothing
+    needs*: seq[string]
+      ## the tasks of `upkeep/tasks` whose work it reads ("impulses"), brought up to date first: then it only reads
     make*: proc(st: Session, intervals: seq[Interval]): ShadeData {.
       nimcall, raises: [StoreError]
     .}

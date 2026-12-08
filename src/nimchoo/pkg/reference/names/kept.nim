@@ -7,8 +7,8 @@ import ../../../core/[errors, ids, line, logfile, markup]
 import ../../library/ui/[style, units]
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/importer/[named, passes]
-import ../../spine/upkeep/[step, upkeep]
 import ../../spine/user/session
+import ../../registry/upkeep/[step, upkeep]
 import ./[changes, naming, open]
 
 {.push raises: [].}

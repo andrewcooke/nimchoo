@@ -53,7 +53,7 @@ proc makeFrameFiles*[T](
     make: proc(st: Session, f: T): Written {.closure, raises: [StoreError].},
 ): Made =
   ## Make the file of each frame in `dir`, whatever was there, from the data as they are now: first what it needs written
-  ## (`prepare`, which says what to say of it), then the frame, in a transaction that only reads.  One transaction a frame:
+  ## (`prepare`: for a view, the tasks its `needs` name, which say what to say of it), then the frame, in a transaction that only reads.  One transaction a frame:
   ## each is made from one state of the database, but the frames of a view need not be from the same one (they are made
   ## one after another, and nothing else is expected to write meanwhile: the author, 2026-12-01).  Reports problems.
   let name = "nch " & command

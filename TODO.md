@@ -30,8 +30,8 @@ plan's (step 1 is done).
    (`db/functions`), measured, and stored after an import (`ride_ascent`).)  (`climb-time`, a value of one climb, done 2026-12-07: `--climb-time CLIMB RANGE`, `--sort climb-time:CLIMB`;
    `climb-rank` waits until it is used.)  In the note's order, what is left: the point that brings stored work up to date
    (begun: `upkeep/tasks`, terrain and ascent, the climbs and their names, the names of the rides (a landmark made or
-   deleted names the rides through it again; `--rename` gone); next the impulses, and `importer/after` shrunk to the
-   selections, the five steps of dev/values.md; replacing `prepare` and the `ensure*` calls); 3c the sections `impulse`
+   deleted names the rides through it again; `--rename` gone), the impulses (the views' `prepare` gone); next
+   `importer/after` shrunk to the selections, step 5 of dev/values.md); 3c the sections `impulse`
    and `zones` (`ff`), then `users --edit --sections NAME...` and `--clear-sections`; 3d the statistics (B), as values,
    with the shape of an activity (`names/shape.nim` computes the kind, the furthest distance, the turning point and the
    retrace shares from the points: values, on demand first; first check what the naming needs); 3e best times over fixed

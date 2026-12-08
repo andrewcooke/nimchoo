@@ -44,7 +44,7 @@
 ## * `themes <pkg/resource/themes/package.html>`_ - The themes in the cache, and which theme is in force.
 ## * `time <pkg/library/time/package.html>`_ - Instants as Unix seconds (`UnixTime`), as the database holds them.
 ## * `ui <pkg/library/ui/package.html>`_ - How the program looks: the rules of everything a person reads, and the helpers that keep them.
-## * `upkeep <pkg/spine/upkeep/package.html>`_ - Keeping what is worked out from the activities up to date, whoever changed them (`upkeep/tasks`).
+## * `upkeep <pkg/registry/upkeep/package.html>`_ - Keeping what is worked out from the activities up to date, whoever changed them (`upkeep/tasks`).
 ## * `user <pkg/spine/user/package.html>`_ - The users, and which one a command works for.
 ## * `version <pkg/library/version/package.html>`_ - What `nch --version` says: the version in nimchoo.nimble and the git commit it was built from.
 ## * `warnings <pkg/library/warnings/package.html>`_ - Warnings: oddities in a file that do not stop us reading it.
@@ -85,6 +85,7 @@ import ./pkg/library/xlsx/package as pkgXlsx
 import ./pkg/library/zip/package as pkgZip
 import ./pkg/reference/names/package as pkgNames
 import ./pkg/registry/subject/package as pkgSubject
+import ./pkg/registry/upkeep/package as pkgUpkeep
 import ./pkg/resource/bundle/package as pkgBundle
 import ./pkg/resource/cache/package as pkgCache
 import ./pkg/resource/db/package as pkgDb
@@ -95,7 +96,6 @@ import ./pkg/resource/web/package as pkgWeb
 import ./pkg/spine/importer/package as pkgImporter
 import ./pkg/spine/selection/package as pkgSelection
 import ./pkg/spine/series/package as pkgSeries
-import ./pkg/spine/upkeep/package as pkgUpkeep
 import ./pkg/spine/user/package as pkgUser
 import ./pkg/view/calendar/package as pkgCalendar
 import ./pkg/view/map/package as pkgMap
@@ -243,7 +243,8 @@ section it replaced, is kept but not contributed (the author, 2026-12-03, in cas
   trigger on `user`, and the seed).
 * **The impulses**: an activity's is worked out from its heart rate with a model and the user's FTHR, one lump for each
   stretch of riding (the importer's `readStretches`), at its centre (`calc` is the arithmetic, pure; `impulses` stores them in
-  `impulse`), with the user's FTHR and heart-rate zones (`user`).  They are worked out when a view needs them, and
+  `impulse`), with the user's FTHR and heart-rate zones (`user`).  They are worked out by the task `impulses` (`kept.nim`, the point `upkeep/tasks`): after an import, and before a
+  view whose frames need them; they are
   deleted when the FTHR or the zones they were worked out with change (a trigger of `user_profile`) or an edit changes
   what the model makes of the heart rate, so they are worked out again.  The patterns choose which impulses count
   (`impulses.userLumps`), so changing them changes no impulse.
@@ -729,6 +730,29 @@ when the selection is empty).""",
       kind: pgkRegistry,
     ),
     Registered(
+      name: "upkeep",
+      package: pkgUpkeep.package,
+      summary:
+        "Keeping what is worked out from the activities up to date, whoever changed them (`upkeep/tasks`).",
+      doc:
+        """Keeping what is worked out from the activities up to date, whoever changed them (`upkeep/tasks`).
+
+* **The point** (`upkeep.nim`): a package that keeps something worked out from the activities (the terrain heights,
+  the ascent, the climbs and their names, the names of the rides, the impulses) contributes a task that brings it up
+  to date, named, with the tasks it needs first.  What changes the activities runs them (`nch import` all of them,
+  before `importer/after`; `nch landmarks` the names); what reads the work of a task asks for it first (`nch climbs`,
+  a value's `needs` in `nch activities`, a frame's, shade's or section's in a view: `upkept`), so that what could not
+  be done at the change (a tile that could not be had) is done when it is wanted.  A task with nothing to do finds
+  that out with a count, and does nothing.
+* **A step** (`step.nim`): how a piece of work that follows a command is run and seen (the lines that follow it on a
+  terminal, what it says, its failure: in the log, and on the screen or back to the caller, `Shown`), for these tasks
+  and for `importer/after`.
+* **A registry** so that the views may use it (they use no spine package but `user`): the tasks are an open list that
+  the views and the activity packages share.""",
+      path: "src/nimchoo/pkg/registry/upkeep/",
+      kind: pgkRegistry,
+    ),
+    Registered(
       name: "bundle",
       package: pkgBundle.package,
       summary:
@@ -947,24 +971,6 @@ the distance are the device's (from a wheel, or its own from GPS), not worked ou
 dev/plot-activity.md says why.  A reading is added in `readings` and in a format's reader (`fit/readings.nim`); no
 fragment is needed.""",
       path: "src/nimchoo/pkg/spine/series/",
-      kind: pgkSpine,
-    ),
-    Registered(
-      name: "upkeep",
-      package: pkgUpkeep.package,
-      summary:
-        "Keeping what is worked out from the activities up to date, whoever changed them (`upkeep/tasks`).",
-      doc:
-        """Keeping what is worked out from the activities up to date, whoever changed them (`upkeep/tasks`).
-
-* **The point** (`upkeep.nim`): a package that keeps something worked out from the activities (the terrain heights,
-  the ascent) contributes a task that brings it up to date, named, with the tasks it needs first.  What changes the
-  activities runs them all (`nch import`, before `importer/after`); a command that reads what a task keeps asks for that
-  one first (`nch climbs`: `terrain`), so that what could not be done at the change (a tile that could not be had) is
-  done when it is wanted.  A task with nothing to do finds that out with a count, and does nothing.
-* **A step** (`step.nim`): how a piece of work that follows a command is run and seen (the lines that follow it on a
-  terminal, what it says on the screen and in the log, its failure), for these tasks and for `importer/after`.""",
-      path: "src/nimchoo/pkg/spine/upkeep/",
       kind: pgkSpine,
     ),
     Registered(

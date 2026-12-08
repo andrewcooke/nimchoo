@@ -12,8 +12,8 @@ import nimchoo/pkg/resource/download/fetch
 import nimchoo/pkg/format/fit/model
 import nimchoo/pkg/spine/importer/[batch, events, importer, readers, sinks, steps]
 import nimchoo/pkg/spine/series/step
-import nimchoo/pkg/spine/upkeep/step as upkeepStep
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/registry/upkeep/step as upkeepStep
 import nimchoo/pkg/activity/tags/tag
 import ./[rides, styles]
 

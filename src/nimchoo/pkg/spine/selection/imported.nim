@@ -5,8 +5,8 @@ import std/strformat
 import ../../../core/[errors, ids]
 import ../../library/ui/vocabulary
 import ../importer/after
-import ../upkeep/step
 import ../user/session
+import ../../registry/upkeep/step
 import ./selection
 
 {.push raises: [].}

@@ -1,11 +1,10 @@
 ## The shades of the models on a calendar (`calendar/shades`): the fitness, fatigue and form of the first selected model
 ## (by name), each at the end of every interval the calendar asks for (three a day), scaled as the model says (`curve`).
-## The impulses that are lacking are worked out first (`prepare`).
+## The impulses that are lacking are worked out first (the task `impulses`: `needs`).
 
 import std/[options, strformat]
 import ../../../core/[errors, extension]
 import ../../spine/user/session
-import ../../registry/subject/subjects
 import ../../view/calendar/frames
 import ./[calc, curve, impulses]
 
@@ -49,7 +48,7 @@ proc shade(name, summary: string, make: auto): Contribution =
       summary: summary,
       kind: skCurve,
       tables: impulseTables,
-      prepare: some(Prepare(ensureFirst)),
+      needs: @["impulses"],
       make: make,
     ),
   )

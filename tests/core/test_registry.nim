@@ -3,7 +3,7 @@
 import std/[algorithm, options, os, sequtils, strutils, unittest]
 import nimchoo/core/[errors, extension, globals, line, manifest, registry]
 import nimchoo/pkg/spine/importer/steps
-import nimchoo/pkg/spine/upkeep/upkeep
+import nimchoo/pkg/registry/upkeep/upkeep
 import nimchoo/registry as generated
 import ../../tools/genregistry
 import ../support/sources

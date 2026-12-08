@@ -1,17 +1,17 @@
 ## The shades of the models and of the activities on a calendar, on a ride with heart rate.
 
-import std/[options, sequtils, unittest]
+import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/[access, errors, extension, line]
 import nimchoo/pkg/resource/db/[access, statement]
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/registry/upkeep/upkeep
 import nimchoo/pkg/view/calendar/frames
 from nimchoo/registry import allFragments, extensions, newAllAccess
-import ../../support/[env, rideworld]
+import ../../support/[env, rideworld, testglobals]
 
 proc prepared(sh: CalendarShade, s: Session): seq[Line] =
-  ## What the calendar does first: the shade's `prepare`.
-  if sh.prepare.isSome:
-    result = sh.prepare.get()(s)
+  ## What the calendar does first: the tasks the shade needs.
+  upkept(testGlobals(s.path), s, "test", sh.needs)
 
 suite "calendar shades":
   teardown:
@@ -42,7 +42,7 @@ suite "calendar shades":
 suite "the shades and frames of one model: what they need":
   teardown:
     useTestCache()
-  test "with no FTHR, the one error; with no model selected, a warning, the same for each":
+  test "with no FTHR, a warning that the impulses wait; with no model selected, a warning, the same for each":
     let w = world("needs", fthr = false)
     let s = openSession(
       w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
@@ -51,8 +51,7 @@ suite "the shades and frames of one model: what they need":
       s.close()
     let ivs: seq[Interval] = @[(1535300000'i64, 1535400000'i64)]
     for sh in extensions.get(calendarShadePoint):
-      expect StoreError:
-        discard prepared(sh, s)
+      check prepared(sh, s).mapIt(it.plainText).anyIt("wait for an FTHR" in it)
     s.db.execute("delete from model_selection")
     for sh in extensions.get(calendarShadePoint):
       check prepared(sh, s).len == 0
@@ -65,4 +64,4 @@ suite "the shades and frames of one model: what they need":
         ]
   test "each shows impulses, so each works them out first: its `make` only reads":
     for sh in extensions.get(calendarShadePoint):
-      check "impulse" in sh.tables and sh.prepare.isSome
+      check "impulse" in sh.tables and sh.needs == @["impulses"]

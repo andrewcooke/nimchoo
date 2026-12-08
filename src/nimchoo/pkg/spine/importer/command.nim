@@ -7,8 +7,8 @@ import ../../../core/[errors, extension, globals, logfile]
 import ../../library/args/[args, usage]
 import ../../library/ui/[live, style]
 import ../../resource/db/[statement, store]
-import ../upkeep/[step, upkeep]
 import ../user/session
+import ../../registry/upkeep/[step, upkeep]
 import
   ./[after, batch, cmdname, display, events, logsink, params, readers, sinks, steps]
 export cmdname
@@ -84,7 +84,8 @@ proc runImport(
   let summary = importPaths(st, targets, opts, sink)
   # what is kept up to date (the terrain), then what the packages that asked do after an import, whether or not it brought
   # new activities (the names, the climbs, the selection); one that fails does not undo the import, but the run has failed
-  var afterFailed = not bringUpToDate(g, st, commandName, opts.quiet)
+  let shown = if opts.quiet: shFailures else: shAll
+  var afterFailed = not bringUpToDate(g, st, commandName, shown, allTasks(g)).ok
   try:
     let ids = newActivities(st, before)
     for step in g.extensions.get(afterImportPoint):
@@ -94,7 +95,7 @@ proc runImport(
       ): seq[StepReport] {.closure, raises: [StoreError, DownloadError].} =
         run(st, ids, ctx)
       let failed = step.failed & " (the activities are imported)"
-      if not runStep(g, st, commandName, opts.quiet, failed, work):
+      if not runStep(g, st, commandName, shown, failed, work).ok:
         afterFailed = true
   except StoreError as e:
     afterFailed = true

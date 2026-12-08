@@ -94,6 +94,7 @@ import ./reference/names/test_params as landmarkParams
 import ./reference/names/test_rides as landmarkRides
 import
   ./registry/subject/[test_sort, test_steps, test_subjects, test_values, test_views]
+import ./registry/upkeep/test_upkeep
 import ./resource/bundle/test_unpack
 import ./resource/cache/[test_cache, test_command, test_files]
 import
@@ -124,7 +125,6 @@ import ./spine/importer/test_fuzz as importerFuzz
 import ./spine/selection/[test_imported, test_selection]
 import ./spine/series/test_arrays
 import ./spine/series/test_step as seriesStep
-import ./spine/upkeep/test_upkeep
 import ./spine/user/[test_command, test_params, test_session, test_users, test_zones]
 import ./spine/user/test_completion as userCompletion
 import ./support/timing

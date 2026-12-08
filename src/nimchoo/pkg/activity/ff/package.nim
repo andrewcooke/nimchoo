@@ -17,7 +17,8 @@
 ##   trigger on `user`, and the seed).
 ## * **The impulses**: an activity's is worked out from its heart rate with a model and the user's FTHR, one lump for each
 ##   stretch of riding (the importer's `readStretches`), at its centre (`calc` is the arithmetic, pure; `impulses` stores them in
-##   `impulse`), with the user's FTHR and heart-rate zones (`user`).  They are worked out when a view needs them, and
+##   `impulse`), with the user's FTHR and heart-rate zones (`user`).  They are worked out by the task `impulses` (`kept.nim`, the point `upkeep/tasks`): after an import, and before a
+##   view whose frames need them; they are
 ##   deleted when the FTHR or the zones they were worked out with change (a trigger of `user_profile`) or an edit changes
 ##   what the model makes of the heart rate, so they are worked out again.  The patterns choose which impulses count
 ##   (`impulses.userLumps`), so changing them changes no impulse.
@@ -27,16 +28,19 @@
 ## The tables (`ff_model`, `ff_model_pattern`, `model_selection`, `impulse`) are this package's.
 
 import ../../../core/[extension, manifest]
-import ./[calendarshades, command, models, plotframes, selectedimpulse, subject]
+import ../../registry/upkeep/upkeep
+import ./[calendarshades, command, kept, models, plotframes, selectedimpulse, subject]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[subject.contribution()] & plotframes.contributions() & calendarshades.contributions() &
+  @[subject.contribution(), contribute(upkeepPoint, impulsesTask)] &
+    plotframes.contributions() & calendarshades.contributions() &
     selectedimpulse.contributions()
 
 const package* = Package(
   depends: @[
     "args", "calendar", "db", "readings", "series", "editable", "time", "fold",
-    "hashing", "importer", "plot", "selection", "subject", "tags", "ui", "user",
+    "hashing", "importer", "plot", "selection", "subject", "tags", "ui", "upkeep",
+    "user",
   ],
   fragments: @[
     fragment("001-schema.sql").withSeed(seedDefaultModel, seedVersion)

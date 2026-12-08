@@ -14,6 +14,7 @@ import ../../library/ui/[style, units]
 import ../../resource/db/store
 import ../../spine/user/session
 import ../../registry/subject/[subjects, views]
+import ../../registry/upkeep/upkeep
 import ./[calendar, frames, params]
 
 {.push raises: [].}
@@ -212,10 +213,12 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     let stop = stopIfEmpty(g, st, c.subject, c.frame.readsSelection)
     if stop.isSome:
       return stop.get
-    # (what the shade needs written first; then the calendar, in a transaction that only reads)
-    var said: seq[Line]
-    if c.shade.isSome and c.shade.get.prepare.isSome:
-      said = c.shade.get.prepare.get()(st)
+    # (what the shade reads, brought up to date first; then the calendar, in a transaction that only reads)
+    let said =
+      if c.shade.isSome:
+        upkept(g, st, commandName, c.shade.get.needs)
+      else:
+        @[]
     var shown: seq[Line]
     st.reading:
       shown = lines(

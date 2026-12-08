@@ -25,6 +25,7 @@ import ../../resource/cache/cache
 import ../../resource/web/[pages, view]
 import ../../spine/user/session
 import ../../registry/subject/[subjects, views]
+import ../../registry/upkeep/upkeep
 import ./[frames, page, params]
 
 {.push raises: [].}
@@ -201,10 +202,7 @@ proc makeFrames(
     dir,
     frames,
     proc(st: Session, f: PlotFrame): seq[Line] {.raises: [StoreError].} =
-      if f.prepare.isSome:
-        f.prepare.get()(st)
-      else:
-        @[],
+      upkept(g, st, commandName, f.needs),
     proc(st: Session, f: PlotFrame): Written {.raises: [StoreError].} =
       let made =
         case f.axis

@@ -1,14 +1,13 @@
 ## The impulse of the selected activities, worked out with the first selected model (by name: the author's choice,
 ## 2026-11-23), for the views of the activities: a frame of the plot (`plot/frames`, bars a day) and a shade of the
 ## calendar (`calendar/shades`).  It follows the activity selection, not the model's tags.  The impulses that are lacking
-## are worked out first (`prepare`: `ensureFirst`).
+## are worked out first (the task `impulses`: `needs`).
 
 import std/[algorithm, options, strformat, tables]
 import ../../../core/[errors, extension, line]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/selection/selection
 import ../../spine/user/session
-import ../../registry/subject/subjects
 import ../../view/calendar/frames as calendar
 import ../../view/plot/frames as plot
 import ./[calc, curve, impulses]
@@ -92,7 +91,7 @@ proc contributions*(): seq[Contribution] =
         shown: true,
         readsSelection: true,
         tables: selectionImpulseTables,
-        prepare: some(Prepare(ensureFirst)),
+        needs: @["impulses"],
         unit: "impulse per day",
         mark: mkBar,
         axis: axDays,
@@ -106,7 +105,7 @@ proc contributions*(): seq[Contribution] =
         summary: summary,
         kind: skDaily,
         tables: selectionImpulseTables,
-        prepare: some(Prepare(ensureFirst)),
+        needs: @["impulses"],
         make: makeImpulseShade,
       ),
     ),

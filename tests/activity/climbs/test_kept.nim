@@ -3,11 +3,11 @@
 import std/[options, os, sequtils, strutils, unittest]
 import nimchoo/core/[extension, globals, line]
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/spine/upkeep/upkeep
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/registry/upkeep/upkeep
 import nimchoo/pkg/activity/climbs/kept
 from nimchoo/registry import allAccess, allFragments, extensions
-import ../../support/[climbdata, climbrows, env, shims]
+import ../../support/[climbrows, env, shims]
 
 let dir = getTempDir() / "nch-test-climbs-kept"
 

@@ -7,8 +7,8 @@
 ## each as `upkeep/step.runStep` runs a step.
 
 import ../../../core/[errors, extension, ids]
-import ../upkeep/step
 import ../user/session
+import ../../registry/upkeep/step
 
 {.push raises: [].}
 

@@ -6,8 +6,8 @@
 import std/options
 import ../../../core/[errors, line, markup]
 import ../../library/ui/units
-import ../../spine/upkeep/[step, upkeep]
 import ../../spine/user/session
+import ../../registry/upkeep/[step, upkeep]
 import ./[ascent, ensure]
 
 {.push raises: [].}

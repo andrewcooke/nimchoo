@@ -21,7 +21,7 @@
 ## writes the name, as `activity` is its table (`importer/named.nim`).
 
 import ../../../core/[extension, manifest]
-import ../../spine/upkeep/upkeep
+import ../../registry/upkeep/upkeep
 import ./[changes, command, kept, rides]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =

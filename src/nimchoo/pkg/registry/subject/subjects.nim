@@ -37,11 +37,6 @@ type
     proc(st: Session, id: int64): seq[TimeGap] {.nimcall, raises: [StoreError].}
     ## The gaps in the time of one thing (by its `Pick.id`), in time order.
 
-  Prepare* = proc(st: Session): seq[Line] {.nimcall, raises: [StoreError].}
-    ## What a frame (or a shade) needs written before it is made, in a transaction of its own, and what to say of it (ff's
-    ## impulses).  A view makes each frame in a transaction that only reads (one per frame: the frames of a view need not
-    ## be made from one state of the database, the author, 2026-12-01), so a frame itself writes nothing.
-
   Subject* = object
     name*: string ## what the user types: `nch map activities`
     summary*: Line ## one line, for the list of subjects

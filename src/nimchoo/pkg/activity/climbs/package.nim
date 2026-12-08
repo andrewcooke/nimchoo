@@ -33,8 +33,8 @@
 
 import ../../../core/[extension, manifest]
 import ../../spine/importer/after
-import ../../spine/upkeep/upkeep
 import ../../reference/names/changes
+import ../../registry/upkeep/upkeep
 import ../activities/criterion
 import
   ./[

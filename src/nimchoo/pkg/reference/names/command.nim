@@ -9,8 +9,8 @@ import ../../library/geo/position
 import ../../library/near/near
 import ../../library/ui/[units, vocabulary]
 import ../../resource/db/store
-import ../../spine/upkeep/upkeep
 import ../../spine/user/session
+import ../../registry/upkeep/[step, upkeep]
 import ./[changes, landmarks, lookup, open, params, places, rides, suggest]
 
 {.push raises: [].}
@@ -130,7 +130,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let changes = g.extensions.get(landmarkChangePoint)
   proc named(): int =
     ## What the landmark took the names of, named again (`usesUser`).
-    if bringUpToDate(g, user.get, commandName, quiet = false, changes.tasksOf):
+    if bringUpToDate(g, user.get, commandName, shAll, changes.tasksOf).ok:
       exitOk
     else:
       exitFailure

@@ -116,7 +116,7 @@ review, `plan.md`).
 | **format** | knows a file's layout, and reads it into the program's own terms | `fit` |
 | **spine** | owns what everything else refers to: the user, the activity and its raw data, the selection; runs the import | `user`, `importer`, `series`, `selection` |
 | **reference** | tables not made from rides: loaded or made by hand, and looked up | `names` |
-| **registry** | holds an open list that the views and the activity packages share | `subject` |
+| **registry** | holds an open list that the views and the activity packages share | `subject`, `upkeep` |
 | **activity** | owns an aspect of an activity in its own tables, or manages activities or a type of its own with a plural command; may write at import, and presents to the views | `activities`, `altitude`, `climbs`, `ff`, `segments`, `tags` |
 | **view** | draws a subject from what is contributed, knowing no activity package | `calendar`, `map`, `plot`, `summary` |
 

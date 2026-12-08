@@ -17,7 +17,7 @@ import ../../../core/[extension, manifest]
 import ./[command, frames]
 
 const package* = Package(
-  depends: @["args", "db", "time", "subject", "ui", "user"],
+  depends: @["args", "db", "time", "subject", "ui", "upkeep", "user"],
   commands: @[
     CommandDecl(
       name: command.commandName,

@@ -6,8 +6,8 @@ import nimchoo/core/[errors, extension, globals, ids, logfile]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/after
 import nimchoo/pkg/spine/importer/command as importCommand
-import nimchoo/pkg/spine/upkeep/step
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/registry/upkeep/step
 import ../../support/[fitbuilder, testglobals]
 
 const base = 900_000_000

@@ -6,8 +6,8 @@ import std/strformat
 import ../../../core/[errors, ids]
 import ../../library/ui/vocabulary
 import ../../spine/importer/after
-import ../../spine/upkeep/step
 import ../../spine/user/session
+import ../../registry/upkeep/step
 import ./[attempts, chosen]
 
 {.push raises: [].}

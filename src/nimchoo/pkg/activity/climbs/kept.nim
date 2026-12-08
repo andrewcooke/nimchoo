@@ -10,9 +10,9 @@ import std/strformat
 import ../../../core/[errors, line]
 import ../../library/ui/units
 import ../../resource/db/[statement, store]
-import ../../spine/upkeep/[step, upkeep]
 import ../../spine/user/session
 import ../../reference/names/changes
+import ../../registry/upkeep/[step, upkeep]
 import ../segments/edit
 import ./[naming, report, work]
 

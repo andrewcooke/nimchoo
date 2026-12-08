@@ -1,11 +1,12 @@
 ## One step of work that follows a command (an upkeep, or what is done after an import), run the one way: the lines that
 ## follow it while it works (two live lines on a terminal, nothing otherwise, nothing left if it was quick), what it says
-## it did (a line each, on the screen and in the log), and its failure, which is said and does not stop the steps after it.
+## it did (a line each, in the log, and on the screen or back to the caller), and its failure, which does not stop the
+## steps after it.
 
 import std/options
 import ../../../core/[errors, globals, line, logfile, markup]
 import ../../library/ui/[live, style]
-import ../user/session
+import ../../spine/user/session
 
 {.push raises: [].}
 
@@ -32,19 +33,41 @@ type
     show*: Show
     say*: Say
 
+  Shown* = enum
+    ## What a step shows on the screen (the log has what it says, whatever this is).
+    shAll ## its live lines, what it says and its failure
+    shFailures ## only its failure (`nch import -q`)
+    shNothing ## nothing: the caller shows what came back (a view, whose page says it)
+
+  Done* = object ## What steps said, and what they could not do.
+    said*: seq[StepReport]
+    failures*: seq[string] ## each what was not done, and why
+
   Work* = proc(st: Session, ctx: StepContext): seq[StepReport] {.
     closure, raises: [StoreError, DownloadError]
   .} ## a step, with what it was given bound
 
+func ok*(d: Done): bool =
+  ## Whether every step was done.
+  d.failures.len == 0
+
+func `&`*(a, b: Done): Done =
+  ## What two runs of steps did.
+  Done(said: a.said & b.said, failures: a.failures & b.failures)
+
+func lineOf*(r: StepReport): Line =
+  ## What a step said, as a line in its style.
+  ~"<{r.style} {r.text}>"
+
 proc runStep*(
-    g: Globals, st: Session, command: string, quiet: bool, failed: string, work: Work
-): bool =
-  ## Do `work` as `command` (the name the log and a failure use), shown unless `quiet`; what it says goes to the log and,
-  ## unless `quiet`, the screen.  False if it failed, which is said as `failed` and the reason.
+    g: Globals, st: Session, command: string, shown: Shown, failed: string, work: Work
+): Done =
+  ## Do `work` as `command` (the name the log and a failure use), showing what `shown` says; what it said, and its
+  ## failure (`failed` and the reason), come back.
   var live: Option[Live]
   var drawn = false
   let show = proc(lines: seq[Line], final: bool) {.closure, raises: [].} =
-    if quiet or not canLive():
+    if shown != shAll or not canLive():
       return
     if live.isNone:
       live = some(newTerminalLive(paintOf(g, osErr)))
@@ -57,21 +80,20 @@ proc runStep*(
     elif live.get.due():
       drawn = true
       live.get.show(lines)
-  let ctx = StepContext(
-    g: g,
-    command: command,
-    show: show,
-    say: proc(line: Line) {.closure, raises: [].} =
-      g.showAll(osErr, @[line]),
-  )
+  let say = proc(line: Line) {.closure, raises: [].} =
+    if shown == shAll:
+      g.showAll(osErr, @[line])
+  let ctx = StepContext(g: g, command: command, show: show, say: say)
   try:
-    for said in work(st, ctx):
+    result.said = work(st, ctx)
+    for said in result.said:
       g.log.log(lvInfo, command, leSaved, said.text)
-      if not quiet:
-        g.done(~"<{said.style} {said.text}>")
-    true
+      if shown == shAll:
+        g.done(lineOf(said))
   except StoreError, DownloadError:
     if live.isSome:
       live.get.finish() # (the display of a step that stopped)
-    discard failure(g, "nch " & command, ~"{failed}: {getCurrentExceptionMsg()}")
-    false
+    let why = failed & ": " & getCurrentExceptionMsg()
+    result.failures.add why
+    if shown != shNothing:
+      discard failure(g, "nch " & command, why)

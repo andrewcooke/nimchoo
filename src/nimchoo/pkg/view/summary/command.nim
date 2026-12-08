@@ -11,6 +11,7 @@ import ../../library/args/[args, usage]
 import ../../resource/db/store
 import ../../spine/user/session
 import ../../registry/subject/[subjects, views]
+import ../../registry/upkeep/upkeep
 import ./[layout, params, screen, sections]
 
 {.push raises: [].}
@@ -191,11 +192,11 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     let stop = stopIfEmpty(g, st, c.subject, true)
     if stop.isSome:
       return stop.get
-    # (what the sections need written first: then they only read)
-    var said: seq[Line]
+    # (what the sections read, brought up to date first: then they only read)
+    var needs: seq[string]
     for s in c.sections:
-      if s.prepare.isSome:
-        said.add s.prepare.get()(st)
+      needs.add s.needs
+    let said = upkept(g, st, commandName, needs)
     var picks: seq[Pick]
     st.reading:
       picks = c.pick(st)

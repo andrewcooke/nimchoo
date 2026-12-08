@@ -10,9 +10,9 @@ import ../../library/args/[args, usage]
 import ../../library/near/near
 import ../../library/ui/[style, units, vocabulary]
 import ../../resource/db/store
-import ../../spine/upkeep/upkeep
 import ../../spine/user/session
 import ../../registry/subject/[sort, steps, values]
+import ../../registry/upkeep/[step, upkeep]
 import ../segments/edit
 import
   ./[attempts, byname, chosen, duplicates, found, naming, params, report, sorting, work]
@@ -164,7 +164,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     of caList:
       discard
     # the climbs of the rides not looked at, and the names of the climbs that have none, before they are read
-    if not bringUpToDate(g, st, commandName, quiet = false, @["climb-names"]):
+    if not bringUpToDate(g, st, commandName, shAll, @["climb-names"]).ok:
       return exitFailure
     let list = p.list
     var ids: seq[int64]

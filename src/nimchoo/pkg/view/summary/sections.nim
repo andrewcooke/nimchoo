@@ -10,10 +10,8 @@
 ## and of it what fits, the most important first.  What is shown is the section's; which form, how and where is the
 ## view's.
 
-import std/options
 import ../../../core/[errors, extension, line]
 import ../../spine/user/session
-import ../../registry/subject/subjects
 
 {.push raises: [].}
 
@@ -31,8 +29,8 @@ type
     subject*: string ## the subject it is a section of ("activities")
     name*: string ## what the user calls it, in the order of the sections ("climbs")
     summary*: string ## one line: what it shows
-    prepare*: Option[Prepare]
-      ## what it needs written before it is read, done once before the summary is shown (the impulses); none: nothing
+    needs*: seq[string]
+      ## the tasks of `upkeep/tasks` whose work it reads ("impulses"), brought up to date before the summary is shown
     read*: ReadSection
 
 const summarySectionPoint* = extensionPoint(SummarySection, "summary/sections")
