@@ -32,7 +32,7 @@ import ./activity/climbs/test_params as climbsParams
 import
   ./activity/ff/[
     test_calc, test_calendarshades, test_curve, test_impulses, test_selectedimpulse,
-    test_stats,
+    test_stats, test_summarysection, test_zonesection,
   ]
 import ./activity/ff/test_completion as ffCompletion
 import ./activity/ff/test_params as ffParamsTest

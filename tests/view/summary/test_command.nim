@@ -57,7 +57,8 @@ suite "nch summary: the command line":
     check choose(g, some("climbs")).problem == "there is no summary of climbs"
     check choose(g, some("nope")).problem.contains("nope")
   test "the sections are in the order the packages are built: the ride before its efforts":
-    check choose(g, none(string)).params.sections.mapIt(it.name) == @["ride", "efforts"]
+    check choose(g, none(string)).params.sections.mapIt(it.name) ==
+      @["ride", "efforts", "impulse", "zones"]
 
 func goes(s: Step): int =
   ## where a step goes (-1: it quits)

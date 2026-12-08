@@ -92,6 +92,33 @@ func zoneOf*(bpm: float, h: Heart): float =
     lower = upper
   6.0
 
+func bandOf*(bpm: float, h: Heart): int =
+  ## The heart-rate zone a reading is in, a whole number from 1 to 6: 1 up to the first edge, 6 above the last.
+  for i in 0 .. 4:
+    if bpm <= h.zones[i] * float(h.fthr) / 100:
+      return i + 1
+  6
+
+type InZones* = object ## the time a ride's heart rate spent in each zone
+  seconds*: array[1 .. 6, float]
+  average*: float ## the heart rate, over that time
+  highest*: int
+
+func inZones*(readings: openArray[(UnixTime, int)], h: Heart, maxGapS: int): InZones =
+  ## The seconds spent in each zone: each piece between two readings counts in the zone of the first, unless it is
+  ## longer than `maxGapS` (a gap in the heart rate, which counts for nothing, as in the impulse).
+  var total, weighted = 0.0
+  for i in 1 ..< readings.len:
+    let dt = float(int64(readings[i][0]) - int64(readings[i - 1][0]))
+    if dt > 0 and dt <= float(maxGapS):
+      let bpm = readings[i - 1][1]
+      result.seconds[bandOf(float(bpm), h)] += dt
+      total += dt
+      weighted += dt * float(bpm)
+      result.highest = max(result.highest, max(bpm, readings[i][1]))
+  if total > 0:
+    result.average = weighted / total
+
 func level*(zone: float, m: Model): float =
   ## Where a zone lies between `zero` (0) and `one` (1); below zero it is negative.
   (zone - m.zero) / (m.one - m.zero)

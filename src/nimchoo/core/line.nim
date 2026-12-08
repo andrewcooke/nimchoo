@@ -16,7 +16,7 @@ from std/unicode import Rune, runeLen, runes, runeSubStr, toUTF8
 const
   baseStyles* = [
     "em", "hide", "select", "good", "bad", "warn", "code", "file", "tag", "gold",
-    "silver", "bronze", "alt",
+    "silver", "bronze", "alt", "zone1", "zone2", "zone3", "zone4", "zone5", "zone6",
   ]
     ## the styles the program uses, each for one thing (plain text is in none: the theme's base): `em` what to read first (titles,
     ## headings); `hide` the bookkeeping, what was not recorded, the lines of tables; `select` the selection and nothing
@@ -24,7 +24,7 @@ const
     ## the program: what is between backticks); `file` the path of a file or a directory; `tag` a tag (reverse video and
     ## no colour of its own, so that a tag in a selected row is in the selection's colour: styles stack); `gold`,
     ## `silver` and `bronze` the first three places of an effort (backgrounds, as on Strava's medals); `alt` every other
-    ## row of a table that asks for it (`alternated`)
+    ## row of a table that asks for it (`alternated`); `zone1` ... `zone6` the heart-rate zones (6: above the last edge)
   codeStyle* = "code"
     ## the style of literal text (`` `nch climbs` `` in `~"..."` is `<code nch climbs>`): in colour the style marks it;
     ## without colour, and inside a warning or a failure, backticks round it do (`text`, `theme.render`)

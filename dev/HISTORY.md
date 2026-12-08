@@ -4160,3 +4160,14 @@ Rebuild: names and features are read again (`~/reboot.sh`).
 dates (a day, a month or a year, each the whole of it; `a..b`, open at either end), so `activities/starts.nim` moved to
 the `ui` library as `clockspans.nim` (a view may use only libraries); `--days` refuses a time within a day.  The page's
 address carries `days=2025-11-01..2026-02-28`.  Rebuild: no.
+
+Step 3c (2026-12-08): `ff`'s two sections of the summary.  `impulse`: a headline from the first selected model (the
+ride's impulse, then fitness, fatigue and form after it, each with the change the ride made, as an aside), and a table
+with a row a model, the selected first (a cell such as `52 (+3)` is not a number, so the table has the values after the
+ride and the headline the changes).  `zones`: time with a heart rate, its average and highest, then a bar a zone in the
+theme's new styles `zone1` ... `zone6`, worked out when shown (`calc.inZones`: the impulse's rules, readings above the
+ceiling ignored, a gap over the default model's 60 s counting for nothing).  The bars are plain lines with the figures
+after them, not a table: a table where nothing can be selected would rank after the asides (dev/summary.md F 22, still
+open), and columns lined up by hand are refused (`ruled`).  The order of the sections, a list in the profile in the
+design (F 4, 14), was put aside by the author for the sections as a subject (TODO.md); until then the default order, and
+no scrolling.  Rebuild: no.

@@ -23,9 +23,10 @@ type Calculated* = object
   faults*: seq[tuple[activity: ActivityId, dropped: int]]
     ## the activities some of whose readings were above the ceiling, and how many
 
-proc readings(
+proc readings*(
     db: DbConn, activityId: ActivityId
 ): seq[(UnixTime, int)] {.raises: [StoreError].} =
+  ## An activity's heart rate, as recorded.
   for (t, bpm) in readSeries(db, activityId, rdHeartRate):
     result.add (t, int(round(bpm)))
 
@@ -101,6 +102,11 @@ proc calculateMissing*(
     if dropped > 0:
       result.faults.add (id, dropped)
 
+const countsSql =
+  """not exists (select 1 from ff_model_pattern p where p.model_id = :modelId
+       and not exists (select 1 from activity_tag t where t.activity_id = a.id and t.folded glob p.folded))"""
+  ## whether the model counts the activity `a`: it has a tag matching each of the model's patterns
+
 proc userLumps*(
     db: DbConn, userId: UserId, m: Model
 ): seq[Lump] {.raises: [StoreError].} =
@@ -110,11 +116,23 @@ proc userLumps*(
     Lump,
     """select i.centre_epoch, i.value_per_10s from impulse i
         join activity a on a.id = i.activity_id join file f on f.id = a.file_id
-        where f.user_id = :userId and i.model_id = :modelId and i.value_per_10s > 0
-          and not exists (select 1 from ff_model_pattern p where p.model_id = :modelId
-            and not exists (select 1 from activity_tag t where t.activity_id = a.id and t.folded glob p.folded))
-        order by i.centre_epoch""",
+        where f.user_id = :userId and i.model_id = :modelId and i.value_per_10s > 0 and """ &
+      countsSql & " order by i.centre_epoch",
     userId = userId,
+    modelId = m.id,
+  )
+
+proc rideImpulse*(
+    db: DbConn, activity: int64, m: Model
+): Option[float] {.raises: [StoreError].} =
+  ## An activity's impulse in a model: the sum of its lumps; none if it has none (no heart rate) or the model does not
+  ## count it (its tags).
+  db.scalar(
+    Option[float],
+    """select sum(i.value_per_10s) from impulse i join activity a on a.id = i.activity_id
+        where a.id = :activity and i.model_id = :modelId and """ &
+      countsSql,
+    activity = activity,
     modelId = m.id,
   )
 

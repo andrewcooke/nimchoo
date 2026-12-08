@@ -201,3 +201,28 @@ suite "model: the ceiling":
     let spike = withinCeiling(rs([(0, 121), (10, 200), (20, 121)]), 100)
     check near(whole(spike.kept, 100).value, 2.0)
       # (the 20 s from 0 to 20 at the top zone)
+
+suite "model: the time in each zone":
+  test "a reading's band is a whole number: up to an edge is the zone below it, above the last is 6":
+    let h = heart(100) # (edges 68 83 94 105 121 bpm)
+    for (bpm, band) in [
+      (50.0, 1), (68.0, 1), (68.5, 2), (94.0, 3), (110.0, 5), (121.0, 5), (122.0, 6)
+    ]:
+      check bandOf(bpm, h) == band
+  test "each piece counts in the zone of its first reading; a gap counts for nothing":
+    let h = heart(100)
+    let rs = @[
+      (UnixTime(0), 60),
+      (UnixTime(10), 90),
+      (UnixTime(30), 130),
+      (UnixTime(40), 130),
+      (UnixTime(200), 70),
+      (UnixTime(205), 70),
+    ]
+    let z = inZones(rs, h, 60)
+    check z.seconds[1] == 10 and z.seconds[3] == 20 and z.seconds[6] == 10 and
+      z.seconds[2] == 5 # (40 to 200 is a gap)
+    check z.seconds[4] == 0 and z.seconds[5] == 0
+    check near(z.average, (60.0 * 10 + 90 * 20 + 130 * 10 + 70 * 5) / 45)
+    check z.highest == 130 # (of the readings of the pieces counted)
+    check inZones(@[(UnixTime(0), 100)], h, 60).seconds.sum == 0

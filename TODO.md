@@ -29,8 +29,8 @@ plan's (step 1 is done).
    options, `--sort` keys, the efforts' column and total); and `ascent`, from `altitude`, an SQL function of its own
    (`db/functions`), measured, and stored after an import (`ride_ascent`).)  (`climb-time`, a value of one climb, done 2026-12-07: `--climb-time CLIMB RANGE`, `--sort climb-time:CLIMB`;
    `climb-rank` waits until it is used.)  (The point that brings stored work up to date, `upkeep/tasks`, done 2026-12-08:
-   dev/values.md section 3.)  In the note's order, what is left: 3c the sections `impulse`
-   and `zones` (`ff`), then `users --edit --sections NAME...` and `--clear-sections`; 3d the statistics (B), as values,
+   dev/values.md section 3.)  (3c done 2026-12-08: the sections `impulse` and `zones`, `ff`'s;
+   the order of the sections stays the default, see "the sections as a subject" below.)  What is left: 3d the statistics (B), as values,
    with the shape of an activity (`names/shape.nim` computes the kind, the furthest distance, the turning point and the
    retrace shares from the points: values, on demand first; first check what the naming needs); 3e best times over fixed
    distances (C), cached values of one item (the distance), with their ranks (E), reusing `segments/ranks` if the shapes allow.
@@ -133,6 +133,10 @@ plan's (step 1 is done).
 
 ## Larger, not scheduled
 
+* **The sections of the summary as a subject** (the author, 2026-12-08, in place of a list in the profile: dev/summary.md
+  F 4 and 14).  The packages register their sections at the point (as now), and the user chooses which and in what order
+  with a subject's commands (`nch sections ... --select`, the selection's kept order), as the models are chosen.  Until
+  then the sections are in the default order, and the summary does not scroll (F 5).
 * **Arrays: what is left.**  Built and measured (2026-11-13, dev/HISTORY.md "The arrays"): the cleaning, the arrays and every reader;
    `coords` and `heartrate` are gone.  Left: (c) a **simpler
    `route`**, also stored as a single connected line beside the multi-part one, for the uses where segmentation does not matter (21% of

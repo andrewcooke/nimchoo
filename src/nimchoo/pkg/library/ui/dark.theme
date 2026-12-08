@@ -25,6 +25,13 @@ tag     reverse=yes
 gold    fg=#000000 bg=#d4af37
 silver  fg=#000000 bg=#b0b4bc
 bronze  fg=#000000 bg=#b0703a
+# the heart-rate zones, easy (1) to hard (6: above the last edge)
+zone1   fg=#6080b0
+zone2   fg=#40a060
+zone3   fg=#c8b030
+zone4   fg=#d07020
+zone5   fg=#d03030
+zone6   fg=#a01860
 
 # every other row of a table (of each band of rows: the selected, the others; not the usages')
 alt         fg=.fg{v=v^1.5}
