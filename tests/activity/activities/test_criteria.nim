@@ -441,7 +441,7 @@ suite "list: the box and the sql":
       UserId(1), @[Resolved(kind: rtStarts, spans: spans, clock: ckUtc, own: true)]
     )
     check own.text.contains(
-      "coalesce(datetime(a.start_epoch + a.utc_offset_s, 'unixepoch'), datetime(a.start_epoch, 'unixepoch')) >= :startL0"
+      "coalesce(datetime(a.start_epoch + coalesce(a.zone_offset_s, a.file_offset_s), 'unixepoch'), datetime(a.start_epoch, 'unixepoch')) >= :startL0"
     )
     let oldest = matchSql(
       UserId(1),

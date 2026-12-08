@@ -6,7 +6,7 @@
 ## they ride in, not the whole file.
 ##
 ## A GeoNames line is 19 tab-separated columns; we read the id (0), name (1), latitude (4), longitude (5), feature
-## class (6), feature code (7) and population (14).
+## class (6), feature code (7), population (14) and time zone (17: `America/Santiago`).
 
 import std/[math, options, os, strutils, tables, times]
 import ../../../core/errors
@@ -28,16 +28,17 @@ type
     lon*, lat*: float
     cls*, code*: string
     population*: int
+    zone*: string ## the IANA time zone ("" if the file gives none)
 
   Cell* = tuple[lon, lat: int] ## the whole degrees at its south-west corner
 
 func parseFeature*(line: string): Option[Feature] =
   ## The feature on a line of a GeoNames file (none if the line is not whole, or has no name).
-  # find the tabs up to the 16th column without making a string for each column
-  var starts: array[16, int]
+  # find the tabs up to the 19th column without making a string for each column
+  var starts: array[19, int]
   var n = 1
   var i = 0
-  while i < line.len and n < 16:
+  while i < line.len and n < 19:
     if line[i] == '\t':
       starts[n] = i + 1
       inc n
@@ -74,6 +75,11 @@ func parseFeature*(line: string): Option[Feature] =
             parseInt(pop)
           else:
             0,
+        zone:
+          if n > 18:
+            column(17)
+          else:
+            "",
       )
     )
   except ValueError:
@@ -116,7 +122,7 @@ proc readCells(
   let insert = prepareStmt(
     n.st.db,
     "insert or replace into feature(id, country, name, class, code, " &
-      "population, geom) values (?, ?, ?, ?, ?, ?, MakePoint(?, ?, 4326))",
+      "population, zone, geom) values (?, ?, ?, ?, ?, ?, ?, MakePoint(?, ?, 4326))",
   )
   var counts = initTable[Cell, int]()
   for c in missing:
@@ -139,8 +145,9 @@ proc readCells(
     insert.bindText(4, f.get.cls)
     insert.bindText(5, f.get.code)
     insert.bindInt(6, int64(f.get.population))
-    insert.bindReal(7, f.get.lon)
-    insert.bindReal(8, f.get.lat)
+    insert.bindText(7, f.get.zone)
+    insert.bindReal(8, f.get.lon)
+    insert.bindReal(9, f.get.lat)
     insert.run()
     counts.mgetOrPut(cell, 0) += 1
   let now = getTime().toUnix

@@ -86,7 +86,8 @@ proc runImport(
   # what is kept up to date (the terrain), then what the packages that asked do after an import, whether or not it brought
   # new activities (the names, the climbs, the selection); one that fails does not undo the import, but the run has failed
   let shown = if opts.quiet: shFailures else: shAll
-  var afterFailed = not bringUpToDate(g, st, commandName, shown, allTasks(g)).ok
+  var kept = bringUpToDate(g, st, commandName, shown, allTasks(g))
+  var afterFailed = not kept.ok
   try:
     let ids = newActivities(st, before)
     for step in g.extensions.get(afterImportPoint):
@@ -96,11 +97,16 @@ proc runImport(
       ): seq[StepReport] {.closure, raises: [StoreError, DownloadError].} =
         run(st, ids, ctx)
       let failed = step.failed & " (the activities are imported)"
-      if not runStep(g, st, commandName, shown, failed, work).ok:
+      let done = runStep(g, st, commandName, shown, failed, work)
+      kept = kept & done
+      if not done.ok:
         afterFailed = true
   except StoreError as e:
     afterFailed = true
     discard failure(g, "nch import", ~"the new activities could not be listed: {e.msg}")
+  let hint = moreHint(summary, logged, kept.advisories)
+  if hint.len > 0:
+    g.show(osErr, hint)
   if summary.failed > 0 or afterFailed: exitFailure else: exitOk
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =

@@ -4,10 +4,11 @@
 ## needed and cannot be had it is a DownloadError: the activities named so far keep their names, the rest stay null.  With `--offline`
 ## the activities whose places are not in the cache are left null too, and counted (`left`), without an error.
 
-import std/strformat
+import std/[math, options, strformat, strutils]
 import ../../../core/[errors, line, markup]
 import ../../library/profiling/profiling
 import ../../library/ui/units
+import ../../library/zoneinfo/zoneinfo
 import ../../resource/db/[statement, store]
 import ../../spine/importer/[named, route]
 import ../../spine/series/stored
@@ -17,7 +18,7 @@ import ./[activity, countries, lookup]
 
 type
   GpsErrors* = object
-    where*: string ## the file of the activity (else "activity N")
+    where*: string ## the file of the activity (else when it started)
     searches*: int
       ## how many searches for a place were not made, the positions being too far apart
 
@@ -31,6 +32,20 @@ type
       ## that may use the network names them)
     gpsErrors*: seq[GpsErrors]
       ## activities with stretches left out of the search for a place along the route (bad GPS fixes)
+    zones*: Zoned ## their time zones
+
+  ZoneClash* = object
+    ## An activity whose file gives a zone other than the one of the places near its start.
+    where*: string ## as `GpsErrors.where`
+    file*, places*: int ## the offsets (seconds east of UTC)
+    zone*: string ## the places' zone
+
+  Zoned* = object ## What naming found of the activities' time zones (`zone.nim`).
+    clashes*: seq[ZoneClash]
+    noZone*: int
+      ## activities with positions but no zone near their start: they keep their files'
+    noRules*: seq[string]
+      ## zones whose rules this computer does not have (none at all: `Zones.hasRules`): their activities keep their files'
 
 func gpsErrorCount*(n: Named): int =
   ## The searches not made, in all.
@@ -54,6 +69,32 @@ func detailText*(n: Named): string =
     result.add "; " & counted(gps, "GPS error", "GPS errors")
   if n.left > 0:
     result.add "; " & n.leftText.plainText
+
+func quarterHour(s: int): int =
+  ## An offset to the nearest quarter of an hour: every zone is a whole number of them from UTC, and a device's clock
+  ## can be seconds out (a ride's file gives -4h00m30s).
+  int(round(s / 900)) * 900
+
+proc whereOf(st: Store, id: ActivityId): string {.raises: [StoreError].} =
+  ## The file of an activity, else when it started, for a line of the log.
+  st.db.scalar(
+    string,
+    """select ifnull((select path from seen_file where file_id = a.file_id limit 1),
+                     strftime('the activity of %Y-%m-%d %H:%M', a.start_epoch, 'unixepoch', 'localtime'))
+       from activity a where a.id = :id""",
+    id = id,
+  )
+
+func offsetText*(s: int): string =
+  ## "UTC-4", "UTC+5:30", "UTC": an offset as zones are named.
+  if s == 0:
+    return "UTC"
+  let a = abs(s)
+  result = "UTC" & (if s < 0: "-" else: "+") & $(a div 3600)
+  if a mod 3600 != 0:
+    result.add ":" & align($(a mod 3600 div 60), 2, '0')
+    if a mod 60 != 0:
+      result.add ":" & align($(a mod 60), 2, '0')
 
 type RouteReader = object
   ## the route of one activity after another (`partsOf`), its statement made once
@@ -87,9 +128,11 @@ proc routeOf*(st: Store, id: ActivityId): seq[Part] {.raises: [StoreError].} =
 proc ensureActivityNames*(
     st: Store,
     names: Names,
+    zones: var Zones,
     progress: proc(done, total: int) {.closure, raises: [].} = nil,
 ): Named {.raises: [StoreError, DownloadError].} =
-  ## Name the activities that have no name yet (the place they started); `progress` is told how far it has got.
+  ## Name the activities that have no name yet (the place they started), with their time zones (from the places near
+  ## their start, their offsets from the rules in `zones`); `progress` is told how far it has got.
   let todo = pending(st)
   result.total = todo.len
   let routes = routeReader(st)
@@ -106,15 +149,26 @@ proc ensureActivityNames*(
         progress(k + 1, todo.len)
       continue
     if got.gpsErrors > 0:
-      let where = st.db.scalar(
-        string,
-        """select ifnull((select path from seen_file where file_id = a.file_id limit 1),
-                              'activity ' || a.id) from activity a where a.id = :id""",
-        id = id,
-      )
-      result.gpsErrors.add GpsErrors(where: where, searches: got.gpsErrors)
+      result.gpsErrors.add GpsErrors(where: whereOf(st, id), searches: got.gpsErrors)
+    var zoneOffset = none(int)
+    if parts.len > 0 and parts[0].lons.len > 0:
+      let (start, file) = startAndFileOffset(st, id)
+      if got.zone.len == 0:
+        inc result.zones.noZone
+      else:
+        zoneOffset = zones.offsetAt(got.zone, start)
+        if zoneOffset.isNone:
+          if got.zone notin result.zones.noRules:
+            result.zones.noRules.add got.zone
+        elif file.isSome and quarterHour(file.get) != zoneOffset.get:
+          result.zones.clashes.add ZoneClash(
+            where: whereOf(st, id),
+            file: file.get,
+            places: zoneOffset.get,
+            zone: got.zone,
+          )
     timed "naming: write the name":
-      st.writeName(id, got.start, got.name)
+      st.writeName(id, got.start, got.name, got.zone, zoneOffset)
     if got.name.len > 0:
       inc result.named
     elif got.start.len > 0:

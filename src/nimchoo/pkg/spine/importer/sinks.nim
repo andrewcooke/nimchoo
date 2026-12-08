@@ -124,10 +124,10 @@ func readLine*(sum: Summary): Line =
   ## selection) is not over yet.  The same on the screen and in the plain output.
   ~"read: " & summaryLine(sum)
 
-func moreHint*(s: Summary, logged: bool): Line =
-  ## How to see more: `nch log` with the words of what happened, such as
-  ## "more: `nch log import failed duplicate --last`" (the latest import only).  Empty
-  ## if there is nothing to look into or no log.
+func moreHint*(s: Summary, logged: bool, later = 0): Line =
+  ## How to see more, the last line of an import: `nch log` with the words of what happened, such as
+  ## "more: `nch log import failed duplicate --last`" (the latest import only), after how many advisories the steps that
+  ## followed the files gave (`later`).  Empty if there is nothing to look into or no log.
   if not logged:
     return @[]
   var words: seq[string]
@@ -135,12 +135,17 @@ func moreHint*(s: Summary, logged: bool): Line =
     words.add $leFailed
   if s.duplicates > 0:
     words.add $leDuplicate
-  if s.advisories > 0:
+  if s.advisories + later > 0:
     words.add $leAdvisory
   if words.len == 0:
     return @[]
   let named = words.join(" ")
-  ~"more: `nch log {commandName} {named} --last`"
+  let hint = ~"more: `nch log {commandName} {named} --last`"
+  if later > 0:
+    let n = counted(later, "advisory", "advisories")
+    ~"<warn {n}> after the files were read, " & hint
+  else:
+    hint
 
 func plainLines*(ev: ImportEvent, quiet: bool, logged = false): Lines =
   ## The lines to print for an event.  Failures, advisories and the summary are
@@ -183,9 +188,6 @@ func plainLines*(ev: ImportEvent, quiet: bool, logged = false): Lines =
     for note in ev.summary.warnings:
       result.stderr.add warnLine(note)
     result.stdout.add readLine(ev.summary)
-    let hint = moreHint(ev.summary, logged)
-    if hint.len > 0:
-      result.stderr.add hint
 
 proc plainSink*(g: Globals, quiet: bool, logged = false): Sink =
   ## Print the plain lines as the events come.  `logged`: there is a log, so the

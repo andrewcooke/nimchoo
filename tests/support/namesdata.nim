@@ -7,7 +7,14 @@ import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ./[shapefile, zips]
 
-proc gn*(id: int, name: string, lat, lon: float, cls, code: string, pop = 0): string =
+proc gn*(
+    id: int,
+    name: string,
+    lat, lon: float,
+    cls, code: string,
+    pop = 0,
+    zone = "America/Santiago",
+): string =
   ## A line of a GeoNames file: 19 columns.
   var c = newSeq[string](19)
   c[0] = $id
@@ -19,7 +26,12 @@ proc gn*(id: int, name: string, lat, lon: float, cls, code: string, pop = 0): st
   c[7] = code
   c[8] = "CL"
   c[14] = $pop
+  c[17] = zone
   c.join("\t")
+
+const testZones* =
+  currentSourcePath.parentDir.parentDir / "library/zoneinfo/test_zoneinfo"
+  ## copies of some of the IANA rules, so that no test reads the system's
 
 let santiago* = gn(3871336, "Santiago", -33.45694, -70.64827, "P", "PPLC", 4837295)
 let sanCristobal* = gn(3871427, "Cerro San Cristóbal", -33.42, -70.63, "T", "HLL")

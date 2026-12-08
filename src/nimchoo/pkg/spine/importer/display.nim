@@ -72,9 +72,6 @@ proc liveSink*(
       stdoutWrite readLine(sum)
       for note in ev.summary.warnings:
         stderrWrite warnLine(note)
-      let hint = moreHint(sum, logged)
-      if hint.len > 0:
-        stderrWrite hint
       return
     if l.due():
       l.show(renderImport(sum, index, current))

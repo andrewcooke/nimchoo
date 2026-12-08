@@ -2,9 +2,10 @@
 ## new ones, those a landmark made or deleted took the names of, and what a run left unnamed, offline or failing), so that
 ## the names are decided in the run that changed them.
 
-import std/options
+import std/[options, strutils]
 import ../../../core/[errors, ids, line, markup]
 import ../../library/ui/[style, units]
+import ../../library/zoneinfo/zoneinfo
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/importer/[named, passes]
 import ../../spine/user/session
@@ -17,6 +18,38 @@ func namingLines(done, total: int): seq[Line] =
   ## The line that follows the work, as the import's do: "naming 120 / 1,114 activities".
   let (d, t) = (count(done), count(total))
   @[~"<em naming {d}> / {t} activities"]
+
+proc zoneReports(z: Zoned, zones: Zones): seq[StepReport] =
+  ## What to say of the activities' time zones: a file that disagrees with the places (advisories), and what could not
+  ## be worked out (warnings: those activities keep the zones their files give).
+  for c in z.clashes:
+    result.add StepReport(
+      kind: rkAdvisory,
+      text:
+        c.where & "  the file gives " & offsetText(c.file) &
+        ", the places near its start " & c.zone & " (" & offsetText(c.places) & "): " &
+        offsetText(c.places) & " is used",
+    )
+  if z.noRules.len > 0:
+    result.add StepReport(
+      kind: rkWarning,
+      text:
+        if not zones.hasRules:
+          "the rules of the time zones are not on this computer (" & zones.dir &
+            "): the activities keep the zones their files give"
+        else:
+          "the rules of " & z.noRules.join(", ") & " are not in " & zones.dir &
+            ": their activities keep the zones their files give",
+      style: styleName"warn",
+    )
+  if z.noZone > 0:
+    result.add StepReport(
+      kind: rkWarning,
+      text:
+        counted(z.noZone, "activity has", "activities have") &
+        " no time zone among the places near the start: they keep the zones their files give",
+      style: styleName"warn",
+    )
 
 proc nameRides(
     st: Session, ctx: StepContext
@@ -37,9 +70,11 @@ proc nameRides(
         style: styleName"warn",
       )
     ]
+  var zones = openZones()
   let named = ensureActivityNames(
     st.store,
     names.get,
+    zones,
     proc(done, total: int) {.closure, raises: [].} =
       ctx.show(namingLines(done, total), false),
   )
@@ -55,6 +90,7 @@ proc nameRides(
         e.where & "  " & counted(e.searches, "search", "searches") &
         " for a place not made: positions too far apart (GPS errors)",
     )
+  result.add zoneReports(named.zones, zones)
 
 const rideNamesTask* = Upkeep(
   name: "ride-names",

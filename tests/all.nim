@@ -82,6 +82,7 @@ import ./library/xlsx/test_xlsx
 import ./library/xlsx/test_fuzz as xlsxFuzz
 import ./library/zip/[test_gzipbytes, test_zipbytes, test_zipchild]
 import ./library/zip/test_fuzz as zipFuzz
+import ./library/zoneinfo/test_zoneinfo
 import
   ./reference/names/[
     test_activity, test_climb, test_climbpick, test_codes, test_countries,

@@ -124,7 +124,7 @@ proc writeDecoded*(
     let actStmt = prepareStmt(
       s.db,
       "insert into activity(file_id, session, part, " &
-        "start_epoch, end_epoch, distance_m, riding_start_epoch, riding_end_epoch, utc_offset_s) " &
+        "start_epoch, end_epoch, distance_m, riding_start_epoch, riding_end_epoch, file_offset_s) " &
         "values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     let breakStmt = prepareStmt(

@@ -51,6 +51,7 @@
 ## * `web <pkg/resource/web/package.html>`_ - The local web server: runs `nch` commands named in addresses and shows their pages.
 ## * `xlsx <pkg/library/xlsx/package.html>`_ - A minimal xlsx reader: the cell values of worksheets, as strings.
 ## * `zip <pkg/library/zip/package.html>`_ - Reading zip and gzip files from memory, and inflating in a child process.
+## * `zoneinfo <pkg/library/zoneinfo/package.html>`_ - The offset from UTC of a time zone's clock at an instant, from the IANA rules the system keeps.
 
 import ./core/[access, errors, extension, fragment, manifest]
 import ./core/registry as coreRegistry
@@ -83,6 +84,7 @@ import ./pkg/library/version/package as pkgVersion
 import ./pkg/library/warnings/package as pkgWarnings
 import ./pkg/library/xlsx/package as pkgXlsx
 import ./pkg/library/zip/package as pkgZip
+import ./pkg/library/zoneinfo/package as pkgZoneinfo
 import ./pkg/reference/names/package as pkgNames
 import ./pkg/registry/subject/package as pkgSubject
 import ./pkg/registry/upkeep/package as pkgUpkeep
@@ -686,6 +688,24 @@ Used for xlsx files and for downloads.""",
       kind: pgkLibrary,
     ),
     Registered(
+      name: "zoneinfo",
+      package: pkgZoneinfo.package,
+      summary:
+        "The offset from UTC of a time zone's clock at an instant, from the IANA rules the system keeps.",
+      doc:
+        """The offset from UTC of a time zone's clock at an instant, from the IANA rules the system keeps.
+
+The rules are TZif files (RFC 8536).
+
+A zone is named as the IANA database names it (`America/Santiago`); its rules are read from `$TZDIR`, else
+`/usr/share/zoneinfo`, the first time they are wanted, and kept in a `Zones` that the caller holds.  What cannot be
+known is none, never a guess: a system without the files (Windows), a zone it lacks, a file that cannot be read, and an
+instant after the last change the file lists, when its rule from then on has summer time (a "slim" file: the rule is not
+followed here; the files of this system list the changes to 2037).  The caller says so and uses what it has instead.""",
+      path: "src/nimchoo/pkg/library/zoneinfo/",
+      kind: pgkLibrary,
+    ),
+    Registered(
       name: "names",
       package: pkgNames.package,
       summary: "Names for places: GeoNames features, and the author's own landmarks.",
@@ -709,7 +729,14 @@ point `names/landmarks` (`changes.nim`), to which this package gives the rides' 
 
 **The names of the rides are the program's**: the task `ride-names` (`kept.nim`, the point `upkeep/tasks`) names every
 activity that has none (`naming.nim`), run by an import and by `nch landmarks` when a landmark changes; the importer
-writes the name, as `activity` is its table (`importer/named.nim`).""",
+writes the name, as `activity` is its table (`importer/named.nim`).
+
+**The time zone of a ride** is found when it is named: the zone GeoNames gives most of the places nearest its start
+(`activity.zoneOf`), and the offset of that zone's clock when it started, from the IANA rules the system keeps
+(`zoneinfo`).  It is what the ride's own clock read, which `nch activities --starts` compares with the computer's.  The
+zone the file gives (its device's clock less UTC) is checked against it to the quarter hour (a device can be seconds
+out, or have been set to the wrong zone: an advisory), and is used where the other cannot be had (no zone near the
+start, or no rules for it: a warning).""",
       path: "src/nimchoo/pkg/reference/names/",
       kind: pgkReference,
     ),

@@ -49,6 +49,8 @@ type
   Done* = object ## What steps said, and what they could not do.
     said*: seq[StepReport]
     failures*: seq[string] ## each what was not done, and why
+    advisories*: int
+      ## how many of what they said are advisories (in the log: the caller says how many, once, `sayAdvisories`)
 
   Work* = proc(st: Session, ctx: StepContext): seq[StepReport] {.
     closure, raises: [StoreError, DownloadError]
@@ -60,7 +62,11 @@ func ok*(d: Done): bool =
 
 func `&`*(a, b: Done): Done =
   ## What two runs of steps did.
-  Done(said: a.said & b.said, failures: a.failures & b.failures)
+  Done(
+    said: a.said & b.said,
+    failures: a.failures & b.failures,
+    advisories: a.advisories + b.advisories,
+  )
 
 func lineOf*(r: StepReport): Line =
   ## What a step said, as a line in its style.
@@ -70,6 +76,11 @@ func advisoryLine*(command: string, n: int): Line =
   ## What the screen says of a step's advisories: how many, and how to see them.
   let counts = counted(n, "advisory", "advisories")
   ~"<warn {counts}>, more: `nch log {command} advisory --last`"
+
+proc sayAdvisories*(g: Globals, command: string, d: Done) =
+  ## Say how many advisories the steps gave, and how to see them (once, after the last step: `advisoryLine`).
+  if d.advisories > 0:
+    g.showAll(osErr, @[advisoryLine(command, d.advisories)])
 
 proc runStep*(
     g: Globals, st: Session, command: string, shown: Shown, failed: string, work: Work
@@ -98,7 +109,6 @@ proc runStep*(
   let ctx = StepContext(g: g, command: command, show: show, say: say)
   try:
     result.said = work(st, ctx)
-    var advisories = 0
     for said in result.said:
       case said.kind
       of rkDone:
@@ -111,9 +121,7 @@ proc runStep*(
           g.warn(said.text)
       of rkAdvisory:
         g.log.log(lvWarn, command, leAdvisory, said.text)
-        inc advisories
-    if advisories > 0 and shown == shAll:
-      g.showAll(osErr, @[advisoryLine(command, advisories)])
+        inc result.advisories
   except StoreError, DownloadError:
     if live.isSome:
       live.get.finish() # (the display of a step that stopped)

@@ -39,6 +39,7 @@ type
     name*, code*: string ## the GeoNames feature code ("PASS", "HLL", "PPL", ...)
     isPlace*: bool ## a populated place (class P)
     lon*, lat*: float
+    zone*: string ## its time zone ("" if none is given)
 
 proc countriesIn(
     n: Names, box: Box
@@ -78,7 +79,7 @@ proc prepare*(
   Prepared(status: rdReady)
 
 const featuresInBoxSql* =
-  "select name, code, class = 'P', ST_X(geom), ST_Y(geom) from feature where " &
+  "select name, code, class = 'P', ST_X(geom), ST_Y(geom), zone from feature where " &
   inBox("id", "feature", "geom", cornerMarks)
 
 proc featuresNear*(

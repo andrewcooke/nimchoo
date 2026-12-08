@@ -81,6 +81,10 @@ suite "import display: the lines":
     check moreHint(Summary(duplicates: 1), true).plainText ==
       "more: `nch log import duplicate --last`"
     check moreHint(Summary(failed: 1), false).plainText == "" # no log, no hint
+    check moreHint(Summary(failed: 1), true, later = 90).plainText ==
+      "90 advisories after the files were read, more: `nch log import failed advisory --last`"
+    check moreHint(Summary(), true, later = 1).plainText ==
+      "1 advisory after the files were read, more: `nch log import advisory --last`"
 
   test "what the hint says is a command line that `nch log` accepts":
     let hint =
@@ -178,7 +182,7 @@ suite "import display: a run":
     check drawn.endsWith("\e[?25h") # the cursor is back
     check not drawn.contains("bad.fit") # no line per failure
     check f.outs == @["read: 2 files, 1 imported, 1 failed (bad format 1)\n"]
-    check f.errs == @["more: `nch log import failed --last`\n"]
+    check f.errs.len == 0 # (the hint is the command's last line: `moreHint`)
 
   test "a longer run draws frames that follow it, and the last one stays":
     let d = fresh("long")

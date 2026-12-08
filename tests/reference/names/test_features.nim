@@ -23,6 +23,11 @@ suite "names: a line of a GeoNames file":
       # (water, roads, springs: all kept now; the rules choose)
       check parseFeature(line).isSome
     check parseFeature(lake).get.cls == "H" and parseFeature(road).get.cls == "R"
+  test "its time zone, if the line has one":
+    check parseFeature(santiago).get.zone == "America/Santiago"
+    check parseFeature(gn(5, "X", -33.0, -70.0, "P", "PPL", zone = "")).get.zone == ""
+    let short = gn(5, "X", -33.0, -70.0, "P", "PPL").split('\t')[0 .. 15].join("\t")
+    check parseFeature(short).get.zone == "" # (a line cut before its zone)
   test "short and broken lines are left out; so are lines with no name":
     check parseFeature("").isNone
     check parseFeature("1\tName\tName\t\t-33.4\t-70.6\tT").isNone # cut short

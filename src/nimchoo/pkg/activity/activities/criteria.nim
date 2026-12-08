@@ -495,7 +495,8 @@ func clockSql(clock: Clock, own: bool): string =
     of ckUtc: "datetime(a.start_epoch, 'unixepoch')"
     of ckLocal: "datetime(a.start_epoch, 'unixepoch', 'localtime')"
   if own:
-    "coalesce(datetime(a.start_epoch + a.utc_offset_s, 'unixepoch'), " & computer & ")"
+    "coalesce(datetime(a.start_epoch + coalesce(a.zone_offset_s, a.file_offset_s), 'unixepoch'), " &
+      computer & ")"
   else:
     computer
 

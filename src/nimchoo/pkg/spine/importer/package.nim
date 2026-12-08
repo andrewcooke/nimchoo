@@ -45,6 +45,7 @@ const package* = Package(
     # each activity went through)
     fragment("001-schema.sql"),
     fragment("002-utc-offset.sql"),
+    fragment("003-zone.sql"),
   ],
   commands: @[
     CommandDecl(

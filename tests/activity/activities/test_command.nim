@@ -694,7 +694,7 @@ suite "list: what is shown":
     let db = world("zones")
     let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     st.db.execute(
-      "update activity set utc_offset_s = 3600 where file_id in (select id from file where name = 'lisbon1')"
+      "update activity set file_offset_s = 3600 where file_id in (select id from file where name = 'lisbon1')"
     )
     st.close()
     func warned(r: tuple[lines: seq[Line], saved: Option[int]]): seq[string] =
@@ -710,6 +710,14 @@ suite "list: what is shown":
     check shown(db, "--starts", "11:00..").warned.len == 0 # (12:00 and 13:00 alike)
     check shown(db, "--tags", "sport:running", "--starts", "12:00").warned.len == 0
       # (only those the other criteria find)
+    let again =
+      openSession(db, allFragments, access = allAccess, extensions = extensions)
+    again.db.execute(
+      "update activity set zone_offset_s = 0 where file_id in (select id from file where name = 'lisbon1')"
+    )
+    again.close()
+    check shown(db, "--starts", "12:00").warned.len == 0
+      # (the zone of the places near the start is used before the file's)
 
   test "a table of the activities, oldest first, with a last line":
     let db = world("shown")

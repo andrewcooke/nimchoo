@@ -16,7 +16,7 @@
 ## farm or bridge) and the first kind that has anything wins; within a kind the closest.  A feature along a route is one
 ## within 2 km of it and at least a third of the way out from the start.
 
-import std/[math, options, strutils]
+import std/[algorithm, math, options, strutils]
 import ../../../core/errors
 import ../../library/geo/geo
 import ../../library/profiling/profiling
@@ -32,6 +32,7 @@ const
   viaGridM = 2500.0 ## the size of the cells that route is cut into to find them
   startNearM = 5000.0 ## the start place is this near, or "near ..." up to startFarM
   startFarM = 20_000.0
+  zoneVotes = 15 ## how many of the places nearest the start decide its time zone
 
 type ActivityNames* = object
   start*: string ## "" if none
@@ -40,6 +41,8 @@ type ActivityNames* = object
   gpsErrors*: int
     ## searches for a place not made because the positions were too far apart (bad GPS fixes): the start, the turning
     ## point, and each stretch along the route
+  zone*: string
+    ## the time zone of the places near the start ("" if none has one: `zoneOf`)
 
 type DestKind* = enum
   ## How a feature ranks as a destination, the first the best.
@@ -98,6 +101,38 @@ func startText*(found: openArray[(Found, float)]): string =
     name
   else:
     "near " & name
+
+func zoneOf*(found: openArray[(Found, float)]): string =
+  ## The time zone of the places near a position: the one most of the nearest `zoneVotes` that have one give (the
+  ## nearest's, of two as common), so that a place across a border, or one GeoNames gives the wrong zone, is outvoted.
+  var near = @found
+  near.sort(
+    proc(a, b: (Found, float)): int =
+      cmp(a[1], b[1])
+  )
+  var votes: seq[(string, int)]
+  for (f, _) in near:
+    if f.zone.len == 0:
+      continue
+    var k = 0
+    while k < votes.len and votes[k][0] != f.zone:
+      inc k
+    if k == votes.len:
+      votes.add (f.zone, 0)
+    inc votes[k][1]
+    var given = 0
+    for v in votes:
+      given += v[1]
+    if given == zoneVotes:
+      break
+  var best = 0
+  for k, v in votes:
+    if v[1] > votes[best][1]:
+      best = k
+  if votes.len > 0:
+    votes[best][0]
+  else:
+    ""
 
 func nameFor*(shape: ShapeKind, start, destination, via: string): string =
   ## The name in the form of the shape; "" when what it needs is missing.
@@ -161,7 +196,9 @@ proc nameActivity*(
   if lons.len == 0:
     return
   timed "naming: start place":
-    result.start = startText(n.around(lons[0], lats[0], startFarM, result.gpsErrors))
+    let found = n.around(lons[0], lats[0], startFarM, result.gpsErrors)
+    result.start = startText(found)
+    result.zone = zoneOf(found)
   var sh: Shape
   timed "naming: shape":
     sh = shapeOf(lons, lats)

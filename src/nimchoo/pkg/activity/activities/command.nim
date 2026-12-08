@@ -491,7 +491,9 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     st.close()
   # what the values asked about read (the climbs, for `climb-time`), brought up to date first
   let tasks = tasksOf(values, request.valuesUsed)
-  if not bringUpToDate(g, st, commandName, shAll, tasks).ok:
+  let kept = bringUpToDate(g, st, commandName, shAll, tasks)
+  g.sayAdvisories(commandName, kept)
+  if not kept.ok:
     return exitFailure
   try:
     case request.action.kind

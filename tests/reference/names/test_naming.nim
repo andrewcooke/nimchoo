@@ -1,7 +1,8 @@
-import std/[strutils, unittest]
+import std/[options, strutils, unittest]
 import nimchoo/core/[errors, ids, line]
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
+import nimchoo/pkg/library/zoneinfo/zoneinfo
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/resource/download/[fetch, handle]
 import nimchoo/pkg/spine/importer/named
@@ -50,6 +51,15 @@ proc world(name: string): tuple[names: Names, st: Store, net: Net] =
   let (st, dir) = fresh(name)
   (newNames(st, newDownloads(dir, envOf(net), silent())), st, net)
 
+proc nameAll(
+    st: Store,
+    names: Names,
+    progress: proc(done, total: int) {.closure, raises: [].} = nil,
+): Named =
+  ## Name what is to be named, with the tests' rules of the time zones.
+  var zones = openZones(testZones)
+  ensureActivityNames(st, names, zones, progress)
+
 suite "names: naming the activities":
   test "activities with no name get a start and a name, once; the order is the order they began":
     let w = world("once")
@@ -59,7 +69,7 @@ suite "names: naming the activities":
     w.st.addActivity("earlier", 1_000_000, [home, barnechea])
     check pending(w.st) == @[ActivityId(2), ActivityId(1)]
     var seen: seq[int]
-    let r = ensureActivityNames(
+    let r = nameAll(
       w.st,
       w.names,
       proc(done, total: int) {.closure, raises: [].} =
@@ -76,7 +86,7 @@ suite "names: naming the activities":
       "Santiago"
     check pending(w.st).len == 0
     let gets = w.net.gets.len
-    check ensureActivityNames(w.st, w.names) == Named() # nothing left to do
+    check nameAll(w.st, w.names) == Named() # nothing left to do
     check w.net.gets.len == gets
   test "an activity with nothing to say is '' (named: not null), and one with only a start is counted so":
     let w = world("nothing")
@@ -86,8 +96,9 @@ suite "names: naming the activities":
       # nothing near
     w.st.addActivity("short", 2_000_000, [home, (-70.65, -33.455), home])
       # local: "at Santiago"
-    let r = ensureActivityNames(w.st, w.names)
-    check r == Named(total: 2, named: 1, nothing: 1)
+    let r = nameAll(w.st, w.names)
+    check r == Named(total: 2, named: 1, nothing: 1, zones: Zoned(noZone: 1))
+      # (nowhere has no places, and so no zone)
     check w.st.db.scalar(
       string, "select coalesce(name, '-') from activity where id = 1"
     ) == ""
@@ -112,7 +123,7 @@ suite "names: naming the activities":
       "insert into route(activity_id, geom) values (1, GeomFromText(:wkt, 4326))",
       wkt = "MULTILINESTRING((" & good & "), (-70.45 -33.40, 110 10))",
     )
-    let r = ensureActivityNames(w.st, w.names)
+    let r = nameAll(w.st, w.names)
     check r.gpsErrors == @[GpsErrors(where: "/rides/a.fit", searches: 1)]
     check r.gpsErrorCount == 1
   test "no positions at all: '' too":
@@ -127,7 +138,7 @@ suite "names: naming the activities":
     w.st.db.execute(
       "insert into activity(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch) values (1, 0, 1, 2, 1, 2)"
     )
-    check ensureActivityNames(w.st, w.names).nothing == 1
+    check nameAll(w.st, w.names).nothing == 1
     check w.st.db.scalar(string, "select coalesce(name, '-') from activity") == ""
   test "offline with nothing loaded: nothing is fetched, the activity is left (null), and a later run names it":
     let w = world("offline")
@@ -136,26 +147,25 @@ suite "names: naming the activities":
     w.st.addActivity("a", 1_000_000, [home, barnechea, home])
     var names = w.names
     names.dl.offline = true
-    let r = ensureActivityNames(w.st, names)
+    let r = nameAll(w.st, names)
     check r.left == 1 and r.nothing == 0 and r.named == 0
     check r.leftText.plainText.contains("1 left unnamed")
     check w.net.gets.len == 0
     check pending(w.st) == @[ActivityId(1)] # (not stored as "nothing")
-    check ensureActivityNames(w.st, w.names).named == 1
-      # (a run that may use the network)
+    check nameAll(w.st, w.names).named == 1 # (a run that may use the network)
     check pending(w.st).len == 0
   test "offline uses the places already loaded":
     let w = world("offline-loaded")
     defer:
       w.st.close()
     w.st.addActivity("first", 1_000_000, [home, barnechea, home])
-    check ensureActivityNames(w.st, w.names).named == 1
+    check nameAll(w.st, w.names).named == 1
     let fetched = w.net.gets.len
     check fetched > 0
     w.st.addActivity("second", 2_000_000, [home, barnechea, home])
     var names = w.names
     names.dl.offline = true
-    let r = ensureActivityNames(w.st, names)
+    let r = nameAll(w.st, names)
     check r.named == 1 and r.left == 0
     check w.net.gets.len == fetched
   test "no network: an error, and what was named so far stays; the rest are named next time":
@@ -167,10 +177,69 @@ suite "names: naming the activities":
     env.fetcher.get = proc(url: string): FetchResult {.closure, raises: [].} =
       FetchResult(ok: false, message: "cannot reach download.geonames.org")
     expect DownloadError:
-      discard ensureActivityNames(st, newNames(st, newDownloads(dir, env, silent())))
+      discard nameAll(st, newNames(st, newDownloads(dir, env, silent())))
     check pending(st) == @[ActivityId(1)]
     let good = Net(chile: @[santiago, barrio].join("\n") & "\n")
-    check ensureActivityNames(
-      st, newNames(st, newDownloads(dir, envOf(good), silent()))
-    ).named == 1
+    check nameAll(st, newNames(st, newDownloads(dir, envOf(good), silent()))).named == 1
     check pending(st).len == 0
+
+suite "names: the time zone of an activity, from the places near its start":
+  proc zoneWorld(name: string, zone: string): tuple[names: Names, st: Store, net: Net] =
+    let net = Net(
+      chile:
+        @[
+          gn(3871336, "Santiago", -33.45694, -70.64827, "P", "PPLC", 4837295, zone),
+          gn(4, "Lo Barnechea", -33.35, -70.52, "P", "PPLX", 0, zone),
+        ].join("\n") & "\n"
+    )
+    let (st, dir) = fresh(name)
+    (newNames(st, newDownloads(dir, envOf(net), silent())), st, net)
+
+  proc zoneOf(st: Store, id: int): (string, Option[int]) =
+    st.db.scalar(
+      (string, Option[int]),
+      "select zone, zone_offset_s from activity where id = :id",
+      id = id,
+    )
+
+  test "the zone, and its offset when the activity started; a file that agrees, to the quarter hour, is not said":
+    let w = zoneWorld("zone", "America/Santiago")
+    defer:
+      w.st.close()
+    w.st.addActivity("winter", 1_587_375_279, [home, barnechea]) # 2020-04-20, UTC-4
+    w.st.addActivity("summer", 1_796_000_000, [home, barnechea]) # 2026-12, UTC-3
+    w.st.db.execute("update activity set file_offset_s = -14430 where id = 1")
+      # (the device's clock 30 s out)
+    let r = nameAll(w.st, w.names)
+    check r.zones == Zoned()
+    check zoneOf(w.st, 1) == ("America/Santiago", some(-4 * 3600))
+    check zoneOf(w.st, 2) == ("America/Santiago", some(-3 * 3600))
+  test "a file that gives another zone is a clash, and the places' zone is kept":
+    let w = zoneWorld("clash", "America/Santiago")
+    defer:
+      w.st.close()
+    w.st.addActivity("may", 1_589_190_356, [home, barnechea]) # 2020-05-11
+    w.st.db.execute("update activity set file_offset_s = -18030 where id = 1")
+    let r = nameAll(w.st, w.names)
+    check r.zones.clashes.len == 1
+    let c = r.zones.clashes[0]
+    check c.file == -18030 and c.places == -4 * 3600 and c.zone == "America/Santiago"
+    check c.where == "may" or c.where.startsWith("the activity of 2020-05-11")
+    check zoneOf(w.st, 1)[1] == some(-4 * 3600)
+    check offsetText(c.file) == "UTC-5:00:30" and offsetText(c.places) == "UTC-4" and
+      offsetText(19800) == "UTC+5:30" and offsetText(0) == "UTC"
+  test "a zone whose rules are not had: the zone is kept, its offset is not known, and it is said once":
+    let w = zoneWorld("norules", "Europe/Paris")
+    defer:
+      w.st.close()
+    w.st.addActivity("a", 1_589_190_356, [home, barnechea])
+    w.st.addActivity("b", 1_589_290_356, [home, barnechea])
+    let r = nameAll(w.st, w.names)
+    check r.zones.noRules == @["Europe/Paris"]
+    check zoneOf(w.st, 1) == ("Europe/Paris", none(int))
+  test "an activity with no positions has no zone, and is not counted as one that lacks it":
+    let w = zoneWorld("nogps", "America/Santiago")
+    defer:
+      w.st.close()
+    w.st.addActivity("indoors", 1_589_190_356, [])
+    check nameAll(w.st, w.names).zones == Zoned()

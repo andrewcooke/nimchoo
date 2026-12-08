@@ -130,10 +130,9 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let changes = g.extensions.get(landmarkChangePoint)
   proc named(): int =
     ## What the landmark took the names of, named again (`usesUser`).
-    if bringUpToDate(g, user.get, commandName, shAll, changes.tasksOf).ok:
-      exitOk
-    else:
-      exitFailure
+    let kept = bringUpToDate(g, user.get, commandName, shAll, changes.tasksOf)
+    g.sayAdvisories(commandName, kept)
+    if kept.ok: exitOk else: exitFailure
 
   try:
     case p.action

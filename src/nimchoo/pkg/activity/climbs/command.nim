@@ -164,7 +164,9 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     of caList:
       discard
     # the climbs of the rides not looked at, and the names of the climbs that have none, before they are read
-    if not bringUpToDate(g, st, commandName, shAll, @["climb-names"]).ok:
+    let kept = bringUpToDate(g, st, commandName, shAll, @["climb-names"])
+    g.sayAdvisories(commandName, kept)
+    if not kept.ok:
       return exitFailure
     let list = p.list
     var ids: seq[int64]

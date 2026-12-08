@@ -4144,3 +4144,14 @@ in (`activity.utc_offset_s`, the FIT `activity` message's local time less its ti
 others.  `..` is the range in every option, since `-` is in a date.  Ids are internal (the author): a number in `--names`
 or `--climbs` is text, and a test refuses an id in a `fmt` or `~` text.  `nch plot`'s `--after`/`--before` (a span of
 days, not a filter of rides) stay for now.  Rebuild: `~/reboot.sh` (the offsets are read at import).
+
+A ride's time zone from where it started (2026-12-08, the author's choice of (e)).  The file's zone (the FIT `activity`
+message's local time less its time) is the device's, and on the author's rides it was 30 s out for a year of a
+Forerunner 230's and 81 s for an Edge 130's, and a whole hour wrong for three rides in May 2020 (the watch's zone set
+wrong).  Seconds can be seen (every zone is a whole number of quarter hours); a wrong zone cannot, from the file.  So the
+zone is the one GeoNames gives most of the 15 places nearest the start (a column of the country files we already read),
+and its offset then comes from the IANA rules the system keeps (`/usr/share/zoneinfo`, TZif files, RFC 8536: a reader
+of our own, `library/zoneinfo`, rather than a dependency; a boundary map, timezone-boundary-builder at 46 MB, was the
+other way, and still needs the rules).  The file's zone is checked against it to the quarter hour (an advisory) and is
+used, as it is, where the zone cannot be had (no places, no rules, a "slim" file's rule with summer time): a warning.
+Rebuild: names and features are read again (`~/reboot.sh`).

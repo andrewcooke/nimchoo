@@ -283,7 +283,8 @@ four kinds of things go wrong, and each has one mechanism:
   **`--starts TIME...`** is when a ride started (decided 2026-12-07, `activities/starts.nim`): a time written to a precision
   is the whole of it (`2025`, `2025-11`, `2025-11-03`, `2025-11-03T09:30`), a time of day alone is on any day, `a..b`
   runs from the start of `a` to the end of `b`; read on the computer's clock, with a warning when the zones the rides
-  were in would choose others (`activity.utc_offset_s`, from the file).  **a range is `a..b`** (`40km..`, `..1h50m`), in
+  were in would choose others (`activity.zone_offset_s`: the zone of the places near the start, from GeoNames, and the
+  IANA rules of the system, `zoneinfo`; else `file_offset_s`, the file's).  **a range is `a..b`** (`40km..`, `..1h50m`), in
   every option: `-` is in a date.
 * **options describe themselves** (`args`: every option carries its names, value placeholder and help, which the compiler requires), and the option list of a command's usage is made from the descriptions, in the order the synopsis writes them (a piece's options together under its name: `usage.listed`) (`args/usage.nim`, wrapped to the terminal's width, `ui/live.helpWidth`: 120 when piped), so it cannot differ from what the parser accepts.  every command declares its **modes**, what may be given together, as the lines of its synopsis (`--edit NAME (--rename NEW | --auto)`: dev/parser.md, `core/modes`); the synopsis, tab completion and a page's address are made from them, and `parseModes` finds the mode and hands it to the command's `finish`.  a command's `parseArgs` gives a `Parsed[T]`: valid parameters (a variant on the action: a combination that means nothing cannot be represented), help asked for, or a problem.
 * **a line a person reads is written as markup, `~"..."`** (`~"climb {id} has {n} efforts"`, `~"{x:.1f}km"`: the same
