@@ -32,7 +32,7 @@ type
     passes*: Option[Locus] ## whose line passes near a point (`--near`)
     radius*: Option[Distance] ## `--radius` (none: each its default)
     categories*: seq[string] ## of these categories (`categoryNames`)
-    ranges*: seq[ValueRange] ## whose values are in these ranges (`--gain 100m-`)
+    ranges*: seq[ValueRange] ## whose values are in these ranges (`--gain 100m..`)
     invert*: bool ## those the others do NOT find
 
   Listing* = object ## what `nch climbs` lists, and how
@@ -118,7 +118,7 @@ proc takeCategories(
   fine
 
 proc takeValue(p: var Raw, name, text: string): Problem {.nimcall.} =
-  ## A value's range option (`--gain 100m-`): given again, the last counts.
+  ## A value's range option (`--gain 100m..`): given again, the last counts.
   let v = p.values.named(name)
   var spread: Option[Spread]
   let why = takeSpread(v, text, spread)
@@ -178,7 +178,7 @@ func climbSpec*(values: seq[Value]): Spec[Raw] =
           ["--names"],
           takeNames,
           "TEXT...",
-          ~"the climbs whose name holds any of the texts (case and accents do not matter; the number counts: `--names farellones₂`, which `--names \"farellones 2\"` also means); a whole number that no name holds is a climb's number (`--names 62`).  It is an error if no climb has a text",
+          ~"the climbs whose name holds any of the texts (case and accents do not matter; the number counts: `--names farellones₂`, which `--names \"farellones 2\"` also means).  It is an error if no climb has a text",
         ),
         flag(
           Raw,

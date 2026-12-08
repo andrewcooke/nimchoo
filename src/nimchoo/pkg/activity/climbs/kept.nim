@@ -33,6 +33,7 @@ proc workOutClimbs(
   if worked.waiting > 0:
     let rides = counted(worked.waiting, "activity", "activities")
     result.add StepReport(
+      kind: rkWarning,
       text: fmt"the climbs of {rides} wait for the heights of the ground",
       style: styleName"warn",
     )

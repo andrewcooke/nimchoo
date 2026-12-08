@@ -8,7 +8,7 @@
 ## 1330 m at 10 m, 1194 m at 80 m).
 ##
 ## Stored (`ride_ascent`), because working it out takes about 3.4 ms a ride and a search by it looks at every ride (3.9 s
-## for 1,121: too slow to wait for at every `--ascent 2000m-`): `fillAscents`, after an import, works out every ride that
+## for 1,121: too slow to wait for at every `--ascent 2000m..`): `fillAscents`, after an import, works out every ride that
 ## has terrain heights and no ascent.  To change how it is worked out, add a fragment that empties `ride_ascent`.
 ##
 ## Offered as the SQL function `ascent_m(activity_id)` (`db/functions`): the stored figure, else worked out (a ride whose

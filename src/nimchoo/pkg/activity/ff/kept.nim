@@ -21,13 +21,14 @@ proc workOutImpulses(
   if fthrOf(st.db, st.userId).isNone:
     return @[
       StepReport(
+        kind: rkWarning,
         text:
           fmt"the impulses wait for an FTHR, which {st.userName} has not set (`nch users --edit {st.userName} --fthr BPM`)",
         style: styleName"warn",
       )
     ]
   for l in ensureImpulses(st, ms):
-    result.add StepReport(text: l.text, style: styleName"warn")
+    result.add StepReport(kind: rkAdvisory, text: l.text, style: styleName"warn")
 
 const impulsesTask* = Upkeep(
   name: "impulses", run: workOutImpulses, failed: "the impulses could not be worked out"

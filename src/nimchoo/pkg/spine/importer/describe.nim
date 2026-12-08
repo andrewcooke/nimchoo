@@ -36,11 +36,19 @@ func sportText*(sport, subSport: string, verbose: bool): string =
   else:
     s
 
+const whereSep = " / " ## between the place and the name
+
+func whereSql*(place, name: string): string =
+  ## `whereText` in SQL, without "no GPS" (`place` and `name` are its columns): what `nch activities --names` searches.
+  "(case when nullif(" & place & ", '') is not null and nullif(" & name &
+    ", '') is not null then " & place & " || '" & whereSep & "' || " & name &
+    " else coalesce(nullif(" & place & ", ''), nullif(" & name & ", ''), '') end)"
+
 func whereText*(place, name: Option[string], noPositions = false): string =
   ## "Providencia / Lo Barnechea and back": the place it started and what it is called, whichever there are; "no GPS" if
   ## there is neither because the activity has no positions; "" if there is nothing to say.
   if place.isSome and name.isSome:
-    place.get & " / " & name.get
+    place.get & whereSep & name.get
   elif place.isSome:
     place.get
   elif name.isSome:

@@ -1,11 +1,12 @@
-## Ranges typed on the command line: `40-` (40 or more), `10-50`, `-5` (up to 5), and "around" ranges `42~2` (40 to 44),
+## Ranges typed on the command line: `40..` (40 or more), `10..50`, `..5` (up to 5), and "around" ranges `42~2` (40 to 44),
 ## `2h~15m`, `latest~10%`, for any value with a quantity (`quantity.nim`: a distance, a time, a height, a number).  Pure.
 ##
 ## An end has its unit, read by the shared readers (`ui/units`): a distance `40km` or `500m`, a time as the program prints it
 ## (see pkg/library/ui/interval.nim): `45s`, `22m`, `1h30m`, `2d`.  A unit may be left out of a range, but **whenever the program
-## fills one in it asks** (`fillUnits`: `42~2km` is suggested as `42km~2km`, `10-50` as `10km-50km`): only a range with
+## fills one in it asks** (`fillUnits`: `42~2km` is suggested as `42km~2km`, `10..50` as `10km..50km`): only a range with
 ## every unit written goes through.
-## Both ends of a range are inclusive, and either may be left out (not both).
+## Both ends of a range are inclusive, and either may be left out (not both).  The ends are joined by `..`, not `-`, which
+## is in a date (`--starts 2026-11-01..2026-11-30`), and so in every range: one syntax.
 
 import std/[math, options, sequtils, strutils]
 import ./units
@@ -93,12 +94,22 @@ func side(s: string): Side =
   else:
     Side(text: s)
 
-func sides(s: string): Option[tuple[sep: char, parts: seq[Side]]] =
-  ## The two sides of `a~b` or of `a-b` (`-b` and `a-` too), and the separator; none if it is neither.
-  let sep = if '~' in s: '~' else: '-'
+const rangeSep* = ".." ## between the ends of a range
+
+func ends*(s: string): Option[tuple[lo, hi: string]] =
+  ## The two ends of `a..b` (`..b` and `a..` too), as written; none if there is not exactly one `..`.
+  let parts = s.split(rangeSep)
+  if parts.len == 2:
+    some((lo: parts[0], hi: parts[1]))
+  else:
+    none(tuple[lo, hi: string])
+
+func sides(s: string): Option[tuple[sep: string, parts: seq[Side]]] =
+  ## The two sides of `a~b` or of `a..b` (`..b` and `a..` too), and the separator; none if it is neither.
+  let sep = if '~' in s: "~" else: rangeSep
   let parts = s.split(sep)
   if parts.len != 2:
-    return none(tuple[sep: char, parts: seq[Side]])
+    return none(tuple[sep: string, parts: seq[Side]])
   some((sep: sep, parts: parts.mapIt(side(it))))
 
 func isAmount(x: Side): bool =
@@ -130,8 +141,8 @@ func fillUnits*(s: string, default: string, units: UnitsBelow): Option[string] =
   ##   else the unit below it (`42km~200` -> `42km~200m`); a centre with no unit takes the spread's (`42~2km` -> `42km~2km`);
   ##   neither has one: the default on both (`40~2` -> `40km~2km`); a centre `latest` or `previous` has a spread alone
   ##   (`latest~5` -> `latest~5km`; a percentage needs no unit);
-  ## * `a-b`: a side with no unit takes the other's (`10-50km` -> `10km-50km`); neither: the default on both; an open range
-  ##   (`40-`, `-5`) has the default.
+  ## * `a..b`: a side with no unit takes the other's (`10..50km` -> `10km..50km`); neither: the default on both; an open
+  ##   range (`40..`, `..5`) has the default.
   ##
   ## Only a single unit is borrowed (not `2h30m`): which of its units would be meant?
   let sd = sides(s)
@@ -146,7 +157,7 @@ func fillUnits*(s: string, default: string, units: UnitsBelow): Option[string] =
 
   let bare =
     [p[0].isAmount and p[0].unit.len == 0, p[1].isAmount and p[1].unit.len == 0]
-  if sd.get.sep == '~' and p[0].number.len == 0 and p[0].text.len > 0:
+  if sd.get.sep == "~" and p[0].number.len == 0 and p[0].text.len > 0:
     # (a reference: only the spread can lack a unit)
     if bare[1]:
       parts.put(1, default, filled)
@@ -156,7 +167,7 @@ func fillUnits*(s: string, default: string, units: UnitsBelow): Option[string] =
         continue
       if p[1 - k].isSingleUnit:
         let u = p[1 - k].unit
-        if sd.get.sep == '~' and k == 1:
+        if sd.get.sep == "~" and k == 1:
           # a spread: the centre's unit, or the one below it if the spread's number is larger
           var big = false
           try:
@@ -169,32 +180,32 @@ func fillUnits*(s: string, default: string, units: UnitsBelow): Option[string] =
       elif bare[1 - k] or p[1 - k].text.len == 0:
         parts.put(k, default, filled)
   if filled:
-    some(parts.join($sd.get.sep))
+    some(parts.join(sd.get.sep))
   else:
     none(string)
 
 func isBackwards*(s: string, parseEnd: EndParser): bool =
   ## Whether `s` is a range whose ends can be read but whose first end is larger.
-  let parts = s.split('-')
-  if parts.len != 2 or parts[0].len == 0 or parts[1].len == 0:
+  let e = ends(s)
+  if e.isNone or e.get.lo.len == 0 or e.get.hi.len == 0:
     return false
-  let lo = parseEnd(parts[0])
-  let hi = parseEnd(parts[1])
+  let lo = parseEnd(e.get.lo)
+  let hi = parseEnd(e.get.hi)
   lo.isSome and hi.isSome and lo.get > hi.get
 
 func parseRange*(s: string, parseEnd: EndParser): Option[NumRange] =
-  ## "a-b", "a-", "-b": the ends are read by `parseEnd`.  None if there is not exactly
-  ## one hyphen, an end cannot be read, both are missing, or the range is backwards.
-  let parts = s.split('-')
-  if parts.len != 2:
+  ## "a..b", "a..", "..b": the ends are read by `parseEnd`.  None if there is not exactly
+  ## one `..`, an end cannot be read, both are missing, or the range is backwards.
+  let e = ends(s)
+  if e.isNone:
     return none(NumRange)
   var r: NumRange
-  if parts[0].len > 0:
-    r.lo = parseEnd(parts[0])
+  if e.get.lo.len > 0:
+    r.lo = parseEnd(e.get.lo)
     if r.lo.isNone:
       return none(NumRange)
-  if parts[1].len > 0:
-    r.hi = parseEnd(parts[1])
+  if e.get.hi.len > 0:
+    r.hi = parseEnd(e.get.hi)
     if r.hi.isNone:
       return none(NumRange)
   if r.isOpen:

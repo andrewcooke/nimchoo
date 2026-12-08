@@ -25,5 +25,5 @@ proc readRoute*(st: Store, id: int64): Path {.raises: [StoreError].} =
   ## The route of the climb; a route that cannot be read is an error (`damagedRoute`).
   let route = tryRoute(st, id)
   if route.isNone:
-    raiseStore(damagedRoute(fmt"climb {id}"))
+    raiseStore(damagedRoute("a climb"))
   route.get

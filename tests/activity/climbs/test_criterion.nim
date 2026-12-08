@@ -26,14 +26,13 @@ suite "climbs: the criterion --climbs offered to activities":
     let r = climbCriterion.resolve(s, @["unnamed", "unname"])
     check r.condition.packages == @["climbs"]
 
-  test "a whole number that no name holds is a climb's number":
+  test "a number is text: no climb is known by its number":
     let s = world("criterion-number")
     defer:
       s.close()
     let id = s.db.scalar(int64, "select id from segment")
-    check climbCriterion.resolve(s, @[$id]).condition.packages == @["climbs"]
     expect StoreError:
-      discard climbCriterion.resolve(s, @[$(id + 1000)])
+      discard climbCriterion.resolve(s, @[$id])
 
   test "text that no climb has is an error, with what to do":
     let s = world("criterion-none")

@@ -1,7 +1,7 @@
 ## The shades of the models and of the activities on a calendar, on a ride with heart rate.
 
-import std/[options, sequtils, strutils, unittest]
-import nimchoo/core/[access, errors, extension, line]
+import std/[sequtils, strutils, unittest]
+import nimchoo/core/[access, extension, line]
 import nimchoo/pkg/resource/db/[access, statement]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/upkeep/upkeep

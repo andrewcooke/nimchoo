@@ -6,26 +6,25 @@
 ## are not representable here.
 ##
 ## Two stages of filters, two types.  A `Filter` is a criterion as it was typed: a value that may refer to `latest` or `previous`
-## (an activity found when the command runs), a number that may be an activity's, the words another package resolves.  A
+## (an activity found when the command runs), the words another package resolves.  A
 ## `Resolved` filter has its values (`criteria.matchSql` takes only these, so no reference can reach the SQL).  `refersTo` and
 ## `withoutLatest` are each one `case` over the kind of filter with no `else`: a new criterion does not compile until every place
 ## handles it.  Pure.
 
 import std/options
 import ../../../core/ids
-import ../../library/time/time
 import ../../library/ui/units
 import ../../resource/db/sqltext
 import ../../registry/subject/[sort, subjects, values]
 import ../tags/tag
-import ./criterion
-export Among
+import ./[criterion, starts]
+export Among, starts
 
 {.push raises: [].}
 
 type
   Listed* = object
-    ## `--names`, `--starts`: the values given, and perhaps the one of another activity.
+    ## `--names`: the values given, and perhaps the one of another activity.
     values*: seq[string]
     refers*: Option[Referent]
     none*: bool ## `none` was given: an activity with no value (it is not a text to find)
@@ -45,9 +44,10 @@ type
     of plReferent:
       refers*: Referent ## where that activity started
 
-  Day* = object
-    ## `--dates`: a day of the calendar, from its start to the start of the next (not always 24 hours: the clocks change).
-    start*, next*: UnixTime
+  Clock* = enum
+    ## The zone `--starts` reads times in: the computer's, as SQLite reads it (`'localtime'`, the same as `times.local()`).
+    ckUtc ## the computer's zone is UTC (as the tests say)
+    ckLocal
 
   Gps* = enum
     gpsWith ## --gps: only activities with at least one position
@@ -60,17 +60,18 @@ type
     ftTags
     ftContributed
     ftValue
-    ftAfter
-    ftBefore
-    ftDates
     ftGps
     ftFrom
     ftNear
 
   Filter* = object ## One criterion, as given.
     case kind*: FilterKind
-    of ftNames, ftStarts:
+    of ftNames:
       listed*: Listed
+    of ftStarts:
+      spans*: seq[StartSpan]
+        ## --starts: of each kind, any ("or"); the two kinds both ("and")
+      clock*: Clock
     of ftPaths:
       paths*: seq[string]
         ## text found in a path the file was imported from (or in its name)
@@ -81,10 +82,6 @@ type
         ## an option that another package offers (`--climbs`), as given
     of ftValue:
       ranged*: ValueRange ## a value's range option (`--distance`), as given
-    of ftAfter, ftBefore:
-      at*: UnixTime ## the activity starts at or after (before) this instant
-    of ftDates:
-      days*: seq[Day] ## the activity starts on one of them
     of ftGps:
       gps*: Gps
     of ftFrom, ftNear:
@@ -100,21 +97,23 @@ type
     rtCondition
     rtValue
     rtGps
-    rtAfter
-    rtBefore
-    rtDates
     rtFrom
     rtNear
 
   Resolved* = object
     ## One criterion with its values: nothing in it refers to an activity that is yet to be found.
     case kind*: ResolvedKind
-    of rtNames, rtStarts:
-      typed*: seq[string] ## text found in the value, whatever its case and accents
-      noValue*: bool ## `none` was given: the activities with no value match too
-      exact*: seq[Option[string]]
-        ## the whole value (what `latest` or `previous` came to; none: it has none)
-      ids*: seq[int64] ## the activities a whole number meant (names only)
+    of rtNames:
+      typed*: seq[string]
+        ## text found in what is shown, "Place / Name", whatever its case and accents
+      noName*: bool ## `none` was given: the activities with no name match too
+      exact*: seq[string]
+        ## the whole of what is shown (what `latest` or `previous` came to)
+    of rtStarts:
+      spans*: seq[StartSpan]
+      clock*: Clock
+      own*: bool
+        ## read each in the zone it was ridden in, where it is known (to see whether that would change the answer)
     of rtPaths:
       paths*: seq[string]
     of rtTags:
@@ -127,10 +126,6 @@ type
       slot*: string ## names its values uniquely in the query
     of rtGps:
       gps*: Gps
-    of rtAfter, rtBefore:
-      at*: UnixTime
-    of rtDates:
-      days*: seq[Day]
     of rtFrom, rtNear:
       lat*, lon*: float
       km*: float ## the radius
@@ -138,7 +133,7 @@ type
   Anchor* = object
     ## What an activity that a criterion refers to (the latest, the previous) is, as far as a criterion can use it.
     id*: ActivityId ## (its values are read from it: `subject/values`)
-    name*, startPlace*: Option[string] ## none: not recorded
+    shown*: string ## "Place / Name", as it is shown ("" if it has neither)
     start*: Option[(float, float)]
       ## where it started (latitude, longitude); none if it has no positions
 
@@ -226,13 +221,13 @@ func inverts*(s: Scope): bool =
 func refersTo*(f: Filter, r: Referent): bool =
   ## Whether the criterion is measured against the activity `r` stands for.
   case f.kind
-  of ftNames, ftStarts:
+  of ftNames:
     f.listed.refers == some(r)
   of ftValue:
     f.ranged.spread.byReference and f.ranged.spread.refers == r
   of ftFrom, ftNear:
     f.place.kind == plReferent and f.place.refers == r
-  of ftPaths, ftTags, ftContributed, ftAfter, ftBefore, ftDates, ftGps:
+  of ftStarts, ftPaths, ftTags, ftContributed, ftGps:
     false
 
 func usesLatest*(filters: seq[Filter]): bool =
@@ -251,9 +246,9 @@ func withoutLatest*(f: Filter): Option[Filter] =
   ## The criterion without what refers to `latest` (none if that was all of it): the activities that meet what is left are
   ## those among which "latest" is found.
   case f.kind
-  of ftNames, ftStarts:
+  of ftNames:
     if f.listed.refers == some(rfLatest):
-      if f.listed.values.len == 0:
+      if f.listed.values.len == 0 and not f.listed.none:
         none(Filter)
       else:
         var rest = f
@@ -271,7 +266,7 @@ func withoutLatest*(f: Filter): Option[Filter] =
       none(Filter)
     else:
       some(f)
-  of ftPaths, ftTags, ftContributed, ftAfter, ftBefore, ftDates, ftGps:
+  of ftStarts, ftPaths, ftTags, ftContributed, ftGps:
     some(f)
 
 func valuesUsed*(r: Request): seq[string] =

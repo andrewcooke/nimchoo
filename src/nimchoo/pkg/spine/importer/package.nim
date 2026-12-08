@@ -43,7 +43,8 @@ const package* = Package(
   fragments: @[
     # file, activity, ride_break, route, seen_file, route_cell (the cells of the grid
     # each activity went through)
-    fragment("001-schema.sql")
+    fragment("001-schema.sql"),
+    fragment("002-utc-offset.sql"),
   ],
   commands: @[
     CommandDecl(

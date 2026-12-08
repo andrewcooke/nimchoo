@@ -169,7 +169,7 @@ proc ofActivities(
     wanted = picks.filterIt(it.id == p.activity.get)
     if wanted.len == 0:
       raiseStore(
-        fmt"activity {p.activity.get} is not in the selection of {c.subject.name}"
+        fmt"the activity asked for is not in the selection of {c.subject.name}"
       )
   for pick in wanted:
     let made = f.makeActivity(st, ActivityId(pick.id))

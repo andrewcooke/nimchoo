@@ -23,7 +23,9 @@ suite "ranges: units that are left out are filled in (and the program asks)":
   const km = distanceUnitsBelow
   const t = timeUnitsBelow
   test "a range with every unit written needs nothing":
-    for done in ["42km~200m", "10km-50km", "40km-", "-5km", "latest~10%", "latest~5km"]:
+    for done in [
+      "42km~200m", "10km..50km", "40km..", "..5km", "latest~10%", "latest~5km"
+    ]:
       check fillUnits(done, "km", km).isNone
     check fillUnits("2h~15m", "h", t).isNone
   test "a spread takes the centre's unit, or the one below it if its number is larger":
@@ -45,54 +47,54 @@ suite "ranges: units that are left out are filled in (and the program asks)":
   test "latest and previous have a spread alone, with the default":
     check fillUnits("latest~5", "km", km) == some("latest~5km")
     check fillUnits("previous~15", "h", t) == some("previous~15h")
-  test "a-b: a side takes the other's unit; neither, the default; open, the default":
-    check fillUnits("10-50km", "km", km) == some("10km-50km")
-    check fillUnits("10km-50", "km", km) == some("10km-50km")
-    check fillUnits("10-50", "km", km) == some("10km-50km")
-    check fillUnits("30-90m", "h", t) == some("30m-90m")
-    check fillUnits("40-", "km", km) == some("40km-")
-    check fillUnits("-5", "km", km) == some("-5km")
-    check fillUnits("90-", "h", t) == some("90h-")
+  test "a..b: a side takes the other's unit; neither, the default; open, the default":
+    check fillUnits("10..50km", "km", km) == some("10km..50km")
+    check fillUnits("10km..50", "km", km) == some("10km..50km")
+    check fillUnits("10..50", "km", km) == some("10km..50km")
+    check fillUnits("30..90m", "h", t) == some("30m..90m")
+    check fillUnits("40..", "km", km) == some("40km..")
+    check fillUnits("..5", "km", km) == some("..5km")
+    check fillUnits("90..", "h", t) == some("90h..")
   test "what is filled in is a range the readers take":
-    check parseRange(fillUnits("10-50", "km", km).get, metresEnd) ==
+    check parseRange(fillUnits("10..50", "km", km).get, metresEnd) ==
       some(NumRange(lo: some 10000.0, hi: some 50000.0))
     let a = parseAround(fillUnits("42km~200", "km", km).get, metresEnd).get
     check not a.byReference and a.centre == 42000.0 and a.tol == Tol(amount: 200.0)
   test "a compound unit is not borrowed, and nothing else is changed":
     check fillUnits("2h30m~15", "h", t).isNone
-    check fillUnits("2h30m-3", "h", t).isNone
-    for other in ["5", "", "-", "latest", "1-2-3", "x-y"]:
+    check fillUnits("2h30m..3", "h", t).isNone
+    for other in ["5", "", "..", "latest", "1..2..3", "x..y"]:
       check fillUnits(other, "km", km).isNone
 
-suite "ranges: a-b, a-, -b":
+suite "ranges: a..b, a.., ..b":
   test "both ends, inclusive":
-    check parseRange("10km-50km", metresEnd) ==
+    check parseRange("10km..50km", metresEnd) ==
       some(NumRange(lo: some 10000.0, hi: some 50000.0))
-    check parseRange("5km-5km", metresEnd) ==
+    check parseRange("5km..5km", metresEnd) ==
       some(NumRange(lo: some 5000.0, hi: some 5000.0))
   test "either end open":
-    check parseRange("40km-", metresEnd) == some(NumRange(lo: some 40000.0))
-    check parseRange("-5km", metresEnd) == some(NumRange(hi: some 5000.0))
-    check parseRange("1h-", secondsEnd) == some(NumRange(lo: some 3600.0))
-    check parseRange("-45m", secondsEnd) == some(NumRange(hi: some 2700.0))
-    check parseRange("1h30m-4h", secondsEnd) ==
+    check parseRange("40km..", metresEnd) == some(NumRange(lo: some 40000.0))
+    check parseRange("..5km", metresEnd) == some(NumRange(hi: some 5000.0))
+    check parseRange("1h..", secondsEnd) == some(NumRange(lo: some 3600.0))
+    check parseRange("..45m", secondsEnd) == some(NumRange(hi: some 2700.0))
+    check parseRange("1h30m..4h", secondsEnd) ==
       some(NumRange(lo: some 5400.0, hi: some 14400.0))
-    check parseRange("0.5km-2km", metresEnd) ==
+    check parseRange("0.5km..2km", metresEnd) ==
       some(NumRange(lo: some 500.0, hi: some 2000.0))
   test "no range":
     for bad in [
-      "", "-", "5km", "1km-2km-3km", "--5km", "5km--", "a-b", "10km-x", "x-10km",
-      "10-50",
+      "", "..", "5km", "1km..2km..3km", "....5km", "5km....", "a..b", "10km..x",
+      "x..10km", "10..50",
     ]:
       check parseRange(bad, metresEnd).isNone
-    check parseRange("90-", secondsEnd).isNone # (a time needs its unit)
+    check parseRange("90..", secondsEnd).isNone # (a time needs its unit)
   test "backwards":
-    check parseRange("50km-10km", metresEnd).isNone
-    check isBackwards("50km-10km", metresEnd)
-    check isBackwards("2h-1h", secondsEnd)
-    check not isBackwards("10km-50km", metresEnd)
-    check not isBackwards("-5km", metresEnd)
-    check not isBackwards("x-1km", metresEnd)
+    check parseRange("50km..10km", metresEnd).isNone
+    check isBackwards("50km..10km", metresEnd)
+    check isBackwards("2h..1h", secondsEnd)
+    check not isBackwards("10km..50km", metresEnd)
+    check not isBackwards("..5km", metresEnd)
+    check not isBackwards("x..1km", metresEnd)
   test "open is open":
     check NumRange().isOpen
     check not NumRange(lo: some 1.0).isOpen

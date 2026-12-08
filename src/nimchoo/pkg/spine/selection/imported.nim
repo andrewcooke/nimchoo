@@ -3,7 +3,7 @@
 
 import std/strformat
 import ../../../core/[errors, ids]
-import ../../library/ui/vocabulary
+import ../../library/ui/[units, vocabulary]
 import ../importer/after
 import ../user/session
 import ../../registry/upkeep/step
@@ -21,7 +21,7 @@ proc selectImported(
     if ids.len == 1:
       "the new activity"
     else:
-      fmt"the {ids.len} new activities"
+      "the " & count(ids.len) & " new activities"
   @[StepReport(text: fmt"selected {what}", style: selectedStyle)]
 
 let selectNewActivities* =

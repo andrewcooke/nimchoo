@@ -1,8 +1,8 @@
 ## What is kept up to date (upkeep.nim, step.nim): the tasks asked for run with those they need, in the registry's order;
 ## one that fails is said, makes the run fail, and does not stop the others.
 
-import std/[os, strutils, unittest]
-import nimchoo/core/[errors, extension, globals, logfile]
+import std/[os, sequtils, strutils, unittest]
+import nimchoo/core/[errors, extension, globals, line, logfile]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/upkeep/[step, upkeep]
 import ../../support/testglobals
@@ -26,6 +26,16 @@ proc other(
     st: Session, ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
   ran("other")
+
+proc mixed(
+    st: Session, ctx: StepContext
+): seq[StepReport] {.raises: [StoreError, DownloadError].} =
+  @[
+    StepReport(text: "did it"),
+    StepReport(kind: rkWarning, text: "could not do that"),
+    StepReport(kind: rkAdvisory, text: "a sensor's fault"),
+    StepReport(kind: rkAdvisory, text: "another fault"),
+  ]
 
 proc failing(
     st: Session, ctx: StepContext
@@ -91,6 +101,31 @@ suite "upkeep: the tasks":
     )
     check not ok
     check "ran other" in text
+  test "what a task did is saved, its warnings and advisories warned of; a view is given only those":
+    let (ok, text) = logOf(
+      "kinds", withTasks(Upkeep(name: "mixed", run: mixed, failed: "no")), @["mixed"]
+    )
+    check ok
+    let lines = text.splitLines
+    check lines.anyIt("saved" in it and "did it" in it)
+    for warned in ["could not do that", "a sensor's fault", "another fault"]:
+      check lines.anyIt("advisory" in it and warned in it)
+    let d = dir / "kinds-view"
+    removeDir(d)
+    createDir(d)
+    let g = testGlobals(
+      d / "x.db",
+      extensions = withTasks(Upkeep(name: "mixed", run: mixed, failed: "no")),
+    )
+    let st = openSession(g)
+    defer:
+      st.close()
+    check upkept(g, st, "test", @["mixed"]).mapIt(it.text) ==
+      @["could not do that", "a sensor's fault", "another fault"]
+  test "the screen counts the advisories, and says how to see them":
+    check advisoryLine("import", 7).text ==
+      "7 advisories, more: nch log import advisory --last"
+    check advisoryLine("plot", 1).text.startsWith("1 advisory,")
   test "a name that no task has is a bug":
     expect AssertionDefect:
       discard logOf("unknown", tasks, @["nothing"])

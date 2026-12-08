@@ -36,6 +36,7 @@ proc insertActivity(
   st.bindReal(6, a.distanceM)
   st.bindInt(7, int64(a.riding.startT))
   st.bindInt(8, int64(a.riding.endT))
+  st.bindInt(9, a.utcOffsetS)
   st.run()
 
 proc insertBreak(st: Stmt, activityId: ActivityId, b: Break) {.raises: [StoreError].} =
@@ -123,8 +124,8 @@ proc writeDecoded*(
     let actStmt = prepareStmt(
       s.db,
       "insert into activity(file_id, session, part, " &
-        "start_epoch, end_epoch, distance_m, riding_start_epoch, riding_end_epoch) " &
-        "values (?, ?, ?, ?, ?, ?, ?, ?)",
+        "start_epoch, end_epoch, distance_m, riding_start_epoch, riding_end_epoch, utc_offset_s) " &
+        "values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     let breakStmt = prepareStmt(
       s.db,

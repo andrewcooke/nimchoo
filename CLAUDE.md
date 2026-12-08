@@ -277,8 +277,14 @@ four kinds of things go wrong, and each has one mechanism:
   then the names loaded; those with the name, then with it as a word of theirs, then with it in theirs; each the
   likeliest first: `names/places.nim`), the first the search finds something near, and says which and the others.  `--from`, `--near` and `--radius` of
   activities and climbs are written once (the `near` package: reading, help, defaults 10km and 1km); `--radius` goes with them
-  (on its own it is `--from latest` for activities), and `landmarks --near` and `--at` read a point and a place's name with the same `near.parseSpot`.  in `--names` (activities and climbs) and `--climbs` a whole number
-  that no name holds is the **number** of an activity or a climb (`nch activities --names 737`): a name that holds it wins.
+  (on its own it is `--from latest` for activities), and `landmarks --near` and `--at` read a point and a place's name with the same `near.parseSpot`.  **no ids anywhere** (the
+  author, 2026-12-08): an id is internal, never typed (a number in `--names` or `--climbs` is text) nor shown (a test refuses
+  one in a `fmt` or `~` text); a ride is named by what is shown of it, "Place / Name", which `--names` searches.
+  **`--starts TIME...`** is when a ride started (decided 2026-12-07, `activities/starts.nim`): a time written to a precision
+  is the whole of it (`2025`, `2025-11`, `2025-11-03`, `2025-11-03T09:30`), a time of day alone is on any day, `a..b`
+  runs from the start of `a` to the end of `b`; read on the computer's clock, with a warning when the zones the rides
+  were in would choose others (`activity.utc_offset_s`, from the file).  **a range is `a..b`** (`40km..`, `..1h50m`), in
+  every option: `-` is in a date.
 * **options describe themselves** (`args`: every option carries its names, value placeholder and help, which the compiler requires), and the option list of a command's usage is made from the descriptions, in the order the synopsis writes them (a piece's options together under its name: `usage.listed`) (`args/usage.nim`, wrapped to the terminal's width, `ui/live.helpWidth`: 120 when piped), so it cannot differ from what the parser accepts.  every command declares its **modes**, what may be given together, as the lines of its synopsis (`--edit NAME (--rename NEW | --auto)`: dev/parser.md, `core/modes`); the synopsis, tab completion and a page's address are made from them, and `parseModes` finds the mode and hands it to the command's `finish`.  a command's `parseArgs` gives a `Parsed[T]`: valid parameters (a variant on the action: a combination that means nothing cannot be represented), help asked for, or a problem.
 * **a line a person reads is written as markup, `~"..."`** (`~"climb {id} has {n} efforts"`, `~"{x:.1f}km"`: the same
   braces and formats as `fmt`, checked when compiled, and styles; decided 2026-11-09 for `fmt`, 2026-12-03 for `~`, the
@@ -302,7 +308,7 @@ four kinds of things go wrong, and each has one mechanism:
   (one key; not on a terminal it prints the corrected line and exits 2); how a unit is filled in only decides what is suggested
   (`withUnit` with the option's default unit: km for a ride's distance, h for `--active` (a value's range: its quantity's,
   `ui/quantity.fill`), m for a landmark's `--size`, s for `--max-gap`, d for the decays; in a range `ui/ranges.fillUnits`: a spread takes the centre's unit or the one below it if its number
-  is larger, `a-b` borrows the other side's, none given: the default).  a range with every unit written goes through.
+  is larger, `a..b` borrows the other side's, none given: the default).  a range with every unit written goes through.
 * **everything a person reads is in the theme** (decided 2026-11-18): a command writes with `g.say(osOut, text)` (plain
   text, in the theme's base), `g.show(osOut, line)` (a `Line` of styled spans) and `failure(g, ...)`; styled text
   in the code is `~"<good imported> {n} files, see `nch log`"` (`core/markup`: markup read when compiled, backticks are

@@ -2,9 +2,8 @@
 ## `climbs` does once an import has finished (the point `importer/after`).  The climbs have been worked out and named by
 ## then (`kept.nim`, the point `upkeep/tasks`, which the import runs first).
 
-import std/strformat
 import ../../../core/[errors, ids]
-import ../../library/ui/vocabulary
+import ../../library/ui/[units, vocabulary]
 import ../../spine/importer/after
 import ../../spine/user/session
 import ../../registry/upkeep/step
@@ -30,7 +29,7 @@ proc selectClimbs(
         of 1:
           "selected the climb of the new activities"
         else:
-          fmt"selected the {chosen.len} climbs of the new activities",
+          "selected the " & count(chosen.len) & " climbs of the new activities",
       style: selectedStyle,
     )
   ]

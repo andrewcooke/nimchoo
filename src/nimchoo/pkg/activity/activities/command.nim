@@ -8,7 +8,6 @@
 import std/[options, sequtils, strformat, strutils, tables, times]
 import ../../../core/[errors, extension, globals, logfile]
 import ../../library/args/[args, usage]
-import ../../library/fold/fold
 import ../../library/lookup/lookup
 import ../../library/near/near
 import ../../library/ui/[style, vocabulary]
@@ -160,12 +159,9 @@ proc previousSelected(
 
 type
   Env = object
-    ## What the filters need besides themselves, found before they are resolved: the activities they refer to, what a number
-    ## in `--names` meant, the conditions of the criteria other packages offer, and the places named.
+    ## What the filters need besides themselves, found before they are resolved: the activities they refer to, the
+    ## conditions of the criteria other packages offer, and the places named.
     anchors: array[Referent, Option[Anchor]]
-    nameTexts: Option[seq[string]]
-      ## `--names` without the numbers that meant an activity
-    nameIds: seq[int64]
     conditions: Table[string, Sql] ## by the option that offered them
     places: Table[string, tuple[lat, lon: float, said: string]]
 
@@ -184,14 +180,14 @@ func nameOf(r: Referent): string =
   of rfPrevious: "previous"
 
 proc anchorOf(st: Store, id: ActivityId): Anchor {.raises: [StoreError].} =
-  ## What a criterion can use of the activity: its name and start place whole and where it started (its values are read
-  ## from it as they are needed).
-  let r = st.db.scalar(
-    tuple[name, start: Option[string]],
-    "select nullif(name, ''), nullif(start_place, '') from activity where id = :id",
-    id = id,
+  ## What a criterion can use of the activity: what is shown of it, "Place / Name", and where it started (its values are
+  ## read from it as they are needed).
+  let shown = st.db.scalar(
+    string,
+    sqlOf("select " & whereSql("start_place", "name") & " from activity where id = :id")
+      .with("id", int64(id)),
   )
-  Anchor(id: id, name: r.name, startPlace: r.start, start: startOf(st, id))
+  Anchor(id: id, shown: shown, start: startOf(st, id))
 
 proc anchor(env: Env, r: Referent): Anchor =
   ## The activity `r` stands for (found before the filters are resolved: a missing one is a bug).
@@ -212,25 +208,14 @@ proc resolveFilter(
   of ftNames:
     Resolved(
       kind: rtNames,
-      typed: env.nameTexts.get(f.listed.values),
-      noValue: f.listed.none,
+      typed: f.listed.values,
+      noName: f.listed.none,
       exact:
-        (if f.listed.refers.isSome: @[env.anchor(f.listed.refers.get).name]
+        (if f.listed.refers.isSome: @[env.anchor(f.listed.refers.get).shown]
         else: @[]),
-      ids: env.nameIds,
     )
   of ftStarts:
-    Resolved(
-      kind: rtStarts,
-      typed: f.listed.values,
-      noValue: f.listed.none,
-      exact: (
-        if f.listed.refers.isSome:
-          @[env.anchor(f.listed.refers.get).startPlace]
-        else:
-          @[]
-      ),
-    )
+    Resolved(kind: rtStarts, spans: f.spans, clock: f.clock)
   of ftPaths:
     Resolved(kind: rtPaths, paths: f.paths)
   of ftTags:
@@ -257,12 +242,6 @@ proc resolveFilter(
         around(x.get, spread.tol)
     )
     Resolved(kind: rtValue, asked: asked, slot: slotOf(v))
-  of ftAfter:
-    Resolved(kind: rtAfter, at: f.at)
-  of ftBefore:
-    Resolved(kind: rtBefore, at: f.at)
-  of ftDates:
-    Resolved(kind: rtDates, days: f.days)
   of ftGps:
     Resolved(kind: rtGps, gps: f.gps)
   of ftFrom, ftNear:
@@ -284,33 +263,6 @@ proc resolveFilter(
       Resolved(kind: rtFrom, lat: at[0], lon: at[1], km: startKm(f.radius))
     else:
       Resolved(kind: rtNear, lat: at[0], lon: at[1], km: passKm(f.radius))
-
-proc numbersAsIds(
-    st: Session, texts: seq[string], notes: var seq[Line]
-): tuple[texts: seq[string], ids: seq[int64]] {.raises: [StoreError].} =
-  ## A whole number in `--names` that no activity's name holds is the number of an activity (`--names 737`): a name that
-  ## has the digits wins, so a number can always be searched for as text by being in a name.  A note says which it was.
-  for t in texts:
-    var n: int
-    let whole =
-      t.len > 0 and t.allIt(it in {'0' .. '9'}) and parseIntIn(t, 1, high(int), n)
-    if whole and
-        st.db.scalar(
-          int,
-          "select count(*) from activity a join file f on f.id = a.file_id where f.user_id = :owner and instr(fold(a.name), :typed) > 0",
-          owner = st.userId,
-          typed = foldText(t),
-        ) == 0 and
-        st.db.scalar(
-          int,
-          "select count(*) from activity a join file f on f.id = a.file_id where f.user_id = :owner and a.id = :id",
-          owner = st.userId,
-          id = n,
-        ) > 0:
-      result.ids.add int64(n)
-      notes.add ~"no activity name has '{t}': using activity {n}"
-    else:
-      result.texts.add t
 
 proc latestOf(
     st: Session, filters: seq[Filter], env: Env, among: Among
@@ -361,10 +313,32 @@ func askedOf(filters: seq[Resolved]): seq[Asked] =
     if f.kind == rtValue:
       result.add f.asked
 
+proc zoneNote(st: Session, s: Search): seq[Line] {.raises: [StoreError].} =
+  ## A warning if `--starts`, read in the zone each activity was ridden in, would find others (`starts.nim`).
+  if not s.filters.anyIt(it.kind == rtStarts):
+    return
+  var own = s.filters
+  for f in own.mitems:
+    if f.kind == rtStarts:
+      f.own = true
+  let differ = st.db.scalar(
+    int,
+    sqlOf(
+      "select count(*) from activity a join file f on f.id = a.file_id where f.user_id = :owner"
+    )
+      .with("owner", int64(st.userId)) & " and (a.id in (" &
+      matchSql(st.userId, s.filters, sqlOf("a.id"), s.invert, among = s.among) &
+      ")) != (a.id in (" &
+      matchSql(st.userId, own, sqlOf("a.id"), s.invert, among = s.among) & "))",
+  )
+  if differ > 0:
+    let n = counted(differ, "activity", "activities")
+    result.add ~"<warn `--starts` reads times on this computer's clock: on the clocks of the zones they were ridden in, {n} would be chosen differently>"
+
 proc resolveScope(
     st: Session, scope: Scope, zone: Timezone
 ): Search {.raises: [StoreError].} =
-  ## `previous` (in --from, --near, --distance, --active, --names, --starts) is the one activity
+  ## `previous` (in --from, --near, --distance, --active, --names) is the one activity
   ## that was selected before; `latest` is the newest activity among those that meet the
   ## criteria that do not mention `latest` (as the usage's steps say).  `previous` is found first, so a criterion that
   ## uses it is one of those among which `latest` is found.
@@ -376,12 +350,7 @@ proc resolveScope(
     of ftContributed:
       let r = f.contributed.resolve(st, f.contributed.values)
       env.conditions[f.contributed.option] = r.condition
-    of ftNames:
-      let found = numbersAsIds(st, f.listed.values, result.notes)
-      env.nameTexts = some(found.texts)
-      env.nameIds = found.ids
-    of ftFrom, ftNear, ftStarts, ftPaths, ftTags, ftValue, ftAfter, ftBefore, ftDates,
-        ftGps:
+    of ftNames, ftFrom, ftNear, ftStarts, ftPaths, ftTags, ftValue, ftGps:
       discard
   if usesPrevious(filters):
     let prev = previousSelected(st)
@@ -423,6 +392,7 @@ proc resolveScope(
       result.notes.add plain(nearNote(f.kind == ftNear, r.lat, r.lon, said, r.km))
   result.invert = scope.inverts
   result.limit = scope.limitOf
+  result.notes.add zoneNote(st, result)
   if result.limit.isSome:
     var limit = result.limit.get
     limit.order = resolvedOrder(st, limit.order, askedOf(result.filters)).order

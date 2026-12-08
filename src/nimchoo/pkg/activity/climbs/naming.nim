@@ -2,7 +2,7 @@
 ## near its route, and keep it on the segment (as text).  Done after `ensureClimbs`, when a command wants the
 ## names.  If the names cannot be had (no network) it is a DownloadError and the command stops.
 
-import std/[options, strformat, strutils]
+import std/[options, strformat]
 import ../../../core/[errors, globals, line, logfile, markup]
 import ../../library/ui/units
 import ../../resource/db/[statement, store]
@@ -60,7 +60,7 @@ func damagedText(n: Named): string =
   ## What to say about climbs that were not named because their route cannot be read.
   let climbs = counted(n.damaged.len, "climb has", "climbs have")
   let was = if n.damaged.len == 1: "was" else: "were"
-  fmt"{climbs} a route that cannot be read (damaged data) and {was} not named: {n.damaged.join("", "")}"
+  fmt"{climbs} a route that cannot be read (damaged data) and {was} not named"
 
 proc nameClimbs*(
     g: Globals,

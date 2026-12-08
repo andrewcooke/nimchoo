@@ -21,7 +21,7 @@
 ## * **The ascent** (`ascent.nim`): the height a ride climbed, from its altitude smoothed by 10 m more, stored in the table
 ##   `ride_ascent` by the task `ascent` (for every ride with terrain heights and no ascent: so a change of method, a
 ##   fragment that empties the table, is caught up by the next run), and offered as the SQL function `ascent_m(activity_id)`
-##   (`db/functions`: the stored figure, else worked out) and the value `ascent` of the activities (`--ascent 1000m-`,
+##   (`db/functions`: the stored figure, else worked out) and the value `ascent` of the activities (`--ascent 1000m..`,
 ##   `--sort ascent`).
 
 import ../../../core/[extension, manifest]

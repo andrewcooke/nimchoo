@@ -7,7 +7,8 @@ import ./[test_completion, test_head, test_introspect, test_settings, test_struc
 import
   ./activity/activities/[
     test_activityframes, test_cadence, test_calendarframe, test_command, test_criteria,
-    test_delete, test_landmarkrides, test_mapfeatures, test_mapframes, test_table,
+    test_delete, test_landmarkrides, test_mapfeatures, test_mapframes, test_starts,
+    test_table,
   ]
 import ./activity/activities/test_completion as sportCompletion
 import

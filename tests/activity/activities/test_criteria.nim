@@ -2,7 +2,6 @@ import std/[options, sequtils, strutils, times, unittest]
 from std/unicode import runeLen
 import nimchoo/core/[errors, extension, ids]
 import nimchoo/pkg/library/args/[args, usage]
-import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/ui/units
 import nimchoo/pkg/resource/db/sqltext
 import nimchoo/pkg/spine/importer/active
@@ -59,33 +58,6 @@ func startKm(fs: seq[Filter]): float =
 func passKm(fs: seq[Filter]): float =
   near.passKm(fs.find(ftNear).radius)
 
-suite "list: times":
-  test "a date is the start of its day in the given zone, as if written with T00:00:00":
-    check parseWhen("2018-08-27", utcZone) == some(UnixTime(1535328000))
-    check parseWhen("2018-08-27T00:00:00", utcZone) == parseWhen("2018-08-27", utcZone)
-  test "minutes and seconds, with T or a space, exactly as written":
-    check parseWhen("2018-08-27T10:30", utcZone) == some(UnixTime(1535365800))
-    check parseWhen("2018-08-27 10:30", utcZone) == some(UnixTime(1535365800))
-    check parseWhen("2018-08-27T10:30:15", utcZone) == some(UnixTime(1535365815))
-  test "--dates: a date (not a time), the day from its start to the next":
-    check parseDay("2018-08-27", utcZone) ==
-      some(Day(start: UnixTime(1535328000), next: UnixTime(1535414400)))
-    check parseDay("2018-08-27T10:30", utcZone).isNone
-  test "the zone matters":
-    let plus2 = newTimezone(
-      "+2",
-      proc(t: Time): ZonedTime =
-        ZonedTime(time: t, utcOffset: -7200, isDst: false),
-      proc(t: Time): ZonedTime =
-        ZonedTime(
-          time: t - initDuration(seconds = 7200), utcOffset: -7200, isDst: false
-        ),
-    )
-    check parseWhen("2018-08-27", plus2) == some(UnixTime(1535328000 - 7200))
-  test "rubbish":
-    for bad in ["", "yesterday", "2018-13-45", "27/08/2018", "2018-08"]:
-      check parseWhen(bad, utcZone).isNone
-
 suite "list: the command line":
   proc cmdline(args: varargs[string]): Parsed[Request] =
     parseArgs(@args, utcZone, values = values)
@@ -95,7 +67,7 @@ suite "list: the command line":
 
   test "the values used: those filtered by, and the keys of --sort and of a limit's order":
     check cmdline("--all").params.valuesUsed.len == 0
-    check cmdline("--distance", "10km-", "--sort", "ascent", "tag:bike").params.valuesUsed ==
+    check cmdline("--distance", "10km..", "--sort", "ascent", "tag:bike").params.valuesUsed ==
       @["distance", "ascent", "tag"]
     check cmdline("--first", "2", "--sort", "elapsed").params.valuesUsed.contains(
       "elapsed"
@@ -138,23 +110,19 @@ suite "list: the command line":
       check parseArgs(bad, utcZone, values = values).kind == pkProblem
   test "the options":
     let r = cmdline(
-      "--select", "--first", "3", "--after", "2018-08-01", "--before", "2018-09-01",
-      "--from", "38.7,-9.1", "--radius", "5km",
+      "--select", "--first", "3", "--starts", "2018-08", "--from", "38.7,-9.1",
+      "--radius", "5km",
     ).params
     check r.action.select and
       r.scope.limit == some(Limit(kind: lkFirst, count: 3, order: defaultActivityOrder))
     let c = r.scope.filters
-    check c.find(ftAfter).at == UnixTime(1533081600) and
-      c.find(ftBefore).at == UnixTime(1535760000) # (August, the dates their midnights)
-    let on = fs("--dates", "2018-08-27")
-    check on.find(ftDates).days ==
-      @[Day(start: UnixTime(1535328000), next: UnixTime(1535414400))]
-    check not on.hasKind(ftAfter) and not on.hasKind(ftBefore)
-    # several days, each once, in the order given (and a repeated option adds to them, as every list does)
+    check c.find(ftStarts).spans == @[parseStart("2018-08").get] and
+      c.find(ftStarts).clock == ckUtc
+    # several, each once, in the order given (and a repeated option adds to them, as every list does)
     let days =
-      fs("--dates", "2018-08-27", "2018-08-01", "2018-08-27", "--dates", "2018-08-02")
-    check days.find(ftDates).days.mapIt(it.start) ==
-      @[UnixTime(1535328000), UnixTime(1533081600), UnixTime(1533168000)]
+      fs("--starts", "2018-08-27", "2018-08-01", "2018-08-27", "--starts", "14:00..")
+    check days.find(ftStarts).spans.mapIt(it.lo.get) ==
+      @["2018-08-27 00:00:00", "2018-08-01 00:00:00", "14:00:00"]
     let from1 = c.find(ftFrom)
     check from1.place.kind == plPoint and from1.place.lat == 38.7 and
       from1.place.lon == -9.1 and from1.radius == some(Distance(5000.0))
@@ -221,26 +189,27 @@ suite "list: the command line":
     check cmdline("-n", "0").problem.contains("number of activities")
     check cmdline("-n").problem.contains("needs a value")
     check cmdline("-n", "2", "--last", "2").problem.contains("together")
-  test "--distance and --active are ranges; a value that starts with a dash is a value":
-    let c = fs("--distance", "-5km", "--active", "1h30m-4h")
+  test "--distance and --active are ranges; an open range is a value":
+    let c = fs("--distance", "..5km", "--active", "1h30m..4h")
     check c.spread("distance").range == NumRange(hi: some 5000.0)
     check c.spread("active").range == NumRange(lo: some 5400.0, hi: some 14400.0)
-    for same in ["10km-50km", "10km-50000m"]:
+    for same in ["10km..50km", "10km..50000m"]:
       check fs("--distance", same).spread("distance").range ==
         NumRange(lo: some 10000.0, hi: some 50000.0)
-    check fs("--distance", "0.5km-").spread("distance").range == NumRange(
+    check fs("--distance", "0.5km..").spread("distance").range ==
+      NumRange(lo: some 500.0)
+    check fs("--distance", "500m..").spread("distance").range == NumRange(
       lo: some 500.0
     )
-    check fs("--distance", "500m-").spread("distance").range == NumRange(lo: some 500.0)
-    check fs("--active", "30m-90m").spread("active").range ==
+    check fs("--active", "30m..90m").spread("active").range ==
       NumRange(lo: some 1800.0, hi: some 5400.0)
   test "a unit left out is filled in and asked about, never taken as it is":
     for (given, asked) in [
       ("42~2km", "42km~2km"),
       ("42km~2", "42km~2km"),
       ("42km~2000", "42km~2000m"),
-      ("10-50km", "10km-50km"),
-      ("10km-50", "10km-50km"),
+      ("10..50km", "10km..50km"),
+      ("10km..50", "10km..50km"),
     ]:
       let r = cmdline("--distance", given)
       check r.kind == pkUnit and r.fix.args == @["--distance", asked]
@@ -256,19 +225,16 @@ suite "list: the command line":
       l.spread("distance").tol == Tol(amount: 10.0, percent: true)
     check l.spread("active").tol == Tol(amount: 900.0)
     check l.usesLatest # (the range is not known until latest is found)
-  test "latest as a name and a start place":
-    let c = fs("--names", "latest", "--starts", "Latest", "Providencia")
-    check c.find(ftNames).listed.refers == some(rfLatest) and
-      c.find(ftStarts).listed.refers == some(rfLatest)
-    check c.find(ftNames).listed.values.len == 0 and
-      c.find(ftStarts).listed.values == @["Providencia"]
+  test "latest as a name, beside texts":
+    let c = fs("--names", "Latest", "Providencia")
+    check c.find(ftNames).listed.refers == some(rfLatest)
+    check c.find(ftNames).listed.values == @["Providencia"]
   test "previous: in the same places, and kept apart from latest":
     let c = fs(
-      "--names", "previous", "--starts", "previous", "--distance", "previous~10%",
-      "--active", "Previous~15m", "--from", "previous",
+      "--names", "previous", "--distance", "previous~10%", "--active", "Previous~15m",
+      "--from", "previous",
     )
-    check c.find(ftNames).listed.refers == some(rfPrevious) and
-      c.find(ftStarts).listed.refers == some(rfPrevious)
+    check c.find(ftNames).listed.refers == some(rfPrevious)
     check c.spread("distance").refers == rfPrevious and
       c.spread("distance").tol == Tol(amount: 10.0, percent: true)
     check c.spread("active").refers == rfPrevious and
@@ -278,9 +244,6 @@ suite "list: the command line":
     let mixed = fs("--names", "previous", "--distance", "latest~5km")
     check mixed.usesPrevious and mixed.usesLatest
     check cmdline("--names", "latest", "previous").problem.contains(
-      "cannot be used together"
-    )
-    check cmdline("--starts", "previous", "latest").problem.contains(
       "cannot be used together"
     )
     check cmdline("--names", "previous", "previous").problem == ""
@@ -302,30 +265,31 @@ suite "list: the command line":
     check fs("--from", "latest").usesLatest
     check fs("--radius", "5km").usesLatest
     check not fs("--near", "1,2").usesLatest
-    check not fs("--tags", "sport:cycling*", "--distance", "5km-", "-n", "1").usesLatest
+    check not fs("--tags", "sport:cycling*", "--distance", "5km..", "-n", "1").usesLatest
   test "without latest: what latest is found among":
     let c = fs(
       "--names", "latest", "Toyo", "--distance", "latest~5km", "--active", "latest~5%",
-      "--near", "latest", "--starts", "latest", "-n", "3", "--after", "2018-01-01",
+      "--near", "latest", "-n", "3", "--starts", "2018..",
     )
     let base = c.withoutLatest
     check not base.usesLatest
     check base.find(ftNames).listed.values == @["Toyo"] # (what was named stays)
-    check base.find(ftAfter).at == c.find(ftAfter).at # (and the other criteria)
-    check not base.hasKind(ftStarts) and not base.hasKind(ftNear)
+    check base.find(ftStarts).spans == c.find(ftStarts).spans # (and the other criteria)
+    check not base.hasKind(ftNear)
+    check fs("--names", "latest", "none").withoutLatest.find(ftNames).listed.none
   test "--distance and --active problems":
     check cmdline("--distance", "5").problem.contains(
       "cannot read the distance range '5'"
     )
-    check cmdline("--distance", "1-2-3").problem.contains("cannot read")
-    check cmdline("--distance", "50-10km").problem.contains("backwards")
-    check cmdline("--distance", "0km-").problem.contains("cannot read")
-    check cmdline("--distance", "5mi-").problem.contains("cannot read")
+    check cmdline("--distance", "1..2..3").problem.contains("cannot read")
+    check cmdline("--distance", "50..10km").problem.contains("backwards")
+    check cmdline("--distance", "0km..").problem.contains("cannot read")
+    check cmdline("--distance", "5mi..").problem.contains("cannot read")
     check cmdline("--distance", "latest~5mi").problem.contains("cannot read")
-    check cmdline("--active", "2h30m-3").problem.contains(
+    check cmdline("--active", "2h30m..3").problem.contains(
       "cannot read the active range"
     ) # (which of the units of 2h30m is meant for the 3?)
-    check cmdline("--active", "2h-1h").problem.contains("backwards")
+    check cmdline("--active", "2h..1h").problem.contains("backwards")
     check cmdline("--distance").problem.contains("needs a value")
     check cmdline("--distance", "latest~").problem.contains("cannot read the distance")
     check cmdline("--distance", "~5").problem.contains("cannot read the distance")
@@ -333,23 +297,23 @@ suite "list: the command line":
     check cmdline("--active", "2h~15").fix.args == @["--active", "2h~15m"]
   test "--distance and --active with no unit anywhere are the question, the unit added to the first number":
     for (args, fixed) in [
-      (@["--distance", "40-"], @["--distance", "40km-"]),
-      (@["--distance", "10-50"], @["--distance", "10km-50km"]),
+      (@["--distance", "40.."], @["--distance", "40km.."]),
+      (@["--distance", "10..50"], @["--distance", "10km..50km"]),
       (@["--distance", "42~2"], @["--distance", "42km~2km"]),
       (@["--distance", "latest~5"], @["--distance", "latest~5km"]),
-      (@["--active", "90-"], @["--active", "90h-"]),
+      (@["--active", "90.."], @["--active", "90h.."]),
       (@["--active", "1~2"], @["--active", "1h~2h"]),
       (
-        @["--tags", "sport:cycling*", "--distance=40-"],
-        @["--tags", "sport:cycling*", "--distance=40km-"],
+        @["--tags", "sport:cycling*", "--distance=40.."],
+        @["--tags", "sport:cycling*", "--distance=40km.."],
       ),
     ]:
       let r = parseArgs(args, utcZone, values = values)
       check r.kind == pkUnit
       check r.fix.args == fixed
-    check cmdline("--distance", "40-", "--active", "1-").fix.missing.len == 2
-    check cmdline("--distance", "40km-").kind == pkOk
-    check cmdline("--distance", "-5").kind == pkUnit
+    check cmdline("--distance", "40..", "--active", "1..").fix.missing.len == 2
+    check cmdline("--distance", "40km..").kind == pkOk
+    check cmdline("--distance", "..5").kind == pkUnit
   test "the radius: 10 km from a start, 1 km from a route, unless --radius says":
     check fs("--from", "1,2").startKm == 10.0
     check fs("--near", "1,2").passKm == 1.0
@@ -366,19 +330,15 @@ suite "list: the command line":
     check cmdline("--radius", "x", "--near", "1,2").problem.contains("radius")
     check cmdline("--radius", "0km", "--near", "1,2").problem.contains("more than 0")
     check cmdline("--near", "38.7").problem.contains("position")
-    check cmdline("--after", "soon").problem.contains("cannot read the time")
-    check cmdline("--after", "2018-09-01", "--before", "2018-08-01").problem.contains(
-      "not before"
+    check cmdline("--starts", "soon").problem.contains("takes a date or a time")
+    check cmdline("--starts", "2018-08-27", "soon").problem.contains("(not 'soon')")
+    check cmdline("--starts", "2018-09..2018-08").problem.contains("backwards")
+    check cmdline("--starts", "2018..14:00").problem.contains(
+      "time of day at the other"
     )
-    check cmdline("--after", "2018-08-01", "--before", "2018-08-01").problem.contains(
-      "not before"
-    ) # (an empty range: nothing could be found)
-    check cmdline("--after").problem.contains("needs a value")
-    check cmdline("--dates", "2018-08-27T09:00").problem.contains("takes dates")
-    check cmdline("--dates", "2018-08-27", "soon").problem.contains("takes dates")
-    check cmdline("--dates").problem.len > 0
-    check cmdline("--dates", "2018-08-27", "--before", "2018-09-01").problem ==
-      "`--dates` and `--before` cannot be used together"
+    check cmdline("--starts").problem.len > 0
+    for gone in ["--after", "--before", "--dates"]:
+      check cmdline(gone, "2018-08-27").problem.contains("unexpected")
     check cmdline("--bogus").problem.contains("unexpected")
     check cmdline("-h").help
 
@@ -446,8 +406,7 @@ suite "list: the box and the sql":
     let fullQ = matchSql(
       UserId(1),
       @[
-        Resolved(kind: rtAfter, at: UnixTime(5)),
-        Resolved(kind: rtBefore, at: UnixTime(9)),
+        Resolved(kind: rtStarts, spans: @[parseStart("2018..").get], clock: ckUtc),
         Resolved(kind: rtFrom, lat: 38.7, lon: -9.1, km: 5.0),
       ],
       sqlOf("a.id, a.start_epoch"),
@@ -455,9 +414,8 @@ suite "list: the box and the sql":
     )
     let full = fullQ.text
     check full.startsWith("select a.id, a.start_epoch from activity a")
-    check full.contains("a.start_epoch >= :afterT") and
-      full.contains("a.start_epoch < :beforeT")
-    check fullQ.value("afterT") == arg(5) and fullQ.value("beforeT") == arg(9)
+    check full.contains(" and ((datetime(a.start_epoch, 'unixepoch') >= :startL0))")
+    check fullQ.value("startL0") == arg("2018-01-01 00:00:00")
     check full.contains("SpatialIndex") and
       full.contains("MakePoint(:startLon, :startLat, 4326)")
     check fullQ.value("startM") == arg(5000.0)
@@ -465,22 +423,26 @@ suite "list: the box and the sql":
       "order by a.start_epoch desc nulls last, a.start_epoch desc, a.id desc limit :limit"
     )
     check fullQ.value("limit") == arg(2)
-    let daysQ = matchSql(
-      UserId(1),
-      @[
-        Resolved(
-          kind: rtDates,
-          days: @[
-            Day(start: UnixTime(10), next: UnixTime(20)),
-            Day(start: UnixTime(30), next: UnixTime(40)),
-          ],
-        )
-      ],
+  test "--starts in the sql: the clock's text, its dates any, its times of day any, the two both":
+    let spans =
+      @["2018-08", "2019", "06:00..09:00", "22:00..02:00"].mapIt(parseStart(it).get)
+    let q =
+      matchSql(UserId(1), @[Resolved(kind: rtStarts, spans: spans, clock: ckLocal)])
+    let at = "datetime(a.start_epoch, 'unixepoch', 'localtime')"
+    let tod = "substr(" & at & ", 12)"
+    check q.text.contains(
+      " and ((" & at & " >= :startL0 and " & at & " < :startH0) or (" & at &
+        " >= :startL1 and " & at & " < :startH1)) and ((" & tod & " >= :startL2 and " &
+        tod & " < :startH2) or (" & tod & " >= :startL3 or " & tod & " < :startH3))"
     )
-    check daysQ.text.contains(
-      " and ((a.start_epoch >= :day0 and a.start_epoch < :dayEnd0) or (a.start_epoch >= :day1 and a.start_epoch < :dayEnd1))"
+    check q.value("startH1") == arg("2020-01-01 00:00:00") and
+      q.value("startL3") == arg("22:00:00")
+    let own = matchSql(
+      UserId(1), @[Resolved(kind: rtStarts, spans: spans, clock: ckUtc, own: true)]
     )
-    check daysQ.value("day1") == arg(30) and daysQ.value("dayEnd1") == arg(40)
+    check own.text.contains(
+      "coalesce(datetime(a.start_epoch + a.utc_offset_s, 'unixepoch'), datetime(a.start_epoch, 'unixepoch')) >= :startL0"
+    )
     let oldest = matchSql(
       UserId(1),
       @[],
@@ -551,7 +513,7 @@ suite "list: the two stages of a filter":
     let spread = Spread(byReference: true, refers: rfLatest, tol: Tol(amount: 5.0))
     let refers = @[
       Filter(kind: ftNames, listed: Listed(refers: latest)),
-      Filter(kind: ftStarts, listed: Listed(values: @["x"], refers: latest)),
+      Filter(kind: ftNames, listed: Listed(values: @["x"], refers: latest)),
       Filter(kind: ftValue, ranged: ValueRange(value: distanceValue(), spread: spread)),
       Filter(kind: ftValue, ranged: ValueRange(value: activeValue(), spread: spread)),
       Filter(kind: ftFrom, place: Place(kind: plReferent, refers: rfLatest)),
@@ -562,14 +524,12 @@ suite "list: the two stages of a filter":
       let rest = f.withoutLatest
       # (what is named stays; what was only the reference goes)
       check rest.isNone or not rest.get.refersTo(rfLatest)
-      check (rest.isSome) == (f.kind == ftStarts)
+      check (rest.isSome) == (f.kind == ftNames and f.listed.values.len > 0)
     let plain = @[
       Filter(kind: ftNames, listed: Listed(values: @["toyo"])),
       Filter(kind: ftPaths, paths: @["x"]),
       Filter(kind: ftTags, patterns: @[parsePattern("bike:*").pattern.get]),
-      Filter(kind: ftAfter, at: UnixTime(1)),
-      Filter(kind: ftBefore, at: UnixTime(2)),
-      Filter(kind: ftDates, days: @[Day(start: UnixTime(1), next: UnixTime(2))]),
+      Filter(kind: ftStarts, spans: @[parseStart("2018").get]),
       Filter(kind: ftGps, gps: gpsWith),
       Filter(
         kind: ftValue,
@@ -581,56 +541,45 @@ suite "list: the two stages of a filter":
       check not f.refersTo(rfLatest) and not f.refersTo(rfPrevious)
       check f.withoutLatest.isSome
 
-suite "list: --names and --starts":
+suite "list: --names":
   proc parsed(args: varargs[string]): seq[Filter] =
     parseArgs(@args, utcZone, values = values).params.scope.filtersOf
 
   test "the words are alternatives; a name with spaces is one; a comma is part of a word":
-    let c =
-      parsed("--names", "toyo", "farellones", "--starts", "providencia", "ñuñoa")
+    let c = parsed("--names", "toyo", "farellones")
     check parsed("--names", "a,b").find(ftNames).listed.values == @["a,b"]
-    check c.find(ftNames).listed.values == @["toyo", "farellones"] and
-      c.find(ftStarts).listed.values == @["providencia", "ñuñoa"]
+    check c.find(ftNames).listed.values == @["toyo", "farellones"]
     check parsed("--names", "el toyo").find(ftNames).listed.values == @["el toyo"]
+    check parsed("--names", "737").find(ftNames).listed.values ==
+      @["737"] # (a number is text: no activity is known by its number)
   test "latest and previous are references, not text; they cannot be mixed":
-    let c = parsed("--names", "latest", "--starts", "previous")
-    check c.find(ftNames).listed.refers == some(rfLatest) and
-      c.find(ftStarts).listed.refers == some(rfPrevious)
-    check c.find(ftNames).listed.values.len == 0 and
-      c.find(ftStarts).listed.values.len == 0
-    check c.usesLatest and c.usesPrevious
+    let c = parsed("--names", "latest")
+    check c.find(ftNames).listed.refers == some(rfLatest)
+    check c.find(ftNames).listed.values.len == 0
+    check c.usesLatest and not c.usesPrevious
     check not c.withoutLatest.usesLatest
+    check parsed("--names", "previous").usesPrevious
     check parseArgs(@["--names", "latest", "previous"], utcZone, values = values).problem
       .contains("cannot be used together")
   test "a name needs some text; it is a criterion ":
     check parseArgs(@["--names"], utcZone, values = values).problem.len > 0
-  test "the sql: the folded text found in the column, none for nothing, an exact value for what latest came to":
+  test "the sql: the folded text found in what is shown, none for no name, the whole of what latest showed":
+    let shown =
+      "(case when nullif(a.start_place, '') is not null and nullif(a.name, '') is not null then a.start_place || ' / ' || a.name else coalesce(nullif(a.start_place, ''), nullif(a.name, ''), '') end)"
     let m = matchSql(
-      UserId(1),
-      @[
-        Resolved(kind: rtNames, typed: @["toyo"], noValue: true),
-        Resolved(kind: rtStarts, typed: @["o'higgins"]),
-      ],
+      UserId(1), @[Resolved(kind: rtNames, typed: @["O'Higgins"], noName: true)]
     )
     let q = m.text
-    check q.contains("instr(fold(a.name), :nameT0) > 0") and
+    check q.contains("instr(fold(" & shown & "), :nameT0) > 0") and
       q.contains("(a.name is null or a.name = '')")
-    check m.value("nameT0") == arg("toyo") # (folded)
-    check q.contains("instr(fold(a.start_place), :startT0) > 0")
-    check m.value("startT0") == arg("o'higgins") # (bound as it is: no quotes to double)
+    check m.value("nameT0") == arg("o'higgins")
+      # (folded, and bound: no quotes to double)
     let rq = matchSql(
-      UserId(1),
-      @[
-        Resolved(kind: rtNames, exact: @[some("El Toyo and back"), none(string)]),
-        Resolved(kind: rtStarts, exact: @[some("Providencia")]),
-      ],
+      UserId(1), @[Resolved(kind: rtNames, exact: @["Providencia / El Toyo", ""])]
     )
-    let r = rq.text
-    check r.contains("a.name = :nameE0") and
-      r.contains("(a.name is null or a.name = '')")
-    check rq.value("nameE0") == arg("El Toyo and back")
-    check r.contains("a.start_place = :startE0") and
-      rq.value("startE0") == arg("Providencia")
+    check rq.text.contains(shown & " = :nameE0") and
+      rq.text.contains(shown & " = :nameE1")
+    check rq.value("nameE0") == arg("Providencia / El Toyo")
     check not matchSql(UserId(1), @[]).text.contains("fold(")
 
 suite "list: --paths":
@@ -661,7 +610,7 @@ suite "list: --invert":
     check parseArgs(@["--invert", "--first", "2"], utcZone, values = values).problem
       .contains("`--invert` goes with a filter") # (limits are not criteria)
     check parseArgs(@["--invert", "--gps"], utcZone, values = values).problem == ""
-    check parseArgs(@["--invert", "--distance", "40km-"], utcZone, values = values).problem ==
+    check parseArgs(@["--invert", "--distance", "40km.."], utcZone, values = values).problem ==
       ""
     check parseArgs(@["--invert", "--names", "latest"], utcZone, values = values).problem ==
       ""
@@ -671,10 +620,10 @@ suite "list: --invert":
       Resolved(kind: rtTags, tags: @[parsePattern("bike:*").pattern.get]),
     ]
     let q = matchSql(UserId(1), filters, invert = true).text
-    check q.contains(" and not coalesce((1 and (instr(fold(a.name), :nameT0) > 0")
+    check q.contains(" and not coalesce((1 and (instr(fold((case when")
     check q.contains("and exists (select 1 from activity_tag t")
     check q.endsWith("), 0)")
-    check not matchSql(UserId(1), filters).text.contains("coalesce")
+    check not matchSql(UserId(1), filters).text.contains("not coalesce((1")
   test "the limits come after the inverting, and latest is found before it":
     let filters = @[Resolved(kind: rtTags, tags: @[parsePattern("bike:*").pattern.get])]
     check matchSql(

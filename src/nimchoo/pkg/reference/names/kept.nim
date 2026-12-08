@@ -3,7 +3,7 @@
 ## the names are decided in the run that changed them.
 
 import std/options
-import ../../../core/[errors, ids, line, logfile, markup]
+import ../../../core/[errors, ids, line, markup]
 import ../../library/ui/[style, units]
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/importer/[named, passes]
@@ -31,6 +31,7 @@ proc nameRides(
     let left = counted(todo, "activity", "activities")
     return @[
       StepReport(
+        kind: rkWarning,
         text:
           "no names yet for " & left & ": there is no cache directory to keep them in",
         style: styleName"warn",
@@ -43,21 +44,17 @@ proc nameRides(
       ctx.show(namingLines(done, total), false),
   )
   ctx.show(namingLines(named.total, named.total), true)
+  result.add StepReport(
+    text:
+      "named " & counted(named.total, "activity", "activities") & ": " & named.detailText
+  )
   for e in named.gpsErrors:
-    ctx.g.log.log(
-      lvWarn,
-      ctx.command,
-      leAdvisory,
-      e.where & "  " & counted(e.searches, "search", "searches") &
+    result.add StepReport(
+      kind: rkAdvisory,
+      text:
+        e.where & "  " & counted(e.searches, "search", "searches") &
         " for a place not made: positions too far apart (GPS errors)",
     )
-  @[
-    StepReport(
-      text:
-        "named " & counted(named.total, "activity", "activities") & ": " &
-        named.detailText
-    )
-  ]
 
 const rideNamesTask* = Upkeep(
   name: "ride-names",

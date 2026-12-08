@@ -55,9 +55,9 @@ proc bringUpToDate*(
 proc upkept*(
     g: Globals, st: Session, command: string, names: seq[string]
 ): seq[Line] {.raises: [StoreError].} =
-  ## For a view, as `command`: the tasks called `names`, shown by the view (`shNothing`): what they said, as lines; a
-  ## `StoreError` if one could not be done (the view fails, saying why).
+  ## For a view, as `command`: the tasks called `names`, shown by the view (`shNothing`): their warnings and advisories,
+  ## as lines (what they did is in the log); a `StoreError` if one could not be done (the view fails, saying why).
   let done = bringUpToDate(g, st, command, shNothing, names)
   if not done.ok:
     raiseStore(done.failures.join("; "))
-  done.said.mapIt(lineOf(it))
+  done.said.filterIt(it.kind != rkDone).mapIt(lineOf(it))

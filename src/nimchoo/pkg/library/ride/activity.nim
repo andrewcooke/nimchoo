@@ -12,6 +12,7 @@ type ActivityData* = object
   session*: int ## position of the session in the file
   part*: int ## which part of the session, from 0: almost always 0, the whole session
   startT*, endT*: UnixTime
+  utcOffsetS*: Option[int] ## the zone it was ridden in (`Recording.utcOffsetS`)
   sport*, subSport*: Option[string]
     ## not stored by the importer: given to the import steps (`tags` makes it a tag)
   distanceM*: Option[float]

@@ -34,11 +34,11 @@ suite "unitfix: a number with no unit, and the question":
     check commandLine(@[], "nch log", UnitFix()).plainText == "nch log"
   test "every unit that was filled in is in em, and nothing else; the quotes go round the whole argument":
     let range = UnitFix(
-      original: @["--distance", "10-50km", "--names", "a b"],
-      args: @["--distance", "10km-50km", "--names", "a b"],
+      original: @["--distance", "10..50km", "--names", "a b"],
+      args: @["--distance", "10km..50km", "--names", "a b"],
     )
     check commandLine(@[], "nch activities", range).emphasised ==
-      "nch activities --distance 10[km]-50km --names 'a b'"
+      "nch activities --distance 10[km]..50km --names 'a b'"
     let quoted =
       UnitFix(original: @["--from=Las Condes ~5"], args: @["--from=Las Condes ~5km"])
     check commandLine(@[], "nch activities", quoted).emphasised ==

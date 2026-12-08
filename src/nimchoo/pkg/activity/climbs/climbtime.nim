@@ -1,5 +1,5 @@
 ## A ride's time up a climb, as a value of the activities of one item, the climb (`subject/values`): `nch activities
-## --climb-time farellones₂ -1h50m` (the rides with an effort on it under 1h50m), `--sort climb-time:farellones₂` (the
+## --climb-time farellones₂ ..1h50m` (the rides with an effort on it under 1h50m), `--sort climb-time:farellones₂` (the
 ## fastest first: the ranking on the climb).  Its figures are the rides' efforts on the climb (`effort`, of `segments`), a
 ## ride that went up twice having two.  The climb is one climb, never several, so that a figure is never of another climb:
 ## a name that means several is an error that lists them (designed with the author, 2026-12-07, dev/values.md).

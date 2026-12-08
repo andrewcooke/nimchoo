@@ -4133,3 +4133,14 @@ climb renamed away and back still gets a new one).  `importer/after` keeps what 
 done later: the two selections, which an import that adds nothing now leaves alone.  Running a step (its live lines,
 what it says, its failure) is one function, `upkeep/step.runStep`, which returns what was said so that a page can show
 it.  Rebuild: no (`nch import` runs every task; `002-name-was.sql` applies when the database is opened).
+
+The start time, what `--names` searches, and no ids (2026-12-08, decided with the author 2026-12-07).  `--starts TIME...`
+is when a ride started, replacing `--after`, `--before` and `--dates` (and the old `--starts`, a text in the start place:
+`--names` now searches what is shown, "Place / Name").  A time written to a precision is the whole of it, a time of day
+alone is on any day, `a..b` runs from the start of `a` to the end of `b`; the dates are "or", the times of day "or", the
+two "and".  The times are compared as SQLite's text of the clock (`datetime(..., 'localtime')`), so a month or a time of
+day needs no arithmetic of zones; read on the computer's clock, with a warning when the clocks of the zones the rides were
+in (`activity.utc_offset_s`, the FIT `activity` message's local time less its time: in every ride sampled) would choose
+others.  `..` is the range in every option, since `-` is in a date.  Ids are internal (the author): a number in `--names`
+or `--climbs` is text, and a test refuses an id in a `fmt` or `~` text.  `nch plot`'s `--after`/`--before` (a span of
+days, not a filter of rides) stay for now.  Rebuild: `~/reboot.sh` (the offsets are read at import).

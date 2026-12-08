@@ -139,7 +139,7 @@ other views (`climbs`, `map`, `calendar`) take the selection.
 * **A section of the summary** (`summarysection.nim`): the ride (its times, speed and tags), offered to `summary/sections`;
   the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
 * **Its values** (`activityvalues.nim`): the distance, the active time and the elapsed time, offered to
-  `subject/values`; with those of other packages they make the range options (`--distance 40km-`), the keys of `--sort`,
+  `subject/values`; with those of other packages they make the range options (`--distance 40km..`), the keys of `--sort`,
   the columns of the table (those shown unless told otherwise, and those the command line used) and its totals.
 * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).""",
       path: "src/nimchoo/pkg/activity/activities/",
@@ -174,7 +174,7 @@ device's: neither gets it in the type of the ride's.
 * **The ascent** (`ascent.nim`): the height a ride climbed, from its altitude smoothed by 10 m more, stored in the table
   `ride_ascent` by the task `ascent` (for every ride with terrain heights and no ascent: so a change of method, a
   fragment that empties the table, is caught up by the next run), and offered as the SQL function `ascent_m(activity_id)`
-  (`db/functions`: the stored figure, else worked out) and the value `ascent` of the activities (`--ascent 1000m-`,
+  (`db/functions`: the stored figure, else worked out) and the value `ascent` of the activities (`--ascent 1000m..`,
   `--sort ascent`).""",
       path: "src/nimchoo/pkg/activity/altitude/",
       kind: pgkActivity,
@@ -197,13 +197,13 @@ the summary follows: attempts, best, latest and its personal rank (`3 of 12`: am
 swaps it for the leaderboard (riders, fastest and who, your best's place among each person's best); the two ranks are never
 shown together, are worked out when asked for and never stored.  `-v` lists the attempts.  The selection chooses the climbs,
 never the attempts.  **The climb's values** (`climbvalues.nim`, to `subject/values`): the gain, length, gradient and
-efforts, each a range option (`--gain 100m-`, with `previous~10%`: the one selected climb, and `latest~10%`: the climb
+efforts, each a range option (`--gain 100m..`, with `previous~10%`: the one selected climb, and `latest~10%`: the climb
 ridden most recently of those the other criteria find) and a key of `--sort`; a value used that the description lacks
 is a column of its own, and a value with a total is summed on the last line.
 
 Offers `--climbs TEXT...` to `nch activities` (the point `activities/criteria`): the activities that have an effort on a
 climb whose name holds the text.  Offers the activities the value `climb-time` (`climbtime.nim`), of one climb: `nch
-activities --climb-time farellones₂ -1h50m`, `--sort climb-time:farellones₂` (the fastest first), and a column of the
+activities --climb-time farellones₂ ..1h50m`, `--sort climb-time:farellones₂` (the fastest first), and a column of the
 times of each ride's efforts on it.  Offers the frames `climbs`, `gates` and `efforts` of the activities to the map (`mapframes.nim`).
 Keeps the climbs and their names up to date (`kept.nim`, the tasks `climbs` and `climb-names` of `upkeep/tasks`: an
 import runs them, and `nch climbs` and the value `climb-time` ask for them first).  Contributes to `importer/after`
@@ -616,7 +616,7 @@ a value that is not recorded is a dash.  Intervals in `d h m s`, no leading zero
 two digits (`45s`, `22m05s`, `4h41m`, `2d03h07m`); seconds only under an hour.  A table column of numbers carries its
 unit in its heading (`distance/km`, `gradient/%`; `ruled` refuses `5.5km` in a right-aligned cell), but not a duration or a size.  What a person types is read back by `units.parseDistance` (`1.5km`, `100m`) and `parseTimeSpan` (`60s`, `2h30m`),
 which want the unit and a finite number above zero (`Distance` in metres, `TimeSpan` in seconds; `m` is metres in a
-distance and minutes in a duration: the option's kind says which).  A range (`40km-`, `42km~2km`, `latest~10%`) is
+distance and minutes in a duration: the option's kind says which).  A range (`40km..`, `42km~2km`, `latest~10%`) is
 read by `ranges`; a figure of a kind (`quantity`: a distance, a time, a height, a gradient, a count) is written in a
 heading, a cell and a total, and read in a range, one way for its kind.
 

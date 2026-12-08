@@ -1,6 +1,6 @@
 ## The climb's figures, as values of the subject `climbs` (`subject/values`): its gain, length and gradient, and how
 ## often it was ridden, each SQL over the climb's rows `s` (`segment`) and `c` (`climb`).  Each gives a range option
-## (`--gain 100m-`) and a key of `--sort` of `nch climbs`.  The gain, the length and the gradient are in every climb's
+## (`--gain 100m..`) and a key of `--sort` of `nch climbs`.  The gain, the length and the gradient are in every climb's
 ## description (`describe.nim`, the same in every view), so they are `shown`: the listing adds a column only for a value
 ## used that the description lacks (the efforts).
 

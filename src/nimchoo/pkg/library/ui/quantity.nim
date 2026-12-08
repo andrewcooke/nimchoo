@@ -98,17 +98,17 @@ func forms*(q: Quantity): string =
   ## Examples of a range, as the help and the problems say them.
   case q
   of quDistance:
-    "40km- (40 or more), 10km-50km, -5km (up to 5), 500m-, 42km~2km (40 to 44)"
+    "40km.. (40 or more), 10km..50km, ..5km (up to 5), 500m.., 42km~2km (40 to 44)"
   of quDuration:
-    "1h- (an hour or more), 30m-2h, -45m (up to 45 minutes), 2h~15m"
+    "1h.. (an hour or more), 30m..2h, ..45m (up to 45 minutes), 2h~15m"
   of quExactDuration:
-    "20m- (20 minutes or more), 15m-25m, -1h30m (up to an hour and a half), 1h40m~2m"
+    "20m.. (20 minutes or more), 15m..25m, ..1h30m (up to an hour and a half), 1h40m~2m"
   of quHeight:
-    "1000m- (1000 or more), 200m-500m, -100m (up to 100), 1km~100m"
+    "1000m.. (1000 or more), 200m..500m, ..100m (up to 100), 1km~100m"
   of quGradient:
-    "5- (5% or more), 3-8, -2 (up to 2%), 6~1"
+    "5.. (5% or more), 3..8, ..2 (up to 2%), 6~1"
   of quCount:
-    "3- (3 or more), 2-5, -1 (up to 1), 10~2"
+    "3.. (3 or more), 2..5, ..1 (up to 1), 10~2"
 
 func units*(q: Quantity): string =
   ## What the units of a range are, said after its forms ("" for none).

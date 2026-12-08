@@ -98,14 +98,13 @@ suite "attempts: from the tables":
       check "'nothing'" in e.msg # (refused, as `activities --climbs` refuses it)
     s.db.execute("delete from activity_selection") # (the selection is not looked at)
     check namedClimbs(s, @["cuesta"]).len == 1
-  test "--names: a whole number that no name holds is a climb's number; a name that holds it wins":
+  test "--names: a number is text, found in a name, never a climb's id":
     let s = world("attempts-number")
     defer:
       s.close()
     let id = s.db.scalar(int64, "select id from segment")
-    check namedClimbs(s, @[$id]) == @[id]
     expect StoreError:
-      discard namedClimbs(s, @["99999"])
+      discard namedClimbs(s, @[$id])
     s.db.execute("update segment set name = 'Ruta " & $id & "', manual = 1")
     check namedClimbs(s, @[$id]) == @[id] # (found by name now)
 

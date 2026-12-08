@@ -95,14 +95,15 @@ suite "query plans: no query reads a whole table":
   test "the criteria of a listing, each alone and all together":
     let tags =
       Resolved(kind: rtTags, tags: @[parsePattern("sport:cycling*").pattern.get])
-    let names = Resolved(kind: rtNames, typed: @["toyo"], exact: @[some("El Toyo")])
+    let names =
+      Resolved(kind: rtNames, typed: @["toyo"], exact: @["Providencia / El Toyo"])
     let paths = Resolved(kind: rtPaths, paths: @["bowman"])
     let from1 = Resolved(kind: rtFrom, lat: 38.7, lon: -9.1, km: 5.0)
     let near1 = Resolved(kind: rtNear, lat: 38.7, lon: -9.1, km: 1.0)
     let all = @[
       tags,
       names,
-      Resolved(kind: rtStarts, typed: @["lisboa"]),
+      Resolved(kind: rtStarts, spans: @[parseStart("2018..").get], clock: ckLocal),
       paths,
       Resolved(
         kind: rtValue,
@@ -119,9 +120,12 @@ suite "query plans: no query reads a whole table":
         ),
         slot: "a",
       ),
-      Resolved(kind: rtAfter, at: UnixTime(1)),
-      Resolved(kind: rtBefore, at: UnixTime(2)),
-      Resolved(kind: rtDates, days: @[Day(start: UnixTime(1), next: UnixTime(2))]),
+      Resolved(
+        kind: rtStarts,
+        spans: @[parseStart("06:00..09:00").get],
+        clock: ckUtc,
+        own: true,
+      ),
       Resolved(kind: rtGps, gps: gpsWith),
       from1,
       near1,
@@ -147,14 +151,12 @@ suite "query plans: no query reads a whole table":
       ),
       ("no gps", @[Resolved(kind: rtGps, gps: gpsWithout)], false),
       (
-        "dates",
+        "starts",
         @[
           Resolved(
-            kind: rtDates,
-            days: @[
-              Day(start: UnixTime(1), next: UnixTime(2)),
-              Day(start: UnixTime(5), next: UnixTime(9)),
-            ],
+            kind: rtStarts,
+            spans: @["2018", "2020-02-03"].mapIt(parseStart(it).get),
+            clock: ckLocal,
           )
         ],
         false,

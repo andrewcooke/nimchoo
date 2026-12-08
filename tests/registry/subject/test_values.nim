@@ -106,15 +106,15 @@ suite "values: what a subject's command makes of them":
     proc parse(args: varargs[string]): Parsed[seq[ValueRange]] =
       parseModes(@args, spec, State(values: values), finish)
 
-    let r = parse("--gain", "100m-", "--efforts", "2-5")
+    let r = parse("--gain", "100m..", "--efforts", "2..5")
     check r.kind == pkOk
     check r.params[0].spread.range == NumRange(lo: some 100.0)
     check r.params[1].spread.range == NumRange(lo: some 2.0, hi: some 5.0)
-    let bare = parse("--gain", "100-")
-    check bare.kind == pkUnit and bare.fix.args == @["--gain", "100m-"]
-    check parse("--efforts", "2-5km").kind == pkProblem
+    let bare = parse("--gain", "100..")
+    check bare.kind == pkUnit and bare.fix.args == @["--gain", "100m.."]
+    check parse("--efforts", "2..5km").kind == pkProblem
     check parse("--gain", "latest~10%").params[0].spread.refers == rfLatest
-    check parse("--gain", "500m-100m").why.plainText.contains("backwards")
+    check parse("--gain", "500m..100m").why.plainText.contains("backwards")
   test "a range is one comparison, both ends bound":
     let q = rangeSql(values[1].sql, "g", NumRange(lo: some 100.0))
     check q.text == " and (t.gain) between :gLo and :gHi"

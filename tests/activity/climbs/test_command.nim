@@ -150,10 +150,10 @@ suite "nch climbs: the values":
       doAssert p.kind == pkOk, p.why.plainText
       foundClimbs(st, p.params.list.criteria)
 
-    check search("--gain", "10m-").ids.len == 1
-    check search("--gain", "10km-").ids.len == 0
-    check search("--efforts", "2-").ids.len == 1 and
-      search("--efforts", "3-").ids.len == 0
+    check search("--gain", "10m..").ids.len == 1
+    check search("--gain", "10km..").ids.len == 0
+    check search("--efforts", "2..").ids.len == 1 and
+      search("--efforts", "3..").ids.len == 0
     let latest = search("--gain", "latest~1%")
     check latest.ids.len == 1 and latest.notes[0].startsWith("latest: ")
     expect StoreError:

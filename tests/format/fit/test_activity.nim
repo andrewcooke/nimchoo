@@ -95,6 +95,26 @@ suite "activities: a session and its coordinates":
     check a[0].coords.len == 0
     check ws.len == 0
 
+suite "activities: the zone a ride was in":
+  let activityDefn = defn(2, 34, @[(253, 4, uint32T), (5, 4, uint32T)])
+  func activityMessage(t, local: int64): seq[byte] =
+    b(2) & le32(t) & le32(local)
+
+  test "the activity message's local time less its time; none if it is not there or not a zone of the Earth":
+    let body = sessionDefn & session(base, base + 2)
+    check activities(body)[0][0].utcOffsetS.isNone
+    let chile =
+      activities(body & activityDefn & activityMessage(base + 2, base + 2 - 3 * 3600))
+    check chile[0][0].utcOffsetS == some(-3 * 3600)
+    let india =
+      activities(body & activityDefn & activityMessage(base + 2, base + 2 + 19800))
+    check india[0][0].utcOffsetS == some(19800)
+    for wrong in [base + 2 + 15 * 3600, 0xFFFF_FFFF'i64]:
+      check activities(body & activityDefn & activityMessage(base + 2, wrong))[0][0].utcOffsetS.isNone
+  test "a real file: Santiago in winter, three hours behind":
+    var ws: seq[Warning]
+    check readActivities(p, readBytes(ride), ws)[0].utcOffsetS == some(-3 * 3600)
+
 suite "activities: a session cut at a break of more than 12 hours":
   const t0 = 1_000_000
   func at(t: int): UnixTime =

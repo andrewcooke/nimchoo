@@ -31,8 +31,8 @@ proc climbsNamed*(
     st: Store, texts: seq[string], retiredToo: bool
 ): seq[NamedClimbs] {.raises: [StoreError].} =
   ## Match typed texts to climbs: the one rule for `climbs --names` and `activities --climbs`.  A climb's name as shown
-  ## ("Farellones₂") holds the text, case and accents ignored ("farellones 2" and "farellones2" mean "farellones₂": `ordinalForms`);
-  ## a text no name holds that is a whole number is a climb's number (`climbNumber`).  Retired climbs only with `retiredToo`.
+  ## ("Farellones₂") holds the text, case and accents ignored ("farellones 2" and "farellones2" mean "farellones₂":
+  ## `ordinalForms`).  Retired climbs only with `retiredToo`.
   ## The ids of each text are the biggest climb first.
   let names = shownNames(st)
   let ids = st.db.query(
@@ -47,16 +47,12 @@ proc climbsNamed*(
       let shown = foldText(names.getOrDefault(id, ""))
       if wanted.anyIt(it in shown):
         hits.add id
-    if hits.len == 0:
-      let n = climbNumber(t)
-      if n.isSome and n.get in ids:
-        hits.add n.get
     result.add (t, hits)
 
 func noClimbNamed*(text: string, retiredToo: bool): string =
   ## The error when no climb matches a text (`climbsNamed`).
   let which = if retiredToo: "no climb" else: "no climb that is not retired"
-  fmt"{which} has '{text}' in its name or is numbered so (`nch climbs --all` lists them)"
+  fmt"{which} has '{text}' in its name (`nch climbs --all` lists them)"
 
 proc countRetired*(st: Store): int {.raises: [StoreError].} =
   ## How many climbs are retired (hidden).

@@ -44,3 +44,5 @@ type
     fixes*: seq[Fix] ## in any order
     samples*: seq[RawSample] ## in any order
     timer*: seq[TimerEvent] ## in any order
+    utcOffsetS*: Option[int]
+      ## the device's clock less UTC (seconds), as the file says it: the zone the ride was in; none if it does not say

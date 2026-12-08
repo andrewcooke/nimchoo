@@ -34,7 +34,7 @@ proc storeTerrain(
     )
   let waiting = waitingText(e)
   if waiting.isSome:
-    result.add StepReport(text: waiting.get, style: styleName"warn")
+    result.add StepReport(kind: rkWarning, text: waiting.get, style: styleName"warn")
 
 const terrainTask* = Upkeep(
   name: "terrain",

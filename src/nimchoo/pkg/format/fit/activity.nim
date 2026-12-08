@@ -6,7 +6,9 @@
 ## * a file with no `session` message has no activity; one whose `file_id` says it is not an activity is a monitor file;
 ## * timestamps below `minCalendarFit` are not calendar times (they count from the device's power-on, FIT spec): such
 ##   records are dropped with a warning, and a session starting at such a time refuses the file;
-## * a `power_up` or `power_down` event is a stop of the timer by the device (a crash logs no stop of its own).
+## * a `power_up` or `power_down` event is a stop of the timer by the device (a crash logs no stop of its own);
+## * the `activity` message's `local_timestamp`, less its `timestamp`, is the zone the ride was in (at its end), if it is
+##   within `maxUtcOffsetS` (the zones of the Earth): else the file does not say.
 
 import std/[options, strformat, strutils]
 import ../../../core/errors
@@ -21,6 +23,7 @@ import ./[model, reader, readings, records, time]
 
 const
   minCalendarFit* = FitTime(0x10000000) ## 1998-07-03; earlier times are not UTC
+  maxUtcOffsetS = 14 * 3600 ## the zones of the Earth are within 14 hours of UTC
   semicircleDegrees = 180.0 / 2147483648.0
     ## degrees per FIT semicircle (the unit the file stores a position in)
   sportNames*: array[KnownSport, string] = [
@@ -158,6 +161,13 @@ proc readRecording*(
             notActivity = true
         of "session":
           result.sessions.add sessionOf(p, rec, result.sessions.len)
+        of "activity":
+          let local = rec.firstInt("local_timestamp")
+          if local.isSome and local.get in 0'i64 .. int64(high(uint32)) and
+              rec.timestamp.isSome and isFitTime(rec.timestamp.get):
+            let offset = local.get - int64(rec.timestamp.get)
+            if abs(offset) <= maxUtcOffsetS:
+              result.utcOffsetS = some(int(offset))
         else:
           discard
   finally:

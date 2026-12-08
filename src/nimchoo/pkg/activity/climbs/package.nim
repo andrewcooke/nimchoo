@@ -12,13 +12,13 @@
 ## swaps it for the leaderboard (riders, fastest and who, your best's place among each person's best); the two ranks are never
 ## shown together, are worked out when asked for and never stored.  `-v` lists the attempts.  The selection chooses the climbs,
 ## never the attempts.  **The climb's values** (`climbvalues.nim`, to `subject/values`): the gain, length, gradient and
-## efforts, each a range option (`--gain 100m-`, with `previous~10%`: the one selected climb, and `latest~10%`: the climb
+## efforts, each a range option (`--gain 100m..`, with `previous~10%`: the one selected climb, and `latest~10%`: the climb
 ## ridden most recently of those the other criteria find) and a key of `--sort`; a value used that the description lacks
 ## is a column of its own, and a value with a total is summed on the last line.
 ##
 ## Offers `--climbs TEXT...` to `nch activities` (the point `activities/criteria`): the activities that have an effort on a
 ## climb whose name holds the text.  Offers the activities the value `climb-time` (`climbtime.nim`), of one climb: `nch
-## activities --climb-time farellones₂ -1h50m`, `--sort climb-time:farellones₂` (the fastest first), and a column of the
+## activities --climb-time farellones₂ ..1h50m`, `--sort climb-time:farellones₂` (the fastest first), and a column of the
 ## times of each ride's efforts on it.  Offers the frames `climbs`, `gates` and `efforts` of the activities to the map (`mapframes.nim`).
 ## Keeps the climbs and their names up to date (`kept.nim`, the tasks `climbs` and `climb-names` of `upkeep/tasks`: an
 ## import runs them, and `nch climbs` and the value `climb-time` ask for them first).  Contributes to `importer/after`

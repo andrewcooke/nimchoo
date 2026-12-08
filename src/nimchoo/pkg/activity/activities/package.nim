@@ -29,7 +29,7 @@
 ## * **A section of the summary** (`summarysection.nim`): the ride (its times, speed and tags), offered to `summary/sections`;
 ##   the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
 ## * **Its values** (`activityvalues.nim`): the distance, the active time and the elapsed time, offered to
-##   `subject/values`; with those of other packages they make the range options (`--distance 40km-`), the keys of `--sort`,
+##   `subject/values`; with those of other packages they make the range options (`--distance 40km..`), the keys of `--sort`,
 ##   the columns of the table (those shown unless told otherwise, and those the command line used) and its totals.
 ## * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).
 

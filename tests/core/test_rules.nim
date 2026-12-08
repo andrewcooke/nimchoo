@@ -41,6 +41,42 @@ suite "the rules every module keeps":
           if line.startsWith("var ") or line == "var":
             checkpoint s.path & ": " & line
             check false
+  test "no id is put in text a person reads: ids are internal (the author, 2026-12-08)":
+    func idsShown(line: string): seq[string] =
+      ## The `{...}` of a `fmt` or `~` text on the line that hold an id (not its count, nor what a call makes of it).
+      for quote in ["fmt\"", "~\""]:
+        var at = line.find(quote)
+        while at >= 0:
+          let ends = line.find('"', at + quote.len)
+          let text = line[at + quote.len ..< (if ends < 0: line.len else: ends)]
+          var open = text.find('{')
+          while open >= 0:
+            let close = text.find('}', open)
+            if close < 0:
+              break
+            let inside = text[open + 1 ..< close]
+            var word = ""
+            for c in inside & " ":
+              if c in IdentChars:
+                word.add c
+              else:
+                if (
+                  word in ["id", "ids"] or word.endsWith("Id") or word.endsWith("Ids")
+                ) and ".len" notin inside and '(' notin inside:
+                  result.add inside
+                word = ""
+            open = text.find('{', close)
+          at = (if ends < 0: -1 else: line.find(quote, ends + 1))
+
+    check idsShown("""x = fmt"climb {id} and {n}"""") == @["id"]
+    check idsShown("""~"{ids.len} rides of {userName} {a.activityId}"""") ==
+      @["a.activityId"]
+    check idsShown("""fmt"{shownName(st, id)}"""").len == 0
+    for s in sources("src"):
+      for n, line in pairs(s.text.splitLines):
+        for shown in idsShown(line):
+          checkpoint s.path & ":" & $(n + 1) & ": {" & shown & "}"
+          check false
   test "a test's `Globals` with a database is made by `testGlobals`, so it is offline (F2)":
     var found = 0
     for s in sources("tests"):

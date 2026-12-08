@@ -15,7 +15,7 @@ without editing `activities`.
 
 A value is **declared once, by the package that knows it**:
 
-* **name**: what is typed, `--ascent 1000m-`, `--sort ascent`, and the column's heading;
+* **name**: what is typed, `--ascent 1000m..`, `--sort ascent`, and the column's heading;
 * **quantity**: a short fixed list (distance, duration, height, speed, count, ...), which says the unit, how a figure is
   printed and how a range of it is read (`500m-`, with the confirmation of a bare number that every input has);
 * **better**: which end comes first when sorting (more climbed, less time);
@@ -38,7 +38,7 @@ the one asked about (a time "under an hour on Farellones" skewed by a short clim
   climb of the climbs selection.  A text that means several climbs is an error that lists them with their length and
   gain ("'farellones' is in the names of 3 climbs; give one: Farellones₁ (15.5km, +1125m), ..."), unless one name is the
   whole text (`farellones 2` is Farellones₂); `selected` is an error unless the climbs selection holds one.
-* **As a filter**, the option takes the item, then the range: `--climb-time farellones₂ -1h50m` (an option of two
+* **As a filter**, the option takes the item, then the range: `--climb-time farellones₂ ..1h50m` (an option of two
   values, `args.aPair`; a bare number in the range is given its unit after asking, as in any range).  A ride is found
   if **any** of its rows of the item is in the range (a ride that went up twice, once in range, is found).
 * **As a sort key**, the item follows a colon: `--sort climb-time:farellones₂`, the better first (for a time, the
@@ -69,7 +69,7 @@ design leaves room for it (steps 3e and 4).
   --sort ascent` over 1,121 rides, 2026-12-06).  (Built instead of the temporary table first planned, which would have
   had to know beforehand which things were in play.)  A search by such a value looks at every thing, so remembering does
   not help it: `ascent` is therefore also stored (`altitude`'s `ride_ascent`), filled by its step after an import, and
-  the function gives the stored figure, else works it out (`--ascent 2000m-`: 3.9 s worked out, 0.04 s stored; the fill
+  the function gives the stored figure, else works it out (`--ascent 2000m..`: 3.9 s worked out, 0.04 s stored; the fill
   4.5 s once, 2026-12-07).
 * **Cached** (`cache` in the declaration): the figures go into a permanent table instead, and only those missing are
   worked out.  The table is **the owning package's own**, with a column that says its unit (`altitude` owns

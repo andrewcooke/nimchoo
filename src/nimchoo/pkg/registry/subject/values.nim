@@ -1,6 +1,6 @@
 ## The values of a subject's things (dev/values.md): a figure each thing has (an activity's distance, a climb's gain),
 ## declared once by the package that knows it (`valuePoint`, naming the subject by its name), from which the commands that
-## list the subject make everything about it: a range option (`--distance 40km-`, with `latest~10%` and `previous~10%`),
+## list the subject make everything about it: a range option (`--distance 40km..`, with `latest~10%` and `previous~10%`),
 ## a key of `--sort`, a column of the listing and a total on its last line.  So a package adds a figure to a listing
 ## without editing the command that lists.
 ##
@@ -9,7 +9,7 @@
 ## tables it reads.  How a figure is written and read is its quantity's (`ui/quantity`).
 ##
 ## A value may be **of one item** (`item`): a ride's time up a climb, which is a figure only once the climb is said.  Its
-## option takes the item before the range (`--climb-time farellones₂ -1h50m`), its key of `--sort` takes it after a
+## option takes the item before the range (`--climb-time farellones₂ ..1h50m`), its key of `--sort` takes it after a
 ## colon (`climb-time:farellones₂`), and the package that knows the items finds the one named (an error if the text
 ## means none, or more than one).  A thing may have several figures of the item (a climb ridden twice): it is in the range
 ## if any is, it is sorted by the best of those in the range, and its cell shows those, oldest first.  A command uses a

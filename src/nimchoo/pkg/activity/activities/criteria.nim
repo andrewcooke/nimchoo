@@ -6,9 +6,8 @@ import ../../../core/ids
 import ../../library/args/args
 import ../../library/fold/fold
 import ../../library/near/near
-import ../../library/time/time
 import ../../resource/db/[distance, sqltext]
-import ../../spine/importer/passes
+import ../../spine/importer/[describe, passes]
 import ../../spine/selection/selection
 import ../../registry/subject/[sort, steps, values]
 import ../tags/tag
@@ -17,41 +16,24 @@ export criterion, near, request, values
 
 {.push raises: [].}
 
-const timeFormats = [
-  "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm",
-  "yyyy-MM-dd HH:mm", "yyyy-MM-dd",
-] ## (a date alone is its midnight: as if written with T00:00:00)
-
-proc parseWhen*(s: string, zone: Timezone): Option[UnixTime] =
-  ## An instant typed by the user, in `zone`, as Unix seconds: exactly what is written, a date being the start of its day
-  ## (`--after`, `--before`: the one rule for every form, so that `--after D --before E` meets the next range at E).
-  for format in timeFormats:
-    try:
-      return some(UnixTime(parse(s, format, zone).toTime.toUnix))
-    except TimeParseError, TimeFormatParseError, ValueError, OverflowDefect:
-      discard
-  none(UnixTime)
-
-proc parseDay*(s: string, zone: Timezone): Option[Day] =
-  ## A date typed by the user (`--dates`: a date, not a time), as that day in `zone`.
-  try:
-    let d = parse(s, "yyyy-MM-dd", zone)
-    some(
-      Day(start: UnixTime(d.toTime.toUnix), next: UnixTime((d + 1.days).toTime.toUnix))
-    )
-  except TimeParseError, TimeFormatParseError, ValueError, OverflowDefect:
-    none(Day)
+func clockOf(zone: Timezone): Clock =
+  ## How SQLite reads a time in `zone`, the computer's (`local()`) or UTC (the tests'); no other is given.
+  {.cast(noSideEffect).}:
+    if zone == utc():
+      ckUtc
+    else:
+      doAssert zone == local(), "a time zone that is neither the computer's nor UTC"
+      ckLocal
 
 type
   Collected = object
     ## The criteria as the options give them, one field to each (`finish` makes the `Filter`s of them).
-    names, starts: Listed
+    names: Listed
+    starts: seq[StartSpan] ## --starts, in the order given, each once
     paths: seq[string]
     tags: seq[TagPattern]
     contributed: seq[Contributed]
     ranges: seq[ValueRange] ## the range options of the values (`--distance`), each once
-    afterT, beforeT: Option[UnixTime]
-    days: seq[Day] ## --dates, in the order given, each once
     gps: Option[Gps]
 
   ListState = object
@@ -125,7 +107,28 @@ proc takeNames(
 proc takeStarts(
     p: var ListState, name: string, values: seq[string]
 ): Problem {.nimcall.} =
-  takeTexts(p, name, values, p.c.starts)
+  ## --starts TIME...: when the activities started (`starts.nim`).
+  p.criteriaGiven = true
+  for v in values:
+    let t = v.strip
+    if t.len == 0:
+      continue
+    let span = parseStart(t)
+    if span.isNone:
+      if isMixed(t):
+        return refuse(
+          ~"`{name}` '{t}' has a date at one end and a time of day at the other: a range is of dates, or of times of day"
+        )
+      if isBackwardsStart(t):
+        return refuse(~"`{name}` '{t}' is backwards: its first date is after its last")
+      return refuse(
+        ~"`{name}` takes a date or a time, as 2025, 2025-11, 2025-11-03, 2025-11-03T09:30 or 14:00, or a range of them, 2025-11-01..2025-11-15 (not '{t}')"
+      )
+    if span.get notin p.c.starts:
+      p.c.starts.add span.get
+  if p.c.starts.len == 0:
+    return refuse(~"`{name}` needs a date or a time, like 2025-11-03")
+  fine
 
 proc takePaths(
     p: var ListState, name: string, values: seq[string]
@@ -183,7 +186,7 @@ func contributedOption(o: Criterion): Opt[ListState] =
   )
 
 proc takeRange(p: var ListState, name, item, text: string): Problem =
-  ## A value's range option (`--distance 40km-`, `--climb-time farellones₂ -1h50m`): given again, the last counts.
+  ## A value's range option (`--distance 40km..`, `--climb-time farellones₂ ..1h50m`): given again, the last counts.
   p.criteriaGiven = true
   let v = p.values.named(name)
   var spread: Option[Spread]
@@ -202,35 +205,6 @@ proc takeValue(p: var ListState, name, text: string): Problem {.nimcall.} =
 
 proc takeItemValue(p: var ListState, name, item, text: string): Problem {.nimcall.} =
   takeRange(p, name, item, text)
-
-proc takeWhen(p: var ListState, v: string, before: bool): Problem =
-  ## --after T, --before T: the instant as written.
-  p.criteriaGiven = true
-  let t = parseWhen(v, p.zone)
-  if t.isNone:
-    return refuse(~"cannot read the time '{v}' (use 2018-08-27 or 2018-08-27T09:30)")
-  if before:
-    p.c.beforeT = t
-  else:
-    p.c.afterT = t
-  fine
-
-proc takeDates(
-    p: var ListState, name: string, values: seq[string]
-): Problem {.nimcall.} =
-  ## --dates DATE...: the activities of those days.
-  p.criteriaGiven = true
-  for v in values:
-    if v.strip.len == 0:
-      continue
-    let d = parseDay(v.strip, p.zone)
-    if d.isNone:
-      return refuse(~"`{name}` takes dates, like 2018-08-27 (not '{v}')")
-    if d.get notin p.c.days:
-      p.c.days.add d.get
-  if p.c.days.len == 0:
-    return refuse(~"`{name}` needs a date, like 2018-08-27")
-  fine
 
 func takeGps(p: var ListState, wanted: Gps): Problem =
   ## --gps and --no-gps (one or the other: the modes say so).
@@ -277,9 +251,8 @@ func activityPieces(offered: seq[Criterion], values: seq[Value]): seq[Piece] =
     placePiece(true),
     piece(
       "FILTERS",
-      "[--names TEXT...] [--starts TEXT...] [--paths TEXT...] [--tags TAG...]" &
-        contributed & " [--dates DATE... | [--after TIME] [--before TIME]]" &
-        " [--gps | --no-gps] [PLACE] [--radius DISTANCE]",
+      "[--names TEXT...] [--paths TEXT...] [--tags TAG...]" & contributed &
+        " [--starts TIME...] [--gps | --no-gps] [PLACE] [--radius DISTANCE]",
       ~"a filter (`--names`, `--tags`, `--distance` ...)",
     ),
     piece("LIMIT", "--first N | --last N", ~"`--first` or `--last`"),
@@ -298,13 +271,7 @@ proc criteriaSpec*(offered: seq[Criterion] = @[], values: seq[Value]): Spec[List
           ["--names"],
           takeNames,
           "TEXT...",
-          ~"activities whose name contains any of the TEXTs, whatever its case or accents: `--names toyo` finds \"El Toyo and back\", `--names toyo farellones` finds either; a text with spaces is quoted; a whole number that no name contains is an activity's number (`--names 737`); \"none\": no name; \"latest\" or \"previous\": the same name as that activity",
-        ),
-        listOption[ListState](
-          ["--starts"],
-          takeStarts,
-          "TEXT...",
-          ~"the same for the place the activity started (\"Providencia\", \"near Lo Barnechea\"): `--starts providencia`",
+          ~"activities whose name, as it is shown (\"Place / Name\": where it started, and what it is called), contains any of the TEXTs, whatever its case or accents: `--names toyo` finds \"Providencia / El Toyo and back\", `--names toyo farellones` finds either, `--names '/ el toyo'` only a name that starts so; a text with spaces is quoted; \"none\": no name (what is shown is the place alone); \"latest\" or \"previous\": shown the same as that activity",
         ),
         listOption[ListState](
           ["--paths"],
@@ -319,25 +286,11 @@ proc criteriaSpec*(offered: seq[Criterion] = @[], values: seq[Value]): Spec[List
           ~"activities that have a tag matching each (all of them: \"and\"), whatever its case or accents; `*` is anything: `--tags bike:cotic`, `--tags 'sport:cycling*'` (quoted, or the shell reads the `*`).  An import gives each activity its sport as a tag: `sport:cycling:road`, or `sport:cycling` when the file says nothing more",
           completion = completesFrom(completeTags),
         ),
-        custom(
-          ListState,
-          ["--after"],
-          "TIME",
-          ~"activities that start at or after TIME",
-          body = takeWhen(p, value, false),
-        ),
-        custom(
-          ListState,
-          ["--before"],
-          "TIME",
-          ~"activities that start before TIME (TIME is in your time zone: 2018-08-27, 2018-08-27T09:30 or with seconds; a date is the start of that day, as if written with T00:00:00: `--after 2018-08-01 --before 2018-09-01` is August)",
-          body = takeWhen(p, value, true),
-        ),
         listOption[ListState](
-          ["--dates"],
-          takeDates,
-          "DATE...",
-          ~"activities that start on one of those days (dates: `--dates 2018-08-27` is `--after 2018-08-27 --before 2018-08-28`; `--dates 2018-08-27 2018-09-02` is either day)",
+          ["--starts"],
+          takeStarts,
+          "TIME...",
+          ~"activities that started at a TIME, in this computer's time zone: a year (`2025`), a month (`2025-11`), a day (`2025-11-03`), a minute (`2025-11-03T09:30`, or `'2025-11-03 09:30'`) or a second, each the whole of it; a time of day alone (`14:00`) is that minute on any day; `a..b` is from the start of `a` to the end of `b` (`2025-11..2026-02`, `06:00..09:00`; `22:00..02:00` passes midnight), and `a..` and `..b` are open.  The dates are joined with \"or\", and so are the times of day, and the two with \"and\": `--starts 2025 2026-01 06:00..09:00` is the mornings of 2025 and of January 2026.  A warning says when the zones the activities were in would find others",
         ),
         customFlag(
           ListState,
@@ -395,8 +348,8 @@ proc criteriaSpec*(offered: seq[Criterion] = @[], values: seq[Value]): Spec[List
         helpFlag(ListState),
       ],
   )
-  var at = 0 # (the offered ones and the values go before --dates)
-  while at < result.opts.len and "--after" notin result.opts[at].names:
+  var at = 0 # (the offered ones and the values go before --starts)
+  while at < result.opts.len and "--starts" notin result.opts[at].names:
     inc at
   var added: seq[Opt[ListState]]
   for o in offered:
@@ -433,12 +386,12 @@ func placeOf(spot: Option[Spot]): Option[Place] =
   of spPrevious:
     some(Place(kind: plReferent, refers: rfPrevious))
 
-func filtersOf(c: Collected, w: Where[Spot]): seq[Filter] =
+func filtersOf(c: Collected, w: Where[Spot], clock: Clock): seq[Filter] =
   ## The criteria that were given, each once.
   if c.names.values.len > 0 or c.names.refers.isSome or c.names.none:
     result.add Filter(kind: ftNames, listed: c.names)
-  if c.starts.values.len > 0 or c.starts.refers.isSome or c.starts.none:
-    result.add Filter(kind: ftStarts, listed: c.starts)
+  if c.starts.len > 0:
+    result.add Filter(kind: ftStarts, spans: c.starts, clock: clock)
   if c.paths.len > 0:
     result.add Filter(kind: ftPaths, paths: c.paths)
   if c.tags.len > 0:
@@ -447,12 +400,6 @@ func filtersOf(c: Collected, w: Where[Spot]): seq[Filter] =
     result.add Filter(kind: ftContributed, contributed: o)
   for r in c.ranges:
     result.add Filter(kind: ftValue, ranged: r)
-  if c.afterT.isSome:
-    result.add Filter(kind: ftAfter, at: c.afterT.get)
-  if c.beforeT.isSome:
-    result.add Filter(kind: ftBefore, at: c.beforeT.get)
-  if c.days.len > 0:
-    result.add Filter(kind: ftDates, days: c.days)
   if c.gps.isSome:
     result.add Filter(kind: ftGps, gps: c.gps.get)
   let start = placeOf(w.start)
@@ -466,9 +413,7 @@ func finish(mode: ActivityMode, st: ListState): Parsed[Request] =
   ## What was read, in the mode found (the modes say what goes together): the action on the scope.
   var w = st.where
   w.settle() # (--radius alone: around where the latest started)
-  if st.c.afterT.isSome and st.c.beforeT.isSome and st.c.afterT.get >= st.c.beforeT.get:
-    return problemWith[Request](~"`--after` is not before `--before`")
-  let filters = filtersOf(st.c, w)
+  let filters = filtersOf(st.c, w, clockOf(st.zone))
   var order = none(Sorting)
   if st.sortWords.len > 0:
     let keys = activityKeys(st.values)
@@ -511,7 +456,7 @@ proc parseArgs*(
     args: seq[string], zone: Timezone, offered: seq[Criterion] = @[], values: seq[Value]
 ): Parsed[Request] =
   ## The command line of `nch activities`.  Options with values: `--tags A B`, `--names`, `--starts`,
-  ## `--paths`, `--climbs` (words up to the next option), `--delete`, `--dates` (dates), `--after T`, `--before T`, `--from` and `--near` (LAT,LON, a place, latest, previous), `--radius DISTANCE` (`3km`, `500m`);
+  ## `--paths`, `--climbs` (words up to the next option), `--delete`, `--from` and `--near` (LAT,LON, a place, latest, previous), `--radius DISTANCE` (`3km`, `500m`);
   ## `--first N` (or `-n N`), `--last N`, `--invert`, `--all` (every activity), `--select`
   ## (keep what is listed as the selection), and `-v`/`--verbose` (what to display).  With no
   ## criterion and no `--all` it is the selection that is meant.
@@ -522,38 +467,62 @@ proc parseArgs*(
     finish,
   )
 
-func textSql(
-    column, name: string,
-    typed: seq[string],
-    exact: seq[Option[string]],
-    noValue: bool,
-    ids: seq[int64] = @[],
-): Sql =
-  ## " and (instr(fold(a.name), :nameT0) > 0 or a.name = :nameE0)": the typed text (folded) found anywhere in the
-  ## value, whatever its case and accents (see fold.nim), or the whole value (what `latest` came to).  `noValue` (`none`
-  ## given), or an exact none (the activity referred to has no value), is no value: null or "".  Nothing if there is
-  ## nothing to match.
-  if typed.len == 0 and exact.len == 0 and ids.len == 0 and not noValue:
+func namesSql(typed: seq[string], exact: seq[string], noName: bool): Sql =
+  ## " and (instr(fold(<shown>), :nameT0) > 0 or <shown> = :nameE0)": the typed text (folded) found anywhere in what is
+  ## shown, "Place / Name", whatever its case and accents (see fold.nim), or the whole of it (what `latest` came to).
+  ## `noName` (`none` given) is an activity with no name.  Nothing if there is nothing to match.
+  if typed.len == 0 and exact.len == 0 and not noName:
     return
+  let shown = whereSql("a.start_place", "a.name")
   var parts: seq[string]
-  if noValue:
-    parts.add "(" & column & " is null or " & column & " = '')"
-  for i, id in ids:
-    let n = name & "I" & $i
-    parts.add "a.id = :" & n
-    result.args.add (n, arg(id))
+  if noName:
+    parts.add "(a.name is null or a.name = '')"
   for i, t in typed:
-    let n = name & "T" & $i
-    parts.add "instr(fold(" & column & "), :" & n & ") > 0"
+    let n = "nameT" & $i
+    parts.add "instr(fold(" & shown & "), :" & n & ") > 0"
     result.args.add (n, arg(foldText(t.strip)))
   for i, e in exact:
-    if e.isNone:
-      parts.add "(" & column & " is null or " & column & " = '')"
-    else:
-      let n = name & "E" & $i
-      parts.add column & " = :" & n
-      result.args.add (n, arg(e.get))
+    let n = "nameE" & $i
+    parts.add shown & " = :" & n
+    result.args.add (n, arg(e))
   result.text = " and (" & parts.join(" or ") & ")"
+
+func clockSql(clock: Clock, own: bool): string =
+  ## When the activity started, as the clock's text (`starts.nim`): on the computer's clock, or on the one of the zone it
+  ## was ridden in where that is known (`own`).
+  let computer =
+    case clock
+    of ckUtc: "datetime(a.start_epoch, 'unixepoch')"
+    of ckLocal: "datetime(a.start_epoch, 'unixepoch', 'localtime')"
+  if own:
+    "coalesce(datetime(a.start_epoch + a.utc_offset_s, 'unixepoch'), " & computer & ")"
+  else:
+    computer
+
+func startsSql(spans: seq[StartSpan], clock: Clock, own: bool): Sql =
+  ## " and ((<clock> >= :startL0 and <clock> < :startH0) or ...) and (...)": the activity started in one of the spans of
+  ## dates, and in one of those of times of day.
+  var kinds: array[StartKind, seq[string]]
+  for i, s in spans:
+    let at =
+      case s.kind
+      of skDate:
+        clockSql(clock, own)
+      of skTimeOfDay:
+        ofTimeOfDay(clockSql(clock, own))
+    var ends: seq[string]
+    if s.lo.isSome:
+      let n = "startL" & $i
+      ends.add at & " >= :" & n
+      result.args.add (n, arg(s.lo.get))
+    if s.hi.isSome:
+      let n = "startH" & $i
+      ends.add at & " < :" & n
+      result.args.add (n, arg(s.hi.get))
+    kinds[s.kind].add "(" & ends.join(if s.passesMidnight: " or " else: " and ") & ")"
+  for k in StartKind:
+    if kinds[k].len > 0:
+      result.text.add " and (" & kinds[k].join(" or ") & ")"
 
 func pathSql(paths: seq[string]): Sql =
   ## " and (instr(fold(f.name), :path0) > 0 or exists (select 1 from seen_file ...))": the text found in any path the
@@ -568,18 +537,6 @@ func pathSql(paths: seq[string]): Sql =
       ") > 0 or exists (select 1 from seen_file s where s.file_id = f.id and instr(fold(s.path), :" &
       n & ") > 0))"
     result.args.add (n, arg(foldText(t.strip)))
-  result.text = " and (" & parts.join(" or ") & ")"
-
-func datesSql(days: seq[Day]): Sql =
-  ## " and ((a.start_epoch >= :day0 and a.start_epoch < :dayEnd0) or ...)": the activity starts on one of the days.
-  if days.len == 0:
-    return
-  var parts: seq[string]
-  for i, d in days:
-    let (a, b) = ("day" & $i, "dayEnd" & $i)
-    parts.add fmt"(a.start_epoch >= :{a} and a.start_epoch < :{b})"
-    result.args.add (a, arg(int64(d.start)))
-    result.args.add (b, arg(int64(d.next)))
   result.text = " and (" & parts.join(" or ") & ")"
 
 func matchSql*(
@@ -614,9 +571,9 @@ func matchSql*(
   for f in ordered:
     case f.kind
     of rtNames:
-      filt = filt & textSql("a.name", "name", f.typed, f.exact, f.noValue, f.ids)
+      filt = filt & namesSql(f.typed, f.exact, f.noName)
     of rtStarts:
-      filt = filt & textSql("a.start_place", "start", f.typed, f.exact, f.noValue)
+      filt = filt & startsSql(f.spans, f.clock, f.own)
     of rtPaths:
       filt = filt & pathSql(f.paths)
     of rtTags:
@@ -635,12 +592,6 @@ func matchSql*(
         filt =
           filt &
           " and not exists (select 1 from series k where k.activity_id = a.id and k.reading = 'position')"
-    of rtAfter:
-      filt = filt & sqlOf(" and a.start_epoch >= :afterT").with("afterT", int64(f.at))
-    of rtBefore:
-      filt = filt & sqlOf(" and a.start_epoch < :beforeT").with("beforeT", int64(f.at))
-    of rtDates:
-      filt = filt & datesSql(f.days)
     of rtFrom:
       # activities that START within the radius: the spatial index finds those in a box, and the distance on the ground
       # decides (an activity without a start is never near)

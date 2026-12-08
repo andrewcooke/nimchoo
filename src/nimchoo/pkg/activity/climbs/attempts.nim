@@ -46,8 +46,8 @@ proc climbsOfActivities*(
 
 proc namedClimbs*(st: Store, texts: seq[string]): seq[int64] {.raises: [StoreError].} =
   ## The climbs (not retired) whose name as shown ("Farellones₂") holds any of the texts, case and accents ignored, the
-  ## biggest first.  "farellones 2" and "farellones2" mean "farellones₂" as well (`ordinalForms`).  A whole number that
-  ## no name holds is a climb's number (`climbNumber`).  A text that no climb has is an error, as in `activities --climbs`.
+  ## biggest first.  "farellones 2" and "farellones2" mean "farellones₂" as well (`ordinalForms`).  A text that no climb
+  ## has is an error, as in `activities --climbs`.
   var found: seq[int64]
   for (t, hits) in climbsNamed(st, texts, retiredToo = false):
     if hits.len == 0:

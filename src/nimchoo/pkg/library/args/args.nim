@@ -30,7 +30,7 @@ type
   WantsUnit* = object ## How an option's value takes a unit.
     unit*: string ## what a bare number is taken to have (`km`)
     add*: AddUnit
-      ## how it is added to a value that has none (`plainAddUnit`: after the number; a range, `40-`: `40km-`)
+      ## how it is added to a value that has none (`plainAddUnit`: after the number; a range, `40..`: `40km..`)
 
   ParseKind* = enum
     pkOk
@@ -63,7 +63,7 @@ type
 
   ApplyPair*[P] =
     proc(p: var P, name, first, second: string): Problem {.nimcall, raises: [].}
-    ## Take an option of two values (`--climb-time farellones₂ -1h50m`).
+    ## Take an option of two values (`--climb-time farellones₂ ..1h50m`).
 
   Opt*[P] = object
     names*: seq[string] ## "-h", "--help"

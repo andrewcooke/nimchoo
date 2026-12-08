@@ -135,7 +135,7 @@ suite "climbs: naming the segments":
       discard readRoute(w.st, 1)
       check false
     except StoreError as e:
-      check e.msg == damagedRoute("climb 1")
+      check e.msg == damagedRoute("a climb")
     segmentAt(w.st, [-70.14, -70.135, -70.13], -32.83)
     check readRoute(w.st, 2).len == 3
 

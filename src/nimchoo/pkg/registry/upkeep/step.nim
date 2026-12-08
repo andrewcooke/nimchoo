@@ -5,15 +5,22 @@
 
 import std/options
 import ../../../core/[errors, globals, line, logfile, markup]
-import ../../library/ui/[live, style]
+import ../../library/ui/[live, style, units]
 import ../../spine/user/session
 
 {.push raises: [].}
 
 type
+  ReportKind* = enum
+    rkDone ## what it did: a line on the screen ("done: ..."), and in the log
+    rkWarning ## what it could not do, and why: a warning on the screen, and in the log
+    rkAdvisory
+      ## something noticed in what it did (a sensor's fault): in the log, and on the screen only counted, with how to see it
+
   StepReport* = object
-    ## What a step says it did: a line for the screen and the log, in the style of what it is about (the selection has
-    ## its own: `ui/vocabulary.selectedStyle`).
+    ## What a step says: a line for the log and (as its kind says) the screen, in the style of what it is about (the
+    ## selection has its own: `ui/vocabulary.selectedStyle`).
+    kind*: ReportKind
     text*: string
     style*: StyleName
 
@@ -59,6 +66,11 @@ func lineOf*(r: StepReport): Line =
   ## What a step said, as a line in its style.
   ~"<{r.style} {r.text}>"
 
+func advisoryLine*(command: string, n: int): Line =
+  ## What the screen says of a step's advisories: how many, and how to see them.
+  let counts = counted(n, "advisory", "advisories")
+  ~"<warn {counts}>, more: `nch log {command} advisory --last`"
+
 proc runStep*(
     g: Globals, st: Session, command: string, shown: Shown, failed: string, work: Work
 ): Done =
@@ -86,10 +98,22 @@ proc runStep*(
   let ctx = StepContext(g: g, command: command, show: show, say: say)
   try:
     result.said = work(st, ctx)
+    var advisories = 0
     for said in result.said:
-      g.log.log(lvInfo, command, leSaved, said.text)
-      if shown == shAll:
-        g.done(lineOf(said))
+      case said.kind
+      of rkDone:
+        g.log.log(lvInfo, command, leSaved, said.text)
+        if shown == shAll:
+          g.done(lineOf(said))
+      of rkWarning:
+        g.log.log(lvWarn, command, leAdvisory, said.text)
+        if shown == shAll:
+          g.warn(said.text)
+      of rkAdvisory:
+        g.log.log(lvWarn, command, leAdvisory, said.text)
+        inc advisories
+    if advisories > 0 and shown == shAll:
+      g.showAll(osErr, @[advisoryLine(command, advisories)])
   except StoreError, DownloadError:
     if live.isSome:
       live.get.finish() # (the display of a step that stopped)

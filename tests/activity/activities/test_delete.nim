@@ -297,7 +297,7 @@ suite "delete: the command":
     s.close()
     check run(d, "--tags", "sport:swimming*", "-y") == exitOk
       # (nobody has the tag: nothing found, said)
-    check run(d, "--after", "2030-01-01", "-y") == exitOk
+    check run(d, "--starts", "2030-01-01..", "-y") == exitOk
     let after =
       openSession(d, allFragments, access = allAccess, extensions = extensions)
     defer:
