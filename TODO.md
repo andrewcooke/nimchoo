@@ -49,11 +49,20 @@ plan's (step 1 is done).
 
 * **Compact output for `nch activities` and `nch climbs`, as `nch summary` has** (the author, 2026-12-07): a form that
   fits a narrow window, as a summary's sections offer one (`<tc ...>`: no headings, a space between columns).
-* **The start's syntax** (the author, 2026-12-06; undecided): `--after`, `--before` and `--dates` as one value-like
-  option.  S1 keep them; S2 `--start RANGE` with `..` between dates (`2018-08-01..2018-09-01`, `2018-08..`), other
-  ranges keeping `-`; S3 S2 with `..` in every range (`10km..50km`, `40km..`; recommended: one syntax, no clash with a
-  date's hyphens).  With it, the place option `--starts` named for a place (the author typed `--starts
-  2026-12-04..2026-12-06` expecting dates).
+* **The start time, and what `--names` searches** (decided with the author, 2026-12-07; not begun):
+  * `--starts TIME...` is when a ride started, and `--after`, `--before` and `--dates` go.  A date or a time written to
+    a precision means that whole stretch: `2025` the year, `2025-11` the month, `2000-01-01` the day,
+    `2000-01-01T01:23` (or `'2000-01-01 01:23'`) the minute, `...:45` the second.  `a..b` from the start of `a` to the end
+    of `b`; `a..` and `..b` open.  A time of day alone (`14:00..`, `06:00..09:00`) is that time on any day.  The values
+    of each kind (dates, times of day) are joined with "or", the two kinds with "and"; several half-ranges are allowed.
+    No `latest`/`previous` until there is a use.  Read in the machine's zone, with a warning when a ride's own zone
+    would change the answer.
+  * `..` in every range (`--distance 50km..`, `--climb-time ... ..1h50m`), not `-`.
+  * `--names TEXT...` searches the text as shown, "Place / Name" (so `--names "/ lo barnechea"` is the name alone);
+    `none` is a ride with no name; `latest`/`previous` the same shown text.  The text filter of the start place goes.
+  * **no ids anywhere** (the author): a whole number is no longer a ride's id in `--names`, nor a climb's in `nch climbs
+    --names` or `--climbs`.  Ids are internal: sweep what is shown too (a message listing climbs by id, a page's
+    popups), with a guard test where one can be written.
 * **`--select` with nothing found empties the selection** (2026-12-06): (a) refuse, keep the selection, say so and exit 1
   (recommended), or (b) keep it and say the selection is now empty.
 * **An import that adds nothing leaves the selections alone** (decided by the author, 2026-12-07): today it replaces
