@@ -160,7 +160,7 @@ as points are checked by name.
    of the rides through its circle, the point names them (`ride-names`), `--rename` goes, done 2026-12-07; (4) the impulses (`impulses`; a user
    with no FTHR is a warning, not a failure), and the views' `prepare` hooks go (frames, shades and sections say their
    `needs`), done 2026-12-08; (5) `importer/after` the two selection steps only, and an import that adds nothing leaves both selections
-   alone.
+   alone, done 2026-12-08.
 5. **3c**: the `impulse` and `zones` sections (`ff`), then `users --edit --sections NAME...` and `--clear-sections`.
 6. **3d**: the statistics (summary.md B), as values.
 7. **3e**: best times over fixed distances, cached values of one item (the distance), with their ranks.

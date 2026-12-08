@@ -4117,3 +4117,19 @@ D10); the text of A8, A9, B10, C13, E10; dead code (`Words.command`, a test-only
 by sport written once (`bySport`), `user/wipe.nim` dissolved into `session` and `users` (D11, D13); the fourth review's
 C4 (the "left unnamed" warning logged) and C15 (plurals by `counted`).  The author's rule on comments (only where the code
 cannot say it and it matters) is in CLAUDE.md.
+
+The point that brings stored work up to date (2026-12-07 to 2026-12-08, the sixth review's plan, 3a; dev/values.md section
+3).  What is worked out from the activities and stored was brought up to date in four ways, each written for its case:
+after an import (`importer/after`), by a command itself (`ensureTerrain`, `ensureClimbs`), by a view's hook
+(`prepare`: the impulses), and by hand (`--rename`).  Now one point, `upkeep/tasks` (a registry package, so that the
+views may use it): named tasks, each with those it needs (`terrain`, `ascent`; `climbs`, `climb-names`; `ride-names`;
+`impulses`), run by a change (the import, all of them; a landmark made or deleted, the names, through the point
+`names/landmarks`) and by what reads their work (`nch climbs`; a value's `needs` in `nch activities`; a frame's, shade's
+or section's in a view).  A change deletes or nulls what it invalidates and the task finds what is missing with a count,
+so what a change could not do (a tile not had, offline) is done when wanted.  `--rename` went (ride names are always
+the program's, the author, 2026-12-06); a user with no FTHR is a warning that the impulses wait, not a failure (so an
+import by such a user goes on); a climb whose name is found again the same keeps its number (`segment.name_was`; a
+climb renamed away and back still gets a new one).  `importer/after` keeps what needs the new ids and would be wrong
+done later: the two selections, which an import that adds nothing now leaves alone.  Running a step (its live lines,
+what it says, its failure) is one function, `upkeep/step.runStep`, which returns what was said so that a page can show
+it.  Rebuild: no (`nch import` runs every task; `002-name-was.sql` applies when the database is opened).

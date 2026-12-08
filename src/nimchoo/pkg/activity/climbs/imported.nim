@@ -15,7 +15,10 @@ import ./[attempts, chosen]
 proc selectClimbs(
     st: Session, ids: seq[ActivityId], ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
-  ## The climbs of the new activities are the climbs selection (none: it is empty).
+  ## The climbs of the new activities are the climbs selection (if they went up none, it is empty); an import that
+  ## added nothing leaves it as it was.
+  if ids.len == 0:
+    return
   let chosen = climbsOfActivities(st, ids)
   st.replaceClimbSelection(chosen)
   @[

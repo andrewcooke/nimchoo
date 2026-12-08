@@ -28,10 +28,8 @@ plan's (step 1 is done).
    `activities`' distance, active and elapsed made from it; `climbs`' gain, length, gradient and efforts too (range
    options, `--sort` keys, the efforts' column and total); and `ascent`, from `altitude`, an SQL function of its own
    (`db/functions`), measured, and stored after an import (`ride_ascent`).)  (`climb-time`, a value of one climb, done 2026-12-07: `--climb-time CLIMB RANGE`, `--sort climb-time:CLIMB`;
-   `climb-rank` waits until it is used.)  In the note's order, what is left: the point that brings stored work up to date
-   (begun: `upkeep/tasks`, terrain and ascent, the climbs and their names, the names of the rides (a landmark made or
-   deleted names the rides through it again; `--rename` gone), the impulses (the views' `prepare` gone); next
-   `importer/after` shrunk to the selections, step 5 of dev/values.md); 3c the sections `impulse`
+   `climb-rank` waits until it is used.)  (The point that brings stored work up to date, `upkeep/tasks`, done 2026-12-08:
+   dev/values.md section 3.)  In the note's order, what is left: 3c the sections `impulse`
    and `zones` (`ff`), then `users --edit --sections NAME...` and `--clear-sections`; 3d the statistics (B), as values,
    with the shape of an activity (`names/shape.nim` computes the kind, the furthest distance, the turning point and the
    retrace shares from the points: values, on demand first; first check what the naming needs); 3e best times over fixed
@@ -65,8 +63,6 @@ plan's (step 1 is done).
     popups), with a guard test where one can be written.
 * **`--select` with nothing found empties the selection** (2026-12-06): (a) refuse, keep the selection, say so and exit 1
   (recommended), or (b) keep it and say the selection is now empty.
-* **An import that adds nothing leaves the selections alone** (decided by the author, 2026-12-07): today it replaces
-  both (activities, climbs) with nothing.
 * **The screen and the log, and "done"** (the author, 2026-12-06): what a command says on the screen and what it
   writes to the log are separate calls, kept in step by hand (`nch import` logs each step's line with `g.log.log`, then
   shows it with `g.done`), and whether a "done:" line is logged depends on the command.  The line itself has one form

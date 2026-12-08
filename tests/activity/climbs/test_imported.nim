@@ -32,4 +32,7 @@ suite "climbs: after an import":
     discard climbsTask.run(s, ctx)
     let said = selectNewClimbs.run(s, @[ActivityId(flat)], ctx)
     check chosenClimbs(s).len == 0 # (they went up none: it is empty)
+    discard selectNewClimbs.run(s, @[ActivityId(old)], ctx)
+    check selectNewClimbs.run(s, @[], ctx).len == 0
+    check chosenClimbs(s).len == 1 # (an import that added nothing leaves it alone)
     check said[^1].style == selectedStyle
