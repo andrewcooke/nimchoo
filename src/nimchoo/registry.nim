@@ -140,7 +140,8 @@ other views (`climbs`, `map`, `calendar`) take the selection.
   of activities themselves: `altitude` the altitude, `ff` the impulse (a frame of the plot, a shade of the calendar).
 * **A section of the summary** (`summarysection.nim`): the ride (its times, speed and tags), offered to `summary/sections`;
   the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
-* **Its values** (`activityvalues.nim`): the distance, the active time and the elapsed time, offered to
+* **Its values** (`activityvalues.nim`): the distance, the active time, the elapsed time, the average speed while
+  active and the greatest speed (the best average over 10 s of the speed readings, the SQL function `max_speed_kmh`), offered to
   `subject/values`; with those of other packages they make the range options (`--distance 40km..`), the keys of `--sort`,
   the columns of the table (those shown unless told otherwise, and those the command line used) and its totals.
 * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).""",
@@ -243,7 +244,8 @@ section it replaced, is kept but not contributed (the author, 2026-12-03, in cas
   it offers the impulse of the selected activities, by the first selected model (`selectedimpulse.nim`): a frame of
   `nch plot activities`, a bar a day, and the shade `nch calendar --shade impulse`; and a section of the summary of
   an activity, `impulse` (`summarysection.nim`): the ride's impulse, and every model's curves after it; and another,
-  `zones` (`zonesection.nim`): the time its heart rate spent in each of the user's zones, worked out when shown.  The built-in models are selected for every user from the start (a
+  `zones` (`zonesection.nim`): the time its heart rate spent in each of the user's zones, worked out when shown.  Its values of the activities (`heartvalues.nim`): the average and the highest heart rate, and
+  the impulse (the first selected model's).  The built-in models are selected for every user from the start (a
   trigger on `user`, and the seed).
 * **The impulses**: an activity's is worked out from its heart rate with a model and the user's FTHR, one lump for each
   stretch of riding (the importer's `readStretches`), at its centre (`calc` is the arithmetic, pure; `impulses` stores them in
@@ -957,7 +959,7 @@ makes the activities of it (`importer.decodeFile`).
 * **Describing an activity** (decided 2026-11-05): an activity is said the same way wherever it appears, like `__str__`, by
   `describe.nim`: `2020-08-14 06:01  cycling  36.7km 1h41m  Providencia / Lo Barnechea and back` (start, sport, distance,
   active time, then where it started and what it is called, joined by " / "); verbose adds the sub-sport and the path of
-  the file.  In a table the parts are cells, headed `start`, `sport`, `distance`, `active`, `place / name`; not recorded
+  the file.  In a table the parts are cells, headed `start`, `sport`, `distance`, `active`, `from` (the place and the name); not recorded
   is `-`, and an activity with no positions says `no GPS`.
 * **Where an activity went** (`route_cell`, decided 2026-11-12, dev/REVIEW.md "spatial data as cells"): one row for each visit
   to a cell of the grid in `geo/cells.nim` (a run of consecutive samples in one cell, with its first and last time), so that

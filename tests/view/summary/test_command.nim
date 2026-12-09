@@ -94,7 +94,7 @@ suite "nch summary: what is shown":
     lines[0].endsWith(" 1/2")
     check lines[1] == "" # (each section after a blank line, the first too)
     checkpoint "line 2: " & lines[2]
-    check lines[2] == "ride 20.0km @ 1h00m,1h00m: 20.0km/h,20.0km/h"
+    check lines[2] == "ride 20.0km @ 1h00m,1h00m: 20.0kmh,20.0kmh"
     checkpoint "line 3: " & lines[3]
     check lines[3] == ""
     checkpoint "line 4: " & lines[4]

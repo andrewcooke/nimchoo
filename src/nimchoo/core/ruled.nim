@@ -22,7 +22,7 @@ import ./line
 const minLastWidth* = 30
   ## the last column is never narrower than this, however narrow the width
 
-const cellUnits = ["km/h", "km", "m", "%", "bpm", "W"]
+const cellUnits = ["kmh", "km", "m", "%", "bpm", "W"]
   ## the units that belong in a heading, not after a number in a cell (durations, "4h41m", and sizes, "12.3MB", carry
   ## their own: their units vary from row to row)
 

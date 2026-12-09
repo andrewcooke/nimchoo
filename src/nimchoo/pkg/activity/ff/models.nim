@@ -131,7 +131,7 @@ proc modelsOf(db: DbConn, rows: seq[ModelRow]): seq[Model] {.raises: [StoreError
       m.patterns.add TagPattern(p) # (checked when it was written)
     result.add m
 
-const order = " order by m.folded, m.id"
+const order* = " order by m.folded, m.id" ## the models' order (of `ff_model m`): by name
 
 proc loadModels*(db: DbConn): seq[Model] {.raises: [StoreError].} =
   ## All the models, by name.

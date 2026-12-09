@@ -101,8 +101,8 @@ suite "list table: the table":
     ).texts
     check lines ==
       @[
-        "start            │ sport   │ distance/km │ active │ place / name",
-        "─────────────────┼─────────┼─────────────┼────────┼─────────────",
+        "start            │ sport   │ distance/km │ active │ from",
+        "─────────────────┼─────────┼─────────────┼────────┼─────",
         "2018-03-04 09:12 │ cycling │       102.7 │  4h41m",
         "2018-08-27 12:00 │ cycling │         5.5 │ 22m00s",
       ] # (a table, `core/ruled.nim`; nothing in the last column: no line before it)
@@ -150,16 +150,15 @@ suite "list table: the table":
       row(aug27, "running", "", 2000.0, 120.0, "/y/bb.fit"),
     ]
     let plain = table(rows, zone, false, 120).texts
-    check plain[0] ==
-      "start            │ sport   │ distance/km │ active │ place / name"
+    check plain[0] == "start            │ sport   │ distance/km │ active │ from"
     check plain[2] == "2018-03-04 09:12 │ cycling │         1.0 │  1m00s"
     let verbose = table(rows, zone, true, 120).texts
     check verbose[0] ==
-      "start            │ sport        │ distance/km │ active │ place / name │ tags │ path"
+      "start            │ sport        │ distance/km │ active │ from │ tags │ path"
     check verbose[2] ==
-      "2018-03-04 09:12 │ cycling/road │         1.0 │  1m00s │              │      │ /x/a.fit"
+      "2018-03-04 09:12 │ cycling/road │         1.0 │  1m00s │      │      │ /x/a.fit"
     check verbose[3] ==
-      "2018-08-27 12:00 │ running      │         2.0 │  2m00s │              │      │ /y/bb.fit"
+      "2018-08-27 12:00 │ running      │         2.0 │  2m00s │      │      │ /y/bb.fit"
   test "verbose: where it started and what it is called, aligned by characters, not bytes; no GPS said where they would be":
     let rows = @[
       row(

@@ -66,11 +66,11 @@ proc dateTimeText*(startT: UnixTime, zone: Timezone): string =
   ## "2020-08-14 06:01", in the time zone.
   startT.toTime.inZone(zone).format("yyyy-MM-dd HH:mm")
 
-const activityHeadings* = @["start", "sport", "place / name"]
+const activityHeadings* = @["start", "sport", "from"]
   ## the headings of the columns `activityCells` gives (and "path" if verbose)
 
 proc activityCells*(a: ActivityInfo, zone: Timezone, verbose: bool): seq[string] =
-  ## The parts of an activity as the cells of a table (`activityHeadings`): start, sport, place / name; with the path last
+  ## The parts of an activity as the cells of a table (`activityHeadings`): start, sport, from (the place and the name); with the path last
   ## if verbose.
   result = @[
     dateTimeText(a.startT, zone),

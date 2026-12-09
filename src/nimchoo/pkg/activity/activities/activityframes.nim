@@ -5,7 +5,7 @@
 ## (`timeGaps`) are the ride's breaks of the kinds over time (`timeBreaks`: manual, carried, pause, as the import stored
 ## them in `ride_break`), where the plot breaks every line, whoever drew it, so that a pause is a gap; not at a blink
 ## (noise) nor at a GPS error (nothing is missing in time).  A frame is made for each reading of `Recorded` (`readings`), so a reading added there is
-## drawn here with no more code.  The speed is drawn in km/h and the distance in km (`shownAs`); the distance is the
+## drawn here with no more code.  The speed is drawn in kmh and the distance in km (`shownAs`); the distance is the
 ## device's, else the distance along the positions, and can be the x axis (`along`): the device's distance does not
 ## advance while the timer is off, so on that axis every break is a gap of no width.  The cadence of an activity on foot
 ## (a run, a walk) is drawn as steps a minute (`steps`, twice what the device records: the FIT standard counts one foot's
@@ -67,7 +67,7 @@ func shownAs*(ch: Recorded): tuple[unit: string, factor: float] =
   ## How a reading is drawn: the unit, and what its value (in the reading's own unit) is multiplied by to give it.
   case ch
   of rdSpeed:
-    ("km/h", 3.6)
+    ("kmh", 3.6)
   of rdDistance:
     ("km", 0.001)
   of rdHeartRate, rdCadence, rdTemperature, rdPower:

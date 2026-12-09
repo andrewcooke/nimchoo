@@ -4171,3 +4171,17 @@ after them, not a table: a table where nothing can be selected would rank after 
 open), and columns lined up by hand are refused (`ruled`).  The order of the sections, a list in the profile in the
 design (F 4, 14), was put aside by the author for the sections as a subject (TODO.md); until then the default order, and
 no scrolling.  Rebuild: no.
+
+Step 3d (2026-12-09): the statistics as values of the activities.  `activities`: `speed` (the distance over the active
+time, SQL) and `max-speed` (the best average over 10 s of the speed readings, so that one reading, a spike or GPS jitter,
+does not decide it; `max_speed_kmh`, an SQL function, worked out when asked: 1.8 s to sort all 1,122 rides by it).
+`ff`: `heart-rate` and `max-heart-rate` (over the pieces the zones count: readings above the ceiling ignored when there
+is an FTHR, a gap over 60 s counting for nothing) and `impulse` (the first selected model's, from the stored impulses).
+Two new quantities, km/h and bpm, plain numbers with the unit in the heading, as the gradient.  The ride's section of the
+summary gives the greatest speed.  The ride's shape (kind, furthest from the start) was left out: the author, "it is
+already implicit in the name".  Seen on the author's rides: `max-heart-rate` is 192 on many, exactly under the ceiling
+(125% of an FTHR of 154): readings from a faulty sensor that the ceiling does not catch.  Rebuild: no.
+Then, the author: a speed is written `kmh` everywhere (the heading `max-speed/kmh`, a total `74.2kmh`, the summary, the
+plot's axis), and the last column of the activities' table is headed `from` (the place, and the name), not `place / name`.
+And the plot's axis of time from the start, and its pointer, write a time as the program does (`12h34m56s`, as
+`exactInterval`), where they wrote `h:mm`.

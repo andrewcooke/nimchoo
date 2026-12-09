@@ -108,7 +108,13 @@
   }
 
   // seconds from the start as h:mm
-  const hm = (s) => Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0');
+  // a time from the start as the program writes one to the second (`ui/interval.exactInterval`): 1h05m00s, 4m30s, 0s
+  const two = (n) => String(n).padStart(2, '0');
+  const hms = (t) => {
+    const s = Math.max(0, Math.round(t));
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
+    return h > 0 ? h + 'h' + two(m) + 'm' + two(r) + 's' : m > 0 ? m + 'm' + two(r) + 's' : r + 's';
+  };
 
   // ticks on round times (a step of minutes or hours, at most 8 ticks) between two numbers of seconds
   function timeTicks(domain) {
@@ -231,7 +237,7 @@
         height,
         x: !overActivity ? { type: 'time', label: null, domain }
           : xFrame ? { type: 'linear', label: xFrame.name + ' (' + xFrame.unit + ')', domain }
-          : { type: 'linear', label: 'time from the start', domain, ticks: timeTicks(domain), tickFormat: hm },
+          : { type: 'linear', label: 'time from the start', domain, ticks: timeTicks(domain), tickFormat: hms },
         // (the y range is that of everything ticked, and stays as it zooms, so that a zoomed part reads against the whole;
         // except for a frame that grows along the ride, the distance, where zooming in shows small differences: the author)
         y: { grid: true, label: f.unit, nice: true, domain: f.along ? undefined : d3.extent(points.filter((d) => !Number.isNaN(d.value)), (d) => d.value) },
@@ -328,7 +334,7 @@
           lines.push(lineLabel(panel.frame, d) + ': ' + Number(d.value.toPrecision(4)) + ' ' + panel.frame.unit);
       }
       const where = !overActivity ? new Date(at).toISOString().slice(0, 10)
-                  : xFrame ? at.toFixed(2) + ' ' + xFrame.unit : hm(at);
+                  : xFrame ? at.toFixed(2) + ' ' + xFrame.unit : hms(at);
       panel.readout.textContent = where + (lines.length ? '\n' + lines.join('\n') : '');
       panel.readout.style.display = 'block';
       panel.readout.style.left = (clientX - panel.getBoundingClientRect().left + 12) + 'px';

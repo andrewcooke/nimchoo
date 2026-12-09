@@ -226,3 +226,11 @@ suite "model: the time in each zone":
     check near(z.average, (60.0 * 10 + 90 * 20 + 130 * 10 + 70 * 5) / 45)
     check z.highest == 130 # (of the readings of the pieces counted)
     check inZones(@[(UnixTime(0), 100)], h, 60).seconds.sum == 0
+  test "the average and highest heart rate: over the same pieces; none when none counts":
+    let rs = @[
+      (UnixTime(0), 100), (UnixTime(10), 150), (UnixTime(20), 120), (UnixTime(200), 190)
+    ]
+    let f = heartFigures(rs, 60)
+    check f.isSome and near(f.get.average, 125) and f.get.highest == 150
+      # (190 is after a gap: not counted)
+    check heartFigures(@[(UnixTime(0), 100)], 60).isNone

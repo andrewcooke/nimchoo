@@ -36,8 +36,8 @@ suite "activity: the frames of one activity":
     check activity.gaps.get()(s, 1) ==
       @[(1010'i64, 1020'i64), (1030'i64, 1040'i64), (1050'i64, 1060'i64)]
 
-  test "the speed is drawn in km/h and the distance in km; the others in their own units":
-    check shownAs(rdSpeed) == ("km/h", 3.6)
+  test "the speed is drawn in kmh and the distance in km; the others in their own units":
+    check shownAs(rdSpeed) == ("kmh", 3.6)
     check shownAs(rdDistance) == ("km", 0.001)
     check shownAs(rdHeartRate) == ("bpm", 1.0)
 

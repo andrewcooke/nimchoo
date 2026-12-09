@@ -46,6 +46,8 @@ suite "values: each quantity written and read one way":
     check heading(quGradient, "gradient") == "gradient/%"
     check heading(quDuration, "active") == "active"
     check heading(quCount, "efforts") == "efforts"
+    check heading(quSpeed, "speed") == "speed/kmh" and
+      heading(quHeartRate, "heart-rate") == "heart-rate/bpm"
   test "a cell is the number in the heading's unit; a total carries the unit":
     check cell(quDistance, 102650.0) == "102.7" and
       total(quDistance, 102650.0) == "102.7km"
@@ -57,6 +59,8 @@ suite "values: each quantity written and read one way":
     check cell(quGradient, 5.55) == "5.5" or cell(quGradient, 5.55) == "5.6"
     check total(quGradient, 5.0) == "5.0%"
     check cell(quCount, 12.0) == "12" and total(quCount, 1200.0) == "1,200"
+    check cell(quSpeed, 21.54) == "21.5" and total(quSpeed, 70.0) == "70.0kmh"
+    check cell(quHeartRate, 131.4) == "131" and total(quHeartRate, 192.0) == "192bpm"
   test "an end of a range has the quantity's unit, or none":
     check endParser(quDistance)("5km") == some(5000.0)
     check endParser(quHeight)("500m") == some(500.0)
@@ -64,6 +68,8 @@ suite "values: each quantity written and read one way":
     check endParser(quExactDuration)("1h50m50s") == some(6650.0)
     check endParser(quGradient)("5.5") == some(5.5)
     check endParser(quCount)("3") == some(3.0)
+    check endParser(quSpeed)("25") == some(25.0) and
+      endParser(quHeartRate)("140") == some(140.0)
     check endParser(quCount)("3km").isNone and endParser(quDistance)("3").isNone
   test "a bare number is given a unit after asking, where the quantity has one":
     check fill(quDistance).get.unit == "km" and fill(quHeight).get.unit == "m"
@@ -71,6 +77,7 @@ suite "values: each quantity written and read one way":
     check fill(quExactDuration).get.unit == "m"
       # (a climb's time: minutes, not hours nor seconds)
     check fill(quGradient).isNone and fill(quCount).isNone
+    check fill(quSpeed).isNone and fill(quHeartRate).isNone # (a number in kmh, bpm)
 
 suite "values: what a subject's command makes of them":
   let values = @[
@@ -128,3 +135,6 @@ suite "values: the real registry":
   test "the activities have their distance, active and elapsed time":
     check valuesOf(extensions.get(valuePoint), "activities").mapIt(it.name)[0 .. 2] ==
       @["distance", "active", "elapsed"]
+    let names = valuesOf(extensions.get(valuePoint), "activities").mapIt(it.name)
+    for name in ["speed", "max-speed", "heart-rate", "max-heart-rate", "impulse"]:
+      check name in names

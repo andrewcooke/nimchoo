@@ -21,7 +21,7 @@
 ## * **Describing an activity** (decided 2026-11-05): an activity is said the same way wherever it appears, like `__str__`, by
 ##   `describe.nim`: `2020-08-14 06:01  cycling  36.7km 1h41m  Providencia / Lo Barnechea and back` (start, sport, distance,
 ##   active time, then where it started and what it is called, joined by " / "); verbose adds the sub-sport and the path of
-##   the file.  In a table the parts are cells, headed `start`, `sport`, `distance`, `active`, `place / name`; not recorded
+##   the file.  In a table the parts are cells, headed `start`, `sport`, `distance`, `active`, `from` (the place and the name); not recorded
 ##   is `-`, and an activity with no positions says `no GPS`.
 ## * **Where an activity went** (`route_cell`, decided 2026-11-12, dev/REVIEW.md "spatial data as cells"): one row for each visit
 ##   to a cell of the grid in `geo/cells.nim` (a run of consecutive samples in one cell, with its first and last time), so that

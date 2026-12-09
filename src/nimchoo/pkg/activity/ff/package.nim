@@ -15,7 +15,8 @@
 ##   it offers the impulse of the selected activities, by the first selected model (`selectedimpulse.nim`): a frame of
 ##   `nch plot activities`, a bar a day, and the shade `nch calendar --shade impulse`; and a section of the summary of
 ##   an activity, `impulse` (`summarysection.nim`): the ride's impulse, and every model's curves after it; and another,
-##   `zones` (`zonesection.nim`): the time its heart rate spent in each of the user's zones, worked out when shown.  The built-in models are selected for every user from the start (a
+##   `zones` (`zonesection.nim`): the time its heart rate spent in each of the user's zones, worked out when shown.  Its values of the activities (`heartvalues.nim`): the average and the highest heart rate, and
+##   the impulse (the first selected model's).  The built-in models are selected for every user from the start (a
 ##   trigger on `user`, and the seed).
 ## * **The impulses**: an activity's is worked out from its heart rate with a model and the user's FTHR, one lump for each
 ##   stretch of riding (the importer's `readStretches`), at its centre (`calc` is the arithmetic, pure; `impulses` stores them in
@@ -33,15 +34,16 @@ import ../../../core/[extension, manifest]
 import ../../registry/upkeep/upkeep
 import
   ./[
-    calendarshades, command, kept, models, plotframes, selectedimpulse, subject,
-    summarysection, zonesection,
+    calendarshades, command, heartvalues, kept, models, plotframes, selectedimpulse,
+    subject, summarysection, zonesection,
   ]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[subject.contribution(), contribute(upkeepPoint, impulsesTask)] &
     plotframes.contributions() & calendarshades.contributions() &
     selectedimpulse.contributions() &
-    @[summarysection.contribution(), zonesection.contribution()]
+    @[summarysection.contribution(), zonesection.contribution()] &
+    heartvalues.contributions()
 
 const package* = Package(
   depends: @[

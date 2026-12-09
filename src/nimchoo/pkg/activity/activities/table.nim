@@ -3,7 +3,7 @@
 ## (describe.nim); its figures are those of the values listed (`subject/values`: those shown unless told otherwise, the
 ## distance and the active time, and those the command line used), each written as its quantity says.
 ##
-##     start            │ sport   │ distance/km │ active │ place / name
+##     start            │ sport   │ distance/km │ active │ from
 ##     2018-03-04 09:12 │ cycling │       102.7 │  4h41m │ Providencia / Lo Barnechea and back
 ##     2018-07-26 17:40 │ cycling │         5.5 │ 22m05s │ Providencia
 ##     done: 2 of 1,310 activities, 108.2km, 5h03m
@@ -71,7 +71,7 @@ proc table*(
     rows: seq[ListRow], columns: seq[Value], zone: Timezone, verbose: bool, room: Room
 ): seq[Line] =
   ## The header and a line for each row, as a table (`core/ruled.nim`, the last column wrapped to the room; the figures to
-  ## the right): the start, the sport, the figure of each value of `columns` (the rows' `figures`), and "place / name" of
+  ## the right): the start, the sport, the figure of each value of `columns` (the rows' `figures`), and "from" (the place and the name) of
   ## each activity (describe.nim), and if `verbose` the sub-sport after the sport, the tags (each in `tag`), and the path
   ## of the file last.  No lines at all if there are no rows.
   ##

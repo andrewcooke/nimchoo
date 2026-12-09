@@ -30,9 +30,9 @@ plan's (step 1 is done).
    (`db/functions`), measured, and stored after an import (`ride_ascent`).)  (`climb-time`, a value of one climb, done 2026-12-07: `--climb-time CLIMB RANGE`, `--sort climb-time:CLIMB`;
    `climb-rank` waits until it is used.)  (The point that brings stored work up to date, `upkeep/tasks`, done 2026-12-08:
    dev/values.md section 3.)  (3c done 2026-12-08: the sections `impulse` and `zones`, `ff`'s;
-   the order of the sections stays the default, see "the sections as a subject" below.)  What is left: 3d the statistics (B), as values,
-   with the shape of an activity (`names/shape.nim` computes the kind, the furthest distance, the turning point and the
-   retrace shares from the points: values, on demand first; first check what the naming needs); 3e best times over fixed
+   the order of the sections stays the default, see "the sections as a subject" below.)  (3d done 2026-12-09: speed, max-speed,
+   heart-rate, max-heart-rate and impulse as values; the shape left out, the author: the name says it.)  What is left
+   (later, the author): 3e best times over fixed
    distances (C), cached values of one item (the distance), with their ranks (E), reusing `segments/ranks` if the shapes allow.
 4. **Segments** (dev/summary.md, part D; dev/segments.md, step 4).  4a the segment frames (`efforts`, `gates`) move from
    `climbs` to `segments`, asking `segments/kinds` (small, can come earlier); 4b **long climbs found whole**, a kind of
@@ -44,6 +44,17 @@ plan's (step 1 is done).
    detected segments (Strava's sense) designed only.
 
 ## Independent, any time
+
+* **The ceiling of the heart rate** (2026-12-09).  It was 125% of the FTHR (192 bpm), and the author's maximum is about
+  210, so it dropped real readings: without it, 2017-12-08 (198 bpm), 2019-01-09 (201), 2021-03-01 (196), 2021-07-20 (198)
+  and 2022-10-06 (200) are efforts.  2021-08-13 (212, 354 readings above 192) is to look at; 2022-05-17 (245, 11,179
+  readings above 192, an impulse of 1,275 against at most 597 for any other ride) is surely the strap.  Turned off for a
+  look on 2026-12-09.  Options: (a) a maximum heart rate in the profile, beside the FTHR
+  (`nch users --edit NAME --max-hr 210`), as the ceiling (recommended; against F 15 of dev/summary.md, which made it a
+  constant); (b) a higher fixed share of the FTHR; (c) faults found by their shape (a jump, hours pinned high), later.
+  A FIT heart rate is a byte (255: none), so no reading is above 254.
+* **2016-10-04**: a greatest speed of 5.2 kmh on a ride of 40.3 km in 1h52m, and no name (no positions?): its speed
+  readings look broken.  To look at.
 
 * **Compact output for `nch activities` and `nch climbs`, as `nch summary` has** (the author, 2026-12-07): a form that
   fits a narrow window, as a summary's sections offer one (`<tc ...>`: no headings, a space between columns).

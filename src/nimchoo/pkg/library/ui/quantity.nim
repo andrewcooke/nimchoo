@@ -1,4 +1,5 @@
-## What kind of figure a value is (`subject/values`): a distance, a time, a height, a gradient or a count.  The kind says
+## What kind of figure a value is (`subject/values`): a distance, a time, a height, a gradient, a speed, a heart rate or a
+## count.  The kind says
 ## everything about how the figure is written and read, once for every value of it: the unit in a table's heading, a cell,
 ## a total, an end of a range typed on the command line (`ranges.nim`), and the unit a bare number is given (after
 ## asking).  Pure.
@@ -17,7 +18,9 @@ type Quantity* = enum
     ## that differ by seconds must not look the same (`interval.exactInterval`)
   quHeight ## metres, written in m
   quGradient ## per cent
-  quCount ## a number of things
+  quSpeed ## kmh
+  quHeartRate ## beats a minute
+  quCount ## a number of things (or of what has no unit: an impulse)
 
 func heading*(q: Quantity, name: string): string =
   ## The heading of a table's column of the figure: the unit after a slash when every cell is a bare number
@@ -29,6 +32,10 @@ func heading*(q: Quantity, name: string): string =
     name & "/m"
   of quGradient:
     name & "/%"
+  of quSpeed:
+    name & "/kmh"
+  of quHeartRate:
+    name & "/bpm"
   of quDuration, quExactDuration, quCount:
     name
 
@@ -41,9 +48,9 @@ func cell*(q: Quantity, x: float): string =
     interval(x)
   of quExactDuration:
     exactInterval(x)
-  of quHeight, quCount:
+  of quHeight, quHeartRate, quCount:
     count(int64(round(x)))
-  of quGradient:
+  of quGradient, quSpeed:
     formatFloat(x, ffDecimal, 1)
 
 func total*(q: Quantity, x: float): string =
@@ -59,6 +66,10 @@ func total*(q: Quantity, x: float): string =
     count(int64(round(x))) & "m"
   of quGradient:
     formatFloat(x, ffDecimal, 1) & "%"
+  of quSpeed:
+    formatFloat(x, ffDecimal, 1) & "kmh"
+  of quHeartRate:
+    count(int64(round(x))) & "bpm"
   of quCount:
     count(int64(round(x)))
 
@@ -67,7 +78,7 @@ func endParser*(q: Quantity): EndParser =
   case q
   of quDistance, quHeight: metresEnd
   of quDuration, quExactDuration: secondsEnd
-  of quGradient, quCount: numberEnd
+  of quGradient, quSpeed, quHeartRate, quCount: numberEnd
 
 func distanceFill(v, unit: string): Option[string] =
   fillUnits(v, unit, distanceUnitsBelow)
@@ -91,7 +102,7 @@ func fill*(q: Quantity): Option[Fill] =
     some(Fill(unit: "h", add: timeFill))
   of quExactDuration:
     some(Fill(unit: "m", add: timeFill)) # (a time to the second is short: a climb's)
-  of quGradient, quCount:
+  of quGradient, quSpeed, quHeartRate, quCount:
     none(Fill)
 
 func forms*(q: Quantity): string =
@@ -107,6 +118,10 @@ func forms*(q: Quantity): string =
     "1000m.. (1000 or more), 200m..500m, ..100m (up to 100), 1km~100m"
   of quGradient:
     "5.. (5% or more), 3..8, ..2 (up to 2%), 6~1"
+  of quSpeed:
+    "25.. (25kmh or more), 20..30, ..15 (up to 15kmh), 25~2"
+  of quHeartRate:
+    "140.. (140bpm or more), 120..150, ..130 (up to 130bpm), 140~5"
   of quCount:
     "3.. (3 or more), 2..5, ..1 (up to 1), 10~2"
 
@@ -116,4 +131,6 @@ func units*(q: Quantity): string =
   of quDistance, quHeight: "units km and m"
   of quDuration, quExactDuration: "units d h m s, as printed"
   of quGradient: "in per cent, no unit"
+  of quSpeed: "in kmh, no unit"
+  of quHeartRate: "in bpm, no unit"
   of quCount: "a number, no unit"

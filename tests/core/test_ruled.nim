@@ -41,7 +41,7 @@ suite "ruled tables":
 
 suite "ruled tables: units in the headings":
   test "a number with its unit is refused in a column of numbers; durations and sizes carry theirs":
-    for cell in ["5.5km", "+89m", "7.4%", "21.8km/h", "154bpm", "-3m"]:
+    for cell in ["5.5km", "+89m", "7.4%", "21.8kmh", "154bpm", "-3m"]:
       check unitInCell(cell)
     for cell in [
       "5.5", "+89", "4h41m", "22m00s", "90s", "12.3MB", "1 of 3", "-", "km", "Ride 5km"

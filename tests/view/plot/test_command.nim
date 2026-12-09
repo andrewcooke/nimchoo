@@ -131,9 +131,9 @@ suite "nch plot":
       @["time,series,value"] # (this ride's device records no altitude)
     check run(w.db, "activity", "--file", "--frames", "speed") == exitOk
     let speed = rows(w.cache / "plot-activity-speed.csv")
-    check speed.len > 2000 and speed[1].split(',')[^1].parseFloat < 80 # (km/h)
+    check speed.len > 2000 and speed[1].split(',')[^1].parseFloat < 80 # (kmh)
     check "\"name\":\"distance\",\"summary\"" in page and "\"along\":true" in page
-    # the speed in km/h, the distance in km: the device's, else along the positions
+    # the speed in kmh, the distance in km: the device's, else along the positions
     check run(w.db, "activity", "--file", "--frames", "distance") == exitOk
     let device =
       rows(w.cache / "plot-activity-distance.csv")[^1].split(',')[^1].parseFloat

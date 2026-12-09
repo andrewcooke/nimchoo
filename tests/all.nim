@@ -6,8 +6,9 @@ import ./support/env # (first: the tests use a cache and a log of their own)
 import ./[test_completion, test_head, test_introspect, test_settings, test_structure]
 import
   ./activity/activities/[
-    test_activityframes, test_cadence, test_calendarframe, test_command, test_criteria,
-    test_delete, test_landmarkrides, test_mapfeatures, test_mapframes, test_table,
+    test_activityframes, test_activityvalues, test_cadence, test_calendarframe,
+    test_command, test_criteria, test_delete, test_landmarkrides, test_mapfeatures,
+    test_mapframes, test_table,
   ]
 import ./activity/activities/test_completion as sportCompletion
 import

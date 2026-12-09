@@ -37,7 +37,7 @@ const
     ## carried on, if the speed it implies is one a bicycle can do.  The limit
     ## is short so that a vehicle cannot hide in it: the longest jump it can
     ## join is `quickS` times `ridingMps`.
-  ridingMps* = 15.0 ## 54 km/h: a fast descent, not a car.
+  ridingMps* = 15.0 ## 54 kmh: a fast descent, not a car.
 
 type
   BreakKind* = enum ## What a break of a ride was.

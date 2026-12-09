@@ -724,7 +724,7 @@ suite "list: what is shown":
     let r = shown(db, "--all")
     check r.saved.isNone
     check r.lines.texts[0] ==
-      "start            │ sport   │ distance/km │ active │ place / name"
+      "start            │ sport   │ distance/km │ active │ from"
     check r.lines.texts[2] == "2018-07-01 12:00 │ cycling │        12.3 │  1h01m"
     check r.lines.texts[3] == "2018-08-27 12:00 │ running │        12.3 │  1h01m"
     check r.lines.texts[^1] ==
@@ -735,7 +735,7 @@ suite "list: what is shown":
     check "elapsed" notin shown(db, "--all").lines.texts[0]
     let sorted = shown(db, "--all", "--sort", "elapsed").lines.texts
     check sorted[0] ==
-      "start            │ sport   │ distance/km │ active │ elapsed │ place / name"
+      "start            │ sport   │ distance/km │ active │ elapsed │ from"
     check sorted[2] ==
       "2018-07-01 12:00 │ cycling │        12.3 │  1h01m │   1h01m"
     check sorted[^1] ==
@@ -871,10 +871,10 @@ suite "list: what is shown":
     check chosen(db) == @["lisbon1", "paris"] # (those with no bike: last)
 
   test "--sort: a key that is none is a usage error":
-    for args in [@["--sort", "speed"], @["--sort", "tag"], @["--sort"]]:
+    for args in [@["--sort", "colour"], @["--sort", "tag"], @["--sort"]]:
       check parseArgs(args, utc(), values = values).problem.len > 0
-    check "'speed' is not a key to sort by" in
-      parseArgs(@["--sort", "speed"], utc(), values = values).problem
+    check "'colour' is not a key to sort by" in
+      parseArgs(@["--sort", "colour"], utc(), values = values).problem
 
   test "an empty selection, and a list with nothing in it":
     let db = world("shownempty")
@@ -904,7 +904,7 @@ suite "list: what is shown":
     )
     st.close()
     let rows = shown(db, "-v", "--all").lines.texts
-    check rows[0].contains("place") and rows[0].contains("name")
+    check rows[0].contains("│ from")
     check rows[2].contains("Lisbon") and rows[2].contains("Sintra and back")
     check not rows[3].contains("Lisbon") and not rows[3].contains("Sintra")
       # paris: nothing stored
@@ -921,7 +921,7 @@ suite "list: what is shown":
     )
     st.close()
     let rows = shown(db, "-v", "--all").lines.texts
-    check rows[0].contains("place / name") and rows[0].endsWith("path")
+    check rows[0].contains("│ from") and rows[0].endsWith("path")
     check rows[2].contains("cycling/road") and not rows[2].contains("no GPS")
       # lisbon1: a start, though no place is stored
     check rows[3].contains("running/trail") and rows[3].contains("no GPS")
@@ -1048,7 +1048,7 @@ suite "list: --names":
       st.close()
     let p = parseArgs(@["-v", "--all"], utc(), values = values)
     let rows = listActivities(st, p.params, utc(), 120).lines.texts
-    check rows[0].contains("place / name") and rows[0].endsWith("path")
+    check rows[0].contains("│ from") and rows[0].endsWith("path")
     check rows[2].contains("Lisboa") and rows[2].contains("São Pedro and back")
       # lisbon1
     check rows[3].contains("Almada") and rows[3].contains("São Pedro and back")
