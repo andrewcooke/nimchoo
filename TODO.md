@@ -45,9 +45,8 @@ plan's (step 1 is done).
 
 ## Independent, any time
 
-* **2016-10-04**: a greatest speed of 5.2 kmh on a ride of 40.3 km in 1h52m, and no name (no positions?): its speed
-  readings look broken.  To look at.
-
+* **Store `max-speed`** if it is wanted often: sorting every ride by it takes 4.5 s (the median of every reading, for
+  the spikes), more than `ascent` took when it was stored (3.9 s).  dev/values.md, "stored, or worked out when asked".
 * **Compact output for `nch activities` and `nch climbs`, as `nch summary` has** (the author, 2026-12-07): a form that
   fits a narrow window, as a summary's sections offer one (`<tc ...>`: no headings, a space between columns).
 * **`--select` with nothing found empties the selection** (2026-12-06): (a) refuse, keep the selection, say so and exit 1

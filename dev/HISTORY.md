@@ -4196,3 +4196,11 @@ minutes at the start, which a dry strap can give) is kept: the author judged it 
 readings count, so no maximum heart rate in the profile was needed.  Working out every impulse: 3.2 s with the filter,
 0.65 s with none.  A FIT heart rate is a byte (255: none), so no reading is above 254.  Rebuild: the impulses are worked
 out again by themselves (`delete from impulse`, or a rebuild).
+
+The greatest speed, again (2026-12-09).  A ride of 2016 with no GPS had 5.2 kmh: its device wrote a reading every 8 to
+12 s, and a window with a gap over 5 s was not counted.  The gap allowed is now 30 s (a pause with the timer stopped
+leaves longer), which changed 161 rides, nearly all of 2016 to 2018, by 10 to 15 kmh (2016-10-04: 38.3).  Readings that
+hold for 8 s let a single spike through (2017-01-31: one reading of 100.3 kmh made 74.0), so a reading more than 40 kmh
+above the median of the 31 s around it is dropped (71 readings of 6.3 million are that far either way; below is a stop,
+which is real).  The median of the readings near each is `readings/medians`, which the heart rate's spikes use too.
+Sorting every ride by `max-speed`: 4.5 s (1.8 s before); storing it is in TODO.  Rebuild: no.

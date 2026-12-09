@@ -141,7 +141,8 @@ other views (`climbs`, `map`, `calendar`) take the selection.
 * **A section of the summary** (`summarysection.nim`): the ride (its times, speed and tags), offered to `summary/sections`;
   the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
 * **Its values** (`activityvalues.nim`): the distance, the active time, the elapsed time, the average speed while
-  active and the greatest speed (the best average over 10 s of the speed readings, the SQL function `max_speed_kmh`), offered to
+  active and the greatest speed (the best average over 10 s of the speed readings without their spikes, the SQL function
+  `max_speed_kmh`), offered to
   `subject/values`; with those of other packages they make the range options (`--distance 40km..`), the keys of `--sort`,
   the columns of the table (those shown unless told otherwise, and those the command line used) and its totals.
 * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).""",
@@ -519,7 +520,9 @@ holds the program's only module-level mutable state, apart from the stop flag of
 
 The vocabulary that a format's reader, the importer and the packages that store and show readings share, so that none
 of them speaks in one format's terms (FIT's field names are `fit`'s alone).  Each reading says its name, its title
-and its unit; a reader gives values in that unit.  How a reading is stored is not here.""",
+and its unit; a reader gives values in that unit.  How a reading is stored is not here.  `medians.nim`: the median of
+the readings near each, by which a spike of a sensor is told apart (the heart rate's faults, `ff`; the greatest speed,
+`activities`).""",
       path: "src/nimchoo/pkg/library/readings/",
       kind: pgkLibrary,
     ),

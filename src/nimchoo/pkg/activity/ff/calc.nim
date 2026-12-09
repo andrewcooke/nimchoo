@@ -12,8 +12,9 @@
 ## (a zone-6 effort for 10 seconds is 1).  The original works on a 10-second grid for the sake of
 ## pandas; this integrates exactly, so an irregular recording interval has no effect.
 
-import std/[algorithm, deques, math, options]
+import std/[deques, math, options]
 import ../../../core/ids
+import ../../library/readings/medians
 import ../../library/time/time
 import ../../spine/user/zones
 import ../tags/tag
@@ -215,23 +216,14 @@ func cleaned*(readings: openArray[(UnixTime, int)]): Cleaned =
       inc result.flat
     else:
       rest.add r
-  var lo, hi = 0
+  var times: seq[int64]
+  var values: seq[float]
   for r in rest:
-    let t = int64(r[0])
-    while int64(rest[lo][0]) < t - spikeWindowS:
-      inc lo
-    while hi < rest.len and int64(rest[hi][0]) <= t + spikeWindowS:
-      inc hi
-    var near = newSeq[int](hi - lo)
-    for k in lo ..< hi:
-      near[k - lo] = rest[k][1]
-    near.sort()
-    let median =
-      if near.len mod 2 == 1:
-        float(near[near.len div 2])
-      else:
-        0.5 * float(near[near.len div 2 - 1] + near[near.len div 2])
-    if abs(float(r[1]) - median) > spikeBpm:
+    times.add int64(r[0])
+    values.add float(r[1])
+  let near = medians(times, values, spikeWindowS)
+  for k, r in rest:
+    if abs(values[k] - near[k]) > spikeBpm:
       inc result.spikes
     else:
       result.kept.add r

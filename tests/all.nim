@@ -69,6 +69,7 @@ import ./library/hashing/test_hashing
 import ./library/lookup/test_lookup
 import ./library/near/test_near
 import ./library/profiling/test_profiling
+import ./library/readings/test_medians
 import ./library/readings/test_readings as readingsTest
 import ./library/ride/[test_clean, test_finish, test_stretch]
 import ./library/templating/test_templating

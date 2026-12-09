@@ -1,6 +1,6 @@
 ## The impulse of a ride as a section of the summary (ff/summarysection.nim).
 
-import std/[options, sequtils, strutils, unittest]
+import std/[sequtils, strutils, unittest]
 import nimchoo/core/[extension, globals, line]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
