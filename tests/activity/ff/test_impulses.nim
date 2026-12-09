@@ -2,6 +2,7 @@ import std/[options, os, sequtils, strutils, unittest]
 import nimchoo/core/[errors, globals, line]
 import nimchoo/pkg/library/bytes/bytes
 import nimchoo/pkg/library/editable/editable
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/format/fit/load
@@ -13,7 +14,7 @@ import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/activity/ff/[calc, command, impulses, models, params]
 import nimchoo/pkg/activity/tags/tag
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
-import ../../support/[choochoo, rooms, shims, testglobals]
+import ../../support/[arrays, choochoo, rooms, shims, testglobals]
 
 const
   profilePath = sdkProfile
@@ -223,20 +224,32 @@ suite "model: impulses, worked out when wanted":
     check s.q("select count(*) from impulse", int) == 1
     s.db.execute("delete from activity")
     check s.q("select count(*) from impulse", int) == 0
-  test "readings above the ceiling are said once an activity, whatever the models":
+  test "the faults of the sensor in the heart rate are said once an activity, whatever the models":
     let s = open(fresh("faults"))
     defer:
       s.close()
-    s.setFthr(100) # (the ride's heart rate goes well above 125)
+    s.setFthr(154)
     discard s.importRide()
+    let (id, start) =
+      s.db.queryOne(tuple[id, start: int64], "select id, start_epoch from activity").get
+    s.db.execute("delete from series where reading = 'heart_rate'")
+    var noise: seq[(UnixTime, int)]
+    for k in 0 .. 2000:
+      noise.add (UnixTime(start + k), 242 + k mod 4) # (a strap's digital noise)
+    s.db.putHeart(id, noise)
     var m = defaultModel()
     m.name = "other"
     m.builtIn = false
     m.id = insertModel(s.db, m)
     let said = ensureImpulses(s, @[s.defaultM, m])
     check said.len == 1
-    check "heart-rate readings above 125 bpm ignored" in said[0].text
+    check "2,001 heart-rate readings that do not change ignored: a fault of the sensor?" in
+      said[0].text
     check ensureImpulses(s, @[s.defaultM, m]).len == 0 # (said when worked out)
+    check faultsLine(0, 3).text == "3 heart-rate spikes ignored: a fault of the sensor?"
+    check faultsLine(0, 1).text == "1 heart-rate spike ignored: a fault of the sensor?"
+    check faultsLine(1200, 3).text ==
+      "1,200 heart-rate readings that do not change and 3 spikes ignored: a fault of the sensor?"
   test "an edit that changes the impulse deletes the model's impulses; one that does not keeps them":
     let s = open(fresh("edit"))
     defer:

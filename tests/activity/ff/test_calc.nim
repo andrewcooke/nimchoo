@@ -187,20 +187,56 @@ suite "model: variables":
     x.gamma = 3
     check not sameImpulse(defaultModel(), x)
 
-suite "model: the ceiling":
-  test "readings above the ceiling (125% of the FTHR) are dropped, and counted":
-    let (kept, dropped) =
-      withinCeiling(rs([(0, 120), (1, 125), (2, 126), (3, 243)]), 100)
-    check kept == rs([(0, 120), (1, 125)]) and dropped == 2
-  test "a ride all above it counts for nothing; a spike between good readings is bridged":
-    let fault = withinCeiling(steady(0, 600, 243), 154)
-    check fault.kept.len == 0 and
-      stretchImpulse(fault.kept, @[(0'i64, 600'i64)], heart(154), m) == @[
-        (300'i64, 0.0)
-      ]
-    let spike = withinCeiling(rs([(0, 121), (10, 200), (20, 121)]), 100)
-    check near(whole(spike.kept, 100).value, 2.0)
-      # (the 20 s from 0 to 20 at the top zone)
+proc everySecond(t0, t1: int, bpm: proc(t: int): int): seq[(UnixTime, int)] =
+  ## a reading a second from t0 to t1
+  for t in t0 .. t1:
+    result.add (UnixTime(t), bpm(t))
+
+suite "model: the faults of the sensor":
+  test "a heart rate that does not change for half an hour is not a heart, all of it; one that moves is":
+    let noise = everySecond(
+      0,
+      3 * 3600,
+      proc(t: int): int =
+        242 + t mod 4,
+    ) # (a strap's digital noise: 242 to 245)
+    let c = cleaned(noise)
+    check c.kept.len == 0 and c.flat == noise.len and c.spikes == 0
+    let steadyRide = everySecond(
+      0,
+      3600,
+      proc(t: int): int =
+        140 + (t div 60) mod 10,
+    ) # (a steady effort, within 9 bpm)
+    check cleaned(steadyRide).kept.len == steadyRide.len
+    check flatRangeBpm == 5.0 and flatWindowS == 1800
+  test "a flat stretch shorter than nine tenths of the window, or one with gaps, is kept":
+    let short = everySecond(
+      0,
+      1500,
+      proc(t: int): int =
+        120,
+    )
+    check cleaned(short).flat == 0
+    check cleaned(steady(0, 3600, 120)).flat == 0
+      # (a reading every 10 s: not covered enough to judge)
+  test "a reading far from the median of those near it is a spike; a real rise is not":
+    var rs = everySecond(
+      0,
+      120,
+      proc(t: int): int =
+        130 + t mod 7,
+    )
+    rs[60][1] = 200
+    let c = cleaned(rs)
+    check c.spikes == 1 and c.flat == 0 and c.kept.len == rs.len - 1
+    let rise = everySecond(
+      0,
+      120,
+      proc(t: int): int =
+        if t < 60: 120 else: 145,
+    ) # (a jump of 25, held: the median follows it)
+    check cleaned(rise).spikes == 0
 
 suite "model: the time in each zone":
   test "a reading's band is a whole number: up to an edge is the zone below it, above the last is 6":

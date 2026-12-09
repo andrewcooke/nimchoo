@@ -1,6 +1,6 @@
 ## The heart rate and the impulse of a ride, as values of the subject `activities` (`subject/values`).  The average heart
-## rate and the highest are worked out from the readings as the zones are (`calc.heartFigures`: readings above the
-## ceiling ignored when the user has an FTHR, a gap longer than the default model's counting for nothing), by the SQL
+## rate and the highest are worked out from the readings as the zones are (`calc.heartFigures`: the faults of the sensor
+## ignored, `calc.cleaned`, and a gap longer than the default model's counting for nothing), by the SQL
 ## functions `heart_rate_bpm(activity_id)` and `max_heart_rate_bpm(activity_id)` (`db/functions`: remembered while the
 ## connection is open, not stored).  The impulse is the first selected model's (as the plot's frame and the calendar's
 ## shade), from the impulses stored, which the task `impulses` works out first (`needs`); none if no model is selected or
@@ -9,7 +9,6 @@
 import std/options
 import ../../../core/[errors, extension, ids, markup]
 import ../../resource/db/[functions, sqltext, statement]
-import ../../spine/user/profile
 import ../../registry/subject/values
 import ./[calc, impulses, models]
 
@@ -18,15 +17,7 @@ import ./[calc, impulses, models]
 proc figures(
     db: DbConn, id: int64
 ): Option[tuple[average: float, highest: int]] {.raises: [StoreError].} =
-  let user = db.scalar(
-    int64,
-    "select f.user_id from activity a join file f on f.id = a.file_id where a.id = :id",
-    id = id,
-  )
-  let fthr = fthrOf(db, UserId(user))
-  let all = readings(db, ActivityId(id))
-  let kept = (if fthr.isSome: withinCeiling(all, fthr.get).kept else: all)
-  heartFigures(kept, defaultModel().maxGapS)
+  heartFigures(cleaned(readings(db, ActivityId(id))).kept, defaultModel().maxGapS)
 
 proc averageFigure(
     db: DbConn, id: int64

@@ -45,14 +45,6 @@ plan's (step 1 is done).
 
 ## Independent, any time
 
-* **The ceiling of the heart rate** (2026-12-09).  It was 125% of the FTHR (192 bpm), and the author's maximum is about
-  210, so it dropped real readings: without it, 2017-12-08 (198 bpm), 2019-01-09 (201), 2021-03-01 (196), 2021-07-20 (198)
-  and 2022-10-06 (200) are efforts.  2021-08-13 (212, 354 readings above 192) is to look at; 2022-05-17 (245, 11,179
-  readings above 192, an impulse of 1,275 against at most 597 for any other ride) is surely the strap.  Turned off for a
-  look on 2026-12-09.  Options: (a) a maximum heart rate in the profile, beside the FTHR
-  (`nch users --edit NAME --max-hr 210`), as the ceiling (recommended; against F 15 of dev/summary.md, which made it a
-  constant); (b) a higher fixed share of the FTHR; (c) faults found by their shape (a jump, hours pinned high), later.
-  A FIT heart rate is a byte (255: none), so no reading is above 254.
 * **2016-10-04**: a greatest speed of 5.2 kmh on a ride of 40.3 km in 1h52m, and no name (no positions?): its speed
   readings look broken.  To look at.
 

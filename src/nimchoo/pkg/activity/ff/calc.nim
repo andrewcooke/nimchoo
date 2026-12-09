@@ -12,7 +12,7 @@
 ## (a zone-6 effort for 10 seconds is 1).  The original works on a 10-second grid for the sake of
 ## pandas; this integrates exactly, so an irregular recording interval has no effect.
 
-import std/[math, options]
+import std/[algorithm, deques, math, options]
 import ../../../core/ids
 import ../../library/time/time
 import ../../spine/user/zones
@@ -22,9 +22,16 @@ import ../tags/tag
 
 const unitSeconds* = 10.0 ## the impulse is "per 10 seconds"
 
-const ceilingPct* = 125.0
-  ## readings above this percentage of the threshold heart rate are a fault of the sensor (a strap that read 243 bpm for
-  ## three hours), and are ignored: a gap in the heart rate.  A correction of faulty data, so not a setting.
+const
+  flatWindowS* = 1800
+  flatRangeBpm* = 5.0
+    ## readings that stay within this for `flatWindowS` are not a heart (a strap that read 242 to 245 bpm for three hours):
+    ## of the author's 1,006 rides with a heart rate, that one ranges 2 bpm over 30 minutes, and the steadiest real one 9
+    ## (measured 2026-12-09)
+  spikeWindowS* = 15
+    ## a reading is compared with the median of those this near it, either side
+  spikeBpm* = 30.0
+    ## further than this from that median is a spike (112 readings of the author's 6.16 million, 2026-12-09)
 
 type
   Model* = object
@@ -159,16 +166,73 @@ func powIntegral*(u0, u1, dt, g: float): float =
     return length * pow((a + b) / 2, g)
   length * (pow(b, g + 1) - pow(a, g + 1)) / ((g + 1) * (b - a))
 
-func withinCeiling*(
-    readings: openArray[(UnixTime, int)], fthr: int
-): tuple[kept: seq[(UnixTime, int)], dropped: int] =
-  ## The readings at or below the ceiling (`ceilingPct` of the threshold heart rate), and how many were above it:
-  ## those are a fault of the sensor, and leave a gap in the heart rate (which counts for nothing if it is longer than
-  ## a model's `maxGapS`, as any gap).
-  let top = ceilingPct * float(fthr) / 100
-  for r in readings:
-    if float(r[1]) > top:
-      inc result.dropped
+type Cleaned* = object
+  ## the heart rate that counts, and what was ignored as a fault of the sensor
+  kept*: seq[(UnixTime, int)]
+  flat*: int ## readings that did not change (`flatRangeBpm`)
+  spikes*: int ## readings far from those around them (`spikeBpm`)
+
+func flatReadings(readings: openArray[(UnixTime, int)]): seq[bool] =
+  ## Which readings lie in a window of `flatWindowS` that is covered (at least one reading every two seconds, over nine
+  ## tenths of it) and stays within `flatRangeBpm`.
+  result = newSeq[bool](readings.len)
+  var hi = 0 # the window is readings[lo ..< hi]
+  var maxes, mins: Deque[int]
+    # (indices whose values fall, and rise: the window's highest and lowest at the front)
+  var marked = 0 # readings before this are marked already
+  for lo in 0 ..< readings.len:
+    while hi < readings.len and
+        int64(readings[hi][0]) - int64(readings[lo][0]) < flatWindowS:
+      while maxes.len > 0 and readings[maxes.peekLast][1] <= readings[hi][1]:
+        maxes.popLast
+      maxes.addLast hi
+      while mins.len > 0 and readings[mins.peekLast][1] >= readings[hi][1]:
+        mins.popLast
+      mins.addLast hi
+      inc hi
+    while maxes.peekFirst < lo:
+      maxes.popFirst
+    while mins.peekFirst < lo:
+      mins.popFirst
+    let covered =
+      hi - lo >= flatWindowS div 2 and
+      float(int64(readings[hi - 1][0]) - int64(readings[lo][0])) >=
+      0.9 * float(flatWindowS)
+    if covered and
+        float(readings[maxes.peekFirst][1] - readings[mins.peekFirst][1]) <= flatRangeBpm:
+      for k in max(lo, marked) ..< hi:
+        result[k] = true
+      marked = hi
+
+func cleaned*(readings: openArray[(UnixTime, int)]): Cleaned =
+  ## The heart rate without the faults of the sensor, which leave gaps (that count for nothing if longer than a model's
+  ## `maxGapS`, as any gap): a stretch that does not change, then a reading far from the median of those near it (of
+  ## the readings left).  The heart rate stored is never changed.
+  let flat = flatReadings(readings)
+  var rest: seq[(UnixTime, int)]
+  for k, r in readings:
+    if flat[k]:
+      inc result.flat
+    else:
+      rest.add r
+  var lo, hi = 0
+  for r in rest:
+    let t = int64(r[0])
+    while int64(rest[lo][0]) < t - spikeWindowS:
+      inc lo
+    while hi < rest.len and int64(rest[hi][0]) <= t + spikeWindowS:
+      inc hi
+    var near = newSeq[int](hi - lo)
+    for k in lo ..< hi:
+      near[k - lo] = rest[k][1]
+    near.sort()
+    let median =
+      if near.len mod 2 == 1:
+        float(near[near.len div 2])
+      else:
+        0.5 * float(near[near.len div 2 - 1] + near[near.len div 2])
+    if abs(float(r[1]) - median) > spikeBpm:
+      inc result.spikes
     else:
       result.kept.add r
 

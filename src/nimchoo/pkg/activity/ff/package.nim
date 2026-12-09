@@ -25,7 +25,8 @@
 ##   deleted when the FTHR or the zones they were worked out with change (a trigger of `user_profile`) or an edit changes
 ##   what the model makes of the heart rate, so they are worked out again.  The patterns choose which impulses count
 ##   (`impulses.userLumps`), so changing them changes no impulse.
-##   Readings above 125% of the FTHR are a fault of the sensor and are ignored (`calc.ceilingPct`: a correction of faulty
+##   The faults of the sensor are ignored (`calc.cleaned`: a stretch of half an hour that does not change, a spike far from
+##   the median of the readings near it; a correction of faulty
 ##   data, so not a setting; the heart rate stored is never changed).
 ##
 ## The tables (`ff_model`, `ff_model_pattern`, `model_selection`, `impulse`) are this package's.

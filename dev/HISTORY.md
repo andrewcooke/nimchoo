@@ -4185,3 +4185,14 @@ Then, the author: a speed is written `kmh` everywhere (the heading `max-speed/km
 plot's axis), and the last column of the activities' table is headed `from` (the place, and the name), not `place / name`.
 And the plot's axis of time from the start, and its pointer, write a time as the program does (`12h34m56s`, as
 `exactInterval`), where they wrote `h:mm`.
+
+The faults of a heart-rate sensor, found by their shape (2026-12-09, the author's suggestion), in place of the ceiling
+(125% of the FTHR, 192 bpm for the author, whose maximum is about 210: it dropped real efforts on five rides, 196 to 201
+bpm).  `calc.cleaned`: readings that stay within 5 bpm for 30 minutes are not a heart (2022-05-17: 242 to 245 bpm for
+three hours, a range of 2; the steadiest real ride of 1,006 ranges 9 over 30 minutes, and four real ones 4 over 10
+minutes, so 10 minutes was too short to tell), and a reading more than 30 bpm from the median of the 31 s around it is a
+spike (112 readings in 6.16 million; 24 rides have one or more, at most 29).  2021-08-13 (54 to 212, with 195 for ten
+minutes at the start, which a dry strap can give) is kept: the author judged it real.  The FTHR no longer decides which
+readings count, so no maximum heart rate in the profile was needed.  Working out every impulse: 3.2 s with the filter,
+0.65 s with none.  A FIT heart rate is a byte (255: none), so no reading is above 254.  Rebuild: the impulses are worked
+out again by themselves (`delete from impulse`, or a rebuild).

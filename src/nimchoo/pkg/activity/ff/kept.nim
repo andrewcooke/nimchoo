@@ -14,7 +14,7 @@ import ./[impulses, models]
 proc workOutImpulses(
     st: Session, ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
-  ## The impulses the user's activities lack for the selected models; what to say of readings above the ceiling.
+  ## The impulses the user's activities lack for the selected models; what to say of the faults of the sensor in their heart rates.
   let ms = selectedModels(st.db, st.userId)
   if ms.len == 0:
     return

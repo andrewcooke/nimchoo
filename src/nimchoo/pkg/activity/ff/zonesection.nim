@@ -2,8 +2,8 @@
 ## time with a heart rate, its average and its highest; then a line a zone (the user's zones, `user/zones`): a bar as
 ## long as its share of the time (the longest the full width), then the time, the share and its range in bpm (plain
 ## lines, not a table: the bars line up, the figures follow them), in the theme's colour of the zone (`zone1` ... `zone6`; the sixth, above the last edge, only if the ride was there).  Worked
-## out when shown, from the heart rate as `ff` reads it for the impulse: readings above the ceiling ignored (an aside
-## says how many), a gap longer than the default model's counting for nothing (`calc.inZones`).  Nothing for a ride with
+## out when shown, from the heart rate as `ff` reads it for the impulse: the faults of the sensor ignored (`calc.cleaned`:
+## an aside says how many), a gap longer than the default model's counting for nothing (`calc.inZones`).  Nothing for a ride with
 ## no heart rate, or a user with no FTHR.  Two forms: the bars, and one line of the times for a narrow window.
 
 import std/[math, options, strformat, strutils]
@@ -78,8 +78,8 @@ proc read(
   let h = heartOf(st.db, st.userId)
   if h.isNone:
     return @[]
-  let (kept, dropped) = withinCeiling(readings(st.db, ActivityId(id)), h.get.fthr)
-  let z = inZones(kept, h.get, defaultModel().maxGapS)
+  let heart = cleaned(readings(st.db, ActivityId(id)))
+  let z = inZones(heart.kept, h.get, defaultModel().maxGapS)
   var total, longest = 0.0
   for s in z.seconds:
     total += s
@@ -87,9 +87,8 @@ proc read(
   if total == 0:
     return @[]
   var aside: seq[Line]
-  if dropped > 0:
-    let top = int(ceilingPct * float(h.get.fthr) / 100)
-    aside.add ~"<hide {dropped} readings above {top}bpm ignored: a fault of the sensor?>"
+  if heart.flat + heart.spikes > 0:
+    aside.add faultsLine(heart.flat, heart.spikes).within(styleName"hide")
   let head = headline(z, total)
   @[
     @[head] & barLines(z, h.get, total, longest) & aside,
