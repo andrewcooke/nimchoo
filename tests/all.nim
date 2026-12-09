@@ -40,6 +40,8 @@ import ./activity/ff/test_params as ffParamsTest
 import
   ./activity/segments/[test_gatecells, test_make, test_match, test_overlap, test_ranks]
 import ./activity/segments/test_display as segmentsDisplay
+import ./activity/segments/test_mapfeatures as segmentsMapFeatures
+import ./activity/segments/test_mapframes as segmentsMapFrames
 import ./activity/segments/test_schema as segmentsSchema
 import ./activity/segments/test_summarysection as segmentsSection
 import ./activity/tags/[test_found, test_params, test_sport, test_step, test_tag]

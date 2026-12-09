@@ -43,5 +43,11 @@ proc contribution*(): Contribution =
   ## The climbs, a kind of segment.
   contribute(
     segmentKindPoint,
-    SegmentKind(name: "climbs", headings: climbHeadings, describe: describeClimbs),
+    SegmentKind(
+      name: "climbs",
+      one: "climb",
+      tables: @["climb", "climb_selection", "segment", "segment_name_number"],
+      headings: climbHeadings,
+      describe: describeClimbs,
+    ),
   )

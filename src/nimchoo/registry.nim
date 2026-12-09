@@ -208,7 +208,8 @@ is a column of its own, and a value with a total is summed on the last line.
 Offers `--climbs TEXT...` to `nch activities` (the point `activities/criteria`): the activities that have an effort on a
 climb whose name holds the text.  Offers the activities the value `climb-time` (`climbtime.nim`), of one climb: `nch
 activities --climb-time farellones₂ ..1h50m`, `--sort climb-time:farellones₂` (the fastest first), and a column of the
-times of each ride's efforts on it.  Offers the frames `climbs`, `gates` and `efforts` of the activities to the map (`mapframes.nim`).
+times of each ride's efforts on it.  Offers the frame `climbs` of the activities to the map (`mapframes.nim`; their gates and efforts are
+`segments`' frames).
 Keeps the climbs and their names up to date (`kept.nim`, the tasks `climbs` and `climb-names` of `upkeep/tasks`: an
 import runs them, and `nch climbs` and the value `climb-time` ask for them first).  Contributes to `importer/after`
 (`imported.nim`): the climbs of the new activities are the climbs selection; and to `names/landmarks`: a landmark made or
@@ -286,7 +287,11 @@ to the point `segments/kinds` (`kinds.nim`) how its segments are described.
 **The efforts of a ride are a section of the summary of an activity** (`summarysection.nim`, to `summary/sections`): a
 table for each kind, each effort with its time and its places in the last 12 months, all time and at the time
 (`ranks.standings`), the first three places with their medals, gold, silver and bronze (`places.nim`, the theme's
-styles of those names).""",
+styles of those names).
+
+**The gates of the segments and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
+`gates`, `efforts`), each segment named as its kind says (`SegmentKind.one`, `name`); the climbs subject draws its
+gates with them (`gatesOf`).""",
       path: "src/nimchoo/pkg/activity/segments/",
       kind: pgkActivity,
     ),

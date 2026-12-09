@@ -4204,3 +4204,13 @@ hold for 8 s let a single spike through (2017-01-31: one reading of 100.3 kmh ma
 above the median of the 31 s around it is dropped (71 readings of 6.3 million are that far either way; below is a stop,
 which is real).  The median of the readings near each is `readings/medians`, which the heart rate's spikes use too.
 Sorting every ride by `max-speed`: 4.5 s (1.8 s before); storing it is in TODO.  Rebuild: no.
+
+Step 4a (2026-12-09): the map's frames `gates` and `efforts` of the activities moved from `climbs` to `segments`
+(`segments/mapframes.nim`, `mapfeatures.nim`, with their scripts and styles; the saved templates keep their names).  Each
+segment is named as its kind says: `SegmentKind` has `one` ("climb") and `tables` (what `describe` reads, which a frame
+that asks it reads: a test checks a frame's reads against its tables and its kinds'), and the features carry `segment`
+and `segments`, which the popups ("Cerro (climb)") and the gates' caption ("3 climbs with their gates") show.  The note
+that activities have no climbs worked out is the `climbs` frame's alone (the author chose it over a check each kind
+contributes).  The climbs subject draws its gates with `segments.gatesOf`.  `isoUtc` moved to `library/time`, as
+`segments` cannot import `activities`.  `climbs/attempts.nim` was looked at for what is generic: its attempts and riders
+are `segments/ranks` already; the rest is `nch climbs`' output (4c).

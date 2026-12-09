@@ -3,7 +3,7 @@
 ## colours or widths: the frame's drawing decides how things look.  Pure: the geometry arrives as GeoJSON text from the
 ## database (or as numbers), the rest is put round it here.
 
-import std/[json, math, options, strutils, times]
+import std/[json, math, options, strutils]
 import ../../../core/ids
 import ../../library/geo/cells
 import ../../library/time/time
@@ -24,11 +24,6 @@ type HeatCell* = object
   bits*: int
   visits*: int ## the visits of the activities (`route_cell` rows) to the cells it holds
   rides*: int ## how many different activities visited it
-
-proc isoUtc*(t: UnixTime): string =
-  ## "2018-08-27T12:00:00Z"
-  const fmt = initTimeFormat("yyyy-MM-dd'T'HH:mm:ss'Z'")
-  t.toTime.utc.format(fmt)
 
 proc routeFeature*(r: Route): string =
   ## One feature, on one line.  Properties: kind ("route"), id, start (UTC, ISO 8601), name, sport, distance_m (the last

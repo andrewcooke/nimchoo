@@ -21,6 +21,9 @@ type
 
   SegmentKind* = object
     name*: string ## what the user calls them ("climbs")
+    one*: string ## one of them ("climb")
+    tables*: seq[string]
+      ## the tables `describe` reads (which the frames that ask it read: `mapframes.nim`)
     headings*: seq[string] ## of the cells, units after a slash ("gain/m")
     describe*: DescribeKind
 

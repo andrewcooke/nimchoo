@@ -24,3 +24,8 @@ func min*(a, b: UnixTime): UnixTime =
 func toTime*(t: UnixTime): Time {.raises: [].} =
   ## As a `Time`.
   fromUnix(int64(t))
+
+proc isoUtc*(t: UnixTime): string =
+  ## "2018-08-27T12:00:00Z"
+  const fmt = initTimeFormat("yyyy-MM-dd'T'HH:mm:ss'Z'")
+  t.toTime.utc.format(fmt)

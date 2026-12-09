@@ -16,17 +16,21 @@
 ## table for each kind, each effort with its time and its places in the last 12 months, all time and at the time
 ## (`ranks.standings`), the first three places with their medals, gold, silver and bronze (`places.nim`, the theme's
 ## styles of those names).
+##
+## **The gates of the segments and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
+## `gates`, `efforts`), each segment named as its kind says (`SegmentKind.one`, `name`); the climbs subject draws its
+## gates with them (`gatesOf`).
 
 import ../../../core/[extension, manifest]
-import ./[kinds, summarysection]
+import ./[kinds, mapframes, summarysection]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[summarysection.contribution()]
+  @[summarysection.contribution()] & mapframes.contributions()
 
 const package* = Package(
   depends: @[
     "db", "time", "fold", "geo", "importer", "selection", "summary", "tags", "ui",
-    "user",
+    "user", "bundle", "map", "ride", "series",
   ],
   fragments: @[
     fragment("001-schema.sql"),

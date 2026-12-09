@@ -34,8 +34,9 @@ plan's (step 1 is done).
    heart-rate, max-heart-rate and impulse as values; the shape left out, the author: the name says it.)  What is left
    (later, the author): 3e best times over fixed
    distances (C), cached values of one item (the distance), with their ranks (E), reusing `segments/ranks` if the shapes allow.
-4. **Segments** (dev/summary.md, part D; dev/segments.md, step 4).  4a the segment frames (`efforts`, `gates`) move from
-   `climbs` to `segments`, asking `segments/kinds` (small, can come earlier); 4b **long climbs found whole**, a kind of
+4. **Segments** (dev/summary.md, part D; dev/segments.md, step 4).  (4a done 2026-12-09: the frames `efforts` and
+   `gates` are `segments`'; `climbs/attempts.nim` has nothing generic left, its attempts and riders are `segments/ranks`
+   already, and the rest is the output of `nch climbs`, 4c.)  4b **long climbs found whole**, a kind of
    segment (climb detection splits long climbs such as Camino a Farellones: dev/HISTORY.md, 2026-11-17), segments made
    by hand with `nch segments`, `nch landmarks` editable (below), and the one rule for `nch landmarks` and `nch users`
    (move each above its table's owner, removing `names/rides` and `user/has`, or keep both); **the cache manifest**; 4c
