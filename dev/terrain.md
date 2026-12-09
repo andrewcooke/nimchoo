@@ -156,7 +156,7 @@ request.  So the terrain height of each position of a track is stored, once, as 
 done when the altitude is read, so σ can change without rewriting anything.  The arrays are never changed once written.
 
 * **The heights carry their own times** (decided 2026-11-30): the rule that per-second data is referred to by time,
-  never by index (dev/REVIEW.md, appendix A) holds, so the array does not depend on how `track` lays out its
+  never by index (CLAUDE.md) holds, so the array does not depend on how `track` lays out its
   positions.  The times are coded as `channel_series` codes them (gaps in LEB128, about a byte a position: ~6 MB for
   the author's 6.2 M positions) and the code is shared; a position with no height (a void) is simply left out.  The
   heights are decimetres as zigzag increments in LEB128 (about a byte each: the terrain changes slowly), which also

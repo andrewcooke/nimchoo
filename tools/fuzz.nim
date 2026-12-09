@@ -1,6 +1,6 @@
 ## `nimble fuzz TARGET [SECONDS]`: build the libFuzzer harness tests/fuzz/TARGET.nim with clang and run it (default 60 s).
 ##
-## Level 2 of the fuzzing in dev/REVIEW.md: coverage-guided, so it reaches code that the random damage of the level-1 tests
+## Level 2 of the fuzzing: coverage-guided, so it reaches code that the random damage of the level-1 tests
 ## (tests/*/test_fuzz.nim, which are part of nimble test) does not.  Not run by the tests.  What it needs is clang with
 ## its libFuzzer and address sanitizer runtimes.
 ##

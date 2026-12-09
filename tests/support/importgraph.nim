@@ -147,7 +147,7 @@ func violations*(
 func rawDatabaseImports*(sources: Table[string, string]): seq[string] =
   ## The files that import the database library (`db_connector/...`) and are neither in the package `db` nor in
   ## `core` (whose `Fragment` has to name the connection type): every statement is to go through the checked
-  ## helpers of `db` (dev/REVIEW.md 4.2), and `db` re-exports the types it hands out.
+  ## helpers of `db`, and `db` re-exports the types it hands out.
   for path in sorted(toSeq(sources.keys)):
     if path.startsWith("pkg/resource/db/") or path.isCore:
       continue

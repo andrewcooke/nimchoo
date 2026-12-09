@@ -2,7 +2,7 @@
 ## is its extension (`formatOf`); each format's reader gives a ride's recording (`ride/recording.nim`).  What a reader needs
 ## before it can read (FIT's profile, a spreadsheet that takes a moment to load) is made when a file of its format is
 ## first read, on the thread that reads it: a worker makes its own from `Shared`, plain data.  A `case` over the formats
-## rather than an extension point, while there are two or fewer (dev/review-6/plan.md, 2e).
+## rather than an extension point, while there are two or fewer.
 
 import std/[options, os, strutils]
 import ../../../core/errors

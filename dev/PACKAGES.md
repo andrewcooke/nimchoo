@@ -1,15 +1,11 @@
 # Packages
 
-The design of packages, agreed in discussion on 2026-11-09 (it replaces the first sketch in REVIEW.md §6, which is
-kept for the reasoning).  **Steps 8.1 to 8.4 are built** (the same day): `core`, the generated registry, the import
-checker, inferred table ownership, every module a package, every command a package.  What is left is under "What is
-built and what is left".  The text that describes how it works now is in CLAUDE.md ("general structure"); this file
-keeps the design and the reasons.
-
-**Revised by the second review (REVIEW.md §4, §5, 2026-11-09; built 2026-11-10)**: the layer of command
-packages goes (commands live in the package that owns what they manage, and a cycle becomes an extension point); the
-`user` table moves from `db` to `user`; an `Sql` records the packages that wrote it.  Where this file says otherwise,
-REVIEW.md is the newer decision.
+The design of packages, agreed in discussion on 2026-11-09 and built the same day: `core`, the generated registry,
+the import checker, inferred table ownership, every module a package.  Revised by the second review (2026-11-09, built
+2026-11-10): there is no layer of command packages (commands live in the package that owns what they manage, and a cycle
+becomes an extension point); the `user` table is `user`'s; an `Sql` records the packages that wrote it.  CLAUDE.md
+("the packages") has the rules in short; this file keeps the design and the reasons.  The reviews it cites were deleted
+on 2026-12-09 (git has them).
 
 ## What a package is, and what it is not
 
@@ -39,7 +35,7 @@ its disposal.  The checks catch mistakes; they do not contain a hostile package.
 src/nimchoo/
   core/                      the framework (not a package; has no package.nim)
   pkg/
-    library/                 a pgkind: the directory of the packages of that kind (dev/review-6/plan.md, 2026-12-06)
+    library/                 a pgkind: the directory of the packages of that kind (2026-12-06)
       fold/                  a package, called "fold"
         package.nim
         fold.nim             implementation files: internal, whatever they are called
@@ -104,8 +100,7 @@ commands and the usage list; It also holds `allFragments`, `allAccess` and `exte
 What a package is, and what an extension point is for, each a word of its own because "kind" alone already means too
 much (a channel's, a warning's, a segment's).  The names and one-line descriptions are written once, in
 `core/kinds.nim`; `nch packages` shows a package's pgkind (`--kind PGKIND` keeps one) and `nch packages --points` the
-points under their ptkinds.  The reasoning is in `dev/review-6/` (`structure-kinds.md`, `kind-splitting.md` and its
-review, `plan.md`).
+points under their ptkinds.  The reasoning was in the sixth review's notes (deleted 2026-12-09; git has them).
 
 **pgkind**, a package's kind, is the directory it sits in, the lowest first:
 
@@ -159,7 +154,7 @@ never depends on a command package.  The cycles there were (all four broken on 2
 | `climbs` ↔ `importer` ↔ `landmark` ↔ `names` | `landmark`'s command uses `climbs/report` and `names`; the importer's command names activities | **done**: libraries below, commands above; and `landmark` turned out to be part of `names` (see Decisions) |
 
 (The list of the imports that made the cycles is in the git history of this file, at the commit before this one.  They
-were found with a script that reads every `import`; SQL reads are not imports, see "What is built and what is left".)
+were found with a script that reads every `import`; SQL reads are not imports.)
 
 ## Extension points
 
@@ -318,7 +313,7 @@ In this order:
    gone, and `tests/resource/db/test_orders.nim` builds the schema in other valid orders and from a database made before a
    package's later fragments, and compares.
 
-The second round (2026-11-10, REVIEW.md §4 and §5) built the rest: the commands went into their packages (there is no
+The second round (2026-11-10) built the rest: the commands went into their packages (there is no
 `commands/` group and no `cmd` suffix), `user` owns the `user` table (`Session`, `openSession`), `db_connector` is imported by
 `db` only, an `Sql` records the packages that wrote its pieces, and the extension points that break the cycles were made
 (after import, what a user has, pages the server may run, activity criteria).  `nch packages` shows the result, and each
@@ -335,7 +330,7 @@ and the inventory.
 
 ## Decisions (the author, 2026-11-09)
 
-* **Command packages ended in `cmd`** (until 2026-11-10; see REVIEW.md §5) (the nch command name is in `package.nim`), since a library and its command had the
+* **Command packages ended in `cmd`** (until 2026-11-10) (the nch command name is in `package.nim`), since a library and its command had the
   same name; and **a command is associated with one package**.
 * **`core` holds `Globals`, the log and the exit codes** (G1, L1, S1 in the discussion): pluggable logs are not needed
   (the point of the packages is to extend with FIT-related functionality, not to support another platform); the

@@ -2,7 +2,8 @@
 
 The finished tasks and the reasoning behind decisions, as TODO.md held them until 2026-11-08 (when TODO.md
 became open work only).  **Not current guidance**: names of commands, files and modules here are those of their
-time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.
+time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
+`review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
 ## The wiring made visible, and the pgkinds (2026-12-06, dev/review-6/plan.md step 1)
 

@@ -1,6 +1,6 @@
 # Fitness and fatigue: the rework (design note, started 2026-11-23)
 
-The decision D5 of `dev/display-arch/plan.md` (step 7, "FF statistics"), and the author's list for the `ff` rework.  What is
+The FF statistics of the display architecture, and the author's list for the `ff` rework.  What is
 decided is marked so; the rest is open.
 
 ## What the author wants (2026-11-23)

@@ -321,7 +321,7 @@ suite "the real registry":
       check titles[kind.ord].startsWith(ptKinds[kind].name & ": ")
     check inv.points.filterIt(it.kind == ptkReachUp).mapIt(it.name) ==
       @["activities/criteria", "names/rides", "user/has"]
-        # (the exceptions: each a candidate to remove, `dev/review-6/plan.md`, 4b)
+        # (the exceptions: each a candidate to remove)
 
   test "each package does what its pgkind says (the directory it is in is a claim, checked)":
     for p in inv.packages:
