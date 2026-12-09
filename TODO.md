@@ -36,16 +36,20 @@ plan's (step 1 is done).
    distances (C), cached values of one item (the distance), with their ranks (E), reusing `segments/ranks` if the shapes allow.
 4. **Segments** (dev/summary.md, part D; dev/segments.md, step 4).  (4a done 2026-12-09: the frames `efforts` and
    `gates` are `segments`'; `climbs/attempts.nim` has nothing generic left, its attempts and riders are `segments/ranks`
-   already, and the rest is the output of `nch climbs`, 4c.)  4b **long climbs found whole**, a kind of
-   segment (climb detection splits long climbs such as Camino a Farellones: dev/HISTORY.md, 2026-11-17), segments made
-   by hand with `nch segments`, `nch landmarks` editable (below), and the one rule for `nch landmarks` and `nch users`
-   (move each above its table's owner, removing `names/rides` and `user/has`, or keep both); **the cache manifest**; 4c
-   the related items below: `nch climbs` simpler and more, its last line with totals, the selection's style there,
-   efforts inheriting their activity's tags, the unique index on `effort`, and the activity of a climb's best effort;
-   detected segments (Strava's sense) designed only.
+   already, and the rest is the output of `nch climbs`, 4c.)  (4b done 2026-12-09: `nch landmarks` editable.)  4c the related
+   items below: `nch climbs` simpler and more, its last line with totals, the selection's style there, efforts
+   inheriting their activity's tags, the unique index on `effort`, and the activity of a climb's best effort.  Then the
+   seventh review, then **detected segments** (Strava's sense: the stretches many rides share), designed and built
+   together (the author, 2026-12-09: not a design before the review and the building after).  Decided 2026-12-09, the
+   author: no long climbs found whole (the second pass at a lower `phi` was an experiment) and no segments made by hand
+   (perhaps later), so no `nch segments` while climbs are the only kind; `nch landmarks` and `nch users` stay where
+   they are (with `names/rides` and `user/has`).
 
 ## Independent, any time
 
+* **The cache manifest** (dev/REVIEW.md, appendix A, "Cache"): the manifest `bundle/unpack.nim` keeps for the bundled
+  files grown into one for every cached file, to notice and warn of edited files, with an area per package.  (Was in
+  step 4b; not about segments.)
 * **Store `max-speed`** if it is wanted often: sorting every ride by it takes 4.5 s (the median of every reading, for
   the spikes), more than `ascent` took when it was stored (3.9 s).  dev/values.md, "stored, or worked out when asked".
 * **Compact output for `nch activities` and `nch climbs`, as `nch summary` has** (the author, 2026-12-07): a form that
@@ -104,9 +108,8 @@ plan's (step 1 is done).
   damage inside a file still fails it whole; general repair stays out of scope.  The fuzz tests keep a damaged file from
   reaching a Defect.
 * **Editable objects** (the author's idea and the design agreed 2026-11-22: `dev/editable-objects.md`): the `editable`
-    package, built 2026-11-23 with models its first user (`nch ff`).  Left: `landmarks` (gains `--edit`, delete of what
-    is listed, and the first filters beyond `--names`: places and ranges with units) and `users` (the hooks: one default
-    user, a new FTHR); if the declaration has to bend for them, it is wrong.
+    package, built 2026-11-23 with models its first user (`nch ff`), landmarks the second (2026-12-09).  Left: `users`
+    (the hooks: one default user, a new FTHR); filters beyond `--names` (places, ranges with units) when wanted.
 * **The fourth review's plan** (dev/REVIEW.md, section 5; findings in `dev/review-4/`).  Done: step 1 (robustness),
     step 2 (the other bugs) and step 3 (parse at the edge, with units in input: 2026-11-22).  Next: the output helpers, one fact, sentinels, dead code (section 3).
 * **A1: all output through `~"..."`: done** (2026-11-22; dev/REVIEW.md, section 4).  The drawer no longer reads backticks;

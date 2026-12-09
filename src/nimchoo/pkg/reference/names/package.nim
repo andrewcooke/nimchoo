@@ -12,8 +12,9 @@
 ## name: a ride that turns round inside a landmark's circle is "<landmark> and back", a climb that tops out in it is called by
 ## it.  Suggestions are found from the features and the rides.  `return`, given for a position (`--near return`, `--add
 ## NAME --at return`), is where the user's one selected ride turned round: it needs the activities, which are above this
-## package, so it defines the point `names/rides` (`rides.nim`), which `activities` contributes.  A landmark made or deleted
-## takes the names made from what is in its circle with it (every user's), and they are made again straight away: the
+## package, so it defines the point `names/rides` (`rides.nim`), which `activities` contributes.  A landmark is an editable
+## type (`params.landmarkKind`, `editable`: `--edit NAME`, `--names PATTERN... --delete`).  A landmark made, changed or
+## deleted takes the names made from what is in its circle (as it was and as it is) with it (every user's), and they are made again straight away: the
 ## point `names/landmarks` (`changes.nim`), to which this package gives the rides' and `climbs` the climbs'.
 ##
 ## **The names of the rides are the program's**: the task `ride-names` (`kept.nim`, the point `upkeep/tasks`) names every
@@ -39,8 +40,8 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 
 const package* = Package(
   depends: @[
-    "args", "db", "download", "fold", "geo", "importer", "near", "profiling", "series",
-    "ui", "upkeep", "user", "zip", "zoneinfo",
+    "args", "db", "download", "editable", "fold", "geo", "importer", "near",
+    "profiling", "series", "ui", "upkeep", "user", "zip", "zoneinfo",
   ],
   fragments: @[
     fragment("001-schema.sql"),

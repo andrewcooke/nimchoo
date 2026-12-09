@@ -4214,3 +4214,11 @@ that activities have no climbs worked out is the `climbs` frame's alone (the aut
 contributes).  The climbs subject draws its gates with `segments.gatesOf`.  `isoUtc` moved to `library/time`, as
 `segments` cannot import `activities`.  `climbs/attempts.nim` was looked at for what is generic: its attempts and riders
 are `segments/ranks` already; the rest is `nch climbs`' output (4c).
+
+Step 4b (2026-12-09), reduced by the author to editable landmarks: no long climbs found whole (the second pass at a lower
+`phi` had been an experiment), no segments made by hand (perhaps later), so no `nch segments` while climbs are the only
+kind; `nch landmarks` and `nch users` stay where they are (their reach-ups `names/rides` and `user/has` with them); the
+cache manifest went to TODO "Independent".  Detected segments will be designed and built together, after the seventh
+review (the author: not a design before it and the building after).  Landmarks are the second editable type
+(dev/editable-objects.md): `--edit NAME [--rename NEW] [--at ...] [--size ...]`, `--names PATTERN...` to list, and
+`--names PATTERN... --delete` in place of `--delete NAME`.

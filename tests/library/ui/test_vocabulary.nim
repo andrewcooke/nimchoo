@@ -58,7 +58,7 @@ suite "vocabulary: the last line of a list":
     # (a source check, as the rule is one of the helpers: a list that builds its own last line is the next drift)
     for (file, lister) in [
       ("pkg/spine/user/command.nim", "userLines"),
-      ("pkg/reference/names/command.nim", "landmarkLines"),
+      ("pkg/reference/names/command.nim", "table(k, shown"),
       ("pkg/reference/names/command.nim", "suggestionLines"),
       ("introspect.nim", "summaryLines"),
       ("pkg/activity/climbs/command.nim", "countLive"),

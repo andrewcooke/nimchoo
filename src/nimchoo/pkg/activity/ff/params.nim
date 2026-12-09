@@ -96,6 +96,7 @@ func modelKind*(): Kind[Model, Steps] =
     patternProblem: modelPatternProblem,
     check: modelCheck,
     names: completesFrom(completeModels),
+    bases: true,
     attrs: @[
       valueAttr(
         Model,

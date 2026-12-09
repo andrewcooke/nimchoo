@@ -47,6 +47,9 @@ type
     check*: proc(t: T): Option[string] {.nimcall, noSideEffect, raises: [].}
       ## what is wrong with a whole thing (the rules beyond each attribute's)
     names*: Completion ## what completes a name
+    bases*: bool
+      ## whether `--add` copies another (`--base NAME`); if not, it starts from the type's blank, and the type's command
+      ## may write its own line for `--add` (landmarks: where from)
 
   ActionKind* = enum
     akList ## show them (the names, or a selection)
@@ -139,30 +142,34 @@ func options*[T, X](kind: Kind[T, X]): seq[Opt[Raw[T, X]]] =
       some("NAME"),
       ~"make a {kind.one} called NAME, with the values given (`VALUES`)",
     ),
-    one[T, X](
+  ]
+  if kind.bases:
+    result.add one[T, X](
       ["--base"],
       takeBase[T, X],
       some("NAME"),
       ~"(with `--add`) copy the values of that {kind.one}, then use those given",
       kind.names,
-    ),
-    one[T, X](
-      ["--edit"],
-      takeEdit[T, X],
-      some("NAME"),
-      ~"change that {kind.one}: the values given (`VALUES`), or `--rename`",
-      kind.names,
-    ),
-    one[T, X](
-      ["--rename"], takeRename[T, X], some("NEW"), ~"(with `--edit`) the new name"
-    ),
-    one[T, X](
-      ["--delete"],
-      takeDelete[T, X],
-      none(string),
-      ~"delete the {kind.many} listed (with no criteria, the selection).  It asks first, saying which (`-y` answers yes)",
-    ),
-  ]
+    )
+  result &=
+    @[
+      one[T, X](
+        ["--edit"],
+        takeEdit[T, X],
+        some("NAME"),
+        ~"change that {kind.one}: the values given (`VALUES`), or `--rename`",
+        kind.names,
+      ),
+      one[T, X](
+        ["--rename"], takeRename[T, X], some("NEW"), ~"(with `--edit`) the new name"
+      ),
+      one[T, X](
+        ["--delete"],
+        takeDelete[T, X],
+        none(string),
+        ~"delete the {kind.many} listed (with no criteria, the selection).  It asks first, saying which (`-y` answers yes)",
+      ),
+    ]
   for a in kind.attrs:
     result.add a.opt
 
@@ -256,7 +263,10 @@ func changeMode*[T, X](kind: Kind[T, X], asked: ActionKind): Mode =
   ## `VALUES` is `valuesPiece`.  `--edit` changes something: a new name or a value.
   case asked
   of akAdd:
-    mode("--add NAME [--base NAME] [VALUES]", ~"make a {kind.one}")
+    if kind.bases:
+      mode("--add NAME [--base NAME] [VALUES]", ~"make a {kind.one}")
+    else:
+      mode("--add NAME [VALUES]", ~"make a {kind.one}")
   of akEdit:
     mode("--edit NAME ([--rename NEW] [VALUES])", ~"change a {kind.one}")
   of akList, akDelete:

@@ -120,3 +120,14 @@ from the sketch above, and why:
 * **`--delete` deletes what is listed** (with no criteria, the selection), after `ask`.  A built-in model (`default`) is
   edited and deleted like the others (the author, 2026-11-23); it is only selected for every user from the start.  **`--edit NAME [--rename NEW]`** changes the values given; `--add NAME [--base NAME]` copies the base
   (the type's blank when there is none) and then the values given.
+
+### Landmarks, the second type (2026-12-09)
+
+`nch landmarks` is made from `names/params.landmarkKind`: `--names PATTERN...` lists, `--names PATTERN... --delete`
+deletes what is listed (with no selection, the names are needed), `--edit NAME [--rename NEW] [--at ...] [--size ...]`.
+What bent, and how: a type says whether `--add` copies another (`Kind.bases`; a landmark is not copied, so there is no
+`--base`, and its command writes its own `--add` line: from a suggestion, `--search`/`--near` and `--pick`, which go in
+the parse's own part, `X`, or `--at`); and `--at` is kept as given (`Mark.at`) and found when the command runs, as a
+place's name and `return` need the database.  An attribute written by hand (`--at`'s column shows the position stored,
+not the value given) needed nothing new.  A change forgets the names through the circle as it was and as it is.
+

@@ -51,6 +51,7 @@ func kind(): Kind[Thing, NoSteps] =
     nameProblem: noSpace,
     patternProblem: noSpace,
     check: small,
+    bases: true,
     attrs: @[
       valueAttr(
         Thing, NoSteps, "--size", size, "N", ~"its size", "size", readSize, showSize
@@ -98,6 +99,11 @@ suite "editable: a type declared once":
         "--names", "--add", "--base", "--edit", "--rename", "--delete", "--size",
         "--labels",
       ]
+  test "a type whose things are not copied has no `--base`, and its `--add` says so":
+    var k = kind()
+    k.bases = false
+    check "--base" notin options(k).mapIt(it.names[0])
+    check changeMode(k, akAdd).line == "--add NAME [VALUES]"
   test "list, add, edit and delete":
     check parse().params.kind == akList
     check parse("--names", "a*", "b").params.names == @["a*", "b"]

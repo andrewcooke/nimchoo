@@ -66,7 +66,7 @@ suite "landmarks and the rides: return, and the names a landmark changes":
         openSession(w.db, allFragments, access = allAccess, extensions = extensions)
       s.db.execute("update activity set name = 'Curva 14 and back'")
       s.close()
-    check landmarksCommand.run(g, @["--delete", "Curva 14", "-y"]) == exitOk
+    check landmarksCommand.run(g, @["--names", "Curva 14", "--delete", "-y"]) == exitOk
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
@@ -74,3 +74,21 @@ suite "landmarks and the rides: return, and the names a landmark changes":
     check s.db.scalar(
       int, "select count(*) from activity where name = 'Curva 14 and back'"
     ) == 0
+  test "a landmark renamed or moved names the rides through it again":
+    let w = world("editrename", fthr = false)
+    let g = testGlobals(w.db)
+    check landmarksCommand.run(g, @["--add", "Curva 14", "--at", "return"]) == exitOk
+    for change in [@["--rename", "Curva Catorce"], @["--at", "0,0"]]:
+      block:
+        let s =
+          openSession(w.db, allFragments, access = allAccess, extensions = extensions)
+        s.db.execute("update activity set name = 'Curva 14 and back'")
+        s.close()
+      let name = (if change[0] == "--at": "Curva Catorce" else: "Curva 14")
+      check landmarksCommand.run(g, @["--edit", name] & change) == exitOk
+      let s =
+        openSession(w.db, allFragments, access = allAccess, extensions = extensions)
+      check s.db.scalar(
+        int, "select count(*) from activity where name = 'Curva 14 and back'"
+      ) == 0 # (offline: forgotten, and left for a run that can name them)
+      s.close()

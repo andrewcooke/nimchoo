@@ -83,18 +83,42 @@ suite "nch landmarks":
   test "removing":
     let db = fresh("remove")
     check landmark(db, "--add", "Casa", "--at", "1,1") == exitOk
-    check landmark(db, "--delete", "nothing", "-y") == exitFailure
-    check landmark(db, "--delete", "casa", "--no") == exitFailure
+    check landmark(db, "--names", "nothing", "--delete", "-y") == exitOk
+      # (none named: nothing to delete, said)
+    check landmark(db, "--names", "casa", "--delete", "--no") == exitFailure
       # (without -y nothing is done)
     check q(db, "select count(*) from landmark", int) == 1
-    check landmark(db, "--delete", "casa", "-y") == exitOk
+    check landmark(db, "--names", "casa", "--delete", "-y") == exitOk
     check q(db, "select count(*) from landmark", int) == 0
+  test "deleting those named, by pattern":
+    let db = fresh("remove-many")
+    for (name, at) in [("Cerro A", "1,1"), ("Cerro B", "2,2"), ("Casa", "3,3")]:
+      check landmark(db, "--add", name, "--at", at) == exitOk
+    check landmark(db, "--names", "cerro*") == exitOk
+    check landmark(db, "--names", "cerro*", "--delete", "-y") == exitOk
+    check q(db, "select group_concat(name) from landmark", string) == "Casa"
+  test "editing: a new name, where it is and its size; a name used, or none called that, is a failure":
+    let db = fresh("edit")
+    check landmark(db, "--add", "Casa", "--at", "1,1") == exitOk
+    check landmark(db, "--add", "Otra", "--at", "2,2") == exitOk
+    check landmark(db, "--edit", "casa", "--size", "500m") == exitOk
+    check q(db, "select radius_m from landmark where name = 'Casa'", float) == 500.0
+    check landmark(db, "--edit", "Casa", "--rename", "Hogar", "--at", "3,4") == exitOk
+    check q(
+      db, "select lon_deg || ',' || lat_deg from landmark where name = 'Hogar'", string
+    ) == "4.0,3.0"
+    check q(db, "select radius_m from landmark where name = 'Hogar'", float) == 500.0
+    check landmark(db, "--edit", "Hogar", "--at", "otra") == exitOk # (a place's name)
+    check q(db, "select lon_deg from landmark where name = 'Hogar'", float) == 2.0
+    check landmark(db, "--edit", "Hogar", "--rename", "OTRA") == exitFailure
+    check landmark(db, "--edit", "nothing", "--size", "500m") == exitFailure
+    check q(db, "select count(*) from landmark", int) == 2
   test "a delete finds the landmark first, and says its name as stored":
     let db = fresh("delete-named")
     check landmark(db, "--add", "Casa", "--at", "1,1") == exitOk
     let path = dir / "delete-named" / "nch.log"
     let g = testGlobals(db, log = openLog(path))
-    check landmarkCommand.run(g, @["--delete", "CASA", "-y"]) == exitOk
+    check landmarkCommand.run(g, @["--names", "CASA", "--delete", "-y"]) == exitOk
     g.log.close()
     check "deleted the landmark Casa" in readFile(path)
   test "bad arguments are a usage error":

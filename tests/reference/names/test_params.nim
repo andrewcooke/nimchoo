@@ -1,18 +1,20 @@
-import std/[strutils, unittest]
+import std/[options, strutils, unittest]
 import nimchoo/pkg/library/args/args
+import nimchoo/pkg/library/editable/editable
 import nimchoo/pkg/library/near/near
 import nimchoo/pkg/reference/names/params
 
 suite "landmark: the command line":
   test "no arguments lists":
     let p = parseArgs(@[])
-    check p.params.action == laList and p.problem.len == 0
+    check p.problem.len == 0 and p.params.action == laChange and
+      p.params.change.kind == akList and p.params.change.names.len == 0
   test "searches and suggestions":
     let s = parseArgs(@["--search", "yerba"]).params
-    check s.action == laSearch and s.suggest.kind == skSearch and
+    check s.action == laSuggest and s.suggest.kind == skSearch and
       s.suggest.text == "yerba"
     let n = parseArgs(@["--near", "-33.344,-70.364"]).params
-    check n.action == laNear and n.suggest.kind == skNear
+    check n.action == laSuggest and n.suggest.kind == skNear
     check abs(n.suggest.near.locus.at.lon + 70.364) < 1e-9 and
       abs(n.suggest.near.locus.at.lat + 33.344) < 1e-9
   test "adding from a suggestion, or at a position":
@@ -20,20 +22,44 @@ suite "landmark: the command line":
       @["--add", "Yerba Loca", "--search", "yerba", "--pick", "2", "--size", "1500m"]
     )
     check a.problem.len == 0 and a.params.action == laAddPicked
-    check a.params.picked.name == "Yerba Loca" and a.params.picked.pick == 2 and
-      a.params.picked.radiusM == 1500.0 and a.params.picked.suggestions.kind == skSearch
+    check a.params.name == "Yerba Loca" and a.params.pick == 2 and
+      a.params.radiusM == 1500.0 and a.params.suggestions.kind == skSearch
     let b = parseArgs(@["--add", "Casa", "--at", "-33.4,-70.6"])
-    check b.problem.len == 0 and b.params.action == laAddAt and
-      b.params.placed.radiusM == 1000.0
+    check b.problem.len == 0 and b.params.action == laChange and
+      b.params.change.kind == akAdd and b.params.change.draft.radiusM == 1000.0 and
+      b.params.change.draft.at.isSome
     let c = parseArgs(@["--add", "Calán", "--near", "-33.4,-70.6", "--pick", "1"])
     check c.problem.len == 0 and c.params.action == laAddPicked and
-      c.params.picked.suggestions.kind == skNear and c.params.picked.pick == 1
-  test "removing":
-    let r = parseArgs(@["--delete", "Casa"])
-    check r.problem.len == 0 and r.params.action == laDelete and
-      r.params.deleted.name == "Casa" and r.yOrN == ynAsk
+      c.params.suggestions.kind == skNear and c.params.pick == 1
+  test "listing and deleting those named":
+    let l = parseArgs(@["--names", "cerro*", "Casa"]).params
+    check l.action == laChange and l.change.kind == akList and
+      l.change.names == @["cerro*", "Casa"]
+    let r = parseArgs(@["--names", "Casa", "--delete"])
+    check r.problem.len == 0 and r.params.action == laChange and
+      r.params.change.kind == akDelete and r.params.change.names == @["Casa"] and
+      r.yOrN == ynAsk
+    check parseArgs(@["--delete"]).problem.len > 0 # (deleting needs the names)
+  test "editing: a new name, where it is, its size":
+    let e = parseArgs(
+      @[
+        "--edit", "Curva 14", "--rename", "Curva Catorce", "--at", "return", "--size",
+        "500m",
+      ]
+    )
+    check e.problem.len == 0 and e.params.action == laChange
+    let a = e.params.change
+    check a.kind == akEdit and a.target == "Curva 14" and
+      a.newName == some("Curva Catorce")
+    check a.given == @["--at", "--size"] and a.draft.radiusM == 500.0 and
+      a.draft.at.get.kind == ptReturn
+    check parseArgs(@["--edit", "Curva 14"]).problem.len > 0
+      # (a change: something to change)
+    check parseArgs(@["--edit", "X", "--pick", "1"]).problem.len > 0
+    check parseArgs(@["--add", "X", "--at", "1,2", "--base", "Y"]).problem.len > 0
+      # (a landmark is not copied from another)
   test "the size has its unit: m or km; with none it is the question, m added":
-    check parseArgs(@["--add", "X", "--at", "1,2", "--size", "1.5km"]).params.placed.radiusM ==
+    check parseArgs(@["--add", "X", "--at", "1,2", "--size", "1.5km"]).params.change.draft.radiusM ==
       1500.0
     let q = parseArgs(@["--add", "X", "--at", "1,2", "--size", "800"])
     check q.kind == pkUnit and
@@ -44,17 +70,17 @@ suite "landmark: the command line":
       )
   test "--near and --at take a place's name too":
     let a = parseArgs(@["--add", "X", "--at", "Providencia"]).params
-    check a.placed.at.locus == Locus(kind: loName, name: "Providencia")
+    check a.change.draft.at.get.locus == Locus(kind: loName, name: "Providencia")
     check parseArgs(@["--near", "Farellones"]).params.suggest.near.locus.kind == loName
     check parseArgs(@["--near", "1x,2"]).problem.contains("--near")
     check parseArgs(@["--add", "X", "--at", "5"]).problem.contains("--at")
-  test "return is the selected ride's point of return, for --near and --at; there is no --rename":
+  test "return is the selected ride's point of return, for --near and --at":
     check parseArgs(@["--near", "Return"]).params.suggest.near.kind == ptReturn
     let a = parseArgs(@["--add", "Curva 14", "--at", "return"])
-    check a.problem.len == 0 and a.params.placed.at.kind == ptReturn
-    check parseArgs(@["--delete", "X", "--rename"]).problem.len > 0
+    check a.problem.len == 0 and a.params.change.draft.at.get.kind == ptReturn
+    check parseArgs(@["--names", "X", "--delete", "--rename", "Y"]).problem.len > 0
   test "-y answers the question, as for every command":
-    check parseArgs(@["--delete", "Casa", "-y"]).yOrN == ynYes
+    check parseArgs(@["--names", "Casa", "--delete", "-y"]).yOrN == ynYes
   test "mistakes":
     check parseArgs(@["--add", "X"]).problem ==
       "`--add` needs `--at LAT,LON|PLACE|return`"
@@ -81,15 +107,14 @@ suite "landmark: the command line":
     check parseArgs(@["--at", "1,2"]).problem.contains("--add")
     check parseArgs(@["--pick", "1"]).problem.contains("--add")
     check parseArgs(@["--pick", "0"]).problem.contains("from 1")
-    check parseArgs(@["--delete", "X", "--add", "Y"]).problem.contains(
+    check parseArgs(@["--names", "X", "--delete", "--add", "Y"]).problem.contains(
       "cannot be used together"
     )
-    check parseArgs(@["--delete", "X", "--search", "y"]).problem ==
-      "`--search` and `--delete` cannot be used together"
-    check parseArgs(@["--size", "500m"]).problem == "`--size` goes with `--add NAME`"
+    check parseArgs(@["--names", "X", "--delete", "--search", "y"]).problem ==
+      "`--search` and `--names --delete` cannot be used together"
+    check parseArgs(@["--size", "500m"]).problem.contains("`--size` goes with")
     check parseArgs(@["--pick", "1"]).problem == "`--pick` goes with `--add NAME`"
     check parseArgs(@["--search", "a", "--near", "1,2"]).problem.contains(
       "cannot be used together"
     )
-    check parseArgs(@["--size", "500m"]).problem.contains("--add")
     check parseArgs(@["Yerba"]).problem == "unexpected argument Yerba"
