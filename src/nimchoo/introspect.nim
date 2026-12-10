@@ -69,8 +69,8 @@ func takeKind(p: var Raw, value: string): Problem =
   ## `--kind PGKIND`: a pgkind, by its name.
   let kind = pgKindNamed(value)
   if kind.isNone:
-    let names = PgKind.toSeq.mapIt(pgKinds[it].name).join(", ")
-    return refuse(~"no pgkind is called '{value}' (they are: {names})")
+    let names = PgKind.toSeq.mapIt(pgKinds[it].name)
+    return refuse(~"no pgkind is called '{value}' (they are: " & codeList(names) & ~")")
   p.filter.kind = kind
   fine
 

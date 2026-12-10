@@ -16,7 +16,8 @@ suite "nch packages: the command line":
       f.filter.usedBy == some("climbs") and f.filter.table == some("effort")
     check parseArgs(@["-L", "1"]).problem.contains("-L")
     check parseArgs(@["--kind", "view"]).params.filter.kind == some(pgkView)
-    check parseArgs(@["--kind", "vew"]).problem.contains("no pgkind is called 'vew'")
+    check parseArgs(@["--kind", "vew"]).problem ==
+      "no pgkind is called 'vew' (they are: `library`, `resource`, `format`, `spine`, `reference`, `registry`, `activity`, `view`)"
     check parseArgs(@["--table", "effort", "--points"]).problem ==
       "`--table` does not go with `--points`"
     check parseArgs(@["-U", "db", "climbs"]).problem == "`-U` takes no package"
