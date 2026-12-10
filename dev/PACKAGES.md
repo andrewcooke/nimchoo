@@ -115,10 +115,11 @@ and the exit codes), the log, the dependency order, table ownership and access, 
 
 What a package is, and what an extension point is for, each have a word of their own, because "kind" alone already
 means too much.  The names and one-line descriptions are written once, in `core/kinds.nim`; `nch packages` shows each
-package's pgkind (`--kind PGKIND` keeps one) and `nch packages --points` the points under their ptkinds.
+package's pgkind (`--kind PGKIND` keeps one, and its help says what each is) and `nch packages --points` the points
+under their ptkinds.
 
 **pgkind**, a package's kind, is the directory it sits in.  From the lowest: library, resource, format, spine,
-reference, registry, activity, view.  `nch packages NAME` gives a package's pgkind and what that pgkind means.
+reference, registry, activity, view.
 
 * **The owner of a table writes it and presents it.**  That is why an activity package both writes at import and
   contributes frames and sections: one principle, not two roles.  The activity itself is the spine's (`importer` owns
@@ -133,16 +134,10 @@ reference, registry, activity, view.  `nch packages NAME` gives a package's pgki
   a view defines presentation points and owns no tables; an activity package owns tables or has a command.
 
 **ptkind**, an extension point's kind, is declared with the point (`pointDecl(point, ptkPresentation, summary)`):
-
-| ptkind | what it is | defined by (mostly) |
-|---|---|---|
-| **presentation** | data pushed up to a view, which draws it without knowing who made it | views |
-| **pipeline** | work done by other packages while the import writes, or kept up to date after | the spine, `upkeep` |
-| **variant** | an open list, which the package that defines it goes through without knowing its members | registries, resources, activity packages |
-| **reach-up** | a command low down needs something of a package above it: exists only because no command may hide a cycle | low plural commands |
-
-A point's ptkind mostly follows from its definer's pgkind, but not always (`user/has` is the spine's and a reach-up),
-so it is declared.  The reach-ups are exceptions, each a candidate to remove.
+presentation, pipeline, variant, reach-up.  `nch packages --points` lists the points under their ptkinds, each with
+what it means.  A point's ptkind mostly follows from its definer's pgkind (the views define presentation points, the
+spine and `upkeep` pipeline points, low plural commands the reach-ups), but not always (`user/has` is the spine's and a
+reach-up), so it is declared.  The reach-ups are exceptions, each a candidate to remove.
 
 ## Extension points
 
