@@ -1,7 +1,7 @@
-## The impulse of the selected activities, worked out with the first selected model (by name: the author's choice,
-## 2026-11-23), for the views of the activities: a frame of the plot (`plot/frames`, bars a day) and a shade of the
-## calendar (`calendar/shades`).  It follows the activity selection, not the model's tags.  The impulses that are lacking
-## are worked out first (the task `impulses`: `needs`).
+## The impulse of the selected activities, worked out with the first selected model (by name, as the author chose), for
+## the views of the activities: a frame of the plot (`plot/frames`, bars a day) and a shade of the calendar
+## (`calendar/shades`).  Of the selected activities, those the model counts (`impulses.countedSql`), as everywhere a
+## ride's impulse is shown.  The impulses that are lacking are worked out first (the task `impulses`: `needs`).
 
 import std/[algorithm, options, strformat, tables]
 import ../../../core/[errors, extension, line]
@@ -34,8 +34,8 @@ proc selectedImpulses*(
   result.lumps = st.db.query(
     Lump,
     sqlOf(
-      """select i.centre_epoch, i.value_per_10s from impulse i
-          where i.model_id = :model and i.value_per_10s > 0 and i.activity_id in """
+      "select i.centre_epoch, i.value_per_10s from " & countedSql(":model") &
+        " and i.value_per_10s > 0 and ia.id in "
     )
       .with("model", m.id) & selectedSql(st.userId) & " order by i.centre_epoch",
   )

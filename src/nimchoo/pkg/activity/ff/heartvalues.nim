@@ -3,8 +3,8 @@
 ## ignored, `calc.cleaned`, and a gap longer than the default model's counting for nothing), by the SQL
 ## functions `heart_rate_bpm(activity_id)` and `max_heart_rate_bpm(activity_id)` (`db/functions`: remembered while the
 ## connection is open, not stored).  The impulse is the first selected model's (as the plot's frame and the calendar's
-## shade), from the impulses stored, which the task `impulses` works out first (`needs`); none if no model is selected or
-## it does not count the ride.
+## shade), from the impulses stored (`impulses.countedSql`), which the task `impulses` works out first (`needs`); none if
+## no model is selected or it does not count the ride.
 
 import std/options
 import ../../../core/[errors, extension, ids, markup]
@@ -74,10 +74,12 @@ func impulseValue(): Value =
     total: toSum,
     shown: false,
     sql: sqlOf(
-      "(select sum(i.value_per_10s) from impulse i where i.activity_id = a.id and i.model_id = " &
-        "(select m.id from ff_model m join model_selection s on s.model_id = m.id " &
-        "where s.user_id = (select user_id from file where id = a.file_id)" & order &
-        " limit 1) and " & countsSql("i.model_id") & ")"
+      "(select sum(i.value_per_10s) from " &
+        countedSql(
+          "(select m.id from ff_model m join model_selection s on s.model_id = m.id " &
+            "where s.user_id = (select user_id from file where id = a.file_id)" & order &
+            " limit 1)"
+        ) & " and ia.id = a.id)"
     ),
     needs: @["impulses"],
   )

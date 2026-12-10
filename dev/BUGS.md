@@ -49,15 +49,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## One meaning for each value
 
-* **P1. A ride's impulse has three definitions**: the value (listing,
-  `--sort impulse`) applies the model's tags
-  (`ff/heartvalues.nim:66-83`, `countsSql`); the plot frame and the
-  calendar shade ignore them (`ff/selectedimpulse.nim:21-41`); the
-  summary applies them per model (`ff/impulses.nim:126`, from
-  `ff/summarysection.nim:72`).  A model of `sport:running*` puts
-  cycling rides in the plot's bars and `-` in the listing.
-  `heartvalues.nim:5` says the value is the frame's and the shade's.
-  
 * **P2. The heart-rate values and zones use `defaultModel().maxGapS`**,
   the compiled constant, not the stored or a selected model
   (`ff/heartvalues.nim:20`, `ff/zonesection.nim:82`); `nch ff --add

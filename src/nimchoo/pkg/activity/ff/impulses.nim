@@ -102,11 +102,19 @@ proc calculateMissing*(
     if flat + spikes > 0:
       result.faults.add (id, flat, spikes)
 
-func countsSql*(model: string): string =
-  ## Whether the model (an SQL expression: `:modelId`, `i.model_id`) counts the activity `a`: it has a tag matching each
-  ## of the model's patterns.
+func countsSql(model, activity: string): string =
+  ## Whether the model (an SQL expression) counts the activity `activity` (an alias): it has a tag matching each of the
+  ## model's patterns.
   "not exists (select 1 from ff_model_pattern p where p.model_id = " & model &
-    " and not exists (select 1 from activity_tag t where t.activity_id = a.id and t.folded glob p.folded))"
+    " and not exists (select 1 from activity_tag t where t.activity_id = " & activity &
+    ".id and t.folded glob p.folded))"
+
+func countedSql*(model: string): string =
+  ## The impulses `i` in the model `model` (an SQL expression) of the activities it counts (those with a tag matching each
+  ## of its patterns), each with its activity `ia`, as what follows `from`, ending in a `where` that more may follow with
+  ## `and`.  The one way a ride's impulse is read, so that the listing, the plot, the calendar and the summary agree.
+  "impulse i join activity ia on ia.id = i.activity_id where i.model_id = " & model &
+    " and " & countsSql(model, "ia")
 
 proc userLumps*(
     db: DbConn, userId: UserId, m: Model
@@ -115,10 +123,9 @@ proc userLumps*(
   ## patterns), in time order (those of zero left out: they add nothing).
   db.query(
     Lump,
-    """select i.centre_epoch, i.value_per_10s from impulse i
-        join activity a on a.id = i.activity_id join file f on f.id = a.file_id
-        where f.user_id = :userId and i.model_id = :modelId and i.value_per_10s > 0 and """ &
-      countsSql(":modelId") & " order by i.centre_epoch",
+    "select i.centre_epoch, i.value_per_10s from " & countedSql(":modelId") &
+      """ and i.value_per_10s > 0
+        and ia.file_id in (select id from file where user_id = :userId) order by i.centre_epoch""",
     userId = userId,
     modelId = m.id,
   )
@@ -130,9 +137,8 @@ proc rideImpulse*(
   ## count it (its tags).
   db.scalar(
     Option[float],
-    """select sum(i.value_per_10s) from impulse i join activity a on a.id = i.activity_id
-        where a.id = :activity and i.model_id = :modelId and """ &
-      countsSql(":modelId"),
+    "select sum(i.value_per_10s) from " & countedSql(":modelId") &
+      " and ia.id = :activity",
     activity = activity,
     modelId = m.id,
   )
