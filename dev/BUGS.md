@@ -216,6 +216,23 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   wait (`climbs/kept.nim:33-37`).  Needs a tile that is never readable:
   rare, but nothing recovers.
   
+* **P2. Two commands catching up terrain at once: one fails**
+  (`altitude/fill.nim`, `lacking` then `writeHeights`,
+  `altitude/stored.nim:66-80`, a plain insert): what lacks heights is
+  read once, before the work, so a row written meanwhile by another
+  `nch` stops the step with `UNIQUE constraint failed:
+  terrain.activity_id` (seen with an import and `landmarks --add` run
+  together).  The other upkeep tasks (ascent, names, climbs) are
+  likely the same: the fix is for the class, an insert that finds
+  the row there and skips it, with a test of two writers.
+
+* **P2. Downloads fail if `nch` is rebuilt while it runs**
+  (`download/fetch.nim:206`, `inflateInChild(getAppFilename())`):
+  inflating runs the program's own file as a child, and a file
+  replaced meanwhile is "(deleted)", so every download of the run
+  fails ("cannot run /home/andrew/nimchoo/nch (deleted)") and the
+  terrain waits.  Seen with `~/reboot.sh` run twice at once.
+
 * **P2. A landmark's change and the forgetting of the names made from
   it are separate transactions** (`names/landmarks.nim:59-80, 97-122,
   132-137`; the callers in `names/command.nim:164, 187, 207, 247` do
