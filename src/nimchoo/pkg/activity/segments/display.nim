@@ -64,17 +64,29 @@ func displayNames*(climbs: openArray[Shown]): seq[string] =
       else:
         base
 
-func isDigit(r: Rune): bool =
-  int(r) in ord('0') .. ord('9') or int(r) in 0x2080 .. 0x2089
+func digitKind(r: Rune): int =
+  ## 1 for a digit, 2 for a subscript digit, 0 for neither: a subscript after a digit starts another number (the number
+  ## of a climb whose name ends in one: `Curva 14₅`).
+  if int(r) in ord('0') .. ord('9'):
+    1
+  elif int(r) in 0x2080 .. 0x2089:
+    2
+  else:
+    0
 
 func holdsTyped*(shown, typed: string): bool =
   ## Whether a name as shown holds a typed text (both folded): anywhere in it, except that a number the text ends in is
-  ## the whole of a number there ("farellones₁" is not in "farellones₁₂", "ruta 6" is not in "ruta 60").
-  let endsInNumber = typed.len > 0 and typed.lastRune(typed.high)[0].isDigit
+  ## the whole of a number there ("farellones₁" is not in "farellones₁₂", "ruta 6" is not in "ruta 60", but "curva 14" is
+  ## in "curva 14₅").
+  let ending =
+    if typed.len > 0:
+      typed.lastRune(typed.high)[0].digitKind
+    else:
+      0
   var at = shown.find(typed)
   while at >= 0:
     let after = at + typed.len
-    if not endsInNumber or after >= shown.len or not shown.runeAt(after).isDigit:
+    if ending == 0 or after >= shown.len or shown.runeAt(after).digitKind != ending:
       return true
     at = shown.find(typed, at + 1)
   false

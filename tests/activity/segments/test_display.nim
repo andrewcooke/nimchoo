@@ -39,6 +39,9 @@ suite "segments display: reading what a person types":
     check not holdsTyped("farellones₁₂", "farellones₁")
     check not holdsTyped("ruta 60", "ruta 6") and holdsTyped("ruta 60 norte", "ruta 60")
     check holdsTyped("ruta 6 y ruta 60", "ruta 6") # (the first is in it whole)
+    check holdsTyped("curva 14₅", "curva 14") and
+      not holdsTyped("curva 14₅", "curva 1")
+      # (a subscript after a number is another number: the climb's)
     check not holdsTyped("farellones", "cuesta")
 
   test "a number at the end is also read as a subscript; the text as typed is kept too":
