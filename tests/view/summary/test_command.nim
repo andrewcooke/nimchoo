@@ -34,7 +34,7 @@ proc world(name: string): Session =
   result.addActivity("long", 1530446400, 50000)
   result.addActivity("short", 1530532800, 20000)
   result.db.execute(
-    "insert into activity_selection(user_id, activity_id) select :userId, id from activity",
+    "insert into activity_selection(user_id, activity_id, n) select :userId, id, (select count(*) from activity_selection where user_id = :userId) + row_number() over (order by start_epoch desc, id desc) - 1 from activity",
     userId = result.userId,
   )
 
@@ -115,7 +115,11 @@ suite "nch summary: what is shown":
     defer:
       s.close()
     s.db.execute(
-      "insert into activity_selection_order(user_id, n, key) values (:userId, 0, 'distance')",
+      "delete from activity_selection where user_id = :userId", userId = s.userId
+    )
+    s.db.execute(
+      """insert into activity_selection(user_id, activity_id, n)
+         select :userId, id, row_number() over (order by distance_m desc, id) - 1 from activity""",
       userId = s.userId,
     )
     let lines = s.shown

@@ -7,7 +7,7 @@ import ../../../core/[errors, extension]
 import ../../library/time/time
 import ../../resource/db/statement
 import ../../spine/user/session
-import ../../registry/subject/values
+import ../../registry/subject/[sort, values]
 import ../../view/calendar/frames
 import ./[rows, sorting, table]
 
@@ -15,7 +15,7 @@ import ./[rows, sorting, table]
 
 proc makeCalendar(st: Session): CalendarData {.raises: [StoreError].} =
   let columns = columnsOf(activityValues(st), newSeq[Asked]())
-  let rows = selectionRows(st, false, defaultActivityOrder, columns)
+  let rows = selectionRows(st, false, none(Sorting), columns)
   CalendarData(
     marks: rows.mapIt(it.startT),
     summary: footerLine(

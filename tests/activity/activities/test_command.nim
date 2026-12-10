@@ -7,6 +7,7 @@ import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/landmarks
+import nimchoo/pkg/registry/subject/sort
 import nimchoo/pkg/activity/activities/[criteria, sorting]
 import nimchoo/pkg/activity/activities/command as listCommand
 import nimchoo/pkg/activity/segments/ordinal
@@ -766,7 +767,7 @@ suite "list: what is shown":
     defer:
       st.close()
     let p = parseArgs(@[], utc(), values = values)
-    check showSelection(st, false, defaultActivityOrder, utc(), 120).blueRows ==
+    check showSelection(st, false, none(Sorting), utc(), 120).blueRows ==
       @[true] # the selection: all are
     check shown(db, "--all", "--select").lines.blueRows ==
       @[true, true] # --select: what is listed is the selection
@@ -812,7 +813,7 @@ suite "list: what is shown":
     let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
-    let again = showSelection(st, false, defaultActivityOrder, utc(), 120)
+    let again = showSelection(st, false, none(Sorting), utc(), 120)
     check again.texts[2].startsWith("2018-08-27 12:00 │ running")
     check again.texts[^1].startsWith("done: 1 of 2 activities;") and
       "match selected" notin again.texts[^1] # (no "of": nothing was chosen from)
@@ -881,7 +882,7 @@ suite "list: what is shown":
     let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
-    check showSelection(st, false, defaultActivityOrder, utc(), 120).texts[0].startsWith(
+    check showSelection(st, false, none(Sorting), utc(), 120).texts[0].startsWith(
       "nothing is selected"
     )
     check shown(db, "--starts", "2030-01-01..").lines.texts ==
@@ -1275,6 +1276,26 @@ suite "list: --climb-time":
     check slow[2].endsWith("│      2m00s") # (lisbon1, only the effort in the range)
     check slow[3].endsWith("│      1m30s") # (lisbon2: printed last, the fastest)
 
+  test "an order by a climb's time is kept as the rides' places: the climb renamed or gone, the selection still lists":
+    let db = world("climbtimekept", true)
+    climbTimes(db)
+    discard shown(
+      db, "--climb-time", "sintra₁", "..1h", "--sort", "climb-time:sintra₁",
+      "--select",
+    )
+    let kept = shown(db).filterIt(it.startsWith("20"))
+    check kept.len == 2
+    block:
+      let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
+      defer:
+        s.close()
+      s.db.execute("delete from segment")
+    let after = shown(db)
+    check after.filterIt(it.startsWith("20")).mapIt(it[0 .. 15]) ==
+      kept.mapIt(it[0 .. 15])
+    check not after[0].contains("climb-time")
+      # (the columns always shown: the order is kept, not its keys)
+
   test "a name that means several climbs is an error that lists them; selected is the climbs selection's one":
     let db = world("climbtimenames", true)
     climbTimes(db)
@@ -1290,11 +1311,13 @@ suite "list: --climb-time":
       check e.msg.contains("Sintra₁ (1.0km, +200m), Sintra₂ (1.0km, +100m)")
       check e.msg.contains("typed as a digit: `sintra 1` for Sintra₁")
     s.db.execute(
-      "insert into climb_selection(user_id, segment_id) values (:u, 2)", u = s.userId
+      "insert into climb_selection(user_id, segment_id, n) values (:u, 2, 0)",
+      u = s.userId,
     )
     check find(s, "selected") == 2
     s.db.execute(
-      "insert into climb_selection(user_id, segment_id) values (:u, 1)", u = s.userId
+      "insert into climb_selection(user_id, segment_id, n) values (:u, 1, 1)",
+      u = s.userId,
     )
     expect StoreError:
       discard find(s, "selected")

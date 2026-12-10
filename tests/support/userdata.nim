@@ -42,7 +42,7 @@ proc fill*(s: Session, tag: string) =
     fileId = f,
   )
   s.db.execute(
-    "insert into activity_selection(user_id, activity_id) values (:userId, :activityId)",
+    "insert into activity_selection(user_id, activity_id, n) values (:userId, :activityId, (select count(*) from activity_selection where user_id = :userId))",
     userId = u,
     activityId = a,
   )

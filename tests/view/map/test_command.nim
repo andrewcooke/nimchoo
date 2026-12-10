@@ -32,7 +32,7 @@ proc world(name: string, selected = 2): tuple[db, cache: string] =
       t = i * 1000,
     )
     s.db.execute(
-      "insert into activity_selection(user_id, activity_id) select :userId, max(id) from activity",
+      "insert into activity_selection(user_id, activity_id, n) select :userId, max(id), (select count(*) from activity_selection where user_id = :userId) from activity",
       userId = s.userId,
     )
 

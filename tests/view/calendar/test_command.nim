@@ -39,7 +39,7 @@ proc world(name: string): Session =
   result.addActivity("ride", july1)
   result.addActivity("run", aug27)
   result.db.execute(
-    "insert into activity_selection(user_id, activity_id) select :userId, min(id) from activity",
+    "insert into activity_selection(user_id, activity_id, n) select :userId, min(id), (select count(*) from activity_selection where user_id = :userId) from activity",
     userId = result.userId,
   )
 
@@ -125,7 +125,7 @@ suite "nch calendar: what it shows":
       "update activity set start_epoch = 1520640000 where id = (select min(id) from activity)"
     ) # 2018-03-10
     s.db.execute(
-      "insert or ignore into activity_selection(user_id, activity_id) select :userId, id from activity",
+      "insert or ignore into activity_selection(user_id, activity_id, n) select :userId, id, (select count(*) from activity_selection where user_id = :userId) + row_number() over (order by start_epoch desc, id desc) - 1 from activity",
       userId = s.userId,
     ) # (both are selected now)
     let ls = s.shown()

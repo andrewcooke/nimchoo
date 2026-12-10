@@ -326,8 +326,8 @@ suite "extension points":
       check name in generated.points.mapIt(it.point.name)
       for c in generated.extensions.contributions(name):
         check c.source.len > 0
-    check "selection" in
-      generated.extensions.contributions("importer/after").mapIt(it.source)
+    check generated.extensions.contributions("importer/after").mapIt(it.source) ==
+      @["activities", "climbs"] # (the climbs selection after the activities')
     # the heights of the ground are kept, and stored before the ascent is worked out from them
     let tasks = generated.extensions.get(upkeepPoint).mapIt(it.name)
     check tasks.find("terrain") in 0 ..< tasks.find("ascent")

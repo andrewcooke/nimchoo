@@ -31,7 +31,7 @@ proc world(name: string): string =
       t = t,
     )
   s.db.execute(
-    "insert into activity_selection(user_id, activity_id) select :userId, min(id) from activity",
+    "insert into activity_selection(user_id, activity_id, n) select :userId, min(id), (select count(*) from activity_selection where user_id = :userId) from activity",
     userId = s.userId,
   )
 

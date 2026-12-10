@@ -1,6 +1,5 @@
 ## The selection: the activities that commands work on unless they are told otherwise, kept in the database for the user.
 
-import std/json
 import ../../../core/[errors, ids]
 import ../../resource/db/[sqltext, statement, store]
 import ../user/session
@@ -18,50 +17,32 @@ proc selectedCount*(st: Session): int {.raises: [StoreError].} =
   ## How many activities the user's selection holds.
   st.db.scalar(int, sqlOf("select count(*) from ") & selectedSql(st.userId))
 
-proc writeOrder(st: Session, order: seq[string]) {.raises: [StoreError].} =
-  st.db.execute(
-    "delete from activity_selection_order where user_id = :userId", userId = st.userId
-  )
-  st.db.execute(
-    """insert into activity_selection_order(user_id, n, key)
-        select :userId, key, value from json_each(:order)""",
-    userId = st.userId,
-    order = $(%order),
-  )
-
-proc replaceSelection*(
-    st: Session, ids: seq[ActivityId], order: seq[string] = @[]
-) {.raises: [StoreError].} =
-  ## Make the activities `ids` the selection of the store's user, in place of the one there was, in the order of the keys
-  ## `order` (none: the default): all or nothing.  (The caller says which: a query that joins other packages' tables is
-  ## its own to run.)
+proc replaceSelection*(st: Session, ids: seq[ActivityId]) {.raises: [StoreError].} =
+  ## Make the activities `ids` the selection of the store's user, in place of the one there was, in their order: all or
+  ## nothing.  (The caller says which, and in what order: a query that joins other packages' tables is its own to run.)
   st.writing:
-    writeOrder(st, order)
     st.db.execute(
       "delete from activity_selection where user_id = :userId", userId = st.userId
     )
     st.db.execute(
-      """insert into activity_selection(user_id, activity_id)
-          select :userId, value from json_each(:ids)""",
+      """insert into activity_selection(user_id, activity_id, n)
+          select :userId, value, key from json_each(:ids)""",
       userId = st.userId,
       ids = jsonList(ids),
     )
 
-proc reorderSelection*(st: Session, order: seq[string]) {.raises: [StoreError].} =
-  ## Keep the user's selection in the order of the keys `order`.
-  st.writing:
-    writeOrder(st, order)
+func selectionPlaceSql*(user: UserId): Sql =
+  ## The place in the user's selection of the activity `a`, as a piece of a query to follow `order by` (null if it is not
+  ## selected).
+  sqlOf(
+    "(select n from activity_selection where user_id = :placeUser and activity_id = a.id)"
+  )
+    .with("placeUser", user)
 
 proc selectedIds*(st: Session): seq[ActivityId] {.raises: [StoreError].} =
-  ## The ids of the current selection of the store's user, in order.
+  ## The ids of the current selection of the store's user, in the selection's order.
   st.db.query(
-    ActivityId, sqlOf("select * from ") & selectedSql(st.userId) & " order by 1"
-  )
-
-proc keptOrder*(st: Session): seq[string] {.raises: [StoreError].} =
-  ## The keys of the order of the user's selection, the first counting most (none: the default).
-  st.db.query(
-    string,
-    "select key from activity_selection_order where user_id = :userId order by n",
+    ActivityId,
+    "select activity_id from activity_selection where user_id = :userId order by n",
     userId = st.userId,
   )

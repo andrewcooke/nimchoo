@@ -1,4 +1,4 @@
-import std/[options, strutils, unittest]
+import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/[line, markup]
 import nimchoo/pkg/resource/db/sqltext
 import nimchoo/pkg/registry/subject/sort
@@ -18,9 +18,9 @@ const keys = @[
 ]
 
 suite "sort: the keys of --sort":
-  test "the words are keys, a prefixed one with its prefix, kept as typed":
+  test "the words are keys, a prefixed one with its prefix, as typed":
     let order = sortingOf(keys, @["SIZE", "tag:bike"])
-    check order.isSome and order.get.words == @["size", "tag:bike"]
+    check order.isSome and order.get.mapIt($it) == @["size", "tag:bike"]
     check order.get[1].prefix == "bike"
     check sortingOf(keys, @["tag:sport:cycling"]).get[0].prefix == "sport:cycling"
 

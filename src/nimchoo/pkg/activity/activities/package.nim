@@ -34,12 +34,17 @@
 ##   `subject/values`; with those of other packages they make the range options (`--distance 40km..`), the keys of `--sort`,
 ##   the columns of the table (those shown unless told otherwise, and those the command line used) and its totals.
 ## * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).
+## * **The selection's order** is what was listed when it was chosen (`--sort KEY... --select`), kept as each activity's
+##   place in it (`selection`), not as the keys: nothing is worked out again when it is read.  Plain `nch activities`
+##   lists it in that order with the columns always shown.  Contributes to `importer/after` (`imported.nim`): after an
+##   import the new activities become the selection, the newest first (if there are none, it stays).
 
 import ../../../core/[extension, manifest]
+import ../../spine/importer/after
 import
   ./[
-    activityframes, activityvalues, calendarframe, command, criterion, landmarkrides,
-    mapframes, subject, summarysection,
+    activityframes, activityvalues, calendarframe, command, criterion, imported,
+    landmarkrides, mapframes, subject, summarysection,
   ]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
@@ -49,6 +54,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     calendarframe.days(),
     summarysection.contribution(),
     landmarkrides.contribution(),
+    contribute(afterImportPoint, selectNewActivities),
   ] & mapframes.contributions() & activityframes.contributions() &
     activityvalues.contributions()
 

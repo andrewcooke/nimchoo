@@ -124,20 +124,26 @@ proc activityCount*(st: Session): int {.raises: [StoreError].} =
     userId = st.userId,
   )
 
-func orderedRows*(verbose: bool, userId: UserId, where: Sql, order: Sorting): Sql =
-  ## The query of the rows (`rowFields`) of the activities `where` says (of `a`, `f`), the first of the order last: it is
-  ## printed next to the prompt.
+func orderedRows*(verbose: bool, userId: UserId, where: Sql, orderBy: Sql): Sql =
+  ## The query of the rows (`rowFields`) of the activities `where` says (of `a`, `f`), in the order `orderBy` (what follows
+  ## `order by`: `activityOrderSql`, or `selectionPlaceSql`), the first last: it is printed next to the prompt.
   sqlOf("select " & rowFields & " from (select ") & rowColumns(verbose, userId) &
-    ", row_number() over (order by " & activityOrderSql(order) &
+    ", row_number() over (order by " & orderBy &
     ") as place from activity a join file f on f.id = a.file_id where " & where &
     ") order by place desc"
 
 proc selectionRows*(
-    st: Session, verbose: bool, order: Sorting, columns: seq[Asked]
+    st: Session, verbose: bool, order: Option[Sorting], columns: seq[Asked]
 ): seq[ListRow] {.raises: [StoreError].} =
-  ## The activities in the user's selection, in the order, its first last, with the figures of `columns`.
+  ## The activities in the user's selection, in the order (none: the selection's own), its first last, with the figures
+  ## of `columns`.
+  let orderBy =
+    if order.isSome:
+      activityOrderSql(order.get)
+    else:
+      selectionPlaceSql(st.userId)
   readRows(
     st,
-    orderedRows(verbose, st.userId, "a.id in " & selectedSql(st.userId), order),
+    orderedRows(verbose, st.userId, "a.id in " & selectedSql(st.userId), orderBy),
     columns,
   )

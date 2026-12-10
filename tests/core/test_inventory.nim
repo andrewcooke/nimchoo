@@ -276,7 +276,7 @@ suite "the real registry":
   test "the points of the registry are all listed, with their contributors":
     check inv.points.len == generated.points.len
     check inv.points.anyIt(
-      it.name == "importer/after" and it.contributors.anyIt(it.package == "selection")
+      it.name == "importer/after" and it.contributors.anyIt(it.package == "activities")
     )
 
   test "each contribution of the registry is where it says: a call to `contribute` in that file, at that line":

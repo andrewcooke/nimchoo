@@ -38,7 +38,8 @@ suite "access: statements":
     check "'climbs'" in why and "'activity'" in why and "'importer'" in why
     check "delete from activity" in why
     check s.refusal(
-      "climbs", "insert into activity_selection(user_id, activity_id) values (1, 1)"
+      "climbs",
+      "insert into activity_selection(user_id, activity_id, n) values (1, 1, (select count(*) from activity_selection where user_id = 1))",
     ) != ""
     s.close()
 

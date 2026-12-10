@@ -4,10 +4,11 @@
 
 import ../../../core/[errors, ids]
 import ../../library/ui/[units, vocabulary]
+import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/after
 import ../../spine/user/session
 import ../../registry/upkeep/step
-import ./[attempts, chosen]
+import ./[attempts, chosen, sorting]
 
 {.push raises: [].}
 
@@ -19,7 +20,15 @@ proc selectClimbs(
   if ids.len == 0:
     return
   let chosen = climbsOfActivities(st, ids)
-  st.replaceClimbSelection(chosen)
+  st.replaceClimbSelection(
+    st.db.query(
+      int64,
+      sqlOf(
+        "select s.id from segment s join climb c on c.segment_id = s.id where s.id in (select value from json_each(:ids)) order by "
+      )
+        .with("ids", jsonList(chosen)) & climbOrderSql(defaultClimbOrder),
+    )
+  )
   @[
     StepReport(
       text:

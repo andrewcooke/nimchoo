@@ -28,7 +28,7 @@ type
     label*: string ## what the user reads: "2026-11-21 09:21 El Toyo and back"
 
   PickList* = proc(st: Session): seq[Pick] {.nimcall, raises: [StoreError].}
-    ## The things of the user's selection of the subject, in its order (kept with it, else the newest first).
+    ## The things of the user's selection of the subject, in its order (as they were listed when they were chosen).
 
   TimeGap* = tuple[t0, t1: int64]
     ## A stretch of a thing's own time (Unix seconds) in which nothing was recorded: a ride's pause.

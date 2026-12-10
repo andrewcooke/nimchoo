@@ -60,7 +60,7 @@ proc extra(s: Session, tag: string, session, startT: int, sport = "") =
   if sport.len > 0:
     s.sportIs(s.db.scalar(int64, "select max(id) from activity"), sport)
   s.db.execute(
-    "insert into activity_selection(user_id, activity_id) select :userId, max(id) from activity",
+    "insert into activity_selection(user_id, activity_id, n) select :userId, max(id), (select count(*) from activity_selection where user_id = :userId) from activity",
     userId = s.userId,
   )
 
@@ -221,7 +221,7 @@ suite "delete: the command":
     check mid.count("activity") == 1 and mid.count("file") == 1 and
       mid.count("seen_file") == 1 # (the file stays)
     mid.db.execute(
-      "insert into activity_selection(user_id, activity_id) select :userId, id from activity",
+      "insert into activity_selection(user_id, activity_id, n) select :userId, id, (select count(*) from activity_selection where user_id = :userId) + row_number() over (order by start_epoch desc, id desc) - 1 from activity",
       userId = mid.userId,
     )
     mid.close()

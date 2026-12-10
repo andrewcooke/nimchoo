@@ -2,8 +2,8 @@
 ## length, ... and those of other packages), and the name, each a value of the climb's rows `s` (`segment`) and `c`
 ## (`climb`).  No `category`: it is made from the gain, so it orders as `gain` does.
 
-import std/[options, sequtils]
-import ../../../core/[errors, extension, line, markup]
+import std/sequtils
+import ../../../core/[extension, line, markup]
 import ../../resource/db/sqltext
 import ../../spine/user/session
 import ../../registry/subject/[sort, values]
@@ -39,13 +39,3 @@ func climbKeyWords*(values: seq[Value]): seq[string] =
 func climbOrderSql*(order: Sorting): Sql =
   ## What follows `order by` in a query of the climbs (`s`): the order, then the biggest, then the number.
   orderSql(order, @[("c.gain_m", true), ("s.id", false)])
-
-proc keptOrderOf*(st: Session, words: seq[string]): Sorting {.raises: [StoreError].} =
-  ## The order a selection kept, as words (the default if none).
-  if words.len == 0:
-    return defaultClimbOrder
-  let keys = climbKeys(climbValues(st))
-  let order = sortingOf(keys, words)
-  if order.isNone:
-    raiseStore(sortProblem(keys, words).plainText & " (kept with the climbs selection)")
-  order.get

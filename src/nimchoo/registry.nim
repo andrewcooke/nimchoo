@@ -143,7 +143,11 @@ other views (`climbs`, `map`, `calendar`) take the selection.
   `max_speed_kmh`), offered to
   `subject/values`; with those of other packages they make the range options (`--distance 40km..`), the keys of `--sort`,
   the columns of the table (those shown unless told otherwise, and those the command line used) and its totals.
-* The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).""",
+* The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).
+* **The selection's order** is what was listed when it was chosen (`--sort KEY... --select`), kept as each activity's
+  place in it (`selection`), not as the keys: nothing is worked out again when it is read.  Plain `nch activities`
+  lists it in that order with the columns always shown.  Contributes to `importer/after` (`imported.nim`): after an
+  import the new activities become the selection, the newest first (if there are none, it stays).""",
       path: "src/nimchoo/pkg/activity/activities/",
       kind: pgkActivity,
     ),
@@ -964,9 +968,9 @@ It is what `climbs`, `map`, `calendar` and the like use.
 * **The selection** is a scratchpad in the database (table `activity_selection`).  It belongs to one user; it is replaced whenever
   `activities --select` is given (by what is listed: with `--also` the selection is added to it, with `--within` only
   the selection was searched) or an import adds activities.  A view shows the selection as it is when the view is made.
-* **Its order** is kept beside it (`activity_selection_order`) as the keys of `--sort`, replaced with it; an import's
-  selection has the default order.
-* Contributes to `importer/after`: after an import the new activities become the selection (if there are none, it stays).""",
+* **Its order** is kept in it: each activity's place, as it was listed when it was chosen.  Nothing is worked out again
+  when it is read, so a change to what the order was made from (a climb renamed, a figure worked out again) cannot
+  break it; it is a snapshot, as the selection is.""",
       path: "src/nimchoo/pkg/spine/selection/",
       kind: pgkSpine,
     ),
@@ -1091,7 +1095,7 @@ web options are done as every view does them (`web/view`).""",
       doc:
         """A subject's selected things one at a time, in the terminal, with what the packages say of each.
 
-`nch summary [SUBJECT]` shows the things of the selection in its kept order (`activities --sort ... --select`), one at a
+`nch summary [SUBJECT]` shows the things of the selection in its order (as it was listed when chosen: `activities --sort ... --select`), one at a
 time: a title (the thing as its subject says it), then what the window has room for of its sections (their headlines
 first, then plain text, the selected rows of tables, asides, and the other rows, each round the sections: `layout`), in the order the packages are built (the more fundamental first: the ride before its efforts).  The keys move through the selection (right,
 space or Enter, left; `q`), and the page is laid out again when the window is resized.  `--full`, and output that is not

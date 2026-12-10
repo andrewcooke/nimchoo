@@ -48,7 +48,7 @@ proc fixture(name: string, selected = true): tuple[db, cache: string] =
     )
     if selected:
       s.db.execute(
-        "insert into activity_selection(user_id, activity_id) values (:userId, :activityId)",
+        "insert into activity_selection(user_id, activity_id, n) values (:userId, :activityId, (select count(*) from activity_selection where user_id = :userId))",
         userId = s.userId,
         activityId = a,
       )

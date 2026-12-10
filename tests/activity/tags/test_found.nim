@@ -37,7 +37,7 @@ proc world(name: string): Session =
     discard result.db.addTags(id, tags.mapIt(parseTag(it).tag.get))
     if n != "b":
       result.db.execute(
-        "insert into activity_selection(user_id, activity_id) values (:user, :id)",
+        "insert into activity_selection(user_id, activity_id, n) values (:user, :id, (select count(*) from activity_selection where user_id = :user))",
         user = result.userId,
         id = id,
       )

@@ -1,7 +1,7 @@
 -- Climbs: what makes a segment (`segments`) a climb, the activities looked at for them, and the climbs selection.
 
--- What makes a segment a climb (dev/segments.md: a segment's kind is the table that holds it, and a climb is a segment
--- with a row here).  It goes with its segment.
+-- What makes a segment a climb (a segment's kind is the table that holds it, and a climb is a segment with a row here).
+-- It goes with its segment.
 create table climb (
   segment_id integer primary key references segment(id) on delete cascade,
   gain_m real not null,
@@ -13,12 +13,14 @@ create table climbs_done (
   activity_id integer primary key references activity(id) on delete cascade) strict, without rowid;
 
 -- The climbs a user has chosen: the climbs subject (`nch climbs CRITERIA --select`, and an import, which chooses the climbs of
--- the activities it imported), as `activity_selection` is the activities'.  Rows belong to the user whose selection it is; the climbs
--- are shared.  Replaced as a whole.
+-- the activities it imported), as `activity_selection` is the activities', each with its place in the selection's
+-- order (`n`, from 0).  Rows belong to the user whose selection it is; the climbs are shared.  Replaced as a whole.
 create table climb_selection (
   user_id integer not null references user(id) on delete cascade,
   segment_id integer not null references segment(id) on delete cascade,
-  primary key (user_id, segment_id)) strict, without rowid;
+  n integer not null,
+  primary key (user_id, segment_id),
+  unique (user_id, n)) strict, without rowid;
 
 -- A foreign key needs an index of its own (the primary key starts with the user): deleting the climbs scanned the selections.
 create index climb_selection_segment on climb_selection(segment_id);

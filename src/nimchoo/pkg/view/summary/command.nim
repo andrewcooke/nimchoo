@@ -1,7 +1,7 @@
 ## `nch summary [SUBJECT]`: the selected things of a subject (by default the activities), one at a time, in the terminal: a
 ## title (the thing as the subject says it: `subject.Pick`), then the sections the packages that know it contribute
 ## (`summary/sections`), what fits the window of each, the most important first (`layout`).  The keys move through the selection
-## in its kept order: right, space or Enter the next, left the one before, `q` quits; the page is laid out again when the
+## in its order: right, space or Enter the next, left the one before, `q` quits; the page is laid out again when the
 ## window is resized.  With `--full`, or when the output is not a terminal, every section in full for every thing, printed
 ## one after another.  The sections are in the order the packages are built, the more fundamental first (the ride, then its efforts).
 

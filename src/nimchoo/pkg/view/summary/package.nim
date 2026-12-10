@@ -1,6 +1,6 @@
 ## A subject's selected things one at a time, in the terminal, with what the packages say of each.
 ##
-## `nch summary [SUBJECT]` shows the things of the selection in its kept order (`activities --sort ... --select`), one at a
+## `nch summary [SUBJECT]` shows the things of the selection in its order (as it was listed when chosen: `activities --sort ... --select`), one at a
 ## time: a title (the thing as its subject says it), then what the window has room for of its sections (their headlines
 ## first, then plain text, the selected rows of tables, asides, and the other rows, each round the sections: `layout`), in the order the packages are built (the more fundamental first: the ride before its efforts).  The keys move through the selection (right,
 ## space or Enter, left; `q`), and the page is laid out again when the window is resized.  `--full`, and output that is not

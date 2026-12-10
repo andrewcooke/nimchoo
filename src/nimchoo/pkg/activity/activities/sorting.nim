@@ -6,7 +6,6 @@ import std/[options, sequtils, strformat]
 import ../../../core/[errors, extension, line, markup]
 import ../../library/fold/fold
 import ../../resource/db/sqltext
-import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../registry/subject/[sort, values]
 
@@ -63,14 +62,3 @@ proc resolvedOrder*(
     result.order.add r.by
     if r.asked.isSome:
       result.used.add r.asked.get
-
-proc keptActivityOrder*(st: Session): Sorting {.raises: [StoreError].} =
-  ## The order of the user's selection (the default if none is kept), ready to use (`resolvedOrder`).
-  let words = keptOrder(st)
-  if words.len == 0:
-    return defaultActivityOrder
-  let keys = activityKeys(activityValues(st))
-  let order = sortingOf(keys, words)
-  if order.isNone:
-    raiseStore(sortProblem(keys, words).plainText & " (kept with the selection)")
-  resolvedOrder(st, order.get).order

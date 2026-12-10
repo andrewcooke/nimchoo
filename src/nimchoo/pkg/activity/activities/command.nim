@@ -111,12 +111,18 @@ proc listing(
   result.add footerLine(rows, values, choices, isSelection, room.marked)
 
 proc showSelection*(
-    st: Session, verbose: bool, order: Sorting, zone: Timezone, room: Room
+    st: Session, verbose: bool, order: Option[Sorting], zone: Timezone, room: Room
 ): seq[Line] {.raises: [StoreError].} =
-  ## The stored selection of the store's user, as a listing in the order.
-  let sorted = resolvedOrder(st, order)
-  let columns = columnsOf(activityValues(st), sorted.used)
-  let rows = selectionRows(st, verbose, sorted.order, columns)
+  ## The stored selection of the store's user, as a listing in the order (none: the selection's own), with a column for
+  ## each value it sorts by.
+  var used: seq[Asked]
+  var sorted = none(Sorting)
+  if order.isSome:
+    let r = resolvedOrder(st, order.get)
+    used = r.used
+    sorted = some(r.order)
+  let columns = columnsOf(activityValues(st), used)
+  let rows = selectionRows(st, verbose, sorted, columns)
   if rows.len == 0:
     return @[
       ~"nothing is selected: `nch activities --all` lists every activity; with criteria and `--select` some are chosen"
@@ -423,15 +429,18 @@ proc listActivities*(
   doAssert request.action.kind == akList
   let verbose = request.action.verbose
   if not request.scope.searches:
-    # no criteria: the selection, kept in the order given if asked
-    let order =
-      if request.order.isSome:
-        resolvedOrder(st, request.order.get).order
-      else:
-        keptActivityOrder(st)
-    if request.action.select:
-      st.reorderSelection(order.words)
-    result.lines = showSelection(st, verbose, order, zone, room)
+    # no criteria: the selection, in its own order or the one given (kept with it if asked)
+    if request.action.select and request.order.isSome:
+      let order = resolvedOrder(st, request.order.get).order
+      st.replaceSelection(
+        st.db.query(
+          ActivityId,
+          sqlOf(
+            "select a.id from activity a join file f on f.id = a.file_id where a.id in "
+          ) & selectedSql(st.userId) & " order by " & activityOrderSql(order),
+        )
+      )
+    result.lines = showSelection(st, verbose, request.order, zone, room)
     return
   let r = resolveScope(st, request.scope, zone)
   let sorted =
@@ -450,14 +459,16 @@ proc listActivities*(
     let ids = st.db.query(
       ActivityId,
       sqlOf("select a.id from activity a join file f on f.id = a.file_id where ") &
-        listed,
+        listed & " order by " & activityOrderSql(order),
     )
-    st.replaceSelection(ids, order.words)
+    st.replaceSelection(ids)
     result.saved = some(ids.len)
     listed = "a.id in " & selectedSql(st.userId)
   # the list; the select style marks those listed that are in the selection after the command
   let columns = columnsOf(activityValues(st), askedOf(r.filters) & sorted.used)
-  let rows = readRows(st, orderedRows(verbose, st.userId, listed, order), columns)
+  let rows = readRows(
+    st, orderedRows(verbose, st.userId, listed, activityOrderSql(order)), columns
+  )
   let total = activityCount(st)
   result.lines.add listing(
     rows, columns, zone, room, verbose, some(total), isSelection = request.action.select

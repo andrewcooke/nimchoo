@@ -29,7 +29,7 @@ proc add(s: Session, sha: string, session = 0) =
     session = session,
   )
   s.db.execute(
-    "insert into activity_selection(user_id, activity_id) select :userId, max(id) from activity",
+    "insert into activity_selection(user_id, activity_id, n) select :userId, max(id), (select count(*) from activity_selection where user_id = :userId) from activity",
     userId = s.userId,
   )
 
@@ -80,4 +80,13 @@ suite "selection: replacing it":
     check selectedIds(s) == all[1 .. 2]
     s.replaceSelection(@[])
     check selectedIds(s).len == 0
+    s.close()
+  test "it keeps the order it was given":
+    let s = fresh("replaceorder")
+    s.add "a"
+    s.add "b"
+    s.add "c"
+    let all = selectedIds(s)
+    s.replaceSelection(@[all[2], all[0], all[1]])
+    check selectedIds(s) == @[all[2], all[0], all[1]]
     s.close()

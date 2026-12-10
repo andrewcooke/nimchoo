@@ -16,23 +16,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## Turning typed text into a climb
 
-* **P1. A kept order with `climb-time:X` is stored as typed and found
-  again on every read.**  `activities/sorting.nim:67-76`
-  (`keptActivityOrder`), called by `activities/subject.nim:28`
-  (`pickActivities`), `activities/command.nim:431` and
-  `activities/landmarkrides.nim:30`; `subject/values.nim:275-293`
-  (`resolvedKey`); `climbs/climbtime.nim:44` (`oneClimb`).  When the
-  text no longer names exactly one climb (a second Farellones, a
-  rename, `climbs --all --delete`, a landmark change; with `selected`,
-  a climbs selection of 0 or 2+), `oneClimb` raises, and `activities`
-  with no arguments, `summary` and `plot activity` fail on every run
-  until the order is changed (`map` and `calendar` do not read it).
-  With `selected` and a different single climb selected it silently
-  sorts by that one.  `subject/sort.nim:3`'s "a rebuild cannot leave
-  it stale" is false for this key.  Direction: resolve the item at
-  `--select` and keep that, or refuse an item key in a kept order; at
-  least fall back with a warning.
-  
 * **P2. Three rules answer "which climb does this text mean"**:
   `findShown` (exact, `climbs/byname.nim:11`), `climbsNamed`
   (substring, `climbs/report.nim:30`), `oneClimb` (substring, then
@@ -198,10 +181,8 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   
 * **P2. The tasks are worked out from what was typed**
   (`activities/request.nim:272-285`, `valuesUsed`), not from what is
-  read: a kept order (`activities/command.nim:427-431`) in `impulse` or
-  `climb-time` lists with missing figures after the FTHR or a model
-  changes.  A `shown` value of another package would be missed too
-  (none has `needs` today).
+  read: a `shown` value of another package would be missed (none has
+  `needs` today).
   
 * **P2. One terrain tile that never comes stops climbs and efforts for
   that ride and every later one, for good**

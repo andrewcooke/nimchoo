@@ -63,9 +63,8 @@ const package* = Package(
     "selection", "series", "subject", "summary", "time", "ui", "upkeep", "user",
   ],
   fragments: @[
-    fragment("001-schema.sql"),
+    fragment("001-schema.sql")
       # climb (what makes a segment a climb), climbs_done, climb_selection (the climbs subject)
-    fragment("002-order.sql"), # climb_selection_order
   ],
   commands: @[
     CommandDecl(

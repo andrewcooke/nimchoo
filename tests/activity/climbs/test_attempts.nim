@@ -20,7 +20,7 @@ proc world(name: string): Session =
   addRide(s, "default", "three", 3_000_000, 6.0, eastbound(6.0))
   discard ensureClimbs(s)
   s.db.execute(
-    "insert into activity_selection(user_id, activity_id) select :userId, id from activity where start_epoch = 1000000",
+    "insert into activity_selection(user_id, activity_id, n) select :userId, id, (select count(*) from activity_selection where user_id = :userId) + row_number() over (order by start_epoch desc, id desc) - 1 from activity where start_epoch = 1000000",
     userId = s.userId,
   )
   s
@@ -58,7 +58,7 @@ suite "attempts: from the tables":
     addRide(s, "bob", "same", 3_000_000, 5.0, eastbound(5.0))
     discard ensureClimbs(s)
     s.db.execute(
-      "insert into activity_selection(user_id, activity_id) select :userId, id from activity",
+      "insert into activity_selection(user_id, activity_id, n) select :userId, id, (select count(*) from activity_selection where user_id = :userId) + row_number() over (order by start_epoch desc, id desc) - 1 from activity",
       userId = s.userId,
     )
     let sum = summaries(s, ridden(s))[0]
@@ -76,7 +76,7 @@ suite "attempts: from the tables":
     s.db.execute("delete from activity_selection")
     check ridden(s).len == 0
     s.db.execute(
-      "insert into activity_selection(user_id, activity_id) select :userId, id from activity",
+      "insert into activity_selection(user_id, activity_id, n) select :userId, id, (select count(*) from activity_selection where user_id = :userId) + row_number() over (order by start_epoch desc, id desc) - 1 from activity",
       userId = s.userId,
     )
     check ridden(s).len == 1

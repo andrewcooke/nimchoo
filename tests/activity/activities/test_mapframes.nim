@@ -42,7 +42,7 @@ suite "activities frames: the routes":
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("delete from activity_selection")
     s.db.execute(
-      "insert into activity_selection(user_id, activity_id) values (:userId, 3)",
+      "insert into activity_selection(user_id, activity_id, n) values (:userId, 3, (select count(*) from activity_selection where user_id = :userId))",
       userId = s.userId,
     )
     s.close()
@@ -71,7 +71,7 @@ suite "activities frames: the routes":
       "insert into route(activity_id, geom) select max(id), GeomFromText('MULTILINESTRING((0 0, 1 1))', 4326) from activity"
     )
     s.db.execute(
-      "insert into activity_selection(user_id, activity_id) select :userId, max(id) from activity",
+      "insert into activity_selection(user_id, activity_id, n) select :userId, max(id), (select count(*) from activity_selection where user_id = :userId) from activity",
       userId = bob,
     )
     s.close()

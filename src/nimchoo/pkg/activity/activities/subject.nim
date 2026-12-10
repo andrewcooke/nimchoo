@@ -11,12 +11,11 @@ import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../registry/subject/subjects
 import ../tags/sport
-import ./sorting
 
 {.push raises: [].}
 
 proc pickActivities*(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
-  ## The selected activities in the selection's order (`--sort`, kept with it; else the newest first), each said the
+  ## The selected activities in the selection's order (as they were listed when they were chosen), each said the
   ## standard way (`importer/describe`: when it started and ended, the sport, where).
   let zone = local()
   for (id, startEpoch, endEpoch, sport, place, name) in st.db.query(
@@ -24,8 +23,7 @@ proc pickActivities*(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
     sqlOf(
       "select a.id, a.start_epoch, a.end_epoch, " & sportSql() &
         ", nullif(a.start_place, ''), nullif(a.name, '') from activity a join file f on f.id = a.file_id where a.id in "
-    ) & selectedSql(st.userId) & sqlOf(" order by ") &
-      activityOrderSql(keptActivityOrder(st)),
+    ) & selectedSql(st.userId) & sqlOf(" order by ") & selectionPlaceSql(st.userId),
   ):
     let (s, subSport) = sportParts(sport)
     let info = ActivityInfo(

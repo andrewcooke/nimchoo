@@ -3,8 +3,8 @@ import nimchoo/core/[extension, globals, ids]
 import nimchoo/pkg/library/ui/[style, vocabulary]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/after
-import nimchoo/pkg/spine/selection/imported
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/activity/activities/imported
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/shims
 

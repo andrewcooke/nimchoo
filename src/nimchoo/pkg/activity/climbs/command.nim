@@ -175,11 +175,12 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       used.add r.value.name
     case list.search.kind
     of seSelection:
-      let order = list.order.get(keptClimbOrder(st))
-      used.add order.mapIt(it.key.name)
-      if list.search.select:
-        st.reorderClimbSelection(order.words)
-      ids = chosenClimbs(st, order)
+      # (the selection, in its own order or the one given: kept with it if asked)
+      if list.order.isSome:
+        used.add list.order.get.mapIt(it.key.name)
+      ids = chosenClimbs(st, list.order)
+      if list.search.select and list.order.isSome:
+        st.replaceClimbSelection(ids)
       if ids.len == 0:
         g.tell(
           osOut,
@@ -196,7 +197,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         g.say osErr, note & "\n"
       ids = found.ids
       if list.search.select:
-        st.replaceClimbSelection(ids, order.words)
+        st.replaceClimbSelection(ids)
         g.log.log(lvInfo, commandName, leSaved, counted(ids.len, "climb", "climbs"))
       if list.search.kind == seAll:
         # (--all: every climb, and how many are hidden)

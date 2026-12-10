@@ -26,7 +26,7 @@ type Session* = object
   isDefault*: bool ## the user is the default one (used when none is asked for)
   extensions*: Extensions
     ## what the packages contributed (`Globals.extensions`), for what is made from them where only the session is at hand:
-    ## the values that a selection's kept order names (`subject/values`)
+    ## the values of the subjects (`subject/values`)
 
 converter toStore*(s: Session): Store =
   s.store

@@ -49,7 +49,7 @@ suite "climbs selection":
     s.db.execute("delete from segment")
     check chosenClimbs(s).len == 0
 
-  test "its order: the keys kept with it, the default if none; an import's has the default":
+  test "its order: as it was chosen; another given, it lists in that one; an import's is the biggest first":
     let s = fresh("chosen-order")
     defer:
       s.close()
@@ -61,19 +61,14 @@ suite "climbs selection":
       )
       s.db.climbOfLast(gain, 1.0)
     let all = s.db.query(int64, "select id from segment order by id")
-    s.replaceClimbSelection(all, @["length"])
-    check keptClimbOrder(s).words == @["length"]
-    check chosenClimbs(s, keptClimbOrder(s)) == @[all[1], all[2], all[0]]
-    check chosenClimbs(s) == @[all[2], all[0], all[1]] # (the biggest first)
-    check chosenClimbs(s, sortingOf(climbKeys(climbValues(s)), @["name"]).get) ==
+    s.replaceClimbSelection(@[all[1], all[2], all[0]])
+    check chosenClimbs(s) == @[all[1], all[2], all[0]] # (as given)
+    check chosenClimbs(s, some(defaultClimbOrder)) ==
+      @[all[2], all[0], all[1]] # (the biggest first)
+    check chosenClimbs(s, sortingOf(climbKeys(climbValues(s)), @["name"])) ==
       @[all[1], all[0], all[2]] # (alphabetically, the unnamed last)
-    s.reorderClimbSelection(@["efforts", "gradient"])
-    check keptClimbOrder(s).words == @["efforts", "gradient"]
-    s.replaceClimbSelection(all)
-    check keptClimbOrder(s).words == @["gain"]
-    s.reorderClimbSelection(@["speed"])
-    expect StoreError:
-      discard keptClimbOrder(s)
+    s.replaceClimbSelection(@[all[0], all[0], all[2]])
+    check chosenClimbs(s) == @[all[0], all[2]] # (given twice: once, at its first place)
 
 suite "climbs subject":
   test "the climbs are a subject, not the default, and count the selection":

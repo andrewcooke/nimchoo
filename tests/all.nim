@@ -11,6 +11,7 @@ import
     test_mapframes, test_table,
   ]
 import ./activity/activities/test_completion as sportCompletion
+import ./activity/activities/test_imported as activitiesImported
 import
   ./activity/altitude/[
     test_ascent, test_blend, test_ensure, test_fill, test_plotframe, test_profile,
@@ -128,7 +129,7 @@ import ./spine/importer/test_after as importerAfter
 import ./spine/importer/test_command as importCommandTests
 import ./spine/importer/test_describe as importerDescribe
 import ./spine/importer/test_fuzz as importerFuzz
-import ./spine/selection/[test_imported, test_selection]
+import ./spine/selection/test_selection
 import ./spine/series/test_arrays
 import ./spine/series/test_step as seriesStep
 import ./spine/user/[test_command, test_params, test_session, test_users, test_zones]

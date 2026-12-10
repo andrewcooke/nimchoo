@@ -35,7 +35,7 @@ proc world*(
     @[seriesStep],
   )
   s.db.execute(
-    "insert into activity_selection(user_id, activity_id) select :userId, id from activity",
+    "insert into activity_selection(user_id, activity_id, n) select :userId, id, (select count(*) from activity_selection where user_id = :userId) + row_number() over (order by start_epoch desc, id desc) - 1 from activity",
     userId = s.userId,
   )
   if fthr:
