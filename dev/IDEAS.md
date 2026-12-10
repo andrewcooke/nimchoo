@@ -107,6 +107,14 @@
   
 ## Larger
 
+* **A faster import with threads or processes**: `nch import -j N`
+  already reads and decodes the files on several threads, but the
+  database is written by one, and the work after the files are read
+  (terrain, ascent, names, climbs) runs on one thread.  Measure first
+  where the time goes on a full rebuild, then share out what
+  dominates: work per activity is independent, so it can be worked
+  out in parallel and written by the one writer.
+
 * **The sections of the summary as a subject**: the user chooses which
   and in what order with a subject's commands (`nch sections
   ... --select`), as the models are chosen.  Until then the default
