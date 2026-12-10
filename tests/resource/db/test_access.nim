@@ -2,10 +2,10 @@
 ## prepared, naming the package and the table; and the package of a statement is the one its file is in.
 
 import std/[algorithm, os, sequtils, strutils, tables, unittest]
-import nimchoo/core/[access, errors, ownership]
+import nimchoo/core/[access, errors, fragment, ownership, registry]
 import nimchoo/pkg/resource/db/[access, sqltext, statement, store]
 import nimchoo/pkg/spine/user/session
-from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess, packages
 import ../../support/sources
 
 let dir = getTempDir() / "nch-test-access"
@@ -151,6 +151,54 @@ suite "access: fragments":
       why = e.msg
     check "'series'" in why
     s.close()
+
+suite "access: views":
+  proc withView(name: string): Session =
+    ## A database with a view of `segments` over its table of efforts.
+    let view = Fragment(
+      name: "segments/999-view.sql",
+      sql: "create view effort_v as select * from effort;",
+    )
+    createDir(dir)
+    let path = dir / name & ".db"
+    removeFile(path)
+    let fragments = allFragments & view
+    openSession(
+      path, fragments, access = accessOf(packages, fragments), extensions = extensions
+    )
+
+  test "a view is read by its name, by the packages that may read its owner's tables, and by no other":
+    let s = withView("view")
+    defer:
+      s.close()
+    check s.refusal("segments", "select activity_id from effort_v") == ""
+    check s.refusal("climbs", "select activity_id from effort_v") == ""
+    let why = s.refusal("series", "select activity_id from effort_v")
+    check "'series'" in why and "'effort_v'" in why and "'segments'" in why
+    check s.refusal("series", "select count(*) from effort_v") != ""
+      # (read as the table under it, of the same owner: the same answer)
+
+  test "a view is not written, nor made again, by another package":
+    let s = withView("viewdefine")
+    defer:
+      s.close()
+    var why = ""
+    try:
+      execScriptAs(s.db, "drop view effort_v", "climbs")
+    except StoreError as e:
+      why = e.msg
+    check "'climbs'" in why and "'effort_v'" in why
+
+  test "what is read through a view is recorded as the view, but a count as the table under it":
+    let s = withView("viewrecord")
+    defer:
+      s.close()
+    startRecording()
+    discard s.db.query(int64, "select activity_id from effort_v")
+    check stopRecording() == @["effort_v"]
+    startRecording()
+    discard s.db.scalar(int, "select count(*) from effort_v")
+    check stopRecording() == @["effort"] # (SQLite names no column of the view)
 
 suite "access: the tables read are recorded (a test of what a view declares)":
   test "the authorizer sees each table, once; what is not recorded is not noted":

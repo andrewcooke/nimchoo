@@ -21,10 +21,12 @@ const
   actCreateIndex = 1'i32
   actCreateTable = 2'i32
   actCreateTrigger = 7'i32
+  actCreateView = 8'i32
   actDelete = 9'i32
   actDropIndex = 10'i32
   actDropTable = 11'i32
   actDropTrigger = 16'i32
+  actDropView = 17'i32
   actUpdate = 23'i32
   actAlterTable = 26'i32
   actCreateVtable = 29'i32
@@ -64,7 +66,8 @@ proc authorize(
       $arg1 != "spatial_ref_sys" and $arg1 notin tableFunctions:
     readTables.add $arg1
   if caller.len == 0 or not trigger.isNil:
-    # (what a trigger does is the database's own business)
+    # (what a trigger does is the database's own business; what is read through a view, named in the same argument,
+    # was allowed when the view, read by its name, was)
     return sqliteOk
   if not database.isNil and $database == "temp":
     return sqliteOk
@@ -79,7 +82,8 @@ proc authorize(
     what = opWrite
     if not table.isNil:
       written.add $table
-  of actCreateTable, actDropTable, actCreateVtable, actDropVtable:
+  of actCreateTable, actDropTable, actCreateVtable, actDropVtable, actCreateView,
+      actDropView:
     table = arg1
     what = opDefine
   of actAlterTable, actCreateIndex, actDropIndex:

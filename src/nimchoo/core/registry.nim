@@ -163,7 +163,8 @@ func collectFragments*(
   ## The fragments of all the packages, each package's in its order, the packages in the order given (dependency
   ## order: a package whose tables refer to another's comes after it).  Raises `PackageError` for a fragment that
   ## is not named after its package, and for a table that refers (by `references`) to one of a package that this
-  ## package does not depend on: SQLite would not notice when the table is made, only when a row is deleted.
+  ## package does not depend on: SQLite would not notice when the table is made, only when a row is deleted.  And for a
+  ## view that reads a table of another package (`ownership`: the access rules would depend on how it is read).
   for p in packages:
     for f in p.package.fragments:
       if f.ownerName.normalised != p.name.normalised:
@@ -179,6 +180,15 @@ func collectFragments*(
     for d in p.package.depends:
       names.add d.normalised
     depends[p.name.normalised] = names
+  for view, read in viewTables(result):
+    let owner = owners.getOrDefault(view, "")
+    for t in read:
+      let theirs = owners.getOrDefault(t, "")
+      if theirs.normalised != owner.normalised:
+        raisePackage(
+          "view '" & view & "' of '" & owner & "' reads '" & t & "' of '" & theirs &
+            "': a view reads only its own package's tables"
+        )
   for child, parents in parentTables(result):
     let owner = owners.getOrDefault(child, "").normalised
     for parent in parents:

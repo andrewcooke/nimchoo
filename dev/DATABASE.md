@@ -70,6 +70,10 @@ has a database, never squash again.
 * An index belongs to the owner of its table; a SpatiaLite spatial index (`idx_<table>_<column>` and its parts) to the
   owner of `<table>`.  A table that no fragment makes (`fragment`, which `db` makes before any fragment runs, and
   SpatiaLite's and SQLite's own tables) has no owner.
+* A view is owned as a table is, and reads only its own package's tables (the registry refuses one that reads
+  another's).  SQLite tells the authorizer of a read of a view's columns by the view's name, and passes what is read
+  through it as a view's doing (not checked again); but a `count(*)` through a view is told as a read of the table
+  under it.  With one owner for both, the answer is the same either way.
 
 ## Who may touch a table: dependencies are grants
 

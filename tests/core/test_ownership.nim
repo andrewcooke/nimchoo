@@ -19,9 +19,27 @@ suite "the tables a script makes":
         "create table if not exists \"c\" (y);\ncreate table main.[d](z) strict;"
     ) == @["a", "b", "c", "d"]
 
-  test "indexes, views, triggers and other statements are not tables":
+  test "a view is made as a table is":
     check names(
-      "create index i on a(x); create unique index j on a(y); create view v as select 1;\n" &
+      "create view v as select 1; CREATE VIEW if not exists \"w\" as select 2;"
+    ) == @["v", "w"]
+
+  test "the tables a view reads are those after from and join":
+    let views = viewTables(
+      @[
+        Fragment(
+          name: "p/001.sql",
+          sql:
+            "create view v as select a.x from a join b on b.id = a.id; create table c (x); create view w as select * from \"c\";",
+        )
+      ]
+    )
+    check views.getOrDefault("v") == @["a", "b"] and views.getOrDefault("w") == @["c"]
+    check views.len == 2
+
+  test "indexes, triggers and other statements are not tables":
+    check names(
+      "create index i on a(x); create unique index j on a(y);\n" &
         "create trigger t after insert on a begin select 1; end; select InitSpatialMetadata(0);"
     ).len == 0
 
@@ -97,7 +115,7 @@ suite "who owns the tables":
       )
 
 suite "the tables of nimchoo":
-  test "the scan agrees with SQLite, fragment by fragment, and every table has one owner":
+  test "the scan agrees with SQLite, fragment by fragment, and every table and view has one owner":
     let dir = getTempDir() / "nch-test-ownership"
     createDir dir
     let path = dir / "o.db"
@@ -109,7 +127,7 @@ suite "the tables of nimchoo":
     block:
       let s = openStore(path, @[])
       for t in s.db.query(
-        string, "select lower(name) from sqlite_master where type = 'table'"
+        string, "select lower(name) from sqlite_master where type in ('table', 'view')"
       ):
         known.incl t
       s.close()
@@ -117,7 +135,7 @@ suite "the tables of nimchoo":
       let f = allFragments[i - 1]
       let s = openStore(path, allFragments[0 ..< i], access = allAccess)
       for t in s.db.query(
-        string, "select lower(name) from sqlite_master where type = 'table'"
+        string, "select lower(name) from sqlite_master where type in ('table', 'view')"
       ):
         if t in known:
           continue

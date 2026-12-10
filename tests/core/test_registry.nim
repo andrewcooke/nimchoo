@@ -379,6 +379,17 @@ suite "fragments":
     expect PackageError:
       discard collectFragments(@[a, withFragments("b", @[b])])
 
+  test "a view of another package's table is refused, even one it depends on":
+    let a = withFragments(
+      "a",
+      @[Fragment(name: "a/001-x.sql", sql: "create table ta (id integer primary key)")],
+    )
+    let own = Fragment(name: "a/002-v.sql", sql: "create view va as select id from ta")
+    check collectFragments(@[withFragments("a", a.package.fragments & own)]).len == 2
+    let b = Fragment(name: "b/001-v.sql", sql: "create view vb as select id from ta")
+    expect PackageError:
+      discard collectFragments(@[a, withFragments("b", @[b], "a")])
+
 suite "the commands: their names in messages":
   test "a package names only its own command in its messages (\"nch climbs\" in climbs), never another's":
     let commands = generated.commands.mapIt(it.name)

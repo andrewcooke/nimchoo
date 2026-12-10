@@ -1,6 +1,9 @@
 ## Which package owns which table.  Nobody lists it: the package that makes a table owns it, and what a
 ## package makes is read from its fragments, which are plain DDL by rule (dev/DATABASE.md, "Who owns a
-## table").  A scan of the text is enough for `create table` and `alter table ... rename to`; what it cannot
+## table").  A view is owned as a table is, and reads only its own package's tables: SQLite reports a read of a view's
+## columns by the view's name (what is read through it is not checked again), but a `count(*)` through it as a read of
+## the table under it, so the two must have one owner for the answer to be the same.  A scan of the text is enough for `create table`, `create view`
+## and `alter table ... rename to`; what it cannot
 ## see (SpatiaLite makes `idx_activity_start_point` when a function is called) is found by a test that applies the
 ## fragments to SQLite and compares (tests/core/test_ownership.nim).  Pure, so it can run at compile time.
 
@@ -47,13 +50,13 @@ func statementWords(statement: string): seq[string] =
   statement.replace('(', ' ').replace(')', ' ').replace(',', ' ').splitWhitespace
 
 func createdTable(words: seq[string]): Option[string] =
-  ## The table `create [virtual] table [if not exists] NAME` makes.
+  ## The table `create [virtual] table [if not exists] NAME`, or the view `create view [if not exists] NAME`, makes.
   if words.len < 3 or words[0].toLowerAscii != "create":
     return none(string)
   var i = 1
   if words[i].toLowerAscii == "virtual":
     inc i
-  if i < words.len and words[i].toLowerAscii == "table":
+  if i < words.len and words[i].toLowerAscii in ["table", "view"]:
     inc i
     if i + 2 < words.len and words[i].toLowerAscii == "if" and
         words[i + 1].toLowerAscii == "not" and words[i + 2].toLowerAscii == "exists":
@@ -63,7 +66,7 @@ func createdTable(words: seq[string]): Option[string] =
   none(string)
 
 func tableEvents*(sql: string): seq[TableEvent] =
-  ## The tables a script makes and renames, in order.  Indexes, views and triggers are not tables here;
+  ## The tables (and views) a script makes and renames, in order.  Indexes and triggers are not tables here;
   ## an index belongs to the owner of its table, so it is no question of ownership.
   for statement in sql.withoutComments.split(';'):
     let words = statementWords(statement)
@@ -97,6 +100,23 @@ func parentTables*(fragments: seq[Fragment]): Table[string, seq[string]] =
           let parent = words[i + 1].tableName
           if parent notin result.getOrDefault(child):
             result.mgetOrPut(child, @[]).add parent
+
+func viewTables*(fragments: seq[Fragment]): Table[string, seq[string]] =
+  ## View -> the tables it reads (those named after `from` and `join` in its `create view`).
+  for f in fragments:
+    for statement in f.sql.withoutComments.split(';'):
+      let words = statementWords(statement)
+      if words.len < 3 or words[0].toLowerAscii != "create" or
+          words[1].toLowerAscii != "view":
+        continue
+      let view = createdTable(words)
+      if view.isNone:
+        continue
+      for i in 0 ..< words.len - 1:
+        if words[i].toLowerAscii in ["from", "join"]:
+          let t = words[i + 1].tableName
+          if t notin result.getOrDefault(view.get):
+            result.mgetOrPut(view.get, @[]).add t
 
 func ownerName*(f: Fragment): string =
   ## The package a fragment belongs to: the directory part of its name, `climbs` in `climbs/001-schema.sql`.
