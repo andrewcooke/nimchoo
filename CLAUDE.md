@@ -72,6 +72,11 @@ functional programming), more tests, and ai for development.
 * one logical step per commit, tests passing in each; the message has
   a summary line and a short paragraph on why.
 
+* when you finish changing the code (especially after a long stint),
+  run `~/reboot.sh` in the background: it rebuilds the executable i
+  use and repopulates the database.  no need to ask first or to wait
+  for it; present the results meanwhile.
+
 ### choosing resources and libraries
 
 * take the time to find a good resource (a data source, a library, a
