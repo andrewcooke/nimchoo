@@ -117,18 +117,8 @@ What a package is, and what an extension point is for, each have a word of their
 means too much.  The names and one-line descriptions are written once, in `core/kinds.nim`; `nch packages` shows each
 package's pgkind (`--kind PGKIND` keeps one) and `nch packages --points` the points under their ptkinds.
 
-**pgkind**, a package's kind, is the directory it sits in, the lowest first:
-
-| pgkind | what it is |
-|---|---|
-| **library** | code with no tables, no command and no state of its own |
-| **resource** | owns one place outside the data: the database file, the cache, the log, the network, the server |
-| **format** | knows a file's layout, and reads it into the program's own terms |
-| **spine** | owns what everything else refers to: the user, the activity and its raw data, the selection; runs the import |
-| **reference** | tables not made from rides: loaded or made by hand, and looked up |
-| **registry** | holds an open list that the views and the activity packages share |
-| **activity** | owns an aspect of an activity in its own tables, or manages activities or a type of its own with a plural command; may write at import, and presents to the views |
-| **view** | draws a subject from what is contributed, knowing no activity package |
+**pgkind**, a package's kind, is the directory it sits in.  From the lowest: library, resource, format, spine,
+reference, registry, activity, view.  `nch packages NAME` gives a package's pgkind and what that pgkind means.
 
 * **The owner of a table writes it and presents it.**  That is why an activity package both writes at import and
   contributes frames and sections: one principle, not two roles.  The activity itself is the spine's (`importer` owns
