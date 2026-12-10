@@ -399,8 +399,10 @@ suite "list: the box and the sql":
     let q = matchSql(UserId(2), @[])
     let plain = q.text
     check plain ==
-      "select a.id from activity a join file f on f.id = a.file_id where f.user_id = :user"
-    check q.args.len == 1 and q.value("user") == arg(2'i64)
+      "select a.id from activity_all a join file f on f.id = a.file_id where f.user_id = :user and a.retired = :searchRetired"
+    check q.args.len == 2 and q.value("user") == arg(2'i64) and
+      q.value("searchRetired") == arg(false)
+    check matchSql(UserId(2), @[], retired = true).value("searchRetired") == arg(true)
     check not plain.contains("start_epoch") and not plain.contains("route") and
       not plain.contains("limit")
     let fullQ = matchSql(
@@ -413,7 +415,7 @@ suite "list: the box and the sql":
       limit = some(Limit(kind: lkFirst, count: 2, order: defaultActivityOrder)),
     )
     let full = fullQ.text
-    check full.startsWith("select a.id, a.start_epoch from activity a")
+    check full.startsWith("select a.id, a.start_epoch from activity_all a")
     check full.contains(" and ((datetime(a.start_epoch, 'unixepoch') >= :startL0))")
     check fullQ.value("startL0") == arg("2018-01-01 00:00:00")
     check full.contains("SpatialIndex") and

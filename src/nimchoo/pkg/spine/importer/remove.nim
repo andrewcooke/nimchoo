@@ -3,6 +3,7 @@
 ## `on delete cascade`.  The climbs themselves (segments) and the names on them stay: they are copies.  A file that has no
 ## activity left is forgotten too (its record and the paths it was seen at), so that importing the folder again brings its
 ## activities back; a file that still holds other activities (a file can hold several) stays, and so does its memory.
+## Retired activities are activities here like any other: they may be deleted, and they keep their file.
 
 import std/algorithm
 import ../../../core/errors
@@ -30,7 +31,7 @@ proc planDelete*(st: Session, ids: seq[ActivityId]): Plan {.raises: [StoreError]
   # id, file, start
   var rows = st.db.query(
     (ActivityId, FileId, int64),
-    "select a.id, a.file_id, a.start_epoch from activity a " &
+    "select a.id, a.file_id, a.start_epoch from activity_all a " &
       "join file f on f.id = a.file_id where f.user_id = :userId and " &
       "a.id in (select value from json_each(:ids))",
     userId = st.userId,
@@ -78,7 +79,7 @@ proc deleteActivities*(
           files.add p.fileOf[k]
       st.db.execute(
         "delete from file where id in (select value from json_each(:ids)) " &
-          "and id not in (select file_id from activity)",
+          "and id not in (select file_id from activity_all)",
         ids = jsonList(files),
       )
       result.files +=

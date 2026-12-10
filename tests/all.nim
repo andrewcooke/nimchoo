@@ -8,7 +8,7 @@ import
   ./activity/activities/[
     test_activityframes, test_activityvalues, test_cadence, test_calendarframe,
     test_command, test_criteria, test_delete, test_landmarkrides, test_mapfeatures,
-    test_mapframes, test_table,
+    test_mapframes, test_retire, test_table,
   ]
 import ./activity/activities/test_completion as sportCompletion
 import ./activity/activities/test_imported as activitiesImported
@@ -21,7 +21,7 @@ import
   ./activity/climbs/[
     test_attempts, test_calendarframe, test_chosen, test_command, test_criterion,
     test_detect, test_duplicates, test_found, test_naming, test_pipeline, test_report,
-    test_work,
+    test_retiredride, test_work,
   ]
 import ./activity/climbs/test_completion as climbCompletion
 import ./activity/climbs/test_describe as climbsDescribe

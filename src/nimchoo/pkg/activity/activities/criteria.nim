@@ -41,6 +41,9 @@ type
     c: Collected
     steps: Steps ## --all, --select, --also, --within
     verbose, invert: bool
+    retired: bool ## `--retired`
+    acting: ActionKind
+      ## `--delete`, `--retire`, `--unretire` (the mode says whether one was given)
     first, last: Option[int] ## `--first N`, `--last N`
     sortWords: seq[string] ## `--sort KEY...`, as typed
     help: bool
@@ -221,7 +224,7 @@ type ActivityMode = enum
   amSelection
   amFound
   amAll
-  amDelete
+  amAct
 
 func activityModes(): seq[Mode] =
   ## The modes, one for each `ActivityMode`.
@@ -234,8 +237,8 @@ func activityModes(): seq[Mode] =
     amAll: mode(
       "--all [--first N | --last N] [--sort KEY...] [--select] [-v]", ~"every activity"
     ),
-    amDelete: mode(
-      "[CRITERIA [--within] | --all [--first N | --last N]] --delete", ~"delete them"
+    amAct: mode(
+      "[CRITERIA [--within] | --all [--first N | --last N]] ACTION", ~"act on them"
     ),
   ]
 
@@ -251,12 +254,13 @@ func activityPieces(offered: seq[Criterion], values: seq[Value]): seq[Piece] =
     placePiece(true),
     piece(
       "FILTERS",
-      "[--names TEXT...] [--paths TEXT...] [--tags TAG...]" & contributed &
+      "[--retired] [--names TEXT...] [--paths TEXT...] [--tags TAG...]" & contributed &
         " [--starts TIME...] [--gps | --no-gps] [PLACE] [--radius DISTANCE]",
       ~"a filter (`--names`, `--tags`, `--distance` ...)",
     ),
     piece("LIMIT", "--first N | --last N", ~"`--first` or `--last`"),
     piece("CRITERIA", "FILTERS [--invert] [LIMIT] | LIMIT", ~"criteria"),
+    piece("ACTION", "--delete | --retire | --unretire", ~"what to do to them"),
   ]
 
 proc criteriaSpec*(offered: seq[Criterion] = @[], values: seq[Value]): Spec[ListState] =
@@ -267,6 +271,12 @@ proc criteriaSpec*(offered: seq[Criterion] = @[], values: seq[Value]): Spec[List
     pieces: activityPieces(offered, values),
     opts:
       @[
+        customFlag(
+          ListState,
+          ["--retired"],
+          ~"search the retired activities (`--retire`), which are left out of every search, of the selection and of everything shown otherwise",
+          body = (p.criteriaGiven = true; p.retired = true; fine),
+        ),
         listOption[ListState](
           ["--names"],
           takeNames,
@@ -336,8 +346,20 @@ proc criteriaSpec*(offered: seq[Criterion] = @[], values: seq[Value]): Spec[List
         customFlag(
           ListState,
           ["--delete"],
-          ~"delete the activities (with no criteria and no `--all`, those of the selection) and everything made from them: coordinates, route, heart rate, impulses, efforts.  The climbs found in them stay (they are shared), and so do the names on those.  The file of an activity is forgotten as well: importing its folder again would bring the activity back.  It asks first, saying what would be deleted (`-y` answers yes; with no terminal and no `-y` nothing is deleted)",
-          body = fine, # (the mode says it)
+          ~"delete the activities (with no criteria and no `--all`, those of the selection) and everything made from them: coordinates, route, heart rate, impulses, efforts.  The climbs found in them stay (they are shared), and so do the names on those.  The file of an activity is forgotten as well: importing its folder again would bring the activity back (`--retire` keeps it out).  It asks first, saying what would be deleted (`-y` answers yes; with no terminal and no `-y` nothing is deleted)",
+          body = (p.acting = akDelete; fine),
+        ),
+        customFlag(
+          ListState,
+          ["--retire"],
+          ~"retire the activities (with no criteria and no `--all`, those of the selection): kept, so that importing their folder again does not bring them back, but left out of every search, of the selection, and of everything shown (the totals, the plots, the climbs' ranks, fitness).  For the same ride imported twice (`--duplicates`), or one not to count.  `--retired --unretire` shows them again",
+          body = (p.acting = akRetire; fine),
+        ),
+        customFlag(
+          ListState,
+          ["--unretire"],
+          ~"show the activities again (found with `--retired`), and work out what was left out while they were retired",
+          body = (p.acting = akUnretire; fine),
         ),
         customFlag(
           ListState,
@@ -429,10 +451,14 @@ func finish(mode: ActivityMode, st: ListState): Parsed[Request] =
     else:
       none(Limit)
   let search = searchOf(st.steps, criteria = st.criteriaGiven or w.given())
+  if st.retired and search.select:
+    return problemWith[Request](
+      ~"`--retired` does not go with `--select` (a selection never holds a retired activity)"
+    )
   let action =
     case mode
-    of amDelete:
-      Action(kind: akDelete)
+    of amAct:
+      Action(kind: st.acting)
     of amSelection, amFound, amAll:
       Action(kind: akList, verbose: st.verbose, select: search.select)
   let scope =
@@ -447,6 +473,7 @@ func finish(mode: ActivityMode, st: ListState): Parsed[Request] =
         limit: limit,
         among: search.among,
         also: search.also,
+        retired: st.retired,
       )
     of seSelection:
       Scope(kind: scSelection)
@@ -551,16 +578,18 @@ func matchSql*(
     invert = false,
     limit = none(Limit),
     among = amEvery,
+    retired = false,
 ): Sql =
   ## A query for the activities of the user `userId` that meet the filters, giving
   ## `columns` (of `a`, the activity, and `f`, its file).  The one place the
   ## criteria become SQL, used to list them, to count them and to save them.  Every value is bound by name (`sqltext.nim`).
   ## The filters are only `Resolved` ones: nothing in them is still to be found out.  `among` is where it looks: every
   ## activity, or only the selection (`--within`; `--invert` then means those of the selection that do not meet them).
+  ## `retired`: the retired activities are searched instead of the others (`--retired`).
   result =
-    "select " & columns & " from activity a join file f on f.id = a.file_id " &
-    "where f.user_id = :user"
-  result = result.with("user", int64(userId))
+    "select " & columns & " from activity_all a join file f on f.id = a.file_id " &
+    "where f.user_id = :user and a.retired = :searchRetired"
+  result = result.with("user", int64(userId)).with("searchRetired", retired)
   case among
   of amEvery:
     discard

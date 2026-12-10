@@ -31,3 +31,10 @@ when new.retired and not old.retired
 begin
   delete from climb_selection where segment_id = new.id;
 end;
+
+-- A retired activity was not looked at (or new climbs would give it efforts); shown again, it is.
+create trigger climbs_done_retired after update of retired on activity_all
+when new.retired and not old.retired
+begin
+  delete from climbs_done where activity_id = new.id;
+end;

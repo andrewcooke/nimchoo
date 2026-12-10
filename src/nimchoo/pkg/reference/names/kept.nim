@@ -106,8 +106,9 @@ proc forgetRideNames(
     st,
     st.db.query(
       ActivityId,
-      sqlOf("select a.id from activity a where ") &
-        routePassesSql("a.id", "circle", lat, lon, radiusM),
+      sqlOf("select a.id from activity_all a where ") &
+        # (the retired too: shown again, a name is up to date)
+      routePassesSql("a.id", "circle", lat, lon, radiusM),
     ),
   )
 

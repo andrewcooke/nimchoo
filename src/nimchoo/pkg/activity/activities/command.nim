@@ -6,12 +6,13 @@
 ## This module is newer than `importer` and reads its tables (activity, file, coords, route) directly.
 
 import std/[options, sequtils, strformat, strutils, tables, times]
-import ../../../core/[errors, extension, globals, logfile]
+import ../../../core/[errors, extension, globals, logfile, markup]
 import ../../library/args/[args, usage]
 import ../../library/lookup/lookup
 import ../../library/near/near
 import ../../library/ui/[style, vocabulary]
 import ../../resource/db/[statement, store]
+import ../../spine/importer/retired
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../reference/names/places
@@ -41,7 +42,9 @@ func intro(): seq[Line] =
   ] &
     stepLines(
       @[
-        Step(line: ~"start with all your activities."),
+        Step(
+          line: ~"start with all your activities that are not retired (with `--retired`, those that are)."
+        ),
         Step(
           line: ~"the special value previous is the current selection, if it is one activity."
         ),
@@ -53,7 +56,9 @@ func intro(): seq[Line] =
         ),
         Step(line: ~"apply `--first` and `--last`, in the order of `--sort`."),
         alsoStep(words),
-        Step(line: ~"if `--delete`, delete the result, and stop."),
+        Step(
+          line: ~"if `--delete`, `--retire` or `--unretire`, do that to the result, and stop."
+        ),
         selectStep(words),
         displayStep(words),
       ],
@@ -178,6 +183,7 @@ type
     limit: Option[Limit]
     among: Among
       ## every activity, or only the selection (`--within`: `latest` is found there too)
+    retired: bool ## the retired activities are searched (`--retired`)
     notes: seq[Line]
 
 func nameOf(r: Referent): string =
@@ -330,12 +336,20 @@ proc zoneNote(st: Session, s: Search): seq[Line] {.raises: [StoreError].} =
   let differ = st.db.scalar(
     int,
     sqlOf(
-      "select count(*) from activity a join file f on f.id = a.file_id where f.user_id = :owner"
+      "select count(*) from activity_all a join file f on f.id = a.file_id where f.user_id = :owner"
     )
       .with("owner", int64(st.userId)) & " and (a.id in (" &
-      matchSql(st.userId, s.filters, sqlOf("a.id"), s.invert, among = s.among) &
-      ")) != (a.id in (" &
-      matchSql(st.userId, own, sqlOf("a.id"), s.invert, among = s.among) & "))",
+      matchSql(
+        st.userId,
+        s.filters,
+        sqlOf("a.id"),
+        s.invert,
+        among = s.among,
+        retired = s.retired,
+      ) & ")) != (a.id in (" &
+      matchSql(
+        st.userId, own, sqlOf("a.id"), s.invert, among = s.among, retired = s.retired
+      ) & "))",
   )
   if differ > 0:
     let n = counted(differ, "activity", "activities")
@@ -397,6 +411,7 @@ proc resolveScope(
           fmt"the start of the {nameOf(f.place.refers)} activity"
       result.notes.add plain(nearNote(f.kind == ftNear, r.lat, r.lon, said, r.km))
   result.invert = scope.inverts
+  result.retired = scope.searchesRetired
   result.limit = scope.limitOf
   result.notes.add zoneNote(st, result)
   if result.limit.isSome:
@@ -417,8 +432,9 @@ proc matchingIds(
     result.notes = r.notes
     query =
       "select id from (" &
-      matchSql(st.userId, r.filters, sqlOf("a.id as id"), r.invert, r.limit, r.among) &
-      ")"
+      matchSql(
+        st.userId, r.filters, sqlOf("a.id as id"), r.invert, r.limit, r.among, r.retired
+      ) & ")"
   result.ids = st.db.query(ActivityId, query & " order by 1")
 
 proc listActivities*(
@@ -448,7 +464,8 @@ proc listActivities*(
   let order = sorted.order
   result.lines = r.notes
   # the usage's steps: every activity, or the selection (--within); the filters; the limit
-  let found = matchSql(st.userId, r.filters, sqlOf("a.id"), r.invert, r.limit, r.among)
+  let found =
+    matchSql(st.userId, r.filters, sqlOf("a.id"), r.invert, r.limit, r.among, r.retired)
   # --also adds the selection
   var listed = sqlOf("a.id in (") & found & ")"
   if request.scope.kind == scMatching and request.scope.also:
@@ -473,6 +490,43 @@ proc listActivities*(
   result.lines.add listing(
     rows, columns, zone, room, verbose, some(total), isSelection = request.action.select
   )
+
+func retiredText(n: int): Line =
+  ## Said when every activity is listed and some are retired.
+  let what =
+    if n == 1:
+      "1 activity is retired"
+    else:
+      count(n) & " activities are retired"
+  ~"{what} (hidden; `nch activities --retired` shows them)"
+
+proc actOn(
+    g: Globals, st: Session, act: ActionKind, scope: Scope, zone: Timezone
+): int {.raises: [StoreError].} =
+  ## `--retire`, `--unretire`: on the activities the scope finds (the selection, with no criteria).  What was left out
+  ## while they were retired is worked out again when they are shown again.
+  let m = matchingIds(st, scope, zone)
+  for l in m.notes:
+    g.show(osOut, l)
+  let retiring = act == akRetire
+  let changed = setRetired(st, m.ids, retiring)
+  let n = counted(changed.len, "activity", "activities")
+  let said =
+    if changed.len == 0:
+      ~"nothing to do: {counted(m.ids.len, \"activity\", \"activities\")} found, none to change"
+    elif retiring:
+      ~"retired {n}: hidden from the searches (`nch activities --retired` finds them; `--unretire` shows them again)"
+    else:
+      ~"{n} shown again"
+  if changed.len > 0:
+    g.log.log(lvInfo, commandName, leSaved, said.plainText)
+  if changed.len > 0 and not retiring:
+    let kept = bringUpToDate(g, st, commandName, shAll, allTasks(g))
+    g.sayAdvisories(commandName, kept)
+    if not kept.ok:
+      return exitFailure
+  g.done(said)
+  exitOk
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch activities ARGS`; returns the exit status.
@@ -524,8 +578,14 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           ~"nothing is selected: `nch activities CRITERIA --select` chooses activities, or give criteria or `--all`",
         zone,
       )
+    of akRetire, akUnretire:
+      return actOn(g, st, request.action.kind, request.scope, zone)
     of akList:
       let r = listActivities(st, request, zone, g.room(osOut))
+      if request.scope.kind == scAll:
+        let hidden = countRetired(st)
+        if hidden > 0:
+          g.warn retiredText(hidden)
       if r.saved.isSome:
         g.log.log(
           lvInfo, commandName, leSaved, counted(r.saved.get, "activity", "activities")

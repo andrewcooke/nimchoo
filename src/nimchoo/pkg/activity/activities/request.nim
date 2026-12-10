@@ -150,6 +150,8 @@ type
   ActionKind* = enum
     akList ## show them
     akDelete ## delete them (and everything made from them)
+    akRetire ## keep them, out of sight (`importer/retired.nim`)
+    akUnretire ## show them again
 
   Action* = object
     case kind*: ActionKind
@@ -157,7 +159,7 @@ type
       verbose*: bool ## -v: show more of each activity
       select*: bool
         ## --select: what is listed replaces the selection (the usage's steps)
-    of akDelete:
+    of akDelete, akRetire, akUnretire:
       discard ## (they show nothing: no `-v`, no `--select`)
 
   ScopeKind* = enum
@@ -178,6 +180,7 @@ type
         ## --invert: the activities that do NOT meet the filters (before the limit); there is a filter to invert
       among*: Among ## --within: only the selection is searched
       also*: bool ## --also: the selection is added to what is found
+      retired*: bool ## --retired: the retired activities are searched (and only they)
       limit*: Option[Limit]
 
   Request* = object
@@ -213,6 +216,10 @@ func amongOf*(s: Scope): Among =
   case s.kind
   of scSelection, scAll: amEvery
   of scMatching: s.among
+
+func searchesRetired*(s: Scope): bool =
+  ## Whether the retired activities are searched (`--retired`), not the others.
+  s.kind == scMatching and s.retired
 
 func inverts*(s: Scope): bool =
   ## Whether the activities that do NOT meet the filters are meant.

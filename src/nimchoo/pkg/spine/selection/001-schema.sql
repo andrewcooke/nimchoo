@@ -11,3 +11,10 @@ create table activity_selection (
 
 -- A foreign key needs an index of its own (the primary key starts with the user): deleting an activity scanned the selections.
 create index activity_selection_activity on activity_selection(activity_id);
+
+-- A selection never holds a retired activity (so nothing that reads it need ask): retiring one takes it out.
+create trigger activity_selection_retired after update of retired on activity_all
+when new.retired and not old.retired
+begin
+  delete from activity_selection where activity_id = new.id;
+end;

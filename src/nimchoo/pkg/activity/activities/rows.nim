@@ -53,7 +53,9 @@ proc figureOf*(
   st.db.scalar(
     Option[float],
     sqlOf("select (") & figureSql(a, "figure") &
-      sqlOf(") from activity a join file f on f.id = a.file_id where a.id = :figureOf")
+      sqlOf(
+        ") from activity_all a join file f on f.id = a.file_id where a.id = :figureOf"
+      )
       .with("figureOf", int64(id)),
   )
 
@@ -63,7 +65,7 @@ proc figures(
   ## The figures of a column for the activities a query of rows gives (those that have any: `values.cellSql`).
   let among =
     sqlOf(
-      " from activity a join file f on f.id = a.file_id where a.id in (select id from ("
+      " from activity_all a join file f on f.id = a.file_id where a.id in (select id from ("
     ) & query & "))"
   if a.value.item.isNone:
     for (id, x) in st.db.query(
@@ -129,7 +131,7 @@ func orderedRows*(verbose: bool, userId: UserId, where: Sql, orderBy: Sql): Sql 
   ## `order by`: `activityOrderSql`, or `selectionPlaceSql`), the first last: it is printed next to the prompt.
   sqlOf("select " & rowFields & " from (select ") & rowColumns(verbose, userId) &
     ", row_number() over (order by " & orderBy &
-    ") as place from activity a join file f on f.id = a.file_id where " & where &
+    ") as place from activity_all a join file f on f.id = a.file_id where " & where &
     ") order by place desc"
 
 proc selectionRows*(
