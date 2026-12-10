@@ -53,6 +53,14 @@
   happen, a test that the built-in themes draw those stacks without
   one.
 
+* **Styles that mean something without colour**: with no colour
+  (piped, or a theme of the terminal's text only) only `code` is
+  marked (backticks); every other style vanishes, and what it said
+  with it.  Example: `nch cache` will show the person's own files in
+  `em`, which says nothing without colour.  Perhaps a theme could say
+  how a style is drawn without colour (a mark, a bracket, a suffix),
+  so that a meaning-carrying style survives.
+
 * **The summary: a table where nothing can be selected always ranks
   after the asides** (`summary/blocks.nim:17,127`): rank it as if
   selected, or mark it otherwise (to settle with a use: `zones` is
