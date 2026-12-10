@@ -9,9 +9,8 @@
 ## * `altitude <pkg/activity/altitude/package.html>`_ - A ride's altitude: the device's and a terrain model's, blended.  Used by everything that needs one.
 ## * `args <pkg/library/args/package.html>`_ - One command-line parser for all the commands, and the usage text made from the same descriptions.
 ## * `atomic <pkg/library/atomic/package.html>`_ - Writing a file so that nobody ever sees half of it.
-## * `bundle <pkg/resource/bundle/package.html>`_ - Files built into the program that are also kept in the cache, for the author to edit.
 ## * `bytes <pkg/library/bytes/package.html>`_ - Numbers in bytes: reading them out, writing them in few (LEB128, `leb128.nim`), and reading a file.
-## * `cache <pkg/resource/cache/package.html>`_ - The cache directory: where files that commands make go, and what they are called.
+## * `cache <pkg/resource/cache/package.html>`_ - The cache directory: the files commands make, the files built into the program, and their names.
 ## * `calendar <pkg/view/calendar/package.html>`_ - A subject on a calendar: by default the days the selected activities started on.
 ## * `child <pkg/library/child/package.html>`_ - Running a child process and collecting what it says.
 ## * `childasync <pkg/library/childasync/package.html>`_ - Running a child process from an event loop, so that other requests are served meanwhile.
@@ -88,7 +87,6 @@ import ./pkg/library/zoneinfo/package as pkgZoneinfo
 import ./pkg/reference/names/package as pkgNames
 import ./pkg/registry/subject/package as pkgSubject
 import ./pkg/registry/upkeep/package as pkgUpkeep
-import ./pkg/resource/bundle/package as pkgBundle
 import ./pkg/resource/cache/package as pkgCache
 import ./pkg/resource/db/package as pkgDb
 import ./pkg/resource/download/package as pkgDownload
@@ -794,31 +792,23 @@ when the selection is empty).""",
       kind: pgkRegistry,
     ),
     Registered(
-      name: "bundle",
-      package: pkgBundle.package,
-      summary:
-        "Files built into the program that are also kept in the cache, for the author to edit.",
-      doc:
-        """Files built into the program that are also kept in the cache, for the author to edit.
-
-The FIT profile, the licence notice, the page templates and the themes are unpacked to the cache directory's `system/` part and never
-overwritten once changed; delete one to get the built-in version again.""",
-      path: "src/nimchoo/pkg/resource/bundle/",
-      kind: pgkResource,
-    ),
-    Registered(
       name: "cache",
       package: pkgCache.package,
       summary:
-        "The cache directory: where files that commands make go, and what they are called.",
+        "The cache directory: the files commands make, the files built into the program, and their names.",
       doc:
-        """The cache directory: where files that commands make go, and what they are called.
+        """The cache directory: the files commands make, the files built into the program, and their names.
 
 A command with a graphical result makes its file here (a GeoJSON file and a page for the map, the series of a plot), named by the
 command and its options spelt out (`map-activities-routes.geojson`) and made again on every request: a file is never
 "current", it is what the last request made.  The server
 (`web`) serves these files.  `nch cache` says what is there, by kind, and how big; `nch cache --delete KIND` deletes (it asks
-first, as every delete does; everything in it can be made again).""",
+first, as every delete does; everything in it can be made again).
+
+**The files built into the program** (`unpack.nim`: the FIT profile, the licence notice, the page templates, the
+themes) are unpacked to the `system/` part, for the author to edit, and never overwritten once changed; delete one to
+get the built-in version again.  A manifest at the top of the directory records the hash of each file unpacked, which
+tells the program's files from the author's.""",
       path: "src/nimchoo/pkg/resource/cache/",
       kind: pgkResource,
     ),

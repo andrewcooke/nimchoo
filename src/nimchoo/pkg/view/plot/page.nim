@@ -1,14 +1,14 @@
 ## The web page that shows a plot: Observable Plot and d3 (from a CDN, with the integrity hashes of the exact files, so a
 ## changed file is refused by the browser) drawing the frames of a subject, each a CSV file that the server gives it, in a
 ## panel of its own.  The page is a template (`page.html`, built in and kept in the cache's `system/templates/` as
-## `plot.html`, see bundle/unpack.nim, where the author can change it) filled in with the title, the list of the frames
+## `plot.html`, see cache/unpack.nim, where the author can change it) filled in with the title, the list of the frames
 ## (each with what it is, its unit, how it is drawn and whether it is ticked at first), the axis they share and, for frames
 ## of one activity, the things to tick (each with its number, start and label), and the libraries.  The page knows no
 ## frame: it draws lines or bars, by what each frame says.
 
 import std/[json, options]
 import ../../library/templating/templating
-import ../../resource/bundle/unpack
+import ../../resource/cache/unpack
 import ../../resource/web/[libraries, pages]
 import ../../registry/subject/subjects
 import ./frames

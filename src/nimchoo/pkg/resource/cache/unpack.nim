@@ -18,7 +18,7 @@
 import std/[algorithm, options, os, strutils, tables]
 import ../../library/atomic/atomic
 import ../../library/hashing/hashing
-import ../cache/cache
+import ./cache
 
 {.push raises: [].}
 

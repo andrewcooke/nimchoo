@@ -1,11 +1,11 @@
 ## The libraries the web pages load from a CDN (leaflet, d3, plot) and their integrity hashes, as
 ## `name = value` lines in libraries.cdn.  The file is built into the program and kept in the cache's
-## `system/` part (see bundle/unpack.nim), where the author can change it to use another version.
+## `system/` part (see cache/unpack.nim), where the author can change it to use another version.
 ## Every name in it can be used in a page template.
 
 import std/[sequtils, strutils]
 import ../../library/templating/templating
-import ../bundle/unpack
+import ../cache/unpack
 
 {.push raises: [].}
 

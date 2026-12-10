@@ -22,8 +22,7 @@ import ./request
 
 const package* = Package(
   depends: @[
-    "args", "atomic", "bundle", "cache", "childasync", "db", "templating", "ui", "user",
-    "version",
+    "args", "atomic", "cache", "childasync", "db", "templating", "ui", "user", "version"
   ],
   fragments: @[],
   defines: @[

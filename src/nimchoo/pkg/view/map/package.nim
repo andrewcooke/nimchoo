@@ -28,10 +28,8 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[contribute(webPagePoint, pageOf(command.commandName, mapSpec(), isWord))]
 
 const package* = Package(
-  depends: @[
-    "args", "atomic", "bundle", "cache", "db", "subject", "templating", "ui", "user",
-    "web",
-  ],
+  depends:
+    @["args", "atomic", "cache", "db", "subject", "templating", "ui", "user", "web"],
   commands: @[
     CommandDecl(
       name: command.commandName,

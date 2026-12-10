@@ -1,6 +1,6 @@
 ## The web page that shows the map: Leaflet (from a CDN, with the integrity hashes of the exact files, so a changed
 ## file is refused by the browser) drawing the frames of a GeoJSON file each that the server gives it.  The page is made of
-## templates, each built in and kept in the cache's `system/templates/` (see bundle/unpack.nim), where the author can change them:
+## templates, each built in and kept in the cache's `system/templates/` (see cache/unpack.nim), where the author can change them:
 ## `map.html` (the page and its script, which knows no frame), `map.css` (the look of the page), `map-style.json` (what is common
 ## to all: the corner cutting) and, **for each frame, a style and perhaps a drawing that its provider ships**
 ## (`activities-map-routes.json`: colours, widths, offsets ...; `activities-map-routes.js`: how they are drawn; see `frames.nim`).
@@ -11,7 +11,7 @@
 
 import std/[json, options, sequtils, strformat, strutils]
 import ../../library/templating/templating
-import ../../resource/bundle/unpack
+import ../../resource/cache/unpack
 import ../../resource/web/[libraries, pages]
 import ./frames
 

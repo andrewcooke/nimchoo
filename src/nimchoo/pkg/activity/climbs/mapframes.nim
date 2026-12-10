@@ -8,7 +8,7 @@
 import std/[options, sequtils, strformat, tables]
 import ../../../core/[errors, extension, ids, line, markup]
 import ../../library/ui/units
-import ../../resource/bundle/unpack
+import ../../resource/cache/unpack
 import ../../resource/db/statement
 import ../../spine/selection/selection
 import ../../spine/user/session

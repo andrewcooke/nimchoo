@@ -4,8 +4,7 @@
 import std/[os, strutils]
 import ../../../core/globals
 import ../../library/templating/templating
-import ../bundle/unpack
-import ../cache/cache
+import ../cache/[cache, unpack]
 export templating.htmlEscape
 
 {.push raises: [].}

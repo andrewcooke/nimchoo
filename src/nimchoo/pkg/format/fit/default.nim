@@ -1,9 +1,9 @@
 ## The FIT profile built into the executable (Profile.xlsx, beside this file), so that tools work without
-## `--profile`.  It is also kept as a file in the cache's `system/` part (see bundle/unpack.nim):
+## `--profile`.  It is also kept as a file in the cache's `system/` part (see cache/unpack.nim):
 ## a file the author puts there instead (say a newer SDK's) is used in its place.
 
 import std/options
-import ../../resource/bundle/unpack
+import ../../resource/cache/unpack
 import ./load
 
 {.push raises: [].}

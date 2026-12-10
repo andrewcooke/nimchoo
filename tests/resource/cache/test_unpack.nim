@@ -1,7 +1,6 @@
 import std/[options, os, strutils, tables, times, unittest]
 import nimchoo/pkg/library/hashing/hashing
-import nimchoo/pkg/resource/bundle/unpack
-import nimchoo/pkg/resource/cache/cache
+import nimchoo/pkg/resource/cache/[cache, unpack]
 import ../../support/env
 
 let dir = getTempDir() / "nch-test-bundle"
@@ -14,7 +13,7 @@ proc fresh(name: string): string =
 func bundle(data: string, name = "Profile.xlsx"): Bundle =
   Bundle(name: name, data: data)
 
-suite "bundle: what to do about a file":
+suite "cache, the files built in: what to do about a file":
   let h1 = sha256Hex("one")
   let h2 = sha256Hex("two")
   let h3 = sha256Hex("three")
@@ -31,7 +30,7 @@ suite "bundle: what to do about a file":
     check decide(some h3, some h2, h1) == faCustom # changed since it was unpacked
     check decide(some h3, none string, h1) == faCustom # nothing is known about it
 
-suite "bundle: the manifest":
+suite "cache, the files built in: the manifest":
   test "written sorted, read back":
     var m = initTable[string, string]()
     m["b.txt"] = sha256Hex("b")
@@ -45,7 +44,7 @@ suite "bundle: the manifest":
       {"a.txt": sha256Hex("a")}.toTable
     check parseManifest("").len == 0
 
-suite "bundle: resolving a file":
+suite "cache, the files built in: resolving a file":
   test "the licence notice is unpacked with anything else":
     let top = fresh("withnotice")
     discard resolve(some(top), bundle("v1"))
@@ -125,7 +124,7 @@ suite "bundle: resolving a file":
 # the real files, through the cache directory of the environment (tests/support/env.nim sets one)
 import nimchoo/pkg/format/fit/default
 
-suite "bundle: the profile and the notice":
+suite "cache, the files built in: the profile and the notice":
   setup:
     let top = fresh("real")
     putEnv("NCH_CACHE", top)

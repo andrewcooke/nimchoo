@@ -179,7 +179,7 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   holds an edited `dark.theme` and two files of the author's own.
   
 * **P2. An edited template overrides the built-in one for good,
-  silently** (`bundle/unpack.nim:126-128`, `faCustom`), though the
+  silently** (`cache/unpack.nim:126-128`, `faCustom`), though the
   pages read the JSON the code makes (`plot/page.nim:57-85`): a change
   to that JSON breaks an edited page without a word (only themes and
   the FIT profile say they are the author's).  Files the program no

@@ -102,8 +102,7 @@ import ./reference/names/test_rides as landmarkRides
 import
   ./registry/subject/[test_sort, test_steps, test_subjects, test_values, test_views]
 import ./registry/upkeep/test_upkeep
-import ./resource/bundle/test_unpack
-import ./resource/cache/[test_cache, test_command, test_files]
+import ./resource/cache/[test_cache, test_command, test_files, test_unpack]
 import
   ./resource/db/[
     test_access, test_checkpointer, test_command, test_distance, test_functions,

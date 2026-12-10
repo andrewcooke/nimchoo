@@ -7,7 +7,7 @@
 import std/[options, sequtils, tables]
 import ../../../core/[errors, extension, ids]
 import ../../library/ride/coord
-import ../../resource/bundle/unpack
+import ../../resource/cache/unpack
 import ../../resource/db/[sqltext, statement]
 import ../../spine/selection/selection
 import ../../spine/series/stored as series

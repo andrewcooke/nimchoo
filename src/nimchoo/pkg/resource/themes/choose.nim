@@ -3,8 +3,7 @@
 import std/[options, os, strformat, strutils]
 import ../../../core/[errors, theme]
 import ../../library/ui/style
-import ../bundle/unpack
-import ../cache/cache
+import ../cache/[cache, unpack]
 
 {.push raises: [].}
 

@@ -10,7 +10,7 @@ import ./command
 
 const package* = Package(
   depends: @[
-    "args", "bundle", "bytes", "lookup", "profiling", "readings", "ride", "time",
+    "args", "cache", "bytes", "lookup", "profiling", "readings", "ride", "time",
     "warnings", "xlsx",
   ],
   fragments: @[],

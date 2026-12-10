@@ -7,7 +7,7 @@ import ../../../core/[errors, extension, ids, line, markup]
 import ../../library/geo/cells
 import ../../library/time/time
 import ../../library/ui/units
-import ../../resource/bundle/unpack
+import ../../resource/cache/unpack
 import ../../resource/db/statement
 import ../../spine/selection/selection
 import ../../spine/user/session

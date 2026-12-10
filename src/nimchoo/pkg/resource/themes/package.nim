@@ -10,4 +10,4 @@
 
 import ../../../core/manifest
 
-const package* = Package(depends: @["bundle", "cache", "ui"], fragments: @[])
+const package* = Package(depends: @["cache", "ui"], fragments: @[])

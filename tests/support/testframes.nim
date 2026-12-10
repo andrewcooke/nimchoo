@@ -4,7 +4,7 @@
 
 import std/[options, strutils]
 import nimchoo/core/[errors, extension, line, markup]
-import nimchoo/pkg/resource/bundle/unpack
+import nimchoo/pkg/resource/cache/unpack
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/subjects

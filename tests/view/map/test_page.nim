@@ -1,8 +1,7 @@
 import std/[json, os, sequtils, strutils, tables, unittest]
 import nimchoo/core/extension
 import nimchoo/pkg/library/templating/templating
-import nimchoo/pkg/resource/bundle/unpack
-import nimchoo/pkg/resource/cache/cache
+import nimchoo/pkg/resource/cache/[cache, unpack]
 import nimchoo/pkg/resource/web/[libraries, pages]
 import nimchoo/pkg/view/map/[frames, page]
 from nimchoo/registry import extensions

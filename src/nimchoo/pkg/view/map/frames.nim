@@ -25,7 +25,7 @@
 
 import std/options
 import ../../../core/[errors, extension, line]
-import ../../resource/bundle/unpack
+import ../../resource/cache/unpack
 import ../../spine/user/session
 
 {.push raises: [].}

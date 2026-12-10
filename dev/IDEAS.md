@@ -18,7 +18,7 @@
 ## Independent, any time
 
 * **The cache manifest**: the manifest
-  `bundle/unpack.nim` keeps for the bundled files grown into one for
+  `cache/unpack.nim` keeps for the bundled files grown into one for
   every cached file, to notice and warn of edited files, with an area
   per package.
 
