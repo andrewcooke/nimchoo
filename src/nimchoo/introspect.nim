@@ -74,6 +74,14 @@ func takeKind(p: var Raw, value: string): Problem =
   p.filter.kind = kind
   fine
 
+func kindHelp(): Line =
+  ## The help of `--kind`: each pgkind, the lowest first, with what it is (`core/kinds`).
+  result = ~"only the packages of this pgkind, the kind of package they are (the directory they are in), one of:"
+  for k in PgKind:
+    result.add span("\n")
+    result.add codeList([pgKinds[k].name])
+    result.add span(": " & pgKinds[k].what)
+
 func packagesSpec*(): Spec[Raw] =
   ## The options of `nch packages`, each with its help, and its modes (one for each `View`).
   Spec[Raw](
@@ -95,7 +103,7 @@ func packagesSpec*(): Spec[Raw] =
         Raw,
         ["--kind"],
         "PGKIND",
-        ~"only the packages of this pgkind, the kind of package they are (the directory they are in): one of library, resource, format, spine, reference, registry, activity, view",
+        kindHelp(),
         completion =
           Completion(kind: ckWords, words: PgKind.toSeq.mapIt(pgKinds[it].name)),
         body = takeKind(p, value),

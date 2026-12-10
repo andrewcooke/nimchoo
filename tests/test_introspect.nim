@@ -55,6 +55,14 @@ suite "nch packages: the command line":
         for n in d.names:
           check n in text
 
+  test "the help of --kind gives each pgkind, a line each, with what it is":
+    let help = usageText(1000).plainText.splitLines # (wide: no description wraps)
+    for k in PgKind:
+      checkpoint pgKinds[k].name
+      check help.anyIt(
+        it.strip.replace("`", "") == pgKinds[k].name & ": " & pgKinds[k].what
+      )
+
 suite "nch packages: the commands":
   test "nch provides the command itself; no package may take its name":
     check "packages" in builtinCommands
