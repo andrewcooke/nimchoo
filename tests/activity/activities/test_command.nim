@@ -728,7 +728,7 @@ suite "list: what is shown":
     check r.lines.texts[2] == "2018-07-01 12:00 │ cycling │        12.3 │  1h01m"
     check r.lines.texts[3] == "2018-08-27 12:00 │ running │        12.3 │  1h01m"
     check r.lines.texts[^1] ==
-      "done: 2 of 2 activities, 24.7km, 2h02m (1 cycling, 1 running)"
+      "done: 2 of 2 activities; 24.7km, 2h02m (1 cycling, 1 running)"
 
   test "a value used to filter or sort is a column, with its total; one not used is not":
     let db = world("columns")
@@ -739,7 +739,7 @@ suite "list: what is shown":
     check sorted[2] ==
       "2018-07-01 12:00 │ cycling │        12.3 │  1h01m │   1h01m"
     check sorted[^1] ==
-      "done: 2 of 2 activities, 24.7km, 2h02m, 2h02m (1 cycling, 1 running)"
+      "done: 2 of 2 activities; 24.7km, 2h02m, elapsed 2h02m (1 cycling, 1 running)"
     check shown(db, "--elapsed", "1h..").lines.texts[0] == sorted[0]
 
   test "any value can be measured against latest or previous":
@@ -814,7 +814,7 @@ suite "list: what is shown":
       st.close()
     let again = showSelection(st, false, defaultActivityOrder, utc(), 120)
     check again.texts[2].startsWith("2018-08-27 12:00 │ running")
-    check again.texts[^1].startsWith("done: 1 of 2 activities,") and
+    check again.texts[^1].startsWith("done: 1 of 2 activities;") and
       "match selected" notin again.texts[^1] # (no "of": nothing was chosen from)
 
   test "--sort: the first of the order is printed last; --select keeps the order with the selection":

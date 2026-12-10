@@ -182,6 +182,6 @@ suite "nch climbs: the values":
     let lines = summaryLines(summaries(st, ids, extra), false, false, utc(), 200, extra)
     check lines[0].plainText.contains("gradient/% │ efforts │")
     check lines[2].plainText.contains("│       2 │")
-    check totalsText(st, columnsOf(values, @["efforts"]), ids) == ", 2"
+    check totalsText(st, columnsOf(values, @["efforts"]), ids) == "; efforts 2"
     check totalsText(st, columnsOf(values, newSeq[string]()), ids) == ""
       # (gain, length, gradient: no total)

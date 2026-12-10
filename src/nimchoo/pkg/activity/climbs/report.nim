@@ -149,7 +149,8 @@ func workedText*(worked: Worked): string =
 proc totalsText*(
     st: Store, values: seq[Value], ids: seq[int64]
 ): string {.raises: [StoreError].} =
-  ## ", 1,234m": the total of each value that has one (`Value.total`), over the climbs `ids`, for the last line.
+  ## "; efforts 1,234": the total of each value that has one (`totalText`), over the climbs `ids`, for the last line.
+  var totals: seq[string]
   for v in values:
     let how =
       case v.total
@@ -158,13 +159,14 @@ proc totalsText*(
       of toNone: ""
     if how.len == 0 or ids.len == 0:
       continue
-    let x = st.db.scalar(
-      Option[float],
-      sqlOf("select " & how & "((") & v.sql &
+    let (x, covered, rows) = st.db.scalar(
+      (Option[float], int, int),
+      sqlOf("select " & how & "((") & v.sql & sqlOf(")), count((") & v.sql &
         sqlOf(
-          ")) from segment s join climb c on c.segment_id = s.id where s.id in (select value from json_each(:ids))"
+          ")), count(*) from segment s join climb c on c.segment_id = s.id where s.id in (select value from json_each(:ids))"
         )
         .with("ids", jsonList(ids)),
     )
     if x.isSome:
-      result.add ", " & total(v.quantity, x.get)
+      totals.add totalText(v, x.get, covered, rows)
+  totalsTail(totals)

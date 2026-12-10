@@ -160,23 +160,25 @@ func bySport*(sports: openArray[string]): seq[(string, int)] =
   )
 
 func footerDetail(rows: seq[ListRow], columns: seq[Value]): string =
-  ## ", 2,013.4km, 4d02h12m (13 running, 2 swimming)": the total of each value that has one (`Value.total`: of the rows
-  ## that have the figure), and how many of each sport if there are several (a sport not recorded is "none"); "" for no
-  ## rows.
+  ## "; 2,013.4km, 4d02h12m, ascent 9,120m (of 14) (13 running, 2 swimming)": the total of each value that has one
+  ## (`totalText`), and how many of each sport if there are several (a sport not recorded is "none"); "" for no rows.
   if rows.len == 0:
     return ""
+  var totals: seq[string]
   for k, v in columns:
     doAssert v.item.isNone or v.total == toNone,
       "a value of one item, with several figures a row, has no total"
     let xs = rows.filterIt(it.figures[k].len > 0).mapIt(it.figures[k][0])
+    if xs.len == 0:
+      continue
     case v.total
     of toSum:
-      result.add ", " & total(v.quantity, sum(xs))
+      totals.add totalText(v, sum(xs), xs.len, rows.len)
     of toMax:
-      if xs.len > 0:
-        result.add ", " & total(v.quantity, max(xs))
+      totals.add totalText(v, max(xs), xs.len, rows.len)
     of toNone:
       discard
+  result = totalsTail(totals)
   var sports: seq[string]
   for r in rows:
     sports.add(if r.sport.len > 0: r.sport else: "none")

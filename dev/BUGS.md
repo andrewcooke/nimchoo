@@ -75,11 +75,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   cycling rides in the plot's bars and `-` in the listing.
   `heartvalues.nim:5` says the value is the frame's and the shade's.
   
-* **P1. Totals add only the rows that have a figure and do not say
-  so** (`activities/table.nim:162-171`, `footerDetail`): `ascent`
-  where terrain heights are missing (offline), impulses the model does
-  not count.
-  
 * **P2. The heart-rate values and zones use `defaultModel().maxGapS`**,
   the compiled constant, not the stored or a selected model
   (`ff/heartvalues.nim:20`, `ff/zonesection.nim:82`); `nch ff --add

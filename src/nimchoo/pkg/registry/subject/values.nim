@@ -18,7 +18,7 @@
 import std/[options, sequtils, strutils]
 import ../../../core/[errors, extension, line, markup, optdoc]
 import ../../library/args/args
-import ../../library/ui/[quantity, ranges]
+import ../../library/ui/[quantity, ranges, units]
 import ../../resource/db/sqltext
 import ../../spine/user/session
 import ./sort
@@ -78,6 +78,23 @@ type
 
 const valuePoint* = extensionPoint(Value, "subject/values")
   ## The values of the subjects' things: contributed by the packages that know them.
+
+func totalText*(v: Value, x: float, covered, rows: int): string =
+  ## A total on the last line of a list: the figure with its unit, after the value's name unless it is a column always
+  ## shown (`58,144.3km`, `ascent 718,642m`, `max speed 62.1kmh`), and how many of the `rows` it is of when some have no
+  ## figure (`ascent 718,642m (of 1,118)`).
+  result = total(v.quantity, x)
+  if not v.shown:
+    result = v.name.replace('-', ' ') & " " & result
+  if covered < rows:
+    result.add " (of " & count(covered) & ")"
+
+func totalsTail*(totals: seq[string]): string =
+  ## The totals as they follow the count on the last line of a list ("; 58,144.3km, 115d10h44m"); "" for none.
+  if totals.len == 0:
+    ""
+  else:
+    "; " & totals.join(", ")
 
 func valuesOf*(all: seq[Value], subject: string): seq[Value] =
   ## The values of one subject, in the order of the registry.

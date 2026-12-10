@@ -55,7 +55,7 @@ suite "list table: the last line":
       row(0, "cycling", "", 1500.0, 600.0, selected = true),
       row(1, "cycling", "", 500.0, 60.0),
     ]
-    check footerLine(rows, cols, some 5).text == "done: 2 of 5 activities, 2.0km, 11m00s"
+    check footerLine(rows, cols, some 5).text == "done: 2 of 5 activities; 2.0km, 11m00s"
     check footerLine(rows, cols, some 5).allIt(styleOf(it) == "")
     check "selected" notin footerLine(rows, cols, some 5).text
       # (the rows' colour says which)
@@ -217,18 +217,18 @@ suite "list table: the last line":
     check footer(@[], some 74).text == "done: 0 of 74 activities"
     check footer(@[row(0)], some 1).text.startsWith("done: 1 of 1 activity")
     check footer(@[row(0)]).text.startsWith("done: 1 activity")
-    check footer(@[row(0), row(1)]).text.startsWith("done: 2 activities")
+    check footer(@[row(0), row(1)]).text.startsWith("done: 2 activities; 0s")
     check footer(@[row(0)], some 2).text.startsWith("done: 1 of 2 activities")
-  test "totals count only what is recorded":
+  test "totals count only what is recorded, and say of how many when some have none":
     check footer(
       @[row(0, distance = 1500.0, active = 600.0), row(1), row(2, distance = 500.0)]
-    ).text == "done: 3 activities, 2.0km, 10m00s"
+    ).text == "done: 3 activities; 2.0km (of 2), 10m00s"
   test "a count by sport only when there are several, most first, ties by name, with commas":
     check footer(@[row(0, "cycling"), row(1, "cycling")]).text ==
-      "done: 2 activities, 0.0km, 0s"
+      "done: 2 activities; 0s"
     check footer(
       @[row(0, "running"), row(1, "cycling"), row(2, "running"), row(3, "swimming")]
-    ).text == "done: 4 activities, 0.0km, 0s (2 running, 1 cycling, 1 swimming)"
+    ).text == "done: 4 activities; 0s (2 running, 1 cycling, 1 swimming)"
     check footer(@[row(0, ""), row(1, "cycling")]).text.endsWith("(1 cycling, 1 none)")
       # (as `--sports none` says it)
     var many: seq[ListRow]
