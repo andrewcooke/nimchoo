@@ -137,8 +137,8 @@
   (`activities/table.nim:177`, `footerDetail`): `ascent` offline,
   impulses the model does not count.
   
-* The step 3d values (speed, max-speed, heart-rate, max-heart-rate,
-  impulse) are tested only by name
+* The values speed, max-speed, heart-rate, max-heart-rate and
+  impulse are tested only by name
   (`tests/registry/subject/test_values.nim:139`); no test filters or
   sorts by them on a database.
   
@@ -178,8 +178,7 @@
 
 ## The selection's steps, written twice
 
-* CLAUDE.md says the steps are written once (`subject/steps.nim`),
-  which holds only the options, help and numbering; the steps are
+* `subject/steps.nim` says the steps are written once, but it holds only the options, help and numbering; the steps are
   coded in `activities` (`matchSql`, `command.nim:330,414,442`) and
   again in `climbs` (`found.nim:88-215`): `--within`, `--invert`,
   `latest` before the invert, `--also`, the place-name retries.
@@ -201,7 +200,7 @@
 
 ## Climbs and segments
 
-* The split of step 4a is mostly in name: `segments/kinds` has one
+* The split of `segments` from `climbs` is mostly in name: `segments/kinds` has one
   contributor; segments' docs talk about climbs (`display.nim:1`,
   `ordinal.nim`); `nch climbs` drives the segment features;
   `segments/mapframes.nim:20` calls each kind's whole `describe` to
@@ -287,19 +286,25 @@
   a failure of its own edits core.
   
 * `db`'s own fragment is added by hand in four places
-  (`db/package.nim:45` `fragments: @[]`, `store.nim:27,164,345`,
-  `registry.nim:1142-1151`); the cross-package foreign-key check never
+  (`db/package.nim:30` `fragments: @[]`, `store.nim:27,164,345`,
+  `registry.nim`: `schema`, `newAllAccess`); the cross-package foreign-key check never
   sees db's tables.
   
 * `AccessMode`: `amOff` is never made; "off" is a nil `Access`
-  (`core/access.nim:16-19`, `db/access.nim:109,122-132`);
+  (`core/access.nim:15-18`, `db/access.nim:109,122-132`);
   `settings.nim:192` reads `g.access.mode` without a nil check.
   Package "" is never checked.
   
-* The cascade exemption (`core/access.nim:117-119`) covers any action,
+* The cascade exemption (`core/access.nim:114-117`) covers any action,
   not only cascaded writes, and `written` gathers over a whole
   fragment script (`db/access.nim:69-71`): a fragment could alter
   another package's table that refers to its own.
+
+* **`fragment` and SpatiaLite's tables have no owner**, so any package
+  may write them (`core/access.nim:111-113`: no owner, allowed): no
+  fragment makes them (`fragment` is made by `store.bringUpToDate`,
+  SpatiaLite's by a function), so ownership never sees them.  They
+  should be `db`'s, as `sharedOwner` means.
   
 * `g.say` is used by nothing; `nch fit` writes `stdout.write
   g.inTheme(...)` (`fit/command.nim:141`), which the guard test does

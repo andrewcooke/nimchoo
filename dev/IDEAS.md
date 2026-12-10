@@ -1,8 +1,7 @@
 
 # ideas
 
-* **Best times over fixed distances, with their ranks**
-  (dev/summary.md parts C and E): cached values of one item (the
+* **Best times over fixed distances, with their ranks**: cached values of one item (the
   distance), reusing `segments/ranks` if the shapes allow.
   `climb-rank` (a ride's rank on a climb, as a value) waits until it
   is used.
@@ -12,16 +11,16 @@
   * efforts inherit their activity's tags;
 
 * **Detected segments** (Strava's sense: the stretches many rides
-  share), designed and built together.  Decided (2026-12-09): no long
+  share), designed and built together.  Decided: no long
   climbs found whole, no segments made by hand (perhaps later), so no
   `nch segments` while climbs are the only kind.
 
 ## Independent, any time
 
-* **The cache manifest** (from the first review): the manifest
+* **The cache manifest**: the manifest
   `bundle/unpack.nim` keeps for the bundled files grown into one for
   every cached file, to notice and warn of edited files, with an area
-  per package (review-7 §9).
+  per package.
 
 * **Store `max-speed`** if it is wanted often: sorting every ride by
     it takes 4.3 s.
@@ -43,36 +42,36 @@
   that finds them.
 
 * **Plot frames name theme styles, not colours**
-    (`activities/activityframes.nim:194-202`, `#d62728`; review-7 §8).
+    (`activities/activityframes.nim:194-202`, `#d62728`).
 
 * **`calendar/days`** (a view's point that names activities, one
   contributor): either each subject's frame says which days to draw
   plain, or accept that days are days of activity.
 
-* **Themes: the ties** (dev/themes.md): `alt` changing the background
+* **Themes: the ties**: `alt` changing the background
   if that looks better; once `nch log theme` has shown which ties
   happen, a test that the built-in themes draw those stacks without
   one.
 
 * **The summary: a table where nothing can be selected always ranks
   after the asides** (`summary/blocks.nim:17,127`): rank it as if
-  selected, or mark it otherwise (dev/summary.md F22: "settle with a
-  use"; `zones` is that use).
+  selected, or mark it otherwise (to settle with a use: `zones` is
+  one).
 
 * **Right-aligned columns chosen by content in every table**, not only
   the summary's (`ruled` takes `right:` by hand), or a test that
-  checks the hand-picked ones (dev/summary.md F22).
+  checks the hand-picked ones.
   
 * **A spike in the speed at the start of an activity** (the walk of
   2024-04-07): probably GPS before its fix settles.  Look at the
   records, and whether the speed should drop or the plot mark the
-  first readings (review-7 §3).
+  first readings.
   
 * **Steps: drop the runs at exactly 120**: on the plot of steps,
   contiguous readings of exactly 120 with a gap on at least one side
   look false.  Beside the undoing of cadence doublings
   (`activities/cadence.nim`, `undoubled`).  First look at examples
-  together (review-7 §3).
+  together.
 
 * **The plot's wheel scrolls the page outside a chart**: the listener
   is on the panels' container (`plot/page.html:381`); zoom only over a
@@ -83,8 +82,8 @@
   standing still is drawn (a gap, or capped).
   
 * **The plot and the map together**: the plot's cursor on the map
-  (dev/plot-activity.md: `BroadcastChannel` and a frame with the full
-  track and its times), or a slider of progress on the map.
+  (perhaps a `BroadcastChannel` and a frame with the full track and
+  its times), or a slider of progress on the map.
   
 * **The map: a box for each ride, as on the plot**, only the ticked
   rides drawn.  First tidy the plot's page (the author: it is ugly;
@@ -147,7 +146,7 @@
   everything, not the selection; "all, with the selection marked"
   across the views.
 
-* Inspecting positions on the map (dev/CLEANING.md): the time of a
+* Inspecting positions on the map: the time of a
   position on hover, or a layer of the raw positions; places of bad
   reception as a layer or a list.
   
