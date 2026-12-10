@@ -57,7 +57,7 @@ func intro(): seq[Line] =
         Step(line: ~"apply `--first` and `--last`, in the order of `--sort`."),
         alsoStep(words),
         Step(
-          line: ~"if `--delete`, `--retire` or `--unretire`, do that to the result, and stop."
+          line: ~"if `--delete`, `--retire`, `--unretire` or `--distinct`, do that to the result, and stop."
         ),
         selectStep(words),
         displayStep(words),
@@ -582,6 +582,20 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       )
     of akRetire, akUnretire:
       return actOn(g, st, request.action.kind, request.scope, zone)
+    of akDistinct:
+      let m = matchingIds(st, request.scope, zone)
+      for l in m.notes:
+        g.show(osOut, l)
+      let n = markDistinct(st, m.ids)
+      let said =
+        if n == 0:
+          ~"nothing to do: no two of {counted(m.ids.len, \"activity\", \"activities\")} overlap"
+        else:
+          ~"{counted(n, \"pair\", \"pairs\")} of activities marked as not duplicates (`--duplicates` leaves them out)"
+      if n > 0:
+        g.log.log(lvInfo, commandName, leSaved, said.plainText)
+      g.done(said)
+      return exitOk
     of akList:
       let r = listActivities(st, request, zone, g.room(osOut))
       if request.scope.kind == scAll:

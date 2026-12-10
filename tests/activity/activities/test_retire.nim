@@ -67,6 +67,24 @@ suite "activities: duplicates":
     check s.found(dups, retired = true) == @[s.idOf("e"), s.idOf("f")]
     check overlapping(s, @[s.idOf("a"), s.idOf("c"), s.idOf("d")]) == 1
 
+  test "marked as distinct, two that overlap are not duplicates; only pairs among those given that overlap are marked":
+    let s = open(fresh("distinct"))
+    defer:
+      s.close()
+    s.ride("a", 0, 100)
+    s.ride("b", 50, 150)
+    s.ride("c", 60, 70)
+    s.ride("d", 300, 400)
+    let dups = @[Resolved(kind: rtDuplicates)]
+    check markDistinct(s, @[s.idOf("a"), s.idOf("b"), s.idOf("d")]) == 1
+      # (a-b; d overlaps nothing)
+    check s.found(dups) ==
+      @[s.idOf("a"), s.idOf("b"), s.idOf("c")] # (each still overlaps c)
+    check markDistinct(s, @[s.idOf("a"), s.idOf("b"), s.idOf("c")]) == 2
+      # (a-c, b-c: a-b is marked)
+    check s.found(dups).len == 0
+    check markDistinct(s, @[s.idOf("a"), s.idOf("b"), s.idOf("c")]) == 0
+
   test "another user's activity at the same time is not a duplicate":
     let d = fresh("dupsusers")
     let s = open(d)

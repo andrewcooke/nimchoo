@@ -262,7 +262,9 @@ func activityPieces(offered: seq[Criterion], values: seq[Value]): seq[Piece] =
     ),
     piece("LIMIT", "--first N | --last N", ~"`--first` or `--last`"),
     piece("CRITERIA", "FILTERS [--invert] [LIMIT] | LIMIT", ~"criteria"),
-    piece("ACTION", "--delete | --retire | --unretire", ~"what to do to them"),
+    piece(
+      "ACTION", "--delete | --retire | --unretire | --distinct", ~"what to do to them"
+    ),
   ]
 
 proc criteriaSpec*(offered: seq[Criterion] = @[], values: seq[Value]): Spec[ListState] =
@@ -368,6 +370,12 @@ proc criteriaSpec*(offered: seq[Criterion] = @[], values: seq[Value]): Spec[List
           ["--unretire"],
           ~"show the activities again (found with `--retired`), and work out what was left out while they were retired",
           body = (p.acting = akUnretire; fine),
+        ),
+        customFlag(
+          ListState,
+          ["--distinct"],
+          ~"mark those of the activities that overlap each other in time as not duplicates (a ride and a run at once, two people's rides): `--duplicates` no longer finds them.  Lost when the database is made again",
+          body = (p.acting = akDistinct; fine),
         ),
         customFlag(
           ListState,

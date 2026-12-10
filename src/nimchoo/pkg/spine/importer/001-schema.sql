@@ -57,6 +57,17 @@ create view activity as select * from activity_all where retired = 0;
 -- The activities that overlap in time (`overlapSql`: the same ride imported twice) are found by their starts.
 create index activity_all_start on activity_all(start_epoch);
 
+-- Pairs of activities that overlap but are not duplicates (`nch activities --distinct`: a ride and a run at once, two
+-- people's rides), the lower id first.
+create table activity_distinct (
+  lo_id integer not null references activity_all(id) on delete cascade,
+  hi_id integer not null references activity_all(id) on delete cascade,
+  primary key (lo_id, hi_id),
+  check (lo_id < hi_id)) strict, without rowid;
+
+-- A foreign key needs an index of its own.
+create index activity_distinct_hi on activity_distinct(hi_id);
+
 -- The breaks of an activity's riding, each with its kind (importer/stretch.nim, `BreakKind`): 'manual' (the rider
 -- stopped the timer), 'carried' (a car, a train), 'pause' (the device paused and the rider stayed put) and 'error' (the
 -- GPS jumped and never came back: no time is missing).  A blink of the timer is no break and is not here.  Each user

@@ -113,14 +113,22 @@ func searchOf(
       else:
         result & " and (" & joined & ")"
 
+proc copyPairs*(st: Session): seq[tuple[a, b: int64]] {.raises: [StoreError].} =
+  ## The pairs of climbs that are near copies (`overlap.nearCopies`), but those marked as not duplicates (`--distinct`).
+  let marked =
+    st.db.query(tuple[a, b: int64], "select lo_id, hi_id from climb_distinct").toHashSet
+  for p in nearCopies(st):
+    if p notin marked:
+      result.add p
+
 proc duplicateClimbs(st: Session, retired: bool): seq[int64] {.raises: [StoreError].} =
-  ## The climbs that are near copies of another (`overlap.nearCopies`), among the retired climbs or among the others:
+  ## The climbs that are near copies of another (`copyPairs`), among the retired climbs or among the others:
   ## retiring one of two near copies leaves the other a duplicate of nothing.
   let state = st.db.query(
     int64, "select id from segment where retired = :retired", retired = ord(retired)
   ).toHashSet
   var found = initHashSet[int64]()
-  for (a, b) in nearCopies(st):
+  for (a, b) in copyPairs(st):
     if a in state and b in state:
       found.incl a
       found.incl b
@@ -139,7 +147,7 @@ proc groupedByCopies*(
     while group.getOrDefault(result, result) != result:
       result = group.getOrDefault(result, result)
 
-  for (a, b) in nearCopies(st):
+  for (a, b) in copyPairs(st):
     if a in group and b in group:
       group[root(b)] = root(a)
   var order: seq[int64] # the groups, in the order of their first climb

@@ -60,6 +60,7 @@ suite "climbs: retiring":
     check act.problem.len == 0 and act.params.action == caAct and
       act.params.act == acRetire and act.params.scope.criteria.duplicates
     check parseArgs(@["--retired", "--unretire"]).params.act == acUnretire
+    check parseArgs(@["--duplicates", "--distinct"]).params.act == acDistinct
     check parseArgs(@["--retire"]).params.scope.search.kind == seSelection
       # (no criteria: the selection)
     check parseArgs(@["--all", "--retire"]).params.scope.search.kind == seAll

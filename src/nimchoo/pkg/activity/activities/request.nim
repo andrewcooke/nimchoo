@@ -158,6 +158,7 @@ type
     akDelete ## delete them (and everything made from them)
     akRetire ## keep them, out of sight (`importer/retired.nim`)
     akUnretire ## show them again
+    akDistinct ## mark those that overlap as not duplicates
 
   Action* = object
     case kind*: ActionKind
@@ -165,7 +166,7 @@ type
       verbose*: bool ## -v: show more of each activity
       select*: bool
         ## --select: what is listed replaces the selection (the usage's steps)
-    of akDelete, akRetire, akUnretire:
+    of akDelete, akRetire, akUnretire, akDistinct:
       discard ## (they show nothing: no `-v`, no `--select`)
 
   ScopeKind* = enum

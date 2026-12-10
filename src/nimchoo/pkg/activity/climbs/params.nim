@@ -22,6 +22,7 @@ type
   Act* = enum ## what `ACTION` does to the climbs found
     acRetire ## hide them from the searches
     acUnretire ## show them again
+    acDistinct ## mark the near copies among them as not duplicates
 
   Attempts* = object ## how a list of climbs shows the attempts
     verbose*: bool ## list the attempts under each climb
@@ -86,7 +87,7 @@ type
     cmEdit
 
   Raw = object ## what the options fill in
-    help, auto, retire, unretire, retired, duplicates, delete: bool
+    help, auto, retire, unretire, notCopies, retired, duplicates, delete: bool
     verbose, everyone, ridden, invert: bool
     steps: Steps ## --all, --select, --also, --within
     name, rename: string
@@ -167,7 +168,7 @@ func climbPieces(values: seq[Value]): seq[Piece] =
         ranges,
       ~"criteria",
     ),
-    piece("ACTION", "--retire | --unretire", ~"what to do to them"),
+    piece("ACTION", "--retire | --unretire | --distinct", ~"what to do to them"),
   ]
 
 func climbSpec*(values: seq[Value]): Spec[Raw] =
@@ -289,6 +290,12 @@ func climbSpec*(values: seq[Value]): Spec[Raw] =
           unretire,
           ~"show the climbs again (found with `--retired`)",
         ),
+        flag(
+          Raw,
+          ["--distinct"],
+          notCopies,
+          ~"mark the near copies among the climbs as not duplicates (two roads close together): `--duplicates` no longer finds them.  Lost when the climbs are worked out again",
+        ),
         helpFlag(Raw),
       ],
   )
@@ -340,7 +347,14 @@ func finish(mode: ClimbMode, raw: Raw): Parsed[Params] =
     parsedOk(
       Params(
         action: caAct,
-        act: (if raw.retire: acRetire else: acUnretire),
+        act: (
+          if raw.retire:
+            acRetire
+          elif raw.unretire:
+            acUnretire
+          else:
+            acDistinct
+        ),
         scope: Listing(search: searchOf(raw.steps, criteria.given), criteria: criteria),
       )
     )

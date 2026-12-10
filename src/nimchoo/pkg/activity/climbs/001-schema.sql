@@ -38,3 +38,13 @@ when new.retired and not old.retired
 begin
   delete from climbs_done where activity_id = new.id;
 end;
+
+-- Pairs of near copies that are not duplicates (`nch climbs --distinct`: two roads close together), the lower id first.
+create table climb_distinct (
+  lo_id integer not null references segment(id) on delete cascade,
+  hi_id integer not null references segment(id) on delete cascade,
+  primary key (lo_id, hi_id),
+  check (lo_id < hi_id)) strict, without rowid;
+
+-- A foreign key needs an index of its own.
+create index climb_distinct_hi on climb_distinct(hi_id);

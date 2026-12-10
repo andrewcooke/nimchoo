@@ -1,11 +1,11 @@
 ## `nch climbs`: the climbs.  With no arguments the climbs selection, with the time of each and where it ranks; criteria
 ## (`found.nim`) or `--all` search every climb, and `--select` keeps what they find as the selection (as `nch activities`
-## does); an `ACTION` (`--retire`, `--unretire`) acts on what the search finds, and `--retired` and `--duplicates` are
+## does); an `ACTION` (`--retire`, `--unretire`, `--distinct`) acts on what the search finds, and `--retired` and `--duplicates` are
 ## criteria for tidying; `--edit NAME` changes one's name.  The climbs of the activities that have not been looked at are worked out by an
 ## import and, for any still lacking, by this command (the tasks `climbs` and `climb-names` of `upkeep/tasks`,
 ## which it asks for before it reads), and kept (see work.nim).  The climbs are shared by all users.
 
-import std/[algorithm, options, sequtils, strformat, times]
+import std/[algorithm, options, sequtils, sets, strformat, times]
 import ../../../core/[ask, errors, extension, globals, line, logfile]
 import ../../library/args/[args, usage]
 import ../../library/near/near
@@ -106,16 +106,49 @@ proc editClimb(g: Globals, st: Store, e: Edit): int {.raises: [StoreError].} =
   g.show(osOut, said)
   exitOk
 
+proc markDistinct(
+    g: Globals, st: Session, ids: seq[int64]
+): int {.raises: [StoreError].} =
+  ## `--distinct`: the near copies among the climbs `ids` are not duplicates.
+  let among = ids.toHashSet
+  var pairs: seq[int64] # (lo, hi, lo, hi ...)
+  for (a, b) in copyPairs(st):
+    if a in among and b in among:
+      pairs.add a
+      pairs.add b
+  st.writing:
+    var k = 0
+    while k < pairs.len:
+      st.db.execute(
+        "insert into climb_distinct(lo_id, hi_id) values (:lo, :hi)",
+        lo = pairs[k],
+        hi = pairs[k + 1],
+      )
+      k += 2
+  let n = pairs.len div 2
+  let said =
+    if n == 0:
+      ~"nothing to do: no two of {counted(ids.len, \"climb\", \"climbs\")} are near copies"
+    else:
+      ~"{counted(n, \"pair\", \"pairs\")} of near copies marked as not duplicates (`--duplicates` leaves them out)"
+  if n > 0:
+    g.log.log(lvInfo, commandName, leSaved, said.plainText)
+  g.done(said)
+  exitOk
+
 proc actOn(
     g: Globals, st: Session, act: Act, scope: Listing
 ): int {.raises: [StoreError].} =
-  ## `ACTION`: retire the climbs the search finds (the selection, with no criteria), or show them again.
+  ## `ACTION`: retire the climbs the search finds (the selection, with no criteria), show them again, or mark the near
+  ## copies among them as not duplicates.
   let ids =
     case scope.search.kind
     of seSelection:
       chosenClimbs(st)
     of seAll, seFound:
       foundClimbs(st, scope.criteria, scope.search.searchedAmong).ids
+  if act == acDistinct:
+    return markDistinct(g, st, ids)
   let retiring = act == acRetire
   let changing = st.db.query(
     int64,

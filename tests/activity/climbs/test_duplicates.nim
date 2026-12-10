@@ -62,3 +62,12 @@ suite "climbs: --duplicates":
     check s.count("segment") == 3
     check groupedByCopies(s, @[1'i64, 3, 2]) == @[1'i64, 2, 3]
     check groupedByCopies(s, @[3'i64, 2, 1]) == @[3'i64, 2, 1]
+
+  test "near copies marked as distinct are not duplicates, nor grouped":
+    let s = twoCopies("dupsdistinct")
+    defer:
+      s.close()
+    check copyPairs(s) == @[(a: 1'i64, b: 2'i64)]
+    s.db.execute("insert into climb_distinct(lo_id, hi_id) values (1, 2)")
+    check copyPairs(s).len == 0
+    check foundClimbs(s, ClimbCriteria(duplicates: true)).ids.len == 0
