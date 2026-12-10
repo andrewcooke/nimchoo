@@ -1,4 +1,4 @@
-## A command's modes: the lines of its synopsis, read as the declaration of what may be given together (dev/parser.md).
+## A command's modes: the lines of its synopsis, read as the declaration of what may be given together.
 ## Each mode is a line (`--edit NAME (--rename NEW | --auto)`): options, the positional, named pieces (`CRITERIA`, a line
 ## of its own, written once), `[...]` (optional: nothing, or one alternative) and `(...)` (exactly one alternative), with
 ## `|` between alternatives, nesting meaning "goes with".  A required part is never empty.

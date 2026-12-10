@@ -93,7 +93,7 @@ suite "landmark: the command line":
     check parseArgs(@["--add", "", "--at", "1,2"]).problem ==
       "`--add` cannot take an empty value"
     check parseArgs(@["--add", "X", "--search", "", "--pick", "1"]).problem ==
-      "`--search` cannot take an empty value" # (C1 of the fifth review: an UnpackDefect)
+      "`--search` cannot take an empty value"
     check parseArgs(@["--add", "X", "--at", "1,2", "--size", "5m"]).problem ==
       "`--size` is from 100m to 20km, not 5m"
     check parseArgs(@["--add", "X", "--at", "1,2", "--size", "99999m"]).problem.contains(

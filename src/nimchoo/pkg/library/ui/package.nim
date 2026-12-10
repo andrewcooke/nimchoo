@@ -25,7 +25,7 @@
 ##
 ## What each looks like is the theme's (`dark.theme` and `light.theme` here; the author's in the cache's
 ## `system/themes/`): a rule gives only what it changes, for text in one style or in several (`alt+code`), and a value
-## can be worked out from the rules above (`code.fg{v=v^2}`); a tie between rules is logged (`core/theme`, dev/themes.md).  Styled text in the code is `span(text,
+## can be worked out from the rules above (`code.fg{v=v^2}`); a tie between rules is logged (`core/theme`).  Styled text in the code is `span(text,
 ## "bad")` or markup, `~"<good imported> {n} files"` (`core/markup`: read when compiled; the values plain text).  `tools/look.nim`
 ## shows a theme.  (The web pages' colours are their own, in their templates.)
 ##

@@ -9,7 +9,7 @@
 ## the notes are written by hand.  A package that offers an option to another command (the criteria of `activities`) hands
 ## over just the description.
 ##
-## A command declares its **modes** (dev/parser.md): what may be given together, as the lines of its synopsis
+## A command declares its **modes**: what may be given together, as the lines of its synopsis
 ## (`--edit NAME (--rename NEW | --auto)`, read by `core/modes`), and the synopsis is made from them (`usage.modeSynopsis`).
 ## `parseModes()` reads the options into a builder, finds the mode they fit (or says, in words made from the modes, what does
 ## not go together), and the command's own `finish()` turns the builder into the answer, knowing the mode: a `Parsed[T]`,

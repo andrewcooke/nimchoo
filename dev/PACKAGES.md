@@ -3,9 +3,8 @@
 The design of packages, agreed in discussion on 2026-11-09 and built the same day: `core`, the generated registry,
 the import checker, inferred table ownership, every module a package.  Revised by the second review (2026-11-09, built
 2026-11-10): there is no layer of command packages (commands live in the package that owns what they manage, and a cycle
-becomes an extension point); the `user` table is `user`'s; an `Sql` records the packages that wrote it.  CLAUDE.md
-("the packages") has the rules in short; this file keeps the design and the reasons.  The reviews it cites were deleted
-on 2026-12-09 (git has them).
+becomes an extension point); the `user` table is `user`'s; an `Sql` records the packages that wrote it.  This file
+has the rules in full, and the reasons; CLAUDE.md points here.
 
 ## What a package is, and what it is not
 
@@ -61,9 +60,18 @@ src/nimchoo/
    rule does not pretend to.  A test file may import the internals of the package it tests.  `core` imports no
    package.
 5. **Fragments** are recorded as `<package name>/NNN-description.sql`, as they are now (`climbs/001-schema.sql`), so
-   the database of the author is valid when the packages move.  The rules of CLAUDE.md ("never edit a fragment a
-   database has had") stay.
+   the database of the author is valid when the packages move.  **Never edit a fragment that any database has had**:
+   add a numbered file (squashing is in the `db` package's documentation).
 6. **Table names are unique across all packages**, and the build says which two packages both make one.
+7. **Commands are in their packages**: a package may provide a command, in its `command.nim`, declared in `commands:`
+   of its `package.nim` with a `commandName` constant.  Only a `package.nim` imports a package's `command.nim`.  **No
+   command hides a cycle**: when a command would need a package above its own, that package defines an extension point
+   and the higher one contributes.
+8. **Per-second data** are stored per activity, as arrays, never changed once written; other data refer to them by
+   time, never by index.
+9. **Adding a package**: the directory, its `package.nim` (the `##` documentation, then `depends`), the files and
+   tests; `nimble registry`; its fragments in `fragments:` (the package must depend on the packages whose tables they
+   refer to: the build checks); a command in `commands:` with a `commandName` constant.
 
 ### package.nim
 
@@ -82,8 +90,8 @@ const package* = Package(
 `nch` dispatches on and prints in its usage).  `contributes` (built 2026-11-09 with the first extension point, import steps) is a proc, because the values are made at run time and `package` is a constant.  `fragments` (built 2026-11-09): the DDL files of a package, `fragment("001-schema.sql")` (read next to
 `package.nim` when the program is compiled), in the order they are applied; the registry's `allFragments` joins them.  The type is in `core/manifest.nim`; it is not called `package.nim`, because a `package.nim` is what makes a directory a package.)
 
-The registry (below) reads it.  A package's own documentation (the feature detail now in CLAUDE.md) goes in a
-`README.md` beside it.
+The registry (below) reads it.  A package's own documentation is the `##` comment at its top ("The packages, as
+built").
 
 ### The registry
 
@@ -100,7 +108,7 @@ commands and the usage list; It also holds `allFragments`, `allAccess` and `exte
 What a package is, and what an extension point is for, each a word of its own because "kind" alone already means too
 much (a channel's, a warning's, a segment's).  The names and one-line descriptions are written once, in
 `core/kinds.nim`; `nch packages` shows a package's pgkind (`--kind PGKIND` keeps one) and `nch packages --points` the
-points under their ptkinds.  The reasoning was in the sixth review's notes (deleted 2026-12-09; git has them).
+points under their ptkinds.
 
 **pgkind**, a package's kind, is the directory it sits in, the lowest first:
 
@@ -191,8 +199,6 @@ const package* = Package(depends: @["db", "importer", "readings"], contributes: 
   per activity; the impulses, per user, model and hour) and they differ in shape.  Commands call the library that owns
   the work directly.  A point pays when some command must trigger work from a package it cannot depend on (`activities
   --import` pre-computing, an `nch update`).
-* **activity criteria** (`--climbs` for `activities`): decided at step 9, when options carry their help, because a
-  contribution would be one such option (name, parse, SQL predicate, help).  TODO.md has the alternative (tags).
 * name sources, deletion lines, sector naming: solved by layering (the command package depends on the libraries it
   joins).  A new point is added only when a second real case exists.
 
@@ -266,13 +272,13 @@ package".  Spatial queries name the base table and could not use it.  Wanted onl
 
 ### Fragments with packages
 
-The mechanism stays (CLAUDE.md), per package.  Added:
+Each package's fragments are numbered files, applied once each (the `db` package's documentation).  Besides:
 
 * a fragment touches only its own package's tables (the authorizer checks it while the fragment runs);
 * a new database applies fragments in dependency order; an old one gets later fragments of an early package after
   the fragments of the packages that depend on it.  **A test builds the database in several valid orders and
-  compares the schemas** (tables, columns, indexes, foreign keys): this automates the comparison CLAUDE.md asks
-  for by hand before a squash;
+  compares the schemas** (tables, columns, indexes, foreign keys): this automates the comparison the `db` package
+  asks for by hand before a squash;
 * a database with fragments from a package this build lacks is refused, naming the package;
 * fragments are for imported and hand-entered data; derived data uses the version of its on-demand work.
 
@@ -348,7 +354,7 @@ and the inventory.
   `ranges`, which live with the command).  They were one package, and the pair made a loop: `climbs` reads the stored
   selection, and `--climbs` reads `effort`.  `activities` no longer depends on `climbs`: `--climbs` is a criterion that `climbs` offers through the point `activities/criteria` (2026-11-10).
 * `zip` and `xlsx` are small utility packages (`xlsx` has one user, `fit`'s profile; merging them is possible).
-* `climbs` stays one package; splitting it into `sectors` and `climbs` is in TODO.md (step 9, "Larger changes").  The calendar became the package `calendar` (2026-11-10), which uses the rows of `activities`.
+* The calendar became the package `calendar` (2026-11-10), which uses the rows of `activities`.
 
 **Lessons.**  Separating a command from its library can hide a cycle: look at what the command *needs* from other
 packages and at what a library reads *by SQL*, not only at imports.  The import checker cannot see SQL; a text scan of

@@ -117,7 +117,7 @@ const allInvariants* = [
       "where s.length_m <= 0 or c.gain_m <= 0",
   ),
   Invariant(
-    name: "every segment has one kind (now: a climb, a row in climb: dev/segments.md)",
+    name: "every segment has one kind (now: a climb, a row in climb)",
     offenders:
       "select cast(id as text) from segment where id not in (select segment_id from climb)",
   ),

@@ -1,4 +1,4 @@
-## The height of the ground from AWS's Terrain Tiles (`download/sources.terrainTile`; dev/terrain.md, decision 3): all
+## The height of the ground from AWS's Terrain Tiles (`download/sources.terrainTile`): all
 ## that is the source's own is here, and the rest of the package asks only `load` and `elevation`.  Another source would be
 ## another file of the same shape.
 ##

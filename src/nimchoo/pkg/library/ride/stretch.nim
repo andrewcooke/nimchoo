@@ -13,7 +13,7 @@
 ## joins 99.4%; the rest are manual stops, long gaps that moved, and short
 ## ones that moved too far to be explained by the rider's own speed.
 ##
-## Each gap is kept with its kind (`BreakKind`, decided with the author 2026-11-25, dev/plot-activity.md step 1b):
+## Each gap is kept with its kind (`BreakKind`):
 ## `manual` (the rider stopped the timer, or the file does not say who), `carried` (a car, a train), `pause` (the device
 ## paused and the rider stayed put); a blink (the timer off for moments while the rider rode on) is the device's noise and
 ## no break at all.  A fourth kind, `error`, is not a gap of the timer: the GPS jumped and never came back (clean.nim), so

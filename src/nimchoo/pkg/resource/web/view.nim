@@ -1,4 +1,4 @@
-## What every view (`map`, `plot`) does with its web options, written once (E7 of the fourth review): `--stop` stops the
+## What every view (`map`, `plot`) does with its web options, written once: `--stop` stops the
 ## server; serving checks that there is something to show and serves the page's address; the worker makes the page, or the
 ## data of one frame (which the page fetches); `--file` makes the files of the frames.  A view says how to make each, and
 ## makes the files of its frames with `makeFrameFiles`.
@@ -55,7 +55,7 @@ proc makeFrameFiles*[T](
   ## Make the file of each frame in `dir`, whatever was there, from the data as they are now: first what it needs written
   ## (`prepare`: for a view, the tasks its `needs` name, which say what to say of it), then the frame, in a transaction that only reads.  One transaction a frame:
   ## each is made from one state of the database, but the frames of a view need not be from the same one (they are made
-  ## one after another, and nothing else is expected to write meanwhile: the author, 2026-12-01).  Reports problems.
+  ## one after another, and nothing else is expected to write meanwhile).  Reports problems.
   let name = "nch " & command
   var st: Session
   try:

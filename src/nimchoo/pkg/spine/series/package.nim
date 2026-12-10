@@ -6,8 +6,8 @@
 ## reading it has; the positions (latitude and longitude, a pair) are those the importer's cleaning left.  A value that is
 ## not a reading is dropped, with a warning.  `stored.nim` reads them back, and the positions by stretch of riding
 ## (`readTrack`).  The altitude is the device's, as it recorded it: `altitude` blends it with the terrain's.  The speed and
-## the distance are the device's (from a wheel, or its own from GPS), not worked out from the positions:
-## dev/plot-activity.md says why.  A reading is added in `readings` and in a format's reader (`fit/readings.nim`); no
+## the distance are the device's (from a wheel, or its own from GPS), not worked out from the positions.
+## A reading is added in `readings` and in a format's reader (`fit/readings.nim`); no
 ## fragment is needed.
 
 import ../../../core/[extension, manifest]

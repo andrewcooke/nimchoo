@@ -84,7 +84,7 @@ const
     label: "terrain {arg}",
   )
     ## The height of the ground over one degree square, by its directory and name (`S34/S34W071`): SRTM at one arc-second
-    ## as 3601 × 3601 big-endian 16-bit metres, gzipped (about 13 MB; dev/terrain.md).  Kept in a directory of the same
+    ## as 3601 × 3601 big-endian 16-bit metres, gzipped (about 13 MB).  Kept in a directory of the same
     ## name, as on the server.
 
 func fill(pattern, arg: string): string =

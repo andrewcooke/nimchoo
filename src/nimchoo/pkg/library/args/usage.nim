@@ -365,7 +365,7 @@ func usageOf*(
     sections: seq[Section] = @[],
 ): seq[Line] =
   ## A usage with a synopsis written by hand (`synopsisLines`), and no pieces: for `nch` itself, whose options before the
-  ## command are not modes (dev/parser.md).
+  ## command are not modes.
   assembled(
     synopsisLines(synopsis),
     room,

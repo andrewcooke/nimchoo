@@ -82,7 +82,7 @@ const
   zeroSeries = "zero"
     ## the readings of a cadence that are 0 (coasting, standing): drawn lighter
   zeroLines = @[LineStyle(series: zeroSeries, opacity: 0.3, alone: false)]
-    ## (the author, 2026-11-30: zeros lighter, not left out, which hides coasting, nor in full, which is busy)
+    ## (zeros left out would hide coasting; drawn in full they are busy)
 
 proc cadenceOf(
     st: Session, id: ActivityId, onFoot: bool, factor: float
@@ -152,7 +152,7 @@ proc alongPositions(st: Session, id: ActivityId): seq[Point] {.raises: [StoreErr
 proc makeDistance(
     st: Session, id: ActivityId
 ): PlotData {.nimcall, raises: [StoreError].} =
-  ## The device's distance, else the distance along the positions (dev/plot-activity.md: the device's is preferred).
+  ## The device's distance, else the distance along the positions.
   let factor = shownAs(rdDistance).factor
   var points: seq[Point]
   for (t, v) in readSeries(st.db, id, rdDistance):
@@ -183,9 +183,9 @@ proc makers(): array[Recorded, MakeActivityPlot] =
 const shownChannels = {rdHeartRate} ## drawn unless told otherwise, with the altitude
 
 const breakStyles = block:
-  ## How each kind of break is drawn (the author, 2026-11-25): a GPS error a red line; carried orange and manual green,
+  ## How each kind of break is drawn: a GPS error a red line; carried orange and manual green,
   ## bands over time; a pause grey, darker the longer it is (barely seen at 0 s, darkest at five minutes), and only with one ride
-  ## ticked: a pause may be noise, a light, or lunch (darkest at five minutes: the author), and with several rides whose it is could not be seen.
+  ## ticked: a pause may be noise, a light, or lunch, and with several rides whose it is could not be seen.
   var styles: seq[RuleStyle]
   for kind in BreakKind:
     styles.add(

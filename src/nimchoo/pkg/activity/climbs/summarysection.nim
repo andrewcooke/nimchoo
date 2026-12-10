@@ -1,5 +1,5 @@
 ## The climbs of a ride, as a section of the summary of an activity (`summary/sections`): every climb the ride went up, the
-## selected climbs first and in the selection's colour (dev/summary.md, F 11), then the others, the biggest first; each the
+## selected climbs first and in the selection's colour, then the others, the biggest first; each the
 ## standard way (`describe`), with the ride's time on it, where that time ranks among the user's own attempts, and the
 ## user's best.  The headline says how many, and the first; then a table, its rows given way from the bottom.
 

@@ -1,4 +1,4 @@
-## A ride's altitude: the device's and the terrain's blended (dev/terrain.md, decision 2), a complementary filter over
+## A ride's altitude: the device's and the terrain's blended, a complementary filter over
 ## distance,
 ##
 ##     altitude = smooth_σ(terrain) + clip(device − smooth_σ(device), ±detailCapM)
@@ -33,13 +33,13 @@ import ./[profile, stored]
 
 const
   sigmaM* = 100.0
-    ## the scale (metres along the ground) above which the terrain is followed and below which the device is: dev/terrain.md
+    ## the scale (metres along the ground) above which the terrain is followed and below which the device is
   reach = 3.0 ## the smoothing looks this many σ either side
   detailCapM* = 15.0
     ## the most the device's detail may add to the terrain, up or down (metres): above a real road's (a corner where the
     ## gradient changes by Δg gives about 0.4 σ Δg: 8 m for 20 %), below a glitch's (tens to hundreds).  On the author's
     ## rides whose device keeps within 30 m of the terrain's level, 99.99 % of the detail is under 9.7 m and 48 points of
-    ## 3.9 million are over 15 m (measured 2026-11-30, dev/terrain.md)
+    ## 3.9 million are over 15 m
 
 func isNaN(x: float): bool =
   x != x
@@ -75,8 +75,8 @@ func smoothed*(x: openArray[float], sigma: float): seq[float] =
   ## The Gaussian of σ = `sigma` metres over the steps, leaving out the NaNs (the weights of those used make the sum); NaN where
   ## there is nothing within reach.  Near an end of the stretch the window shrinks to stay even about the step (the last
   ## step is not averaged at all): a window cut off on one side would average only the higher (or lower) side of a slope,
-  ## and lose about 0.8 σ × the gradient where a climb starts or ends at a break (the fifth review, C3; the author chose
-  ## this, 2026-12-02, over reflecting the ends or fitting a line, which found nearly the same climbs).
+  ## and lose about 0.8 σ × the gradient where a climb starts or ends at a break (reflecting the ends or
+  ## fitting a line found nearly the same climbs).
   let s = sigma / stepM
   let r = int(ceil(reach * s))
   var w = newSeq[float](r + 1)
@@ -220,7 +220,7 @@ proc rideLayers*(
     db: DbConn, id: ActivityId, sigma = sigmaM
 ): Option[Layers] {.raises: [StoreError].} =
   ## The activity's altitude and the two it is blended from; none if the heights of the ground have not been stored for
-  ## it (yet: `fill.nim`).  (`sigma` other than `sigmaM` only to measure: dev/terrain.md, step 4.)
+  ## it (yet: `fill.nim`).  (`sigma` other than `sigmaM` only to measure.)
   let heights = readHeights(db, id)
   if heights.isNone:
     return none(Layers)

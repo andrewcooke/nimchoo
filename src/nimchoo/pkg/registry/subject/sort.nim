@@ -1,4 +1,4 @@
-## The order of a subject's things (`--sort KEY...`, dev/summary.md, part A): the keys a subject offers, read from the
+## The order of a subject's things (`--sort KEY...`): the keys a subject offers, read from the
 ## command line, and the order they make as SQL.  Each key has one direction, the better first; a thing with no value for
 ## a key is last.  A selection keeps its order as the words of its keys, so a retag or a rebuild cannot leave it stale.
 

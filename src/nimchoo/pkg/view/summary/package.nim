@@ -10,7 +10,7 @@
 ## packages that know a subject contribute what they show of one of its things (`activities`: the ride; `segments`: its
 ## efforts), and reads the subjects from `subject/subjects`.  A section reads once a thing and gives a block of lines in the markup, ranked by their styles
 ## (`blocks`), in one or more forms, widest first (the view shows the first that fits the window: `layout.chosen`);
-## what is shown is the section's, which form, how and where the view's (dev/summary.md, part F).
+## what is shown is the section's, which form, how and where the view's.
 
 import ../../../core/[extension, manifest]
 import ./[command, sections]

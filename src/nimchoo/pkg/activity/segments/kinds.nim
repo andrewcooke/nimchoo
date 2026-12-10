@@ -1,4 +1,4 @@
-## The kinds of segment (dev/segments.md): an extension point of this package, `segments/kinds`.  A package whose table
+## The kinds of segment: an extension point of this package, `segments/kinds`.  A package whose table
 ## makes segments a kind (`climbs`: `climb`) says how its segments are described, so that what shows any segment (the
 ## efforts of a ride in the summary) shows each as its kind says, and needs nothing of the packages above.
 

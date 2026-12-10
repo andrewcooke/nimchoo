@@ -184,9 +184,9 @@ func overPaths*(segment, ride: Path): seq[Effort] =
   ## The passes of `ride` (one stretch of a ride, so that the time is continuous) over `segment`, in
   ## order.  Empty if it does not go over it.
   ##
-  ## Nim and not SpatiaLite (measured 2026-11-11, dev/HISTORY.md "Overlap of climbs in SQL"): the same times came out, but the
-  ## crossings of one segment took 4.5 to 7 s, because a line is built for every second of every ride near it, and it could
-  ## not read the arrays of TODO item 2.  Do not move it without measuring again.
+  ## Nim and not SpatiaLite: the same times came out, but the crossings of one segment took 4.5 to 7 s, because a line is
+  ## built for every second of every ride near it, and SQL cannot read the stored arrays.  Do not move it without
+  ## measuring again.
   if segment.len < 2 or ride.len < 2:
     return
   let pr = projection(segment.lon[0], segment.lat[0])
@@ -207,8 +207,7 @@ func overPaths*(segment, ride: Path): seq[Effort] =
   let finishes = crossings(rideXY, cum, g.get.finish)
   # the pairs that cover about the right ground, the one closest to the segment's length first; those that overlap one
   # taken are dropped.  Closest and not shortest: where the road folds back through a gate, the ride crosses it a second
-  # time going the other way, and the pair from that crossing is shorter than the segment (dev/HISTORY.md "Gates have no
-  # direction").
+  # time going the other way, and the pair from that crossing is shorter than the segment.
   var pairs: seq[tuple[s, f: Crossing]]
   for s in starts:
     for f in finishes:

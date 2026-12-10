@@ -1,6 +1,6 @@
 ## The steps of a search of a subject's things that involve its selection, written once for every subject (activities,
 ## climbs): the options `--all`, `--select`, `--also` and `--within`, the rules between them, where the search looks, and
-## the usage's list of the steps.  The steps themselves are in CLAUDE.md ("the selection"); each command gives its list as
+## the usage's list of the steps.  Each command gives its list as
 ## `Step`s, its criteria between the shared ones (and `near`'s place-name steps), and `stepLines` numbers them and fills in
 ## the references between them (`#key#`), so a step is added without counting again.
 
@@ -33,7 +33,7 @@ type
     seFound ## what the criteria find
 
   Search* = object
-    ## What the steps ask for, parsed: the one form every subject's command acts on (D2 of the fifth review).
+    ## What the steps ask for, parsed: the one form every subject's command acts on.
     select*: bool
       ## `--select`: what is listed becomes the selection (with the selection itself, `--sort`: it keeps that order)
     case kind*: SearchKind

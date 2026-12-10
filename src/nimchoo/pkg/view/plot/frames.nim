@@ -116,7 +116,7 @@ const
     ## the series of what the device recorded, drawn faint beside what is shown from it (a ride's altitude, a run's
     ## steps)
   recordedOpacity* = 0.3
-    ## what a device recorded, beside what is shown from it, is always the lightest line (the author, 2026-11-30)
+    ## what a device recorded, beside what is shown from it, is always the lightest line
 
 func breakAt*(points: seq[Point], gaps: seq[TimeGap]): seq[Point] =
   ## The points with a NaN between two that have a gap between them (nothing was recorded there), so that the line

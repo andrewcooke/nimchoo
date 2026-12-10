@@ -7,7 +7,7 @@
 ##
 ## Every suite is run in exactly one shard.  The names are read from the test files (`suite "NAME":`); a `suite` whose name
 ## cannot be run by name stops the run, as it would never run, and a suite that its shard ran no test of fails it (a file
-## not imported by `tests/all.nim` has suites the binary does not hold: F1 of the fifth review).  Of a shard that fails only
+## not imported by `tests/all.nim` has suites the binary does not hold).  Of a shard that fails only
 ## the failures are shown (`failures`: what the tests print otherwise, the usages and the passing tests, hid them); the
 ## whole output of each shard is kept, `$TMPDIR/nch-test-shard-N/output.txt`.  `nimble testdebug` still runs everything in one process (a debug build, for tracking a failure down).
 

@@ -12,7 +12,7 @@
 ##   `blob` and registered with `RecoverGeometryColumn(table, column, 4326, 'POINT', 'XY')`, because SpatiaLite's
 ##   `AddGeometryColumn` does not work on a strict table.  New files are made with `auto_vacuum = incremental`; `reclaim()`
 ##   gives the space back after a big delete.
-## * **Squashing (decided 2026-11-05).**  While only the author has a database, at a milestone, each package's fragments may
+## * **Squashing.**  While only the author has a database, at a milestone, each package's fragments may
 ##   be merged into its `001-schema.sql` and the database rebuilt (`nch db --delete`, then import again; the cache
 ##   survives).  Once anyone else has a database, never squash again.  Before deleting the old fragments compare the schema
 ##   they make with the squashed one (every table, column, index and foreign key, from a fresh database each way).  What a

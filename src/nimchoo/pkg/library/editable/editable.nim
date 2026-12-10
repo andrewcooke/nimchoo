@@ -1,4 +1,4 @@
-## The shared piece of the editable types (dev/editable-objects.md): a type declares its attributes once (`Kind`), and its
+## The shared piece of the editable types: a type declares its attributes once (`Kind`), and its
 ## command's options, their help, the parse of what is asked (`Action`: list, `--add NAME`, `--edit NAME`, `--delete`),
 ## applying the values given, and the table are made from that.  Reading and writing the type's tables stays with its
 ## package.

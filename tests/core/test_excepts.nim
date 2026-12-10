@@ -1,6 +1,6 @@
 ## `except CatchableError` and `except Exception` only where CLAUDE.md allows them (error handling: the top of a thread or
 ## server loop, and round a third-party call declared to raise anything), each `Exception` with a comment that says why.
-## A test over the whole source for the class: a new one fails until it is added here, and said why in CLAUDE.md.
+## A test over the whole source for the class: a new one fails until it is added here, with why.
 
 import std/[strutils, unittest]
 import ../support/sources

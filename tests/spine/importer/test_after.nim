@@ -74,8 +74,7 @@ suite "import: after the files":
     check importCommand.run(g, @["-q", d / "src"]) == exitFailure
     g.log.close()
     let text = readFile(path)
-    check "called with 1 new" in text
-      # (a failure is not logged: TODO, "the screen and the log")
+    check "called with 1 new" in text # (a failure is not logged)
     let s = openSession(g)
     defer:
       s.close()

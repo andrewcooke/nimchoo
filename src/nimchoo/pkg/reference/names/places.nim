@@ -4,7 +4,7 @@
 ## biggest first; then the rest, the biggest first.  A name may mean the places with it whole, then those with it as a
 ## word of their name (`toyo` of "El Toyo"), then those with it anywhere in their name (`toy`), each kind in that order
 ## (`Match`).  A command that searches by the place tries them in turn (`Finds`: whether its search finds something
-## near), and takes the first that does, else the first of all (decided with the author 2026-11-25: "toyo" means the Toyo
+## near), and takes the first that does, else the first of all ("toyo" means the Toyo
 ## among your rides; the step is in the usages of `activities` and `climbs`).  Pure database code.
 
 import std/[options, sequtils, strformat, strutils]

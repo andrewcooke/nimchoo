@@ -1,5 +1,5 @@
 ## What `nch` does with its command line (`nimchoo/head.nim`): the options before the command, the dispatch and its exit
-## codes, and the log of a run.  (F3 of the fifth review: `src/nch.nim` is a main module, so this was untested.)
+## codes, and the log of a run (`src/nch.nim` is a main module, so it is tested through this).
 
 import std/[os, sequtils, strutils, unittest]
 import nimchoo/core/[globals, line, optdoc]

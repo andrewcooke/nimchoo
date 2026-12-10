@@ -1,4 +1,4 @@
-## Themes: what each style of text looks like on a terminal, read from a theme file (the design: dev/themes.md).  The
+## Themes: what each style of text looks like on a terminal, read from a theme file.  The
 ## theme in force is in `Globals` (chosen by the `themes` package when `nch` starts); an empty one draws everything as the
 ## terminal's own text.
 ##
@@ -23,7 +23,7 @@
 ## **Drawing**: a piece of text is in a stack of styles, the outermost first (`line.Span`).  For each property on its own,
 ## the rules that give it and whose names are all in the stack are the candidates, and the one with the most names wins.
 ## If no one rule wins (a **tie**), the outermost style is dropped and the search starts again, so that the inner style
-## wins, as it did before rules nested (decided 2026-12-04, after trying both: dev/themes.md).  Ties are reported
+## wins.  Ties are reported
 ## (`drawn`), and logged once each (`TieLog`).  A number in the stack is drawn from a **scale**: the stops whose other
 ## names are all in the stack, a candidate with those names and one more (`fitness+0` ... before `0` ...): its colours are
 ## interpolated in HSV (`between`) between the two stops either side of the number, its other properties the lower

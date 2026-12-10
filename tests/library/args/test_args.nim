@@ -44,7 +44,7 @@ suite "cli args: one parser for the commands":
     var p = P()
     check parseOptions(@["--name"], spec, p) == "`--name` needs a value"
     check parseOptions(@["-n"], spec, p) == "`-n` needs a value"
-  test "an empty value is no value: refused, however it is given (C1 of the fifth review: one crashed)":
+  test "an empty value is no value: refused, however it is given":
     var p = P()
     check parseOptions(@["--name", ""], spec, p) == "`--name` cannot take an empty value"
     check parseOptions(@["--name="], spec, p) == "`--name` cannot take an empty value"

@@ -1,6 +1,6 @@
 ## A stretch of riding as the climb detector wants it: the ride's altitude (`blend`), with the position and the time, at
 ## even steps of `stepM` along the ground.  Made by `blend.profileOf` from the blend's own steps (the steps it smooths on
-## are these), and the climbs take nothing else: they never see the device's altitude (dev/terrain.md, decision 1).  Pure.
+## are these), and the climbs take nothing else: they never see the device's altitude.  Pure.
 
 {.push raises: [].}
 

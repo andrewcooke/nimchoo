@@ -13,7 +13,7 @@ func list(name, metavar: string): OptDoc =
 
 let free = @[flag("-h", "--help"), flag("-y", "--yes", "--no")]
 
-# (the lines of dev/parser.md: plot, climbs and activities, before they are the commands' own)
+# (the modes of plot, climbs and activities, as they were written before they were the commands' own)
 
 let plotDocs =
   @[
@@ -178,7 +178,7 @@ suite "modes":
     check activities.said(activityDocs, "--tags a --within --rename") == "fits 4"
     check activities.said(activityDocs, "--dates d -h -y") == "fits 1"
 
-  test "the messages of dev/parser.md":
+  test "each way of giving the wrong options has its message":
     const table = [
       (0, "ff --stop", "`--stop` takes no subject"),
       (0, "--frames heat", "`--frames` goes with `--file`"),

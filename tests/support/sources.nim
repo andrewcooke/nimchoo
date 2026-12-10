@@ -1,6 +1,6 @@
 ## The project's own files, for the tests that read the whole source for a class of bug.  Found from this file, not from
 ## the directory the tests run in, and never empty: a walk of a directory that is not there finds nothing, and a test that
-## refuses what it finds would pass having read nothing (F4 of the fifth review).
+## refuses what it finds would pass having read nothing.
 
 import std/[algorithm, os, sequtils, strutils]
 

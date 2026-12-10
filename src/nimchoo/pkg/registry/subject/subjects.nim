@@ -1,7 +1,7 @@
 ## What a view is a view of: the type of a subject and the extension point they are contributed to.
 ##
 ## A subject is a kind of thing the user chooses and then looks at in different views (the activities, the climbs).  The package that manages one contributes it; every view reads the registry of them, so that none has to know
-## the packages above it.  Each view names the subject it shows when it is not told (decided 2026-11-30: a plot is of one
+## the packages above it.  Each view names the subject it shows when it is not told (a plot is of one
 ## activity, a map and a calendar of the activities).
 
 import std/[options, sequtils]

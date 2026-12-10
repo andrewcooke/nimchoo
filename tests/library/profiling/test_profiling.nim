@@ -1,5 +1,5 @@
 ## Profiling is on only when the run starts with NCH_PROFILE (it is read once), so a test run sees it off: then nothing
-## is kept and it costs nothing.  (With it on, `nch import` prints the report: dev/HISTORY.md has examples.)
+## is kept and it costs nothing.  (With it on, `nch import` prints the report.)
 
 import std/[os, unittest]
 import nimchoo/pkg/library/profiling/profiling

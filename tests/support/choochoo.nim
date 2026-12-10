@@ -1,6 +1,6 @@
 ## The data of choochoo, beside this repository (`../choochoo`): the FIT SDK's profile and the test files that our
 ## decoding must match.  Found from this file, not from the directory the tests run in; without it the tests stop at once,
-## saying so, rather than pass having read nothing (F4 of the fifth review).
+## saying so, rather than pass having read nothing.
 
 import std/os
 import ./sources

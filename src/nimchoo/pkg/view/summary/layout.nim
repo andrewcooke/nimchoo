@@ -1,7 +1,7 @@
 ## What a page of the summary holds: the title, then what fits of the sections' blocks (`blocks`), each piece where its
 ## section wrote it.  The blocks and the size of the window are given.
 ##
-## Fitting (dev/summary.md, F 22): the pieces are placed rank by rank, each rank round-robin across the sections in the
+## Fitting: the pieces are placed rank by rank, each rank round-robin across the sections in the
 ## user's order: a section's turn places its next part of the rank (a line, or a row of a table: the headings come with
 ## the first row placed), and a part that does not fit is passed over (the section keeps its turn; when a row of a table
 ## has no room, neither have the rows of its rank below it: they give way from the bottom).  A table is drawn with the

@@ -1,5 +1,5 @@
-## Looking at the gates of the climbs and at the efforts stored on them (a tool, run by hand; TODO "the gates of a climb have no
-## direction").  It opens the database for writing (SpatiaLite is not loaded in a read-only session): give it a copy.
+## Looking at the gates of the climbs and at the efforts stored on them (a tool, run by hand).  It
+## opens the database for writing (SpatiaLite is not loaded in a read-only session): give it a copy.
 ##
 ##     nim c -d:release -p:src -o:/tmp/gatetruth tools/gatetruth.nim
 ##     /tmp/gatetruth ride DB ACTIVITY      every crossing of the gates of the climbs the activity has an effort on, and the one used

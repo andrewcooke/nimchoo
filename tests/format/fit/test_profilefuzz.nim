@@ -13,7 +13,7 @@ import ../../support/[choochoo, fuzzcheck, fuzzfiles, fuzzsamples, xlsxmutate]
 
 let slowMs = parseInt(getEnv("NCH_FUZZ_SLOW_MS", "10000"))
   ## a profile that takes longer than this to load is a failure (a loop that does not end, say): generous, for the shards run
-  ## at once on a loaded machine (the fifth review, F6)
+  ## at once on a loaded machine
 
 proc fuzz(
     originals: seq[(string, string)], count: int, seed: int64, target: string

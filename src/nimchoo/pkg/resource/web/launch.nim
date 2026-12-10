@@ -5,7 +5,7 @@
 ## **One server for every page.**  If a server of ours is already answering on the port (its `/status` says so, to the token
 ## in our header), the command opens its page there and returns, instead of starting another: so the first view (`nch map`,
 ## `nch plot`) stays running, in a terminal of its own or with `&`, and every later one returns at once.  A server from another
-## build of nch (after `nimble prod`) is stopped, and the command serves in its place (decided 2026-11-30: the old one served
+## build of nch (after `nimble prod`) is stopped, and the command serves in its place (the old one would serve
 ## the old pages); one for another database or user is refused.  `--stop` stops the server, from anywhere (`/stop`).
 
 import std/[net, options, os, osproc, strformat, strutils]

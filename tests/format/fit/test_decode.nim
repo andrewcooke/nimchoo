@@ -87,7 +87,7 @@ suite "decode: floats that are not finite":
     check r.warnings.mapIt(it.kind) == @[wkNonFiniteFloat]
 
 suite "decode: integers made infinite by a profile's scale":
-  test "a tiny scale in a profile leaves out the integer fields it makes infinite, with a warning (B3 of the fifth review)":
+  test "a tiny scale in a profile leaves out the integer fields it makes infinite, with a warning":
     let small = loadProfileFromBytes(smallProfile(scale = "1e-307"))
     var r = initReader(small, smallProfileFile())
     var recs: seq[Record]

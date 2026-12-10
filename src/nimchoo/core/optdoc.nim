@@ -85,7 +85,7 @@ type
       ## `ckNone`: nothing is offered (nothing is known, or the command takes none)
 
   Mode* = object
-    ## A mode of a command, as its synopsis shows it: what may be given together (read by `core/modes`, dev/parser.md).
+    ## A mode of a command, as its synopsis shows it: what may be given together (read by `core/modes`).
     line*: string ## after `nch COMMAND`: `--edit NAME (--rename NEW | --auto)`
     summary*: Line ## what it does, beside the line in the synopsis
     hidden*: bool

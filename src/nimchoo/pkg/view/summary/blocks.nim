@@ -1,11 +1,11 @@
-## A section's block (dev/summary.md, F 22): the lines a section gives, in the markup, read into pieces that the view
+## A section's block: the lines a section gives, in the markup, read into pieces that the view
 ## places by rank.  A line's rank is what its styles say: 1, a headline (`em` in it); 2, plain text; 3, the selected rows
 ## of a table (lines of `<th ...>` and `<tr ...>` side by side, `line.tableStyles`; a selected row is `<select <tr ...>>`);
 ## 4, an aside (`hide`, and no `em`); 5, the other rows of a table (all of them, if none is selected).  Lines of
 ## `<tc ...>` are the rows of a compact table (no headings, no lines: `ruled.ruledRows(compact)`), ranked the same.  A blank line ranks
 ## 6 (shown only when everything else is), unless it keeps a style: `<em >`, `<tr >` and `<hide >` are blank lines of
 ## ranks 1, 3 and 4.  The selection orders what is shown and never hides a row: the selected climbs come first, and the
-## others when there is room (dev/summary.md, F 11 and 22).  Pure.
+## others when there is room.  Pure.
 
 import std/[sequtils, strutils]
 import ../../../core/[line, ruled]

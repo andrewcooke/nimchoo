@@ -1,4 +1,4 @@
-## The values of a subject's things (dev/values.md): a figure each thing has (an activity's distance, a climb's gain),
+## The values of a subject's things: a figure each thing has (an activity's distance, a climb's gain),
 ## declared once by the package that knows it (`valuePoint`, naming the subject by its name), from which the commands that
 ## list the subject make everything about it: a range option (`--distance 40km..`, with `latest~10%` and `previous~10%`),
 ## a key of `--sort`, a column of the listing and a total on its last line.  So a package adds a figure to a listing

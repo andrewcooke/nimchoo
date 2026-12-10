@@ -16,7 +16,7 @@ const
     LineStyle(series: deviceSeries, opacity: recordedOpacity, alone: true),
     LineStyle(series: terrainSeries, opacity: 0.6, alone: true),
   ]
-    ## the two the ride's altitude is made from, faint and with one ride only (the author, 2026-11-30: to see what the
+    ## the two the ride's altitude is made from, faint and with one ride only (to see what the
     ## blend keeps and what it drops); the device's the lighter, as what a device recorded always is
 
 func flatPoints(stretches: seq[seq[Height]]): seq[Point] =

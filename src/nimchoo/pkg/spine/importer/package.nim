@@ -18,7 +18,7 @@
 ## * **Extension points.**  `importer/steps`: what a package adds to the reading of each file (`series` writes the
 ##   readings: position, altitude, heart rate, speed and the rest), without the importer knowing about it.  `importer/after`: what a package does with the activities an import has
 ##   just made (`selection` makes them the selection, `climbs` their climbs the climbs selection).
-## * **Describing an activity** (decided 2026-11-05): an activity is said the same way wherever it appears, like `__str__`, by
+## * **Describing an activity**: an activity is said the same way wherever it appears, like `__str__`, by
 ##   `describe.nim`: `2020-08-14 06:01  cycling  36.7km 1h41m  Providencia / Lo Barnechea and back` (start, sport, distance,
 ##   active time, then where it started and what it is called, joined by " / "); verbose adds the sub-sport and the path of
 ##   the file.  In a table the parts are cells, headed `start`, `sport`, `distance`, `active`, `from` (the place and the name); not recorded

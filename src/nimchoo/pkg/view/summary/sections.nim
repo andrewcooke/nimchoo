@@ -2,7 +2,7 @@
 ## things (an activity).  The summary is a view; a section says what to show, made by the package that knows it, so the
 ## summary needs nothing of the packages above it.  This is an extension point of this package (`summarySectionPoint`).
 ##
-## A section is two steps (dev/summary.md, F 10 and 18).  Its `read` takes what it needs of one thing from the database,
+## A section is two steps.  Its `read` takes what it needs of one thing from the database,
 ## once (the slow part), and gives the *forms* of its block, widest first, each made from what was read (most sections
 ## have one form; the efforts have a compact one too).  A block is lines in the markup, each ranked by its styles (a headline in `em`, plain text, a table in `th` and
 ## `tr`, or a compact one in `tc`, an aside in `hide`: `blocks`).  The view shows the first form that is narrow enough

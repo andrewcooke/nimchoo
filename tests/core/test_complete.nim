@@ -225,7 +225,7 @@ suite "tab completion: the real commands":
         check d.names.len > 0
         check (d.arity == aFlag) == d.metavar.isNone
 
-  test "a list option has a plural name and an item with an ellipsis for its placeholder (CLAUDE.md, F5)":
+  test "a list option has a plural name and an item with an ellipsis for its placeholder":
     const actions = [
       ("cache", "--delete"),
       ("tags", "--add"),
@@ -247,7 +247,7 @@ suite "tab completion: the real commands":
     check complete(headSpec().docs, commands, g, @["--install-completion", ""]).words ==
       @["bash"]
 
-  test "every distance and duration in input carries its unit (CLAUDE.md, F5), and only those ask for one":
+  test "every distance and duration in input carries its unit, and only those ask for one":
     for c in commands:
       for d in c.args(Globals()).options:
         checkpoint c.name & " " & d.names.join(", ")

@@ -1,12 +1,12 @@
 ## Making the activities of a recording (`recording.nim`), by the same rules for every format: what was a reader's job
 ## and is not a format's.
 ##
-## Rules (the reasons are in dev/HISTORY.md, "Schema direction"):
+## Rules:
 ## * a recording with no session has no activity, and is refused; a session lasting more than `maxSessionS` refuses it (its
 ##   times are damaged), an activity's times are damaged no further;
 ## * a record goes to the last session starting at or before it (records before the first session go to the first), and
 ##   is dropped, with a warning, if it is more than `sessionSlackS` outside that session's time (a damaged timestamp: real
-##   rides have none outside, measured 2026-11-20);
+##   rides have none outside);
 ## * a position off the Earth is dropped with a warning;
 ## * records are put in time order, records in the same second keep the last;
 ## * the positions are cleaned (`clean.nim`);
@@ -176,8 +176,8 @@ func breaksOf*(
     cmp(int64(a.startT), int64(b.startT))
 
 const splitS* = 12 * 3600
-  ## a break longer than this ends an activity, and the next part of the session is another (decided with the author,
-  ## 2026-11-26: the file of the rides of 8 and 10 January 2026, the device switched off for 45 h between them; no
+  ## a break longer than this ends an activity, and the next part of the session is another (the
+  ## file of the rides of 8 and 10 January 2026, the device switched off for 45 h between them; no
   ## other break of 1,117 activities is over 12 h, and the power events are no rule, as crashes and visits to the doctor
   ## have them too)
 
@@ -236,7 +236,7 @@ func distanceOf*(
   ## The ground an activity covered, in metres.  From the device's own `distance` (a wheel sensor's, or its smoothed
   ## GPS: better than the length of straight lines between positions), as the sum of its increases: a crash may start it
   ## again from zero, and a fall is no ground covered.  An increase faster than any ride goes (`clean.tuning`) is checked
-  ## against the positions (the fifth review, B4, measured 2026-12-02): after the GPS is lost the device adds the ground it
+  ## against the positions: after the GPS is lost the device adds the ground it
   ## missed at once when the fix comes back, and that is real, so it is kept if the positions either side bear it out (up
   ## to `windingFactor` times the straight line between them, and each position's error); a damaged reading is not, and is
   ## replaced by that straight line; with no position on one side it is capped at the fastest speed.  A warning says how

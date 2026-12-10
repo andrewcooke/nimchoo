@@ -133,7 +133,7 @@ proc interpret(
     FieldValue(kind: k, meta: sp.meta, number: sp.number, dev: sp.dev, bits: sp.bits)
 
   template leftOut() =
-    # (a value that is, or is scaled to, NaN or infinity: from the file, or from a profile's scale; B3 of the fifth review)
+    # (a value that is, or is scaled to, NaN or infinity: from the file, or from a profile's scale)
     d.warnings.add wkNonFiniteFloat,
       ctx.offset, "a NaN or infinite value in " & sp.meta.name & " (field left out)"
 

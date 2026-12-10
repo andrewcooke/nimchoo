@@ -46,8 +46,8 @@ suite "the blend":
       check abs(v.get - 620.0) < 1e-6
 
   test "a swing of the device in mid-ride is gone, and short detail is kept":
-    # the ground climbs steadily; the device has a 3 m hump over 20 m (a bridge) and a swing of -87 m over 800 m (ride
-    # 556's lasted about two minutes: dev/terrain.md)
+    # the ground climbs steadily; the device has a 3 m hump over 20 m (a bridge) and a swing of -87 m over 800 m (a real
+    # one lasted about two minutes)
     let ground = proc(x: float): Option[float] =
       some(600.0 + 0.01 * x)
     let device = proc(x: float): Option[float] =

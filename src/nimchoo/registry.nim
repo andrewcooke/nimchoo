@@ -159,9 +159,8 @@ other views (`climbs`, `map`, `calendar`) take the selection.
 
 A bike computer's altitude glitches (settling at switch-on, swings in mid-ride, a level that drifts between rides), and
 those made false climbs; a terrain model is right over hundreds of metres but noisy over tens.  So a ride's altitude is the
-device's plus the terrain's difference from it smoothed over `sigmaM` of distance (`blend.nim`; the design and the
-measurements: dev/terrain.md).  This is the only place altitude is worked out: a package that needs a ride's altitude
-asks `blend` (the climbs `rideProfiles`, on its own steps; the plot of an activity `rideLayers`), and never reads the
+device's plus the terrain's difference from it smoothed over `sigmaM` of distance (`blend.nim`).  This is the only
+place altitude is worked out: a package that needs a ride's altitude asks `blend` (the climbs `rideProfiles`, on its own steps; the plot of an activity `rideLayers`), and never reads the
 device's: neither gets it in the type of the ride's.
 
 * **The terrain** is AWS's Terrain Tiles (SRTM, voids filled; `terraintiles.nim`, the only file that knows the source),
@@ -190,11 +189,11 @@ device's: neither gets it in the type of the ride's.
       doc: """Climbs: found in the rides, named, and ranked.
 
 The climbs are found in the rides, from their altitude (`altitude`: the device's and the terrain's blended), once (after an import, which works out those of every activity not yet looked at, about a
-minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept: a climb is a segment (`segments`, which has its route, name and efforts) with a row in `climb`, its gain, gradient and category (dev/segments.md); `climb`, `climbs_done` and `climb_selection` are the tables this package owns.
+minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept: a climb is a segment (`segments`, which has its route, name and efforts) with a row in `climb`, its gain, gradient and category; `climb`, `climbs_done` and `climb_selection` are the tables this package owns.
 A ride that goes over part of a climb but not all of it makes a climb of its own.  Climbs are shared by all users; a climb
 is never deleted one at a time (`--edit NAME --retire` hides one), only all together (`climbs --all --delete`).
 
-**Describing a climb** (decided 2026-11-05): `Cerro San Luis₄  4 0.5km +89m 17.8%` (name, category, length, gain,
+**Describing a climb**: `Cerro San Luis₄  4 0.5km +89m 17.8%` (name, category, length, gain,
 gradient).  A name shared by several climbs carries a **kept number as a subscript** (`segment.name_n`, given when the climb
 gets its name, never renumbered and never given twice: `segments/ordinal.nim`), typed as `Cerro San Luis₄`, `Cerro San Luis 4` or `Cerro San Luis4`.  In `nch climbs`
 the summary follows: attempts, best, latest and its personal rank (`3 of 12`: among the user's own attempts); `--everyone`
@@ -215,11 +214,11 @@ import runs them, and `nch climbs` and the value `climb-time` ask for them first
 (`imported.nim`): the climbs of the new activities are the climbs selection; and to `names/landmarks`: a landmark made or
 deleted forgets the names of the climbs that top out in it.
 
-**The climbs are a subject** (`subject.nim`, display step 6): each user has a climbs selection (`climb_selection`,
+**The climbs are a subject** (`subject.nim`): each user has a climbs selection (`climb_selection`,
 `chosen.nim`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
 `calendarframe.nim`).  The climbs are a kind of segment (`segmentkind.nim`, to `segments/kinds`): the
 efforts section of the summary (`segments`) describes them, the selected first.  `summarysection.nim`, the climbs
-section it replaced, is kept but not contributed (the author, 2026-12-03, in case it is wanted again).""",
+section it replaced, is kept but not contributed, in case it is wanted again.""",
       path: "src/nimchoo/pkg/activity/climbs/",
       kind: pgkActivity,
     ),
@@ -272,7 +271,7 @@ The tables (`ff_model`, `ff_model_pattern`, `model_selection`, `impulse`) are th
       doc:
         """Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.
 
-A segment (dev/segments.md) is a stretch of road shared by every user, a copy with its own route (`segment`), and the
+A segment is a stretch of road shared by every user, a copy with its own route (`segment`), and the
 efforts are a ride's passes over it, gate to gate (`effort`).  This package has what every segment has, whatever its
 kind: matching a ride to it (`match.nim`: the gates, the cells round them, `segment_gate_cell`, and the efforts), its
 route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `segment_name_number`) and showing it
@@ -303,7 +302,7 @@ gates with them (`gatesOf`).""",
       doc:
         """Tags: small labels on activities ("bike:cotic", "sport:cycling:road"), to choose them by.
 
-The design and what was decided are in `dev/tags.md`.  This package holds the table and what a tag is:
+This package holds the table and what a tag is:
 
 * **A tag** (`Tag`) is letters (accents too), digits, `-`, `_` and `:`, and does not start with `-` (it would read as an
   option).  `key:value` is a convention only: nothing here reads it.  A **pattern** (`TagPattern`) may also hold `*`,
@@ -335,7 +334,7 @@ a template in its path (`importer/paths.nim`).""",
 The decoder reads the records of a FIT file into messages and fields (`reader`, `decode`, `basetype`), checked against the
 SDK's own CSV output (`nimble csvreport`).  The profile, which the SDK ships as a spreadsheet (read by `xlsx`), is loaded
 into types, scales, offsets and sub-fields (`load`, `model`).  `nch fit FILE` prints a file as text or as SDK-format CSV.
-A corrupt file is a `FitError`, never a crash: the decoder is fuzzed (dev/HISTORY.md).""",
+A corrupt file is a `FitError`, never a crash: the decoder is fuzzed.""",
       path: "src/nimchoo/pkg/format/fit/",
       kind: pgkFormat,
     ),
@@ -356,7 +355,7 @@ width of the terminal (`ui/live.helpWidth`), so it cannot differ from what the p
 the notes are written by hand.  A package that offers an option to another command (the criteria of `activities`) hands
 over just the description.
 
-A command declares its **modes** (dev/parser.md): what may be given together, as the lines of its synopsis
+A command declares its **modes**: what may be given together, as the lines of its synopsis
 (`--edit NAME (--rename NEW | --auto)`, read by `core/modes`), and the synopsis is made from them (`usage.modeSynopsis`).
 `parseModes()` reads the options into a builder, finds the mode they fit (or says, in words made from the modes, what does
 not go together), and the command's own `finish()` turns the builder into the answer, knowing the mode: a `Parsed[T]`,
@@ -422,7 +421,7 @@ code is not `raises: []`.""",
       doc:
         """Editable objects: one shared piece for the named things made by hand (models; landmarks, users).
 
-The design is in `dev/editable-objects.md`.  A type declares itself once, as a `Kind`: its attributes (each with its
+A type declares itself once, as a `Kind`: its attributes (each with its
 option, how its value is read and shown, and its column), how its name is read and changed, and the rules beyond each
 attribute (`check`).  From that this package makes the options of the type's command (`--names PATTERN...` to list,
 `--add NAME [--base NAME]`, `--edit NAME [--rename NEW]`, `--delete`, then the attributes, whose values are given with
@@ -481,7 +480,7 @@ Files, fragments of the schema, selections, the data impulses are made from, bun
       summary: "Table lookups that have to succeed (`must()`, `mustMut()`).",
       doc: """Table lookups that have to succeed (`must()`, `mustMut()`).
 
-A lookup that cannot fail is a bug if it does, so these assert instead of raising `KeyError` (CLAUDE.md, error handling).""",
+A lookup that cannot fail is a bug if it does, so these assert instead of raising `KeyError`.""",
       path: "src/nimchoo/pkg/library/lookup/",
       kind: pgkLibrary,
     ),
@@ -606,7 +605,7 @@ name.
 
 What each looks like is the theme's (`dark.theme` and `light.theme` here; the author's in the cache's
 `system/themes/`): a rule gives only what it changes, for text in one style or in several (`alt+code`), and a value
-can be worked out from the rules above (`code.fg{v=v^2}`); a tie between rules is logged (`core/theme`, dev/themes.md).  Styled text in the code is `span(text,
+can be worked out from the rules above (`code.fg{v=v^2}`); a tie between rules is logged (`core/theme`).  Styled text in the code is `span(text,
 "bad")` or markup, `~"<good imported> {n} files"` (`core/markup`: read when compiled; the values plain text).  `tools/look.nim`
 shows a theme.  (The web pages' colours are their own, in their templates.)
 
@@ -683,7 +682,7 @@ and filtered.  The importer turns them into advisories in its log.""",
 
 An xlsx file is a zip of XML files; this reads just enough of them (shared strings, relationships, cells) to load the FIT
 profile.  Its input is checked against what the standard library's XML parser cannot take (character references that are
-not characters: Nim issue 26681), and it is fuzzed (dev/HISTORY.md).""",
+not characters: Nim issue 26681), and it is fuzzed.""",
       path: "src/nimchoo/pkg/library/xlsx/",
       kind: pgkLibrary,
     ),
@@ -764,7 +763,7 @@ start, or no rules for it: a warning).""",
 Also the steps of a search that involve a subject's selection (`steps.nim`): the options `--all`, `--select`, `--also` and
 `--within`, the rules between them and the usage's numbered list of them, written once for every subject's command;
 `--sort KEY...` (`sort.nim`: the keys each subject offers, the better first, and the order as SQL); the values of a
-subject's things (`values.nim`, dev/values.md: a figure declared once by the package that knows it, from which the
+subject's things (`values.nim`: a figure declared once by the package that knows it, from which the
 command that lists makes a range option, a key of `--sort`, a column and a total);
 and what every view does with the subjects and their frames (`views.nim`: choosing them, the usage's table, the stop
 when the selection is empty).""",
@@ -843,7 +842,7 @@ first, as every delete does; everything in it can be made again).""",
   `blob` and registered with `RecoverGeometryColumn(table, column, 4326, 'POINT', 'XY')`, because SpatiaLite's
   `AddGeometryColumn` does not work on a strict table.  New files are made with `auto_vacuum = incremental`; `reclaim()`
   gives the space back after a big delete.
-* **Squashing (decided 2026-11-05).**  While only the author has a database, at a milestone, each package's fragments may
+* **Squashing.**  While only the author has a database, at a milestone, each package's fragments may
   be merged into its `001-schema.sql` and the database rebuilt (`nch db --delete`, then import again; the cache
   survives).  Once anyone else has a database, never squash again.  Before deleting the old fragments compare the schema
   they make with the squashed one (every table, column, index and foreign key, from a fresh database each way).  What a
@@ -966,7 +965,7 @@ makes the activities of it (`importer.decodeFile`).
 * **Extension points.**  `importer/steps`: what a package adds to the reading of each file (`series` writes the
   readings: position, altitude, heart rate, speed and the rest), without the importer knowing about it.  `importer/after`: what a package does with the activities an import has
   just made (`selection` makes them the selection, `climbs` their climbs the climbs selection).
-* **Describing an activity** (decided 2026-11-05): an activity is said the same way wherever it appears, like `__str__`, by
+* **Describing an activity**: an activity is said the same way wherever it appears, like `__str__`, by
   `describe.nim`: `2020-08-14 06:01  cycling  36.7km 1h41m  Providencia / Lo Barnechea and back` (start, sport, distance,
   active time, then where it started and what it is called, joined by " / "); verbose adds the sub-sport and the path of
   the file.  In a table the parts are cells, headed `start`, `sport`, `distance`, `active`, `from` (the place and the name); not recorded
@@ -1010,8 +1009,8 @@ name, title, unit and the values that are readings at all), its values, one a se
 reading it has; the positions (latitude and longitude, a pair) are those the importer's cleaning left.  A value that is
 not a reading is dropped, with a warning.  `stored.nim` reads them back, and the positions by stretch of riding
 (`readTrack`).  The altitude is the device's, as it recorded it: `altitude` blends it with the terrain's.  The speed and
-the distance are the device's (from a wheel, or its own from GPS), not worked out from the positions:
-dev/plot-activity.md says why.  A reading is added in `readings` and in a format's reader (`fit/readings.nim`); no
+the distance are the device's (from a wheel, or its own from GPS), not worked out from the positions.
+A reading is added in `readings` and in a format's reader (`fit/readings.nim`); no
 fragment is needed.""",
       path: "src/nimchoo/pkg/spine/series/",
       kind: pgkSpine,
@@ -1127,7 +1126,7 @@ The summary is a view and knows no subject: it defines the point `summary/sectio
 packages that know a subject contribute what they show of one of its things (`activities`: the ride; `segments`: its
 efforts), and reads the subjects from `subject/subjects`.  A section reads once a thing and gives a block of lines in the markup, ranked by their styles
 (`blocks`), in one or more forms, widest first (the view shows the first that fits the window: `layout.chosen`);
-what is shown is the section's, which form, how and where the view's (dev/summary.md, part F).""",
+what is shown is the section's, which form, how and where the view's.""",
       path: "src/nimchoo/pkg/view/summary/",
       kind: pgkView,
     ),

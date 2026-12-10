@@ -1,6 +1,6 @@
 ## Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.
 ##
-## A segment (dev/segments.md) is a stretch of road shared by every user, a copy with its own route (`segment`), and the
+## A segment is a stretch of road shared by every user, a copy with its own route (`segment`), and the
 ## efforts are a ride's passes over it, gate to gate (`effort`).  This package has what every segment has, whatever its
 ## kind: matching a ride to it (`match.nim`: the gates, the cells round them, `segment_gate_cell`, and the efforts), its
 ## route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `segment_name_number`) and showing it

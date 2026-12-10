@@ -3,8 +3,7 @@
 ##
 ## * **that things happen at the same time** is proved by the order of events, not by a stopwatch: `barrier` is a script
 ##   that waits until all its partners have started, so run one after another the first would wait for ever (and hit its
-##   time limit), and run together they all go on (decided 2026-11-30, after "three runs of 0.5 s take under 1.3 s" failed
-##   at 1.36 s under load);
+##   time limit), and run together they all go on (a stopwatch fails under load);
 ## * **that a thread has done something by now** (a spinner has turned) is asked of a whole run, stopped before it is
 ##   read, and the run is made again with a longer wait until it has (`withLongerWaits`), as reading what a thread is still
 ##   writing is not safe.

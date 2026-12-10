@@ -1,5 +1,5 @@
 ## A climb put in the database by hand, for tests: after its segment is inserted (`insert into segment ...`), its row in
-## `climb` (dev/segments.md: a climb is a segment with a row there).
+## `climb` (a climb is a segment with a row there).
 
 import std/options
 import nimchoo/pkg/resource/db/statement

@@ -1,6 +1,6 @@
 ## Tags: small labels on activities ("bike:cotic", "sport:cycling:road"), to choose them by.
 ##
-## The design and what was decided are in `dev/tags.md`.  This package holds the table and what a tag is:
+## This package holds the table and what a tag is:
 ##
 ## * **A tag** (`Tag`) is letters (accents too), digits, `-`, `_` and `:`, and does not start with `-` (it would read as an
 ##   option).  `key:value` is a convention only: nothing here reads it.  A **pattern** (`TagPattern`) may also hold `*`,

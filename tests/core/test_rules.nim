@@ -1,6 +1,6 @@
-## Rules of CLAUDE.md that a scan of the source can check (F5 of the fifth review): every module opens with its `##`
+## Rules of CLAUDE.md that a scan of the source can check: every module opens with its `##`
 ## documentation and pushes `raises: []` after its imports, and no module has mutable state of its own outside the places
-## the rules name.  A new exception is added here, with the reason, and to CLAUDE.md.
+## the rules name.  A new exception is added here, with the reason.
 
 import std/[os, strutils, unittest]
 import ../support/sources
@@ -41,7 +41,7 @@ suite "the rules every module keeps":
           if line.startsWith("var ") or line == "var":
             checkpoint s.path & ": " & line
             check false
-  test "no id is put in text a person reads: ids are internal (the author, 2026-12-08)":
+  test "no id is put in text a person reads: ids are internal":
     func idsShown(line: string): seq[string] =
       ## The `{...}` of a `fmt` or `~` text on the line that hold an id (not its count, nor what a call makes of it).
       for quote in ["fmt\"", "~\""]:
@@ -77,7 +77,7 @@ suite "the rules every module keeps":
         for shown in idsShown(line):
           checkpoint s.path & ":" & $(n + 1) & ": {" & shown & "}"
           check false
-  test "a test's `Globals` with a database is made by `testGlobals`, so it is offline (F2)":
+  test "a test's `Globals` with a database is made by `testGlobals`, so it is offline":
     var found = 0
     for s in sources("tests"):
       if s.path.endsWith("support/testglobals.nim") or
@@ -103,7 +103,7 @@ suite "the rules every module keeps":
         at = s.text.find("Globals(", at + 1)
     check found > 0 # (the scan sees the ones there are)
 
-suite "the tests mirror the source (F5)":
+suite "the tests mirror the source":
   test "every directory of tests is one of the source's, and every package has tests":
     var testDirs: seq[string]
     for s in sources("tests"):
@@ -122,3 +122,50 @@ suite "the tests mirror the source (F5)":
         let rel = s.path.parentDir["src/nimchoo/pkg/".len .. ^1]
         checkpoint "tests/" & rel
         check ("tests/" & rel) in testDirs
+
+func notStandingAlone(line: string): seq[string] =
+  ## What on a line of source refers to something a comment cannot rely on: a note in `dev/` but `dev/PACKAGES.md` (the
+  ## design of the packages), the short-term `TODO`, a review, or a decision dated by its author.
+  var at = line.find("dev/")
+  while at >= 0:
+    var k = at + "dev/".len
+    while k < line.len and line[k] in IdentChars + {'-'}:
+      inc k
+    let name = line[at ..< k]
+    if (at == 0 or line[at - 1] notin {'/'} + IdentChars) and
+        line.continuesWith(".md", k) and name != "dev/PACKAGES":
+      result.add name & ".md"
+    at = line.find("dev/", k)
+  if "TODO" in line:
+    result.add "TODO"
+  for ordinal in [
+    "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"
+  ]:
+    if (ordinal & " review") in line:
+      result.add ordinal & " review"
+  if "review-" in line:
+    result.add "review-"
+  for dated in ["the author, 20", "with the author 20", "decided 20"]:
+    if dated in line:
+      result.add dated
+
+suite "comments stand alone":
+  test "no line of the source refers to a note, a review or a dated decision":
+    check notStandingAlone("## the rules (dev/PACKAGES.md, \"Imports\")").len == 0
+    check notStandingAlone("sh -c 'x 2>/dev/null'").len == 0
+    check notStandingAlone("## the design (dev/terrain.md, decision 3)") ==
+      @["dev/terrain.md"]
+    check notStandingAlone("# (B3 of the fifth review; TODO item 2)") ==
+      @["TODO", "fifth review"]
+    check notStandingAlone("## (the author, 2026-11-30: lighter)") == @[
+      "the author, 20"
+    ]
+    for dir in ["src", "tests", "tools"]:
+      for s in sources(dir, [".nim", ".js"]):
+        # (not the fragments: a database refuses one whose text has changed, so they change only at a squash)
+        if s.path.endsWith("core/test_rules.nim"):
+          continue
+        for n, line in pairs(s.text.splitLines):
+          for found in notStandingAlone(line):
+            checkpoint s.path & ":" & $(n + 1) & ": " & found
+            check false

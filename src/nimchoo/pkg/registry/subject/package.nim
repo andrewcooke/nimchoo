@@ -3,7 +3,7 @@
 ## Also the steps of a search that involve a subject's selection (`steps.nim`): the options `--all`, `--select`, `--also` and
 ## `--within`, the rules between them and the usage's numbered list of them, written once for every subject's command;
 ## `--sort KEY...` (`sort.nim`: the keys each subject offers, the better first, and the order as SQL); the values of a
-## subject's things (`values.nim`, dev/values.md: a figure declared once by the package that knows it, from which the
+## subject's things (`values.nim`: a figure declared once by the package that knows it, from which the
 ## command that lists makes a range option, a key of `--sort`, a column and a total);
 ## and what every view does with the subjects and their frames (`views.nim`: choosing them, the usage's table, the stop
 ## when the selection is empty).

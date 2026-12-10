@@ -47,7 +47,7 @@ const
   ]
 
 const defaultSubject* = "activity"
-  ## the subject when none is given: one ride (the author, 2026-11-30: the activities by day is not what a plot is for)
+  ## the subject when none is given: one ride (the activities by day is not what a plot is for)
 
 proc usageText*(g: Globals, room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the subjects with their frames, wrapped to the room.

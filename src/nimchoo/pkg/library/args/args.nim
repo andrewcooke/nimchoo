@@ -88,7 +88,7 @@ type
 
   Spec*[P] = object
     modes*: seq[Mode]
-      ## what may be given together, as the synopsis's lines (`core/modes`, dev/parser.md): parsed with `parseModes`, one for
+      ## what may be given together, as the synopsis's lines (`core/modes`): parsed with `parseModes`, one for
       ## each value of the command's enum of modes, indexed by it (every command has at least one)
     pieces*: seq[Piece] ## the named parts of the modes' lines
     opts*: seq[Opt[P]]
@@ -606,8 +606,8 @@ proc parseModes*[B, M, T](
   ## Read the arguments into a builder `B` (with a `help` field, set by `helpFlag`), find the mode they fit (`spec.modes`,
   ## one for each value of the enum `M`, written with it, `@[cmAll: mode(...), cmEdit: ...]`, so that the compiler checks
   ## the order), then `finish` it: the command's own step that turns what was read into
-  ## valid parameters, knowing the mode (what is left to check is relations between values).  The order is that of
-  ## dev/parser.md: the walk (a value refused, an option given twice), help, the mode, `finish`, then a number given
+  ## valid parameters, knowing the mode (what is left to check is relations between values).  The order:
+  ## the walk (a value refused, an option given twice), help, the mode, `finish`, then a number given
   ## without its unit (asked about only when the rest is valid).
   doAssert spec.modes.len == ord(high(M)) - ord(low(M)) + 1, "a mode line for each mode"
   var raw = start

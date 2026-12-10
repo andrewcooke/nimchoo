@@ -1,4 +1,4 @@
-## A check of the gates of the climbs against the efforts that are stored (a tool, run by hand: TODO "the gates of a climb have no direction").
+## A check of the gates of the climbs against the efforts that are stored (a tool, run by hand).
 ## For each stored effort it finds every pair of crossings of the start and finish gates that `overPaths` would also accept, and says
 ## how many efforts were made from a crossing that goes against the route (cosine of the angle between the ride and the route at the
 ## gate below 0.0, -0.5, -0.7, -0.9), how many sit inside a longer valid pair, and what the times would be if both crossings had to go

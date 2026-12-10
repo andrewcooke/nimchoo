@@ -5,7 +5,7 @@
 ## **shifting the whole integer is wrong** (the bits of `ix` would move into `iy`).  The SQL functions that do the same are
 ## made from these (`db/functions.nim`), so that SQL and Nim cannot compute a cell differently.
 ##
-## A plain latitude and longitude grid (the author's choice: nobody rides near the poles).  Its known limits, accepted: a
+## A plain latitude and longitude grid (nobody rides near the poles).  Its known limits, accepted: a
 ## cell gets narrower towards the poles, so a distance in metres is a different number of cells at each latitude (`reach`
 ## says how many), and cells either side of 180 degrees are not neighbours.  Pure.
 

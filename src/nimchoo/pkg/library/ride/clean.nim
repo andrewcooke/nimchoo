@@ -1,4 +1,4 @@
-## Cleaning the positions of an activity before they are stored (dev/CLEANING.md).  Pure: the series in, the series out
+## Cleaning the positions of an activity before they are stored.  Pure: the series in, the series out
 ## with what was dropped and where a stretch must be split.
 ##
 ## What it aims at is what matters downstream: errors of tens of metres and more (cells are about 100 m, names look 700 m
