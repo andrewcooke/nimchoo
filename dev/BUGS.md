@@ -172,12 +172,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## The cache, the templates, the web server
 
-* **P1. `nch cache --delete system` (or `all`) deletes the author's own
-  files** (`cache/files.nim:119`, `removeDir`): edited templates and
-  themes, the author's own themes, a replaced `Profile.xlsx`; the help
-  (:42) says "unpacked again".  Today `~/.cache/nch/system/themes/`
-  holds an edited `dark.theme` and two files of the author's own.
-  
 * **P2. An edited template overrides the built-in one for good,
   silently** (`cache/unpack.nim:126-128`, `faCustom`), though the
   pages read the JSON the code makes (`plot/page.nim:57-85`): a change

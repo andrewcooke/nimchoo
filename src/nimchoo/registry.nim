@@ -799,11 +799,11 @@ when the selection is empty).""",
       doc:
         """The cache directory: the files commands make, the files built into the program, and their names.
 
-A command with a graphical result makes its file here (a GeoJSON file and a page for the map, the series of a plot), named by the
-command and its options spelt out (`map-activities-routes.geojson`) and made again on every request: a file is never
-"current", it is what the last request made.  The server
-(`web`) serves these files.  `nch cache` says what is there, by kind, and how big; `nch cache --delete KIND` deletes (it asks
-first, as every delete does; everything in it can be made again).
+A command with a graphical result makes its file here (a GeoJSON file and a page for the map, the series of a plot),
+named by the command and its options spelt out (`map-activities-routes.geojson`) and made again on every request: a
+file is never "current", it is what the last request made.  The server (`web`) serves these files.  `nch cache` says
+what is there, by kind, and how big; `nch cache KIND...` lists the files; `nch cache --delete KIND...` deletes what
+can be made again (it asks first, as every delete does), and the author's own files too with `--everything`.
 
 **The files built into the program** (`unpack.nim`: the FIT profile, the licence notice, the page templates, the
 themes) are unpacked to the `system/` part, for the author to edit, and never overwritten once changed; delete one to

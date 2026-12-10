@@ -1,11 +1,13 @@
-## The files outside the database, by kind: what is in the cache directory (see ..nim) and
-## what can be deleted from it.  Every kind is made again when it is needed (downloaded, generated or
-## unpacked from the program), so deleting one loses nothing but the time.  The server's token is
-## not a kind and is never touched.
+## The files outside the database, by kind: what is in the cache directory (`cache.nim`) and what can be deleted
+## from it.  What the program put there is made again when it is needed (downloaded, generated or unpacked from the
+## program), so deleting it loses nothing but the time.  The author's own files in `system/` (changed or added: told
+## by the manifest, `unpack.nim`) are not, and are kept unless asked.  The server's token is not a kind and is never
+## touched.
 
-import std/[os, strutils]
+import std/[algorithm, options, os, sequtils, strutils, tables]
+import ../../library/hashing/hashing
 import ../../library/ui/units
-import ./cache
+import ./[cache, unpack]
 
 {.push raises: [].}
 
@@ -22,6 +24,13 @@ type
   Use* = object
     count*: int
     bytes*: int64
+    authors*: int ## how many of them are the author's (in `system/`: changed or added)
+
+  CachedFile* = object
+    path*: string ## from the top of the cache directory: "system/themes/dark.theme"
+    bytes*: int64
+    authors*: bool
+      ## the author's (changed or added), not the program's: only in a `tracked` kind
 
 func kindOf(f: UserFile): Kind =
   ## The kind of the files of a `UserFile`.
@@ -39,7 +48,7 @@ func kindHelp*(k: Kind): string =
   of ckDownloads:
     "files fetched from the net (the GeoNames country files, terrain tiles); fetched again when they are needed"
   of ckSystem:
-    "files unpacked from the program (the profile, the licence notice, page templates); unpacked again"
+    "files unpacked from the program (the profile, the licence notice, page templates, themes); unpacked again.  Your own (changed or added) are kept"
   of ckGeojson, ckCsv, ckHtml:
     userFiles[UserFile(ord(k) - ord(ckGeojson))].help
 
@@ -91,33 +100,92 @@ proc filesOf(dir: string, kind: Kind): seq[string] =
   of ckGeojson, ckCsv, ckHtml:
     walkFiles(userDir(dir), $kind)
 
+func tracked*(kind: Kind): bool =
+  ## Whether the author's files of the kind are told from the program's (by the manifest of what was unpacked); in the
+  ## other kinds every file counts as the program's.
+  kind == ckSystem
+
+func below(path, top: string): string =
+  ## `path` from `top`, which holds it (as the walks give them), with `/` between its parts.
+  let p =
+    if path.startsWith(top & DirSep):
+      path[top.len + 1 .. ^1]
+    else:
+      path
+  p.replace(DirSep, '/')
+
+proc cachedFiles*(dir: string, kind: Kind): seq[CachedFile] =
+  ## The files of the kind in the cache directory `dir`, by path; a file that cannot be read counts as the author's.
+  let manifest =
+    if kind.tracked:
+      readManifest(dir)
+    else:
+      initTable[string, string]()
+  for path in filesOf(dir, kind):
+    var f = CachedFile(path: path.below(dir))
+    try:
+      f.bytes = getFileSize(path)
+      if kind.tracked:
+        let name = path.below(systemDir(dir))
+        let recorded =
+          if name in manifest:
+            some(manifest.getOrDefault(name))
+          else:
+            none(string)
+        f.authors = isAuthors(sha256Hex(readFile(path)), recorded)
+    except IOError, OSError:
+      f.authors = kind.tracked
+    result.add f
+  result.sort(
+    proc(a, b: CachedFile): int =
+      cmp(a.path, b.path)
+  )
+
+func useOf*(files: seq[CachedFile]): Use =
+  ## How many files, how big, and how many of them are the author's.
+  for f in files:
+    inc result.count
+    result.bytes += f.bytes
+    if f.authors:
+      inc result.authors
+
 proc useOf*(dir: string, kind: Kind): Use =
   ## What there is of the kind (nothing if the directory is missing).
-  for path in filesOf(dir, kind):
-    try:
-      result.bytes += getFileSize(path)
-      inc result.count
-    except OSError:
-      discard
+  useOf(cachedFiles(dir, kind))
 
-proc deleteKind*(dir: string, kind: Kind): Use =
-  ## Delete the files of the kind; returns what was there.  A file that cannot be deleted is left (and not counted).
-  ## The directories of `downloads` and `system` go too.
-  for path in filesOf(dir, kind):
+proc removeEmptyDirs(dir: string) =
+  ## Remove the directories below `dir` that hold no file, and `dir` itself if it holds none.
+  try:
+    var dirs: seq[string]
+    for path in walkDirRec(dir, yieldFilter = {pcDir}):
+      dirs.add path
+    for d in dirs.sortedByIt(-it.len):
+      if walkDirRec(d).toSeq.len == 0:
+        removeDir d
+    if walkDirRec(dir).toSeq.len == 0:
+      removeDir dir
+  except OSError:
+    discard
+
+proc deleteKind*(dir: string, kind: Kind, everything: bool): Use =
+  ## Delete the files of the kind, but the author's unless `everything`; returns what was deleted.  A file that cannot
+  ## be deleted is left (and not counted).  The directories of `downloads` and `system` go too, if nothing is left in
+  ## them.
+  for f in cachedFiles(dir, kind):
+    if f.authors and not everything:
+      continue
     try:
-      let size = getFileSize(path)
-      removeFile path
+      removeFile dir / f.path
       inc result.count
-      result.bytes += size
+      result.bytes += f.bytes
+      if f.authors:
+        inc result.authors
     except OSError:
       discard
-  try:
-    case kind
-    of ckDownloads:
-      removeDir dataDir(dir)
-    of ckSystem:
-      removeDir systemDir(dir)
-    else:
-      discard
-  except OSError:
+  case kind
+  of ckDownloads:
+    removeEmptyDirs dataDir(dir)
+  of ckSystem:
+    removeEmptyDirs systemDir(dir)
+  of ckGeojson, ckCsv, ckHtml:
     discard

@@ -64,6 +64,12 @@ func decide*(fileHash, recorded: Option[string], bundled: string): FileAction =
     return faRefresh
   faCustom
 
+func isAuthors*(fileHash: string, recorded: Option[string]): bool =
+  ## Whether a file in `system/` is the author's, given its hash and the hash recorded when it was unpacked (none if
+  ## nothing is): it is unless it is still what was unpacked.  A file the program never wrote has nothing recorded, so
+  ## it is the author's; one it wrote whose record was lost counts as the author's too, which only keeps it.
+  recorded != some(fileHash)
+
 func parseManifest*(text: string): Table[string, string] =
   ## `hash  name` lines (lines that are not that are ignored).
   for line in text.splitLines:
@@ -80,7 +86,9 @@ func formatManifest*(entries: Table[string, string]): string =
   for (k, v) in lines:
     result.add v & "  " & k & "\n"
 
-proc readManifest(top: string): Table[string, string] =
+proc readManifest*(top: string): Table[string, string] =
+  ## The manifest of the cache directory `top`: the hash of each file unpacked, by its name in `system/`; empty if there
+  ## is none.
   try:
     result = parseManifest(readFile(top / manifestName))
   except IOError:

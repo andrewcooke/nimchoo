@@ -8,18 +8,20 @@ import ./files
 
 type
   CacheAction* = enum
-    caShow ## say what is in the cache
+    caShow ## say what is in the cache, by kind
+    caList ## list the files of some kinds
     caDelete
 
   Params* = object
     case action*: CacheAction
     of caShow:
       discard
-    of caDelete:
-      kinds*: seq[Kind] ## what to delete (`all` is all of them)
+    of caList, caDelete:
+      kinds*: seq[Kind] ## what to list or delete (`all` is all of them)
+      everything*: bool ## delete the author's files too (with `caDelete`)
 
   Raw = object ## what the options fill in
-    help, all: bool
+    help, all, everything: bool
     kinds: seq[Kind]
 
 proc takeKinds(p: var Raw, name: string, values: seq[string]): Problem {.nimcall.} =
@@ -39,33 +41,49 @@ func cacheSpec*(): Spec[Raw] =
   Spec[Raw](
     modes: @[
       caShow: mode("", ~"say what is in the cache"),
-      caDelete: mode("--delete KIND...", ~"delete the files of those kinds"),
+      caList: mode("KIND...", ~"list the files of those kinds"),
+      caDelete: mode(
+        "--delete KIND... [--everything]",
+        ~"delete the files of those kinds (your own too, with `--everything`)",
+      ),
     ],
     opts: @[
       listOption[Raw](
         ["--delete"],
         takeKinds,
         "KIND...",
-        ~"delete the files of those kinds (or `all`)",
+        ~"delete the files of those kinds (or `all`) that the program made, fetched or unpacked; your own files in `system/` (changed or added) are kept",
         completion = Completion(kind: ckWords, words: kindWords()),
+      ),
+      flag(
+        Raw,
+        ["--everything"],
+        everything,
+        ~"delete your own files in `system/` too: they cannot be made again",
       ),
       helpFlag(Raw),
     ],
+    positionalDoc: PositionalDoc(
+      name: "KIND", completion: Completion(kind: ckWords, words: kindWords())
+    ),
+    positional: proc(p: var Raw, arg: string): Problem {.nimcall, raises: [].} =
+      takeKinds(p, "KIND", @[arg]),
   )
 
 func finish(mode: CacheAction, raw: Raw): Parsed[Params] =
   ## The parameters of the mode found.
-  case mode
-  of caShow:
-    return parsedOk(Params(action: caShow))
-  of caDelete:
-    discard
   var kinds = raw.kinds
   if raw.all:
     kinds = @[]
     for k in Kind:
       kinds.add k
-  parsedOk(Params(action: caDelete, kinds: kinds))
+  case mode
+  of caShow:
+    parsedOk(Params(action: caShow))
+  of caList:
+    parsedOk(Params(action: caList, kinds: kinds))
+  of caDelete:
+    parsedOk(Params(action: caDelete, kinds: kinds, everything: raw.everything))
 
 proc parseArgs*(args: seq[string]): Parsed[Params] =
   ## The command line, in one of the modes.

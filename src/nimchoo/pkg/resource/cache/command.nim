@@ -1,6 +1,6 @@
 ## `nch cache`: the files outside the database (downloads, files unpacked from the program, and the files commands
-## make).  With no arguments it says what there is, by kind, and how big; `--delete KIND...` deletes.  All of it
-## is fetched, unpacked or made again when needed.
+## make).  With no arguments it says what there is, by kind, and how big; with kinds it lists their files; `--delete
+## KIND...` deletes what the program made, fetched or unpacked, and the author's own files too with `--everything`.
 
 import std/[options, sequtils, strutils]
 import ../../../core/[ask, globals, logfile, ruled]
@@ -18,7 +18,7 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   cacheSpec().argsDoc
 
 const intro = @[
-  ~"Without options, say what is in the cache directory, by kind, and how big.  The cache holds only what is made again when it is needed (so deleting it loses nothing, and nothing in the database changes; it asks first, as every delete does)."
+  ~"Without arguments, say what is in the cache directory, by kind, and how big; with kinds, list their files.  What the program puts in the cache is made again when it is needed, so deleting it loses nothing (and nothing in the database changes; it asks first, as every delete does).  Your own files in `system/` (a theme or a template you changed or added) are told from the program's, shown <em emphasised>, and kept unless `--everything` is given; in the other kinds, changes of yours are not tracked."
 ]
 
 proc usageText*(room: Room): seq[Line] =
@@ -34,6 +34,82 @@ proc usageText*(room: Room): seq[Line] =
     intro,
     sections = @[("kinds", optionLines(kinds, room))],
   )
+
+const yoursNote =
+  ~"<em emphasised>: holds files of yours (changed or added), which `--delete` keeps"
+
+func untracked*(kinds: openArray[Kind]): Option[Line] =
+  ## The warning for kinds whose files of the author's are not told apart, if any are among `kinds`.
+  var names: seq[string]
+  for k in kinds:
+    if not k.tracked:
+      names.add $k
+  if names.len == 0:
+    return none(Line)
+  some(
+    ~"changes of yours to the files of " & codeList(names) &
+      ~" are not tracked: `--delete` deletes them with the rest"
+  )
+
+func emIf(yes: bool): seq[StyleName] =
+  if yes:
+    @[styleName"em"]
+  else:
+    @[]
+
+proc summaryLines*(dir: string, room: Room): seq[Line] =
+  ## What `nch cache` shows: where the cache is, and a row for each kind (emphasised if it holds files of the author's),
+  ## with a note on the emphasis if a row has it.
+  result.add ~"the cache is in <file {dir}>"
+  var cells: seq[seq[Line]]
+  var styles: seq[seq[StyleName]]
+  for k in Kind:
+    let u = useOf(dir, k)
+    cells.add @[
+      plain($k),
+      plain(
+        if u.count == 0:
+          "-"
+        else:
+          count(u.count)
+      ),
+      plain(
+        if u.count == 0:
+          "-"
+        else:
+          humanBytes(u.bytes)
+      ),
+    ]
+    styles.add emIf(u.authors > 0)
+  result.add ruled(
+    @["kind", "files", "size"], cells, room, right = {1, 2}, rowStyles = styles
+  )
+  if styles.anyIt(it.len > 0):
+    result.add yoursNote
+
+proc listLines*(dir: string, kinds: seq[Kind], room: Room): seq[Line] =
+  ## What `nch cache KIND...` shows: where the cache is, and the files of those kinds, from the top of the cache
+  ## directory, the author's emphasised (with a note if there are any).
+  result.add ~"the cache is in <file {dir}>"
+  var files: seq[CachedFile]
+  for k in kinds:
+    files.add cachedFiles(dir, k)
+  if files.len == 0:
+    result.add plain("no files")
+    return
+  var cells: seq[seq[Line]]
+  var styles: seq[seq[StyleName]]
+  for f in files:
+    cells.add @[~"<file {f.path}>", plain(humanBytes(f.bytes))]
+    styles.add emIf(f.authors)
+  result.add ruled(@["file", "size"], cells, room, right = {1}, rowStyles = styles)
+  if files.anyIt(it.authors):
+    result.add ~"<em emphasised>: files of yours (changed or added), which `--delete` keeps"
+
+func authorsFiles(files: seq[CachedFile]): seq[string] =
+  for f in files:
+    if f.authors:
+      result.add f.path
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch cache ARGS`; returns the exit status.
@@ -52,34 +128,59 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let dir = cacheDir()
   if dir.isNone:
     return failure(g, "nch cache", noCacheDir)
-  if p.action == caShow:
-    g.show(osOut, ~"the cache is in <file {dir.get}>")
-    var cells: seq[seq[string]]
-    for k in Kind:
-      let u = useOf(dir.get, k)
-      cells.add @[
-        $k,
-        (if u.count == 0: "-" else: count(u.count)),
-        (if u.count == 0: "-" else: humanBytes(u.bytes)),
-      ]
-    g.showAll(
-      osOut, ruled(@["kind", "files", "size"], cells, g.room(osOut), right = {1, 2})
-    )
+  case p.action
+  of caShow:
+    g.showAll(osOut, summaryLines(dir.get, g.room(osOut)))
+    let warning = untracked(Kind.toSeq)
+    if warning.isSome:
+      g.warn warning.get
     return exitOk
+  of caList:
+    g.showAll(osOut, listLines(dir.get, p.kinds, g.room(osOut)))
+    let warning = untracked(p.kinds)
+    if warning.isSome:
+      g.warn warning.get
+    return exitOk
+  of caDelete:
+    discard
   var would: seq[string]
+  var yours: seq[string]
+  var deleting = 0
   for k in p.kinds:
-    would.add $k & ": " & describe(useOf(dir.get, k))
-  if p.kinds.allIt(useOf(dir.get, it).count == 0):
-    g.done(plain("nothing to delete: " & would.join("; ")))
+    let files = cachedFiles(dir.get, k)
+    yours.add authorsFiles(files)
+    let gone = (if p.everything: files else: files.filterIt(not it.authors))
+    deleting += gone.len
+    would.add $k & ": " & describe(useOf(gone))
+  let kept =
+    if p.everything or yours.len == 0:
+      ""
+    else:
+      " (keeping " & counted(yours.len, "file", "files") & " of yours)"
+  if deleting == 0:
+    g.done(plain("nothing to delete: " & would.join("; ") & kept))
     return exitOk
-  let refused = askDelete(g, would.join("; ") & " from " & dir.get, parsed.yOrN)
+  let theirs =
+    if p.everything and yours.len > 0:
+      ", including " & counted(yours.len, "file", "files") &
+        " of yours, which cannot be made again: " & yours.join(", ")
+    else:
+      kept
+  let refused =
+    askDelete(g, would.join("; ") & " from " & dir.get & theirs, parsed.yOrN)
   if refused.isSome:
     return refused.get
   var what: seq[string]
   for k in p.kinds:
-    let u = deleteKind(dir.get, k)
-    what.add $k & ": " & describe(u)
+    what.add $k & ": " & describe(deleteKind(dir.get, k, p.everything))
   let text = what.join("; ")
   g.log.log(lvInfo, commandName, leDeleted, text & " from " & dir.get)
   sayDeleted(g, "deleted " & text)
+  if not p.everything and yours.len > 0:
+    var line = ~"kept " & plain(counted(yours.len, "file", "files")) & ~" of yours: "
+    for i, y in yours:
+      if i > 0:
+        line.add span(", ")
+      line.add ~"<file {y}>"
+    g.show(osOut, line & ~" (`--everything` deletes them too)")
   exitOk
