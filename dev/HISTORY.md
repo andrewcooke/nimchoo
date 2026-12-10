@@ -5,6 +5,24 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## Totals say what they are, and of how many (2026-12-10)
+
+The last line of a list added only the rows with a figure and said nothing, so an impulse total over about 1,000 of
+1,122 rides read as the whole.  Of three ways (say "(of N)" when some rows lack the figure; mark the total as partial
+with a sign; give no total then), the first was chosen: it says the most, and changes nothing when every row has the
+figure.  The author also asked for the count to be followed by a semicolon and for every total but distance and time
+(the columns always shown) to carry its value's name, with spaces for dashes and no extra words: `max speed 74.2kmh`
+(`kmh`, not `km/h`: understood, and a character shorter in compact displays).
+
+## The author's own files in the cache are kept (2026-12-10)
+
+`nch cache --delete system` removed the author's edited and added themes and templates.  A file in `system/` is now the
+author's unless its hash is the one the manifest recorded when it was unpacked (so a file the program never wrote is
+the author's).  The author chose: `--delete` keeps them and says which, `--everything` deletes them too; `nch cache`
+and `nch cache KIND...` show them in `em` (no mark without colour for now: an idea, styles that keep their meaning
+without colour); the other kinds are not tracked, and both say so.  To read the manifest, `cache` needed `bundle`,
+which depended on it, so the two were merged.
+
 ## The wiring made visible, and the pgkinds (2026-12-06, dev/review-6/plan.md step 1)
 
 The author found `nch packages --points` hard to understand (2026-11-17).  The question was whether the wiring needed
