@@ -5,6 +5,16 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## A selection keeps its order as places (2026-12-10)
+
+The order kept with a selection was the text of its `--sort` keys, worked out again on every read, so `climb-time:X`
+failed every listing once X named no climb, or none alone (a rename, a renumbering).  Of keeping the climb found at
+`--select`, refusing such a key in a kept order, or falling back with a warning, the author chose none: keep each
+thing's place in the selection instead, so nothing is worked out when it is read.  The order is then a snapshot (it
+does not follow a figure worked out again), as the selection is; the kept keys no longer add their columns to plain
+`nch activities` (the author chose to drop them, over keeping the keys for the columns alone).  The climbs selection
+keeps its order the same way, and the models selection will when it has an order.
+
 ## Totals say what they are, and of how many (2026-12-10)
 
 The last line of a list added only the rows with a figure and said nothing, so an impulse total over about 1,000 of
