@@ -27,26 +27,36 @@ to match them.
 * Retiring an activity, not deleting it, so that the import does not bring it back (deleting forgets the file).
 * Everything here is lost on a rebuild, as landmarks and FTHR are.
 
-### Design (to review)
+### Design (reviewed)
 
-* The table `activity` becomes `activity_all` (the importer's fragments squashed, so it is created under that name:
-  no rename of a SpatiaLite geometry table), with a column `retired`.  `activity` becomes a view: `activity_all`
-  without the retired rows.  The 43 queries that read `activity` are unchanged and stop seeing retired rides.  The 5
-  writes (all in the importer) and the 10 foreign keys use `activity_all`.
-* Data derived from an activity by an upkeep task (terrain, ascent, impulses, efforts, climbs looked at, names) is
-  forgotten when it is retired: each package that owns such a table adds, in its own fragment, a trigger on
-  `activity_all` (`after update of retired ... when new.retired = 1`) that deletes its rows, as `ff`'s
-  `impulse_heart_changed` does for a change of FTHR.  The tasks' "what is lacking" queries read `activity` (the view),
-  so nothing is worked out for a retired ride; unretired, it is lacking again and the tasks work it out.
-* Data from the file (readings, route, breaks, tags) stays, out of sight behind the view, for an unretire.
-* The core learns views: the registry's ownership scan (`core/ownership.nim`, `create table` only today) and the
-  access model (`core/access.nim`).
+* The table `activity` becomes `activity_all`, with a column `retired`; `activity` becomes a view of it without the
+  retired rows.  The readers in other packages are unchanged and stop seeing retired rides (the view is flattened into
+  the queries: no measurable cost).
+* A foreign key cannot name a view: all 10 `references activity(id)` name `activity_all`, so the first fragments of
+  importer, altitude, climbs, ff, segments, tags, selection and series are squashed (a full rebuild).
+* SpatiaLite's index is found by the table's name: `--from` (`activities/criteria.nim`, `boxMeetsSql`) names
+  `activity_all` (with a view's name it finds nothing, silently).
+* What must see retired rides reads `activity_all` with an explicit `retired = 0` or `= 1`: the searches of
+  `nch activities` (`--retired`, `--unretire`), its delete, and `importer/remove.nim` (which forgets a file when no
+  activity uses it: through the view it would take a retired session of the file with it), and `names/kept.nim`'s
+  forgetting of names when a landmark changes.
+* Data of one ride (terrain, ascent, impulses, names, readings, route) stays, out of sight behind the view.  Only work
+  that spans rides is forgotten on retiring, by a trigger in the owner's own fragment (as `ff`'s
+  `impulse_heart_changed`): `effort` (segments) and `climbs_done` (climbs).  Unretiring runs the upkeep tasks, as an
+  import does, which work the ride out against the climbs again.
+* A selection never holds retired things: retiring takes them out (a trigger in the selection's fragment; for climbs,
+  the retiring itself), and `--retired` does not go with `--select`.  So no reader of a selection changes.
+* The core learns views: the ownership scan (`create view`, owned by the package that makes it) and the access model
+  (the authorizer reports a read of the view by its name, and of the table under it as trigger-made, so the view's name
+  is what is checked), with a test that a package not depending on importer is refused `activity`.
+* Tests that write `activity` (66 statements in 31 files) write `activity_all`.  `nch db` lists `activity_all`.
 
 ### Steps (each a commit, tests passing)
 
 0. Climbs: `--duplicates`, `--retired` criteria; `ACTION` `--retire | --unretire`.  DONE (9b913d05).
-1. The core learns views (ownership, access), with tests.
-2. The importer: `activity_all` and the view, squashed; nothing else changes.
-3. Retiring activities: the column, a trigger in each deriving package, `--retired`, `ACTION`.
-4. `--duplicates` for activities (any overlap, same user) and the import's `warn` line.
-5. `--distinct`, in both commands.
+1. Climbs: retiring takes a climb out of the selection; `--retired` does not go with `--select`.
+2. The core learns views (ownership, access), with tests.
+3. `activity_all` and the view, the squash, the foreign keys, `--from`; nothing else changes.
+4. Retiring activities: the column's use, the triggers, the explicit readers, `--retired`, `ACTION`, upkeep on unretire.
+5. `--duplicates` for activities (any overlap, same user) and the import's `warn` line.
+6. `--distinct`, in both commands.

@@ -188,7 +188,7 @@ func climbSpec*(values: seq[Value]): Spec[Raw] =
           Raw,
           ["--retired"],
           retired,
-          ~"search the retired climbs (they are left out of every search otherwise)",
+          ~"search the retired climbs (they are left out of every search, and of the selection, otherwise)",
         ),
         listOption[Raw](
           ["--names"],
@@ -346,6 +346,10 @@ func finish(mode: ClimbMode, raw: Raw): Parsed[Params] =
     )
   of cmSelection, cmFound, cmAll:
     let criteria = criteriaOf(raw)
+    if criteria.retired and raw.steps.select:
+      return problemWith[Params](
+        ~"`--retired` does not go with `--select` (a selection never holds a retired climb)"
+      )
     var order = none(Sorting)
     if raw.sortWords.len > 0:
       let keys = climbKeys(raw.values)

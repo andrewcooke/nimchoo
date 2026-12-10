@@ -24,3 +24,10 @@ create table climb_selection (
 
 -- A foreign key needs an index of its own (the primary key starts with the user): deleting the climbs scanned the selections.
 create index climb_selection_segment on climb_selection(segment_id);
+
+-- A selection never holds a retired climb (so nothing that reads it need ask): retiring one takes it out of every user's.
+create trigger climb_selection_retired after update of retired on segment
+when new.retired and not old.retired
+begin
+  delete from climb_selection where segment_id = new.id;
+end;

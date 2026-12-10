@@ -68,6 +68,10 @@ suite "climbs: retiring":
     )
     check parseArgs(@["--edit", "X", "--retire"]).problem.len > 0
     check parseArgs(@["--retire", "--select"]).problem.len > 0
+    check parseArgs(@["--retired", "--select"]).problem ==
+      "`--retired` does not go with `--select` (a selection never holds a retired climb)"
+    check parseArgs(@["--retired", "--all", "--select"]).problem.len > 0
+    check parseArgs(@["--retired"]).problem == ""
 
 suite "climbs params: --delete":
   test "--delete needs --all, and -y answers it":

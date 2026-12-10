@@ -30,14 +30,16 @@ suite "climbs selection":
     s.replaceClimbSelection(@[])
     check chosenClimbs(s).len == 0
 
-  test "a retired climb stays in it (a search with --retired may choose it)":
+  test "retiring a climb takes it out of every selection; showing it again does not put it back":
     let s = world("chosen-retired")
     defer:
       s.close()
     let all = s.db.query(int64, "select id from segment order by id")
     s.replaceClimbSelection(all)
     s.db.execute("update segment set retired = 1 where id = :id", id = all[0])
-    check all[0] in chosenClimbs(s)
+    check all[0] notin chosenClimbs(s)
+    s.db.execute("update segment set retired = 0 where id = :id", id = all[0])
+    check all[0] notin chosenClimbs(s)
 
   test "deleting the climbs empties it":
     let s = world("chosen-delete")

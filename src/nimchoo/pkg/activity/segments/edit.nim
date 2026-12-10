@@ -45,8 +45,8 @@ proc forgetFoundNames*(st: Store, ids: seq[int64]) {.raises: [StoreError].} =
   )
 
 proc setRetired*(st: Store, id: int64, retired: bool) {.raises: [StoreError].} =
-  ## Hide the segment from the lists, or show it again.  Nothing else changes: it keeps its efforts, its place in the
-  ## numbering of its name, and takes the efforts of new rides.
+  ## Hide the segment from the lists, or show it again.  It keeps its efforts, its place in the numbering of its name,
+  ## and takes the efforts of new rides (a package that keeps segments of its own may forget them when one is retired).
   st.db.execute(
     "update segment set retired = :retired where id = :id", retired = retired, id = id
   )
