@@ -32,7 +32,7 @@ proc climbsNamed*(
 ): seq[NamedClimbs] {.raises: [StoreError].} =
   ## Match typed texts to climbs: the one rule for `climbs --names` and `activities --climbs`.  A climb's name as shown
   ## ("Farellones₂") holds the text, case and accents ignored ("farellones 2" and "farellones2" mean "farellones₂":
-  ## `ordinalForms`).  Retired climbs only with `retiredToo`.
+  ## `ordinalForms`), a number the text ends in being a whole number (`holdsTyped`).  Retired climbs only with `retiredToo`.
   ## The ids of each text are the biggest climb first.
   let names = shownNames(st)
   let ids = st.db.query(
@@ -45,7 +45,7 @@ proc climbsNamed*(
     var hits: seq[int64]
     for id in ids:
       let shown = foldText(names.getOrDefault(id, ""))
-      if wanted.anyIt(it in shown):
+      if wanted.anyIt(holdsTyped(shown, it)):
         hits.add id
     result.add (t, hits)
 

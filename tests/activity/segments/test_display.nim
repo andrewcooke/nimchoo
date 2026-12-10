@@ -31,6 +31,16 @@ suite "segments display: names with a kept number as a subscript":
       subscriptNumber(907) == "₉₀₇"
 
 suite "segments display: reading what a person types":
+  test "a typed text is anywhere in a name, but a number it ends in is the whole number":
+    check holdsTyped("farellones₁", "farellones₁") and
+      holdsTyped("farellones₁", "farell")
+    check holdsTyped("farellones₁₂", "farellones") and
+      holdsTyped("farellones₁₂", "ones₁₂")
+    check not holdsTyped("farellones₁₂", "farellones₁")
+    check not holdsTyped("ruta 60", "ruta 6") and holdsTyped("ruta 60 norte", "ruta 60")
+    check holdsTyped("ruta 6 y ruta 60", "ruta 6") # (the first is in it whole)
+    check not holdsTyped("farellones", "cuesta")
+
   test "a number at the end is also read as a subscript; the text as typed is kept too":
     check ordinalForms("Farellones 3") == @["Farellones 3", "Farellones₃"]
     check ordinalForms("farellones3") == @["farellones3", "farellones₃"]

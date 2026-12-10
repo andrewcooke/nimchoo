@@ -64,6 +64,21 @@ func displayNames*(climbs: openArray[Shown]): seq[string] =
       else:
         base
 
+func isDigit(r: Rune): bool =
+  int(r) in ord('0') .. ord('9') or int(r) in 0x2080 .. 0x2089
+
+func holdsTyped*(shown, typed: string): bool =
+  ## Whether a name as shown holds a typed text (both folded): anywhere in it, except that a number the text ends in is
+  ## the whole of a number there ("farellones₁" is not in "farellones₁₂", "ruta 6" is not in "ruta 60").
+  let endsInNumber = typed.len > 0 and typed.lastRune(typed.high)[0].isDigit
+  var at = shown.find(typed)
+  while at >= 0:
+    let after = at + typed.len
+    if not endsInNumber or after >= shown.len or not shown.runeAt(after).isDigit:
+      return true
+    at = shown.find(typed, at + 1)
+  false
+
 func ordinalForms*(text: string): seq[string] =
   ## The ways to read what a person typed: as it is, and, if it ends in a number ("Farellones 3", "Farellones3"), with
   ## that number as a subscript ("Farellones₃").  (Both, because a name can really end in a number: "Ruta 60".)

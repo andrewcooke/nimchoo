@@ -33,19 +33,15 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   `--select` and keep that, or refuse an item key in a kept order; at
   least fall back with a warning.
   
-* **P1. A typed name matches as a substring**, so `farellones₁` also
-  matches `farellones₁₀` to `₁₉` (`climbs/report.nim:48`, in
-  `climbsNamed`): `activities --climbs` and `climbs NAMES` find the
-  wrong climbs, silently.  Numbers are never reused, so names reach
-  ₁₀ in time.
-  
 * **P2. Three rules answer "which climb does this text mean"**:
   `findShown` (exact, `climbs/byname.nim:11`), `climbsNamed`
   (substring, `climbs/report.nim:30`), `oneClimb` (substring, then
   whole name, `climbtime.nim:44`), each with its own errors (also
   `attempts.nim:47`, `criterion.nim:22`); `typedForm`
   (`climbtime.nim:19`) inverts `ordinalForms` (`segments/display.nim`)
-  by hand.  The class of the substring bug.  One resolver.
+  by hand.  Where a number typed matched the start of a longer one,
+  one rule was fixed (`holdsTyped`) and `oneClimb`'s fallback is
+  still its own.  One resolver.
   
 * **P2. A climb's name number is handled in five places**
   (`segments/ordinal.nim`, the fold/trim SQL four times;
