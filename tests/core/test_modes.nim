@@ -255,6 +255,27 @@ suite "modes":
     check g.said(docs, "--pick 1") == "`--pick` goes with `--add NAME`"
     check g.said(docs, "--add x --pick 1") == "`--pick` goes with `--search TEXT`"
 
+  test "a choice every form of a mode takes one of keys the mode by the one typed":
+    let docs =
+      @[flag("--all"), list("--names", "TEXT..."), flag("-v"), flag("--select")] &
+      @[flag("--delete"), flag("--retire"), flag("--unretire")] & free
+    let g = grammarOf(
+      docs,
+      "",
+      @[
+        mode("[--names TEXT...] [-v] [--select]", ~"list"),
+        mode("--all [-v] [--select]", ~"every one"),
+        mode("[--names TEXT... | --all] ACTION", ~"act"),
+      ],
+      @[piece("ACTION", "--delete | --retire | --unretire", ~"what to do")],
+    )
+    check g.said(docs, "--retire -v") == "`-v` does not go with `--retire`"
+    check g.said(docs, "--all --delete --select") ==
+      "`--select` does not go with `--delete`"
+    check g.said(docs, "--retire --unretire") ==
+      "`--retire` and `--unretire` cannot be used together"
+    check g.said(docs, "--names x --retire") == "fits 2"
+
   test "the positionals, against the mode that comes closest; with options a mode takes, by the first of them":
     let docs = @[one("-U", "NAME"), flag("--points")] & free
     let g = grammarOf(

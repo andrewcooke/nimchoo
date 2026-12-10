@@ -31,6 +31,8 @@ type
   Form = object
     allowed: OptSet
     needs: seq[Need]
+    picked: seq[OptSet]
+      ## the choices of single options (`--delete | --retire`) that this form takes one of
     atMost: seq[OptSet] ## at most one of each
     least, most: int ## positionals (`most`: high(int) for any number)
 
@@ -38,6 +40,8 @@ type
     forms: seq[Form]
     key: OptSet
       ## what every form requires (`--edit`); empty for a mode that requires no one option
+    choices: seq[OptSet]
+      ## the choices every form requires one of (`--delete | --retire`): in a mode with no `key`, the one typed is its key
     hidden: bool
 
   Grammar* = object ## a command's modes, read against its options
@@ -220,6 +224,7 @@ func join(a, b: Form): Form =
     allowed: a.allowed + b.allowed,
     needs: a.needs & b.needs,
     atMost: a.atMost & b.atMost,
+    picked: a.picked & b.picked,
     least: a.least + b.least,
     most: (if a.most == many or b.most == many: many
     else: a.most + b.most),
@@ -294,9 +299,16 @@ func expandTerm(g: Grammar, t: Term, pieces: Pieces, top: bool): seq[Form] =
     result = @[Form(least: 1, most: (if t.many: many else: 1))]
   of tkRequired:
     let alts = g.expandAlts(t.alts, pieces)
+    var choice: OptSet # (alternatives that are each one option: a choice)
+    if alts.allIt(it.len == 1 and it[0].allowed.card == 1 and it[0].wholeNeed):
+      for forms in alts:
+        choice = choice + forms[0].allowed
     for forms in alts:
       for f in forms:
-        result.add f.nonEmpty(g.oneOf(f.allowed))
+        var made = f.nonEmpty(g.oneOf(f.allowed))
+        if choice.card > 0:
+          made.picked.add choice
+        result.add made
   of tkOptional:
     let alts = g.expandAlts(t.alts, pieces, top)
     if alts.allIt(it.len == 1 and it[0].wholeNeed):
@@ -340,6 +352,33 @@ func keyOf(forms: seq[Form]): OptSet =
       else:
         result * mine
 
+func choicesOf(forms: seq[Form]): seq[OptSet] =
+  ## The choices of single options that every form takes one of.
+  if forms.len == 0:
+    return
+  for c in forms[0].picked:
+    if c notin result and forms.allIt(c in it.picked):
+      result.add c
+
+func keyGiven(m: CompiledMode, given: OptSet): Option[OptSet] =
+  ## The mode's key as given, if it is: what every form requires (`--edit`), or, for a mode that requires no one option,
+  ## the option typed of each of its choices (`--retire`); none for a mode that has neither.
+  if m.key.card > 0:
+    return (if m.key <= given: some(m.key) else: none(OptSet))
+  if m.choices.len == 0:
+    return none(OptSet)
+  var key: OptSet
+  for c in m.choices:
+    let typed = c * given
+    if typed.card == 0:
+      return none(OptSet)
+    key = key + typed
+  some(key)
+
+func keyless(m: CompiledMode): bool =
+  ## Whether the mode needs no option of its own.
+  m.key.card == 0 and m.choices.len == 0
+
 func grammarOf*(
     docs: seq[OptDoc], positional: string, modes: seq[Mode], pieces: seq[Piece] = @[]
 ): Grammar =
@@ -362,7 +401,9 @@ func grammarOf*(
   for k, m in modes:
     let terms = lines[k]
     let forms = result.expand(terms, read, true).deduplicate
-    result.modes.add CompiledMode(forms: forms, key: keyOf(forms), hidden: m.hidden)
+    result.modes.add CompiledMode(
+      forms: forms, key: keyOf(forms), choices: choicesOf(forms), hidden: m.hidden
+    )
 
 func grammarOf*(args: ArgsDoc): Grammar =
   ## The modes a command declares, read against its options.
@@ -645,32 +686,46 @@ func match*(g: Grammar, t: Typed): Match =
   for k, m in g.modes:
     if m.forms.anyIt(it.positionalsFit(t.positionals) and it.additions(given) == 0):
       return Match(kind: mkFits, mode: k)
-  # the modes asked for: their key given, and not one whose key another can take as well
-  var asked: seq[int]
-  for k, m in g.modes:
-    if m.key.card > 0 and m.key <= given:
-      asked.add k
-  var kept: seq[int]
-  for k in asked:
-    let subsumed = asked.anyIt(
-      it != k and not (g.modes[it].key <= g.modes[k].key) and
-        g.modes[it].satisfiable(g.modes[k].key + g.modes[it].key)
-    )
+  # two of one choice (`--retire --unretire`)
+  for m in g.modes:
+    for c in m.choices:
+      var both: seq[OptId]
+      for o in c * given:
+        both.add o
+      if both.len > 1:
+        let (x, y) = (g.written[both[0]], g.written[both[1]])
+        return Match(kind: mkProblem, why: ~"`{x}` and `{y}` cannot be used together")
+  # the modes asked for: their key given (each with the key as typed), and not one whose key another can take as well
+  var asked: seq[CompiledMode]
+  for m in g.modes:
+    let key = m.keyGiven(given)
+    if key.isSome:
+      var a = m
+      a.key = key.get
+      asked.add a
+  var kept: seq[CompiledMode]
+  for k, m in asked:
+    var subsumed = false
+    for j, other in asked:
+      if j != k and not (other.key <= m.key) and other.satisfiable(m.key + other.key):
+        subsumed = true
     if not subsumed:
-      kept.add k
+      kept.add m
   if kept.len > 1:
-    let a = g.spelled(g.modes[kept[0]].key)
-    let b = g.spelled(g.modes[kept[1]].key)
+    let a = g.spelled(kept[0].key)
+    let b = g.spelled(kept[1].key)
     return Match(kind: mkProblem, why: ~"`{a}` and `{b}` cannot be used together")
   if kept.len == 1:
-    return Match(kind: mkProblem, why: g.problemIn(@[g.modes[kept[0]]], true, t, given))
-  let open = g.modes.filterIt(it.key.card == 0 and not it.hidden)
+    return Match(kind: mkProblem, why: g.problemIn(kept, true, t, given))
+  let open = g.modes.filterIt(it.keyless and not it.hidden)
   if open.len == 0:
     # (every mode needs an option of its own, and none is given)
     var keys: OptSet
     for m in g.modes:
       if not m.hidden:
         keys = keys + m.key
+        for c in m.choices:
+          keys = keys + c
     return Match(kind: mkProblem, why: g.oneOf(keys) & ~" is needed")
   Match(kind: mkProblem, why: g.problemIn(open, false, t, given))
 

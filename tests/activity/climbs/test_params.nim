@@ -66,8 +66,10 @@ suite "climbs: retiring":
     check parseArgs(@["--retire", "--unretire"]).problem.contains(
       "cannot be used together"
     )
-    check parseArgs(@["--edit", "X", "--retire"]).problem.len > 0
-    check parseArgs(@["--retire", "--select"]).problem.len > 0
+    check parseArgs(@["--edit", "X", "--retire"]).problem ==
+      "`--retire` and `--edit` cannot be used together"
+    check parseArgs(@["--retire", "--select"]).problem ==
+      "`--select` does not go with `--retire`"
     check parseArgs(@["--retired", "--select"]).problem ==
       "`--retired` does not go with `--select` (a selection never holds a retired climb)"
     check parseArgs(@["--retired", "--all", "--select"]).problem.len > 0
