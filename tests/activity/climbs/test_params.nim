@@ -30,7 +30,7 @@ suite "climbs: the command line":
     check a.problem.len == 0 and a.params.edit.change.kind == ckAuto
   test "mistakes":
     check parseArgs(@["--edit", "X"]).problem ==
-      "`--edit` needs one of `--rename NEW`, `--auto`, `--retire`, `--unretire`"
+      "`--edit` needs `--rename NEW` or `--auto`"
     check parseArgs(@["--edit", "X", "--rename", "Y", "--auto"]).problem.contains(
       "cannot be used together"
     )
@@ -52,29 +52,22 @@ suite "climbs: the command line":
     check nameProblem("Cuesta (2/3)").isNone
 
 suite "climbs: retiring":
-  test "retire and unretire go with --edit; --retired and --duplicates are lists":
-    check parseArgs(@["--edit", "X₂", "--retire"]).params.edit.change.kind == ckRetire
-    check parseArgs(@["--edit", "X₂", "--unretire"]).params.edit.change.kind ==
-      ckUnretire
-    check parseArgs(@["--retired"]).params.action == caRetired
-    check parseArgs(@["--duplicates"]).params.action == caDuplicates
-    check parseArgs(@["--retire"]).problem == "`--retire` goes with `--edit NAME`"
-    check parseArgs(@["--unretire"]).problem == "`--unretire` goes with `--edit NAME`"
-    check parseArgs(@["--edit", "X", "--retire", "--unretire"]).problem.contains(
+  test "--retired and --duplicates are criteria; --retire and --unretire act on what a search finds":
+    let found = parseArgs(@["--retired", "--duplicates"])
+    check found.problem.len == 0 and found.params.action == caList and
+      found.params.list.criteria.retired and found.params.list.criteria.duplicates
+    let act = parseArgs(@["--duplicates", "--names", "X", "--retire"])
+    check act.problem.len == 0 and act.params.action == caAct and
+      act.params.act == acRetire and act.params.scope.criteria.duplicates
+    check parseArgs(@["--retired", "--unretire"]).params.act == acUnretire
+    check parseArgs(@["--retire"]).params.scope.search.kind == seSelection
+      # (no criteria: the selection)
+    check parseArgs(@["--all", "--retire"]).params.scope.search.kind == seAll
+    check parseArgs(@["--retire", "--unretire"]).problem.contains(
       "cannot be used together"
     )
-    check parseArgs(@["--edit", "X", "--retire", "--rename", "Y"]).problem.contains(
-      "cannot be used together"
-    )
-    check parseArgs(@["--edit", "X"]).problem.contains("--retire")
-    check parseArgs(@["--retired", "--duplicates"]).problem.contains(
-      "cannot be used together"
-    )
-    check parseArgs(@["--all", "--retired"]).problem.contains("cannot be used together")
-    check parseArgs(@["--edit", "X", "--retire", "--retired"]).problem ==
-      "`--edit` and `--retired` cannot be used together"
-    check parseArgs(@["--edit", "X", "--retire", "--all"]).problem ==
-      "`--all` and `--edit` cannot be used together"
+    check parseArgs(@["--edit", "X", "--retire"]).problem.len > 0
+    check parseArgs(@["--retire", "--select"]).problem.len > 0
 
 suite "climbs params: --delete":
   test "--delete needs --all, and -y answers it":
@@ -92,17 +85,14 @@ suite "climbs params: --names, -v, --everyone":
       c.params.list.search.kind == seFound
     check c.params.list.criteria.names == @["farellones", "cuesta"] and
       c.params.list.attempts.verbose and c.params.list.attempts.everyone
-  test "--names needs text and goes with nothing that changes, or lists for tidying":
+  test "--names needs text and goes with the other criteria, not with a change of one climb or the delete":
     check parseArgs(@["--names"]).problem.len > 0
-    for o in [
-      @["--retired"],
-      @["--duplicates"],
-      @["--delete", "--all"],
-      @["--edit", "X", "--retire"],
-    ]:
+    for o in [@["--delete", "--all"], @["--edit", "X", "--auto"]]:
       check parseArgs(@["--names", "x"] & o).problem.len > 0
-  test "-v and --everyone go with the attempts only (--all shows them too)":
-    for o in [@["--retired"], @["--duplicates"], @["--edit", "X", "--retire"]]:
+    for o in [@["--retired"], @["--duplicates"], @["--retire"]]:
+      check parseArgs(@["--names", "x"] & o).problem.len == 0
+  test "-v and --everyone go with the lists only (--all shows them too)":
+    for o in [@["--retire"], @["--edit", "X", "--auto"]]:
       check parseArgs(@["-v"] & o).problem.len > 0
       check parseArgs(@["--everyone"] & o).problem.len > 0
     check parseArgs(@["-v", "--all"]).problem == ""
@@ -174,9 +164,8 @@ suite "climbs params: criteria":
     check parseArgs(@["--near", "0,0", "--radius", "0"]).problem.contains("radius")
       # (a bare 0 is read as 0km, and refused: there is no use asking)
     check parseArgs(@["--categories", "5"]).problem.contains("not a category")
-    check parseArgs(@["--ridden", "--retired"]).problem ==
-      "`--ridden` does not go with `--retired`"
-    check parseArgs(@["--ridden", "--edit", "X", "--retire"]).problem ==
+    check parseArgs(@["--ridden", "--retired"]).problem == "" # (criteria together)
+    check parseArgs(@["--ridden", "--edit", "X", "--auto"]).problem ==
       "`--ridden` does not go with `--edit`"
     check parseArgs(@["--all", "--names", "x"]).problem ==
       "`--names` does not go with `--all`"

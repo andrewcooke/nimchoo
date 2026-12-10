@@ -3,7 +3,7 @@
 ## gate, stops included.  The formatting is pure.
 
 import std/[options, sequtils, strformat, tables, unicode]
-import ../../../core/[errors, markup, ruled]
+import ../../../core/[errors, markup]
 import ../../library/fold/fold
 import ../../library/ui/[style, units]
 import ../../resource/db/[sqltext, statement, store]
@@ -12,15 +12,6 @@ import ../segments/[display, shown]
 import ./[describe, work]
 
 {.push raises: [].}
-
-type SegmentRow* = object
-  id*: int64
-  lengthM*, gainM*, gradient*: float
-  category*: Option[string]
-  name*: string ## as shown: "name₃", "unnamed" if it has none
-  efforts*: int
-  manual*: bool ## the name was given by a person
-  retired*: bool ## hidden from the lists
 
 # --- the rows
 
@@ -68,23 +59,6 @@ proc countLive*(st: Store): int {.raises: [StoreError].} =
     "select count(*) from segment s join climb c on c.segment_id = s.id where s.retired = 0",
   )
 
-proc allSegments*(
-    st: Store, retired = false
-): seq[SegmentRow] {.raises: [StoreError].} =
-  ## The segments that are not retired (or, with `retired`, only those that are), the biggest climb first.  The names are
-  ## numbered among all of them, retired ones too.
-  let names = shownNames(st)
-  for r in st.db.query(
-    SegmentRow,
-    """select s.id, s.length_m, c.gain_m, c.gradient_pct, c.category, '',
-              (select count(*) from effort e where e.segment_id = s.id), s.manual, s.retired
-         from segment s join climb c on c.segment_id = s.id where s.retired = :retired order by c.gain_m desc, s.id""",
-    retired = retired,
-  ):
-    var row = r
-    row.name = names.getOrDefault(r.id, unnamed)
-    result.add row
-
 # --- the lines
 
 const nameWidth = 30
@@ -115,15 +89,6 @@ func climbOf*(
     gainM: gainM,
     gradient: gradient,
   )
-
-func segmentLines*(rows: seq[SegmentRow], room: Room): seq[Line] =
-  ## A table of the climbs with a line of headings: each the standard way, then how often it was ridden, and "manual"
-  ## against a name given by a person.  Only the climbs: how the rides went is `nch climbs` (and -v).
-  var cells: seq[seq[string]]
-  for s in rows:
-    cells.add climbCells(climbOf(s.name, s.category, s.lengthM, s.gainM, s.gradient)) &
-      @[$s.efforts, (if s.manual: "manual" else: "")]
-  ruled(climbHeadings & @["efforts", ""], cells, room, right = {2, 3, 4, 5, 6})
 
 # --- the display while the climbs are worked out
 

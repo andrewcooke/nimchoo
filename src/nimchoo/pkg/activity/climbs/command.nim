@@ -1,6 +1,7 @@
 ## `nch climbs`: the climbs.  With no arguments the climbs selection, with the time of each and where it ranks; criteria
 ## (`found.nim`) or `--all` search every climb, and `--select` keeps what they find as the selection (as `nch activities`
-## does); `--edit NAME` changes one (its name, or whether it is hidden); `--retired` and `--duplicates` are lists for tidying.  The climbs of the activities that have not been looked at are worked out by an
+## does); an `ACTION` (`--retire`, `--unretire`) acts on what the search finds, and `--retired` and `--duplicates` are
+## criteria for tidying; `--edit NAME` changes one's name.  The climbs of the activities that have not been looked at are worked out by an
 ## import and, for any still lacking, by this command (the tasks `climbs` and `climb-names` of `upkeep/tasks`,
 ## which it asks for before it reads), and kept (see work.nim).  The climbs are shared by all users.
 
@@ -9,13 +10,12 @@ import ../../../core/[ask, errors, extension, globals, line, logfile]
 import ../../library/args/[args, usage]
 import ../../library/near/near
 import ../../library/ui/[style, units, vocabulary]
-import ../../resource/db/store
+import ../../resource/db/[statement, store]
 import ../../spine/user/session
 import ../../registry/subject/[sort, steps, values]
 import ../../registry/upkeep/[step, upkeep]
 import ../segments/edit
-import
-  ./[attempts, byname, chosen, duplicates, found, naming, params, report, sorting, work]
+import ./[attempts, byname, chosen, found, naming, params, report, sorting, work]
 
 {.push raises: [].}
 
@@ -39,7 +39,9 @@ func intro(): seq[Line] =
   ] &
     stepLines(
       @[
-        Step(line: ~"start with all the climbs (those not retired)."),
+        Step(
+          line: ~"start with all the climbs that are not retired (with `--retired`, those that are)."
+        ),
         withinStep(words),
         Step(line: placesStep()),
         Step(line: eachPlaceStep("climbs", leave(filters)), inner: filters),
@@ -76,14 +78,6 @@ proc editClimb(g: Globals, st: Store, e: Edit): int {.raises: [StoreError].} =
   let was = shownName(st, id)
   var said: Line
   case e.change.kind
-  of ckRetire, ckUnretire:
-    let retiring = e.change.kind == ckRetire
-    setRetired(st, id, retiring)
-    said =
-      if retiring:
-        ~"{was} is retired: hidden from the lists (`nch climbs --retired` shows it; `--unretire` brings it back)"
-      else:
-        ~"{was} is shown again"
   of ckAuto:
     setAuto(st, id)
     try:
@@ -110,6 +104,39 @@ proc editClimb(g: Globals, st: Store, e: Edit): int {.raises: [StoreError].} =
     said = ~"{was} is now called {shownName(st, id)}"
   g.log.log(lvInfo, commandName, leSaved, said.plainText)
   g.show(osOut, said)
+  exitOk
+
+proc actOn(
+    g: Globals, st: Session, act: Act, scope: Listing
+): int {.raises: [StoreError].} =
+  ## `ACTION`: retire the climbs the search finds (the selection, with no criteria), or show them again.
+  let ids =
+    case scope.search.kind
+    of seSelection:
+      chosenClimbs(st)
+    of seAll, seFound:
+      foundClimbs(st, scope.criteria, scope.search.searchedAmong).ids
+  let retiring = act == acRetire
+  let changing = st.db.query(
+    int64,
+    "select id from segment where id in (select value from json_each(:ids)) and retired = :was",
+    ids = jsonList(ids),
+    was = ord(not retiring),
+  )
+  st.writing:
+    for id in changing:
+      setRetired(st, id, retiring)
+  let n = counted(changing.len, "climb", "climbs")
+  let said =
+    if changing.len == 0:
+      ~"nothing to do: {counted(ids.len, \"climb\", \"climbs\")} found, none to change"
+    elif retiring:
+      ~"retired {n}: hidden from the searches (`nch climbs --retired` finds them; `--unretire` shows them again)"
+    else:
+      ~"{n} shown again"
+  if changing.len > 0:
+    g.log.log(lvInfo, commandName, leSaved, said.plainText)
+  g.done(said)
   exitOk
 
 proc deleteClimbs(g: Globals, st: Store, yOrN: YesOrNo): int {.raises: [StoreError].} =
@@ -147,16 +174,8 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   try:
     # the lists for tidying, and the changes, need no working out of climbs
     case p.action
-    of caDuplicates:
-      g.showAll(osOut, duplicateLines(duplicateGroups(st), g.room(osOut)))
-      return exitOk
-    of caRetired:
-      let rows = allSegments(st, retired = true)
-      if rows.len == 0:
-        g.show(osOut, ~"no climbs are retired")
-      else:
-        g.showAll(osOut, segmentLines(rows, g.room(osOut)))
-      return exitOk
+    of caAct:
+      return actOn(g, st, p.act, p.scope)
     of caEdit:
       return editClimb(g, st, p.edit)
     of caDeleteAll:
@@ -173,6 +192,8 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     var used: seq[string] # (the values used to filter or sort: each is seen)
     for r in list.criteria.ranges:
       used.add r.value.name
+    if list.criteria.duplicates:
+      used.add "efforts" # (the more ridden of near copies is the one to keep)
     case list.search.kind
     of seSelection:
       # (the selection, in its own order or the one given: kept with it if asked)
@@ -196,6 +217,8 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       for note in found.notes:
         g.say osErr, note & "\n"
       ids = found.ids
+      if list.criteria.duplicates and list.order.isNone:
+        ids = groupedByCopies(st, ids) # (near copies together: the choice is among them)
       if list.search.select:
         st.replaceClimbSelection(ids)
         g.log.log(lvInfo, commandName, leSaved, counted(ids.len, "climb", "climbs"))

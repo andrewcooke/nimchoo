@@ -27,8 +27,8 @@ proc replaceClimbSelection*(st: Session, ids: seq[int64]) {.raises: [StoreError]
 proc chosenClimbs*(
     st: Session, order = none(Sorting)
 ): seq[int64] {.raises: [StoreError].} =
-  ## The climbs of the store's user's selection, in the order (none: the selection's own); a retired one is hidden, as it
-  ## is from every list.
+  ## The climbs of the store's user's selection, in the order (none: the selection's own), retired ones too (a search
+  ## with `--retired` may have chosen them).
   let orderBy =
     if order.isSome:
       climbOrderSql(order.get)
@@ -39,7 +39,7 @@ proc chosenClimbs*(
     sqlOf(
       """select s.id from climb_selection sel join segment s on s.id = sel.segment_id
           join climb c on c.segment_id = s.id
-          where sel.user_id = :userId and s.retired = 0 order by """
+          where sel.user_id = :userId order by """
     )
       .with("userId", st.userId) & orderBy,
   )

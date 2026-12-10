@@ -1,10 +1,10 @@
-import std/[os, strutils, unittest]
+import std/[os, strutils, tables, unittest]
 import db_connector/db_sqlite
 import nimchoo/core/[errors, globals]
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/climbs/[byname, command, kept, report, work]
-import nimchoo/pkg/activity/segments/[edit, ordinal]
+import nimchoo/pkg/activity/climbs/[byname, command, found, kept, params, report, work]
+import nimchoo/pkg/activity/segments/[edit, ordinal, shown]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[climbrows, rooms, styles, testglobals]
 
@@ -41,8 +41,9 @@ proc shown(db: string): seq[string] =
   let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
-  for r in allSegments(s):
-    result.add r.name
+  let names = shownNames(s)
+  for id in foundClimbs(s, ClimbCriteria()).ids:
+    result.add names[id]
 
 suite "nch climbs: names, and the list of all":
   test "listing, and nothing to list":
@@ -52,12 +53,6 @@ suite "nch climbs: names, and the list of all":
       fresh("list", [("Farellones", 300.0), ("Cuesta", 100.0), ("cuesta", 200.0)])
     check climbs(db, "--all") == exitOk
     check shown(db) == @["Farellones", "cuesta₂", "Cuesta₁"]
-    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
-    defer:
-      s.close()
-    check segmentLines(allSegments(s), 120).texts[0].startsWith("climb")
-    check segmentLines(allSegments(s), 120).len == 5
-      # (the headings, the rule, three climbs)
     check climbs(db) == exitOk # (nothing selected: said, not an error)
   test "rename by the name as shown; the group closes up; the name is kept":
     let db =
@@ -163,13 +158,13 @@ suite "climbs and the landmarks":
     check s.db.scalar(int, "select name_n from segment where id = 1") == 3
 
 suite "nch climbs: retiring":
-  test "a retired climb is hidden from the list but keeps its place in the numbering; unretire shows it again":
+  test "a retired climb is left out of the searches but keeps its place in the numbering; --retired finds it, --unretire shows it again":
     let db = fresh(
       "retire",
       [("Cuesta", 100.0), ("Cuesta", 200.0), ("Cuesta", 300.0), ("Farellones", 400.0)],
     )
     check shown(db) == @["Farellones", "Cuesta₃", "Cuesta₂", "Cuesta₁"]
-    check climbs(db, "--edit", "Cuesta₂", "--retire") == exitOk
+    check climbs(db, "--names", "Cuesta₂", "--retire") == exitOk
     check shown(db) ==
       @["Farellones", "Cuesta₃", "Cuesta₁"] # (the gap shows: no ₂)
     check q(db, "select retired from segment where id = 2", int) == 1
@@ -177,13 +172,17 @@ suite "nch climbs: retiring":
     let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
-    check allSegments(s, retired = true)[0].name == "Cuesta₂"
-    check allSegments(s, retired = true).len == 1 and countRetired(s) == 1
+    check foundClimbs(s, ClimbCriteria(retired: true)).ids == @[2'i64]
+    check countRetired(s) == 1
     check findShown(s, "Cuesta₂") == 2 # (it can still be found by its name)
     check climbs(db, "--retired") == exitOk
-    check climbs(db, "--edit", "cuesta₂", "--unretire") == exitOk
+    check climbs(db, "--retired", "--names", "cuesta", "--unretire") == exitOk
     check shown(db) == @["Farellones", "Cuesta₃", "Cuesta₂", "Cuesta₁"]
-  test "the duplicates report runs; an unknown climb is a failure":
-    let db = fresh("dupscmd", [("Cuesta", 100.0), ("Farellones", 400.0)])
-    check climbs(db, "--duplicates") == exitOk
-    check climbs(db, "--edit", "Nowhere", "--retire") == exitFailure
+  test "retiring with no criteria retires the selection, which may hold retired climbs; acting again changes nothing":
+    let db = fresh("retiresel", [("Cuesta", 100.0), ("Farellones", 400.0)])
+    check climbs(db, "--names", "farellones", "--select") == exitOk
+    check climbs(db, "--retire") == exitOk
+    check shown(db) == @["Cuesta"]
+    check climbs(db) == exitOk # (the selection still lists it)
+    check climbs(db, "--retire") == exitOk # (already retired: nothing to do)
+    check q(db, "select count(*) from segment where retired = 1", int) == 1

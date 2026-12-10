@@ -3,7 +3,8 @@
 ## The climbs are found in the rides, from their altitude (`altitude`: the device's and the terrain's blended), once (after an import, which works out those of every activity not yet looked at, about a
 ## minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept: a climb is a segment (`segments`, which has its route, name and efforts) with a row in `climb`, its gain, gradient and category; `climb`, `climbs_done` and `climb_selection` are the tables this package owns.
 ## A ride that goes over part of a climb but not all of it makes a climb of its own.  Climbs are shared by all users; a climb
-## is never deleted one at a time (`--edit NAME --retire` hides one), only all together (`climbs --all --delete`).
+## is never deleted one at a time (`--retire` hides it, and `--duplicates` finds the near copies to hide), only all
+## together (`climbs --all --delete`).
 ##
 ## **Describing a climb**: `Cerro San Luis₄  4 0.5km +89m 17.8%` (name, category, length, gain,
 ## gradient).  A name shared by several climbs carries a **kept number as a subscript** (`segment.name_n`, given when the climb

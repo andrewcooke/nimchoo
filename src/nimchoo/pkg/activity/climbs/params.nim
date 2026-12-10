@@ -15,10 +15,13 @@ import ./[completion, detect, sorting]
 type
   ClimbAction* = enum
     caList ## list climbs: the selection, or those the criteria find
+    caAct ## do something to the climbs the search finds (`ACTION`)
     caEdit ## change one climb
-    caRetired ## list the retired climbs
-    caDuplicates ## list the climbs that largely overlap
     caDeleteAll ## delete every climb and start again
+
+  Act* = enum ## what `ACTION` does to the climbs found
+    acRetire ## hide them from the searches
+    acUnretire ## show them again
 
   Attempts* = object ## how a list of climbs shows the attempts
     verbose*: bool ## list the attempts under each climb
@@ -33,6 +36,8 @@ type
     radius*: Option[Distance] ## `--radius` (none: each its default)
     categories*: seq[string] ## of these categories (`categoryNames`)
     ranges*: seq[ValueRange] ## whose values are in these ranges (`--gain 100m..`)
+    duplicates*: bool ## that are near copies of another (`overlap.nearCopies`)
+    retired*: bool ## search the retired climbs (else those not retired)
     invert*: bool ## those the others do NOT find
 
   Listing* = object ## what `nch climbs` lists, and how
@@ -46,14 +51,12 @@ type
   ChangeKind* = enum
     ckRename
     ckAuto
-    ckRetire
-    ckUnretire
 
   Change* = object ## the one thing to do to a climb
     case kind*: ChangeKind
     of ckRename:
       newName*: string
-    of ckAuto, ckRetire, ckUnretire:
+    of ckAuto:
       discard
 
   Edit* = object
@@ -64,9 +67,13 @@ type
     case action*: ClimbAction
     of caList:
       list*: Listing
+    of caAct:
+      act*: Act
+      scope*: Listing
+        ## the climbs to act on: the selection, those the criteria find, or every one
     of caEdit:
       edit*: Edit
-    of caDeleteAll, caRetired, caDuplicates:
+    of caDeleteAll:
       discard
 
   ClimbMode = enum
@@ -74,10 +81,9 @@ type
     cmSelection
     cmFound
     cmAll
+    cmAct
     cmDelete
     cmEdit
-    cmRetired
-    cmDuplicates
 
   Raw = object ## what the options fill in
     help, auto, retire, unretire, retired, duplicates, delete: bool
@@ -144,12 +150,9 @@ func climbModes(): seq[Mode] =
       ~"the climbs the criteria find",
     ),
     cmAll: mode("--all [--sort KEY...] [--select] [-v] [--everyone]", ~"every climb"),
+    cmAct: mode("[CRITERIA [--invert] [--within] | --all] ACTION", ~"act on them"),
     cmDelete: mode("--all --delete", ~"delete every climb"),
-    cmEdit: mode(
-      "--edit NAME (--rename NEW | --auto | --retire | --unretire)", ~"change one climb"
-    ),
-    cmRetired: mode("--retired", ~"the retired climbs"),
-    cmDuplicates: mode("--duplicates", ~"the climbs that overlap"),
+    cmEdit: mode("--edit NAME (--rename NEW | --auto)", ~"change one climb"),
   ]
 
 func climbPieces(values: seq[Value]): seq[Piece] =
@@ -160,10 +163,11 @@ func climbPieces(values: seq[Value]): seq[Piece] =
     placePiece(false),
     piece(
       "CRITERIA",
-      "[--names TEXT...] [--ridden] [PLACE [--radius DISTANCE]] [--categories CAT...]" &
+      "[--duplicates] [--retired] [--names TEXT...] [--ridden] [PLACE [--radius DISTANCE]] [--categories CAT...]" &
         ranges,
       ~"criteria",
     ),
+    piece("ACTION", "--retire | --unretire", ~"what to do to them"),
   ]
 
 func climbSpec*(values: seq[Value]): Spec[Raw] =
@@ -174,6 +178,18 @@ func climbSpec*(values: seq[Value]): Spec[Raw] =
     pieces: climbPieces(values),
     opts:
       @[
+        flag(
+          Raw,
+          ["--duplicates"],
+          duplicates,
+          ~"the climbs that are nearly the same as another (more than {int(round((1 - nearCopyLimit) * 100))}% of each lies within {int(gateRadius)}m of the other): a ride that stops a little short of a climb's top makes a climb of its own",
+        ),
+        flag(
+          Raw,
+          ["--retired"],
+          retired,
+          ~"search the retired climbs (they are left out of every search otherwise)",
+        ),
         listOption[Raw](
           ["--names"],
           takeNames,
@@ -223,7 +239,7 @@ func climbSpec*(values: seq[Value]): Spec[Raw] =
           Raw,
           ["--delete"],
           delete,
-          ~"(with `--all`) delete every climb found, with the efforts on them (of every user), and start again: the next `nch climbs` works them out again from the rides.  Names given by hand are lost (the message says how many).  It asks first (`-y` answers yes).  The climbs are never deleted one at a time: `--edit NAME --retire` hides one",
+          ~"(with `--all`) delete every climb found, with the efforts on them (of every user), and start again: the next `nch climbs` works them out again from the rides.  Names given by hand are lost (the message says how many).  It asks first (`-y` answers yes).  The climbs are never deleted one at a time: `--retire` hides them",
         ),
         custom(
           Raw,
@@ -265,15 +281,13 @@ func climbSpec*(values: seq[Value]): Spec[Raw] =
           Raw,
           ["--retire"],
           retire,
-          ~"hide the climb from the lists, as a segment can be hidden on Strava.  Nothing is deleted: it keeps its efforts, still takes those of new rides, and keeps its number, so the gap shows",
+          ~"hide the climbs from the searches, as a segment can be hidden on Strava.  Nothing is deleted: each keeps its efforts, still takes those of new rides, and keeps its number, so the gap shows",
         ),
-        flag(Raw, ["--unretire"], unretire, ~"show it again"),
-        flag(Raw, ["--retired"], retired, ~"list the retired climbs"),
         flag(
           Raw,
-          ["--duplicates"],
-          duplicates,
-          ~"list the climbs that largely overlap (more than {int(round((1 - nearCopyLimit) * 100))}% of each lies within {int(gateRadius)}m of the other), the most ridden first, with the command to hide each of the others",
+          ["--unretire"],
+          unretire,
+          ~"show the climbs again (found with `--retired`)",
         ),
         helpFlag(Raw),
       ],
@@ -291,8 +305,8 @@ func climbSpec*(values: seq[Value]): Spec[Raw] =
 
 func given*(c: ClimbCriteria): bool =
   ## Whether any criterion is given (none: every climb, `--all`).
-  c.names.len > 0 or c.ridden or c.start.isSome or c.passes.isSome or
-    c.categories.len > 0 or c.ranges.len > 0
+  c.duplicates or c.retired or c.names.len > 0 or c.ridden or c.start.isSome or
+    c.passes.isSome or c.categories.len > 0 or c.ranges.len > 0
 
 func startKm*(c: ClimbCriteria): float =
   ## The radius of `--from`.
@@ -312,6 +326,8 @@ func criteriaOf(raw: Raw): ClimbCriteria =
     radius: raw.where.radius,
     categories: raw.categories,
     ranges: raw.ranges,
+    duplicates: raw.duplicates,
+    retired: raw.retired,
     invert: raw.invert,
   )
 
@@ -319,6 +335,15 @@ func finish(mode: ClimbMode, raw: Raw): Parsed[Params] =
   ## The parameters of the mode found (the modes say what goes together).
   let attempts = Attempts(verbose: raw.verbose, everyone: raw.everyone)
   case mode
+  of cmAct:
+    let criteria = criteriaOf(raw)
+    parsedOk(
+      Params(
+        action: caAct,
+        act: (if raw.retire: acRetire else: acUnretire),
+        scope: Listing(search: searchOf(raw.steps, criteria.given), criteria: criteria),
+      )
+    )
   of cmSelection, cmFound, cmAll:
     let criteria = criteriaOf(raw)
     var order = none(Sorting)
@@ -344,17 +369,9 @@ func finish(mode: ClimbMode, raw: Raw): Parsed[Params] =
     let change =
       if raw.rename.len > 0:
         Change(kind: ckRename, newName: raw.rename)
-      elif raw.auto:
-        Change(kind: ckAuto)
-      elif raw.retire:
-        Change(kind: ckRetire)
       else:
-        Change(kind: ckUnretire)
+        Change(kind: ckAuto)
     parsedOk(Params(action: caEdit, edit: Edit(climb: raw.name, change: change)))
-  of cmRetired:
-    parsedOk(Params(action: caRetired))
-  of cmDuplicates:
-    parsedOk(Params(action: caDuplicates))
 
 proc parseArgs*(args: seq[string], values: seq[Value]): Parsed[Params] =
   ## The command line, in one of the modes (`climbModes`), with the range options and the keys of the climbs' `values`.

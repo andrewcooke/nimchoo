@@ -44,18 +44,21 @@ proc climbsOfActivities*(
     ids = jsonList(activities),
   )
 
-proc namedClimbs*(st: Store, texts: seq[string]): seq[int64] {.raises: [StoreError].} =
-  ## The climbs (not retired) whose name as shown ("Farellones₂") holds any of the texts, case and accents ignored, the
-  ## biggest first.  "farellones 2" and "farellones2" mean "farellones₂" as well (`ordinalForms`).  A text that no climb
-  ## has is an error, as in `activities --climbs`.
+proc namedClimbs*(
+    st: Store, texts: seq[string], retired = false
+): seq[int64] {.raises: [StoreError].} =
+  ## The climbs whose name as shown ("Farellones₂") holds any of the texts, case and accents ignored, the biggest first:
+  ## those not retired, or (`retired`) those retired.  "farellones 2" and "farellones2" mean "farellones₂" as well
+  ## (`ordinalForms`).  A text that no climb has is an error, as in `activities --climbs`.
   var found: seq[int64]
-  for (t, hits) in climbsNamed(st, texts, retiredToo = false):
+  for (t, hits) in climbsNamed(st, texts, retiredToo = retired):
     if hits.len == 0:
-      raiseStore(noClimbNamed(t, retiredToo = false))
+      raiseStore(noClimbNamed(t, retiredToo = retired))
     found.add hits
   for id in st.db.query(
     int64,
-    "select s.id from segment s join climb c on c.segment_id = s.id where s.retired = 0 order by c.gain_m desc, s.id",
+    "select s.id from segment s join climb c on c.segment_id = s.id where s.retired = :retired order by c.gain_m desc, s.id",
+    retired = ord(retired),
   ):
     if id in found:
       result.add id

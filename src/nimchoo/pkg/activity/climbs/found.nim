@@ -1,12 +1,12 @@
 ## The climbs that criteria find (`nch climbs CRITERIA`, `--all`): one query, each criterion a condition on `segment` (the names
-## are matched as they are shown, with their numbers, so those are found first: `attempts.namedClimbs`).  Retired climbs are
-## never found, as they are in no list.
+## are matched as they are shown, with their numbers, so those are found first: `attempts.namedClimbs`).  The retired
+## climbs are searched only with `--retired`, and then only they; the climbs selection may hold either.
 ##
 ## A value's range may be measured against another climb (`--gain previous~10%`): `previous` is the climbs selection,
 ## if it is one climb; `latest` the climb ridden most recently of those the other criteria find (as an activity's
 ## `latest` is the newest of those that meet the others).
 
-import std/[json, options, sequtils, strformat, strutils, tables]
+import std/[algorithm, json, options, sequtils, sets, strformat, strutils, tables]
 import ../../../core/errors
 import ../../library/near/near
 import ../../resource/db/[distance, sqltext, statement]
@@ -14,7 +14,7 @@ import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../reference/names/places
 import ../../registry/subject/[sort, subjects, values]
-import ../segments/[display, shown]
+import ../segments/[display, overlap, shown]
 import ./[attempts, params, sorting]
 
 {.push raises: [].}
@@ -85,11 +85,14 @@ proc rangesOf(
         raiseStore(fmt"the {nameOf(r)} climb has no {v.value.name}")
       result.add rangeCondition(v, x)
 
-func searchOf(st: Session, conditions: seq[Sql], among: Among, invert: bool): Sql =
-  ## The climbs (not retired) among those `among` says that meet every condition (or, `invert`, do not).
+func searchOf(
+    st: Session, conditions: seq[Sql], among: Among, retired, invert: bool
+): Sql =
+  ## The climbs (retired, or not) among those `among` says that meet every condition (or, `invert`, do not).
   result = sqlOf(
-    "select s.id from segment s join climb c on c.segment_id = s.id where s.retired = 0"
-  )
+      "select s.id from segment s join climb c on c.segment_id = s.id where s.retired = :searchRetired"
+    )
+    .with("searchRetired", ord(retired))
   case among
   of amEvery:
     discard
@@ -110,6 +113,45 @@ func searchOf(st: Session, conditions: seq[Sql], among: Among, invert: bool): Sq
       else:
         result & " and (" & joined & ")"
 
+proc duplicateClimbs(st: Session, retired: bool): seq[int64] {.raises: [StoreError].} =
+  ## The climbs that are near copies of another (`overlap.nearCopies`), among the retired climbs or among the others:
+  ## retiring one of two near copies leaves the other a duplicate of nothing.
+  let state = st.db.query(
+    int64, "select id from segment where retired = :retired", retired = ord(retired)
+  ).toHashSet
+  var found = initHashSet[int64]()
+  for (a, b) in nearCopies(st):
+    if a in state and b in state:
+      found.incl a
+      found.incl b
+  found.toSeq.sorted
+
+proc groupedByCopies*(
+    st: Session, ids: seq[int64]
+): seq[int64] {.raises: [StoreError].} =
+  ## The climbs `ids` with each group of near copies together (a climb that is a near copy of one of a group joins it):
+  ## the groups in the order of their first climb, each in the order of `ids`.
+  var group = initTable[int64, int64]() # a climb's group, named by one of its climbs
+  for id in ids:
+    group[id] = id
+  proc root(id: int64): int64 =
+    result = id
+    while group.getOrDefault(result, result) != result:
+      result = group.getOrDefault(result, result)
+
+  for (a, b) in nearCopies(st):
+    if a in group and b in group:
+      group[root(b)] = root(a)
+  var order: seq[int64] # the groups, in the order of their first climb
+  var members = initTable[int64, seq[int64]]()
+  for id in ids:
+    let r = root(id)
+    if r notin members:
+      order.add r
+    members.mgetOrPut(r, @[]).add id
+  for r in order:
+    result.add members.getOrDefault(r)
+
 proc foundClimbs*(
     st: Session,
     c: ClimbCriteria,
@@ -117,7 +159,8 @@ proc foundClimbs*(
     also = false,
     order: Sorting = defaultClimbOrder,
 ): Found {.raises: [StoreError].} =
-  ## The climbs (not retired) that the criteria find, in the order; with none given, every climb.  `among`: every
+  ## The climbs that the criteria find (not retired, or with `--retired` only those), in the order; with none given, every
+  ## climb not retired.  `among`: every
   ## climb, or only the climbs selection (`--within`; `--invert` then means those of the selection the others do not find).
   ## A place's name is the first of the places it may mean for which the other criteria find a climb (the usage's steps;
   ## names/places.nim): `--from` is chosen first, without `--near`, then `--near`.
@@ -136,9 +179,13 @@ proc foundClimbs*(
       )
     referred[rfPrevious] = some(chosen[0])
     result.notes.add "previous: " & names.getOrDefault(chosen[0], unnamed)
+  if c.duplicates:
+    conditions.add sqlOf("s.id in (select value from json_each(:duplicates))").with(
+      "duplicates", jsonList(duplicateClimbs(st, c.retired))
+    )
   if c.names.len > 0:
     conditions.add sqlOf("s.id in (select value from json_each(:named))").with(
-      "named", jsonList(namedClimbs(st, c.names))
+      "named", jsonList(namedClimbs(st, c.names, c.retired))
     )
   if c.ridden:
     conditions.add sqlOf(
@@ -169,7 +216,11 @@ proc foundClimbs*(
           int,
           sqlOf("select exists (") &
             searchOf(
-              st, before & @[placeCondition(passing, lat, lon, km)], among, false
+              st,
+              before & @[placeCondition(passing, lat, lon, km)],
+              among,
+              c.retired,
+              false,
             ) & ")",
         ) == 1
       let p = placeNamed(st, n.name, finds)
@@ -183,7 +234,7 @@ proc foundClimbs*(
       int64,
       sqlOf(
         "select s.id from segment s join climb c on c.segment_id = s.id where s.id in ("
-      ) & searchOf(st, conditions, among, false) &
+      ) & searchOf(st, conditions, among, c.retired, false) &
         ") order by (select max(a.start_epoch) from effort e join activity a on a.id = e.activity_id where e.segment_id = s.id) desc nulls last, s.id limit 1",
     )
     if latest.isNone:
@@ -193,12 +244,12 @@ proc foundClimbs*(
     referred[rfLatest] = latest
     result.notes.add "latest: " & names.getOrDefault(latest.get, unnamed)
     conditions.add rangesOf(st, c, rfLatest, referred)
-  var query = searchOf(st, conditions, among, c.invert)
+  var query = searchOf(st, conditions, among, c.retired, c.invert)
   if also:
     # (--also: the climbs selection is added, after the criteria)
     query =
       sqlOf(
-        "select s.id from segment s join climb c on c.segment_id = s.id where s.retired = 0 and (s.id in ("
+        "select s.id from segment s join climb c on c.segment_id = s.id where (s.id in ("
       ) & query &
       sqlOf(
         ") or s.id in (select segment_id from climb_selection where user_id = :alsoOwner))"
