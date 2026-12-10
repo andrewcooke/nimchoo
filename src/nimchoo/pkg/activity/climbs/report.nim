@@ -2,7 +2,7 @@
 ## them.  Distances are metres in the database and kilometres on the screen; a time is gate to
 ## gate, stops included.  The formatting is pure.
 
-import std/[options, sequtils, strformat, strutils, tables, unicode]
+import std/[options, sequtils, strformat, tables, unicode]
 import ../../../core/[errors, markup, ruled]
 import ../../library/fold/fold
 import ../../library/ui/[style, units]
