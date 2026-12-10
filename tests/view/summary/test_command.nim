@@ -17,7 +17,7 @@ proc addActivity(s: Session, name: string, startT: int, distance: float) =
     name = name,
   )
   s.db.execute(
-    """insert into activity(file_id, session, start_epoch, end_epoch, distance_m, name, riding_start_epoch,
+    """insert into activity_all(file_id, session, start_epoch, end_epoch, distance_m, name, riding_start_epoch,
         riding_end_epoch) select max(id), 0, :startT, :endT, :distance, :name, :startT, :endT from file""",
     startT = startT,
     endT = startT + 3600,

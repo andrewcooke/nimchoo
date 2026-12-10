@@ -46,7 +46,7 @@ proc addActivity(
   )
   let f = s.db.scalar(int64, "select max(id) from file")
   s.db.execute(
-    """insert into activity(file_id, session, start_epoch, end_epoch,
+    """insert into activity_all(file_id, session, start_epoch, end_epoch,
                                        distance_m, riding_start_epoch, riding_end_epoch)
                   values (:fileId, 0, :startT, :endT, 12345.0, :startT, :endT)""",
     fileId = f,
@@ -67,7 +67,7 @@ proc addActivity(
   if sportT.isSome:
     discard s.db.addTags(ActivityId(a), [sportT.get])
   s.db.execute(
-    "update activity set start_point = MakePoint(:lon, :lat, 4326) where id = :id",
+    "update activity_all set start_point = MakePoint(:lon, :lat, 4326) where id = :id",
     lon = lon,
     lat = lat,
     id = a,
@@ -320,7 +320,7 @@ suite "list: the command":
       st.close()
     st.db.execute(
       (
-        "update activity set distance_m = " & distanceM &
+        "update activity_all set distance_m = " & distanceM &
         ", riding_end_epoch = riding_start_epoch + " & activeS &
         " where file_id = (select id from file where name = '" & tag & "')"
       )
@@ -450,7 +450,7 @@ suite "list: the command":
     check chosen(db) == @["paris"]
     let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     st.db.execute(
-      "update activity set start_point = null where file_id = (select id from file where name = 'lisbon2')"
+      "update activity_all set start_point = null where file_id = (select id from file where name = 'lisbon2')"
     )
     st.close()
     discard save(db, "--tags", "sport:cycling") # lisbon2, which has no start
@@ -647,7 +647,7 @@ suite "list: the command":
     check chosen(db) == @["paris"] # (the latest is in Paris)
     let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     st.db.execute(
-      "update activity set start_point = null where file_id = (select id from file where name = 'lisbon2')"
+      "update activity_all set start_point = null where file_id = (select id from file where name = 'lisbon2')"
     )
     st.close()
     check save(db, "--tags", "sport:cycling", "--from", "latest") == exitFailure
@@ -695,7 +695,7 @@ suite "list: what is shown":
     let db = world("zones")
     let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     st.db.execute(
-      "update activity set file_offset_s = 3600 where file_id in (select id from file where name = 'lisbon1')"
+      "update activity_all set file_offset_s = 3600 where file_id in (select id from file where name = 'lisbon1')"
     )
     st.close()
     func warned(r: tuple[lines: seq[Line], saved: Option[int]]): seq[string] =
@@ -714,7 +714,7 @@ suite "list: what is shown":
     let again =
       openSession(db, allFragments, access = allAccess, extensions = extensions)
     again.db.execute(
-      "update activity set zone_offset_s = 0 where file_id in (select id from file where name = 'lisbon1')"
+      "update activity_all set zone_offset_s = 0 where file_id in (select id from file where name = 'lisbon1')"
     )
     again.close()
     check shown(db, "--starts", "12:00").warned.len == 0
@@ -824,7 +824,7 @@ suite "list: what is shown":
       let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
       defer:
         s.close()
-      s.db.execute("update activity set distance_m = 1000.0 * id")
+      s.db.execute("update activity_all set distance_m = 1000.0 * id")
         # lisbon1 1km (July), paris 2km (27 Aug), lisbon2 3km (15 Aug)
     tagged(db, "lisbon1", "bike:Zed")
     tagged(db, "lisbon2", "bike:alpha")
@@ -857,7 +857,7 @@ suite "list: what is shown":
       let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
       defer:
         s.close()
-      s.db.execute("update activity set distance_m = 1000.0 * id")
+      s.db.execute("update activity_all set distance_m = 1000.0 * id")
         # lisbon1 1km (July), paris 2km (27 Aug), lisbon2 3km (15 Aug)
     discard save(db, "--first", "1")
     check chosen(db) == @["paris"]
@@ -900,7 +900,7 @@ suite "list: what is shown":
     let db = world("verbose-place")
     let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     st.db.execute(
-      """update activity set start_place = 'Lisbon', name = 'Sintra and back'
+      """update activity_all set start_place = 'Lisbon', name = 'Sintra and back'
       where file_id in (select id from file where name = 'lisbon1')"""
     )
     st.close()
@@ -918,7 +918,7 @@ suite "list: what is shown":
     let db = world("verbose-noplace")
     let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     st.db.execute(
-      "update activity set start_point = null where file_id in (select id from file where name = 'paris')"
+      "update activity_all set start_point = null where file_id in (select id from file where name = 'paris')"
     )
     st.close()
     let rows = shown(db, "-v", "--all").lines.texts
@@ -948,11 +948,11 @@ proc named(db: string) =
   defer:
     s.close()
   s.db.execute(
-    """update activity set name = 'São Pedro and back', start_place = 'Lisboa'
+    """update activity_all set name = 'São Pedro and back', start_place = 'Lisboa'
     where file_id in (select id from file where name = 'lisbon1')"""
   )
   s.db.execute(
-    """update activity set name = 'São Pedro and back', start_place = 'Almada'
+    """update activity_all set name = 'São Pedro and back', start_place = 'Almada'
     where file_id in (select id from file where name = 'lisbon2')"""
   )
 
@@ -1000,9 +1000,9 @@ suite "list: --names":
     discard save(db, "--names", "none")
     check chosen(db) == @["paris"]
     let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
-    s.db.execute("update activity set name = '' where name is null")
+    s.db.execute("update activity_all set name = '' where name is null")
     s.db.execute(
-      "update activity set start_place = 'Paris' where file_id in (select id from file where name = 'paris')"
+      "update activity_all set start_place = 'Paris' where file_id in (select id from file where name = 'paris')"
     )
     s.close()
     discard save(db, "--names", "none")
@@ -1025,7 +1025,7 @@ suite "list: --names":
     named(db)
     let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute(
-      """update activity set name = 'O''Higgins Park', start_place = 'Providencia'
+      """update activity_all set name = 'O''Higgins Park', start_place = 'Providencia'
       where file_id in (select id from file where name = 'lisbon1')"""
     )
     s.close()

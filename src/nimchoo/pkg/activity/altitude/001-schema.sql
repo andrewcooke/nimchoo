@@ -4,7 +4,7 @@
 -- device's and these blended, is worked out when it is read (altitude/blend.nim).  A row for each activity with a track
 -- whose heights have been looked up (none yet: no row; a failure is never stored), written once and never changed.
 create table terrain (
-  activity_id integer primary key references activity(id) on delete cascade,
+  activity_id integer primary key references activity_all(id) on delete cascade,
   start_epoch integer not null,   -- the time of the first height (of the first position, if none has one)
   n_heights integer not null,
   gaps_s blob not null,

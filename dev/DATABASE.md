@@ -65,7 +65,7 @@ has a database, never squash again.
 
 * The registry scans the fragments when the program is compiled (`core/ownership.nim`).  A test applies the fragments
   package by package, in dependency order, and compares `sqlite_master` after each with what the scan says, so what a
-  scan cannot see (SpatiaLite making `idx_activity_start` when a function is called) fails it
+  scan cannot see (SpatiaLite making `idx_activity_all_start_point` when a function is called) fails it
   (`tests/core/test_ownership.nim`).
 * An index belongs to the owner of its table; a SpatiaLite spatial index (`idx_<table>_<column>` and its parts) to the
   owner of `<table>`.  A table that no fragment makes (`fragment`, which `db` makes before any fragment runs, and

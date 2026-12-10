@@ -25,7 +25,7 @@ proc addActivity(
   )
   let f = s.db.scalar(int64, "select max(id) from file")
   s.db.execute(
-    "insert into activity(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch) values (:fileId, 0, :startT, :endT, :startT, :endT)",
+    "insert into activity_all(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch) values (:fileId, 0, :startT, :endT, :startT, :endT)",
     fileId = f,
     startT = startT,
     endT = startT + 10000,
@@ -136,7 +136,7 @@ suite "names: naming the activities":
       userId = u,
     )
     w.st.db.execute(
-      "insert into activity(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch) values (1, 0, 1, 2, 1, 2)"
+      "insert into activity_all(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch) values (1, 0, 1, 2, 1, 2)"
     )
     check nameAll(w.st, w.names).nothing == 1
     check w.st.db.scalar(string, "select coalesce(name, '-') from activity") == ""
@@ -208,7 +208,7 @@ suite "names: the time zone of an activity, from the places near its start":
       w.st.close()
     w.st.addActivity("winter", 1_587_375_279, [home, barnechea]) # 2020-04-20, UTC-4
     w.st.addActivity("summer", 1_796_000_000, [home, barnechea]) # 2026-12, UTC-3
-    w.st.db.execute("update activity set file_offset_s = -14430 where id = 1")
+    w.st.db.execute("update activity_all set file_offset_s = -14430 where id = 1")
       # (the device's clock 30 s out)
     let r = nameAll(w.st, w.names)
     check r.zones == Zoned()
@@ -219,7 +219,7 @@ suite "names: the time zone of an activity, from the places near its start":
     defer:
       w.st.close()
     w.st.addActivity("may", 1_589_190_356, [home, barnechea]) # 2020-05-11
-    w.st.db.execute("update activity set file_offset_s = -18030 where id = 1")
+    w.st.db.execute("update activity_all set file_offset_s = -18030 where id = 1")
     let r = nameAll(w.st, w.names)
     check r.zones.clashes.len == 1
     let c = r.zones.clashes[0]

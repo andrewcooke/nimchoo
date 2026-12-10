@@ -10,6 +10,7 @@ import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/views
 import nimchoo/pkg/view/calendar/frames
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
+import ../../support/declared
 
 let dir = getTempDir() / "nch-test-activities-calendar"
 
@@ -27,7 +28,7 @@ proc world(name: string): string =
       name = tag,
     )
     s.db.execute(
-      "insert into activity(file_id, session, start_epoch, end_epoch, distance_m, riding_start_epoch, riding_end_epoch) select max(id), 0, :t, :t + 100, 1000.0, :t, :t + 100 from file",
+      "insert into activity_all(file_id, session, start_epoch, end_epoch, distance_m, riding_start_epoch, riding_end_epoch) select max(id), 0, :t, :t + 100, 1000.0, :t, :t + 100 from file",
       t = t,
     )
   s.db.execute(
@@ -65,8 +66,7 @@ suite "activities frame on a calendar":
     discard frame().make(s)
     let read = stopRecording()
     check read.len > 0
-    for t in read:
-      check t in frame().tables
+    check undeclared(read, frame().tables).len == 0
 
 suite "activities: the days under every calendar":
   proc background(): CalendarDays =
@@ -95,5 +95,4 @@ suite "activities: the days under every calendar":
     discard background().make(s)
     let read = stopRecording()
     check read.len > 0
-    for t in read:
-      check t in background().tables
+    check undeclared(read, background().tables).len == 0

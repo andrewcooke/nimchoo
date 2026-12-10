@@ -12,7 +12,7 @@ import nimchoo/pkg/activity/activities/activityframes
 import nimchoo/pkg/view/plot/[frames, params]
 import nimchoo/pkg/view/plot/command as plotCommand
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
-import ../../support/[env, rideworld, testglobals]
+import ../../support/[declared, env, rideworld, testglobals]
 
 proc run(db: string, args: varargs[string]): int =
   plotCommand.run(testGlobals(db), @args)
@@ -91,10 +91,8 @@ suite "nch plot":
           discard f.makeActivity(s, activity)
       let read = stopRecording()
       check read.len > 0
-      for t in read:
-        if t notin f.tables:
-          checkpoint f.name & " reads " & t
-        check t in f.tables
+      checkpoint f.name & " reads " & $undeclared(read, f.tables)
+      check undeclared(read, f.tables).len == 0
 
   test "the inside of an activity: the page lists the selected ones; the worker makes a frame for one; --file one each":
     let w = world("plot-activity")

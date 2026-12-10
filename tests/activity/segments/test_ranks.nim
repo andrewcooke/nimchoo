@@ -50,7 +50,7 @@ suite "segments: the places of an effort by period":
       "insert into file(user_id, name, sha256, imported_epoch) values (2, 'o', 'o', 0)"
     )
     s.db.execute(
-      """insert into activity(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch)
+      """insert into activity_all(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch)
          values (last_insert_rowid(), 0, 0, 10, 0, 10)"""
     )
     s.effort(

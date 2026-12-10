@@ -4,7 +4,7 @@
 -- little-endian float64s in the reading's unit, one a time (two for a position: latitude then longitude, in degrees).
 -- The positions are those left by the cleaning (importer/clean.nim).  Written once at import, and never changed.
 create table series (
-  activity_id integer not null references activity(id) on delete cascade,
+  activity_id integer not null references activity_all(id) on delete cascade,
   reading text not null,          -- its name: 'heart_rate', 'altitude', 'position' ...
   start_epoch integer not null,   -- the time of the first reading
   n_readings integer not null,

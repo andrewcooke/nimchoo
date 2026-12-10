@@ -222,7 +222,7 @@ suite "model: impulses, worked out when wanted":
     check s.q("select count(*) from impulse", int) == 2
     deleteModels(s.db, @[other])
     check s.q("select count(*) from impulse", int) == 1
-    s.db.execute("delete from activity")
+    s.db.execute("delete from activity_all")
     check s.q("select count(*) from impulse", int) == 0
   test "the faults of the sensor in the heart rate are said once an activity, whatever the models":
     let s = open(fresh("faults"))

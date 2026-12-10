@@ -21,7 +21,7 @@ proc writeName*(
   ## The activity's start place, name and time zone ('' for none found), and the offset of the zone's clock when it
   ## started (none: not known).
   st.db.execute(
-    "update activity set start_place = :startPlace, name = :name, zone = :zone, zone_offset_s = :offset where id = :id",
+    "update activity_all set start_place = :startPlace, name = :name, zone = :zone, zone_offset_s = :offset where id = :id",
     startPlace = startPlace,
     name = name,
     zone = zone,
@@ -44,6 +44,6 @@ proc forgetNames*(st: Store, ids: seq[ActivityId]) {.raises: [StoreError].} =
   ## Forget the start place and the name of these activities (null), so that they are named again: after a landmark is
   ## made or deleted.
   st.db.execute(
-    "update activity set start_place = null, name = null where id in (select value from json_each(:ids))",
+    "update activity_all set start_place = null, name = null where id in (select value from json_each(:ids))",
     ids = jsonList(ids),
   )

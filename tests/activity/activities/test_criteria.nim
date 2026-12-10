@@ -347,7 +347,7 @@ suite "list: the box and the sql":
     let q =
       matchSql(UserId(1), @[Resolved(kind: rtFrom, lat: 38.7, lon: -9.1, km: 5.0)])
     let m = q.text
-    check m.contains("f_table_name = 'activity'") and
+    check m.contains("f_table_name = 'activity_all'") and
       m.contains("f_geometry_column = 'start_point'")
     check m.contains(
       "ST_Distance(a.start_point, MakePoint(:startLon, :startLat, 4326), 1) <= :startM"

@@ -4,7 +4,7 @@
 ## columns by the view's name (what is read through it is not checked again), but a `count(*)` through it as a read of
 ## the table under it, so the two must have one owner for the answer to be the same.  A scan of the text is enough for `create table`, `create view`
 ## and `alter table ... rename to`; what it cannot
-## see (SpatiaLite makes `idx_activity_start_point` when a function is called) is found by a test that applies the
+## see (SpatiaLite makes `idx_activity_all_start_point` when a function is called) is found by a test that applies the
 ## fragments to SQLite and compares (tests/core/test_ownership.nim).  Pure, so it can run at compile time.
 
 import std/[options, strutils, tables]

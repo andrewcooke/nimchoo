@@ -4,7 +4,7 @@
 -- activities of other users.  Replaced as a whole, by `nch activities --select` and by an import.
 create table activity_selection (
   user_id integer not null references user(id) on delete cascade,
-  activity_id integer not null references activity(id) on delete cascade,
+  activity_id integer not null references activity_all(id) on delete cascade,
   n integer not null,
   primary key (user_id, activity_id),
   unique (user_id, n)) strict, without rowid;

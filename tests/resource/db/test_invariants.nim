@@ -24,7 +24,7 @@ proc fresh(name: string): Session =
     userId = int64(result.userId),
   )
   db.execute(
-    "insert into activity(id, file_id, session, start_epoch, end_epoch, start_place, riding_start_epoch, riding_end_epoch) values (1, 1, 0, 1000, 2000, '', 1000, 2000)"
+    "insert into activity_all(id, file_id, session, start_epoch, end_epoch, start_place, riding_start_epoch, riding_end_epoch) values (1, 1, 0, 1000, 2000, '', 1000, 2000)"
   )
   db.execute(
     "insert into ride_break values (1, 1500, 1600, 'manual'), (1, 1700, 1750, 'pause')"
@@ -80,7 +80,7 @@ suite "invariants":
     let c = int64(cell(111974, 57907))
     s.db.putTrack(1, @[Coord(t: UnixTime(1000), lon: -70.65, lat: -33.45)])
     s.db.execute(
-      "update activity set start_point = MakePoint(-70.65, -33.45, 4326) where id = 1"
+      "update activity_all set start_point = MakePoint(-70.65, -33.45, 4326) where id = 1"
     )
     check violations(s.db).join("\n").contains("exactly when it has positions")
     s.db.execute("insert into route_cell values (1, :c, 1000, 1000)", c = c)

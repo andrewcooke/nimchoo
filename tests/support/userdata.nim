@@ -28,7 +28,7 @@ proc fill*(s: Session, tag: string) =
     sha256 = tag,
   )
   s.db.execute(
-    """insert into activity(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch)
+    """insert into activity_all(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch)
                   values (:fileId, 0, 0, 10, 0, 10)""",
     fileId = f,
   )

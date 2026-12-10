@@ -603,7 +603,7 @@ func matchSql*(
       filt =
         filt & " and " &
         boxMeetsSql(
-          "a.id", "activity", "start_point", "start", f.lat, f.lon, f.km * 1000
+          "a.id", "activity_all", "start_point", "start", f.lat, f.lon, f.km * 1000
         ) &
         " and ST_Distance(a.start_point, MakePoint(:startLon, :startLat, 4326), 1) <= :startM"
     of rtNear:

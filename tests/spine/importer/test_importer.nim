@@ -256,7 +256,7 @@ suite "import: files that cannot be imported":
     check s.db.scalar(
       string, "select ST_Y(start_point) || ' ' || ST_X(start_point) from activity"
     ) == "45.0 -90.0"
-    check s.db.scalar(int, "select count(*) from idx_activity_start_point") == 1
+    check s.db.scalar(int, "select count(*) from idx_activity_all_start_point") == 1
       # (and it is indexed)
     # a real ride: the same as the first row of its coordinates
     discard s.importPath(ride)
@@ -293,7 +293,7 @@ suite "import: files that cannot be imported":
     check r.activities == 1 and r.coords == 0
     check s.db.scalar(int, "select count(*) from activity where start_point is null") ==
       1
-    check s.db.scalar(int, "select count(*) from idx_activity_start_point") == 0
+    check s.db.scalar(int, "select count(*) from idx_activity_all_start_point") == 0
 
   test "a file with no activity writes nothing":
     let s = openAll(tempDb("noact"))

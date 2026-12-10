@@ -25,7 +25,7 @@ proc addActivity(s: Session, tag: string, startT: int) =
     sha256 = tag,
   )
   s.db.execute(
-    "insert into activity(file_id, session, start_epoch, end_epoch, distance_m, riding_start_epoch, riding_end_epoch) select max(id), 0, :startT, :endT, 1000.0, :startT, :endT from file",
+    "insert into activity_all(file_id, session, start_epoch, end_epoch, distance_m, riding_start_epoch, riding_end_epoch) select max(id), 0, :startT, :endT, 1000.0, :startT, :endT from file",
     startT = startT,
     endT = startT + 100,
   )
@@ -122,7 +122,7 @@ suite "nch calendar: what it shows":
     defer:
       s.close()
     s.db.execute(
-      "update activity set start_epoch = 1520640000 where id = (select min(id) from activity)"
+      "update activity_all set start_epoch = 1520640000 where id = (select min(id) from activity)"
     ) # 2018-03-10
     s.db.execute(
       "insert or ignore into activity_selection(user_id, activity_id, n) select :userId, id, (select count(*) from activity_selection where user_id = :userId) + row_number() over (order by start_epoch desc, id desc) - 1 from activity",

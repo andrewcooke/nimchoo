@@ -1,4 +1,4 @@
-import std/[options, sequtils, strutils, unittest]
+import std/[nre, options, sequtils, strutils, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[statement, store]
@@ -11,6 +11,7 @@ import nimchoo/pkg/activity/climbs/work
 import nimchoo/pkg/activity/climbs/criterion as climbsCriterion
 import nimchoo/pkg/activity/tags/tag
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
+import ../../support/sources
 
 ## The queries that run for every file, every ride or every cell must find their rows through an index (a primary key,
 ## a unique key, or the spatial index), never by reading a whole table: one that does is correct on a test database and
@@ -46,6 +47,22 @@ let st =
 suite "query plans: no query reads a whole table":
   test "the check can fail: a column with no index is a scan":
     check scans(plan(st.db, "select id from activity where distance_m = 1")).len == 1
+  test "every table and column a spatial query names has a spatial index (a view's name finds nothing, silently)":
+    let indexed = st.db.query(
+      string,
+      "select lower(f_table_name) || '.' || lower(f_geometry_column) from geometry_columns where spatial_index_enabled = 1",
+    )
+    var named: seq[string]
+    for src in sources("src"):
+      for m in src.text.findIter(
+        re"""(?:inBox|boxMeetsSql)\(\s*[^,]+,\s*"(\w+)",\s*"(\w+)""""
+      ):
+        named.add m.captures[0] & "." & m.captures[1]
+    check named.len >= 6
+      # (every call names them as literals: one that does not is missed)
+    for n in named:
+      checkpoint n
+      check n in indexed
   test "a spatial query asks the spatial index, and reads no table through":
     for (what, text) in [
       ("features in a box", featuresInBoxSql),

@@ -19,7 +19,7 @@ suite "active time: the riding less the breaks in which nothing was recorded":
     fill(s, "a")
     let a = s.db.scalar(int64, "select max(id) from activity")
     s.db.execute(
-      "update activity set riding_start_epoch = 1000, riding_end_epoch = 2000 where id = :id",
+      "update activity_all set riding_start_epoch = 1000, riding_end_epoch = 2000 where id = :id",
       id = a,
     )
     check s.db.scalar(

@@ -52,7 +52,8 @@ suite "the schema, whatever the order":
   let baseline = schemaOf(collectFragments(packages), "baseline")
 
   test "the schema has the tables of the packages":
-    check baseline.anyIt(it.startsWith("table|activity|"))
+    check baseline.anyIt(it.startsWith("table|activity_all|"))
+    check baseline.anyIt(it.startsWith("view|activity|"))
     check baseline.anyIt(it.startsWith("table|effort|"))
     check baseline.anyIt(it.startsWith("table|impulse|"))
 

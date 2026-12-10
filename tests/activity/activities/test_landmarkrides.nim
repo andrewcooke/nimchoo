@@ -25,7 +25,7 @@ suite "landmarks and the rides: return, and the names a landmark changes":
     block:
       let s =
         openSession(w.db, allFragments, access = allAccess, extensions = extensions)
-      s.db.execute("update activity set name = 'Old name'")
+      s.db.execute("update activity_all set name = 'Old name'")
       s.close()
     check landmarksCommand.run(g, @["--add", "Curva 14", "--at", "return"]) == exitOk
     block:
@@ -49,7 +49,7 @@ suite "landmarks and the rides: return, and the names a landmark changes":
     block:
       let s =
         openSession(w.db, allFragments, access = allAccess, extensions = extensions)
-      s.db.execute("update activity set name = 'Old name'")
+      s.db.execute("update activity_all set name = 'Old name'")
       s.close()
     check landmarksCommand.run(g, @["--add", "Far", "--at", "10,10"]) == exitOk
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
@@ -64,7 +64,7 @@ suite "landmarks and the rides: return, and the names a landmark changes":
     block:
       let s =
         openSession(w.db, allFragments, access = allAccess, extensions = extensions)
-      s.db.execute("update activity set name = 'Curva 14 and back'")
+      s.db.execute("update activity_all set name = 'Curva 14 and back'")
       s.close()
     check landmarksCommand.run(g, @["--names", "Curva 14", "--delete", "-y"]) == exitOk
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
@@ -82,7 +82,7 @@ suite "landmarks and the rides: return, and the names a landmark changes":
       block:
         let s =
           openSession(w.db, allFragments, access = allAccess, extensions = extensions)
-        s.db.execute("update activity set name = 'Curva 14 and back'")
+        s.db.execute("update activity_all set name = 'Curva 14 and back'")
         s.close()
       let name = (if change[0] == "--at": "Curva Catorce" else: "Curva 14")
       check landmarksCommand.run(g, @["--edit", name] & change) == exitOk

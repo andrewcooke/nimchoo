@@ -927,7 +927,9 @@ and `plot` contribute (the views share what they do with the web options: `view.
       doc:
         """Putting the activities of files (FIT) into the database, and describing them.
 
-This package owns the tables `file`, `activity`, `ride_break`, `route`, `route_cell` and `seen_file`.  An
+This package owns the tables `file`, `activity_all`, `ride_break`, `route`, `route_cell` and `seen_file`, and the view
+`activity`: the activities that are not retired, which is what every other package reads (and the only place a
+retired activity needs thinking of is what must see it: the importer's own work, and `nch activities --retired`).  An
 activity's riding is cut by its breaks, each of a kind (`ride/stretch.nim`: manual, carried, pause, error), and each user takes
 the kinds it needs: the stretches of riding (`riding.readStretches`, for the climbs and the impulses) end at manual,
 carried and error.  What a device measured each second (the positions after the cleaning of `ride/clean.nim`, the heart

@@ -10,7 +10,7 @@ create table climb (
 
 -- The activities looked at for climbs (one with no positions too), so that each is looked at once.
 create table climbs_done (
-  activity_id integer primary key references activity(id) on delete cascade) strict, without rowid;
+  activity_id integer primary key references activity_all(id) on delete cascade) strict, without rowid;
 
 -- The climbs a user has chosen: the climbs subject (`nch climbs CRITERIA --select`, and an import, which chooses the climbs of
 -- the activities it imported), as `activity_selection` is the activities', each with its place in the selection's

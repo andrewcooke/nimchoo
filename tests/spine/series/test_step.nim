@@ -168,5 +168,5 @@ suite "series: import":
       s.close()
     var ws: seq[Warning]
     discard s.imp(hand, ws)
-    s.db.execute("delete from activity")
+    s.db.execute("delete from activity_all")
     check s.db.scalar(int, "select count(*) from series") == 0

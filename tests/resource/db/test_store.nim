@@ -47,7 +47,7 @@ suite "database: opening and bringing the schema up to date":
     defer:
       s.close()
     for t in [
-      "user", "file", "activity", "series", "ride_break", "route", "seen_file",
+      "user", "file", "activity_all", "series", "ride_break", "route", "seen_file",
       "segment", "effort", "climbs_done", "landmark", "ff_model", "impulse", "country",
       "coverage", "feature", "activity_selection", "user_profile", "fragment",
     ]:
@@ -435,7 +435,7 @@ suite "database: cascades":
                     values (1, 'f', 'x', 0)"""
     )
     s.db.execute(
-      """insert into activity(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch)
+      """insert into activity_all(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch)
                     values (1, 0, 0, 10, 0, 10)"""
     )
     s.db.putTrack(1, @[Coord(t: UnixTime(5), lon: 1.0, lat: 2.0)])
@@ -474,7 +474,7 @@ suite "database: the schema":
       userId = s.userId,
     )
     s.db.execute(
-      """insert into activity(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch)
+      """insert into activity_all(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch)
                     values (1, 0, 0, 0, 0, 0)"""
     )
     let ins = prepareStmt(

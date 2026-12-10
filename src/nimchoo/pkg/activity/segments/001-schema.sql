@@ -27,7 +27,7 @@ select CreateSpatialIndex('segment', 'route');
 -- goes with the ride or with the segment.  The time is from gate to gate, stops included.
 create table effort (
   segment_id integer not null references segment(id) on delete cascade,
-  activity_id integer not null references activity(id) on delete cascade,
+  activity_id integer not null references activity_all(id) on delete cascade,
   start_epoch real not null,          -- Unix seconds, UTC, interpolated at the start gate
   finish_epoch real not null,
   elapsed_s real not null,            -- finish_epoch - start_epoch

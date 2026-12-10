@@ -58,7 +58,7 @@ proc addRide*(
   )
   let f = s.db.scalar(int64, "select max(id) from file")
   s.db.execute(
-    "insert into activity(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch) values (:fileId, 0, :startT, :endT, :startT, :endT)",
+    "insert into activity_all(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch) values (:fileId, 0, :startT, :endT, :startT, :endT)",
     fileId = f,
     startT = startT,
     endT = startT + 10000,
@@ -98,7 +98,7 @@ proc addRide*(
     )
   # the riding, and a break (by hand: the stretches are apart) between each stretch and the next
   s.db.execute(
-    "update activity set riding_start_epoch = :s, riding_end_epoch = :e where id = :a",
+    "update activity_all set riding_start_epoch = :s, riding_end_epoch = :e where id = :a",
     s = stretches[0][0],
     e = stretches[^1][1],
     a = a,

@@ -62,7 +62,7 @@ suite "series: the positions of an import":
     let s = importedRide("track-delete")
     defer:
       s.close()
-    s.db.execute("delete from activity")
+    s.db.execute("delete from activity_all")
     check s.db.scalar(int, "select count(*) from series") == 0
 
 suite "route_cell: written with the samples":
@@ -87,5 +87,5 @@ suite "route_cell: written with the samples":
     defer:
       s.close()
     check rows(s).len > 0
-    s.db.execute("delete from activity")
+    s.db.execute("delete from activity_all")
     check rows(s).len == 0

@@ -51,7 +51,7 @@ proc extra(s: Session, tag: string, session, startT: int, sport = "") =
   ## A second activity (another session) in the file `tag`.
   let f = s.db.scalar(int64, "select id from file where name = :name", name = tag)
   s.db.execute(
-    "insert into activity(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch) values (:fileId, :session, :startT, :endT, :startT, :endT)",
+    "insert into activity_all(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch) values (:fileId, :session, :startT, :endT, :startT, :endT)",
     fileId = f,
     session = session,
     startT = startT,
@@ -80,10 +80,10 @@ suite "delete: the plan":
     fill(s, "a")
     fill(s, "b")
     s.db.execute(
-      "update activity set start_epoch = 1535371200 where file_id = (select id from file where name = 'a')"
+      "update activity_all set start_epoch = 1535371200 where file_id = (select id from file where name = 'a')"
     )
     s.db.execute(
-      "update activity set start_epoch = 1535500000 where file_id = (select id from file where name = 'b')"
+      "update activity_all set start_epoch = 1535500000 where file_id = (select id from file where name = 'b')"
     )
     s.sportOfFile("a", "cycling")
     s.sportOfFile("b", "running")
@@ -135,7 +135,7 @@ suite "delete: the plan":
     defer:
       s.close()
     fill(s, "a")
-    s.db.execute("update activity set start_epoch = 1535371200")
+    s.db.execute("update activity_all set start_epoch = 1535371200")
     let p = planDelete(s, s.selected)
     check question(p, sportsOf(s, p.ids), utc()) == "1 activity (- 1) on 2018-08-27"
 

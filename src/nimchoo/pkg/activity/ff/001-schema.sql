@@ -53,7 +53,7 @@ end;
 -- row says it was worked out; one without heart rate, or of a user with no threshold heart rate,
 -- has none.
 create table impulse (
-  activity_id integer not null references activity(id) on delete cascade,
+  activity_id integer not null references activity_all(id) on delete cascade,
   model_id integer not null references ff_model(id) on delete cascade,
   n integer not null,
   centre_epoch integer not null,

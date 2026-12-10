@@ -9,7 +9,7 @@ import nimchoo/pkg/activity/activities/mapframes
 import nimchoo/pkg/view/map/frames
 import nimchoo/pkg/view/map/command as mapCommand
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
-import ../../support/[mapworld, testglobals]
+import ../../support/[declared, mapworld, testglobals]
 
 let dir = getTempDir() / "nch-test-activities-frames"
 
@@ -65,7 +65,7 @@ suite "activities frames: the routes":
       userId = bob,
     )
     s.db.execute(
-      "insert into activity(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch) select max(id), 0, 5000, 5010, 5000, 5010 from file"
+      "insert into activity_all(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch) select max(id), 0, 5000, 5010, 5000, 5010 from file"
     )
     s.db.execute(
       "insert into route(activity_id, geom) select max(id), GeomFromText('MULTILINESTRING((0 0, 1 1))', 4326) from activity"
@@ -182,5 +182,4 @@ suite "activities frames: each declares the tables it reads":
       discard f.make(s)
       let read = stopRecording()
       check read.len > 0
-      for t in read:
-        check t in f.tables
+      check undeclared(read, f.tables).len == 0

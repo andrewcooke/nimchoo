@@ -23,7 +23,7 @@ proc activity(s: Session, name: string): ActivityId =
     name = name,
   )
   s.db.execute(
-    "insert into activity(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch) select id, 0, 0, 10, 0, 10 from file where sha256 = :name",
+    "insert into activity_all(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch) select id, 0, 0, 10, 0, 10 from file where sha256 = :name",
     name = name,
   )
   ActivityId(s.db.scalar(int64, "select max(id) from activity"))
@@ -73,7 +73,7 @@ suite "tags: kept and matched":
     discard s.db.addTags(a, [tag("bike:Cotic"), tag("bike:cotic"), tag("Arrayán")])
     check s.tagsOf(a).mapIt($it) ==
       @["Arrayán", "bike:Cotic"] # (the first of two that fold the same)
-    s.db.execute("delete from activity where id = :id", id = a)
+    s.db.execute("delete from activity_all where id = :id", id = a)
     check s.db.scalar(int, "select count(*) from activity_tag") == 0
 
   test "a pattern matches whatever the case or accents; '*' is anything; several are \"and\"":

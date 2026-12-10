@@ -7,7 +7,7 @@ import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/upkeep/upkeep
 import nimchoo/pkg/view/calendar/frames
 from nimchoo/registry import allFragments, extensions, newAllAccess
-import ../../support/[env, rideworld, testglobals]
+import ../../support/[declared, env, rideworld, testglobals]
 
 proc prepared(sh: CalendarShade, s: Session): seq[Line] =
   ## What the calendar does first: the tasks the shade needs.
@@ -34,8 +34,7 @@ suite "calendar shades":
       let got = sh.make(s, ivs)
       let read = stopRecording()
       check got.values.len == 2 and got.label.len > 0
-      for t in read:
-        check t in sh.tables
+      check undeclared(read, sh.tables).len == 0
       if sh.name in ["fitness", "fatigue", "impulse"]:
         check got.values[0] == 0 and got.values[1] > 0
 

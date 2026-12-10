@@ -34,9 +34,9 @@ suite "access: statements":
 
   test "a package may not write the table of another, and the message says who, what and where":
     let s = open("write")
-    let why = s.refusal("climbs", "delete from activity")
-    check "'climbs'" in why and "'activity'" in why and "'importer'" in why
-    check "delete from activity" in why
+    let why = s.refusal("climbs", "delete from activity_all")
+    check "'climbs'" in why and "'activity_all'" in why and "'importer'" in why
+    check "delete from activity_all" in why
     check s.refusal(
       "climbs",
       "insert into activity_selection(user_id, activity_id, n) values (1, 1, (select count(*) from activity_selection where user_id = 1))",
@@ -48,11 +48,13 @@ suite "access: statements":
     check s.refusal("series", "select count(*) from effort") != ""
     check s.refusal("series", "select count(*) from user") != ""
     check s.refusal("series", "select count(*) from fragment") == ""
+    check s.refusal("user", "select id from activity") != ""
+      # (the activities are a view of importer's: a package that does not depend on it may not read it)
     s.close()
 
   test "code outside the packages is not checked":
     let s = open("outside")
-    check s.refusal("", "delete from activity") == ""
+    check s.refusal("", "delete from activity_all") == ""
     s.close()
 
   test "the package of a source file is the nearest directory above it with a package.nim":
@@ -117,7 +119,7 @@ suite "access: the foreign keys that carry a cascade":
 
   test "deleting an activity as the importer is allowed, though it cascades into the tables of other packages":
     let s = open("cascade")
-    check s.refusal("importer", "delete from activity") == ""
+    check s.refusal("importer", "delete from activity_all") == ""
     check s.refusal("importer", "delete from user") != ""
     s.close()
 
@@ -126,10 +128,10 @@ suite "access: fragments":
     let s = open("define")
     var why = ""
     try:
-      execScriptAs(s.db, "alter table activity add column zz text", "climbs")
+      execScriptAs(s.db, "alter table activity_all add column zz text", "climbs")
     except StoreError as e:
       why = e.msg
-    check "'climbs'" in why and "'activity'" in why
+    check "'climbs'" in why and "'activity_all'" in why
     execScriptAs(s.db, "alter table effort add column zz text", "segments")
     s.close()
 

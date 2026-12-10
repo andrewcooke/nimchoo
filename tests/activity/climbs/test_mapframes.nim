@@ -7,7 +7,7 @@ import nimchoo/pkg/resource/db/[access, statement]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/view/map/frames
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
-import ../../support/mapworld
+import ../../support/[declared, mapworld]
 
 let dir = getTempDir() / "nch-test-climbs-frames"
 
@@ -97,8 +97,7 @@ suite "climbs frames: each declares the tables it reads":
       discard f.make(s)
       let read = stopRecording()
       check read.len > 0
-      for t in read:
-        check t in f.tables
+      check undeclared(read, f.tables).len == 0
 
 suite "climbs frames: the climbs subject":
   proc chooseClimb(db: string) =
@@ -145,8 +144,7 @@ suite "climbs frames: the climbs subject":
       discard f.make(s)
       let read = stopRecording()
       check read.len > 0
-      for t in read:
-        check t in f.tables
+      check undeclared(read, f.tables).len == 0
     check n >= 3
 
   test "the climbs subject's frames do not read the activities' selection":

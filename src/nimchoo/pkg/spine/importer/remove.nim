@@ -68,7 +68,7 @@ proc deleteActivities*(
     while at < p.ids.len:
       let stop = min(at + chunk, p.ids.len)
       st.db.execute(
-        "delete from activity where id in (select value from json_each(:ids))",
+        "delete from activity_all where id in (select value from json_each(:ids))",
         ids = jsonList(p.ids[at ..< stop]),
       )
       # the files of these activities that have none left (one that still has an activity in a later chunk is met again then)

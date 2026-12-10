@@ -11,7 +11,7 @@ import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/segments/[kinds, mapframes]
 import nimchoo/pkg/view/map/frames
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
-import ../../support/mapworld
+import ../../support/[declared, mapworld]
 
 let dir = getTempDir() / "nch-test-segments-frames"
 
@@ -110,8 +110,7 @@ suite "segments frames: they only read, and declare it":
       discard f.make(s)
       let read = stopRecording()
       check read.len > 0
-      for t in read:
-        check t in f.tables or t in kindTables
+      check undeclared(read, f.tables & kindTables).len == 0
   test "activities with no climbs worked out: no note (the climbs frame says it), and nothing is worked out":
     let w = world(dir, "unworked")
     let s = openSession(

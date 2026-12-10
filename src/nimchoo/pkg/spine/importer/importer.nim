@@ -123,7 +123,7 @@ proc writeDecoded*(
     result.fileId = fileId
     let actStmt = prepareStmt(
       s.db,
-      "insert into activity(file_id, session, part, " &
+      "insert into activity_all(file_id, session, part, " &
         "start_epoch, end_epoch, distance_m, riding_start_epoch, riding_end_epoch, file_offset_s) " &
         "values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
@@ -135,7 +135,7 @@ proc writeDecoded*(
       s.db, "insert into route(activity_id, geom) values (?, GeomFromWKB(?, 4326))"
     )
     let startStmt = prepareStmt(
-      s.db, "update activity set start_point = MakePoint(?, ?, 4326) where id = ?"
+      s.db, "update activity_all set start_point = MakePoint(?, ?, 4326) where id = ?"
     )
     result.outcome = ioImported
     for step in steps:
