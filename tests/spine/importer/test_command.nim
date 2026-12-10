@@ -1,6 +1,6 @@
 import std/[algorithm, options, os, sequtils, strutils, unittest]
 import zippy
-import nimchoo/core/globals
+import nimchoo/core/[globals, line]
 import nimchoo/pkg/resource/cache/cache
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/resource/download/[fetch, sources]
@@ -161,6 +161,13 @@ suite "nch import: a mixed run":
     check r.stderr[0].contains("and 1 more like it")
 
 suite "nch import: the command":
+  test "new activities that overlap others in time are warned of, saying how to list them":
+    check overlapText(1).plainText ==
+      "1 new activity overlaps another of yours in time (the same ride twice?): `nch activities --duplicates` lists them"
+    check overlapText(1_200).plainText.startsWith(
+      "1,200 new activities overlap others of yours"
+    )
+
   test "exit codes":
     let d = fresh("run")
     bytesToFile(d / "a.fit", tiny(base + 1))

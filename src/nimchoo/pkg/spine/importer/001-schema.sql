@@ -54,6 +54,9 @@ select CreateSpatialIndex('activity_all', 'start_point');
 -- The activities not retired: what every package reads.  (Only what must see the retired reads `activity_all`.)
 create view activity as select * from activity_all where retired = 0;
 
+-- The activities that overlap in time (`overlapSql`: the same ride imported twice) are found by their starts.
+create index activity_all_start on activity_all(start_epoch);
+
 -- The breaks of an activity's riding, each with its kind (importer/stretch.nim, `BreakKind`): 'manual' (the rider
 -- stopped the timer), 'carried' (a car, a train), 'pause' (the device paused and the rider stayed put) and 'error' (the
 -- GPS jumped and never came back: no time is missing).  A blink of the timer is no break and is not here.  Each user

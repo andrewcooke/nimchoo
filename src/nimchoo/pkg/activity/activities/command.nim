@@ -256,6 +256,8 @@ proc resolveFilter(
     Resolved(kind: rtValue, asked: asked, slot: slotOf(v))
   of ftGps:
     Resolved(kind: rtGps, gps: f.gps)
+  of ftDuplicates:
+    Resolved(kind: rtDuplicates)
   of ftFrom, ftNear:
     var at: (float, float)
     case f.place.kind
@@ -370,7 +372,7 @@ proc resolveScope(
     of ftContributed:
       let r = f.contributed.resolve(st, f.contributed.values)
       env.conditions[f.contributed.option] = r.condition
-    of ftNames, ftFrom, ftNear, ftStarts, ftPaths, ftTags, ftValue, ftGps:
+    of ftNames, ftFrom, ftNear, ftStarts, ftPaths, ftTags, ftValue, ftGps, ftDuplicates:
       discard
   if usesPrevious(filters):
     let prev = previousSelected(st)

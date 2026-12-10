@@ -80,15 +80,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## Import: duplicates, and what a reading is
 
-* **P1. Duplicates are found by the file's hash only**
-  (`importer/importer.nim:88-91`, `knownFile`).  The same ride from two
-  sources (the device and an export) is two activities, counted twice
-  in the selection, impulses, calendar and efforts.  A file changed in
-  place is imported as a new file; `importer/seen.nim:109` (`insert or
-  replace` by path) repoints the path, and the old file's activities
-  stay, reachable by no path.  Direction: an overlap in time for the
-  same user; refuse or replace (to decide).
-  
 * **P2. Some of a file's activities deleted cannot be imported again**
   (`importer/remove.nim:1-5`, as designed): the file and its seen row
   stay, so it is skipped, and `--slow` finds a known hash.  Against

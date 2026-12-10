@@ -2,10 +2,11 @@
 
 import std/[os, unittest]
 import nimchoo/core/[globals, ids]
-import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/resource/db/[sqltext, statement]
 import nimchoo/pkg/spine/importer/[remove, retired]
 import nimchoo/pkg/spine/selection/selection
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/activity/activities/criteria
 import nimchoo/pkg/activity/activities/command as activitiesCommand
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[testglobals, userdata]
@@ -29,6 +30,57 @@ proc idOf(s: Session, name: string): ActivityId =
     "select a.id from activity_all a join file f on f.id = a.file_id where f.name = :name",
     name = name,
   )
+
+proc ride(s: Session, name: string, start, stop: int, retired = false) =
+  ## An activity of its own file, from `start` to `stop`.
+  s.db.execute(
+    "insert into file(user_id, name, sha256, imported_epoch) values (:userId, :name, :name, 0)",
+    userId = s.userId,
+    name = name,
+  )
+  s.db.execute(
+    "insert into activity_all(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch, retired) select id, 0, :start, :stop, :start, :stop, :retired from file where name = :name",
+    name = name,
+    start = start,
+    stop = stop,
+    retired = retired,
+  )
+
+proc found(s: Session, filters: seq[Resolved], retired = false): seq[ActivityId] =
+  s.db.query(
+    ActivityId, matchSql(s.userId, filters, retired = retired) & " order by a.id"
+  )
+
+suite "activities: duplicates":
+  test "the activities that overlap another of the user's in time, in the same state, retired or not":
+    let s = open(fresh("dups"))
+    defer:
+      s.close()
+    s.ride("a", 0, 100)
+    s.ride("b", 50, 150) # (overlaps a)
+    s.ride("c", 150, 200) # (touches b: no overlap)
+    s.ride("d", 300, 400)
+    s.ride("e", 350, 360, retired = true) # (overlaps d, but retired)
+    s.ride("f", 355, 390, retired = true) # (overlaps e)
+    let dups = @[Resolved(kind: rtDuplicates)]
+    check s.found(dups) == @[s.idOf("a"), s.idOf("b")]
+    check s.found(dups, retired = true) == @[s.idOf("e"), s.idOf("f")]
+    check overlapping(s, @[s.idOf("a"), s.idOf("c"), s.idOf("d")]) == 1
+
+  test "another user's activity at the same time is not a duplicate":
+    let d = fresh("dupsusers")
+    let s = open(d)
+    addUser(d, "bob")
+    defer:
+      s.close()
+    s.ride("a", 0, 100)
+    s.db.execute(
+      "insert into file(user_id, name, sha256, imported_epoch) select id, 'bob', 'bob', 0 from user where name = 'bob'"
+    )
+    s.db.execute(
+      "insert into activity_all(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch) select id, 0, 0, 100, 0, 100 from file where name = 'bob'"
+    )
+    check s.found(@[Resolved(kind: rtDuplicates)]).len == 0
 
 suite "activities: retiring":
   test "retired, an activity leaves the searches and the selection; --retired finds it; --unretire shows it again":

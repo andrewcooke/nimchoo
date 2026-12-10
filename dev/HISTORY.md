@@ -5,6 +5,25 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## The same ride twice is imported, warned of, and retired (2026-12-10)
+
+Duplicates were found by the file's hash only, so the same ride from two files (a file changed, a file fixed, a
+friend's ride imported as one's own) counted twice everywhere.  The author chose to import such rides and warn, in a
+line at the end of the import that cannot be lost among the advisories, rather than refuse or replace: two files of one
+ride differ in ways only the rider can judge.  A duplicate is any overlap in time with another of the user's
+activities.  `--duplicates` is a criterion, in `nch climbs` as in `nch activities`, as is `--retired`; one line of
+each synopsis acts on what a search finds (`ACTION`).  The unwanted copy is retired, not deleted: deleting forgets the
+file, and the next import would bring it back.  A retired activity had to stop counting everywhere, and some seventy
+queries in a dozen packages read the activities: rather than filter each, the table became `activity_all` and
+`activity` a view without the retired rows (the author's idea), and what spans rides (efforts, the climbs looked for,
+the selection) is forgotten by triggers in the packages that keep it, as a change of FTHR forgets the impulses.  A
+reviewer with no part in the design checked it against the code before it was built; it found the foreign keys that
+cannot name a view, the spatial index found by its table's name, a delete that would have taken a retired session's
+file, and a terrain fill that would have undone itself.  Testing the authorizer then showed that SQLite reports a
+`count(*)` through a view as a read of the table under it, so a view reads only its own package's tables.  The author
+allowed selections to hold retired things, then chose to keep them out once that turned out cheap (a trigger, and
+`--retired --select` refused) and spared every reader of a selection the question.
+
 ## A selection keeps its order as places (2026-12-10)
 
 The order kept with a selection was the text of its `--sort` keys, worked out again on every read, so `climb-time:X`

@@ -61,6 +61,7 @@ type
     ftContributed
     ftValue
     ftGps
+    ftDuplicates
     ftFrom
     ftNear
 
@@ -84,6 +85,8 @@ type
       ranged*: ValueRange ## a value's range option (`--distance`), as given
     of ftGps:
       gps*: Gps
+    of ftDuplicates:
+      discard # (--duplicates: those that overlap another in time)
     of ftFrom, ftNear:
       place*: Place
       radius*: Option[Distance] ## none: each its default (`near.startKm`, `passKm`)
@@ -97,6 +100,7 @@ type
     rtCondition
     rtValue
     rtGps
+    rtDuplicates
     rtFrom
     rtNear
 
@@ -126,6 +130,8 @@ type
       slot*: string ## names its values uniquely in the query
     of rtGps:
       gps*: Gps
+    of rtDuplicates:
+      discard
     of rtFrom, rtNear:
       lat*, lon*: float
       km*: float ## the radius
@@ -234,7 +240,7 @@ func refersTo*(f: Filter, r: Referent): bool =
     f.ranged.spread.byReference and f.ranged.spread.refers == r
   of ftFrom, ftNear:
     f.place.kind == plReferent and f.place.refers == r
-  of ftStarts, ftPaths, ftTags, ftContributed, ftGps:
+  of ftStarts, ftPaths, ftTags, ftContributed, ftGps, ftDuplicates:
     false
 
 func usesLatest*(filters: seq[Filter]): bool =
@@ -273,7 +279,7 @@ func withoutLatest*(f: Filter): Option[Filter] =
       none(Filter)
     else:
       some(f)
-  of ftStarts, ftPaths, ftTags, ftContributed, ftGps:
+  of ftStarts, ftPaths, ftTags, ftContributed, ftGps, ftDuplicates:
     some(f)
 
 func valuesUsed*(r: Request): seq[string] =

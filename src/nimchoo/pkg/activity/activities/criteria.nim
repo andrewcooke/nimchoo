@@ -7,7 +7,7 @@ import ../../library/args/args
 import ../../library/fold/fold
 import ../../library/near/near
 import ../../resource/db/[distance, sqltext]
-import ../../spine/importer/[describe, passes]
+import ../../spine/importer/[describe, passes, retired]
 import ../../spine/selection/selection
 import ../../registry/subject/[sort, steps, values]
 import ../tags/tag
@@ -35,6 +35,7 @@ type
     contributed: seq[Contributed]
     ranges: seq[ValueRange] ## the range options of the values (`--distance`), each once
     gps: Option[Gps]
+    duplicates: bool ## --duplicates
 
   ListState = object
     ## What the options of `nch activities` fill in as they are read (`finish` makes the `Request` of it).
@@ -254,7 +255,8 @@ func activityPieces(offered: seq[Criterion], values: seq[Value]): seq[Piece] =
     placePiece(true),
     piece(
       "FILTERS",
-      "[--retired] [--names TEXT...] [--paths TEXT...] [--tags TAG...]" & contributed &
+      "[--duplicates] [--retired] [--names TEXT...] [--paths TEXT...] [--tags TAG...]" &
+        contributed &
         " [--starts TIME...] [--gps | --no-gps] [PLACE] [--radius DISTANCE]",
       ~"a filter (`--names`, `--tags`, `--distance` ...)",
     ),
@@ -271,6 +273,12 @@ proc criteriaSpec*(offered: seq[Criterion] = @[], values: seq[Value]): Spec[List
     pieces: activityPieces(offered, values),
     opts:
       @[
+        customFlag(
+          ListState,
+          ["--duplicates"],
+          ~"activities that overlap another of yours in time: the same ride imported twice (a file changed or fixed, or a friend's ride imported as yours).  They are listed by their start, so the two are together; retire the one not wanted (`nch activities --duplicates --names ... --retire`).  With `--retired`, the retired that overlap another retired",
+          body = (p.criteriaGiven = true; p.c.duplicates = true; fine),
+        ),
         customFlag(
           ListState,
           ["--retired"],
@@ -424,6 +432,8 @@ func filtersOf(c: Collected, w: Where[Spot], clock: Clock): seq[Filter] =
     result.add Filter(kind: ftValue, ranged: r)
   if c.gps.isSome:
     result.add Filter(kind: ftGps, gps: c.gps.get)
+  if c.duplicates:
+    result.add Filter(kind: ftDuplicates)
   let start = placeOf(w.start)
   if start.isSome:
     result.add Filter(kind: ftFrom, place: start.get, radius: w.radius)
@@ -626,6 +636,8 @@ func matchSql*(
         filt =
           filt &
           " and not exists (select 1 from series k where k.activity_id = a.id and k.reading = 'position')"
+    of rtDuplicates:
+      filt = filt & " and " & overlapSql("a")
     of rtFrom:
       # activities that START within the radius: the spatial index finds those in a box, and the distance on the ground
       # decides (an activity without a start is never near)

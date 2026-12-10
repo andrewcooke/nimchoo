@@ -144,6 +144,7 @@ suite "query plans: no query reads a whole table":
         own: true,
       ),
       Resolved(kind: rtGps, gps: gpsWith),
+      Resolved(kind: rtDuplicates),
       from1,
       near1,
     ]
@@ -167,6 +168,7 @@ suite "query plans: no query reads a whole table":
         false,
       ),
       ("no gps", @[Resolved(kind: rtGps, gps: gpsWithout)], false),
+      ("duplicates", @[Resolved(kind: rtDuplicates)], false),
       (
         "starts",
         @[

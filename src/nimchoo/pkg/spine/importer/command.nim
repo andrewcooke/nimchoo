@@ -4,18 +4,21 @@
 ## not called `import` because that is a Nim keyword.)
 
 import std/[cpuinfo, options]
-import ../../../core/[errors, extension, globals, logfile]
+import ../../../core/[errors, extension, globals, logfile, markup]
 import ../../library/args/[args, usage]
-import ../../library/ui/[live, style]
+import ../../library/ui/[live, style, units]
 import ../../resource/db/[statement, store]
 import ../user/session
 import ../../registry/upkeep/[step, upkeep]
 import
-  ./[after, batch, cmdname, display, events, logsink, params, readers, sinks, steps]
+  ./[
+    after, batch, cmdname, display, events, logsink, params, readers, retired, sinks,
+    steps,
+  ]
 export cmdname
 
 const intro = @[
-  ~"Put the activities in files (FIT) into the database.  Each PATH is a file, or a directory that is searched (recursively, following symbolic links) for the files it reads ({patterns()}).  A file whose path, size and modification time are as when it was last looked at is skipped without being read (this includes files whose content could not be imported: `--slow` tries them again); a file that cannot be imported is reported and the others carry on.  What happened is written to the log (see `nch log --help`).  The new activities are then named, from the places they went through (the names are downloaded the first time they are needed).  The activities added become your selection, ready for `nch climbs` or `nch map`, and their climbs your climbs selection (if nothing was added both are left as they were).  The exit status is 1 if a file could not be imported or a step after the import failed (the activities imported stay).",
+  ~"Put the activities in files (FIT) into the database.  Each PATH is a file, or a directory that is searched (recursively, following symbolic links) for the files it reads ({patterns()}).  A file whose path, size and modification time are as when it was last looked at is skipped without being read (this includes files whose content could not be imported: `--slow` tries them again); a file that cannot be imported is reported and the others carry on.  What happened is written to the log (see `nch log --help`).  The new activities are then named, from the places they went through (the names are downloaded the first time they are needed).  The activities added become your selection, ready for `nch climbs` or `nch map`, and their climbs your climbs selection (if nothing was added both are left as they were).  The exit status is 1 if a file could not be imported or a step after the import failed (the activities imported stay).  New activities that overlap others of yours in time (the same ride imported twice?) are imported, and a warning at the end says so (`nch activities --duplicates` lists them).",
   ~"A PATH can be a template that gives tags: in a part of it (between two /), `{{name}}` catches text that becomes the tag `name:TEXT`, `{{}}` text that is the tag itself, and `*` matches any text and gives no tag.  `nch import ~/fit/bike/{{bike}}` imports every file under ~/fit/bike/cotic with the tag `bike:cotic`, and so on for each directory there; `nch import '~/fit/{{bike}}/*/{{}}.fit'` gives `bike:...` from the directory and the file's name as a tag (quoted, so that the shell leaves the `*` alone).  What cannot be a tag (a space, a dot) is a warning, and the file is imported without it.  Every activity also has its sport as a tag (`sport:cycling:road`).  Tags are given only to files imported for the first time: a file already in the database keeps the tags it has.",
 ]
 
@@ -48,6 +51,15 @@ proc newActivities(
     after = after,
     userId = st.userId,
   )
+
+func overlapText*(n: int): Line =
+  ## Said when new activities overlap others of the user's in time.
+  let what =
+    if n == 1:
+      "1 new activity overlaps another of yours"
+    else:
+      count(n) & " new activities overlap others of yours"
+  ~"{what} in time (the same ride twice?): `nch activities --duplicates` lists them"
 
 proc runImport(
     g: Globals, targets: seq[string], opts: ImportOptions
@@ -88,8 +100,10 @@ proc runImport(
   let shown = if opts.quiet: shFailures else: shAll
   var kept = bringUpToDate(g, st, commandName, shown, allTasks(g))
   var afterFailed = not kept.ok
+  var overlaps = 0
   try:
     let ids = newActivities(st, before)
+    overlaps = overlapping(st, ids)
     for step in g.extensions.get(afterImportPoint):
       let run = step.run
       let work = proc(
@@ -107,6 +121,9 @@ proc runImport(
   let hint = moreHint(summary, logged, kept.advisories)
   if hint.len > 0:
     g.show(osErr, hint)
+  if overlaps > 0:
+    # (last, so that it is not lost among the advisories)
+    g.warn overlapText(overlaps)
   if summary.failed > 0 or afterFailed: exitFailure else: exitOk
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
