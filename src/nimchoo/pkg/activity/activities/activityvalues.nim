@@ -24,7 +24,7 @@ const
     ## a reading is compared with the median of those this near it, either side
   spikeKmh* = 40.0
     ## further above that median than this is a spike (71 readings of the author's 6.3 million are this far from it either
-    ## way, and those above it 100, 97, 77, 68 and 67 km/h: 2026-12-09)
+    ## way, and those above it 100, 97, 77, 68 and 67 kmh)
 
 {.push raises: [].}
 
