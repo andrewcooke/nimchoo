@@ -1,6 +1,6 @@
 ## The schema does not depend on the order the packages' fragments are applied in, as long as a package comes after
 ## those it depends on; and a database made by an older build gets the fragments added since, after those of the
-## packages that depend on theirs, and ends up the same (dev/PACKAGES.md, "Fragments with packages").
+## packages that depend on theirs, and ends up the same (dev/DATABASE.md, "Fragments").
 
 import std/[algorithm, os, random, sequtils, sets, strutils, unittest]
 import nimchoo/core/[manifest, registry]

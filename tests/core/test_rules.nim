@@ -124,8 +124,8 @@ suite "the tests mirror the source":
         check ("tests/" & rel) in testDirs
 
 func notStandingAlone(line: string): seq[string] =
-  ## What on a line of source refers to something a comment cannot rely on: a note in `dev/` but `dev/PACKAGES.md` (the
-  ## design of the packages), the short-term `TODO`, a review, or a decision dated by its author.
+  ## What on a line of source refers to something a comment cannot rely on: a note in `dev/` but the designs that
+  ## stay (`dev/PACKAGES.md`, `dev/DATABASE.md`), the short-term `TODO`, a review, or a decision dated by its author.
   var at = line.find("dev/")
   while at >= 0:
     var k = at + "dev/".len
@@ -133,7 +133,7 @@ func notStandingAlone(line: string): seq[string] =
       inc k
     let name = line[at ..< k]
     if (at == 0 or line[at - 1] notin {'/'} + IdentChars) and
-        line.continuesWith(".md", k) and name != "dev/PACKAGES":
+        line.continuesWith(".md", k) and name notin ["dev/PACKAGES", "dev/DATABASE"]:
       result.add name & ".md"
     at = line.find("dev/", k)
   if "TODO" in line:
@@ -151,7 +151,9 @@ func notStandingAlone(line: string): seq[string] =
 
 suite "comments stand alone":
   test "no line of the source refers to a note, a review or a dated decision":
-    check notStandingAlone("## the rules (dev/PACKAGES.md, \"Imports\")").len == 0
+    check notStandingAlone(
+      "## the rules (dev/PACKAGES.md, \"Imports\"; dev/DATABASE.md)"
+    ).len == 0
     check notStandingAlone("sh -c 'x 2>/dev/null'").len == 0
     check notStandingAlone("## the design (dev/terrain.md, decision 3)") ==
       @["dev/terrain.md"]

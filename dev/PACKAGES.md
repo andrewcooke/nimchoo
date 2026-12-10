@@ -61,7 +61,7 @@ src/nimchoo/
    package.
 5. **Fragments** are recorded as `<package name>/NNN-description.sql`, as they are now (`climbs/001-schema.sql`), so
    the database of the author is valid when the packages move.  **Never edit a fragment that any database has had**:
-   add a numbered file (squashing is in the `db` package's documentation).
+   add a numbered file (the rules of the schema are in `dev/DATABASE.md`).
 6. **Table names are unique across all packages**, and the build says which two packages both make one.
 7. **Commands are in their packages**: a package may provide a command, in its `command.nim`, declared in `commands:`
    of its `package.nim` with a `commandName` constant.  Only a `package.nim` imports a package's `command.nim`.  **No

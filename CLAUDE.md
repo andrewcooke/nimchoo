@@ -42,6 +42,9 @@ functional programming), more tests, and ai for development.
   `src/nimchoo/pkg/format/fit/Profile.xlsx` (embedded into the
   program).
 
+* **dev/DATABASE.md** has the rules of the schema: fragments and
+  their checksums, squashing, who owns and who may touch a table.
+
 * **dev/HISTORY.md** holds finished work and the reasons behind
   decisions: read it for *why*.  its names of commands and files are
   those of their time, so it is not current guidance.
@@ -220,7 +223,7 @@ every command follows:
   `##` documents each exported thing.  comments say *why*, only where
   the code cannot: rewrite the code to be clear before adding a
   comment.  comments stand alone: no references to notes (but
-  dev/PACKAGES.md), reviews or dates; history belongs in dev/HISTORY.md.
+  dev/PACKAGES.md and dev/DATABASE.md), reviews or dates; history belongs in dev/HISTORY.md.
   
 * `camelCase` for procs, variables, fields and constants; `PascalCase`
   for types; lower-case one-word module names; enum members carry a
