@@ -26,8 +26,9 @@ runs it.  How a package is made is in `dev/PACKAGES.md`; this file is the rules 
 
 ## The rules of a fragment
 
-* **Never edit a fragment that any database has had, and never delete one**: add a numbered file (`alter table`,
-  `update`).  This holds for comments too: they are in the checksum.  SQLite cannot drop a column that has a foreign key
+* **After the first release, never edit a fragment that any database has had, and never delete one**: add a numbered
+  file (`alter table`, `update`).  This holds for comments too: they are in the checksum.  Until then, squash instead
+  (below).  SQLite cannot drop a column that has a foreign key
   or an index without rebuilding the table.
 * **Plain DDL**: the registry reads `create [virtual] table NAME` and `alter table … rename to` from the text, to know
   who owns what (below).  Data is put in from Nim, by the fragment's seed; a seed's data has a version (a hash), which is
@@ -50,9 +51,10 @@ version**: when the way it is worked out changes, the database is rebuilt.
 
 ## Squashing
 
-While only the author has a database, each package's fragments may, at a milestone, be merged into its
-`001-schema.sql` and the database rebuilt (`nch db --delete`, then import again; the cache survives).  Once anyone else
-has a database, never squash again.
+Until the first release only the author has a database, so a change to the schema is made in the package's
+`001-schema.sql` itself (and any later fragments are merged into it), and the database is rebuilt (`~/reboot.sh`, or `nch
+db --delete` then import again; the cache survives).  Once anyone else has a database, never squash again: add
+fragments, as the rules above say.
 
 * Before deleting the old fragments, compare the schema they make with the squashed one (every table, column, index and
   foreign key, from a fresh database each way).
