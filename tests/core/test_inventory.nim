@@ -1,80 +1,9 @@
-## What `nch packages` shows (core/inventory.nim), on made-up packages and on the real registry.
+## What `nch packages` knows (core/inventory.nim), on made-up packages and on the real registry.
 
-import std/[algorithm, options, sequtils, strformat, strutils, tables, unittest]
-import
-  nimchoo/core/
-    [access, errors, extension, fragment, inventory, line, manifest, registry]
+import std/[algorithm, options, sequtils, strutils, tables, unittest]
+import nimchoo/core/[access, extension, inventory, manifest]
 import nimchoo/registry as generated
-import ../support/[rooms, sources, styles]
-
-const pointP = ExtensionPoint[int](name: "b/p", module: "b/points.nim")
-
-type Named = object
-  name*: string
-
-const pointN = ExtensionPoint[Named](name: "b/n", module: "b/points.nim")
-const pointF =
-  ExtensionPoint[proc(): int {.nimcall.}](name: "b/f", module: "b/points.nim")
-
-proc seven(): int =
-  7
-
-proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(pointP, 7), contribute(pointP, 8)]
-
-const contributedAt =
-  staticRead(currentSourcePath()).splitLines.find(
-    "  @[contribute(pointP, 7), contribute(pointP, 8)]"
-  ) + 1 ## the line of the calls above, found (formatting moves it)
-
-func frag(name, sql: string): Fragment =
-  Fragment(name: name, sql: sql)
-
-proc world(): Inventory {.raises: [].} =
-  ## db <- a <- b <- c, with c also naming a (which b implies); b defines a point that c contributes to.
-  let packages = @[
-    Registered(
-      name: "db",
-      kind: pgkResource,
-      package: Package(),
-      summary: "Package db is the base.",
-    ),
-    Registered(
-      name: "a",
-      kind: pgkLibrary,
-      package: Package(depends: @["db"]),
-      summary: "Package a.",
-    ),
-    Registered(
-      name: "b",
-      kind: pgkRegistry,
-      path: "src/nimchoo/pkg/b/",
-      summary: "Package b is for b things.",
-      doc:
-        "Package b is for b things.\n\nIt has a **paragraph** more, and `a phrase that is long enough to be wrapped over two lines of the detail`.",
-      package: Package(
-        depends: @["a", "db"],
-        defines: @[pointDecl(pointP, ptkVariant, "a number")],
-        commands: @[CommandDecl(name: "bee", summary: "does b things")],
-      ),
-    ),
-    Registered(
-      name: "c",
-      kind: pgkActivity,
-      package: Package(depends: @["b", "a", "db"], contributes: contributions),
-    ),
-  ]
-  let fragments = @[
-    frag("db/001-x.sql", "create table dbt (x)"),
-    frag("a/001-x.sql", "create table ta (x)"),
-    frag("b/001-x.sql", "create table tb (x)"),
-  ]
-  try:
-    result = inventoryOf(
-      packages, collectExtensions(packages), collectPoints(packages), fragments
-    )
-  except PackageError as e:
-    raiseAssert e.msg
+import ../support/[packageworld, rooms, sources]
 
 suite "the inventory of packages":
   test "layers, dependents, tables, fragments and commands":
@@ -106,7 +35,7 @@ suite "the inventory of packages":
   test "a contribution says where it is made, and what it is when it can":
     let p = world().points[0]
     check p.contributors.allIt(
-      it.module == "test_inventory.nim" and it.line == contributedAt
+      it.module == "packageworld.nim" and it.line == contributedAt
     ) # (the line of `contributions()` above; a file outside the packages is named alone)
     check p.contributors.allIt(it.name.isNone) # (a number has no name)
     check contribute(pointN, Named(name: "x")).name == some("x") # (its `name`)
@@ -116,15 +45,6 @@ suite "the inventory of packages":
       proc(): int =
         8,
     ).name.isNone # (an expression says nothing)
-
-  test "the detail of a point: each contribution, in order, with where it is made":
-    let cells = pointDetailLines(world(), "b/p", 200)
-    let text = cells.texts.join("\n")
-    check cells[0] == @[span("extension point ", "em"), span("b/p", "code")]
-    check "b in b/points.nim" in text and "a number" in text and "int" in text
-    let rows = cells.texts.filterIt(fmt"test_inventory.nim:{contributedAt}" in it)
-    check rows.len == 2 and rows.allIt(it.startsWith("c "))
-    check world().lookupPoint("b/q").isNone
 
 suite "the filters of the list":
   # (db on layer 0; a uses db; b uses a and db; c uses b, a and db.  Tables: dbt of db, every package reads it; ta of a,
@@ -152,91 +72,6 @@ suite "the filters of the list":
   test "together, each narrows the list further":
     check kept(PackageFilter(uses: some("a"), usedBy: some("c"))) == @["b"]
     check kept(PackageFilter(table: some("tb"), usedBy: some("c"))) == @["b"]
-    let lines = summaryLines(world(), 80, PackageFilter(uses: some("b"))).texts
-    check lines.anyIt(it.startsWith("c ")) and not lines.anyIt(it.startsWith("b "))
-
-suite "the views":
-  test "the summary has a line for each package with what it is for, then what it provides":
-    let cells = summaryLines(world(), 200)
-    let lines = cells.texts
-    check lines[0].startsWith("package") and "meaning" in lines[0] and
-      " │ kind     │ U/B │ " in lines[0]
-    check lines.anyIt(it.startsWith("b ") and " │ registry │ " in it)
-      # (its pgkind, beside its name)
-    check lines[1].startsWith("────") and "┼" in lines[1]
-      # (the rule under the headings)
-    check lines.anyIt(it.startsWith("U/B: how many packages"))
-    let named = lines.filterIt(
-      it.len > 0 and it[0].isAlphaAscii and not it.startsWith("package") and
-        ":" notin it[0 .. min(2, it.high)] and "│" in it
-    )
-    check named.len > 0 and named[0].startsWith("db ")
-      # (the lowest layer first: db depends on nothing)
-    check lines.anyIt(
-      it.startsWith("b ") and
-        it.endsWith(
-          "Package b is for b things.  Defines nch bee and the extension point b/p."
-        )
-    )
-    check lines.anyIt(it.startsWith("c ") and it.endsWith("Contributes to b/p ×2."))
-    # (the name of a command is in the style of commands, the rest is not)
-    let b = cells.filterIt(it.text.startsWith("b "))[0]
-    check b.filterIt(it.styles == @[styleName"code"]).mapIt(it.text) ==
-      @["b", "nch bee", "b/p"]
-        # (literal text: the package, its command, its extension point)
-    check lines.anyIt(it.startsWith("db ") and it.endsWith("Package db is the base."))
-
-  test "the detail of a package":
-    let cells = detailLines(world(), "b", 200)
-    let text = cells.texts.join("\n")
-    check cells[0] ==
-      @[span("package ", "em"), span("b", "code"), span("  "), span("layer 2", "hide")]
-    check "It has a paragraph more, and" in text
-      # (what is between ** is in em, without them)
-    check cells.anyIt(span("paragraph", "em") in it)
-    check "depends on" in text and "a, db" in text
-    check "used by" in text and "tb" in text
-    check "db: dbt; a: ta" in text # (it may read the tables of a, and of db: by owner)
-    check "nch bee - does b things" in text
-    check cells.anyIt(
-      span("nch bee", "code") in it or span("nch bee", "alt", "code") in it
-    ) # (the command in the style of commands)
-    check cells.anyIt(span("registry", "em") in it)
-      # (the first field: its pgkind, named in em)
-    check cells.anyIt(span("src/nimchoo/pkg/b/", "alt", "file") in it)
-      # (the second field, the source, on an alternate row: the path in the style of paths, inside alt)
-    check cells.anyIt(span("a", "code") in it and span("db", "code") in it)
-      # (depends on: the names of packages in their style)
-    check "contributed to by" in text and "c ×2" in text
-    let c = detailLines(world(), "c", 200).texts.join("\n")
-    check "contributes to" in c and fmt"b/p: (test_inventory.nim:{contributedAt})" in c
-    check cells.anyIt(it.anyIt(it.text == unbroken("b/p") and $it.styles[^1] == "code"))
-      # (an extension point in its style)
-    check "b/p (variant, in b/points.nim, each a int) - " in text
-      # (its ptkind first)
-      # (its module, and the type it holds: --points shows no type)
-
-  test "literal text in the documentation is code, also when it is wrapped over lines":
-    let cells = detailLines(world(), "b", 60)
-    let coded = cells.mapIt(it.filterIt(it.isCode).mapIt(it.text).join).join(" ")
-    check "a phrase that is long enough to be wrapped over two lines of the detail" in
-      coded.splitWhitespace.join(" ")
-    check not cells.anyIt(it.text.contains('`'))
-
-  test "the points":
-    let cells = pointLines(world(), 80)
-    let lines = cells.texts
-    check cells.anyIt(span("c", "code") in it)
-    check cells.anyIt(span("b/p", "code") in it) # (the name of the point in its style)
-    check cells.anyIt(span("b/p", "code") in it)
-    check lines[0] == "" and lines[1] == "variant: " & ptKinds[ptkVariant].what
-      # (under the name of its ptkind, and what that is)
-    check cells[1][0] == span("variant", "em")
-    check lines[3].startsWith("extension point") and
-      "contributed to by (in order)" in lines[3]
-    check lines[4].startsWith("─") and "┼" in lines[4]
-    check lines.anyIt(it.startsWith("b/p (in b/points.nim)") and " │ c ×2 " in it)
-      # (where it is declared, as the name does not say; c adds twice: named once)
 
 suite "the graphs":
   test "the tree of what a package depends on, breadth first: each package once, where it is first needed":
@@ -310,18 +145,6 @@ suite "the real registry":
         inc calls
         at = f.text.find("contribute(", k)
     check calls > 30 # (39 on 2026-12-06: the loops make more contributions than calls)
-
-  test "the points in a table for each ptkind, in the order of the ptkinds: the reach-ups last":
-    var titles: seq[string]
-    for line in pointLines(inv, 200).texts:
-      if ptKinds.anyIt(line.startsWith(it.name & ": ")):
-        titles.add line
-    check titles.len == PtKind.high.ord + 1
-    for kind in PtKind:
-      check titles[kind.ord].startsWith(ptKinds[kind].name & ": ")
-    check inv.points.filterIt(it.kind == ptkReachUp).mapIt(it.name) ==
-      @["activities/criteria", "names/rides", "user/has", "user/made"]
-        # (the exceptions: each a candidate to remove)
 
   test "each package does what its pgkind says (the directory it is in is a claim, checked)":
     for p in inv.packages:

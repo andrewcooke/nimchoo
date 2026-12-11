@@ -1,12 +1,13 @@
 ## `nch packages`: the program describing itself: its packages, their dependencies, tables, commands and extension points.
 ## It is built into `nch` and not a package, because it needs the whole registry (which a package cannot import).  What
-## the views are made of is `core/inventory.nim`; here are the command line and the printing.
+## the views are made of is `core/inventory.nim`; here are the command line and the views, each laid out for the window
+## (`ui/window`: a table's headings stay), and printed wrapped to the terminal when it fits.
 
 import std/[algorithm, editdistance, options, sequtils, strformat, strutils]
 import ./registry as generated
-import ./core/[errors, globals, inventory, manifest]
+import ./core/[errors, globals, inventory, line, manifest, markup, names, ruled, wrap]
 import ./pkg/library/args/[args, usage]
-import ./pkg/library/ui/[live, style, vocabulary]
+import ./pkg/library/ui/[live, pager, style, vocabulary, window]
 
 {.push raises: [].}
 
@@ -199,6 +200,330 @@ const intro = @[
 proc usageText*(room: Room): seq[Line] =
   usageOf("packages", headOptions, packagesSpec().argsDoc, room, intro)
 
+# --- the views ---------------------------------------------------------------------------------------------------------
+
+func tabled(lines: seq[Line], room: Room, headed: bool): Laid =
+  ## A table of the views, laid out for the window (`tableOf`) at the width it was wrapped to: not widened, so that a small
+  ## table is not pulled across a wide terminal, nor printed differently from how it is drawn.
+  tableOf(lines, room, headed, spread = some(0))
+
+func listOf(items: seq[string]): string =
+  if items.len == 0:
+    "-"
+  else:
+    items.join(", ")
+
+func pkg(name: string): Line =
+  ## The name of a package, in its style.
+  ~"<code {name}>"
+
+func pkgList(names: seq[string], between = ", "): Line =
+  ## Names of packages, each in its style; "-" for none.
+  if names.len == 0:
+    return ~"-"
+  for k, n in names:
+    if k > 0:
+      result.add span(between)
+    result.add ~"<code {n}>"
+
+func counted(names: seq[string]): seq[string] =
+  ## Each name once, in the order first given, with how many times it is there ("map/frames ×2"); each kept on one line
+  ## when wrapped.  The one way a list of names is counted (`namedList` draws it).
+  var seen: seq[string]
+  var times: seq[int]
+  for n in names:
+    let at = seen.find(n)
+    if at < 0:
+      seen.add n
+      times.add 1
+    else:
+      inc times[at]
+  for k, n in seen:
+    result.add unbroken(
+      if times[k] > 1:
+        fmt"{n} ×{times[k]}"
+      else:
+        n
+    )
+
+func namedList(items: seq[string], style: StyleName, between = ", "): Line =
+  ## Items of `counted()` (or plain names), the name of each in `style` and what follows it ("×2") not.
+  for k, it in items:
+    if k > 0:
+      result.add span(between)
+    let name = it.split(noBreak)[0]
+    result.add span(name, style)
+    if name.len < it.len:
+      result.add span(it[name.len .. ^1])
+
+type DocState = object
+  ## Where a line of documentation starts: inside `**` or backticks (a phrase can be wrapped over lines).
+  strong, code: bool
+
+func docLine(text: string, state: var DocState): Line =
+  ## A line of documentation (RST): what is between backticks (`map`, `nch climbs`) as literal text (`code`, without the
+  ## backticks: they are the mark only without colour), and what is between `**` in `em`, without them.  `state` says
+  ## where the line starts, and is left saying where it ends.
+  var plainText = ""
+  template flush() =
+    if plainText.len > 0:
+      var styles: seq[string]
+      if state.strong:
+        styles.add "em"
+      if state.code:
+        styles.add "code"
+      result.add Span(text: plainText, styles: styles.mapIt(anyStyle(it)))
+      plainText = ""
+
+  var i = 0
+  while i < text.len:
+    if not state.code and text.continuesWith("**", i):
+      flush()
+      state.strong = not state.strong
+      i += 2
+    elif text[i] == '`':
+      flush()
+      state.code = not state.code
+      inc i
+    else:
+      plainText.add text[i]
+      inc i
+  flush()
+
+func summaryOf*(inv: Inventory, room: Room, filter = PackageFilter()): Laid =
+  ## One line for each package, those that use fewest first and, of those, the most used first (the more fundamental
+  ## first): its pgkind, how many packages it uses and is used by (`U/B`, explained under the table), and what it is for, then what it provides (commands, in `code`; the extension points it defines; those it contributes to).  Only those
+  ## the filter keeps.  Laid out for the window, the table's headings staying.
+  var order = inv.packages.filterIt(inv.keeps(filter, it))
+  order.sort(
+    proc(a, b: PackageInfo): int =
+      result = cmp(a.depends.len, b.depends.len)
+      if result == 0:
+        result = cmp(b.dependents.len, a.dependents.len)
+      if result == 0:
+        result = cmp(a.name.normalised, b.name.normalised)
+  )
+  var rows: seq[seq[Line]]
+  for p in order:
+    # what it provides follows what it is for: "Defines users and the extension point user/has.  Contributes to web/pages.", the names of
+    # commands in the style of commands
+    var state: DocState
+    var what: Line = docLine(p.summary, state)
+    var defines: seq[Line]
+    for c in p.commands:
+      defines.add ~"<code nch {c.name}>" # (a command is never named alone)
+    let points = p.defines.mapIt(it.name)
+    if points.len > 0:
+      let them = if points.len == 1: "the extension point" else: "the extension points"
+      defines.add ~"{them} " & namedList(points, styleName"code")
+    if defines.len > 0:
+      what.add ~"  Defines "
+      for k, d in defines:
+        if k > 0:
+          what.add span((if k == defines.high: " and " else: ", "))
+        what.add d
+      what.add span(".")
+    if p.contributes.len > 0:
+      let adds = counted(p.contributes.mapIt(it.point))
+      what.add ~"  Contributes to "
+      what.add namedList(adds, styleName"code")
+      what.add span(".")
+    rows.add @[
+      pkg(p.name),
+      plain(pgKinds[p.kind].name),
+      ~"{p.depends.len}/{p.dependents.len}",
+      what,
+    ]
+  var after = @[~""]
+  for l in wrap("U/B: how many packages the package uses / is used by.", room.columns):
+    after.add plain(l)
+  tabled(
+    ruled(@["package", "kind", "U/B", "meaning"], rows, room, right = {2}),
+    room,
+    headed = true,
+  ) & textOf(after, room)
+
+func pointNote(name, module, holds: string, kind = none(PtKind)): Line =
+  ## What follows a point's name: its ptkind (if given), the module that declares it when the name does not say it
+  ## (`activities/criteria` is in `activities/criterion.nim`), and the type it holds.
+  var parts: seq[Line]
+  if kind.isSome:
+    parts.add ~"<em {ptKinds[kind.get].name}>"
+  if module.split('/', 1)[^1] != name & ".nim":
+    # (the module is said with its pgkind: "view/plot/frames.nim")
+    parts.add ~"in <file {module}>"
+  if holds.len > 0:
+    parts.add ~"each a <code {holds}>"
+  if parts.len == 0:
+    return ~""
+  result = ~" ("
+  for k, p in parts:
+    if k > 0:
+      result.add span(", ")
+    result.add p
+  result.add span(")")
+
+func whereMade(c: Contributed): Line =
+  ## The file and line of the call to `contribute`: "activities/activityframes.nim:304".
+  ~"<file {c.module}:{c.line}>"
+
+func contributionLine(c: Contributed): Line =
+  ## What a contribution is and where it is made: "`heartrate` (activities/activityframes.nim:304)".
+  if c.name.isSome:
+    ~"<code {c.name.get}> (" & whereMade(c) & ~")"
+  else:
+    ~"(" & whereMade(c) & ~")"
+
+func detailOf*(inv: Inventory, name: string, room: Room): Laid =
+  ## Everything about one package, laid out for the window: the title, the documentation, and the fields in two columns (what each
+  ## is, wrapped narrow, and what it holds).  `name` must be that of a package.
+  let found = inv.lookup(name)
+  doAssert found.isSome
+  let p = found.get
+  var fields: seq[seq[Line]] # (label, value: a table without headings)
+  func field(label: string, value: Line): seq[Line] =
+    @[plain(label), value]
+  var text = @[~"<em package ><code {p.name}>  <hide layer {p.layer}>"]
+  if p.doc.len > 0:
+    text.add ~""
+    var state: DocState
+    for l in rst(p.doc, room.columns).split('\n'):
+      text.add docLine(l, state)
+    text.add ~""
+  fields.add field("kind", ~"<em {pgKinds[p.kind].name}>: {pgKinds[p.kind].what}")
+  fields.add field("source", ~"<file {p.path}>")
+  fields.add field("depends on", pkgList(p.depends))
+  fields.add field("used by", pkgList(p.dependents))
+  fields.add field("fragments", plain(listOf(p.fragments)))
+  fields.add field(
+    "own tables",
+    (if p.tables.len == 0: ~"-"
+    else: namedList(p.tables, styleName"code")),
+  )
+  var owners: seq[string]
+    # (the tables of others it may read, by their owner, in the order of the tables)
+  var byOwner: seq[seq[string]]
+  for t in inv.tables:
+    if not sameName(t.owner, p.name) and (t.everyone or t.readers.hasName(p.name)):
+      let k = owners.find(t.owner)
+      if k < 0:
+        owners.add t.owner
+        byOwner.add @[t.name]
+      else:
+        byOwner[k].add t.name
+  var reads: Line
+  for k, o in owners:
+    if k > 0:
+      reads.add span("; ")
+    reads.add ~"<code {o}>"
+    reads.add span(": ")
+    reads.add namedList(byOwner[k], styleName"code")
+  fields.add field("access to external tables", (if reads.len == 0: ~"-"
+    else: reads))
+  if p.commands.len == 0:
+    fields.add field("commands", ~"-")
+  for c in p.commands:
+    fields.add field("command", ~"<code nch {c.name}> - {c.summary}")
+  if p.defines.len == 0:
+    fields.add field("defines extension points", ~"-")
+  for d in p.defines:
+    var holds = ""
+    var added: seq[string]
+      # (who contributes to it, in the order the contributions are used)
+    for pt in inv.points:
+      if pt.name == d.name:
+        holds = pt.typeName
+        for c in pt.contributors:
+          added.add c.package
+    let by = namedList(counted(added), styleName"code")
+    var state: DocState
+    fields.add field(
+      "defines extension points",
+      ~"<code {unbroken(d.name)}>" & pointNote(d.name, d.module, holds, some(d.kind)) &
+        ~" - " & docLine(d.summary, state) & ~"; contributed to by " &
+        (if by.len == 0: ~"nothing" else: by),
+    )
+  if p.contributes.len == 0:
+    fields.add field("contributes to", ~"-")
+  for k, c in p.contributes:
+    let label = (if k == 0: "contributes to" else: "")
+    fields.add field(label, ~"<code {c.point}>: " & contributionLine(c))
+  textOf(text, room) &
+    tabled(ruled(@["", ""], fields, room, narrow = 20), room, headed = false)
+
+func pointsOf*(inv: Inventory, room: Room): Laid =
+  ## The extension points in a table for each ptkind (each laid out for the window, its headings staying), under its name and what it is, the reach-ups last; each point a row:
+  ## who defines it (and the module, if its name does not say it), who contributes to it (in the order the contributions
+  ## are used; a package that adds more than one is named once, "c ×2"), and what it is.  The type it holds is in the
+  ## detail of the package that defines it (`detailOf()`), and each contribution in that of the point (`pointDetailOf()`).
+  result = textOf(@[], room)
+  for kind in PtKind:
+    var rows: seq[seq[Line]]
+    for pt in inv.points:
+      if pt.kind != kind:
+        continue
+      let added = namedList(counted(pt.contributors.mapIt(it.package)), styleName"code")
+      var state: DocState
+      rows.add @[
+        ~"<code {pt.name}>" & pointNote(pt.name, pt.module, ""),
+        pkg(pt.owner),
+        (if added.len == 0: ~"-" else: added),
+        docLine(pt.summary, state),
+      ]
+    if rows.len == 0:
+      continue
+    let (title, what) = ptKinds[kind]
+    result =
+      result & textOf(@[~"", ~"<em {title}>: {what}", ~""], room) &
+      # (a blank line above each table, the first too: apart from the command line)
+      tabled(
+        ruled(
+          @[
+            "extension point", "defined by", "contributed to by (in order)",
+            "what it is",
+          ],
+          rows,
+          room,
+        ),
+        room,
+        headed = true,
+      )
+
+func pointDetailOf*(inv: Inventory, name: string, room: Room): Laid =
+  ## One extension point: who defines it, where, what it holds and what it is for, then each contribution in the order
+  ## they are used, with what it is and where it is made; laid out for the window.  `name` must be that of a point.
+  let found = inv.lookupPoint(name)
+  doAssert found.isSome
+  let pt = found.get
+  let title = textOf(@[~"<em extension point ><code {pt.name}>", ~""], room)
+  var state: DocState
+  var fields = @[
+    @[~"kind", ~"<em {ptKinds[pt.kind].name}>: {ptKinds[pt.kind].what}"],
+    @[~"defined by", pkg(pt.owner) & ~" in <file {pt.module}>"],
+    @[~"what it is", docLine(pt.summary, state)],
+  ]
+  if pt.typeName.len > 0:
+    fields.add @[~"each a", ~"<code {pt.typeName}>"]
+  result =
+    title & tabled(ruled(@["", ""], fields, room, narrow = 20), room, headed = false) &
+    textOf(@[~""], room)
+  if pt.contributors.len == 0:
+    return result & textOf(@[~"nothing contributes to it"], room)
+  var rows: seq[seq[Line]]
+  for c in pt.contributors:
+    rows.add @[
+      pkg(c.package),
+      (if c.name.isSome: ~"<code {c.name.get}>" else: ~"-"),
+      whereMade(c),
+    ]
+  result =
+    result &
+    tabled(
+      ruled(@["contributed by (in order)", "what", "where it is made"], rows, room),
+      room,
+      headed = true,
+    )
+
 # --- the command -------------------------------------------------------------------------------------------------------
 
 func unknown(what, asked: string, names: seq[string]): Line =
@@ -210,6 +535,10 @@ func unknown(what, asked: string, names: seq[string]): Line =
   else:
     let all = names.sorted.join(" ")
     ~"no {what} is called '{asked}' (they are: {all})"
+
+proc shown(g: Globals, laid: LaidOut, last = none(Line)) =
+  ## A view on stdout: wrapped to the terminal and printed if it fits, otherwise in the window (`showText`).
+  g.showText(laid(g.room(osOut)).whole, laid, last)
 
 proc packagesMain(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch packages ARGS`; returns the exit status.
@@ -252,13 +581,25 @@ proc packagesMain(g: Globals, args: seq[string]): int {.raises: [].} =
         ~"`--table`: " & unknown("table", f.table.get, inv.tables.mapIt(it.name)),
       )
     let kept = inv.packages.countIt(inv.keeps(f, it))
+    let last = doneLine(listDone(kept, some(inv.packages.len), "package", "packages"))
     if kept > 0:
-      g.showAll(osOut, summaryLines(inv, room, f))
-    g.done(listDone(kept, some(inv.packages.len), "package", "packages"))
+      g.shown(
+        proc(room: Room): Laid =
+          summaryOf(inv, room, f),
+        some(last),
+      )
+    else:
+      g.show(osOut, last)
   of vDetail:
-    g.showAll(osOut, detailLines(inv, p.package, room))
+    g.shown(
+      proc(room: Room): Laid =
+        detailOf(inv, p.package, room)
+    )
   of vPoints:
-    g.showAll(osOut, pointLines(inv, room))
+    g.shown(
+      proc(room: Room): Laid =
+        pointsOf(inv, room)
+    )
   of vPoint:
     if inv.lookupPoint(p.point).isNone:
       return failure(
@@ -266,10 +607,16 @@ proc packagesMain(g: Globals, args: seq[string]): int {.raises: [].} =
         "nch packages",
         unknown("extension point", p.point, inv.points.mapIt(it.name)),
       )
-    g.showAll(osOut, pointDetailLines(inv, p.point, room))
+    g.shown(
+      proc(room: Room): Laid =
+        pointDetailOf(inv, p.point, room)
+    )
   of vTree:
-    for (prefix, name) in treeLines(inv, p.root, p.reverse):
-      g.show(osOut, ~"{prefix}<code {name}>")
+    let tree = treeLines(inv, p.root, p.reverse).mapIt(~"{it.prefix}<code {it.name}>")
+    g.shown(
+      proc(room: Room): Laid =
+        textOf(tree, room)
+    )
   exitOk
 
 proc packagesArgs(g: Globals): ArgsDoc {.nimcall, raises: [].} =

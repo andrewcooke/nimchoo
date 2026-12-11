@@ -60,7 +60,7 @@ suite "vocabulary: the last line of a list":
       ("pkg/spine/user/command.nim", "userLines"),
       ("pkg/reference/names/command.nim", "table(k, shown"),
       ("pkg/reference/names/command.nim", "suggestionLines"),
-      ("introspect.nim", "summaryLines"),
+      ("introspect.nim", "summaryOf"),
       ("pkg/activity/climbs/command.nim", "countLive"),
       ("pkg/activity/activities/table.nim", "footerLine"),
     ]:

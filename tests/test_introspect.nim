@@ -1,12 +1,14 @@
 ## `nch packages` (src/nimchoo/introspect.nim): its command line and its views.
 
-import std/[options, sequtils, strutils, unittest]
+import std/[options, sequtils, strformat, strutils, unittest]
 from std/unicode import runeLen
-import nimchoo/core/[kinds, registry]
+import nimchoo/core/[inventory, kinds, line, manifest, registry]
 import nimchoo/pkg/library/args/args
+import nimchoo/pkg/library/ui/window
 import nimchoo/introspect
+import nimchoo/registry as generated
 from nimchoo/registry import allAccess, allFragments, commands, schema
-import support/[rooms, styles]
+import support/[packageworld, rooms, styles]
 
 suite "nch packages: the command line":
   test "no arguments is the list; a name is the detail":
@@ -76,3 +78,116 @@ suite "nch packages: the commands":
       @["climbs"] # (case does not matter; it holds what was typed)
     check closeNames("nme", names)[0] == "names"
     check closeNames("zzz", names).len == 0
+
+suite "nch packages: the views":
+  test "the list shows only the packages the filter keeps":
+    let lines = summaryOf(world(), 80, PackageFilter(uses: some("b"))).whole.texts
+    check lines.anyIt(it.startsWith("c ")) and not lines.anyIt(it.startsWith("b "))
+
+  test "the detail of a point: each contribution, in order, with where it is made":
+    let cells = pointDetailOf(world(), "b/p", 200).whole
+    let text = cells.texts.join("\n")
+    check cells[0] == @[span("extension point ", "em"), span("b/p", "code")]
+    check "b in b/points.nim" in text and "a number" in text and "int" in text
+    let rows = cells.texts.filterIt(fmt"packageworld.nim:{contributedAt}" in it)
+    check rows.len == 2 and rows.allIt(it.startsWith("c "))
+    check world().lookupPoint("b/q").isNone
+
+  test "the summary has a line for each package with what it is for, then what it provides":
+    let cells = summaryOf(world(), 200).whole
+    let lines = cells.texts
+    check lines[0].startsWith("package") and "meaning" in lines[0] and
+      " │ kind     │ U/B │ " in lines[0]
+    check lines.anyIt(it.startsWith("b ") and " │ registry │ " in it)
+      # (its pgkind, beside its name)
+    check lines[1].startsWith("────") and "┼" in lines[1]
+      # (the rule under the headings)
+    check lines.anyIt(it.startsWith("U/B: how many packages"))
+    let named = lines.filterIt(
+      it.len > 0 and it[0].isAlphaAscii and not it.startsWith("package") and
+        ":" notin it[0 .. min(2, it.high)] and "│" in it
+    )
+    check named.len > 0 and named[0].startsWith("db ")
+      # (the lowest layer first: db depends on nothing)
+    check lines.anyIt(
+      it.startsWith("b ") and
+        it.endsWith(
+          "Package b is for b things.  Defines nch bee and the extension point b/p."
+        )
+    )
+    check lines.anyIt(it.startsWith("c ") and it.endsWith("Contributes to b/p ×2."))
+    # (the name of a command is in the style of commands, the rest is not)
+    let b = cells.filterIt(it.text.startsWith("b "))[0]
+    check b.filterIt(it.styles == @[styleName"code"]).mapIt(it.text) ==
+      @["b", "nch bee", "b/p"]
+        # (literal text: the package, its command, its extension point)
+    check lines.anyIt(it.startsWith("db ") and it.endsWith("Package db is the base."))
+
+  test "the detail of a package":
+    let cells = detailOf(world(), "b", 200).whole
+    let text = cells.texts.join("\n")
+    check cells[0] ==
+      @[span("package ", "em"), span("b", "code"), span("  "), span("layer 2", "hide")]
+    check "It has a paragraph more, and" in text
+      # (what is between ** is in em, without them)
+    check cells.anyIt(span("paragraph", "em") in it)
+    check "depends on" in text and "a, db" in text
+    check "used by" in text and "tb" in text
+    check "db: dbt; a: ta" in text # (it may read the tables of a, and of db: by owner)
+    check "nch bee - does b things" in text
+    check cells.anyIt(
+      span("nch bee", "code") in it or span("nch bee", "alt", "code") in it
+    ) # (the command in the style of commands)
+    check cells.anyIt(span("registry", "em") in it)
+      # (the first field: its pgkind, named in em)
+    check cells.anyIt(span("src/nimchoo/pkg/b/", "alt", "file") in it)
+      # (the second field, the source, on an alternate row: the path in the style of paths, inside alt)
+    check cells.anyIt(span("a", "code") in it and span("db", "code") in it)
+      # (depends on: the names of packages in their style)
+    check "contributed to by" in text and "c ×2" in text
+    let c = detailOf(world(), "c", 200).whole.texts.join("\n")
+    check "contributes to" in c and fmt"b/p: (packageworld.nim:{contributedAt})" in c
+    check cells.anyIt(it.anyIt(it.text == unbroken("b/p") and $it.styles[^1] == "code"))
+      # (an extension point in its style)
+    check "b/p (variant, in b/points.nim, each a int) - " in text
+      # (its ptkind first)
+      # (its module, and the type it holds: --points shows no type)
+
+  test "literal text in the documentation is code, also when it is wrapped over lines":
+    let cells = detailOf(world(), "b", 60).whole
+    let coded = cells.mapIt(it.filterIt(it.isCode).mapIt(it.text).join).join(" ")
+    check "a phrase that is long enough to be wrapped over two lines of the detail" in
+      coded.splitWhitespace.join(" ")
+    check not cells.anyIt(it.text.contains('`'))
+
+  test "the points":
+    let cells = pointsOf(world(), 80).whole
+    let lines = cells.texts
+    check cells.anyIt(span("c", "code") in it)
+    check cells.anyIt(span("b/p", "code") in it) # (the name of the point in its style)
+    check cells.anyIt(span("b/p", "code") in it)
+    check lines[0] == "" and lines[1] == "variant: " & ptKinds[ptkVariant].what
+      # (under the name of its ptkind, and what that is)
+    check cells[1][0] == span("variant", "em")
+    check lines[3].startsWith("extension point") and
+      "contributed to by (in order)" in lines[3]
+    check lines[4].startsWith("─") and "┼" in lines[4]
+    check lines.anyIt(it.startsWith("b/p (in b/points.nim)") and " │ c ×2 " in it)
+      # (where it is declared, as the name does not say; c adds twice: named once)
+
+suite "nch packages: the views of the real registry":
+  let inv = inventoryOf(
+    generated.packages, generated.extensions, generated.points, generated.schema
+  )
+
+  test "the points in a table for each ptkind, in the order of the ptkinds: the reach-ups last":
+    var titles: seq[string]
+    for line in pointsOf(inv, 200).whole.texts:
+      if ptKinds.anyIt(line.startsWith(it.name & ": ")):
+        titles.add line
+    check titles.len == PtKind.high.ord + 1
+    for kind in PtKind:
+      check titles[kind.ord].startsWith(ptKinds[kind].name & ": ")
+    check inv.points.filterIt(it.kind == ptkReachUp).mapIt(it.name) ==
+      @["activities/criteria", "names/rides", "user/has", "user/made"]
+        # (the exceptions: each a candidate to remove)
