@@ -1,7 +1,8 @@
 ## The heart-rate zones of a ride, as a section of the summary of an activity (`summary/sections`): the headline is the
 ## time with a heart rate, its average and its highest; then a table, a row a zone (the user's zones, `user/zones`): the
-## zone and a bar as long as its share of the time (the longest the full width), in the theme's colour of the zone
-## (`zone1` ... `zone6`, the sixth for any above it; the last zone, above the last edge, only if the ride was there), then the time, the share and its
+## zone and a bar as long as its share of the time (the longest the full width), shaded from the theme's scale `hrzone`
+## (or its default scale), the first zone at 0 and the last at 1, evenly between (`line.shaded`: a background, so the
+## bar is spaces, and without colour it is not seen); the last zone, above the last edge, only if the ride was there, then the time, the share and its
 ## range in bpm.  Worked
 ## out when shown, from the heart rate as `ff` reads it for the impulse: the faults of the sensor ignored (`calc.cleaned`:
 ## an aside says how many), a gap longer than the default model's counting for nothing (`calc.inZones`).  Nothing for a ride with
@@ -18,22 +19,7 @@ import ./[calc, impulses]
 
 const
   barWidth* = 30 ## the longest bar, in characters
-  bar = "█"
-
-func zoneStyle(zone: int): StyleName =
-  case zone
-  of 1:
-    styleName"zone1"
-  of 2:
-    styleName"zone2"
-  of 3:
-    styleName"zone3"
-  of 4:
-    styleName"zone4"
-  of 5:
-    styleName"zone5"
-  else:
-    styleName"zone6"
+  scale = "hrzone" ## the theme's scale the bars are shaded from
 
 func rangeText(zone: int, h: Heart): string =
   ## The zone's range in bpm, `..115` for the first and `164..` for the last (`..`: a range).
@@ -66,13 +52,13 @@ func barLines(z: InZones, h: Heart, total, longest: float): seq[Line] =
     let s = z.seconds[zone - 1]
     let n = int(round(float(barWidth) * s / longest))
     let share = int(round(100 * s / total))
-    let style = zoneStyle(zone)
     let range = rangeText(zone, h)
-    let drawn = bar.repeat(n)
+    let shade = float(zone - 1) / float(z.seconds.len - 1)
     result.add rowLine(
       @[
-        ~"<{style} Z{zone}>",
-        (if n > 0: ~"<{style} {drawn}>" else: @[]),
+        ~"Z{zone}",
+        (if n > 0: @[Span(text: " ".repeat(n), styles: shaded(scale, shade))]
+        else: @[]),
         plain(interval(s)),
         plain($share),
         ~"<hide {range}>",

@@ -50,6 +50,12 @@ suite "summary: a section's block":
     check ps[0].rowStyles.mapIt(it.mapIt($it)) == @[@["select"]]
 
 suite "summary: columns of numbers":
+  test "the spaces round a cell go, but spaces in a style are what it shows (a shaded bar)":
+    let bar = Span(text: "   ", styles: shaded("hrzone", 0.5))
+    let t =
+      blockOf(@[rowLine(@[plain("Z1"), @[bar], plain("3")]), ~"<tr  a  |  b >"])[0]
+    check t.rows[0][1] == @[bar]
+    check t.rows[1].mapIt(it.text) == @["a", "b"]
   test "numbers as the program writes them: signs, commas, decimals, durations, counts":
     for t in [
       "5.5", "+1,211", "-3", "1,234.5", "4h41m", "22m00s", "90s", "1:02:03", "47:28",

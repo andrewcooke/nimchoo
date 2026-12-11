@@ -52,9 +52,12 @@ func cellsOf(
       cell.add Span(text: s.text, styles: inner)
   result.cells.add cell
   for c in result.cells.mitems:
-    if c.len > 0:
+    # (the spaces round a `|` go; spaces in a style are what the cell shows: a shaded bar)
+    if c.len > 0 and c[0].styles.len == 0:
       c[0].text = c[0].text.strip(trailing = false)
-    c = c.stripped.filterIt(it.text.len > 0)
+    if c.len > 0 and c[^1].styles.len == 0:
+      c[^1].text = c[^1].text.strip(leading = false)
+    c = c.filterIt(it.text.len > 0)
 
 func blockOf*(lines: seq[Line]): seq[Piece] =
   ## The pieces of a section's lines: `th` and `tr` lines side by side are one table (a `th` starts a new one; a `tr`

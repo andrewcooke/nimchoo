@@ -9,7 +9,8 @@
 # or a reference to a rule above: code.fg, .fg (the base's), (select+em).bg.  A #rrggbb colour has components r g b h s v,
 # each 0-1 (code.fg.s), and COLOUR{...} changes them in turn: code.fg{v=v^2,h=h+0.1}, #a0a0c0{s=em.fg.v} (+ - * / ^ and
 # brackets; h wraps round, the others are clipped to 0-1).
-# A number 0-1 is a stop of a scale (the calendar's --shade): 0, 0.5, 1 for every shade, or fitness+0 ... for one.
+# A number 0-1 is a stop of a scale (the calendar's --shade, the summary's heart-rate zones): 0, 0.5, 1 for every scale, or
+# fitness+0 ... (hrzone+0 ...) for one.
 
 em      fg=#000000  weight=bold
 hide    fg=#9e9e9e
@@ -24,13 +25,6 @@ tag     reverse=yes
 gold    fg=#000000 bg=#f2d16b
 silver  fg=#000000 bg=#d6d9de
 bronze  fg=#000000 bg=#e3ae80
-# the heart-rate zones, easy (1) to hard (6: above the last edge)
-zone1   fg=#3a5f9a
-zone2   fg=#2a8048
-zone3   fg=#a08a10
-zone4   fg=#b85a10
-zone5   fg=#b02020
-zone6   fg=#801048
 # the header in the window's focus (added to its own style: the headline's em)
 focus   underline=yes
 # every other row of a table (of each band of rows: the selected, the others; not the usages')
