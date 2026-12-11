@@ -102,8 +102,7 @@ proc contribution*(): Contribution =
     SummarySection(
       subject: "activities",
       name: "efforts",
-      summary:
-        "the ride's efforts on segments (the selected first), with their places and medals",
+      summary: ~"the ride's efforts on segments (the selected first), with their places and medals",
       read: read,
     ),
   )

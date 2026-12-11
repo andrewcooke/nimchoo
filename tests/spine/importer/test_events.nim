@@ -102,6 +102,19 @@ suite "import events: a run":
     check evs[1].failure == fkNotFound
     check sum.failures[fkNotFound] == 1
 
+  test "a folder with nothing the import reads says so, the command shown as code":
+    let d = fresh("nothing")
+    writeFile(d / "notes.txt", "not an activity")
+    let st =
+      openSession(d / "x.db", allFragments, access = allAccess, extensions = extensions)
+    defer:
+      st.close()
+    let (evs, _) = run(st, @[d])
+    let shown = plainLines(evs.dones[0], false).stdout[0]
+    check evs.dones.mapIt(it.failure) == @[fkNotFound]
+    check span("nch import", "code") in shown
+    check "`" notin shown.text
+
 suite "import events: failures by kind":
   test "no activity, bad format, bad time":
     let d = fresh("kinds")
@@ -213,7 +226,7 @@ suite "import events: sinks":
         "p.fit",
         o,
         counts = Counts(activities: 1, stretches: 2, coords: 3),
-        message = msg,
+        message = plain(msg),
       )
     check plainLines(done(oImported), false).stdout.texts ==
       @["imported  p.fit  (1 activity, 2 stretches, 3 coordinates)"]

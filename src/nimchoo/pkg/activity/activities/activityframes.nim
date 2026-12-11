@@ -234,12 +234,14 @@ proc contributions*(): seq[Contribution] =
         subject: activitySubject.name,
         name: frameName(ch),
         summary:
-          "the " & ch.title & " of the activity, as the device recorded it" & (
+          ~"the {ch.title} of the activity, as the device recorded it, a sensor's faults left out" &
+          (
             if isDistance:
-              " (else along its positions); can be the x axis, and is drawn with several rides only"
+              ~" (else along its positions); can be the x axis, and is drawn with several rides only"
             elif ch == rdCadence:
-              " (not of a run or a walk: see steps)"
-            else: ""
+              ~" (not of a run or a walk: see steps)"
+            else:
+              ~""
           ),
         shown: ch in shownChannels,
         readsSelection: true,
@@ -264,8 +266,7 @@ proc contributions*(): seq[Contribution] =
         PlotFrame(
           subject: activitySubject.name,
           name: "steps",
-          summary:
-            "the steps a minute of a run or a walk: twice the cadence its device recorded, which counts one foot, with the device's doublings undone (what it recorded faint, with one ride)",
+          summary: ~"the steps a minute of a run or a walk: twice the cadence its device recorded, which counts one foot, with the device's doublings undone (what it recorded faint, with one ride)",
           shown: false,
           readsSelection: true,
           tables: @["activity", "activity_tag", "series"],
@@ -283,8 +284,7 @@ proc contributions*(): seq[Contribution] =
     PlotFrame(
       subject: activitySubject.name,
       name: "breaks",
-      summary:
-        "the breaks of the activity across every panel: a GPS error a red line, carried orange, manual green, a pause grey and darker the longer (with one ride only)",
+      summary: ~"the breaks of the activity across every panel: a GPS error a red line, carried orange, manual green, a pause grey and darker the longer (with one ride only)",
       shown: false,
       readsSelection: true,
       tables: @["activity", "ride_break"],

@@ -5,7 +5,7 @@
 ## to the frame.
 
 import std/[options, sequtils, tables]
-import ../../../core/[errors, extension, ids]
+import ../../../core/[errors, extension, ids, markup]
 import ../../library/ride/coord
 import ../../resource/cache/unpack
 import ../../resource/db/[sqltext, statement]
@@ -136,8 +136,7 @@ proc contributions*(): seq[Contribution] =
       MapFrame(
         subject: "activities",
         name: "gates",
-        summary:
-          "the start and finish line of each segment the activities have an effort on (for looking at how segments are matched)",
+        summary: ~"the start and finish line of each segment the activities have an effort on (for looking at how segments are matched)",
         shown: false,
         readsSelection: true,
         tables: frameTables,
@@ -152,8 +151,7 @@ proc contributions*(): seq[Contribution] =
       MapFrame(
         subject: "activities",
         name: "efforts",
-        summary:
-          "the part of each ride between the start and finish times of its efforts on segments (for looking at how segments are matched, with a few activities)",
+        summary: ~"the part of each ride between the start and finish times of its efforts on segments (for looking at how segments are matched, with a few activities)",
         shown: false,
         readsSelection: true,
         tables: frameTables,

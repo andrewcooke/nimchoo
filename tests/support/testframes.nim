@@ -42,7 +42,7 @@ proc frame(name: string, shown: bool, make: MakeFrame): MapFrame =
   MapFrame(
     subject: "things",
     name: name,
-    summary: "the " & name & " frame",
+    summary: ~"the {name} frame",
     shown: shown,
     readsSelection: true,
     tables: @["activity_selection"],

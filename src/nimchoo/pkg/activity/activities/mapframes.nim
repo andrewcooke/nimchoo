@@ -109,7 +109,7 @@ proc contributions*(): seq[Contribution] =
         subject: "activities",
         name: "routes",
         summary:
-          "the route of each activity (several over the same road show as a glow)",
+          ~"the route of each activity (several over the same road show as a glow)",
         shown: true,
         readsSelection: true,
         tables: @["activity", "route", "activity_selection", "activity_tag"],
@@ -124,8 +124,7 @@ proc contributions*(): seq[Contribution] =
       MapFrame(
         subject: "activities",
         name: "heat",
-        summary:
-          "how often each place was visited, in cells of about 100 m, coarser when zoomed out",
+        summary: ~"how often each place was visited, in cells of about 100 m, coarser when zoomed out",
         shown: false,
         readsSelection: true,
         tables: @["route_cell", "activity_selection"],

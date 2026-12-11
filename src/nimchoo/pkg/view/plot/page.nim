@@ -7,6 +7,7 @@
 ## frame: it draws lines or bars, by what each frame says.
 
 import std/[json, options]
+import ../../../core/line
 import ../../library/templating/templating
 import ../../resource/cache/unpack
 import ../../resource/web/[libraries, pages]
@@ -58,7 +59,7 @@ proc renderPage*(
   for f in listed:
     list.add %*{
       "name": f.name,
-      "summary": f.summary,
+      "summary": f.summary.text,
       "shown": f.shown,
       "unit": f.unit,
       "mark": markName(f.mark),

@@ -94,7 +94,7 @@ proc contribution*(): Contribution =
     SummarySection(
       subject: "activities",
       name: "zones",
-      summary: "the time the ride's heart rate spent in each of your zones",
+      summary: ~"the time the ride's heart rate spent in each of your zones",
       read: read,
     ),
   )

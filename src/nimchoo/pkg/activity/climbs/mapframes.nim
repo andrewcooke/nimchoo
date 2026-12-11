@@ -115,7 +115,7 @@ proc contributions*(): seq[Contribution] =
       MapFrame(
         subject: "activities",
         name: "climbs",
-        summary: "the climbs the activities went up",
+        summary: ~"the climbs the activities went up",
         shown: true,
         readsSelection: true,
         tables: climbTables,
@@ -131,7 +131,7 @@ proc contributions*(): seq[Contribution] =
       MapFrame(
         subject: "climbs",
         name: "routes",
-        summary: "the routes of your rides that went up them",
+        summary: ~"the routes of your rides that went up them",
         shown: false,
         readsSelection: true,
         tables: @[
@@ -149,7 +149,7 @@ proc contributions*(): seq[Contribution] =
       MapFrame(
         subject: "climbs",
         name: "climbs",
-        summary: "the climbs of the selection",
+        summary: ~"the climbs of the selection",
         shown: true,
         readsSelection: true,
         tables: chosenTables,
@@ -164,7 +164,7 @@ proc contributions*(): seq[Contribution] =
       MapFrame(
         subject: "climbs",
         name: "gates",
-        summary: "the start and finish line of each of them",
+        summary: ~"the start and finish line of each of them",
         shown: false,
         readsSelection: true,
         tables: chosenTables,

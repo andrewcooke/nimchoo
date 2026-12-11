@@ -3,7 +3,7 @@
 ## The impulses that are lacking are worked out first (the task `impulses`: `needs`).
 
 import std/[options, strformat]
-import ../../../core/[errors, extension]
+import ../../../core/[errors, extension, line, markup]
 import ../../spine/user/session
 import ../../view/calendar/frames
 import ./[calc, curve, impulses]
@@ -40,7 +40,7 @@ proc makeForm(
 ): ShadeData {.nimcall, raises: [StoreError].} =
   makeShade(st, intervals, wForm)
 
-proc shade(name, summary: string, make: auto): Contribution =
+proc shade(name: string, summary: Line, make: auto): Contribution =
   contribute(
     calendarShadePoint,
     CalendarShade(
@@ -56,11 +56,11 @@ proc shade(name, summary: string, make: auto): Contribution =
 proc contributions*(): seq[Contribution] =
   ## The shades of the models, offered to the calendar.
   @[
-    shade("fitness", "the fitness of the first selected model, scaled", makeFitness),
-    shade("fatigue", "the fatigue of the first selected model, scaled", makeFatigue),
+    shade("fitness", ~"the fitness of the first selected model, scaled", makeFitness),
+    shade("fatigue", ~"the fatigue of the first selected model, scaled", makeFatigue),
     shade(
       "form",
-      "the form of the first selected model: scaled fitness minus scaled fatigue",
+      ~"the form of the first selected model: scaled fitness minus scaled fatigue",
       makeForm,
     ),
   ]

@@ -37,7 +37,9 @@ func logEntries*(ev: ImportEvent): seq[Entry] =
       discard
     of oFailed:
       result.add entry(
-        lvError, leFailed, ev.path & "  (" & ev.failure.label & ") " & ev.message
+        lvError,
+        leFailed,
+        ev.path & "  (" & ev.failure.label & ") " & ev.message.plainText,
       )
     for w in ev.advisories:
       result.add entry(

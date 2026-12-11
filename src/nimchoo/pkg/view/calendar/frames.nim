@@ -34,13 +34,13 @@ type
 
   CalendarFrame* = object
     subject*: string ## the subject it is a frame of ("activities")
-    summary*: string ## one line
+    summary*: Line ## one line, markup (`~"..."`)
     readsSelection*: bool ## whether it is made from the selection of the subject
     tables*: seq[string] ## the tables it reads
     make*: MakeCalendar
 
   CalendarDays* = object ## the days drawn under every frame
-    summary*: string ## one line
+    summary*: Line ## one line, markup (`~"..."`)
     tables*: seq[string] ## the tables it reads
     make*: proc(st: Session): seq[UnixTime] {.nimcall, raises: [StoreError].}
       ## the instants whose days are drawn, for the user of the session
@@ -60,7 +60,7 @@ type
   CalendarShade* = object
     name*: string
       ## what the user types after `--shade` ("fitness"), and the style its colours are of (`fitness-0` ... `fitness-1`)
-    summary*: string ## one line
+    summary*: Line ## one line, markup (`~"..."`)
     kind*: ShadeKind
     tables*: seq[string] ## the tables it reads
     needs*: seq[string]

@@ -1,5 +1,5 @@
 import std/[os, sequtils, strutils, unittest]
-import nimchoo/core/[globals, logfile]
+import nimchoo/core/[globals, line, logfile]
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/spine/importer/[events, failure, logsink]
 import nimchoo/pkg/spine/importer/command as importCommand
@@ -40,7 +40,7 @@ func done(o: Outcome): ImportEvent =
     o,
     counts = Counts(activities: 1, stretches: 2, coords: 3),
     failure = fkNoActivity,
-    message = "why",
+    message = plain("why"),
   )
 
 suite "import log: entries":

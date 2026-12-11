@@ -3,7 +3,7 @@
 ## the user's activities started on.
 
 import std/[options, sequtils]
-import ../../../core/[errors, extension]
+import ../../../core/[errors, extension, markup]
 import ../../library/time/time
 import ../../resource/db/statement
 import ../../spine/user/session
@@ -38,7 +38,7 @@ proc days*(): Contribution =
   contribute(
     calendarDaysPoint,
     CalendarDays(
-      summary: "the days any of your activities started on",
+      summary: ~"the days any of your activities started on",
       tables: @["activity", "file"],
       make: activityStarts,
     ),
@@ -50,7 +50,7 @@ proc contribution*(): Contribution =
     calendarFramePoint,
     CalendarFrame(
       subject: "activities",
-      summary: "a day is marked when a selected activity started on it",
+      summary: ~"a day is marked when a selected activity started on it",
       readsSelection: true,
       tables: @["activity", "file", "activity_selection", "activity_tag", "ride_break"],
       make: makeCalendar,

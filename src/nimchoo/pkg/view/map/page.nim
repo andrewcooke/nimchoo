@@ -10,6 +10,7 @@
 ## and draws the rest.
 
 import std/[json, options, sequtils, strformat, strutils]
+import ../../../core/line
 import ../../library/templating/templating
 import ../../resource/cache/unpack
 import ../../resource/web/[libraries, pages]
@@ -153,7 +154,7 @@ proc pageHtml*(
         drawers.add (drawer, drawerText(f.script.get))
     frames.add PageFrame(
       name: f.name,
-      summary: f.summary,
+      summary: f.summary.text,
       shown: f.shown, # (at first: the browser remembers what is ticked)
       style: frameStyle(f),
       drawer: drawer,

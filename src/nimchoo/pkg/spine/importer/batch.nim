@@ -3,7 +3,7 @@
 ## happens is announced as an event (events.nim); nothing is printed here.
 
 import std/[algorithm, monotimes, options, os, sets, strformat, tables, times]
-import ../../../core/[errors, ids]
+import ../../../core/[errors, ids, line, markup]
 import ../../library/profiling/profiling
 import ../../library/warnings/warnings
 import ../../resource/db/[checkpointer, store]
@@ -30,7 +30,8 @@ type
       ## what the template of its import path caught (none for a plain path)
 
   Problem = object
-    path, message: string
+    path: string
+    message: Line
 
   Found = object
     files: seq[Candidate]
@@ -66,28 +67,27 @@ proc collect(args: seq[string]): Found =
       if arg.isTemplate:
         let t = parseTemplate(arg)
         if t.problem.isSome:
-          result.problems.add Problem(path: arg, message: t.problem.get)
+          result.problems.add Problem(path: arg, message: plain(t.problem.get))
         else:
           here = t.t.get.expand
           if here.len == 0:
             result.problems.add Problem(
               path: arg,
-              message: fmt"no files match that `nch import` reads ({patterns()})",
+              message: ~"no files match that `nch import` reads ({patterns()})",
             )
       elif dirExists(arg):
         for f in readableFiles(arg):
           here.add Matched(file: f)
         if here.len == 0:
           result.problems.add Problem(
-            path: arg,
-            message: fmt"no files found that `nch import` reads ({patterns()})",
+            path: arg, message: ~"no files found that `nch import` reads ({patterns()})"
           )
       elif fileExists(arg):
         here.add Matched(file: Readable(path: arg, format: formatNamed(arg)))
       else:
-        result.problems.add Problem(path: arg, message: "no such file or directory")
+        result.problems.add Problem(path: arg, message: ~"no such file or directory")
     except OSError as e:
-      result.problems.add Problem(path: arg, message: e.msg)
+      result.problems.add Problem(path: arg, message: plain(e.msg))
     for m in here:
       let path = m.file.path
       try:
@@ -96,7 +96,7 @@ proc collect(args: seq[string]): Found =
           known.add c.key
           result.files.add c
       except OSError as e:
-        result.problems.add Problem(path: path, message: e.msg)
+        result.problems.add Problem(path: path, message: plain(e.msg))
   result.files.sort do(a, b: Candidate) -> int:
     cmp(a.path, b.path)
 
@@ -234,7 +234,7 @@ proc importPaths*(
           path: c.path,
           outcome: oKnownFailure,
           failure: before.failure,
-          message: before.message,
+          message: plain(before.message),
         )
       else:
         finished ImportEvent(
@@ -264,13 +264,14 @@ proc importPaths*(
     var outcome: Outcome
     var counts: Counts
     var failure: FailureKind # (of a failed file)
-    var message, sameAs: string
+    var message: Line
+    var sameAs: string
     let t0 = getMonoTime()
     case prep.outcome
     of poFailed:
       outcome = if prep.failure == fkMonitor: oMonitor else: oFailed
       failure = prep.failure
-      message = prep.message
+      message = plain(prep.message)
     of poKnown, poDecoded:
       try:
         # (the database has the last word: it also knows what was written earlier in this run)
@@ -284,8 +285,7 @@ proc importPaths*(
         elif prep.outcome == poKnown:
           outcome = oFailed
           failure = fkStore
-          message =
-            "the file's contents were in the database when the import began and are not now"
+          message = ~"the file's contents were in the database when the import began and are not now"
         else:
           let r = st.writeDecoded(
             extractFilename(c.path), prep.digest, prep.decoded, opts.steps, c.labels
@@ -303,7 +303,7 @@ proc importPaths*(
       except StoreError as e:
         outcome = oFailed
         failure = fkStore
-        message = e.msg
+        message = plain(e.msg)
     if outcome != oFailed:
       fileDone(
         prep.bytes,
@@ -318,7 +318,7 @@ proc importPaths*(
             mtime: c.mtime,
             kind: skFailure,
             failure: failure,
-            message: message,
+            message: message.plainText,
           )
         )
       elif fileId.isSome:

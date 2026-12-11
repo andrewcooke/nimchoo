@@ -3,7 +3,7 @@
 ## (`altitudeLines`), to see what the blend keeps and what it drops.
 
 import std/options
-import ../../../core/[errors, extension, ids]
+import ../../../core/[errors, extension, ids, markup]
 import ../../spine/user/session
 import ../../view/plot/frames
 import ./[blend, stored]
@@ -49,8 +49,7 @@ proc contributions*(): seq[Contribution] =
       PlotFrame(
         subject: "activity",
         name: "altitude",
-        summary:
-          "the altitude of the activity: the device's and the terrain's blended, and with one ride the two faint (none until the terrain is stored, at import or `nch climbs`)",
+        summary: ~"the altitude of the activity: the device's and the terrain's blended, and with one ride the two faint (none until the terrain is stored, at import or `nch climbs`)",
         shown: true,
         readsSelection: true,
         tables: @["activity", "ride_break", "series", "terrain"],

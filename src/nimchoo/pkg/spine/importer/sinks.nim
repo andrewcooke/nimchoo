@@ -175,14 +175,13 @@ func plainLines*(ev: ImportEvent, quiet: bool, logged = false): Lines =
         result.stdout.add fileLine(outcomeText(oUnchanged), ev.path, "")
     of oKnownFailure:
       if not quiet:
-        result.stdout.add fileLine(
-          outcomeText(oKnownFailure), ev.path, "  (failed before: " & ev.message & ")"
-        )
+        result.stdout.add fileLine(outcomeText(oKnownFailure), ev.path, "") &
+          ~"  (failed before: " & ev.message & ~")"
     of oMonitor:
       discard
     # (expected, and there may be thousands: only counted)
     of oFailed:
-      result.stdout.add fileLine(outcomeText(oFailed), ev.path, ": " & ev.message)
+      result.stdout.add fileLine(outcomeText(oFailed), ev.path, "") & ~": " & ev.message
     result.stderr.add advisoryLines(ev.path, ev.advisories)
   of evFinish:
     for note in ev.summary.warnings:

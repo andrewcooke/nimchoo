@@ -69,7 +69,7 @@ proc makeFatigue(
 proc makeForm(st: Session, period: Period): PlotData {.nimcall, raises: [StoreError].} =
   makeCurve(st, period, wForm)
 
-proc frame(name, summary: string, make: MakePlot): PlotFrame =
+proc frame(name: string, summary: Line, make: MakePlot): PlotFrame =
   PlotFrame(
     subject: "ff",
     name: name,
@@ -89,16 +89,17 @@ proc contributions*(): seq[Contribution] =
   @[
     contribute(
       plotFramePoint,
-      frame("fitness", "the fitness of each selected model, scaled", makeFitness),
+      frame("fitness", ~"the fitness of each selected model, scaled", makeFitness),
     ),
     contribute(
       plotFramePoint,
-      frame("fatigue", "the fatigue of each selected model, scaled", makeFatigue),
+      frame("fatigue", ~"the fatigue of each selected model, scaled", makeFatigue),
     ),
     contribute(
       plotFramePoint,
       frame(
-        "form", "the form of each selected model: scaled fitness minus scaled fatigue",
+        "form",
+        ~"the form of each selected model: scaled fitness minus scaled fatigue",
         makeForm,
       ),
     ),

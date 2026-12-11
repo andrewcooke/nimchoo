@@ -86,8 +86,7 @@ proc contribution*(): Contribution =
     SummarySection(
       subject: "activities",
       name: "impulse",
-      summary:
-        "the ride's impulse, and the fitness, fatigue and form after it, of every model (the selected first)",
+      summary: ~"the ride's impulse, and the fitness, fatigue and form after it, of every model (the selected first)",
       needs: @["impulses"],
       read: read,
     ),

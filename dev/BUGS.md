@@ -290,18 +290,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## Text that shows its backticks
 
-* **P2. A frame's `summary` is a string, not a `Line`**
-  (`map/frames.nim:46`, `calendar/frames.nim:37,43,63`,
-  `plot/frames.nim:87`, `summary/sections.nim:31`, `map/page.nim:48`),
-  so its backticks show as they are: today the altitude plot frame's
-  (`altitude/plotframe.nim:53`, `` `nch climbs` ``) on the plot page.
-  
-* **P2. `nch import` on nothing it reads prints "no files found that
-  `nch import` reads", backticks and all**: the text is made with
-  `fmt` (`importer/batch.nim:75,83`) and put in a line as a value
-  (`importer/sinks.nim:185`, `fileLine`).  Check the log's other texts
-  (`logsink.nim`) the same way.
-  
 * **P3. Small**: `settings.nim:171` (`"yes (`--offline`)"`, plain) in
   `nch --config` offline; `introspect.nim:203-211` (`unknown`) puts
   joined lists of names into `~"..."` for a mistyped package or point;

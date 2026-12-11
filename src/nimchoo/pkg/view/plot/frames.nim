@@ -84,7 +84,7 @@ type
     subject*: string ## the subject it is a frame of ("ff")
     name*: string
       ## what the user types after `--frames` ("fitness"); unique within the subject
-    summary*: string ## one line
+    summary*: Line ## one line, markup (`~"..."`)
     shown*: bool ## drawn when `--frames` is not given
     readsSelection*: bool ## whether it is made from the selection of the subject
     tables*: seq[string] ## the tables it reads

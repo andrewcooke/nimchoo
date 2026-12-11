@@ -3,6 +3,7 @@
 ## lines, draw a live display, write a log.  A sink gets every event of every
 ## file, so it must be cheap and must not raise.
 
+import ../../../core/line
 import ../../library/warnings/warnings
 import ./[failure, steps]
 
@@ -57,7 +58,7 @@ type
         discard
       of oKnownFailure, oMonitor, oFailed:
         failure*: FailureKind
-        message*: string ## the reason
+        message*: Line ## the reason (an exception's text is `plain`)
     of evFinish:
       summary*: Summary
 
@@ -68,7 +69,7 @@ func fileDoneEvent*(
     advisories: seq[Warning] = @[],
     counts = Counts(),
     failure = fkBadFormat,
-    message = "",
+    message: Line = @[],
     sameAs = "",
 ): ImportEvent =
   ## The event of a file that is done: only what belongs to its outcome is kept (`counts` of an imported file, `sameAs` of a

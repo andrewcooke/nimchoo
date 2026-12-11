@@ -174,11 +174,9 @@ func frameTable*[T](
   for s in subjects:
     for f in framesOf(all, s.name):
       when named:
-        rows.add @[
-          plain(s.name), plain(f.name & (if f.shown: "*" else: "")), plain(f.summary)
-        ]
+        rows.add @[plain(s.name), plain(f.name & (if f.shown: "*" else: "")), f.summary]
       else:
-        rows.add @[plain(s.name), plain(f.summary)]
+        rows.add @[plain(s.name), f.summary]
   if rows.len == 0:
     return
   when named:

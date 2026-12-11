@@ -4,7 +4,7 @@
 ## ride's impulse is shown.  The impulses that are lacking are worked out first (the task `impulses`: `needs`).
 
 import std/[algorithm, options, strformat, tables]
-import ../../../core/[errors, extension, line]
+import ../../../core/[errors, extension, line, markup]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/selection/selection
 import ../../spine/user/session
@@ -79,8 +79,8 @@ proc makeImpulseShade(
 proc contributions*(): seq[Contribution] =
   ## The impulse of the selected activities, offered to the plot of the activities as a frame and to the calendar as a
   ## shade.
-  const summary =
-    "the impulse of the selected activities each day, by the first selected model"
+  let summary =
+    ~"the impulse of the selected activities each day, by the first selected model"
   @[
     contribute(
       plotFramePoint,

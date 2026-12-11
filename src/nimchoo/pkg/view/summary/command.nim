@@ -34,7 +34,7 @@ func sectionLines(sections: seq[SummarySection], room: Room): seq[Line] =
   ## The sections, as a table for the usage (from the registry).
   var rows: seq[seq[Line]]
   for s in sections:
-    rows.add @[plain(s.subject), plain(s.name), plain(s.summary)]
+    rows.add @[plain(s.subject), plain(s.name), s.summary]
   if rows.len > 0:
     result = ruled(@["subject", "section", "what it shows"], rows, room)
     result.add ~""

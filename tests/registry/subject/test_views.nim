@@ -1,5 +1,5 @@
 import std/[sequtils, strutils, unittest]
-import nimchoo/core/[extension, line]
+import nimchoo/core/[extension, line, markup]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/registry/subject/[subjects, views]
 import nimchoo/pkg/view/calendar/command as calendarCommand
@@ -12,13 +12,14 @@ from nimchoo/registry import extensions
 import ../../support/rooms
 
 type Toy = object ## a frame of no view: what the helpers need, and nothing else
-  subject, name, summary: string
+  subject, name: string
+  summary: Line
   shown: bool
 
 let toys = @[
-  Toy(subject: "a", name: "x", summary: "the x", shown: true),
-  Toy(subject: "a", name: "y", summary: "the y", shown: false),
-  Toy(subject: "b", name: "z", summary: "the z", shown: false),
+  Toy(subject: "a", name: "x", summary: ~"the x", shown: true),
+  Toy(subject: "a", name: "y", summary: ~"the y", shown: false),
+  Toy(subject: "b", name: "z", summary: ~"the z", shown: false),
 ]
 
 suite "subject: what every view does with its frames":
