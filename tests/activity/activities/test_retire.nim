@@ -119,10 +119,10 @@ suite "activities: duplicates":
         result.add l.anyIt(styleName"alt" in it.styles)
 
     let rows = shaded("--duplicates")
-    # (the headings, the rule, a b c, d e, the last line)
-    check rows[2 .. 6] == @[false, false, false, true, true]
+    # (the headings, a b c, d e, the last line)
+    check rows[1 .. 5] == @[false, false, false, true, true]
     let sorted = shaded("--duplicates", "--sort", "start")
-    check sorted[2 .. 6] == @[false, true, false, true, false]
+    check sorted[1 .. 5] == @[false, true, false, true, false]
 
 suite "activities: retiring":
   test "retired, an activity leaves the searches and the selection; --retired finds it; --unretire shows it again":

@@ -12,6 +12,12 @@
 ## to carry them):
 ##
 ##     Farellones₃      HC 14.5km +1052m 7.2% 1h41m00s 1/11 1/9  -
+##
+## A result listed (`nch activities`) is an *unlined* table: its headings in `em`, two spaces between its columns, and no
+## lines and no rule, the alternating rows telling them apart:
+##
+##     start             sport    distance/km  active  from
+##     2026-12-08 07:37  cycling         63.7   3h07m  Providencia / loop via Piedra Roja
 ## Pure: the room to lay out in is given (`line.Room`: how wide, and whether literal text is drawn with backticks there).
 
 import std/[sequtils, strutils]
@@ -51,6 +57,7 @@ func ruledRows*(
     alternate = true,
     compact = false,
     groups: seq[int] = @[],
+    lined = true,
 ): seq[RuledLine] =
   ## The table, `indent` spaces in, as styled lines, each with the row it shows: every column but the last as wide as its
   ## widest cell (and its heading), or wrapped to `narrow` if that is not 0; those in `right` aligned to the right (the last
@@ -64,7 +71,9 @@ func ruledRows*(
   ## rows told apart.  A band is a run of rows side by side with the same `rowStyles` (the selected rows, the others), and
   ## each alternates from its own first row, so a selected row is always in the selection's colour (`alt+select` on
   ## every other one) and the selection still stands out.  With `groups` (each row's group, by row), rows side by side in
-  ## one group are shaded as one, and it is every other group that is in `alt` (the near copies of a climb).  A `compact` table has no headings and a space between its
+  ## one group are shaded as one, and it is every other group that is in `alt` (the near copies of a climb).  Not `lined`,
+  ## the headings are in `em`, two spaces are between the columns, and there are no lines and no rule (a result listed:
+  ## the module's documentation).  A `compact` table has no headings and a space between its
   ## columns (the module's documentation).  Each gap between columns, and the rule under the headings, has its spaces
   ## (its `─`) in `fill` (`line.fillStyle`), where a view that fills its window adds more (`line.widened`).
   doAssert header.len > 0 and rows.allIt(it.len == header.len), "a cell for each column"
@@ -94,6 +103,8 @@ func ruledRows*(
     # what follows each column but the last, its spaces where a view adds room
     if compact:
       @[filling(" ")]
+    elif not lined:
+      @[filling("  ")]
     else:
       @[filling(" "), span("│"), filling(" ")]
 
@@ -149,8 +160,11 @@ func ruledRows*(
         s.styles = rowStyles[l.row] & s.styles
     if alternate and l.row >= 0 and inBand[l.row] mod 2 == 1:
       line = line.alternated
+    if l.row == -1 and not lined:
+      line = line.within(styleName"em")
     result.add (l.row, (if indent > 0: @[span(" ".repeat(indent))] else: @[]) & line)
-    if l.row == -1 and header.len > 1 and (i == lines.high or lines[i + 1].row != -1):
+    if lined and l.row == -1 and header.len > 1 and
+        (i == lines.high or lines[i + 1].row != -1):
       # the rule under the headings: crossed where a line divides the columns, as wide as the table
       var rule = plain(" ".repeat(indent))
       for k in 0 ..< header.high:
@@ -171,6 +185,7 @@ func ruledRows*(
     narrow = 0,
     alternate = true,
     groups: seq[int] = @[],
+    lined = true,
 ): seq[RuledLine] =
   ## The same, with headings of plain text.
   ruledRows(
@@ -183,6 +198,7 @@ func ruledRows*(
     narrow,
     alternate,
     groups = groups,
+    lined = lined,
   )
 
 func ruled*(

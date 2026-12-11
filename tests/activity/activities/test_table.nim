@@ -101,10 +101,9 @@ suite "list table: the table":
     ).texts
     check lines ==
       @[
-        "start            │ sport   │ distance/km │ active │ from",
-        "─────────────────┼─────────┼─────────────┼────────┼─────",
-        "2018-03-04 09:12 │ cycling │       102.7 │  4h41m",
-        "2018-08-27 12:00 │ cycling │         5.5 │ 22m00s",
+        "start             sport    distance/km  active  from",
+        "2018-03-04 09:12  cycling        102.7   4h41m",
+        "2018-08-27 12:00  cycling          5.5  22m00s",
       ] # (a table, `core/ruled.nim`; nothing in the last column: no line before it)
   test "the place and the name, joined; whichever there is":
     let lines = table(
@@ -125,12 +124,12 @@ suite "list table: the table":
       false,
       120,
     ).texts
-    check lines[2].endsWith("36.7 │  1h41m │ Providencia / Lo Barnechea and back")
-    check lines[3].endsWith("5.5 │ 22m00s │ Providencia")
-    check lines[4].endsWith("5.5 │ 22m00s │ around Recoleta")
+    check lines[1].endsWith("36.7   1h41m  Providencia / Lo Barnechea and back")
+    check lines[2].endsWith("5.5  22m00s  Providencia")
+    check lines[3].endsWith("5.5  22m00s  around Recoleta")
   test "not recorded (the sport, the distance) is a dash":
     let lines = table(@[row(aug27, "", "")], zone, false, 120).texts
-    check lines[2] == "2018-08-27 12:00 │ -     │           - │     0s"
+    check lines[1] == "2018-08-27 12:00  -                -      0s"
   test "the zone moves the date and the time":
     let plus2 = newTimezone(
       "+2",
@@ -141,7 +140,7 @@ suite "list table: the table":
           time: t - initDuration(seconds = 7200), utcOffset: -7200, isDst: false
         ),
     )
-    check table(@[row(aug27)], plus2, false, 120).texts[2].startsWith(
+    check table(@[row(aug27)], plus2, false, 120).texts[1].startsWith(
       "2018-08-27 14:00"
     )
   test "verbose adds the sub-sport, the tags and the path, last":
@@ -150,15 +149,15 @@ suite "list table: the table":
       row(aug27, "running", "", 2000.0, 120.0, "/y/bb.fit"),
     ]
     let plain = table(rows, zone, false, 120).texts
-    check plain[0] == "start            │ sport   │ distance/km │ active │ from"
-    check plain[2] == "2018-03-04 09:12 │ cycling │         1.0 │  1m00s"
+    check plain[0] == "start             sport    distance/km  active  from"
+    check plain[1] == "2018-03-04 09:12  cycling          1.0   1m00s"
     let verbose = table(rows, zone, true, 120).texts
     check verbose[0] ==
-      "start            │ sport        │ distance/km │ active │ from │ tags │ path"
+      "start             sport         distance/km  active  from  tags  path"
+    check verbose[1] ==
+      "2018-03-04 09:12  cycling/road          1.0   1m00s              /x/a.fit"
     check verbose[2] ==
-      "2018-03-04 09:12 │ cycling/road │         1.0 │  1m00s │      │      │ /x/a.fit"
-    check verbose[3] ==
-      "2018-08-27 12:00 │ running      │         2.0 │  2m00s │      │      │ /y/bb.fit"
+      "2018-08-27 12:00  running               2.0   2m00s              /y/bb.fit"
   test "verbose: where it started and what it is called, aligned by characters, not bytes; no GPS said where they would be":
     let rows = @[
       row(
@@ -176,18 +175,16 @@ suite "list table: the table":
       row(aug27, "swimming", "", 2000.0, 120.0, "/z/c.fit", "", "no GPS"),
     ]
     let t = table(rows, zone, true, 120).texts
-    check t[2].endsWith(
-      "1m00s │ Valparaíso / Quillota and back │      │ /x/a.fit"
-    )
-    check t[3].endsWith("2m00s │ Zürich" & " ".repeat(24) & " │      │ /y/b.fit")
+    check t[1].endsWith("1m00s  Valparaíso / Quillota and back        /x/a.fit")
+    check t[2].endsWith("2m00s  Zürich" & " ".repeat(24) & "        /y/b.fit")
       # (padded to the width of the longest)
-    check t[4].endsWith("2m00s │ no GPS" & " ".repeat(24) & " │      │ /z/c.fit")
+    check t[3].endsWith("2m00s  no GPS" & " ".repeat(24) & "        /z/c.fit")
     # the path column starts at the same character in every line (they all end in a path of the same length)
-    check t[2].runeLen == t[3].runeLen and t[3].runeLen == t[4].runeLen
+    check t[1].runeLen == t[2].runeLen and t[2].runeLen == t[3].runeLen
   test "no GPS is said only if verbose (the positions are not read otherwise)":
     let r = row(mar4, "cycling", "", 1000.0, 60.0, position = "no GPS")
-    check table(@[r], zone, false, 120).texts[2].endsWith("1.0 │  1m00s")
-    check table(@[r], zone, true, 120).texts[2].contains("no GPS")
+    check table(@[r], zone, false, 120).texts[1].endsWith("1.0   1m00s")
+    check table(@[r], zone, true, 120).texts[1].contains("no GPS")
   test "no rows, no lines":
     check table(@[], zone, true, 120).len == 0
   test "an activity said in a sentence, the standard way":
@@ -245,20 +242,20 @@ suite "list table: looks":
       row(aug27, "transition", "", -1.0, -1.0, selected = true),
     ]
     let t = table(rows, zone, false, 120)
-    for sp in t[2]:
+    for sp in t[1]:
       check styleOf(sp) == "select" or sp.text.strip == ""
-    for sp in t[3]:
+    for sp in t[2]:
       check styleOf(sp) != "select" or sp.text.strip == ""
-    for sp in t[4]:
+    for sp in t[3]:
       check styleOf(sp) == "hide" or sp.text.strip == ""
       # (a transition stays dim)
     for sp in t[0]:
-      check styleOf(sp) == ""
-      # (the header is plain)
+      check styleOf(sp) == "em"
+      # (the headings are em: no rule under them)
   test "a selected row with a missing value is in the select style too, not hidden":
     let t =
       table(@[row(aug27, "cycling", "", -1.0, -1.0, selected = true)], zone, false, 120)
-    for sp in t[2]:
+    for sp in t[1]:
       check styleOf(sp) == "select" or sp.text.strip == ""
   test "no GPS is dim; a position and a place name are not":
     let rows = @[
@@ -280,8 +277,8 @@ suite "list table: looks":
           return styleOf(sp)
       raiseAssert "no cell with " & text
 
-    check lookOfText(2, "no GPS") == "hide"
-    check lookOfText(3, "Santiago") != "hide"
+    check lookOfText(1, "no GPS") == "hide"
+    check lookOfText(2, "Santiago") != "hide"
   proc lookOf(lines: seq[Line], rowIndex: int, prefix: string): string =
     for sp in lines[rowIndex]:
       if sp.text.strip.startsWith(prefix) or (" " & prefix) in sp.text:
@@ -290,36 +287,36 @@ suite "list table: looks":
 
   test "a plain row has no style at all":
     let lines = table(@[row(aug27, "cycling", "road", 5000.0, 600.0)], zone, false, 120)
-    for sp in lines[2]:
+    for sp in lines[1]:
       check styleOf(sp) == ""
   test "a transition is dim all through, even with zeros":
     let lines = table(@[row(aug27, "transition", "", 0.0, 0.0)], zone, false, 120)
-    for sp in lines[2]:
+    for sp in lines[1]:
       check styleOf(sp) == "hide" or sp.text.strip == ""
-    check lookOf(lines, 2, "0.0") == "hide"
+    check lookOf(lines, 1, "0.0") == "hide"
   test "not recorded is dim":
     let lines = table(@[row(aug27, "cycling", "", -1.0, 600.0)], zone, false, 120)
-    check lookOf(lines, 2, "-") == "hide"
-    check lines[2].filterIt(styleOf(it) == "hide").mapIt(it.text.count('-')).sum == 1
+    check lookOf(lines, 1, "-") == "hide"
+    check lines[1].filterIt(styleOf(it) == "hide").mapIt(it.text.count('-')).sum == 1
   test "a distance or active time that shows as zero is a warning; others are not":
     let zeros = table(@[row(aug27, "running", "", 0.0, 0.0)], zone, false, 120)
-    check lookOf(zeros, 2, "0.0") == "warn"
-    check lookOf(zeros, 2, "0s") == "warn"
+    check lookOf(zeros, 1, "0.0") == "warn"
+    check lookOf(zeros, 1, "0s") == "warn"
     let small = table(@[row(aug27, "running", "", 2.49, 2.1)], zone, false, 120)
       # shows as 0.0, 2s
-    check small.texts[2].contains("0.0") and small.texts[2].endsWith("2s")
-    check lookOf(small, 2, "0.0") == "warn"
-    check lookOf(small, 2, "2s") == "warn"
+    check small.texts[1].contains("0.0") and small.texts[1].endsWith("2s")
+    check lookOf(small, 1, "0.0") == "warn"
+    check lookOf(small, 1, "2s") == "warn"
     let notYet = table(@[row(aug27, "running", "", 60.0, 40.0)], zone, false, 120)
       # 0.1, 40s
-    check lookOf(notYet, 2, "0.1") == ""
-    check lookOf(notYet, 2, "40s") == ""
+    check lookOf(notYet, 1, "0.1") == ""
+    check lookOf(notYet, 1, "40s") == ""
     let onlyActive = table(@[row(aug27, "running", "", 5000.0, 0.0)], zone, false, 120)
-    check lookOf(onlyActive, 2, "5.0") == ""
-    check lookOf(onlyActive, 2, "0s") == "warn"
-  test "the header has no style":
+    check lookOf(onlyActive, 1, "5.0") == ""
+    check lookOf(onlyActive, 1, "0s") == "warn"
+  test "the headings are em (there is no rule under them)":
     for sp in table(@[row(aug27)], zone, false, 120)[0]:
-      check styleOf(sp) == ""
+      check styleOf(sp) == "em"
 
 suite "activities table: marks where there is no colour":
   test "the selected rows are in brackets, and every line is a column further in":
@@ -329,6 +326,5 @@ suite "activities table: marks where there is no colour":
     let plainLines = table(@[picked, other], zone, false, 120)
     let marked = table(@[picked, other], zone, false, room(120, marked = true))
     check marked[0].text == " " & plainLines[0].text
-    check marked[1].text == " " & plainLines[1].text # (the rule)
-    check marked[2].text == "[" & plainLines[2].text & "]"
-    check marked[3].text == " " & plainLines[3].text
+    check marked[1].text == "[" & plainLines[1].text & "]"
+    check marked[2].text == " " & plainLines[2].text

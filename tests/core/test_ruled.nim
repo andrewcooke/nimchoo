@@ -13,6 +13,19 @@ func ruledLines(
   ruled(header, rows.mapIt(it.mapIt(plain(it))), width, indent, right).mapIt(it.text)
 
 suite "ruled tables":
+  test "unlined: the headings in em, two spaces between the columns, no lines and no rule":
+    let ls = ruledRows(
+        @["a", "bb", "c"].mapIt(plain(it)),
+        @[@[plain("xxx"), plain("1"), plain("z")]],
+        Room(columns: 80),
+        right = {1},
+        lined = false,
+      )
+      .mapIt(it.line)
+    check ls.len == 2
+    check ls.mapIt(it.text) == @["a    bb  c", "xxx   1  z"]
+    check ls[0].allIt(styleName"em" in it.styles)
+    check not ls.anyIt("│" in it.text or "─" in it.text)
   test "a name in Chinese or Korean is two columns a character: the lines between the columns stay lined up":
     let ls = ruledLines(
       @["name", "n"],

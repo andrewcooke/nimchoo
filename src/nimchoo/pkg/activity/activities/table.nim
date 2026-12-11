@@ -75,7 +75,7 @@ proc table*(
     room: Room,
     groups: seq[int] = @[],
 ): seq[Line] =
-  ## The header and a line for each row, as a table (`core/ruled.nim`, the last column wrapped to the room; the figures to
+  ## The header and a line for each row, as an unlined table (`core/ruled.nim`, the last column wrapped to the room; the figures to
   ## the right): the start, the sport, the figure of each value of `columns` (the rows' `figures`), and "from" (the place and the name) of
   ## each activity (describe.nim), and if `verbose` the sub-sport after the sport, the tags (each in `tag`), and the path
   ## of the file last.  No lines at all if there are no rows.
@@ -144,7 +144,13 @@ proc table*(
   for k in 0 ..< columns.len:
     right.incl first + k
   for l in ruledRows(
-    header, cells, room, right = right, rowStyles = styles, groups = groups
+    header,
+    cells,
+    room,
+    right = right,
+    rowStyles = styles,
+    groups = groups,
+    lined = false,
   ):
     result.add(
       if room.marked:

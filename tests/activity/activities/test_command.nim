@@ -729,10 +729,9 @@ suite "list: what is shown":
     let db = world("shown")
     let r = shown(db, "--all")
     check r.saved.isNone
-    check r.lines.texts[0] ==
-      "start            │ sport   │ distance/km │ active │ from"
-    check r.lines.texts[2] == "2018-07-01 12:00 │ cycling │        12.3 │  1h01m"
-    check r.lines.texts[3] == "2018-08-27 12:00 │ running │        12.3 │  1h01m"
+    check r.lines.texts[0] == "start             sport    distance/km  active  from"
+    check r.lines.texts[1] == "2018-07-01 12:00  cycling         12.3   1h01m"
+    check r.lines.texts[2] == "2018-08-27 12:00  running         12.3   1h01m"
     check r.lines.texts[^1] ==
       "done: 2 of 2 activities; 24.7km, 2h02m (1 cycling, 1 running)"
 
@@ -740,10 +739,8 @@ suite "list: what is shown":
     let db = world("columns")
     check "elapsed" notin shown(db, "--all").lines.texts[0]
     let sorted = shown(db, "--all", "--sort", "elapsed").lines.texts
-    check sorted[0] ==
-      "start            │ sport   │ distance/km │ active │ elapsed │ from"
-    check sorted[2] ==
-      "2018-07-01 12:00 │ cycling │        12.3 │  1h01m │   1h01m"
+    check sorted[0] == "start             sport    distance/km  active  elapsed  from"
+    check sorted[1] == "2018-07-01 12:00  cycling         12.3   1h01m    1h01m"
     check sorted[^1] ==
       "done: 2 of 2 activities; 24.7km, 2h02m, elapsed 2h02m (1 cycling, 1 running)"
     check shown(db, "--elapsed", "1h..").lines.texts[0] == sorted[0]
@@ -793,7 +790,7 @@ suite "list: what is shown":
     check chosen(db) == @["lisbon1"]
     check list(db, "--tags", "-x") == exitUsage
     let r = shown(db, "--all", "-v")
-    check r.lines.texts[0].contains("│ tags ")
+    check r.lines.texts[0].contains("  tags  ")
     let row = r.lines.filterIt(it.text.contains("Arrayán bike:Cotic"))
     check row.len == 1
     let t = row[0].filterIt(it.text == "bike:Cotic")
@@ -806,7 +803,7 @@ suite "list: what is shown":
     let db = world("shownfile")
     let r = shown(db, "-v", "-n", "1")
     check r.lines.texts[0].endsWith("path")
-    check r.lines.texts[2].endsWith("paris")
+    check r.lines.texts[1].endsWith("paris")
 
   test "saving: the count is in the select style (what is listed is now the selection), and the selection shows it":
     let db = world("shownsave")
@@ -819,7 +816,7 @@ suite "list: what is shown":
     defer:
       st.close()
     let again = showSelection(st, false, none(Sorting), utc(), false).linesAt(120)
-    check again.texts[2].startsWith("2018-08-27 12:00 │ running")
+    check again.texts[1].startsWith("2018-08-27 12:00  running")
     check again.texts[^1].startsWith("done: 1 of 2 activities;") and
       "match selected" notin again.texts[^1] # (no "of": nothing was chosen from)
 
@@ -910,13 +907,13 @@ suite "list: what is shown":
     )
     st.close()
     let rows = shown(db, "-v", "--all").lines.texts
-    check rows[0].contains("│ from")
-    check rows[2].contains("Lisbon") and rows[2].contains("Sintra and back")
-    check not rows[3].contains("Lisbon") and not rows[3].contains("Sintra")
+    check rows[0].contains("  from")
+    check rows[1].contains("Lisbon") and rows[1].contains("Sintra and back")
+    check not rows[2].contains("Lisbon") and not rows[2].contains("Sintra")
       # paris: nothing stored
     check not shown(db, "--all").lines.texts[0].contains("path")
       # (the path only with -v)
-    check shown(db, "--all").lines.texts[2].endsWith("Lisbon / Sintra and back")
+    check shown(db, "--all").lines.texts[1].endsWith("Lisbon / Sintra and back")
       # (the place and name in every listing)
 
   test "-v says no GPS where the place and name would be, for an activity with no start; the sub-sport follows the sport":
@@ -927,15 +924,15 @@ suite "list: what is shown":
     )
     st.close()
     let rows = shown(db, "-v", "--all").lines.texts
-    check rows[0].contains("│ from") and rows[0].endsWith("path")
-    check rows[2].contains("cycling/road") and not rows[2].contains("no GPS")
+    check rows[0].contains("  from") and rows[0].endsWith("path")
+    check rows[1].contains("cycling/road") and not rows[1].contains("no GPS")
       # lisbon1: a start, though no place is stored
-    check rows[3].contains("running/trail") and rows[3].contains("no GPS")
+    check rows[2].contains("running/trail") and rows[2].contains("no GPS")
       # paris: no start at all
-    check rows[3].find("no GPS") < rows[3].find("paris") # (and before the path)
-    check not shown(db, "--all").lines.texts[2].contains("no GPS") # (not without -v)
-    check shown(db, "--all").lines.texts[2].contains("cycling") and
-      not shown(db, "--all").lines.texts[2].contains("cycling/road")
+    check rows[2].find("no GPS") < rows[2].find("paris") # (and before the path)
+    check not shown(db, "--all").lines.texts[1].contains("no GPS") # (not without -v)
+    check shown(db, "--all").lines.texts[1].contains("cycling") and
+      not shown(db, "--all").lines.texts[1].contains("cycling/road")
 
   test "saving is logged":
     let db = world("shownlog")
@@ -1054,12 +1051,12 @@ suite "list: --names":
       st.close()
     let p = parseArgs(@["-v", "--all"], utc(), values = values)
     let rows = listActivities(st, p.params, utc(), false).linesAt(120).texts
-    check rows[0].contains("│ from") and rows[0].endsWith("path")
-    check rows[2].contains("Lisboa") and rows[2].contains("São Pedro and back")
+    check rows[0].contains("  from") and rows[0].endsWith("path")
+    check rows[1].contains("Lisboa") and rows[1].contains("São Pedro and back")
       # lisbon1
-    check rows[3].contains("Almada") and rows[3].contains("São Pedro and back")
+    check rows[2].contains("Almada") and rows[2].contains("São Pedro and back")
       # lisbon2 (bob's)
-    check not rows[4].contains("Lisboa") and not rows[4].contains("Almada") # paris
+    check not rows[3].contains("Lisboa") and not rows[3].contains("Almada") # paris
 
 suite "list: --paths":
   proc seen(db, tag, path: string) =
@@ -1109,7 +1106,7 @@ suite "list: --paths":
         st, parseArgs(@["-v", "--all"], utc(), values = values).params, utc(), false
       )
       .linesAt(120).texts
-    check rows[0].endsWith("path") and rows[2].endsWith("/x/bike/a.fit")
+    check rows[0].endsWith("path") and rows[1].endsWith("/x/bike/a.fit")
 
 suite "list: --invert":
   test "everything that fails to match, including what has nothing recorded":
@@ -1273,14 +1270,14 @@ suite "list: --climb-time":
     climbTimes(db)
     let all =
       shown(db, "--climb-time", "sintra₁", "..1h", "--sort", "climb-time:sintra₁")
-    check all[0].contains("│  climb-time │")
-    check all[2].endsWith("│       1m30s") # (lisbon2)
-    check all[3].endsWith("│ 1m00s 2m00s") # (lisbon1, the fastest: printed last)
+    check all[0].contains("   climb-time  ")
+    check all[1].endsWith("        1m30s") # (lisbon2)
+    check all[2].endsWith("  1m00s 2m00s") # (lisbon1, the fastest: printed last)
     # with a range, a ride is sorted by its best effort in it: lisbon1's 60 s is not, so lisbon2's 90 s is the fastest
     let slow =
       shown(db, "--climb-time", "sintra₁", "80s..", "--sort", "climb-time:sintra₁")
-    check slow[2].endsWith("│      2m00s") # (lisbon1, only the effort in the range)
-    check slow[3].endsWith("│      1m30s") # (lisbon2: printed last, the fastest)
+    check slow[1].endsWith("       2m00s") # (lisbon1, only the effort in the range)
+    check slow[2].endsWith("       1m30s") # (lisbon2: printed last, the fastest)
 
   test "an order by a climb's time is kept as the rides' places: the climb renamed or gone, the selection still lists":
     let db = world("climbtimekept", true)
