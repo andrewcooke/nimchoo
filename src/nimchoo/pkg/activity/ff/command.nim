@@ -1,7 +1,7 @@
 ## `nch ff`: the models, the named sets of variables of the training impulse and of the fitness and fatigue curves
 ## (see calc.nim), and the models selection.  A model is an editable type (`editable`: listed by name, added, edited,
-## deleted) and a subject (its selection follows the steps of `subject/steps`).  The built-in model, `default`, is made by the
-## program and selected for every user from the start; otherwise it is like the others.  The impulses of a model are worked out when they are wanted (see `nch ff`).
+## deleted) and a subject (its selection follows the steps of `subject/steps`).  The program's model, `default`, is made at a
+## rebuild and selected for a new user (made again then if it was deleted); otherwise it is like the others.  The impulses of a model are worked out when they are wanted (see `nch ff`).
 
 import std/[options, sequtils, strformat]
 import ../../../core/[ask, errors, globals, logfile]
@@ -27,7 +27,7 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
 func intro(): seq[Line] =
   ## The introduction: what a model is, and the steps of a search (`subject/steps`).
   @[
-    ~"show the models selection: the models whose fitness, fatigue and form the views show.  a model is a named set of the variables of the training impulse and of the curves made from it, and of which activities count (by their tags).  the program makes one, `default` (the original's), selected for every user from the start; it can be edited or deleted like any other (a rebuild makes it again), or copied (`--add NAME --base default`, then the values that differ).  models belong to no user; the selection is each user's.",
+    ~"show the models selection: the models whose fitness, fatigue and form the views show.  a model is a named set of the variables of the training impulse and of the curves made from it, and of which activities count (by their tags).  the program makes one, `default` (the original's), which a new user starts with selected; it can be edited or deleted like any other (a new user, or a rebuild, makes it again), or copied (`--add NAME --base default`, then the values that differ).  models belong to no user; the selection is each user's.",
     ~"with `--names` (or `--all`), the models listed are found in these steps:",
   ] &
     stepLines(
@@ -101,7 +101,6 @@ proc add(g: Globals, st: Session, a: Action[Model]): int {.raises: [StoreError].
       )
     base = b.get
   var m = made(modelKind(), a, base)
-  m.builtIn = false
   let why = problem(m)
   if why.isSome:
     return failure(g, "nch ff", why.get)

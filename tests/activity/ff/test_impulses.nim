@@ -1,5 +1,5 @@
 import std/[options, os, sequtils, strutils, unittest]
-import nimchoo/core/[errors, globals, line]
+import nimchoo/core/[errors, extension, globals, line]
 import nimchoo/pkg/library/bytes/bytes
 import nimchoo/pkg/library/editable/editable
 import nimchoo/pkg/library/time/time
@@ -8,7 +8,7 @@ import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/format/fit/load
 import nimchoo/pkg/spine/importer/importer
 import nimchoo/pkg/spine/series/step
-import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/spine/user/[made, session]
 import nimchoo/pkg/spine/user/command as userCommand
 import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/activity/ff/[calc, command, impulses, models, params]
@@ -59,7 +59,7 @@ proc named(ms: seq[Model]): seq[string] =
   ms.mapIt(it.name)
 
 suite "model: the models in the database":
-  test "a new database has the default model, built in, as the program defines it, selected":
+  test "a new database has the default model, as the program defines it, selected":
     let s = open(fresh("default"))
     defer:
       s.close()
@@ -67,25 +67,35 @@ suite "model: the models in the database":
     check ms.len == 1
     var d = defaultModel()
     d.id = ms[0].id
-    check ms[0] == d and ms[0].builtIn
+    check ms[0] == d
     check findModel(s.db, "default").isSome and findModel(s.db, "nope").isNone
     check findModel(s.db, "DEFAULT").isSome # (case aside, as tags)
     check selectedModels(s.db, s.userId).named == @["default"]
-    s.db.execute("insert into user(name) values ('bob')")
-    let bob = UserId(s.db.scalar(int64, "select id from user where name = 'bob'"))
+    let bob = makeUser(s, extensions.get(userMadePoint), "bob")
     check selectedModels(s.db, bob).named == @["default"] # (a new user has it too)
+  test "a new user is given default, made again if it was deleted, and a renamed one is left alone":
+    let s = open(fresh("newuser"))
+    defer:
+      s.close()
+    s.db.execute("update ff_model set name = 'mine', folded = 'mine'")
+    let bob = makeUser(s, extensions.get(userMadePoint), "bob")
+    check loadModels(s.db).named == @["default", "mine"]
+    check selectedModels(s.db, bob).named == @["default"]
+    check selectedModels(s.db, s.userId).named == @["mine"] # (the first user keeps it)
+    s.db.execute("delete from ff_model")
+    let carol = makeUser(s, extensions.get(userMadePoint), "carol")
+    check selectedModels(s.db, carol).named == @["default"]
   test "a model is added, with its patterns; a name is used once, case and accents aside; bad values are refused":
     let s = open(fresh("add"))
     defer:
       s.close()
     var m = defaultModel()
     m.name = "flat"
-    m.builtIn = false
     m.gamma = 1
     m.patterns = @[pattern("sport:cycling*"), pattern("bike:*")]
     discard insertModel(s.db, m)
     let got = findModel(s.db, "flat").get
-    check got.gamma == 1 and not got.builtIn
+    check got.gamma == 1
     check got.patterns == @[pattern("bike:*"), pattern("sport:cycling*")]
     m.name = "FLÁT"
     expect StoreError:
@@ -103,7 +113,6 @@ suite "model: the models in the database":
     for name in ["cycling:easy", "cycling:hard", "running"]:
       var m = defaultModel()
       m.name = name
-      m.builtIn = false
       discard insertModel(s.db, m)
     check searchModels(s.db, s.userId, @[], amEvery, false).named ==
       @["cycling:easy", "cycling:hard", "default", "running"]
@@ -213,7 +222,6 @@ suite "model: impulses, worked out when wanted":
     discard s.importRide()
     var m = defaultModel()
     m.name = "other"
-    m.builtIn = false
     let other = insertModel(s.db, m)
     check s.q("select count(*) from impulse", int) == 0
     discard calculateMissing(s.db, s.userId, s.defaultM)
@@ -239,7 +247,6 @@ suite "model: impulses, worked out when wanted":
     s.db.putHeart(id, noise)
     var m = defaultModel()
     m.name = "other"
-    m.builtIn = false
     m.id = insertModel(s.db, m)
     let said = ensureImpulses(s, @[s.defaultM, m])
     check said.len == 1
@@ -258,7 +265,6 @@ suite "model: impulses, worked out when wanted":
     discard s.importRide()
     var m = defaultModel()
     m.name = "other"
-    m.builtIn = false
     m.id = insertModel(s.db, m)
     discard calculateMissing(s.db, s.userId, m)
     var n = m
@@ -317,8 +323,7 @@ suite "nch ff":
     defer:
       t.close()
     let f = findModel(t.db, "flatter").get
-    check f.gamma == 1 and f.zero == 2 and not f.builtIn and
-      f.patterns == @[pattern("sport:*")]
+    check f.gamma == 1 and f.zero == 2 and f.patterns == @[pattern("sport:*")]
     check t.q("select count(*) from impulse", int) == 0
     check command.run(g, @["--add", "Flat"]) == exitFailure # the name is taken
     check command.run(g, @["--add", "bad", "--zero", "9"]) == exitFailure
@@ -331,7 +336,7 @@ suite "nch ff":
     check command.run(g, @["--add", "y", "--select"]) == exitUsage
     check loadModels(t.db).len == 3
     check command.run(g, @[]) == exitOk
-  test "edit and rename, the built-in model too":
+  test "edit and rename, default too":
     let db = fresh("editcmd")
     let g = testGlobals(db)
     check command.run(g, @["--add", "mine"]) == exitOk
@@ -347,9 +352,8 @@ suite "nch ff":
       t.close()
     check findModel(t.db, "yours").get.fatigueDecayD == 10
     check findModel(t.db, "mine").isNone
-    check findModel(t.db, "default").get.gamma == 3 and
-      findModel(t.db, "default").get.builtIn
-  test "the selection, and deleting what is listed, the built-in model too":
+    check findModel(t.db, "default").get.gamma == 3
+  test "the selection, and deleting what is listed, default too":
     let db = fresh("deletecmd")
     let g = testGlobals(db)
     for name in ["a:1", "a:2", "b"]:

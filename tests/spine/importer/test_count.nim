@@ -1,6 +1,6 @@
 import std/[os, unittest]
 import nimchoo/pkg/spine/importer/count
-import nimchoo/pkg/spine/user/[session, users]
+import nimchoo/pkg/spine/user/[made, session]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/userdata
 
@@ -19,7 +19,7 @@ suite "importer: counting a user's activities":
     check activityCount.count(a.db, a.userId) == 0
     fill(a, "mine")
     check activityCount.count(a.db, a.userId) == 1
-    addUser(a, "bob")
+    discard makeUser(a, @[], "bob")
     check activityCount.count(a.db, findUser(a, "bob")) == 0
     a.close()
 

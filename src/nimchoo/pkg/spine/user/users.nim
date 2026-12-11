@@ -1,5 +1,5 @@
 ## Writing the `user` table, which this package owns (every package's per-user table refers to it): the code that
-## manages users (`nch users`) asks for these and does not write the table itself.  Everything belongs to a user through
+## manages users (`nch users`) asks for these and does not write the table itself (a user is made by `made.makeUser`).  Everything belongs to a user through
 ## `on delete cascade`, so deleting the row removes it all (a test checks every table with a `user_id`).
 
 import std/[strformat, strutils]
@@ -7,10 +7,6 @@ import ../../../core/errors
 import ../../resource/db/[statement, store]
 
 {.push raises: [].}
-
-proc addUser*(st: Store, name: string) {.raises: [StoreError].} =
-  ## Make a user (not the default).
-  st.db.execute("insert into user(name) values (:name)", name = name)
 
 proc renameUser*(st: Store, id: UserId, name: string) {.raises: [StoreError].} =
   st.db.execute("update user set name = :name where id = :id", name = name, id = id)

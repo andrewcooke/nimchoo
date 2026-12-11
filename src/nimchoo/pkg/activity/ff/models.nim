@@ -13,7 +13,7 @@ import ./calc
 {.push raises: [].}
 
 const columns =
-  "m.id, m.name, m.built_in, m.gamma, m.zero, m.one, " &
+  "m.id, m.name, m.gamma, m.zero, m.one, " &
   "m.fitness_decay_d, m.fatigue_decay_d, m.fitness_scale, m.fatigue_scale"
 
 func describe*(m: Model): string =
@@ -41,13 +41,12 @@ proc writePatterns(
 proc insertModel*(db: DbConn, m: Model): ModelId {.raises: [StoreError].} =
   ## Add a model (its id is ignored); its new id.  Raises StoreError if the name is taken or a value is bad.
   db.execute(
-    """insert into ff_model(name, folded, built_in, gamma, zero, one,
+    """insert into ff_model(name, folded, gamma, zero, one,
         fitness_decay_d, fatigue_decay_d, fitness_scale, fatigue_scale)
-      values (:name, :folded, :builtIn, :gamma, :zero, :one,
+      values (:name, :folded, :gamma, :zero, :one,
         :fitnessDecayD, :fatigueDecayD, :fitnessScale, :fatigueScale)""",
     name = m.name,
     folded = foldText(m.name),
-    builtIn = (if m.builtIn: 1 else: 0),
     gamma = m.gamma,
     zero = m.zero,
     one = m.one,
@@ -90,7 +89,8 @@ proc deleteModels*(db: DbConn, ids: seq[ModelId]) {.raises: [StoreError].} =
     db.execute("delete from ff_model where id = :id", id = id)
 
 proc seedDefaultModel*(db: DbConn) {.raises: [StoreError].} =
-  ## The seed of the first fragment: the built-in model, selected for the users there are.
+  ## The seed of the first fragment: the program's model, selected for the users there are (a user made later is given
+  ## it by `selectForNewUser`).
   let id = insertModel(db, defaultModel())
   db.execute(
     "insert into model_selection(user_id, model_id) select id, :id from user", id = id
@@ -100,7 +100,6 @@ type ModelRow =
   tuple[
     id: ModelId,
     name: string,
-    builtIn: int,
     gamma, zero, one: float,
     fitnessDecayD, fatigueDecayD, fitnessScale, fatigueScale: float,
   ]
@@ -110,7 +109,6 @@ proc modelsOf(db: DbConn, rows: seq[ModelRow]): seq[Model] {.raises: [StoreError
     var m = Model(
       id: r.id,
       name: r.name,
-      builtIn: r.builtIn == 1,
       gamma: r.gamma,
       zero: r.zero,
       one: r.one,
@@ -147,6 +145,18 @@ proc findModel*(db: DbConn, name: string): Option[Model] {.raises: [StoreError].
     some(found[0])
   else:
     none(Model)
+
+proc selectForNewUser*(db: DbConn, user: UserId) {.nimcall, raises: [StoreError].} =
+  ## A new user starts with the program's model selected (`defaultModel`, found by its name), made again if it was
+  ## deleted.
+  let found = findModel(db, defaultModel().name)
+  let id = (if found.isSome: found.get.id
+  else: insertModel(db, defaultModel()))
+  db.execute(
+    "insert into model_selection(user_id, model_id) values (:user, :id)",
+    user = user,
+    id = id,
+  )
 
 const inSelection =
   "m.id in (select model_id from model_selection where user_id = :user)"

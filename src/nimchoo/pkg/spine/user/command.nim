@@ -10,7 +10,7 @@ import ../../../core/[ask, errors, extension, globals, logfile, ruled]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, units, vocabulary]
 import ../../resource/db/[statement, store]
-import ./[has, params, profile, session, users, zones]
+import ./[has, made, params, profile, session, users, zones]
 
 {.push raises: [].}
 
@@ -117,8 +117,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         return failure(g, "nch users", ~"there is a user called '{n.name}' already")
       var said = ~"made the user {n.name}"
       st.writing:
-        addUser(st, n.name)
-        let id = findUser(st, n.name)
+        let id = makeUser(st, g.extensions.get(userMadePoint), n.name)
         if n.makeDefault:
           setDefaultUser(st, id)
           said.add ~", the default"

@@ -3,7 +3,7 @@
 import std/[options, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/spine/user/[session, users]
+import nimchoo/pkg/spine/user/[made, session]
 import nimchoo/pkg/activity/activities/completion
 import nimchoo/pkg/activity/tags/tag
 from nimchoo/registry import allAccess, allFragments, extensions
@@ -45,7 +45,7 @@ suite "completing tags":
   test "another user's tags are not offered, and --user says whose are":
     let s = freshDb("tags-users")
     s.addActivity("a", "sport:cycling")
-    s.addUser("bob")
+    discard s.makeUser(@[], "bob")
     let b =
       openSession(s.path, allFragments, some("bob"), allAccess, extensions = extensions)
     b.addActivity("b", "sport:running")

@@ -2,8 +2,8 @@
 ##
 ## * **A model** (`calc.Model`) is a named set of the variables of the training impulse (gamma, zero, one), of the fitness and fatigue curves (their decay times and their scales in form), and of which
 ##   activities count (tag patterns: an activity counts if it has a tag matching each; none, all of them).  Models belong
-##   to no user.  The program makes one, `default` (the original's), built in: selected for every user from
-##   the start, and otherwise like the others (edited, deleted; a rebuild makes it again).
+##   to no user.  The program makes one, `default` (the original's, `calc.defaultModel`), and otherwise it is like the
+##   others (edited, deleted; a rebuild makes it again).
 ## * **`nch ff`** manages them as an editable type (`editable`; the declaration is `params.modelKind`): `--add NAME`
 ##   copies `default` or `--base NAME` and then the values given, `--edit NAME` changes values or the name, `--delete`
 ##   deletes what is listed.  A model's name is written and matched as a tag is (`tags`), but is not one.
@@ -15,8 +15,8 @@
 ##   `nch plot activities`, a bar a day, and the shade `nch calendar --shade impulse`; and a section of the summary of
 ##   an activity, `impulse` (`summarysection.nim`): the ride's impulse, and every model's curves after it; and another,
 ##   `zones` (`zonesection.nim`): the time its heart rate spent in each of the user's zones, worked out when shown.  Its values of the activities (`heartvalues.nim`): the average and the highest heart rate, and
-##   the impulse (the first selected model's).  The built-in models are selected for every user from the start (a
-##   trigger on `user`, and the seed).
+##   the impulse (the first selected model's).  A new user starts with `default` selected (the point `user/made`; made
+##   again then if it was deleted).
 ## * **The impulses**: an activity's is worked out from its heart rate with a model and the user's FTHR, one lump for each
 ##   stretch of riding (the importer's `readStretches`), at its centre (`calc` is the arithmetic, pure; `impulses` stores them in
 ##   `impulse`), with the user's FTHR and heart-rate zones (`user`).  They are worked out by the task `impulses` (`kept.nim`, the point `upkeep/tasks`): after an import, and before a
@@ -32,6 +32,7 @@
 ## The tables (`ff_model`, `ff_model_pattern`, `model_selection`, `impulse`) are this package's.
 
 import ../../../core/[extension, manifest]
+import ../../spine/user/made
 import ../../registry/upkeep/upkeep
 import
   ./[
@@ -40,8 +41,11 @@ import
   ]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[subject.contribution(), contribute(upkeepPoint, impulsesTask)] &
-    plotframes.contributions() & calendarshades.contributions() &
+  @[
+    subject.contribution(),
+    contribute(upkeepPoint, impulsesTask),
+    contribute(userMadePoint, UserMade(setUp: selectForNewUser)),
+  ] & plotframes.contributions() & calendarshades.contributions() &
     selectedimpulse.contributions() &
     @[summarysection.contribution(), zonesection.contribution()] &
     heartvalues.contributions()

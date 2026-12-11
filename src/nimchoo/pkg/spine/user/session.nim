@@ -11,6 +11,7 @@
 import std/[options, os, strformat]
 import ../../../core/[access, errors, extension, globals, ids]
 import ../../resource/db/[functions, statement, store]
+import ./made
 export ids
 
 {.push raises: [].}
@@ -75,9 +76,7 @@ proc openSession*(
     if readOnly:
       discard # (the users are as they are)
     elif st.db.scalar(int, "select count(*) from user") == 0:
-      st.db.execute(
-        "insert into user(name, is_default) values (:name, 1)", name = defaultUser
-      )
+      discard makeUser(st, extensions.get(userMadePoint), defaultUser, isDefault = true)
     elif st.db.scalar(int, "select count(*) from user where is_default = 1") == 0:
       st.db.execute(
         "update user set is_default = 1 where id = (select min(id) from user)"

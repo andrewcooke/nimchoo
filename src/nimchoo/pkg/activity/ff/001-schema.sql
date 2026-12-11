@@ -1,13 +1,12 @@
 -- The models: named sets of the variables of the training impulse and of the fitness and
 -- fatigue curves made from it, with the tags of the activities that count (see calc.nim).
--- Models belong to no user.  A built-in model (made by the program: `default`) is selected for
--- every user from the start; otherwise it is a model like the others (edited and deleted with
--- `nch ff`; a rebuild makes it again).
+-- Models belong to no user.  The program makes one, `default`, which a new user starts with
+-- selected (made again then if it was deleted); otherwise it is a model like the others (edited
+-- and deleted with `nch ff`).
 create table ff_model (
   id integer primary key,
   name text not null,
   folded text not null unique,                      -- the name as it is matched: lower case, no accents
-  built_in integer not null default 0 check (built_in in (0, 1)),
   -- the impulse of an instant: ((zone - zero) / (one - zero)) ^ gamma, clipped at 0
   gamma real not null check (gamma > 0),
   zero real not null,
@@ -30,8 +29,8 @@ create table ff_model_pattern (
   primary key (model_id, folded)) strict, without rowid;
 
 -- The models a user has chosen: the models subject (`nch ff CRITERIA --select`), as
--- `activity_selection` is the activities'.  The built-in models are selected for every user
--- from the start (the trigger below, and the seed for the users there are already).
+-- `activity_selection` is the activities'.  A user starts with `default` (`models.selectForNewUser`,
+-- and the seed for the users there are already).
 create table model_selection (
   user_id integer not null references user(id) on delete cascade,
   model_id integer not null references ff_model(id) on delete cascade,
@@ -39,11 +38,6 @@ create table model_selection (
 
 -- A foreign key needs an index of its own (the primary key starts with the user).
 create index model_selection_model on model_selection(model_id);
-
-create trigger model_selection_new_user after insert on user
-begin
-  insert into model_selection(user_id, model_id) select new.id, id from ff_model where built_in = 1;
-end;
 
 -- The impulse of each stretch of riding of an activity (its `n`, from 0: importer/stretch.nim), as one lump at
 -- its centre (`centre_epoch`: Unix seconds, the time weighted by the impulse), in units of "per 10

@@ -2,15 +2,15 @@
 
 import std/[options, os, unittest]
 import nimchoo/core/errors
-import nimchoo/pkg/spine/user/[completion, session, users]
+import nimchoo/pkg/spine/user/[completion, made, session]
 import ../../support/completiondb
 
 suite "completing users":
   test "the users whose names start with what is typed, whatever the case, in order":
     let s = freshDb("users")
-    s.addUser("Bob")
-    s.addUser("alice")
-    s.addUser("Álvaro")
+    discard s.makeUser(@[], "Bob")
+    discard s.makeUser(@[], "alice")
+    discard s.makeUser(@[], "Álvaro")
     let g = s.completing()
     s.close()
     check completeUsers(g, "") == @["alice", "Álvaro", "Bob", "default"]
@@ -21,8 +21,8 @@ suite "completing users":
 
   test "what is typed is a value, not SQL or a pattern":
     let s = freshDb("users-quote")
-    s.addUser("100%")
-    s.addUser("o'brien")
+    discard s.makeUser(@[], "100%")
+    discard s.makeUser(@[], "o'brien")
     let g = s.completing()
     s.close()
     check completeUsers(g, "'") == newSeq[string]()

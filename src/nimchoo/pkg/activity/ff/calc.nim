@@ -47,7 +47,6 @@ type
       ## the weights of the curves in form: `fitnessScale * fitness - fatigueScale * fatigue`
     patterns*: seq[TagPattern]
       ## the activities that count: those with a tag matching every one (none: all of them)
-    builtIn*: bool ## made by the program: selected for every user from the start
 
   Stretch* = tuple[startT, endT: int64]
     ## a stretch of riding: its first and last second (Unix seconds, plain: arithmetic)
@@ -56,7 +55,7 @@ type
     ## an impulse counted at one instant (Unix seconds)
 
 func defaultModel*(): Model =
-  ## The values the original uses.
+  ## The program's model, `default`: the values the original uses.  Made at a rebuild, and selected for a new user.
   Model(
     name: "default",
     gamma: 2,
@@ -66,7 +65,6 @@ func defaultModel*(): Model =
     fatigueDecayD: 7,
     fitnessScale: 1,
     fatigueScale: 5,
-    builtIn: true,
   )
 
 func sameImpulse*(a, b: Model): bool =

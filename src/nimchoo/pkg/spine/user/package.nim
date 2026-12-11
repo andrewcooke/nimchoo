@@ -13,9 +13,11 @@
 ##   work its impulses out again, by a trigger of its own.
 ## * The extension point `user/has`: the packages whose data hangs off a user contribute a count with its name (`importer`:
 ##   the activities).  `nch users` shows each as a column and says them when it asks before a delete.
+## * The extension point `user/made`: the packages that keep something for each user contribute what a new user starts
+##   with (`ff`: the program's model selected).  Every user is made by `made.makeUser`, which sets it up.
 
 import ../../../core/manifest
-import ./[command, has]
+import ./[command, has, made]
 
 const package* = Package(
   depends: @["args", "db", "ui"],
@@ -37,6 +39,11 @@ const package* = Package(
       ptkReachUp,
       summary =
         "what packages say a user has, for `nch users`: a count with its name (the activities)",
-    )
+    ),
+    pointDecl(
+      userMadePoint,
+      ptkReachUp,
+      summary = "what packages set up for a new user (the model of fitness selected)",
+    ),
   ],
 )
