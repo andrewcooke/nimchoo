@@ -213,6 +213,22 @@ suite "ui theme: colours in hsv":
     check problem("k fg=[0,1,v]").contains("there is no colour here")
     check problem("k fg=[0,1,1").contains("expected")
 
+suite "ui theme: mixing colours":
+  test "mix(A, B, K) is K of the way from A to B in hsv, as a scale between two stops is":
+    let t = parseTheme(
+      "K=0.5\na fg=#ff0000\nk fg=mix(a.fg, #0000ff, K)\nm fg=mix(#ff0000,[2/3,1,1],K){v=v/2}\nn fg=mix( #000000 , #ffffff , 2)\nx+0 fg=#ff0000\nx+1 fg=#0000ff\no fg=(x+0.5).fg"
+    )
+    check t.fgOf("k") == rgb(255, 0, 255)
+    check t.fgOf("m") == rgb(0x80, 0, 0x80)
+    check t.fgOf("n") == rgb(255, 255, 255) # (K clipped to 1)
+    check t.fgOf("o") == t.fgOf("k") # (the same as the scale)
+  test "what cannot be mixed is refused":
+    check problem("k fg=mix(red,#000000,0.5)").contains("two #rrggbb colours")
+    check problem("k fg=mix(#000000,#ffffff)").contains("expected")
+    check problem("k fg=mix(#000000,#ffffff,0.5)x").contains("not part of it")
+    check problem("mix fg=#ff0000\nk fg=mix.fg") == "no error"
+      # (a style may be called mix)
+
 suite "ui theme: scales":
   let t = parseTheme(
     "fg=#a0a0a0\n" & "0 bg=#000000\n" & "1 bg=#ffffff\n" &

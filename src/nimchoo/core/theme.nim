@@ -11,7 +11,8 @@
 ##   lower-case letters, digits and hyphens (not `r g b h s v`, the components below); or a number from 0 to 1, a **stop**
 ##   of a scale (`0`, `fitness+0.5`).  A selector is given once.
 ## * A colour is `#rrggbb`, `[h,s,v]` (each a calculation, below: `h` wraps, the others are clipped to 0 to 1), one of
-##   the sixteen terminal colours (`red`, `bright-red` ...: they follow the terminal's own
+##   `mix(A, B, K)` (the colour `K`, a calculation clipped to 0 to 1, of the way from `A` to `B`, as a scale between two
+##   stops: in HSV, the hue the shorter way round), the sixteen terminal colours (`red`, `bright-red` ...: they follow the terminal's own
 ##   palette), `terminal` (the terminal's own text or background colour), or a reference.
 ## * A **reference** is a selector and a property, `code.fg`, `.weight` (the base's), `(select+em).bg` (a compound in
 ##   parentheses): what text in those styles is drawn with, worked out when the theme is read from the rules above.
@@ -726,8 +727,26 @@ func hsvValue(r: var Reader): Colour {.raises: [ThemeError].} =
     fromHsv(floorMod(hsv[0], 1.0), clamp(hsv[1], 0.0, 1.0), clamp(hsv[2], 0.0, 1.0))
   )
 
-func colourValue(r: var Reader): Colour {.raises: [ThemeError].} =
-  ## A colour as written: `#rrggbb`, `[h,s,v]`, a name, `terminal`, or a reference; then any `{...}`.
+func colour(r: var Reader): Colour {.raises: [ThemeError].}
+
+func mixValue(r: var Reader): Colour {.raises: [ThemeError].} =
+  ## After `mix`, `(A, B, K)`: the colour `K` (a calculation, clipped to 0 to 1) of the way from `A` to `B`, as a scale
+  ## between two stops is (`between`: in HSV, the hue the shorter way round).
+  r.expect('(')
+  r.skipSpace
+  let a = r.colour
+  r.expect(',')
+  r.skipSpace
+  let b = r.colour
+  r.expect(',')
+  let k = r.sum(none(Rgb))
+  r.expect(')')
+  if a.kind != ckRgb or b.kind != ckRgb:
+    r.fail("mix is of two #rrggbb colours (terminal and the sixteen have no hsv)")
+  between(a, b, clamp(k, 0.0, 1.0))
+
+func colour(r: var Reader): Colour =
+  ## A colour as written: `#rrggbb`, `[h,s,v]`, `mix(A, B, K)`, a name, `terminal`, or a reference; then any `{...}`.
   case r.peek
   of '[':
     result = r.hsvValue
@@ -757,6 +776,8 @@ func colourValue(r: var Reader): Colour {.raises: [ThemeError].} =
       r.i = start
       let (p, look) = r.referred
       result = r.colourOf(p, look)
+    elif w == "mix" and r.peek == '(':
+      result = r.mixValue
     elif w == "terminal":
       result = Colour(kind: ckTerminal)
     elif w in basicNames:
@@ -771,6 +792,10 @@ func colourValue(r: var Reader): Colour {.raises: [ThemeError].} =
     r.fail("this is not a colour (#rrggbb, [h,s,v], terminal, a name, or NAME.fg)")
   while r.peek == '{':
     result = r.braces(result)
+
+func colourValue(r: var Reader): Colour {.raises: [ThemeError].} =
+  ## The value of `fg=` or `bg=`: a colour, and nothing after it.
+  result = r.colour
   if r.i < r.text.len:
     r.fail(fmt"what follows the colour at {r.i + 1} is not part of it")
 
