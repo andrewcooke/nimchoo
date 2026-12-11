@@ -1,9 +1,11 @@
-## `nch fit`: read a FIT file and dump it as text or as SDK-format CSV.
+## `nch fit`: read a FIT file and dump it as text or as SDK-format CSV.  The text, a message a line, is shown in the window
+## when it does not fit (`ui/pager`); the CSV, for programs, is printed as it is.
 
-import std/[options, strutils, times]
+import std/[options, sequtils, strutils, times]
 import ../../../core/[errors, globals]
 import ../../library/args/[args, usage]
 import ../../library/bytes/bytes
+import ../../library/ui/[pager, window]
 import ../../library/warnings/warnings
 import ./[csvout, default, load, model, params, reader, records, time]
 
@@ -136,11 +138,19 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     return failure(g, "nch fit", about(file, e.msg))
   except OSError as e:
     return failure(g, "nch fit", about(file, e.msg))
-  try:
-    for l in lines:
-      stdout.write g.inTheme(osOut, l) & "\n"
-  except IOError as e:
-    return failure(g, "nch fit", ~"cannot write the output: {e.msg}")
+  if csv: # (for programs: as it is)
+    try:
+      for l in lines:
+        stdout.write g.inTheme(osOut, l) & "\n"
+    except IOError as e:
+      return failure(g, "nch fit", ~"cannot write the output: {e.msg}")
+  else:
+    let shown = lines.mapIt(plain(it))
+    g.showText(
+      proc(room: Room): Laid =
+        textOf(shown, room),
+      none(Line),
+    )
   for w in warnings:
     g.warn ~"offset {w.offset}: {w.msg}"
   if problem.len > 0:
