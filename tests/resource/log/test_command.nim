@@ -4,6 +4,7 @@ import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/ui/[style, vocabulary]
 import nimchoo/pkg/resource/log/[lines, params]
 import nimchoo/pkg/resource/log/command as logCommand
+import ../../support/rooms
 
 let colour = Paint(theme: parseTheme("bad fg=red weight=bold"), colour: true)
 
@@ -76,3 +77,8 @@ suite "nch log: showing":
     check not show(q, Filter(commands: @["heatmap"], last: true)).problem.contains(
       "not recognised"
     )
+
+suite "nch log: in the window":
+  test "the newest first, where the window opens; printed, the oldest first":
+    let t = windowed(@[plain("old"), plain("new")], 40)
+    check t.lines.mapIt(it.text) == @["new", "old"]

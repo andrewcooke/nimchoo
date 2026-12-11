@@ -3,10 +3,10 @@
 ## `grep -w` matching).  Newer than the commands whose lines it reads, but it
 ## knows them only by name (the log's command column).
 
-import std/[options, os, sequtils, strutils]
+import std/[algorithm, options, os, sequtils, strutils]
 import ../../../core/[globals, logfile]
 import ../../library/args/[args, usage]
-import ../../library/ui/style
+import ../../library/ui/[pager, style, window]
 import ./[lines, params]
 
 {.push raises: [].}
@@ -64,6 +64,11 @@ proc show*(path: string, f: Filter): Shown =
   for l in s.lines:
     result.lines.add styled(l)
 
+func windowed*(lines: seq[Line], room: Room): Laid =
+  ## The log as the window shows it: the newest first, at its top, where the window opens (printed, the oldest first,
+  ## as it is written).
+  textOf(lines.reversed, room)
+
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch log ARGS`; returns the exit status.
   let parsed = parseArgs(args, g.commandNames)
@@ -88,5 +93,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   let r = show(path.get, p.filter)
   if not r.found:
     return failure(g, "nch log", r.problem)
-  g.showAll(osOut, r.lines)
+  g.showText(
+    r.lines,
+    proc(room: Room): Laid =
+      windowed(r.lines, room),
+    none(Line),
+  )
   exitOk
