@@ -67,6 +67,15 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   of reading the `Value`s; the same formula today, and no `Value` for
   the speed over the elapsed time it also shows.
 
+* **P3. An activity's `start_place` and `name` say two things with
+  one column**: null is "not named yet" (the next import names it)
+  and '' is "looked at, nothing to say" (`importer/001-schema.sql`,
+  `importer/named.writeName`), so every reader writes `nullif(...,
+  '')` (`activities/rows.nim:31`, `activities/subject.nim:25`) and
+  the rule against "" for none is broken.  Direction: naming records
+  what it has done in a table of its own (as `climbs_done`), and the
+  two columns are `Option`s, null for nothing to say.
+
 ## Import: duplicates, and what a reading is
 
 * **P2. Some of a file's activities deleted cannot be imported again**
