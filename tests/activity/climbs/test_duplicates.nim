@@ -79,9 +79,9 @@ suite "climbs: --duplicates":
       zone = utc(),
       room = 120,
       groups = groupNumbers(ids, grouped),
-    )
-    check lines[2 .. 4].mapIt(it.anyIt(styleName"alt" in it.styles)) ==
-      @[false, false, true] # (the headings and the rule first)
+    ).lines
+    check lines[1 .. 3].mapIt(it.anyIt(styleName"alt" in it.styles)) ==
+      @[false, false, true] # (the headings first)
 
   test "near copies marked as distinct are not duplicates, nor grouped":
     let s = twoCopies("dupsdistinct")

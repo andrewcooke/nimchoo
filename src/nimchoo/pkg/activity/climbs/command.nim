@@ -10,7 +10,7 @@ import ../../../core/[ask, errors, extension, globals, line, logfile]
 import ../../library/args/[args, usage]
 import ../../library/groups/groups
 import ../../library/near/near
-import ../../library/ui/[style, units, vocabulary]
+import ../../library/ui/[pager, style, units, vocabulary, window]
 import ../../resource/db/[statement, store]
 import ../../spine/user/session
 import ../../registry/subject/[sort, steps, values]
@@ -60,9 +60,11 @@ func intro(): seq[Line] =
       ],
     )
 
-const notes = ~~"""
+const notes =
+  ~~"""
   The climbs are shared by all users (`--user` says whose selection is used, and whose attempts are "yours").
-  """
+  """ &
+  @[windowNote]
 
 proc usageText*(room: Room, values: seq[Value]): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
@@ -272,19 +274,20 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         return exitOk
     let columns = columnsOf(values, used)
     let extra = columns.filterIt(not it.shown) # (the description has the others)
-    for l in summaryLines(
-      summaries(st, ids, extra),
-      list.attempts.everyone,
-      list.attempts.verbose,
-      local(),
-      g.room(osOut),
-      extra,
-      groups,
-    ):
-      g.show(osOut, l)
+    let listed = summaries(st, ids, extra)
+    let shown = proc(room: Room): tuple[lines: seq[Line], attempts: seq[bool]] =
+      summaryLines(
+        listed,
+        list.attempts.everyone,
+        list.attempts.verbose,
+        local(),
+        room,
+        extra,
+        groups,
+      )
     # (the last line, as the activities': the count in the selection's style when the climbs listed are the selection)
     let total = countLive(st)
-    g.done(
+    let last = doneLine(
       listDone(
         ids.len,
         some(total),
@@ -294,6 +297,19 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         not g.colour[osOut],
         totalsText(st, columns, ids),
       )
+    )
+    let marked = g.room(osOut).marked
+    showText(
+      g,
+      shown(g.room(osOut)).lines,
+      proc(room: Room): Laid =
+        let natural = shown(Room(columns: unbounded, marked: marked))
+        var t = tableOf(natural.lines, room, headed = true)
+        for k, attempt in natural.attempts:
+          if attempt: # (not a row of the table: it moves whole)
+            t.frozen[k] = 0
+        t,
+      some(last),
     )
     exitOk
   except StoreError, DownloadError:

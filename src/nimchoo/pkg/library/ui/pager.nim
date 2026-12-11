@@ -7,10 +7,13 @@
 ## (`openWindow`, `browse`, `closeWindow`).
 
 import std/[options, terminal]
-import ../../../core/[globals, keys, line, theme]
+import ../../../core/[globals, keys, line, markup, theme]
 import ./[screen, window]
 
 {.push raises: [].}
+
+const windowNote* = ~"on a terminal, a list that does not fit is shown in a window that the keys move: up and down a line, left and right sideways (the first column and the headings stay), space and PgUp a page, Home and End to the ends; `?` shows the keys, `q` leaves the last page on the screen."
+  ## what a listing's usage says of the window (a paragraph of its notes)
 
 type Opened* = object ## the window, open on the terminal (the input raw)
   paint: Paint

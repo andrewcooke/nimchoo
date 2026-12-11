@@ -70,11 +70,11 @@ func intro(): seq[Line] =
       ],
     )
 
-const notes = ~~"""
+const notes =
+  ~~"""
   so `--tags 'sport:cycling*' --distance latest~10%` is cycling rides within 10% of the length of your latest cycling ride; select one ride with `--select`, then `--distance previous~10% --active previous~10%` finds rides like it.  `previous` is an error unless exactly one activity is selected.
-
-  on a terminal, a list that does not fit is shown in a window that the keys move: up and down a line, left and right sideways (the start and the headings stay), space and PgUp a page, Home and End to the ends; `?` shows the keys, `q` leaves the last page on the screen.
-  """
+  """ &
+  @[windowNote]
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   ## The arguments of `nch activities`, described (for tab completion).

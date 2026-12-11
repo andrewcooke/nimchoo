@@ -27,6 +27,25 @@ func cellsOf*(line: string): seq[string] =
   ## The cells of a line of a table (`core/ruled.nim`), without the spaces around them.
   line.split("│").mapIt(it.strip)
 
+func unlinedCells*(line: string): seq[string] =
+  ## The cells of a line of an unlined table (`ruled.ruledRows(lined = false)`: two spaces at least between columns), the
+  ## empty ones left out.
+  var cell = ""
+  var spaces = 0
+  for c in line & "  ":
+    if c == ' ':
+      inc spaces
+      if spaces == 2 and cell.strip.len > 0:
+        result.add cell.strip
+        cell = ""
+      elif spaces < 2:
+        cell.add c
+    else:
+      if spaces >= 2:
+        cell = ""
+      spaces = 0
+      cell.add c
+
 func plainText*(lines: seq[Line]): string =
   ## Lines as they are shown without colour, one to a line.
   lines.texts.join("\n")
