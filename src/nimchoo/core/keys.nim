@@ -1,7 +1,8 @@
 ## Keys from the terminal, one at a time, with no Enter and no echo: what `ask` waits for and what the summary and the
 ## window (`ui/window`) move by.  The input is put in raw mode (`rawInput`) for as long as keys are wanted, and given back
 ## as it was (`restoreInput`).  The keys that are not characters (the arrows, PgUp, Home ...) come as escape sequences,
-## each read whole (`keyOf`), in the forms terminals send (ESC [ 5 ~, ESC [ H, ESC O H, ESC [ 1 ; 5 C with a modifier);
+## each read whole (`keyOf`), in the forms terminals send (ESC [ 5 ~, ESC [ H, ESC O H, ESC [ 1 ; 2 C with a modifier:
+## of the modifiers only Shift is kept, Ctrl and Alt are dropped);
 ## one that is not known is a key that does nothing (`kkOther`), never characters left to be read as keys.  Ctrl-C comes
 ## as a key (the signal is off while the input is
 ## raw), so that it is an answer, not the end of the program with the terminal left raw.  A signal that interrupts the wait
@@ -33,8 +34,9 @@ type
     case kind*: KeyKind
     of kkChar:
       c*: char
-    of kkLeft, kkRight, kkUp, kkDown, kkPageUp, kkPageDown, kkHome, kkEnd, kkBackTab,
-        kkOther, kkInterrupted, kkEnded:
+    of kkLeft, kkRight, kkUp, kkDown, kkPageUp, kkPageDown, kkHome, kkEnd:
+      shift*: bool ## held with Shift
+    of kkBackTab, kkOther, kkInterrupted, kkEnded:
       discard
 
   Saved* = Termios ## the terminal as it was, to give back
@@ -67,9 +69,19 @@ type
     ready*: proc(): bool {.closure, raises: [].}
       ## whether another byte comes at once (the rest of an escape sequence does; Escape alone is followed by nothing)
 
+func shifted(k: Key, modifier: string): Key =
+  ## The key with Shift if the modifier (after `;`: 1 and the sum of Shift 1, Alt 2, Ctrl 4 ...) has it.
+  result = k
+  var m = 0
+  try:
+    m = parseInt(modifier)
+  except ValueError:
+    return
+  if result.kind in {kkLeft, kkRight, kkUp, kkDown, kkPageUp, kkPageDown, kkHome, kkEnd}:
+    result.shift = m > 1 and ((m - 1) and 1) == 1
+
 func finalKey(final: char, number: string): Key =
-  ## The key of an escape sequence by its last byte and its number (`5` of ESC [ 5 ~; a modifier after `;` is dropped, so
-  ## Ctrl-Right is Right).
+  ## The key of an escape sequence by its last byte and its number (`5` of ESC [ 5 ~).
   case final
   of 'A':
     Key(kind: kkUp)
@@ -134,7 +146,13 @@ proc keyOf*(b: Bytes): Key =
       of '\x30' .. '\x3F', '\x20' .. '\x2F':
         params.add next.c
       of '\x40' .. '\x7E':
-        return finalKey(next.c, params.split(';')[0])
+        let parts = params.split(';')
+        return finalKey(next.c, parts[0]).shifted(
+            if parts.len > 1:
+              parts[1]
+            else:
+              ""
+          )
       else:
         return Key(kind: kkOther) # (not a sequence after all)
   else:

@@ -48,8 +48,20 @@ suite "keys: from bytes":
     ]:
       let ks = keysOf(text)
       check ks.len == 2 and ks[0].kind == kind and ks[1].kind == kkEnded
-  test "a sequence with a modifier is its key (Ctrl-Right is Right)":
-    check keysOf("\e[1;5C")[0].kind == kkRight
+  test "a sequence with a modifier is its key, with Shift kept and Ctrl and Alt dropped":
+    let ctrl = keysOf("\e[1;5C")[0]
+    check ctrl.kind == kkRight and not ctrl.shift
+    for (text, kind) in [
+      ("\e[1;2D", kkLeft),
+      ("\e[1;2C", kkRight),
+      ("\e[1;2H", kkHome),
+      ("\e[1;2F", kkEnd),
+      ("\e[1;6C", kkRight),
+      ("\e[5;2~", kkPageUp),
+    ]:
+      let k = keysOf(text)[0]
+      check k.kind == kind and k.shift # (2: Shift; 6: Shift and Ctrl)
+    check not keysOf("\e[1;3D")[0].shift and not keysOf("\e[D")[0].shift # (Alt; none)
   test "an unknown sequence is read whole, a key that does nothing: nothing of it is left to be read as characters":
     for text in ["\e[15~", "\e[2~", "\e[1;2P", "\eOP"]:
       let ks = keysOf(text & "q")

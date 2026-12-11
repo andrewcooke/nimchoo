@@ -27,7 +27,7 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   summarySpec().argsDoc
 
 const intro = @[
-  ~"The selected things of a subject (by default the activities of the selection: see `nch activities --select`), one at a time, in the selection's order: the thing on its first line, then its sections.  On a terminal, in a window that the keys move: up and down a line, left and right sideways, space and PgUp a page, Home and End to the ends; `n` the next thing, `p` the one before; Tab and Shift-Tab move from section to section, Enter folds the section (its headline only) or unfolds it, `-` folds all and `+` unfolds all, and what is folded stays folded from thing to thing; `?` shows the keys, `q` or Esc leaves the last page on the screen.  Elsewhere (`nch --no-window`, a pipe), every thing printed whole, one after another."
+  ~"The selected things of a subject (by default the activities of the selection: see `nch activities --select`), one at a time, in the selection's order: the thing on its first line, then its sections.  On a terminal, in a window that the keys move: up and down a line, left and right sideways, space and PgUp a page, Home and End to the ends; `n` the next thing, `p` the one before (Shift-Right and Shift-Left too), Shift-Home the first and Shift-End the last; Tab and Shift-Tab move from section to section, Enter folds the section (its headline only) or unfolds it, `-` folds all and `+` unfolds all, and what is folded stays folded from thing to thing; `?` shows the keys, `q` or Esc leaves the last page on the screen.  Elsewhere (`nch --no-window`, a pipe), every thing printed whole, one after another."
 ]
 
 func sectionLines(sections: seq[SummarySection], room: Room): seq[Line] =
@@ -114,6 +114,10 @@ proc browse(
       at += 1
     of mvPrevious:
       at -= 1
+    of mvFirst:
+      at = 0
+    of mvLast:
+      at = picks.high
     else:
       return
 

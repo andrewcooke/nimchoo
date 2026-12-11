@@ -38,6 +38,11 @@ suite "window: the keys":
     check moveOf(Key(kind: kkChar, c: 'G')) == mvEnd
     check moveOf(Key(kind: kkChar, c: 'n')) == mvNext
     check moveOf(Key(kind: kkChar, c: 'p')) == mvPrevious
+    check moveOf(Key(kind: kkRight, shift: true)) == mvNext
+    check moveOf(Key(kind: kkLeft, shift: true)) == mvPrevious
+    check moveOf(Key(kind: kkHome, shift: true)) == mvFirst
+    check moveOf(Key(kind: kkEnd, shift: true)) == mvLast
+    check moveOf(Key(kind: kkUp, shift: true)) == mvLineUp
 
   test "q, Esc, Ctrl-C and the end of the input quit; ? shows the keys; anything else, a resize too, stays":
     check moveOf(Key(kind: kkChar, c: 'q')) == mvQuit
@@ -230,8 +235,10 @@ suite "window: the page":
       "1/2 · ride · 1–12 of 12  "
     ) # (all of it shown: no arrows, nothing below)
 
-  test "paging through texts, ? shows n and p too":
-    check "n p: the next, the previous" in keysLine(true, false).text
+  test "paging through texts, ? shows n and p (and Shift with the arrows), and Shift Home End, too":
+    check "n p (Shift ← →): the next, the previous" in keysLine(true, false).text
+    check "Shift Home End: the first, the last" in keysLine(true, false).text
+    check "Shift" notin keysLine(false, false).text
     check "n p" notin keysLine(false, false).text
     check "Tab Shift-Tab: a section" in keysLine(false, true).text
 

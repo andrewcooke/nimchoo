@@ -73,6 +73,8 @@ type
     mvRight
     mvNext ## the next text (the summary's next thing)
     mvPrevious
+    mvFirst ## the first text
+    mvLast
     mvFocusNext ## the focus to the next section's header
     mvFocusPrevious
     mvFold ## fold or unfold the section in focus
@@ -87,7 +89,11 @@ const sideways* = 8
 func keysLine*(paging, folding: bool): Line =
   ## What `?` shows in place of the status line (`paging`: through texts, with `n` and `p`; `folding`: a text in
   ## sections).
-  let pages = (if paging: " · n p: the next, the previous" else: "")
+  let pages =
+    if paging:
+      " · n p (Shift ← →): the next, the previous · Shift Home End: the first, the last"
+    else:
+      ""
   let folds =
     if folding:
       " · Tab Shift-Tab: a section · Enter: fold it · - +: fold, unfold all"
@@ -208,17 +214,17 @@ func moveOf*(k: Key): Move =
   of kkDown:
     mvLineDown
   of kkLeft:
-    mvLeft
+    (if k.shift: mvPrevious else: mvLeft)
   of kkRight:
-    mvRight
+    (if k.shift: mvNext else: mvRight)
   of kkPageUp:
     mvPageUp
   of kkPageDown:
     mvPageDown
   of kkHome:
-    mvTop
+    (if k.shift: mvFirst else: mvTop)
   of kkEnd:
-    mvEnd
+    (if k.shift: mvLast else: mvEnd)
   of kkChar:
     case k.c
     of 'k': mvLineUp
@@ -288,8 +294,8 @@ func moved*(p: Position, m: Move, t: Laid, room: Room, height: int): Position =
     left -= sideways
   of mvRight:
     left += sideways
-  of mvStay, mvNext, mvPrevious, mvFocusNext, mvFocusPrevious, mvFold, mvFoldAll,
-      mvUnfoldAll, mvKeys, mvQuit:
+  of mvStay, mvNext, mvPrevious, mvFirst, mvLast, mvFocusNext, mvFocusPrevious, mvFold,
+      mvFoldAll, mvUnfoldAll, mvKeys, mvQuit:
     discard
   Position(
     top: max(0, min(top, lastTop(t, rows))),

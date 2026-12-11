@@ -57,7 +57,7 @@ proc closeWindow*(g: Globals, w: Opened, last: Option[Line]) =
 
 proc browse*(w: var Opened, laid: LaidOut, around: Around, folds: var Folds): Move =
   ## The text in the window from its top until a key asks to quit or (when paging, `around.place`) for another text:
-  ## `mvQuit`, `mvNext` or `mvPrevious`.  Its sections folded as `folds` says, which the keys change (kept for the next
+  ## `mvQuit`, `mvNext`, `mvPrevious`, `mvFirst` or `mvLast`.  Its sections folded as `folds` says, which the keys change (kept for the next
   ## text).
   var at = Position()
   var keys = false
@@ -81,8 +81,11 @@ proc browse*(w: var Opened, laid: LaidOut, around: Around, folds: var Folds): Mo
     of mvNext:
       if around.place.isSome and around.place.get.at + 1 < around.place.get.count:
         return m
-    of mvPrevious:
+    of mvPrevious, mvFirst:
       if around.place.isSome and around.place.get.at > 0:
+        return m
+    of mvLast:
+      if around.place.isSome and around.place.get.at + 1 < around.place.get.count:
         return m
     else:
       discard
