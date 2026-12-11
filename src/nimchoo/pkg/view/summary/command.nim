@@ -6,7 +6,7 @@
 ## its efforts).
 
 import std/[options, sequtils, strformat]
-import ../../../core/[errors, extension, globals, line, markup, ruled]
+import ../../../core/[errors, extension, globals, line, markup]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, window]
 import ../../resource/db/store
@@ -36,7 +36,7 @@ func sectionLines(sections: seq[SummarySection], room: Room): seq[Line] =
   for s in sections:
     rows.add @[plain(s.subject), plain(s.name), s.summary]
   if rows.len > 0:
-    result = ruled(@["subject", "section", "what it shows"], rows, room)
+    result = tableLines(@["subject", "section", "what it shows"], rows, room)
     result.add ~""
     result.add (~"the subject is {defaultSubject} when none is given.").wrapped(room)
 
