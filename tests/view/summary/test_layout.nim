@@ -31,7 +31,7 @@ suite "summary: a thing's text":
     let d = document(
       title,
       @[
-        shown("a", @[~"<em a>"] & table("r", 1) & @[plain("after")]),
+        shown("a", @[plain("a")] & table("r", 1) & @[plain("after")]),
         shown("b", @[~"<em b>", plain(""), plain(""), plain("b2"), plain("")]),
         shown("c", table("s", 1) & table("t", 1)),
       ],
@@ -41,6 +41,21 @@ suite "summary: a thing's text":
       @[
         "", "a", "", "name  n", "r1    1", "", "after", "", "b", "", "b2", "",
         "name  n", "s1    1", "", "name  n", "t1    1",
+      ]
+
+  test "no blank line between a headline and the table under it, unless the section writes one":
+    let d = document(
+      title,
+      @[
+        shown("a", @[~"<em a>"] & table("r", 1) & table("s", 1)),
+        shown("b", @[~"<em b>", plain("")] & table("t", 1)),
+      ],
+      0,
+    )
+    check d.lines.texts ==
+      @[
+        "", "a", "name  n", "r1    1", "", "name  n", "s1    1", "", "b", "", "name  n",
+        "t1    1",
       ]
 
   test "a section with nothing to show is left out":
@@ -58,8 +73,8 @@ suite "summary: a thing's text":
 
   test "a table's headings and first column are known to the window, so that they stay":
     let d = document(title, @[shown("a", @[~"<em a>"] & table("r", 2))], 0)
-    check d.heading == @[none(int), none(int), none(int), some(3), some(3), some(3)]
-    check d.frozen[4] == "name  ".len # (the first column and its gap)
+    check d.heading == @[none(int), none(int), some(2), some(2), some(2)]
+    check d.frozen[3] == "name  ".len # (the first column and its gap)
 
   test "a line is widened to the room where it says, in fill, the title too; full widens nothing":
     let t = ~"<em title><fill><hide x>"
