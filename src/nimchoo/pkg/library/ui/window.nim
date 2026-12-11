@@ -195,6 +195,18 @@ func shownLines(t: Laid, top, rows: int): seq[int] =
     result.add k
     inc k
 
+func mark(text: string, covered, line: Line): Span =
+  ## A mark that the line goes on past an edge, in place of the column `covered`: in that column's styles (the line's
+  ## last, if the line has ended before it), so that it stays in the row's band (the selection, `alt`), and dim.
+  let under =
+    if covered.len > 0:
+      covered[0].styles
+    elif line.len > 0:
+      line[^1].styles
+    else:
+      @[]
+  Span(text: text, styles: under.filterIt(string(it) != fillStyle) & @[styleName"hide"])
+
 func cut(t: Laid, k, left: int, room: Room): Line =
   ## The line `k` as the window shows it, `left` columns along: its columns that stay, then those in sight; marked where
   ## it goes on past an edge.
@@ -206,9 +218,10 @@ func cut(t: Laid, k, left: int, room: Room): Line =
   let space = room.columns - keep
   var moving = l.sliced(start, start + space)
   if n > start + space: # (it goes on to the right)
-    moving = moving.sliced(0, space - 1) & @[span("›", styleName"hide")]
+    let edge = moving.sliced(space - 1, space)
+    moving = moving.sliced(0, space - 1) & @[mark("›", edge, l)]
   if left > 0 and n > keep: # (and to the left)
-    moving = @[span("‹", styleName"hide")] & moving.sliced(1, space)
+    moving = @[mark("‹", moving.sliced(0, 1), l)] & moving.sliced(1, space)
   l.sliced(0, keep) & moving
 
 func counted(t: Laid, k: int): int =

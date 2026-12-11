@@ -108,6 +108,19 @@ suite "window: a table":
     check page(t, Position(), none(Line), 20, 4, keys = false)[1].text ==
       "2026-01-01  row 1  ›"
 
+  test "a mark is in the styles of the row it is in (the selection, alt), and dim":
+    let row = @[
+      Span(text: "2026-01-01", styles: @[styleName"select"]),
+      Span(text: "  ", styles: @[styleName"select", anyStyle(fillStyle)]),
+      Span(text: "a long way from anywhere at all", styles: @[styleName"select"]),
+    ]
+    let t = tableOf(@[row], 20, headed = false)
+    let marks = page(t, Position(left: 8), none(Line), 20, 3, keys = false)[0].filterIt(
+      it.text in ["‹", "›"]
+    )
+    check marks.len == 2
+    check marks.allIt(it.styles == @[styleName"select", styleName"hide"])
+
   test "the headings stay at the top once they have gone off it; the last row can still be reached":
     let t = listed(30, 40)
     let p = page(t, Position(top: 10), none(Line), 40, 6, keys = false)
