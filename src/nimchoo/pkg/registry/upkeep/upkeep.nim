@@ -3,7 +3,9 @@
 ## the tasks it needs done first.  A change runs them (the import runs them all, before `importer/after`), and so does a
 ## command that reads what one keeps, asking for that one (`nch climbs` asks for `terrain`), so that what a change could
 ## not do (a tile that could not be had) is done when it is wanted.  A task does nothing when there is nothing to do, and
-## finds that out quickly (a count in sql).
+## finds that out quickly (a count in sql).  Two `nch` may run a task at once (an import and a `landmarks --add`): a
+## task that reads what is to do and then does it a piece at a time finds, as it writes each piece, that another may
+## have done it (a write that keeps the row there, or a look in the transaction that writes), and is not stopped by it.
 
 import std/[sequtils, sets, strutils]
 import ../../../core/[errors, extension, globals, line]

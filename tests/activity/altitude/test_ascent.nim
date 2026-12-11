@@ -1,5 +1,5 @@
 import std/[math, sequtils, unittest]
-import nimchoo/core/extension
+import nimchoo/core/[errors, extension]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/values
@@ -24,6 +24,28 @@ suite "a ride's ascent":
 
   test "offered to the activities as the value ascent":
     check "ascent" in valuesOf(extensions.get(valuePoint), "activities").mapIt(it.name)
+
+  test "another nch storing the same ascents meanwhile does not stop this one":
+    let s = fresh("ascent-two")
+    for (name, start) in [("a", 1000), ("b", 9000), ("c", 17000)]:
+      s.addRide("default", name, start, 5.0, eastbound(5.0))
+    let other = s.another()
+    defer:
+      other.close()
+    var otherStored = 0
+    let progress = proc(done, total: int) {.closure, raises: [].} =
+      if done == 1:
+        try:
+          otherStored = fillAscents(
+            other.db,
+            proc(done, total: int) {.closure, raises: [].} =
+              discard,
+          )
+        except StoreError:
+          discard
+    check fillAscents(s.db, progress) == 3
+    check otherStored == 2
+    check s.db.scalar(int, "select count(*) from ride_ascent") == 3
 
   test "an import's step stores the ascent of each ride with terrain heights and none yet; ascent_m reads it":
     let s = fresh("ascent-stored")

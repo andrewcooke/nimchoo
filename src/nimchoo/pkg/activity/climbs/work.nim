@@ -17,7 +17,8 @@
 ## did not ride.
 ##
 ## Each activity is one transaction, and is then recorded in `climbs_done` (also when nothing was
-## found), so that it is not looked at again.  When the method changes, the database is rebuilt
+## found), so that it is not looked at again; the transaction first looks there, as another `nch` may have done the
+## activity since the list of those to do was read.  When the method changes, the database is rebuilt
 ## (or `clearClimbs`, `nch climbs --all --delete`, starts the climbs again).
 
 import std/[math, options, tables]
@@ -258,9 +259,16 @@ proc ensureClimbs*(
   var rides: Rides
   for k in 0 ..< upTo:
     let id = todo[k].id
+    var worked = false
     st.writing:
-      workOn(st, id, cache, rides, result)
-    inc result.activities
+      let done = st.db.scalar(
+        int, "select count(*) from climbs_done where activity_id = :id", id = id
+      )
+      if done == 0:
+        workOn(st, id, cache, rides, result)
+        worked = true
+    if worked:
+      inc result.activities
     if progress != nil:
       progress(k + 1, upTo, result)
 

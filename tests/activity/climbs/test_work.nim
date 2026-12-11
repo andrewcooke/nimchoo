@@ -1,5 +1,5 @@
 import std/[strutils, unittest]
-import nimchoo/core/ids
+import nimchoo/core/[errors, ids]
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/activity/altitude/stored
@@ -25,6 +25,28 @@ suite "climbs: working them out":
     check abs(s.db.scalar(float, "select start_m from effort") - 1500.0) < 10.0
       # (the ride starts 500 m before the road does, which climbs from 1 km)
     check ensureClimbs(s) == Worked()
+
+  test "another nch working out the same rides meanwhile does not stop this one, nor do them twice":
+    let s = fresh("two-writers")
+    defer:
+      s.close()
+    for (name, start) in [("one", 1_000_000), ("two", 2_000_000), ("three", 3_000_000)]:
+      addRide(s, "default", name, start, 5.0, eastbound(5.0))
+    let other = s.another()
+    defer:
+      other.close()
+    var otherWorked = Worked()
+    let progress = proc(done, total: int, soFar: Worked) {.closure, raises: [].} =
+      if done == 1:
+        # (after the first ride, the other does the rest: this one read them as to do)
+        try:
+          otherWorked = ensureClimbs(other)
+        except StoreError:
+          discard
+    let w = ensureClimbs(s, progress)
+    check otherWorked.activities == 2 and w.activities == 1
+    check s.count("climbs_done") == 3 and s.count("segment") == 1 and
+      s.count("effort") == 3
 
   test "another ride, by another user, is a pass over the same segment, not a new one":
     let s = fresh("second")

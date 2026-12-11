@@ -121,3 +121,7 @@ func eastbound*(speed: float, from0 = -500.0, to0 = 6500.0): seq[float] =
   while x <= to0:
     result.add x
     x += speed
+
+proc another*(s: Session): Session =
+  ## A second connection to the same database, as another `nch` running at the same time would have.
+  openSession(s.path, allFragments, access = allAccess, extensions = extensions)

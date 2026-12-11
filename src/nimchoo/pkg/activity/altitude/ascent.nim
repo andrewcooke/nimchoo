@@ -64,7 +64,7 @@ proc fillAscents*(
     db: DbConn, progress: proc(done, total: int) {.closure, raises: [].}
 ): int {.raises: [StoreError].} =
   ## Work out and store the ascent of every activity that has terrain heights and no ascent, saying how far it has got
-  ## after each; how many were stored.
+  ## after each; how many were looked at.  One stored meanwhile by another `nch` is kept (it is the same).
   let ids = db.query(
     int64,
     "select t.activity_id from terrain t where not exists (select 1 from ride_ascent r where r.activity_id = t.activity_id) order by t.activity_id",
@@ -73,7 +73,7 @@ proc fillAscents*(
     let a = ascentOf(db, ActivityId(id))
     doAssert a.isSome, "an activity with terrain heights has an ascent"
     db.execute(
-      "insert into ride_ascent(activity_id, ascent_m) values (:id, :ascent)",
+      "insert into ride_ascent(activity_id, ascent_m) values (:id, :ascent) on conflict (activity_id) do nothing",
       id = id,
       ascent = a.get,
     )

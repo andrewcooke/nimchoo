@@ -46,7 +46,7 @@ suite "terrain heights stored":
     expect StoreError:
       discard unpack(huge)
 
-  test "written once, read back; none for an activity that has none yet":
+  test "written once (a second write keeps the first), read back; none for an activity that has none yet":
     let s = fresh("terrain-stored")
     s.addRide("default", "a", 1000, 5.0, eastbound(5.0), withTerrain = false)
     let id = ActivityId(1)
@@ -54,5 +54,6 @@ suite "terrain heights stored":
     let h = heights([(1000, 100.0), (1001, 100.5)])
     writeHeights(s.db, id, UnixTime(1000), h)
     check readHeights(s.db, id) == some(h)
-    expect StoreError:
-      writeHeights(s.db, id, UnixTime(1000), h)
+    writeHeights(s.db, id, UnixTime(1000), heights([(1000, 7.0)]))
+      # (another nch catching up at the same time: the same heights, from the same tiles)
+    check readHeights(s.db, id) == some(h)

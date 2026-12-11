@@ -66,11 +66,13 @@ func unpack*(p: Packed): seq[Height] {.raises: [StoreError].} =
 proc writeHeights*(
     db: DbConn, id: ActivityId, start: UnixTime, heights: openArray[Height]
 ) {.raises: [StoreError].} =
-  ## Store the heights of an activity (once: a second write is a StoreError).
+  ## Store the heights of an activity, unless they are there already (another `nch` catching up at the same time made
+  ## the same: they come from the same tiles).
   let p = pack(start, heights)
   let st = prepareStmt(
     db,
-    "insert into terrain(activity_id, start_epoch, n_heights, gaps_s, heights_dm) values (?, ?, ?, ?, ?)",
+    "insert into terrain(activity_id, start_epoch, n_heights, gaps_s, heights_dm) values (?, ?, ?, ?, ?) " &
+      "on conflict (activity_id) do nothing",
   )
   st.bindInt(1, id)
   st.bindInt(2, int64(p.start))
