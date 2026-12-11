@@ -73,7 +73,7 @@ proc read(
   if h.isNone:
     return @[]
   let heart = cleaned(readings(st.db, ActivityId(id)))
-  let z = inZones(heart.kept, h.get, defaultModel().maxGapS)
+  let z = inZones(heart.kept, h.get)
   var total, longest = 0.0
   for s in z.seconds:
     total += s

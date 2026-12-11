@@ -25,18 +25,17 @@ suite "model: the command line":
     check a.kind == akAdd and a.name == "flat" and a.base.isNone and a.given.len == 0
     let q = action(
       "--add", "x", "--base", "flat", "--gamma", "1.5", "--zero", "1", "--one", "5",
-      "--max-gap", "30s", "--fitness-decay", "50d", "--fatigue-decay", "9d",
-      "--fitness-scale", "2", "--fatigue-scale", "4", "--tags", "sport:cycling*",
-      "bike:*",
+      "--fitness-decay", "50d", "--fatigue-decay", "9d", "--fitness-scale", "2",
+      "--fatigue-scale", "4", "--tags", "sport:cycling*", "bike:*",
     )
     check q.base == some("flat")
     var base = defaultModel()
     base.gamma = 7
     base.fitnessScale = 3
     let m = made(modelKind(), q, base)
-    check m.name == "x" and m.gamma == 1.5 and m.one == 5 and m.maxGapS == 30 and
-      m.fitnessDecayD == 50 and m.fatigueDecayD == 9 and m.fitnessScale == 2 and
-      m.fatigueScale == 4 and m.patterns.len == 2
+    check m.name == "x" and m.gamma == 1.5 and m.one == 5 and m.fitnessDecayD == 50 and
+      m.fatigueDecayD == 9 and m.fitnessScale == 2 and m.fatigueScale == 4 and
+      m.patterns.len == 2
     let r = made(modelKind(), action("--add", "y", "--zero", "2"), base)
     check r.gamma == 7 and r.fitnessScale == 3 and r.zero == 2 # (the rest from the base)
   test "--edit changes only what is given; --tags alone clears the patterns":
@@ -48,22 +47,14 @@ suite "model: the command line":
       m.name == "mine"
     check edited(modelKind(), action("--edit", "mine", "--rename", "new"), old).name ==
       "new"
-  test "durations have their units: 2m is 120 seconds, 36h is 1.5 days":
-    let m = made(
-      modelKind(),
-      action("--add", "x", "--max-gap", "2m", "--fitness-decay", "36h"),
-      defaultModel(),
-    )
-    check m.maxGapS == 120 and m.fitnessDecayD == 1.5
+  test "durations have their units: 36h is 1.5 days":
+    let m =
+      made(modelKind(), action("--add", "x", "--fitness-decay", "36h"), defaultModel())
+    check m.fitnessDecayD == 1.5
   test "a duration with no unit is the question, the default unit added":
-    let q = parseArgs(
-      @["--add", "x", "--max-gap", "30", "--fitness-decay", "50", "--fatigue-decay=9"]
-    )
+    let q = parseArgs(@["--add", "x", "--fitness-decay", "50", "--fatigue-decay=9"])
     check q.kind == pkUnit
-    check q.fix.args ==
-      @[
-        "--add", "x", "--max-gap", "30s", "--fitness-decay", "50d", "--fatigue-decay=9d"
-      ]
+    check q.fix.args == @["--add", "x", "--fitness-decay", "50d", "--fatigue-decay=9d"]
   test "a name is written as a tag is":
     check parseArgs(@["--add", "cycling:hard"]).problem == ""
     check parseArgs(@["--add", "a b"]).problem.contains("holds only")
@@ -91,10 +82,7 @@ suite "model: the command line":
     check parseArgs(@["--add"]).problem.contains("needs a value")
     check parseArgs(@["--add", "x", "--gamma", "a"]).problem.contains("is a number")
     check parseArgs(@["--add", "x", "--gamma", "nan"]).problem.contains("is a number")
-    for bad in ["1.5s", "0s", "nans", "-1s", "2mi"]:
-      check parseArgs(@["--add", "x", "--max-gap", bad]).problem.contains(
-        "whole seconds"
-      )
+    check parseArgs(@["--add", "x", "--max-gap", "30s"]).problem.contains("--max-gap")
     check parseArgs(@["--add", "x", "--fitness-decay", "9x"]).problem.contains(
       "a duration with its unit"
     )

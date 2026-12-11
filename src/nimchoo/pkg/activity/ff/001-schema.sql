@@ -12,7 +12,6 @@ create table ff_model (
   gamma real not null check (gamma > 0),
   zero real not null,
   one real not null,
-  max_gap_s integer not null check (max_gap_s > 0), -- the longest gap in heart rate that is bridged
   -- the decay times of the curves made from the impulses, and their weights in form
   -- (form = fitness_scale * fitness - fatigue_scale * fatigue)
   fitness_decay_d real not null check (fitness_decay_d > 0),

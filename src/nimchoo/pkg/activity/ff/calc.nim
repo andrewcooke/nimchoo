@@ -8,7 +8,7 @@
 ## lump at its centre (the time weighted by the impulse).  Fitness and fatigue are then exact sums
 ## of decaying lumps: measured against an impulse worked out by the minute, the largest difference
 ## in a day-end's fatigue over the author's history is 0.1.  Two readings further apart
-## than `max_gap_s` cover nothing.  The unit is the Python original's: the impulse "per 10 seconds"
+## than `maxGapS` cover nothing.  The unit is the Python original's: the impulse "per 10 seconds"
 ## (an effort at the model's `one` for 10 seconds is 1: the top of six zones, by default).  The original works on a 10-second grid for the sake of
 ## pandas; this integrates exactly, so an irregular recording interval has no effect.
 
@@ -33,13 +33,15 @@ const
     ## a reading is compared with the median of those this near it, either side
   spikeBpm* = 30.0
     ## further than this from that median is a spike (112 readings of the author's 6.16 million, 2026-12-09)
+  maxGapS* = 60
+    ## two readings further apart than this are a gap in the heart rate (the strap lost contact, the device paused), which
+    ## counts for nothing: in the impulse, the time in the zones and the average
 
 type
   Model* = object
     id*: ModelId
     name*: string
     gamma*, zero*, one*: float
-    maxGapS*: int
     fitnessDecayD*, fatigueDecayD*: float
     fitnessScale*, fatigueScale*: float
       ## the weights of the curves in form: `fitnessScale * fitness - fatigueScale * fatigue`
@@ -60,7 +62,6 @@ func defaultModel*(): Model =
     gamma: 2,
     zero: 1,
     one: 6,
-    maxGapS: 60,
     fitnessDecayD: 42,
     fatigueDecayD: 7,
     fitnessScale: 1,
@@ -70,7 +71,7 @@ func defaultModel*(): Model =
 
 func sameImpulse*(a, b: Model): bool =
   ## Whether the two give the same impulses (the decays, the scales and the patterns do not change them).
-  a.gamma == b.gamma and a.zero == b.zero and a.one == b.one and a.maxGapS == b.maxGapS
+  a.gamma == b.gamma and a.zero == b.zero and a.one == b.one
 
 func problem*(m: Model): Option[string] =
   ## Why a model cannot be used (none if it can).
@@ -78,8 +79,6 @@ func problem*(m: Model): Option[string] =
     return some("gamma must be above 0")
   if not (m.zero < m.one):
     return some("zero must be less than one")
-  if m.maxGapS < 1:
-    return some("max-gap must be at least 1 second")
   if not (m.fitnessDecayD > 0 and m.fatigueDecayD > 0):
     return some("the decay times must be above 0")
   if not (m.fitnessScale > 0 and m.fatigueScale > 0):
@@ -114,7 +113,7 @@ type InZones* = object ## the time a ride's heart rate spent in each zone
   highest*: int
 
 iterator pieces(
-    readings: openArray[(UnixTime, int)], maxGapS: int
+    readings: openArray[(UnixTime, int)]
 ): tuple[seconds: float, bpm, next: int] =
   ## Each piece between two readings that counts: its length, the heart rate at its start (which holds over it) and at
   ## its end.  A piece longer than `maxGapS` is a gap in the heart rate, and counts for nothing (as in the impulse).
@@ -124,13 +123,13 @@ iterator pieces(
       yield (dt, readings[i - 1][1], readings[i][1])
 
 func heartFigures*(
-    readings: openArray[(UnixTime, int)], maxGapS: int
+    readings: openArray[(UnixTime, int)]
 ): Option[tuple[average: float, highest: int]] =
   ## The average heart rate over the pieces that count (`pieces`), and the highest of their readings; none if none
   ## counts.
   var total, weighted = 0.0
   var highest = 0
-  for (dt, bpm, next) in pieces(readings, maxGapS):
+  for (dt, bpm, next) in pieces(readings):
     total += dt
     weighted += dt * float(bpm)
     highest = max(highest, max(bpm, next))
@@ -139,12 +138,12 @@ func heartFigures*(
   else:
     none(tuple[average: float, highest: int])
 
-func inZones*(readings: openArray[(UnixTime, int)], h: Heart, maxGapS: int): InZones =
+func inZones*(readings: openArray[(UnixTime, int)], h: Heart): InZones =
   ## The seconds spent in each zone: each piece that counts (`pieces`) in the zone of its start.
   result.seconds = newSeq[float](h.zones.count)
-  for (dt, bpm, _) in pieces(readings, maxGapS):
+  for (dt, bpm, _) in pieces(readings):
     result.seconds[bandOf(float(bpm), h) - 1] += dt
-  let figures = heartFigures(readings, maxGapS)
+  let figures = heartFigures(readings)
   if figures.isSome:
     (result.average, result.highest) = figures.get
 
@@ -208,7 +207,7 @@ func flatReadings(readings: openArray[(UnixTime, int)]): seq[bool] =
       marked = hi
 
 func cleaned*(readings: openArray[(UnixTime, int)]): Cleaned =
-  ## The heart rate without the faults of the sensor, which leave gaps (that count for nothing if longer than a model's
+  ## The heart rate without the faults of the sensor, which leave gaps (that count for nothing if longer than
   ## `maxGapS`, as any gap): a stretch that does not change, then a reading far from the median of those near it (of
   ## the readings left).  The heart rate stored is never changed.
   let flat = flatReadings(readings)
@@ -253,7 +252,7 @@ func stretchImpulse*(
     let (u0t, h0) = readings[i - 1]
     let (u1t, h1) = readings[i]
     let (t0, t1) = (float(int64(u0t)), float(int64(u1t)))
-    if t1 <= t0 or t1 - t0 > float(m.maxGapS):
+    if t1 <= t0 or t1 - t0 > float(maxGapS):
       continue
     let u0 = level(zoneOf(float(h0), h), m)
     let u1 = level(zoneOf(float(h1), h), m)

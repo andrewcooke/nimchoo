@@ -17,7 +17,7 @@ import ./[calc, impulses, models]
 proc figures(
     db: DbConn, id: int64
 ): Option[tuple[average: float, highest: int]] {.raises: [StoreError].} =
-  heartFigures(cleaned(readings(db, ActivityId(id))).kept, defaultModel().maxGapS)
+  heartFigures(cleaned(readings(db, ActivityId(id))).kept)
 
 proc averageFigure(
     db: DbConn, id: int64

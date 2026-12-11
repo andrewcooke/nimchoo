@@ -109,7 +109,7 @@ suite "model: the impulse of the readings":
   test "below the first edge there is no impulse, but the stretch has a lump, at its middle":
     check stretchImpulse(rs([(0, 60), (30, 60)]), @[(0'i64, 40'i64)], heart(100), m) ==
       @[(20'i64, 0.0)]
-  test "a gap longer than max_gap_s counts for nothing; one of exactly max_gap_s counts":
+  test "a gap longer than maxGapS counts for nothing; one of exactly maxGapS counts":
     check whole(rs([(0, 121), (61, 121)]), 100).value == 0
     check near(whole(rs([(0, 121), (60, 121)]), 100).value, 6.0)
     # the readings either side of a long gap still count with their neighbours
@@ -148,8 +148,6 @@ suite "model: the impulse of the readings":
     f.gamma = 1
     check near(whole(rs([(0, 177), (60, 177)]), 200, f).value, 3.0)
       # 0.5 per 10 s, 6 periods
-    f.maxGapS = 10
-    check whole(rs([(0, 177), (60, 177)]), 200, f).value == 0
   test "readings out of order or repeated are skipped, not counted backwards":
     check whole(rs([(10, 121), (10, 121)]), 100).value == 0
     check whole(rs([(20, 121), (10, 121)]), 100).value == 0
@@ -173,9 +171,6 @@ suite "model: variables":
     check problem(x).isSome
     x = defaultModel()
     x.gamma = 0
-    check problem(x).isSome
-    x = defaultModel()
-    x.maxGapS = 0
     check problem(x).isSome
     x = defaultModel()
     x.fatigueDecayD = -1
@@ -260,16 +255,16 @@ suite "model: the time in each zone":
       (UnixTime(200), 70),
       (UnixTime(205), 70),
     ]
-    let z = inZones(rs, h, 60)
+    let z = inZones(rs, h)
     check z.seconds == @[10.0, 5, 20, 0, 0, 10] # (40 to 200 is a gap)
     check near(z.average, (60.0 * 10 + 90 * 20 + 130 * 10 + 70 * 5) / 45)
     check z.highest == 130 # (of the readings of the pieces counted)
-    check inZones(@[(UnixTime(0), 100)], h, 60).seconds.sum == 0
+    check inZones(@[(UnixTime(0), 100)], h).seconds.sum == 0
   test "the average and highest heart rate: over the same pieces; none when none counts":
     let rs = @[
       (UnixTime(0), 100), (UnixTime(10), 150), (UnixTime(20), 120), (UnixTime(200), 190)
     ]
-    let f = heartFigures(rs, 60)
+    let f = heartFigures(rs)
     check f.isSome and near(f.get.average, 125) and f.get.highest == 150
       # (190 is after a gap: not counted)
-    check heartFigures(@[(UnixTime(0), 100)], 60).isNone
+    check heartFigures(@[(UnixTime(0), 100)]).isNone

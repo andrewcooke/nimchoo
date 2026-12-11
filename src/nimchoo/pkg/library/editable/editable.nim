@@ -29,7 +29,7 @@ type
     ## An attribute: its option, how it is copied from the values given, and its column.
     opt*: Opt[Raw[T, X]]
     copy*: proc(dst: var T, src: T) {.nimcall, noSideEffect, raises: [].}
-    heading*: string ## its name ("max gap"; the cells have the unit: "60s")
+    heading*: string ## its name ("fitness decay"; the cells have the unit: "42d")
     show*: proc(t: T): Line {.nimcall, noSideEffect, raises: [].}
     right*: bool ## the column is aligned to the right (numbers)
 

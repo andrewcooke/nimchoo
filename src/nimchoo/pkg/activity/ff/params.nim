@@ -37,14 +37,6 @@ func parseNumber(name, value: string, x: var float): Problem =
     return valueIs(name, "a number", value)
   fine
 
-func parseSeconds(name, value: string, x: var int): Problem =
-  let t = parseTimeSpan(value)
-  if t.isNone or t.get.inSeconds != float(int(t.get.inSeconds)):
-    return
-      valueIs(name, "a duration in whole seconds with its unit (`60s`, `2m`)", value)
-  x = int(t.get.inSeconds)
-  fine
-
 func parseDays(name, value: string, x: var float): Problem =
   let t = parseTimeSpan(value)
   if t.isNone:
@@ -60,9 +52,6 @@ func parsePatterns(name: string, values: seq[string], x: var seq[TagPattern]): P
       return refuse(plain(why.get))
     x.add p.get
   fine
-
-func showSeconds(s: int): string =
-  fmt"{s}s"
 
 func showDays(d: float): string =
   plainNumber(d) & "d"
@@ -133,18 +122,6 @@ func modelKind*(): Kind[Model, Steps] =
         "one",
         parseNumber,
         plainNumber,
-      ),
-      valueAttr(
-        Model,
-        Steps,
-        "--max-gap",
-        maxGapS,
-        "DURATION",
-        ~"the longest gap in heart rate that is bridged, with its unit (default 60s; `2m`; whole seconds; a bare number is taken as seconds, after asking)",
-        "max gap",
-        parseSeconds,
-        showSeconds,
-        unitText = some("s"),
       ),
       valueAttr(
         Model,

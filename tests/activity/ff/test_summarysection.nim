@@ -22,7 +22,7 @@ suite "ff: the impulse of a ride in the summary":
     check section.needs == @["impulses"]
     discard impulsesTask.run(s, quietContext(Globals(offline: true)))
     s.db.execute(
-      "insert into ff_model(name, folded, gamma, zero, one, fitness_decay_d, fatigue_decay_d, fitness_scale, fatigue_scale, max_gap_s) select 'another', 'another', gamma, zero, one, fitness_decay_d, fatigue_decay_d, fitness_scale, fatigue_scale, max_gap_s from ff_model where name = 'default'"
+      "insert into ff_model(name, folded, gamma, zero, one, fitness_decay_d, fatigue_decay_d, fitness_scale, fatigue_scale) select 'another', 'another', gamma, zero, one, fitness_decay_d, fatigue_decay_d, fitness_scale, fatigue_scale from ff_model where name = 'default'"
     )
     s.db.execute(
       "insert into ff_model_pattern(model_id, pattern, folded) select id, 'sport:none', 'sport:none' from ff_model where name = 'another'"

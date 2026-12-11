@@ -1,7 +1,6 @@
 ## Fitness and fatigue: the models, their impulses, the models selection and its curves.
 ##
-## * **A model** (`calc.Model`) is a named set of the variables of the training impulse (gamma, zero, one, the longest gap
-##   bridged), of the fitness and fatigue curves (their decay times and their scales in form), and of which
+## * **A model** (`calc.Model`) is a named set of the variables of the training impulse (gamma, zero, one), of the fitness and fatigue curves (their decay times and their scales in form), and of which
 ##   activities count (tag patterns: an activity counts if it has a tag matching each; none, all of them).  Models belong
 ##   to no user.  The program makes one, `default` (the original's), built in: selected for every user from
 ##   the start, and otherwise like the others (edited, deleted; a rebuild makes it again).
@@ -27,7 +26,8 @@
 ##   (`impulses.userLumps`), so changing them changes no impulse.
 ##   The faults of the sensor are ignored (`calc.cleaned`: a stretch of half an hour that does not change, a spike far from
 ##   the median of the readings near it; a correction of faulty
-##   data, so not a setting; the heart rate stored is never changed).
+##   data, so not a setting; the heart rate stored is never changed); and so are readings more than `calc.maxGapS` apart
+##   (a gap in the recording, which counts for nothing).
 ##
 ## The tables (`ff_model`, `ff_model_pattern`, `model_selection`, `impulse`) are this package's.
 
