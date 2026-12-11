@@ -22,7 +22,7 @@
 ##   stretch of riding (the importer's `readStretches`), at its centre (`calc` is the arithmetic, pure; `impulses` stores them in
 ##   `impulse`), with the user's FTHR and heart-rate zones (`user`).  They are worked out by the task `impulses` (`kept.nim`, the point `upkeep/tasks`): after an import, and before a
 ##   view whose frames need them; they are
-##   deleted when the FTHR or the zones they were worked out with change (a trigger of `user_profile`) or an edit changes
+##   deleted when the FTHR or the zones they were worked out with change (triggers of `user_profile` and `user_zone`) or an edit changes
 ##   what the model makes of the heart rate, so they are worked out again.  The patterns choose which impulses count
 ##   (`impulses.userLumps`), so changing them changes no impulse.
 ##   The faults of the sensor are ignored (`calc.cleaned`: a stretch of half an hour that does not change, a spike far from

@@ -260,7 +260,7 @@ efforts section of the summary (`segments`) describes them, the selected first."
   stretch of riding (the importer's `readStretches`), at its centre (`calc` is the arithmetic, pure; `impulses` stores them in
   `impulse`), with the user's FTHR and heart-rate zones (`user`).  They are worked out by the task `impulses` (`kept.nim`, the point `upkeep/tasks`): after an import, and before a
   view whose frames need them; they are
-  deleted when the FTHR or the zones they were worked out with change (a trigger of `user_profile`) or an edit changes
+  deleted when the FTHR or the zones they were worked out with change (triggers of `user_profile` and `user_zone`) or an edit changes
   what the model makes of the heart rate, so they are worked out again.  The patterns choose which impulses count
   (`impulses.userLumps`), so changing them changes no impulse.
   The faults of the sensor are ignored (`calc.cleaned`: a stretch of half an hour that does not change, a spike far from
@@ -1027,8 +1027,8 @@ fragment is needed.""",
       summary: "The users, and which one a command works for.",
       doc: """The users, and which one a command works for.
 
-Very lightweight: people sharing a computer.  This package owns the tables `user` and `user_profile` (the user's threshold
-heart rate, `fthr`, and heart-rate zones: `zones.nim`), and every other package's per-user table refers to `user` and so depends on this package.  Exactly one
+Very lightweight: people sharing a computer.  This package owns the tables `user`, `user_profile` (the user's threshold
+heart rate, `fthr`) and `user_zone` (their heart-rate zones, three to nine: `zones.nim`), and every other package's per-user table refers to `user` and so depends on this package.  Exactly one
 user is the default, the one a command works on without `--user`; the first is made when a database is first opened, and
 if the default is deleted another becomes it.  Deleting a user deletes everything they have, by `on delete cascade`
 (a test checks that every table with a `user_id` has it as a foreign key with `on delete cascade`).

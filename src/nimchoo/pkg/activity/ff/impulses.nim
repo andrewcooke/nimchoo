@@ -167,7 +167,7 @@ proc faultLines(
 
 const impulseTables* = @[
   "activity", "activity_tag", "ff_model", "ff_model_pattern", "file", "series",
-  "impulse", "model_selection", "ride_break", "user_profile",
+  "impulse", "model_selection", "ride_break", "user_profile", "user_zone",
 ]
   ## what is read to show impulses (those lacking are worked out first, by the task `impulses`): the tables of a frame
   ## or a shade

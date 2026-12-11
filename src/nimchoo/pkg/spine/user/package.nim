@@ -1,7 +1,7 @@
 ## The users, and which one a command works for.
 ##
-## Very lightweight: people sharing a computer.  This package owns the tables `user` and `user_profile` (the user's threshold
-## heart rate, `fthr`, and heart-rate zones: `zones.nim`), and every other package's per-user table refers to `user` and so depends on this package.  Exactly one
+## Very lightweight: people sharing a computer.  This package owns the tables `user`, `user_profile` (the user's threshold
+## heart rate, `fthr`) and `user_zone` (their heart-rate zones, three to nine: `zones.nim`), and every other package's per-user table refers to `user` and so depends on this package.  Exactly one
 ## user is the default, the one a command works on without `--user`; the first is made when a database is first opened, and
 ## if the default is deleted another becomes it.  Deleting a user deletes everything they have, by `on delete cascade`
 ## (a test checks that every table with a `user_id` has it as a foreign key with `on delete cascade`).
@@ -20,7 +20,7 @@ import ./[command, has]
 const package* = Package(
   depends: @["args", "db", "ui"],
   fragments: @[
-    fragment("001-schema.sql") # user, user_profile
+    fragment("001-schema.sql") # user, user_profile, user_zone
   ],
   commands: @[
     CommandDecl(

@@ -1,9 +1,9 @@
 ## The heart-rate zones of a ride as a section of the summary (ff/zonesection.nim).
 
-import std/[sequtils, strutils, unittest]
+import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/[extension, line]
-import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/resource/db/[statement, store]
+import nimchoo/pkg/spine/user/[profile, session, zones]
 import nimchoo/pkg/activity/ff/zonesection
 import nimchoo/pkg/view/summary/[blocks, sections]
 from nimchoo/registry import allAccess, allFragments, extensions
@@ -36,6 +36,20 @@ suite "ff: the heart-rate zones of a ride in the summary":
     check rows.anyIt(it[1].text.count("█") == barWidth)
       # (the longest is the full width)
     check numberColumns(rows) == {2, 3} # (the time and the share to the right)
+  test "a row a zone, however many the user has":
+    let w = world("zone-section-three")
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
+    defer:
+      s.close()
+    s.writing:
+      setZones(s, s.userId, parseZones("1,2").get)
+        # (three zones, every reading in the last)
+    let ride = s.db.scalar(
+      int64, "select min(activity_id) from series where reading = 'heart_rate'"
+    )
+    let rows = blockOf(section.read(s, extensions, ride))[1].rows
+    check rows.mapIt(it[0].text) == @["Z1", "Z2", "Z3"]
+    check rows[2][4].text.endsWith("..") and rows[2][3].text == "100"
   test "nothing for a ride with no heart rate, or a user with no FTHR":
     let w = world("zone-section-none")
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)

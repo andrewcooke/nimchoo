@@ -90,9 +90,9 @@ func userModes(): seq[Mode] =
   @[
     uaList: mode("", ~"show the users"),
     uaAdd:
-      mode("--add NAME [--fthr BPM] [--zones A,B,C,D,E] [--default]", ~"make a user"),
+      mode("--add NAME [--fthr BPM] [--zones PCT,PCT...] [--default]", ~"make a user"),
     uaEdit: mode(
-      "--edit NAME ([--fthr BPM | --clear-fthr] [--zones A,B,C,D,E | --clear-zones] [--rename NEW] [--default])",
+      "--edit NAME ([--fthr BPM | --clear-fthr] [--zones PCT,PCT... | --clear-zones] [--rename NEW] [--default])",
       ~"change a user",
     ),
     uaDelete: mode("--delete NAME", ~"delete a user"),
@@ -137,14 +137,14 @@ func userSpec*(): Spec[Raw] =
       custom(
         Raw,
         ["--zones"],
-        "A,B,C,D,E",
-        ~"the upper limits of the user's heart-rate zones 1 to 5, as percentages of their threshold heart rate (default {showZones(defaultZones)}: British Cycling's).  Training impulse is worked out from them.",
+        "PCT,PCT...",
+        ~"the upper limits of the user's heart-rate zones, all but the last, as percentages of their threshold heart rate: {minEdges} to {maxEdges} of them, so {minEdges + 1} to {maxEdges + 1} zones (default {showZones(defaultZones)}: British Cycling's six).  Training impulse is worked out from them (`nch ff`: a model's `zero` and `one` are zones).",
         body = (
           block:
             p.zones = parseZones(value)
             if p.zones.isNone:
               return refuse(
-                ~"`--zones` is five percentages of the threshold heart rate, above 0 and increasing, like {showZones(defaultZones)} (not '{value}')"
+                ~"`--zones` is {minEdges} to {maxEdges} percentages of the threshold heart rate, above 0 and increasing, like {showZones(defaultZones)} (not '{value}')"
               )
             fine
         ),

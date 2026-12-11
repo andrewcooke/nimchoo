@@ -60,7 +60,8 @@ suite "nch users":
       "select fthr_bpm from user_profile where user_id = (select id from user where name = 'bob')",
       int,
     ) == 150
-    check q(db, "select count(*) from user_profile", int) == 2
+    check q(db, "select count(*) from user_profile", int) == 1 # (carol has only zones)
+    check q(db, "select count(*) from user_zone", int) == 5
 
   test "a user is never made twice, or by accident":
     let db = fresh("twice")
@@ -91,13 +92,17 @@ suite "nch users":
   test "set and clear the zones of a user":
     let db = fresh("zones")
     check edit(db, "default", "--zones", "60,70,80,90,110") == exitOk
-    check q(db, "select zone5_pct from user_profile", float) == 110
-    check q(db, "select fthr_bpm is null from user_profile", int) == 1
+    check q(db, "select upper_pct from user_zone where n = 5", float) == 110
+    check q(db, "select count(*) from user_profile", int) == 0
     check edit(db, "default", "--fthr", "154", "--zones", "61,70,80,90,110") == exitOk
     check q(db, "select fthr_bpm from user_profile", int) == 154
-    check q(db, "select zone1_pct from user_profile", float) == 61
+    check q(db, "select upper_pct from user_zone where n = 1", float) == 61
+    check edit(db, "default", "--zones", "70,90") == exitOk
+      # (three zones: the five edges go)
+    check q(db, "select group_concat(upper_pct, ',') from user_zone", string) ==
+      "70.0,90.0"
     check edit(db, "default", "--clear-zones") == exitOk
-    check q(db, "select zone1_pct is null from user_profile", int) == 1
+    check q(db, "select count(*) from user_zone", int) == 0
     check q(db, "select fthr_bpm from user_profile", int) == 154 # (the FTHR stays)
 
   test "bad values change nothing":

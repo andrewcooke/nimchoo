@@ -34,6 +34,11 @@ suite "model: the zone":
     check near(zoneOf(154 * 0.83, heart(154)), 3.0)
     check near(zoneOf(154 * 1.21, heart(154)), 6.0)
     check near(zoneOf(154 * 1.21 + 1, heart(154)), 6.0)
+  test "any number of zones: three, the last above the second edge":
+    let three = heart(100, parseZones("70,90").get)
+    for (bpm, z) in [(60.0, 1.0), (80.0, 2.5), (90.0, 3.0), (150.0, 3.0)]:
+      check near(zoneOf(bpm, three), z)
+    check bandOf(95, three) == 3
   test "the zone never goes down as the heart rate goes up":
     var last = 0.0
     for bpm in 40 .. 220:
@@ -151,7 +156,7 @@ suite "model: the impulse of the readings":
     check whole(@[], 100).value == 0 and whole(rs([(1, 121)]), 100).value == 0
   test "the user's zones change the numbers":
     # with the last edge at 110%, 110 bpm (threshold 100) is the top zone: 1 per 10 s
-    let z = heart(100, [60.0, 70, 80, 90, 110])
+    let z = heart(100, parseZones("60,70,80,90,110").get)
     check near(
       stretchImpulse(rs([(0, 110), (60, 110)]), @[(0'i64, 60'i64)], z, m)[0].value, 6.0
     )
@@ -256,9 +261,7 @@ suite "model: the time in each zone":
       (UnixTime(205), 70),
     ]
     let z = inZones(rs, h, 60)
-    check z.seconds[1] == 10 and z.seconds[3] == 20 and z.seconds[6] == 10 and
-      z.seconds[2] == 5 # (40 to 200 is a gap)
-    check z.seconds[4] == 0 and z.seconds[5] == 0
+    check z.seconds == @[10.0, 5, 20, 0, 0, 10] # (40 to 200 is a gap)
     check near(z.average, (60.0 * 10 + 90 * 20 + 130 * 10 + 70 * 5) / 45)
     check z.highest == 130 # (of the readings of the pieces counted)
     check inZones(@[(UnixTime(0), 100)], h, 60).seconds.sum == 0

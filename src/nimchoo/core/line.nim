@@ -347,7 +347,7 @@ func wrapped*(line: Line, room: Room): seq[Line] =
   ## The line broken into lines that take at most `room.columns` as they are drawn there (`drawnWidth`) at spaces (a longer word has a line of its own, a newline
   ## starts a new line, two spaces after a full stop stay two unless the line ends there); each word keeps its styles, and
   ## a space between two words in the same style is in it too (a phrase in a style is not broken by plain spaces).  What
-  ## is typed (a `code` span: `--zones A,B,C,D,E`) is not broken unless it is wider than the room.
+  ## is typed (a `code` span: `--zones PCT,PCT...`) is not broken unless it is wider than the room.
   var paragraphs: seq[seq[Line]] =
     @[@[newSeq[Span]()]] # paragraphs of words, a word being spans
   for s in line:

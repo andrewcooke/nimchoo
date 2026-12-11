@@ -1,6 +1,6 @@
 import std/[options, strutils, unittest]
 import nimchoo/pkg/library/args/args
-import nimchoo/pkg/spine/user/params
+import nimchoo/pkg/spine/user/[params, zones]
 
 suite "user: names and FTHR":
   test "names: 1 to 32 of letters, digits and _ . -, not starting with -":
@@ -42,10 +42,10 @@ suite "user: the command line":
       q.problem == ""
   test "the zones: with --add, and set or cleared with --edit":
     check parseArgs(@["--add", "bob", "--zones", "60,70,80,90,110"]).params.add.zones ==
-      some([60.0, 70, 80, 90, 110])
+      parseZones("60,70,80,90,110")
     let p = parseArgs(@["--edit", "bob", "--zones", "60,70,80,90,110"])
     check p.problem == "" and p.params.edit.zones.kind == ckSet and
-      p.params.edit.zones.value == [60.0, 70, 80, 90, 110] and
+      p.params.edit.zones.value.edges == @[60.0, 70, 80, 90, 110] and
       p.params.edit.fthr.kind == ckKeep
     check parseArgs(@["--edit", "bob", "--clear-zones"]).params.edit.zones.kind ==
       ckClear
@@ -66,7 +66,7 @@ suite "user: the command line":
       "`--default` goes with `--add NAME` or `--edit NAME`"
     check parseArgs(@["--rename", "x"]).problem == "`--rename` goes with `--edit NAME`"
     check parseArgs(@["--edit", "bob"]).problem ==
-      "`--edit` needs one of `--fthr BPM`, `--clear-fthr`, `--zones A,B,C,D,E`, `--clear-zones`, `--rename NEW` or `--default`"
+      "`--edit` needs one of `--fthr BPM`, `--clear-fthr`, `--zones PCT,PCT...`, `--clear-zones`, `--rename NEW` or `--default`"
   test "--default, alone with --edit or with --add":
     let p = parseArgs(@["--add", "bob", "--default"])
     check p.problem == "" and p.params.action == uaAdd and p.params.add.makeDefault

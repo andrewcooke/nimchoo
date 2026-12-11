@@ -10,18 +10,17 @@ create unique index user_default on user(is_default) where is_default = 1;
 
 -- What is known about a user for training calculations (the `ff` package): one row per user,
 -- made when a value is first set.  `fthr_bpm` is the functional threshold heart rate in bpm (the
--- highest rate the user can sustain for about an hour); the zones are the upper limits of
--- heart-rate zones 1 to 5, as percentages of it (null: the default, zones.nim).  No history:
--- changing them is a rare event that means starting the calculations again.  The user itself
--- (and its name) is the table above.
+-- highest rate the user can sustain for about an hour).  No history: changing it is a rare event
+-- that means starting the calculations again.  The user itself (and its name) is the table above.
 create table user_profile (
   user_id integer primary key references user(id) on delete cascade,
-  fthr_bpm integer,
-  zone1_pct real,
-  zone2_pct real,
-  zone3_pct real,
-  zone4_pct real,
-  zone5_pct real,
-  check ((zone1_pct is null and zone2_pct is null and zone3_pct is null and zone4_pct is null and zone5_pct is null)
-    or (0 < zone1_pct and zone1_pct < zone2_pct and zone2_pct < zone3_pct and zone3_pct < zone4_pct
-      and zone4_pct < zone5_pct))) strict;
+  fthr_bpm integer) strict;
+
+-- A user's heart-rate zones, if they have given their own (no rows: the default, zones.nim): the
+-- upper limit of each zone but the last, as a percentage of `fthr_bpm`, `n` 1 the first
+-- zone's; two to eight edges (three to nine zones), increasing (checked when they are given).
+create table user_zone (
+  user_id integer not null references user(id) on delete cascade,
+  n integer not null check (n between 1 and 8),
+  upper_pct real not null check (upper_pct > 0),
+  primary key (user_id, n)) strict;

@@ -115,8 +115,8 @@ suite "lines: wrapping":
 
   test "what is typed (a code span) moves whole to the next line; only one wider than the room is broken":
     let ls =
-      @[span("give it "), span("--zones A,B,C,D,E", "code"), span(" now")].wrapped(20)
-    check ls.mapIt(it.text) == @["give it", "--zones A,B,C,D,E", "now"]
+      @[span("give it "), span("--zones PCT,PCT...", "code"), span(" now")].wrapped(20)
+    check ls.mapIt(it.text) == @["give it", "--zones PCT,PCT...", "now"]
     check @[span("--a b c d e f", "code")].wrapped(6).mapIt(it.text) ==
       @["--a b", "c d e", "f"] # (wider than the room: broken at its spaces)
 

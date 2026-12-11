@@ -1,7 +1,7 @@
 ## The training impulse of an activity's heart rate, by stretch of riding.  Pure.
 ##
 ## From the readings (time, beats per minute) of an activity: the heart-rate zone at each
-## reading, a number from 1 to 6 (from the user's threshold heart rate and zone edges); the zone
+## reading, a number from 1 to the number of zones (from the user's threshold heart rate and zone edges); the zone
 ## between two readings is a straight line in time; the impulse of an instant is
 ## `((zone - zero) / (one - zero)) ^ gamma`, clipped at 0; and the impulse of a stretch of riding
 ## (the importer's `readStretches`) is the integral of that over the time the readings cover, kept as one
@@ -9,7 +9,7 @@
 ## of decaying lumps: measured against an impulse worked out by the minute, the largest difference
 ## in a day-end's fatigue over the author's history is 0.1.  Two readings further apart
 ## than `max_gap_s` cover nothing.  The unit is the Python original's: the impulse "per 10 seconds"
-## (a zone-6 effort for 10 seconds is 1).  The original works on a 10-second grid for the sake of
+## (an effort at the model's `one` for 10 seconds is 1: the top of six zones, by default).  The original works on a 10-second grid for the sake of
 ## pandas; this integrates exactly, so an irregular recording interval has no effect.
 
 import std/[deques, math, options]
@@ -86,11 +86,11 @@ func problem*(m: Model): Option[string] =
     return some("the scales must be above 0")
 
 func zoneOf*(bpm: float, h: Heart): float =
-  ## The heart-rate zone, from 1 to 6: 1 up to the first edge, then rising from one whole number
-  ## to the next across each band, and 6 above the last edge.
+  ## The heart-rate zone, from 1 to the number of zones: 1 up to the first edge, then rising from one whole number
+  ## to the next across each band, and the last above the last edge.
   var lower = 0.0
-  for i in 0 .. 4:
-    let upper = h.zones[i] * float(h.fthr) / 100
+  for i, edge in h.zones.edges:
+    let upper = edge * float(h.fthr) / 100
     if bpm <= upper:
       return
         if i == 0:
@@ -98,17 +98,18 @@ func zoneOf*(bpm: float, h: Heart): float =
         else:
           float(i + 1) + (bpm - lower) / (upper - lower)
     lower = upper
-  6.0
+  float(h.zones.count)
 
 func bandOf*(bpm: float, h: Heart): int =
-  ## The heart-rate zone a reading is in, a whole number from 1 to 6: 1 up to the first edge, 6 above the last.
-  for i in 0 .. 4:
-    if bpm <= h.zones[i] * float(h.fthr) / 100:
+  ## The heart-rate zone a reading is in, a whole number from 1 to the number of zones: 1 up to the first edge, the last
+  ## above the last.
+  for i, edge in h.zones.edges:
+    if bpm <= edge * float(h.fthr) / 100:
       return i + 1
-  6
+  h.zones.count
 
 type InZones* = object ## the time a ride's heart rate spent in each zone
-  seconds*: array[1 .. 6, float]
+  seconds*: seq[float] ## of each zone, zone 1 first
   average*: float ## the heart rate, over that time
   highest*: int
 
@@ -140,8 +141,9 @@ func heartFigures*(
 
 func inZones*(readings: openArray[(UnixTime, int)], h: Heart, maxGapS: int): InZones =
   ## The seconds spent in each zone: each piece that counts (`pieces`) in the zone of its start.
+  result.seconds = newSeq[float](h.zones.count)
   for (dt, bpm, _) in pieces(readings, maxGapS):
-    result.seconds[bandOf(float(bpm), h)] += dt
+    result.seconds[bandOf(float(bpm), h) - 1] += dt
   let figures = heartFigures(readings, maxGapS)
   if figures.isSome:
     (result.average, result.highest) = figures.get
