@@ -49,23 +49,12 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## One meaning for each value
 
-* **P2. The heart-rate values and zones use `defaultModel().maxGapS`**,
-  the compiled constant, not the stored or a selected model
-  (`ff/heartvalues.nim:20`, `ff/zonesection.nim:82`); `nch ff --add
-  NAME` without `--base` copies the compiled values, not the stored
-  `default` (`ff/command.nim:88`), and `--base`'s help does not say so.
-  Wrong only after a model's max gap is edited.
-  
 * **P2. `zoneNote` counts before `--first`/`--last`**
   (`activities/command.nim:316`, its `matchSql` at :330-332 has no
   limit), so its warning can count activities the limit drops.
   `readRows` (`activities/rows.nim:83-87`) runs the ordered query once
   per column (cheap only because the functions remember; not
   measured).
-  
-* **P2. `active`'s help says "while the timer ran"**
-  (`activities/activityvalues.nim:53`); it is the riding less the
-  breaks (`importer/active.nim`).
   
 * **P2. The values speed, max-speed, heart-rate, max-heart-rate and
   impulse are tested only by name**
