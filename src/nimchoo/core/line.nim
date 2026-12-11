@@ -219,6 +219,40 @@ func truncated*(line: Line, maxWidth: int): Line =
   else:
     result.add span(ellipsis)
 
+func asDrawn*(line: Line, marked: bool): Line =
+  ## The line with the backticks it is drawn with in its text (`ticked`: literal text where there is no colour, and in a
+  ## message), so that its text is what is drawn, column for column (to cut it at a column: `sliced`).  The spans so
+  ## marked are no longer `code`, which would mark them again.
+  for s in joined(line):
+    if s.ticked(marked):
+      result.add Span(
+        text: '`' & s.text & '`', styles: s.styles.filterIt(string(it) != codeStyle)
+      )
+    else:
+      result.add s
+
+func sliced*(line: Line, first, last: int): Line =
+  ## The columns `first ..< last` of the line (`columns`; a wide character that crosses either edge is a space for each of
+  ## its columns inside), each piece in the styles it was in.
+  var at = 0 # the column the next character starts at
+  for s in line:
+    var text = ""
+    for r in s.text.runes:
+      let w = columns(r)
+      let ends = at + w
+      if w == 0:
+        if at > first and at <= last and text.len > 0:
+          text.add r.toUTF8 # (a mark stays with the character before it)
+      elif at >= first and ends <= last:
+        text.add r.toUTF8
+      elif ends > first and at < last:
+        text.add " ".repeat(min(ends, last) - max(at, first))
+      at = ends
+    if text.len > 0:
+      result.add Span(text: text, styles: s.styles)
+    if at >= last:
+      break
+
 func isBetween(text: string): bool =
   ## Whether `text` is only what goes between the columns of a table: spaces and box-drawing characters (U+2500 to U+257F).
   for r in text.runes:

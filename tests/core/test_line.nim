@@ -28,6 +28,28 @@ suite "lines: measuring and cutting":
     check width(line.truncated(5)) == 5
     check width(line.truncated(6)) == 5 # (the third would cross the edge)
 
+  test "a line's columns from one to another, each piece in its styles":
+    let line = @[span("abc", "bad"), span("defg", "good")]
+    check line.sliced(1, 5).text == "bcde"
+    check styleOf(line.sliced(1, 5)[0]) == "bad" and
+      styleOf(line.sliced(1, 5)[1]) == "good"
+    check line.sliced(3, 7) == @[span("defg", "good")]
+    check line.sliced(5, 20).text == "fg"
+    check line.sliced(8, 10).len == 0
+
+  test "a wide character crossing an edge is a space for each of its columns inside":
+    let line = @[span("a北京b")] # (columns: a 0, 北 1-2, 京 3-4, b 5)
+    check line.sliced(2, 6).text == " 京b"
+    check line.sliced(0, 2).text == "a "
+    check line.sliced(0, 3).text == "a北"
+
+  test "as drawn: literal text with its backticks where there is no colour, so that its columns are what is drawn":
+    let line = @[span("run "), span("nch", "code")]
+    check line.asDrawn(marked = true).text == "run `nch`"
+    check line.asDrawn(marked = false).text == "run nch"
+    check line.asDrawn(marked = false)[^1].styles == @[styleName"code"]
+    check line.asDrawn(marked = true)[^1].styles.len == 0 # (not marked again)
+
   test "the cut keeps the look of what it cuts":
     let cut = @[span("abc", "bad"), span("def", "good")].truncated(5)
     check styleOf(cut[0]) == "bad"

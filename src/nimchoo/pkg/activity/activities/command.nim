@@ -73,7 +73,7 @@ func intro(): seq[Line] =
 const notes = ~~"""
   so `--tags 'sport:cycling*' --distance latest~10%` is cycling rides within 10% of the length of your latest cycling ride; select one ride with `--select`, then `--distance previous~10% --active previous~10%` finds rides like it.  `previous` is an error unless exactly one activity is selected.
 
-  on a terminal, a list taller than the window is shown in a window that the keys move: up and down a line, space and PgUp a page, Home and End to the ends; `?` shows the keys, `q` leaves the last page on the screen.
+  on a terminal, a list that does not fit is shown in a window that the keys move: up and down a line, left and right sideways (the start and the headings stay), space and PgUp a page, Home and End to the ends; `?` shows the keys, `q` leaves the last page on the screen.
   """
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
@@ -103,13 +103,17 @@ proc startOf(
   if c.lat.isSome and c.lon.isSome:
     result = some((c.lat.get, c.lon.get))
 
-type Listing* = object
-  ## What `nch activities` lists: what is said before the table, the table laid out for a room (again when the window is
-  ## resized: `ui/pager`), and its last line ("done: 40 of 1,121 activities"; none when nothing is listed).
-  notes*: seq[Line]
-  table*: LaidOut
-  last*: Option[Line]
-  saved*: Option[int] ## how many were kept as the selection, if they were
+type
+  TableAt* = proc(room: Room): seq[Line] {.closure, raises: [].}
+    ## a table laid out for a room (its last column wrapped to it; at its natural width in the window: `unbounded`)
+
+  Listing* = object
+    ## What `nch activities` lists: what is said before the table, the table laid out for a room (again when the window
+    ## is resized: `ui/pager`), and its last line ("done: 40 of 1,121 activities"; none when nothing is listed).
+    notes*: seq[Line]
+    table*: TableAt
+    last*: Option[Line]
+    saved*: Option[int] ## how many were kept as the selection, if they were
 
 proc linesAt*(l: Listing, room: Room): seq[Line] =
   ## The listing as it is printed in `room`.
@@ -644,10 +648,15 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         g.log.log(
           lvInfo, commandName, leSaved, counted(r.saved.get, "activity", "activities")
         )
+      let marked = g.room(osOut).marked
       showText(
         g,
-        proc(room: Room): seq[Line] =
-          r.notes & r.table(room),
+        r.notes & r.table(g.room(osOut)),
+        proc(room: Room): Laid =
+          textOf(r.notes.mapIt(it.wrapped(room)).concat) &
+            tableOf(
+              r.table(Room(columns: unbounded, marked: marked)), room, headed = true
+            ),
         r.last,
         opEnd, # (the first of the order is printed last, next to the prompt)
       )

@@ -94,10 +94,13 @@ suite "ruled tables: narrow columns":
 suite "ruled tables: the only tables":
   test "no other code lines up columns (with align, alignLeft or a run of spaces): every table is ruled":
     # (the exceptions: the two that make the tables, the log file's own format, a developer's timings, the diagram of
-    # the layers, and the calendar's grid (a margin as wide as its labels, not a table); and padding a number with zeros, `align($m, 2, '0')`, which is not a column)
+    # the layers, the calendar's grid (a margin as wide as its labels, not a table), and a wide character cut at an edge
+    # of the window, a space for each of its columns (`line.sliced`); and padding a number with zeros, `align($m, 2,
+    # '0')`, which is not a column)
     const allowed = [
       "core/ruled.nim", "library/args/usage.nim", "core/logfile.nim",
       "profiling/profiling.nim", "core/inventory.nim", "calendar/calendar.nim",
+      "core/line.nim",
     ]
     var found: seq[string]
     for s in sources("src"):

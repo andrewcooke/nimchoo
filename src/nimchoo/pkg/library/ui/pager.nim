@@ -17,7 +17,7 @@ type Opening* = enum
     ## at its end (a list whose first row is printed last, next to the prompt: the window opens on what printing it
     ## would have shown)
 
-proc browse(g: Globals, text: LaidOut, last: Option[Line], opening: Opening) =
+proc browse(g: Globals, laid: LaidOut, last: Option[Line], opening: Opening) =
   ## The window, until `q` (the input raw meanwhile).
   let paint = g.paintOf(osOut)
   let marked = g.room(osOut).marked
@@ -28,46 +28,47 @@ proc browse(g: Globals, text: LaidOut, last: Option[Line], opening: Opening) =
       # (the status line's row: the last line, or the prompt, goes there)
     if last.isSome:
       g.show(osOut, last.get)
-  var top =
+  var at =
     case opening
     of opTop:
-      0
+      Position()
     of opEnd:
-      high(int) div 2 # (held to the end below, once the text is laid out)
+      Position(top: high(int) div 2) # (held to the end below, once the text is laid out)
   var keys = false
   var width = -1
-  var lines: seq[Line]
+  var text: Laid
   while true:
     let size = windowSize()
     let room = Room(columns: size.width, marked: marked)
     if size.width != width:
-      lines = text(room)
+      text = laid(room)
       width = size.width
     height = size.height
-    let rows = rowsOf(height)
-    top = moved(top, mvStay, lines.len, rows)
+    at = moved(at, mvStay, text, room, height)
       # (after a resize the window may be past the end)
-    drawPage(page(lines, top, last, room, height, keys), paint)
+    drawPage(page(text, at, last, room, height, keys), paint)
     let m = moveOf(nextKey())
     if m == mvQuit:
       return
     keys = m == mvKeys
-    top = moved(top, m, lines.len, rows)
+    at = moved(at, m, text, room, height)
 
-proc showText*(g: Globals, text: LaidOut, last: Option[Line], opening: Opening) =
-  ## The text and its last line on stdout: in the window (opening where `opening` says) if both stdout and stdin are
-  ## terminals and it does not fit the window, else printed (laid out for `g.room(osOut)`).
+proc showText*(
+    g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line], opening: Opening
+) =
+  ## A result and its last line on stdout: `printed` (laid out for `g.room(osOut)`) if it fits the window, or if stdout
+  ## or stdin is not a terminal; otherwise in the window (`laid`: tables at their natural width), opening where
+  ## `opening` says.
   let room = g.room(osOut)
-  let lines = text(room)
   if g.terminal[osOut] and isatty(stdin) and
-      not fits(lines, last, room, windowSize().height):
+      not fits(printed, last, room, windowSize().height):
     let saved = rawInput()
     if saved.isSome:
       try:
-        browse(g, text, last, opening)
+        browse(g, laid, last, opening)
       finally:
         restoreInput(saved.get)
       return
-  g.showAll(osOut, lines)
+  g.showAll(osOut, printed)
   if last.isSome:
     g.show(osOut, last.get)
