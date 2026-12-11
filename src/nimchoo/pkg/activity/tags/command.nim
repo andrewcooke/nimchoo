@@ -4,7 +4,7 @@
 import std/[options, sequtils, strformat, strutils]
 import ../../../core/[ask, errors, globals, line, logfile, ruled, unitfix]
 import ../../library/args/[args, usage]
-import ../../library/ui/[units, vocabulary]
+import ../../library/ui/[pager, units, vocabulary]
 import ../../spine/user/session
 import ../../registry/subject/steps
 import ./[found, params, tag]
@@ -58,15 +58,19 @@ func whatOf(scope: TagScope): string =
   of tsMatching:
     (if scope.within: "the selected activities" else: "your activities")
 
-proc table(g: Globals, rows: seq[tuple[tag: string, n: int]], total: int): seq[Line] =
-  ## The tags as a table (each in `tag`), with the last line (alone if there are none).
+func listed(rows: seq[tuple[tag: string, n: int]], total: int): Tabled =
+  ## The tags as a table (each in `tag`; none if there are none), with the last line.
   var cells: seq[seq[Line]]
   for r in rows:
     cells.add @[~"<tag {r.tag}>", plain(count(r.n))]
-  if rows.len > 0:
-    for l in ruledRows(@["tag", "activities"], cells, g.room(osOut), right = {1}):
-      result.add l.line
-  result.add doneLine(listDone(rows.len, some(total), "tag", "tags"))
+  Tabled(
+    table: proc(room: Room): seq[Line] =
+      if cells.len == 0:
+        @[]
+      else:
+        ruled(@["tag", "activities"], cells, room, right = {1}, lined = false),
+    last: some(doneLine(listDone(rows.len, some(total), "tag", "tags"))),
+  )
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch tags ARGS`; returns the exit status.
@@ -150,7 +154,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       of taList, taAdd, taDelete:
         p.scope
     let total = st.counts(TagScope(kind: tsAll)).len
-    g.showAll(osOut, g.table(st.counts(shown), total))
+    g.showTabled(listed(st.counts(shown), total))
     exitOk
   except StoreError as e:
     failure(g, "nch tags", e.msg)

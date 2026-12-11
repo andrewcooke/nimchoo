@@ -6,7 +6,7 @@ import std/[options, os, strformat]
 import db_connector/db_sqlite
 import ../../../core/[access, ask, errors, globals, logfile, ruled]
 import ../../library/args/[args, usage]
-import ../../library/ui/[style, units]
+import ../../library/ui/[pager, style, units]
 import ./[holding, params, statement, store]
 
 {.push raises: [].}
@@ -48,10 +48,9 @@ proc freeSpace(path: string): Option[string] =
   except DbError, StoreError:
     discard
 
-proc tablesLines(
-    g: Globals, path: string, room: Room
-): seq[Line] {.raises: [StoreError].} =
-  ## What the database at `path` holds, as a table, then a line for the tables of SQLite and SpatiaLite.
+proc tablesListed(g: Globals, path: string): Tabled {.raises: [StoreError].} =
+  ## What the database at `path` holds: where it is, a table of its tables (with lines: a reference, as the help is),
+  ## then a line for the tables of SQLite and SpatiaLite.
   var db: DbConn
   try:
     db = open(path, "", "", "")
@@ -92,15 +91,20 @@ proc tablesLines(
       (if refers.len == 0: ~"-" else: refers),
       (if readers.len == 0: ~"-" else: readers),
     ]
-  result = ruled(
-    @["table", "owner package", "rows", "size", "refers to", "packages with access"],
-    rows,
-    room,
-    right = {2, 3},
+  let free = freeSpace(path).get("")
+  result = Tabled(
+    before: @[~"<file {path}> ({humanBytes(size(path))}{free})", ~""],
+    table: proc(room: Room): seq[Line] =
+      ruled(
+        @["table", "owner package", "rows", "size", "refers to", "packages with access"],
+        rows,
+        room,
+        right = {2, 3},
+      ),
   )
   if h.others > 0:
-    result.add ~""
-    result.add ~"and {h.others} tables of SQLite and SpatiaLite and the record of the fragments, {humanBytes(h.othersBytes)}"
+    result.after.add ~""
+    result.after.add ~"and {h.others} tables of SQLite and SpatiaLite and the record of the fragments, {humanBytes(h.othersBytes)}"
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch db ARGS`; returns the exit status.
@@ -121,11 +125,8 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     g.show(osOut, ~"no database at <file {path}>")
     return exitOk
   if p.action == daShow:
-    let free = freeSpace(path).get("")
-    g.show(osOut, ~"<file {path}> ({humanBytes(size(path))}{free})")
-    g.show(osOut, ~"")
     try:
-      g.showAll(osOut, tablesLines(g, path, g.room(osOut)))
+      g.showTabled(tablesListed(g, path))
     except StoreError as e:
       return failure(g, "nch db", e.msg)
     return exitOk

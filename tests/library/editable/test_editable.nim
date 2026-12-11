@@ -141,8 +141,4 @@ suite "editable: a type declared once":
       room(80, marked = true),
     )
     check t.mapIt(it.text) ==
-      @[
-        " thing │ size │ labels",
-        " ──────┼──────┼───────",
-        " a     │  1.0 │ p", "[b     │  0.0]",
-      ]
+      @[" thing  size  labels", " a       1.0  p", "[b       0.0]"]

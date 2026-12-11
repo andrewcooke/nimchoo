@@ -8,7 +8,7 @@ import ../../library/args/[args, usage]
 import ../../library/editable/editable
 import ../../library/geo/position
 import ../../library/near/near
-import ../../library/ui/[units, vocabulary]
+import ../../library/ui/[pager, units, vocabulary]
 import ../../resource/db/store
 import ../../spine/user/session
 import ../../registry/upkeep/[step, upkeep]
@@ -48,7 +48,7 @@ func suggestionLines(rows: seq[Suggestion], withDistance: bool, room: Room): seq
     ]
     if withDistance:
       cells[^1].add kmNumber(s.distanceM)
-  ruled(header, cells, room, right = {0, 4})
+  ruled(header, cells, room, right = {0, 4}, lined = false)
 
 type Resolved = object ## a position as given, found
   case found: bool
@@ -107,13 +107,18 @@ proc list(g: Globals, st: Store, a: Action[Mark]): int {.raises: [StoreError].} 
     )
     return exitOk
   let k = landmarkKind()
-  g.showAll(osOut, table(k, shown, shown.mapIt(false), g.room(osOut)))
   let total =
     if a.names.len > 0:
       some(listLandmarks(st).len)
     else:
       none(int)
-  g.done(listDone(shown.len, total, "landmark", "landmarks"))
+  g.showTabled(
+    Tabled(
+      table: proc(room: Room): seq[Line] =
+        table(k, shown, shown.mapIt(false), room),
+      last: some(doneLine(listDone(shown.len, total, "landmark", "landmarks"))),
+    )
+  )
   exitOk
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
@@ -260,8 +265,14 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           ),
         )
         return exitOk
-      g.showAll(osOut, suggestionLines(found, suggest.kind == skNear, g.room(osOut)))
-      g.done(listDone(found.len, none(int), "feature", "features"))
+      let near = suggest.kind == skNear
+      g.showTabled(
+        Tabled(
+          table: proc(room: Room): seq[Line] =
+            suggestionLines(found, near, room),
+          last: some(doneLine(listDone(found.len, none(int), "feature", "features"))),
+        )
+      )
       return exitOk
   except StoreError, DownloadError:
     failure(g, "nch landmarks", getCurrentExceptionMsg())

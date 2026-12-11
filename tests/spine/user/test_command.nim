@@ -32,7 +32,7 @@ proc lines(db: string): seq[string] =
   let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
-  userLines(s, extensions.get(userHasPoint), 120).mapIt(it.text)
+  userTable(s, extensions.get(userHasPoint))(120).mapIt(it.text)
 
 suite "nch users":
   test "a new database has the default user, with no FTHR and no activities":
@@ -40,9 +40,8 @@ suite "nch users":
     check user(db) == exitOk
     check lines(db) ==
       @[
-        "user    │ fthr/bpm │ zones/%          │ activities │ default",
-        "────────┼──────────┼──────────────────┼────────────┼────────",
-        "default │        - │ 68,83,94,105,121 │          0 │ yes",
+        "user     fthr/bpm  zones/%           activities  default",
+        "default         -  68,83,94,105,121           0  yes",
       ]
 
   test "make a user, with an FTHR or zones, and see them":
@@ -51,11 +50,10 @@ suite "nch users":
     check user(db, "--add", "carol", "--zones", "60,70,80,90,110") == exitOk
     check lines(db) ==
       @[
-        "user    │ fthr/bpm │ zones/%          │ activities │ default",
-        "────────┼──────────┼──────────────────┼────────────┼────────",
-        "bob     │      150 │ 68,83,94,105,121 │          0",
-        "carol   │        - │ 60,70,80,90,110  │          0",
-        "default │        - │ 68,83,94,105,121 │          0 │ yes",
+        "user     fthr/bpm  zones/%           activities  default",
+        "bob           150  68,83,94,105,121           0",
+        "carol           -  60,70,80,90,110            0",
+        "default         -  68,83,94,105,121           0  yes",
       ]
     check q(
       db,
@@ -150,7 +148,7 @@ suite "nch users":
     check edit(db, "bob", "--default") == exitOk
     check q(db, "select name from user where is_default = 1", string) == "bob"
     check q(db, "select count(*) from user where is_default = 1", int) == 1
-    check lines(db)[^1] == "default │        - │ 68,83,94,105,121 │          0"
+    check lines(db)[^1] == "default         -  68,83,94,105,121           0"
       # (the flag column is blank)
     check user(db, "--add", "carol", "--default") == exitOk
       # made and made the default in one go
@@ -200,10 +198,9 @@ suite "nch users":
     s.close()
     check lines(db) ==
       @[
-        "user    │ fthr/bpm │ zones/%          │ activities │ default",
-        "────────┼──────────┼──────────────────┼────────────┼────────",
-        "bob     │        - │ 68,83,94,105,121 │      1,200",
-        "default │        - │ 68,83,94,105,121 │          0 │ yes",
+        "user     fthr/bpm  zones/%           activities  default",
+        "bob             -  68,83,94,105,121       1,200",
+        "default         -  68,83,94,105,121           0  yes",
       ]
 
   test "the profile goes with the user":

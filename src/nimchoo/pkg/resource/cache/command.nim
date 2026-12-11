@@ -5,7 +5,7 @@
 import std/[options, sequtils, strutils]
 import ../../../core/[ask, globals, logfile, ruled]
 import ../../library/args/[args, usage]
-import ../../library/ui/[style, units]
+import ../../library/ui/[pager, style, units]
 import ./[cache, files, params]
 
 {.push raises: [].}
@@ -57,10 +57,10 @@ func emIf(yes: bool): seq[StyleName] =
   else:
     @[]
 
-proc summaryLines*(dir: string, room: Room): seq[Line] =
+proc summaryListed*(dir: string): Tabled =
   ## What `nch cache` shows: where the cache is, and a row for each kind (emphasised if it holds files of the author's),
   ## with a note on the emphasis if a row has it.
-  result.add ~"the cache is in <file {dir}>"
+  result.before.add ~"the cache is in <file {dir}>"
   var cells: seq[seq[Line]]
   var styles: seq[seq[StyleName]]
   for k in Kind:
@@ -81,30 +81,32 @@ proc summaryLines*(dir: string, room: Room): seq[Line] =
       ),
     ]
     styles.add emIf(u.authors > 0)
-  result.add ruled(
-    @["kind", "files", "size"], cells, room, right = {1, 2}, rowStyles = styles
-  )
+  result.table = proc(room: Room): seq[Line] =
+    ruled(@["kind", "files", "size"], cells, room, right = {1, 2}, rowStyles = styles)
   if styles.anyIt(it.len > 0):
-    result.add yoursNote
+    result.after.add yoursNote
 
-proc listLines*(dir: string, kinds: seq[Kind], room: Room): seq[Line] =
+proc filesListed*(dir: string, kinds: seq[Kind]): Tabled =
   ## What `nch cache KIND...` shows: where the cache is, and the files of those kinds, from the top of the cache
   ## directory, the author's emphasised (with a note if there are any).
-  result.add ~"the cache is in <file {dir}>"
+  result.before.add ~"the cache is in <file {dir}>"
+  result.table = proc(room: Room): seq[Line] =
+    @[]
   var files: seq[CachedFile]
   for k in kinds:
     files.add cachedFiles(dir, k)
   if files.len == 0:
-    result.add plain("no files")
+    result.after.add plain("no files")
     return
   var cells: seq[seq[Line]]
   var styles: seq[seq[StyleName]]
   for f in files:
     cells.add @[~"<file {f.path}>", plain(humanBytes(f.bytes))]
     styles.add emIf(f.authors)
-  result.add ruled(@["file", "size"], cells, room, right = {1}, rowStyles = styles)
+  result.table = proc(room: Room): seq[Line] =
+    ruled(@["file", "size"], cells, room, right = {1}, rowStyles = styles)
   if files.anyIt(it.authors):
-    result.add ~"<em emphasised>: files of yours (changed or added), which `--delete` keeps"
+    result.after.add ~"<em emphasised>: files of yours (changed or added), which `--delete` keeps"
 
 func authorsFiles(files: seq[CachedFile]): seq[string] =
   for f in files:
@@ -130,16 +132,16 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     return failure(g, "nch cache", noCacheDir)
   case p.action
   of caShow:
-    g.showAll(osOut, summaryLines(dir.get, g.room(osOut)))
     let warning = untracked(Kind.toSeq)
     if warning.isSome:
       g.warn warning.get
+    g.showTabled(summaryListed(dir.get))
     return exitOk
   of caList:
-    g.showAll(osOut, listLines(dir.get, p.kinds, g.room(osOut)))
     let warning = untracked(p.kinds)
     if warning.isSome:
       g.warn warning.get
+    g.showTabled(filesListed(dir.get, p.kinds))
     return exitOk
   of caDelete:
     discard

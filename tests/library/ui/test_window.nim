@@ -1,6 +1,6 @@
 import std/[options, sequtils, sets, strutils, unittest]
 import nimchoo/core/[keys, line, markup, ruled]
-import nimchoo/pkg/library/ui/[screen, window]
+import nimchoo/pkg/library/ui/[pager, screen, window]
 import ../../support/rooms
 
 func texts(ls: seq[Line]): seq[string] =
@@ -39,9 +39,10 @@ suite "window: the keys":
     check moveOf(Key(kind: kkChar, c: 'n')) == mvNext
     check moveOf(Key(kind: kkChar, c: 'p')) == mvPrevious
 
-  test "q, Ctrl-C and the end of the input quit; ? shows the keys; anything else, a resize too, stays":
+  test "q, Esc, Ctrl-C and the end of the input quit; ? shows the keys; anything else, a resize too, stays":
     check moveOf(Key(kind: kkChar, c: 'q')) == mvQuit
     check moveOf(Key(kind: kkChar, c: '\x03')) == mvQuit
+    check moveOf(Key(kind: kkChar, c: '\e')) == mvQuit
     check moveOf(Key(kind: kkEnded)) == mvQuit
     check moveOf(Key(kind: kkChar, c: '?')) == mvKeys
     check moveOf(Key(kind: kkInterrupted)) == mvStay
@@ -286,6 +287,27 @@ suite "window: folding":
     check refolded(Position(top: 3), Folds(), mvFold, t, 40, 10) ==
       (Position(top: 3), Folds())
     check t.folded(Folds(), false).lines == t.lines
+
+suite "pager: a result listed, in the window":
+  test "what is said before and after wrapped to the room; the table at its natural width, its headings staying":
+    let l = Tabled(
+      before: @[plain("a note before the table, long enough to wrap")],
+      table: proc(room: Room): seq[Line] =
+        ruledRows(
+          @["name", "from"].mapIt(plain(it)),
+          @[@[plain("a"), plain("x".repeat(50))]],
+          room,
+          lined = false,
+        )
+          .mapIt(it.line),
+      after: @[plain("and after")],
+      last: none(Line),
+    )
+    let t = laidOf(l, 30)
+    check t.lines.texts[0 .. 1] == @["a note before the table, long", "enough to wrap"]
+    check t.lines[3].width == "name  ".len + 50 # (the row whole: nothing wrapped)
+    check t.heading[3] == some(2) and t.lines[^1].text == "and after"
+    check t.frozen[3] == "name  ".len
 
 suite "screen: a page drawn over the screen":
   test "from the top-left, each line cleared to its end, the rows below cleared, and no new line after the last":

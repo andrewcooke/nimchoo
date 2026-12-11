@@ -7,7 +7,7 @@ import std/[options, sequtils, strformat]
 import ../../../core/[ask, errors, globals, logfile]
 import ../../library/args/[args, usage]
 import ../../library/editable/editable
-import ../../library/ui/vocabulary
+import ../../library/ui/[pager, vocabulary]
 import ../../resource/db/store
 import ../../spine/user/session
 import ../../registry/subject/steps
@@ -75,11 +75,18 @@ proc list(
       replaceModelSelection(st.db, st.userId, shown.mapIt(it.id))
   let chosen = selectedModels(st.db, st.userId).mapIt(it.id)
   let marks = not g.colour[osOut]
-  g.showAll(
-    osOut, table(modelKind(), shown, shown.mapIt(it.id in chosen), g.room(osOut))
-  )
   let total = loadModels(st.db).len
-  g.done(listDone(shown.len, some(total), "model", "models", s.isSelection, marks))
+  g.showTabled(
+    Tabled(
+      table: proc(room: Room): seq[Line] =
+        table(modelKind(), shown, shown.mapIt(it.id in chosen), room),
+      last: some(
+        doneLine(
+          listDone(shown.len, some(total), "model", "models", s.isSelection, marks)
+        )
+      ),
+    )
+  )
   exitOk
 
 proc add(g: Globals, st: Session, a: Action[Model]): int {.raises: [StoreError].} =

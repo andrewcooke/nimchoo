@@ -198,11 +198,13 @@ func ruled*(
     rowStyles: seq[seq[StyleName]] = @[],
     narrow = 0,
     alternate = true,
+    lined = true,
 ): seq[Line] =
   ## The table as `ruledRows()` makes it, without saying which row each line shows.
-  ruledRows(header, rows, room, indent, right, rowStyles, narrow, alternate).mapIt(
-    it.line
+  ruledRows(
+    header, rows, room, indent, right, rowStyles, narrow, alternate, lined = lined
   )
+    .mapIt(it.line)
 
 func ruled*(
     header: seq[string],
@@ -212,6 +214,7 @@ func ruled*(
     right: set[0 .. 31] = {},
     narrow = 0,
     alternate = true,
+    lined = true,
 ): seq[Line] =
   ## A table of plain cells.
   ruled(
@@ -222,4 +225,5 @@ func ruled*(
     right,
     narrow = narrow,
     alternate = alternate,
+    lined = lined,
   )

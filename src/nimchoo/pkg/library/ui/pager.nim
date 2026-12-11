@@ -6,14 +6,26 @@
 ## things) opens the window, shows a text until a key asks for another (`n`, `p`) or to quit, reads that text, and so on
 ## (`openWindow`, `browse`, `closeWindow`).
 
-import std/[options, terminal]
+import std/[options, sequtils, terminal]
 import ../../../core/[globals, keys, line, markup, theme]
 import ./[screen, window]
 
 {.push raises: [].}
 
-const windowNote* = ~"on a terminal, a list that does not fit is shown in a window that the keys move: up and down a line, left and right sideways (the first column and the headings stay), space and PgUp a page, Home and End to the ends; `?` shows the keys, `q` leaves the last page on the screen."
+const windowNote* = ~"on a terminal, a list that does not fit is shown in a window that the keys move: up and down a line, left and right sideways (the first column and the headings stay), space and PgUp a page, Home and End to the ends; `?` shows the keys, `q` or Esc leaves the last page on the screen."
   ## what a listing's usage says of the window (a paragraph of its notes)
+
+type
+  TableAt* = proc(room: Room): seq[Line] {.closure, raises: [].}
+    ## a table laid out for a room (its last column wrapped to it; at its natural width in the window: `unbounded`)
+
+  Tabled* = object
+    ## a result listed: what is said before its table, the table, what is said after it, and its last line ("done: 40 of
+    ## 1,121 activities")
+    before*: seq[Line]
+    table*: TableAt
+    after*: seq[Line]
+    last*: Option[Line]
 
 type Opened* = object ## the window, open on the terminal (the input raw)
   paint: Paint
@@ -100,3 +112,24 @@ proc showText*(g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line]
   g.showAll(osOut, printed)
   if last.isSome:
     g.show(osOut, last.get)
+
+proc laidOf*(l: Tabled, room: Room): Laid =
+  ## A result listed as the window shows it: what is said before and after wrapped to the room, the table at its
+  ## natural width, its headings and first column staying.
+  textOf(l.before.mapIt(it.wrapped(room)).concat, room) &
+    tableOf(l.table(Room(columns: unbounded, marked: room.marked)), room, headed = true) &
+    textOf(l.after.mapIt(it.wrapped(room)).concat, room)
+
+proc printed*(l: Tabled, room: Room): seq[Line] =
+  ## A result listed as it is printed in `room` (its last line aside).
+  l.before & l.table(room) & l.after
+
+proc showTabled*(g: Globals, l: Tabled) =
+  ## A result listed (`showText`, `laidOf`).
+  showText(
+    g,
+    l.printed(g.room(osOut)),
+    proc(room: Room): Laid =
+      laidOf(l, room),
+    l.last,
+  )

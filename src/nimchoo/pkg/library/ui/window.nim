@@ -90,7 +90,7 @@ func keysLine*(paging, folding: bool): Line =
       " · Tab Shift-Tab: a section · Enter: fold it · - +: fold, unfold all"
     else:
       ""
-  ~"<hide ↑ ↓ (k j): a line · ← → (h l): sideways · space PgDn, PgUp b: a page · Home End (g G): the ends{pages}{folds} · q: quit>"
+  ~"<hide ↑ ↓ (k j): a line · ← → (h l): sideways · space PgDn, PgUp b: a page · Home End (g G): the ends{pages}{folds} · q Esc: quit>"
 
 func widenedTo(line: Line, room: Room): Line =
   ## The line as wide as the room where it says (`fill`), if it is narrower.
@@ -120,12 +120,17 @@ func section*(t: Laid, name: string, kept: seq[int]): Laid =
   result.sections = @[Section(name: name, first: 0, kept: kept)]
 
 func firstGap(line: Line): int =
-  ## The columns up to the end of the line's first gap between columns (`fillStyle`); 0 if it has none.
+  ## The columns up to the end of the line's first gap between columns (its spaces, `fillStyle`, and the line between
+  ## them in a lined table); 0 if it has none.
   var at = 0
+  var inGap = false
   for s in line:
-    at += @[s].width
-    if anyStyle(fillStyle) in s.styles:
+    let gap = anyStyle(fillStyle) in s.styles or s.text in ["│", "┼"]
+    if inGap and not gap:
       return at
+    inGap = inGap or anyStyle(fillStyle) in s.styles
+    at += @[s].width
+  if inGap: at else: 0
 
 func tableOf*(lines: seq[Line], room: Room, headed: bool, spread = none(int)): Laid =
   ## The lines of a table (`ruled`, laid out at its natural width: `unbounded`), its first line its headings if `headed`:
@@ -216,7 +221,7 @@ func moveOf*(k: Key): Move =
     of '-': mvFoldAll
     of '+': mvUnfoldAll
     of '?': mvKeys
-    of 'q', 'Q', '\x03': mvQuit
+    of 'q', 'Q', '\x03', '\e': mvQuit
     else: mvStay
   of kkEnded:
     mvQuit

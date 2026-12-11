@@ -8,7 +8,7 @@
 import std/[options, strformat]
 import ../../../core/[ask, errors, extension, globals, logfile, ruled]
 import ../../library/args/[args, usage]
-import ../../library/ui/[units, vocabulary]
+import ../../library/ui/[pager, units, vocabulary]
 import ../../resource/db/[statement, store]
 import ./[has, params, profile, session, users, zones]
 
@@ -36,9 +36,7 @@ func recalculated(): Line =
   ## themselves.
   ~" (what is worked out from it is worked out again)"
 
-proc userLines*(
-    st: Store, has: seq[UserHas], room: Room
-): seq[Line] {.raises: [StoreError].} =
+proc userTable*(st: Store, has: seq[UserHas]): TableAt {.raises: [StoreError].} =
   ## The users as a table (`core/ruled.nim`), one to a row: name, FTHR ("-" if not set), zones, what the other packages
   ## say they have (`has`: how many activities, say), and "yes" for the default user.
   var header = @["user", "fthr/bpm", "zones/%"]
@@ -64,7 +62,8 @@ proc userLines*(
   for c in 1 ..< header.high:
     right.incl c
   right.excl 2 # (the zones: a list)
-  ruled(header, rows, room, right = right)
+  proc(room: Room): seq[Line] =
+    ruled(header, rows, room, right = right, lined = false)
 
 proc userCount(st: Store): int {.raises: [StoreError].} =
   st.db.scalar(int, "select count(*) from user")
@@ -91,8 +90,12 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   try:
     case p.action
     of uaList:
-      g.showAll(osOut, userLines(st, g.extensions.get(userHasPoint), g.room(osOut)))
-      g.done(listDone(userCount(st), none(int), "user", "users"))
+      g.showTabled(
+        Tabled(
+          table: userTable(st, g.extensions.get(userHasPoint)),
+          last: some(doneLine(listDone(userCount(st), none(int), "user", "users"))),
+        )
+      )
       return exitOk
     of uaDelete:
       let id = findUser(st, p.delete.name)

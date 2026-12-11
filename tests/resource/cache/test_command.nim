@@ -1,6 +1,7 @@
 import std/[options, os, sequtils, strutils, tables, unittest]
 import nimchoo/core/[globals, line]
 import nimchoo/pkg/library/hashing/hashing
+import nimchoo/pkg/library/ui/pager
 import nimchoo/pkg/resource/cache/[files, unpack]
 import nimchoo/pkg/resource/cache/command as cacheCommand
 import ../../support/[styles, testglobals]
@@ -93,11 +94,11 @@ suite "nch cache: what it shows":
     delEnv("NCH_CACHE")
   test "a kind that holds files of the author's is emphasised, with a note; none, no note":
     let d = fresh("summary")
-    let plain = summaryLines(d / "cache", room(120))
+    let plain = summaryListed(d / "cache").printed(room(120))
     check plain[0].text == "the cache is in " & d / "cache"
     check not plain.texts.anyIt("emphasised" in it)
     discard mine(d)
-    let lines = summaryLines(d / "cache", room(120))
+    let lines = summaryListed(d / "cache").printed(room(120))
     let system = lines.filterIt(it.text.startsWith("system"))
     check system.len == 1 and
       system[0].anyIt(it.text.contains("system") and "em" in it.styles.mapIt($it))
@@ -109,7 +110,7 @@ suite "nch cache: what it shows":
   test "a kind's files are listed from the top of the cache, the author's emphasised":
     let d = fresh("files")
     discard mine(d)
-    let lines = listLines(d / "cache", @[ckSystem], room(120))
+    let lines = filesListed(d / "cache", @[ckSystem]).printed(room(120))
     let rows = lines.texts.filterIt(it.startsWith("system/")).mapIt(it.cellsOf[0])
     check rows == @["system/libraries.cdn", "system/themes/mine.theme"]
     check lines.filterIt(it.text.startsWith("system/themes"))[0].anyIt(
@@ -119,7 +120,7 @@ suite "nch cache: what it shows":
       "em" notin it.styles.mapIt($it)
     )
     check lines[^1].text.startsWith("emphasised: files of yours")
-    check listLines(d / "cache", @[ckHtml], room(120)).texts[^1] == "no files"
+    check filesListed(d / "cache", @[ckHtml]).printed(room(120)).texts[^1] == "no files"
   test "the kinds that do not track the author's changes are warned of, by name":
     check untracked([ckSystem]).isNone
     check untracked([ckSystem, ckCsv, ckHtml]).get.text ==

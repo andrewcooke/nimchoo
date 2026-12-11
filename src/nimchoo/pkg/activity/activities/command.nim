@@ -11,7 +11,7 @@ import ../../library/args/[args, usage]
 import ../../library/groups/groups
 import ../../library/lookup/lookup
 import ../../library/near/near
-import ../../library/ui/[pager, style, vocabulary, window]
+import ../../library/ui/[pager, style, vocabulary]
 import ../../resource/db/[statement, store]
 import ../../spine/importer/retired
 import ../../spine/selection/selection
@@ -103,17 +103,13 @@ proc startOf(
   if c.lat.isSome and c.lon.isSome:
     result = some((c.lat.get, c.lon.get))
 
-type
-  TableAt* = proc(room: Room): seq[Line] {.closure, raises: [].}
-    ## a table laid out for a room (its last column wrapped to it; at its natural width in the window: `unbounded`)
-
-  Listing* = object
-    ## What `nch activities` lists: what is said before the table, the table laid out for a room (again when the window
-    ## is resized: `ui/pager`), and its last line ("done: 40 of 1,121 activities"; none when nothing is listed).
-    notes*: seq[Line]
-    table*: TableAt
-    last*: Option[Line]
-    saved*: Option[int] ## how many were kept as the selection, if they were
+type Listing* = object
+  ## What `nch activities` lists: what is said before the table, the table laid out for a room (again when the window
+  ## is resized: `ui/pager`), and its last line ("done: 40 of 1,121 activities"; none when nothing is listed).
+  notes*: seq[Line]
+  table*: TableAt
+  last*: Option[Line]
+  saved*: Option[int] ## how many were kept as the selection, if they were
 
 proc linesAt*(l: Listing, room: Room): seq[Line] =
   ## The listing as it is printed in `room`.
@@ -648,17 +644,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         g.log.log(
           lvInfo, commandName, leSaved, counted(r.saved.get, "activity", "activities")
         )
-      let marked = g.room(osOut).marked
-      showText(
-        g,
-        r.notes & r.table(g.room(osOut)),
-        proc(room: Room): Laid =
-          textOf(r.notes.mapIt(it.wrapped(room)).concat, room) &
-            tableOf(
-              r.table(Room(columns: unbounded, marked: marked)), room, headed = true
-            ),
-        r.last,
-      )
+      showTabled(g, Tabled(before: r.notes, table: r.table, last: r.last))
       exitOk
   except StoreError as e:
     failure(g, "nch activities", e.msg)
