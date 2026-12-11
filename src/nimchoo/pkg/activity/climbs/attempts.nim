@@ -160,7 +160,7 @@ proc summaryLines*(
   ## not every other row (`ruled.ruledRows`).  The table is unlined, as a result listed is; with each line, whether it is
   ## an attempt (not a row of the climbs' table).
   let header =
-    climbHeadings & extra.mapIt(heading(it.quantity, it.name)) & (
+    climbHeadings & extra.mapIt(it.name) & (
       if everyone:
         @["riders", "fastest", "by", "you", ""]
       else:
@@ -202,7 +202,7 @@ proc summaryLines*(
       figures.add s.figures[k]
         .map(
           proc(x: float): string =
-            cell(v.quantity, x)
+            written(v.quantity, x)
         )
         .get(notRecorded)
     cells.add climbCells(s.climb) & figures & tail &

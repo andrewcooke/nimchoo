@@ -40,27 +40,17 @@ proc take(p: var State, name, text: string): Problem {.nimcall.} =
     p.ranges.add ValueRange(value: v, spread: spread.get)
 
 suite "values: each quantity written and read one way":
-  test "a heading carries the unit when the cells are bare numbers; a time keeps its own":
-    check heading(quDistance, "distance") == "distance/km"
-    check heading(quHeight, "ascent") == "ascent/m"
-    check heading(quGradient, "gradient") == "gradient/%"
-    check heading(quDuration, "active") == "active"
-    check heading(quCount, "efforts") == "efforts"
-    check heading(quSpeed, "speed") == "speed/kmh" and
-      heading(quHeartRate, "heart-rate") == "heart-rate/bpm"
-  test "a cell is the number in the heading's unit; a total carries the unit":
-    check cell(quDistance, 102650.0) == "102.7" and
-      total(quDistance, 102650.0) == "102.7km"
-    check cell(quHeight, 1234.4) == "1,234" and total(quHeight, 1234.4) == "1,234m"
-    check cell(quDuration, 5400.0) == "1h30m" and total(quDuration, 5400.0) == "1h30m"
-    check cell(quDuration, 6650.0) == "1h51m" # (to the minute from an hour)
-    check cell(quExactDuration, 6650.0) == "1h50m50s" and
-      total(quExactDuration, 6650.0) == "1h50m50s" # (a climb's time: to the second)
-    check cell(quGradient, 5.55) == "5.5" or cell(quGradient, 5.55) == "5.6"
-    check total(quGradient, 5.0) == "5.0%"
-    check cell(quCount, 12.0) == "12" and total(quCount, 1200.0) == "1,200"
-    check cell(quSpeed, 21.54) == "21.5" and total(quSpeed, 70.0) == "70.0kmh"
-    check cell(quHeartRate, 131.4) == "131" and total(quHeartRate, 192.0) == "192bpm"
+  test "a figure is written with its unit, in a cell and as a total; a time carries its own":
+    check written(quDistance, 102650.0) == "102.7km"
+    check written(quHeight, 1234.4) == "1,234m"
+    check written(quDuration, 5400.0) == "1h30m"
+    check written(quDuration, 6650.0) == "1h51m" # (to the minute from an hour)
+    check written(quExactDuration, 6650.0) == "1h50m50s"
+      # (a climb's time: to the second)
+    check written(quGradient, 5.0) == "5.0%"
+    check written(quCount, 1200.0) == "1,200"
+    check written(quSpeed, 70.0) == "70.0kmh"
+    check written(quHeartRate, 192.0) == "192bpm"
   test "an end of a range has the quantity's unit, or none":
     check endParser(quDistance)("5km") == some(5000.0)
     check endParser(quHeight)("500m") == some(500.0)

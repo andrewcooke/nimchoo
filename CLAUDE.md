@@ -257,8 +257,9 @@ every command follows:
   (one colour), for the log, and for text not for the terminal.
   
 * how numbers, units, tables and styles are written is in the `ui`
-  package's documentation (a table column of numbers carries its unit
-  in its heading, `distance/km`, and its cells are bare numbers).
+  package's documentation (a number carries its unit in a table's
+  cell as everywhere else, `63.7km`, and the heading is the value's
+  name, `distance`).
 
 ## tests
 

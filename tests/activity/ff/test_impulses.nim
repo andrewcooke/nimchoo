@@ -298,9 +298,9 @@ suite "nch ff":
     m.patterns = @[pattern("sport:cycling*")]
     check table(modelKind(), @[s.defaultM, m], @[true, false], 200).mapIt(it.text) ==
       @[
-        "model    gamma  zero  one  max gap/s  fitness decay/d  fatigue decay/d  fitness scale  fatigue scale  tags",
-        "default      2     1    6         60               42                7              1              5",
-        "flat         2     1    6         60               42                7              1              5  sport:cycling*",
+        "model    gamma  zero  one  max gap  fitness decay  fatigue decay  fitness scale  fatigue scale  tags",
+        "default      2     1    6      60s            42d             7d              1              5",
+        "flat         2     1    6      60s            42d             7d              1              5  sport:cycling*",
       ]
   test "add, from default or a base; nothing is worked out yet; a name is taken once":
     let db = fresh("addcmd")

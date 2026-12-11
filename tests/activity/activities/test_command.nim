@@ -732,9 +732,9 @@ suite "list: what is shown":
     let db = world("shown")
     let r = shown(db, "--all")
     check r.saved.isNone
-    check r.lines.texts[0] == "start             sport    distance/km  active  from"
-    check r.lines.texts[1] == "2018-08-27 12:00  running         12.3   1h01m"
-    check r.lines.texts[2] == "2018-07-01 12:00  cycling         12.3   1h01m"
+    check r.lines.texts[0] == "start             sport    distance  active  from"
+    check r.lines.texts[1] == "2018-08-27 12:00  running    12.3km   1h01m"
+    check r.lines.texts[2] == "2018-07-01 12:00  cycling    12.3km   1h01m"
     check r.lines.texts[^1] ==
       "done: 2 of 2 activities; 24.7km, 2h02m (1 cycling, 1 running)"
 
@@ -742,8 +742,8 @@ suite "list: what is shown":
     let db = world("columns")
     check "elapsed" notin shown(db, "--all").lines.texts[0]
     let sorted = shown(db, "--all", "--sort", "elapsed").lines.texts
-    check sorted[0] == "start             sport    distance/km  active  elapsed  from"
-    check sorted[2] == "2018-07-01 12:00  cycling         12.3   1h01m    1h01m"
+    check sorted[0] == "start             sport    distance  active  elapsed  from"
+    check sorted[2] == "2018-07-01 12:00  cycling    12.3km   1h01m    1h01m"
     check sorted[^1] ==
       "done: 2 of 2 activities; 24.7km, 2h02m, elapsed 2h02m (1 cycling, 1 running)"
     check shown(db, "--elapsed", "1h..").lines.texts[0] == sorted[0]

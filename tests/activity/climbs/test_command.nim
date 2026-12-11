@@ -181,7 +181,7 @@ suite "nch climbs: the values":
     let ids = foundClimbs(st, ClimbCriteria()).ids
     let lines =
       summaryLines(summaries(st, ids, extra), false, false, utc(), 200, extra).lines
-    check lines[0].plainText.contains("gradient/%  efforts  ")
+    check lines[0].plainText.contains("gradient  efforts  ")
     check unlinedCells(lines[1].plainText)[5] == "2" # (after the description)
     check totalsText(st, columnsOf(values, @["efforts"]), ids) == "; efforts 2"
     check totalsText(st, columnsOf(values, newSeq[string]()), ids) == ""

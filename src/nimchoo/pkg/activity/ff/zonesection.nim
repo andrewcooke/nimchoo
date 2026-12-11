@@ -22,16 +22,17 @@ const
   scale = "hrzone" ## the theme's scale the bars are shaded from
 
 func rangeText(zone: int, h: Heart): string =
-  ## The zone's range in bpm, `..115` for the first and `164..` for the last (`..`: a range).
+  ## The zone's range, written as a range is typed: `..115bpm` for the first, `164bpm..` for the last, `115..130bpm`
+  ## (the unit once, after the last number).
   let edges = h.zones.edges
   let edge = proc(i: int): string =
     $int(round(edges[i] * float(h.fthr) / 100))
   if zone == 1:
-    ".." & edge(0)
+    ".." & edge(0) & "bpm"
   elif zone == h.zones.count:
-    edge(edges.high) & ".."
+    edge(edges.high) & "bpm.."
   else:
-    edge(zone - 2) & ".." & edge(zone - 1)
+    edge(zone - 2) & ".." & edge(zone - 1) & "bpm"
 
 func shown(z: InZones): seq[int] =
   ## The zones with a line: all but the last always, the last (above the last edge) if the ride was there.
@@ -44,7 +45,7 @@ func headline(z: InZones, total: float): Line =
   let average = int(round(z.average))
   ~"<em zones> {interval(total)} with heart rate, average {average}bpm, highest {z.highest}bpm"
 
-const headings = @["zone", "", "time", "share/%", "range/bpm"]
+const headings = @["zone", "", "time", "share", "range"]
 
 func barLines(z: InZones, h: Heart, total, longest: float): seq[Line] =
   result.add headingsLine(headings)
@@ -60,7 +61,7 @@ func barLines(z: InZones, h: Heart, total, longest: float): seq[Line] =
         (if n > 0: @[Span(text: " ".repeat(n), styles: shaded(scale, shade))]
         else: @[]),
         plain(interval(s)),
-        plain($share),
+        plain($share & "%"),
         ~"<hide {range}>",
       ]
     )

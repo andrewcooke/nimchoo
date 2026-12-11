@@ -3,9 +3,9 @@
 ## (describe.nim); its figures are those of the values listed (`subject/values`: those shown unless told otherwise, the
 ## distance and the active time, and those the command line used), each written as its quantity says.
 ##
-##     start            │ sport   │ distance/km │ active │ from
-##     2018-03-04 09:12 │ cycling │       102.7 │  4h41m │ Providencia / Lo Barnechea and back
-##     2018-07-26 17:40 │ cycling │         5.5 │ 22m05s │ Providencia
+##     start             sport    distance  active  from
+##     2018-03-04 09:12  cycling   102.7km   4h41m  Providencia / Lo Barnechea and back
+##     2018-07-26 17:40  cycling     5.5km  22m05s  Providencia
 ##     done: 2 of 1,310 activities, 108.2km, 5h03m
 
 import std/[algorithm, math, options, sequtils, strformat, strutils, tables, times]
@@ -89,7 +89,7 @@ proc table*(
     return
   const first = 2 # the first column of the figures (after the start and the sport)
   var header = activityHeadings
-  header.insert(columns.mapIt(heading(it.quantity, it.name)), first)
+  header.insert(columns.mapIt(it.name), first)
   if verbose:
     header.add ["tags", "path"]
   var cells: seq[seq[Line]]
@@ -104,7 +104,7 @@ proc table*(
         if xs.len == 0:
           notRecorded
         else:
-          xs.mapIt(cell(v.quantity, it)).join(" "),
+          xs.mapIt(written(v.quantity, it)).join(" "),
         first + k,
       )
       if r.stray(v, xs):

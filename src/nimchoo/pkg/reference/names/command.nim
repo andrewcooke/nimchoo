@@ -40,14 +40,14 @@ func suggestionLines(rows: seq[Suggestion], withDistance: bool, room: Room): seq
   ## The places found, numbered, as a table (`core/ruled.nim`); how far each is, when near a point.
   var header = @["", "name", "kind", "position"]
   if withDistance:
-    header.add "from/km"
+    header.add "from"
   var cells: seq[seq[string]]
   for i, s in rows:
     cells.add @[
       $(i + 1), s.name, fmt"{s.cls} {s.code}", positionText((lon: s.lon, lat: s.lat))
     ]
     if withDistance:
-      cells[^1].add kmNumber(s.distanceM)
+      cells[^1].add km(s.distanceM)
   ruled(header, cells, room, right = {0, 4}, lined = false)
 
 type Resolved = object ## a position as given, found

@@ -107,8 +107,9 @@ func rowLine*(cells: seq[Line], selected = false): Line =
       result.add Span(text: s.text, styles: outer & @[row] & s.styles)
 
 func isNumber*(text: string): bool =
-  ## Whether a cell is a number as the program writes one (`ui/units`): a sign, digits with commas, a decimal part
-  ## (`+1,211.5`); a duration (`4h41m`, `22m00s`, `1:02:03`); a count of a count (`2 of 31`, `2/107`).
+  ## Whether a cell is a number as the program writes one (`ui/units`): a sign, digits with commas, a decimal part, and
+  ## its unit if it has one (`+1,211.5m`, `7.4%`, `63.7km`); a duration (`4h41m`, `22m00s`, `1:02:03`); a count of a
+  ## count (`2 of 31`, `2/107`).
   let t = text.strip
   if t.len == 0:
     return false
@@ -121,20 +122,24 @@ func isNumber*(text: string): bool =
   if t[0] in Digits and t[^1] in {'d', 'h', 'm', 's'} and
       t.allCharsInSet(Digits + {'d', 'h', 'm', 's'}):
     return true
-  var k = (if t[0] in {'+', '-'}: 1 else: 0)
-  let start = k
-  while k < t.len and (t[k] in Digits or t[k] == ','):
-    inc k
-  if k == start or t[start] == ',':
+  let unit = t.len - t.strip(leading = false, chars = Letters + {'%'}).len
+  if unit > 3:
     return false
-  if k < t.len and t[k] == '.':
+  let n = t[0 ..< t.len - unit] # (the number without its unit)
+  var k = (if n.len > 0 and n[0] in {'+', '-'}: 1 else: 0)
+  let start = k
+  while k < n.len and (n[k] in Digits or n[k] == ','):
+    inc k
+  if k == start or n[start] == ',':
+    return false
+  if k < n.len and n[k] == '.':
     inc k
     let decimals = k
-    while k < t.len and t[k] in Digits:
+    while k < n.len and n[k] in Digits:
       inc k
     if k == decimals:
       return false
-  k == t.len
+  k == n.len
 
 func numberColumns*(rows: seq[seq[Line]]): set[0 .. 31] =
   ## The columns whose cells are all numbers (an empty cell or a dash, nothing recorded, aside; one at least), to be

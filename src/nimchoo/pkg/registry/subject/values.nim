@@ -83,7 +83,7 @@ func totalText*(v: Value, x: float, covered, rows: int): string =
   ## A total on the last line of a list: the figure with its unit, after the value's name unless it is a column always
   ## shown (`58,144.3km`, `ascent 718,642m`, `max speed 62.1kmh`), and how many of the `rows` it is of when some have no
   ## figure (`ascent 718,642m (of 1,118)`).
-  result = total(v.quantity, x)
+  result = written(v.quantity, x)
   if not v.shown:
     result = v.name.replace('-', ' ') & " " & result
   if covered < rows:

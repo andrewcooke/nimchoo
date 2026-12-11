@@ -22,7 +22,7 @@ type
     one*: string ## one of them ("climb")
     tables*: seq[string]
       ## the tables `describe` reads (which the frames that ask it read: `mapframes.nim`)
-    headings*: seq[string] ## of the cells, units after a slash ("gain/m")
+    headings*: seq[string] ## of the cells (each cell with its unit: "+89m")
     describe*: DescribeKind
 
 const segmentKindPoint* = extensionPoint(SegmentKind, "segments/kinds")

@@ -28,7 +28,7 @@ suite "ff: the heart-rate zones of a ride in the summary":
       "bpm, highest " in lines[0].plainText
     let table = blockOf(lines)[1]
     check table.kind == bkTable
-    check table.headings.mapIt(it.text) == @["zone", "", "time", "share/%", "range/bpm"]
+    check table.headings.mapIt(it.text) == @["zone", "", "time", "share", "range"]
     let rows = table.rows
     check rows.len in 5 .. 6 and rows[^1][0].text == "Z1" and
       rows[^1][4].text.startsWith("..") # (the hardest at the top)
@@ -54,7 +54,7 @@ suite "ff: the heart-rate zones of a ride in the summary":
     )
     let rows = blockOf(section.read(s, extensions, ride))[1].rows
     check rows.mapIt(it[0].text) == @["Z3", "Z2", "Z1"]
-    check rows[0][4].text.endsWith("..") and rows[0][3].text == "100"
+    check rows[0][4].text.endsWith("bpm..") and rows[0][3].text == "100%"
   test "nothing for a ride with no heart rate, or a user with no FTHR":
     let w = world("zone-section-none")
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)

@@ -62,7 +62,10 @@ func parsePatterns(name: string, values: seq[string], x: var seq[TagPattern]): P
   fine
 
 func showSeconds(s: int): string =
-  fmt"{s}"
+  fmt"{s}s"
+
+func showDays(d: float): string =
+  plainNumber(d) & "d"
 
 func showPatterns(ps: seq[TagPattern]): Line =
   for k, p in ps:
@@ -138,7 +141,7 @@ func modelKind*(): Kind[Model, Steps] =
         maxGapS,
         "DURATION",
         ~"the longest gap in heart rate that is bridged, with its unit (default 60s; `2m`; whole seconds; a bare number is taken as seconds, after asking)",
-        "max gap/s",
+        "max gap",
         parseSeconds,
         showSeconds,
         unitText = some("s"),
@@ -150,9 +153,9 @@ func modelKind*(): Kind[Model, Steps] =
         fitnessDecayD,
         "DURATION",
         ~"the decay time of fitness, with its unit (default 42d; a bare number is taken as days, after asking)",
-        "fitness decay/d",
+        "fitness decay",
         parseDays,
-        plainNumber,
+        showDays,
         unitText = some("d"),
       ),
       valueAttr(
@@ -162,9 +165,9 @@ func modelKind*(): Kind[Model, Steps] =
         fatigueDecayD,
         "DURATION",
         ~"the decay time of fatigue, with its unit (default 7d; a bare number is taken as days, after asking)",
-        "fatigue decay/d",
+        "fatigue decay",
         parseDays,
-        plainNumber,
+        showDays,
         unitText = some("d"),
       ),
       valueAttr(

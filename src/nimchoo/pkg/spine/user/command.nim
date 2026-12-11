@@ -41,7 +41,7 @@ proc userLines*(
 ): seq[Line] {.raises: [StoreError].} =
   ## The users as a table (`core/ruled.nim`), one to a row: name, FTHR ("-" if not set), zones, what the other packages
   ## say they have (`has`: how many activities, say), and "yes" for the default user.
-  var header = @["user", "fthr/bpm", "zones/%"]
+  var header = @["user", "fthr", "zones"]
   for h in has:
     header.add h.heading
   var rows: seq[seq[string]]
@@ -52,8 +52,8 @@ proc userLines*(
   ):
     var row = @[
       r.name,
-      (if r.fthr.isSome: $r.fthr.get else: "-"),
-      showZones(zonesOf(st.db, UserId(r.id))),
+      (if r.fthr.isSome: $r.fthr.get & "bpm" else: "-"),
+      showZones(zonesOf(st.db, UserId(r.id))) & "%", # (the unit once, after the list)
     ]
     for h in has:
       row.add count(h.count(st.db, UserId(r.id)))

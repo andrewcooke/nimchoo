@@ -1,8 +1,8 @@
 ## What kind of figure a value is (`subject/values`): a distance, a time, a height, a gradient, a speed, a heart rate or a
 ## count.  The kind says
-## everything about how the figure is written and read, once for every value of it: the unit in a table's heading, a cell,
-## a total, an end of a range typed on the command line (`ranges.nim`), and the unit a bare number is given (after
-## asking).  Pure.
+## everything about how the figure is written and read, once for every value of it: the figure with its unit (in a
+## table's cell, as a total), an end of a range typed on the command line (`ranges.nim`), and the unit a bare number is
+## given (after asking).  Pure.
 
 import std/[math, options, strutils]
 import ./[interval, ranges, units]
@@ -22,39 +22,9 @@ type Quantity* = enum
   quHeartRate ## beats a minute
   quCount ## a number of things (or of what has no unit: an impulse)
 
-func heading*(q: Quantity, name: string): string =
-  ## The heading of a table's column of the figure: the unit after a slash when every cell is a bare number
-  ## (`distance/km`); a time keeps its units in its cells (`4h41m`), which vary from row to row.
-  case q
-  of quDistance:
-    name & "/km"
-  of quHeight:
-    name & "/m"
-  of quGradient:
-    name & "/%"
-  of quSpeed:
-    name & "/kmh"
-  of quHeartRate:
-    name & "/bpm"
-  of quDuration, quExactDuration, quCount:
-    name
-
-func cell*(q: Quantity, x: float): string =
-  ## The figure in a table's cell (under `heading`).
-  case q
-  of quDistance:
-    kmNumber(x)
-  of quDuration:
-    interval(x)
-  of quExactDuration:
-    exactInterval(x)
-  of quHeight, quHeartRate, quCount:
-    count(int64(round(x)))
-  of quGradient, quSpeed:
-    formatFloat(x, ffDecimal, 1)
-
-func total*(q: Quantity, x: float): string =
-  ## The figure on its own, with its unit (a total on the last line of a listing: `108.2km`).
+func written*(q: Quantity, x: float): string =
+  ## The figure with its unit, as it is written everywhere: in a table's cell (the heading is the value's name) and as a
+  ## total on the last line of a listing (`108.2km`, `+718m`, `7.4%`, `4h41m`, `1,122`).
   case q
   of quDistance:
     km(x)

@@ -108,7 +108,7 @@ func counted*(n: int64, one, many: string): string =
   ## "1 activity", "1,113 activities": a count and what it counts, singular for one.
   count(n) & " " & (if n == 1: one else: many)
 
-func kmNumber*(metres: float): string =
+func kmNumber(metres: float): string =
   ## "102.7": kilometres to a tenth, with commas from 1,000.
   let tenths = int(round(metres / 100.0))
   count(tenths div 10) & "." & $(tenths mod 10)

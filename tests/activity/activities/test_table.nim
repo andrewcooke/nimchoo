@@ -79,9 +79,6 @@ suite "list table: pieces":
     check sportText("", "", false) == "-"
     check sportText("", "road", true) == "-/road"
   test "distances in km, one decimal, commas from 1,000; with the unit for a sentence":
-    check kmNumber(0.0) == "0.0"
-    check kmNumber(102650.0) == "102.7"
-    check kmNumber(1234567.0) == "1,234.6"
     check km(0.0) == "0.0km"
     check km(102650.0) == "102.7km"
     check km(5549.0) == "5.5km"
@@ -101,9 +98,9 @@ suite "list table: the table":
     ).texts
     check lines ==
       @[
-        "start             sport    distance/km  active  from",
-        "2018-03-04 09:12  cycling        102.7   4h41m",
-        "2018-08-27 12:00  cycling          5.5  22m00s",
+        "start             sport    distance  active  from",
+        "2018-03-04 09:12  cycling   102.7km   4h41m",
+        "2018-08-27 12:00  cycling     5.5km  22m00s",
       ] # (a table, `core/ruled.nim`; nothing in the last column: no line before it)
   test "the place and the name, joined; whichever there is":
     let lines = table(
@@ -124,12 +121,12 @@ suite "list table: the table":
       false,
       120,
     ).texts
-    check lines[1].endsWith("36.7   1h41m  Providencia / Lo Barnechea and back")
-    check lines[2].endsWith("5.5  22m00s  Providencia")
-    check lines[3].endsWith("5.5  22m00s  around Recoleta")
+    check lines[1].endsWith("36.7km   1h41m  Providencia / Lo Barnechea and back")
+    check lines[2].endsWith("5.5km  22m00s  Providencia")
+    check lines[3].endsWith("5.5km  22m00s  around Recoleta")
   test "not recorded (the sport, the distance) is a dash":
     let lines = table(@[row(aug27, "", "")], zone, false, 120).texts
-    check lines[1] == "2018-08-27 12:00  -                -      0s"
+    check lines[1] == "2018-08-27 12:00  -             -      0s"
   test "the zone moves the date and the time":
     let plus2 = newTimezone(
       "+2",
@@ -149,15 +146,15 @@ suite "list table: the table":
       row(aug27, "running", "", 2000.0, 120.0, "/y/bb.fit"),
     ]
     let plain = table(rows, zone, false, 120).texts
-    check plain[0] == "start             sport    distance/km  active  from"
-    check plain[1] == "2018-03-04 09:12  cycling          1.0   1m00s"
+    check plain[0] == "start             sport    distance  active  from"
+    check plain[1] == "2018-03-04 09:12  cycling     1.0km   1m00s"
     let verbose = table(rows, zone, true, 120).texts
     check verbose[0] ==
-      "start             sport         distance/km  active  from  tags  path"
+      "start             sport         distance  active  from  tags  path"
     check verbose[1] ==
-      "2018-03-04 09:12  cycling/road          1.0   1m00s              /x/a.fit"
+      "2018-03-04 09:12  cycling/road     1.0km   1m00s              /x/a.fit"
     check verbose[2] ==
-      "2018-08-27 12:00  running               2.0   2m00s              /y/bb.fit"
+      "2018-08-27 12:00  running          2.0km   2m00s              /y/bb.fit"
   test "verbose: where it started and what it is called, aligned by characters, not bytes; no GPS said where they would be":
     let rows = @[
       row(
@@ -183,7 +180,7 @@ suite "list table: the table":
     check t[1].runeLen == t[2].runeLen and t[2].runeLen == t[3].runeLen
   test "no GPS is said only if verbose (the positions are not read otherwise)":
     let r = row(mar4, "cycling", "", 1000.0, 60.0, position = "no GPS")
-    check table(@[r], zone, false, 120).texts[1].endsWith("1.0   1m00s")
+    check table(@[r], zone, false, 120).texts[1].endsWith("1.0km   1m00s")
     check table(@[r], zone, true, 120).texts[1].contains("no GPS")
   test "no rows, no lines":
     check table(@[], zone, true, 120).len == 0

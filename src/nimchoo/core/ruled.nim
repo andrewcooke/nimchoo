@@ -10,8 +10,8 @@
 ## list, the sections of the summary) is an *unlined* table: its headings in `em`, two spaces between its columns, and no
 ## lines and no rule, the alternating rows telling them apart:
 ##
-##     start             sport    distance/km  active  from
-##     2026-12-08 07:37  cycling         63.7   3h07m  Providencia / loop via Piedra Roja
+##     start             sport    distance  active  from
+##     2026-12-08 07:37  cycling      63.7km   3h07m  Providencia / loop via Piedra Roja
 ## Pure: the room to lay out in is given (`line.Room`: how wide, and whether literal text is drawn with backticks there).
 
 import std/[sequtils, strutils]
@@ -22,20 +22,13 @@ import ./line
 const minLastWidth* = 30
   ## the last column is never narrower than this, however narrow the width
 
-const cellUnits = ["kmh", "km", "m", "%", "bpm", "W"]
-  ## the units that belong in a heading, not after a number in a cell (durations, "4h41m", and sizes, "12.3MB", carry
-  ## their own: their units vary from row to row)
+const units = ["kmh", "km", "m", "%", "bpm", "W", "s", "d", "h"]
+  ## the units a number may carry: in its cell ("63.7km"), never in its heading ("distance/km")
 
-func unitInCell*(cell: string): bool =
-  ## Whether a cell is a number followed by a unit of `cellUnits` ("5.5km", "+89m", "7.4%"): the unit belongs in the
-  ## heading (`distance/km`).
-  var k = 0
-  if k < cell.len and cell[k] in {'+', '-'}:
-    inc k
-  let digits = k
-  while k < cell.len and (cell[k].isDigit or cell[k] == '.'):
-    inc k
-  k > digits and cell[k ..^ 1] in cellUnits
+func unitInHeading*(heading: string): bool =
+  ## Whether a heading names a unit after a slash ("distance/km"): the unit belongs in the cells.
+  let k = heading.rfind('/')
+  k > 0 and heading[k + 1 ..^ 1] in units
 
 type RuledLine* = tuple[row: int, line: Line]
   ## a line of a table and the row it shows (-1: the headings or the rule under them)
@@ -71,10 +64,9 @@ func ruledRows*(
   doAssert header.len > 0 and rows.allIt(it.len == header.len), "a cell for each column"
   doAssert rowStyles.len in [0, rows.len], "styles for every row, or none"
   doAssert groups.len in [0, rows.len], "a group for every row, or none"
-  for r in rows:
-    for k in right:
-      doAssert k >= r.len or not unitInCell(r[k].text),
-        "the unit of " & r[k].text & " belongs in its heading"
+  for h in header:
+    doAssert not unitInHeading(h.text),
+      "the unit of " & h.text & " belongs in its cells"
   let headed = header.anyIt(it.width > 0) # (no headings: no line for them, and no rule)
   let all = (if headed: @[header] else: @[]) & rows
   let first = (if headed: -1 else: 0) # (the row the first of `all` is)

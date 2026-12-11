@@ -47,12 +47,15 @@
 ##
 ## **Numbers with units** (`units`, `interval`).  The unit follows the number with no space (`36.7km`, `+89m`, `17.8%`);
 ## a value that is not recorded is a dash.  Intervals in `d h m s`, no leading zero unit, the first unpadded and later ones
-## two digits (`45s`, `22m05s`, `4h41m`, `2d03h07m`); seconds only under an hour.  A table column of numbers carries its
-## unit in its heading (`distance/km`, `gradient/%`; `ruled` refuses `5.5km` in a right-aligned cell), but not a duration or a size.  What a person types is read back by `units.parseDistance` (`1.5km`, `100m`) and `parseTimeSpan` (`60s`, `2h30m`),
+## two digits (`45s`, `22m05s`, `4h41m`, `2d03h07m`); seconds only under an hour.  A number in a table carries its unit
+## in its cell, as it does everywhere (`63.7km`, `7.4%`, `4h41m`), and the heading is the value's name: shorter than a
+## heading with the unit, and the same rule for a number whose unit varies (a duration, a size).  A list or a range
+## carries its unit once, after the last number (`68,83,94,105,121%`, `115..130bpm`, `164bpm..`); `ruled` refuses a
+## heading with a unit after a slash (`distance/km`).  What a person types is read back by `units.parseDistance` (`1.5km`, `100m`) and `parseTimeSpan` (`60s`, `2h30m`),
 ## which want the unit and a finite number above zero (`Distance` in metres, `TimeSpan` in seconds; `m` is metres in a
 ## distance and minutes in a duration: the option's kind says which).  A range (`40km..`, `42km~2km`, `latest~10%`) is
-## read by `ranges`; a figure of a kind (`quantity`: a distance, a time, a height, a gradient, a count) is written in a
-## heading, a cell and a total, and read in a range, one way for its kind.  A span of time as written (`2025-11`,
+## read by `ranges`; a figure of a kind (`quantity`: a distance, a time, a height, a gradient, a count) is written (in a
+## cell and as a total) and read in a range, one way for its kind.  A span of time as written (`2025-11`,
 ## `2025-11..2026-02`, `06:00..09:00`: `nch activities --starts`, `nch plot --days`) is read by `clockspans`.
 ##
 ## **Tables** (`core/ruled.nim`).  The tables of the help and of reference text (`nch packages`): lines between the
