@@ -346,10 +346,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   one cell as the name.  Fold back until a second kind, or move name,
   number, retiring and the resolver fully into segments.
   
-* **P3. `climbs/summarysection.nim` (91 lines) is dead**, kept "in
-  case" (`climbs/package.nim:32-33`), and keeps `summary` in climbs'
-  `depends` (:63); nothing compiles it, so it rots unseen.
-  
 * **P3. Small**: `names/rides` (`names/rides.nim:32-54`) is built to
   combine several contributors and has one
   (`activities/landmarkrides.nim`); `shownName`
