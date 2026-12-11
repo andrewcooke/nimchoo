@@ -78,8 +78,8 @@ proc list(
   let total = loadModels(st.db).len
   g.showTabled(
     Tabled(
-      table: proc(room: Room): seq[Line] =
-        table(modelKind(), shown, shown.mapIt(it.id in chosen), room),
+      table:
+        table(modelKind(), shown, shown.mapIt(it.id in chosen), g.room(osOut).boundless),
       last: some(
         doneLine(
           listDone(shown.len, some(total), "model", "models", s.isSelection, marks)

@@ -275,16 +275,15 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     let columns = columnsOf(values, used)
     let extra = columns.filterIt(not it.shown) # (the description has the others)
     let listed = summaries(st, ids, extra)
-    let shown = proc(room: Room): tuple[lines: seq[Line], attempts: seq[bool]] =
-      summaryLines(
-        listed,
-        list.attempts.everyone,
-        list.attempts.verbose,
-        local(),
-        room,
-        extra,
-        groups,
-      )
+    let natural = summaryLines(
+      listed,
+      list.attempts.everyone,
+      list.attempts.verbose,
+      local(),
+      g.room(osOut).boundless,
+      extra,
+      groups,
+    )
     # (the last line, as the activities': the count in the selection's style when the climbs listed are the selection)
     let total = countLive(st)
     let last = doneLine(
@@ -298,12 +297,9 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         totalsText(st, columns, ids),
       )
     )
-    let marked = g.room(osOut).marked
     showText(
       g,
-      shown(g.room(osOut)).lines,
       proc(room: Room): Laid =
-        let natural = shown(Room(columns: unbounded, marked: marked))
         var t = tableOf(natural.lines, room, headed = true)
         for k, attempt in natural.attempts:
           if attempt: # (not a row of the table: it moves whole)

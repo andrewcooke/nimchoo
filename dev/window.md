@@ -40,8 +40,9 @@ A plan, discussed with the author and reviewed critically once.  Deleted when do
 ### which commands, and when
 
 A command that shows results gives a document; the window shows it only when the output and the input are terminals
-and the document does not fit (taller or wider than the window); otherwise it is printed as now.  A pipe, and `--full`,
-print it whole.
+and the document does not fit (taller or wider than the window); otherwise it is printed.  A pipe, and `nch
+--no-window`, print it whole.  Printed, a document is what the window would show were it as large as the document:
+nothing wrapped, nothing widened, no status line or marks.
 
 Work a command does before its results (`nch climbs` brings the climbs and their names up to date; a place may be
 downloaded) prints as now, its progress included; the window opens when the result is ready, over the screen, so
@@ -186,7 +187,8 @@ wrong: to ask before editing.
 ## decided
 
 * the drawing: from the top-left, line by line, the screen never erased whole (above).
-* `--full` and a pipe: everything, unfolded, the tables at their natural width.
+* `nch --no-window` (an option before the command, beside `--no-network`) and a pipe: everything, unfolded, as the
+  window would show it were it as large as the text (the summary's `--full` is gone).
 
 ## to decide
 
@@ -196,7 +198,7 @@ wrong: to ask before editing.
 
 ## considered and left
 
-* **`less -RSX`** over the `--full` text: scrolling both ways, search and a status line for nothing, but no folding,
+* **`less -RSX`** over the printed text: scrolling both ways, search and a status line for nothing, but no folding,
   no paging between things, no headings or column that stay put, and a program outside ours.
 
 ## risks

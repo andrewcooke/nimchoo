@@ -67,6 +67,12 @@ func headSpec*(): Spec[Head] =
         ~"do not use the network (already cached data are used where possible)",
         body = (p.g.offline = true; fine),
       ),
+      customFlag(
+        Head,
+        ["--no-window"],
+        ~"print a result whole, never in the window that the keys move (what is printed when the output or the input is not a terminal)",
+        body = (p.g.noWindow = true; fine),
+      ),
       custom(
         Head,
         ["--theme"],
@@ -98,7 +104,7 @@ proc usageText*(room: Room): seq[Line] =
   ## The usage: the options every command takes, and the commands.
   usageOf(
     "usage: nch " & hoDbAndUser.headText &
-      " [--no-network] [--theme NAME] COMMAND [ARGS]",
+      " [--no-network] [--no-window] [--theme NAME] COMMAND [ARGS]",
     room,
     options = headSpec().docs,
     notes = @[~"for help on a specific command: `nch COMMAND --help`"],

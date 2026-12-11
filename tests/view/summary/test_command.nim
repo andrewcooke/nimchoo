@@ -39,18 +39,18 @@ proc world(name: string): Session =
   )
 
 proc shown(s: Session): seq[string] =
-  ## What `nch summary --full` prints.
+  ## What `nch summary` prints (no terminal, `--no-window`).
   let c = choose(g, none(string)).params
   var picks: seq[Pick]
   s.reading:
     picks = c.pick(s)
-  fullLines(s, c, picks, false).mapIt(it.text)
+  printedLines(s, c, picks, room(120)).mapIt(it.text)
 
 suite "nch summary: the command line":
-  test "a subject, and --full":
+  test "a subject, at most; --full is gone (`nch --no-window`)":
     check parseArgs(@[]).params.subject.isNone
-    check parseArgs(@["activities", "--full"]).params ==
-      Params(full: true, subject: some("activities"))
+    check parseArgs(@["activities"]).params == Params(subject: some("activities"))
+    check parseArgs(@["--full"]).problem != ""
     check parseArgs(@["a", "b"]).problem != ""
   test "the subject must have sections":
     check choose(g, none(string)).params.subject.name == "activities"

@@ -36,7 +36,9 @@ func recalculated(): Line =
   ## themselves.
   ~" (what is worked out from it is worked out again)"
 
-proc userTable*(st: Store, has: seq[UserHas]): TableAt {.raises: [StoreError].} =
+proc userLines*(
+    st: Store, has: seq[UserHas], room: Room
+): seq[Line] {.raises: [StoreError].} =
   ## The users as a table (`core/ruled.nim`), one to a row: name, FTHR ("-" if not set), zones, what the other packages
   ## say they have (`has`: how many activities, say), and "yes" for the default user.
   var header = @["user", "fthr/bpm", "zones/%"]
@@ -62,8 +64,7 @@ proc userTable*(st: Store, has: seq[UserHas]): TableAt {.raises: [StoreError].} 
   for c in 1 ..< header.high:
     right.incl c
   right.excl 2 # (the zones: a list)
-  proc(room: Room): seq[Line] =
-    ruled(header, rows, room, right = right, lined = false)
+  ruled(header, rows, room, right = right, lined = false)
 
 proc userCount(st: Store): int {.raises: [StoreError].} =
   st.db.scalar(int, "select count(*) from user")
@@ -92,7 +93,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     of uaList:
       g.showTabled(
         Tabled(
-          table: userTable(st, g.extensions.get(userHasPoint)),
+          table: userLines(st, g.extensions.get(userHasPoint), g.room(osOut).boundless),
           last: some(doneLine(listDone(userCount(st), none(int), "user", "users"))),
         )
       )

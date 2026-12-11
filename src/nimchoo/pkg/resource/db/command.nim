@@ -94,13 +94,12 @@ proc tablesListed(g: Globals, path: string): Tabled {.raises: [StoreError].} =
   let free = freeSpace(path).get("")
   result = Tabled(
     before: @[~"<file {path}> ({humanBytes(size(path))}{free})", ~""],
-    table: proc(room: Room): seq[Line] =
-      ruled(
-        @["table", "owner package", "rows", "size", "refers to", "packages with access"],
-        rows,
-        room,
-        right = {2, 3},
-      ),
+    table: ruled(
+      @["table", "owner package", "rows", "size", "refers to", "packages with access"],
+      rows,
+      g.room(osOut).boundless,
+      right = {2, 3},
+    ),
   )
   if h.others > 0:
     result.after.add ~""

@@ -1,8 +1,8 @@
 ## `nch summary [SUBJECT]`: the selected things of a subject (by default the activities), one at a time, in the window
 ## (`ui/pager`): a title (the thing as the subject says it: `subject.Pick`), then the sections the packages that know it
 ## contribute (`summary/sections`, laid out by `layout`).  The keys scroll the window, and `n` and `p` page through the
-## selection in its order.  With `--full`, or when the output is not a terminal, every section of every thing, printed
-## one after another.  The sections are in the order the packages are built, the more fundamental first (the ride, then
+## selection in its order.  Printed (`nch --no-window`, or no terminal), every thing, one after another, as the window
+## would show it were it as large as the thing.  The sections are in the order the packages are built, the more fundamental first (the ride, then
 ## its efforts).
 
 import std/[options, sequtils, strformat]
@@ -27,7 +27,7 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   summarySpec().argsDoc
 
 const intro = @[
-  ~"The selected things of a subject (by default the activities of the selection: see `nch activities --select`), one at a time, in the selection's order: the thing on its first line, then its sections.  On a terminal, in a window that the keys move: up and down a line, left and right sideways, space and PgUp a page, Home and End to the ends; `n` the next thing, `p` the one before; Tab and Shift-Tab move from section to section, Enter folds the section (its headline only) or unfolds it, `-` folds all and `+` unfolds all, and what is folded stays folded from thing to thing; `?` shows the keys, `q` or Esc leaves the last page on the screen."
+  ~"The selected things of a subject (by default the activities of the selection: see `nch activities --select`), one at a time, in the selection's order: the thing on its first line, then its sections.  On a terminal, in a window that the keys move: up and down a line, left and right sideways, space and PgUp a page, Home and End to the ends; `n` the next thing, `p` the one before; Tab and Shift-Tab move from section to section, Enter folds the section (its headline only) or unfolds it, `-` folds all and `+` unfolds all, and what is folded stays folded from thing to thing; `?` shows the keys, `q` or Esc leaves the last page on the screen.  Elsewhere (`nch --no-window`, a pipe), every thing printed whole, one after another."
 ]
 
 func sectionLines(sections: seq[SummarySection], room: Room): seq[Line] =
@@ -88,14 +88,14 @@ proc readSections(
       if lines.len > 0:
         result.add Shown(name: s.name, pieces: blockOf(lines))
 
-proc fullLines*(
-    st: Session, c: Chosen, picks: seq[Pick], marked: bool
+proc printedLines*(
+    st: Session, c: Chosen, picks: seq[Pick], room: Room
 ): seq[Line] {.raises: [StoreError].} =
-  ## Every thing, every section in full, one after another (a blank line between).
+  ## Every thing, one after another (a blank line between), as it is printed.
   for i, p in picks:
     if i > 0:
       result.add ~""
-    result.add full(title(p), readSections(st, c, p.id), marked)
+    result.add document(title(p), readSections(st, c, p.id), room.boundless).whole
 
 proc browse(
     st: Session, c: Chosen, picks: seq[Pick], w: var Opened
@@ -152,9 +152,9 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     var picks: seq[Pick]
     st.reading:
       picks = c.pick(st)
-    var w = (if p.full: none(Opened) else: openWindow(g))
+    var w = openWindow(g)
     if w.isNone:
-      g.showAll(osOut, fullLines(st, c, picks, g.room(osOut).marked))
+      g.showAll(osOut, printedLines(st, c, picks, g.room(osOut)))
     else:
       try:
         browse(st, c, picks, w.get)

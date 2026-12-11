@@ -58,13 +58,13 @@ func whatOf(scope: TagScope): string =
   of tsMatching:
     (if scope.within: "the selected activities" else: "your activities")
 
-func listed(rows: seq[tuple[tag: string, n: int]], total: int): Tabled =
+func listed(rows: seq[tuple[tag: string, n: int]], total: int, room: Room): Tabled =
   ## The tags as a table (each in `tag`; none if there are none), with the last line.
   var cells: seq[seq[Line]]
   for r in rows:
     cells.add @[~"<tag {r.tag}>", plain(count(r.n))]
   Tabled(
-    table: proc(room: Room): seq[Line] =
+    table:
       if cells.len == 0:
         @[]
       else:
@@ -154,7 +154,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       of taList, taAdd, taDelete:
         p.scope
     let total = st.counts(TagScope(kind: tsAll)).len
-    g.showTabled(listed(st.counts(shown), total))
+    g.showTabled(listed(st.counts(shown), total, g.room(osOut).boundless))
     exitOk
   except StoreError as e:
     failure(g, "nch tags", e.msg)

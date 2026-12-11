@@ -1,6 +1,6 @@
 ## `nch activities --retire`, `--unretire` and `--retired`: retired activities are kept but out of sight.
 
-import std/[os, sequtils, strutils, times, unittest]
+import std/[options, os, sequtils, strutils, times, unittest]
 import nimchoo/core/[extension, globals, ids, line]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/[sqltext, statement]
@@ -15,6 +15,10 @@ import ../../support/[rooms, testglobals, userdata]
 
 let dir = getTempDir() / "nch-test-retire"
 let listed = activityValues(extensions.get(valuePoint)) ## (as the command has them)
+
+func printed(l: Listing): seq[Line] =
+  ## The listing as it is printed.
+  l.notes & l.table & (if l.last.isSome: @[l.last.get] else: @[])
 
 proc fresh(name: string): string =
   removeDir(dir / name)
@@ -115,7 +119,7 @@ suite "activities: duplicates":
     proc shaded(args: varargs[string]): seq[bool] =
       let p = parseArgs(@args, utc(), values = listed)
       doAssert p.problem == "", p.problem
-      for l in listActivities(s, p.params, utc(), false).linesAt(120):
+      for l in listActivities(s, p.params, utc(), false).printed:
         result.add l.anyIt(styleName"alt" in it.styles)
 
     let rows = shaded("--duplicates")

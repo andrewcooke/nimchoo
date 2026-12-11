@@ -80,9 +80,9 @@ suite "summary: a thing's text":
     check d.heading == @[none(int), none(int), some(2), some(2), some(2)]
     check d.frozen[3] == "name  ".len # (the first column and its gap)
 
-  test "a line is widened to the room where it says, in fill, the title too; full widens nothing":
+  test "a line is widened to the room where it says, in fill, the title too; printed (boundless), nothing is":
     let t = ~"<em title><fill><hide x>"
     let ss = @[shown("a", @[~"a<fill>b"])]
     check document(t, ss, 12).title.get.text == "title      x"
     check document(t, ss, 12).lines.texts == @["", "a          b"]
-    check full(t, ss, false).texts == @["title x", "", "a b"]
+    check document(t, ss, room(12).boundless).whole.texts == @["title x", "", "a b"]

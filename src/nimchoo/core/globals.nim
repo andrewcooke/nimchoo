@@ -20,14 +20,15 @@ type Globals* = object ## Options given before the command name, for every comma
     ## the database file (`--db`); none: the default (`store.dbPathAndSource`)
   user*: Option[string] ## whose data to work with (`--user`); none: the default user
   offline*: bool
-    ## do not use the network: the names service answers "nothing" everywhere
+    ## do not use the network (`--no-network`): the names service answers "nothing" everywhere
+  noWindow*: bool ## results printed whole, never in the window (`--no-window`)
   readOnly*: bool
     ## open the database read-only: nothing is created, nothing applied, nothing written (`openStore`, `openSession`); a
     ## database that is missing, or made by another version, is a `StoreError`.  For tab completion (`nch __complete`),
     ## which must change nothing.
   fragments*: seq[Fragment] ## the schema: the fragments of all modules
   leading*: seq[string]
-    ## the arguments before the command's name (`--db PATH`, `--user NAME`, `--no-network`), as they were typed (`nch` fills it): what a
+    ## the arguments before the command's name (`--db PATH`, `--user NAME`, `--no-network`, `--no-window`), as they were typed (`nch` fills it): what a
     ## corrected command line (`unitfix`) must keep, for it to run on the same database as the user
   commandNames*: seq[string]
     ## the names of all the commands (what `nch log` accepts as a filter)

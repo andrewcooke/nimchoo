@@ -4,7 +4,7 @@
 ## --sort ... --select`), one at a time, in the window (`ui/pager`): a title (the thing as its subject says it), then its
 ## sections in the order the packages are built (the more fundamental first: the ride before its efforts), spaced alike
 ## and their tables unlined, at their natural width (`layout`).  The keys scroll the window, and `n` and `p` page
-## through the selection.  `--full`, and output that is not a terminal, print every section for every thing.
+## through the selection.  `nch --no-window`, and output that is not a terminal, print every thing whole.
 ##
 ## The summary is a view and knows no subject: it defines the point `summary/sections` (`sections.nim`), to which the
 ## packages that know a subject contribute what they show of one of its things (`activities`: the ride; `segments`: its

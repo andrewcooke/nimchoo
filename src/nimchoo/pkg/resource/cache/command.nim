@@ -57,7 +57,7 @@ func emIf(yes: bool): seq[StyleName] =
   else:
     @[]
 
-proc summaryListed*(dir: string): Tabled =
+proc summaryListed*(dir: string, room: Room): Tabled =
   ## What `nch cache` shows: where the cache is, and a row for each kind (emphasised if it holds files of the author's),
   ## with a note on the emphasis if a row has it.
   result.before.add ~"the cache is in <file {dir}>"
@@ -81,17 +81,15 @@ proc summaryListed*(dir: string): Tabled =
       ),
     ]
     styles.add emIf(u.authors > 0)
-  result.table = proc(room: Room): seq[Line] =
+  result.table =
     ruled(@["kind", "files", "size"], cells, room, right = {1, 2}, rowStyles = styles)
   if styles.anyIt(it.len > 0):
     result.after.add yoursNote
 
-proc filesListed*(dir: string, kinds: seq[Kind]): Tabled =
+proc filesListed*(dir: string, kinds: seq[Kind], room: Room): Tabled =
   ## What `nch cache KIND...` shows: where the cache is, and the files of those kinds, from the top of the cache
   ## directory, the author's emphasised (with a note if there are any).
   result.before.add ~"the cache is in <file {dir}>"
-  result.table = proc(room: Room): seq[Line] =
-    @[]
   var files: seq[CachedFile]
   for k in kinds:
     files.add cachedFiles(dir, k)
@@ -103,8 +101,7 @@ proc filesListed*(dir: string, kinds: seq[Kind]): Tabled =
   for f in files:
     cells.add @[~"<file {f.path}>", plain(humanBytes(f.bytes))]
     styles.add emIf(f.authors)
-  result.table = proc(room: Room): seq[Line] =
-    ruled(@["file", "size"], cells, room, right = {1}, rowStyles = styles)
+  result.table = ruled(@["file", "size"], cells, room, right = {1}, rowStyles = styles)
   if files.anyIt(it.authors):
     result.after.add ~"<em emphasised>: files of yours (changed or added), which `--delete` keeps"
 
@@ -135,13 +132,13 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     let warning = untracked(Kind.toSeq)
     if warning.isSome:
       g.warn warning.get
-    g.showTabled(summaryListed(dir.get))
+    g.showTabled(summaryListed(dir.get, g.room(osOut).boundless))
     return exitOk
   of caList:
     let warning = untracked(p.kinds)
     if warning.isSome:
       g.warn warning.get
-    g.showTabled(filesListed(dir.get, p.kinds))
+    g.showTabled(filesListed(dir.get, p.kinds, g.room(osOut).boundless))
     return exitOk
   of caDelete:
     discard

@@ -6,7 +6,9 @@
 ## rows are still shown; and a table's first column at the left when the window is scrolled sideways (the start of an
 ## activity: which row it is).  A line cut at an edge is marked there (`‹`, `›`).  A table is laid out at its natural
 ## width (nothing wrapped: the window scrolls instead), and a line or a table is widened to the window where it is
-## narrower (`line.widened`: where it says, a table's gaps).  Pure: what a key does, where the window may be, and what a
+## narrower (`line.widened`: where it says, a table's gaps).  Printed (no terminal, `--no-window`), a text is what the
+## window would show were it as large as the text (`boundless`: nothing wrapped, nothing widened), without its status
+## line and marks (`whole`).  Pure: what a key does, where the window may be, and what a
 ## page holds; the drawing is `screen`'s.
 ##
 ## A text in sections (the summary's) can be folded: a folded section shows its headline only (`Section.kept`), its
@@ -20,9 +22,6 @@ import ../../../core/[keys, line, markup]
 import ./units
 
 {.push raises: [].}
-
-const unbounded* = 1_000_000
-  ## the columns of a room that wraps nothing: a table laid out at its natural width
 
 type
   Laid* = object
@@ -93,9 +92,9 @@ func keysLine*(paging, folding: bool): Line =
   ~"<hide ↑ ↓ (k j): a line · ← → (h l): sideways · space PgDn, PgUp b: a page · Home End (g G): the ends{pages}{folds} · q Esc: quit>"
 
 func widenedTo(line: Line, room: Room): Line =
-  ## The line as wide as the room where it says (`fill`), if it is narrower.
+  ## The line as wide as the room where it says (`fill`), if it is narrower and the room has a width.
   let w = line.drawnWidth(room)
-  if w < room.columns:
+  if room.bounded and w < room.columns:
     widened(@[line], room.columns - w)[0]
   else:
     line
@@ -140,15 +139,19 @@ func tableOf*(lines: seq[Line], room: Room, headed: bool, spread = none(int)): L
   let gaps =
     (if lines.len > 0: lines[0].countIt(anyStyle(fillStyle) in it.styles)
     else: 0)
-  let extra = min(
-    room.columns - widest,
-    spread
-      .map(
-        proc(s: int): int =
-          gaps * s
+  let extra =
+    if room.bounded:
+      min(
+        room.columns - widest,
+        spread
+          .map(
+            proc(s: int): int =
+              gaps * s
+          )
+          .get(room.columns),
       )
-      .get(room.columns),
-  )
+    else:
+      0
   let shown =
     if extra > 0:
       widened(lines, extra)
@@ -165,6 +168,10 @@ func tableOf*(lines: seq[Line], room: Room, headed: bool, spread = none(int)): L
     ),
     frozen: shown.mapIt(keep),
   )
+
+func whole*(t: Laid): seq[Line] =
+  ## The text as it is printed: its title, then its lines (laid out in a `boundless` room: nothing wrapped or widened).
+  (if t.title.isSome: @[t.title.get] else: @[]) & t.lines
 
 func `&`*(a, b: Laid): Laid =
   ## One text after the other (the title the first's, if it has one).

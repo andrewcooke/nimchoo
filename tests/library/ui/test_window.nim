@@ -292,14 +292,13 @@ suite "pager: a result listed, in the window":
   test "what is said before and after wrapped to the room; the table at its natural width, its headings staying":
     let l = Tabled(
       before: @[plain("a note before the table, long enough to wrap")],
-      table: proc(room: Room): seq[Line] =
-        ruledRows(
+      table: ruledRows(
           @["name", "from"].mapIt(plain(it)),
           @[@[plain("a"), plain("x".repeat(50))]],
-          room,
+          room(30).boundless,
           lined = false,
         )
-          .mapIt(it.line),
+        .mapIt(it.line),
       after: @[plain("and after")],
       last: none(Line),
     )
@@ -308,6 +307,21 @@ suite "pager: a result listed, in the window":
     check t.lines[3].width == "name  ".len + 50 # (the row whole: nothing wrapped)
     check t.heading[3] == some(2) and t.lines[^1].text == "and after"
     check t.frozen[3] == "name  ".len
+
+  test "printed, it is what a window as large as the text shows: nothing wrapped, nothing widened":
+    let l = Tabled(
+      before: @[plain("a note before the table, long enough to wrap"), ~"a<fill>b"],
+      table: ruledRows(
+          @["name", "n"].mapIt(plain(it)),
+          @[@[plain("a"), plain("1")]],
+          room(30).boundless,
+          lined = false,
+        )
+        .mapIt(it.line),
+      last: none(Line),
+    )
+    check laidOf(l, room(30).boundless).whole.texts ==
+      @["a note before the table, long enough to wrap", "a b", "name  n", "a     1"]
 
 suite "screen: a page drawn over the screen":
   test "from the top-left, each line cleared to its end, the rows below cleared, and no new line after the last":

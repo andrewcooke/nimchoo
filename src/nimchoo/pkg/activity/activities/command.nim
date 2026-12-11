@@ -104,21 +104,14 @@ proc startOf(
     result = some((c.lat.get, c.lon.get))
 
 type Listing* = object
-  ## What `nch activities` lists: what is said before the table, the table laid out for a room (again when the window
-  ## is resized: `ui/pager`), and its last line ("done: 40 of 1,121 activities"; none when nothing is listed).
+  ## What `nch activities` lists: what is said before the table, the table (at its natural width), and its last line
+  ## ("done: 40 of 1,121 activities"; none when nothing is listed).
   notes*: seq[Line]
-  table*: TableAt
+  table*: seq[Line]
   last*: Option[Line]
   saved*: Option[int] ## how many were kept as the selection, if they were
 
-proc linesAt*(l: Listing, room: Room): seq[Line] =
-  ## The listing as it is printed in `room`.
-  l.notes & l.table(room) & (if l.last.isSome: @[l.last.get] else: @[])
-
-func nothingLaidOut(room: Room): seq[Line] =
-  @[]
-
-func listing(
+proc listing(
     rows: seq[ListRow],
     columns: seq[Asked],
     zone: Timezone,
@@ -132,8 +125,7 @@ func listing(
   ## are the selection; `groups`: each row's group, shaded as one).
   let values = columns.mapIt(it.value)
   Listing(
-    table: proc(room: Room): seq[Line] =
-      table(rows, values, zone, verbose, room, groups),
+    table: table(rows, values, zone, verbose, room(unbounded, marked), groups),
     last: some(footerLine(rows, values, choices, isSelection, marked)),
   )
 
@@ -154,8 +146,7 @@ proc showSelection*(
     return Listing(
       notes: @[
         ~"nothing is selected: `nch activities --all` lists every activity; with criteria and `--select` some are chosen"
-      ],
-      table: nothingLaidOut,
+      ]
     )
   listing(
     rows, columns, zone, verbose, some(activityCount(st)), marked, isSelection = true

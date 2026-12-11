@@ -4,8 +4,8 @@
 ## section is spaced alike: a blank line before each section, and before and after each table (but none between a
 ## headline, in `em`, and the table under it, which it is about); a blank line a section writes is kept (the ride's,
 ## before its tags); blank lines side by side are one, and none ends a section.  Folded in the window, a section shows
-## its headline: its lines in `em`, the first its header (or its first line, if it has none in `em`).  `full` is the
-## same text printed (`--full`, a pipe), nothing widened.  Pure.
+## its headline: its lines in `em`, the first its header (or its first line, if it has none in `em`).  Printed, it is the
+## same text in a room without a width (`boundless`: nothing widened).  Pure.
 
 import std/[options, sequtils]
 import ../../../core/[line, ruled]
@@ -74,8 +74,3 @@ func document*(title: Line, sections: seq[Shown], room: Room): Laid =
       if kept.len == 0:
         kept.add 1 # (the line after the blank before the section)
       result = result & part.section(s.name, kept)
-
-func full*(title: Line, sections: seq[Shown], marked: bool): seq[Line] =
-  ## The text of a thing as it is printed: its title, then its sections, spaced, nothing widened.
-  let d = document(title, sections, Room(columns: 0, marked: marked))
-  @[d.title.get] & d.lines

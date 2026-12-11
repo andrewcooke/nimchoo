@@ -114,8 +114,7 @@ proc list(g: Globals, st: Store, a: Action[Mark]): int {.raises: [StoreError].} 
       none(int)
   g.showTabled(
     Tabled(
-      table: proc(room: Room): seq[Line] =
-        table(k, shown, shown.mapIt(false), room),
+      table: table(k, shown, shown.mapIt(false), g.room(osOut).boundless),
       last: some(doneLine(listDone(shown.len, total, "landmark", "landmarks"))),
     )
   )
@@ -268,8 +267,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       let near = suggest.kind == skNear
       g.showTabled(
         Tabled(
-          table: proc(room: Room): seq[Line] =
-            suggestionLines(found, near, room),
+          table: suggestionLines(found, near, g.room(osOut).boundless),
           last: some(doneLine(listDone(found.len, none(int), "feature", "features"))),
         )
       )

@@ -157,6 +157,17 @@ func room*(columns: int, marked = false): Room =
   ## Room of `columns` (where literal text is not marked, unless said).
   Room(columns: columns, marked: marked)
 
+const unbounded* = 1_000_000
+  ## the columns of a room that wraps nothing and widens nothing: a table at its natural width
+
+func boundless*(r: Room): Room =
+  ## The room without its width (`unbounded`): where a text is laid out as it is printed.
+  Room(columns: unbounded, marked: r.marked)
+
+func bounded*(r: Room): bool =
+  ## Whether the room has a width (a window's), to which what is narrower may be widened.
+  r.columns < unbounded
+
 func inMessage(s: Span): bool =
   ## Whether the span is in a warning or a failure (`messageStyles`), which is one colour.
   for st in s.styles:
