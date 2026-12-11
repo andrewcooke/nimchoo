@@ -33,6 +33,9 @@ zone4   fg=#d07020
 zone5   fg=#d03030
 zone6   fg=#a01860
 
+# the header in the window's focus (added to its own style: the headline's em)
+focus   underline=yes
+
 # every other row of a table (of each band of rows: the selected, the others; not the usages')
 alt         fg=.fg{v=v^1.5}
 alt+code    fg=code.fg{v=v^2}

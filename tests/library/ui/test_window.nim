@@ -1,7 +1,10 @@
-import std/[options, sequtils, strutils, unittest]
+import std/[options, sequtils, sets, strutils, unittest]
 import nimchoo/core/[keys, line, markup, ruled]
 import nimchoo/pkg/library/ui/[screen, window]
 import ../../support/rooms
+
+func texts(ls: seq[Line]): seq[string] =
+  ls.mapIt(it.text)
 
 func numbered(n: int): seq[Line] =
   ## A text of `n` lines, "line 1" ...
@@ -181,9 +184,9 @@ suite "window: the page":
 
   test "the status line of a text in sections, paged through: its place, the section at the top, those below":
     let t = (
-      textOf(numbered(3), 60).section("ride") &
-      textOf(numbered(5), 60).section("efforts") &
-      textOf(numbered(4), 60).section("zones")
+      textOf(numbered(3), 60).section("ride", @[0]) &
+      textOf(numbered(5), 60).section("efforts", @[0]) &
+      textOf(numbered(4), 60).section("zones", @[0])
     )
     let s =
       page(t, Position(top: 4), Around(place: some((2, 1104))), 60, 4, keys = false)[^1]
@@ -193,12 +196,93 @@ suite "window: the page":
     ) # (all of it shown: no arrows, nothing below)
 
   test "paging through texts, ? shows n and p too":
-    check "n p: the next, the previous" in keysLine(true).text
-    check "n p" notin keysLine(false).text
+    check "n p: the next, the previous" in keysLine(true, false).text
+    check "n p" notin keysLine(false, false).text
+    check "Tab Shift-Tab: a section" in keysLine(false, true).text
 
   test "? shows the keys in place of the status line":
     let p = page(textOf(numbered(30), 200), Position(), Around(), 200, 10, keys = true)
-    check p[^1].text == keysLine(false).text
+    check p[^1].text == keysLine(false, false).text
+
+suite "window: folding":
+  func sectioned(): Laid =
+    ## Three sections, each a blank line, a header, a second headline line, and two lines more.
+    for name in ["ride", "efforts", "zones"]:
+      result =
+        result &
+        textOf(
+          @[
+            plain(""),
+            plain(name),
+            plain(name & " too"),
+            plain(name & " 1"),
+            plain(name & " 2"),
+          ],
+          60,
+        )
+        .section(name, @[1, 2])
+
+  test "Tab and Shift-Tab move the focus; Enter folds; - and + fold and unfold all":
+    check moveOf(Key(kind: kkChar, c: '\t')) == mvFocusNext
+    check moveOf(Key(kind: kkBackTab)) == mvFocusPrevious
+    check moveOf(Key(kind: kkChar, c: '\r')) == mvFold
+    check moveOf(Key(kind: kkChar, c: '-')) == mvFoldAll
+    check moveOf(Key(kind: kkChar, c: '+')) == mvUnfoldAll
+
+  test "folded, a section shows the lines before its header and its headline; its header marked; the focus in its style":
+    let t = sectioned()
+    let f = t.folded(Folds(folded: ["efforts"].toHashSet), marked = false)
+    check f.lines.texts ==
+      @[
+        "", "▾ ride", "ride too", "ride 1", "ride 2", "", "▸ efforts",
+        "efforts too", "", "▾ zones", "zones too", "zones 1", "zones 2",
+      ]
+    check f.lines[1].allIt(styleName"focus" in it.styles)
+      # (the first section, by default)
+    check not f.lines[6].anyIt(styleName"focus" in it.styles)
+    check f.sections.mapIt(it.first) == @[0, 5, 8]
+    let bare = t.folded(Folds(focus: some("zones")), marked = true)
+    check bare.lines[1].text == " ▾ ride" and bare.lines[11].text == "[▾ zones]"
+      # (no colour: the focus in brackets)
+
+  test "a table folded away takes its headings with it":
+    let b = (textOf(@[plain(""), plain("b")], 40) & listed(2, 40)).section("b", @[1])
+    let t = textOf(@[plain(""), plain("a")], 40).section("a", @[1]) & b
+    check t.folded(Folds(), false).heading[4] == some(4)
+    let f = t.folded(Folds(folded: ["b"].toHashSet), false)
+    check f.lines.len == 4 and f.heading.allIt(it.isNone)
+
+  test "the focus moves from header to header, the window moving to show it, and stops at the ends":
+    let t = sectioned()
+    var (at, f) = refolded(Position(), Folds(), mvFocusNext, t, 60, 5)
+    check f.focus == some("efforts") and at.top == 3
+      # (four rows of text: its header, line 6, on the last)
+    (at, f) = refolded(at, f, mvFocusNext, t, 60, 5)
+    check f.focus == some("zones") and at.top == 8
+    (at, f) = refolded(at, f, mvFocusNext, t, 60, 5)
+    check f.focus == some("zones")
+    (at, f) = refolded(Position(top: 12), Folds(), mvFocusPrevious, t, 60, 5)
+    check f.focus == some("ride") and at.top == 1
+
+  test "a fold keeps the header in focus on its row; all folded, all unfolded":
+    let t = sectioned()
+    var (at, f) =
+      refolded(Position(top: 4), Folds(focus: some("efforts")), mvFold, t, 60, 8)
+    check "efforts" in f.folded and at.top == 4 # (efforts' header: line 6, row 2, still)
+    (at, f) =
+      refolded(Position(top: 10), Folds(focus: some("zones")), mvFoldAll, t, 60, 8)
+    check f.folded == ["ride", "efforts", "zones"].toHashSet
+    check t.folded(f, false).lines.len == 9 and at.top == 2
+      # (zones' header would be on row 1, but the window goes no further than the end)
+    (at, f) = refolded(at, f, mvUnfoldAll, t, 60, 8)
+    check f.folded.len == 0 and t.folded(f, false).lines[at.top + 5].text == "▾ zones"
+      # (zones' header was on row 5)
+
+  test "a text with no sections has nothing to fold or focus":
+    let t = textOf(numbered(20), 40)
+    check refolded(Position(top: 3), Folds(), mvFold, t, 40, 10) ==
+      (Position(top: 3), Folds())
+    check t.folded(Folds(), false).lines == t.lines
 
 suite "screen: a page drawn over the screen":
   test "from the top-left, each line cleared to its end, the rows below cleared, and no new line after the last":

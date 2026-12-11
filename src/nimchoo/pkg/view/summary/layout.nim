@@ -2,8 +2,10 @@
 ## its lines widened to the window where they say, its tables unlined, at their natural width (the window scrolls
 ## sideways), their numbers to the right.  The vertical space is placed from the shape of the text, so that every
 ## section is spaced alike: a blank line before each section, and before and after each table (but none between a
-## headline, in `em`, and the table under it, which it is about); a blank line a section writes is kept (the ride's, before its tags); blank lines side by side are one, and none ends a section.  `full` is
-## the same text printed (`--full`, a pipe), nothing widened.  Pure.
+## headline, in `em`, and the table under it, which it is about); a blank line a section writes is kept (the ride's,
+## before its tags); blank lines side by side are one, and none ends a section.  Folded in the window, a section shows
+## its headline: its lines in `em`, the first its header (or its first line, if it has none in `em`).  `full` is the
+## same text printed (`--full`, a pipe), nothing widened.  Pure.
 
 import std/[options, sequtils]
 import ../../../core/[line, ruled]
@@ -41,6 +43,7 @@ func document*(title: Line, sections: seq[Shown], room: Room): Laid =
     var part = textOf(@[], room)
     var spaced = true # (a blank line before each section)
     var headline = false # (the last piece a headline, with no blank after it)
+    var kept: seq[int] # (its lines in em, shown folded)
     for p in s.pieces:
       case p.kind
       of bkBlank:
@@ -49,9 +52,11 @@ func document*(title: Line, sections: seq[Shown], room: Room): Laid =
       of bkLine:
         if spaced:
           part = part & blankLine
+        headline = p.line.anyIt(styleName"em" in it.styles)
+        if headline:
+          kept.add part.lines.len
         part = part & textOf(@[p.line], room)
         spaced = false
-        headline = p.line.anyIt(styleName"em" in it.styles)
       of bkTable:
         if spaced or not headline:
           part = part & blankLine
@@ -60,7 +65,9 @@ func document*(title: Line, sections: seq[Shown], room: Room): Laid =
           part & tableOf(tableLines(p, room.marked), room, headed = p.headings.len > 0)
         spaced = true # (and after it)
     if part.lines.len > 0:
-      result = result & part.section(s.name)
+      if kept.len == 0:
+        kept.add 1 # (the line after the blank before the section)
+      result = result & part.section(s.name, kept)
 
 func full*(title: Line, sections: seq[Shown], marked: bool): seq[Line] =
   ## The text of a thing as it is printed: its title, then its sections, spaced, nothing widened.

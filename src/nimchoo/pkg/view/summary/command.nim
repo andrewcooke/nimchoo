@@ -27,7 +27,7 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   summarySpec().argsDoc
 
 const intro = @[
-  ~"The selected things of a subject (by default the activities of the selection: see `nch activities --select`), one at a time, in the selection's order: the thing on its first line, then its sections.  On a terminal, in a window that the keys move: up and down a line, left and right sideways, space and PgUp a page, Home and End to the ends; `n` the next thing, `p` the one before; `?` shows the keys, `q` leaves the last page on the screen."
+  ~"The selected things of a subject (by default the activities of the selection: see `nch activities --select`), one at a time, in the selection's order: the thing on its first line, then its sections.  On a terminal, in a window that the keys move: up and down a line, left and right sideways, space and PgUp a page, Home and End to the ends; `n` the next thing, `p` the one before; Tab and Shift-Tab move from section to section, Enter folds the section (its headline only) or unfolds it, `-` folds all and `+` unfolds all, and what is folded stays folded from thing to thing; `?` shows the keys, `q` leaves the last page on the screen."
 ]
 
 func sectionLines(sections: seq[SummarySection], room: Room): seq[Line] =
@@ -100,14 +100,16 @@ proc fullLines*(
 proc browse(
     st: Session, c: Chosen, picks: seq[Pick], w: var Opened
 ) {.raises: [StoreError].} =
-  ## The things one at a time in the window, `n` and `p` moving through them, until `q`.
+  ## The things one at a time in the window, `n` and `p` moving through them, until `q`; a section folded on one is
+  ## folded on the next.
   var at = 0
+  var folds = Folds()
   while true:
     let drawn = readSections(st, c, picks[at].id)
     let t = title(picks[at])
     let laid = proc(room: Room): Laid =
       document(t, drawn, room)
-    case w.browse(laid, Around(place: some((at, picks.len))))
+    case w.browse(laid, Around(place: some((at, picks.len))), folds)
     of mvNext:
       at += 1
     of mvPrevious:

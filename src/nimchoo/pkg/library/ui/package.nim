@@ -74,7 +74,7 @@
 ## list), and the summary's things, are shown in a window over it that the keys move up, down and sideways, its tables
 ## at their natural width (a title, a table's headings and its first column stay), with a status line at the bottom (the
 ## thing's place, the section at the top, the rows shown, of how many, the sections below, the result's last line; `?`
-## the keys); `n` and `p` page through the summary's things.  A result that fits, and output to a pipe, is printed as it
+## the keys); `n` and `p` page through the summary's things, whose sections fold (Tab, Enter, `-`, `+`).  A result that fits, and output to a pipe, is printed as it
 ## is.  The work before the result prints as usual, before the window opens.  The screen is drawn line by line from its
 ## top-left, never erased whole.
 

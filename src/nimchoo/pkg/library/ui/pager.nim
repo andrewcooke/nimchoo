@@ -43,9 +43,10 @@ proc closeWindow*(g: Globals, w: Opened, last: Option[Line]) =
   if last.isSome:
     g.show(osOut, last.get)
 
-proc browse*(w: var Opened, laid: LaidOut, around: Around): Move =
+proc browse*(w: var Opened, laid: LaidOut, around: Around, folds: var Folds): Move =
   ## The text in the window from its top until a key asks to quit or (when paging, `around.place`) for another text:
-  ## `mvQuit`, `mvNext` or `mvPrevious`.
+  ## `mvQuit`, `mvNext` or `mvPrevious`.  Its sections folded as `folds` says, which the keys change (kept for the next
+  ## text).
   var at = Position()
   var keys = false
   var width = -1
@@ -57,9 +58,10 @@ proc browse*(w: var Opened, laid: LaidOut, around: Around): Move =
       text = laid(room)
       width = size.width
     w.height = size.height
-    at = moved(at, mvStay, text, room, w.height)
+    let shown = text.folded(folds, w.marked)
+    at = moved(at, mvStay, shown, room, w.height)
       # (after a resize the window may be past the end)
-    drawPage(page(text, at, around, room, w.height, keys), w.paint)
+    drawPage(page(shown, at, around, room, w.height, keys), w.paint)
     let m = moveOf(nextKey())
     case m
     of mvQuit:
@@ -73,7 +75,11 @@ proc browse*(w: var Opened, laid: LaidOut, around: Around): Move =
     else:
       discard
     keys = m == mvKeys
-    at = moved(at, m, text, room, w.height)
+    case m
+    of mvFocusNext, mvFocusPrevious, mvFold, mvFoldAll, mvUnfoldAll:
+      (at, folds) = refolded(at, folds, m, text, room, w.height)
+    else:
+      at = moved(at, m, shown, room, w.height)
 
 proc showText*(g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line]) =
   ## A result and its last line on stdout: `printed` (laid out for `g.room(osOut)`) if it fits the window, or if stdout
@@ -83,7 +89,8 @@ proc showText*(g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line]
     var w = openWindow(g)
     if w.isSome:
       try:
-        discard browse(w.get, laid, Around(last: last))
+        var folds = Folds() # (a result in no sections: nothing to fold)
+        discard browse(w.get, laid, Around(last: last), folds)
       finally:
         closeWindow(g, w.get, last)
       return

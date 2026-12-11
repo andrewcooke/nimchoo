@@ -25,7 +25,8 @@ suite "summary: a thing's text":
     )
     check d.title.get.text == "title"
     check d.lines.texts == @["", "a", "a text", "", "b"]
-    check d.sections == @[("a", 0), ("b", 3)]
+    check d.sections.mapIt((it.name, it.first, it.kept)) ==
+      @[("a", 0, @[1]), ("b", 3, @[4])]
 
   test "a blank line before and after each table; one a section writes is kept; side by side they are one; none ends a section":
     let d = document(
