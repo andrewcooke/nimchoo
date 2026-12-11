@@ -1,10 +1,13 @@
-## Keys from the terminal, one at a time, with no Enter and no echo: what `ask` waits for and what the summary moves by.
-## The input is put in raw mode (`rawInput`) for as long as keys are wanted, and given back as it was (`restoreInput`).  The
-## arrows come as escape sequences (ESC [ C ...), read whole; Ctrl-C comes as a key (the signal is off while the input is
+## Keys from the terminal, one at a time, with no Enter and no echo: what `ask` waits for and what the summary and the
+## window (`ui/window`) move by.  The input is put in raw mode (`rawInput`) for as long as keys are wanted, and given back
+## as it was (`restoreInput`).  The keys that are not characters (the arrows, PgUp, Home ...) come as escape sequences,
+## each read whole (`keyOf`), in the forms terminals send (ESC [ 5 ~, ESC [ H, ESC O H, ESC [ 1 ; 5 C with a modifier);
+## one that is not known is a key that does nothing (`kkOther`), never characters left to be read as keys.  Ctrl-C comes
+## as a key (the signal is off while the input is
 ## raw), so that it is an answer, not the end of the program with the terminal left raw.  A signal that interrupts the wait
 ## (the window resized: `SIGWINCH`, when a handler is set for it) is a key of its own.
 
-import std/options
+import std/[options, strutils]
 when defined(posix):
   import std/[posix, termios]
 
@@ -17,6 +20,12 @@ type
     kkRight
     kkUp
     kkDown
+    kkPageUp
+    kkPageDown
+    kkHome
+    kkEnd
+    kkBackTab ## Shift-Tab
+    kkOther ## a sequence not known here (a function key, Insert ...)
     kkInterrupted ## a signal interrupted the wait (the window resized)
     kkEnded ## the input ended
 
@@ -24,7 +33,8 @@ type
     case kind*: KeyKind
     of kkChar:
       c*: char
-    of kkLeft, kkRight, kkUp, kkDown, kkInterrupted, kkEnded:
+    of kkLeft, kkRight, kkUp, kkDown, kkPageUp, kkPageDown, kkHome, kkEnd, kkBackTab,
+        kkOther, kkInterrupted, kkEnded:
       discard
 
   Saved* = Termios ## the terminal as it was, to give back
@@ -57,22 +67,10 @@ type
     ready*: proc(): bool {.closure, raises: [].}
       ## whether another byte comes at once (the rest of an escape sequence does; Escape alone is followed by nothing)
 
-proc keyOf*(b: Bytes): Key =
-  ## The next key from the bytes.
-  let first = b.read()
-  if first.interrupted:
-    return Key(kind: kkInterrupted)
-  if not first.got:
-    return Key(kind: kkEnded)
-  if first.c != '\e' or not b.ready():
-    return Key(kind: kkChar, c: first.c)
-  let second = b.read()
-  if not second.got or second.c notin {'[', 'O'} or not b.ready():
-    return Key(kind: kkChar, c: '\e')
-  let third = b.read()
-  if not third.got:
-    return Key(kind: kkChar, c: '\e')
-  case third.c
+func finalKey(final: char, number: string): Key =
+  ## The key of an escape sequence by its last byte and its number (`5` of ESC [ 5 ~; a modifier after `;` is dropped, so
+  ## Ctrl-Right is Right).
+  case final
   of 'A':
     Key(kind: kkUp)
   of 'B':
@@ -81,8 +79,66 @@ proc keyOf*(b: Bytes): Key =
     Key(kind: kkRight)
   of 'D':
     Key(kind: kkLeft)
+  of 'H':
+    Key(kind: kkHome)
+  of 'F':
+    Key(kind: kkEnd)
+  of 'Z':
+    Key(kind: kkBackTab)
+  of '~':
+    case number
+    of "1", "7":
+      Key(kind: kkHome)
+    of "4", "8":
+      Key(kind: kkEnd)
+    of "5":
+      Key(kind: kkPageUp)
+    of "6":
+      Key(kind: kkPageDown)
+    else:
+      Key(kind: kkOther)
   else:
-    Key(kind: kkChar, c: '\e')
+    Key(kind: kkOther)
+
+proc keyOf*(b: Bytes): Key =
+  ## The next key from the bytes: a character, or an escape sequence read whole (CSI: ESC [, parameters 0x30-0x3F,
+  ## intermediates 0x20-0x2F, a final byte 0x40-0x7E; SS3: ESC O and one byte).  Escape alone is Escape.
+  let first = b.read()
+  if first.interrupted:
+    return Key(kind: kkInterrupted)
+  if not first.got:
+    return Key(kind: kkEnded)
+  if first.c != '\e' or not b.ready():
+    return Key(kind: kkChar, c: first.c)
+  let second = b.read()
+  if not second.got:
+    return Key(kind: kkChar, c: '\e')
+  case second.c
+  of 'O':
+    if not b.ready():
+      return Key(kind: kkChar, c: '\e')
+    let third = b.read()
+    if not third.got:
+      return Key(kind: kkChar, c: '\e')
+    return finalKey(third.c, "")
+  of '[':
+    var params = ""
+    while true:
+      let next = b.read()
+      if next.interrupted:
+        continue
+          # (a resize in the middle of a sequence: the rest of it is still to come)
+      if not next.got:
+        return Key(kind: kkOther)
+      case next.c
+      of '\x30' .. '\x3F', '\x20' .. '\x2F':
+        params.add next.c
+      of '\x40' .. '\x7E':
+        return finalKey(next.c, params.split(';')[0])
+      else:
+        return Key(kind: kkOther) # (not a sequence after all)
+  else:
+    return Key(kind: kkOther) # (Alt and a key, ESC and a character: not used)
 
 proc terminalByte(): Byte =
   var c: char
@@ -113,7 +169,8 @@ proc readKey*(): Option[char] =
     case k.kind
     of kkChar:
       some(k.c)
-    of kkLeft, kkRight, kkUp, kkDown:
+    of kkLeft, kkRight, kkUp, kkDown, kkPageUp, kkPageDown, kkHome, kkEnd, kkBackTab,
+        kkOther:
       some('\e')
     of kkInterrupted, kkEnded:
       none(char)

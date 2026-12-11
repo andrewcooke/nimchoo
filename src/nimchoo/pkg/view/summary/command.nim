@@ -8,11 +8,12 @@
 import std/[options, sequtils, strformat, terminal]
 import ../../../core/[errors, extension, globals, keys, line, markup, ruled]
 import ../../library/args/[args, usage]
+import ../../library/ui/screen
 import ../../resource/db/store
 import ../../spine/user/session
 import ../../registry/subject/[subjects, views]
 import ../../registry/upkeep/upkeep
-import ./[layout, params, screen, sections]
+import ./[layout, params, sections]
 
 {.push raises: [].}
 
@@ -103,7 +104,8 @@ func stepOf*(k: Key, at, count: int): Step =
       Step(kind: stGo, to: at)
   of kkEnded:
     Step(kind: stQuit)
-  of kkUp, kkDown, kkInterrupted:
+  of kkUp, kkDown, kkPageUp, kkPageDown, kkHome, kkEnd, kkBackTab, kkOther,
+      kkInterrupted:
     Step(kind: stGo, to: at)
 
 func title*(p: Pick, at, count: int): Line =
@@ -143,8 +145,9 @@ proc browse(
   let paint = g.paintOf(osOut)
   let marked = g.room(osOut).marked
   let resizing = startScreen()
+  var shown = 0 # (how many lines the last page has: the prompt goes below them)
   defer:
-    endScreen(resizing)
+    endScreen(resizing, shown + 1)
   var at = 0
   var read = -1
   var drawn: seq[(string, seq[Form])]
@@ -154,10 +157,10 @@ proc browse(
       read = at
     let (width, height) = windowSize()
     let room = Room(columns: width, marked: marked)
-    drawPage(
-      page(title(picks[at], at, picks.len), drawn.shownAt(room), room, height - 1),
-      paint,
-    )
+    let lines =
+      page(title(picks[at], at, picks.len), drawn.shownAt(room), room, height - 1)
+    drawPage(lines, paint)
+    shown = lines.len
     let step = stepOf(nextKey(), at, picks.len)
     case step.kind
     of stQuit:

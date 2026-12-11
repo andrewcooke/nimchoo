@@ -29,9 +29,32 @@ suite "keys: from bytes":
     check ks[3].kind == kkUp and ks[4].kind == kkDown
     check ks[5].kind == kkChar and ks[5].c == '\r'
     check ks[6].kind == kkEnded
-  test "Escape alone is Escape; an unknown sequence is Escape":
+  test "Escape alone is Escape":
     let ks = keysOf("\e")
     check ks[0].kind == kkChar and ks[0].c == '\e' and ks[1].kind == kkEnded
-    check keysOf("\e[Z")[0].c == '\e'
+  test "PgUp, PgDn, Home, End and Shift-Tab, in the forms terminals send them":
+    for (text, kind) in [
+      ("\e[5~", kkPageUp),
+      ("\e[6~", kkPageDown),
+      ("\e[H", kkHome),
+      ("\e[1~", kkHome),
+      ("\e[7~", kkHome),
+      ("\eOH", kkHome),
+      ("\e[F", kkEnd),
+      ("\e[4~", kkEnd),
+      ("\e[8~", kkEnd),
+      ("\eOF", kkEnd),
+      ("\e[Z", kkBackTab),
+    ]:
+      let ks = keysOf(text)
+      check ks.len == 2 and ks[0].kind == kind and ks[1].kind == kkEnded
+  test "a sequence with a modifier is its key (Ctrl-Right is Right)":
+    check keysOf("\e[1;5C")[0].kind == kkRight
+  test "an unknown sequence is read whole, a key that does nothing: nothing of it is left to be read as characters":
+    for text in ["\e[15~", "\e[2~", "\e[1;2P", "\eOP"]:
+      let ks = keysOf(text & "q")
+      check ks.len == 3
+      check ks[0].kind == kkOther
+      check ks[1].kind == kkChar and ks[1].c == 'q'
   test "an interrupted wait is a key of its own":
     check keysOf("", interrupted = true)[0].kind == kkInterrupted

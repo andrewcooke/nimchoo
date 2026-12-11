@@ -68,6 +68,12 @@
 ##
 ## The live display (`live`) redraws a block of lines in place on a terminal, and says how wide the output may be
 ## (`helpWidth()`, 120 when piped).
+##
+## **The window** (`pager`, `window`, `screen`).  A command's result taller than the terminal (`nch activities`' list) is
+## shown in a window over it that the keys move, with a status line at the bottom (the lines shown, of how many, the
+## result's last line; `?` the keys); a result that fits, and output to a pipe, is printed as it is.  The work before
+## the result prints as usual, before the window opens.  The screen is drawn line by line from its top-left, never
+## erased whole (`screen`, which the summary's pages use too).
 
 import ../../../core/manifest
 

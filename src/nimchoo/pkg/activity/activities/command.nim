@@ -11,7 +11,7 @@ import ../../library/args/[args, usage]
 import ../../library/groups/groups
 import ../../library/lookup/lookup
 import ../../library/near/near
-import ../../library/ui/[style, vocabulary]
+import ../../library/ui/[pager, style, vocabulary, window]
 import ../../resource/db/[statement, store]
 import ../../spine/importer/retired
 import ../../spine/selection/selection
@@ -72,6 +72,8 @@ func intro(): seq[Line] =
 
 const notes = ~~"""
   so `--tags 'sport:cycling*' --distance latest~10%` is cycling rides within 10% of the length of your latest cycling ride; select one ride with `--select`, then `--distance previous~10% --active previous~10%` finds rides like it.  `previous` is an error unless exactly one activity is selected.
+
+  on a terminal, a list taller than the window is shown in a window that the keys move: up and down a line, space and PgUp a page, Home and End to the ends; `?` shows the keys, `q` leaves the last page on the screen.
   """
 
 proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
@@ -101,27 +103,45 @@ proc startOf(
   if c.lat.isSome and c.lon.isSome:
     result = some((c.lat.get, c.lon.get))
 
-proc listing(
+type Listing* = object
+  ## What `nch activities` lists: what is said before the table, the table laid out for a room (again when the window is
+  ## resized: `ui/pager`), and its last line ("done: 40 of 1,121 activities"; none when nothing is listed).
+  notes*: seq[Line]
+  table*: LaidOut
+  last*: Option[Line]
+  saved*: Option[int] ## how many were kept as the selection, if they were
+
+proc linesAt*(l: Listing, room: Room): seq[Line] =
+  ## The listing as it is printed in `room`.
+  l.notes & l.table(room) & (if l.last.isSome: @[l.last.get] else: @[])
+
+func nothingLaidOut(room: Room): seq[Line] =
+  @[]
+
+func listing(
     rows: seq[ListRow],
     columns: seq[Asked],
     zone: Timezone,
-    room: Room,
     verbose: bool,
     choices: Option[int],
+    marked: bool,
     isSelection = false,
     groups: seq[int] = @[],
-): seq[Line] =
-  ## The table and its last line (where there is no colour, `room.marked`, the selection in brackets; `isSelection`: the
-  ## rows are the selection; `groups`: each row's group, shaded as one).
+): Listing =
+  ## The table and its last line (where there is no colour, `marked`, the selection in brackets; `isSelection`: the rows
+  ## are the selection; `groups`: each row's group, shaded as one).
   let values = columns.mapIt(it.value)
-  result = table(rows, values, zone, verbose, room, groups)
-  result.add footerLine(rows, values, choices, isSelection, room.marked)
+  Listing(
+    table: proc(room: Room): seq[Line] =
+      table(rows, values, zone, verbose, room, groups),
+    last: some(footerLine(rows, values, choices, isSelection, marked)),
+  )
 
 proc showSelection*(
-    st: Session, verbose: bool, order: Option[Sorting], zone: Timezone, room: Room
-): seq[Line] {.raises: [StoreError].} =
+    st: Session, verbose: bool, order: Option[Sorting], zone: Timezone, marked: bool
+): Listing {.raises: [StoreError].} =
   ## The stored selection of the store's user, as a listing in the order (none: the selection's own), with a column for
-  ## each value it sorts by.
+  ## each value it sorts by (`marked`: there is no colour).
   var used: seq[Asked]
   var sorted = none(Sorting)
   if order.isSome:
@@ -131,11 +151,14 @@ proc showSelection*(
   let columns = columnsOf(activityValues(st), used)
   let rows = selectionRows(st, verbose, sorted, columns)
   if rows.len == 0:
-    return @[
-      ~"nothing is selected: `nch activities --all` lists every activity; with criteria and `--select` some are chosen"
-    ]
-  result = listing(
-    rows, columns, zone, room, verbose, some(activityCount(st)), isSelection = true
+    return Listing(
+      notes: @[
+        ~"nothing is selected: `nch activities --all` lists every activity; with criteria and `--select` some are chosen"
+      ],
+      table: nothingLaidOut,
+    )
+  listing(
+    rows, columns, zone, verbose, some(activityCount(st)), marked, isSelection = true
   )
 
 proc latestAmong(
@@ -442,10 +465,10 @@ proc matchingIds(
   result.ids = st.db.query(ActivityId, query & " order by 1")
 
 proc listActivities*(
-    st: Session, request: Request, zone: Timezone, room: Room
-): tuple[lines: seq[Line], saved: Option[int]] {.raises: [StoreError].} =
-  ## List the activities of the scope, the selection if that is what it is (and keep them as the selection if asked); `saved`
-  ## is how many were kept, if they were.
+    st: Session, request: Request, zone: Timezone, marked: bool
+): Listing {.raises: [StoreError].} =
+  ## List the activities of the scope, the selection if that is what it is (and keep them as the selection if asked);
+  ## `marked`: there is no colour.
   doAssert request.action.kind == akList
   let verbose = request.action.verbose
   if not request.scope.searches:
@@ -460,13 +483,12 @@ proc listActivities*(
           ) & selectedSql(st.userId) & " order by " & activityOrderSql(order),
         )
       )
-    result.lines = showSelection(st, verbose, request.order, zone, room)
-    return
+    return showSelection(st, verbose, request.order, zone, marked)
   let r = resolveScope(st, request.scope, zone)
   let sorted =
     resolvedOrder(st, request.order.get(defaultActivityOrder), askedOf(r.filters))
   let order = sorted.order
-  result.lines = r.notes
+  var saved = none(int)
   # the usage's steps: every activity, or the selection (--within); the filters; the limit
   let found =
     matchSql(st.userId, r.filters, sqlOf("a.id"), r.invert, r.limit, r.among, r.retired)
@@ -483,7 +505,7 @@ proc listActivities*(
         listed & " order by " & activityOrderSql(order),
     )
     st.replaceSelection(ids)
-    result.saved = some(ids.len)
+    saved = some(ids.len)
     listed = "a.id in " & selectedSql(st.userId)
   # the list; the select style marks those listed that are in the selection after the command
   let columns = columnsOf(activityValues(st), askedOf(r.filters) & sorted.used)
@@ -496,16 +518,18 @@ proc listActivities*(
     # (listed by their start, the rides that overlap are side by side: each group shaded as one)
     let ids = rows.mapIt(it.id)
     groups = groupNumbers(ids, groupsOf(ids, overlapPairs(st, ids)))
-  result.lines.add listing(
+  result = listing(
     rows,
     columns,
     zone,
-    room,
     verbose,
     some(total),
+    marked,
     isSelection = request.action.select,
     groups = groups,
   )
+  result.notes = r.notes
+  result.saved = saved
 
 func retiredText(n: int): Line =
   ## Said when every activity is listed and some are retired.
@@ -611,7 +635,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       g.done(said)
       return exitOk
     of akList:
-      let r = listActivities(st, request, zone, g.room(osOut))
+      let r = listActivities(st, request, zone, g.room(osOut).marked)
       if request.scope.kind == scAll:
         let hidden = countRetired(st)
         if hidden > 0:
@@ -620,7 +644,13 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         g.log.log(
           lvInfo, commandName, leSaved, counted(r.saved.get, "activity", "activities")
         )
-      g.showAll(osOut, r.lines)
+      showText(
+        g,
+        proc(room: Room): seq[Line] =
+          r.notes & r.table(room),
+        r.last,
+        opEnd, # (the first of the order is printed last, next to the prompt)
+      )
       exitOk
   except StoreError as e:
     failure(g, "nch activities", e.msg)
