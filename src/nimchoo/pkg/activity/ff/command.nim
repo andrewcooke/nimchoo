@@ -42,7 +42,7 @@ func intro(): seq[Line] =
       ],
       @[
         skippedLine(words) &
-          ~"  `--add` copies `default` unless `--base` names another model; a model keeps no tie to the one it was copied from.  an edit that changes the impulse (`--gamma`, `--zero`, `--one`) deletes the impulses worked out with the model, and they are worked out again when wanted."
+          ~"  `--add` copies the model `--base` names, then uses the values given; with no `--base`, every value is given (but `--tags`, which may be left out); a model keeps no tie to the one it was copied from.  an edit that changes the impulse (`--gamma`, `--zero`, `--one`) deletes the impulses worked out with the model, and they are worked out again when wanted."
       ],
     )
 
@@ -92,7 +92,7 @@ proc list(
 proc add(g: Globals, st: Session, a: Action[Model]): int {.raises: [StoreError].} =
   if findModel(st.db, a.name).isSome:
     return failure(g, "nch ff", ~"there is a model called {a.name} already")
-  var base = defaultModel()
+  var base = defaultModel() # (with no `--base`, every value is given: `params.unbased`)
   if a.base.isSome:
     let b = findModel(st.db, a.base.get)
     if b.isNone:

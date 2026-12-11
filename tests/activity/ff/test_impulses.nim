@@ -315,7 +315,8 @@ suite "nch ff":
     discard s.importRide()
     s.close()
     let g = testGlobals(db)
-    check command.run(g, @["--add", "flat", "--gamma", "1"]) == exitOk
+    check command.run(g, @["--add", "flat", "--base", "default", "--gamma", "1"]) ==
+      exitOk
     check command.run(
       g, @["--add", "flatter", "--base", "flat", "--zero", "2", "--tags", "sport:*"]
     ) == exitOk
@@ -325,21 +326,23 @@ suite "nch ff":
     let f = findModel(t.db, "flatter").get
     check f.gamma == 1 and f.zero == 2 and f.patterns == @[pattern("sport:*")]
     check t.q("select count(*) from impulse", int) == 0
-    check command.run(g, @["--add", "Flat"]) == exitFailure # the name is taken
-    check command.run(g, @["--add", "bad", "--zero", "9"]) == exitFailure
-      # (zero is not below one)
+    check command.run(g, @["--add", "Flat", "--base", "default"]) == exitFailure
+      # the name is taken
+    check command.run(g, @["--add", "bad", "--base", "default", "--zero", "9"]) ==
+      exitFailure # (zero is not below one)
     check command.run(g, @["--add", "x", "--base", "nope"]) == exitFailure
     check command.run(g, @["--add", "a b"]) == exitUsage # (not a name)
     check command.run(g, @["--gamma", "9"]) == exitUsage
       # (a value with no --add or --edit)
     check command.run(g, @["--add", "y", "--names", "x"]) == exitUsage
     check command.run(g, @["--add", "y", "--select"]) == exitUsage
+    check command.run(g, @["--add", "z", "--gamma", "3"]) == exitUsage # (no --base)
     check loadModels(t.db).len == 3
     check command.run(g, @[]) == exitOk
   test "edit and rename, default too":
     let db = fresh("editcmd")
     let g = testGlobals(db)
-    check command.run(g, @["--add", "mine"]) == exitOk
+    check command.run(g, @["--add", "mine", "--base", "default"]) == exitOk
     check command.run(g, @["--edit", "MINE", "--fatigue-decay", "10d", "--tags"]) ==
       exitOk
     check command.run(g, @["--edit", "mine", "--rename", "yours"]) == exitOk
@@ -357,7 +360,7 @@ suite "nch ff":
     let db = fresh("deletecmd")
     let g = testGlobals(db)
     for name in ["a:1", "a:2", "b"]:
-      check command.run(g, @["--add", name]) == exitOk
+      check command.run(g, @["--add", name, "--base", "default"]) == exitOk
     check command.run(g, @["--names", "a:*", "--also", "--select"]) == exitOk
     let t = open(db)
     defer:

@@ -21,8 +21,9 @@ suite "model: the command line":
       Search(kind: seAll, select: true)
     check parseArgs(@[]).params.search.kind == seSelection
   test "--add with the values given, on default or a base":
-    let a = action("--add", "flat")
-    check a.kind == akAdd and a.name == "flat" and a.base.isNone and a.given.len == 0
+    let a = action("--add", "flat", "--base", "default")
+    check a.kind == akAdd and a.name == "flat" and a.base == some("default") and
+      a.given.len == 0
     let q = action(
       "--add", "x", "--base", "flat", "--gamma", "1.5", "--zero", "1", "--one", "5",
       "--fitness-decay", "50d", "--fatigue-decay", "9d", "--fitness-scale", "2",
@@ -36,7 +37,7 @@ suite "model: the command line":
     check m.name == "x" and m.gamma == 1.5 and m.one == 5 and m.fitnessDecayD == 50 and
       m.fatigueDecayD == 9 and m.fitnessScale == 2 and m.fatigueScale == 4 and
       m.patterns.len == 2
-    let r = made(modelKind(), action("--add", "y", "--zero", "2"), base)
+    let r = made(modelKind(), action("--add", "y", "--base", "b", "--zero", "2"), base)
     check r.gamma == 7 and r.fitnessScale == 3 and r.zero == 2 # (the rest from the base)
   test "--edit changes only what is given; --tags alone clears the patterns":
     var old = defaultModel()
@@ -48,15 +49,33 @@ suite "model: the command line":
     check edited(modelKind(), action("--edit", "mine", "--rename", "new"), old).name ==
       "new"
   test "durations have their units: 36h is 1.5 days":
-    let m =
-      made(modelKind(), action("--add", "x", "--fitness-decay", "36h"), defaultModel())
+    let m = made(
+      modelKind(),
+      action("--add", "x", "--base", "default", "--fitness-decay", "36h"),
+      defaultModel(),
+    )
     check m.fitnessDecayD == 1.5
   test "a duration with no unit is the question, the default unit added":
-    let q = parseArgs(@["--add", "x", "--fitness-decay", "50", "--fatigue-decay=9"])
+    let q = parseArgs(
+      @["--add", "x", "--base", "b", "--fitness-decay", "50", "--fatigue-decay=9"]
+    )
     check q.kind == pkUnit
-    check q.fix.args == @["--add", "x", "--fitness-decay", "50d", "--fatigue-decay=9d"]
+    check q.fix.args ==
+      @["--add", "x", "--base", "b", "--fitness-decay", "50d", "--fatigue-decay=9d"]
+  test "--add needs --base or every value but the patterns, and says which are missing":
+    let all = @[
+      "--gamma", "2", "--zero", "1", "--one", "6", "--fitness-decay", "42d",
+      "--fatigue-decay", "7d", "--fitness-scale", "1", "--fatigue-scale", "5",
+    ]
+    check parseArgs(@["--add", "x"] & all).problem == ""
+    check parseArgs(@["--add", "x", "--base", "y"]).problem == ""
+    check parseArgs(@["--add", "x"] & all[2 ..^ 1]).problem ==
+      "`--add` needs `--base MODEL` (`--base default`: the program's), or every value (missing `--gamma`)"
+    check parseArgs(@["--add", "x"]).problem.contains(
+      "`--gamma`, `--zero`, `--one`, `--fitness-decay`, `--fatigue-decay`, `--fitness-scale`, `--fatigue-scale`)"
+    )
   test "a name is written as a tag is":
-    check parseArgs(@["--add", "cycling:hard"]).problem == ""
+    check parseArgs(@["--add", "cycling:hard", "--base", "default"]).problem == ""
     check parseArgs(@["--add", "a b"]).problem.contains("holds only")
     check parseArgs(@["--add", "x", "--names", "a"]).problem ==
       "`--names` and `--add` cannot be used together"
@@ -94,7 +113,11 @@ suite "model: the command line":
     check parseArgs(@["-x"]).problem.contains("unexpected option")
   test "what is checked of the whole model, once it is made":
     check problem(
-      made(modelKind(), action("--add", "x", "--zero", "7"), defaultModel())
+      made(
+        modelKind(),
+        action("--add", "x", "--base", "default", "--zero", "7"),
+        defaultModel(),
+      )
     ).get
       .contains("zero must be less")
   test "help":

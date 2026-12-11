@@ -207,8 +207,16 @@ func modelSpec*(): Spec[Raw] =
     opts: options(kind) & stepOptions(Raw, words) & @[helpFlag(Raw)],
   )
 
+func unbased(raw: Raw): seq[string] =
+  ## The values `--add` lacks with no `--base`: every one of a single value (the patterns may be left out: none, every
+  ## activity counts).
+  for a in raw.kind.attrs:
+    if a.opt.arity == aOne and a.opt.names[0] notin raw.given:
+      result.add a.opt.names[0]
+
 func finish(mode: ModelMode, raw: Raw): Parsed[Params] =
-  ## The parameters of the mode found (the modes say what goes together).
+  ## The parameters of the mode found (the modes say what goes together).  `--add` with no `--base` gives every value,
+  ## so that what a model is made from is always said.
   let asked =
     case mode
     of fmSelection, fmFound, fmAll: akList
@@ -218,6 +226,11 @@ func finish(mode: ModelMode, raw: Raw): Parsed[Params] =
   let action = actionOf(raw, asked)
   if action.kind != pkOk:
     return Parsed[Params](kind: pkProblem, why: action.why)
+  if asked == akAdd and raw.base.isNone and unbased(raw).len > 0:
+    return problemWith[Params](
+      ~"`--add` needs `--base MODEL` (`--base default`: the program's), or every value (missing " &
+        codeList(unbased(raw)) & ~")"
+    )
   parsedOk(
     Params(
       action: action.params, search: searchOf(raw.steps, criteria = raw.names.len > 0)

@@ -243,7 +243,7 @@ efforts section of the summary (`segments`) describes them, the selected first."
   to no user.  The program makes one, `default` (the original's, `calc.defaultModel`), and otherwise it is like the
   others (edited, deleted; a rebuild makes it again).
 * **`nch ff`** manages them as an editable type (`editable`; the declaration is `params.modelKind`): `--add NAME`
-  copies `default` or `--base NAME` and then the values given, `--edit NAME` changes values or the name, `--delete`
+  copies `--base NAME` and then the values given (with no `--base`, every value is given), `--edit NAME` changes values or the name, `--delete`
   deletes what is listed.  A model's name is written and matched as a tag is (`tags`), but is not one.
 * **The models selection** (`model_selection`) is a subject's, called `ff` in the views (`subject.nim`; the steps of
   `subject/steps`, `--names` its criteria): `nch plot ff` draws the fitness, fatigue and form of each selected model
