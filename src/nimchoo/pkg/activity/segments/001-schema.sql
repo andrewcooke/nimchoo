@@ -19,7 +19,11 @@ create table segment (
   retired integer not null default 0 check (retired in (0, 1)),
   route blob,
   -- the number among the climbs that share the name ("Farellones₃"): given when the climb gets its name, and kept
-  name_n integer not null default 1) strict;
+  name_n integer not null default 1,
+  -- the name the program had found when a change forgot it (null again: a landmark made or deleted near its top), so
+  -- that a name found again the same keeps its number among the segments of that name (`edit.setFoundName`); null when
+  -- nothing was forgotten
+  name_was text) strict;
 select RecoverGeometryColumn('segment', 'route', 4326, 'LINESTRING', 'XYZ');       -- longitude, latitude, altitude
 select CreateSpatialIndex('segment', 'route');
 

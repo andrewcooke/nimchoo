@@ -31,7 +31,8 @@ create table feature (
   class text not null,
   code text not null,
   population integer,
-  geom blob) strict;
+  geom blob,
+  zone text not null default '') strict; -- the time zone GeoNames gives (`America/Santiago`; '' if none): zone.nim
 select RecoverGeometryColumn('feature', 'geom', 4326, 'POINT', 'XY');
 select CreateSpatialIndex('feature', 'geom');
 create index feature_country on feature(country);

@@ -9,3 +9,9 @@ create table terrain (
   n_heights integer not null,
   gaps_s blob not null,
   heights_dm blob not null) strict;
+
+-- The height each activity climbed (altitude/ascent.nim), worked out from its altitude once its terrain heights are
+-- stored, after an import.
+create table ride_ascent (
+  activity_id integer primary key references terrain(activity_id) on delete cascade,
+  ascent_m real not null) strict;

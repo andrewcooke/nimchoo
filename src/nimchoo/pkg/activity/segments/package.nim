@@ -33,8 +33,7 @@ const package* = Package(
     "user", "cache", "map", "ride", "series",
   ],
   fragments: @[
-    fragment("001-schema.sql"),
-    fragment("002-name-was.sql"),
+    fragment("001-schema.sql")
       # segment.name_was: a forgotten name, for its number
       # segment, effort, segment_gate_cell (the cells round the gates: a trigger fills it), segment_name_number
   ],

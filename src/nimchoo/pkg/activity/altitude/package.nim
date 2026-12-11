@@ -37,9 +37,8 @@ const package* = Package(
     "subject", "time", "ui", "upkeep", "user", "zip",
   ],
   fragments: @[
-    fragment("001-schema.sql"),
-      # terrain: the height of the ground under each position of a track
-    fragment("002-ascent.sql"), # ride_ascent: the height each activity climbed
+    fragment("001-schema.sql")
+      # terrain: the height of the ground under each position of a track; ride_ascent: the height each activity climbed
   ],
   contributes: contributions,
 )

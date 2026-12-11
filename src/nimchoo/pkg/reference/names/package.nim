@@ -44,8 +44,7 @@ const package* = Package(
     "profiling", "series", "ui", "upkeep", "user", "zip", "zoneinfo",
   ],
   fragments: @[
-    fragment("001-schema.sql"),
-    fragment("002-zone.sql"),
+    fragment("001-schema.sql")
       # country, coverage, feature, country_cell, country_cell_done, landmark (the author's own names for places)
   ],
   commands: @[
