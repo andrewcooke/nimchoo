@@ -19,8 +19,8 @@ suite "nch: the options before the command, and the command":
     let names = headSpec().docs.mapIt(it.names[0])
     check names ==
       @[
-        "--db", "--user", "--offline", "--theme", "--install-completion", "--version",
-        "--config", "-h",
+        "--db", "--user", "--no-network", "--theme", "--install-completion",
+        "--version", "--config", "-h",
       ]
     check usageText(80).anyIt("--theme" in it.plainText)
   test "the exit codes: help and the version succeed; no command, an unknown one or a bad option is a usage error":
@@ -33,7 +33,7 @@ suite "nch: the options before the command, and the command":
     check runNch(@["--user", "bob", "cache"]) == exitUsage
   test "a command is run with the options before it, and the run is logged":
     let before = (if fileExists(log): readFile(log).len else: 0)
-    check runNch(@["--db", db, "--offline", "users"]) == exitOk
+    check runNch(@["--db", db, "--no-network", "users"]) == exitOk
     let text = readFile(log)[before .. ^1] # (what this run added)
     check "users     run" in text and "users     exit       0" in text
   test "the globals of a command know the whole registry":

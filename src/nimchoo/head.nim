@@ -63,7 +63,7 @@ func headSpec*(): Spec[Head] =
       ),
       customFlag(
         Head,
-        ["--offline"],
+        ["--no-network"],
         ~"do not use the network (already cached data are used where possible)",
         body = (p.g.offline = true; fine),
       ),
@@ -97,7 +97,8 @@ func headSpec*(): Spec[Head] =
 proc usageText*(room: Room): seq[Line] =
   ## The usage: the options every command takes, and the commands.
   usageOf(
-    "usage: nch " & hoDbAndUser.headText & " [--offline] [--theme NAME] COMMAND [ARGS]",
+    "usage: nch " & hoDbAndUser.headText &
+      " [--no-network] [--theme NAME] COMMAND [ARGS]",
     room,
     options = headSpec().docs,
     notes = @[~"for help on a specific command: `nch COMMAND --help`"],

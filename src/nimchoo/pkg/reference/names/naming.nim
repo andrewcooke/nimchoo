@@ -1,7 +1,7 @@
 ## Naming the activities: each that has no name yet (null) gets its start place and its name from the places near its
 ## route (see activity.nim), kept on the activity as text (the importer's `named.nim` writes it).  Done after every
 ## `nch import` (a contribution to `importer/after`, `imported.nim`), so the names are decided in the run that imports; the first time (or after a migration) it names every activity.  If the names are
-## needed and cannot be had it is a DownloadError: the activities named so far keep their names, the rest stay null.  With `--offline`
+## needed and cannot be had it is a DownloadError: the activities named so far keep their names, the rest stay null.  With `--no-network`
 ## the activities whose places are not in the cache are left null too, and counted (`left`), without an error.
 
 import std/[math, options, strformat, strutils]
@@ -28,7 +28,7 @@ type
     startOnly*: int ## ... and only a start place
     nothing*: int ## ... and nothing to say
     left*: int
-      ## ... and left without a name because `--offline` and the places round them are not in the cache (null: the next run
+      ## ... and left without a name because `--no-network` and the places round them are not in the cache (null: the next run
       ## that may use the network names them)
     gpsErrors*: seq[GpsErrors]
       ## activities with stretches left out of the search for a place along the route (bad GPS fixes)
@@ -53,14 +53,14 @@ func gpsErrorCount*(n: Named): int =
     result += e.searches
 
 func leftText*(n: Named): Line =
-  ## What to say about activities left unnamed because of `--offline`: empty if there are none.
+  ## What to say about activities left unnamed because of `--no-network`: empty if there are none.
   if n.left > 0:
-    ~"{n.left} left unnamed (`--offline`)"
+    ~"{n.left} left unnamed (`--no-network`)"
   else:
     @[]
 
 func detailText*(n: Named): string =
-  ## "3 with a name, 2 with only a start place, 1 with neither; 2 GPS errors; 4 left unnamed (`--offline`)": what naming did,
+  ## "3 with a name, 2 with only a start place, 1 with neither; 2 GPS errors; 4 left unnamed (`--no-network`)": what naming did,
   ## said alike on the screen and in the log.
   result =
     fmt"{count(n.named)} with a name, {count(n.startOnly)} with only a start place, {count(n.nothing)} with neither"

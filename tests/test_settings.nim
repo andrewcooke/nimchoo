@@ -15,7 +15,8 @@ suite "nch --config: the settings":
     let text =
       configLines(g, 120, @["activities", "packages", "thirdcommand"]).plainText
     check "version" in text and "(--db; not made yet)" in text
-    check "bob (there is no database yet)" in text and "yes (`--offline`)" in text
+    check "bob (there is no database yet)" in text and
+      "not used (`--no-network`)" in text
     check "access" in text and "enforced" in text
     check "NCH_DB" in text and "thirdcommand" in text # (the commands are the ones given)
     check "there is no database yet" in text

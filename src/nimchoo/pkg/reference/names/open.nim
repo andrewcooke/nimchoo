@@ -1,5 +1,5 @@
 ## The way into the names for a command: `openNames(g, st)` opens the downloads (`download/handle`: the cache,
-## `--offline`, the downloads told in the log and on the screen).  A command that wants a name needs to know nothing of
+## `--no-network`, the downloads told in the log and on the screen).  A command that wants a name needs to know nothing of
 ## caches, downloads or sinks.
 
 import std/options

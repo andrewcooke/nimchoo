@@ -17,7 +17,7 @@ import ./countryinfo
 type Names* = object
   st*: Store
   dl*: Downloads
-    ## where the files come from (with `--offline`, what is in the table and in the cache is used)
+    ## where the files come from (with `--no-network`, what is in the table and in the cache is used)
 
 func newNames*(st: Store, dl: Downloads): Names =
   ## The handle.

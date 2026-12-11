@@ -168,7 +168,7 @@ proc configLines*(g: Globals, room: Room, commands: seq[string]): seq[Line] =
   rows.add row("database", ~"<file {path}>  ({source}; {state})")
   rows.add row("schema", fragmentLines(path).join("\n"))
   rows.add row("user", userText(g, path))
-  rows.add row("offline", if g.offline: "yes (`--offline`)" else: "no")
+  rows.add row("network", if g.offline: "not used (`--no-network`)" else: "used")
   rows.add row("FIT profile", profileInUse())
   rows.add row(
     "theme",

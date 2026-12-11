@@ -33,7 +33,7 @@ type
     ## A line for the screen (the downloads a step makes say theirs through it).
 
   StepContext* = object
-    ## What a step is given besides the database: the settings of the run (the cache, `--offline`, the log), the command
+    ## What a step is given besides the database: the settings of the run (the cache, `--no-network`, the log), the command
     ## it is run for, and the two ways to be seen.
     g*: Globals
     command*: string ## what the log calls the command it is run for: "import"

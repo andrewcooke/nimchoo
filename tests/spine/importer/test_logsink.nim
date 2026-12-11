@@ -121,7 +121,7 @@ suite "import log: the command":
     check ls.allIt("a.fit" notin it) # (no file lines)
     check ls[1].endsWith("done       1 file, 0 imported, 1 unchanged, 0 failed")
     checkpoint ls.join("\n")
-    check ls[2 .. ^1].anyIt("1 left unnamed (`--offline`)" in it)
+    check ls[2 .. ^1].anyIt("1 left unnamed (`--no-network`)" in it)
       # (offline the activity was left unnamed the first time: it is tried again, by an import that adds nothing)
 
   test "no log, no file":

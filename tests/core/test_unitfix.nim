@@ -52,15 +52,16 @@ suite "unitfix: a number with no unit, and the question":
       "nch activities --distance '42km~200[m]'"
   test "the options before the command are kept":
     let f = UnitFix(original: @["--radius", "3"], args: @["--radius", "3km"])
-    check commandLine(@["--offline", "--db", "/my dir/x.db"], "nch activities", f).plainText ==
-      "nch --offline --db '/my dir/x.db' activities --radius 3km"
+    check commandLine(@["--no-network", "--db", "/my dir/x.db"], "nch activities", f).plainText ==
+      "nch --no-network --db '/my dir/x.db' activities --radius 3km"
   test "the question is two lines: warn, then the command line with the unit in em":
-    let g = Globals(leading: @["--offline"])
+    let g = Globals(leading: @["--no-network"])
     let q = questionLines(g.leading, "nch activities", fix)
     check q.len == 2
     check q[0].plainText == "nch activities: --radius 3 is missing a unit; did you mean"
     check q[0][0].styles == @[styleName"warn"]
-    check q[1].plainText == "> nch --offline activities --from 'Las Condes' --radius 3km"
+    check q[1].plainText ==
+      "> nch --no-network activities --from 'Las Condes' --radius 3km"
     check q[1].emphasised.endsWith("--radius 3[km]")
     check q[1][0].text == ">" and q[1][0].styles == @[styleName"warn"]
   test "several options are named together":

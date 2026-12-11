@@ -14,7 +14,7 @@ import ../segments/[edit, routes]
 type Named* = object
   named*, nothing*: int ## segments given a name, and those looked at that have none near
   left*: int
-    ## segments left without a name (null) because `--offline` and the places near them are not in the cache
+    ## segments left without a name (null) because `--no-network` and the places near them are not in the cache
   damaged*: seq[int64]
     ## segments whose route cannot be read: left without a name (null), so that they are tried again, not marked as
     ## having none near
@@ -70,7 +70,7 @@ proc nameClimbs*(
     only = none(int64),
 ): Named {.raises: [StoreError, DownloadError].} =
   ## Name the climbs that have no name yet, as `command` (what the log calls it): the names for the places are opened
-  ## (`openNames`: the cache, `--offline`, the downloads told in the log and, through `say`, on the screen) and the climbs
+  ## (`openNames`: the cache, `--no-network`, the downloads told in the log and, through `say`, on the screen) and the climbs
   ## are named.  What could not be done (no cache directory, offline, a damaged route) is a warning to `say` and the log,
   ## and the climbs wait for a later run; what was done goes to the log.  Used by `nch climbs` and by the import, and for
   ## `only` one climb by `--edit NAME --auto`.
@@ -90,7 +90,7 @@ proc nameClimbs*(
       if names.isNone:
         ~"{climbs} left unnamed: there is no cache directory to keep the names of places in"
       else:
-        ~"{climbs} left unnamed (`--offline`; the next run that may use the network names {them})"
+        ~"{climbs} left unnamed (`--no-network`; the next run that may use the network names {them})"
     say warnLine(why)
     g.log.log(lvWarn, command, leAdvisory, why.plainText)
   if named.named + named.nothing > 0:

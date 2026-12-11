@@ -240,7 +240,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           except OfflineError:
             g.show(
               osErr,
-              ~"`--offline`: only the names already loaded for that area are suggested",
+              ~"`--no-network`: only the names already loaded for that area are suggested",
             )
         found = featuresAround(st, near.pos.lon, near.pos.lat)
       if p.action == laAddPicked:

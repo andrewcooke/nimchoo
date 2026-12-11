@@ -65,7 +65,7 @@ func argument(typed, corrected: string): Line =
   parts
 
 func commandLine*(leading: seq[string], command: string, fix: UnitFix): Line =
-  ## `nch --offline activities --radius 3km`: the program, the arguments before the command (`leading`), the command (`nch
+  ## `nch --no-network activities --radius 3km`: the program, the arguments before the command (`leading`), the command (`nch
   ## activities`: the program's name and the command's) and its arguments, each quoted again as a shell wants them.  What was
   ## added to an argument (the unit) is in `em`, so that a person sees what was changed.
   let words = command.splitWhitespace

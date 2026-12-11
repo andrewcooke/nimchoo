@@ -5,7 +5,7 @@
 -- ride, so it stays when rides are deleted or imported again.
 --
 -- The name is text made from the places near the top (see names/), a copy and not a link: null until it is made
--- (the command that finds the climb makes it, or stops), "" if nothing was near it (null again if it could not be made: `--offline`, or no network).
+-- (the command that finds the climb makes it, or stops), "" if nothing was near it (null again if it could not be made: `--no-network`, or no network).
 -- manual is 1 for a name the author gave (`nch climbs --edit NAME --rename NEW`): the system never changes it.
 create table segment (
   id integer primary key,

@@ -29,7 +29,7 @@ proc headDocs(): seq[OptDoc] =
   @[
     opt(["--db"], aOne, Completion(kind: ckFile)),
     opt(["--user"], aOne, completesFrom(userProvider)),
-    opt(["--offline"]),
+    opt(["--no-network"]),
     opt(["--shell"], aOptional, Completion(kind: ckWords, words: @["bash", "zsh"])),
     opt(["-h", "--help"]),
   ]
@@ -89,19 +89,19 @@ suite "tab completion: commands and the options before them":
     check offered("x") == newSeq[string]()
 
   test "an option before the command offers the head options; the short ones only when asked for":
-    check offered("--") == @["--db", "--user", "--offline", "--shell", "--help"]
-    check offered("-") == @["--db", "--user", "--offline", "--shell", "-h", "--help"]
-    check offered("--o") == @["--offline"]
+    check offered("--") == @["--db", "--user", "--no-network", "--shell", "--help"]
+    check offered("-") == @["--db", "--user", "--no-network", "--shell", "-h", "--help"]
+    check offered("--no-n") == @["--no-network"]
 
   test "after head options the commands are offered again":
-    check offered("--offline", "") ==
+    check offered("--no-network", "") ==
       @["load", "map", "size", "sort", "undeclared", "view"]
     check offered("--user", "bob", "s") == @["size", "sort"]
 
   test "the value of a head option is not a command, and a file option offers files":
     check offered("--user", "") == @["bob", "alice"] # (what its provider says)
     check filesOffered("--db", "")
-    check filesOffered("--offline", "--db", "x", "--db", "")
+    check filesOffered("--no-network", "--db", "x", "--db", "")
 
   test "an unknown option before the command, or an unknown command, offers nothing":
     check offered("--nope", "") == newSeq[string]()
@@ -142,11 +142,11 @@ suite "tab completion: an option whose value may be left out":
     check offered("--shell", "") == @["bash", "zsh"]
     check offered("--shell", "z") == @["zsh"]
     check offered("--shell", "-") ==
-      @["--db", "--user", "--offline", "--shell", "-h", "--help"]
+      @["--db", "--user", "--no-network", "--shell", "-h", "--help"]
 
   test "the word after it is its value if it is not an option, so the command is not offered":
     check offered("--shell", "bash", "s") == @["size", "sort"]
-    check offered("--shell", "--offline", "s") == @["size", "sort"]
+    check offered("--shell", "--no-network", "s") == @["size", "sort"]
 
 suite "tab completion: the options of a command":
   test "an empty word after the command offers the long names, in the order they are declared":

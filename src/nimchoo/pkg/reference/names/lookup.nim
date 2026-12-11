@@ -61,7 +61,7 @@ proc prepare*(
     n: Names, lons, lats: openArray[float], marginM = defaultMarginM
 ): Prepared {.raises: [StoreError, DownloadError].} =
   ## Make the names round the positions available (the cells they touch, of the countries they touch), fetching what is
-  ## missing (`--offline`: what is not in the table or the cache is an OfflineError).
+  ## missing (`--no-network`: what is not in the table or the cache is an OfflineError).
   if lons.len == 0:
     return Prepared(status: rdNothing)
   let box = widened(lons, lats, marginM)
