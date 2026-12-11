@@ -3,9 +3,10 @@ import nimchoo/core/line
 import ../support/[rooms, styles]
 
 suite "lines: measuring and cutting":
-  test "width counts characters, over all spans":
+  test "width counts the columns of a terminal, over all spans":
     check width(@[span("abc"), span("de")]) == 5
     check width(@[span("héllo")]) == 5
+    check width(@[span("北京"), span("x")]) == 5
     check width(@[]) == 0
     check text(@[span("ab"), span("cd", "bad")]) == "abcd"
 
@@ -20,6 +21,12 @@ suite "lines: measuring and cutting":
     check text(line.truncated(5)) == "abcd…"
     check width(line.truncated(4)) == 4
     check width(line.truncated(5)) == 5
+
+  test "a line of wide characters is cut at a column, never wider than asked":
+    let line = @[span("北京市海淀区")]
+    check text(line.truncated(5)) == "北京…"
+    check width(line.truncated(5)) == 5
+    check width(line.truncated(6)) == 5 # (the third would cross the edge)
 
   test "the cut keeps the look of what it cuts":
     let cut = @[span("abc", "bad"), span("def", "good")].truncated(5)

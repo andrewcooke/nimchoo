@@ -1,5 +1,6 @@
 ## Words wrapped to a width: for the documentation of the packages and the lists `nch packages` prints.  The wrapping itself
-## is `line.wrapped`'s (the program has one algorithm: widths are in characters, not bytes: an accent or `₂` is one).  Pure.
+## is `line.wrapped`'s (the program has one algorithm: widths are in the columns of a terminal, not bytes: an accent or
+## `₂` is one, a Chinese character two; `columns`).  Pure.
 
 import std/strutils
 import ./line
@@ -7,7 +8,7 @@ import ./line
 {.push raises: [].}
 
 func wrap*(text: string, width: int): seq[string] =
-  ## `text` broken into lines of at most `width` characters at spaces (a longer word has a line of its own).  A
+  ## `text` broken into lines of at most `width` columns at spaces (a longer word has a line of its own).  A
   ## newline in the text starts a new line.  Two spaces after a full stop stay two, unless the line ends there.  (The one
   ## algorithm of the program, `line.wrapped`, with no styles.)
   for l in plain(text).wrapped(room(width)):

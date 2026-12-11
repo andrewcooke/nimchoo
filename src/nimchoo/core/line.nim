@@ -9,7 +9,8 @@
 ## define them all (a test checks); a theme that lacks one draws its text as the text around it.
 
 import std/[sequtils, strutils]
-from std/unicode import Rune, runeLen, runes, runeSubStr, toUTF8
+from std/unicode import Rune, runes, toUTF8
+import ./columns
 
 {.push raises: [].}
 
@@ -127,9 +128,9 @@ func codeList*(names: openArray[string], between = ", "): Line =
     result.add span(n, styleName(codeStyle))
 
 func width*(line: Line): int =
-  ## Columns the line takes (one per character: wide characters are not counted as two).
+  ## Columns the line takes in a terminal (`columns`: a wide character two, a combining mark none).
   for s in line:
-    result += s.text.runeLen
+    result += s.text.columns
 
 func isCode*(s: Span): bool =
   ## Whether the span is literal text (`codeStyle`).
@@ -180,7 +181,7 @@ func drawnText*(line: Line, marked: bool): string =
 
 func drawnWidth*(line: Line, marked: bool): int =
   ## Columns the line takes as it is drawn (`drawnText`).
-  drawnText(line, marked).runeLen
+  drawnText(line, marked).columns
 
 func drawnWidth*(line: Line, room: Room): int =
   ## Columns the line takes as it is drawn in `room`.
@@ -206,12 +207,12 @@ func truncated*(line: Line, maxWidth: int): Line =
   for s in line:
     if room <= 0:
       break
-    let n = s.text.runeLen
+    let n = s.text.columns
     if n <= room:
       result.add s
       room -= n
     else:
-      result.add Span(text: s.text.runeSubStr(0, room), styles: s.styles)
+      result.add Span(text: s.text.firstColumns(room), styles: s.styles)
       room = 0
   if result.len > 0:
     result.add Span(text: ellipsis, styles: result[^1].styles)

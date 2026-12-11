@@ -1,4 +1,5 @@
 import std/[options, strutils, unicode, unittest]
+import nimchoo/core/columns
 import nimchoo/pkg/library/ui/[style, units]
 import nimchoo/pkg/resource/db/store
 import nimchoo/pkg/activity/climbs/[report, work]
@@ -28,7 +29,7 @@ suite "climbs report: the display while they are worked out":
       "1 activity: 1 new climb, 1 effort"
 
 suite "climbs report: the lines":
-  test "the name leads a line, lined up by characters, and a long one is cut":
+  test "the name leads a line, lined up by columns, and a long one is cut":
     check cut("short") == "short"
     check cut("x".repeat(40)) == "x".repeat(27) & "..."
     check cut("é".repeat(31)).runeLen == 30
@@ -37,3 +38,5 @@ suite "climbs report: the lines":
     check cut("near San Carlos de Apoquindo Alto₁₃").runeLen == 30
     check cut("near San Carlos de Apoquindo₁₃") ==
       "near San Carlos de Apoquindo₁₃" # (fits)
+    check columns(cut("北".repeat(20) & "₂")) <= 30 # (two columns a character)
+    check cut("北".repeat(20) & "₂").endsWith("...₂")

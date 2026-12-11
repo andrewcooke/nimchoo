@@ -4,7 +4,7 @@
 ## pieces, `modeSynopsis`; written by hand only for `nch` itself) and introduction, written by hand, then this list, then any closing prose and sections, put together by `usageOf` in one order.  Pure: the room to lay out in is given (`line.Room`).
 
 import std/[options, sequtils, strutils, unicode]
-import ../../../core/[line, modes, ruled, wrap]
+import ../../../core/[columns, line, modes, ruled, wrap]
 import ./args
 export wrap, line
 
@@ -49,7 +49,7 @@ func wrappedCode(text: string, columns, indent: int): seq[string] =
   var piece = ""
   for w in units:
     let width = (if result.len == 0: 0 else: indent)
-    if piece.len > 0 and width + piece.runeLen + 1 + w.runeLen > columns:
+    if piece.len > 0 and width + piece.columns + 1 + w.columns > columns:
       result.add piece
       piece = w
     elif piece.len > 0:
@@ -84,7 +84,7 @@ func whereLines(modes: seq[Mode], pieces: seq[Piece], room: Room): seq[Line] =
   let pad = usageWord.len
   var widest = 0
   for k in order:
-    widest = max(widest, pieces[k].name.runeLen)
+    widest = max(widest, pieces[k].name.columns)
   for n, k in order:
     let lead =
       if n == 0:
@@ -92,7 +92,7 @@ func whereLines(modes: seq[Mode], pieces: seq[Piece], room: Room): seq[Line] =
       else:
         plain(spaces(pad))
     let name = pieces[k].name
-    let before = ~"`{name}`{spaces(widest - name.runeLen)} is "
+    let before = ~"`{name}`{spaces(widest - name.columns)} is "
     let at = pad + before.drawnWidth(room)
     for j, part in wrappedCode(pieces[k].line, room.columns - at - 2, 0):
       result.add (if j == 0: lead & before else: plain(spaces(at))) & ~"`{part}`"
@@ -267,7 +267,7 @@ func optionLines*(options: seq[ListedOption], room: Room): seq[Line] =
     indent + (if options[k].under.isSome: indent else: 0)
 
   func long(k: int): bool =
-    lead(k) - indent + label(options[k].doc).runeLen > maxLabel
+    lead(k) - indent + label(options[k].doc).columns > maxLabel
 
   var labelWidth = 0 # (with the lead)
   for k, o in options:

@@ -48,10 +48,10 @@ import ./activity/segments/test_summarysection as segmentsSection
 import ./activity/tags/[test_found, test_params, test_sport, test_step, test_tag]
 import
   ./core/[
-    test_access, test_ask, test_backticks, test_complete, test_errors, test_excepts,
-    test_fmt, test_globals, test_imports, test_inventory, test_keys, test_line,
-    test_logfile, test_markup, test_modes, test_ownership, test_registry, test_ruled,
-    test_rules, test_spans, test_theme, test_unitfix,
+    test_access, test_ask, test_backticks, test_columns, test_complete, test_errors,
+    test_excepts, test_fmt, test_globals, test_imports, test_inventory, test_keys,
+    test_line, test_logfile, test_markup, test_modes, test_ownership, test_registry,
+    test_ruled, test_rules, test_spans, test_theme, test_unitfix,
   ]
 import
   ./format/fit/[

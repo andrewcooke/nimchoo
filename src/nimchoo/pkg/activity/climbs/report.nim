@@ -2,8 +2,8 @@
 ## them.  Distances are metres in the database and kilometres on the screen; a time is gate to
 ## gate, stops included.  The formatting is pure.
 
-import std/[options, sequtils, strformat, tables, unicode]
-import ../../../core/[errors, markup]
+import std/[options, sequtils, strformat, tables]
+import ../../../core/[columns, errors, markup]
 import ../../library/fold/fold
 import ../../library/ui/[style, units]
 import ../../resource/db/[sqltext, statement, store]
@@ -64,19 +64,20 @@ proc countLive*(st: Store): int {.raises: [StoreError].} =
 const nameWidth = 30
 
 func cut*(name: string, width = nameWidth): string =
-  ## A name no wider than `width` characters; a longer one ends in "...", but a trailing subscript number is kept.
-  if name.runeLen <= width:
+  ## A name no wider than `width` columns (`columns`: a Chinese name is cut sooner); a longer one ends in "...", but a
+  ## trailing subscript number is kept.
+  if name.columns <= width:
     return name
   var base = name
   var suffix = ""
   if endsWithSubscript(name):
     base = withoutSubscript(name)
     suffix = name[base.len .. ^1]
-  let room = width - suffix.runeLen
-  if room < 4 or base.runeLen <= room:
-    fmt"{name.runeSubStr(0, width - 3)}..."
+  let room = width - suffix.columns
+  if room < 4 or base.columns <= room:
+    fmt"{name.firstColumns(width - 3)}..."
   else:
-    fmt"{base.runeSubStr(0, room - 3)}...{suffix}"
+    fmt"{base.firstColumns(room - 3)}...{suffix}"
 
 func climbOf*(
     name: string, category: Option[string], lengthM, gainM, gradient: float

@@ -1,5 +1,5 @@
 import std/[sequtils, strutils, unicode, unittest]
-import nimchoo/core/[line, ruled]
+import nimchoo/core/[columns, line, ruled]
 import ../support/[rooms, sources, styles]
 
 func ruledLines(
@@ -13,6 +13,16 @@ func ruledLines(
   ruled(header, rows.mapIt(it.mapIt(plain(it))), width, indent, right).mapIt(it.text)
 
 suite "ruled tables":
+  test "a name in Chinese or Korean is two columns a character: the lines between the columns stay lined up":
+    let ls = ruledLines(
+      @["name", "n"],
+      @[@["北京", "1"], @["Ñuñoa", "2"], @["서울특별시", "3"]],
+      80,
+    )
+    let at = ls[0].find("│")
+    for l in ls:
+      if "│" in l:
+        check columns(l[0 ..< l.find("│")]) == columns(ls[0][0 ..< at])
   test "lines between the columns, a rule under the headings, crossed where they meet":
     let ls = ruledLines(@["a", "bb", "c"], @[@["xxx", "y", "z"]], 80)
     check ls ==
