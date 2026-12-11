@@ -39,7 +39,7 @@ create table activity_all (
   -- known, and checked against it; null if the file does not say.  `nch activities --starts` reads times in the
   -- computer's zone and warns when this would change the answer.
   file_offset_s integer,
-  -- The activity's zone, from where it started (names/zone.nim: the zone of the places near its start, and its offset
+  -- The activity's zone, from where it started (names/activity.nim: the zone of the places near its start, and its offset
   -- then from the IANA rules).  Null: not known (the zone is worked out when the activity is named).
   zone text,
   zone_offset_s integer,

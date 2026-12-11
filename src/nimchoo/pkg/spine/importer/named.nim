@@ -16,10 +16,14 @@ proc pending*(st: Store): seq[ActivityId] {.raises: [StoreError].} =
   )
 
 proc writeName*(
-    st: Store, id: ActivityId, startPlace, name, zone: string, zoneOffsetS: Option[int]
+    st: Store,
+    id: ActivityId,
+    startPlace, name: string,
+    zone: Option[string],
+    zoneOffsetS: Option[int],
 ) {.raises: [StoreError].} =
-  ## The activity's start place, name and time zone ('' for none found), and the offset of the zone's clock when it
-  ## started (none: not known).
+  ## The activity's start place and name ('' for none found), its time zone (none: none found), and the offset of the
+  ## zone's clock when it started (none: not known).
   st.db.execute(
     "update activity_all set start_place = :startPlace, name = :name, zone = :zone, zone_offset_s = :offset where id = :id",
     startPlace = startPlace,

@@ -33,26 +33,26 @@ const barnechea = (-70.52, -33.35)
 
 suite "names: an activity's time zone, from the places near its start":
   func z(zone: string): Found =
-    Found(name: "x", code: "PPL", zone: zone)
+    Found(name: "x", code: "PPL", zone: some(zone))
 
   test "the zone most of the nearest give; the nearest's of two as common; none if none gives one":
-    check zoneOf([(z("America/Santiago"), 10.0)]) == "America/Santiago"
+    check zoneOf([(z("America/Santiago"), 10.0)]) == some("America/Santiago")
     check zoneOf(
       [
         (z("Africa/Douala"), 1.0),
         (z("America/Santiago"), 5.0),
         (z("America/Santiago"), 9.0),
       ]
-    ) == "America/Santiago" # (a place GeoNames gives the wrong zone is outvoted)
+    ) == some("America/Santiago") # (a place GeoNames gives the wrong zone is outvoted)
     check zoneOf([(z("America/Mendoza"), 3.0), (z("America/Santiago"), 2.0)]) ==
-      "America/Santiago"
-    check zoneOf([(z(""), 1.0)]) == "" and zoneOf([]) == ""
+      some("America/Santiago")
+    check zoneOf([(Found(name: "x", code: "PPL"), 1.0)]).isNone and zoneOf([]).isNone
     var far: seq[(Found, float)]
     for k in 0 ..< 15:
       far.add (z("America/Santiago"), float(k))
     for k in 0 ..< 20:
       far.add (z("America/Mendoza"), 100.0 + float(k))
-    check zoneOf(far) == "America/Santiago" # (only the nearest 15 vote)
+    check zoneOf(far) == some("America/Santiago") # (only the nearest 15 vote)
 
 suite "names: an activity's name, the pieces":
   test "the kinds of destination":

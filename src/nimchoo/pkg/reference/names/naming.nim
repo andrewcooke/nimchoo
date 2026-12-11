@@ -40,7 +40,8 @@ type
     file*, places*: int ## the offsets (seconds east of UTC)
     zone*: string ## the places' zone
 
-  Zoned* = object ## What naming found of the activities' time zones (`zone.nim`).
+  Zoned* = object
+    ## What naming found of the activities' time zones (`activity.zoneOf`).
     clashes*: seq[ZoneClash]
     noZone*: int
       ## activities with positions but no zone near their start: they keep their files'
@@ -153,19 +154,17 @@ proc ensureActivityNames*(
     var zoneOffset = none(int)
     if parts.len > 0 and parts[0].lons.len > 0:
       let (start, file) = startAndFileOffset(st, id)
-      if got.zone.len == 0:
+      if got.zone.isNone:
         inc result.zones.noZone
       else:
-        zoneOffset = zones.offsetAt(got.zone, start)
+        let zone = got.zone.get
+        zoneOffset = zones.offsetAt(zone, start)
         if zoneOffset.isNone:
-          if got.zone notin result.zones.noRules:
-            result.zones.noRules.add got.zone
+          if zone notin result.zones.noRules:
+            result.zones.noRules.add zone
         elif file.isSome and quarterHour(file.get) != zoneOffset.get:
           result.zones.clashes.add ZoneClash(
-            where: whereOf(st, id),
-            file: file.get,
-            places: zoneOffset.get,
-            zone: got.zone,
+            where: whereOf(st, id), file: file.get, places: zoneOffset.get, zone: zone
           )
     timed "naming: write the name":
       st.writeName(id, got.start, got.name, got.zone, zoneOffset)

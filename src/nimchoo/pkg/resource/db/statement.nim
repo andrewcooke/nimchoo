@@ -122,6 +122,13 @@ proc bindInt*(s: Stmt, i: int, v: Option[int]) {.raises: [StoreError].} =
   else:
     s.bindNull(i)
 
+proc bindText*(s: Stmt, i: int, v: Option[string]) {.raises: [StoreError].} =
+  ## Text, or NULL if there is none.
+  if v.isSome:
+    s.bindText(i, v.get)
+  else:
+    s.bindNull(i)
+
 proc bindReal*(s: Stmt, i: int, v: Option[float]) {.raises: [StoreError].} =
   ## Bind a real number to parameter `i`; an absent one binds nothing (the parameter stays null).
   if v.isSome:

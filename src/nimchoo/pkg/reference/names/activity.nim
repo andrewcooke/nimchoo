@@ -41,8 +41,8 @@ type ActivityNames* = object
   gpsErrors*: int
     ## searches for a place not made because the positions were too far apart (bad GPS fixes): the start, the turning
     ## point, and each stretch along the route
-  zone*: string
-    ## the time zone of the places near the start ("" if none has one: `zoneOf`)
+  zone*: Option[string]
+    ## the time zone of the places near the start (none if none has one: `zoneOf`)
 
 type DestKind* = enum
   ## How a feature ranks as a destination, the first the best.
@@ -102,7 +102,7 @@ func startText*(found: openArray[(Found, float)]): string =
   else:
     "near " & name
 
-func zoneOf*(found: openArray[(Found, float)]): string =
+func zoneOf*(found: openArray[(Found, float)]): Option[string] =
   ## The time zone of the places near a position: the one most of the nearest `zoneVotes` that have one give (the
   ## nearest's, of two as common), so that a place across a border, or one GeoNames gives the wrong zone, is outvoted.
   var near = @found
@@ -112,13 +112,13 @@ func zoneOf*(found: openArray[(Found, float)]): string =
   )
   var votes: seq[(string, int)]
   for (f, _) in near:
-    if f.zone.len == 0:
+    if f.zone.isNone:
       continue
     var k = 0
-    while k < votes.len and votes[k][0] != f.zone:
+    while k < votes.len and votes[k][0] != f.zone.get:
       inc k
     if k == votes.len:
-      votes.add (f.zone, 0)
+      votes.add (f.zone.get, 0)
     inc votes[k][1]
     var given = 0
     for v in votes:
@@ -130,9 +130,9 @@ func zoneOf*(found: openArray[(Found, float)]): string =
     if v[1] > votes[best][1]:
       best = k
   if votes.len > 0:
-    votes[best][0]
+    some(votes[best][0])
   else:
-    ""
+    none(string)
 
 func nameFor*(shape: ShapeKind, start, destination, via: string): string =
   ## The name in the form of the shape; "" when what it needs is missing.

@@ -28,7 +28,7 @@ type
     lon*, lat*: float
     cls*, code*: string
     population*: int
-    zone*: string ## the IANA time zone ("" if the file gives none)
+    zone*: Option[string] ## the IANA time zone, if the file gives one
 
   Cell* = tuple[lon, lat: int] ## the whole degrees at its south-west corner
 
@@ -76,10 +76,10 @@ func parseFeature*(line: string): Option[Feature] =
           else:
             0,
         zone:
-          if n > 18:
-            column(17)
+          if n > 18 and column(17).len > 0:
+            some(column(17))
           else:
-            "",
+            none(string),
       )
     )
   except ValueError:

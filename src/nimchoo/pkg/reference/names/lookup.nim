@@ -4,7 +4,7 @@
 ## What a name should be for a climb, an activity, ... is a rule of its own (climb.nim, and the others to come),
 ## made from these.
 
-import std/math
+import std/[math, options]
 import ../../../core/errors
 import ../../library/geo/box
 import ../../resource/db/[statement, store]
@@ -39,7 +39,7 @@ type
     name*, code*: string ## the GeoNames feature code ("PASS", "HLL", "PPL", ...)
     isPlace*: bool ## a populated place (class P)
     lon*, lat*: float
-    zone*: string ## its time zone ("" if none is given)
+    zone*: Option[string] ## its time zone, if one is given
 
 proc countriesIn(
     n: Names, box: Box

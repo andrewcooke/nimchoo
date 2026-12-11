@@ -102,6 +102,8 @@ suite "names: naming the activities":
     check w.st.db.scalar(
       string, "select coalesce(name, '-') from activity where id = 1"
     ) == ""
+    check w.st.db.scalar(Option[string], "select zone from activity where id = 1").isNone
+      # (no zone is null: '' is only for a name, looked at with nothing to say)
     check w.st.db.scalar(string, "select name from activity where id = 2") ==
       "at Santiago"
   test "a stretch with a bad GPS fix is counted, with its file; the other stretch still names the ride":
@@ -195,9 +197,9 @@ suite "names: the time zone of an activity, from the places near its start":
     let (st, dir) = fresh(name)
     (newNames(st, newDownloads(dir, envOf(net), silent())), st, net)
 
-  proc zoneOf(st: Store, id: int): (string, Option[int]) =
+  proc zoneOf(st: Store, id: int): (Option[string], Option[int]) =
     st.db.scalar(
-      (string, Option[int]),
+      (Option[string], Option[int]),
       "select zone, zone_offset_s from activity where id = :id",
       id = id,
     )
@@ -212,8 +214,8 @@ suite "names: the time zone of an activity, from the places near its start":
       # (the device's clock 30 s out)
     let r = nameAll(w.st, w.names)
     check r.zones == Zoned()
-    check zoneOf(w.st, 1) == ("America/Santiago", some(-4 * 3600))
-    check zoneOf(w.st, 2) == ("America/Santiago", some(-3 * 3600))
+    check zoneOf(w.st, 1) == (some("America/Santiago"), some(-4 * 3600))
+    check zoneOf(w.st, 2) == (some("America/Santiago"), some(-3 * 3600))
   test "a file that gives another zone is a clash, and the places' zone is kept":
     let w = zoneWorld("clash", "America/Santiago")
     defer:
@@ -236,10 +238,11 @@ suite "names: the time zone of an activity, from the places near its start":
     w.st.addActivity("b", 1_589_290_356, [home, barnechea])
     let r = nameAll(w.st, w.names)
     check r.zones.noRules == @["Europe/Paris"]
-    check zoneOf(w.st, 1) == ("Europe/Paris", none(int))
+    check zoneOf(w.st, 1) == (some("Europe/Paris"), none(int))
   test "an activity with no positions has no zone, and is not counted as one that lacks it":
     let w = zoneWorld("nogps", "America/Santiago")
     defer:
       w.st.close()
     w.st.addActivity("indoors", 1_589_190_356, [])
     check nameAll(w.st, w.names).zones == Zoned()
+    check zoneOf(w.st, 1) == (none(string), none(int)) # (null, not "")
