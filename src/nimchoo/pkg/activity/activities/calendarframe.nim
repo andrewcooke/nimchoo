@@ -2,7 +2,7 @@
 ## them up, as `nch activities` ends its listing; the days drawn under every calendar (`calendar/days`): the days any of
 ## the user's activities started on.
 
-import std/[options, sequtils, strformat]
+import std/[options, sequtils]
 import ../../../core/[errors, extension]
 import ../../library/time/time
 import ../../resource/db/statement

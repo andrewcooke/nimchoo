@@ -3,7 +3,7 @@
 import std/[algorithm, sequtils, times, unittest]
 import nimchoo/core/[errors, line]
 import nimchoo/pkg/library/groups/groups
-import nimchoo/pkg/resource/db/[statement, store]
+import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/climbs/[attempts, found, params, work]
 import ../../support/[climbdata, climbrows, rooms, userdata]
