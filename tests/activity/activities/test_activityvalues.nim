@@ -32,15 +32,9 @@ suite "activities: the greatest speed, the best average over a window":
   test "the window's length is the constant":
     check speedWindowS == 10
 
-suite "activities: the speed's spikes":
-  test "a reading far above those near it goes; a stop far below them stays; sparse readings still have a speed":
-    var rs = steps([30.0, 31, 29, 30, 32, 31, 30], 0)
-    rs[3][1] = 30.0 + 50 / 3.6 # (50 km/h above the rest)
-    check withoutSpikes(rs).len == rs.len - 1
-    var stop = steps([10.0, 10, 10, 0, 0, 0, 10], 0) # (a stop: 36 km/h below, real)
-    check withoutSpikes(stop).len == stop.len
+  test "sparse readings still have a speed":
     var sparse: seq[(UnixTime, float)]
     for k in 0 .. 20:
       sparse.add (UnixTime(k * 9), 10.0) # (a reading every 9 s)
     check bestAverage(sparse, speedWindowS, speedGapS) == some(10.0)
-    check speedGapS == 30 and spikeKmh == 40.0
+    check speedGapS == 30

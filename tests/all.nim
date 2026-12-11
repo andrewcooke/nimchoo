@@ -6,9 +6,9 @@ import ./support/env # (first: the tests use a cache and a log of their own)
 import ./[test_completion, test_head, test_introspect, test_settings, test_structure]
 import
   ./activity/activities/[
-    test_activityframes, test_activityvalues, test_cadence, test_calendarframe,
-    test_command, test_criteria, test_delete, test_landmarkrides, test_mapfeatures,
-    test_mapframes, test_retire, test_table,
+    test_activityframes, test_activityvalues, test_calendarframe, test_command,
+    test_criteria, test_delete, test_landmarkrides, test_mapfeatures, test_mapframes,
+    test_retire, test_table,
   ]
 import ./activity/activities/test_completion as sportCompletion
 import ./activity/activities/test_imported as activitiesImported
@@ -73,7 +73,7 @@ import ./library/hashing/test_hashing
 import ./library/lookup/test_lookup
 import ./library/near/test_near
 import ./library/profiling/test_profiling
-import ./library/readings/test_medians
+import ./library/readings/[test_believed, test_medians]
 import ./library/readings/test_readings as readingsTest
 import ./library/ride/[test_clean, test_finish, test_stretch]
 import ./library/templating/test_templating

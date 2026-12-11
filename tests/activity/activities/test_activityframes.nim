@@ -1,8 +1,9 @@
 import std/[math, options, sequtils, unittest]
 import nimchoo/core/[extension, ids]
-import nimchoo/pkg/library/readings/readings
+import nimchoo/pkg/library/readings/[believed, readings]
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/spine/series/stored
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/activity/activities/activityframes
@@ -44,6 +45,32 @@ suite "activity: the frames of one activity":
   test "a frame's name is the reading's as one word":
     check frameName(rdHeartRate) == "heartrate"
     check frameName(rdDistance) == "distance"
+
+suite "activity: the readings drawn as believed":
+  test "the heart rate and the speed are drawn as the figures count them (readings/believed), not as recorded":
+    let w = world("activity-believed", ride = "2018-03-04-qdp.fit")
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
+    defer:
+      s.close()
+      useTestCache()
+    let id = ActivityId(s.db.scalar(int64, "select id from activity"))
+    for (name, reading) in [("heartrate", rdHeartRate), ("speed", rdSpeed)]:
+      var frame: PlotFrame
+      for f in extensions.get(plotFramePoint):
+        if f.subject == "activity" and f.name == name:
+          frame = f
+      var recorded = readSeries(s.db, id, reading)
+      recorded[recorded.len div 2][1] += 100.0 # (a spike: 100 bpm, 360 km/h)
+      s.db.execute(
+        "delete from series where activity_id = :id and reading = :reading",
+        id = id,
+        reading = readingSpecs[reading].name,
+      )
+      s.db.putSeries(int64(id), reading, recorded)
+      let drawn = frame.makeActivity(s, id).series.mapIt(it.points).concat
+      let factor = shownAs(reading).factor
+      let wanted = believed(reading, recorded).mapIt((int64(it[0]), it[1] * factor))
+      check drawn == wanted and drawn.len < recorded.len
 
 suite "activity: cadence, and a run's steps":
   test "a ride's cadence is in rpm and it has no steps; a run's is drawn only as steps, twice as many":

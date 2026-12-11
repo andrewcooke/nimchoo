@@ -24,7 +24,7 @@
 ##   deleted when the FTHR or the zones they were worked out with change (triggers of `user_profile` and `user_zone`) or an edit changes
 ##   what the model makes of the heart rate, so they are worked out again.  The patterns choose which impulses count
 ##   (`impulses.userLumps`), so changing them changes no impulse.
-##   The faults of the sensor are ignored (`calc.cleaned`: a stretch of half an hour that does not change, a spike far from
+##   The faults of the sensor are ignored (`readings/believed`: a stretch of half an hour that does not change, a spike far from
 ##   the median of the readings near it; a correction of faulty
 ##   data, so not a setting; the heart rate stored is never changed); and so are readings more than `calc.maxGapS` apart
 ##   (a gap in the recording, which counts for nothing).

@@ -7,7 +7,7 @@
 
 import std/[math, options, strformat, tables, times]
 import ../../../core/[errors, line, markup]
-import ../../library/readings/readings
+import ../../library/readings/[believed, readings]
 import ../../library/time/time
 import ../../library/ui/units
 import ../../resource/db/[statement, store]
@@ -21,7 +21,7 @@ import ./[calc, models]
 type Calculated* = object
   activities*, stretches*: int ## activities worked out, impulse rows written
   faults*: seq[tuple[activity: ActivityId, flat, spikes: int]]
-    ## the activities some of whose readings were faults of the sensor, and how many of each kind (`calc.cleaned`)
+    ## the activities some of whose readings were faults of the sensor, and how many of each kind (`readings/believed`)
 
 proc readings*(
     db: DbConn, activityId: ActivityId
@@ -41,12 +41,12 @@ proc calculateActivity(
     db: DbConn, activityId: ActivityId, h: Heart, m: Model
 ): tuple[stretches, flat, spikes: int] {.raises: [StoreError].} =
   ## Work out and store one activity's impulses for a model (replacing any), one a stretch, from its readings without the
-  ## faults of the sensor (`calc.cleaned`); the number of stretches, and of the faults of each kind.
+  ## faults of the sensor (`readings/believed`); the number of stretches, and of the faults of each kind.
   let stretches = stretchesOf(db, activityId)
   var spans: seq[Stretch]
   for (_, s) in stretches:
     spans.add s
-  let heart = cleaned(readings(db, activityId))
+  let heart = believedHeart(readings(db, activityId))
   (result.flat, result.spikes) = (heart.flat, heart.spikes)
   let lumps = stretchImpulse(heart.kept, spans, h, m)
   db.execute(

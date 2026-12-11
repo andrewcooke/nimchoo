@@ -191,20 +191,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   zone from its place either; `naming.nim:3` names `imported.nim` and
   `importer/after`, which it no longer is.
 
-## The readings as believed
-
-* **P2. Three cleaning routines in two packages, applied unevenly**:
-  heart rate (`ff/calc.nim:208` `cleaned`), speed
-  (`activities/activityvalues.nim:104` `withoutSpikes`), cadence
-  (`activities/cadence.nim:35` `undoubled`, for drawing only).  They
-  share the median (`readings/medians.nim`) but have their own windows
-  and thresholds (`calc.nim:33-35`, `activityvalues.nim:24-26`).  The
-  values use the cleaned readings; the plot draws heart rate and speed
-  raw (`activityframes.nim:138`), so it shows spikes the max speed and
-  the impulse ignore.  Direction: one place per reading (`readings` or
-  `series`) for the readings as believed, used by the values and the
-  plot.
-
 ## The selection's steps, written twice
 
 * **P2. The steps are coded twice**, though `subject/steps.nim:1-5`

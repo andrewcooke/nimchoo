@@ -1,6 +1,6 @@
 ## The heart rate and the impulse of a ride, as values of the subject `activities` (`subject/values`).  The average heart
 ## rate and the highest are worked out from the readings as the zones are (`calc.heartFigures`: the faults of the sensor
-## ignored, `calc.cleaned`, and a gap longer than the default model's counting for nothing), by the SQL
+## ignored, `readings/believed`, and a gap longer than the default model's counting for nothing), by the SQL
 ## functions `heart_rate_bpm(activity_id)` and `max_heart_rate_bpm(activity_id)` (`db/functions`: remembered while the
 ## connection is open, not stored).  The impulse is the first selected model's (as the plot's frame and the calendar's
 ## shade), from the impulses stored (`impulses.countedSql`), which the task `impulses` works out first (`needs`); none if
@@ -8,6 +8,7 @@
 
 import std/options
 import ../../../core/[errors, extension, ids, markup]
+import ../../library/readings/believed
 import ../../resource/db/[functions, sqltext, statement]
 import ../../registry/subject/values
 import ./[calc, impulses, models]
@@ -17,7 +18,7 @@ import ./[calc, impulses, models]
 proc figures(
     db: DbConn, id: int64
 ): Option[tuple[average: float, highest: int]] {.raises: [StoreError].} =
-  heartFigures(cleaned(readings(db, ActivityId(id))).kept)
+  heartFigures(believedHeart(readings(db, ActivityId(id))).kept)
 
 proc averageFigure(
     db: DbConn, id: int64

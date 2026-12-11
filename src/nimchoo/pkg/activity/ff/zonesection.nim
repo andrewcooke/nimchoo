@@ -4,12 +4,13 @@
 ## (or its default scale), the first zone at 0 and the last at 1, evenly between (`line.shaded`: a background, so the
 ## bar is spaces, and without colour it is not seen); the last zone, above the last edge, only if the ride was there, then the time, the share and its
 ## range in bpm.  Worked
-## out when shown, from the heart rate as `ff` reads it for the impulse: the faults of the sensor ignored (`calc.cleaned`:
+## out when shown, from the heart rate as `ff` reads it for the impulse: the faults of the sensor ignored (`readings/believed`:
 ## an aside says how many), a gap longer than the default model's counting for nothing (`calc.inZones`).  Nothing for a ride with
 ## no heart rate, or a user with no FTHR.
 
 import std/[algorithm, math, options, strformat, strutils]
 import ../../../core/[errors, extension, ids, line, markup]
+import ../../library/readings/believed
 import ../../library/ui/[interval, style]
 import ../../spine/user/[profile, session, zones]
 import ../../view/summary/[blocks, sections]
@@ -72,7 +73,7 @@ proc read(
   let h = heartOf(st.db, st.userId)
   if h.isNone:
     return @[]
-  let heart = cleaned(readings(st.db, ActivityId(id)))
+  let heart = believedHeart(readings(st.db, ActivityId(id)))
   let z = inZones(heart.kept, h.get)
   var total, longest = 0.0
   for s in z.seconds:

@@ -5,11 +5,12 @@
 ## (`timeGaps`) are the ride's breaks of the kinds over time (`timeBreaks`: manual, carried, pause, as the import stored
 ## them in `ride_break`), where the plot breaks every line, whoever drew it, so that a pause is a gap; not at a blink
 ## (noise) nor at a GPS error (nothing is missing in time).  A frame is made for each reading of `Recorded` (`readings`), so a reading added there is
-## drawn here with no more code.  The speed is drawn in kmh and the distance in km (`shownAs`); the distance is the
+## drawn here with no more code; each is drawn as believed (`readings/believed`: a heart rate stuck or a spike left out,
+## as every figure leaves it out).  The speed is drawn in kmh and the distance in km (`shownAs`); the distance is the
 ## device's, else the distance along the positions, and can be the x axis (`along`): the device's distance does not
 ## advance while the timer is off, so on that axis every break is a gap of no width.  The cadence of an activity on foot
 ## (a run, a walk) is drawn as steps a minute (`steps`, twice what the device records: the FIT standard counts one foot's
-## strides), with the device's doublings undone (`cadence.nim`), so the cadence frame holds every other sport, in rpm,
+## strides), with the device's doublings undone (`readings/believed`), so the cadence frame holds every other sport, in rpm,
 ## and each axis has one unit.  The breaks themselves are a frame of
 ## rules (`breaks`, `breakStyles`): a GPS error a red line; carried and manual bands, orange and green; a pause a grey
 ## band darker the longer it is, with one ride ticked only.
@@ -17,7 +18,7 @@
 import std/[math, options, strutils, times]
 import ../../../core/[errors, extension, ids, markup]
 import ../../library/geo/geo
-import ../../library/readings/readings
+import ../../library/readings/[believed, readings]
 import ../../library/ride/[sport, stretch]
 import ../../library/time/time
 import ../../resource/db/[sqltext, statement]
@@ -28,7 +29,7 @@ import ../../spine/user/session
 import ../../registry/subject/subjects
 import ../tags/sport
 import ../../view/plot/frames
-import ./[cadence, subject]
+import ./subject
 
 {.push raises: [].}
 
@@ -88,7 +89,7 @@ proc cadenceOf(
     st: Session, id: ActivityId, onFoot: bool, factor: float
 ): PlotData {.raises: [StoreError].} =
   ## The cadence, times `factor`, if the activity is on foot (`onFoot`) or is not (not `onFoot`); else nothing.  On foot
-  ## the device's doublings are undone (`cadence.nim`), and what it recorded is a faint line beside.
+  ## the device's doublings are undone (`readings/believed`), and what it recorded is a faint line beside.
   if isOnFoot(st, id) != onFoot:
     return
   # (each a line of its own, broken where the other has its readings, so that one stretch of zeros is not joined to the
@@ -98,11 +99,7 @@ proc cadenceOf(
       line.add (t, NaN)
 
   let recorded = readSeries(st.db, id, rdCadence)
-  let shown =
-    if onFoot:
-      undoubled(recorded)
-    else:
-      recorded
+  let shown = believed(rdCadence, recorded, onFoot)
   var moving, still, device: seq[Point]
   for i, (t, v) in shown:
     if v > 0:
@@ -135,7 +132,7 @@ template readingMaker(ch: Recorded): MakeActivityPlot =
   proc(st: Session, id: ActivityId): PlotData {.nimcall, raises: [StoreError].} =
     var points: seq[Point]
     let factor = shownAs(ch).factor
-    for (t, v) in readSeries(st.db, id, ch):
+    for (t, v) in believed(ch, readSeries(st.db, id, ch)):
       points.add (int64(t), v * factor)
     plotData(points)
 

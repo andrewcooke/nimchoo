@@ -187,57 +187,6 @@ suite "model: variables":
     x.gamma = 3
     check not sameImpulse(defaultModel(), x)
 
-proc everySecond(t0, t1: int, bpm: proc(t: int): int): seq[(UnixTime, int)] =
-  ## a reading a second from t0 to t1
-  for t in t0 .. t1:
-    result.add (UnixTime(t), bpm(t))
-
-suite "model: the faults of the sensor":
-  test "a heart rate that does not change for half an hour is not a heart, all of it; one that moves is":
-    let noise = everySecond(
-      0,
-      3 * 3600,
-      proc(t: int): int =
-        242 + t mod 4,
-    ) # (a strap's digital noise: 242 to 245)
-    let c = cleaned(noise)
-    check c.kept.len == 0 and c.flat == noise.len and c.spikes == 0
-    let steadyRide = everySecond(
-      0,
-      3600,
-      proc(t: int): int =
-        140 + (t div 60) mod 10,
-    ) # (a steady effort, within 9 bpm)
-    check cleaned(steadyRide).kept.len == steadyRide.len
-    check flatRangeBpm == 5.0 and flatWindowS == 1800
-  test "a flat stretch shorter than nine tenths of the window, or one with gaps, is kept":
-    let short = everySecond(
-      0,
-      1500,
-      proc(t: int): int =
-        120,
-    )
-    check cleaned(short).flat == 0
-    check cleaned(steady(0, 3600, 120)).flat == 0
-      # (a reading every 10 s: not covered enough to judge)
-  test "a reading far from the median of those near it is a spike; a real rise is not":
-    var rs = everySecond(
-      0,
-      120,
-      proc(t: int): int =
-        130 + t mod 7,
-    )
-    rs[60][1] = 200
-    let c = cleaned(rs)
-    check c.spikes == 1 and c.flat == 0 and c.kept.len == rs.len - 1
-    let rise = everySecond(
-      0,
-      120,
-      proc(t: int): int =
-        if t < 60: 120 else: 145,
-    ) # (a jump of 25, held: the median follows it)
-    check cleaned(rise).spikes == 0
-
 suite "model: the time in each zone":
   test "a reading's band is a whole number: up to an edge is the zone below it, above the last is 6":
     let h = heart(100) # (edges 68 83 94 105 121 bpm)
