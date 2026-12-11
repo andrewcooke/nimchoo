@@ -1,4 +1,4 @@
-import std/[sequtils, strutils, unicode, unittest]
+import std/[sequtils, unittest]
 import nimchoo/core/[line, markup]
 import nimchoo/pkg/view/summary/[blocks, layout]
 
@@ -29,18 +29,12 @@ suite "summary: fitting the window":
     ]
     check page(title, ss, wide, 3).texts == @["title", "a1", "b1"]
     check page(title, ss, wide, 5).texts == @["title", "a1", "a2", "b1", "b2"]
-    check page(title, ss, wide, 8).texts == @["title", "a1", "a2", "a4", "b1", "b2"]
-    # a table's headings come with its first row (the rule under them too)
+    check page(title, ss, wide, 7).texts == @["title", "a1", "a2", "a4", "b1", "b2"]
+    # a table's headings come with its first row
+    check page(title, ss, room(8), 8).texts ==
+      @["title", "a1", "a2", "a4", "b1", "b2", "name   n", "r1     1"]
     check page(title, ss, room(8), 9).texts ==
-      @[
-        "title", "a1", "a2", "a4", "b1", "b2", "name │ n", "─────┼──",
-        "r1   │ 1",
-      ]
-    check page(title, ss, room(8), 10).texts ==
-      @[
-        "title", "a1", "a2", "a4", "b1", "b2", "name │ n", "─────┼──",
-        "r1   │ 1", "r2   │ 2",
-      ]
+      @["title", "a1", "a2", "a4", "b1", "b2", "name   n", "r1     1", "r2     2"]
   test "the selected rows of a table come before the asides, the others after; drawn in the order written, as wide as all":
     let ss = @[
       shown(
@@ -55,31 +49,22 @@ suite "summary: fitting the window":
         ],
       )
     ]
+    check page(title, ss, room(10), 4).texts ==
+      @["title", "a", "name     n", "r2       2"]
     check page(title, ss, room(10), 5).texts ==
-      @["title", "a", "name   │ n", "───────┼──", "r2     │ 2"]
+      @["title", "a", "name     n", "r2       2", "aside"]
     check page(title, ss, room(10), 6).texts ==
-      @[
-        "title", "a", "name   │ n", "───────┼──", "r2     │ 2",
-        "aside",
-      ]
+      @["title", "a", "name     n", "r1       1", "r2       2", "aside"]
     check page(title, ss, room(10), 7).texts ==
-      @[
-        "title", "a", "name   │ n", "───────┼──", "r1     │ 1",
-        "r2     │ 2", "aside",
-      ]
-    check page(title, ss, room(10), 8).texts ==
-      @[
-        "title", "a", "name   │ n", "───────┼──", "r1     │ 1",
-        "r2     │ 2", "longer │ 3", "aside",
-      ]
+      @["title", "a", "name     n", "r1       1", "r2       2", "longer   3", "aside"]
   test "round-robin: many headlines in one section do not keep another out":
     let ss =
       @[shown("a", @[~"<em a1>", ~"<em a2>", ~"<em a3>"]), shown("b", @[~"<em b1>"])]
     check page(title, ss, wide, 3).texts == @["title", "a1", "b1"]
   test "a table's rows give way from the bottom, and its headings never show alone":
     let ss = @[shown("a", table("r", 5))]
-    check page(title, ss, room(8), 5).texts ==
-      @["title", "name │ n", "─────┼──", "r1   │ 1", "r2   │ 2"]
+    check page(title, ss, room(8), 4).texts ==
+      @["title", "name   n", "r1     1", "r2     2"]
     check page(title, @[shown("a", table("r", 5)), shown("b", @[~"<em b>"])], wide, 3).texts ==
       @["title", "b", "... a"]
   test "a line that does not fit is passed over, and the section keeps its turn":
@@ -114,11 +99,11 @@ suite "summary: fitting the window":
   test "a column of numbers is aligned to the right":
     let ss = @[shown("a", @[~"<th name | km>", ~"<tr a | 5.5>", ~"<tr b | 12.0>"])]
     check page(title, ss, room(11), 10).texts[^2 .. ^1] ==
-      @["a    │  5.5", "b    │ 12.0"]
+      @["a       5.5", "b      12.0"]
   test "a table is widened to the room on a page, not in full":
     let ss = @[shown("a", table("r", 1))]
-    check page(title, ss, room(12), 10).texts[^1] == "r1     │   1"
-    check full(title, ss, room(12)).texts[^1] == "r1   │ 1"
+    check page(title, ss, room(12), 10).texts[^1] == "r1         1"
+    check full(title, ss, room(12)).texts[^1] == "r1    1"
   test "a line is widened to the room where it says, in fill: on a page, not in full":
     let t = ~"<em title><fill><hide 1/2>"
     check page(t, @[], room(12), 10).texts == @["title    1/2"]
@@ -127,23 +112,3 @@ suite "summary: fitting the window":
     let ss =
       @[shown("a", @[~"<em a>", plain("0123456789")]), shown("b", @[~"<hide b>"])]
     check full(title, ss, room(6)).texts == @["title", "", "a", "0123456789", "", "b"]
-
-suite "summary: a section's forms":
-  let wideForm = @[~"<em efforts>", ~"<th name | gain/m>", ~"<tr Farellones | +1052>"]
-  let compactForm = @[~"<em efforts>", ~"<tc Farellones | +1052m>"]
-
-  test "a compact table: no headings, a space between its columns, lined up, numbers with units to the right":
-    let ps = blockOf(@[~"<tc a | 1.5km | 1>", ~"<tc bbb | 14.5km | 22>"])
-    check page(title, @[Shown(name: "x", pieces: ps)], room(13), 10).texts ==
-      @["title", "", "a    1.5km  1", "bbb 14.5km 22"]
-
-  test "how wide a block is when nothing is cut or wrapped":
-    check naturalWidth(blockOf(wideForm), false) == "Farellones │ gain/m".runeLen
-    check naturalWidth(blockOf(compactForm), false) == "Farellones +1052m".len
-    check naturalWidth(blockOf(@[plain("x".repeat(200))]), false) == 200
-
-  test "the first form that fits the width is shown, else the last":
-    let forms = @[wideForm, compactForm]
-    check chosen(forms, room(80))[1].compact == false
-    check chosen(forms, room(17))[1].compact
-    check chosen(forms, room(5))[1].compact # (none fits: the last, to be cut)

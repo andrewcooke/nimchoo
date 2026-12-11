@@ -12,13 +12,10 @@
 ## column is wrapped), and a line or a table is widened to the window where it says (`line.fillStyle`: the gaps between
 ## a table's columns, alike in all its rows).  `full` is everything, for output that is read after (`--full`, a pipe),
 ## nothing widened.  Pure.
-##
-## A section gives its block in one or more forms, widest first (`sections.Form`): the first whose lines are all as
-## wide as the window at most, drawn whole (`naturalWidth`), is shown, else the last (`chosen`).
 
 import std/[sequtils, strutils]
 import ../../../core/[line, markup, ruled]
-import ./[blocks, sections]
+import ./blocks
 
 {.push raises: [].}
 
@@ -46,35 +43,14 @@ func tableLines(p: Piece, placed: seq[bool], room: Room, fill: bool): seq[Line] 
     headings,
     p.rows,
     room,
-    right = numberColumns(p.rows, withUnits = p.compact),
+    right = numberColumns(p.rows),
     rowStyles = p.rowStyles,
-    compact = p.compact,
+    lined = false,
   )
   let lines = drawn.mapIt(it.line)
   for k, l in (if fill: filled(lines, room) else: lines):
     if drawn[k].row < 0 or placed[drawn[k].row]:
       result.add l
-
-func naturalWidth*(pieces: seq[Piece], marked: bool): int =
-  ## How wide the pieces are when nothing is cut or wrapped: the widest line, every row of a table placed.
-  let unlimited = Room(columns: high(int) div 2, marked: marked)
-  for p in pieces:
-    case p.kind
-    of bkLine:
-      result = max(result, p.line.drawnWidth(unlimited))
-    of bkBlank:
-      discard
-    of bkTable:
-      for l in tableLines(p, p.rows.mapIt(true), unlimited, false):
-        result = max(result, l.drawnWidth(unlimited))
-
-func chosen*(forms: seq[Form], room: Room): seq[Piece] =
-  ## Of a section's forms (widest first; one at least), the first that fits the room's width drawn whole, else the last.
-  doAssert forms.len > 0
-  for f in forms:
-    result = blockOf(f)
-    if naturalWidth(result, room.marked) <= room.columns:
-      return
 
 func assembled(
     title: Line, sections: seq[Shown], placed: Placed, room: Room, cut: bool

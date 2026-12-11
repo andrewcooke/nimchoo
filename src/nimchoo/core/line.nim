@@ -40,10 +40,7 @@ const
   headingsStyle* = "th"
     ## a table's headings written in markup (`<th climb | gain/m>`): not drawn, read into cells (`summary/blocks`)
   rowStyle* = "tr" ## a table's row written in markup (`<tr Farellones | +1211>`)
-  compactRowStyle* = "tc"
-    ## a row of a compact table written in markup (`<tc Farellones | 14.5km | +1052m>`): no headings, no lines
-    ## (`ruled.ruledRows(compact)`)
-  tableStyles* = [headingsStyle, rowStyle, compactRowStyle]
+  tableStyles* = [headingsStyle, rowStyle]
   fillStyle* = "fill"
     ## where a line may be widened (`widened`): its text (a space in markup if written empty, `<fill>`) is the least there
     ## is, and room is added as more of its last character (a space if it has none) (`ruled` puts the gaps between columns in it); not drawn differently

@@ -115,19 +115,6 @@ suite "ruled tables: the only tables":
     if found.len > 0:
       echo "columns lined up by hand (use core/ruled.nim): ", found.join(", ")
 
-suite "ruled tables: compact":
-  test "no headings, a space between the columns, lined up, numbers to the right":
-    let ls = ruledRows(
-      newSeq[Line](3),
-      @[@["Farellones", "HC", "1/11"], @["Cuesta", "3", "12/40"]].mapIt(
-        it.mapIt(plain(it))
-      ),
-      Room(columns: 80),
-      right = {2},
-      compact = true,
-    )
-    check ls.mapIt(it.line.text) == @["Farellones HC  1/11", "Cuesta     3  12/40"]
-
 suite "ruled tables: where room may be added":
   test "the spaces of each gap, and the rule's lines, are in fill; widened alike, the columns stay lined up":
     let rows = @[@["a", "1", "x"], @["bb", "22", ""]].mapIt(it.mapIt(plain(it)))
@@ -138,11 +125,15 @@ suite "ruled tables: where room may be added":
         "n    │   k   │  z", "─────┼───────┼───",
         "a    │   1   │  x", "bb   │   22",
       ] # (6 columns more, shared among the four places of each line: 2, 2, 1, 1)
-    let compact =
-      ruledRows(newSeq[Line](3), rows, Room(columns: 80), right = {1}, compact = true)
-    check widened(compact.mapIt(it.line), 3).mapIt(it.text) == @[
-      "a     1  x", "bb   22"
-    ]
+    let unlined = ruledRows(
+      @["n", "k", "z"].mapIt(plain(it)),
+      rows,
+      Room(columns: 80),
+      right = {1},
+      lined = false,
+    )
+    check widened(unlined.mapIt(it.line), 4).mapIt(it.text) ==
+      @["n      k    z", "a      1    x", "bb    22"]
 
 suite "ruled tables: alternate":
   test "with alternate, every other row is inside alt, all through":

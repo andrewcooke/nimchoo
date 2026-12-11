@@ -226,8 +226,7 @@ deleted forgets the names of the climbs that top out in it.
 **The climbs are a subject** (`subject.nim`): each user has a climbs selection (`climb_selection`,
 `chosen.nim`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
 `calendarframe.nim`).  The climbs are a kind of segment (`segmentkind.nim`, to `segments/kinds`): the
-efforts section of the summary (`segments`) describes them, the selected first.  `summarysection.nim`, the climbs
-section it replaced, is kept but not contributed, in case it is wanted again.""",
+efforts section of the summary (`segments`) describes them, the selected first.""",
       path: "src/nimchoo/pkg/activity/climbs/",
       kind: pgkActivity,
     ),

@@ -43,7 +43,7 @@ proc lines(r: Ride, zone: Timezone): seq[Line] =
 
 proc read(
     st: Session, ext: Extensions, id: int64
-): seq[Form] {.nimcall, raises: [StoreError].} =
+): seq[Line] {.nimcall, raises: [StoreError].} =
   let got = st.db.queryOne(
     tuple[
       startT, endT: int64,
@@ -72,7 +72,7 @@ proc read(
     tags: r.tags.splitWhitespace,
   )
   let zone = local()
-  @[lines(ride, zone)]
+  lines(ride, zone)
 
 proc contribution*(): Contribution =
   ## The ride, offered to the summary of the activities.

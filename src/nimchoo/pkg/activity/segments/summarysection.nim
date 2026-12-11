@@ -1,9 +1,7 @@
 ## The efforts of a ride, as a section of the summary of an activity (`summary/sections`): every pass over a segment that
 ## is not retired, a table for each kind (`segments/kinds`: the climbs ...), each row the segment as its kind describes it
 ## (the selected first), then the time and its places (`ranks.standings`): all time, at the time, and the last 12 months;
-## a place among the first three carries its medal (`places`).  The headline says how many, and the medals.  Two forms:
-## the tables, and the compact (`<tc ...>`: no headings or lines, each segment as its kind says with its units in the cells,
-## `Described.compact`) for a narrow window.
+## a place among the first three carries its medal (`places`).  The headline says how many, and the medals.
 
 import std/[options, sequtils, sets, times]
 import ../../../core/[errors, extension, ids, line, markup]
@@ -61,24 +59,21 @@ func headline(tables: seq[Table]): Line =
   if first:
     result.add ~": <hide no medals>"
 
-func lines(tables: seq[Table], compact: bool): seq[Line] =
-  ## The headline, then each table: with its headings, or compact.
+func lines(tables: seq[Table]): seq[Line] =
+  ## The headline, then each table.
   result.add headline(tables)
   for t in tables:
-    if not compact:
-      result.add headingsLine(t.headings & placeHeadings)
+    result.add headingsLine(t.headings & placeHeadings)
     for (d, s) in t.rows:
-      let cells = (if compact: d.compact else: d.cells)
       result.add rowLine(
-        cells.mapIt(plain(it)) & @[plain(exactInterval(s.elapsed))] &
+        d.cells.mapIt(plain(it)) & @[plain(exactInterval(s.elapsed))] &
           s.places.mapIt(placeCell(it)),
         selected = d.selected,
-        compact = compact,
       )
 
 proc read(
     st: Session, ext: Extensions, id: int64
-): seq[Form] {.nimcall, raises: [StoreError].} =
+): seq[Line] {.nimcall, raises: [StoreError].} =
   let standings = standings(st, ActivityId(id), getTime(), local())
   if standings.len == 0:
     return @[]
@@ -98,7 +93,7 @@ proc read(
       tables.add t
   if tables.len == 0:
     return @[]
-  @[lines(tables, false), lines(tables, true)]
+  lines(tables)
 
 proc contribution*(): Contribution =
   ## The efforts of a ride, offered to the summary of the activities.

@@ -13,7 +13,7 @@ import ../../resource/db/store
 import ../../spine/user/session
 import ../../registry/subject/[subjects, views]
 import ../../registry/upkeep/upkeep
-import ./[layout, params, sections]
+import ./[blocks, layout, params, sections]
 
 {.push raises: [].}
 
@@ -114,19 +114,13 @@ func title*(p: Pick, at, count: int): Line =
 
 proc readSections(
     st: Session, c: Chosen, id: int64
-): seq[(string, seq[Form])] {.raises: [StoreError].} =
-  ## The forms of what each section has to show of the thing `id` (those with nothing left out), read in one
-  ## transaction.
+): seq[Shown] {.raises: [StoreError].} =
+  ## What each section has to show of the thing `id` (those with nothing left out), read in one transaction.
   st.reading:
     for s in c.sections:
-      let forms = s.read(st, c.extensions, id)
-      if forms.len > 0:
-        result.add (s.name, forms)
-
-proc shownAt(drawn: seq[(string, seq[Form])], room: Room): seq[Shown] =
-  ## Each section in the form that fits the room (`layout.chosen`).
-  for (name, forms) in drawn:
-    result.add Shown(name: name, pieces: chosen(forms, room))
+      let lines = s.read(st, c.extensions, id)
+      if lines.len > 0:
+        result.add Shown(name: s.name, pieces: blockOf(lines))
 
 proc fullLines*(
     st: Session, c: Chosen, picks: seq[Pick], room: Room
@@ -136,7 +130,7 @@ proc fullLines*(
     if i > 0:
       result.add ~""
     let drawn = readSections(st, c, p.id)
-    result.add full(title(p, i, picks.len), drawn.shownAt(room), room)
+    result.add full(title(p, i, picks.len), drawn, room)
 
 proc browse(
     g: Globals, st: Session, c: Chosen, picks: seq[Pick]
@@ -150,15 +144,14 @@ proc browse(
     endScreen(resizing, shown + 1)
   var at = 0
   var read = -1
-  var drawn: seq[(string, seq[Form])]
+  var drawn: seq[Shown]
   while true:
     if read != at:
       drawn = readSections(st, c, picks[at].id)
       read = at
     let (width, height) = windowSize()
     let room = Room(columns: width, marked: marked)
-    let lines =
-      page(title(picks[at], at, picks.len), drawn.shownAt(room), room, height - 1)
+    let lines = page(title(picks[at], at, picks.len), drawn, room, height - 1)
     drawPage(lines, paint)
     shown = lines.len
     let step = stepOf(nextKey(), at, picks.len)

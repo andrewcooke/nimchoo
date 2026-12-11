@@ -6,14 +6,8 @@
 ##     activities │ a day is marked when ...
 ##
 ## The lines are box-drawing characters, which the theme draws in its `lineStyle` wherever they are (`theme.nim`).  A cell
-## is a styled line (`line.nim`: a command's name in `code`), wrapped by words like text.  The one exception is a
-## *compact* table, for where a table must fit a narrow window (a form of a section of the summary): no headings, and
-## a space between its columns, which are lined up all the same, its numbers carrying their units (there are no headings
-## to carry them):
-##
-##     Farellones₃      HC 14.5km +1052m 7.2% 1h41m00s 1/11 1/9  -
-##
-## A result listed (`nch activities`) is an *unlined* table: its headings in `em`, two spaces between its columns, and no
+## is a styled line (`line.nim`: a command's name in `code`), wrapped by words like text.  A result (`nch activities`'
+## list, the sections of the summary) is an *unlined* table: its headings in `em`, two spaces between its columns, and no
 ## lines and no rule, the alternating rows telling them apart:
 ##
 ##     start             sport    distance/km  active  from
@@ -55,7 +49,6 @@ func ruledRows*(
     rowStyles: seq[seq[StyleName]] = @[],
     narrow = 0,
     alternate = true,
-    compact = false,
     groups: seq[int] = @[],
     lined = true,
 ): seq[RuledLine] =
@@ -73,19 +66,16 @@ func ruledRows*(
   ## every other one) and the selection still stands out.  With `groups` (each row's group, by row), rows side by side in
   ## one group are shaded as one, and it is every other group that is in `alt` (the near copies of a climb).  Not `lined`,
   ## the headings are in `em`, two spaces are between the columns, and there are no lines and no rule (a result listed:
-  ## the module's documentation).  A `compact` table has no headings and a space between its
-  ## columns (the module's documentation).  Each gap between columns, and the rule under the headings, has its spaces
+  ## the module's documentation).  Each gap between columns, and the rule under the headings, has its spaces
   ## (its `─`) in `fill` (`line.fillStyle`), where a view that fills its window adds more (`line.widened`).
   doAssert header.len > 0 and rows.allIt(it.len == header.len), "a cell for each column"
   doAssert rowStyles.len in [0, rows.len], "styles for every row, or none"
   doAssert groups.len in [0, rows.len], "a group for every row, or none"
-  if not compact: # (a compact table has no headings: its units are in its cells)
-    for r in rows:
-      for k in right:
-        doAssert k >= r.len or not unitInCell(r[k].text),
-          "the unit of " & r[k].text & " belongs in its heading"
+  for r in rows:
+    for k in right:
+      doAssert k >= r.len or not unitInCell(r[k].text),
+        "the unit of " & r[k].text & " belongs in its heading"
   let headed = header.anyIt(it.width > 0) # (no headings: no line for them, and no rule)
-  doAssert not (compact and headed), "a compact table has no headings"
   let all = (if headed: @[header] else: @[]) & rows
   let first = (if headed: -1 else: 0) # (the row the first of `all` is)
   func cellLines(cell: Line): seq[Line] =
@@ -101,9 +91,7 @@ func ruledRows*(
         widths[k] = max(widths[k], l.drawnWidth(room))
   let gap =
     # what follows each column but the last, its spaces where a view adds room
-    if compact:
-      @[filling(" ")]
-    elif not lined:
+    if not lined:
       @[filling("  ")]
     else:
       @[filling(" "), span("│"), filling(" ")]

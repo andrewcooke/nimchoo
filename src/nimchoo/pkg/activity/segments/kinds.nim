@@ -11,8 +11,6 @@ type
   Described* = object ## a segment as its kind describes it
     id*: int64
     cells*: seq[string] ## under the kind's headings, name first
-    compact*: seq[string]
-      ## the same for a table with no headings (each number with its unit), name first
     selected*: bool ## in the user's selection of its kind
 
   DescribeKind* =

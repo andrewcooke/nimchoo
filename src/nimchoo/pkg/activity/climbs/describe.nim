@@ -39,9 +39,3 @@ func climbCells*(c: ClimbInfo): seq[string] =
     "+" & $int(c.gainM + 0.5),
     formatFloat(c.gradient, ffDecimal, 1),
   ]
-
-func compactClimbCells*(c: ClimbInfo): seq[string] =
-  ## The parts of a climb for a table with no headings: the cells of `climbCells`, each number with its unit
-  ## ("Farellones₃", "HC", "14.5km", "+1052m", "7.2%").
-  let cells = climbCells(c)
-  @[cells[0], cells[1], cells[2] & "km", cells[3] & "m", cells[4] & "%"]

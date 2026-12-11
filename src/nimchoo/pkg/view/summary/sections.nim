@@ -2,13 +2,9 @@
 ## things (an activity).  The summary is a view; a section says what to show, made by the package that knows it, so the
 ## summary needs nothing of the packages above it.  This is an extension point of this package (`summarySectionPoint`).
 ##
-## A section is two steps.  Its `read` takes what it needs of one thing from the database,
-## once (the slow part), and gives the *forms* of its block, widest first, each made from what was read (most sections
-## have one form; the efforts have a compact one too).  A block is lines in the markup, each ranked by its styles (a headline in `em`, plain text, a table in `th` and
-## `tr`, or a compact one in `tc`, an aside in `hide`: `blocks`).  The view shows the first form that is narrow enough
-## for the window (`layout.chosen`: again when the window is resized),
-## and of it what fits, the most important first.  What is shown is the section's; which form, how and where is the
-## view's.
+## A section's `read` takes what it needs of one thing from the database, once, and gives its block: lines in the markup,
+## each ranked by its styles (a headline in `em`, plain text, a table in `th` and `tr`, an aside in `hide`: `blocks`).
+## What is shown is the section's; how and where is the view's.
 
 import ../../../core/[errors, extension, line]
 import ../../spine/user/session
@@ -16,14 +12,12 @@ import ../../spine/user/session
 {.push raises: [].}
 
 type
-  Form* = seq[Line] ## a form of the block of what was read
-
-  ReadSection* = proc(st: Session, ext: Extensions, id: int64): seq[Form] {.
+  ReadSection* = proc(st: Session, ext: Extensions, id: int64): seq[Line] {.
     nimcall, raises: [StoreError]
   .}
     ## read what the section shows of the thing `id` (an activity), in a transaction that only reads (with what the
-    ## packages contributed, for a section that has a point of its own): the forms of its block, widest first; none: it
-    ## has nothing to show of it (no heart rate, no efforts)
+    ## packages contributed, for a section that has a point of its own): its block; none: it has nothing to show of it
+    ## (no heart rate, no efforts)
 
   SummarySection* = object
     subject*: string ## the subject it is a section of ("activities")

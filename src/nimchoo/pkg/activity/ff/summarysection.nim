@@ -3,7 +3,7 @@
 ## table with a row for every model (the selected first, in their order, then the others by name): the impulse, and the
 ## curves after the ride.  A model that does not count the ride (its tags) has no impulse, but its curves still are what
 ## they were then.  Nothing for a ride with no impulse in any model (no heart rate).  What is lacking is worked out first
-## (the task `impulses`: `needs`).  Two forms: the table, and the compact one for a narrow window.
+## (the task `impulses`: `needs`).
 
 import std/[math, options, sequtils]
 import ../../../core/[errors, extension, line, markup]
@@ -42,19 +42,18 @@ func headline(r: Row): Line =
     if which != Which.high:
       result.add ~","
 
-func lines(rows: seq[Row], compact: bool): seq[Line] =
+func lines(rows: seq[Row]): seq[Line] =
   result.add headline(rows[0])
-  if not compact:
-    result.add headingsLine(headings)
+  result.add headingsLine(headings)
   for r in rows:
     var cells = @[plain(r.model), plain(r.impulse.map(number).get(notRecorded))]
     for which in Which:
       cells.add plain(number(r.after[which]))
-    result.add rowLine(cells, selected = r.selected, compact = compact)
+    result.add rowLine(cells, selected = r.selected)
 
 proc read(
     st: Session, ext: Extensions, id: int64
-): seq[Form] {.nimcall, raises: [StoreError].} =
+): seq[Line] {.nimcall, raises: [StoreError].} =
   let (startT, endT) = st.db
     .queryOne(
       tuple[startT, endT: int64],
@@ -78,7 +77,7 @@ proc read(
     rows.add r
   if not any:
     return @[]
-  @[lines(rows, false), lines(rows, true)]
+  lines(rows)
 
 proc contribution*(): Contribution =
   ## The impulse of a ride, offered to the summary of the activities.

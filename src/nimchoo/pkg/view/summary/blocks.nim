@@ -1,14 +1,13 @@
 ## A section's block: the lines a section gives, in the markup, read into pieces that the view
 ## places by rank.  A line's rank is what its styles say: 1, a headline (`em` in it); 2, plain text; 3, the selected rows
 ## of a table (lines of `<th ...>` and `<tr ...>` side by side, `line.tableStyles`; a selected row is `<select <tr ...>>`);
-## 4, an aside (`hide`, and no `em`); 5, the other rows of a table (all of them, if none is selected).  Lines of
-## `<tc ...>` are the rows of a compact table (no headings, no lines: `ruled.ruledRows(compact)`), ranked the same.  A blank line ranks
+## 4, an aside (`hide`, and no `em`); 5, the other rows of a table (all of them, if none is selected).  A blank line ranks
 ## 6 (shown only when everything else is), unless it keeps a style: `<em >`, `<tr >` and `<hide >` are blank lines of
 ## ranks 1, 3 and 4.  The selection orders what is shown and never hides a row: the selected climbs come first, and the
 ## others when there is room.  Pure.
 
 import std/[sequtils, strutils]
-import ../../../core/[line, ruled]
+import ../../../core/line
 import ../../library/ui/vocabulary
 
 {.push raises: [].}
@@ -25,7 +24,7 @@ type
     bkLine ## a line of text
     bkBlank ## a blank line
     bkTable
-      ## a table: its headings (none: empty) and rows, each row in the styles round its `tr` (or `tc`)
+      ## a table: its headings (none: empty) and rows, each row in the styles round its `tr`
 
   Piece* = object ## what a section shows, in the order it was written
     case kind*: PieceKind
@@ -34,7 +33,6 @@ type
       line*: Line ## (empty for a blank)
     of bkTable:
       headings*: seq[Line]
-      compact*: bool ## its rows are `tc`: no headings, no lines
       rows*: seq[seq[Line]]
       rowStyles*: seq[seq[StyleName]]
 
@@ -78,7 +76,7 @@ func cellsOf(
 
 func blockOf*(lines: seq[Line]): seq[Piece] =
   ## The pieces of a section's lines: `th` and `tr` lines side by side are one table (a `th` starts a new one; a `tr`
-  ## with none above it, a table without headings); `tc` lines side by side are a compact table.
+  ## with none above it, a table without headings).
   var inTable = false
   for l in lines:
     let kind =
@@ -86,8 +84,6 @@ func blockOf*(lines: seq[Line]): seq[Piece] =
         headingsStyle
       elif l.has(rowStyle):
         rowStyle
-      elif l.has(compactRowStyle):
-        compactRowStyle
       else:
         ""
     let blank = l.allIt(it.text.strip.len == 0)
@@ -108,9 +104,8 @@ func blockOf*(lines: seq[Line]): seq[Piece] =
         result.add Piece(rank: rankOf(l), kind: bkLine, line: l)
       continue
     let (cells, outer) = cellsOf(l, kind)
-    let compact = kind == compactRowStyle
-    if kind == headingsStyle or not inTable or result[^1].compact != compact:
-      result.add Piece(kind: bkTable, compact: compact)
+    if kind == headingsStyle or not inTable:
+      result.add Piece(kind: bkTable)
       inTable = true
     if kind == headingsStyle:
       result[^1].headings = cells
@@ -133,11 +128,10 @@ func headingsLine*(headings: seq[string]): Line =
       result.add Span(styles: @[anyStyle(headingsStyle), anyStyle(cellEnd)])
     result.add Span(text: h, styles: @[anyStyle(headingsStyle)])
 
-func rowLine*(cells: seq[Line], selected = false, compact = false): Line =
-  ## A row of a table as a line of the markup (`<tr x | y>`, `<select <tr ...>>` if `selected`; `<tc ...>` if
-  ## `compact`).
+func rowLine*(cells: seq[Line], selected = false): Line =
+  ## A row of a table as a line of the markup (`<tr x | y>`, `<select <tr ...>>` if `selected`).
   let outer = (if selected: @[selectedStyle] else: @[])
-  let row = anyStyle(if compact: compactRowStyle else: rowStyle)
+  let row = anyStyle(rowStyle)
   for k, c in cells:
     if k > 0:
       result.add Span(styles: outer & @[row, anyStyle(cellEnd)])
@@ -174,10 +168,9 @@ func isNumber*(text: string): bool =
       return false
   k == t.len
 
-func numberColumns*(rows: seq[seq[Line]], withUnits = false): set[0 .. 31] =
+func numberColumns*(rows: seq[seq[Line]]): set[0 .. 31] =
   ## The columns whose cells are all numbers (an empty cell or a dash, nothing recorded, aside; one at least), to be
-  ## aligned to the right; `withUnits`, a number may be followed by its unit (`14.5km`: in a compact table, which has no
-  ## headings to carry them, `ruled.unitInCell`).
+  ## aligned to the right.
   if rows.len == 0:
     return
   for c in 0 ..< min(32, rows[0].len):
@@ -187,7 +180,7 @@ func numberColumns*(rows: seq[seq[Line]], withUnits = false): set[0 .. 31] =
       let t = r[c].text.strip
       if t in ["", "-"]:
         continue
-      if t.isNumber or (withUnits and t.unitInCell):
+      if t.isNumber:
         any = true
       else:
         all = false

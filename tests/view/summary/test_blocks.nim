@@ -44,19 +44,11 @@ suite "summary: a section's block":
     let ps = blockOf(@[~"<tr a | 1>", plain("note"), ~"<tr b | 2>"])
     check ps.mapIt(it.kind) == @[bkTable, bkLine, bkTable]
     check ps[0].headings.len == 0 and ps[2].rows.mapIt(it.texts) == @[@["b", "2"]]
-  test "tc lines side by side are a compact table, without headings; a tr after them starts another":
-    let ps = blockOf(@[~"<tc a | 1>", ~"<select <tc b | 2>>", ~"<tr c | 3>"])
-    check ps.mapIt(it.kind) == @[bkTable, bkTable]
-    check ps[0].compact and ps[0].headings.len == 0 and
-      ps[0].rows.mapIt(it.texts) == @[@["a", "1"], @["b", "2"]]
-    check ps[0].unitRanks == @[otherRank, selectedRank]
-    check not ps[1].compact
-    check blockOf(@[rowLine(@[plain("x"), plain("y")], compact = true)])[0].compact
   test "text beside a table's row on its line is a bug, not dropped":
     expect AssertionDefect:
       discard blockOf(@[~"<tr a | b> trailing"])
     expect AssertionDefect:
-      discard blockOf(@[~"leading <tc a | b>"])
+      discard blockOf(@[~"leading <tr a | b>"])
   test "headings and rows made from lists read back as written":
     let ps = blockOf(
       @[headingsLine(@["a", "b"]), rowLine(@[plain("x|y"), ~"<em 2>"], selected = true)]
@@ -77,11 +69,10 @@ suite "summary: columns of numbers":
       "a of b",
     ]:
       check not t.isNumber
-  test "in a compact table a number may carry its unit, and is still right-aligned":
+  test "a number with its unit is not a number of a column (the unit belongs in the heading)":
     let rows = @[@["14.5km", "+1052m", "7.2%", "HC"], @["5.9km", "+409m", "6.9%", "2"]].mapIt(
       it.mapIt(plain(it))
     )
-    check numberColumns(rows, withUnits = true) == {0, 1, 2}
     check numberColumns(rows) == {}
   test "a column is right-aligned when its cells are all numbers (empty cells and dashes aside)":
     let rows = @[

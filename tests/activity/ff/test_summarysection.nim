@@ -28,16 +28,13 @@ suite "ff: the impulse of a ride in the summary":
       "insert into ff_model_pattern(model_id, pattern, folded) select id, 'sport:none', 'sport:none' from ff_model where name = 'another'"
     )
     let ride = s.db.scalar(int64, "select min(activity_id) from impulse")
-    let forms = section.read(s, extensions, ride)
-    check forms.len == 2
-    let lines = forms[0].mapIt(it.plainText)
+    let lines = section.read(s, extensions, ride).mapIt(it.plainText)
     check lines[0].startsWith("impulse ") and ": fitness " in lines[0] and
       ", fatigue " in lines[0] and ", form " in lines[0] and "(+" in lines[0]
     check lines[1].startsWith("model") and lines.len == 4
     check lines[2].startsWith("default") and lines[3].startsWith("another")
     check lines[3].startsWith("another-")
       # (another counts no ride of this sport: no impulse)
-    check forms[1].len == 3 # (compact: no headings)
   test "nothing for a ride with no impulse":
     let w = world("impulse-section-none")
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)

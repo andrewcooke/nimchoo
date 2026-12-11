@@ -30,8 +30,7 @@
 ## **The climbs are a subject** (`subject.nim`): each user has a climbs selection (`climb_selection`,
 ## `chosen.nim`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
 ## `calendarframe.nim`).  The climbs are a kind of segment (`segmentkind.nim`, to `segments/kinds`): the
-## efforts section of the summary (`segments`) describes them, the selected first.  `summarysection.nim`, the climbs
-## section it replaced, is kept but not contributed, in case it is wanted again.
+## efforts section of the summary (`segments`) describes them, the selected first.
 
 import ../../../core/[extension, manifest]
 import ../../spine/importer/after
@@ -61,8 +60,7 @@ const package* = Package(
   depends: @[
     "activities", "altitude", "args", "cache", "calendar", "db", "fold", "geo",
     "groups", "importer", "lookup", "map", "names", "near", "profiling", "ride",
-    "segments", "selection", "series", "subject", "summary", "time", "ui", "upkeep",
-    "user",
+    "segments", "selection", "series", "subject", "time", "ui", "upkeep", "user",
   ],
   fragments: @[
     fragment("001-schema.sql")

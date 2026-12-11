@@ -5,7 +5,7 @@ import nimchoo/core/[extension, line]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/ff/zonesection
-import nimchoo/pkg/view/summary/sections
+import nimchoo/pkg/view/summary/[blocks, sections]
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[env, rideworld]
 
@@ -14,7 +14,7 @@ let section = extensions.get(summarySectionPoint).filterIt(it.name == "zones")[0
 suite "ff: the heart-rate zones of a ride in the summary":
   teardown:
     useTestCache()
-  test "the headline, then a line a zone, each as wide as the constants say; and a compact form":
+  test "the headline, then a table, a row a zone: its bar as long as the constants say, its time, share and range":
     let w = world("zone-section")
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     defer:
@@ -22,19 +22,20 @@ suite "ff: the heart-rate zones of a ride in the summary":
     let ride = s.db.scalar(
       int64, "select min(activity_id) from series where reading = 'heart_rate'"
     )
-    let forms = section.read(s, extensions, ride)
-    check forms.len == 2
-    let lines = forms[0].mapIt(it.plainText)
-    check lines[0].startsWith("zones ") and "with heart rate, average " in lines[0] and
-      "bpm, highest " in lines[0]
-    let bars = lines[1 .. ^1].filterIt(it.startsWith("Z"))
-    check bars.len in 5 .. 6 and bars[0].startsWith("Z1 ")
-    for b in bars:
-      check b.endsWith("bpm") and "% " in b
-      check b.count("█") <= barWidth
-    check bars.anyIt(it.count("█") == barWidth) # (the longest is the full width)
-    check forms[1].len >= 2 and forms[1][1].plainText.startsWith("Z1 ") and
-      " · Z2 " in forms[1][1].plainText
+    let lines = section.read(s, extensions, ride)
+    check lines[0].plainText.startsWith("zones ") and
+      "with heart rate, average " in lines[0].plainText and
+      "bpm, highest " in lines[0].plainText
+    let table = blockOf(lines)[1]
+    check table.kind == bkTable
+    check table.headings.mapIt(it.text) == @["zone", "", "time", "share/%", "range/bpm"]
+    let rows = table.rows
+    check rows.len in 5 .. 6 and rows[0][0].text == "Z1" and
+      rows[0][4].text.startsWith("..")
+    check rows.allIt(it[1].text.count("█") <= barWidth)
+    check rows.anyIt(it[1].text.count("█") == barWidth)
+      # (the longest is the full width)
+    check numberColumns(rows) == {2, 3} # (the time and the share to the right)
   test "nothing for a ride with no heart rate, or a user with no FTHR":
     let w = world("zone-section-none")
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
