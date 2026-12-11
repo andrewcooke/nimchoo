@@ -1,13 +1,15 @@
 ## The window: a text larger than the terminal shown a window at a time, the keys moving it up and down and sideways
-## (`pager`), with a status line at the bottom: which rows are shown, of how many, arrows where there is more, and the
-## text's last line (`done: 40 of 1,121 activities`); `?` shows the keys in its place.  What stays put: a table's
-## headings take the first row when they have gone off the top and its rows are still shown, and a table's first column
-## stays at the left when the window is scrolled sideways (the start of an activity: which row it is).  A line cut at
-## an edge is marked there (`‹`, `›`).  A table is laid out at its natural width (nothing wrapped: the window scrolls
-## instead), and widened to the window where it is narrower (`line.widened`: its gaps).  Pure: what a key does, where
-## the window may be, and what a page holds; the drawing is `screen`'s.
+## (`pager`), with a status line at the bottom: the thing's place among those paged through (the summary's `n` and `p`),
+## the section at the top of the window, which rows are shown, of how many, arrows where there is more, the sections
+## below the window, and the text's last line (`done: 40 of 1,121 activities`); `?` shows the keys in its place.  What
+## stays put: the text's title at the top; a table's headings under it when they have gone off the top and the table's
+## rows are still shown; and a table's first column at the left when the window is scrolled sideways (the start of an
+## activity: which row it is).  A line cut at an edge is marked there (`‹`, `›`).  A table is laid out at its natural
+## width (nothing wrapped: the window scrolls instead), and a line or a table is widened to the window where it is
+## narrower (`line.widened`: where it says, a table's gaps).  Pure: what a key does, where the window may be, and what a
+## page holds; the drawing is `screen`'s.
 
-import std/[options, sequtils]
+import std/[options, sequtils, strutils]
 import ../../../core/[keys, line, markup]
 import ./units
 
@@ -19,16 +21,23 @@ const unbounded* = 1_000_000
 type
   Laid* = object
     ## a text laid out for the window, with what the window needs to know of each line
+    title*: Option[Line] ## at the top of the window, whatever is shown under it
     lines*: seq[Line]
-    heading*: seq[int]
-      ## of each line, the line of its table's headings (that line itself for the headings; -1: not in a table with
-      ## headings)
+    heading*: seq[Option[int]]
+      ## of each line in a table with headings, the line of the headings (that line itself for the headings)
+    sections*: seq[tuple[name: string, first: int]]
+      ## the text's sections, if it has them, and the line each begins at, in order
     frozen*: seq[int]
       ## of each line, the columns at its left that stay when the window is scrolled sideways (a table's first column
       ## and the gap after it; 0: the line moves whole)
 
   LaidOut* = proc(room: Room): Laid {.closure, raises: [].}
     ## a text laid out for a room (as wide as the window), again when the window is resized
+
+  Around* = object ## what the status line says beside where the window is
+    place*: Option[tuple[at, count: int]]
+      ## the text's place (from 0) among those the window pages through (the summary's things)
+    last*: Option[Line] ## the text's last line (`done: 40 of 1,121 activities`)
 
   Position* = object ## where the window is on the text
     top*: int ## the first line shown (under the headings that stay, if any)
@@ -44,18 +53,44 @@ type
     mvEnd
     mvLeft
     mvRight
+    mvNext ## the next text (the summary's next thing)
+    mvPrevious
     mvKeys ## the keys in place of the status line, until the next key
     mvQuit
 
-const
-  sideways* = 8
-    ## the columns a key moves the window sideways (one at a time is too slow to be of use)
-  keysLine* = ~"<hide ↑ ↓ (k j): a line · ← → (h l): sideways · space PgDn, PgUp b: a page · Home End (g G): the ends · q: quit>"
-    ## what `?` shows in place of the status line
+const sideways* = 8
+  ## the columns a key moves the window sideways (one at a time is too slow to be of use)
 
-func textOf*(lines: seq[Line]): Laid =
-  ## Lines of text: in no table, moving whole.
-  Laid(lines: lines, heading: lines.mapIt(-1), frozen: lines.mapIt(0))
+func keysLine*(paging: bool): Line =
+  ## What `?` shows in place of the status line (`paging`: through texts, with `n` and `p`).
+  let pages = (if paging: " · n p: the next, the previous" else: "")
+  ~"<hide ↑ ↓ (k j): a line · ← → (h l): sideways · space PgDn, PgUp b: a page · Home End (g G): the ends{pages} · q: quit>"
+
+func widenedTo(line: Line, room: Room): Line =
+  ## The line as wide as the room where it says (`fill`), if it is narrower.
+  let w = line.drawnWidth(room)
+  if w < room.columns:
+    widened(@[line], room.columns - w)[0]
+  else:
+    line
+
+func textOf*(lines: seq[Line], room: Room): Laid =
+  ## Lines of text: in no table, moving whole, each widened to the room where it says.
+  Laid(
+    lines: lines.mapIt(it.widenedTo(room)),
+    heading: lines.mapIt(none(int)),
+    frozen: lines.mapIt(0),
+  )
+
+func titled*(t: Laid, title: Line, room: Room): Laid =
+  ## The text under a title (widened to the room where it says).
+  result = t
+  result.title = some(title.widenedTo(room))
+
+func section*(t: Laid, name: string): Laid =
+  ## The text as a section of its own.
+  result = t
+  result.sections = @[(name, 0)]
 
 func firstGap(line: Line): int =
   ## The columns up to the end of the line's first gap between columns (`fillStyle`); 0 if it has none.
@@ -76,21 +111,32 @@ func tableOf*(lines: seq[Line], room: Room, headed: bool): Laid =
       lines
   let keep = (if shown.len > 0: firstGap(shown[0]) else: 0)
   Laid(
-    lines: shown, heading: shown.mapIt(if headed: 0 else: -1), frozen: shown.mapIt(keep)
+    lines: shown,
+    heading: shown.mapIt(
+      if headed:
+        some(0)
+      else:
+        none(int)
+    ),
+    frozen: shown.mapIt(keep),
   )
 
 func `&`*(a, b: Laid): Laid =
-  ## One text after the other.
+  ## One text after the other (the title the first's, if it has one).
   result = a
+  if result.title.isNone:
+    result.title = b.title
   result.lines.add b.lines
   result.frozen.add b.frozen
   for h in b.heading:
     result.heading.add(
-      if h < 0:
-        h
+      if h.isSome:
+        some(h.get + a.lines.len)
       else:
-        h + a.lines.len
+        h
     )
+  for (name, first) in b.sections:
+    result.sections.add (name, first + a.lines.len)
 
 func moveOf*(k: Key): Move =
   ## What a key does.
@@ -121,6 +167,8 @@ func moveOf*(k: Key): Move =
     of 'b': mvPageUp
     of 'g': mvTop
     of 'G': mvEnd
+    of 'n': mvNext
+    of 'p': mvPrevious
     of '?': mvKeys
     of 'q', 'Q', '\x03': mvQuit
     else: mvStay
@@ -129,14 +177,15 @@ func moveOf*(k: Key): Move =
   of kkBackTab, kkOther, kkInterrupted:
     mvStay
 
-func rowsOf*(height: int): int =
-  ## How many lines of the text a window `height` rows high shows (the last row is the status line).
-  max(1, height - 1)
+func rowsOf*(t: Laid, height: int): int =
+  ## How many lines of the text a window `height` rows high shows (the last row is the status line, the first the title
+  ## if there is one).
+  max(1, height - 1 - (if t.title.isSome: 1 else: 0))
 
 func held(t: Laid, top: int): bool =
   ## Whether, with the window's first line at `top`, a table's headings stay above it (gone off the top, the table
   ## still shown).
-  top < t.lines.len and t.heading[top] >= 0 and t.heading[top] < top
+  top < t.lines.len and t.heading[top].isSome and t.heading[top].get < top
 
 func lastTop(t: Laid, rows: int): int =
   ## The furthest the window's first line goes: the last line shown at the bottom (one line more when headings stay).
@@ -150,7 +199,7 @@ func widest(t: Laid, room: Room): int =
 func moved*(p: Position, m: Move, t: Laid, room: Room, height: int): Position =
   ## Where the window is after the move, for a window `room` wide and `height` high: never before the start of the text,
   ## nor so far down or right that the window shows less than it could.
-  let rows = rowsOf(height)
+  let rows = t.rowsOf(height)
   let page = max(1, rows - 1) # (a line of the last page stays in sight)
   var top = p.top
   var left = p.left
@@ -171,7 +220,7 @@ func moved*(p: Position, m: Move, t: Laid, room: Room, height: int): Position =
     left -= sideways
   of mvRight:
     left += sideways
-  of mvStay, mvKeys, mvQuit:
+  of mvStay, mvNext, mvPrevious, mvKeys, mvQuit:
     discard
   Position(
     top: max(0, min(top, lastTop(t, rows))),
@@ -189,7 +238,7 @@ func fits*(lines: seq[Line], last: Option[Line], room: Room, height: int): bool 
 func shownLines(t: Laid, top, rows: int): seq[int] =
   ## The lines a page shows, by their place in the text: the headings that stay, then from `top`.
   if t.held(top):
-    result.add t.heading[top]
+    result.add t.heading[top].get
   var k = top
   while result.len < rows and k < t.lines.len:
     result.add k
@@ -224,18 +273,28 @@ func cut(t: Laid, k, left: int, room: Room): Line =
     moving = @[mark("‹", moving.sliced(0, 1), l)] & moving.sliced(1, space)
   l.sliced(0, keep) & moving
 
+func isHeadings(t: Laid, k: int): bool =
+  t.heading[k] == some(k)
+
 func counted(t: Laid, k: int): int =
   ## How many of the text's lines up to `k` are not headings (the rows of a table, the lines of text).
   for j in 0 .. min(k, t.lines.high):
-    if t.heading[j] != j:
+    if not t.isHeadings(j):
       inc result
 
-func statusLine*(
-    t: Laid, p: Position, shown: seq[int], last: Option[Line], room: Room
+func sectionAt(t: Laid, k: int): Option[string] =
+  ## The section the line `k` is in.
+  for (name, first) in t.sections:
+    if first <= k:
+      result = some(name)
+
+func statusLine(
+    t: Laid, p: Position, shown: seq[int], around: Around, room: Room
 ): Line =
-  ## The status line: the rows shown and how many there are, an arrow where there is more, the text's last line, and at
-  ## the right how to see the keys; as wide as the room.
-  let body = shown.filterIt(t.heading[it] != it)
+  ## The status line: the text's place, the section at the top of the window, the rows shown and how many there are, an
+  ## arrow where there is more, the sections below, the text's last line, and at the right how to see the keys; as wide
+  ## as the room.
+  let body = shown.filterIt(not t.isHeadings(it))
   let all = count(t.counted(t.lines.high))
   let first = count(
     if body.len > 0:
@@ -258,26 +317,46 @@ func statusLine*(
     arrows.add " ←"
   if t.widest(room) - p.left > room.columns:
     arrows.add " →"
-  var l = ~"<hide {first}–{final} of {all}{arrows}>"
-  if last.isSome:
-    l.add ~" · " & last.get
+  var parts: seq[Line]
+  if around.place.isSome:
+    let (at, n) = around.place.get
+    let shownAt = count(at + 1)
+    let of0 = count(n)
+    parts.add ~"<hide {shownAt}/{of0}>"
+  if body.len > 0 and t.sectionAt(body[0]).isSome:
+    let name = t.sectionAt(body[0]).get
+    parts.add ~"<hide {name}>"
+  parts.add ~"<hide {first}–{final} of {all}{arrows}>"
+  if shown.len > 0:
+    let below = t.sections.filterIt(it.first > shown[^1]).mapIt(it.name)
+    if below.len > 0:
+      let names = below.join(", ")
+      parts.add ~"<hide below: {names}>"
+  if around.last.isSome:
+    parts.add around.last.get
+  var l: Line
+  for k, part in parts:
+    if k > 0:
+      l.add ~"<hide  · >"
+    l.add part
   l.add ~"<fill><hide ? keys>"
   widened(@[l], room.columns - l.drawnWidth(room))[0].truncated(room.columns)
 
 func page*(
-    t: Laid, p: Position, last: Option[Line], room: Room, height: int, keys: bool
+    t: Laid, p: Position, around: Around, room: Room, height: int, keys: bool
 ): seq[Line] =
-  ## The page of a window `height` rows high and `room` wide at `p`: the lines (what stays, then what is in sight), blank
-  ## rows after the end of the text, and the status line (or, with `keys`, the keys).
-  let rows = rowsOf(height)
-  let shown = t.shownLines(p.top, rows)
+  ## The page of a window `height` rows high and `room` wide at `p`: the title, the lines (what stays, then what is in
+  ## sight), blank rows after the end of the text, and the status line (or, with `keys`, the keys).
+  if t.title.isSome:
+    result.add t.title.get.asDrawn(room.marked).sliced(0, room.columns)
+  let shown = t.shownLines(p.top, t.rowsOf(height))
   for k in shown:
     result.add t.cut(k, p.left, room)
-  while result.len < rows:
+  while result.len < max(1, height - 1):
     result.add newSeq[Span]()
   result.add(
     if keys:
-      keysLine.truncated(room.columns)
+      keysLine(around.place.isSome).truncated(room.columns)
     else:
-      t.statusLine(p, shown, last, room)
+      t.statusLine(p, shown, around, room)
   )

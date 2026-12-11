@@ -2,24 +2,19 @@ import std/[sequtils, unittest]
 import nimchoo/core/[line, markup]
 import nimchoo/pkg/view/summary/blocks
 
-func ranks(ps: seq[Piece]): seq[int] =
-  for p in ps:
-    result.add p.unitRanks
-
 func texts(ls: seq[Line]): seq[string] =
   ls.mapIt(it.text)
 
 suite "summary: a section's block":
-  test "a line ranks by its styles: em first, plain, then hide (em wins over hide)":
+  test "lines of text, whatever their styles, are lines; a line with no text, whatever its style, is blank":
     let ps =
       blockOf(@[~"<em ride> 1h", ~"from 10:24", ~"<hide aside>", ~"<em a> <hide b>"])
-    check ps.ranks == @[1, 2, 4, 1]
     check ps.allIt(it.kind == bkLine)
-  test "blank lines: none in a style is spare; <em >, <tr > and <hide > keep their rank":
-    let ps = blockOf(@[plain(""), ~"<em >", ~"<tr >", ~"<hide >", newSeq[Span]()])
-    check ps.ranks == @[spare, 1, 3, 4, spare]
-    check ps.allIt(it.kind == bkBlank)
-  test "th and tr side by side are one table, read into cells, each row ranked by whether it is selected; a th starts another":
+    check ps[0].line == ~"<em ride> 1h"
+    check blockOf(@[plain(""), ~"<em >", ~"<tr >", ~"<hide >", newSeq[Span]()]).allIt(
+      it.kind == bkBlank
+    )
+  test "th and tr side by side are one table, read into cells, each row in the styles round it; a th starts another":
     let ps = blockOf(
       @[
         ~"<th climb | gain/m>",
@@ -29,10 +24,7 @@ suite "summary: a section's block":
         ~"<tr 1>",
       ]
     )
-    check ps.len == 2 and
-      ps.ranks ==
-      @[otherRank, selectedRank, otherRank]
-        # (each row: the selected one with the tables' rank, the others after the asides)
+    check ps.len == 2
     check ps[0].headings.texts == @["climb", "gain/m"]
     check ps[0].rows.mapIt(it.texts) == @[
       @["Farellones", "+1211"], @["El Toyo", "+245"]

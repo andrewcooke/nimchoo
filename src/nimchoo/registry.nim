@@ -654,8 +654,8 @@ heading, a cell and a total, and read in a range, one way for its kind.  A span 
 `2025-11..2026-02`, `06:00..09:00`: `nch activities --starts`, `nch plot --days`) is read by `clockspans`.
 
 **Tables** (`core/ruled.nim`).  The tables of the help and of reference text (`nch packages`): lines between the
-columns, a rule under the headings, the last column wrapped to the window.  A result listed (`nch activities`): no
-lines, the headings in `em`, two spaces between the columns.  Every other row in the alt styles unless the table says
+columns, a rule under the headings, the last column wrapped to the window.  A result (`nch activities`' list, the
+summary's sections): no lines, the headings in `em`, two spaces between the columns.  Every other row in the alt styles unless the table says
 otherwise (the selection's tables and those of the help).  A test refuses columns lined up any other way.
 
 **Without colour** (a pipe, `NO_COLOR`).  Nothing is lost: a selected thing is in brackets, with a space where the
@@ -669,11 +669,12 @@ The live display (`live`) redraws a block of lines in place on a terminal, and s
 (`helpWidth()`, 120 when piped).
 
 **The window** (`pager`, `window`, `screen`).  A command's result that does not fit the terminal (`nch activities`'
-list) is shown in a window over it that the keys move up, down and sideways, its tables at their natural width (a
-table's headings and first column stay), with a status line at the bottom (the rows shown, of how many, the result's
-last line; `?` the keys); a result that fits, and output to a pipe, is printed as it is.  The work before
-the result prints as usual, before the window opens.  The screen is drawn line by line from its top-left, never
-erased whole (`screen`, which the summary's pages use too).""",
+list), and the summary's things, are shown in a window over it that the keys move up, down and sideways, its tables
+at their natural width (a title, a table's headings and its first column stay), with a status line at the bottom (the
+thing's place, the section at the top, the rows shown, of how many, the sections below, the result's last line; `?`
+the keys); `n` and `p` page through the summary's things.  A result that fits, and output to a pipe, is printed as it
+is.  The work before the result prints as usual, before the window opens.  The screen is drawn line by line from its
+top-left, never erased whole.""",
       path: "src/nimchoo/pkg/library/ui/",
       kind: pgkLibrary,
     ),
@@ -1121,17 +1122,16 @@ web options are done as every view does them (`web/view`).""",
       doc:
         """A subject's selected things one at a time, in the terminal, with what the packages say of each.
 
-`nch summary [SUBJECT]` shows the things of the selection in its order (as it was listed when chosen: `activities --sort ... --select`), one at a
-time: a title (the thing as its subject says it), then what the window has room for of its sections (their headlines
-first, then plain text, the selected rows of tables, asides, and the other rows, each round the sections: `layout`), in the order the packages are built (the more fundamental first: the ride before its efforts).  The keys move through the selection (right,
-space or Enter, left; `q`), and the page is laid out again when the window is resized.  `--full`, and output that is not
-a terminal, print every section in full for every thing.
+`nch summary [SUBJECT]` shows the things of the selection in its order (as it was listed when chosen: `activities
+--sort ... --select`), one at a time, in the window (`ui/pager`): a title (the thing as its subject says it), then its
+sections in the order the packages are built (the more fundamental first: the ride before its efforts), spaced alike
+and their tables unlined, at their natural width (`layout`).  The keys scroll the window, and `n` and `p` page
+through the selection.  `--full`, and output that is not a terminal, print every section for every thing.
 
 The summary is a view and knows no subject: it defines the point `summary/sections` (`sections.nim`), to which the
 packages that know a subject contribute what they show of one of its things (`activities`: the ride; `segments`: its
-efforts), and reads the subjects from `subject/subjects`.  A section reads once a thing and gives a block of lines in the markup, ranked by their styles
-(`blocks`), in one or more forms, widest first (the view shows the first that fits the window: `layout.chosen`);
-what is shown is the section's, which form, how and where the view's.""",
+efforts), and reads the subjects from `subject/subjects`.  A section reads once a thing and gives a block of lines in
+the markup (`blocks`: text, and tables in `th` and `tr`); what is shown is the section's, how and where the view's.""",
       path: "src/nimchoo/pkg/view/summary/",
       kind: pgkView,
     ),

@@ -8,7 +8,7 @@
 ## **Tables**: `<th a | b>` is a table's headings and `<tr x | y>` a row (`line.tableStyles`): inside them a `|` ends a cell
 ## (it leaves an empty span in `line.cellEnd`), and `\|` is a bar (a backslash before `|` is a bar anywhere).  They are
 ## not drawn: a view reads the lines into a table (`summary/blocks`).  A style with nothing in it (`<em >`, or `<em>`) is an
-## empty span in it: a blank line that keeps its style (the summary ranks lines by them).  `<fill>` is a space where a
+## empty span in it.  `<fill>` is a space where a
 ## view that fills its window may add more (`line.fillStyle`): `<em title><fill><hide 1/15>`.
 ##
 ## A style may run over a newline: the text is read into lines (`style.Line`), and each span carries its styles, so a line

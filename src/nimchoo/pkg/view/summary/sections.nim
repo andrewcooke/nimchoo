@@ -3,7 +3,7 @@
 ## summary needs nothing of the packages above it.  This is an extension point of this package (`summarySectionPoint`).
 ##
 ## A section's `read` takes what it needs of one thing from the database, once, and gives its block: lines in the markup,
-## each ranked by its styles (a headline in `em`, plain text, a table in `th` and `tr`, an aside in `hide`: `blocks`).
+## (a headline in `em`, plain text, a table in `th` and `tr`, an aside in `hide`: `blocks`).
 ## What is shown is the section's; how and where is the view's.
 
 import ../../../core/[errors, extension, line]

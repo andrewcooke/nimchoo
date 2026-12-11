@@ -2,57 +2,90 @@
 ## (`window`), which the keys move until `q`, laid out again when the terminal is resized.  The work before the result
 ## (progress, warnings) is printed before the window opens, as usual.  When the window closes, its last page stays, the
 ## status line gives way to the text's last line, and the prompt comes after.  Output that is not a terminal, or input
-## that is not (no keys to read), gets the text printed whole.
+## that is not (no keys to read), gets the text printed whole.  A command that pages through texts (the summary's
+## things) opens the window, shows a text until a key asks for another (`n`, `p`) or to quit, reads that text, and so on
+## (`openWindow`, `browse`, `closeWindow`).
 
 import std/[options, terminal]
-import ../../../core/[globals, keys, line]
+import ../../../core/[globals, keys, line, theme]
 import ./[screen, window]
 
 {.push raises: [].}
 
-proc browse(g: Globals, laid: LaidOut, last: Option[Line]) =
-  ## The window, until `q` (the input raw meanwhile).
-  let paint = g.paintOf(osOut)
-  let marked = g.room(osOut).marked
-  let resizing = startScreen()
-  var height = windowSize().height
-  defer:
-    endScreen(resizing, height)
-      # (the status line's row: the last line, or the prompt, goes there)
-    if last.isSome:
-      g.show(osOut, last.get)
+type Opened* = object ## the window, open on the terminal (the input raw)
+  paint: Paint
+  marked: bool
+  saved: Saved
+  resizing: Resizing
+  height: int
+
+proc openWindow*(g: Globals): Option[Opened] =
+  ## The window opened, if stdout and stdin are terminals.
+  if not g.terminal[osOut] or not isatty(stdin):
+    return
+  let saved = rawInput()
+  if saved.isNone:
+    return
+  some(
+    Opened(
+      paint: g.paintOf(osOut),
+      marked: g.room(osOut).marked,
+      saved: saved.get,
+      resizing: startScreen(),
+      height: windowSize().height,
+    )
+  )
+
+proc closeWindow*(g: Globals, w: Opened, last: Option[Line]) =
+  ## The window closed: its last page stays, `last` in place of the status line, the prompt after.
+  endScreen(w.resizing, w.height)
+  restoreInput(w.saved)
+  if last.isSome:
+    g.show(osOut, last.get)
+
+proc browse*(w: var Opened, laid: LaidOut, around: Around): Move =
+  ## The text in the window from its top until a key asks to quit or (when paging, `around.place`) for another text:
+  ## `mvQuit`, `mvNext` or `mvPrevious`.
   var at = Position()
   var keys = false
   var width = -1
   var text: Laid
   while true:
     let size = windowSize()
-    let room = Room(columns: size.width, marked: marked)
+    let room = Room(columns: size.width, marked: w.marked)
     if size.width != width:
       text = laid(room)
       width = size.width
-    height = size.height
-    at = moved(at, mvStay, text, room, height)
+    w.height = size.height
+    at = moved(at, mvStay, text, room, w.height)
       # (after a resize the window may be past the end)
-    drawPage(page(text, at, last, room, height, keys), paint)
+    drawPage(page(text, at, around, room, w.height, keys), w.paint)
     let m = moveOf(nextKey())
-    if m == mvQuit:
-      return
+    case m
+    of mvQuit:
+      return m
+    of mvNext:
+      if around.place.isSome and around.place.get.at + 1 < around.place.get.count:
+        return m
+    of mvPrevious:
+      if around.place.isSome and around.place.get.at > 0:
+        return m
+    else:
+      discard
     keys = m == mvKeys
-    at = moved(at, m, text, room, height)
+    at = moved(at, m, text, room, w.height)
 
 proc showText*(g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line]) =
   ## A result and its last line on stdout: `printed` (laid out for `g.room(osOut)`) if it fits the window, or if stdout
   ## or stdin is not a terminal; otherwise in the window (`laid`: tables at their natural width), opening at its top.
-  let room = g.room(osOut)
   if g.terminal[osOut] and isatty(stdin) and
-      not fits(printed, last, room, windowSize().height):
-    let saved = rawInput()
-    if saved.isSome:
+      not fits(printed, last, g.room(osOut), windowSize().height):
+    var w = openWindow(g)
+    if w.isSome:
       try:
-        browse(g, laid, last)
+        discard browse(w.get, laid, Around(last: last))
       finally:
-        restoreInput(saved.get)
+        closeWindow(g, w.get, last)
       return
   g.showAll(osOut, printed)
   if last.isSome:

@@ -33,6 +33,8 @@ suite "window: the keys":
     check moveOf(Key(kind: kkChar, c: 'b')) == mvPageUp
     check moveOf(Key(kind: kkHome)) == mvTop
     check moveOf(Key(kind: kkChar, c: 'G')) == mvEnd
+    check moveOf(Key(kind: kkChar, c: 'n')) == mvNext
+    check moveOf(Key(kind: kkChar, c: 'p')) == mvPrevious
 
   test "q, Ctrl-C and the end of the input quit; ? shows the keys; anything else, a resize too, stays":
     check moveOf(Key(kind: kkChar, c: 'q')) == mvQuit
@@ -44,7 +46,7 @@ suite "window: the keys":
     check moveOf(Key(kind: kkChar, c: 'x')) == mvStay
 
 suite "window: where it may be":
-  let text = textOf(numbered(100))
+  let text = textOf(numbered(100), 200)
   proc at(top: int, m: Move, height = 21): int =
     moved(Position(top: top), m, text, 40, height).top
 
@@ -57,21 +59,23 @@ suite "window: where it may be":
     check at(10, mvPageUp) == 0
     check at(30, mvTop) == 0
     check at(0, mvEnd) == 80
-    check moved(Position(), mvEnd, textOf(numbered(10)), 40, 21).top == 0
+    check moved(Position(), mvEnd, textOf(numbered(10), 200), 40, 21).top == 0
       # (a text shorter than the window)
     check at(90, mvStay) == 80 # (the window made taller)
 
   test "sideways, eight columns a key, as far as the widest line goes past the window":
-    let wide = textOf(@[plain("x".repeat(60)), plain("y")])
+    let wide = textOf(@[plain("x".repeat(60)), plain("y")], 200)
     check moved(Position(), mvRight, wide, 40, 10).left == 8
     check moved(Position(left: 16), mvRight, wide, 40, 10).left == 20
     check moved(Position(left: 4), mvLeft, wide, 40, 10).left == 0
-    check moved(Position(), mvRight, textOf(numbered(3)), 40, 10).left == 0
+    check moved(Position(), mvRight, textOf(numbered(3), 200), 40, 10).left == 0
       # (nothing wider than the window)
 
   test "the status line takes the last row":
-    check rowsOf(24) == 23
-    check rowsOf(1) == 1
+    check textOf(@[], 40).rowsOf(24) == 23
+    check textOf(@[], 40).rowsOf(1) == 1
+    check textOf(@[], 40).titled(plain("t"), 40).rowsOf(24) == 22
+      # (and the title the first)
 
 suite "window: what fits is printed":
   test "a text fits when it, its last line and the prompt are as high as the window at most, and none is wider":
@@ -87,25 +91,25 @@ suite "window: a table":
     check t.lines.mapIt(it.width).max == 60
     check t.frozen.allIt(it == t.lines[1].text.find("row"))
       # ("2026-01-01" and the gap that follows)
-    check t.heading == @[0, 0, 0, 0]
+    check t.heading == @[some(0), some(0), some(0), some(0)]
     let narrow = listed(3, 20)
     check narrow.lines[1].text == "2026-01-01  row 1  from somewhere"
       # (not wrapped, not widened)
 
   test "one text after another: a table's headings are found where they now are":
-    let t = textOf(numbered(2)) & listed(2, 40)
-    check t.heading == @[-1, -1, 2, 2, 2]
+    let t = textOf(numbered(2), 200) & listed(2, 40)
+    check t.heading == @[none(int), none(int), some(2), some(2), some(2)]
     check t.frozen[0] == 0 and t.frozen[2] > 0
 
   test "scrolled sideways, the first column stays, and the line is marked where it goes on past an edge":
     let t = listed(1, 20, from0 = "a long way from anywhere at all")
-    let p = page(t, Position(left: 8), none(Line), 20, 4, keys = false)
+    let p = page(t, Position(left: 8), Around(), 20, 4, keys = false)
     let row = p[1]
     check row.text.startsWith("2026-01-01  ‹")
     check row.text.endsWith("›")
     check row.width == 20
     check row.anyIt(it.text == "‹" and styleName"hide" in it.styles)
-    check page(t, Position(), none(Line), 20, 4, keys = false)[1].text ==
+    check page(t, Position(), Around(), 20, 4, keys = false)[1].text ==
       "2026-01-01  row 1  ›"
 
   test "a mark is in the styles of the row it is in (the selection, alt), and dim":
@@ -115,7 +119,7 @@ suite "window: a table":
       Span(text: "a long way from anywhere at all", styles: @[styleName"select"]),
     ]
     let t = tableOf(@[row], 20, headed = false)
-    let marks = page(t, Position(left: 8), none(Line), 20, 3, keys = false)[0].filterIt(
+    let marks = page(t, Position(left: 8), Around(), 20, 3, keys = false)[0].filterIt(
       it.text in ["‹", "›"]
     )
     check marks.len == 2
@@ -123,53 +127,78 @@ suite "window: a table":
 
   test "the headings stay at the top once they have gone off it; the last row can still be reached":
     let t = listed(30, 40)
-    let p = page(t, Position(top: 10), none(Line), 40, 6, keys = false)
+    let p = page(t, Position(top: 10), Around(), 40, 6, keys = false)
     check p[0].text.startsWith("start")
     check p[1].text.contains("row 10")
     let last = moved(Position(), mvEnd, t, 40, 6)
-    check page(t, last, none(Line), 40, 6, keys = false)[4].text.contains("row 30")
+    check page(t, last, Around(), 40, 6, keys = false)[4].text.contains("row 30")
 
 suite "window: the page":
   test "the page is as high as the window: the lines from the window's first, blank rows after the end, the status line":
     let p =
-      page(textOf(numbered(30)), Position(top: 5), none(Line), 40, 10, keys = false)
+      page(textOf(numbered(30), 200), Position(top: 5), Around(), 40, 10, keys = false)
     check p.len == 10
     check p[0].text == "line 6" and p[8].text == "line 14"
-    let short = page(textOf(numbered(3)), Position(), none(Line), 40, 10, keys = false)
+    let short =
+      page(textOf(numbered(3), 200), Position(), Around(), 40, 10, keys = false)
     check short.len == 10 and short[3].len == 0 and short[8].len == 0
 
   test "the status line: the rows shown of how many (not the headings), arrows where there is more, the last line, and ? keys at the right":
     let last = some(~"done: <select 30> of 1,121 activities")
     let t = listed(30, 70)
-    let s = page(t, Position(top: 6), last, 70, 10, keys = false)[^1]
+    let s = page(t, Position(top: 6), Around(last: last), 70, 10, keys = false)[^1]
     check s.text.startsWith("6–13 of 30 ↑ ↓ · done: 30 of 1,121 activities")
     check s.text.endsWith("? keys")
     check s.width == 70
-    check page(t, Position(), last, 70, 10, keys = false)[^1].text.startsWith(
+    check page(t, Position(), Around(last: last), 70, 10, keys = false)[^1].text.startsWith(
       "1–8 of 30 ↓ ·"
     )
     let wide = listed(3, 30, from0 = "a long way from anywhere at all")
-    check page(wide, Position(left: 8), none(Line), 30, 10, keys = false)[^1].text.startsWith(
+    check page(wide, Position(left: 8), Around(), 30, 10, keys = false)[^1].text.startsWith(
       "1–3 of 3 ← →"
     )
-    check page(wide, Position(), none(Line), 30, 10, keys = false)[^1].text.startsWith(
+    check page(wide, Position(), Around(), 30, 10, keys = false)[^1].text.startsWith(
       "1–3 of 3 → "
     )
 
   test "a status line wider than the window is cut to it; so are the lines":
     let p = page(
-      textOf(@[plain("x".repeat(50))]),
+      textOf(@[plain("x".repeat(50))], 200),
       Position(),
-      some(plain("y".repeat(60))),
+      Around(last: some(plain("y".repeat(60)))),
       30,
       5,
       false,
     )
     check p.allIt(it.width <= 30)
 
+  test "the title stays at the top, widened to the window where it says, whatever is shown under it":
+    let t = textOf(numbered(30), 40).titled(~"<em title><fill>x", 40)
+    let p = page(t, Position(top: 10), Around(), 40, 6, keys = false)
+    check p[0].text == "title" & " ".repeat(34) & "x"
+    check p[1].text == "line 11" and p.len == 6
+    check moved(Position(), mvEnd, t, 40, 6).top == 26 # (four lines under the title)
+
+  test "the status line of a text in sections, paged through: its place, the section at the top, those below":
+    let t = (
+      textOf(numbered(3), 60).section("ride") &
+      textOf(numbered(5), 60).section("efforts") &
+      textOf(numbered(4), 60).section("zones")
+    )
+    let s =
+      page(t, Position(top: 4), Around(place: some((2, 1104))), 60, 4, keys = false)[^1]
+    check s.text.startsWith("3/1,104 · efforts · 5–7 of 12 ↑ ↓ · below: zones")
+    check page(t, Position(), Around(place: some((0, 2))), 60, 13, keys = false)[^1].text.startsWith(
+      "1/2 · ride · 1–12 of 12  "
+    ) # (all of it shown: no arrows, nothing below)
+
+  test "paging through texts, ? shows n and p too":
+    check "n p: the next, the previous" in keysLine(true).text
+    check "n p" notin keysLine(false).text
+
   test "? shows the keys in place of the status line":
-    let p = page(textOf(numbered(30)), Position(), none(Line), 200, 10, keys = true)
-    check p[^1].text == keysLine.text
+    let p = page(textOf(numbered(30), 200), Position(), Around(), 200, 10, keys = true)
+    check p[^1].text == keysLine(false).text
 
 suite "screen: a page drawn over the screen":
   test "from the top-left, each line cleared to its end, the rows below cleared, and no new line after the last":

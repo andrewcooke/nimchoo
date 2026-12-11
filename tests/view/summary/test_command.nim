@@ -1,5 +1,5 @@
 import std/[options, os, sequtils, strutils, unittest]
-import nimchoo/core/[globals, keys, line]
+import nimchoo/core/[globals, line]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
@@ -44,7 +44,7 @@ proc shown(s: Session): seq[string] =
   var picks: seq[Pick]
   s.reading:
     picks = c.pick(s)
-  fullLines(s, c, picks, room(100)).mapIt(it.text)
+  fullLines(s, c, picks, false).mapIt(it.text)
 
 suite "nch summary: the command line":
   test "a subject, and --full":
@@ -60,28 +60,6 @@ suite "nch summary: the command line":
     check choose(g, none(string)).params.sections.mapIt(it.name) ==
       @["ride", "efforts", "impulse", "zones"]
 
-func goes(s: Step): int =
-  ## where a step goes (-1: it quits)
-  if s.kind == stGo: s.to else: -1
-
-suite "nch summary: the keys":
-  test "right, space and Enter the next, left the one before, stopping at the ends":
-    for k in [Key(kind: kkRight), Key(kind: kkChar, c: ' '), Key(kind: kkChar, c: '\r')]:
-      check stepOf(k, 0, 3).goes == 1
-      check stepOf(k, 2, 3).goes == 2
-    check stepOf(Key(kind: kkLeft), 2, 3).goes == 1
-    check stepOf(Key(kind: kkLeft), 0, 3).goes == 0
-  test "q, Ctrl-C, Ctrl-D and the end of the input quit; anything else stays":
-    for k in [
-      Key(kind: kkChar, c: 'q'),
-      Key(kind: kkChar, c: '\x03'),
-      Key(kind: kkChar, c: '\x04'),
-      Key(kind: kkEnded),
-    ]:
-      check stepOf(k, 1, 3).kind == stQuit
-    for k in [Key(kind: kkInterrupted), Key(kind: kkUp), Key(kind: kkChar, c: 'x')]:
-      check stepOf(k, 1, 3).goes == 1
-
 suite "nch summary: what is shown":
   test "each selected activity (the newest first), its title, then its sections in full":
     let s = world("full")
@@ -89,9 +67,8 @@ suite "nch summary: what is shown":
       s.close()
     let lines = s.shown
     check lines.len == 7
-    check lines[0].contains("short") and not lines[0].contains("km") and
-      # (the title says which ride: when, not how far)
-    lines[0].endsWith(" 1/2")
+    check lines[0].contains("short") and not lines[0].contains("km")
+      # (the title says which ride: when, not how far; its place is the window's)
     check lines[1] == "" # (each section after a blank line, the first too)
     checkpoint "line 2: " & lines[2]
     check lines[2] == "ride 20.0km @ 1h00m,1h00m: 20.0kmh,20.0kmh"
@@ -99,7 +76,6 @@ suite "nch summary: what is shown":
     check lines[3] == ""
     checkpoint "line 4: " & lines[4]
     check lines[4].contains("long")
-    check lines[4].endsWith(" 2/2")
   test "the ride's tags on a line of their own, after the word":
     let s = world("tags")
     defer:

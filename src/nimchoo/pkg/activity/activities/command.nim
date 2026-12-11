@@ -653,7 +653,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         g,
         r.notes & r.table(g.room(osOut)),
         proc(room: Room): Laid =
-          textOf(r.notes.mapIt(it.wrapped(room)).concat) &
+          textOf(r.notes.mapIt(it.wrapped(room)).concat, room) &
             tableOf(
               r.table(Room(columns: unbounded, marked: marked)), room, headed = true
             ),

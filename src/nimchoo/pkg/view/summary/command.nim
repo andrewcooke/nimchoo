@@ -1,14 +1,14 @@
-## `nch summary [SUBJECT]`: the selected things of a subject (by default the activities), one at a time, in the terminal: a
-## title (the thing as the subject says it: `subject.Pick`), then the sections the packages that know it contribute
-## (`summary/sections`), what fits the window of each, the most important first (`layout`).  The keys move through the selection
-## in its order: right, space or Enter the next, left the one before, `q` quits; the page is laid out again when the
-## window is resized.  With `--full`, or when the output is not a terminal, every section in full for every thing, printed
-## one after another.  The sections are in the order the packages are built, the more fundamental first (the ride, then its efforts).
+## `nch summary [SUBJECT]`: the selected things of a subject (by default the activities), one at a time, in the window
+## (`ui/pager`): a title (the thing as the subject says it: `subject.Pick`), then the sections the packages that know it
+## contribute (`summary/sections`, laid out by `layout`).  The keys scroll the window, and `n` and `p` page through the
+## selection in its order.  With `--full`, or when the output is not a terminal, every section of every thing, printed
+## one after another.  The sections are in the order the packages are built, the more fundamental first (the ride, then
+## its efforts).
 
-import std/[options, sequtils, strformat, terminal]
-import ../../../core/[errors, extension, globals, keys, line, markup, ruled]
+import std/[options, sequtils, strformat]
+import ../../../core/[errors, extension, globals, line, markup, ruled]
 import ../../library/args/[args, usage]
-import ../../library/ui/screen
+import ../../library/ui/[pager, window]
 import ../../resource/db/store
 import ../../spine/user/session
 import ../../registry/subject/[subjects, views]
@@ -27,7 +27,7 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   summarySpec().argsDoc
 
 const intro = @[
-  ~"The selected things of a subject (by default the activities of the selection: see `nch activities --select`), one at a time, in the selection's order: the thing on its first line, then its sections, each in as much detail as the window has room for (those with no room are named on the last line, in red).  Right, space or Enter: the next; left: the one before; `q`: quit."
+  ~"The selected things of a subject (by default the activities of the selection: see `nch activities --select`), one at a time, in the selection's order: the thing on its first line, then its sections.  On a terminal, in a window that the keys move: up and down a line, left and right sideways, space and PgUp a page, Home and End to the ends; `n` the next thing, `p` the one before; `?` shows the keys, `q` leaves the last page on the screen."
 ]
 
 func sectionLines(sections: seq[SummarySection], room: Room): seq[Line] =
@@ -52,25 +52,13 @@ proc usageText*(g: Globals, room: Room): seq[Line] =
       @[("sections", sectionLines(g.extensions.get(summarySectionPoint), room))],
   )
 
-type
-  Chosen* = object
-    ## the subject, the things of its selection, and its sections in order
-    subject*: Subject
-    pick*: PickList
-    sections*: seq[SummarySection]
-    extensions*: Extensions
-      ## what the packages contributed (a section may read a point of its own)
-
-  StepKind* = enum
-    stGo ## show the thing at `to`
-    stQuit
-
-  Step* = object ## what a key does
-    case kind*: StepKind
-    of stGo:
-      to*: int
-    of stQuit:
-      discard
+type Chosen* = object
+  ## the subject, the things of its selection, and its sections in order
+  subject*: Subject
+  pick*: PickList
+  sections*: seq[SummarySection]
+  extensions*: Extensions
+    ## what the packages contributed (a section may read a point of its own)
 
 proc choose*(g: Globals, asked: Option[string]): Parsed[Chosen] =
   ## The subject the command line asks for and its sections, by name, or what is wrong (the registry says what exists).
@@ -86,31 +74,9 @@ proc choose*(g: Globals, asked: Option[string]): Parsed[Chosen] =
     Chosen(subject: s, pick: s.pick.get, sections: mine, extensions: g.extensions)
   )
 
-func stepOf*(k: Key, at, count: int): Step =
-  ## Where a key goes from the thing at `at` of `count`: right, space or Enter the next, left the one before (it stops at
-  ## the ends); `q`, Ctrl-C, Ctrl-D and the end of the input quit; anything else (a resized window) stays, to be drawn again.
-  case k.kind
-  of kkRight:
-    Step(kind: stGo, to: min(at + 1, count - 1))
-  of kkLeft:
-    Step(kind: stGo, to: max(at - 1, 0))
-  of kkChar:
-    case k.c
-    of ' ', '\r', '\n':
-      Step(kind: stGo, to: min(at + 1, count - 1))
-    of 'q', 'Q', '\x03', '\x04':
-      Step(kind: stQuit)
-    else:
-      Step(kind: stGo, to: at)
-  of kkEnded:
-    Step(kind: stQuit)
-  of kkUp, kkDown, kkPageUp, kkPageDown, kkHome, kkEnd, kkBackTab, kkOther,
-      kkInterrupted:
-    Step(kind: stGo, to: at)
-
-func title*(p: Pick, at, count: int): Line =
-  ## The first line of a page: the thing as the subject says it, and where it is in the selection.
-  ~"<em {p.label}><fill><hide {at + 1}/{count}>"
+func title*(p: Pick): Line =
+  ## The first line of a thing's text: the thing as the subject says it.
+  ~"<em {p.label}>"
 
 proc readSections(
     st: Session, c: Chosen, id: int64
@@ -123,43 +89,31 @@ proc readSections(
         result.add Shown(name: s.name, pieces: blockOf(lines))
 
 proc fullLines*(
-    st: Session, c: Chosen, picks: seq[Pick], room: Room
+    st: Session, c: Chosen, picks: seq[Pick], marked: bool
 ): seq[Line] {.raises: [StoreError].} =
-  ## Every thing, every section in full, one after another (a blank line between), its tables wrapped to the room.
+  ## Every thing, every section in full, one after another (a blank line between).
   for i, p in picks:
     if i > 0:
       result.add ~""
-    let drawn = readSections(st, c, p.id)
-    result.add full(title(p, i, picks.len), drawn, room)
+    result.add full(title(p), readSections(st, c, p.id), marked)
 
 proc browse(
-    g: Globals, st: Session, c: Chosen, picks: seq[Pick]
+    st: Session, c: Chosen, picks: seq[Pick], w: var Opened
 ) {.raises: [StoreError].} =
-  ## The things one at a time, the keys moving through them, until `q`.  (The input is raw meanwhile.)
-  let paint = g.paintOf(osOut)
-  let marked = g.room(osOut).marked
-  let resizing = startScreen()
-  var shown = 0 # (how many lines the last page has: the prompt goes below them)
-  defer:
-    endScreen(resizing, shown + 1)
+  ## The things one at a time in the window, `n` and `p` moving through them, until `q`.
   var at = 0
-  var read = -1
-  var drawn: seq[Shown]
   while true:
-    if read != at:
-      drawn = readSections(st, c, picks[at].id)
-      read = at
-    let (width, height) = windowSize()
-    let room = Room(columns: width, marked: marked)
-    let lines = page(title(picks[at], at, picks.len), drawn, room, height - 1)
-    drawPage(lines, paint)
-    shown = lines.len
-    let step = stepOf(nextKey(), at, picks.len)
-    case step.kind
-    of stQuit:
+    let drawn = readSections(st, c, picks[at].id)
+    let t = title(picks[at])
+    let laid = proc(room: Room): Laid =
+      document(t, drawn, room)
+    case w.browse(laid, Around(place: some((at, picks.len))))
+    of mvNext:
+      at += 1
+    of mvPrevious:
+      at -= 1
+    else:
       return
-    of stGo:
-      at = step.to
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch summary ARGS`; returns the exit status.
@@ -196,18 +150,14 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     var picks: seq[Pick]
     st.reading:
       picks = c.pick(st)
-    let saved =
-      if p.full or not g.terminal[osOut] or not isatty(stdin):
-        none(Saved)
-      else:
-        rawInput()
-    if saved.isNone:
-      g.showAll(osOut, fullLines(st, c, picks, g.room(osOut)))
+    var w = (if p.full: none(Opened) else: openWindow(g))
+    if w.isNone:
+      g.showAll(osOut, fullLines(st, c, picks, g.room(osOut).marked))
     else:
       try:
-        browse(g, st, c, picks)
+        browse(st, c, picks, w.get)
       finally:
-        restoreInput(saved.get)
+        closeWindow(g, w.get, none(Line))
     for l in said:
       g.warn(l)
     exitOk
