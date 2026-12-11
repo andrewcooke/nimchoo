@@ -179,12 +179,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   fails ("cannot run /home/andrew/nimchoo/nch (deleted)") and the
   terrain waits.  Seen with `~/reboot.sh` run twice at once.
 
-* **P2. A landmark's change and the forgetting of the names made from
-  it are separate transactions** (`names/landmarks.nim:59-80, 97-122,
-  132-137`; the callers in `names/command.nim:164, 187, 207, 247` do
-  not wrap them), so a failure between them leaves names made from the
-  old landmark, and nothing makes them again.
-  
 * **P3. A ride's time zone is set as a side effect of naming**
   (`names/naming.nim:130-171`, `importer/named.nim:12-30`: `name is
   null` marks both), so a ride that cannot be named (offline) has no

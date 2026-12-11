@@ -1,7 +1,7 @@
 ## The landmarks: places the author has named, each a position and a radius (see 001-schema.sql).  Pure database
 ## code, used by the naming (a landmark comes before every other name) and by `nch landmarks`.  A landmark made or
-## deleted takes the names made from what is in its circle with it (`changes.nim`), so that they are made again from the
-## landmarks as they are.
+## deleted takes the names made from what is in its circle with it (`changes.nim`), in the same transaction, so that they
+## are made again from the landmarks as they are.
 
 import std/[json, options, strformat, unicode]
 import ../../../core/errors
@@ -61,23 +61,24 @@ proc addLandmark*(
 ) {.raises: [StoreError].} =
   ## Make a landmark; the name must not be used already (without regard to case or accents).  The names made from what
   ## is in its circle are forgotten (`changes`: the point `names/landmarks`).
-  let why = problem(name, lon, lat, radiusM)
-  if why.isSome:
-    raiseStore(why.get)
-  if st.db.scalar(
-    int,
-    "select count(*) from landmark where fold(name) = fold(:name)",
-    name = name.strip,
-  ) != 0:
-    raiseStore("there is a landmark called '" & name.strip & "' already")
-  st.db.execute(
-    "insert into landmark(name, lon_deg, lat_deg, radius_m) values (:name, :lon, :lat, :radiusM)",
-    name = name.strip,
-    lon = lon,
-    lat = lat,
-    radiusM = radiusM,
-  )
-  changes.forgetThrough(st, lon, lat, radiusM)
+  st.writing:
+    let why = problem(name, lon, lat, radiusM)
+    if why.isSome:
+      raiseStore(why.get)
+    if st.db.scalar(
+      int,
+      "select count(*) from landmark where fold(name) = fold(:name)",
+      name = name.strip,
+    ) != 0:
+      raiseStore("there is a landmark called '" & name.strip & "' already")
+    st.db.execute(
+      "insert into landmark(name, lon_deg, lat_deg, radius_m) values (:name, :lon, :lat, :radiusM)",
+      name = name.strip,
+      lon = lon,
+      lat = lat,
+      radiusM = radiusM,
+    )
+    changes.forgetThrough(st, lon, lat, radiusM)
 
 proc landmarksNamed*(
     st: Store, patterns: seq[string]
@@ -99,27 +100,28 @@ proc updateLandmark*(
 ) {.raises: [StoreError].} =
   ## Change a landmark (its name, where it is, its size); a new name must not be another's.  The names made from what is
   ## in its circle, as it was and as it is, are forgotten (as `addLandmark`).
-  let why = problem(new.name, new.lon, new.lat, new.radiusM)
-  if why.isSome:
-    raiseStore(why.get)
-  if st.db.scalar(
-    int,
-    "select count(*) from landmark where fold(name) = fold(:name) and id != :id",
-    name = new.name.strip,
-    id = old.id,
-  ) != 0:
-    raiseStore("there is a landmark called '" & new.name.strip & "' already")
-  st.db.execute(
-    """update landmark set name = :name, lon_deg = :lon, lat_deg = :lat, radius_m = :radiusM
-        where id = :id""",
-    name = new.name.strip,
-    lon = new.lon,
-    lat = new.lat,
-    radiusM = new.radiusM,
-    id = old.id,
-  )
-  changes.forgetThrough(st, old.lon, old.lat, old.radiusM)
-  changes.forgetThrough(st, new.lon, new.lat, new.radiusM)
+  st.writing:
+    let why = problem(new.name, new.lon, new.lat, new.radiusM)
+    if why.isSome:
+      raiseStore(why.get)
+    if st.db.scalar(
+      int,
+      "select count(*) from landmark where fold(name) = fold(:name) and id != :id",
+      name = new.name.strip,
+      id = old.id,
+    ) != 0:
+      raiseStore("there is a landmark called '" & new.name.strip & "' already")
+    st.db.execute(
+      """update landmark set name = :name, lon_deg = :lon, lat_deg = :lat, radius_m = :radiusM
+          where id = :id""",
+      name = new.name.strip,
+      lon = new.lon,
+      lat = new.lat,
+      radiusM = new.radiusM,
+      id = old.id,
+    )
+    changes.forgetThrough(st, old.lon, old.lat, old.radiusM)
+    changes.forgetThrough(st, new.lon, new.lat, new.radiusM)
 
 proc findLandmark*(st: Store, name: string): Option[Landmark] {.raises: [StoreError].} =
   ## The landmark called `name`, without regard to case or accents.
@@ -133,8 +135,9 @@ proc deleteLandmark*(
     st: Store, changes: seq[LandmarkChange], l: Landmark
 ) {.raises: [StoreError].} =
   ## Delete the landmark; the names made from what is in its circle are forgotten (as `addLandmark`).
-  st.db.execute("delete from landmark where id = :id", id = l.id)
-  changes.forgetThrough(st, l.lon, l.lat, l.radiusM)
+  st.writing:
+    st.db.execute("delete from landmark where id = :id", id = l.id)
+    changes.forgetThrough(st, l.lon, l.lat, l.radiusM)
 
 proc landmarkAt*(
     st: Store, lon, lat: float

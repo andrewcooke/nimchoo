@@ -1,8 +1,8 @@
 import std/[options, os, unittest]
 import nimchoo/core/errors
-import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/reference/names/[landmarks, suggest]
+import nimchoo/pkg/reference/names/[changes, landmarks, suggest]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 
 proc fresh(name: string): Session =
@@ -82,6 +82,33 @@ suite "landmark: the landmarks":
     expect StoreError:
       addLandmark(s, @[], "B", 2.0, 2.0, 50.0)
     check s.listLandmarks().len == 1
+
+  test "a landmark changes with its names forgotten, or not at all":
+    let s = fresh("whole")
+    defer:
+      s.close()
+    let failing = @[
+      LandmarkChange(
+        forget: proc(
+            st: Store, lon, lat, radiusM: float
+        ) {.nimcall, raises: [StoreError].} =
+          raiseStore("the names could not be forgotten"),
+        task: "ride-names",
+      )
+    ]
+    expect StoreError:
+      addLandmark(s, failing, "A", 1.0, 1.0, 1000.0)
+    check s.listLandmarks().len == 0
+    addLandmark(s, @[], "A", 1.0, 1.0, 1000.0)
+    let a = s.findLandmark("A").get
+    expect StoreError:
+      updateLandmark(
+        s, failing, a, Landmark(name: "B", lon: 2.0, lat: 2.0, radiusM: 500.0)
+      )
+    check s.listLandmarks() == @[a]
+    expect StoreError:
+      deleteLandmark(s, failing, a)
+    check s.listLandmarks() == @[a]
 
 suite "landmark: suggestions":
   test "by part of the name, without regard to case, the biggest places first":
