@@ -19,6 +19,10 @@
 ##   worked out from another: `foo.fg{v=v^2,h=h+0.1}`.  Inside the braces the bare words are the colour's own components,
 ##   assigned left to right, each seeing the ones before; the arithmetic is `^`, then `*` `/`, then `+` `-`, with
 ##   parentheses and numbers; on assignment `h` wraps (modulo 1: hue is a circle) and the others are clipped to 0 to 1.
+## * A **variable** is a line `NAME=EXPR`: a number, worked out from the lines above as a calculation is (but with no
+##   colour of its own, so no bare components), and used in a calculation by its name.  A name is an upper-case letter,
+##   then upper-case letters, digits and underscores (so a variable is never a style, a component or a colour), given
+##   once, above its uses.
 ##
 ## **Drawing**: a piece of text is in a stack of styles, the outermost first (`line.Span`).  For each property on its own,
 ## the rules that give it and whose names are all in the stack are the candidates, and the one with the most names wins.
@@ -107,6 +111,7 @@ type
 
   Theme* = object
     rules*: seq[Rule] ## in the order of the file
+    variables: seq[tuple[name: string, value: float]] ## in the order of the file
     name*: string
       ## what it is called (the file's name without `.theme`; "" when read from text)
     origin*: string
@@ -559,9 +564,24 @@ func number(r: var Reader): float {.raises: [ThemeError].} =
   except ValueError:
     r.fail(fmt"'{text}' is not a number")
 
-func sum(r: var Reader, c: Rgb): float {.raises: [ThemeError].}
+func sum(r: var Reader, c: Option[Rgb]): float {.raises: [ThemeError].}
 
-func atom(r: var Reader, c: Rgb): float {.raises: [ThemeError].} =
+func isVariableName(s: string): bool =
+  ## An upper-case letter, then upper-case letters, digits and underscores (not hyphens: `ABC-1` is a subtraction).
+  s.len > 0 and s[0] in {'A' .. 'Z'} and s.allCharsInSet({'A' .. 'Z', '0' .. '9', '_'})
+
+func variable(r: var Reader): float {.raises: [ThemeError].} =
+  ## A variable's name here: its value, from a line above.
+  var name = ""
+  while r.peek in {'A' .. 'Z', '0' .. '9', '_'}:
+    name.add r.peek
+    inc r.i
+  let k = r.above.variables.findIt(it.name == name)
+  if k < 0:
+    r.fail(fmt"there is no variable {name} above this line")
+  r.above.variables[k].value
+
+func atom(r: var Reader, c: Option[Rgb]): float {.raises: [ThemeError].} =
   r.skipSpace
   case r.peek
   of '0' .. '9':
@@ -581,6 +601,8 @@ func atom(r: var Reader, c: Rgb): float {.raises: [ThemeError].} =
   of '.':
     let (p, look) = r.referred
     r.componentOf(r.colourOf(p, look))
+  of 'A' .. 'Z':
+    r.variable
   of 'a' .. 'z':
     # (a name with a dot after it is a reference, hyphens and all; else the letters are a component, so that `h-1` is
     # h minus 1)
@@ -600,11 +622,17 @@ func atom(r: var Reader, c: Rgb): float {.raises: [ThemeError].} =
         r.fail(
           fmt"'{letters}' is not a component of the colour (r g b h s v); a style's colour is {letters}.fg"
         )
-      c.component(letters)
+      if c.isNone:
+        r.fail(
+          fmt"'{letters}': there is no colour here to have components (a style's is NAME.fg.{letters})"
+        )
+      c.get.component(letters)
   else:
-    r.fail(fmt"a number, a component or a reference was expected at {r.i + 1}")
+    r.fail(
+      fmt"a number, a variable, a component or a reference was expected at {r.i + 1}"
+    )
 
-func power(r: var Reader, c: Rgb): float {.raises: [ThemeError].} =
+func power(r: var Reader, c: Option[Rgb]): float {.raises: [ThemeError].} =
   let x = r.atom(c)
   r.skipSpace
   if r.peek == '^':
@@ -619,7 +647,7 @@ func power(r: var Reader, c: Rgb): float {.raises: [ThemeError].} =
     return pow(x, y)
   x
 
-func product(r: var Reader, c: Rgb): float {.raises: [ThemeError].} =
+func product(r: var Reader, c: Option[Rgb]): float {.raises: [ThemeError].} =
   result = r.power(c)
   r.skipSpace
   while r.peek in {'*', '/'}:
@@ -637,7 +665,7 @@ func product(r: var Reader, c: Rgb): float {.raises: [ThemeError].} =
     )
     r.skipSpace
 
-func sum(r: var Reader, c: Rgb): float =
+func sum(r: var Reader, c: Option[Rgb]): float =
   result = r.product(c)
   r.skipSpace
   while r.peek in {'+', '-'}:
@@ -660,7 +688,7 @@ func braces(r: var Reader, colour: Colour): Colour {.raises: [ThemeError].} =
     if name notin componentNames:
       r.fail(fmt"'{name}' is not a component of a colour (r g b h s v)")
     r.expect('=')
-    c = c.withComponent(name, r.sum(c))
+    c = c.withComponent(name, r.sum(some(c)))
     r.skipSpace
     case r.peek
     of ',':
@@ -819,6 +847,28 @@ func parseSelector(text: string, line: int): Rule {.raises: [ThemeError].} =
       )
   result.names.sort()
 
+func variableOf(
+    text: string, line: int, above: Theme
+): tuple[name: string, value: float] {.raises: [ThemeError].} =
+  ## A line `NAME=EXPR`: the variable and its value, worked out from the lines above.
+  let parts = text.split('=', maxsplit = 1)
+  let name = parts[0].strip
+  if not name.isVariableName:
+    raiseTheme(
+      fmt"'{name}' is not the name of a variable (an upper-case letter, then upper-case letters, digits and underscores)",
+      line,
+    )
+  if parts.len != 2 or parts[1].strip.len == 0:
+    raiseTheme(fmt"'{text}' is not NAME=VALUE", line)
+  if above.variables.anyIt(it.name == name):
+    raiseTheme(fmt"the variable {name} is given twice", line)
+  var r = Reader(text: parts[1].strip, line: line, above: above)
+  let value = r.sum(none(Rgb))
+  r.skipSpace
+  if r.i < r.text.len:
+    r.fail(fmt"what follows at {r.i + 1} is not part of the value")
+  (name, value)
+
 func parseTheme*(text: string): Theme {.raises: [ThemeError].} =
   ## The theme in `text`, the contents of a theme file.
   var line = 0
@@ -828,6 +878,11 @@ func parseTheme*(text: string): Theme {.raises: [ThemeError].} =
     inc line
     let s = raw.strip
     if s.len == 0 or s.startsWith('#'):
+      continue
+    if s[0] in {'A' .. 'Z'} and '=' in s and
+        s.split('=', maxsplit = 1)[0].strip.splitWhitespace.len == 1:
+      # (`NAME=VALUE`; `Bad fg=red` is a style badly named)
+      result.variables.add variableOf(s, line, result)
       continue
     let words = s.splitWhitespace
     var r: Rule

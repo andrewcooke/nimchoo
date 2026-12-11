@@ -18,6 +18,9 @@ func look(t: Theme, names: varargs[string]): Look =
 func ties(t: Theme, names: varargs[string]): seq[Tie] =
   looked(t, names.mapIt(anyStyle(it))).ties
 
+func fgOf(t: Theme, name: string): Colour =
+  t.given(name).fg.get
+
 suite "ui theme: reading a theme file":
   test "a rule gives only the properties it names":
     let t =
@@ -117,9 +120,6 @@ suite "ui theme: nested rules and ties":
     check log.found.len == 1
 
 suite "ui theme: references and components":
-  func fgOf(t: Theme, name: string): Colour =
-    t.given(name).fg.get
-
   test "a reference is the colour of text in those styles, from the rules above":
     let t = parseTheme(
       "fg=#808080\na bg=#102030\nk fg=a.bg bg=a.fg\nc fg=red\nd bg=c.fg\ne fg=.fg\nf weight=bold\nj weight=f.weight italic=c.underline"
@@ -179,6 +179,26 @@ suite "ui theme: references and components":
       "not referred to"
     )
     check problem("a fg=#808080{v=v").contains("expected")
+
+suite "ui theme: variables":
+  test "a variable is a number, used wherever a number is, worked out from the lines above":
+    let t = parseTheme(
+      "HALF=0.5\na fg=#ff0000\nA_2 = HALF * a.fg.r / 2\nk fg=#ffffff{v=HALF}\nm fg=#ffffff{v=A_2+HALF-0.5}\nn fg=#ffffff{v=v-A_2}"
+    )
+    check t.fgOf("k") == rgb(0x80, 0x80, 0x80)
+    check t.fgOf("m") == rgb(0x40, 0x40, 0x40)
+    check t.fgOf("n") == rgb(0xbf, 0xbf, 0xbf)
+  test "what is not a variable, or not yet one, is refused":
+    check problem("a fg=#808080{v=K}").contains("no variable K above this line")
+    check problem("a fg=#808080{v=K}\nK=1").contains("no variable K above this line")
+    check problem("K=1\nK=2").contains("the variable K is given twice")
+    check problem("K-2=1").contains("is not the name of a variable")
+    check problem("Kx=1").contains("is not the name of a variable")
+    check problem("K=").contains("is not NAME=VALUE")
+    check problem("K=v").contains("there is no colour here")
+    check problem("K=1 2").contains("is not part of the value")
+    check problem("K=1\na fg=#808080{v=K-1}") == "no error"
+      # (a hyphen after a name is a minus)
 
 suite "ui theme: scales":
   let t = parseTheme(
