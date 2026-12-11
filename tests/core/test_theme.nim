@@ -197,6 +197,22 @@ suite "ui theme: variables":
     check problem("K=1\na fg=#808080{v=K-1}") == "no error"
       # (a hyphen after a name is a minus)
 
+suite "ui theme: colours in hsv":
+  test "[h,s,v] is a colour, each a calculation: h wraps, the others are clipped":
+    let t = parseTheme(
+      "HUE=1/3\nk fg=[0,1,1]\nm fg=[HUE, 1, 1]\nn fg=[1+2/3,2,0.5*2]\no fg=[0,0,0.5]{v=v*2}\np fg=[k.fg.h+0.5,1,1]"
+    )
+    check t.fgOf("k") == rgb(255, 0, 0)
+    check t.fgOf("m") == rgb(0, 255, 0)
+    check t.fgOf("n") == rgb(0, 0, 255)
+    check t.fgOf("o") == rgb(255, 255, 255)
+    check t.fgOf("p") == rgb(0, 255, 255)
+  test "what is not three calculations is refused":
+    check problem("k fg=[0,1]").contains("expected")
+    check problem("k fg=[0,1,1,1]").contains("expected")
+    check problem("k fg=[0,1,v]").contains("there is no colour here")
+    check problem("k fg=[0,1,1").contains("expected")
+
 suite "ui theme: scales":
   let t = parseTheme(
     "fg=#a0a0a0\n" & "0 bg=#000000\n" & "1 bg=#ffffff\n" &

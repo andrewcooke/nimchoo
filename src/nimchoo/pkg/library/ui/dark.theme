@@ -5,12 +5,12 @@
 # A selector is style names joined by +, in any order: select+em is text inside both.  The line with no name is the base,
 # around all text.  Where rules give a property equally (code and select both give fg, in <select <code ...>>, and there
 # is no select+code), the outer style is dropped and the inner decides, and it is logged (`nch log theme`).
-# A colour is #rrggbb, terminal (the terminal's own), one of the sixteen of the terminal's palette (red, bright-red ...),
-# or a reference to a rule above: code.fg, .fg (the base's), (select+em).bg.  A #rrggbb colour has components r g b h s v,
-# each 0-1 (code.fg.s), and COLOUR{...} changes them in turn: code.fg{v=v^2,h=h+0.1}, #a0a0c0{s=em.fg.v} (+ - * / ^ and
-# brackets; h wraps round, the others are clipped to 0-1).
-# A variable is a line NAME=VALUE, the name in capitals (HALF=0.5, DARK=code.fg.v*0.8), used in a calculation below it:
-# code.fg{v=v*HALF}.
+# A colour is #rrggbb, [h,s,v] (each 0-1, or a calculation), terminal (the terminal's own), one of the sixteen of the
+# terminal's palette (red, bright-red ...), or a reference to a rule above: code.fg, .fg (the base's), (select+em).bg.
+# A #rrggbb colour has components r g b h s v, each 0-1 (code.fg.s), and COLOUR{...} changes them in turn:
+# code.fg{v=v^2,h=h+0.1}, #a0a0c0{s=em.fg.v} (+ - * / ^ and brackets; h wraps round, the others are clipped to 0-1).
+# A variable is a line NAME=VALUE, the name in capitals (HALF=0.5, DARK=code.fg.v*0.8), used in a calculation below
+# it: code.fg{v=v*HALF}.
 # A number 0-1 is a stop of a scale (the calendar's --shade, the summary's heart-rate zones): 0, 0.5, 1 for every scale, or
 # fitness+0 ... (hrzone+0 ...) for one.  A scale is read as a colour in brackets: (fitness+0.3).bg, (0.5).bg.
 

@@ -10,7 +10,8 @@
 ##   (it starts with an attribute) is the **base**, which every piece of text is in.  A name is a lower-case letter, then
 ##   lower-case letters, digits and hyphens (not `r g b h s v`, the components below); or a number from 0 to 1, a **stop**
 ##   of a scale (`0`, `fitness+0.5`).  A selector is given once.
-## * A colour is `#rrggbb`, one of the sixteen terminal colours (`red`, `bright-red` ...: they follow the terminal's own
+## * A colour is `#rrggbb`, `[h,s,v]` (each a calculation, below: `h` wraps, the others are clipped to 0 to 1), one of
+##   the sixteen terminal colours (`red`, `bright-red` ...: they follow the terminal's own
 ##   palette), `terminal` (the terminal's own text or background colour), or a reference.
 ## * A **reference** is a selector and a property, `code.fg`, `.weight` (the base's), `(select+em).bg` (a compound in
 ##   parentheses): what text in those styles is drawn with, worked out when the theme is read from the rules above.
@@ -714,9 +715,22 @@ func braces(r: var Reader, colour: Colour): Colour {.raises: [ThemeError].} =
       r.fail(fmt"a , or a }} was expected at {r.i + 1}")
   c.toColour
 
+func hsvValue(r: var Reader): Colour {.raises: [ThemeError].} =
+  ## `[H,S,V]`, each a calculation (with no colour of its own): `h` wraps, the others are clipped to 0 to 1.
+  inc r.i
+  var hsv: array[3, float]
+  for k in 0 .. 2:
+    hsv[k] = r.sum(none(Rgb))
+    r.expect(if k < 2: ',' else: ']')
+  toColour(
+    fromHsv(floorMod(hsv[0], 1.0), clamp(hsv[1], 0.0, 1.0), clamp(hsv[2], 0.0, 1.0))
+  )
+
 func colourValue(r: var Reader): Colour {.raises: [ThemeError].} =
-  ## A colour as written: `#rrggbb`, a name, `terminal`, or a reference; then any `{...}`.
+  ## A colour as written: `#rrggbb`, `[h,s,v]`, a name, `terminal`, or a reference; then any `{...}`.
   case r.peek
+  of '[':
+    result = r.hsvValue
   of '#':
     let hex = r.text[r.i ..< min(r.i + 7, r.text.len)]
     if hex.len != 7 or not hex[1 ..^ 1].allCharsInSet(HexDigits):
@@ -751,10 +765,10 @@ func colourValue(r: var Reader): Colour {.raises: [ThemeError].} =
       r.fail(fmt"{w} is a style: its colour is {w}.fg or {w}.bg")
     else:
       r.fail(
-        fmt"'{w}' is not a colour (#rrggbb, terminal, one of {basicNames.join("" "")}, or NAME.fg)"
+        fmt"'{w}' is not a colour (#rrggbb, [h,s,v], terminal, one of {basicNames.join("" "")}, or NAME.fg)"
       )
   else:
-    r.fail("this is not a colour (#rrggbb, terminal, a name, or NAME.fg)")
+    r.fail("this is not a colour (#rrggbb, [h,s,v], terminal, a name, or NAME.fg)")
   while r.peek == '{':
     result = r.braces(result)
   if r.i < r.text.len:
@@ -804,7 +818,7 @@ func attributeWords(words: seq[string]): seq[string] =
       result[^1].add " " & w
     else:
       result.add w
-    depth += w.count({'(', '{'}) - w.count({')', '}'})
+    depth += w.count({'(', '{', '['}) - w.count({')', '}', ']'})
 
 func parseStyle(
     words: seq[string], line: int, above: Theme
