@@ -197,6 +197,27 @@ suite "ui theme: variables":
     check problem("K=1\na fg=#808080{v=K-1}") == "no error"
       # (a hyphen after a name is a minus)
 
+suite "ui theme: colour variables":
+  test "a variable may be a colour, used where a colour is, its components read by name":
+    let t = parseTheme(
+      "RED=#ff0000\nBLUE=[2/3,1,1]\nk bg=#00ff00\nGREEN=k.bg\nDIM=RED{v=v/2}\nMID=mix(RED,BLUE,0.5)\nPAL=red\nH=RED.h+1/3\nm fg=RED\nn fg=DIM\no fg=MID\np fg=GREEN{v=0.5}\nq fg=PAL\nw fg=[H,1,1]\nx fg=(k).bg\nY=(k).bg.g\nz fg=#000000{g=Y}"
+    )
+    check t.fgOf("m") == rgb(255, 0, 0)
+    check t.fgOf("n") == rgb(0x80, 0, 0)
+    check t.fgOf("o") == rgb(255, 0, 255)
+    check t.fgOf("p") == rgb(0, 0x80, 0)
+    check t.fgOf("q") == Colour(kind: ckBasic, index: 1)
+    check t.fgOf("w") == rgb(0, 255, 0)
+    check t.fgOf("z") == rgb(0, 255, 0)
+  test "a colour where a number is, or a number where a colour is, is refused":
+    check problem("RED=#ff0000\nk fg=#000000{v=RED}").contains(
+      "RED is a colour, not a number"
+    )
+    check problem("HALF=0.5\nk fg=HALF").contains("HALF is a number, not a colour")
+    check problem("HALF=0.5\nk fg=mix(HALF,#000000,0.5)").contains("not a colour")
+    check problem("RED=#ff00").contains("is not a colour")
+    check problem("PAL=red\nk fg=#000000{v=PAL.v}").contains("only a #rrggbb colour")
+
 suite "ui theme: colours in hsv":
   test "[h,s,v] is a colour, each a calculation: h wraps, the others are clipped":
     let t = parseTheme(

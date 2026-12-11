@@ -10,8 +10,9 @@
 # or a reference to a rule above: code.fg, .fg (the base's), (select+em).bg.
 # A #rrggbb colour has components r g b h s v, each 0-1 (code.fg.s), and COLOUR{...} changes them in turn:
 # code.fg{v=v^2,h=h+0.1}, #a0a0c0{s=em.fg.v} (+ - * / ^ and brackets; h wraps round, the others are clipped to 0-1).
-# A variable is a line NAME=VALUE, the name in capitals (HALF=0.5, DARK=code.fg.v*0.8), used in a calculation below
-# it: code.fg{v=v*HALF}.
+# A variable is a line NAME=VALUE, the name in capitals: a number (HALF=0.5, DARK=code.fg.v*0.8), used in a
+# calculation below it, code.fg{v=v*HALF}; or a colour (RED=#e04040, SOFT=mix(RED,em.fg,HALF)), used where a colour is,
+# fg=RED, its components RED.h.
 # A number 0-1 is a stop of a scale (the calendar's --shade, the summary's heart-rate zones): 0, 0.5, 1 for every scale, or
 # fitness+0 ... (hrzone+0 ...) for one.  A scale is read as a colour in brackets: (fitness+0.3).bg, (0.5).bg.
 

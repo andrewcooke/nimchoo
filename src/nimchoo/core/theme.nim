@@ -23,10 +23,11 @@
 ##   worked out from another: `foo.fg{v=v^2,h=h+0.1}`.  Inside the braces the bare words are the colour's own components,
 ##   assigned left to right, each seeing the ones before; the arithmetic is `^`, then `*` `/`, then `+` `-`, with
 ##   parentheses and numbers; on assignment `h` wraps (modulo 1: hue is a circle) and the others are clipped to 0 to 1.
-## * A **variable** is a line `NAME=EXPR`: a number, worked out from the lines above as a calculation is (but with no
-##   colour of its own, so no bare components), and used in a calculation by its name.  A name is an upper-case letter,
-##   then upper-case letters, digits and underscores (so a variable is never a style, a component or a colour), given
-##   once, above its uses.
+## * A **variable** is a line `NAME=VALUE`: a colour (`RED=#e04040`, `DIM=code.fg{v=v/2}`), used where a colour is, its
+##   components `RED.h`; or a number, a calculation with no colour of its own (so no bare components), used in a
+##   calculation.  Which it is, is what its value starts as.  A name is an upper-case letter, then upper-case letters,
+##   digits and underscores (so a variable is never a style, a component or a colour of the palette), given once, above
+##   its uses.
 ##
 ## **Drawing**: a piece of text is in a stack of styles, the outermost first (`line.Span`).  For each property on its own,
 ## the rules that give it and whose names are all in the stack are the candidates, and the one with the most names wins.
@@ -113,9 +114,17 @@ type
     of tfCarried, tfEdited, tfOwn:
       path*: string
 
+  Variable = object ## a line `NAME=VALUE`: a number or a colour
+    name: string
+    case isColour: bool
+    of true:
+      colour: Colour
+    of false:
+      number: float
+
   Theme* = object
     rules*: seq[Rule] ## in the order of the file
-    variables: seq[tuple[name: string, value: float]] ## in the order of the file
+    variables: seq[Variable] ## in the order of the file
     name*: string
       ## what it is called (the file's name without `.theme`; "" when read from text)
     origin*: string
@@ -586,8 +595,8 @@ func isVariableName(s: string): bool =
   ## An upper-case letter, then upper-case letters, digits and underscores (not hyphens: `ABC-1` is a subtraction).
   s.len > 0 and s[0] in {'A' .. 'Z'} and s.allCharsInSet({'A' .. 'Z', '0' .. '9', '_'})
 
-func variable(r: var Reader): float {.raises: [ThemeError].} =
-  ## A variable's name here: its value, from a line above.
+func variable(r: var Reader): Variable {.raises: [ThemeError].} =
+  ## A variable's name here: the variable, from a line above.
   var name = ""
   while r.peek in {'A' .. 'Z', '0' .. '9', '_'}:
     name.add r.peek
@@ -595,7 +604,18 @@ func variable(r: var Reader): float {.raises: [ThemeError].} =
   let k = r.above.variables.findIt(it.name == name)
   if k < 0:
     r.fail(fmt"there is no variable {name} above this line")
-  r.above.variables[k].value
+  r.above.variables[k]
+
+func numberVariable(r: var Reader): float {.raises: [ThemeError].} =
+  ## A variable that is a number here, or a colour's component (`RED.h`).
+  let v = r.variable
+  if v.isColour:
+    if r.peek != '.':
+      r.fail(
+        fmt"{v.name} is a colour, not a number (its components are {v.name}.h ...)"
+      )
+    return r.componentOf(v.colour)
+  v.number
 
 func atom(r: var Reader, c: Option[Rgb]): float {.raises: [ThemeError].} =
   r.skipSpace
@@ -618,7 +638,7 @@ func atom(r: var Reader, c: Option[Rgb]): float {.raises: [ThemeError].} =
     let (p, look) = r.referred
     r.componentOf(r.colourOf(p, look))
   of 'A' .. 'Z':
-    r.variable
+    r.numberVariable
   of 'a' .. 'z':
     # (a name with a dot after it is a reference, hyphens and all; else the letters are a component, so that `h-1` is
     # h minus 1)
@@ -746,10 +766,16 @@ func mixValue(r: var Reader): Colour {.raises: [ThemeError].} =
   between(a, b, clamp(k, 0.0, 1.0))
 
 func colour(r: var Reader): Colour =
-  ## A colour as written: `#rrggbb`, `[h,s,v]`, `mix(A, B, K)`, a name, `terminal`, or a reference; then any `{...}`.
+  ## A colour as written: `#rrggbb`, `[h,s,v]`, `mix(A, B, K)`, a variable, a name, `terminal`, or a reference; then any
+  ## `{...}`.
   case r.peek
   of '[':
     result = r.hsvValue
+  of 'A' .. 'Z':
+    let v = r.variable
+    if not v.isColour:
+      r.fail(fmt"{v.name} is a number, not a colour")
+    result = v.colour
   of '#':
     let hex = r.text[r.i ..< min(r.i + 7, r.text.len)]
     if hex.len != 7 or not hex[1 ..^ 1].allCharsInSet(HexDigits):
@@ -902,10 +928,39 @@ func parseSelector(text: string, line: int): Rule {.raises: [ThemeError].} =
       )
   result.names.sort()
 
+func isColourValue(r: Reader): bool {.raises: [ThemeError].} =
+  ## Whether a variable's value is a colour (else a number): it starts as only a colour does (`#`, `[`, `mix(`, a name
+  ## of the palette, `terminal`), or it is a colour variable or a reference with no component after it.
+  var c = r
+  case c.peek
+  of '#', '[':
+    return true
+  of 'A' .. 'Z':
+    let v = c.variable
+    return v.isColour and c.peek != '.'
+  of 'a' .. 'z':
+    let start = c.i
+    let w = c.word
+    if (w == "mix" and c.peek == '(') or
+        (c.peek != '.' and (w == "terminal" or w in basicNames)):
+      return true
+    if c.peek != '.':
+      return false
+    c.i = start
+  of '(':
+    if not c.selectorParen:
+      return false
+  of '.':
+    discard
+  else:
+    return false
+  discard c.referred
+  c.peek != '.'
+
 func variableOf(
     text: string, line: int, above: Theme
-): tuple[name: string, value: float] {.raises: [ThemeError].} =
-  ## A line `NAME=EXPR`: the variable and its value, worked out from the lines above.
+): Variable {.raises: [ThemeError].} =
+  ## A line `NAME=VALUE`: the variable, a colour or a number, worked out from the lines above.
   let parts = text.split('=', maxsplit = 1)
   let name = parts[0].strip
   if not name.isVariableName:
@@ -918,11 +973,13 @@ func variableOf(
   if above.variables.anyIt(it.name == name):
     raiseTheme(fmt"the variable {name} is given twice", line)
   var r = Reader(text: parts[1].strip, line: line, above: above)
-  let value = r.sum(none(Rgb))
-  r.skipSpace
-  if r.i < r.text.len:
-    r.fail(fmt"what follows at {r.i + 1} is not part of the value")
-  (name, value)
+  if r.isColourValue:
+    result = Variable(name: name, isColour: true, colour: r.colourValue)
+  else:
+    result = Variable(name: name, isColour: false, number: r.sum(none(Rgb)))
+    r.skipSpace
+    if r.i < r.text.len:
+      r.fail(fmt"what follows at {r.i + 1} is not part of the value")
 
 func parseTheme*(text: string): Theme {.raises: [ThemeError].} =
   ## The theme in `text`, the contents of a theme file.
