@@ -44,13 +44,13 @@ func distanceValue*(): Value =
   )
 
 func activeValue*(): Value =
-  ## The time the timer ran (as Strava's moving time).
+  ## The riding less its breaks (`importer/active.nim`; as Strava's moving time).
   Value(
     subject: "activities",
     name: "active",
     quantity: quDuration,
     descending: true,
-    help: ~"active time (while the timer ran)",
+    help: ~"active time (the riding, less the stops and anything carried)",
     first: ~"the most active time first",
     total: toSum,
     shown: true,
