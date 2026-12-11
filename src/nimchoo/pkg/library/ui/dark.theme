@@ -1,47 +1,69 @@
-# The theme for a terminal with a dark background.  Copy it to make another (NAME.theme in this directory: `nch --theme NAME`).
-# The styles here are those nch uses (`core/line.baseStyles`: a test checks that they are all here).
-# One rule per line: a selector, then any of fg=, bg=, weight=bold|normal|dim, underline=yes|no, italic=yes|no,
-# reverse=yes|no (foreground and background swapped).  What a rule leaves out it does not touch.
-# A selector is style names joined by +, in any order: select+em is text inside both.  The line with no name is the base,
-# around all text.  Where rules give a property equally (code and select both give fg, in <select <code ...>>, and there
-# is no select+code), the outer style is dropped and the inner decides, and it is logged (`nch log theme`).
-# A colour is #rrggbb, [h,s,v] (each 0-1, or a calculation), mix(A,B,K) (K of the way from A to B, as a scale is
-# between two stops), terminal (the terminal's own), one of the sixteen of the terminal's palette (red, bright-red ...),
-# or a reference to a rule above: code.fg, .fg (the base's), (select+em).bg.
-# A #rrggbb colour has components r g b h s v, each 0-1 (code.fg.s), and COLOUR{...} changes them in turn:
-# code.fg{v=v^2,h=h+0.1}, #a0a0c0{s=em.fg.v} (+ - * / ^ and brackets; h wraps round, the others are clipped to 0-1).
-# A variable is a line NAME=VALUE, the name in capitals: a number (HALF=0.5, DARK=code.fg.v*0.8), used in a
-# calculation below it, code.fg{v=v*HALF}; or a colour (RED=#e04040, SOFT=mix(RED,em.fg,HALF)), used where a colour is,
-# fg=RED, its components RED.h.
-# A number 0-1 is a stop of a scale (the calendar's --shade, the summary's heart-rate zones): 0, 0.5, 1 for every scale, or
-# fitness+0 ... (hrzone+0 ...) for one.  A scale is read as a colour in brackets: (fitness+0.3).bg, (0.5).bg.
-# A comment is a line starting with #, or the end of a line from a # between spaces: em fg=#ffffff  # white.
-# A problem in a theme is warned of, and the built-in theme used in its place; with a line EXIT_ON_ERROR it ends nch.
 
-fg=#a0a0a0              weight=bold    underline=no  italic=no
-em      fg=#ffffff
-hide    fg=.fg{v=v^2.5}
-select  fg=#a0c0ff
-bad     fg=#c03030
-good    fg=#209020
-warn    fg=#cc5500
-code    fg=#a080b0
-file    fg=#a080b0              weight=normal
-tag     reverse=yes
-# the medals: the first three places of an effort, as a background
-gold    fg=#000000 bg=#d4af37
-silver  fg=#000000 bg=#b0b4bc
-bronze  fg=#000000 bg=#b0703a
-# the header in the window's focus (added to its own style: the headline's em)
+# the theme for a terminal with a dark background.
+# copy it to make another and select with `nch --theme NAME`.
+
+# a theme is used to render the internal markup, eg
+#   <select <em title> selected item here>
+# where `select` and `em` are styles.
+
+# one selector per line; omitted values are left unchanged.
+# the unnamed selector is the default style.
+
+# a selector can name a single style or a set (using `+`); a set 
+# matches nesting styles.  If the match is ambiguous outer styles
+# are progressively discarded.
+
+# style components can be selected using .fg, .underline, etc.
+
+# a colour is #rrggbb (hex) or [h,s,v] (0-1).
+# a colour has components r, g, b, h, s, and v which can be modified
+# inside {} using simple arithmetic and mix(A,B,K) (interpolation in
+# hsv).
+
+# variables are named in CAPS and implicitly typed.
+
+# interpolation in colour ranges is defined using a literal float
+# [0-1].  named ranges are defined and read using selectors, for 
+# example (hrzone+0.5).fg
+
+# EXIT_ON_ERROR  # (uncommented) is helpful when debugging.
+
+RED=#ff0000
+YELLOW=#ffff00
+GREEN=#00ff00
+CYAN=#00ffff
+BLUE=#0000ff
+MAGENTA=#ff00ff
+WHITE=#ffffff
+BLACK=#000000
+
+BRIGHT=1.0
+MID_HI=0.75
+MID_LO=0.5
+DARK=0.15
+
+ORANGE=mix(RED, YELLOW, 0.5)
+DARK_GREY=mix(BLACK, WHITE, DARK)
+
+        fg=mix(BLACK, WHITE, MID_HI)  weight=bold  underline=no  italic=no  reverse=no
+hide    fg=mix(BLACK, WHITE, MID_LO)
+em      fg=mix(BLACK, WHITE, BRIGHT)
+select  fg=mix(BLACK, CYAN, MID_HI){s=s*0.5}
+bad     fg=mix(BLACK, RED, MID_HI)
+good    fg=mix(BLACK, GREEN, MID_HI)
+warn    fg=mix(BLACK, ORANGE, MID_HI)
+code    fg=mix(BLACK, MAGENTA, MID_HI){s=s*0.3}
+file    fg=code.fg  weight=normal
+tag     fg=code.fg  bg=DARK_GREY
+
+gold    fg=DARK_GREY bg=#d4af37
+silver  fg=DARK_GREY bg=#b0b4bc
+bronze  fg=DARK_GREY bg=#b0703a
+
 focus   underline=yes
+alt     bg=DARK_GREY
 
-# every other row of a table (of each band of rows: the selected, the others; not the usages')
-alt         fg=.fg{v=v^1.5}
-alt+code    fg=code.fg{v=v^2}
-alt+file    fg=file.fg{v=v^2}
-alt+select  fg=#7890c8
-
-# the scale of a shade, cold (0) to hot (1): the "viridis" colour scale
+# "viridis" colour scale
 0    bg=#440154
 0.25 bg=#3b528b
 0.5  bg=#21918c
