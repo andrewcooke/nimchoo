@@ -147,6 +147,8 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
   g.theme = chosen.theme
   g.ties = TieLog()
   if chosen.warning.isSome:
+    if chosen.exits:
+      return failure(g, "nch", chosen.warning.get)
     g.warn chosen.warning.get
   if why.isSome:
     return usageError(g, "nch", usageText(g.room(osErr)), why.get)

@@ -23,6 +23,8 @@
 ##   worked out from another: `foo.fg{v=v^2,h=h+0.1}`.  Inside the braces the bare words are the colour's own components,
 ##   assigned left to right, each seeing the ones before; the arithmetic is `^`, then `*` `/`, then `+` `-`, with
 ##   parentheses and numbers; on assignment `h` wraps (modulo 1: hue is a circle) and the others are clipped to 0 to 1.
+## * The line `EXIT_ON_ERROR` asks that a problem of the theme end the program, with the problem, rather than be warned
+##   of and the built-in theme used in its place (for a theme being written).
 ## * A **variable** is a line `NAME=VALUE`: a colour (`RED=#e04040`, `DIM=code.fg{v=v/2}`), used where a colour is, its
 ##   components `RED.h`; or a number, a calculation with no colour of its own (so no bare components), used in a
 ##   calculation.  Which it is, is what its value starts as.  A name is an upper-case letter, then upper-case letters,
@@ -981,6 +983,14 @@ func variableOf(
     if r.i < r.text.len:
       r.fail(fmt"what follows at {r.i + 1} is not part of the value")
 
+const exitOnError* = "EXIT_ON_ERROR"
+  ## a line of a theme that asks that a problem of the theme end the program, not fall back to a built-in theme
+
+func exitsOnError*(text: string): bool =
+  ## Whether the theme in `text` has the line `EXIT_ON_ERROR` (looked for before it is read, as a problem may come
+  ## first).
+  text.splitLines.anyIt(it.strip == exitOnError)
+
 func parseTheme*(text: string): Theme {.raises: [ThemeError].} =
   ## The theme in `text`, the contents of a theme file.
   var line = 0
@@ -989,7 +999,7 @@ func parseTheme*(text: string): Theme {.raises: [ThemeError].} =
   for raw in text.splitLines:
     inc line
     let s = raw.strip
-    if s.len == 0 or s.startsWith('#'):
+    if s.len == 0 or s.startsWith('#') or s == exitOnError:
       continue
     if s[0] in {'A' .. 'Z'} and '=' in s and
         s.split('=', maxsplit = 1)[0].strip.splitWhitespace.len == 1:

@@ -15,6 +15,7 @@
 # fg=RED, its components RED.h.
 # A number 0-1 is a stop of a scale (the calendar's --shade, the summary's heart-rate zones): 0, 0.5, 1 for every scale, or
 # fitness+0 ... (hrzone+0 ...) for one.  A scale is read as a colour in brackets: (fitness+0.3).bg, (0.5).bg.
+# A problem in a theme is warned of, and the built-in theme used in its place; with a line EXIT_ON_ERROR it ends nch.
 
 fg=#a0a0a0              weight=bold    underline=no  italic=no
 em      fg=#ffffff

@@ -140,9 +140,10 @@ proc given(cache: Option[string], flag: Option[string]): Given =
 
 proc loadTheme*(
     cache: Option[string], flag: Option[string]
-): tuple[theme: Theme, warning: Option[string]] =
+): tuple[theme: Theme, warning: Option[string], exits: bool] =
   ## The theme in force, given the cache directory (if there is one) and `--theme` (none if not given), with the built-in themes
-  ## unpacked to the cache; if the one chosen cannot be used, the fallback and why.
+  ## unpacked to the cache; if the one chosen cannot be used, the fallback and why, and whether the theme asks that this
+  ## end the program (`EXIT_ON_ERROR`).
   for b in builtIn:
     discard
       resolve(cache, b) # (so that they are there to be seen, copied and linked to)
@@ -152,6 +153,7 @@ proc loadTheme*(
     let choice = chooseName(g)
     name = choice.name
     let (text, file) = themeText(cache, choice.name)
+    result.exits = exitsOnError(text)
     result.theme = parseTheme(text)
     result.theme.file = file
     result.theme.name = choice.name
@@ -164,7 +166,12 @@ proc loadTheme*(
         "the theme"
     result.theme = builtInTheme(fallback)
     result.theme.origin = "the fallback"
-    result.warning = some(fmt"{which}: {e.msg} (using the built-in {fallback})")
+    result.warning = some(
+      if result.exits:
+        fmt"{which}: {e.msg}"
+      else:
+        fmt"{which}: {e.msg} (using the built-in {fallback})"
+    )
 
 proc themeNames*(cache: Option[string]): seq[string] =
   ## The themes there are: the system standards, and the files `NAME.theme` in `system/themes/`.

@@ -104,6 +104,19 @@ suite "themes: reading the one chosen":
       check r.warning.isSome
       check says in r.warning.get
 
+  test "with EXIT_ON_ERROR, a problem ends the program, wherever the line is; without it, it does not":
+    fresh()
+    discard loadTheme(some(cache), none(string))
+    writeFile(themesDir(cache) / "strict.theme", "em fg=pink\nEXIT_ON_ERROR\n")
+    let r = loadTheme(some(cache), some("strict"))
+    check r.exits and r.warning.get.contains("'pink' is not a colour")
+    check "using the built-in" notin r.warning.get
+    writeFile(themesDir(cache) / "strict.theme", "  EXIT_ON_ERROR\nem fg=#123456\n")
+    let fine = loadTheme(some(cache), some("strict"))
+    check fine.warning.isNone and fine.theme.given("em").fg.isSome
+    writeFile(themesDir(cache) / "lax.theme", "em fg=pink\n")
+    check not loadTheme(some(cache), some("lax")).exits
+
   test "without a cache, the built-in themes are still there":
     let r = loadTheme(none(string), some("light"))
     check r.warning.isNone
