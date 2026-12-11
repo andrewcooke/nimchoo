@@ -8,7 +8,7 @@ import ./[completion, introspect, registry, settings]
 import ./core/[globals, logfile, manifest, theme]
 import ./core/registry as packageRegistry
 import ./pkg/library/args/[args, usage]
-import ./pkg/library/ui/live
+import ./pkg/library/ui/[live, pager, window]
 import ./pkg/library/version/version
 import ./pkg/library/zip/zipchild
 import ./pkg/resource/cache/cache
@@ -159,7 +159,12 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
     g.show(osOut, plain(versionString))
     return exitOk
   if head.config:
-    g.showAll osOut, configLines(g, g.room(osOut), allCommands.mapIt(it.name))
+    let config = configOf(g, allCommands.mapIt(it.name))
+    g.showText(
+      proc(room: Room): Laid =
+        laidOf(config, room),
+      none(Line),
+    )
     return exitOk
   if head.install.isSome:
     return installMain(g, head.install.get)

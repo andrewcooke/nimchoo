@@ -6,7 +6,7 @@ import std/[options, os, sequtils, strformat, strutils]
 import ./registry as generated
 import ./core/[access, errors, globals, logfile, markup, ruled]
 import ./pkg/format/fit/default
-import ./pkg/library/ui/[style, units]
+import ./pkg/library/ui/[style, units, window]
 import ./pkg/library/version/version
 import ./pkg/resource/cache/cache
 import ./pkg/resource/db/store
@@ -118,10 +118,14 @@ proc environment(): seq[EnvVar] =
     ),
   ]
 
-proc environmentLines(room: Room): seq[Line] =
+type Config* = object
+  ## the settings in force, each a label and its value, and the variables of the environment, each its name, its value
+  ## and what it is for
+  settings*, environment*: seq[seq[Line]]
+
+proc environmentRows(): seq[seq[Line]] =
   ## The variables of the environment: the value of each (or what is used when it is not set, "(default)"), and what
   ## it is for.
-  var rows: seq[seq[Line]]
   for v in environment():
     let given = envOpt(v.name)
     let value =
@@ -134,12 +138,10 @@ proc environmentLines(room: Room): seq[Line] =
         ~"<file {v.default.get}> (default)"
       else:
         ~"not set (default)"
-    rows.add @[~"<code {v.name}>", value, v.what]
-  ruled(@["variable", "value", "meaning"], rows, room)
+    result.add @[~"<code {v.name}>", value, v.what]
 
-proc configLines*(g: Globals, room: Room, commands: seq[string]): seq[Line] =
-  ## The settings in force, and where each came from (a path in `file`), as a table without headings; then the
-  ## variables of the environment.
+proc configOf*(g: Globals, commands: seq[string]): Config =
+  ## The settings in force, and where each came from (a path in `file`); and the variables of the environment.
   var rows: seq[seq[Line]]
   func row(label: string, value: Line): seq[Line] =
     @[plain(label), value]
@@ -168,10 +170,19 @@ proc configLines*(g: Globals, room: Room, commands: seq[string]): seq[Line] =
   rows.add row("database", ~"<file {path}>  ({source}; {state})")
   rows.add row("schema", fragmentLines(path).join("\n"))
   rows.add row("user", userText(g, path))
-  rows.add row("network", if g.offline: "not used (`--no-network`)" else: "used")
+  rows.add row(
+    "network",
+    if g.offline:
+      ~"not used (`--no-network`)"
+    else:
+      ~"used",
+  )
   rows.add row(
     "window",
-    if g.noWindow: "not used (`--no-window`)" else: "where a result does not fit",
+    if g.noWindow:
+      ~"not used (`--no-window`)"
+    else:
+      ~"where a result does not fit",
   )
   rows.add row("FIT profile", profileInUse())
   rows.add row(
@@ -199,6 +210,15 @@ proc configLines*(g: Globals, room: Room, commands: seq[string]): seq[Line] =
     ,
   )
   rows.add row("commands", commands.join(", "))
-  result = ruled(@["", ""], rows, room)
-  result.add ~""
-  result.add environmentLines(room)
+  Config(settings: rows, environment: environmentRows())
+
+func laidOf*(c: Config, room: Room): Laid =
+  ## The settings as the window shows them: a table without headings, then the environment's, each at its natural
+  ## width.
+  tableOf(ruled(@["", ""], c.settings, room.boundless), room, headed = false) &
+    textOf(@[~""], room) &
+    tableOf(
+      ruled(@["variable", "value", "meaning"], c.environment, room.boundless),
+      room,
+      headed = true,
+    )
