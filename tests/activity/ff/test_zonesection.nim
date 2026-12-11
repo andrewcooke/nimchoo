@@ -30,14 +30,16 @@ suite "ff: the heart-rate zones of a ride in the summary":
     check table.kind == bkTable
     check table.headings.mapIt(it.text) == @["zone", "", "time", "share/%", "range/bpm"]
     let rows = table.rows
-    check rows.len in 5 .. 6 and rows[0][0].text == "Z1" and
-      rows[0][4].text.startsWith("..")
+    check rows.len in 5 .. 6 and rows[^1][0].text == "Z1" and
+      rows[^1][4].text.startsWith("..") # (the hardest at the top)
     check rows.allIt(it[1].text.len <= barWidth and it[1].text.strip == "")
     check rows.anyIt(it[1].text.len == barWidth) # (the longest is the full width)
-    for k, r in rows:
+    for r in rows:
       # (shaded evenly from the first zone, at 0, to the last of six, at 1)
       if r[1].len > 0:
-        check r[1][0].styles.mapIt($it) == @["hrzone", formatFloat(k / 5, ffDecimal, 2)]
+        let zone = parseInt(r[0].text[1 ..^ 1])
+        check r[1][0].styles.mapIt($it) ==
+          @["hrzone", formatFloat((zone - 1) / 5, ffDecimal, 2)]
     check numberColumns(rows) == {2, 3} # (the time and the share to the right)
   test "a row a zone, however many the user has":
     let w = world("zone-section-three")
@@ -51,8 +53,8 @@ suite "ff: the heart-rate zones of a ride in the summary":
       int64, "select min(activity_id) from series where reading = 'heart_rate'"
     )
     let rows = blockOf(section.read(s, extensions, ride))[1].rows
-    check rows.mapIt(it[0].text) == @["Z1", "Z2", "Z3"]
-    check rows[2][4].text.endsWith("..") and rows[2][3].text == "100"
+    check rows.mapIt(it[0].text) == @["Z3", "Z2", "Z1"]
+    check rows[0][4].text.endsWith("..") and rows[0][3].text == "100"
   test "nothing for a ride with no heart rate, or a user with no FTHR":
     let w = world("zone-section-none")
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)

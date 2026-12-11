@@ -1,5 +1,5 @@
 ## The heart-rate zones of a ride, as a section of the summary of an activity (`summary/sections`): the headline is the
-## time with a heart rate, its average and its highest; then a table, a row a zone (the user's zones, `user/zones`): the
+## time with a heart rate, its average and its highest; then a table, a row a zone, the hardest at the top (the user's zones, `user/zones`): the
 ## zone and a bar as long as its share of the time (the longest the full width), shaded from the theme's scale `hrzone`
 ## (or its default scale), the first zone at 0 and the last at 1, evenly between (`line.shaded`: a background, so the
 ## bar is spaces, and without colour it is not seen); the last zone, above the last edge, only if the ride was there, then the time, the share and its
@@ -8,7 +8,7 @@
 ## an aside says how many), a gap longer than the default model's counting for nothing (`calc.inZones`).  Nothing for a ride with
 ## no heart rate, or a user with no FTHR.
 
-import std/[math, options, strformat, strutils]
+import std/[algorithm, math, options, strformat, strutils]
 import ../../../core/[errors, extension, ids, line, markup]
 import ../../library/ui/[interval, style]
 import ../../spine/user/[profile, session, zones]
@@ -48,7 +48,7 @@ const headings = @["zone", "", "time", "share/%", "range/bpm"]
 
 func barLines(z: InZones, h: Heart, total, longest: float): seq[Line] =
   result.add headingsLine(headings)
-  for zone in z.shown:
+  for zone in z.shown.reversed: # (the hardest at the top, as heart rates go up)
     let s = z.seconds[zone - 1]
     let n = int(round(float(barWidth) * s / longest))
     let share = int(round(100 * s / total))
