@@ -1,15 +1,16 @@
 ## The window: a text larger than the terminal shown a window at a time, the keys moving it up and down and sideways
-## (`pager`), with a status line at the bottom: the thing's place among those paged through (the summary's `n` and `p`),
-## the section at the top of the window, which rows are shown, of how many, arrows where there is more, the sections
-## below the window, and the text's last line (`done: 40 of 1,121 activities`); `?` shows the keys in its place.  What
-## stays put: the text's title at the top; a table's headings under it when they have gone off the top and the table's
-## rows are still shown; and a table's first column at the left when the window is scrolled sideways (the start of an
-## activity: which row it is).  A line cut at an edge is marked there (`‹`, `›`).  A table is laid out at its natural
-## width (nothing wrapped: the window scrolls instead), and a line or a table is widened to the window where it is
-## narrower (`line.widened`: where it says, a table's gaps).  Printed (no terminal, `--no-window`), a text is what the
-## window would show were it as large as the text (`boundless`: nothing wrapped, nothing widened), without its status
-## line and marks (`whole`).  Pure: what a key does, where the window may be, and what a
-## page holds; the drawing is `screen`'s.
+## (`pager`), what fits in the window staying still when it is scrolled sideways (a line of text that fits, a table all
+## of whose lines do: a table moves as one), with a status line at the bottom: the thing's place among those paged
+## through (the summary's `n` and `p`), the section at the top of the window, which rows are shown, of how many, arrows
+## where there is more, the sections below the window, and the text's last line (`done: 40 of 1,121 activities`); `?`
+## shows the keys in its place.  What stays put: the text's title at the top; a table's headings under it when they have
+## gone off the top and the table's rows are still shown; and a table's first column at the left when the window is
+## scrolled sideways (the start of an activity: which row it is).  A line cut at an edge is marked there (`‹`, `›`).  A
+## table is laid out at its natural width (nothing wrapped: the window scrolls instead), and a line or a table is
+## widened to the window where it is narrower (`line.widened`: where it says, a table's gaps).  Printed (no terminal,
+## `--no-window`), a text is what the window would show were it as large as the text (`boundless`: nothing wrapped,
+## nothing widened), without its status line and marks (`whole`).  Pure: what a key does, where the window may be, and
+## what a page holds; the drawing is `screen`'s.
 ##
 ## A text in sections (the summary's) can be folded: a folded section shows its headline only (`Section.kept`), its
 ## header marked `▸` (unfolded `▾`).  `Tab` and `Shift-Tab` move a focus from header to header (in `focus`; without
@@ -34,6 +35,9 @@ type
     frozen*: seq[int]
       ## of each line, the columns at its left that stay when the window is scrolled sideways (a table's first column
       ## and the gap after it; 0: the line moves whole)
+    tableWidth*: seq[Option[int]]
+      ## of each line in a table, the table's width (its widest line), as a table moves sideways as one; none for a line
+      ## of text
 
   LaidOut* = proc(room: Room): Laid {.closure, raises: [].}
     ## a text laid out for a room (as wide as the window), again when the window is resized
@@ -105,6 +109,7 @@ func textOf*(lines: seq[Line], room: Room): Laid =
     lines: lines.mapIt(it.widenedTo(room)),
     heading: lines.mapIt(none(int)),
     frozen: lines.mapIt(0),
+    tableWidth: lines.mapIt(none(int)),
   )
 
 func titled*(t: Laid, title: Line, room: Room): Laid =
@@ -158,7 +163,9 @@ func tableOf*(lines: seq[Line], room: Room, headed: bool, spread = none(int)): L
     else:
       lines
   let keep = (if shown.len > 0: firstGap(shown[0]) else: 0)
+  let width = shown.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0)
   Laid(
+    tableWidth: shown.mapIt(some(width)),
     lines: shown,
     heading: shown.mapIt(
       if headed:
@@ -180,6 +187,7 @@ func `&`*(a, b: Laid): Laid =
     result.title = b.title
   result.lines.add b.lines
   result.frozen.add b.frozen
+  result.tableWidth.add b.tableWidth
   for h in b.heading:
     result.heading.add(
       if h.isSome:
@@ -322,6 +330,9 @@ func cut(t: Laid, k, left: int, room: Room): Line =
   ## it goes on past an edge.
   let l = t.lines[k].asDrawn(room.marked)
   let n = l.width
+  if t.tableWidth[k].get(n) <= room.columns:
+    # (it fits: it stays, whatever the others do)
+    return l
   let keep = (if t.frozen[k] < room.columns: t.frozen[k]
   else: 0)
   let start = keep + left # (the first column in sight after those that stay)
@@ -473,6 +484,7 @@ func folded*(t: Laid, f: Folds, marked: bool): Laid =
     at[k] = some(result.lines.len)
     result.lines.add line
     result.frozen.add t.frozen[k]
+    result.tableWidth.add t.tableWidth[k]
     result.heading.add(
       if t.heading[k].isSome and at[t.heading[k].get].isSome:
         at[t.heading[k].get]

@@ -116,6 +116,40 @@ suite "window: a table":
     check page(t, Position(), Around(), 20, 4, keys = false)[1].text ==
       "2026-01-01  row 1  ›"
 
+  test "scrolled sideways, what fits stays still: a line of text that fits, and a table all of whose lines do":
+    let wide = listed(1, 20, from0 = "a long way from anywhere at all")
+    let narrow = tableOf(
+      @[@[span("a"), Span(text: "  ", styles: @[anyStyle(fillStyle)]), span("b")]],
+      20,
+      headed = false,
+    )
+    let t =
+      textOf(@[plain("a title")], 20) & wide & narrow &
+      textOf(@[plain("x".repeat(30))], 20)
+    let p = page(t, Position(left: 8), Around(), 20, 8, keys = false)
+    check p[0].text == "a title" # (text that fits)
+    check p[2].text.startsWith("2026-01-01  ‹") # (the wide table moves)
+    check p[3].text.startsWith("a") and "‹" notin p[3].text
+      # (the narrow one stays: it fits, widened)
+    check p[4].text.startsWith("‹") # (text wider than the window moves)
+  test "a table moves as one: a short row of a wide table moves with the others":
+    let rows = @[
+      @[span("a"), Span(text: "  ", styles: @[anyStyle(fillStyle)]), span("b")],
+      @[
+        span("c"),
+        Span(text: "  ", styles: @[anyStyle(fillStyle)]),
+        span("y".repeat(30)),
+      ],
+    ]
+    let p = page(
+      tableOf(rows, 20, headed = false),
+      Position(left: 8),
+      Around(),
+      20,
+      4,
+      keys = false,
+    )
+    check p[0].text.startsWith("a  ‹")
   test "a mark is in the styles of the row it is in (the selection, alt), and dim":
     let row = @[
       Span(text: "2026-01-01", styles: @[styleName"select"]),
