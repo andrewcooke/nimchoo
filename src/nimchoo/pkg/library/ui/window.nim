@@ -127,13 +127,26 @@ func firstGap(line: Line): int =
     if anyStyle(fillStyle) in s.styles:
       return at
 
-func tableOf*(lines: seq[Line], room: Room, headed: bool): Laid =
+func tableOf*(lines: seq[Line], room: Room, headed: bool, spread = none(int)): Laid =
   ## The lines of a table (`ruled`, laid out at its natural width: `unbounded`), its first line its headings if `headed`:
-  ## widened to the room if narrower, its first column staying.
+  ## widened to the room if narrower (by `spread` columns a gap at most, if given: a small table is not pulled apart),
+  ## its first column staying.
   let widest = lines.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0)
+  let gaps =
+    (if lines.len > 0: lines[0].countIt(anyStyle(fillStyle) in it.styles)
+    else: 0)
+  let extra = min(
+    room.columns - widest,
+    spread
+      .map(
+        proc(s: int): int =
+          gaps * s
+      )
+      .get(room.columns),
+  )
   let shown =
-    if widest < room.columns:
-      widened(lines, room.columns - widest)
+    if extra > 0:
+      widened(lines, extra)
     else:
       lines
   let keep = (if shown.len > 0: firstGap(shown[0]) else: 0)
@@ -434,10 +447,15 @@ func folded*(t: Laid, f: Folds, marked: bool): Laid =
       if closed and k > s.kept[0] and k notin s.kept:
         continue
       if k == s.kept[0]:
-        line = @[span(if closed: "▸ " else: "▾ ")] & line
         let focused = focus == some(s.name)
-        if focused:
-          line = line.within(styleName"focus")
+        let mark = (if closed: "▸" else: "▾")
+        line = @[span(mark), span(" ")] & line
+        if focused: # (the mark and the name, in em at the start of the header)
+          line[0].styles.add styleName"focus"
+          var k = 2 # (not the space between)
+          while k < line.len and styleName"em" in line[k].styles:
+            line[k].styles.add styleName"focus"
+            inc k
         if marked:
           line = bracketed(line, focused)
     at[k] = some(result.lines.len)

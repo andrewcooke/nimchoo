@@ -62,12 +62,15 @@ suite "summary: a thing's text":
   test "a section with nothing to show is left out":
     check document(title, @[shown("a", @[plain("")])], 40).lines.len == 0
 
-  test "a table is unlined, at its natural width (nothing wrapped), its numbers to the right; widened to a wider room":
+  test "a table is unlined, at its natural width (nothing wrapped), its numbers to the right; in a wider room, a space more a gap at most":
     let ss = @[shown("a", @[~"<th name | km>", ~"<tr a | 5.5>", ~"<tr b | 12.0>"])]
     check document(title, ss, 0).lines.texts[1 .. 3] ==
       @["name    km", "a      5.5", "b     12.0"]
-    check document(title, ss, 14).lines.texts[2 .. 3] ==
-      @["a          5.5", "b         12.0"]
+    check document(title, ss, 14).lines.texts[2 .. 3] == @["a       5.5", "b      12.0"]
+    let three = @[shown("a", @[~"<th a | b | c>", ~"<tr x | 1 | 2>"])]
+    check document(title, three, 40).lines.texts[1 .. 2] == @["a   b   c", "x   1   2"]
+    check document(title, three, 8).lines.texts[2] == "x   1  2" # (what room there is)
+    check document(title, three, 7).lines.texts[2] == "x  1  2" # (none: as it is)
     let xs = "x".repeat(60)
     let long = @[shown("a", @[~"<th name | from>", ~"<tr a | {xs}>"])]
     check document(title, long, 20).lines[2].width == 66 # (not wrapped to the room)

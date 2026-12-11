@@ -213,7 +213,7 @@ suite "window: folding":
         textOf(
           @[
             plain(""),
-            plain(name),
+            ~"<em {name}> 12",
             plain(name & " too"),
             plain(name & " 1"),
             plain(name & " 2"),
@@ -234,16 +234,18 @@ suite "window: folding":
     let f = t.folded(Folds(folded: ["efforts"].toHashSet), marked = false)
     check f.lines.texts ==
       @[
-        "", "▾ ride", "ride too", "ride 1", "ride 2", "", "▸ efforts",
-        "efforts too", "", "▾ zones", "zones too", "zones 1", "zones 2",
+        "", "▾ ride 12", "ride too", "ride 1", "ride 2", "", "▸ efforts 12",
+        "efforts too", "", "▾ zones 12", "zones too", "zones 1", "zones 2",
       ]
-    check f.lines[1].allIt(styleName"focus" in it.styles)
-      # (the first section, by default)
+    check f.lines[1].mapIt(styleName"focus" in it.styles) ==
+      @[true, false, true, false]
+        # (the first section's, by default: the mark and the name, not the space between nor the rest)
+        # (the first section, by default)
     check not f.lines[6].anyIt(styleName"focus" in it.styles)
     check f.sections.mapIt(it.first) == @[0, 5, 8]
     let bare = t.folded(Folds(focus: some("zones")), marked = true)
-    check bare.lines[1].text == " ▾ ride" and bare.lines[11].text == "[▾ zones]"
-      # (no colour: the focus in brackets)
+    check bare.lines[1].text == " ▾ ride 12" and
+      bare.lines[11].text == "[▾ zones 12]" # (no colour: the focus in brackets)
 
   test "a table folded away takes its headings with it":
     let b = (textOf(@[plain(""), plain("b")], 40) & listed(2, 40)).section("b", @[1])
@@ -275,7 +277,8 @@ suite "window: folding":
     check t.folded(f, false).lines.len == 9 and at.top == 2
       # (zones' header would be on row 1, but the window goes no further than the end)
     (at, f) = refolded(at, f, mvUnfoldAll, t, 60, 8)
-    check f.folded.len == 0 and t.folded(f, false).lines[at.top + 5].text == "▾ zones"
+    check f.folded.len == 0 and
+      t.folded(f, false).lines[at.top + 5].text == "▾ zones 12"
       # (zones' header was on row 5)
 
   test "a text with no sections has nothing to fold or focus":
