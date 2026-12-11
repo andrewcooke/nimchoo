@@ -5,6 +5,9 @@
 ## mostly Nim's front end, which uses one core and reads the whole program however little changed), the run from 54 s to
 ## 19 s.
 ##
+## A build that warns fails the run, its warnings shown (the output of a build that succeeds is not, so a warning would
+## go unseen).  `nimble prod`, the build the author runs, is not stopped by one.
+##
 ## Every suite is run in exactly one shard.  The names are read from the test files (`suite "NAME":`); a `suite` whose name
 ## cannot be run by name stops the run, as it would never run, and a suite that its shard ran no test of fails it (a file
 ## not imported by `tests/all.nim` has suites the binary does not hold).  Of a shard that fails only
@@ -120,8 +123,13 @@ proc suiteNames(dir: string): seq[string] =
         if name notin result:
           result.add name
 
+func warnings(output: string): seq[string] =
+  ## The compiler's warnings in what a build printed.
+  output.splitLines.filterIt(" Warning: " in it)
+
 proc build(): bool =
-  ## Both builds at once; false (said) if either fails.
+  ## Both builds at once; false (said) if either fails or warns (a build that succeeds prints nothing, so a warning would
+  ## go unseen; Nim has no switch that makes every warning an error).
   let started = now()
   createDir("build")
   let ps = [
@@ -133,6 +141,10 @@ proc build(): bool =
     let output = p.outputStream.readAll()
     if p.waitForExit() != 0:
       stderr.write output
+      result = false
+    elif warnings(output).len > 0:
+      stderr.write warnings(output).join("\n") & "\n"
+      stderr.write "testrun: the build warned (no warnings in any build)\n"
       result = false
     p.close()
   echo fmt"built in {(now() - started).inSeconds} s"
