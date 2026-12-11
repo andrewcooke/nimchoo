@@ -1,4 +1,4 @@
-import std/[os, strutils, tables, unittest]
+import std/[os, tables, unittest]
 import db_connector/db_sqlite
 import nimchoo/core/[errors, globals]
 import nimchoo/pkg/resource/db/[statement, store]
@@ -6,7 +6,7 @@ import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/climbs/[byname, command, found, kept, params, report, work]
 import nimchoo/pkg/activity/segments/[edit, ordinal, shown]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
-import ../../support/[climbrows, rooms, styles, testglobals]
+import ../../support/[climbrows, rooms, testglobals]
 
 let dir = getTempDir() / "nch-test-climbs-edit"
 

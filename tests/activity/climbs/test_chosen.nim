@@ -1,5 +1,5 @@
 import std/[options, unittest]
-import nimchoo/core/[errors, extension]
+import nimchoo/core/extension
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/[sort, subjects]

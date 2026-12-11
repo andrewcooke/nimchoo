@@ -2,10 +2,10 @@
 ## work finds its efforts again.
 
 import std/unittest
-import nimchoo/pkg/resource/db/[statement, store]
+import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/climbs/work
-import ../../support/[climbdata, userdata]
+import ../../support/climbdata
 
 proc efforts(s: Session, tag: string): int =
   s.db.scalar(

@@ -1,6 +1,5 @@
 import std/[nre, options, sequtils, strutils, unittest]
 import nimchoo/core/ids
-import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/importer/[importer, riding]
 import nimchoo/pkg/spine/series/stored
