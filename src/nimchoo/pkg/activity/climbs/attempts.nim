@@ -236,8 +236,7 @@ proc summaryLines*(
       else:
         plain(h)
     )
-  let table =
-    ruledRows(headings, styled, room, right = right, groups = groups, lined = false)
+  let table = ruledRows(headings, styled, room, right = right, groups = groups)
   for k, l in table:
     result.lines.add l.line
     result.attempts.add false
@@ -281,7 +280,6 @@ proc summaryLines*(
       Room(columns: room.columns - 4, marked: room.marked),
       right = {0, 1},
       rowStyles = chosen,
-      lined = false,
     ):
       # (where there is no colour, a selected ride in brackets, as everywhere: the bracket in the indent, so nothing
       # moves)

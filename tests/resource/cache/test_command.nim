@@ -115,7 +115,7 @@ suite "nch cache: what it shows":
     let d = fresh("files")
     discard mine(d)
     let lines = filesListed(d / "cache", @[ckSystem], room(120)).printed
-    let rows = lines.texts.filterIt(it.startsWith("system/")).mapIt(it.cellsOf[0])
+    let rows = lines.texts.filterIt(it.startsWith("system/")).mapIt(it.unlinedCells[0])
     check rows == @["system/libraries.cdn", "system/themes/mine.theme"]
     check lines.filterIt(it.text.startsWith("system/themes"))[0].anyIt(
       "em" in it.styles.mapIt($it)

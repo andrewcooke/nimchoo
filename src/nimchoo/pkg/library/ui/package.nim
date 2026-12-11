@@ -58,9 +58,10 @@
 ## cell and as a total) and read in a range, one way for its kind.  A span of time as written (`2025-11`,
 ## `2025-11..2026-02`, `06:00..09:00`: `nch activities --starts`, `nch plot --days`) is read by `clockspans`.
 ##
-## **Tables** (`core/ruled.nim`).  The tables of the help and of reference text (`nch packages`): lines between the
-## columns, a rule under the headings, the last column wrapped to the window.  A result (`nch activities`' list, the
-## summary's sections): no lines, the headings in `em`, two spaces between the columns.  Every other row in the alt styles unless the table says
+## **Tables** (`core/ruled.nim`).  Everything a command shows as its result (`nch activities`' list, the summary's
+## sections, `nch packages`, `nch db`, `nch --config`): no lines, the headings in `em`, two spaces between the columns.
+## The tables of the help alone: lines between the columns, a rule under the headings, the last column wrapped to the
+## window.  Every other row in the alt styles unless the table says
 ## otherwise (the selection's tables and those of the help).  A test refuses columns lined up any other way.
 ##
 ## **Without colour** (a pipe, `NO_COLOR`).  Nothing is lost: a selected thing is in brackets, with a space where the

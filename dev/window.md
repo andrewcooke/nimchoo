@@ -62,8 +62,8 @@ and for each line its section and, for a table's lines, the table it is in (for 
 fits is widened with `<fill>` as now; a wider one is not, and needs scrolling.  One long line does not stretch the
 others.  The title and the status line are drawn at the window's width, so they are always seen whole.
 
-**Tables.**  A listing's table is drawn as now (`ruled`, lines between the columns).  One kind in the summary: headings, no lines, a space between columns, the units in the cells (as
-everywhere else).  The zones' bars are
+**Tables.**  One kind for every result, the listings and the summary alike (`ruled`, unlined): headings, no lines, a
+space between columns, the units in the cells (as everywhere else); only the help has lines between the columns.  The zones' bars are
 a table too (zone, bar, time, share, range), so they keep everything they show now and scroll like any table.
 
 **Width in columns.**  `drawnWidth` counts terminal columns (wide characters 2, combining marks 0; ambiguous ones such as

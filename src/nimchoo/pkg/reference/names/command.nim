@@ -48,7 +48,7 @@ func suggestionLines(rows: seq[Suggestion], withDistance: bool, room: Room): seq
     ]
     if withDistance:
       cells[^1].add km(s.distanceM)
-  ruled(header, cells, room, right = {0, 4}, lined = false)
+  ruled(header, cells, room, right = {0, 4})
 
 type Resolved = object ## a position as given, found
   case found: bool

@@ -1,17 +1,18 @@
-## Tables with lines between the columns and a rule under the headings, as the program shows them in its usages and in
-## `nch packages`:
+## Tables, as the program shows them.  What a command shows as its result (`nch activities`' list, the summary's
+## sections, `nch packages`, `nch db`) is an *unlined* table: its headings in `em`, two spaces between its columns, and no
+## lines and no rule, the alternating rows telling them apart:
+##
+##     start             sport    distance  active  from
+##     2026-12-08 07:37  cycling      63.7km   3h07m  Providencia / loop via Piedra Roja
+##
+## The help (the usages) asks for lines between the columns and a rule under the headings (`lined`):
 ##
 ##     subject    │ what is marked
 ##     ───────────┼───────────────────────────────
 ##     activities │ a day is marked when ...
 ##
 ## The lines are box-drawing characters, which the theme draws in its `lineStyle` wherever they are (`theme.nim`).  A cell
-## is a styled line (`line.nim`: a command's name in `code`), wrapped by words like text.  A result (`nch activities`'
-## list, the sections of the summary) is an *unlined* table: its headings in `em`, two spaces between its columns, and no
-## lines and no rule, the alternating rows telling them apart:
-##
-##     start             sport    distance  active  from
-##     2026-12-08 07:37  cycling      63.7km   3h07m  Providencia / loop via Piedra Roja
+## is a styled line (`line.nim`: a command's name in `code`), wrapped by words like text.
 ## Pure: the room to lay out in is given (`line.Room`: how wide, and whether literal text is drawn with backticks there).
 
 import std/[sequtils, strutils]
@@ -43,7 +44,7 @@ func ruledRows*(
     narrow = 0,
     alternate = true,
     groups: seq[int] = @[],
-    lined = true,
+    lined = false,
 ): seq[RuledLine] =
   ## The table, `indent` spaces in, as styled lines, each with the row it shows: every column but the last as wide as its
   ## widest cell (and its heading), or wrapped to `narrow` if that is not 0; those in `right` aligned to the right (the last
@@ -165,7 +166,7 @@ func ruledRows*(
     narrow = 0,
     alternate = true,
     groups: seq[int] = @[],
-    lined = true,
+    lined = false,
 ): seq[RuledLine] =
   ## The same, with headings of plain text.
   ruledRows(
@@ -190,7 +191,7 @@ func ruled*(
     rowStyles: seq[seq[StyleName]] = @[],
     narrow = 0,
     alternate = true,
-    lined = true,
+    lined = false,
 ): seq[Line] =
   ## The table as `ruledRows()` makes it, without saying which row each line shows.
   ruledRows(
@@ -206,7 +207,7 @@ func ruled*(
     right: set[0 .. 31] = {},
     narrow = 0,
     alternate = true,
-    lined = true,
+    lined = false,
 ): seq[Line] =
   ## A table of plain cells.
   ruled(

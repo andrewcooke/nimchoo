@@ -31,7 +31,6 @@ func tableLines(p: Piece, marked: bool): seq[Line] =
     Room(columns: unbounded, marked: marked),
     right = numberColumns(p.rows),
     rowStyles = p.rowStyles,
-    lined = false,
   )
     .mapIt(it.line)
 

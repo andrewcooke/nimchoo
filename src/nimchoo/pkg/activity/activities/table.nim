@@ -144,13 +144,7 @@ proc table*(
   for k in 0 ..< columns.len:
     right.incl first + k
   for l in ruledRows(
-    header,
-    cells,
-    room,
-    right = right,
-    rowStyles = styles,
-    groups = groups,
-    lined = false,
+    header, cells, room, right = right, rowStyles = styles, groups = groups
   ):
     result.add(
       if room.marked:

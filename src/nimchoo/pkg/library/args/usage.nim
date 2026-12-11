@@ -305,7 +305,7 @@ func optionLines*(docs: seq[OptDoc], room: Room): seq[Line] =
 func tableLines*(header: seq[string], rows: seq[seq[Line]], room: Room): seq[Line] =
   ## A table for a usage text, indented like the options, with lines between the columns and under the headings
   ## (`core/ruled.nim`).
-  ruled(header, rows, room, indent, alternate = false)
+  ruled(header, rows, room, indent, alternate = false, lined = true)
     # (a few rows, beside text: no alternate rows)
 
 type Section* = tuple[heading: string, lines: seq[Line]]

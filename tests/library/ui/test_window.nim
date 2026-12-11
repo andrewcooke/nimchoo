@@ -20,7 +20,6 @@ func listed(n: int, room: Room, from0 = "from somewhere"): Laid =
       @["start", "what", "from"].mapIt(plain(it)),
       rows,
       Room(columns: unbounded, marked: room.marked),
-      lined = false,
     )
     .mapIt(it.line)
   tableOf(lines, room, headed = true)
@@ -337,7 +336,6 @@ suite "pager: a result listed, in the window":
           @["name", "from"].mapIt(plain(it)),
           @[@[plain("a"), plain("x".repeat(50))]],
           room(30).boundless,
-          lined = false,
         )
         .mapIt(it.line),
       after: @[plain("and after")],
@@ -356,7 +354,6 @@ suite "pager: a result listed, in the window":
           @["name", "n"].mapIt(plain(it)),
           @[@[plain("a"), plain("1")]],
           room(30).boundless,
-          lined = false,
         )
         .mapIt(it.line),
       last: none(Line),

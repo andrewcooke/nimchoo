@@ -10,7 +10,8 @@ func ruledLines(
     right: set[0 .. 31] = {},
 ): seq[string] =
   ## The table of plain cells, as text.
-  ruled(header, rows.mapIt(it.mapIt(plain(it))), width, indent, right).mapIt(it.text)
+  ruled(header, rows.mapIt(it.mapIt(plain(it))), width, indent, right, lined = true)
+    .mapIt(it.text)
 
 suite "ruled tables":
   test "unlined: the headings in em, two spaces between the columns, no lines and no rule":
@@ -19,7 +20,6 @@ suite "ruled tables":
         @[@[plain("xxx"), plain("1"), plain("z")]],
         Room(columns: 80),
         right = {1},
-        lined = false,
       )
       .mapIt(it.line)
     check ls.len == 2
@@ -77,15 +77,21 @@ suite "ruled tables: units in the cells":
 
 suite "ruled tables: cells in styles":
   test "a styled cell in a table: the text is that of the plain table, the style kept":
-    let lines =
-      ruled(@["a", "b"], @[@[plain("x"), @[span("go "), span("ff", "code")]]], 80)
+    let lines = ruled(
+      @["a", "b"],
+      @[@[plain("x"), @[span("go "), span("ff", "code")]]],
+      80,
+      lined = true,
+    )
     check lines.mapIt(it.text) ==
       @["a │ b", "──┼──────", "x │ go ff"]
     check span("ff", "code") in lines[2]
 
 suite "ruled tables: narrow columns":
   test "with narrow, the other columns wrap too, and a row is as tall as its tallest cell":
-    let ls = ruled(@["", ""], @[@["defines extension points", "x"]], 80, narrow = 10)
+    let ls = ruled(
+        @["", ""], @[@["defines extension points", "x"]], 80, narrow = 10, lined = true
+      )
       .mapIt(it.text)
     check ls == @["defines   │ x", "extension │", "points    │"]
 
@@ -117,20 +123,17 @@ suite "ruled tables: the only tables":
 suite "ruled tables: where room may be added":
   test "the spaces of each gap, and the rule's lines, are in fill; widened alike, the columns stay lined up":
     let rows = @[@["a", "1", "x"], @["bb", "22", ""]].mapIt(it.mapIt(plain(it)))
-    let headed = ruledRows(@["n", "k", "z"].mapIt(plain(it)), rows, Room(columns: 80))
+    let headed = ruledRows(
+      @["n", "k", "z"].mapIt(plain(it)), rows, Room(columns: 80), lined = true
+    )
     check headed[0].line.countIt(fillStyle in it.styles.mapIt($it)) == 4
     check widened(headed.mapIt(it.line), 6).mapIt(it.text) ==
       @[
         "n    │   k   │  z", "─────┼───────┼───",
         "a    │   1   │  x", "bb   │   22",
       ] # (6 columns more, shared among the four places of each line: 2, 2, 1, 1)
-    let unlined = ruledRows(
-      @["n", "k", "z"].mapIt(plain(it)),
-      rows,
-      Room(columns: 80),
-      right = {1},
-      lined = false,
-    )
+    let unlined =
+      ruledRows(@["n", "k", "z"].mapIt(plain(it)), rows, Room(columns: 80), right = {1})
     check widened(unlined.mapIt(it.line), 4).mapIt(it.text) ==
       @["n      k    z", "a      1    x", "bb    22"]
 
@@ -141,6 +144,7 @@ suite "ruled tables: alternate":
       @[@[plain("a"), @[span("one", "code")]], @[plain("b"), @[span("two", "code")]]],
       80,
       alternate = true,
+      lined = true,
     )
     check ls[0].unfilled == @[span("a │ "), span("one", "code")]
     check ls[1].unfilled == @[span("b │ ", "alt"), span("two", "alt", "code")]
@@ -153,13 +157,18 @@ suite "ruled tables: alternate":
       rows,
       Room(columns: 80),
       rowStyles = @[sel, sel, sel, none, none, sel],
+      lined = true,
     )
     check ls.mapIt($it.line[0].styles) ==
       @["@[select]", "@[alt, select]", "@[select]", "@[]", "@[alt]", "@[select]"]
   test "with groups, every other group is inside alt, its rows alike":
     let rows = @["a1", "a2", "a3", "b1", "c1", "c2"].mapIt(@[plain(it), plain("x")])
     let ls = ruledRows(
-      newSeq[string](2), rows, Room(columns: 80), groups = @[0, 0, 0, 1, 2, 2]
+      newSeq[string](2),
+      rows,
+      Room(columns: 80),
+      groups = @[0, 0, 0, 1, 2, 2],
+      lined = true,
     )
     check ls.mapIt($it.line[0].styles) == @["@[]", "@[]", "@[]", "@[alt]", "@[]", "@[]"]
   test "a group's rows wrapped onto more lines are all shaded alike":
@@ -167,7 +176,9 @@ suite "ruled tables: alternate":
       @[plain("a"), plain("one two three four five six seven eight nine ten")],
       @[plain("b"), plain("x")],
     ]
-    let ls = ruledRows(newSeq[string](2), rows, Room(columns: 8), groups = @[0, 1])
+    let ls = ruledRows(
+      newSeq[string](2), rows, Room(columns: 8), groups = @[0, 1], lined = true
+    )
     check ls.len > 2
     for l in ls:
       check (styleName"alt" in l.line[0].styles) == (l.row == 1)
@@ -191,7 +202,7 @@ suite "ruled: laid out as it is drawn":
   for marked in [false, true]:
     test "the lines between the columns are in one place in every row, " &
       (if marked: "without" else: "with") & " colour":
-      let ls = ruled(@["a", "b", "c"], rows, room(80, marked))
+      let ls = ruled(@["a", "b", "c"], rows, room(80, marked), lined = true)
       let drawn = ls.mapIt(it.drawnText(marked))
       let first = columnsOf(drawn[0])
       check first.len == 2
@@ -207,5 +218,7 @@ suite "ruled: laid out as it is drawn":
       span(" and then a few more words"),
     ]
     for marked in [false, true]:
-      for l in ruled(@["a", "b"], @[@[plain("x"), long]], room(30, marked)):
+      for l in ruled(
+        @["a", "b"], @[@[plain("x"), long]], room(30, marked), lined = true
+      ):
         check l.drawnWidth(marked) <= max(30, minLastWidth + 4)

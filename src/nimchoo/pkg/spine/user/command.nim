@@ -64,7 +64,7 @@ proc userLines*(
   for c in 1 ..< header.high:
     right.incl c
   right.excl 2 # (the zones: a list)
-  ruled(header, rows, room, right = right, lined = false)
+  ruled(header, rows, room, right = right)
 
 proc userCount(st: Store): int {.raises: [StoreError].} =
   st.db.scalar(int, "select count(*) from user")

@@ -68,7 +68,7 @@ func listed(rows: seq[tuple[tag: string, n: int]], total: int, room: Room): Tabl
       if cells.len == 0:
         @[]
       else:
-        ruled(@["tag", "activities"], cells, room, right = {1}, lined = false),
+        ruled(@["tag", "activities"], cells, room, right = {1}),
     last: some(doneLine(listDone(rows.len, some(total), "tag", "tags"))),
   )
 

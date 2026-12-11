@@ -96,19 +96,13 @@ suite "nch packages: the views":
   test "the summary has a line for each package with what it is for, then what it provides":
     let cells = summaryOf(world(), 200).whole
     let lines = cells.texts
-    check lines[0].startsWith("package") and "meaning" in lines[0] and
-      " │ kind     │ U/B │ " in lines[0]
-    check lines.anyIt(it.startsWith("b ") and " │ registry │ " in it)
+    check lines[0].unlinedCells == @["package", "kind", "U/B", "meaning"]
+    check not lines.anyIt("│" in it or "─" in it) # (a result: no lines, no rule)
+    check lines.anyIt(it.startsWith("b ") and it.unlinedCells[1] == "registry")
       # (its pgkind, beside its name)
-    check lines[1].startsWith("────") and "┼" in lines[1]
-      # (the rule under the headings)
     check lines.anyIt(it.startsWith("U/B: how many packages"))
-    let named = lines.filterIt(
-      it.len > 0 and it[0].isAlphaAscii and not it.startsWith("package") and
-        ":" notin it[0 .. min(2, it.high)] and "│" in it
-    )
-    check named.len > 0 and named[0].startsWith("db ")
-      # (the lowest layer first: db depends on nothing)
+    check lines[1].startsWith("db ")
+      # (the lowest layer first, under the headings: db depends on nothing)
     check lines.anyIt(
       it.startsWith("b ") and
         it.endsWith(
@@ -169,11 +163,12 @@ suite "nch packages: the views":
     check lines[0] == "" and lines[1] == "variant: " & ptKinds[ptkVariant].what
       # (under the name of its ptkind, and what that is)
     check cells[1][0] == span("variant", "em")
-    check lines[3].startsWith("extension point") and
-      "contributed to by (in order)" in lines[3]
-    check lines[4].startsWith("─") and "┼" in lines[4]
-    check lines.anyIt(it.startsWith("b/p (in b/points.nim)") and " │ c ×2 " in it)
-      # (where it is declared, as the name does not say; c adds twice: named once)
+    check lines[3].unlinedCells ==
+      @["extension point", "defined by", "contributed to by (in order)", "what it is"]
+    check not lines.anyIt("│" in it or "─" in it) # (a result: no lines, no rule)
+    check lines.anyIt(
+      it.startsWith("b/p (in b/points.nim)") and it.unlinedCells[2] == "c ×2"
+    ) # (where it is declared, as the name does not say; c adds twice: named once)
 
 suite "nch packages: the views of the real registry":
   let inv = inventoryOf(
