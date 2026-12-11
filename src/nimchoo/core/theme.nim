@@ -14,7 +14,9 @@
 ##   palette), `terminal` (the terminal's own text or background colour), or a reference.
 ## * A **reference** is a selector and a property, `code.fg`, `.weight` (the base's), `(select+em).bg` (a compound in
 ##   parentheses): what text in those styles is drawn with, worked out when the theme is read from the rules above.
-##   A reference whose answer needs a tie broken (below), or to a stop, is an error.
+##   A reference whose answer needs a tie broken (below) is an error.  A reference with a number reads a scale (below)
+##   as text in those styles is drawn, `(fitness+0.5).bg`, `(0.5).bg` (the scale with no name), in brackets; the scale
+##   must be whole above the line.
 ## * A `#rrggbb` colour has the **components** `r g b h s v`, each from 0 to 1 (`code.fg.s`), and `COLOUR{...}` is a colour
 ##   worked out from another: `foo.fg{v=v^2,h=h+0.1}`.  Inside the braces the bare words are the colour's own components,
 ##   assigned left to right, each seeing the ones before; the arithmetic is `^`, then `*` `/`, then `+` `-`, with
@@ -488,11 +490,23 @@ func reference(
     )
   let sel = (if names.len > 1: "(" & names.join("+") & ")"
   else: names.join("+"))
-  for n in names:
-    if n.numberOf.isSome:
-      r.fail(fmt"{sel}.{p}: a stop of a scale is not referred to")
+  let numbers = names.filterIt(it.numberOf.isSome)
+  let styles = names.filterIt(it.numberOf.isNone)
+  if numbers.len > 1:
+    r.fail(fmt"{sel}.{p}: a scale is read at one number")
+  for n in styles:
     if not r.known(n):
       r.fail(fmt"{sel}.{p}: there is no style {n} above this line")
+  if numbers.len == 1:
+    # (read as text in those styles is drawn: from the most specific scale, which must be whole by now)
+    let scales = scalesOf(r.above).filterIt(it.names.allIt(it in styles))
+    if scales.len == 0:
+      r.fail(fmt"{sel}.{p}: there is no scale for it above this line")
+    for sc in scales:
+      if sc.stops[0].at != 0 or sc.stops[^1].at != 1:
+        r.fail(
+          fmt"{sel}.{p}: the scale {sc.selector} is not whole above this line (its stops run from 0 to 1)"
+        )
   let (look, ties) = looked(r.above, names.mapIt(StyleName(it)))
   for t in ties:
     if t.property == p:
@@ -720,6 +734,8 @@ func colourValue(r: var Reader): Colour {.raises: [ThemeError].} =
   of '(', '.':
     let (p, look) = r.referred
     result = r.colourOf(p, look)
+  of '0' .. '9':
+    r.fail("a scale is read in brackets: (0.5).bg, (name+0.5).bg")
   of 'a' .. 'z':
     let start = r.i
     let w = r.word

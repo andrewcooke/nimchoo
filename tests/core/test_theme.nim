@@ -175,9 +175,6 @@ suite "ui theme: references and components":
       "a fg=#808080{v=1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000*1000000}"
     )
       .contains("too large")
-    check problem("x+0 bg=#000000\nx+1 bg=#ffffff\na fg=(x+0).bg").contains(
-      "not referred to"
-    )
     check problem("a fg=#808080{v=v").contains("expected")
 
 suite "ui theme: variables":
@@ -243,6 +240,27 @@ suite "ui theme: scales":
     check problem("a+0 bg=red\na+1 bg=#ffffff\n").startsWith("line 1: ")
     check problem("# a theme\na+0 bg=#000000\na+1 fg=#000000\n").startsWith("line 3: ")
 
+  test "a scale is read as a colour, as text in those styles is drawn":
+    let t = parseTheme(
+      "0 bg=#000000\n1 bg=#ffffff\nx+0 bg=#ff0000\nx+1 bg=#0000ff\nk fg=(x+0.5).bg\nm fg=(0.5).bg\nn fg=(k+0.5).bg\no fg=(x+0.5).bg{v=v/2}"
+    )
+    check t.fgOf("k") == rgb(255, 0, 255)
+      # (red to blue the shorter way round, through magenta)
+    check t.fgOf("m") == rgb(0x80, 0x80, 0x80) # (the scale with no name)
+    check t.fgOf("n") == rgb(0x80, 0x80, 0x80) # (k has no scale: the one with no name)
+    check t.fgOf("o") == rgb(0x80, 0, 0x80)
+  test "a scale is read in brackets, at one number, once it is whole":
+    check problem("0 bg=#000000\n1 bg=#ffffff\nk fg=0.5.bg").contains("in brackets")
+    check problem("0 bg=#000000\n1 bg=#ffffff\nk fg=(0.5+0.6).bg").contains(
+      "one number"
+    )
+    check problem("k fg=(0.5).bg").contains("no scale for it above this line")
+    check problem("x+0 bg=#000000\nk fg=(x+0.5).bg\nx+1 bg=#ffffff").contains(
+      "not whole above this line"
+    )
+    check problem("0 bg=#000000\n1 bg=#ffffff\nk fg=(y+0.5).bg").contains(
+      "no style y above this line"
+    )
   test "the built-in themes have the scale for every shade":
     for (name, text) in builtInThemes:
       let th = parseTheme(text)

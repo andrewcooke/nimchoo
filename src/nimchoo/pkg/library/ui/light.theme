@@ -12,7 +12,7 @@
 # A variable is a line NAME=VALUE, the name in capitals (HALF=0.5, DARK=code.fg.v*0.8), used in a calculation below it:
 # code.fg{v=v*HALF}.
 # A number 0-1 is a stop of a scale (the calendar's --shade, the summary's heart-rate zones): 0, 0.5, 1 for every scale, or
-# fitness+0 ... (hrzone+0 ...) for one.
+# fitness+0 ... (hrzone+0 ...) for one.  A scale is read as a colour in brackets: (fitness+0.3).bg, (0.5).bg.
 
 em      fg=#000000  weight=bold
 hide    fg=#9e9e9e
