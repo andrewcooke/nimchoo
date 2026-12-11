@@ -4270,3 +4270,9 @@ cache manifest went to TODO "Independent".  Detected segments will be designed a
 review (the author: not a design before it and the building after).  Landmarks are the second editable type
 (dev/editable-objects.md): `--edit NAME [--rename NEW] [--at ...] [--size ...]`, `--names PATTERN...` to list, and
 `--names PATTERN... --delete` in place of `--delete NAME`.
+
+The first of the order at the top (2026-12-11).  Listings (`nch activities`, `nch climbs`) printed the first of their
+order last, next to the prompt, as the bottom of the terminal was where the eye was.  Once a list that does not fit is
+shown in the window, the top is where one starts, so the first of the order is at the top, everywhere (printed, piped
+and in the window, which opens at its top: the choice of where it opened went).  The last line ("done: ...") stays at
+the bottom, under the rows.  Rebuild: no.

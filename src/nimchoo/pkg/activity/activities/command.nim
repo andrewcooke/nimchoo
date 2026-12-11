@@ -658,7 +658,6 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
               r.table(Room(columns: unbounded, marked: marked)), room, headed = true
             ),
         r.last,
-        opEnd, # (the first of the order is printed last, next to the prompt)
       )
       exitOk
   except StoreError as e:

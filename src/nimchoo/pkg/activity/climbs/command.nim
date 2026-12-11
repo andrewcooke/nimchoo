@@ -5,7 +5,7 @@
 ## import and, for any still lacking, by this command (the tasks `climbs` and `climb-names` of `upkeep/tasks`,
 ## which it asks for before it reads), and kept (see work.nim).  The climbs are shared by all users.
 
-import std/[algorithm, options, sequtils, sets, strformat, times]
+import std/[options, sequtils, sets, strformat, times]
 import ../../../core/[ask, errors, extension, globals, line, logfile]
 import ../../library/args/[args, usage]
 import ../../library/groups/groups
@@ -273,14 +273,13 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     let columns = columnsOf(values, used)
     let extra = columns.filterIt(not it.shown) # (the description has the others)
     for l in summaryLines(
-      summaries(st, ids.reversed, extra),
-        # (the first is printed last, next to the prompt)
+      summaries(st, ids, extra),
       list.attempts.everyone,
       list.attempts.verbose,
       local(),
       g.room(osOut),
       extra,
-      groups.reversed,
+      groups,
     ):
       g.show(osOut, l)
     # (the last line, as the activities': the count in the selection's style when the climbs listed are the selection)

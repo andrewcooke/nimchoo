@@ -725,13 +725,13 @@ suite "list: what is shown":
     check shown(db, "--starts", "12:00").warned.len == 0
       # (the zone of the places near the start is used before the file's)
 
-  test "a table of the activities, oldest first, with a last line":
+  test "a table of the activities, the newest first, with a last line":
     let db = world("shown")
     let r = shown(db, "--all")
     check r.saved.isNone
     check r.lines.texts[0] == "start             sport    distance/km  active  from"
-    check r.lines.texts[1] == "2018-07-01 12:00  cycling         12.3   1h01m"
-    check r.lines.texts[2] == "2018-08-27 12:00  running         12.3   1h01m"
+    check r.lines.texts[1] == "2018-08-27 12:00  running         12.3   1h01m"
+    check r.lines.texts[2] == "2018-07-01 12:00  cycling         12.3   1h01m"
     check r.lines.texts[^1] ==
       "done: 2 of 2 activities; 24.7km, 2h02m (1 cycling, 1 running)"
 
@@ -740,7 +740,7 @@ suite "list: what is shown":
     check "elapsed" notin shown(db, "--all").lines.texts[0]
     let sorted = shown(db, "--all", "--sort", "elapsed").lines.texts
     check sorted[0] == "start             sport    distance/km  active  elapsed  from"
-    check sorted[1] == "2018-07-01 12:00  cycling         12.3   1h01m    1h01m"
+    check sorted[2] == "2018-07-01 12:00  cycling         12.3   1h01m    1h01m"
     check sorted[^1] ==
       "done: 2 of 2 activities; 24.7km, 2h02m, elapsed 2h02m (1 cycling, 1 running)"
     check shown(db, "--elapsed", "1h..").lines.texts[0] == sorted[0]
@@ -760,7 +760,7 @@ suite "list: what is shown":
 
     check shown(db, "--all").lines.blueRows == @[false, false] # nothing selected yet
     discard save(db, "--tags", "sport:cycling*") # the selection: the cycling one
-    check shown(db, "--all").lines.blueRows == @[true, false]
+    check shown(db, "--all").lines.blueRows == @[false, true]
     check shown(db, "--tags", "sport:running*").lines.blueRows == @[false]
     check shown(db, "--tags", "sport:cycling*").lines.blueRows ==
       @[true] # (it is selected)
@@ -820,7 +820,7 @@ suite "list: what is shown":
     check again.texts[^1].startsWith("done: 1 of 2 activities;") and
       "match selected" notin again.texts[^1] # (no "of": nothing was chosen from)
 
-  test "--sort: the first of the order is printed last; --select keeps the order with the selection":
+  test "--sort: the first of the order is at the top; --select keeps the order with the selection":
     let db = world("sorted", true)
     block:
       let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
@@ -835,23 +835,23 @@ suite "list: what is shown":
         if l.text.startsWith("20"):
           result.add l.text[5 .. 9]
 
-    check shown(db, "--all").days == @["07-01", "08-15", "08-27"] # the newest last
-    check shown(db, "--all", "--sort", "distance").days == @["07-01", "08-27", "08-15"]
+    check shown(db, "--all").days == @["08-27", "08-15", "07-01"] # the newest first
+    check shown(db, "--all", "--sort", "distance").days == @["08-15", "08-27", "07-01"]
     check shown(db, "--all", "--sort", "tag:BIKE").days ==
-      @["08-27", "07-01", "08-15"] # (alpha, then Zed, then paris, which has no bike)
+      @["08-15", "07-01", "08-27"] # (alpha, then Zed, then paris, which has no bike)
     check shown(db, "--all", "--sort", "tag:sport", "distance").days ==
-      @["08-27", "07-01", "08-15"] # (cycling, cycling:road, running:trail)
+      @["08-15", "07-01", "08-27"] # (cycling, cycling:road, running:trail)
     discard shown(db, "--all", "--sort", "distance", "--select")
-    check shown(db).days == @["07-01", "08-27", "08-15"] # the selection, in its order
-    check shown(db, "--sort", "start").days == @["07-01", "08-15", "08-27"]
-    check shown(db).days == @["07-01", "08-27", "08-15"] # (not kept without --select)
+    check shown(db).days == @["08-15", "08-27", "07-01"] # the selection, in its order
+    check shown(db, "--sort", "start").days == @["08-27", "08-15", "07-01"]
+    check shown(db).days == @["08-15", "08-27", "07-01"] # (not kept without --select)
     discard shown(db, "--sort", "start", "--select")
-    check shown(db).days == @["07-01", "08-15", "08-27"] # (the same activities, kept so)
+    check shown(db).days == @["08-27", "08-15", "07-01"] # (the same activities, kept so)
     check chosen(db) == @["lisbon1", "lisbon2", "paris"]
     discard shown(db, "--all", "--sort", "distance", "--select")
     discard shown(db, "--all", "--select")
     check shown(db).days ==
-      @["07-01", "08-15", "08-27"] # (--select without --sort: the default order)
+      @["08-27", "08-15", "07-01"] # (--select without --sort: the default order)
 
   test "--first and --last are the ends of the order: of --sort, else the newest first":
     let db = world("sortedends", true)
@@ -908,12 +908,12 @@ suite "list: what is shown":
     st.close()
     let rows = shown(db, "-v", "--all").lines.texts
     check rows[0].contains("  from")
-    check rows[1].contains("Lisbon") and rows[1].contains("Sintra and back")
-    check not rows[2].contains("Lisbon") and not rows[2].contains("Sintra")
+    check rows[2].contains("Lisbon") and rows[2].contains("Sintra and back")
+    check not rows[1].contains("Lisbon") and not rows[1].contains("Sintra")
       # paris: nothing stored
     check not shown(db, "--all").lines.texts[0].contains("path")
       # (the path only with -v)
-    check shown(db, "--all").lines.texts[1].endsWith("Lisbon / Sintra and back")
+    check shown(db, "--all").lines.texts[2].endsWith("Lisbon / Sintra and back")
       # (the place and name in every listing)
 
   test "-v says no GPS where the place and name would be, for an activity with no start; the sub-sport follows the sport":
@@ -925,14 +925,14 @@ suite "list: what is shown":
     st.close()
     let rows = shown(db, "-v", "--all").lines.texts
     check rows[0].contains("  from") and rows[0].endsWith("path")
-    check rows[1].contains("cycling/road") and not rows[1].contains("no GPS")
+    check rows[2].contains("cycling/road") and not rows[2].contains("no GPS")
       # lisbon1: a start, though no place is stored
-    check rows[2].contains("running/trail") and rows[2].contains("no GPS")
+    check rows[1].contains("running/trail") and rows[1].contains("no GPS")
       # paris: no start at all
-    check rows[2].find("no GPS") < rows[2].find("paris") # (and before the path)
+    check rows[1].find("no GPS") < rows[1].find("paris") # (and before the path)
     check not shown(db, "--all").lines.texts[1].contains("no GPS") # (not without -v)
-    check shown(db, "--all").lines.texts[1].contains("cycling") and
-      not shown(db, "--all").lines.texts[1].contains("cycling/road")
+    check shown(db, "--all").lines.texts[2].contains("cycling") and
+      not shown(db, "--all").lines.texts[2].contains("cycling/road")
 
   test "saving is logged":
     let db = world("shownlog")
@@ -1052,11 +1052,11 @@ suite "list: --names":
     let p = parseArgs(@["-v", "--all"], utc(), values = values)
     let rows = listActivities(st, p.params, utc(), false).linesAt(120).texts
     check rows[0].contains("  from") and rows[0].endsWith("path")
-    check rows[1].contains("Lisboa") and rows[1].contains("São Pedro and back")
+    check rows[3].contains("Lisboa") and rows[3].contains("São Pedro and back")
       # lisbon1
     check rows[2].contains("Almada") and rows[2].contains("São Pedro and back")
       # lisbon2 (bob's)
-    check not rows[3].contains("Lisboa") and not rows[3].contains("Almada") # paris
+    check not rows[1].contains("Lisboa") and not rows[1].contains("Almada") # paris
 
 suite "list: --paths":
   proc seen(db, tag, path: string) =
@@ -1106,7 +1106,8 @@ suite "list: --paths":
         st, parseArgs(@["-v", "--all"], utc(), values = values).params, utc(), false
       )
       .linesAt(120).texts
-    check rows[0].endsWith("path") and rows[1].endsWith("/x/bike/a.fit")
+    check rows[0].endsWith("path") and rows[^2].endsWith("/x/bike/a.fit")
+      # (lisbon1, the oldest: the last row)
 
 suite "list: --invert":
   test "everything that fails to match, including what has nothing recorded":
@@ -1271,13 +1272,13 @@ suite "list: --climb-time":
     let all =
       shown(db, "--climb-time", "sintra₁", "..1h", "--sort", "climb-time:sintra₁")
     check all[0].contains("   climb-time  ")
-    check all[1].endsWith("        1m30s") # (lisbon2)
-    check all[2].endsWith("  1m00s 2m00s") # (lisbon1, the fastest: printed last)
+    check all[1].endsWith("  1m00s 2m00s") # (lisbon1, the fastest: at the top)
+    check all[2].endsWith("        1m30s") # (lisbon2)
     # with a range, a ride is sorted by its best effort in it: lisbon1's 60 s is not, so lisbon2's 90 s is the fastest
     let slow =
       shown(db, "--climb-time", "sintra₁", "80s..", "--sort", "climb-time:sintra₁")
-    check slow[1].endsWith("       2m00s") # (lisbon1, only the effort in the range)
-    check slow[2].endsWith("       1m30s") # (lisbon2: printed last, the fastest)
+    check slow[1].endsWith("       1m30s") # (lisbon2: at the top, the fastest)
+    check slow[2].endsWith("       2m00s") # (lisbon1, only the effort in the range)
 
   test "an order by a climb's time is kept as the rides' places: the climb renamed or gone, the selection still lists":
     let db = world("climbtimekept", true)

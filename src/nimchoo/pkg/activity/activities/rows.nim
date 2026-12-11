@@ -128,16 +128,16 @@ proc activityCount*(st: Session): int {.raises: [StoreError].} =
 
 func orderedRows*(verbose: bool, userId: UserId, where: Sql, orderBy: Sql): Sql =
   ## The query of the rows (`rowFields`) of the activities `where` says (of `a`, `f`), in the order `orderBy` (what follows
-  ## `order by`: `activityOrderSql`, or `selectionPlaceSql`), the first last: it is printed next to the prompt.
+  ## `order by`: `activityOrderSql`, or `selectionPlaceSql`), the first first.
   sqlOf("select " & rowFields & " from (select ") & rowColumns(verbose, userId) &
     ", row_number() over (order by " & orderBy &
     ") as place from activity_all a join file f on f.id = a.file_id where " & where &
-    ") order by place desc"
+    ") order by place"
 
 proc selectionRows*(
     st: Session, verbose: bool, order: Option[Sorting], columns: seq[Asked]
 ): seq[ListRow] {.raises: [StoreError].} =
-  ## The activities in the user's selection, in the order (none: the selection's own), its first last, with the figures
+  ## The activities in the user's selection, in the order (none: the selection's own), its first first, with the figures
   ## of `columns`.
   let orderBy =
     if order.isSome:

@@ -10,14 +10,7 @@ import ./[screen, window]
 
 {.push raises: [].}
 
-type Opening* = enum
-  ## where the window opens on a text
-  opTop ## at its start (a document read from the top)
-  opEnd
-    ## at its end (a list whose first row is printed last, next to the prompt: the window opens on what printing it
-    ## would have shown)
-
-proc browse(g: Globals, laid: LaidOut, last: Option[Line], opening: Opening) =
+proc browse(g: Globals, laid: LaidOut, last: Option[Line]) =
   ## The window, until `q` (the input raw meanwhile).
   let paint = g.paintOf(osOut)
   let marked = g.room(osOut).marked
@@ -28,12 +21,7 @@ proc browse(g: Globals, laid: LaidOut, last: Option[Line], opening: Opening) =
       # (the status line's row: the last line, or the prompt, goes there)
     if last.isSome:
       g.show(osOut, last.get)
-  var at =
-    case opening
-    of opTop:
-      Position()
-    of opEnd:
-      Position(top: high(int) div 2) # (held to the end below, once the text is laid out)
+  var at = Position()
   var keys = false
   var width = -1
   var text: Laid
@@ -53,19 +41,16 @@ proc browse(g: Globals, laid: LaidOut, last: Option[Line], opening: Opening) =
     keys = m == mvKeys
     at = moved(at, m, text, room, height)
 
-proc showText*(
-    g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line], opening: Opening
-) =
+proc showText*(g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line]) =
   ## A result and its last line on stdout: `printed` (laid out for `g.room(osOut)`) if it fits the window, or if stdout
-  ## or stdin is not a terminal; otherwise in the window (`laid`: tables at their natural width), opening where
-  ## `opening` says.
+  ## or stdin is not a terminal; otherwise in the window (`laid`: tables at their natural width), opening at its top.
   let room = g.room(osOut)
   if g.terminal[osOut] and isatty(stdin) and
       not fits(printed, last, room, windowSize().height):
     let saved = rawInput()
     if saved.isSome:
       try:
-        browse(g, laid, last, opening)
+        browse(g, laid, last)
       finally:
         restoreInput(saved.get)
       return
