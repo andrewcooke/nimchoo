@@ -50,6 +50,7 @@ func ruledRows*(
     narrow = 0,
     alternate = true,
     compact = false,
+    groups: seq[int] = @[],
 ): seq[RuledLine] =
   ## The table, `indent` spaces in, as styled lines, each with the row it shows: every column but the last as wide as its
   ## widest cell (and its heading), or wrapped to `narrow` if that is not 0; those in `right` aligned to the right (the last
@@ -62,11 +63,13 @@ func ruledRows*(
   ## is unless it says otherwise), every other row of a band is inside `alt` (`line.alternated`):
   ## rows told apart.  A band is a run of rows side by side with the same `rowStyles` (the selected rows, the others), and
   ## each alternates from its own first row, so a selected row is always in the selection's colour (`alt+select` on
-  ## every other one) and the selection still stands out.  A `compact` table has no headings and a space between its
+  ## every other one) and the selection still stands out.  With `groups` (each row's group, by row), rows side by side in
+  ## one group are shaded as one, and it is every other group that is in `alt` (the near copies of a climb).  A `compact` table has no headings and a space between its
   ## columns (the module's documentation).  Each gap between columns, and the rule under the headings, has its spaces
   ## (its `─`) in `fill` (`line.fillStyle`), where a view that fills its window adds more (`line.widened`).
   doAssert header.len > 0 and rows.allIt(it.len == header.len), "a cell for each column"
   doAssert rowStyles.len in [0, rows.len], "styles for every row, or none"
+  doAssert groups.len in [0, rows.len], "a group for every row, or none"
   if not compact: # (a compact table has no headings: its units are in its cells)
     for r in rows:
       for k in right:
@@ -131,10 +134,12 @@ func ruledRows*(
         text = @[span(" ".repeat(max(0, lastColumn - text.drawnWidth(room))))] & text
       lines.add (n + first, lead, text)
       used = max(used, text.drawnWidth(room))
-  var inBand = newSeq[int](rows.len) # each row's place in its band
+  var inBand = newSeq[int](rows.len) # each row's group's place in its band
   for k in 1 ..< rows.len:
     if rowStyles.len > 0 and rowStyles[k] != rowStyles[k - 1]:
       inBand[k] = 0
+    elif groups.len > 0 and groups[k] == groups[k - 1]:
+      inBand[k] = inBand[k - 1]
     else:
       inBand[k] = inBand[k - 1] + 1
   for i, l in lines:
@@ -165,10 +170,19 @@ func ruledRows*(
     rowStyles: seq[seq[StyleName]] = @[],
     narrow = 0,
     alternate = true,
+    groups: seq[int] = @[],
 ): seq[RuledLine] =
   ## The same, with headings of plain text.
   ruledRows(
-    header.mapIt(plain(it)), rows, room, indent, right, rowStyles, narrow, alternate
+    header.mapIt(plain(it)),
+    rows,
+    room,
+    indent,
+    right,
+    rowStyles,
+    narrow,
+    alternate,
+    groups = groups,
   )
 
 func ruled*(

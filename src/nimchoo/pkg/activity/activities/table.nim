@@ -68,7 +68,12 @@ proc activityText*(r: ListRow, zone: Timezone): string =
   activityLine(info(r), zone)
 
 proc table*(
-    rows: seq[ListRow], columns: seq[Value], zone: Timezone, verbose: bool, room: Room
+    rows: seq[ListRow],
+    columns: seq[Value],
+    zone: Timezone,
+    verbose: bool,
+    room: Room,
+    groups: seq[int] = @[],
 ): seq[Line] =
   ## The header and a line for each row, as a table (`core/ruled.nim`, the last column wrapped to the room; the figures to
   ## the right): the start, the sport, the figure of each value of `columns` (the rows' `figures`), and "from" (the place and the name) of
@@ -78,7 +83,8 @@ proc table*(
   ## Styles: a row in the selection is `select` all through (a band, the lines between the columns too); a transition row
   ## is `hide` all through; "-" (not recorded) is `hide`; a figure under its value's `strayBelow` is `warn`.  With
   ## `room.marked` (where there is no colour) a row in the selection is also in brackets, `[...]`, as a day of the calendar
-  ## is, and every line is one column further in.
+  ## is, and every line is one column further in.  `groups` (each row's group: rides that overlap) shades every other
+  ## group, not every other row (`ruled.ruledRows`).
   if rows.len == 0:
     return
   const first = 2 # the first column of the figures (after the start and the sport)
@@ -137,7 +143,9 @@ proc table*(
   var right: set[0 .. 31]
   for k in 0 ..< columns.len:
     right.incl first + k
-  for l in ruledRows(header, cells, room, right = right, rowStyles = styles):
+  for l in ruledRows(
+    header, cells, room, right = right, rowStyles = styles, groups = groups
+  ):
     result.add(
       if room.marked:
         bracketed(l.line, l.row >= 0 and rows[l.row].selected)

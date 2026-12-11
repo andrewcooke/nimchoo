@@ -22,6 +22,7 @@
 ## * `fit <pkg/format/fit/package.html>`_ - FIT files: the decoder, and the profile that says what the fields mean.
 ## * `fold <pkg/library/fold/package.html>`_ - Comparing text without regard to case or accents.
 ## * `geo <pkg/library/geo/package.html>`_ - Flat geometry for rides, in metres.
+## * `groups <pkg/library/groups/package.html>`_ - Things joined in pairs, as groups (`groupsOf`).
 ## * `hashing <pkg/library/hashing/package.html>`_ - SHA-256 as the hex text used wherever something is named by its content.
 ## * `importer <pkg/spine/importer/package.html>`_ - Putting the activities of files (FIT) into the database, and describing them.
 ## * `log <pkg/resource/log/package.html>`_ - Reading the log.
@@ -70,6 +71,7 @@ import ./pkg/library/childasync/package as pkgChildasync
 import ./pkg/library/editable/package as pkgEditable
 import ./pkg/library/fold/package as pkgFold
 import ./pkg/library/geo/package as pkgGeo
+import ./pkg/library/groups/package as pkgGroups
 import ./pkg/library/hashing/package as pkgHashing
 import ./pkg/library/lookup/package as pkgLookup
 import ./pkg/library/near/package as pkgNear
@@ -468,6 +470,16 @@ Also the **grid of cells** (`cells.nim`) that says where a ride went: latitude a
 each an integer (`(iy << 32) | ix`), with `coarsen()` for the coarser levels and `reach()` for how many cells a distance in
 metres is at a latitude.  One function for each, written here, is what SQL uses too (`db/functions.nim`).""",
       path: "src/nimchoo/pkg/library/geo/",
+      kind: pgkLibrary,
+    ),
+    Registered(
+      name: "groups",
+      package: pkgGroups.package,
+      summary: "Things joined in pairs, as groups (`groupsOf`).",
+      doc: """Things joined in pairs, as groups (`groupsOf`).
+
+Two things are in one group when a chain of pairs links them: the near copies of a climb, rides that overlap in time.""",
+      path: "src/nimchoo/pkg/library/groups/",
       kind: pgkLibrary,
     ),
     Registered(

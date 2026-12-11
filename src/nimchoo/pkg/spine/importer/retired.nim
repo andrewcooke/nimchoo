@@ -26,15 +26,24 @@ func overlapSql*(activity: string): string =
   ## but not one marked as distinct (`markDistinct`).
   "exists (select 1 from activity_all o where " & overlapsSql(activity) & ")"
 
+func pairsSql(): string =
+  ## The pairs of the activities `:ids` that overlap each other (`overlapsSql`), each once, the lower id first.
+  "select a.id, o.id from activity_all a join activity_all o on o.id > a.id " &
+    "where a.id in (select value from json_each(:ids)) and o.id in (select value from json_each(:ids)) and " &
+    overlapsSql("a")
+
+proc overlapPairs*(
+    st: Session, ids: seq[ActivityId]
+): seq[tuple[a, b: ActivityId]] {.raises: [StoreError].} =
+  ## The pairs of the activities `ids` that overlap each other in time (`overlapSql`), each once.
+  st.db.query(tuple[a, b: ActivityId], pairsSql(), ids = jsonList(ids))
+
 proc markDistinct*(st: Session, ids: seq[ActivityId]): int {.raises: [StoreError].} =
   ## Mark the activities `ids` that overlap each other as not duplicates; how many pairs were marked.
   let before = st.db.scalar(int, "select count(*) from activity_distinct")
   st.writing:
     st.db.execute(
-      "insert into activity_distinct(lo_id, hi_id) select a.id, o.id from activity_all a join activity_all o on o.id > a.id " &
-        "where a.id in (select value from json_each(:ids)) and o.id in (select value from json_each(:ids)) and " &
-        overlapsSql("a"),
-      ids = jsonList(ids),
+      "insert into activity_distinct(lo_id, hi_id) " & pairsSql(), ids = jsonList(ids)
     )
   st.db.scalar(int, "select count(*) from activity_distinct") - before
 

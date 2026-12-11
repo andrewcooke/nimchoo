@@ -1,11 +1,12 @@
 ## `--duplicates`, a criterion of `nch climbs`: the climbs that are near copies of another, among those searched.
 
-import std/[algorithm, unittest]
-import nimchoo/core/errors
+import std/[algorithm, sequtils, times, unittest]
+import nimchoo/core/[errors, line]
+import nimchoo/pkg/library/groups/groups
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/climbs/[found, params, work]
-import ../../support/[climbdata, climbrows, userdata]
+import nimchoo/pkg/activity/climbs/[attempts, found, params, work]
+import ../../support/[climbdata, climbrows, rooms, userdata]
 
 proc twoCopies(name: string): Session =
   ## A long climb and a shorter one inside it, ridden by three rides (the shorter by all three).
@@ -60,8 +61,27 @@ suite "climbs: --duplicates":
     addRide(s, "default", "north", 4_000_000, 5.0, eastbound(5.0), northM = 5000.0)
     discard ensureClimbs(s)
     check s.count("segment") == 3
-    check groupedByCopies(s, @[1'i64, 3, 2]) == @[1'i64, 2, 3]
-    check groupedByCopies(s, @[3'i64, 2, 1]) == @[3'i64, 2, 1]
+    check groupedByCopies(s, @[1'i64, 3, 2]) == @[@[1'i64, 2], @[3'i64]]
+    check groupedByCopies(s, @[3'i64, 2, 1]) == @[@[3'i64], @[2'i64, 1]]
+
+  test "listed, each group of near copies is shaded as one":
+    let s = twoCopies("dupsshaded")
+    defer:
+      s.close()
+    addRide(s, "default", "north", 4_000_000, 5.0, eastbound(5.0), northM = 5000.0)
+    discard ensureClimbs(s)
+    let grouped = groupedByCopies(s, @[1'i64, 3, 2])
+    let ids = grouped.concat
+    let lines = summaryLines(
+      summaries(s, ids),
+      everyone = false,
+      verbose = false,
+      zone = utc(),
+      room = 120,
+      groups = groupNumbers(ids, grouped),
+    )
+    check lines[2 .. 4].mapIt(it.anyIt(styleName"alt" in it.styles)) ==
+      @[false, false, true] # (the headings and the rule first)
 
   test "near copies marked as distinct are not duplicates, nor grouped":
     let s = twoCopies("dupsdistinct")

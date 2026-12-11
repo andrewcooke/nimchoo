@@ -8,6 +8,7 @@
 import std/[options, sequtils, strformat, strutils, tables, times]
 import ../../../core/[errors, extension, globals, logfile, markup]
 import ../../library/args/[args, usage]
+import ../../library/groups/groups
 import ../../library/lookup/lookup
 import ../../library/near/near
 import ../../library/ui/[style, vocabulary]
@@ -108,11 +109,12 @@ proc listing(
     verbose: bool,
     choices: Option[int],
     isSelection = false,
+    groups: seq[int] = @[],
 ): seq[Line] =
   ## The table and its last line (where there is no colour, `room.marked`, the selection in brackets; `isSelection`: the
-  ## rows are the selection).
+  ## rows are the selection; `groups`: each row's group, shaded as one).
   let values = columns.mapIt(it.value)
-  result = table(rows, values, zone, verbose, room)
+  result = table(rows, values, zone, verbose, room, groups)
   result.add footerLine(rows, values, choices, isSelection, room.marked)
 
 proc showSelection*(
@@ -489,8 +491,20 @@ proc listActivities*(
     st, orderedRows(verbose, st.userId, listed, activityOrderSql(order)), columns
   )
   let total = activityCount(st)
+  var groups: seq[int] # (each row's group of rides that overlap; none: each row its own)
+  if request.order.isNone and r.filters.anyIt(it.kind == rtDuplicates):
+    # (listed by their start, the rides that overlap are side by side: each group shaded as one)
+    let ids = rows.mapIt(it.id)
+    groups = groupNumbers(ids, groupsOf(ids, overlapPairs(st, ids)))
   result.lines.add listing(
-    rows, columns, zone, room, verbose, some(total), isSelection = request.action.select
+    rows,
+    columns,
+    zone,
+    room,
+    verbose,
+    some(total),
+    isSelection = request.action.select,
+    groups = groups,
   )
 
 func retiredText(n: int): Line =

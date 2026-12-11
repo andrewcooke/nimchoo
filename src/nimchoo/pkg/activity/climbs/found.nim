@@ -8,6 +8,7 @@
 
 import std/[algorithm, json, options, sequtils, sets, strformat, strutils, tables]
 import ../../../core/errors
+import ../../library/groups/groups
 import ../../library/near/near
 import ../../resource/db/[distance, sqltext, statement]
 import ../../spine/selection/selection
@@ -136,29 +137,10 @@ proc duplicateClimbs(st: Session, retired: bool): seq[int64] {.raises: [StoreErr
 
 proc groupedByCopies*(
     st: Session, ids: seq[int64]
-): seq[int64] {.raises: [StoreError].} =
-  ## The climbs `ids` with each group of near copies together (a climb that is a near copy of one of a group joins it):
-  ## the groups in the order of their first climb, each in the order of `ids`.
-  var group = initTable[int64, int64]() # a climb's group, named by one of its climbs
-  for id in ids:
-    group[id] = id
-  proc root(id: int64): int64 =
-    result = id
-    while group.getOrDefault(result, result) != result:
-      result = group.getOrDefault(result, result)
-
-  for (a, b) in copyPairs(st):
-    if a in group and b in group:
-      group[root(b)] = root(a)
-  var order: seq[int64] # the groups, in the order of their first climb
-  var members = initTable[int64, seq[int64]]()
-  for id in ids:
-    let r = root(id)
-    if r notin members:
-      order.add r
-    members.mgetOrPut(r, @[]).add id
-  for r in order:
-    result.add members.getOrDefault(r)
+): seq[seq[int64]] {.raises: [StoreError].} =
+  ## The climbs `ids` in groups of near copies (a climb that is a near copy of one of a group joins it,
+  ## `groups.groupsOf`): the groups in the order of their first climb, each in the order of `ids`.
+  groupsOf(ids, copyPairs(st))
 
 proc foundClimbs*(
     st: Session,

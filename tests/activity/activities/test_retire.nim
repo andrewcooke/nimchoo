@@ -1,17 +1,20 @@
 ## `nch activities --retire`, `--unretire` and `--retired`: retired activities are kept but out of sight.
 
-import std/[os, unittest]
-import nimchoo/core/[globals, ids]
+import std/[os, sequtils, strutils, times, unittest]
+import nimchoo/core/[extension, globals, ids, line]
+import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/[sqltext, statement]
 import nimchoo/pkg/spine/importer/[remove, retired]
 import nimchoo/pkg/spine/selection/selection
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/activities/criteria
+from nimchoo/pkg/registry/subject/values import valuePoint
+import nimchoo/pkg/activity/activities/[criteria, sorting]
 import nimchoo/pkg/activity/activities/command as activitiesCommand
 from nimchoo/registry import allAccess, allFragments, extensions
-import ../../support/[testglobals, userdata]
+import ../../support/[rooms, testglobals, userdata]
 
 let dir = getTempDir() / "nch-test-retire"
+let listed = activityValues(extensions.get(valuePoint)) ## (as the command has them)
 
 proc fresh(name: string): string =
   removeDir(dir / name)
@@ -99,6 +102,27 @@ suite "activities: duplicates":
       "insert into activity_all(file_id, session, start_epoch, end_epoch, riding_start_epoch, riding_end_epoch) select id, 0, 0, 100, 0, 100 from file where name = 'bob'"
     )
     check s.found(@[Resolved(kind: rtDuplicates)]).len == 0
+
+  test "listed by their start, each group of rides that overlap is shaded as one; with --sort, every other row":
+    let s = open(fresh("dupsshaded"))
+    defer:
+      s.close()
+    s.ride("a", 0, 100)
+    s.ride("b", 50, 150)
+    s.ride("c", 60, 70) # (a, b and c: one group)
+    s.ride("d", 300, 400)
+    s.ride("e", 350, 360) # (d and e: another)
+    proc shaded(args: varargs[string]): seq[bool] =
+      let p = parseArgs(@args, utc(), values = listed)
+      doAssert p.problem == "", p.problem
+      for l in listActivities(s, p.params, utc(), 120).lines:
+        result.add l.anyIt(styleName"alt" in it.styles)
+
+    let rows = shaded("--duplicates")
+    # (the headings, the rule, a b c, d e, the last line)
+    check rows[2 .. 6] == @[false, false, false, true, true]
+    let sorted = shaded("--duplicates", "--sort", "start")
+    check sorted[2 .. 6] == @[false, true, false, true, false]
 
 suite "activities: retiring":
   test "retired, an activity leaves the searches and the selection; --retired finds it; --unretire shows it again":

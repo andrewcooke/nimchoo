@@ -8,6 +8,7 @@
 import std/[algorithm, options, sequtils, sets, strformat, times]
 import ../../../core/[ask, errors, extension, globals, line, logfile]
 import ../../library/args/[args, usage]
+import ../../library/groups/groups
 import ../../library/near/near
 import ../../library/ui/[style, units, vocabulary]
 import ../../resource/db/[statement, store]
@@ -222,6 +223,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       return exitFailure
     let list = p.list
     var ids: seq[int64]
+    var groups: seq[int] # (each row's group of near copies; none: each row its own)
     var used: seq[string] # (the values used to filter or sort: each is seen)
     for r in list.criteria.ranges:
       used.add r.value.name
@@ -251,7 +253,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         g.say osErr, note & "\n"
       ids = found.ids
       if list.criteria.duplicates and list.order.isNone:
-        ids = groupedByCopies(st, ids) # (near copies together: the choice is among them)
+        # (near copies together, each group shaded as one: the choice is among them)
+        let grouped = groupedByCopies(st, ids)
+        ids = grouped.concat
+        groups = groupNumbers(ids, grouped)
       if list.search.select:
         st.replaceClimbSelection(ids)
         g.log.log(lvInfo, commandName, leSaved, counted(ids.len, "climb", "climbs"))
@@ -275,6 +280,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       local(),
       g.room(osOut),
       extra,
+      groups.reversed,
     ):
       g.show(osOut, l)
     # (the last line, as the activities': the count in the selection's style when the climbs listed are the selection)

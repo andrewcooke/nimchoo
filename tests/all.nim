@@ -68,6 +68,7 @@ import ./library/childasync/test_childasync
 import ./library/editable/test_editable
 import ./library/fold/test_fold
 import ./library/geo/[test_box, test_cells, test_geo, test_position]
+import ./library/groups/test_groups
 import ./library/hashing/test_hashing
 import ./library/lookup/test_lookup
 import ./library/near/test_near

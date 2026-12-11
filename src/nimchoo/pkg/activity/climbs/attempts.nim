@@ -144,6 +144,7 @@ proc summaryLines*(
     zone: Timezone,
     room: Room,
     extra: seq[Value] = @[],
+    groups: seq[int] = @[],
 ): seq[Line] =
   ## A table of the climbs (`core/ruled.nim`), each the standard way, then how the user did on it:
   ##
@@ -155,7 +156,8 @@ proc summaryLines*(
   ## and where the user's best is among them.  With `verbose` the attempts (or the people's best times) follow each
   ## climb, the fastest first; those of the selected rides in the selection's colour and, where `room.marked` (there is no
   ## colour), in brackets.  The values `extra` (those used that the description lacks: the efforts) follow the
-  ## description, a column each (the rows' `figures`).
+  ## description, a column each (the rows' `figures`).  `groups` (each row's group: near copies) shades every other group,
+  ## not every other row (`ruled.ruledRows`).
   let header =
     climbHeadings & extra.mapIt(heading(it.quantity, it.name)) & (
       if everyone:
@@ -233,7 +235,7 @@ proc summaryLines*(
       else:
         plain(h)
     )
-  let table = ruledRows(headings, styled, room, right = right)
+  let table = ruledRows(headings, styled, room, right = right, groups = groups)
   for k, l in table:
     result.add l.line
     let last = k == table.high or table[k + 1].row != l.row

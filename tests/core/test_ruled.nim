@@ -140,6 +140,21 @@ suite "ruled tables: alternate":
     )
     check ls.mapIt($it.line[0].styles) ==
       @["@[select]", "@[alt, select]", "@[select]", "@[]", "@[alt]", "@[select]"]
+  test "with groups, every other group is inside alt, its rows alike":
+    let rows = @["a1", "a2", "a3", "b1", "c1", "c2"].mapIt(@[plain(it), plain("x")])
+    let ls = ruledRows(
+      newSeq[string](2), rows, Room(columns: 80), groups = @[0, 0, 0, 1, 2, 2]
+    )
+    check ls.mapIt($it.line[0].styles) == @["@[]", "@[]", "@[]", "@[alt]", "@[]", "@[]"]
+  test "a group's rows wrapped onto more lines are all shaded alike":
+    let rows = @[
+      @[plain("a"), plain("one two three four five six seven eight nine ten")],
+      @[plain("b"), plain("x")],
+    ]
+    let ls = ruledRows(newSeq[string](2), rows, Room(columns: 8), groups = @[0, 1])
+    check ls.len > 2
+    for l in ls:
+      check (styleName"alt" in l.line[0].styles) == (l.row == 1)
 
 suite "ruled: laid out as it is drawn":
   # (a code cell is drawn with its backticks where there is no colour, two columns wider than its text: the table is laid
