@@ -64,6 +64,18 @@ suite "ui theme: reading a theme file":
     check problem("a+a fg=red").contains("a is named twice")
     check problem("0+1 fg=#000000").contains("one number at most")
 
+suite "ui theme: comments":
+  test "a line starting with #, and the end of a line from a # between spaces, are comments; a colour is not":
+    let t = parseTheme(
+      "# a comment\nRED=#ff0000 # red\nk fg=RED  #\nm fg=mix(#000000, #ffffff, 1) # white\n#n fg=#123456\nEXIT_ON_ERROR # while writing"
+    )
+    check t.fgOf("k") == rgb(255, 0, 0)
+    check t.fgOf("m") == rgb(255, 255, 255)
+    check not t.rules.anyIt(it.names == @["n"])
+    check exitsOnError("EXIT_ON_ERROR # while writing")
+    check problem("k fg=#ff0000#red").contains("not part of it")
+      # (no space before: not a comment)
+
 suite "ui theme: looks":
   test "a style over a look replaces what it gives and keeps the rest":
     let t = parseTheme("bold weight=bold\nred fg=red\nplain-weight weight=normal")

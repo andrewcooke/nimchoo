@@ -4,7 +4,8 @@
 ##
 ## A theme is a list of **rules**, one per line: a **selector**, then any of `fg=COLOUR`, `bg=COLOUR`,
 ## `weight=bold|normal|dim`, `underline=yes|no`, `italic=yes|no` and `reverse=yes|no` (foreground and background
-## swapped).  What a rule leaves out it does not touch.  Blank lines and lines starting with `#` are ignored.
+## swapped).  What a rule leaves out it does not touch.  Blank lines are ignored, and so are comments: a line starting
+## with `#`, and the end of a line from a `#` with a space before it and a space (or nothing) after it.
 ##
 ## * A selector is names joined by `+`, in any order: `select+em` is text inside both styles.  The line with no selector
 ##   (it starts with an attribute) is the **base**, which every piece of text is in.  A name is a lower-case letter, then
@@ -983,13 +984,25 @@ func variableOf(
     if r.i < r.text.len:
       r.fail(fmt"what follows at {r.i + 1} is not part of the value")
 
+func uncommented(line: string): string =
+  ## The line without its comment, stripped: a line starting with `#` is all comment, and a `#` after a space with a
+  ## space or the end after it starts one (not a colour: `#ff0000` has a digit after it).
+  let s = line.strip
+  if s.startsWith('#'):
+    return ""
+  for k in 1 ..< s.len:
+    if s[k] == '#' and s[k - 1] in Whitespace and
+        (k + 1 == s.len or s[k + 1] in Whitespace):
+      return s[0 ..< k].strip
+  s
+
 const exitOnError* = "EXIT_ON_ERROR"
   ## a line of a theme that asks that a problem of the theme end the program, not fall back to a built-in theme
 
 func exitsOnError*(text: string): bool =
   ## Whether the theme in `text` has the line `EXIT_ON_ERROR` (looked for before it is read, as a problem may come
   ## first).
-  text.splitLines.anyIt(it.strip == exitOnError)
+  text.splitLines.anyIt(it.uncommented == exitOnError)
 
 func parseTheme*(text: string): Theme {.raises: [ThemeError].} =
   ## The theme in `text`, the contents of a theme file.
@@ -998,8 +1011,8 @@ func parseTheme*(text: string): Theme {.raises: [ThemeError].} =
   var keys: seq[string]
   for raw in text.splitLines:
     inc line
-    let s = raw.strip
-    if s.len == 0 or s.startsWith('#') or s == exitOnError:
+    let s = raw.uncommented
+    if s.len == 0 or s == exitOnError:
       continue
     if s[0] in {'A' .. 'Z'} and '=' in s and
         s.split('=', maxsplit = 1)[0].strip.splitWhitespace.len == 1:
