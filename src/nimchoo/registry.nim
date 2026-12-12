@@ -660,7 +660,9 @@ cell and as a total) and read in a range, one way for its kind.  A span of time 
 **Tables** (`core/ruled.nim`).  Everything a command shows as its result (`nch activities`' list, the summary's
 sections, `nch packages`, `nch db`, `nch --config`): no lines, the headings in `em`, two spaces between the columns.
 The tables of the help alone: lines between the columns, a rule under the headings, the last column wrapped to the
-window.  Every other row in the alt styles unless the table says
+window.  A result is at its natural width, scrolled sideways in the window, unless its last column is prose (`nch
+packages`: what each package is for, a package's fields, the points): then that column is wrapped to the window, and
+printed, to the terminal, for sentences are not read sideways.  Every other row in the alt styles unless the table says
 otherwise (the selection's tables and those of the help).  A test refuses columns lined up any other way.
 
 **Without colour** (a pipe, `NO_COLOR`).  Nothing is lost: a selected thing is in brackets, with a space where the

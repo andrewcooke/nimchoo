@@ -60,7 +60,9 @@ and for each line its section and, for a table's lines, the table it is in (for 
 
 **Widths.**  Each piece (a line, a table) is drawn at `max(its own natural width, the window's width)`: a piece that
 fits is widened with `<fill>` as now; a wider one is not, and needs scrolling.  One long line does not stretch the
-others.  The title and the status line are drawn at the window's width, so they are always seen whole.
+others.  The exception is a table whose last column is prose (`nch packages`: what each package is for, its fields, the
+points): sentences are not read sideways, so that column is wrapped to the window (again when it is resized), printed
+to the terminal, and the table is not widened.  The title and the status line are drawn at the window's width, so they are always seen whole.
 
 **Tables.**  One kind for every result, the listings and the summary alike (`ruled`, unlined): headings, no lines, a
 space between columns, the units in the cells (as everywhere else); only the help has lines between the columns.  The zones' bars are
