@@ -301,7 +301,7 @@ func kindsOf(packages: seq[PackageInfo], room: Room): Laid =
     let (name, what) = pgKinds[kind]
     let rule = pgUses[kind].rule
     rows.add @[
-      ~"<em {name}>", plain($n), (if rule.len > 0: ~"{what}; {rule}"
+      plain(name), plain($n), (if rule.len > 0: ~"{what}; {rule}"
       else: ~"{what}")
     ]
   tabled(

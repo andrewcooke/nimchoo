@@ -1,10 +1,10 @@
 
 # ideas
 
-* **Best times over fixed distances, with their ranks**: cached values of one item (the
-  distance), reusing `segments/ranks` if the shapes allow.
-  `climb-rank` (a ride's rank on a climb, as a value) waits until it
-  is used.
+* **Best times over fixed distances, with their ranks**: cached values
+  of one item (the distance), reusing `segments/ranks` if the shapes
+  allow.  `climb-rank` (a ride's rank on a climb, as a value) waits
+  until it is used.
 
 * **`nch climbs`** (to design with the author):
 
@@ -61,11 +61,6 @@
   how a style is drawn without colour (a mark, a bracket, a suffix),
   so that a meaning-carrying style survives.
 
-* **The summary: a table where nothing can be selected always ranks
-  after the asides** (`summary/blocks.nim:17,127`): rank it as if
-  selected, or mark it otherwise (to settle with a use: `zones` is
-  one).
-
 * **Right-aligned columns chosen by content in every table**, not only
   the summary's (`ruled` takes `right:` by hand), or a test that
   checks the hand-picked ones.
@@ -118,7 +113,7 @@
 * **The sections of the summary as a subject**: the user chooses which
   and in what order with a subject's commands (`nch sections
   ... --select`), as the models are chosen.  Until then the default
-  order, and no scrolling.
+  order.
 
 * **A simpler `route`**: also stored as one connected line beside the
   multi-part one, where segmentation does not matter (21% of routes
@@ -192,3 +187,14 @@
   db --drop PACKAGE` and per-package baseline fragments; re-working
   derived data by version; stable views over tables.
 
+* Change nch --config to nch config?  And allow setting a theme?
+
+* search inside the window display.  probably needs a new style.  does
+  the display move to the match?  maybe only works after return?  then
+  n+p.  esc to exit?  do n+p continue to work?
+
+* think this may already be mentioned, but just in case - a unified
+  interface to progress output (is this used by anythin otehr than
+  import now? - i suspect it might be triggered by deleting data and
+  the associated rebuilding).
+  
