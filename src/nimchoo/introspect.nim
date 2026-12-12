@@ -194,7 +194,7 @@ proc parseArgs*(args: seq[string]): Parsed[Params] =
   parseModes(args, packagesSpec(), Raw(), finish)
 
 const intro = @[
-  ~"The program describing itself: its packages, the ones that use the fewest others first, each with its kind (its pgkind: the directory it is in), how many packages it uses and is used by (U/B) and what it is for; `--kind`, `-U`, `-B` and `--table` keep those of a pgkind, that use a package, are used by one, or touch a table.  With the name of a package, its documentation and everything else about it: its layer, its tables, the commands it provides, the extension points it defines and those it contributes to, each with the file and line where it is made.  With `--point`, one extension point and everything contributed to it."
+  ~"The program describing itself: the kinds of package, then its packages, the ones that use the fewest others first, each with its kind (its pgkind: the directory it is in), how many packages it uses and is used by (U/B) and what it is for; `--kind`, `-U`, `-B` and `--table` keep those of a pgkind, that use a package, are used by one, or touch a table.  With the name of a package, its documentation and everything else about it: its layer, its tables, the commands it provides, the extension points it defines and those it contributes to, each with the file and line where it is made.  With `--point`, one extension point and everything contributed to it."
 ]
 
 proc usageText*(room: Room): seq[Line] =
@@ -290,10 +290,31 @@ func docLine(text: string, state: var DocState): Line =
       inc i
   flush()
 
+func kindsOf(packages: seq[PackageInfo], room: Room): Laid =
+  ## The pgkinds of the packages, lowest first: how many of them are of each, what it is, and what a package of it may
+  ## use, where that is narrowed (`kinds.pgUses`).
+  var rows: seq[seq[Line]]
+  for kind in PgKind:
+    let n = packages.countIt(it.kind == kind)
+    if n == 0:
+      continue
+    let (name, what) = pgKinds[kind]
+    let rule = pgUses[kind].rule
+    rows.add @[
+      ~"<em {name}>", plain($n), (if rule.len > 0: ~"{what}; {rule}"
+      else: ~"{what}")
+    ]
+  tabled(
+    ruled(@["kind", "packages", "what it is"], rows, room, right = {1}),
+    room,
+    headed = true,
+  )
+
 func summaryOf*(inv: Inventory, room: Room, filter = PackageFilter()): Laid =
   ## One line for each package, those that use fewest first and, of those, the most used first (the more fundamental
   ## first): its pgkind, how many packages it uses and is used by (`U/B`, explained under the table), and what it is for, then what it provides (commands, in `code`; the extension points it defines; those it contributes to).  Only those
-  ## the filter keeps.  Laid out for the window, the table's headings staying.
+  ## the filter keeps.  Above it, the pgkinds of those packages (`kindsOf`).  Laid out for the window, the tables'
+  ## headings staying.
   var order = inv.packages.filterIt(inv.keeps(filter, it))
   order.sort(
     proc(a, b: PackageInfo): int =
@@ -337,11 +358,12 @@ func summaryOf*(inv: Inventory, room: Room, filter = PackageFilter()): Laid =
   var after = @[~""]
   for l in wrap("U/B: how many packages the package uses / is used by.", room.columns):
     after.add plain(l)
-  tabled(
-    ruled(@["package", "kind", "U/B", "meaning"], rows, room, right = {2}),
-    room,
-    headed = true,
-  ) & textOf(after, room)
+  kindsOf(order, room) & textOf(@[~""], room) &
+    tabled(
+      ruled(@["package", "kind", "U/B", "meaning"], rows, room, right = {2}),
+      room,
+      headed = true,
+    ) & textOf(after, room)
 
 func pointNote(name, module, holds: string, kind = none(PtKind)): Line =
   ## What follows a point's name: its ptkind (if given), the module that declares it when the name does not say it

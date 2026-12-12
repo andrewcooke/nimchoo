@@ -29,10 +29,13 @@ type
     ptkReachUp
 
 const pgKinds*: array[PgKind, tuple[name, what: string]] = [
-  pgkLibrary: ("library", "code with no tables, no command and no state of its own"),
+  pgkLibrary: (
+    "library",
+    "helpers any package may use: no tables, no command and no state of their own",
+  ),
   pgkResource: (
     "resource",
-    "owns one place outside the data: the database file, the cache, the log, the network, the server",
+    "one thing outside the program that the others go through: the database file, the cache, the log, the network, the web server",
   ),
   pgkFormat:
     ("format", "knows a file's layout, and reads it into the program's own terms"),
@@ -40,16 +43,22 @@ const pgKinds*: array[PgKind, tuple[name, what: string]] = [
     "spine",
     "owns what everything else refers to: the user, the activity and its raw data, the selection; runs the import",
   ),
-  pgkReference:
-    ("reference", "tables not made from rides: loaded or made by hand, and looked up"),
-  pgkRegistry:
-    ("registry", "holds an open list that the views and the activity packages share"),
+  pgkReference: (
+    "reference",
+    "data not from your rides, loaded or made by hand: the names of places, the countries, your landmarks",
+  ),
+  pgkRegistry: (
+    "registry",
+    "where the activity packages and the views meet: the subjects a view can show, the tasks that keep the data up to date",
+  ),
   pgkActivity: (
     "activity",
-    "owns an aspect of an activity in its own tables (its readings, its altitude, its tags, its efforts, its impulse), or manages activities or a type of its own with a plural command; may write at import, and presents to the views (the activity itself is the spine's)",
+    "what is known of your rides, a package each: the activities as listed, their altitude, climbs and segments, fitness and fatigue, tags",
   ),
-  pgkView:
-    ("view", "draws a subject from what is contributed, knowing no activity package"),
+  pgkView: (
+    "view",
+    "shows a subject (a map, a plot, a calendar, a summary) from what other packages give it, knowing none of them",
+  ),
 ] ## the name of each pgkind (the directory of its packages), and what it is
 
 const ptKinds*: array[PtKind, tuple[name, what: string]] = [

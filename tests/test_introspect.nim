@@ -80,6 +80,18 @@ suite "nch packages: the commands":
     check closeNames("zzz", names).len == 0
 
 suite "nch packages: the views":
+  test "above the list, the kinds of its packages, lowest first, with how many and what each is":
+    let lines = summaryOf(world(), 200).whole.texts
+    check lines[0].unlinedCells == @["kind", "packages", "what it is"]
+    check lines[1 .. 4].mapIt(it.unlinedCells[0 .. 1]) ==
+      @[@["library", "1"], @["resource", "1"], @["registry", "1"], @["activity", "1"]]
+    check lines[1].unlinedCells[2] ==
+      pgKinds[pgkLibrary].what & "; " & pgUses[pgkLibrary].rule
+    check lines[5] == "" and lines[6].unlinedCells[0] == "package"
+    let viewed =
+      summaryOf(world(), 200, PackageFilter(kind: some(pgkRegistry))).whole.texts
+    check viewed[1].unlinedCells[0 .. 1] == @["registry", "1"] and viewed[2] == ""
+
   test "the list shows only the packages the filter keeps":
     let lines = summaryOf(world(), 80, PackageFilter(uses: some("b"))).whole.texts
     check lines.anyIt(it.startsWith("c ")) and not lines.anyIt(it.startsWith("b "))
@@ -96,12 +108,13 @@ suite "nch packages: the views":
   test "the summary has a line for each package with what it is for, then what it provides":
     let cells = summaryOf(world(), 200).whole
     let lines = cells.texts
-    check lines[0].unlinedCells == @["package", "kind", "U/B", "meaning"]
+    let top = lines.find("") + 1 # (under the kinds)
+    check lines[top].unlinedCells == @["package", "kind", "U/B", "meaning"]
     check not lines.anyIt("│" in it or "─" in it) # (a result: no lines, no rule)
     check lines.anyIt(it.startsWith("b ") and it.unlinedCells[1] == "registry")
       # (its pgkind, beside its name)
     check lines.anyIt(it.startsWith("U/B: how many packages"))
-    check lines[1].startsWith("db ")
+    check lines[top + 1].startsWith("db ")
       # (the lowest layer first, under the headings: db depends on nothing)
     check lines.anyIt(
       it.startsWith("b ") and

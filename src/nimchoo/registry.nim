@@ -40,7 +40,7 @@
 ## * `subject <pkg/registry/subject/package.html>`_ - Subjects: what the views are views of (the activities, the climbs).
 ## * `summary <pkg/view/summary/package.html>`_ - A subject's selected things one at a time, in the terminal, with what the packages say of each.
 ## * `tags <pkg/activity/tags/package.html>`_ - Tags: small labels on activities ("bike:cotic", "sport:cycling:road"), to choose them by.
-## * `templating <pkg/library/templating/package.html>`_ - Page templates: text with `{{tags}}` filled in from values.
+## * `templating <pkg/library/templating/package.html>`_ - The web pages' templates: HTML with `{{name}}` tags filled in from values.
 ## * `themes <pkg/resource/themes/package.html>`_ - The themes in the cache, and which theme is in force.
 ## * `time <pkg/library/time/package.html>`_ - Instants as Unix seconds (`UnixTime`), as the database holds them.
 ## * `ui <pkg/library/ui/package.html>`_ - How the program looks: the rules of everything a person reads, and the helpers that keep them.
@@ -570,8 +570,9 @@ does not; `sport.nim` names those the program has rules about.  Pure: no databas
     Registered(
       name: "templating",
       package: pkgTemplating.package,
-      summary: "Page templates: text with `{{tags}}` filled in from values.",
-      doc: """Page templates: text with `{{tags}}` filled in from values.
+      summary:
+        "The web pages' templates: HTML with `{{name}}` tags filled in from values.",
+      doc: """The web pages' templates: HTML with `{{name}}` tags filled in from values.
 
 A subset of Mustache, enough for the pages and small enough to read in one sitting.  A comment must not contain a tag (the
 engine ends a comment at the first closing braces).""",
