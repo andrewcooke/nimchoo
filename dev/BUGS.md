@@ -262,6 +262,13 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 * **P2. `web/launch.nim` (260 lines) is untested**: nothing calls
   `serveWeb` or `stopWeb`, which every `map` and `plot` uses.
   
+* **P3. `nimble unused` spends most of its time idle**
+  (`tools/unused.nim`): on 2026-12-13 it took several minutes, its
+  `nimsuggest` processes at about 12% CPU each (15 s of CPU in 2
+  minutes) while their output still grew, so each query waits on
+  something (`nimsuggest` itself, or how `build/unused` feeds it on
+  stdin) rather than computing.  Not yet looked into.
+  
 * **P3. No CI runs the tests** (`.github/workflows/` has only
   `docs.yml`), and they need `../choochoo/data`.
   
