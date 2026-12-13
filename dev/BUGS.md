@@ -427,7 +427,3 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   every span (`scalesOf`, :332, from `looked`) and copies the theme on
   every `show` (`core/globals.nim:102`, `paintOf`).  Not measured.
   
-* **P3. Table lines use `theme.given(lineStyle)`, an exact lookup**, so
-  an `alt+hide` rule would be ignored for lines
-  (`core/theme.nim:970`, `core/globals.nim:89`), against "rules that
-  nest".  No built-in theme has one.
