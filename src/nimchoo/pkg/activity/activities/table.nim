@@ -92,9 +92,8 @@ proc table*(
   header.insert(columns.mapIt(it.name), first)
   if verbose:
     header.add ["tags", "path"]
-  var cells: seq[seq[Line]]
-  var styles: seq[seq[StyleName]]
-  for r in rows:
+  var table = @[headingsLine(header)]
+  for k, r in rows:
     doAssert r.figures.len == columns.len
     var texts = activityCells(info(r, verbose), zone, verbose)
     var warned: seq[int] # the columns of the figures that are stray
@@ -131,21 +130,17 @@ proc table*(
           tags.add span(" ")
         tags.add ~"<tag {t}>"
       line.insert(tags, line.len - 1)
-    cells.add line
-    styles.add(
+    var around =
       if r.isTransition:
         @[styleName"hide"]
       elif r.selected:
         @[selectedStyle]
       else:
         @[]
-    )
-  var right: set[0 .. 31]
-  for k in 0 ..< columns.len:
-    right.incl first + k
-  for l in ruledRows(
-    header, cells, room, right = right, rowStyles = styles, groups = groups
-  ):
+    if k > 0 and groups.len > 0 and groups[k] == groups[k - 1]:
+      around.add anyStyle(sameStyle)
+    table.add rowLine(line, around)
+  for l in ruledRows(table, room):
     result.add(
       if room.marked:
         bracketed(l.line, l.row >= 0 and rows[l.row].selected)

@@ -126,7 +126,8 @@ suite "list table: the table":
     check lines[3].endsWith("5.5km  22m00s  around Recoleta")
   test "not recorded (the sport, the distance) is a dash":
     let lines = table(@[row(aug27, "", "")], zone, false, 120).texts
-    check lines[1] == "2018-08-27 12:00  -             -      0s"
+    check lines[1] == "2018-08-27 12:00  -      -             0s"
+      # (a column with nothing recorded in it is to the left: it says nothing of what it holds)
   test "the zone moves the date and the time":
     let plus2 = newTimezone(
       "+2",
