@@ -61,10 +61,6 @@
   how a style is drawn without colour (a mark, a bracket, a suffix),
   so that a meaning-carrying style survives.
 
-* **Right-aligned columns chosen by content in every table**, not only
-  the summary's (`ruled` takes `right:` by hand), or a test that
-  checks the hand-picked ones.
-  
 * **A spike in the speed at the start of an activity** (the walk of
   2024-04-07): probably GPS before its fix settles.  Look at the
   records, and whether the speed should drop or the plot mark the

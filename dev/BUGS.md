@@ -372,7 +372,7 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 * **P3. `core/` holds about 3,800 lines that are not below every
   package**: the command line (`modes` 817, `complete`, `unitfix`,
   `ask`, `keys`), the `nch packages` view (`inventory` 543, `wrap`), a
-  table library (`ruled`, used by 17 package files), the theme
+  table library (`tabular`, used by 17 package files), the theme
   language (`theme` 991), and package errors (`FitError`,
   `ProfileError`, `XlsxError`, `ZipError`, `TemplateError`,
   `TerrainError`, `ImportError`: `core/errors.nim:14-56`), so a package
