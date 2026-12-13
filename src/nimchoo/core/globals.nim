@@ -75,30 +75,10 @@ proc say*(f: File, text: string) {.raises: [].} =
   except IOError:
     discard
 
-func inTheme*(g: Globals, o: OutStream, text: string): string =
-  ## `text`, plain, as it goes to `o`: in colour, in the theme's base look, with the lines of a table in their style
-  ## (`theme.Drawer`), and a reset at the end of each line, so that nothing runs on; so that all
-  ## the text of a command looks alike.
-  if not g.colour[o]:
-    return text
-  var d: Drawer
-  let lines = text.split('\n')
-  for k, line in lines:
-    if k > 0:
-      d.text.add '\n'
-    let base = baseLook(g.theme)
-    d.draw(base, base.over(g.theme.given(lineStyle)), line)
-    d.endLine()
-  d.text
-
 proc file(o: OutStream): File =
   case o
   of osOut: stdout
   of osErr: stderr
-
-proc say*(g: Globals, o: OutStream, text: string) =
-  ## Write plain text to `o`, in the theme (`inTheme`).
-  file(o).say g.inTheme(o, text)
 
 func paintOf*(g: Globals, o: OutStream): Paint =
   ## How lines are drawn on `o`: in the theme in force, in colour if `o` is.

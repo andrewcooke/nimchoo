@@ -68,6 +68,14 @@ suite "ruled tables":
     let narrow = ruledLines(@["a", "b"], @[@["x", "word ".repeat(30).strip]], 5)
     check narrow[2].runeLen >= minLastWidth
 
+  test "the lines between the columns and the rule under the headings are in the line style; the spaces are not":
+    let ls = ruled(written(@["a", "b"], @[@["x", "y"]]), 80, lined = true)
+    for l in ls:
+      for s in l:
+        let lines =
+          s.text.anyIt(it in "│─┼") or "─" in s.text or "│" in s.text
+        check (styleName(lineStyle) in s.styles) == lines
+
 suite "ruled tables: units in the cells":
   test "a heading that names a unit after a slash is refused: the unit is in the cells":
     for h in [
@@ -156,8 +164,15 @@ suite "ruled tables: alternate":
       alternate = true,
       lined = true,
     )
-    check ls[0].unfilled == @[span("a │ "), span("one", "code")]
-    check ls[1].unfilled == @[span("b │ ", "alt"), span("two", "alt", "code")]
+    check ls[0].unfilled ==
+      @[span("a "), span("│", "hide"), span(" "), span("one", "code")]
+    check ls[1].unfilled ==
+      @[
+        span("b ", "alt"),
+        span("│", "alt", "hide"),
+        span(" ", "alt"),
+        span("two", "alt", "code"),
+      ]
   test "each band of rows alternates from its own first row: a selected row is always in the selection's colour":
     let rows = @["s1", "s2", "s3", "o1", "o2", "s4"].mapIt(@[plain(it), plain("x")])
     let sel = @[styleName"select"]

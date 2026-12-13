@@ -131,6 +131,21 @@ suite "ui theme: nested rules and ties":
     discard p.shown(@[span("a", "select")])
     check log.found.len == 1
 
+suite "ui theme: drawing a line":
+  test "a line is drawn as its spans say, and nothing else: a box-drawing character in no style is like the text round it":
+    let p = Paint(theme: parseTheme("hide fg=bright-black"), colour: true)
+    check render(plain("a │ b"), p) == "a │ b"
+    check render(@[span("a "), span("│", lineStyle), span(" b")], p) ==
+      "a \e[90m│\e[0m b"
+  test "the lines of a table in alt are drawn by the rules for alt and the line style together":
+    let p =
+      Paint(theme: parseTheme("hide fg=bright-black\nalt+hide fg=red"), colour: true)
+    check render(@[Span(text: "│", styles: @[styleName"alt", styleName"hide"])], p) ==
+      "\e[31m│\e[0m"
+  test "a backtick in a text is a character like any other: only a code span is typed":
+    let p = Paint(theme: parseTheme("code fg=blue"), colour: true)
+    check render(plain("see `nch climbs` now"), p) == "see `nch climbs` now"
+
 suite "ui theme: references and components":
   test "a reference is the colour of text in those styles, from the rules above":
     let t = parseTheme(

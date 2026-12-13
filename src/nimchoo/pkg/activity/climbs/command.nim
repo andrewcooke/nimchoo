@@ -252,7 +252,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         st, list.criteria, list.search.searchedAmong, list.search.addsSelection, order
       )
       for note in found.notes:
-        g.say osErr, note & "\n"
+        g.show(osErr, plain(note))
       ids = found.ids
       if list.criteria.duplicates and list.order.isNone:
         # (near copies together, each group shaded as one: the choice is among them)

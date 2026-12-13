@@ -11,7 +11,7 @@
 ##     ───────────┼───────────────────────────────
 ##     activities │ a day is marked when ...
 ##
-## The lines are box-drawing characters, which the theme draws in its `lineStyle` wherever they are (`theme.nim`).  A cell
+## The lines are box-drawing characters in `line.lineStyle`.  A cell
 ## is a styled line (`line.nim`: a command's name in `code`), wrapped by words like text.
 ##
 ## A table is written as markup, as any other text (`markup.nim`): its headings `<th a | b>` and a row `<tr x | y>`, the
@@ -219,7 +219,7 @@ func laidOut(
     if not lined:
       @[filling("  ")]
     else:
-      @[filling(" "), span("│"), filling(" ")]
+      @[filling(" "), span("│", lineStyle), filling(" ")]
 
   var column = indent
   for k in 0 ..< header.high:
@@ -281,11 +281,15 @@ func laidOut(
       # the rule under the headings: crossed where a line divides the columns, as wide as the table
       var rule = plain(" ".repeat(indent))
       for k in 0 ..< header.high:
-        rule.add span("─".repeat(widths[k]))
+        rule.add span("─".repeat(widths[k]), lineStyle)
         if not (used == 0 and k == header.high - 1):
           # (unless the last column is empty all through: no line before it)
-          rule.add @[filling("─"), span("┼"), filling("─")]
-      rule.add span("─".repeat(used))
+          rule.add @[
+            filling("─", @[styleName(lineStyle)]),
+            span("┼", lineStyle),
+            filling("─", @[styleName(lineStyle)]),
+          ]
+      rule.add span("─".repeat(used), lineStyle)
       result.add (-1, rule)
 
 func ruledRows*(

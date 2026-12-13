@@ -141,7 +141,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   if csv: # (for programs: as it is)
     try:
       for l in lines:
-        stdout.write g.inTheme(osOut, l) & "\n"
+        stdout.write l & "\n"
     except IOError as e:
       return failure(g, "nch fit", ~"cannot write the output: {e.msg}")
   else:

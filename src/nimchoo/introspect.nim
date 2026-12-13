@@ -646,7 +646,9 @@ proc packagesMain(g: Globals, args: seq[string]): int {.raises: [].} =
         pointDetailOf(inv, p.point, room)
     )
   of vTree:
-    let tree = treeLines(inv, p.root, p.reverse).mapIt(~"{it.prefix}<code {it.name}>")
+    let tree = treeLines(inv, p.root, p.reverse).mapIt(
+        @[span(it.prefix, lineStyle)] & ~"<code {it.name}>"
+      )
     g.shown(
       proc(room: Room): Laid =
         textOf(tree, room)

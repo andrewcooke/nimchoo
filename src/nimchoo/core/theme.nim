@@ -1105,38 +1105,24 @@ func asStyle*(look: Look): Style =
     reverse: some(look.reverse),
   )
 
-const lineStyle* = "hide"
-  ## the style that the lines of a table or a tree (the box-drawing characters, `│ ─ ┼ └`) are drawn in, wherever they
-  ## are
-
-func isLineDrawing(r: Rune): bool =
-  ## Whether `r` is a box-drawing character (U+2500 to U+257F).
-  int32(r) in 0x2500'i32 .. 0x257F'i32
-
-type Drawer* = object
-  ## Text drawn for a terminal, piece by piece, each piece in a look of its own, with the rule that holds wherever text is
-  ## drawn (`Globals.inTheme`, `style.render`): the lines of a table in `lineStyle`.  A look is started where it begins and
-  ## reset where it ends.  A backtick is a character like any other: what is typed is a `code` span of a `Line` (`~"..."`),
-  ## never found in a text (a name with a backtick in it is drawn with it).
-  text*: string ## what is drawn so far
+type Drawer = object
+  ## Text drawn for a terminal, piece by piece, each piece in a look of its own: a look is started where it begins and
+  ## reset where it ends.  A backtick is a character like any other: what is typed is a `code` span of a `Line`
+  ## (`~"..."`), never found in a text (a name with a backtick in it is drawn with it).
+  text: string ## what is drawn so far
   inForce: string ## the codes of the look being drawn
 
-func draw*(d: var Drawer, look, lines: Look, text: string) =
-  ## Draw `text` in `look`, its box-drawing characters in `lines`.
-  let plain = terminalCodes(look)
-  let lines = terminalCodes(lines)
-  for r in text.runes:
-    var want = plain
-    if r.isLineDrawing:
-      want = lines
-    if want != d.inForce:
-      if d.inForce.len > 0:
-        d.text.add "\e[0m"
-      d.text.add want
-      d.inForce = want
-    d.text.add $r
+func draw(d: var Drawer, look: Look, text: string) =
+  ## Draw `text` in `look`.
+  let want = terminalCodes(look)
+  if want != d.inForce:
+    if d.inForce.len > 0:
+      d.text.add "\e[0m"
+    d.text.add want
+    d.inForce = want
+  d.text.add text
 
-func endLine*(d: var Drawer) =
+func endLine(d: var Drawer) =
   ## The end of a line: a reset, so that nothing runs on.
   if d.inForce.len > 0:
     d.text.add "\e[0m"
@@ -1151,13 +1137,11 @@ type Paint* = object
 func drawn*(line: Line, paint: Paint): tuple[text: string, ties: seq[Tie]] =
   ## The line as text for a terminal, and the ties met: each look is started (if in colour) where it begins and reset
   ## where it ends, and the line ends with a reset, so that nothing runs on to the next line.  Spans side by side that
-  ## look the same share one.  The lines of a table or a tree in a span (`│ ─ ├`) are in `lineStyle` over the span's own
-  ## (`Drawer`); a `code` span is a span of its own (in a message it has its backticks, so that the message is one
+  ## look the same share one.  A `code` span is a span of its own (in a message it has its backticks, so that the message is one
   ## colour).  A space that is not to be broken (`line.noBreak`) is drawn as a space.
   if not paint.colour:
     return (line.plainText.replace(noBreak, " "), @[])
   var d: Drawer
-  let lines = paint.theme.given(lineStyle)
   for s in joined(line):
     # (a warning or a failure is one colour: literal text in it keeps its backticks, not its style: `line.ticked`, the one
     # rule, which `drawnText` measures by)
@@ -1166,7 +1150,7 @@ func drawn*(line: Line, paint: Paint): tuple[text: string, ties: seq[Tie]] =
     let (look, ties) = looked(paint.theme, styles)
     result.ties.add ties
     let text = (if ticked: '`' & s.text & '`' else: s.text)
-    d.draw(look, look.over(lines), text.replace(noBreak, " "))
+    d.draw(look, text.replace(noBreak, " "))
   d.endLine()
   result.text = d.text
 

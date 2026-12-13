@@ -1,38 +1,10 @@
 import std/[options, sequtils, strutils, unittest]
-import nimchoo/core/[globals, line, theme]
+import nimchoo/core/[globals, line]
 import ../support/sources
-
-suite "globals: what is said, in the theme":
-  test "without colour, or with a base that changes nothing, the text is as it is":
-    let plain = Globals(theme: parseTheme("fg=white"))
-    check plain.inTheme(osOut, "a\nb\n") == "a\nb\n"
-    var g = Globals(theme: parseTheme("em weight=bold"))
-    g.colour[osOut] = true
-    check g.inTheme(osOut, "a\nb\n") == "a\nb\n"
-
-  test "in colour, each line is in the base look, and ends with a reset":
-    var g = Globals(theme: parseTheme("fg=white"))
-    g.colour[osErr] = true
-    check g.inTheme(osErr, "a\n\nb\n") == "\e[37ma\e[0m\n\n\e[37mb\e[0m\n"
-    check g.inTheme(osOut, "a") == "a" # (stdout is not in colour)
-
-  test "the lines of a table are drawn in the line style, even when the base changes nothing":
-    var g = Globals(theme: parseTheme("hide fg=bright-black"))
-    g.colour[osOut] = true
-    check g.inTheme(osOut, "a │ b") == "a \e[90m│\e[0m b"
-    var d = Globals(theme: parseTheme("fg=white\nhide fg=bright-black"))
-    d.colour[osOut] = true
-    check d.inTheme(osOut, "a│") == "\e[37ma\e[0m\e[90m│\e[0m"
-
-  test "a backtick in a text is a character like any other: only a code span of a Line is typed":
-    var g = Globals(theme: parseTheme("code fg=blue"))
-    g.colour[osOut] = true
-    check g.inTheme(osOut, "see `nch climbs` now") == "see `nch climbs` now"
-    check g.inTheme(osOut, "see `nch\nclimbs` now") == "see `nch\nclimbs` now"
 
 suite "globals: nothing writes to the terminal behind the theme's back":
   test "only the low-level writers and the output for programs use stdout and stderr themselves":
-    # (everything a person reads goes through `g.say`, `g.show` or `g.inTheme`, so that it is in the theme)
+    # (everything a person reads goes through `g.show`, so that it is in the theme)
     let allowed = [
       "core/globals.nim", # (`say` itself)
       "completion.nim", # (the completion script and the words offered: for the shell)
@@ -41,7 +13,7 @@ suite "globals: nothing writes to the terminal behind the theme's back":
       "ui/interrupt.nim", # (a newline after Ctrl-C)
       "library/zip/zipchild.nim", # (a child process's report to its parent)
       "importer/batch.nim", # (the profiling report, for developers)
-      "fit/command.nim", # (its lines go through `inTheme`)
+      "fit/command.nim", # (its CSV, for programs, as it is)
     ]
     var found: seq[string]
     for s in sources("src"):

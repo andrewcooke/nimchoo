@@ -8,7 +8,7 @@
 ##
 ## * `em`: what to read first: a title, a heading.
 ## * `hide`: the bookkeeping, what was not recorded (`-`), and the lines of a table or a tree (`│ ─ ┼ └`, wherever they
-##   are: `theme.lineStyle`).
+##   are: `line.lineStyle`, which what draws them puts them in).
 ## * `select`: the selection, and nothing else (`selectedStyle`): its rows, its days, the count of a list that is it.
 ## * `good`, `bad`, `warn`: what happened (done; failed or deleted; advisory), one table of words and their styles
 ##   (`vocabulary`), so that "failed" is `bad` wherever it appears.
@@ -20,8 +20,7 @@
 ## * `gold`, `silver`, `bronze`: the first three places of an effort.
 ## * `alt`: every other row of a table (`line.alternated`).
 ##
-## Plain text (what a command writes with `g.say()`, and what is in no style) is in the theme's base, the line with no
-## name.
+## Plain text (what is in no style) is in the theme's base, the line with no name.
 ##
 ## What each looks like is the theme's (`dark.theme` and `light.theme` here; the author's in the cache's
 ## `system/themes/`): a rule gives only what it changes, for text in one style or in several (`alt+code`), and a value

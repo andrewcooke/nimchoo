@@ -26,6 +26,9 @@ const
     ## no colour of its own, so that a tag in a selected row is in the selection's colour: styles stack); `gold`,
     ## `silver` and `bronze` the first three places of an effort (backgrounds, as on Strava's medals); `alt` every other
     ## row of a table that asks for it (`alternated`); `focus` the header in the window's focus (`ui/window`: not `select`, which is the selection)
+  lineStyle* = "hide"
+    ## the style of the lines of a table or a tree (the box-drawing characters, `│ ─ ┼ └`), which what draws them puts
+    ## them in (`ruled`, the tree of packages)
   codeStyle* = "code"
     ## the style of literal text (`` `nch climbs` `` in `~"..."` is `<code nch climbs>`): in colour the style marks it;
     ## without colour, and inside a warning or a failure, backticks round it do (`text`, `theme.render`)
@@ -276,9 +279,9 @@ func isBetween(text: string): bool =
       return false
   true
 
-func filling*(text: string): Span =
-  ## `text` where room may be added (`fillStyle`).
-  Span(text: text, styles: @[anyStyle(fillStyle)])
+func filling*(text: string, styles: seq[StyleName] = @[]): Span =
+  ## `text` where room may be added (`fillStyle`), in `styles` too.
+  Span(text: text, styles: @[anyStyle(fillStyle)] & styles)
 
 func widened*(lines: seq[Line], extra: int): seq[Line] =
   ## The lines, each with `extra` more columns, shared among its spans in `fillStyle` by their place in it: the k-th of
