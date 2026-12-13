@@ -9,11 +9,11 @@
 ## no heart rate, or a user with no FTHR.
 
 import std/[algorithm, math, options, strformat, strutils]
-import ../../../core/[errors, extension, ids, line, markup]
+import ../../../core/[errors, extension, ids, line, markup, ruled]
 import ../../library/readings/believed
 import ../../library/ui/[interval, style]
 import ../../spine/user/[profile, session, zones]
-import ../../view/summary/[blocks, sections]
+import ../../view/summary/sections
 import ./[calc, impulses]
 
 {.push raises: [].}

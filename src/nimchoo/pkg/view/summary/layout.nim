@@ -20,19 +20,7 @@ type Shown* = object ## a section's block, for this thing
 
 func tableLines(p: Piece, marked: bool): seq[Line] =
   ## The table, unlined, at its natural width.
-  let headings =
-    if p.headings.len > 0:
-      p.headings
-    else:
-      newSeq[Line](p.rows[0].len)
-  ruledRows(
-    headings,
-    p.rows,
-    Room(columns: unbounded, marked: marked),
-    right = numberColumns(p.rows),
-    rowStyles = p.rowStyles,
-  )
-    .mapIt(it.line)
+  ruled(p.lines, Room(columns: unbounded, marked: marked))
 
 func document*(title: Line, sections: seq[Shown], room: Room): Laid =
   ## The text of a thing for a window `room` wide: its title, then its sections, spaced.
@@ -65,7 +53,7 @@ func document*(title: Line, sections: seq[Shown], room: Room): Laid =
           tableOf(
             tableLines(p, room.marked),
             room,
-            headed = p.headings.len > 0,
+            headed = cellsOf(p.lines).headings.anyIt(it.len > 0),
             spread = some(1),
           )
         spaced = true # (and after it)

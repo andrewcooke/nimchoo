@@ -1,5 +1,5 @@
 import std/[options, os, sequtils, times, unittest]
-import nimchoo/core/[extension, ids, line]
+import nimchoo/core/[extension, ids, line, ruled]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/segments/[places, ranks]
@@ -66,16 +66,16 @@ suite "segments: the efforts of a ride in the summary":
     let fastest = s.drawn(rides[2]).get
     check fastest[0].text == "efforts 1: 1 gold"
     let ps = blockOf(fastest)
-    check ps[1].headings.mapIt(it.text) ==
+    check cellsOf(ps[1].lines).headings.mapIt(it.text) ==
       @[
         "climb", "cat", "length", "gain", "gradient", "time", "all time", "then",
         "12 months",
       ]
-    let row = ps[1].rows[0]
+    let row = cellsOf(ps[1].lines).rows[0]
     check row.mapIt(it.text) ==
       @["Cuesta", "3", "1.5km", "+120m", "8.0%", "1m20s", "1/3", "1/3", "1/3"]
     check row[6].styles == @["gold"] and row[8].styles == @["gold"]
-    let slowest = blockOf(s.drawn(rides[0]).get)[1].rows[0]
+    let slowest = cellsOf(blockOf(s.drawn(rides[0]).get)[1].lines).rows[0]
     check slowest.mapIt(it.text)[6 .. 8] == @["3/3", "1/1", "3/3"]
     check slowest[6].styles == @["bronze"] and slowest[7].styles.len == 0
       # (alone then: no medal)

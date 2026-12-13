@@ -1,7 +1,7 @@
 ## The heart-rate zones of a ride as a section of the summary (ff/zonesection.nim).
 
 import std/[options, sequtils, strutils, unittest]
-import nimchoo/core/[extension, line]
+import nimchoo/core/[extension, line, ruled]
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/[profile, session, zones]
 import nimchoo/pkg/activity/ff/zonesection
@@ -26,8 +26,9 @@ suite "ff: the heart-rate zones of a ride in the summary":
     check lines[0].plainText.startsWith("zones ") and
       "with heart rate, average " in lines[0].plainText and
       "bpm, highest " in lines[0].plainText
-    let table = blockOf(lines)[1]
-    check table.kind == bkTable
+    let piece = blockOf(lines)[1]
+    check piece.kind == bkTable
+    let table = cellsOf(piece.lines)
     check table.headings.mapIt(it.text) == @["zone", "", "time", "share", "range"]
     let rows = table.rows
     check rows.len in 5 .. 6 and rows[^1][0].text == "Z1" and
@@ -52,7 +53,7 @@ suite "ff: the heart-rate zones of a ride in the summary":
     let ride = s.db.scalar(
       int64, "select min(activity_id) from series where reading = 'heart_rate'"
     )
-    let rows = blockOf(section.read(s, extensions, ride))[1].rows
+    let rows = cellsOf(blockOf(section.read(s, extensions, ride))[1].lines).rows
     check rows.mapIt(it[0].text) == @["Z3", "Z2", "Z1"]
     check rows[0][4].text.endsWith("bpm..") and rows[0][3].text == "100%"
   test "nothing for a ride with no heart rate, or a user with no FTHR":

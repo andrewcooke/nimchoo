@@ -6,11 +6,11 @@
 ## (the task `impulses`: `needs`).
 
 import std/[math, options, sequtils]
-import ../../../core/[errors, extension, line, markup]
-import ../../library/ui/units
+import ../../../core/[errors, extension, line, markup, ruled]
+import ../../library/ui/[units, vocabulary]
 import ../../resource/db/statement
 import ../../spine/user/session
-import ../../view/summary/[blocks, sections]
+import ../../view/summary/sections
 import ./[calc, curve, impulses, models]
 
 {.push raises: [].}
@@ -49,7 +49,7 @@ func lines(rows: seq[Row]): seq[Line] =
     var cells = @[plain(r.model), plain(r.impulse.map(number).get(notRecorded))]
     for which in Which:
       cells.add plain(number(r.after[which]))
-    result.add rowLine(cells, selected = r.selected)
+    result.add rowLine(cells, selectedIf(r.selected))
 
 proc read(
     st: Session, ext: Extensions, id: int64

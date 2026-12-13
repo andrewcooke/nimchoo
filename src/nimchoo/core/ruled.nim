@@ -13,6 +13,11 @@
 ##
 ## The lines are box-drawing characters, which the theme draws in its `lineStyle` wherever they are (`theme.nim`).  A cell
 ## is a styled line (`line.nim`: a command's name in `code`), wrapped by words like text.
+##
+## A table is written as markup, as any other text (`markup.nim`): its headings `<th a | b>` and a row `<tr x | y>`, the
+## styles round a row its own (`<select <tr ...>>`), a row in `same` in the group of the row above (shaded as one), and
+## the columns whose cells are all numbers aligned to the right without being asked (`numberColumns`).  What is not
+## the table's but the place's (lines or not, an indent, a narrow first column) is said where it is laid out.
 ## Pure: the room to lay out in is given (`line.Room`: how wide, and whether literal text is drawn with backticks there).
 
 import std/[sequtils, strutils]
@@ -181,6 +186,195 @@ func ruledRows*(
     groups = groups,
     lined = lined,
   )
+
+# A table written as markup.
+
+type Cells* = object ## a table read from its lines (`cellsOf`)
+  headings*: seq[Line]
+    ## of each column (empty, all of them, in a table without headings)
+  rows*: seq[seq[Line]]
+  rowStyles*: seq[seq[StyleName]]
+    ## the styles round each row's `tr` (`<select <tr ...>>`), but `same`, which says its group
+  groups*: seq[int]
+    ## each row's group: a row in `same` is in the group of the row above, the others each in one
+
+func has(line: Line, style: string): bool =
+  line.anyIt(anyStyle(style) in it.styles)
+
+func isTableLine*(line: Line): bool =
+  ## Whether the line is a table's headings or a row (`<th ...>`, `<tr ...>`).
+  line.has(headingsStyle) or line.has(rowStyle)
+
+func cellsIn(
+    line: Line, style: string
+): tuple[cells: seq[Line], outer: seq[StyleName]] =
+  ## The cells of a `th` or `tr` line, and the styles round it (`<select <tr ...>>`); in each cell the styles inside it.
+  ## A table's line is all row: text outside its style is a bug in what wrote it.
+  let mark = anyStyle(style)
+  var cell: Line
+  for s in line:
+    let at = s.styles.find(mark)
+    if at < 0:
+      doAssert s.text.len == 0,
+        "text outside the table's row: `" & s.text & "` beside <" & style & " ...>"
+      continue
+    if result.cells.len == 0 and cell.len == 0:
+      result.outer = s.styles[0 ..< at]
+    let inner = s.styles[at + 1 ..^ 1]
+    if inner.len > 0 and inner[^1] == anyStyle(cellEnd):
+      result.cells.add cell
+      cell = @[]
+    else:
+      cell.add Span(text: s.text, styles: inner)
+  result.cells.add cell
+  for c in result.cells.mitems:
+    # (the spaces round a `|` go; spaces in a style are what the cell shows: a shaded bar)
+    if c.len > 0 and c[0].styles.len == 0:
+      c[0].text = c[0].text.strip(trailing = false)
+    if c.len > 0 and c[^1].styles.len == 0:
+      c[^1].text = c[^1].text.strip(leading = false)
+    c = c.filterIt(it.text.len > 0)
+
+func cellsOf*(lines: seq[Line]): Cells =
+  ## The table written in `lines`: its headings, if the first is a `th`, then a row for each `tr`.  Anything else, a
+  ## second `th` or a row of another width, is a bug in what wrote it.
+  doAssert lines.len > 0, "a table has a line"
+  let same = anyStyle(sameStyle)
+  for k, l in lines:
+    if k == 0 and l.has(headingsStyle):
+      result.headings = cellsIn(l, headingsStyle).cells
+      continue
+    doAssert l.has(rowStyle) and not l.has(headingsStyle),
+      "a table's line after the first is a row: `" & l.text & "`"
+    let (cells, outer) = cellsIn(l, rowStyle)
+    result.rows.add cells
+    result.rowStyles.add outer.filterIt(it != same)
+    result.groups.add(
+      if same in outer and result.groups.len > 0:
+        result.groups[^1]
+      elif result.groups.len > 0:
+        result.groups[^1] + 1
+      else:
+        0
+    )
+  if result.headings.len == 0 and result.rows.len > 0:
+    result.headings = newSeq[Line](result.rows[0].len)
+
+func headingsLine*(headings: seq[Line]): Line =
+  ## The headings of a table as a line of the markup (`<th a | b>`), each heading in its styles.
+  let th = anyStyle(headingsStyle)
+  for k, h in headings:
+    if k > 0:
+      result.add Span(styles: @[th, anyStyle(cellEnd)])
+    result.add Span(styles: @[th]) # (so that an empty heading is a heading)
+    for s in h:
+      result.add Span(text: s.text, styles: @[th] & s.styles)
+
+func headingsLine*(headings: seq[string]): Line =
+  ## The same, for headings of plain text.
+  headingsLine(headings.mapIt(plain(it)))
+
+func rowLine*(cells: seq[Line], styles: seq[StyleName] = @[]): Line =
+  ## A row of a table as a line of the markup (`<tr x | y>`), inside `styles` (`<select <tr ...>>`; `same`, in the
+  ## group of the row above).
+  let tr = anyStyle(rowStyle)
+  for k, c in cells:
+    if k > 0:
+      result.add Span(styles: styles & @[tr, anyStyle(cellEnd)])
+    result.add Span(styles: styles & @[tr]) # (so that an empty row is a row)
+    for s in c:
+      result.add Span(text: s.text, styles: styles & @[tr] & s.styles)
+
+func isNumber*(text: string): bool =
+  ## Whether a cell is a number as the program writes one (`ui/units`): a sign, digits with commas, a decimal part, and
+  ## its unit if it has one (`+1,211.5m`, `7.4%`, `63.7km`); a duration (`4h41m`, `22m00s`, `1:02:03`); a count of a
+  ## count (`2 of 31`, `2/107`).
+  let t = text.strip
+  if t.len == 0:
+    return false
+  for sep in [" of ", "/"]:
+    let parts = t.split(sep)
+    if parts.len == 2 and parts.allIt(it.len > 0 and it.allCharsInSet(Digits)):
+      return true
+  if t.allCharsInSet(Digits + {':'}) and ':' in t:
+    return t.split(':').allIt(it.len > 0)
+  if t[0] in Digits and t[^1] in {'d', 'h', 'm', 's'} and
+      t.allCharsInSet(Digits + {'d', 'h', 'm', 's'}):
+    return true
+  let unit = t.len - t.strip(leading = false, chars = Letters + {'%'}).len
+  if unit > 3:
+    return false
+  let n = t[0 ..< t.len - unit] # (the number without its unit)
+  var k = (if n.len > 0 and n[0] in {'+', '-'}: 1 else: 0)
+  let start = k
+  while k < n.len and (n[k] in Digits or n[k] == ','):
+    inc k
+  if k == start or n[start] == ',':
+    return false
+  if k < n.len and n[k] == '.':
+    inc k
+    let decimals = k
+    while k < n.len and n[k] in Digits:
+      inc k
+    if k == decimals:
+      return false
+  k == n.len
+
+func numberColumns*(rows: seq[seq[Line]]): set[0 .. 31] =
+  ## The columns whose cells are all numbers (an empty cell or a dash, nothing recorded, aside; one at least), to be
+  ## aligned to the right.
+  if rows.len == 0:
+    return
+  for c in 0 ..< min(32, rows[0].len):
+    var any = false
+    var all = true
+    for r in rows:
+      let t = r[c].text.strip
+      if t in ["", "-"]:
+        continue
+      if t.isNumber:
+        any = true
+      else:
+        all = false
+        break
+    if any and all:
+      result.incl c
+
+func ruledRows*(
+    lines: seq[Line],
+    room: Room,
+    indent = 0,
+    narrow = 0,
+    alternate = true,
+    lined = false,
+): seq[RuledLine] =
+  ## The table written in `lines` (`cellsOf`: its headings, then its rows, each in the styles round it, `same` in the
+  ## group of the row above), laid out as the other `ruledRows` says, the columns of numbers to the right
+  ## (`numberColumns`).
+  let c = cellsOf(lines)
+  ruledRows(
+    c.headings,
+    c.rows,
+    room,
+    indent,
+    numberColumns(c.rows),
+    c.rowStyles,
+    narrow,
+    alternate,
+    c.groups,
+    lined,
+  )
+
+func ruled*(
+    lines: seq[Line],
+    room: Room,
+    indent = 0,
+    narrow = 0,
+    alternate = true,
+    lined = false,
+): seq[Line] =
+  ## The table written in `lines`, as `ruledRows()` makes it, without saying which row each line shows.
+  ruledRows(lines, room, indent, narrow, alternate, lined).mapIt(it.line)
 
 func ruled*(
     header: seq[string],

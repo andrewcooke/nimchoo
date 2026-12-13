@@ -18,6 +18,13 @@ const selectedStyle* = styleName"select"
   ## the style of what is in the selection (a row of the table, a day of the calendar, a ride of the climbs), used for
   ## nothing else
 
+func selectedIf*(selected: bool): seq[StyleName] =
+  ## The styles round what may be in the selection (a row of a table: `ruled.rowLine`): the selection's, or none.
+  if selected:
+    @[selectedStyle]
+  else:
+    @[]
+
 func countSpan*(n: int, selected, marks: bool): Span =
   ## How many a list holds, for its last line ("done: 11 of 1,113 activities"): in the selection's style when what is
   ## listed is the selection (and, with `marks`, where there is no colour, in brackets, as a selected day or row is).

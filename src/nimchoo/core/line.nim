@@ -38,15 +38,23 @@ const
 
 const
   headingsStyle* = "th"
-    ## a table's headings written in markup (`<th climb | gain/m>`): not drawn, read into cells (`summary/blocks`)
+    ## a table's headings written in markup (`<th climb | gain/m>`): not drawn, read into cells (`ruled.ruledRows`)
   rowStyle* = "tr" ## a table's row written in markup (`<tr Farellones | +1211>`)
   tableStyles* = [headingsStyle, rowStyle]
+  sameStyle* = "same"
+    ## round a table's row in the same group as the row above it (`<same <tr ...>>`: the rides that overlap), which
+    ## the table shades as one (`ruled.ruledRows`)
   fillStyle* = "fill"
     ## where a line may be widened (`widened`): its text (a space in markup if written empty, `<fill>`) is the least there
     ## is, and room is added as more of its last character (a space if it has none) (`ruled` puts the gaps between columns in it); not drawn differently
     ## (a theme may say otherwise)
   cellEnd* = "|"
     ## (the style of the empty span that a `|` inside `th` or `tr` leaves in the markup's line, between two cells)
+
+const layoutStyles* =
+  @tableStyles &
+  @[sameStyle, cellEnd, fillStyle]
+    ## the styles that say how a line is laid out (a table's, where room is added), not what it looks like
 
 const programStyles* = baseStyles
   ## the styles the program uses: the names in the code are checked against these

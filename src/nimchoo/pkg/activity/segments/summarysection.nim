@@ -4,11 +4,11 @@
 ## a place among the first three carries its medal (`places`).  The headline says how many, and the medals.
 
 import std/[options, sequtils, sets, times]
-import ../../../core/[errors, extension, ids, line, markup]
-import ../../library/ui/[interval, units]
+import ../../../core/[errors, extension, ids, line, markup, ruled]
+import ../../library/ui/[interval, units, vocabulary]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
-import ../../view/summary/[blocks, sections]
+import ../../view/summary/sections
 import ./[kinds, places, ranks]
 
 {.push raises: [].}
@@ -68,7 +68,7 @@ func lines(tables: seq[Table]): seq[Line] =
       result.add rowLine(
         d.cells.mapIt(plain(it)) & @[plain(exactInterval(s.elapsed))] &
           s.places.mapIt(placeCell(it)),
-        selected = d.selected,
+        selectedIf(d.selected),
       )
 
 proc read(

@@ -1,5 +1,5 @@
 import std/[sequtils, strutils, unicode, unittest]
-import nimchoo/core/[columns, line, ruled]
+import nimchoo/core/[columns, line, markup, ruled]
 import ../support/[rooms, sources, styles]
 
 func ruledLines(
@@ -222,3 +222,95 @@ suite "ruled: laid out as it is drawn":
         @["a", "b"], @[@[plain("x"), long]], room(30, marked), lined = true
       ):
         check l.drawnWidth(marked) <= max(30, minLastWidth + 4)
+
+func texts(ls: seq[Line]): seq[string] =
+  ls.mapIt(it.text)
+
+suite "ruled tables: written as markup":
+  test "a th and the tr under it are read into cells, each row in the styles round it":
+    let c = cellsOf(
+      @[
+        ~"<th climb | gain>",
+        ~"<tr Farellones | <em +1211m>>",
+        ~"<select <tr El Toyo | +245m>>",
+      ]
+    )
+    check c.headings.texts == @["climb", "gain"]
+    check c.rows.mapIt(it.texts) == @[@["Farellones", "+1211m"], @["El Toyo", "+245m"]]
+    check c.rows[0][1] == ~"<em +1211m>" # (the styles inside a cell are kept)
+    check c.rowStyles.mapIt(it.mapIt($it)) == @[newSeq[string](), @["select"]]
+  test "with no th, the headings are empty, and none is shown":
+    let c = cellsOf(@[~"<tr a | 1>", ~"<tr b | 2>"])
+    check c.headings.texts == @["", ""]
+    check ruled(@[~"<tr a | 1>"], Room(columns: 80)).texts == @["a  1"]
+  test "a row in same is in the group of the row above: shaded as one":
+    let c = cellsOf(
+      @[
+        ~"<tr a | 1>",
+        ~"<same <tr a | 2>>",
+        ~"<tr b | 3>",
+        ~"<select <same <tr b | 4>>>",
+      ]
+    )
+    check c.groups == @[0, 0, 1, 1]
+    check c.rowStyles.mapIt(it.mapIt($it)) == @[@[], @[], @[], @["select"]]
+    let ls =
+      ruled(@[~"<tr a | 1>", ~"<same <tr a | 2>>", ~"<tr b | 3>"], Room(columns: 80))
+    check ls.mapIt(styleName"alt" in it[0].styles) == @[false, false, true]
+  test "text beside a table's row on its line is a bug, not dropped; so is a second th":
+    expect AssertionDefect:
+      discard cellsOf(@[~"<tr a | b> trailing"])
+    expect AssertionDefect:
+      discard cellsOf(@[~"leading <tr a | b>"])
+    expect AssertionDefect:
+      discard cellsOf(@[~"<th a>", ~"<th b>"])
+  test "headings and rows made from lists read back as written, empty cells too":
+    let c = cellsOf(
+      @[
+        headingsLine(@["a", ""]),
+        rowLine(@[plain("x|y"), ~"<em 2>"], @[styleName"select"]),
+        rowLine(@[plain(""), plain("")]),
+      ]
+    )
+    check c.headings.texts == @["a", ""]
+    check c.rows.mapIt(it.texts) ==
+      @[@["x|y", "2"], @["", ""]] # (a bar in a value is text)
+    check c.rowStyles.mapIt(it.mapIt($it)) == @[@["select"], @[]]
+  test "the spaces round a cell go, but spaces in a style are what it shows (a shaded bar)":
+    let bar = Span(text: "   ", styles: shaded("hrzone", 0.5))
+    let c =
+      cellsOf(@[rowLine(@[plain("Z1"), @[bar], plain("3")]), ~"<tr  a  |  b  |  c >"])
+    check c.rows[0][1] == @[bar]
+    check c.rows[1].texts == @["a", "b", "c"]
+  test "the columns of numbers are to the right, with nothing said":
+    let ls = ruled(
+      @[~"<th name | n | what>", ~"<tr x | 7 | a>", ~"<tr y | 12 | b>"],
+      Room(columns: 80),
+    )
+    check ls.texts == @["name   n  what", "x      7  a", "y     12  b"]
+
+suite "ruled tables: columns of numbers":
+  test "numbers as the program writes them: signs, commas, decimals, durations, counts":
+    for t in [
+      "5.5", "+1,211", "-3", "1,234.5", "4h41m", "22m00s", "90s", "1:02:03", "47:28",
+      "42 of 43", "2/107", "5.5km", "7.4%", "+89m",
+    ]:
+      check t.isNumber
+    for t in [
+      "", "HC", "1.", ".5", ",5", "1.km", "Farellones", "33:28 2021-02-25", "a of b"
+    ]:
+      check not t.isNumber
+  test "a number with its unit is a number of a column (the unit is in the cell); a word is not":
+    let rows = @[
+      @["14.5km", "+1052m", "7.2%", "HC", "162..186bpm", "Ride"],
+      @["5.9km", "+409m", "6.9%", "2", "..105bpm", "Run"],
+    ].mapIt(it.mapIt(plain(it)))
+    check numberColumns(rows) == {0, 1, 2}
+    check not isNumber("km") and not isNumber("5.5kmhs") and isNumber("1,234.6km")
+  test "a column is right-aligned when its cells are all numbers (empty cells and dashes aside)":
+    let rows = @[
+      @[plain("a"), plain("5.5"), plain("-"), plain(""), plain("HC")],
+      @[plain("b"), plain("12.0"), plain("3"), plain(""), plain("4")],
+    ]
+    check numberColumns(rows) == {1, 2}
+    check numberColumns(@[]) == {}
