@@ -6,7 +6,7 @@
 ## (the task `impulses`: `needs`).
 
 import std/[math, options, sequtils]
-import ../../../core/[errors, extension, line, markup, ruled]
+import ../../../core/[errors, extension, line, markup, tabular]
 import ../../library/ui/[units, vocabulary]
 import ../../resource/db/statement
 import ../../spine/user/session

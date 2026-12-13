@@ -99,7 +99,7 @@ suite "list table: the table":
         "start             sport    distance  active  from",
         "2018-03-04 09:12  cycling   102.7km   4h41m",
         "2018-08-27 12:00  cycling     5.5km  22m00s",
-      ] # (a table, `core/ruled.nim`; nothing in the last column: no line before it)
+      ] # (a table, `core/tabular.nim`; nothing in the last column: no line before it)
   test "the place and the name, joined; whichever there is":
     let lines = table(
       @[

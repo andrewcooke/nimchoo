@@ -6,7 +6,7 @@
 ## its efforts).
 
 import std/[options, sequtils, strformat]
-import ../../../core/[errors, extension, globals, line, markup, ruled]
+import ../../../core/[errors, extension, globals, line, markup, tabular]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, window]
 import ../../resource/db/store

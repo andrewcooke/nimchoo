@@ -4,7 +4,7 @@
 ## pieces, `modeSynopsis`; written by hand only for `nch` itself) and introduction, written by hand, then this list, then any closing prose and sections, put together by `usageOf` in one order.  Pure: the room to lay out in is given (`line.Room`).
 
 import std/[options, sequtils, strutils, unicode]
-import ../../../core/[columns, line, modes, ruled, wrap]
+import ../../../core/[columns, line, modes, tabular, wrap]
 import ./args
 export wrap, line
 
@@ -303,7 +303,7 @@ func optionLines*(docs: seq[OptDoc], room: Room): seq[Line] =
   optionLines(docs.mapIt(ListedOption(doc: it, under: none(string))), room)
 
 func tableLines*(lines: seq[Line], room: Room): seq[Line] =
-  ## A table for a usage text, written as markup (`core/ruled.nim`), indented like the options, with lines between the
+  ## A table for a usage text, written as markup (`core/tabular.nim`), indented like the options, with lines between the
   ## columns and under the headings.
   ruled(lines, room, indent, alternate = false, lined = true)
     # (a few rows, beside text: no alternate rows)

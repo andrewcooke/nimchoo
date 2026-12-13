@@ -4,7 +4,7 @@
 ## package.
 
 import std/[options, sequtils, strutils]
-import ../../../core/[line, markup, optdoc, ruled]
+import ../../../core/[line, markup, optdoc, tabular]
 import ../args/args
 import ../ui/vocabulary
 
@@ -343,7 +343,7 @@ func edited*[T, X](kind: Kind[T, X], a: Action[T], old: T): T =
 func table*[T, X](
     kind: Kind[T, X], things: seq[T], selected: seq[bool], room: Room
 ): seq[Line] =
-  ## The things as a table (`core/ruled`, unlined: a result listed): the name, then each attribute.  A selected one is a band in the selection's
+  ## The things as a table (`core/tabular`, unlined: a result listed): the name, then each attribute.  A selected one is a band in the selection's
   ## style.  No lines if there are none.
   if things.len == 0:
     return

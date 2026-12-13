@@ -8,7 +8,7 @@
 ## same text in a room without a width (`boundless`: nothing widened).  Pure.
 
 import std/[options, sequtils]
-import ../../../core/[line, ruled]
+import ../../../core/[line, tabular]
 import ../../library/ui/window
 import ./blocks
 

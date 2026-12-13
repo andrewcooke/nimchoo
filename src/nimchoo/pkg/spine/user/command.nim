@@ -6,7 +6,7 @@
 ## `user/has`: each is a column of the list and a part of what a delete says it will remove.
 
 import std/[options, sequtils, strformat]
-import ../../../core/[ask, errors, extension, globals, logfile, ruled]
+import ../../../core/[ask, errors, extension, globals, logfile, tabular]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, units, vocabulary]
 import ../../resource/db/[statement, store]
@@ -39,7 +39,7 @@ func recalculated(): Line =
 proc userLines*(
     st: Store, has: seq[UserHas], room: Room
 ): seq[Line] {.raises: [StoreError].} =
-  ## The users as a table (`core/ruled.nim`), one to a row: name, FTHR ("-" if not set), zones, what the other packages
+  ## The users as a table (`core/tabular.nim`), one to a row: name, FTHR ("-" if not set), zones, what the other packages
   ## say they have (`has`: how many activities, say), and "yes" for the default user.
   var header = @["user", "fthr", "zones"]
   for h in has:

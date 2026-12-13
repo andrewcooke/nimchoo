@@ -7,7 +7,7 @@
 ## Whatever the climbs, all their attempts count, those of the selected rides and the others.
 
 import std/[algorithm, options, sequtils, tables, times]
-import ../../../core/[errors, markup, ruled]
+import ../../../core/[errors, markup, tabular]
 import ../../library/lookup/lookup
 import ../../library/time/time
 import ../../library/ui/[interval, style, units, vocabulary]
@@ -146,7 +146,7 @@ proc summaryLines*(
     extra: seq[Value] = @[],
     groups: seq[int] = @[],
 ): tuple[lines: seq[Line], attempts: seq[bool]] =
-  ## A table of the climbs (`core/ruled.nim`), each the standard way, then how the user did on it:
+  ## A table of the climbs (`core/tabular.nim`), each the standard way, then how the user did on it:
   ##
   ##     climb                 cat  length   gain  gradient             best    best selected  rank  attempts
   ##     Cerro San Luis₄  4       0.5km   +89m     17.8%  8m25s 2019-03-02  9m41s 2020-08-14     3         4
@@ -156,7 +156,7 @@ proc summaryLines*(
   ## and where the user's best is among them.  With `verbose` the attempts (or the people's best times) follow each
   ## climb, the fastest first; those of the selected rides in the selection's colour.  The values `extra` (those used that the description lacks: the efforts) follow the
   ## description, a column each (the rows' `figures`).  `groups` (each row's group: near copies) shades every other group,
-  ## not every other row (`ruled.ruledRows`).  The table is unlined, as a result listed is; with each line, whether it is
+  ## not every other row (`tabular.ruledRows`).  The table is unlined, as a result listed is; with each line, whether it is
   ## an attempt (not a row of the climbs' table).
   let header =
     climbHeadings & extra.mapIt(it.name) & (

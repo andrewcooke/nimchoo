@@ -19,7 +19,7 @@ const selectedStyle* = styleName"select"
   ## nothing else
 
 func selectedIf*(selected: bool): seq[StyleName] =
-  ## The styles round what may be in the selection (a row of a table: `ruled.rowLine`): the selection's, or none.
+  ## The styles round what may be in the selection (a row of a table: `tabular.rowLine`): the selection's, or none.
   if selected:
     @[selectedStyle]
   else:

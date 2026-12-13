@@ -3,7 +3,7 @@
 ## features of GeoNames by part of their name or by nearness to a position, and pick one to make a landmark of.
 
 import std/[options, sequtils, strformat, strutils]
-import ../../../core/[ask, errors, extension, globals, logfile, ruled]
+import ../../../core/[ask, errors, extension, globals, logfile, tabular]
 import ../../library/args/[args, usage]
 import ../../library/editable/editable
 import ../../library/geo/position
@@ -37,7 +37,7 @@ proc usageText*(room: Room): seq[Line] =
   usageOf(commandName, headOptions, landmarkSpec().argsDoc, room, intro, notes)
 
 func suggestionLines(rows: seq[Suggestion], withDistance: bool, room: Room): seq[Line] =
-  ## The places found, numbered, as a table (`core/ruled.nim`); how far each is, when near a point.
+  ## The places found, numbered, as a table (`core/tabular.nim`); how far each is, when near a point.
   var header = @["", "name", "kind", "position"]
   if withDistance:
     header.add "from"

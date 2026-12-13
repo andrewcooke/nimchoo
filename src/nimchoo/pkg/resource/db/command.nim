@@ -4,7 +4,7 @@
 
 import std/[options, os, strformat]
 import db_connector/db_sqlite
-import ../../../core/[access, ask, errors, globals, logfile, ruled]
+import ../../../core/[access, ask, errors, globals, logfile, tabular]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, style, units]
 import ./[holding, params, statement, store]

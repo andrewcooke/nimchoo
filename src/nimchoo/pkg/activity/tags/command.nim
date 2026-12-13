@@ -2,7 +2,7 @@
 ## usage (`params.nim`); the work is in `found.nim`.
 
 import std/[options, sequtils, strformat, strutils]
-import ../../../core/[ask, errors, globals, line, logfile, ruled, unitfix]
+import ../../../core/[ask, errors, globals, line, logfile, tabular, unitfix]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, units, vocabulary]
 import ../../spine/user/session

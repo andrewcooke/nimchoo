@@ -1,5 +1,5 @@
 import std/[options, sequtils, sets, strutils, unittest]
-import nimchoo/core/[keys, line, markup, ruled]
+import nimchoo/core/[keys, line, markup, tabular]
 import nimchoo/pkg/library/ui/[pager, screen, window]
 import ../../support/rooms
 

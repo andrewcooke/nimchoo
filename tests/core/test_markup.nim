@@ -1,5 +1,5 @@
 import std/[sequtils, strutils, unittest]
-import nimchoo/core/[errors, line, logfile, markup, ruled, theme]
+import nimchoo/core/[errors, line, logfile, markup, tabular, theme]
 import nimchoo/pkg/library/ui/[style, vocabulary]
 import ../support/sources
 

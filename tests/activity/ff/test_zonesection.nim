@@ -1,7 +1,7 @@
 ## The heart-rate zones of a ride as a section of the summary (ff/zonesection.nim).
 
 import std/[options, sequtils, strutils, unittest]
-import nimchoo/core/[extension, line, ruled]
+import nimchoo/core/[extension, line, tabular]
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/[profile, session, zones]
 import nimchoo/pkg/activity/ff/zonesection

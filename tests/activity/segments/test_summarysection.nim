@@ -1,5 +1,5 @@
 import std/[options, os, sequtils, times, unittest]
-import nimchoo/core/[extension, ids, line, ruled]
+import nimchoo/core/[extension, ids, line, tabular]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/segments/[places, ranks]

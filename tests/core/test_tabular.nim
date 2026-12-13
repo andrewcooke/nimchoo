@@ -1,5 +1,5 @@
 import std/[sequtils, strutils, unicode, unittest]
-import nimchoo/core/[columns, line, markup, ruled]
+import nimchoo/core/[columns, line, markup, tabular]
 import ../support/[rooms, sources, styles]
 
 func written(
@@ -26,7 +26,7 @@ func same(k: bool): seq[StyleName] =
   else:
     @[]
 
-suite "ruled tables":
+suite "tables":
   test "unlined: the headings in em, two spaces between the columns, no lines and no rule":
     let ls = ruled(written(@["a", "bb", "c"], @[@["xxx", "1", "z"]]), 80)
     check ls.len == 2
@@ -76,7 +76,7 @@ suite "ruled tables":
           s.text.anyIt(it in "│─┼") or "─" in s.text or "│" in s.text
         check (styleName(lineStyle) in s.styles) == lines
 
-suite "ruled tables: units in the cells":
+suite "tables: units in the cells":
   test "a heading that names a unit after a slash is refused: the unit is in the cells":
     for h in [
       "distance/km", "gain/m", "gradient/%", "range/bpm", "max gap/s", "decay/d"
@@ -88,7 +88,7 @@ suite "ruled tables: units in the cells":
       discard ruledLines(@["distance/km", "x"], @[@["5.5", "a"]], 80)
     check ruledLines(@["distance", "x"], @[@["5.5km", "a"]], 80)[2] == "   5.5km │ a"
 
-suite "ruled tables: cells in styles":
+suite "tables: cells in styles":
   test "a styled cell in a table: the text is that of the plain table, the style kept":
     let lines = ruled(
       written(@["a", "b"], @[@[plain("x"), @[span("go "), span("ff", "code")]]]),
@@ -99,7 +99,7 @@ suite "ruled tables: cells in styles":
       @["a │ b", "──┼──────", "x │ go ff"]
     check span("ff", "code") in lines[2]
 
-suite "ruled tables: narrow columns":
+suite "tables: narrow columns":
   test "with narrow, the other columns wrap too, and a row is as tall as its tallest cell":
     let ls = ruled(
         written(@["", ""], @[@["defines extension points", "x"]]),
@@ -110,7 +110,7 @@ suite "ruled tables: narrow columns":
       .mapIt(it.text)
     check ls == @["defines   │ x", "extension │", "points    │"]
 
-suite "ruled tables: the only tables":
+suite "tables: the only tables":
   test "no other code lines up columns (with align, alignLeft or a run of spaces): every table is ruled":
     # (the exceptions: the two that make the tables, the log file's own format, a developer's timings, the diagram of
     # the layers, the calendar's grid (a margin as wide as its labels, not a table), and a wide character cut at an edge
@@ -118,7 +118,7 @@ suite "ruled tables: the only tables":
     # background); and padding a number with zeros, `align($m, 2,
     # '0')`, which is not a column)
     const allowed = [
-      "core/ruled.nim", "library/args/usage.nim", "core/logfile.nim",
+      "core/tabular.nim", "library/args/usage.nim", "core/logfile.nim",
       "profiling/profiling.nim", "core/inventory.nim", "calendar/calendar.nim",
       "core/line.nim", "ff/zonesection.nim",
     ]
@@ -133,9 +133,9 @@ suite "ruled tables: the only tables":
           found.add path & ":" & $(i + 1)
     check found.len == 0
     if found.len > 0:
-      echo "columns lined up by hand (use core/ruled.nim): ", found.join(", ")
+      echo "columns lined up by hand (use core/tabular.nim): ", found.join(", ")
 
-suite "ruled tables: where room may be added":
+suite "tables: where room may be added":
   test "the spaces of each gap, and the rule's lines, are in fill; widened alike, the columns stay lined up":
     let headed = ruledRows(
       written(@["n", "k", "z"], @[@["a", "p", "x"], @["bb", "qq", ""]]),
@@ -153,7 +153,7 @@ suite "ruled tables: where room may be added":
     check widened(unlined.mapIt(it.line), 4).mapIt(it.text) ==
       @["n      k    z", "a      1    x", "bb    22"]
 
-suite "ruled tables: alternate":
+suite "tables: alternate":
   test "with alternate, every other row is inside alt, all through":
     let ls = ruled(
       written(
@@ -200,7 +200,7 @@ suite "ruled tables: alternate":
     for l in ls:
       check (styleName"alt" in l.line[0].styles) == (l.row == 1)
 
-suite "ruled: laid out as it is drawn":
+suite "tables: laid out as it is drawn":
   # (a code cell is drawn with its backticks where there is no colour, two columns wider than its text: the table is laid
   # out for that, and the columns line up in what is drawn, both ways)
   let rows = @[
@@ -242,7 +242,7 @@ suite "ruled: laid out as it is drawn":
 func texts(ls: seq[Line]): seq[string] =
   ls.mapIt(it.text)
 
-suite "ruled tables: written as markup":
+suite "tables: written as markup":
   test "a th and the tr under it are read into cells, each row in the styles round it":
     let c = cellsOf(
       @[
@@ -305,7 +305,7 @@ suite "ruled tables: written as markup":
     )
     check ls.texts == @["name   n  what", "x      7  a", "y     12  b"]
 
-suite "ruled tables: as markup":
+suite "tables: as markup":
   test "as markup a table is not laid out: its lines are as written, indented, each with its row":
     let lines = @[~"<th a | b>", ~"<select <tr x | 1>>", ~"<same <tr y | 22>>"]
     let r = ruledRows(lines, room(80, dwMarkup), indent = 2, lined = true)
@@ -315,7 +315,7 @@ suite "ruled tables: as markup":
     check ruled(lines[1 ..^ 1], room(80, dwMarkup)).mapIt(markupOf(it)) ==
       @["<select <tr x | 1>>", "<same <tr y | 22>>"]
 
-suite "ruled tables: columns of numbers":
+suite "tables: columns of numbers":
   test "numbers as the program writes them: signs, commas, decimals, durations, counts":
     for t in [
       "5.5", "+1,211", "-3", "1,234.5", "12,345,678", "4h41m", "22m00s", "90s",

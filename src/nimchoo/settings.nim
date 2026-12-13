@@ -4,7 +4,7 @@
 
 import std/[options, os, sequtils, strformat, strutils]
 import ./registry as generated
-import ./core/[access, errors, globals, logfile, markup, ruled]
+import ./core/[access, errors, globals, logfile, markup, tabular]
 import ./pkg/format/fit/default
 import ./pkg/library/ui/[style, units, window]
 import ./pkg/library/version/version

@@ -9,7 +9,7 @@
 ##     done: 2 of 1,310 activities, 108.2km, 5h03m
 
 import std/[algorithm, math, options, sequtils, strformat, strutils, tables, times]
-import ../../../core/[globals, ids, markup, ruled]
+import ../../../core/[globals, ids, markup, tabular]
 import ../../library/geo/position
 import ../../library/time/time
 import ../../library/ui/[style, units, vocabulary]
@@ -75,14 +75,14 @@ proc table*(
     room: Room,
     groups: seq[int] = @[],
 ): seq[Line] =
-  ## The header and a line for each row, as an unlined table (`core/ruled.nim`, the last column wrapped to the room; the figures to
+  ## The header and a line for each row, as an unlined table (`core/tabular.nim`, the last column wrapped to the room; the figures to
   ## the right): the start, the sport, the figure of each value of `columns` (the rows' `figures`), and "from" (the place and the name) of
   ## each activity (describe.nim), and if `verbose` the sub-sport after the sport, the tags (each in `tag`), and the path
   ## of the file last.  No lines at all if there are no rows.
   ##
   ## Styles: a row in the selection is `select` all through (a band, the lines between the columns too); a transition row
   ## is `hide` all through; "-" (not recorded) is `hide`; a figure under its value's `strayBelow` is `warn`.  `groups` (each row's group: rides that overlap) shades every other
-  ## group, not every other row (`ruled.ruledRows`).
+  ## group, not every other row (`tabular.ruledRows`).
   if rows.len == 0:
     return
   const first = 2 # the first column of the figures (after the start and the sport)

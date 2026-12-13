@@ -1,7 +1,7 @@
 ## Styled text: a line is a list of spans, each a piece of text in the styles it is in (the outermost first; none: plain
 ## text).  A style is a name; what it looks like is the theme's to say (`theme.nim`), so the same line is drawn in whatever
 ## theme is in force, and with or without colour (`ui/style.render()`).  Lines, not strings full of escape codes, so that
-## they can be measured, wrapped, cut to a width and laid out in tables (`ruled.nim`) without splitting a code.  The one kind
+## they can be measured, wrapped, cut to a width and laid out in tables (`tabular.nim`) without splitting a code.  The one kind
 ## of styled text: the usages, the views and the messages are all made of it (markup, `~"..."` of `core/markup`, makes it too).
 ##
 ## The styles the program uses are one list (`programStyles`), and a name written in the code is checked against it when it
@@ -41,12 +41,12 @@ const
 
 const
   headingsStyle* = "th"
-    ## a table's headings written in markup (`<th climb | gain/m>`): not drawn, read into cells (`ruled.ruledRows`)
+    ## a table's headings written in markup (`<th climb | gain/m>`): not drawn, read into cells (`tabular.ruledRows`)
   rowStyle* = "tr" ## a table's row written in markup (`<tr Farellones | +1211>`)
   tableStyles* = [headingsStyle, rowStyle]
   sameStyle* = "same"
     ## round a table's row in the same group as the row above it (`<same <tr ...>>`: the rides that overlap), which
-    ## the table shades as one (`ruled.ruledRows`)
+    ## the table shades as one (`tabular.ruledRows`)
   fillStyle* = "fill"
     ## where a line may be widened (`widened`): its text (a space in markup if written empty, `<fill>`) is the least there
     ## is, and room is added as more of its last character (a space if it has none) (`ruled` puts the gaps between columns in it); not drawn differently
@@ -418,7 +418,7 @@ func stripped*(line: Line): Line =
     result.setLen(result.len - 1)
 
 func alternated*(line: Line): Line =
-  ## The line inside `alt` (once): a row of a table told from its neighbours (`ruled.ruledRows(alternate)`), whatever the
+  ## The line inside `alt` (once): a row of a table told from its neighbours (`tabular.ruledRows(alternate)`), whatever the
   ## theme makes of it.
   for s in line:
     if StyleName(altStyle) in s.styles:

@@ -1,5 +1,5 @@
 import std/[options, sequtils, strutils, unicode, unittest]
-import nimchoo/core/ruled
+import nimchoo/core/tabular
 import nimchoo/pkg/library/args/[args, usage]
 import ../../support/[rooms, styles]
 

@@ -3,7 +3,7 @@
 ## KIND...` deletes what the program made, fetched or unpacked, and the author's own files too with `--everything`.
 
 import std/[options, sequtils, strutils]
-import ../../../core/[ask, globals, logfile, ruled]
+import ../../../core/[ask, globals, logfile, tabular]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, style, units]
 import ./[cache, files, params]

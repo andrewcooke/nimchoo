@@ -1,9 +1,9 @@
 ## A section's block: the lines a section gives, in the markup, read into pieces that the view lays out (`layout`):
-## lines of text, blank lines, and tables (lines of `<th ...>` and `<tr ...>` side by side, `ruled.cellsOf`; a selected
+## lines of text, blank lines, and tables (lines of `<th ...>` and `<tr ...>` side by side, `tabular.cellsOf`; a selected
 ## row is `<select <tr ...>>`).  The selection orders what is shown: the selected climbs come first.  Pure.
 
 import std/[sequtils, strutils]
-import ../../../core/[line, ruled]
+import ../../../core/[line, tabular]
 
 {.push raises: [].}
 
@@ -11,7 +11,7 @@ type
   PieceKind* = enum
     bkLine ## a line of text
     bkBlank ## a blank line
-    bkTable ## a table: its lines, in the markup (`ruled.cellsOf`)
+    bkTable ## a table: its lines, in the markup (`tabular.cellsOf`)
 
   Piece* = object ## what a section shows, in the order it was written
     case kind*: PieceKind

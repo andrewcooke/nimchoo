@@ -7,7 +7,7 @@
 ## the highest; `--detail N` says which months.
 
 import std/[options, sequtils, strformat, tables, times]
-import ../../../core/[errors, extension, globals, ruled]
+import ../../../core/[errors, extension, globals, tabular]
 import ../../library/args/[args, usage]
 import ../../library/time/time
 import ../../library/ui/[style, units]

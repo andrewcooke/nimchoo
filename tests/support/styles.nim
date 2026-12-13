@@ -24,11 +24,11 @@ func texts*(lines: seq[Line]): seq[string] =
   lines.mapIt(it.text.replace(noBreak, " "))
 
 func cellsOf*(line: string): seq[string] =
-  ## The cells of a line of a table (`core/ruled.nim`), without the spaces around them.
+  ## The cells of a line of a table (`core/tabular.nim`), without the spaces around them.
   line.split("│").mapIt(it.strip)
 
 func unlinedCells*(line: string): seq[string] =
-  ## The cells of a line of an unlined table (`ruled.ruledRows(lined = false)`: two spaces at least between columns), the
+  ## The cells of a line of an unlined table (`tabular.ruledRows(lined = false)`: two spaces at least between columns), the
   ## empty ones left out.
   var cell = ""
   var spaces = 0

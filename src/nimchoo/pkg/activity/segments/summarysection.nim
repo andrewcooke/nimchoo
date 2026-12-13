@@ -4,7 +4,7 @@
 ## a place among the first three carries its medal (`places`).  The headline says how many, and the medals.
 
 import std/[options, sequtils, sets, times]
-import ../../../core/[errors, extension, ids, line, markup, ruled]
+import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/ui/[interval, units, vocabulary]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session

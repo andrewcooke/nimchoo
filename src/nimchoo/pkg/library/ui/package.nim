@@ -57,7 +57,7 @@
 ## cell and as a total) and read in a range, one way for its kind.  A span of time as written (`2025-11`,
 ## `2025-11..2026-02`, `06:00..09:00`: `nch activities --starts`, `nch plot --days`) is read by `clockspans`.
 ##
-## **Tables** (`core/ruled.nim`).  Everything a command shows as its result (`nch activities`' list, the summary's
+## **Tables** (`core/tabular.nim`).  Everything a command shows as its result (`nch activities`' list, the summary's
 ## sections, `nch packages`, `nch db`, `nch --config`): no lines, the headings in `em`, two spaces between the columns.
 ## The tables of the help alone: lines between the columns, a rule under the headings, the last column wrapped to the
 ## window.  A result is at its natural width, scrolled sideways in the window, unless its last column is prose (`nch
