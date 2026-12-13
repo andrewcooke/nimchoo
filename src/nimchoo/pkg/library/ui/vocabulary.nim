@@ -25,7 +25,7 @@ func selectedIf*(selected: bool): seq[StyleName] =
   else:
     @[]
 
-func countSpan*(n: int, selected: bool): Span =
+func countSpan(n: int, selected: bool): Span =
   ## How many a list holds, for its last line ("done: 11 of 1,113 activities"): in the selection's style when what is
   ## listed is the selection.
   Span(text: count(n), styles: selectedIf(selected))
