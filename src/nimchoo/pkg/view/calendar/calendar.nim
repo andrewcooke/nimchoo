@@ -69,7 +69,8 @@ static:
   doAssert labelWidth >= monthNames.mapIt(it.len).max + 1 and yearWidth >= 5
 
 func coloured(s: Screen): bool =
-  s.drawing == dwColour
+  ## Whether the days are told apart by their styles (in colour, or as markup, which names them), not by brackets.
+  s.drawing != dwPlain
 
 func cellWidth(s: Screen): int =
   ## The width of a day in the calendar: 3 with colour (the day is coloured), 5 without.

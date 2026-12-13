@@ -18,6 +18,22 @@ func table(prefix: string, n: int): seq[Line] =
   for k in 1 .. n:
     result.add ~"<tr {prefix}{k} | {k}>"
 
+suite "summary: with styles or as markup, printed or in the window":
+  for drawing in [dwColour, dwPlain, dwMarkup]:
+    test "the same lines printed and in the window, laid out unless as markup: " &
+      $drawing:
+      let room = room(60, drawing)
+      let d = document(title, @[shown("a", @[~"<em a> text"] & table("r", 2))], room)
+      let printed = d.lines.mapIt(it.drawnText(drawing))
+      let windowed =
+        page(d, Position(), Around(), room, 20, keys = false).mapIt(it.text)
+      let row = printed.filterIt("r1" in it)
+      check row.len == 1 and row[0] in windowed
+      check (row[0] == "<tr r1 | 1>") == (drawing == dwMarkup)
+      check printed.anyIt(it == "<em a> text") == (drawing == dwMarkup)
+      check windowed[^1].contains("<hide ") == (drawing == dwMarkup)
+        # (the window's own lines too)
+
 suite "summary: a thing's text":
   test "the title, then each section after a blank line, the first too":
     let d = document(

@@ -59,6 +59,15 @@ const layoutStyles* =
   @[sameStyle, cellEnd, fillStyle]
     ## the styles that say how a line is laid out (a table's, where room is added), not what it looks like
 
+const markupEscaped* = {'<', '>', '`', '|', '\\'}
+  ## the characters that markup reads (`markup.parseMarkup`), and so writes after a backslash for themselves (`|` only
+  ## inside a table's line, where it ends a cell)
+
+func emptyText*(name: string): string =
+  ## What a style written with nothing in it holds (`<em>`): a space for `fill`, so that `a<fill>b` is `a b` until
+  ## widened; nothing for any other.
+  (if name == fillStyle: " " else: "")
+
 const programStyles* = baseStyles
   ## the styles the program uses: the names in the code are checked against these
 
@@ -161,6 +170,9 @@ type Drawing* = enum ## how text is drawn where it goes
   dwPlain
     ## without colour: no style is seen, but those that must be have a stand-in in the text (`asDrawn`): literal text
     ## between backticks, the selection in brackets
+  dwMarkup
+    ## as the markup that the code wrote (`nch --no-style`): every style named (`markupOf`), nothing laid out (no table
+    ## ruled, no text wrapped nor widened), so that what is drawn says which style each piece is in
 
 type Room* = object
   ## Where a line is to be drawn, as what lays it out (a table, wrapped text) needs to know: how wide it may be, and how
@@ -179,9 +191,10 @@ func boundless*(r: Room): Room =
   ## The room without its width (`unbounded`): where a text is laid out as it is printed.
   Room(columns: unbounded, drawing: r.drawing)
 
-func bounded*(r: Room): bool =
-  ## Whether the room has a width (a window's), to which what is narrower may be widened.
-  r.columns < unbounded
+func widens*(r: Room): bool =
+  ## Whether what is narrower than the room is widened to it where it says (`fill`): the room has a width (a window's),
+  ## and is not drawn as markup (which shows what the code wrote).
+  r.columns < unbounded and r.drawing != dwMarkup
 
 func inMessage(s: Span): bool =
   ## Whether the span is in a warning or a failure (`messageStyles`), which is one colour.
@@ -194,15 +207,68 @@ func ticked(s: Span, drawing: Drawing): bool =
   ## message is one colour, so the backticks mark it there).
   s.isCode and (drawing == dwPlain or s.inMessage)
 
-func asDrawn*(line: Line, drawing: Drawing): Line =
+func markupOf*(line: Line): string =
+  ## The line written as markup, which reads back as the line (`markup.parseMarkup`): a style opened (`<name `) where the
+  ## first span in it starts and closed (`>`) after the last, a table's cell ended by `|`, a span of nothing (or of
+  ## `fill`'s one space) as `<name>`, and `markupEscaped` after a backslash.  Literal text is `<code ...>`, not between
+  ## backticks, so that every style is named.
+  var open: seq[StyleName]
+  for s in line:
+    let ends = s.styles.len > 0 and $s.styles[^1] == cellEnd
+    let styles = (if ends: s.styles[0 ..^ 2] else: s.styles)
+    let empty = not ends and styles.len > 0 and s.text == emptyText($styles[^1])
+    var common = 0
+    while common < min(open.len, styles.len) and open[common] == styles[common]:
+      inc common
+    if not ends and s.text.len == 0 and (empty and common == styles.len or not empty):
+      continue # (nothing, in styles that are open: nothing to write)
+    if empty and common == styles.len:
+      dec common # (`fill`'s space: written `<fill>`, so its style is opened here)
+    for _ in common ..< open.len:
+      result.add '>'
+    open.setLen(common)
+    for st in styles[common ..^ (1 + ord(empty))]:
+      result.add "<" & $st & " "
+      open.add st
+    if ends:
+      result.add '|'
+    elif empty:
+      result.add "<" & $styles[^1] & ">"
+    else:
+      let inTable = open.anyIt($it in tableStyles)
+      for c in s.text:
+        if c in markupEscaped and (c != '|' or inTable):
+          result.add '\\'
+        result.add c
+  for _ in open:
+    result.add '>'
+
+type Drawn* = distinct Line
+  ## A line as it is drawn (`asDrawn`): its stand-ins in its text, so that its text is what is drawn, column for column,
+  ## and what is left is to colour it from its styles, if in colour (`theme.drawn`).  A type of its own, so that a line
+  ## is drawn once (the window cuts drawn lines, and adds its marks to them).
+
+func spans*(d: Drawn): Line =
+  ## The drawn line's spans: its text, in the styles it is coloured in.
+  Line(d)
+
+func asDrawn*(line: Line, drawing: Drawing): Drawn =
   ## The line with the stand-ins it is drawn with in its text, so that its text is what is drawn, column for column (to
   ## measure it, `drawnWidth`, or cut it at a column, `sliced`): literal text between backticks where it is `ticked`, and
   ## without colour each run of the selection (`select`) in brackets, as a selected row, a day of the calendar or the
   ## count of a list that is the selection.  A span so marked no longer has the style its stand-in stands for, which
   ## would mark it again.  Spans of the same styles side by side are one, so a phrase of code wrapped into words has its
-  ## backticks at its ends.
+  ## backticks at its ends.  As markup, it is one plain span, its markup (`markupOf`): every style is its stand-in.
+  if drawing == dwMarkup:
+    return Drawn(
+      if line.len > 0:
+        @[Span(text: markupOf(line))]
+      else:
+        @[]
+    )
   let select = anyStyle("select")
   let spans = joined(line)
+  var drawn: Line
   for k, s in spans:
     var s = s
     if s.ticked(drawing):
@@ -213,17 +279,18 @@ func asDrawn*(line: Line, drawing: Drawing): Line =
       if k == spans.high or select notin spans[k + 1].styles:
         s.text.add "]"
       s.styles = s.styles.filterIt(it != select)
-    result.add s
+    drawn.add s
+  Drawn(drawn)
 
 func lead*(styles: seq[StyleName], drawing: Drawing): int =
   ## The columns that the stand-ins of `styles` put before text in them (1 for the selection without colour: `[`), for a
   ## layout that keeps lines with and without them lined up (`ruled`).
-  asDrawn(@[Span(text: "x", styles: styles)], drawing)[0].text.find('x')
+  asDrawn(@[Span(text: "x", styles: styles)], drawing).spans[0].text.find('x')
 
 func drawnText*(line: Line, drawing: Drawing): string =
   ## The line's text as it is drawn (without the codes of its colours, with its stand-ins: `asDrawn`).  What every
   ## layout measures (`drawnWidth`), so that what is drawn lines up.
-  for s in asDrawn(line, drawing):
+  for s in asDrawn(line, drawing).spans:
     result.add s.text
 
 func drawnWidth*(line: Line, drawing: Drawing): int =
@@ -363,13 +430,14 @@ func wrapped*(line: Line, room: Room): seq[Line] =
   ## The line broken into lines that take at most `room.columns` as they are drawn there (`drawnWidth`) at spaces (a longer word has a line of its own, a newline
   ## starts a new line, two spaces after a full stop stay two unless the line ends there); each word keeps its styles, and
   ## a space between two words in the same style is in it too (a phrase in a style is not broken by plain spaces).  What
-  ## is typed (a `code` span: `--zones PCT,PCT...`) is not broken unless it is wider than the room.
+  ## is typed (a `code` span: `--zones PCT,PCT...`) is not broken unless it is wider than the room.  Drawn as markup,
+  ## only a newline breaks it (`dwMarkup`: what the code wrote).
+  let columns = (if room.drawing == dwMarkup: unbounded else: room.columns)
   var paragraphs: seq[seq[Line]] =
     @[@[newSeq[Span]()]] # paragraphs of words, a word being spans
   for s in line:
     var piece = ""
-    let whole =
-      StyleName(codeStyle) in s.styles and @[s].drawnWidth(room) <= room.columns
+    let whole = StyleName(codeStyle) in s.styles and @[s].drawnWidth(room) <= columns
     for ch in s.text:
       if ch == ' ' and not whole:
         paragraphs[^1][^1].add Span(text: piece, styles: s.styles)
@@ -396,7 +464,7 @@ func wrapped*(line: Line, room: Room): seq[Line] =
         else:
           @[]
       let longer = current & @[Span(text: " ", styles: between)] & word
-      if longer.drawnWidth(room) <= room.columns:
+      if longer.drawnWidth(room) <= columns:
         current = longer
       elif word.width == 0:
         discard
@@ -405,3 +473,23 @@ func wrapped*(line: Line, room: Room): seq[Line] =
         result.add current.stripped
         current = word
     result.add current.stripped
+
+func `&`*(a, b: Drawn): Drawn =
+  ## The drawn lines side by side.
+  Drawn(a.spans & b.spans)
+
+func width*(d: Drawn): int =
+  ## Columns the drawn line takes.
+  d.spans.width
+
+func sliced*(d: Drawn, first, last: int): Drawn =
+  ## The columns `first ..< last` of the drawn line (`sliced`).
+  Drawn(d.spans.sliced(first, last))
+
+func truncated*(d: Drawn, maxWidth: int): Drawn =
+  ## The drawn line cut to `maxWidth` columns, ending in an ellipsis if it was cut (`truncated`).
+  Drawn(d.spans.truncated(maxWidth))
+
+func text*(d: Drawn): string =
+  ## The drawn line's text: what is drawn.
+  d.spans.text

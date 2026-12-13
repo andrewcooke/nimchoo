@@ -19,7 +19,7 @@ suite "nch: the options before the command, and the command":
     let names = headSpec().docs.mapIt(it.names[0])
     check names ==
       @[
-        "--db", "--user", "--no-network", "--no-window", "--theme",
+        "--db", "--user", "--no-network", "--no-window", "--no-style", "--theme",
         "--install-completion", "--version", "--config", "-h",
       ]
     check usageText(80).anyIt("--theme" in it.plainText)

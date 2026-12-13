@@ -205,7 +205,7 @@ suite "usage: laid out as it is drawn":
         "every one, and a help long enough to be wrapped at least once over the room given here",
       ),
     ]
-    for drawing in Drawing:
+    for drawing in [dwColour, dwPlain]:
       let drawn = optionLines(docs, room(60, drawing)).mapIt(it.drawnText(drawing))
       var starts: seq[int]
       for d in drawn:

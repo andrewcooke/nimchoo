@@ -1,5 +1,5 @@
 import std/[options, sequtils, sets, strutils, unittest]
-import nimchoo/core/[errors, line, theme]
+import nimchoo/core/[errors, line, markup, theme]
 import nimchoo/pkg/library/ui/style
 
 proc problem(text: string): string =
@@ -146,6 +146,14 @@ suite "ui theme: drawing a line":
   test "a backtick in a text is a character like any other: only a code span is typed":
     let p = Paint(theme: parseTheme("code fg=blue"), drawing: dwColour)
     check render(plain("see `nch climbs` now"), p) == "see `nch climbs` now"
+
+suite "ui theme: drawing as markup":
+  test "as markup a line is its markup, with no colour, so that each style is seen by name":
+    let p = Paint(theme: parseTheme("em weight=bold\ncode fg=blue"), drawing: dwMarkup)
+    check render(~"<em a> `b` c", p) == "<em a> <code b> c"
+    check render(~"<warn see `nch`>", p) == "<warn see <code nch>>"
+      # (no backticks: literal text in a message is named too)
+    check render(~"<select x>", p) == "<select x>" # (no brackets)
 
 suite "ui theme: references and components":
   test "a reference is the colour of text in those styles, from the rules above":

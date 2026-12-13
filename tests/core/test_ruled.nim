@@ -216,7 +216,7 @@ suite "ruled: laid out as it is drawn":
         result.add at
       inc at
 
-  for drawing in Drawing:
+  for drawing in [dwColour, dwPlain]:
     test "the lines between the columns are in one place in every row, " & $drawing:
       let ls = ruled(written(@["a", "b", "c"], rows), room(80, drawing), lined = true)
       let drawn = ls.mapIt(it.drawnText(drawing))
@@ -233,7 +233,7 @@ suite "ruled: laid out as it is drawn":
       span("nch activities --select", "code"),
       span(" and then a few more words"),
     ]
-    for drawing in Drawing:
+    for drawing in [dwColour, dwPlain]:
       for l in ruled(
         written(@["a", "b"], @[@[plain("x"), long]]), room(30, drawing), lined = true
       ):
@@ -304,6 +304,16 @@ suite "ruled tables: written as markup":
       Room(columns: 80),
     )
     check ls.texts == @["name   n  what", "x      7  a", "y     12  b"]
+
+suite "ruled tables: as markup":
+  test "as markup a table is not laid out: its lines are as written, indented, each with its row":
+    let lines = @[~"<th a | b>", ~"<select <tr x | 1>>", ~"<same <tr y | 22>>"]
+    let r = ruledRows(lines, room(80, dwMarkup), indent = 2, lined = true)
+    check r.mapIt(it.row) == @[-1, 0, 1]
+    check r.mapIt(markupOf(it.line)) ==
+      @["  <th a | b>", "  <select <tr x | 1>>", "  <same <tr y | 22>>"]
+    check ruled(lines[1 ..^ 1], room(80, dwMarkup)).mapIt(markupOf(it)) ==
+      @["<select <tr x | 1>>", "<same <tr y | 22>>"]
 
 suite "ruled tables: columns of numbers":
   test "numbers as the program writes them: signs, commas, decimals, durations, counts":

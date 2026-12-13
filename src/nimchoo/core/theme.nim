@@ -1134,29 +1134,31 @@ type Paint* = object
   drawing*: Drawing
   ties*: TieLog ## nil: they are not kept
 
-func drawn*(line: Line, paint: Paint): tuple[text: string, ties: seq[Tie]] =
-  ## The line as text for a terminal, and the ties met: each look is started (if in colour) where it begins and reset
-  ## where it ends, and the line ends with a reset, so that nothing runs on to the next line.  Spans side by side that
-  ## look the same share one.  It is drawn with its stand-ins (`line.asDrawn`: without colour, it is its text with them;
-  ## in colour, literal text in a message keeps its backticks, so that the message is one colour).  A space that is not
-  ## to be broken (`line.noBreak`) is drawn as a space.
-  if paint.drawing == dwPlain:
-    return (line.plainText.replace(noBreak, " "), @[])
-  var d: Drawer
-  for s in asDrawn(line, paint.drawing):
-    # (with its stand-ins, as every layout measures it: in a warning or a failure, one colour, literal text keeps its
-    # backticks, not its style)
+func drawn*(d: Drawn, paint: Paint): tuple[text: string, ties: seq[Tie]] =
+  ## The drawn line as text for a terminal, and the ties met: in colour, each look started where it begins and reset
+  ## where it ends, and a reset at the end, so that nothing runs on to the next line (spans side by side that look the
+  ## same share one); otherwise its text.  A space that is not to be broken (`line.noBreak`) is drawn as a space.
+  if paint.drawing != dwColour:
+    return (d.spans.text.replace(noBreak, " "), @[])
+  var dr: Drawer
+  for s in d.spans:
     let (look, ties) = looked(paint.theme, s.styles)
     result.ties.add ties
-    d.draw(look, s.text.replace(noBreak, " "))
-  d.endLine()
-  result.text = d.text
+    dr.draw(look, s.text.replace(noBreak, " "))
+  dr.endLine()
+  result.text = dr.text
+
+func drawn*(line: Line, paint: Paint): tuple[text: string, ties: seq[Tie]] =
+  ## The line as text for a terminal, and the ties met: drawn with its stand-ins (`line.asDrawn`: without colour the
+  ## selection in brackets and literal text between backticks; in colour, literal text in a message keeps its backticks,
+  ## so that the message is one colour; as markup, its markup), then coloured.
+  drawn(asDrawn(line, paint.drawing), paint)
 
 func render*(line: Line, paint: Paint): string =
   ## The line as text for a terminal (`drawn`, without the ties).
   drawn(line, paint).text
 
-proc shown*(paint: Paint, line: Line): string =
+proc shown*(paint: Paint, line: Line | Drawn): string =
   ## The line as text for a terminal (`drawn`), its ties kept in `paint.ties`.
   let (text, ties) = drawn(line, paint)
   paint.ties.record(ties)

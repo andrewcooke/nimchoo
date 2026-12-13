@@ -184,6 +184,16 @@ proc configOf*(g: Globals, commands: seq[string]): Config =
     else:
       ~"where a result does not fit",
   )
+  rows.add row(
+    "style",
+    case g.drawing[osOut]
+    of dwColour:
+      ~"in the theme's colours"
+    of dwPlain:
+      ~"without colour (not a terminal, or `$NO_COLOR`)"
+    of dwMarkup:
+      ~"written as markup (`--no-style`)",
+  )
   rows.add row("FIT profile", profileInUse())
   rows.add row(
     "theme",

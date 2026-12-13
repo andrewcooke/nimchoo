@@ -3,7 +3,8 @@
 ## are rare in the program's text; `[` is in every synopsis.)  Text between backticks is literal text: `` `nch climbs` `` is
 ## exactly `<code nch climbs>`.  Styles nest, and what text in several looks like is the theme's to say (`core/theme.nim`).
 ## A number from 0 to 1 is a style too, drawn from a scale of the theme (`<fitness <0.37 ...>>`); two at once are refused.
-## A backslash before `<`, `>`, a backtick, `|` or a backslash is that character.
+## A backslash before `<`, `>`, a backtick, `|` or a backslash is that character.  A line written back as markup is
+## `line.markupOf` (what `nch --no-style` shows).
 ##
 ## **Tables**: `<th a | b>` is a table's headings and `<tr x | y>` a row (`line.tableStyles`): inside them a `|` ends a cell
 ## (it leaves an empty span in `line.cellEnd`), and `\|` is a bar (a backslash before `|` is a bar anywhere).  They are
@@ -31,10 +32,6 @@ func style*(s: StyleName): StyleName =
   ## `vocabulary.style`) can be given too.
   s
 
-func emptyText(name: string): string =
-  ## What a style with nothing in it holds: a space for `fill`, so that `a<fill>b` is `a b` until widened.
-  (if name == fillStyle: " " else: "")
-
 func parseMarkup*(text: string): seq[Line] {.raises: [MarkupError].} =
   ## The lines of `text`.
   result = @[newSeq[Span]()]
@@ -53,7 +50,7 @@ func parseMarkup*(text: string): seq[Line] {.raises: [MarkupError].} =
   while i < text.len:
     case text[i]
     of '\\':
-      if i + 1 < text.len and text[i + 1] in {'<', '>', '\\', '`', '|'}:
+      if i + 1 < text.len and text[i + 1] in markupEscaped:
         buffer.add text[i + 1]
         i += 2
       else:

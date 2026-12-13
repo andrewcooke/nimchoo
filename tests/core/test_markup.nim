@@ -1,5 +1,5 @@
 import std/[sequtils, strutils, unittest]
-import nimchoo/core/[errors, line, logfile, markup, theme]
+import nimchoo/core/[errors, line, logfile, markup, ruled, theme]
 import nimchoo/pkg/library/ui/[style, vocabulary]
 import ../support/sources
 
@@ -112,6 +112,27 @@ suite "ui markup: drawing":
     check lines.mapIt(render(it, Paint(theme: red, drawing: dwPlain))) == @[
       "a b", "c d"
     ]
+
+suite "ui markup: a line written back":
+  test "a line written as markup reads back as the line, whatever is in it":
+    for text in [
+      "plain", "a <em b> c", "<em a <code b> c>", "x `y z` w", "<warn see `nch`>",
+      "\\< \\> \\\\ \\` | in text", "<th a | b>", "<tr <em a> | \\| b>",
+      "<select <tr a | b>>", "<same <tr a | b>>", "<em title><fill><hide 1/15>",
+      "<em >", "<fitness <0.37 x>>", "<hrzone <0.60   >>", "",
+    ]:
+      for l in parseMarkup(text):
+        check parseMarkup(markupOf(l)) == @[l]
+  test "every style is named, literal text too; a backslash only where markup would read the character":
+    check markupOf(~"x `y` <em z>") == "x <code y> <em z>"
+    check markupOf(~"a | b \\< c") == "a | b \\< c"
+    check markupOf(~"<tr a \\| b | c>") == "<tr a \\| b | c>"
+    check markupOf(~"<em title><fill><hide 1/15>") == "<em title><fill><hide 1/15>"
+  test "a table's line made in the code is written as it would be typed":
+    check markupOf(rowLine(@[plain("a"), ~"<em b>"], @[styleName"select"])) ==
+      "<select <tr a | <em b>>>"
+    check markupOf(headingsLine(@["x", ""])) == "<th x | >"
+    check markupOf(rowLine(@[plain("")])) == "<tr>"
 
 suite "ui markup: ~, read when compiled":
   test "the markup is read, and the values are put in as fmt puts them":

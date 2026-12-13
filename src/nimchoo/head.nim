@@ -24,6 +24,7 @@ type Head* = object ## The options before the command name.
   g: Globals
   help, version, config: bool
   theme: Option[string] ## `--theme`
+  noStyle: bool ## `--no-style`
   install: Option[Shell] ## `--install-completion`
 
 func takeShell(p: var Head, value: string): Problem =
@@ -73,6 +74,12 @@ func headSpec*(): Spec[Head] =
         ~"print a result whole, never in the window that the keys move (what is printed when the output or the input is not a terminal)",
         body = (p.g.noWindow = true; fine),
       ),
+      customFlag(
+        Head,
+        ["--no-style"],
+        ~"write every line as the markup that styles it (`\\<em title\\>`), each style by name, nothing laid out (a table as its rows, `\\<tr a | b\\>`): to see which style is which",
+        body = (p.noStyle = true; fine),
+      ),
       custom(
         Head,
         ["--theme"],
@@ -104,7 +111,7 @@ proc usageText*(room: Room): seq[Line] =
   ## The usage: the options every command takes, and the commands.
   usageOf(
     "usage: nch " & hoDbAndUser.headText &
-      " [--no-network] [--no-window] [--theme NAME] COMMAND [ARGS]",
+      " [--no-network] [--no-window] [--no-style] [--theme NAME] COMMAND [ARGS]",
     room,
     options = headSpec().docs,
     notes = @[~"for help on a specific command: `nch COMMAND --help`"],
@@ -141,10 +148,14 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
   # (the theme and the colours first, so that everything said is in them, even a bad command line)
   var g = head.g.withRegistry
   g.terminal = [isatty(stdout), isatty(stderr)]
-  g.drawing = [
-    (if canColourStdout(): dwColour else: dwPlain),
-    (if canColour(): dwColour else: dwPlain),
-  ]
+  g.drawing =
+    if head.noStyle:
+      [dwMarkup, dwMarkup]
+    else:
+      [
+        (if canColourStdout(): dwColour else: dwPlain),
+        (if canColour(): dwColour else: dwPlain),
+      ]
   g.width = [some(helpWidth(stdout)), some(helpWidth(stderr))]
   let chosen = loadTheme(cacheDir(), head.theme)
   g.theme = chosen.theme

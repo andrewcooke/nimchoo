@@ -34,8 +34,8 @@ suite "ff: the impulse of a ride in the summary":
     check lines[1].startsWith("model") and lines.len == 4
     check lines[2].startsWith("[default") and lines[3].startsWith("another")
       # (without colour, the selected model in brackets)
-    check lines[3].startsWith("another-")
-      # (another counts no ride of this sport: no impulse)
+    check lines[3].startsWith("another  -")
+      # (the row as written, `another | -`: another counts no ride of this sport, so no impulse)
   test "nothing for a ride with no impulse":
     let w = world("impulse-section-none")
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)

@@ -6,6 +6,12 @@ import ../../support/rooms
 func texts(ls: seq[Line]): seq[string] =
   ls.mapIt(it.text)
 
+func page(
+    t: Laid, p: Position, around: Around, room: Room, height: int, keys: bool
+): seq[Line] =
+  ## The page's lines as drawn, their spans looked into.
+  window.page(t, p, around, room, height, keys).mapIt(it.spans)
+
 func numbered(n: int): seq[Line] =
   ## A text of `n` lines, "line 1" ...
   for k in 1 .. n:

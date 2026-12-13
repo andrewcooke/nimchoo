@@ -47,9 +47,9 @@ suite "lines: measuring and cutting":
     let line = @[span("run "), span("nch", "code")]
     check line.asDrawn(dwPlain).text == "run `nch`"
     check line.asDrawn(dwColour).text == "run nch"
-    check line.asDrawn(dwColour)[^1].styles == @[styleName"code"]
-    check line.asDrawn(dwPlain)[^1].styles.len == 0 # (not marked again)
-    check line.asDrawn(dwPlain).asDrawn(dwPlain).text == "run `nch`"
+    check line.asDrawn(dwColour).spans[^1].styles == @[styleName"code"]
+    check line.asDrawn(dwPlain).spans[^1].styles.len == 0
+      # (its stand-in in place of its style)
 
   test "the cut keeps the look of what it cuts":
     let cut = @[span("abc", "bad"), span("def", "good")].truncated(5)
@@ -99,7 +99,6 @@ suite "lines: stand-ins where there is no colour":
       @[span("a "), span("b", "select"), span(" c", "select", "alt"), span(" d")]
     check line.drawnText(dwPlain) == "a [b c] d"
     check line.drawnText(dwColour) == "a b c d"
-    check line.asDrawn(dwPlain).asDrawn(dwPlain).text == "a [b c] d"
     check line.drawnWidth(dwPlain) == line.width + 2
   test "in a warning, literal text keeps its backticks, with colour or without":
     let warning = @[span("see ", "warn"), span("nch", "warn", "code")]
@@ -109,6 +108,18 @@ suite "lines: stand-ins where there is no colour":
     check lead(@[styleName"select"], dwPlain) == 1
     check lead(@[styleName"select"], dwColour) == 0
     check lead(@[styleName"alt"], dwPlain) == 0
+
+suite "lines: as markup, nothing laid out":
+  test "as markup a line is not wrapped (but at a newline), and not widened":
+    let long = plain("a few words that would be wrapped\nthen more")
+    check long.wrapped(room(10, dwMarkup)).mapIt(it.text) ==
+      @["a few words that would be wrapped", "then more"]
+    check long.wrapped(room(10)).len > 2
+    check not room(80, dwMarkup).widens and room(80).widens and
+      not room(unbounded).widens
+  test "as markup a line is measured as its markup, which is drawn":
+    check @[span("ab", "em")].drawnWidth(dwMarkup) == "<em ab>".len
+    check @[span("ab", "em")].asDrawn(dwMarkup).spans == @[span("<em ab>")]
 
 suite "lines: wrapping":
   test "a cell is wrapped by words as text is, and each word keeps its style":

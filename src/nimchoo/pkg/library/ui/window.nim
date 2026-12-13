@@ -7,7 +7,8 @@
 ## gone off the top and the table's rows are still shown; and a table's first column at the left when the window is
 ## scrolled sideways (the start of an activity: which row it is).  A line cut at an edge is marked there (`‹`, `›`).  A
 ## table is laid out at its natural width (nothing wrapped: the window scrolls instead), and a line or a table is
-## widened to the window where it is narrower (`line.widened`: where it says, a table's gaps).  Printed (no terminal,
+## widened to the window where it is narrower (`line.widened`: where it says, a table's gaps; not as markup,
+## `line.widens`).  A line is drawn once (`line.Drawn`, with its stand-ins), then cut and its edges marked.  Printed (no terminal,
 ## `--no-window`), a text is what the window would show were it as large as the text (`boundless`: nothing wrapped,
 ## nothing widened), without its status line and marks (`whole`).  Pure: what a key does, where the window may be, and
 ## what a page holds; the drawing is `screen`'s.
@@ -104,7 +105,7 @@ func keysLine*(paging, folding: bool): Line =
 func widenedTo(line: Line, room: Room): Line =
   ## The line as wide as the room where it says (`fill`), if it is narrower and the room has a width.
   let w = line.drawnWidth(room)
-  if room.bounded and w < room.columns:
+  if room.widens and w < room.columns:
     widened(@[line], room.columns - w)[0]
   else:
     line
@@ -151,7 +152,7 @@ func tableOf*(lines: seq[Line], room: Room, headed: bool, spread = none(int)): L
     (if lines.len > 0: lines[0].countIt(anyStyle(fillStyle) in it.styles)
     else: 0)
   let extra =
-    if room.bounded:
+    if room.widens:
       min(
         room.columns - widest,
         spread
@@ -319,19 +320,25 @@ func shownLines(t: Laid, top, rows: int): seq[int] =
     result.add k
     inc k
 
-func mark(text: string, covered, line: Line): Span =
+func mark(text: string, covered, line: Drawn): Drawn =
   ## A mark that the line goes on past an edge, in place of the column `covered`: in that column's styles (the line's
   ## last, if the line has ended before it), so that it stays in the row's band (the selection, `alt`), and dim.
   let under =
-    if covered.len > 0:
-      covered[0].styles
-    elif line.len > 0:
-      line[^1].styles
+    if covered.spans.len > 0:
+      covered.spans[0].styles
+    elif line.spans.len > 0:
+      line.spans[^1].styles
     else:
       @[]
-  Span(text: text, styles: under.filterIt(string(it) != fillStyle) & @[styleName"hide"])
+  Drawn(
+    @[
+      Span(
+        text: text, styles: under.filterIt(string(it) != fillStyle) & @[styleName"hide"]
+      )
+    ]
+  )
 
-func cut(t: Laid, k, left: int, room: Room): Line =
+func cut(t: Laid, k, left: int, room: Room): Drawn =
   ## The line `k` as the window shows it, `left` columns along: its columns that stay, then those in sight; marked where
   ## it goes on past an edge.
   let l = t.lines[k].asDrawn(room.drawing)
@@ -346,9 +353,9 @@ func cut(t: Laid, k, left: int, room: Room): Line =
   var moving = l.sliced(start, start + space)
   if n > start + space: # (it goes on to the right)
     let edge = moving.sliced(space - 1, space)
-    moving = moving.sliced(0, space - 1) & @[mark("›", edge, l)]
+    moving = moving.sliced(0, space - 1) & mark("›", edge, l)
   if left > 0 and n > keep: # (and to the left)
-    moving = @[mark("‹", moving.sliced(0, 1), l)] & moving.sliced(1, space)
+    moving = mark("‹", moving.sliced(0, 1), l) & moving.sliced(1, space)
   l.sliced(0, keep) & moving
 
 func isHeadings(t: Laid, k: int): bool =
@@ -418,11 +425,14 @@ func statusLine(
       l.add ~"<hide  · >"
     l.add part
   l.add ~"<fill><hide ? keys>"
-  widened(@[l], room.columns - l.drawnWidth(room))[0].truncated(room.columns)
+  if room.widens:
+    widened(@[l], room.columns - l.drawnWidth(room))[0]
+  else:
+    l
 
 func page*(
     t: Laid, p: Position, around: Around, room: Room, height: int, keys: bool
-): seq[Line] =
+): seq[Drawn] =
   ## The page of a window `height` rows high and `room` wide at `p`: the title, the lines (what stays, then what is in
   ## sight), blank rows after the end of the text, and the status line (or, with `keys`, the keys).
   if t.title.isSome:
@@ -431,13 +441,15 @@ func page*(
   for k in shown:
     result.add t.cut(k, p.left, room)
   while result.len < max(1, height - 1):
-    result.add newSeq[Span]()
-  result.add(
+    result.add Drawn(newSeq[Span]())
+  result.add (
     if keys:
-      keysLine(around.place.isSome, t.sections.len > 0).truncated(room.columns)
+      keysLine(around.place.isSome, t.sections.len > 0)
     else:
       t.statusLine(p, shown, around, room)
   )
+    .asDrawn(room.drawing)
+    .truncated(room.columns)
 
 func focusOf(t: Laid, f: Folds): Option[string] =
   ## The section in focus: the one named, else the first (none: the text has no sections).

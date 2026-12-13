@@ -112,15 +112,21 @@ func cellsOf*(lines: seq[Line]): Cells =
   if result.headings.len == 0 and result.rows.len > 0:
     result.headings = newSeq[Line](result.rows[0].len)
 
+func tableLine(cells: seq[Line], styles: seq[StyleName]): Line =
+  ## The cells as a line of the markup, all in `styles` (the last `th` or `tr`), as it is written: `a | b`.
+  for k, c in cells:
+    if k > 0:
+      result.add Span(text: " ", styles: styles)
+      result.add Span(styles: styles & anyStyle(cellEnd))
+      result.add Span(text: " ", styles: styles)
+    for s in c:
+      result.add Span(text: s.text, styles: styles & s.styles)
+  if result.len == 0: # (one empty cell: a line in the style still)
+    result.add Span(styles: styles)
+
 func headingsLine*(headings: seq[Line]): Line =
   ## The headings of a table as a line of the markup (`<th a | b>`), each heading in its styles.
-  let th = anyStyle(headingsStyle)
-  for k, h in headings:
-    if k > 0:
-      result.add Span(styles: @[th, anyStyle(cellEnd)])
-    result.add Span(styles: @[th]) # (so that an empty heading is a heading)
-    for s in h:
-      result.add Span(text: s.text, styles: @[th] & s.styles)
+  tableLine(headings, @[anyStyle(headingsStyle)])
 
 func headingsLine*(headings: seq[string]): Line =
   ## The same, for headings of plain text.
@@ -129,13 +135,7 @@ func headingsLine*(headings: seq[string]): Line =
 func rowLine*(cells: seq[Line], styles: seq[StyleName] = @[]): Line =
   ## A row of a table as a line of the markup (`<tr x | y>`), inside `styles` (`<select <tr ...>>`; `same`, in the
   ## group of the row above).
-  let tr = anyStyle(rowStyle)
-  for k, c in cells:
-    if k > 0:
-      result.add Span(styles: styles & @[tr, anyStyle(cellEnd)])
-    result.add Span(styles: styles & @[tr]) # (so that an empty row is a row)
-    for s in c:
-      result.add Span(text: s.text, styles: styles & @[tr] & s.styles)
+  tableLine(cells, styles & anyStyle(rowStyle))
 
 func isNumber*(text: string): bool =
   ## Whether a cell is a number as the program writes one (`ui/units`): a sign, digits with commas, a decimal part, and
@@ -321,8 +321,16 @@ func ruledRows*(
   ## one, and it is every other group that is in `alt` (the near copies of a climb).  Not `lined`, the headings are in
   ## `em`, two spaces are between the columns, and there are no lines and no rule (a result listed: the module's
   ## documentation).  Each gap between columns, and the rule under the headings, has its spaces (its `─`) in `fill`
-  ## (`line.fillStyle`), where a view that fills its window adds more (`line.widened`).
-  laidOut(cellsOf(lines), room, indent, narrow, alternate, lined)
+  ## (`line.fillStyle`), where a view that fills its window adds more (`line.widened`).  Drawn as markup (`dwMarkup`), the
+  ## table is not laid out: its lines are as written, `indent` spaces in.
+  let cells = cellsOf(lines)
+  if room.drawing == dwMarkup:
+    let pad = (if indent > 0: @[span(" ".repeat(indent))] else: @[])
+    let headed = lines[0].has(headingsStyle)
+    for k, l in lines:
+      result.add (k - ord(headed), pad & l)
+    return
+  laidOut(cells, room, indent, narrow, alternate, lined)
 
 func ruled*(
     lines: seq[Line],

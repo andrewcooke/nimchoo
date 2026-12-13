@@ -67,7 +67,7 @@ func frameOf*(shown: seq[string]): string =
   ## not scroll it.
   home & shown.join(toLineEnd & "\n") & toLineEnd & toScreenEnd
 
-proc drawPage*(lines: seq[Line], paint: Paint) =
+proc drawPage*(lines: seq[Drawn], paint: Paint) =
   ## The page, over the screen (in one write, so that it does not flicker).
   var shown: seq[string]
   for l in lines:
