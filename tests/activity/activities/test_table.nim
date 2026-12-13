@@ -37,10 +37,8 @@ func row(
     selected: selected,
   )
 
-proc footer(
-    rows: seq[ListRow], choices = none(int), isSelection = false, marks = false
-): Line =
-  footerLine(rows, cols, choices, isSelection, marks)
+proc footer(rows: seq[ListRow], choices = none(int), isSelection = false): Line =
+  footerLine(rows, cols, choices, isSelection)
 
 proc table(rows: seq[ListRow], zone: Timezone, verbose: bool, room: Room): seq[Line] =
   table.table(rows, cols, zone, verbose, room)
@@ -64,9 +62,9 @@ suite "list table: the last line":
     let l = footerLine(rows, cols, some 1113, isSelection = true)
     check l.text.startsWith("done: 2 of 1,113 activities")
     check l.filterIt(styleOf(it) == "select").mapIt(it.text) == @["2"]
-    check footerLine(rows, cols, some 1113, isSelection = true, marks = true).text
-      .startsWith("done: [2] of 1,113 activities")
-      # (where there is no colour, in brackets)
+    check footerLine(rows, cols, some 1113, isSelection = true).plainText.startsWith(
+      "done: [2] of 1,113 activities"
+    ) # (where there is no colour, in brackets)
   test "a count with no totals":
     check footer(@[], some 3).text == "done: 0 of 3 activities"
 
@@ -322,7 +320,7 @@ suite "activities table: marks where there is no colour":
     picked.selected = true
     let other = row(aug27, "running", "", 3000.0, 900.0)
     let plainLines = table(@[picked, other], zone, false, 120)
-    let marked = table(@[picked, other], zone, false, room(120, marked = true))
-    check marked[0].text == " " & plainLines[0].text
-    check marked[1].text == "[" & plainLines[1].text & "]"
-    check marked[2].text == " " & plainLines[2].text
+    let marked = table(@[picked, other], zone, false, room(120, dwPlain))
+    check marked[0].plainText == " " & plainLines[0].text
+    check marked[1].plainText == "[" & plainLines[1].text & "]"
+    check marked[2].plainText == " " & plainLines[2].text

@@ -119,7 +119,7 @@ suite "activities: duplicates":
     proc shaded(args: varargs[string]): seq[bool] =
       let p = parseArgs(@args, utc(), values = listed)
       doAssert p.problem == "", p.problem
-      for l in listActivities(s, p.params, utc(), false).printed:
+      for l in listActivities(s, p.params, utc(), dwColour).printed:
         result.add l.anyIt(styleName"alt" in it.styles)
 
     let rows = shaded("--duplicates")

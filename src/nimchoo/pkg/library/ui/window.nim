@@ -13,8 +13,8 @@
 ## what a page holds; the drawing is `screen`'s.
 ##
 ## A text in sections (the summary's) can be folded: a folded section shows its headline only (`Section.kept`), its
-## header marked `▸` (unfolded `▾`).  `Tab` and `Shift-Tab` move a focus from header to header (in `focus`; without
-## colour, in brackets), the window moving to show it; `Enter` folds or unfolds the section in focus, `-` folds all and
+## header marked `▸` (unfolded `▾`).  `Tab` and `Shift-Tab` move a focus from header to header (in `focus`, which is
+## not seen without colour), the window moving to show it; `Enter` folds or unfolds the section in focus, `-` folds all and
 ## `+` unfolds all, the header in focus staying on its row.  The folds and the focus are by the sections' names, so that
 ## they are kept from one text to the next (`Folds`).
 
@@ -334,7 +334,7 @@ func mark(text: string, covered, line: Line): Span =
 func cut(t: Laid, k, left: int, room: Room): Line =
   ## The line `k` as the window shows it, `left` columns along: its columns that stay, then those in sight; marked where
   ## it goes on past an edge.
-  let l = t.lines[k].asDrawn(room.marked)
+  let l = t.lines[k].asDrawn(room.drawing)
   let n = l.width
   if t.tableWidth[k].get(n) <= room.columns:
     # (it fits: it stays, whatever the others do)
@@ -426,7 +426,7 @@ func page*(
   ## The page of a window `height` rows high and `room` wide at `p`: the title, the lines (what stays, then what is in
   ## sight), blank rows after the end of the text, and the status line (or, with `keys`, the keys).
   if t.title.isSome:
-    result.add t.title.get.asDrawn(room.marked).sliced(0, room.columns)
+    result.add t.title.get.asDrawn(room.drawing).sliced(0, room.columns)
   let shown = t.shownLines(p.top, t.rowsOf(height))
   for k in shown:
     result.add t.cut(k, p.left, room)
@@ -455,9 +455,9 @@ func header(t: Laid, name: string): int =
       return s.kept[0]
   raiseAssert "no section " & name
 
-func folded*(t: Laid, f: Folds, marked: bool): Laid =
+func folded*(t: Laid, f: Folds): Laid =
   ## The text as the window shows it: the folded sections their headlines only, each header marked (`▸` folded, `▾`
-  ## not) and the one in focus in `focus` (`marked`, where there is no colour: in brackets).
+  ## not) and the one in focus in `focus` (which, where there is no colour, is not seen).
   let focus = t.focusOf(f)
   var at = newSeq[Option[int]](t.lines.len)
     # (each line's place in the result, if it is shown)
@@ -485,8 +485,6 @@ func folded*(t: Laid, f: Folds, marked: bool): Laid =
           while k < line.len and styleName"em" in line[k].styles:
             line[k].styles.add styleName"focus"
             inc k
-        if marked:
-          line = bracketed(line, focused)
     at[k] = some(result.lines.len)
     result.lines.add line
     result.frozen.add t.frozen[k]
@@ -515,13 +513,13 @@ func refolded*(
     return
   let names = t.sections.mapIt(it.name)
   let n = names.find(focus.get)
-  let before = t.folded(f, room.marked)
+  let before = t.folded(f)
   case m
   of mvFocusNext, mvFocusPrevious:
     let next = (if m == mvFocusNext: min(n + 1, names.high)
     else: max(n - 1, 0))
     result.folds.focus = some(names[next])
-    let shown = t.folded(result.folds, room.marked)
+    let shown = t.folded(result.folds)
     let h = shown.header(names[next])
     let rows = shown.rowsOf(height)
     if h < p.top:
@@ -541,9 +539,8 @@ func refolded*(
     else:
       result.folds.folded.clear
     let row = before.header(focus.get) - p.top
-    let shown = t.folded(result.folds, room.marked)
+    let shown = t.folded(result.folds)
     result.at.top = shown.header(focus.get) - row
   else:
     return
-  result.at =
-    moved(result.at, mvStay, t.folded(result.folds, room.marked), room, height)
+  result.at = moved(result.at, mvStay, t.folded(result.folds), room, height)

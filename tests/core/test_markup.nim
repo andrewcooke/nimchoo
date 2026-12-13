@@ -107,9 +107,11 @@ suite "ui markup: drawing":
   test "each span starts its look and ends with a reset; without colour, only the text":
     let red = parseTheme("red fg=red")
     let lines = parseMarkup("a <red b>\n<red c> d")
-    check lines.mapIt(render(it, Paint(theme: red, colour: true))) ==
+    check lines.mapIt(render(it, Paint(theme: red, drawing: dwColour))) ==
       @["a \e[31mb\e[0m", "\e[31mc\e[0m d"]
-    check lines.mapIt(render(it, Paint(theme: red, colour: false))) == @["a b", "c d"]
+    check lines.mapIt(render(it, Paint(theme: red, drawing: dwPlain))) == @[
+      "a b", "c d"
+    ]
 
 suite "ui markup: ~, read when compiled":
   test "the markup is read, and the values are put in as fmt puts them":
@@ -135,10 +137,10 @@ suite "ui markup: ~, read when compiled":
 
   test "in colour, literal text is in its style without backticks; in a warning, one colour with them":
     let t = parseTheme("code fg=blue\nwarn fg=yellow")
-    let colour = Paint(theme: t, colour: true)
+    let colour = Paint(theme: t, drawing: dwColour)
     check render(~"x `y`", colour) == "x \e[34my\e[0m"
     check render(~"<warn x `y`>", colour) == "\e[33mx `y`\e[0m"
-    check render(~"<warn x `y`>", Paint(theme: t, colour: false)) == "x `y`"
+    check render(~"<warn x `y`>", Paint(theme: t, drawing: dwPlain)) == "x `y`"
 
   test "braces are doubled, as in fmt; a line with nothing is empty":
     check (~"{{x}}").text == "{x}"

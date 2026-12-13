@@ -205,7 +205,7 @@ func laidOut(
   let first = (if headed: -1 else: 0) # (the row the first of `all` is)
   func cellLines(cell: Line): seq[Line] =
     if narrow > 0:
-      cell.wrapped(Room(columns: narrow, marked: room.marked))
+      cell.wrapped(Room(columns: narrow, drawing: room.drawing))
     else:
       @[cell]
 
@@ -237,7 +237,7 @@ func laidOut(
     var cells: seq[seq[Line]]
     for k in 0 ..< r.high:
       cells.add cellLines(r[k])
-    cells.add r[^1].wrapped(Room(columns: lastWidth, marked: room.marked))
+    cells.add r[^1].wrapped(Room(columns: lastWidth, drawing: room.drawing))
     let lastEmpty = r[^1].width == 0
       # (then nothing follows the last line between columns)
     for i in 0 ..< cells.mapIt(it.len).max:
@@ -266,6 +266,9 @@ func laidOut(
       inBand[k] = inBand[k - 1]
     else:
       inBand[k] = inBand[k - 1] + 1
+  let leads = rowStyles.mapIt(lead(it, room.drawing))
+    # (the stand-ins a row's styles put before it: without colour, the bracket of a selected row)
+  let most = leads.foldl(max(a, b), 0)
   for i, l in lines:
     var line = stripped(l.lead & l.text)
     if l.row >= 0 and rowStyles.len > 0 and rowStyles[l.row].len > 0:
@@ -275,11 +278,13 @@ func laidOut(
       line = line.alternated
     if l.row == -1 and not lined:
       line = line.within(styleName"em")
-    result.add (l.row, (if indent > 0: @[span(" ".repeat(indent))] else: @[]) & line)
+    let inset = max(indent, most) - (if l.row >= 0: leads[l.row] else: 0)
+      # (the stand-ins in the indent, if there is room: nothing moves)
+    result.add (l.row, (if inset > 0: @[span(" ".repeat(inset))] else: @[]) & line)
     if lined and l.row == -1 and header.len > 1 and
         (i == lines.high or lines[i + 1].row != -1):
       # the rule under the headings: crossed where a line divides the columns, as wide as the table
-      var rule = plain(" ".repeat(indent))
+      var rule = plain(" ".repeat(max(indent, most)))
       for k in 0 ..< header.high:
         rule.add span("─".repeat(widths[k]), lineStyle)
         if not (used == 0 and k == header.high - 1):
@@ -307,7 +312,8 @@ func ruledRows*(
   ## literal text has its backticks), a newline in it starting a paragraph of its own.  Every row has as many cells as
   ## the headings (the headings are styled lines: a column about the selection in its style).  A row in styles
   ## (`<select <tr ...>>`) is in them all through, the lines between its columns too, outside the styles of its cells: a
-  ## row of the selection is one band.  A table without headings shows none (a list of labels and values: `nch packages
+  ## row of the selection is one band (without colour in brackets, its stand-in, and every other line a column further in,
+  ## so that the columns line up; the bracket in the indent, if there is one).  A table without headings shows none (a list of labels and values: `nch packages
   ## NAME`).  With `alternate` (as every table is unless it says otherwise), every other row of a band is inside `alt`
   ## (`line.alternated`): rows told apart.  A band is a run of rows side by side in the same styles (the selected rows,
   ## the others), and each alternates from its own first row, so a selected row is always in the selection's colour

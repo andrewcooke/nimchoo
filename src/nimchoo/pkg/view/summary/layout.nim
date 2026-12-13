@@ -18,9 +18,9 @@ type Shown* = object ## a section's block, for this thing
   name*: string
   pieces*: seq[Piece]
 
-func tableLines(p: Piece, marked: bool): seq[Line] =
+func tableLines(p: Piece, drawing: Drawing): seq[Line] =
   ## The table, unlined, at its natural width.
-  ruled(p.lines, Room(columns: unbounded, marked: marked))
+  ruled(p.lines, Room(columns: unbounded, drawing: drawing))
 
 func document*(title: Line, sections: seq[Shown], room: Room): Laid =
   ## The text of a thing for a window `room` wide: its title, then its sections, spaced.
@@ -51,7 +51,7 @@ func document*(title: Line, sections: seq[Shown], room: Room): Laid =
         part =
           part &
           tableOf(
-            tableLines(p, room.marked),
+            tableLines(p, room.drawing),
             room,
             headed = cellsOf(p.lines).headings.anyIt(it.len > 0),
             spread = some(1),

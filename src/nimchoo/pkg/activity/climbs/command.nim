@@ -293,7 +293,6 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         "climb",
         "climbs",
         list.search.isSelection,
-        not g.colour[osOut],
         totalsText(st, columns, ids),
       )
     )

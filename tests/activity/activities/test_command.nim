@@ -490,7 +490,7 @@ suite "list: the command":
       st,
       parseArgs(@["--names", "previous"], utc(), values = values).params,
       utc(),
-      false,
+      dwColour,
     ).printed
     check r.texts[0].startsWith("previous: 2018-08-27 12:00-") and
       r.texts[0].contains(" (running)")
@@ -696,7 +696,7 @@ suite "list: what is shown":
       st.close()
     let p = parseArgs(@args, utc(), values = values)
     doAssert p.problem == "", p.problem
-    let l = listActivities(st, p.params, utc(), false)
+    let l = listActivities(st, p.params, utc(), dwColour)
     (l.printed, l.saved)
 
   test "--starts reads times on the computer's clock (a time of day on any day), and warns when the zones the rides were in would choose others":
@@ -772,7 +772,7 @@ suite "list: what is shown":
     defer:
       st.close()
     let p = parseArgs(@[], utc(), values = values)
-    check showSelection(st, false, none(Sorting), utc(), false).printed.blueRows ==
+    check showSelection(st, false, none(Sorting), utc(), dwColour).printed.blueRows ==
       @[true] # the selection: all are
     check shown(db, "--all", "--select").lines.blueRows ==
       @[true, true] # --select: what is listed is the selection
@@ -818,7 +818,7 @@ suite "list: what is shown":
     let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
-    let again = showSelection(st, false, none(Sorting), utc(), false).printed
+    let again = showSelection(st, false, none(Sorting), utc(), dwColour).printed
     check again.texts[1].startsWith("2018-08-27 12:00  running")
     check again.texts[^1].startsWith("done: 1 of 2 activities;") and
       "match selected" notin again.texts[^1] # (no "of": nothing was chosen from)
@@ -887,7 +887,7 @@ suite "list: what is shown":
     let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
-    check showSelection(st, false, none(Sorting), utc(), false).printed.texts[0].startsWith(
+    check showSelection(st, false, none(Sorting), utc(), dwColour).printed.texts[0].startsWith(
       "nothing is selected"
     )
     check shown(db, "--starts", "2030-01-01..").lines.texts ==
@@ -1053,7 +1053,7 @@ suite "list: --names":
     defer:
       st.close()
     let p = parseArgs(@["-v", "--all"], utc(), values = values)
-    let rows = listActivities(st, p.params, utc(), false).printed.texts
+    let rows = listActivities(st, p.params, utc(), dwColour).printed.texts
     check rows[0].contains("  from") and rows[0].endsWith("path")
     check rows[3].contains("Lisboa") and rows[3].contains("São Pedro and back")
       # lisbon1
@@ -1106,7 +1106,7 @@ suite "list: --paths":
     defer:
       st.close()
     let rows = listActivities(
-      st, parseArgs(@["-v", "--all"], utc(), values = values).params, utc(), false
+      st, parseArgs(@["-v", "--all"], utc(), values = values).params, utc(), dwColour
     ).printed.texts
     check rows[0].endsWith("path") and rows[^2].endsWith("/x/bike/a.fit")
       # (lisbon1, the oldest: the last row)
@@ -1237,7 +1237,7 @@ suite "list: --climb-time":
       st.close()
     let p = parseArgs(@args, utc(), values = values)
     doAssert p.problem == "", p.problem
-    listActivities(st, p.params, utc(), false).printed.texts
+    listActivities(st, p.params, utc(), dwColour).printed.texts
 
   test "the climbs are brought up to date first (and only when the value is asked about)":
     proc logged(db: string, args: varargs[string]): string =

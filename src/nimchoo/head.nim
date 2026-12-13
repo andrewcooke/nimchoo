@@ -141,7 +141,10 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
   # (the theme and the colours first, so that everything said is in them, even a bad command line)
   var g = head.g.withRegistry
   g.terminal = [isatty(stdout), isatty(stderr)]
-  g.colour = [canColourStdout(), canColour()]
+  g.drawing = [
+    (if canColourStdout(): dwColour else: dwPlain),
+    (if canColour(): dwColour else: dwPlain),
+  ]
   g.width = [some(helpWidth(stdout)), some(helpWidth(stderr))]
   let chosen = loadTheme(cacheDir(), head.theme)
   g.theme = chosen.theme

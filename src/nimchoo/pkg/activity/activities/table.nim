@@ -81,9 +81,7 @@ proc table*(
   ## of the file last.  No lines at all if there are no rows.
   ##
   ## Styles: a row in the selection is `select` all through (a band, the lines between the columns too); a transition row
-  ## is `hide` all through; "-" (not recorded) is `hide`; a figure under its value's `strayBelow` is `warn`.  With
-  ## `room.marked` (where there is no colour) a row in the selection is also in brackets, `[...]`, as a day of the calendar
-  ## is, and every line is one column further in.  `groups` (each row's group: rides that overlap) shades every other
+  ## is `hide` all through; "-" (not recorded) is `hide`; a figure under its value's `strayBelow` is `warn`.  `groups` (each row's group: rides that overlap) shades every other
   ## group, not every other row (`ruled.ruledRows`).
   if rows.len == 0:
     return
@@ -140,13 +138,7 @@ proc table*(
     if k > 0 and groups.len > 0 and groups[k] == groups[k - 1]:
       around.add anyStyle(sameStyle)
     table.add rowLine(line, around)
-  for l in ruledRows(table, room):
-    result.add(
-      if room.marked:
-        bracketed(l.line, l.row >= 0 and rows[l.row].selected)
-      else:
-        l.line
-    )
+  ruled(table, room)
 
 func bySport*(sports: openArray[string]): seq[(string, int)] =
   ## How many of each sport, the most first, then by name.
@@ -193,15 +185,11 @@ func footerDetail(rows: seq[ListRow], columns: seq[Value]): string =
     result.add fmt" ({text.join("", "")})"
 
 func footerLine*(
-    rows: seq[ListRow],
-    columns: seq[Value],
-    choices = none(int),
-    isSelection = false,
-    marks = false,
+    rows: seq[ListRow], columns: seq[Value], choices = none(int), isSelection = false
 ): Line =
   ## The last line (`footer`) as styled spans, after "done: " like the end of an import: "done: 11 of 1,113 activities,
   ## 1,057.9km, 2d10h52m", the count in the selection's style when the rows listed are the selection (`isSelection`:
-  ## with no criteria, or just saved with `--select`; with `marks`, in brackets), so that nothing more need be said.
+  ## with no criteria, or just saved with `--select`), so that nothing more need be said.
   doneLine(
     listDone(
       rows.len,
@@ -209,7 +197,6 @@ func footerLine*(
       "activity",
       "activities",
       isSelection,
-      marks,
       footerDetail(rows, columns),
     )
   )

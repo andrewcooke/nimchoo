@@ -154,8 +154,7 @@ proc summaryLines*(
   ## the best time of all the user's attempts, with its date, and (in the selection's colour) the best of those on the
   ## selected rides, with its date, and where that one ranks among all the user's own attempts, then how many there are.  Or, with `everyone`, the people: how many have ridden it, the fastest and who,
   ## and where the user's best is among them.  With `verbose` the attempts (or the people's best times) follow each
-  ## climb, the fastest first; those of the selected rides in the selection's colour and, where `room.marked` (there is no
-  ## colour), in brackets.  The values `extra` (those used that the description lacks: the efforts) follow the
+  ## climb, the fastest first; those of the selected rides in the selection's colour.  The values `extra` (those used that the description lacks: the efforts) follow the
   ## description, a column each (the rows' `figures`).  `groups` (each row's group: near copies) shades every other group,
   ## not every other row (`ruled.ruledRows`).  The table is unlined, as a result listed is; with each line, whether it is
   ## an attempt (not a row of the climbs' table).
@@ -234,7 +233,6 @@ proc summaryLines*(
       continue
     let s = rows[l.row]
     var inner: seq[Line]
-    var chosen: seq[bool] # the attempts of selected rides: in the selection's colour
     if everyone:
       for r in s.riders:
         inner.add rowLine(
@@ -245,7 +243,6 @@ proc summaryLines*(
             dateText(r.startT, zone),
           ].mapIt(plain(it))
         )
-        chosen.add false
     else:
       var sorted = s.attempts
       sorted.sort(
@@ -259,17 +256,9 @@ proc summaryLines*(
           ),
           selectedIf(a.selected),
         )
-        chosen.add a.selected
     if inner.len == 0:
       continue
     # (no headings: the climb's row says what they are)
-    for e in ruledRows(inner, Room(columns: room.columns - 4, marked: room.marked)):
-      # (where there is no colour, a selected ride in brackets, as everywhere: the bracket in the indent, so nothing
-      # moves)
-      result.lines.add(
-        if room.marked:
-          ~"   " & bracketed(e.line, chosen[e.row])
-        else:
-          ~"    " & e.line
-      )
+    for e in ruled(inner, room, indent = 4):
+      result.lines.add e
       result.attempts.add true

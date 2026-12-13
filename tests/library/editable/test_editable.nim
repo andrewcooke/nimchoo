@@ -138,7 +138,7 @@ suite "editable: a type declared once":
       kind(),
       @[Thing(name: "a", size: 1, labels: @["p"]), Thing(name: "b")],
       @[false, true],
-      room(80, marked = true),
+      room(80, dwPlain),
     )
-    check t.mapIt(it.text) ==
+    check t.mapIt(it.plainText) ==
       @[" thing  size  labels", " a       1.0  p", "[b       0.0]"]

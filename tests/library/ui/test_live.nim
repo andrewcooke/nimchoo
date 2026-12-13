@@ -24,7 +24,9 @@ proc live(f: Fake, colour = false): Live =
       f.now,
     size = proc(): tuple[w, h: int] {.closure, raises: [].} =
       (f.w, f.h),
-    paint = Paint(theme: parseTheme("bad fg=red"), colour: colour),
+    paint = Paint(
+      theme: parseTheme("bad fg=red"), drawing: (if colour: dwColour else: dwPlain)
+    ),
   )
 
 func lines(xs: varargs[string]): seq[Line] =

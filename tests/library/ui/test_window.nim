@@ -16,7 +16,7 @@ func listed(n: int, room: Room, from0 = "from somewhere"): Laid =
   var table = @[headingsLine(@["start", "what", "from"])]
   for k in 1 .. n:
     table.add rowLine(@[plain("2026-01-01"), plain("row " & $k), plain(from0)])
-  let lines = ruled(table, Room(columns: unbounded, marked: room.marked))
+  let lines = ruled(table, Room(columns: unbounded, drawing: room.drawing))
   tableOf(lines, room, headed = true)
 
 suite "window: the keys":
@@ -267,7 +267,7 @@ suite "window: folding":
 
   test "folded, a section shows the lines before its header and its headline; its header marked; the focus in its style":
     let t = sectioned()
-    let f = t.folded(Folds(folded: ["efforts"].toHashSet), marked = false)
+    let f = t.folded(Folds(folded: ["efforts"].toHashSet))
     check f.lines.texts ==
       @[
         "", "▾ ride 12", "ride too", "ride 1", "ride 2", "", "▸ efforts 12",
@@ -279,15 +279,15 @@ suite "window: folding":
         # (the first section, by default)
     check not f.lines[6].anyIt(styleName"focus" in it.styles)
     check f.sections.mapIt(it.first) == @[0, 5, 8]
-    let bare = t.folded(Folds(focus: some("zones")), marked = true)
-    check bare.lines[1].text == " ▾ ride 12" and
-      bare.lines[11].text == "[▾ zones 12]" # (no colour: the focus in brackets)
+    let bare = t.folded(Folds(focus: some("zones")))
+    check bare.lines[1].text == "▾ ride 12" and bare.lines[11].text == "▾ zones 12"
+      # (no mark of the focus but its style, which is not seen without colour)
 
   test "a table folded away takes its headings with it":
     let b = (textOf(@[plain(""), plain("b")], 40) & listed(2, 40)).section("b", @[1])
     let t = textOf(@[plain(""), plain("a")], 40).section("a", @[1]) & b
-    check t.folded(Folds(), false).heading[4] == some(4)
-    let f = t.folded(Folds(folded: ["b"].toHashSet), false)
+    check t.folded(Folds()).heading[4] == some(4)
+    let f = t.folded(Folds(folded: ["b"].toHashSet))
     check f.lines.len == 4 and f.heading.allIt(it.isNone)
 
   test "the focus moves from header to header, the window moving to show it, and stops at the ends":
@@ -310,18 +310,17 @@ suite "window: folding":
     (at, f) =
       refolded(Position(top: 10), Folds(focus: some("zones")), mvFoldAll, t, 60, 8)
     check f.folded == ["ride", "efforts", "zones"].toHashSet
-    check t.folded(f, false).lines.len == 9 and at.top == 2
+    check t.folded(f).lines.len == 9 and at.top == 2
       # (zones' header would be on row 1, but the window goes no further than the end)
     (at, f) = refolded(at, f, mvUnfoldAll, t, 60, 8)
-    check f.folded.len == 0 and
-      t.folded(f, false).lines[at.top + 5].text == "▾ zones 12"
+    check f.folded.len == 0 and t.folded(f).lines[at.top + 5].text == "▾ zones 12"
       # (zones' header was on row 5)
 
   test "a text with no sections has nothing to fold or focus":
     let t = textOf(numbered(20), 40)
     check refolded(Position(top: 3), Folds(), mvFold, t, 40, 10) ==
       (Position(top: 3), Folds())
-    check t.folded(Folds(), false).lines == t.lines
+    check t.folded(Folds()).lines == t.lines
 
 suite "pager: a result listed, in the window":
   test "what is said before and after wrapped to the room; the table at its natural width, its headings staying":

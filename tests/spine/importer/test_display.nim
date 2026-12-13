@@ -147,7 +147,7 @@ suite "import display: a run":
         f.now,
       size = proc(): tuple[w, h: int] {.closure, raises: [].} =
         (100, 24),
-      paint = Paint(colour: false),
+      paint = Paint(drawing: dwPlain),
     )
 
   proc run(f: Fake, d: string, advanceBy: int64): Summary =

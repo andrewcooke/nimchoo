@@ -156,22 +156,28 @@ func joined*(line: Line): Line =
     else:
       result.add s
 
-type Room* = object
-  ## Where a line is to be drawn, as what lays it out (a table, wrapped text) needs to know: how wide it may be, and whether
-  ## literal text is drawn between backticks there (without colour), which makes it wider than its characters.
-  columns*: int
-  marked*: bool
+type Drawing* = enum ## how text is drawn where it goes
+  dwColour ## in the theme's colours: every style is seen
+  dwPlain
+    ## without colour: no style is seen, but those that must be have a stand-in in the text (`asDrawn`): literal text
+    ## between backticks, the selection in brackets
 
-func room*(columns: int, marked = false): Room =
-  ## Room of `columns` (where literal text is not marked, unless said).
-  Room(columns: columns, marked: marked)
+type Room* = object
+  ## Where a line is to be drawn, as what lays it out (a table, wrapped text) needs to know: how wide it may be, and how
+  ## it is drawn there (without colour the stand-ins make it wider than its characters).
+  columns*: int
+  drawing*: Drawing
+
+func room*(columns: int, drawing = dwColour): Room =
+  ## Room of `columns`, in colour unless said.
+  Room(columns: columns, drawing: drawing)
 
 const unbounded* = 1_000_000
   ## the columns of a room that wraps nothing and widens nothing: a table at its natural width
 
 func boundless*(r: Room): Room =
   ## The room without its width (`unbounded`): where a text is laid out as it is printed.
-  Room(columns: unbounded, marked: r.marked)
+  Room(columns: unbounded, drawing: r.drawing)
 
 func bounded*(r: Room): bool =
   ## Whether the room has a width (a window's), to which what is narrower may be widened.
@@ -183,28 +189,50 @@ func inMessage(s: Span): bool =
     if $st in messageStyles:
       return true
 
-func ticked*(s: Span, marked: bool): bool =
-  ## Whether the span is drawn between backticks: literal text where it is `marked` (no colour), and in a warning or a
-  ## failure always (a message is one colour, so the backticks mark it there: `theme.render`).
-  s.isCode and (marked or s.inMessage)
+func ticked(s: Span, drawing: Drawing): bool =
+  ## Whether the span is drawn between backticks: literal text without colour, and in a warning or a failure always (a
+  ## message is one colour, so the backticks mark it there).
+  s.isCode and (drawing == dwPlain or s.inMessage)
 
-func drawnText*(line: Line, marked: bool): string =
-  ## The line's text as it is drawn (without the codes of its colours): literal text between backticks where it is
-  ## `ticked`.  Spans of the same styles side by side are one, so a phrase of code wrapped into words has its backticks at its
-  ## ends.  What every layout measures (`drawnWidth`), so that what is drawn lines up.
-  for s in joined(line):
-    if s.ticked(marked):
-      result.add '`' & s.text & '`'
-    else:
-      result.add s.text
+func asDrawn*(line: Line, drawing: Drawing): Line =
+  ## The line with the stand-ins it is drawn with in its text, so that its text is what is drawn, column for column (to
+  ## measure it, `drawnWidth`, or cut it at a column, `sliced`): literal text between backticks where it is `ticked`, and
+  ## without colour each run of the selection (`select`) in brackets, as a selected row, a day of the calendar or the
+  ## count of a list that is the selection.  A span so marked no longer has the style its stand-in stands for, which
+  ## would mark it again.  Spans of the same styles side by side are one, so a phrase of code wrapped into words has its
+  ## backticks at its ends.
+  let select = anyStyle("select")
+  let spans = joined(line)
+  for k, s in spans:
+    var s = s
+    if s.ticked(drawing):
+      s = Span(text: '`' & s.text & '`', styles: s.styles.filterIt($it != codeStyle))
+    if drawing == dwPlain and select in s.styles:
+      if k == 0 or select notin spans[k - 1].styles:
+        s.text = "[" & s.text
+      if k == spans.high or select notin spans[k + 1].styles:
+        s.text.add "]"
+      s.styles = s.styles.filterIt(it != select)
+    result.add s
 
-func drawnWidth*(line: Line, marked: bool): int =
+func lead*(styles: seq[StyleName], drawing: Drawing): int =
+  ## The columns that the stand-ins of `styles` put before text in them (1 for the selection without colour: `[`), for a
+  ## layout that keeps lines with and without them lined up (`ruled`).
+  asDrawn(@[Span(text: "x", styles: styles)], drawing)[0].text.find('x')
+
+func drawnText*(line: Line, drawing: Drawing): string =
+  ## The line's text as it is drawn (without the codes of its colours, with its stand-ins: `asDrawn`).  What every
+  ## layout measures (`drawnWidth`), so that what is drawn lines up.
+  for s in asDrawn(line, drawing):
+    result.add s.text
+
+func drawnWidth*(line: Line, drawing: Drawing): int =
   ## Columns the line takes as it is drawn (`drawnText`).
-  drawnText(line, marked).columns
+  drawnText(line, drawing).columns
 
 func drawnWidth*(line: Line, room: Room): int =
   ## Columns the line takes as it is drawn in `room`.
-  drawnWidth(line, room.marked)
+  drawnWidth(line, room.drawing)
 
 func text*(line: Line): string =
   ## The line's text, without any styling (what it measures and holds).
@@ -212,9 +240,8 @@ func text*(line: Line): string =
     result.add s.text
 
 func plainText*(line: Line): string =
-  ## The line as it is drawn without colour, and as it is logged: literal text between backticks, its mark when there is
-  ## no colour (`drawnText`, marked).
-  drawnText(line, true)
+  ## The line as it is drawn without colour, and as it is logged: with its stand-ins (`asDrawn`).
+  drawnText(line, dwPlain)
 
 func truncated*(line: Line, maxWidth: int): Line =
   ## The line cut to `maxWidth` columns; if it was cut, it ends in an ellipsis.
@@ -237,18 +264,6 @@ func truncated*(line: Line, maxWidth: int): Line =
     result.add Span(text: ellipsis, styles: result[^1].styles)
   else:
     result.add span(ellipsis)
-
-func asDrawn*(line: Line, marked: bool): Line =
-  ## The line with the backticks it is drawn with in its text (`ticked`: literal text where there is no colour, and in a
-  ## message), so that its text is what is drawn, column for column (to cut it at a column: `sliced`).  The spans so
-  ## marked are no longer `code`, which would mark them again.
-  for s in joined(line):
-    if s.ticked(marked):
-      result.add Span(
-        text: '`' & s.text & '`', styles: s.styles.filterIt(string(it) != codeStyle)
-      )
-    else:
-      result.add s
 
 func sliced*(line: Line, first, last: int): Line =
   ## The columns `first ..< last` of the line (`columns`; a wide character that crosses either edge is a space for each of
@@ -334,14 +349,6 @@ func stripped*(line: Line): Line =
     if result[^1].text.len > 0:
       break
     result.setLen(result.len - 1)
-
-func bracketed*(line: Line, selected: bool): Line =
-  ## The line marked for where there is no colour, as the calendar marks a day: `[` before it and `]` after it if it is
-  ## `selected`, a space before it if not (so that lines with and without the mark line up).
-  if selected:
-    @[span("[")] & line & @[span("]")]
-  else:
-    @[span(" ")] & line
 
 func alternated*(line: Line): Line =
   ## The line inside `alt` (once): a row of a table told from its neighbours (`ruled.ruledRows(alternate)`), whatever the

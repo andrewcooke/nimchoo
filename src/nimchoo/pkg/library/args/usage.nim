@@ -136,7 +136,7 @@ func modeSynopsis*(
       else:
         plain(spaces(pad))
     let w = shown(text).drawnWidth(room)
-    let help = summary.wrapped(Room(columns: summaryWidth, marked: room.marked))
+    let help = summary.wrapped(Room(columns: summaryWidth, drawing: room.drawing))
     if w <= widest and widest > 0:
       for n, h in help:
         if n == 0:
@@ -177,7 +177,7 @@ func proseLines*(paragraphs: seq[Line], room: Room): seq[Line] =
       result.add p.wrapped(room)
     else:
       for n, l in p.wrapped(
-        Room(columns: max(1, room.columns - mark), marked: room.marked)
+        Room(columns: max(1, room.columns - mark), drawing: room.drawing)
       ):
         result.add(
           if n == 0:
@@ -283,7 +283,7 @@ func optionLines*(options: seq[ListedOption], room: Room): seq[Line] =
       result.add ~"{spaces(indent)}`{name}`:"
     let l = label(d)
     let before = " ".repeat(lead(k))
-    let help = d.help.wrapped(Room(columns: helpWidth, marked: room.marked))
+    let help = d.help.wrapped(Room(columns: helpWidth, drawing: room.drawing))
     if long(k) or d.help.len == 0:
       result.add ~"{before}`{l}`"
       for h in help:

@@ -344,7 +344,7 @@ func table*[T, X](
     kind: Kind[T, X], things: seq[T], selected: seq[bool], room: Room
 ): seq[Line] =
   ## The things as a table (`core/ruled`, unlined: a result listed): the name, then each attribute.  A selected one is a band in the selection's
-  ## style (where there is no colour, `room.marked`, in brackets too).  No lines if there are none.
+  ## style.  No lines if there are none.
   if things.len == 0:
     return
   var table = @[headingsLine(@[kind.one] & kind.attrs.mapIt(it.heading))]
@@ -353,13 +353,7 @@ func table*[T, X](
     for a in kind.attrs:
       row.add a.show(t)
     table.add rowLine(row, selectedIf(selected[k]))
-  for l in ruledRows(table, room):
-    result.add(
-      if room.marked:
-        bracketed(l.line, l.row >= 0 and selected[l.row])
-      else:
-        l.line
-    )
+  ruled(table, room)
 
 func sayList*(names: openArray[string]): string =
   ## "a, b and c"

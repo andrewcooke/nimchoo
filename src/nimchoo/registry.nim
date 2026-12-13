@@ -664,8 +664,10 @@ packages`: what each package is for, a package's fields, the points): then that 
 printed, to the terminal, for sentences are not read sideways.  Every other row in the alt styles unless the table says
 otherwise (the selection's tables and those of the help).  A test refuses columns lined up any other way.
 
-**Without colour** (a pipe, `NO_COLOR`).  Nothing is lost: a selected thing is in brackets, with a space where the
-bracket would be otherwise (`core/line.bracketed`), and what is between backticks keeps them.
+**Without colour** (a pipe, `NO_COLOR`).  How a stream is drawn is one fact (`core/line.Drawing`, in its `Room` and
+its `Paint`), and what must still be seen has its stand-in when a line is drawn (`core/line.asDrawn`): the selection
+in brackets, literal text between backticks.  What lays lines out measures them as drawn, and a table keeps its
+columns lined up (a space where a row's bracket would be).  Nothing else marks it: the focus of the window is not seen.
 
 **Help** (`args/usage.nim`).  Every usage in one order (`usageOf`): the synopsis ("usage:" in `em`, the command
 lines in `code`), the introduction, the options (made from their descriptions: `args`), the notes, then sections

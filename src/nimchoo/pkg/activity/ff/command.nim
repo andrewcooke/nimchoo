@@ -74,16 +74,13 @@ proc list(
     st.writing:
       replaceModelSelection(st.db, st.userId, shown.mapIt(it.id))
   let chosen = selectedModels(st.db, st.userId).mapIt(it.id)
-  let marks = not g.colour[osOut]
   let total = loadModels(st.db).len
   g.showTabled(
     Tabled(
       table:
         table(modelKind(), shown, shown.mapIt(it.id in chosen), g.room(osOut).boundless),
       last: some(
-        doneLine(
-          listDone(shown.len, some(total), "model", "models", s.isSelection, marks)
-        )
+        doneLine(listDone(shown.len, some(total), "model", "models", s.isSelection))
       ),
     )
   )

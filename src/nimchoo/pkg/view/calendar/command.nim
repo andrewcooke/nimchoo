@@ -190,7 +190,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     return failure(g, "nch calendar", e.msg)
   try:
     let screen = Screen(
-      colour: g.colour[osOut],
+      drawing: g.drawing[osOut],
       width:
         if g.terminal[osOut]:
           some(g.textWidth(osOut))
@@ -198,7 +198,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           none(int),
     )
     let c = chosen.params
-    if c.shade.isSome and not screen.colour:
+    if c.shade.isSome and screen.drawing == dwPlain:
       return failure(
         g,
         "nch calendar",

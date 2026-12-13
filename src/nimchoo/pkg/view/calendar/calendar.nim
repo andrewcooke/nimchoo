@@ -49,7 +49,7 @@ func thirdKey*(day, third: int): int =
   day * 3 + third
 
 type Screen* = object
-  colour*: bool ## colours can be used (else marks)
+  drawing*: Drawing ## how the calendar is drawn (without colour, wider cells and marks)
   width*: Option[int] ## columns of the terminal; none: no limit (a file, a pipe)
 
 const
@@ -68,9 +68,12 @@ static:
   # (the label holds the longest name and a mark: `calendarLines`; the year has a space before it)
   doAssert labelWidth >= monthNames.mapIt(it.len).max + 1 and yearWidth >= 5
 
+func coloured(s: Screen): bool =
+  s.drawing == dwColour
+
 func cellWidth(s: Screen): int =
   ## The width of a day in the calendar: 3 with colour (the day is coloured), 5 without.
-  (if s.colour: 3 else: 5)
+  (if s.coloured: 3 else: 5)
 
 func calendarWidth*(s: Screen): int =
   ## How many columns a line of the calendar takes.
@@ -86,8 +89,8 @@ type DayKind = enum
 
 func dayCell(day: int, kind: DayKind, s: Screen): Line =
   ## A day, by what falls on it.  With colour it is the two digits (the space after each day is the line's: see
-  ## `calendarLines`); without, five columns, a marked day in brackets as every selected thing is (`line.bracketed`).
-  if s.colour:
+  ## `calendarLines`); without, five columns, a marked day in brackets, the stand-in of the selection (`line.asDrawn`).
+  if s.coloured:
     case kind
     of dkMarked:
       ~"<{selectedStyle} {two(day)}>"
@@ -97,8 +100,10 @@ func dayCell(day: int, kind: DayKind, s: Screen): Line =
       ~"<hide {two(day)}>"
   else:
     let text = (if kind == dkNone: "--" else: two(day))
-    let marked = kind == dkMarked
-    ~" " & bracketed(plain(text), marked) & (if marked: @[] else: ~" ")
+    if kind == dkMarked:
+      ~" <{selectedStyle} {text}>"
+    else:
+      ~"  {text} "
 
 proc monthsOf(marks: seq[UnixTime], zone: Timezone): seq[int] =
   ## The months (year * 12 + month - 1) with a mark, in order.
@@ -167,7 +172,7 @@ proc calendarLines*(
   ## warning comes first and each line is cut to the screen.
   if marks.len == 0:
     return
-  let shading = (if screen.colour: shading else: none(Shading))
+  let shading = (if screen.coloured: shading else: none(Shading))
   proc daysOf(ts: seq[UnixTime], zone: Timezone): HashSet[int] =
     ## the days the instants fall on: year*10000 + month*100 + day
     for t in ts:
@@ -182,7 +187,7 @@ proc calendarLines*(
   var header: Line = ~"{margin}"
   for k in 0 ..< cells:
     let name = weekdayNames[k mod 7]
-    header.add (if screen.colour: ~"{name} " else: ~"  {name} ")
+    header.add (if screen.coloured: ~"{name} " else: ~"  {name} ")
   result.add header
   for m in months:
     let year = m div 12
@@ -196,14 +201,14 @@ proc calendarLines*(
     # the label, `labelWidth` columns, never shaded: the name, then (without colour) a * if the month is beside a gap, then
     # spaces (two spans, the name and the rest, like every cell: its two columns and the space)
     let name = monthNames[m mod 12]
-    let mark = (if not screen.colour and gap: "*" else: "")
+    let mark = (if not screen.coloured and gap: "*" else: "")
     var line: Line =
-      (if screen.colour and gap: ~"<warn {name}>" else: ~"{name}") &
-      ~"{mark}{' '.repeat(labelWidth - name.len - mark.len)}"
+      (if screen.coloured and gap: ~"<warn {name}>"
+      else: ~"{name}") & ~"{mark}{' '.repeat(labelWidth - name.len - mark.len)}"
     for k in 0 ..< cells:
       let day = k - offset + 1
       if day < 1 or day > days:
-        if screen.colour:
+        if screen.coloured:
           line.add [span("  "), span(" ")]
         else:
           line.add ~"{' '.repeat(cw)}"
@@ -224,9 +229,9 @@ proc calendarLines*(
           line.add shadeSpan(" ", shading, thirdKey(key, 2), @[])
         else:
           line.add dayCell(day, kind, screen)
-          if screen.colour:
+          if screen.coloured:
             line.add ~" " # (the space after each day: see below)
-    if screen.colour:
+    if screen.coloured:
       # a space next to a marked day is marked too, so that a marked day, or a run of them, is a band (" 05 06 "), not
       # the digits and the space after them
       for i in 1 ..< line.high:

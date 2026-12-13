@@ -11,8 +11,8 @@ proc row(t: int64): UnixTime =
   ## a mark (the calendar is given instants)
   UnixTime(t)
 
-let colourScreen = Screen(colour: true)
-let plainScreen = Screen(colour: false)
+let colourScreen = Screen(drawing: dwColour)
+let plainScreen = Screen(drawing: dwPlain)
 let later = UnixTime(2_000_000_000) # ("now", for the tests that do not run to it)
 
 proc monthRow(ls: seq[Line], name: string): Line =
@@ -27,7 +27,7 @@ proc cellOf(l: Line, k: int): Span =
 
 proc plainCellOf(l: Line, k: int): Span =
   ## cell k of a month row without colour: after the label (4 columns), each cell is 5 columns
-  let text = l.text
+  let text = l.plainText
   span(text[4 + 5 * k ..< 4 + 5 * (k + 1)])
 
 suite "calendar: the layout":
@@ -115,7 +115,7 @@ suite "calendar: colours and marks":
     check aug.plainCellOf(2 + 27).text == " [28]"
     check aug.plainCellOf(2 + 25).text == "  -- "
     check aug.plainCellOf(0).text == "     "
-    check aug.text.len == calendarWidth(plainScreen)
+    check aug.plainText.len == calendarWidth(plainScreen)
 
   test "a day of the background (an activity, not marked) is plain, with colour and without":
     let background = @[row(at(2018, mAug, 26)), row(at(2018, mAug, 27))]
@@ -135,7 +135,7 @@ suite "calendar: colours and marks":
     for screen in [colourScreen, plainScreen]:
       let ls = calendarLines(rs, @[], utc(), dtRange, later, screen)
       for l in ls[1 .. ^1]:
-        check l.width == calendarWidth(screen)
+        check l.drawnWidth(screen.drawing) == calendarWidth(screen)
 
 suite "calendar: months left out":
   test "how many months between the first and the last have nothing":
@@ -198,8 +198,8 @@ suite "calendar: the months either side of a gap":
       rowsIn(@[(2018, mMar), (2018, mJun)]), @[], utc(), dtData, later, plainScreen
     )
     check ls[1].text.startsWith("Mar*") and ls[2].text.startsWith("Jun*")
-    check ls[1].width == calendarWidth(plainScreen) and
-      ls[2].width == calendarWidth(plainScreen)
+    check ls[1].drawnWidth(dwPlain) == calendarWidth(plainScreen) and
+      ls[2].drawnWidth(dwPlain) == calendarWidth(plainScreen)
     check calendarLines(
       rowsIn(@[(2018, mMar), (2018, mApr)]), @[], utc(), dtData, later, plainScreen
     )[1].text.startsWith("Mar ")
@@ -231,7 +231,7 @@ suite "calendar: too narrow a screen":
   test "a warning first, then every line cut to the screen":
     let rs = @[row(at(2018, mAug, 27))]
     let ls = calendarLines(
-      rs, @[], utc(), dtData, later, Screen(colour: true, width: some(60))
+      rs, @[], utc(), dtData, later, Screen(drawing: dwColour, width: some(60))
     )
     check ls.len == 3
     check styleOf(ls[0][0]) == "warn" and
@@ -241,13 +241,13 @@ suite "calendar: too narrow a screen":
   test "wide enough, or no limit: no warning, no cutting":
     let rs = @[row(at(2018, mAug, 27))]
     check calendarLines(
-      rs, @[], utc(), dtData, later, Screen(colour: true, width: some(120))
+      rs, @[], utc(), dtData, later, Screen(drawing: dwColour, width: some(120))
     ).len == 2
     check calendarLines(
-      rs, @[], utc(), dtData, later, Screen(colour: true, width: none(int))
+      rs, @[], utc(), dtData, later, Screen(drawing: dwColour, width: none(int))
     ).len == 2
     check calendarLines(
-      rs, @[], utc(), dtData, later, Screen(colour: false, width: some(150))
+      rs, @[], utc(), dtData, later, Screen(drawing: dwPlain, width: some(150))
     ).len == 3 # plain is 185 wide
 
 suite "calendar: a marked day is a band":
@@ -319,4 +319,4 @@ suite "calendar: the widths are the constants'":
     for screen in [colourScreen, plainScreen]:
       let ls = calendarLines(rs, @[], utc(), dtData, later, screen)
       for l in ls[1 ..^ 1]:
-        check l.width == calendarWidth(screen)
+        check l.drawnWidth(screen.drawing) == calendarWidth(screen)

@@ -25,24 +25,13 @@ func selectedIf*(selected: bool): seq[StyleName] =
   else:
     @[]
 
-func countSpan*(n: int, selected, marks: bool): Span =
+func countSpan*(n: int, selected: bool): Span =
   ## How many a list holds, for its last line ("done: 11 of 1,113 activities"): in the selection's style when what is
-  ## listed is the selection (and, with `marks`, where there is no colour, in brackets, as a selected day or row is).
-  let text = count(n)
-  if not selected:
-    span(text)
-  elif marks:
-    span("[" & text & "]", selectedStyle)
-  else:
-    span(text, selectedStyle)
+  ## listed is the selection.
+  Span(text: count(n), styles: selectedIf(selected))
 
 func listDone*(
-    n: int,
-    total: Option[int],
-    one, many: string,
-    selected = false,
-    marks = false,
-    extra = "",
+    n: int, total: Option[int], one, many: string, selected = false, extra = ""
 ): Line =
   ## The last line of a list, after "done: " (`g.done`): "11 of 1,113 activities" (how many, of how many there are to
   ## choose from, if known), or "3 users"; the noun agrees with the last number said.  `extra` follows as it is (", 1,057.9km").
@@ -53,7 +42,7 @@ func listDone*(
       " of " & counted(last, one, many)
     else:
       " " & (if last == 1: one else: many)
-  @[countSpan(n, selected, marks), span(tail & extra)]
+  @[countSpan(n, selected), span(tail & extra)]
 
 func style*(e: LogEvent): StyleName =
   ## How an event is shown: imported good, failed and deleted bad, advisory and theme a warning, duplicate, unchanged and the

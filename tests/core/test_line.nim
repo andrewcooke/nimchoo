@@ -45,10 +45,11 @@ suite "lines: measuring and cutting":
 
   test "as drawn: literal text with its backticks where there is no colour, so that its columns are what is drawn":
     let line = @[span("run "), span("nch", "code")]
-    check line.asDrawn(marked = true).text == "run `nch`"
-    check line.asDrawn(marked = false).text == "run nch"
-    check line.asDrawn(marked = false)[^1].styles == @[styleName"code"]
-    check line.asDrawn(marked = true)[^1].styles.len == 0 # (not marked again)
+    check line.asDrawn(dwPlain).text == "run `nch`"
+    check line.asDrawn(dwColour).text == "run nch"
+    check line.asDrawn(dwColour)[^1].styles == @[styleName"code"]
+    check line.asDrawn(dwPlain)[^1].styles.len == 0 # (not marked again)
+    check line.asDrawn(dwPlain).asDrawn(dwPlain).text == "run `nch`"
 
   test "the cut keeps the look of what it cuts":
     let cut = @[span("abc", "bad"), span("def", "good")].truncated(5)
@@ -92,10 +93,22 @@ suite "lines: merging":
     check l.len == 2 and l[0].text == "a   │ b" and styleOf(l[0]) == "select"
     check merged(@[span("a", "code"), span(" │ "), span("b", "code")]).len == 3
 
-suite "lines: marks where there is no colour":
-  test "a selected line is in brackets; the others have a space where the bracket would be":
-    check bracketed(@[span("a"), span("b", "select")], true).text == "[ab]"
-    check bracketed(@[span("ab")], false).text == " ab"
+suite "lines: stand-ins where there is no colour":
+  test "each run of the selection is in brackets, once, and only without colour":
+    let line =
+      @[span("a "), span("b", "select"), span(" c", "select", "alt"), span(" d")]
+    check line.drawnText(dwPlain) == "a [b c] d"
+    check line.drawnText(dwColour) == "a b c d"
+    check line.asDrawn(dwPlain).asDrawn(dwPlain).text == "a [b c] d"
+    check line.drawnWidth(dwPlain) == line.width + 2
+  test "in a warning, literal text keeps its backticks, with colour or without":
+    let warning = @[span("see ", "warn"), span("nch", "warn", "code")]
+    check warning.drawnText(dwColour) == "see `nch`"
+    check warning.drawnText(dwPlain) == "see `nch`"
+  test "the lead of styles: the columns their stand-ins put before text in them":
+    check lead(@[styleName"select"], dwPlain) == 1
+    check lead(@[styleName"select"], dwColour) == 0
+    check lead(@[styleName"alt"], dwPlain) == 0
 
 suite "lines: wrapping":
   test "a cell is wrapped by words as text is, and each word keeps its style":

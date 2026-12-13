@@ -46,9 +46,9 @@ type Globals* = object ## Options given before the command name, for every comma
     ## (`textWidth`)
   terminal*: array[OutStream, bool]
     ## whether each stream is a terminal (`nch` fills it; in tests, neither is): what a width is measured against
-  colour*: array[OutStream, bool]
-    ## whether each stream is drawn in colour (`nch` fills it: a terminal that is not dumb, and NO_COLOR not set; in tests,
-    ## neither is)
+  drawing*: array[OutStream, Drawing]
+    ## how each stream is drawn (`nch` fills it: in colour on a terminal that is not dumb, with NO_COLOR not set; else
+    ## plain, with the stand-ins; in tests, plain)
 
 const pipedWidth* = 120
   ## the width of text that is not going to a terminal (a file or a pipe has none)
@@ -63,9 +63,9 @@ func textWidth*(g: Globals, o: OutStream): int =
   g.width[o].get(pipedWidth)
 
 func room*(g: Globals, o: OutStream): Room =
-  ## Where text is laid out on `o`: as wide as `textWidth`, and literal text drawn between backticks if there is no colour
-  ## there (what a table or wrapped text must measure: `line.drawnWidth`).
-  Room(columns: g.textWidth(o), marked: not g.colour[o])
+  ## Where text is laid out on `o`: as wide as `textWidth`, drawn as `o` is (what a table or wrapped text must measure:
+  ## `line.drawnWidth`).
+  Room(columns: g.textWidth(o), drawing: g.drawing[o])
 
 proc say*(f: File, text: string) {.raises: [].} =
   ## Write to a standard stream.  If even that fails there is nothing more
@@ -81,8 +81,8 @@ proc file(o: OutStream): File =
   of osErr: stderr
 
 func paintOf*(g: Globals, o: OutStream): Paint =
-  ## How lines are drawn on `o`: in the theme in force, in colour if `o` is.
-  Paint(theme: g.theme, colour: g.colour[o], ties: g.ties)
+  ## How lines are drawn on `o`: in the theme in force, drawn as `o` is.
+  Paint(theme: g.theme, drawing: g.drawing[o], ties: g.ties)
 
 proc show*(g: Globals, o: OutStream, line: Line) =
   ## Write a styled line to `o`, drawn as `o` is.

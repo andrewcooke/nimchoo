@@ -5,12 +5,12 @@ import nimchoo/pkg/library/ui/style
 suite "ui style: rendering":
   let paint = Paint(
     theme: parseTheme("good fg=green\nbad fg=red\nem weight=bold\nhide fg=#585858"),
-    colour: true,
+    drawing: dwColour,
   )
 
   test "without colour it is just the text":
     var plainPaint = paint
-    plainPaint.colour = false
+    plainPaint.drawing = dwPlain
     check render(@[span("a", "bad", "em"), span("b")], plainPaint) == "ab"
 
   test "with colour, styled spans get their codes and a reset":
@@ -21,7 +21,7 @@ suite "ui style: rendering":
   test "plain spans get no codes, unless the base gives them a look":
     check render(@[span("a"), span("b", "warn"), span("c")], paint) == "abc"
       # (this theme has no warn)
-    let dark = Paint(theme: parseTheme("fg=white"), colour: true)
+    let dark = Paint(theme: parseTheme("fg=white"), drawing: dwColour)
     check render(@[span("a")], dark) == "\e[37ma\e[0m"
 
   test "a style the theme lacks changes nothing":
@@ -48,7 +48,7 @@ suite "ui style: rendering":
 
 suite "ui style: rendering looks that run on":
   test "spans side by side that look the same share their codes":
-    let p = Paint(theme: parseTheme("select fg=blue"), colour: true)
+    let p = Paint(theme: parseTheme("select fg=blue"), drawing: dwColour)
     check render(@[span("a", "select"), span(" ", "select"), span("b", "select")], p) ==
       "\e[34ma b\e[0m"
     check render(@[span("a", "select"), span(" "), span("b", "select")], p) ==
@@ -56,7 +56,7 @@ suite "ui style: rendering looks that run on":
 
 suite "ui style: literal text":
   test "a code span is in the typed style, over the span's own; a backtick in a value is drawn as it is":
-    let p = Paint(theme: parseTheme("code fg=blue\nem weight=bold"), colour: true)
+    let p = Paint(theme: parseTheme("code fg=blue\nem weight=bold"), drawing: dwColour)
     check render(@[span("run "), span("nch db", "code")], p) == "run \e[34mnch db\e[0m"
     check render(@[span("x", "em", "code")], p) == "\e[1;34mx\e[0m"
     check render(@[span("a name with `ticks`")], p) == "a name with `ticks`"
@@ -65,8 +65,9 @@ suite "ui style: literal text":
 
 suite "ui style: messages are one colour":
   test "in a warning or a failure what is between backticks is drawn as it is, in the message's style":
-    let p =
-      Paint(theme: parseTheme("code fg=blue\nwarn fg=red\nbad fg=red"), colour: true)
+    let p = Paint(
+      theme: parseTheme("code fg=blue\nwarn fg=red\nbad fg=red"), drawing: dwColour
+    )
     check render(@[span("use `nch db`", "warn")], p) == "\e[31muse `nch db`\e[0m"
     check render(@[span("use `nch db`", "alt", "bad")], p) == "\e[31muse `nch db`\e[0m"
     check render(@[span("use "), span("nch db", "code")], p) == "use \e[34mnch db\e[0m"

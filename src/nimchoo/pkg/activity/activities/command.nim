@@ -117,23 +117,23 @@ proc listing(
     zone: Timezone,
     verbose: bool,
     choices: Option[int],
-    marked: bool,
+    drawing: Drawing,
     isSelection = false,
     groups: seq[int] = @[],
 ): Listing =
-  ## The table and its last line (where there is no colour, `marked`, the selection in brackets; `isSelection`: the rows
-  ## are the selection; `groups`: each row's group, shaded as one).
+  ## The table and its last line, as they are drawn (`isSelection`: the rows are the selection; `groups`: each row's
+  ## group, shaded as one).
   let values = columns.mapIt(it.value)
   Listing(
-    table: table(rows, values, zone, verbose, room(unbounded, marked), groups),
-    last: some(footerLine(rows, values, choices, isSelection, marked)),
+    table: table(rows, values, zone, verbose, room(unbounded, drawing), groups),
+    last: some(footerLine(rows, values, choices, isSelection)),
   )
 
 proc showSelection*(
-    st: Session, verbose: bool, order: Option[Sorting], zone: Timezone, marked: bool
+    st: Session, verbose: bool, order: Option[Sorting], zone: Timezone, drawing: Drawing
 ): Listing {.raises: [StoreError].} =
   ## The stored selection of the store's user, as a listing in the order (none: the selection's own), with a column for
-  ## each value it sorts by (`marked`: there is no colour).
+  ## each value it sorts by, as it is drawn.
   var used: seq[Asked]
   var sorted = none(Sorting)
   if order.isSome:
@@ -149,7 +149,7 @@ proc showSelection*(
       ]
     )
   listing(
-    rows, columns, zone, verbose, some(activityCount(st)), marked, isSelection = true
+    rows, columns, zone, verbose, some(activityCount(st)), drawing, isSelection = true
   )
 
 proc latestAmong(
@@ -456,10 +456,10 @@ proc matchingIds(
   result.ids = st.db.query(ActivityId, query & " order by 1")
 
 proc listActivities*(
-    st: Session, request: Request, zone: Timezone, marked: bool
+    st: Session, request: Request, zone: Timezone, drawing: Drawing
 ): Listing {.raises: [StoreError].} =
-  ## List the activities of the scope, the selection if that is what it is (and keep them as the selection if asked);
-  ## `marked`: there is no colour.
+  ## List the activities of the scope, the selection if that is what it is (and keep them as the selection if asked), as
+  ## it is drawn.
   doAssert request.action.kind == akList
   let verbose = request.action.verbose
   if not request.scope.searches:
@@ -474,7 +474,7 @@ proc listActivities*(
           ) & selectedSql(st.userId) & " order by " & activityOrderSql(order),
         )
       )
-    return showSelection(st, verbose, request.order, zone, marked)
+    return showSelection(st, verbose, request.order, zone, drawing)
   let r = resolveScope(st, request.scope, zone)
   let sorted =
     resolvedOrder(st, request.order.get(defaultActivityOrder), askedOf(r.filters))
@@ -515,7 +515,7 @@ proc listActivities*(
     zone,
     verbose,
     some(total),
-    marked,
+    drawing,
     isSelection = request.action.select,
     groups = groups,
   )
@@ -626,7 +626,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       g.done(said)
       return exitOk
     of akList:
-      let r = listActivities(st, request, zone, g.room(osOut).marked)
+      let r = listActivities(st, request, zone, g.drawing[osOut])
       if request.scope.kind == scAll:
         let hidden = countRetired(st)
         if hidden > 0:

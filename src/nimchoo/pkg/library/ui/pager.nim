@@ -26,7 +26,6 @@ type Tabled* = object
 
 type Opened* = object ## the window, open on the terminal (the input raw)
   paint: Paint
-  marked: bool
   saved: Saved
   resizing: Resizing
   height: int
@@ -41,7 +40,6 @@ proc openWindow*(g: Globals): Option[Opened] =
   some(
     Opened(
       paint: g.paintOf(osOut),
-      marked: g.room(osOut).marked,
       saved: saved.get,
       resizing: startScreen(),
       height: windowSize().height,
@@ -65,12 +63,12 @@ proc browse*(w: var Opened, laid: LaidOut, around: Around, folds: var Folds): Mo
   var text: Laid
   while true:
     let size = windowSize()
-    let room = Room(columns: size.width, marked: w.marked)
+    let room = Room(columns: size.width, drawing: w.paint.drawing)
     if size.width != width:
       text = laid(room)
       width = size.width
     w.height = size.height
-    let shown = text.folded(folds, w.marked)
+    let shown = text.folded(folds)
     at = moved(at, mvStay, shown, room, w.height)
       # (after a resize the window may be past the end)
     drawPage(page(shown, at, around, room, w.height, keys), w.paint)

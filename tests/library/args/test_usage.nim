@@ -205,8 +205,8 @@ suite "usage: laid out as it is drawn":
         "every one, and a help long enough to be wrapped at least once over the room given here",
       ),
     ]
-    for marked in [false, true]:
-      let drawn = optionLines(docs, room(60, marked)).mapIt(it.drawnText(marked))
+    for drawing in Drawing:
+      let drawn = optionLines(docs, room(60, drawing)).mapIt(it.drawnText(drawing))
       var starts: seq[int]
       for d in drawn:
         if d.startsWith("  `") or d.startsWith("  -"):
@@ -319,7 +319,7 @@ suite "usage: the options in the synopsis's order, under the pieces":
   test "the lines: a heading for each run under a piece, the help in one column":
     let ls = listed(docs, @[mode("[--names] [PLACE] [--select]", ~"")], pieces)
     check names(ls)[0 .. 3] == @["--names", "--from@PLACE", "--near@PLACE", "--select"]
-    let lines = optionLines(ls, room(80, marked = true)).mapIt(it.plainText)
+    let lines = optionLines(ls, room(80, dwPlain)).mapIt(it.plainText)
     check lines[0].startsWith("  `--names`")
     check lines[1] == "  `PLACE`:"
     check lines[2].startsWith("    `--from`")

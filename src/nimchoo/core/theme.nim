@@ -1131,26 +1131,24 @@ func endLine(d: var Drawer) =
 type Paint* = object
   ## how lines are drawn: the theme in force, whether in colour at all, and where the ties met are kept
   theme*: Theme
-  colour*: bool
+  drawing*: Drawing
   ties*: TieLog ## nil: they are not kept
 
 func drawn*(line: Line, paint: Paint): tuple[text: string, ties: seq[Tie]] =
   ## The line as text for a terminal, and the ties met: each look is started (if in colour) where it begins and reset
   ## where it ends, and the line ends with a reset, so that nothing runs on to the next line.  Spans side by side that
-  ## look the same share one.  A `code` span is a span of its own (in a message it has its backticks, so that the message is one
-  ## colour).  A space that is not to be broken (`line.noBreak`) is drawn as a space.
-  if not paint.colour:
+  ## look the same share one.  It is drawn with its stand-ins (`line.asDrawn`: without colour, it is its text with them;
+  ## in colour, literal text in a message keeps its backticks, so that the message is one colour).  A space that is not
+  ## to be broken (`line.noBreak`) is drawn as a space.
+  if paint.drawing == dwPlain:
     return (line.plainText.replace(noBreak, " "), @[])
   var d: Drawer
-  for s in joined(line):
-    # (a warning or a failure is one colour: literal text in it keeps its backticks, not its style: `line.ticked`, the one
-    # rule, which `drawnText` measures by)
-    let ticked = s.ticked(false)
-    let styles = (if ticked: s.styles.filterIt($it != codeStyle) else: s.styles)
-    let (look, ties) = looked(paint.theme, styles)
+  for s in asDrawn(line, paint.drawing):
+    # (with its stand-ins, as every layout measures it: in a warning or a failure, one colour, literal text keeps its
+    # backticks, not its style)
+    let (look, ties) = looked(paint.theme, s.styles)
     result.ties.add ties
-    let text = (if ticked: '`' & s.text & '`' else: s.text)
-    d.draw(look, text.replace(noBreak, " "))
+    d.draw(look, s.text.replace(noBreak, " "))
   d.endLine()
   result.text = d.text
 

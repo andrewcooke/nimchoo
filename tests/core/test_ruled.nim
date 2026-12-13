@@ -216,17 +216,16 @@ suite "ruled: laid out as it is drawn":
         result.add at
       inc at
 
-  for marked in [false, true]:
-    test "the lines between the columns are in one place in every row, " &
-      (if marked: "without" else: "with") & " colour":
-      let ls = ruled(written(@["a", "b", "c"], rows), room(80, marked), lined = true)
-      let drawn = ls.mapIt(it.drawnText(marked))
+  for drawing in Drawing:
+    test "the lines between the columns are in one place in every row, " & $drawing:
+      let ls = ruled(written(@["a", "b", "c"], rows), room(80, drawing), lined = true)
+      let drawn = ls.mapIt(it.drawnText(drawing))
       let first = columnsOf(drawn[0])
       check first.len == 2
       for d in drawn:
         if "│" in d:
           check columnsOf(d) == first
-      check drawn.anyIt("`nch climbs`" in it) == marked
+      check drawn.anyIt("`nch climbs`" in it) == (drawing == dwPlain)
 
   test "the last column is wrapped to the room as it is drawn":
     let long = @[
@@ -234,11 +233,11 @@ suite "ruled: laid out as it is drawn":
       span("nch activities --select", "code"),
       span(" and then a few more words"),
     ]
-    for marked in [false, true]:
+    for drawing in Drawing:
       for l in ruled(
-        written(@["a", "b"], @[@[plain("x"), long]]), room(30, marked), lined = true
+        written(@["a", "b"], @[@[plain("x"), long]]), room(30, drawing), lined = true
       ):
-        check l.drawnWidth(marked) <= max(30, minLastWidth + 4)
+        check l.drawnWidth(drawing) <= max(30, minLastWidth + 4)
 
 func texts(ls: seq[Line]): seq[string] =
   ls.mapIt(it.text)

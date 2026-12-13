@@ -47,7 +47,7 @@ func texts(ls: seq[Line]): seq[string] =
   for l in ls:
     result.add l.text
 
-let screen = Screen(colour: true)
+let screen = Screen(drawing: dwColour)
 let g = Globals(fragments: allFragments, access: allAccess, extensions: extensions)
 
 proc shown(s: Session, args: varargs[string]): seq[Line] =
@@ -149,7 +149,7 @@ suite "nch calendar --shade: what it needs":
     removeFile(path)
     var h = testGlobals(path)
     check calendarCommand.run(h, @["--shade", "fitness"]) == exitFailure # (no colour)
-    h.colour = [true, true]
+    h.drawing = [dwColour, dwColour]
     check calendarCommand.run(h, @["--shade", "fitness"]) == exitFailure
       # (colour, but a theme with no scale)
     h.theme = parseTheme("0 bg=#000000\n1 bg=#ffffff\n")
