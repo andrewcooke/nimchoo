@@ -427,3 +427,22 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   every span (`scalesOf`, :332, from `looked`) and copies the theme on
   every `show` (`core/globals.nim:102`, `paintOf`).  Not measured.
   
+
+## Drawing a line
+
+* **P2. The live display cuts a line before it is drawn**
+  (`library/ui/live.nim:97`, `ln.truncated(w - 1)` then
+  `paint.shown`): it measures the line's characters, not what is drawn
+  (`line.drawnWidth`).  Without colour (`NO_COLOR` on a terminal) the
+  selection's brackets and literal text's backticks, and with
+  `--no-style` the markup, make the line wider than the terminal: it
+  wraps, and the block redrawn in place no longer covers it.  Cut the
+  `Drawn` line instead, as the window does.
+* **P3. As markup, the window's status line is cut where it reaches
+  the edge** (`ui/window.page`, `truncated` after `asDrawn`), which
+  may be inside a tag (`<hide 1/1,105 · ri…`).  The markup is longer
+  than the text, so it is cut more often.
+* **P3. `line.markupOf` writes a newline in a span's text as it is**,
+  and markup reads a newline as the start of the next line: such a line
+  does not read back as itself (a line from `~"..."` never holds one;
+  one made from a string may, as `wrapped` allows).
