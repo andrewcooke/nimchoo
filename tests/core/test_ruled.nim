@@ -293,7 +293,7 @@ suite "ruled tables: columns of numbers":
   test "numbers as the program writes them: signs, commas, decimals, durations, counts":
     for t in [
       "5.5", "+1,211", "-3", "1,234.5", "12,345,678", "4h41m", "22m00s", "90s",
-      "1:02:03", "47:28", "42 of 43", "2/107", "5.5km", "7.4%", "+89m",
+      "1:02:03", "47:28", "42 of 43", "2/107", "5.5km", "7.4%", "+89m", "1m00s 2m00s",
     ]:
       check t.isNumber
     for t in [
@@ -308,10 +308,10 @@ suite "ruled tables: columns of numbers":
     ].mapIt(it.mapIt(plain(it)))
     check numberColumns(rows) == {0, 1, 2}
     check not isNumber("km") and not isNumber("5.5kmhs") and isNumber("1,234.6km")
-  test "a column is right-aligned when its cells are all numbers (empty cells and dashes aside)":
+  test "a column is right-aligned when its cells are all numbers (empty cells and dashes aside; one at least)":
     let rows = @[
-      @[plain("a"), plain("5.5"), plain("-"), plain(""), plain("HC")],
-      @[plain("b"), plain("12.0"), plain("3"), plain(""), plain("4")],
+      @[plain("a"), plain("5.5"), plain("-"), plain(""), plain("HC"), plain("-")],
+      @[plain("b"), plain("12.0"), plain("3"), plain(""), plain("4"), plain("-")],
     ]
     check numberColumns(rows) == {1, 2}
     check numberColumns(@[]) == {}

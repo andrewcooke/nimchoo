@@ -288,7 +288,7 @@ func rowLine*(cells: seq[Line], styles: seq[StyleName] = @[]): Line =
 func isNumber*(text: string): bool =
   ## Whether a cell is a number as the program writes one (`ui/units`): a sign, digits with commas, a decimal part, and
   ## its unit if it has one (`+1,211.5m`, `7.4%`, `63.7km`), its commas between thousands; a duration (`4h41m`, `22m00s`, `1:02:03`); a count of a
-  ## count (`2 of 31`, `2/107`).
+  ## count (`2 of 31`, `2/107`); several of them, between spaces (`1m00s 2m00s`).
   let t = text.strip
   if t.len == 0:
     return false
@@ -296,6 +296,8 @@ func isNumber*(text: string): bool =
     let parts = t.split(sep)
     if parts.len == 2 and parts.allIt(it.len > 0 and it.allCharsInSet(Digits)):
       return true
+  if ' ' in t: # (several, the efforts in a range: `1m00s 2m00s`)
+    return t.splitWhitespace.allIt(it.isNumber)
   if t.allCharsInSet(Digits + {':'}) and ':' in t:
     return t.split(':').allIt(it.len > 0)
   if t[0] in Digits and t[^1] in {'d', 'h', 'm', 's'} and
@@ -325,22 +327,12 @@ func isNumber*(text: string): bool =
 
 func numberColumns*(rows: seq[seq[Line]]): set[0 .. 31] =
   ## The columns whose cells are all numbers (an empty cell or a dash, nothing recorded, aside; one at least), to be
-  ## aligned to the right.
+  ## aligned to the right.  (A column with nothing recorded in it says nothing of what it holds: text or numbers.)
   if rows.len == 0:
     return
   for c in 0 ..< min(32, rows[0].len):
-    var any = false
-    var all = true
-    for r in rows:
-      let t = r[c].text.strip
-      if t in ["", "-"]:
-        continue
-      if t.isNumber:
-        any = true
-      else:
-        all = false
-        break
-    if any and all:
+    let given = rows.mapIt(it[c].text.strip).filterIt(it notin ["", "-"])
+    if given.len > 0 and given.allIt(it.isNumber):
       result.incl c
 
 func ruledRows*(
