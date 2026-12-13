@@ -154,7 +154,6 @@ func landmarkKind*(): Kind[Mark, Suggesting] =
         heading: "position",
         show: proc(m: Mark): Line {.nimcall, noSideEffect, raises: [].} =
           plain(positionText((lon: m.lon, lat: m.lat))),
-        right: false,
       ),
       valueAttr(
         Mark,

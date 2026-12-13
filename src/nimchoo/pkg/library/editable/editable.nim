@@ -31,7 +31,6 @@ type
     copy*: proc(dst: var T, src: T) {.nimcall, noSideEffect, raises: [].}
     heading*: string ## its name ("fitness decay"; the cells have the unit: "42d")
     show*: proc(t: T): Line {.nimcall, noSideEffect, raises: [].}
-    right*: bool ## the column is aligned to the right (numbers)
 
   Kind*[T, X] = object ## An editable type, declared once.
     one*, many*: string ## "model", "models"
@@ -184,7 +183,6 @@ template valueAttr*(
     headingText: string,
     parseValue: untyped,
     showValue: untyped,
-    rightAligned = true,
     unitText = none(string),
 ): Attr[T, X] =
   ## An attribute with one value: `parseValue(name, value, x: var F): Problem` reads it into `x` (the field's type), and
@@ -216,7 +214,6 @@ template valueAttr*(
     heading: headingText,
     show: proc(t: T): Line {.nimcall, noSideEffect, raises: [].} =
       plain(showValue(t.field)),
-    right: rightAligned,
   )
 
 template listAttr*(
@@ -253,7 +250,6 @@ template listAttr*(
     heading: headingText,
     show: proc(t: T): Line {.nimcall, noSideEffect, raises: [].} =
       showValue(t.field),
-    right: false,
   )
 
 # What is asked.
@@ -351,26 +347,13 @@ func table*[T, X](
   ## style (where there is no colour, `room.marked`, in brackets too).  No lines if there are none.
   if things.len == 0:
     return
-  var header = @[kind.one]
-  var right: set[0 .. 31]
-  for k, a in kind.attrs:
-    header.add a.heading
-    if a.right:
-      right.incl k + 1
-  var cells: seq[seq[Line]]
-  var styles: seq[seq[StyleName]]
+  var table = @[headingsLine(@[kind.one] & kind.attrs.mapIt(it.heading))]
   for k, t in things:
     var row = @[plain(kind.nameOf(t))]
     for a in kind.attrs:
       row.add a.show(t)
-    cells.add row
-    styles.add(
-      if selected[k]:
-        @[selectedStyle]
-      else:
-        @[]
-    )
-  for l in ruledRows(header, cells, room, right = right, rowStyles = styles):
+    table.add rowLine(row, selectedIf(selected[k]))
+  for l in ruledRows(table, room):
     result.add(
       if room.marked:
         bracketed(l.line, l.row >= 0 and selected[l.row])
