@@ -68,7 +68,7 @@ proc tablesListed(g: Globals, path: string): Tabled {.raises: [StoreError].} =
     proc(table: string): Option[string] {.raises: [].} =
       (if access.isNil: none(string) else: access.ownerOf(table)),
   )
-  var rows: seq[seq[Line]]
+  var rows: seq[Line]
   for t in h.tables:
     var refers: Line
     for k, r in t.refersTo:
@@ -83,22 +83,29 @@ proc tablesListed(g: Globals, path: string): Tabled {.raises: [StoreError].} =
         if k > 0:
           readers.add ~", "
         readers.add ~"`{r}`"
-    rows.add @[
-      ~"`{t.name}`",
-      (if t.owner.isSome: ~"`{t.owner.get}`" else: ~"-"),
-      plain(count(t.rows)),
-      plain(humanBytes(t.bytes)),
-      (if refers.len == 0: ~"-" else: refers),
-      (if readers.len == 0: ~"-" else: readers),
-    ]
+    rows.add rowLine(
+      @[
+        ~"`{t.name}`",
+        (if t.owner.isSome: ~"`{t.owner.get}`" else: ~"-"),
+        plain(count(t.rows)),
+        plain(humanBytes(t.bytes)),
+        (if refers.len == 0: ~"-" else: refers),
+        (if readers.len == 0: ~"-" else: readers),
+      ]
+    )
   let free = freeSpace(path).get("")
   result = Tabled(
     before: @[~"<file {path}> ({humanBytes(size(path))}{free})", ~""],
     table: ruled(
-      @["table", "owner package", "rows", "size", "refers to", "packages with access"],
-      rows,
+      @[
+        headingsLine(
+          @[
+            "table", "owner package", "rows", "size", "refers to",
+            "packages with access",
+          ]
+        )
+      ] & rows,
       g.room(osOut).boundless,
-      right = {2, 3},
     ),
   )
   if h.others > 0:

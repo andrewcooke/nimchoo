@@ -5,7 +5,7 @@
 ## view's own type (`MapFrame`, `PlotFrame`): anything with `subject`, `name`, `summary` and `shown`.
 
 import std/[options, sequtils, strutils]
-import ../../../core/[errors, extension, globals, line, markup]
+import ../../../core/[errors, extension, globals, line, markup, ruled]
 import ../../library/args/[args, usage]
 import ../../spine/user/session
 import ./subjects
@@ -170,23 +170,26 @@ func frameTable*[T](
   ## The subjects and their frames, as a table for a usage (from the registry), what the marks mean, and the view's
   ## `default` subject.  Frames without names (the calendar's: one a subject) have no column of their own.
   const named = compiles(all[0].name)
-  var rows: seq[seq[Line]]
+  var rows: seq[Line]
   for s in subjects:
     for f in framesOf(all, s.name):
       when named:
-        rows.add @[plain(s.name), plain(f.name & (if f.shown: "*" else: "")), f.summary]
+        rows.add rowLine(
+          @[plain(s.name), plain(f.name & (if f.shown: "*" else: "")), f.summary]
+        )
       else:
-        rows.add @[plain(s.name), f.summary]
+        rows.add rowLine(@[plain(s.name), f.summary])
   if rows.len == 0:
     return
   when named:
-    result = tableLines(@["subject", "frame", "what it is"], rows, room)
+    result =
+      tableLines(@[headingsLine(@["subject", "frame", "what it is"])] & rows, room)
     result.add ~""
     result.add (
       ~"* drawn when `--frames` is not given; the subject is {default} when none is given."
     ).wrapped(room)
   else:
-    result = tableLines(@["subject", "what it is"], rows, room)
+    result = tableLines(@[headingsLine(@["subject", "what it is"])] & rows, room)
     result.add ~""
     result.add (~"the subject is {default} when none is given.").wrapped(room)
 

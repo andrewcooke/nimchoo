@@ -5,7 +5,7 @@
 ## What else a user has (the activities, say) is said by the packages above this one, through the extension point
 ## `user/has`: each is a column of the list and a part of what a delete says it will remove.
 
-import std/[options, strformat]
+import std/[options, sequtils, strformat]
 import ../../../core/[ask, errors, extension, globals, logfile, ruled]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, units, vocabulary]
@@ -44,7 +44,7 @@ proc userLines*(
   var header = @["user", "fthr", "zones"]
   for h in has:
     header.add h.heading
-  var rows: seq[seq[string]]
+  var rows: seq[Line]
   for r in st.db.query(
     tuple[id: int64, name: string, fthr: Option[int], isDefault: bool],
     """select u.id, u.name, p.fthr_bpm, u.is_default
@@ -58,13 +58,9 @@ proc userLines*(
     for h in has:
       row.add count(h.count(st.db, UserId(r.id)))
     row.add (if r.isDefault: "yes" else: "")
-    rows.add row
+    rows.add rowLine(row.mapIt(plain(it)))
   header.add "default"
-  var right: set[0 .. 31]
-  for c in 1 ..< header.high:
-    right.incl c
-  right.excl 2 # (the zones: a list)
-  ruled(header, rows, room, right = right)
+  ruled(@[headingsLine(header)] & rows, room)
 
 proc userCount(st: Store): int {.raises: [StoreError].} =
   st.db.scalar(int, "select count(*) from user")

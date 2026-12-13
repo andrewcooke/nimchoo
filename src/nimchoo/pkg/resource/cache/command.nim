@@ -61,29 +61,31 @@ proc summaryListed*(dir: string, room: Room): Tabled =
   ## What `nch cache` shows: where the cache is, and a row for each kind (emphasised if it holds files of the author's),
   ## with a note on the emphasis if a row has it.
   result.before.add ~"the cache is in <file {dir}>"
-  var cells: seq[seq[Line]]
-  var styles: seq[seq[StyleName]]
+  var table = @[headingsLine(@["kind", "files", "size"])]
+  var yours = false
   for k in Kind:
     let u = useOf(dir, k)
-    cells.add @[
-      plain($k),
-      plain(
-        if u.count == 0:
-          "-"
-        else:
-          count(u.count)
-      ),
-      plain(
-        if u.count == 0:
-          "-"
-        else:
-          humanBytes(u.bytes)
-      ),
-    ]
-    styles.add emIf(u.authors > 0)
-  result.table =
-    ruled(@["kind", "files", "size"], cells, room, right = {1, 2}, rowStyles = styles)
-  if styles.anyIt(it.len > 0):
+    table.add rowLine(
+      @[
+        plain($k),
+        plain(
+          if u.count == 0:
+            "-"
+          else:
+            count(u.count)
+        ),
+        plain(
+          if u.count == 0:
+            "-"
+          else:
+            humanBytes(u.bytes)
+        ),
+      ],
+      emIf(u.authors > 0),
+    )
+    yours = yours or u.authors > 0
+  result.table = ruled(table, room)
+  if yours:
     result.after.add yoursNote
 
 proc filesListed*(dir: string, kinds: seq[Kind], room: Room): Tabled =
@@ -96,12 +98,12 @@ proc filesListed*(dir: string, kinds: seq[Kind], room: Room): Tabled =
   if files.len == 0:
     result.after.add plain("no files")
     return
-  var cells: seq[seq[Line]]
-  var styles: seq[seq[StyleName]]
+  var table = @[headingsLine(@["file", "size"])]
   for f in files:
-    cells.add @[~"<file {f.path}>", plain(humanBytes(f.bytes))]
-    styles.add emIf(f.authors)
-  result.table = ruled(@["file", "size"], cells, room, right = {1}, rowStyles = styles)
+    table.add rowLine(
+      @[~"<file {f.path}>", plain(humanBytes(f.bytes))], emIf(f.authors)
+    )
+  result.table = ruled(table, room)
   if files.anyIt(it.authors):
     result.after.add ~"<em emphasised>: files of yours (changed or added), which `--delete` keeps"
 

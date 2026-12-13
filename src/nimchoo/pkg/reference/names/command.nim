@@ -41,14 +41,14 @@ func suggestionLines(rows: seq[Suggestion], withDistance: bool, room: Room): seq
   var header = @["", "name", "kind", "position"]
   if withDistance:
     header.add "from"
-  var cells: seq[seq[string]]
+  var table = @[headingsLine(header)]
   for i, s in rows:
-    cells.add @[
-      $(i + 1), s.name, fmt"{s.cls} {s.code}", positionText((lon: s.lon, lat: s.lat))
-    ]
+    var cells =
+      @[$(i + 1), s.name, fmt"{s.cls} {s.code}", positionText((lon: s.lon, lat: s.lat))]
     if withDistance:
-      cells[^1].add km(s.distanceM)
-  ruled(header, cells, room, right = {0, 4})
+      cells.add km(s.distanceM)
+    table.add rowLine(cells.mapIt(plain(it)))
+  ruled(table, room)
 
 type Resolved = object ## a position as given, found
   case found: bool

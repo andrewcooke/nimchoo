@@ -41,7 +41,7 @@ suite "nch users":
     check lines(db) ==
       @[
         "user     fthr  zones              activities  default",
-        "default     -  68,83,94,105,121%           0  yes",
+        "default  -     68,83,94,105,121%           0  yes",
       ]
 
   test "make a user, with an FTHR or zones, and see them":
@@ -153,7 +153,7 @@ suite "nch users":
     check edit(db, "bob", "--default") == exitOk
     check q(db, "select name from user where is_default = 1", string) == "bob"
     check q(db, "select count(*) from user where is_default = 1", int) == 1
-    check lines(db)[^1] == "default     -  68,83,94,105,121%           0"
+    check lines(db)[^1] == "default  -     68,83,94,105,121%           0"
       # (the flag column is blank)
     check user(db, "--add", "carol", "--default") == exitOk
       # made and made the default in one go
@@ -204,8 +204,8 @@ suite "nch users":
     check lines(db) ==
       @[
         "user     fthr  zones              activities  default",
-        "bob         -  68,83,94,105,121%       1,200",
-        "default     -  68,83,94,105,121%           0  yes",
+        "bob      -     68,83,94,105,121%       1,200",
+        "default  -     68,83,94,105,121%           0  yes",
       ]
 
   test "the profile goes with the user":

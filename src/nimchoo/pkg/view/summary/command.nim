@@ -6,7 +6,7 @@
 ## its efforts).
 
 import std/[options, sequtils, strformat]
-import ../../../core/[errors, extension, globals, line, markup]
+import ../../../core/[errors, extension, globals, line, markup, ruled]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, window]
 import ../../resource/db/store
@@ -32,11 +32,11 @@ const intro = @[
 
 func sectionLines(sections: seq[SummarySection], room: Room): seq[Line] =
   ## The sections, as a table for the usage (from the registry).
-  var rows: seq[seq[Line]]
-  for s in sections:
-    rows.add @[plain(s.subject), plain(s.name), s.summary]
-  if rows.len > 0:
-    result = tableLines(@["subject", "section", "what it shows"], rows, room)
+  if sections.len > 0:
+    var table = @[headingsLine(@["subject", "section", "what it shows"])]
+    for s in sections:
+      table.add rowLine(@[plain(s.subject), plain(s.name), s.summary])
+    result = tableLines(table, room)
     result.add ~""
     result.add (~"the subject is {defaultSubject} when none is given.").wrapped(room)
 

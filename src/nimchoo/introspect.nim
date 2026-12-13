@@ -293,19 +293,19 @@ func docLine(text: string, state: var DocState): Line =
 func kindsOf(packages: seq[PackageInfo], room: Room): Laid =
   ## The pgkinds of the packages, lowest first: how many of them are of each, what it is, and what a package of it may
   ## use, where that is narrowed (`kinds.pgUses`).
-  var rows: seq[seq[Line]]
+  var rows: seq[Line]
   for kind in PgKind:
     let n = packages.countIt(it.kind == kind)
     if n == 0:
       continue
     let (name, what) = pgKinds[kind]
     let rule = pgUses[kind].rule
-    rows.add @[
-      plain(name), plain($n), (if rule.len > 0: ~"{what}; {rule}"
-      else: ~"{what}")
-    ]
+    rows.add rowLine(
+      @[plain(name), plain($n), (if rule.len > 0: ~"{what}; {rule}"
+        else: ~"{what}")]
+    )
   tabled(
-    ruled(@["kind", "packages", "what it is"], rows, room, right = {1}),
+    ruled(@[headingsLine(@["kind", "packages", "what it is"])] & rows, room),
     room,
     headed = true,
   )
@@ -324,7 +324,7 @@ func summaryOf*(inv: Inventory, room: Room, filter = PackageFilter()): Laid =
       if result == 0:
         result = cmp(a.name.normalised, b.name.normalised)
   )
-  var rows: seq[seq[Line]]
+  var rows: seq[Line]
   for p in order:
     # what it provides follows what it is for: "Defines users and the extension point user/has.  Contributes to web/pages.", the names of
     # commands in the style of commands
@@ -349,18 +349,20 @@ func summaryOf*(inv: Inventory, room: Room, filter = PackageFilter()): Laid =
       what.add ~"  Contributes to "
       what.add namedList(adds, styleName"code")
       what.add span(".")
-    rows.add @[
-      pkg(p.name),
-      plain(pgKinds[p.kind].name),
-      ~"{p.depends.len}/{p.dependents.len}",
-      what,
-    ]
+    rows.add rowLine(
+      @[
+        pkg(p.name),
+        plain(pgKinds[p.kind].name),
+        ~"{p.depends.len}/{p.dependents.len}",
+        what,
+      ]
+    )
   var after = @[~""]
   for l in wrap("U/B: how many packages the package uses / is used by.", room.columns):
     after.add plain(l)
   kindsOf(order, room) & textOf(@[~""], room) &
     tabled(
-      ruled(@["package", "kind", "U/B", "meaning"], rows, room, right = {2}),
+      ruled(@[headingsLine(@["package", "kind", "U/B", "meaning"])] & rows, room),
       room,
       headed = true,
     ) & textOf(after, room)
@@ -402,9 +404,9 @@ func detailOf*(inv: Inventory, name: string, room: Room): Laid =
   let found = inv.lookup(name)
   doAssert found.isSome
   let p = found.get
-  var fields: seq[seq[Line]] # (label, value: a table without headings)
-  func field(label: string, value: Line): seq[Line] =
-    @[plain(label), value]
+  var fields: seq[Line] # (label, value: a table without headings)
+  func field(label: string, value: Line): Line =
+    rowLine(@[plain(label), value])
   var text = @[~"<em package ><code {p.name}>  <hide layer {p.layer}>"]
   if p.doc.len > 0:
     text.add ~""
@@ -470,8 +472,7 @@ func detailOf*(inv: Inventory, name: string, room: Room): Laid =
   for k, c in p.contributes:
     let label = (if k == 0: "contributes to" else: "")
     fields.add field(label, ~"<code {c.point}>: " & contributionLine(c))
-  textOf(text, room) &
-    tabled(ruled(@["", ""], fields, room, narrow = 20), room, headed = false)
+  textOf(text, room) & tabled(ruled(fields, room, narrow = 20), room, headed = false)
 
 func pointsOf*(inv: Inventory, room: Room): Laid =
   ## The extension points in a table for each ptkind (each laid out for the window, its headings staying), under its name and what it is, the reach-ups last; each point a row:
@@ -480,18 +481,20 @@ func pointsOf*(inv: Inventory, room: Room): Laid =
   ## detail of the package that defines it (`detailOf()`), and each contribution in that of the point (`pointDetailOf()`).
   result = textOf(@[], room)
   for kind in PtKind:
-    var rows: seq[seq[Line]]
+    var rows: seq[Line]
     for pt in inv.points:
       if pt.kind != kind:
         continue
       let added = namedList(counted(pt.contributors.mapIt(it.package)), styleName"code")
       var state: DocState
-      rows.add @[
-        ~"<code {pt.name}>" & pointNote(pt.name, pt.module, ""),
-        pkg(pt.owner),
-        (if added.len == 0: ~"-" else: added),
-        docLine(pt.summary, state),
-      ]
+      rows.add rowLine(
+        @[
+          ~"<code {pt.name}>" & pointNote(pt.name, pt.module, ""),
+          pkg(pt.owner),
+          (if added.len == 0: ~"-" else: added),
+          docLine(pt.summary, state),
+        ]
+      )
     if rows.len == 0:
       continue
     let (title, what) = ptKinds[kind]
@@ -501,10 +504,13 @@ func pointsOf*(inv: Inventory, room: Room): Laid =
       tabled(
         ruled(
           @[
-            "extension point", "defined by", "contributed to by (in order)",
-            "what it is",
-          ],
-          rows,
+            headingsLine(
+              @[
+                "extension point", "defined by", "contributed to by (in order)",
+                "what it is",
+              ]
+            )
+          ] & rows,
           room,
         ),
         room,
@@ -520,28 +526,34 @@ func pointDetailOf*(inv: Inventory, name: string, room: Room): Laid =
   let title = textOf(@[~"<em extension point ><code {pt.name}>", ~""], room)
   var state: DocState
   var fields = @[
-    @[~"kind", ~"<em {ptKinds[pt.kind].name}>: {ptKinds[pt.kind].what}"],
-    @[~"defined by", pkg(pt.owner) & ~" in <file {pt.module}>"],
-    @[~"what it is", docLine(pt.summary, state)],
+    rowLine(@[~"kind", ~"<em {ptKinds[pt.kind].name}>: {ptKinds[pt.kind].what}"]),
+    rowLine(@[~"defined by", pkg(pt.owner) & ~" in <file {pt.module}>"]),
+    rowLine(@[~"what it is", docLine(pt.summary, state)]),
   ]
   if pt.typeName.len > 0:
-    fields.add @[~"each a", ~"<code {pt.typeName}>"]
+    fields.add rowLine(@[~"each a", ~"<code {pt.typeName}>"])
   result =
-    title & tabled(ruled(@["", ""], fields, room, narrow = 20), room, headed = false) &
+    title & tabled(ruled(fields, room, narrow = 20), room, headed = false) &
     textOf(@[~""], room)
   if pt.contributors.len == 0:
     return result & textOf(@[~"nothing contributes to it"], room)
-  var rows: seq[seq[Line]]
+  var rows: seq[Line]
   for c in pt.contributors:
-    rows.add @[
-      pkg(c.package),
-      (if c.name.isSome: ~"<code {c.name.get}>" else: ~"-"),
-      whereMade(c),
-    ]
+    rows.add rowLine(
+      @[
+        pkg(c.package),
+        (if c.name.isSome: ~"<code {c.name.get}>" else: ~"-"),
+        whereMade(c),
+      ]
+    )
   result =
     result &
     tabled(
-      ruled(@["contributed by (in order)", "what", "where it is made"], rows, room),
+      ruled(
+        @[headingsLine(@["contributed by (in order)", "what", "where it is made"])] &
+          rows,
+        room,
+      ),
       room,
       headed = true,
     )

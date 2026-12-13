@@ -7,7 +7,7 @@
 ## the highest; `--detail N` says which months.
 
 import std/[options, sequtils, strformat, tables, times]
-import ../../../core/[errors, extension, globals]
+import ../../../core/[errors, extension, globals, ruled]
 import ../../library/args/[args, usage]
 import ../../library/time/time
 import ../../library/ui/[style, units]
@@ -35,11 +35,12 @@ const defaultSubject* = "activities" ## the subject when none is given
 
 func shadeLines(shades: seq[CalendarShade], room: Room): seq[Line] =
   ## The shades, as a table (from the registry).
-  var rows: seq[seq[Line]]
+  if shades.len == 0:
+    return
+  var table = @[headingsLine(@["shade", "what it shows"])]
   for s in shades:
-    rows.add @[plain(s.name), s.summary]
-  if rows.len > 0:
-    result = tableLines(@["shade", "what it shows"], rows, room)
+    table.add rowLine(@[plain(s.name), s.summary])
+  tableLines(table, room)
 
 proc usageText*(g: Globals, room: Room): seq[Line] =
   ## The usage: the introduction, the options and the subjects that have a calendar, wrapped to the room.
