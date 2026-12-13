@@ -208,35 +208,24 @@ proc summaryLines*(
     cells.add climbCells(s.climb) & figures & tail &
       @[(if s.manual: "manual" else: "")] # (a name given by a person)
   let n = extra.len # (the columns after the description move along)
-  var right: set[0 .. 31] = {2, 3, 4}
-  for c in 5 .. 6 + n:
-    right.incl c
-  var selectedCols: set[0 .. 31] = {}
-  if not everyone:
-    right.incl 7 + n
-    right.incl 8 + n
-    selectedCols.incl 6 + n
-    selectedCols.incl 7 + n
-  var styled: seq[seq[Line]]
-  for row in cells:
-    var line: seq[Line]
-    for c, cell in row:
-      line.add(
-        if c in selectedCols:
-          ~"<{selectedStyle} {cell}>"
-        else:
-          plain(cell)
-      )
-    styled.add line
-  var headings: seq[Line]
-  for c, h in header:
-    headings.add(
-      if c in selectedCols:
-        ~"<{selectedStyle} {h}>"
+  func styled(c: int, text: string): Line =
+    # (the best on the selected rides and its rank, in the selection's colour)
+    if not everyone and c in [6 + n, 7 + n]:
+      ~"<{selectedStyle} {text}>"
+    else:
+      plain(text)
+
+  var lines: seq[Line]
+  lines.add headingsLine(toSeq(header.pairs).mapIt(styled(it[0], it[1])))
+  for k, row in cells:
+    lines.add rowLine(
+      toSeq(row.pairs).mapIt(styled(it[0], it[1])),
+      if k > 0 and groups.len > 0 and groups[k] == groups[k - 1]:
+        @[anyStyle(sameStyle)]
       else:
-        plain(h)
+        @[],
     )
-  let table = ruledRows(headings, styled, room, right = right, groups = groups)
+  let table = ruledRows(lines, room)
   for k, l in table:
     result.lines.add l.line
     result.attempts.add false
@@ -244,18 +233,19 @@ proc summaryLines*(
     if not verbose or l.row < 0 or not last:
       continue
     let s = rows[l.row]
-    var inner: seq[seq[string]]
-    var chosen: seq[seq[StyleName]]
-      # the attempts of selected rides: in the selection's colour
+    var inner: seq[Line]
+    var chosen: seq[bool] # the attempts of selected rides: in the selection's colour
     if everyone:
       for r in s.riders:
-        inner.add @[
-          $r.rank,
-          exactInterval(r.elapsed),
-          r.user & (if r.me: " (you)" else: ""),
-          dateText(r.startT, zone),
-        ]
-        chosen.add @[]
+        inner.add rowLine(
+          @[
+            $r.rank,
+            exactInterval(r.elapsed),
+            r.user & (if r.me: " (you)" else: ""),
+            dateText(r.startT, zone),
+          ].mapIt(plain(it))
+        )
+        chosen.add false
     else:
       var sorted = s.attempts
       sorted.sort(
@@ -263,29 +253,22 @@ proc summaryLines*(
           cmp(a.elapsed, b.elapsed)
       )
       for a in sorted:
-        inner.add @[$a.rank, exactInterval(a.elapsed), activityLine(a.activity, zone)]
-        chosen.add(
-          if a.selected:
-            @[selectedStyle]
-          else:
-            @[]
+        inner.add rowLine(
+          @[$a.rank, exactInterval(a.elapsed), activityLine(a.activity, zone)].mapIt(
+            plain(it)
+          ),
+          selectedIf(a.selected),
         )
+        chosen.add a.selected
     if inner.len == 0:
       continue
-    let noHeadings = newSeq[string](inner[0].len)
-      # (none: the climb's row says what they are)
-    for e in ruledRows(
-      noHeadings,
-      inner.mapIt(it.mapIt(plain(it))),
-      Room(columns: room.columns - 4, marked: room.marked),
-      right = {0, 1},
-      rowStyles = chosen,
-    ):
+    # (no headings: the climb's row says what they are)
+    for e in ruledRows(inner, Room(columns: room.columns - 4, marked: room.marked)):
       # (where there is no colour, a selected ride in brackets, as everywhere: the bracket in the indent, so nothing
       # moves)
       result.lines.add(
         if room.marked:
-          ~"   " & bracketed(e.line, chosen[e.row].len > 0)
+          ~"   " & bracketed(e.line, chosen[e.row])
         else:
           ~"    " & e.line
       )
