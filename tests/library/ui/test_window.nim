@@ -13,15 +13,10 @@ func numbered(n: int): seq[Line] =
 
 func listed(n: int, room: Room, from0 = "from somewhere"): Laid =
   ## A table of `n` rows ("2026-01-01  row k  from ..."), its headings first, at its natural width.
-  var rows: seq[seq[Line]]
+  var table = @[headingsLine(@["start", "what", "from"])]
   for k in 1 .. n:
-    rows.add @[plain("2026-01-01"), plain("row " & $k), plain(from0)]
-  let lines = ruledRows(
-      @["start", "what", "from"].mapIt(plain(it)),
-      rows,
-      Room(columns: unbounded, marked: room.marked),
-    )
-    .mapIt(it.line)
+    table.add rowLine(@[plain("2026-01-01"), plain("row " & $k), plain(from0)])
+  let lines = ruled(table, Room(columns: unbounded, marked: room.marked))
   tableOf(lines, room, headed = true)
 
 suite "window: the keys":
@@ -332,12 +327,12 @@ suite "pager: a result listed, in the window":
   test "what is said before and after wrapped to the room; the table at its natural width, its headings staying":
     let l = Tabled(
       before: @[plain("a note before the table, long enough to wrap")],
-      table: ruledRows(
-          @["name", "from"].mapIt(plain(it)),
-          @[@[plain("a"), plain("x".repeat(50))]],
-          room(30).boundless,
-        )
-        .mapIt(it.line),
+      table: ruled(
+        @[
+          headingsLine(@["name", "from"]), rowLine(@[plain("a"), plain("x".repeat(50))])
+        ],
+        room(30).boundless,
+      ),
       after: @[plain("and after")],
       last: none(Line),
     )
@@ -350,12 +345,10 @@ suite "pager: a result listed, in the window":
   test "printed, it is what a window as large as the text shows: nothing wrapped, nothing widened":
     let l = Tabled(
       before: @[plain("a note before the table, long enough to wrap"), ~"a<fill>b"],
-      table: ruledRows(
-          @["name", "n"].mapIt(plain(it)),
-          @[@[plain("a"), plain("1")]],
-          room(30).boundless,
-        )
-        .mapIt(it.line),
+      table: ruled(
+        @[headingsLine(@["name", "n"]), rowLine(@[plain("a"), plain("1")])],
+        room(30).boundless,
+      ),
       last: none(Line),
     )
     check laidOf(l, room(30).boundless).whole.texts ==

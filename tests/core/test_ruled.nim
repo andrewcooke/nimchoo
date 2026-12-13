@@ -2,26 +2,33 @@ import std/[sequtils, strutils, unicode, unittest]
 import nimchoo/core/[columns, line, markup, ruled]
 import ../support/[rooms, sources, styles]
 
+func written(
+    header: seq[string], rows: seq[seq[Line]], styles: seq[seq[StyleName]] = @[]
+): seq[Line] =
+  ## The table as markup (the tests write it from lists): its headings, then each row in its styles.
+  result.add headingsLine(header)
+  for k, r in rows:
+    result.add rowLine(r, (if styles.len > 0: styles[k] else: @[]))
+
+func written(header: seq[string], rows: seq[seq[string]]): seq[Line] =
+  written(header, rows.mapIt(it.mapIt(plain(it))))
+
 func ruledLines(
-    header: seq[string],
-    rows: seq[seq[string]],
-    width: int,
-    indent = 0,
-    right: set[0 .. 31] = {},
+    header: seq[string], rows: seq[seq[string]], width: int, indent = 0
 ): seq[string] =
-  ## The table of plain cells, as text.
-  ruled(header, rows.mapIt(it.mapIt(plain(it))), width, indent, right, lined = true)
-    .mapIt(it.text)
+  ## The lined table of plain cells, as text.
+  ruled(written(header, rows), width, indent, lined = true).mapIt(it.text)
+
+func same(k: bool): seq[StyleName] =
+  ## (a row in the group of the row above)
+  if k:
+    @[anyStyle(sameStyle)]
+  else:
+    @[]
 
 suite "ruled tables":
   test "unlined: the headings in em, two spaces between the columns, no lines and no rule":
-    let ls = ruledRows(
-        @["a", "bb", "c"].mapIt(plain(it)),
-        @[@[plain("xxx"), plain("1"), plain("z")]],
-        Room(columns: 80),
-        right = {1},
-      )
-      .mapIt(it.line)
+    let ls = ruled(written(@["a", "bb", "c"], @[@["xxx", "1", "z"]]), 80)
     check ls.len == 2
     check ls.mapIt(it.text) == @["a    bb  c", "xxx   1  z"]
     check ls[0].allIt(styleName"em" in it.styles)
@@ -41,13 +48,12 @@ suite "ruled tables":
     check ls ==
       @["a   │ bb │ c", "────┼────┼──", "xxx │ y  │ z"]
 
-  test "columns in right are aligned to the right":
-    let ls = ruledLines(@["name", "n"], @[@["x", "7"], @["y", "12"]], 80, right = {})
-    check ls[2] == "x    │ 7"
-    let r = ruledLines(
-      @["name", "n", "what"], @[@["x", "7", "a"], @["y", "12", "b"]], 80, right = {1}
-    )
+  test "the columns of numbers are aligned to the right, the last too":
+    let r =
+      ruledLines(@["name", "n", "what"], @[@["x", "7", "a"], @["y", "12", "b"]], 80)
     check r[2] == "x    │  7 │ a" and r[3] == "y    │ 12 │ b"
+    let last = ruledLines(@["name", "n"], @[@["x", "7"], @["y", "12"]], 80)
+    check last[2] == "x    │  7" and last[3] == "y    │ 12"
 
   test "a newline in the last cell starts a paragraph, under the same column; an empty cell leaves a row":
     let ls = ruledLines(@["a", "b"], @[@["x", "one\ntwo"], @["y", ""]], 80)
@@ -71,15 +77,13 @@ suite "ruled tables: units in the cells":
     for h in ["distance", "cycling/road", "km", "/km", "a/b"]:
       check not unitInHeading(h)
     expect AssertionDefect:
-      discard ruledLines(@["distance/km", "x"], @[@["5.5", "a"]], 80, right = {0})
-    check ruledLines(@["distance", "x"], @[@["5.5km", "a"]], 80, right = {0})[2] ==
-      "   5.5km │ a"
+      discard ruledLines(@["distance/km", "x"], @[@["5.5", "a"]], 80)
+    check ruledLines(@["distance", "x"], @[@["5.5km", "a"]], 80)[2] == "   5.5km │ a"
 
 suite "ruled tables: cells in styles":
   test "a styled cell in a table: the text is that of the plain table, the style kept":
     let lines = ruled(
-      @["a", "b"],
-      @[@[plain("x"), @[span("go "), span("ff", "code")]]],
+      written(@["a", "b"], @[@[plain("x"), @[span("go "), span("ff", "code")]]]),
       80,
       lined = true,
     )
@@ -90,7 +94,10 @@ suite "ruled tables: cells in styles":
 suite "ruled tables: narrow columns":
   test "with narrow, the other columns wrap too, and a row is as tall as its tallest cell":
     let ls = ruled(
-        @["", ""], @[@["defines extension points", "x"]], 80, narrow = 10, lined = true
+        written(@["", ""], @[@["defines extension points", "x"]]),
+        80,
+        narrow = 10,
+        lined = true,
       )
       .mapIt(it.text)
     check ls == @["defines   │ x", "extension │", "points    │"]
@@ -122,26 +129,29 @@ suite "ruled tables: the only tables":
 
 suite "ruled tables: where room may be added":
   test "the spaces of each gap, and the rule's lines, are in fill; widened alike, the columns stay lined up":
-    let rows = @[@["a", "1", "x"], @["bb", "22", ""]].mapIt(it.mapIt(plain(it)))
     let headed = ruledRows(
-      @["n", "k", "z"].mapIt(plain(it)), rows, Room(columns: 80), lined = true
+      written(@["n", "k", "z"], @[@["a", "p", "x"], @["bb", "qq", ""]]),
+      80,
+      lined = true,
     )
     check headed[0].line.countIt(fillStyle in it.styles.mapIt($it)) == 4
     check widened(headed.mapIt(it.line), 6).mapIt(it.text) ==
       @[
         "n    │   k   │  z", "─────┼───────┼───",
-        "a    │   1   │  x", "bb   │   22",
+        "a    │   p   │  x", "bb   │   qq",
       ] # (6 columns more, shared among the four places of each line: 2, 2, 1, 1)
     let unlined =
-      ruledRows(@["n", "k", "z"].mapIt(plain(it)), rows, Room(columns: 80), right = {1})
+      ruledRows(written(@["n", "k", "z"], @[@["a", "1", "x"], @["bb", "22", ""]]), 80)
     check widened(unlined.mapIt(it.line), 4).mapIt(it.text) ==
       @["n      k    z", "a      1    x", "bb    22"]
 
 suite "ruled tables: alternate":
   test "with alternate, every other row is inside alt, all through":
     let ls = ruled(
-      @["", ""],
-      @[@[plain("a"), @[span("one", "code")]], @[plain("b"), @[span("two", "code")]]],
+      written(
+        @["", ""],
+        @[@[plain("a"), @[span("one", "code")]], @[plain("b"), @[span("two", "code")]]],
+      ),
       80,
       alternate = true,
       lined = true,
@@ -153,21 +163,15 @@ suite "ruled tables: alternate":
     let sel = @[styleName"select"]
     let none = newSeq[StyleName]()
     let ls = ruledRows(
-      newSeq[string](2),
-      rows,
-      Room(columns: 80),
-      rowStyles = @[sel, sel, sel, none, none, sel],
-      lined = true,
+      written(@["", ""], rows, @[sel, sel, sel, none, none, sel]), 80, lined = true
     )
     check ls.mapIt($it.line[0].styles) ==
       @["@[select]", "@[alt, select]", "@[select]", "@[]", "@[alt]", "@[select]"]
-  test "with groups, every other group is inside alt, its rows alike":
+  test "with groups (same), every other group is inside alt, its rows alike":
     let rows = @["a1", "a2", "a3", "b1", "c1", "c2"].mapIt(@[plain(it), plain("x")])
     let ls = ruledRows(
-      newSeq[string](2),
-      rows,
-      Room(columns: 80),
-      groups = @[0, 0, 0, 1, 2, 2],
+      written(@["", ""], rows, @[false, true, true, false, false, true].mapIt(same(it))),
+      80,
       lined = true,
     )
     check ls.mapIt($it.line[0].styles) == @["@[]", "@[]", "@[]", "@[alt]", "@[]", "@[]"]
@@ -176,16 +180,14 @@ suite "ruled tables: alternate":
       @[plain("a"), plain("one two three four five six seven eight nine ten")],
       @[plain("b"), plain("x")],
     ]
-    let ls = ruledRows(
-      newSeq[string](2), rows, Room(columns: 8), groups = @[0, 1], lined = true
-    )
+    let ls = ruledRows(written(@["", ""], rows), 8, lined = true)
     check ls.len > 2
     for l in ls:
       check (styleName"alt" in l.line[0].styles) == (l.row == 1)
 
 suite "ruled: laid out as it is drawn":
   # (a code cell is drawn with its backticks where there is no colour, two columns wider than its text: the table is laid
-  # out for that, and the columns line up in what is drawn, both ways; 2026-11-30)
+  # out for that, and the columns line up in what is drawn, both ways)
   let rows = @[
     @[@[span("nch climbs", "code")], plain("x"), plain("one")],
     @[plain("ab"), @[span("--all", "code")], plain("two")],
@@ -202,7 +204,7 @@ suite "ruled: laid out as it is drawn":
   for marked in [false, true]:
     test "the lines between the columns are in one place in every row, " &
       (if marked: "without" else: "with") & " colour":
-      let ls = ruled(@["a", "b", "c"], rows, room(80, marked), lined = true)
+      let ls = ruled(written(@["a", "b", "c"], rows), room(80, marked), lined = true)
       let drawn = ls.mapIt(it.drawnText(marked))
       let first = columnsOf(drawn[0])
       check first.len == 2
@@ -219,7 +221,7 @@ suite "ruled: laid out as it is drawn":
     ]
     for marked in [false, true]:
       for l in ruled(
-        @["a", "b"], @[@[plain("x"), long]], room(30, marked), lined = true
+        written(@["a", "b"], @[@[plain("x"), long]]), room(30, marked), lined = true
       ):
         check l.drawnWidth(marked) <= max(30, minLastWidth + 4)
 
