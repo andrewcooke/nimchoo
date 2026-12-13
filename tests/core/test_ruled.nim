@@ -292,12 +292,13 @@ suite "ruled tables: written as markup":
 suite "ruled tables: columns of numbers":
   test "numbers as the program writes them: signs, commas, decimals, durations, counts":
     for t in [
-      "5.5", "+1,211", "-3", "1,234.5", "4h41m", "22m00s", "90s", "1:02:03", "47:28",
-      "42 of 43", "2/107", "5.5km", "7.4%", "+89m",
+      "5.5", "+1,211", "-3", "1,234.5", "12,345,678", "4h41m", "22m00s", "90s",
+      "1:02:03", "47:28", "42 of 43", "2/107", "5.5km", "7.4%", "+89m",
     ]:
       check t.isNumber
     for t in [
-      "", "HC", "1.", ".5", ",5", "1.km", "Farellones", "33:28 2021-02-25", "a of b"
+      "", "HC", "1.", ".5", ",5", "1.km", "Farellones", "33:28 2021-02-25", "a of b",
+      "81,89,93,100%", "1,23", "1234,567", "12,",
     ]:
       check not t.isNumber
   test "a number with its unit is a number of a column (the unit is in the cell); a word is not":

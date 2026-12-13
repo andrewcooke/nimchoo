@@ -287,7 +287,7 @@ func rowLine*(cells: seq[Line], styles: seq[StyleName] = @[]): Line =
 
 func isNumber*(text: string): bool =
   ## Whether a cell is a number as the program writes one (`ui/units`): a sign, digits with commas, a decimal part, and
-  ## its unit if it has one (`+1,211.5m`, `7.4%`, `63.7km`); a duration (`4h41m`, `22m00s`, `1:02:03`); a count of a
+  ## its unit if it has one (`+1,211.5m`, `7.4%`, `63.7km`), its commas between thousands; a duration (`4h41m`, `22m00s`, `1:02:03`); a count of a
   ## count (`2 of 31`, `2/107`).
   let t = text.strip
   if t.len == 0:
@@ -309,7 +309,10 @@ func isNumber*(text: string): bool =
   let start = k
   while k < n.len and (n[k] in Digits or n[k] == ','):
     inc k
-  if k == start or n[start] == ',':
+  let whole = n[start ..< k].split(',')
+    # (commas only between thousands: `81,89,93%` is a list, not a number)
+  if whole[0].len notin 1 .. (if whole.len > 1: 3 else: int.high) or
+      whole[1 ..^ 1].anyIt(it.len != 3):
     return false
   if k < n.len and n[k] == '.':
     inc k
