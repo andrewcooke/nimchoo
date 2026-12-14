@@ -26,7 +26,6 @@ func inDays*(t: TimeSpan): float =
   float(t) / 86400.0
 
 func `==`*(a, b: Distance): bool {.borrow.}
-func `==`*(a, b: TimeSpan): bool {.borrow.}
 
 func unitNumber*(s: string, number: var float, unit: var string): bool =
   ## Split "1.5km" into 1.5 and "km": the number is digits with at most one point (no sign, no exponent, no `nan` or `inf`:
