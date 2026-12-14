@@ -1,6 +1,8 @@
 ## The places of a ride's figures among its rider's own, by period: all time and the last twelve months, looking back from
-## today and from the figure (`standings`).  The figures are a package's, handed over as a query (`Ranked`): an effort's time on a segment, grouped
-## by segment.  Worked out when they are wanted; nothing is stored, so a ride imported later changes them to what the
+## today and from the figure.  The figures are a package's, handed over as a query, of one of two kinds: figures in
+## groups (`Ranked`: an effort's time, grouped by segment; a best time, by target), each with its places
+## (`standings`), and a figure of the whole ride (`RideFigure`: its distance), with its places (`places`) and the
+## rider's total up to it (`totals`: a total of figures of different groups would mean nothing).  Worked out when they are wanted; nothing is stored, so a ride imported later changes them to what the
 ## data say.
 
 import std/[options, times]
@@ -20,6 +22,13 @@ type
       ## every user's figures, as a query whose columns are `grp` (what a figure is ranked among: those of its group, a
       ## `G`), `activity_id`, `at_epoch` (Unix seconds: when it happened) and `figure`.  Let `grp` be a column with an
       ## index (a figure is compared with its group's), not worked out: the query then looks up the group, not every row.
+    better*: Better
+
+  RideFigure* = object
+    ## a figure of the whole ride, at most one a ride, from the package that knows it
+    rows*: Sql
+      ## every user's figures, as a query whose columns are `activity_id`, `at_epoch` (Unix seconds: when it happened)
+      ## and `figure`, with no row for a ride that has none
     better*: Better
 
   Period* = enum
@@ -122,13 +131,13 @@ proc standings*[G](
       result[^1].places[Period(r.period)] =
         some(Place(rank: r.better + 1, total: r.total))
 
-proc totals*[G](
-    st: Store, ranked: Ranked[G], ride: ActivityId, now: Time
+proc totals*(
+    st: Store, f: RideFigure, ride: ActivityId, now: Time
 ): array[Period, Option[float]] {.raises: [StoreError].} =
-  ## The figures added up, of every group, in each period as the ride's places count them (looking back from today, or
+  ## The figures added up, in each period as the ride's places count them (looking back from today, or
   ## from the ride: its own included), among those of the ride's rider of rides of its sport; none where there are none.
   let q =
-    sqlOf("with r as (") & ranked.rows &
+    sqlOf("with r as (") & f.rows &
     sqlOf(
       "), e as (select id as activity_id, start_epoch as at_epoch from activity where id = :ride)\n" &
         "select p.n, sum(case when " & byPeriod(among) & " then o.figure end)\n" &
@@ -144,3 +153,22 @@ proc totals*[G](
     .with("now", now.toUnixFloat)
   for (n, total) in st.db.query((int, Option[float]), q):
     result[Period(n)] = total
+
+func grouped(f: RideFigure): Ranked[int64] =
+  ## The figures as one group, to be ranked as any other.
+  Ranked[int64](
+    rows:
+      sqlOf("select 0 as grp, activity_id, at_epoch, figure from (") & f.rows &
+      sqlOf(")"),
+    better: f.better,
+  )
+
+proc places*(
+    st: Store, f: RideFigure, ride: ActivityId, now: Time
+): Option[array[Period, Option[Place]]] {.raises: [StoreError].} =
+  ## The places of the ride's figure (as `standings`), none if it has none.
+  let s = standings(st, grouped(f), ride, now)
+  if s.len > 0:
+    some(s[0].places)
+  else:
+    none(array[Period, Option[Place]])

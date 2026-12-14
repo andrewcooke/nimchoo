@@ -75,13 +75,12 @@ proc lines(r: Ride, zone: Timezone): seq[Line] =
       tags.add ~" <tag {t}>"
     result.add tags
 
-func ranked(v: Value): Ranked[int64] =
-  ## The value's figures of every activity that has one, as `ranks` takes them (one group).
-  Ranked[int64](
+func rideFigure(v: Value): RideFigure =
+  ## The value's figures of every activity that has one, as `ranks` takes them.
+  RideFigure(
     rows:
-      sqlOf(
-        "select * from (select 0 as grp, a.id as activity_id, a.start_epoch as at_epoch, "
-      ) & v.sql &
+      sqlOf("select * from (select a.id as activity_id, a.start_epoch as at_epoch, ") &
+      v.sql &
       sqlOf(
         " as figure from activity a join file f on f.id = a.file_id) where figure is not null"
       ),
@@ -99,12 +98,13 @@ proc figuresOf(
 ): seq[Figure] {.raises: [StoreError].} =
   ## The rider's totals and the ride's places of the values ranked, those with either (no ride has an ascent when the
   ## program cannot work one out).
+  let now = getTime()
   for v in ranked(ext):
-    let standing = standings(st, ranked(v), ActivityId(id), getTime())
-    var f = Figure(value: v, sums: totals(st, ranked(v), ActivityId(id), getTime()))
-    if standing.len > 0:
-      f.places = standing[0].places
-    if standing.len > 0 or totalPeriods.anyIt(f.sums[it].isSome):
+    let placed = places(st, rideFigure(v), ActivityId(id), now)
+    var f = Figure(value: v, sums: totals(st, rideFigure(v), ActivityId(id), now))
+    if placed.isSome:
+      f.places = placed.get
+    if placed.isSome or totalPeriods.anyIt(f.sums[it].isSome):
       result.add f
 
 proc read(

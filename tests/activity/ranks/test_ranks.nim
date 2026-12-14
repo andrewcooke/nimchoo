@@ -33,6 +33,13 @@ proc figure(s: Session, ride: ActivityId, at, figure: float, group = 1) =
 func ranked(better = btLower): Ranked[int64] =
   Ranked[int64](rows: sqlOf("select * from figures"), better: better)
 
+func rideFigure(better = btHigher): RideFigure =
+  ## The figures of group 1, as one figure a ride.
+  RideFigure(
+    rows: sqlOf("select activity_id, at_epoch, figure from figures where grp = 1"),
+    better: better,
+  )
+
 proc at(y: int, m: Month, d: MonthdayRange): float =
   dateTime(y, m, d, zone = utc()).toTime.toUnixFloat
 
@@ -139,8 +146,20 @@ suite "ranks: the places of a figure by period":
     check standings(s, ranked(), rides[2], now)[0].places[pdAllTime] == place(1, 1)
     check standings(s, ranked(), rides[3], now)[0].places[pdAllTime] == place(1, 1)
 
+suite "ranks: a figure of the whole ride":
+  test "its places, as a group's; none for a ride without one":
+    let (s, rides) = fresh("ride-figure", 3)
+    defer:
+      s.close()
+    s.figure(rides[0], at(2026, mJan, 1), 10)
+    s.figure(rides[1], at(2026, mJan, 2), 20)
+    s.figure(rides[1], at(2026, mJan, 2), 99, group = 2) # (not the ride's figure)
+    check places(s, rideFigure(), rides[0], now).get[pdAllTime] == place(2, 2)
+    check places(s, rideFigure(), rides[1], now).get[pdThen] == place(1, 2)
+    check places(s, rideFigure(), rides[2], now).isNone
+
 suite "ranks: the totals up to a figure":
-  test "every group added up, in each period as the places count it, the ride's own included, of its rider and sport":
+  test "added up, in each period as the places count it, the ride's own included, of its rider and sport":
     let (s, rides) = fresh("totals", 4)
     defer:
       s.close()
@@ -159,11 +178,10 @@ suite "ranks: the totals up to a figure":
       )
     s.figure(rides[0], at(2024, mMar, 1), 10)
     s.figure(rides[1], at(2025, mSep, 1), 20)
-    s.figure(rides[1], at(2025, mSep, 1), 5, group = 2)
     s.figure(rides[2], at(2026, mFeb, 1), 40)
     s.figure(rides[3], at(2026, mJan, 1), 1000) # (another sport)
-    check totals(s, ranked(), rides[1], now) ==
-      [some(75.0), some(65.0), some(35.0), some(25.0)]
+    check totals(s, rideFigure(), rides[1], now) ==
+      [some(70.0), some(60.0), some(30.0), some(20.0)]
       # (all; the 12 months up to today; up to the ride; the 12 months up to it)
-    check totals(s, ranked(), rides[0], now)[pdTwelveMonths] == some(65.0)
-    check totals(s, ranked(), rides[0], now)[pdThenTwelveMonths] == some(10.0)
+    check totals(s, rideFigure(), rides[0], now)[pdTwelveMonths] == some(60.0)
+    check totals(s, rideFigure(), rides[0], now)[pdThenTwelveMonths] == some(10.0)

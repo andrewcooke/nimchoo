@@ -315,7 +315,9 @@ The tables (`ff_model`, `ff_model_pattern`, `model_selection`, `impulse`) are th
 
 Code the activity packages share, so that a ranking is written once: a package hands over its figures as a query
 (`ranks.Ranked`: a group, an activity, when and the figure, every user's, and which way is the better), and gets back
-the places of a ride's figures (`standings`) among those of its rider in the same group, of rides of the same sport
+the places of a ride's figures (`standings`) among those of its rider in the same group; or hands over a figure of the
+whole ride (`RideFigure`: one a ride, no group) and gets back its places and the rider's totals up to it (a total
+only of these: figures of different groups do not add up).  Always among rides of the same sport
 (the first part of the `sport:` tag: road and mountain are both cycling): all time and the last twelve months, looking
 back from today (`all`, `12m`) and from the figure, as it stood then (`..all`, `..12m`).  A place is one more than the
 number of better figures, so equal figures share it.  Nothing is stored: a ride imported later changes the places to what the data say.
