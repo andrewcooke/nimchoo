@@ -45,12 +45,12 @@ suite "bests: the value best-time of the activities":
       fill(s, tag)
     let rides = s.db.query(ActivityId, "select id from activity order by id")
     for (ride, target, elapsed) in [
-      (rides[0], "10km", 900.0), (rides[0], "25km", 2500.0), (rides[1], "25km", 2400.0)
+      (rides[0], tg10km, 900.0), (rides[0], tg25km, 2500.0), (rides[1], tg25km, 2400.0)
     ]:
       s.db.execute(
         "insert into best(activity_id, target, start_epoch, elapsed_s) values (:r, :t, 0, :e)",
         r = ride,
-        t = target,
+        t = int64(ord(target)),
         e = elapsed,
       )
     let q =

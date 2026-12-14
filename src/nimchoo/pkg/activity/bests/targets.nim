@@ -1,7 +1,7 @@
 ## The targets of the best times: the distances and the heights climbed that every ride's fastest stretch is found for,
 ## written once, here.  A ride's bests are worked out once, so after changing the targets the database is rebuilt.  Pure.
 
-import std/tables
+import std/[options, strutils]
 
 {.push raises: [].}
 
@@ -46,15 +46,15 @@ func amountM*(t: Target): float =
   targets[t].amountM
 
 func label*(t: Target): string =
-  ## As shown, stored and typed: "10km" for a distance, "+500m" for a height climbed.
+  ## As shown and typed: "10km" for a distance, "+500m" for a height climbed.
   case t.measure
   of msDistance:
     $int(t.amountM / 1000) & "km"
   of msClimbed:
     "+" & $int(t.amountM) & "m"
 
-func labelled(): Table[string, Target] =
+func targetNamed*(text: string): Option[Target] =
+  ## The target the text names by its label, case ignored; none if it names none.
   for t in Target:
-    result[t.label] = t
-
-const targetLabelled* = labelled() ## each target by its label (as stored)
+    if cmpIgnoreCase(t.label, text) == 0:
+      return some(t)

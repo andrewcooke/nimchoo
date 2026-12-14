@@ -3,9 +3,8 @@
 ## fastest first: the ranking over the target), and a column of each ride's best.  A ride that does not reach the target
 ## has none.
 
-import std/[options, sequtils, strformat, strutils, tables]
+import std/[options, sequtils, strformat, strutils]
 import ../../../core/[errors, extension, markup, optdoc]
-import ../../library/lookup/lookup
 import ../../resource/db/sqltext
 import ../../spine/user/session
 import ../../registry/subject/values
@@ -18,15 +17,13 @@ func labels(): seq[string] =
 
 proc oneTarget(st: Session, text: string): int64 {.nimcall, raises: [StoreError].} =
   ## The target the text names (as shown, case ignored: "10km", "+500m"); an error that lists them if it names none.
-  let typed = text.toLowerAscii
-  if typed notin targetLabelled:
+  let target = targetNamed(text)
+  if target.isNone:
     raiseStore(fmt"'{text}' is not a target; the targets are " & labels().join(", "))
-  int64(ord(targetLabelled.must(typed)))
+  int64(ord(target.get))
 
 func bestOf(target: int64, slot: string): Sql =
-  sqlOf("best b where b.activity_id = a.id and b.target = :" & slot).with(
-    slot, Target(target).label
-  )
+  sqlOf("best b where b.activity_id = a.id and b.target = :" & slot).with(slot, target)
 
 func bestTimeValue(): Value =
   Value(

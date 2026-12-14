@@ -52,6 +52,17 @@ suite "statement: typed reading and binding":
     check db.queryOne(string, "select name from t where n = :n", n = 99).isNone
     expect StoreError:
       discard db.scalar(int, "select n from t where n = :n", n = 99)
+  test "an enum by its number; a number none of its members is an error":
+    type Colour = enum
+      cRed
+      cGreen
+
+    let db = memory()
+    defer:
+      db.close()
+    check db.query(Colour, "select n - 3 from t order by id") == @[cRed, cGreen]
+    expect StoreError:
+      discard db.query(Colour, "select n from t")
   test "a single optional column is one value (NULL is none)":
     let db = memory()
     defer:

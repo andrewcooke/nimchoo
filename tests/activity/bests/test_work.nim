@@ -5,7 +5,7 @@ import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/altitude/stored
-import nimchoo/pkg/activity/bests/work
+import nimchoo/pkg/activity/bests/[targets, work]
 import nimchoo/pkg/view/summary/[blocks, sections]
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[arrays, userdata]
@@ -49,16 +49,16 @@ suite "bests: kept":
     let done = ensureBests(s, progress)
     check done == Done(rides: 1, waiting: 1) and seen == @[(1, 1)]
     check s.db.query(
-      (string, float, float),
+      (Target, float, float),
       "select target, elapsed_s, start_m from best where activity_id = :id",
       id = a,
-    ) == @[("10km", 1000.0, 0.0)]
+    ) == @[(tg10km, 1000.0, 0.0)]
     check ensureBests(s) == Done(rides: 0, waiting: 1) # (looked at once)
     writeHeights(s.db, b, UnixTime(5), [(UnixTime(5), 100.0)])
     check ensureBests(s) == Done(rides: 1, waiting: 0)
     check s.db.query(
-      string, "select target from best where activity_id = :id order by target", id = b
-    ) == @["10km", "25km"]
+      Target, "select target from best where activity_id = :id order by target", id = b
+    ) == @[tg10km, tg25km]
 
 suite "bests: the summary":
   let section = extensions.get(summarySectionPoint).filterIt(it.name == "bests")[0]
@@ -94,11 +94,11 @@ suite "bests: the summary":
     defer:
       s.close()
     let r = s.ride("a", 1_000_000, 1.0)
-    for (target, elapsed) in [("+500m", 3000.0), ("25km", 4000.0), ("10km", 1500.0)]:
+    for (target, elapsed) in [(tgUp500m, 3000.0), (tg25km, 4000.0), (tg10km, 1500.0)]:
       s.db.execute(
         "insert into best(activity_id, target, start_epoch, elapsed_s) values (:r, :target, 1000000, :elapsed)",
         r = r,
-        target = target,
+        target = int64(ord(target)),
         elapsed = elapsed,
       )
     let rows = cellsOf(blockOf(section.read(s, extensions, int64(r)))[1].lines).rows

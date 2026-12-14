@@ -2,7 +2,7 @@
 -- fastest stretch of the ride that covers it (bests/windows.nim).  A ride that does not reach a target has no row for it.
 create table best (
   activity_id integer not null references activity_all(id) on delete cascade,
-  target text not null,           -- as shown: '10km', '+500m'
+  target integer not null,        -- bests/targets.nim's Target by its number, in the order shown
   start_epoch real not null,      -- Unix seconds, where the stretch began
   elapsed_s real not null,        -- stops included
   start_m real,                   -- the device's distance from the start of the ride where it began; null without one

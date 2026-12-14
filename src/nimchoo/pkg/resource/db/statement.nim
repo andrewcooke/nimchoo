@@ -250,6 +250,15 @@ proc readCol*(s: Stmt, i: int, v: var AnyId) {.raises: [StoreError].} =
   s.readCol(i, w)
   v = typeof(v)(w)
 
+proc readCol*[E: enum](s: Stmt, i: int, v: var E) {.raises: [StoreError].} =
+  ## An enum stored by its number (`ord`); a number that is none of its members is an error, not a bug: the database
+  ## may be another build's.
+  var w: int64
+  s.readCol(i, w)
+  if w < ord(E.low) or w > ord(E.high):
+    wrong(s, i, "a " & $E)
+  v = E(w)
+
 proc readCol*(s: Stmt, i: int, v: var float) {.raises: [StoreError].} =
   ## (A whole number is read as a real number: SQLite gives `0` for `coalesce(x, 0)`.)
   let t = column_type(s.raw, int32(i))

@@ -3,7 +3,7 @@
 ## and its places among the rider's best times over the target (`ranks`, which says the periods); a place among the
 ## first three carries its medal.  The headline says how many, and the medals.
 
-import std/[algorithm, options, sequtils, tables, times]
+import std/[options, sequtils, tables, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/lookup/lookup
 import ../../library/ui/[interval, units]
@@ -17,7 +17,7 @@ import ./targets
 
 const headings = @["target", "time", "offset"] & Period.mapIt($it)
 
-const bests = Ranked[string](
+const bests = Ranked[Target](
   rows: sqlOf(
     "select target as grp, activity_id, start_epoch as at_epoch, elapsed_s as figure from best"
   ),
@@ -33,14 +33,14 @@ func offsetText(r: Row): string =
   ## time).
   r.startM.map(km).get(notRecorded) & "@" & exactInterval(r.startS)
 
-func lines(standings: seq[Standing[string]], rows: Table[string, Row]): seq[Line] =
+func lines(standings: seq[Standing[Target]], rows: Table[Target, Row]): seq[Line] =
   ## The headline, then the table.
   result.add headline("bests", standings)
   result.add headingsLine(headings)
   for s in standings:
     result.add rowLine(
       @[
-        plain(s.group),
+        plain(s.group.label),
         plain(exactInterval(s.figure)),
         plain(offsetText(rows.must(s.group))),
       ] & s.places.mapIt(placeCell(it))
@@ -52,15 +52,15 @@ proc read(
   let standings = standings(st, bests, ActivityId(id), getTime())
   if standings.len == 0:
     return @[]
-  var rows: Table[string, Row]
+  var rows: Table[Target, Row]
   for (target, startM, startS) in st.db.query(
-    (string, Option[float], float),
+    (Target, Option[float], float),
     "select b.target, b.start_m, b.start_epoch - a.start_epoch from best b " &
       "join activity a on a.id = b.activity_id where b.activity_id = :id",
     id = id,
   ):
     rows[target] = Row(startM: startM, startS: startS)
-  lines(standings.sortedByIt(targetLabelled.must(it.group)), rows)
+  lines(standings, rows) # (in the order of the targets: their numbers)
 
 proc contribution*(): Contribution =
   ## The best times of a ride, offered to the summary of the activities.

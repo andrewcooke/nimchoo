@@ -88,7 +88,7 @@ proc ensureBests*(
             """insert into best(activity_id, target, start_epoch, elapsed_s, start_m)
                values (:id, :target, :start, :elapsed, :startM)""",
             id = id,
-            target = b.target.label,
+            target = int64(ord(b.target)),
             start = b.window.startT,
             elapsed = b.window.elapsedS,
             startM = b.startM,
