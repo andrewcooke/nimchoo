@@ -229,6 +229,24 @@ func straightAcross(coords: seq[Coord], k: var int, a, b: UnixTime): Option[floa
     return none(float)
   some(haversine(coords[k].lon, coords[k].lat, coords[m].lon, coords[m].lat))
 
+func stretchStart(stretches: seq[Span], t: UnixTime): UnixTime =
+  ## The start of the stretch of riding that `t` is in; `t` itself if none is.
+  for s in stretches:
+    if s.startT <= t and t <= s.endT:
+      return s.startT
+  t
+
+func spreadBack(running: var seq[Sample], up: float, since, at: UnixTime) =
+  ## Spread `up` metres, added at `at`, evenly over the time the running distance stood still before it (back to its last
+  ## increase, and not before `since`): those samples rise to it, in proportion to their time.
+  var j = running.high
+  while j > 0 and running[j - 1].v == running[j].v and running[j - 1].t >= since:
+    dec j
+  let t0 = float(int64(running[j].t))
+  let span = float(int64(at)) - t0
+  for m in j + 1 .. running.high:
+    running[m].v += up * (float(int64(running[m].t)) - t0) / span
+
 func runningDistance*(
     distance: seq[Sample],
     coords: seq[Coord],
@@ -243,7 +261,10 @@ func runningDistance*(
   ## checked against the positions: after the GPS is lost the device adds the ground it missed at once when the fix comes
   ## back, and that is real, so it is kept if the positions either side bear it out (up to `windingFactor` times the
   ## straight line between them, and each position's error); a damaged reading is not, and is replaced by that straight
-  ## line; with no position on one side it is capped at the fastest speed.  A warning says how many.  A file without the
+  ## line; with no position on one side it is capped at the fastest speed.  A warning says how many.  Either way the
+  ## ground was covered while the distance stood still before the jump (the device repeats its last value until the fix
+  ## comes back: 330 s in a tunnel), so the jump is spread over that time, evenly, from the last increase to the jump
+  ## (within the stretch of riding the jump is in: not into a break); a jump with no such time before it stays.  A file without the
   ## device's distance: the length of the positions along each stretch (not across a break: a car is not riding), at each
   ## position.  Neither: none.
   var device: seq[Sample]
@@ -280,6 +301,7 @@ func runningDistance*(
               fmt"{int(round(up))} m in {int64(dt)} s, taken as {int(round(instead))} m ({why})"
           inc replaced
           up = instead
+        spreadBack(result, up, stretchStart(stretches, b.t), b.t)
       total += up
       result.add Sample(t: b.t, v: total)
     if replaced > 0:

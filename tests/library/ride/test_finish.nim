@@ -12,6 +12,7 @@ suite "activities: the ground covered":
     Coord(t: UnixTime(t), lon: -90.0, lat: -45.0 + metres / 111_195.0)
 
   let one = @[Span(startT: UnixTime(0), endT: UnixTime(100))]
+  let one2 = @[Span(startT: UnixTime(0), endT: UnixTime(200))]
 
   func total(
       d: seq[Sample], coords: seq[Coord], stretches: seq[Span], ws: var seq[Warning]
@@ -66,6 +67,39 @@ suite "activities: the ground covered":
     check total(dist(d), coords, one, ws) == some(2600.0)
     check ws.len == 0
 
+  test "a jump is spread over the time the distance stood still before it, evenly, from its last increase":
+    var ws: seq[Warning]
+    var d = @[(0, 0.0), (10, 100.0)]
+    for t in 11 .. 109:
+      d.add (t, 100.0) # (the fix lost at 10 s: the device repeats its last value)
+    d.add (110, 2700.0)
+    let coords = @[coordAt(10, 100), coordAt(110, 2600)]
+    let r = runningDistance(dist(d), coords, one2, ws)
+    check r[^1].v == 2700.0
+    check r.filterIt(it.t == UnixTime(60))[0].v == 1400.0 # (half way: 100 + 2600 / 2)
+    check r.filterIt(it.t == UnixTime(10))[0].v == 100.0 and
+      r.filterIt(it.t == UnixTime(5)).len == 0
+  test "not into a break before it, and a jump with no still time before it stays":
+    var ws: seq[Warning]
+    var d = @[(0, 0.0)]
+    for t in 1 .. 99:
+      d.add (t, 0.0)
+    d.add (100, 2000.0)
+    let coords = @[coordAt(0, 0), coordAt(100, 1900)]
+    let cut = @[
+      Span(startT: UnixTime(0), endT: UnixTime(40)),
+      Span(startT: UnixTime(60), endT: UnixTime(200)),
+    ]
+    let r = runningDistance(dist(d), coords, cut, ws)
+    check r.filterIt(it.t == UnixTime(50))[0].v == 0.0 # (in the break)
+    check r.filterIt(it.t == UnixTime(80))[0].v == 1000.0 # (half of 60 .. 100)
+    let quick = runningDistance(
+      dist([(0, 0.0), (1, 10.0), (2, 600.0)]),
+      @[coordAt(0, 0), coordAt(2, 600)],
+      one,
+      ws,
+    )
+    check quick[1].v == 10.0 and quick[2].v == 600.0
   test "a jump the positions do not bear out is replaced by them, with a warning":
     var ws: seq[Warning]
     var d: seq[(int, float)]
