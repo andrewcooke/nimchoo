@@ -78,6 +78,24 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## Import: duplicates, and what a reading is
 
+* **P1. The stored distance says the ground missed without a GPS fix
+  was covered in one second**.  `ride/finish.nim` `distanceOf` checks
+  a jump of the device's `distance` against the positions and keeps it
+  when they bear it out (ride 410, 2025-12-07: 2,609 m in a second at
+  the Lo Prado tunnel, 1,214 m at Zapata), which makes the total
+  right, but the series is stored as recorded (`series`), so the time
+  at which that ground was covered is wrong.  A best time over a
+  distance (`bests`) that spans the jump gets it free: ride 410 takes
+  the 10 km gold of all time; of 1,123 rides, 19 bests over 10 km and
+  42 over 25 km change when the jumps are taken out (by up to 48% and
+  20%), the podium of 25 km too.  Most such jumps are rides without a
+  wheel sensor.  Fix at import: store the jump spread over the time
+  the distance stood still before it (from the last fix to the
+  return), by the same check as `distanceOf`, so that every reader
+  (bests, plots, the max speed) gets the ground at the time it was
+  covered; the rides of 2016 have many small ones (30 m to 240 m in a
+  second or two).
+
 * **P2. Some of a file's activities deleted cannot be imported again**
   (`importer/remove.nim:1-5`, as designed): the file and its seen row
   stay, so it is skipped, and `--slow` finds a known hash.  Against
