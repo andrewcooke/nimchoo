@@ -45,7 +45,8 @@ type
   Standing*[G] = object
     ## a figure of a ride and its places among its rider's figures of the group
     group*: G
-    at*: float ## Unix seconds
+    at: float
+      ## Unix seconds, as stored (a fraction for an effort: two in one second are two), to tell figures of a group apart
     figure*: float
     places*: array[Period, Option[Place]]
       ## none for a period the figure is not in (only the twelve months up to today: it is in the others)
