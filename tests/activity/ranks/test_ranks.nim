@@ -115,13 +115,15 @@ suite "ranks: the places of a figure by period":
     check c[0].group == 1 and c[0].places[pdAllTime] == place(1, 1)
     check c[1].group == 2 and c[1].places[pdAllTime] == place(2, 2)
 
-  test "the twelve months up to a figure are a calendar year, back to the same instant":
+  test "the twelve months up to a figure are 365 days, a leap year or not":
     let (s, rides) = fresh("year", 3)
     defer:
       s.close()
-    s.figure(rides[0], at(2025, mFeb, 1), 50) # (just in)
-    s.figure(rides[1], at(2025, mFeb, 1) - 1, 40) # (just out)
-    s.figure(rides[2], at(2026, mFeb, 1), 60)
+    s.figure(rides[0], at(2023, mMar, 2), 50)
+      # (just in: 365 days across 29 February 2024)
+    s.figure(rides[1], at(2023, mMar, 2) - 1, 40)
+      # (just out, though a calendar year back)
+    s.figure(rides[2], at(2024, mMar, 1), 60)
     check standings(s, ranked(), rides[2], now)[0].places[pdThenTwelveMonths] ==
       place(2, 2)
 

@@ -35,7 +35,7 @@ type
     ## the figures a figure is ranked among, by when they happened, in the order shown (the names are the headings):
     ## looking back from today, then from the figure itself (as it stood then)
     pdAllTime = "all" ## every one
-    pdTwelveMonths = "12m" ## in the twelve months up to today
+    pdTwelveMonths = "12m" ## in the twelve months up to today (365 days)
     pdThen = "..all" ## those up to it
     pdThenTwelveMonths = "..12m" ## in the twelve months up to it
 
@@ -53,9 +53,12 @@ type
   StandingRow[G] =
     tuple[group: G, at, figure: float, period: int, within: bool, better, total: int]
 
+const twelveMonthsS = 365 * 86400
+  ## the twelve months of a period, in seconds: always 365 days, a leap year or not
+
 func yearBefore(at: string): string =
-  ## SQL for the instant a calendar year before `at` (Unix seconds, a column or a `:name`), in UTC.
-  "unixepoch(" & at & ", 'unixepoch', '-1 year', 'subsec')"
+  ## SQL for the instant twelve months (`twelveMonthsS`) before `at` (Unix seconds, a column or a `:name`).
+  "(" & at & " - " & $twelveMonthsS & ")"
 
 func among(p: Period): string =
   ## SQL: that the figure `o` is among those that the figure `e` is ranked among in the period.
