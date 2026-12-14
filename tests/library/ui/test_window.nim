@@ -32,8 +32,8 @@ suite "window: the keys":
     check moveOf(Key(kind: kkLeft)) == mvLeft
     check moveOf(Key(kind: kkChar, c: 'l')) == mvRight
     check moveOf(Key(kind: kkChar, c: ' ')) == mvPageDown
-    check moveOf(Key(kind: kkChar, c: ' '), paging = true) == mvNext
-      # (through texts, space is the next, as `n`)
+    check moveOf(Key(kind: kkChar, c: ' '), paging = true) == mvPageOrNext
+      # (through texts, a page, or the next once the end is shown)
     check moveOf(Key(kind: kkPageDown), paging = true) == mvPageDown
     check moveOf(Key(kind: kkPageUp)) == mvPageUp
     check moveOf(Key(kind: kkChar, c: 'b')) == mvPageUp
@@ -74,6 +74,17 @@ suite "window: where it may be":
     check moved(Position(), mvEnd, textOf(numbered(10), 200), 40, 21).top == 0
       # (a text shorter than the window)
     check at(90, mvStay) == 80 # (the window made taller)
+
+  test "space through texts: a page while there is more to see, the next text once the end is shown":
+    check settled(mvPageOrNext, Position(top: 0), text, 40, 21) == mvPageOrNext
+    check at(0, mvPageOrNext) == 19 # (as a page down)
+    check settled(mvPageOrNext, Position(top: 75), text, 40, 21) == mvPageOrNext
+      # (the last lines not yet shown)
+    check settled(mvPageOrNext, Position(top: 80), text, 40, 21) == mvNext
+    check settled(mvPageOrNext, Position(), textOf(numbered(10), 200), 40, 21) == mvNext
+      # (a text that fits)
+    check settled(mvPageDown, Position(top: 80), text, 40, 21) == mvPageDown
+      # (only space: PgDn stays a page)
 
   test "sideways, eight columns a key, as far as the widest line goes past the window":
     let wide = textOf(@[plain("x".repeat(60)), plain("y")], 200)
@@ -239,10 +250,9 @@ suite "window: the page":
     ) # (all of it shown: no arrows, nothing below)
 
   test "paging through texts, ? shows n and p (and Shift with the arrows), and Shift Home End, too":
-    check "n space, p (Shift ← →): the next, the previous" in
+    check "n p (Shift ← →), space at the end: the next, the previous" in
       keysLine(true, false).text
-    check "PgDn, PgUp b: a page" in keysLine(true, false).text
-    check "space PgDn, PgUp b: a page" in keysLine(false, false).text
+    check "space PgDn, PgUp b: a page" in keysLine(true, false).text
     check "Shift Home End: the first, the last" in keysLine(true, false).text
     check "Shift" notin keysLine(false, false).text
     check "n p" notin keysLine(false, false).text

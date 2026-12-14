@@ -68,6 +68,8 @@ type
     mvLineDown
     mvPageUp
     mvPageDown
+    mvPageOrNext
+      ## a page down; the end already shown, the next text (`browse` decides which)
     mvTop
     mvEnd
     mvLeft
@@ -90,20 +92,17 @@ const sideways* = 8
 func keysLine*(paging, folding: bool): Line =
   ## What `?` shows in place of the status line (`paging`: through texts, with `n` and `p`; `folding`: a text in
   ## sections).
-  let (page, pages) =
+  let pages =
     if paging:
-      (
-        "PgDn",
-        " · n space, p (Shift ← →): the next, the previous · Shift Home End: the first, the last",
-      )
+      " · n p (Shift ← →), space at the end: the next, the previous · Shift Home End: the first, the last"
     else:
-      ("space PgDn", "")
+      ""
   let folds =
     if folding:
       " · Tab Shift-Tab: a section · Enter: fold it · - +: fold, unfold all"
     else:
       ""
-  ~"<hide ↑ ↓ (k j): a line · ← → (h l): sideways · {page}, PgUp b: a page · Home End (g G): the ends{pages}{folds} · q Esc: quit>"
+  ~"<hide ↑ ↓ (k j): a line · ← → (h l): sideways · space PgDn, PgUp b: a page · Home End (g G): the ends{pages}{folds} · q Esc: quit>"
 
 func widenedTo(line: Line, room: Room): Line =
   ## The line as wide as the room where it says (`fill`), if it is narrower and the room has a width.
@@ -211,7 +210,7 @@ func `&`*(a, b: Laid): Laid =
     )
 
 func moveOf*(k: Key, paging = false): Move =
-  ## What a key does (`paging`: through texts, where space is the next one, not a page).
+  ## What a key does (`paging`: through texts, where space goes on to the next once the end of one is shown).
   case k.kind
   of kkUp:
     mvLineUp
@@ -240,7 +239,7 @@ func moveOf*(k: Key, paging = false): Move =
     of 'l':
       mvRight
     of ' ':
-      (if paging: mvNext else: mvPageDown)
+      (if paging: mvPageOrNext else: mvPageDown)
     of 'b':
       mvPageUp
     of 'g':
@@ -305,7 +304,7 @@ func moved*(p: Position, m: Move, t: Laid, room: Room, height: int): Position =
     top += 1
   of mvPageUp:
     top -= page
-  of mvPageDown:
+  of mvPageDown, mvPageOrNext:
     top += page
   of mvTop:
     top = 0
@@ -322,6 +321,11 @@ func moved*(p: Position, m: Move, t: Laid, room: Room, height: int): Position =
     top: max(0, min(top, lastTop(t, rows))),
     left: max(0, min(left, t.widest(room) - room.columns)),
   )
+
+func settled*(m: Move, p: Position, t: Laid, room: Room, height: int): Move =
+  ## The move a key means where the window is: `mvPageOrNext` is a page down while there is more to see, and the next
+  ## text once the end is shown.
+  if m == mvPageOrNext and moved(p, mvPageDown, t, room, height) == p: mvNext else: m
 
 func fits*(lines: seq[Line], last: Option[Line], room: Room, height: int): bool =
   ## Whether the text as printed, its last line and the prompt after them fit a window `height` rows high and `room`
