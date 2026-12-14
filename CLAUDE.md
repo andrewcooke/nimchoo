@@ -183,7 +183,15 @@ every command follows:
     the work undone.
 
 * **delete dead code and stale docs in the same commit** that makes
-  them dead (`nimble unused` lists exported symbols nothing uses).
+  them dead.
+
+* **`nimble unused` lists only operators** (and the procs Nim calls
+  by name: `hash`, `$`) that complete a type; anything else it lists
+  is deleted, or loses its `*`.  a symbol exported only for tests is
+  kept only where its module's `##` comment says so (`parseOptions`).
+  it takes minutes, so run it in the background once a piece of work
+  (an idea or a bug) is finished, and fix what it finds in a commit of
+  its own.
 
 ### errors
 
