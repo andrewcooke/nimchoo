@@ -1,8 +1,5 @@
 ## The targets of the best times: the distances and the heights climbed that every ride's fastest stretch is found for,
-## written once, here.  Chosen from how many of the author's rides reach each (2026-12): 10 to 50 km and +500 to +1000 m
-## have plenty every year, 75 km, 100 km and +1250 m usually enough for medals within twelve months, and 150 km and
-## +1500 m are records of all time.  To change them, add a fragment that empties `best` and `bests_done` (a target is
-## stored by its label), so that every ride is looked at again.  Pure.
+## written once, here.  A ride's bests are worked out once, so after changing the targets the database is rebuilt.  Pure.
 
 import std/tables
 

@@ -10,7 +10,8 @@
 ##
 ## Stored (`ride_ascent`), because working it out takes about 3.4 ms a ride and a search by it looks at every ride (3.9 s
 ## for 1,121: too slow to wait for at every `--ascent 2000m..`): `fillAscents`, after an import, works out every ride that
-## has terrain heights and no ascent.  To change how it is worked out, add a fragment that empties `ride_ascent`.
+## has terrain heights and no ascent.  It is worked out once, as are the climbed best times (`bests`) from the same
+## `climbing`, so after changing how, the database is rebuilt.
 ##
 ## Offered as the SQL function `ascent_m(activity_id)` (`db/functions`): the stored figure, else worked out (a ride whose
 ## terrain heights came after the last import's step), null for a ride whose heights of the ground have not been stored;

@@ -650,7 +650,7 @@ exception).  A new command follows them by using the helpers; it does not make i
 * `file`: the path of a file or a directory.
 * `tag`: a tag (`tags`).  Reverse video and no colour of its own, so that the style around it shows through: a tag in
   a selected row is reverse video in the selection's colour (styles stack, each giving only what it changes).
-* `gold`, `silver`, `bronze`: the first three places of an effort.
+* `gold`, `silver`, `bronze`: the first three places of a figure (`ranks`: an effort, a best time, a ride's distance).
 * `alt`: every other row of a table (`line.alternated`).
 
 Plain text (what is in no style) is in the theme's base, the line with no name.
@@ -846,7 +846,8 @@ number of better figures, so equal figures share it.  Nothing is stored: a ride 
 
 How a place is written (`places.nim`): "3/40", the first three places among at least three with their medals, gold,
 silver and bronze, in the theme's styles of those names, and a headline that counts the medals.  **Each package shows
-its own places**, in its own section of the summary (`segments`: the efforts), as the owner of a table presents it;
+its own places**, in its own section of the summary (`segments`: the efforts; `bests`: the best times; `activities`: the ride's
+distance, time and ascent), as the owner of a table presents it;
 this package has no section, no point and no tables.""",
       path: "src/nimchoo/pkg/registry/ranks/",
       kind: pgkRegistry,

@@ -155,7 +155,7 @@ func bySport*(sports: openArray[string]): seq[(string, int)] =
   )
 
 func footerDetail(rows: seq[ListRow], columns: seq[Value]): string =
-  ## "; 2,013.4km, 4d02h12m, ascent 9,120m (of 14) (13 running, 2 swimming)": the total of each value that has one
+  ## "; 2,013.4km, 4d02h12m, ascent +9,120m (of 14) (13 running, 2 swimming)": the total of each value that has one
   ## (`totalText`), and how many of each sport if there are several (a sport not recorded is "none"); "" for no rows.
   if rows.len == 0:
     return ""

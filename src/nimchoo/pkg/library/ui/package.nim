@@ -17,7 +17,7 @@
 ## * `file`: the path of a file or a directory.
 ## * `tag`: a tag (`tags`).  Reverse video and no colour of its own, so that the style around it shows through: a tag in
 ##   a selected row is reverse video in the selection's colour (styles stack, each giving only what it changes).
-## * `gold`, `silver`, `bronze`: the first three places of an effort.
+## * `gold`, `silver`, `bronze`: the first three places of a figure (`ranks`: an effort, a best time, a ride's distance).
 ## * `alt`: every other row of a table (`line.alternated`).
 ##
 ## Plain text (what is in no style) is in the theme's base, the line with no name.

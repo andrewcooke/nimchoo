@@ -24,7 +24,7 @@ const
     ## else; `good` done; `bad` failed, deleted; `warn` advisory; `code` literal text (a command, an option, a name in
     ## the program: what is between backticks); `file` the path of a file or a directory; `tag` a tag (reverse video and
     ## no colour of its own, so that a tag in a selected row is in the selection's colour: styles stack); `gold`,
-    ## `silver` and `bronze` the first three places of an effort (backgrounds, as on Strava's medals); `alt` every other
+    ## `silver` and `bronze` the first three places of a figure (`ranks`; backgrounds, as on Strava's medals); `alt` every other
     ## row of a table that asks for it (`alternated`); `focus` the header in the window's focus (`ui/window`: not `select`, which is the selection)
   lineStyle* = "hide"
     ## the style of the lines of a table or a tree (the box-drawing characters, `│ ─ ┼ └`), which what draws them puts
