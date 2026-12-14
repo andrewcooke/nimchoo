@@ -118,24 +118,24 @@ suite "ranks: the places of a figure by period":
     check standings(s, ranked(), rides[2], now)[0].places[pdThenTwelveMonths] ==
       place(2, 2)
 
-  test "a figure is ranked only among those of rides of the same sport, the first part of the tag":
+  test "a figure is ranked only among those of rides of the same sport, the first part of the tag, however typed":
     let (s, rides) = fresh("sport", 4)
     defer:
       s.close()
     for (ride, tag) in [
       (rides[0], "sport:cycling:road"),
-      (rides[1], "sport:cycling"),
+      (rides[1], "sport:Cycling"),
       (rides[2], "sport:running"),
     ]:
       s.db.execute(
-        "insert into activity_tag(activity_id, tag, folded) values (:ride, :tag, :tag)",
+        "insert into activity_tag(activity_id, tag, folded) values (:ride, :tag, lower(:tag))",
         ride = ride,
         tag = tag,
       )
     for k, ride in rides:
       s.figure(ride, at(2026, mJan, 1) + float(k), 60 - float(k))
     check standings(s, ranked(), rides[0], now)[0].places[pdAllTime] == place(2, 2)
-      # (with the other cycling: not the running, nor the ride with no sport)
+      # (with the other cycling, typed "Cycling": not the running, nor the ride with no sport)
     check standings(s, ranked(), rides[2], now)[0].places[pdAllTime] == place(1, 1)
     check standings(s, ranked(), rides[3], now)[0].places[pdAllTime] == place(1, 1)
 

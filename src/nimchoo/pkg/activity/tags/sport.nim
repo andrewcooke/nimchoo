@@ -19,9 +19,11 @@ func sportSql*(activity = "a.id"): string =
 
 func topSportSql*(activity = "a.id"): string =
   ## SQL for the first part of the sport of the activity whose id is the column `activity` (what `sportParts` gives as
-  ## the sport): "cycling" for "cycling:road" and for "cycling"; '' if it has none.
-  "(select substr(s, 1, instr(s || ':', ':') - 1) from (select " & sportSql(activity) &
-    " as s))"
+  ## the sport), folded, so that one sport is one however it was typed: "cycling" for "cycling:road" and for
+  ## "Cycling"; '' if it has none.  For comparing sports, not for showing one.
+  "(select substr(s, 1, instr(s || ':', ':') - 1) from (select coalesce((select substr(folded, " &
+    $(sportKey.len + 1) & ") from activity_tag where activity_id = " & activity &
+    " and folded like '" & sportKey & "%' order by folded limit 1), '') as s))"
 
 func sportParts*(text: string): tuple[sport, subSport: string] =
   ## What `sportSql` gives as the sport and the sub-sport: "cycling:road" is ("cycling", "road"); what follows a second

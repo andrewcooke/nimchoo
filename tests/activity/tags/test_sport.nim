@@ -1,5 +1,6 @@
-import std/[options, os, unittest]
+import std/[options, os, sequtils, unittest]
 import nimchoo/core/ids
+import nimchoo/pkg/library/fold/fold
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/tags/[sport, tag]
@@ -15,7 +16,7 @@ suite "tags: an activity's sport":
     check sportParts("cycling:road:fast") == ("cycling", "road:fast")
     check sportParts("") == ("", "")
 
-  test "the sport is the sport: tag, as given; the first of several; none, nothing; another tag is not one":
+  test "the sport is the sport: tag, as given (and folded, to compare); the first of several; none, nothing; another tag is not one":
     removeDir(dir)
     createDir(dir)
     let s = openSession(
@@ -53,3 +54,12 @@ suite "tags: an activity's sport":
         ("case", "Cycling:Gravel"),
         ("other", ""),
       ]
+    var top: seq[(string, string)]
+    for r in s.db.query(
+      (string, string),
+      "select f.name, " & topSportSql() &
+        " from activity a join file f on f.id = a.file_id order by a.id",
+    ):
+      top.add r
+    check top.mapIt(it[1]) == got.mapIt(foldText(sportParts(it[1]).sport))
+      # (the sport compared is what the sport shown says, folded: "Cycling" is "cycling")
