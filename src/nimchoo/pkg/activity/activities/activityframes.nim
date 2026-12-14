@@ -7,8 +7,8 @@
 ## (noise) nor at a GPS error (nothing is missing in time).  A frame is made for each reading of `Recorded` (`readings`), so a reading added there is
 ## drawn here with no more code; each is drawn as believed (`readings/believed`: a heart rate stuck or a spike left out,
 ## as every figure leaves it out).  The speed is drawn in kmh and the distance in km (`shownAs`); the distance is the
-## device's, else the distance along the positions, and can be the x axis (`along`): the device's distance does not
-## advance while the timer is off, so on that axis every break is a gap of no width.  The cadence of an activity on foot
+## ride's running distance (`ride/finish.runningDistance`: the device's, else along the positions), and can be the x axis
+## (`along`): the distance does not advance while the timer is off, so on that axis every break is a gap of no width.  The cadence of an activity on foot
 ## (a run, a walk) is drawn as steps a minute (`steps`, twice what the device records: the FIT standard counts one foot's
 ## strides), with the device's doublings undone (`readings/believed`), so the cadence frame holds every other sport, in rpm,
 ## and each axis has one unit.  The breaks themselves are a frame of
@@ -17,7 +17,6 @@
 
 import std/[math, options, strutils, times]
 import ../../../core/[errors, extension, ids, markup]
-import ../../library/geo/geo
 import ../../library/readings/[believed, readings]
 import ../../library/ride/[sport, stretch]
 import ../../library/time/time
@@ -136,27 +135,14 @@ template readingMaker(ch: Recorded): MakeActivityPlot =
       points.add (int64(t), v * factor)
     plotData(points)
 
-proc alongPositions(st: Session, id: ActivityId): seq[Point] {.raises: [StoreError].} =
-  ## The distance in metres along the activity's positions (after cleaning), at each of them, adding up within each
-  ## stretch of riding and not across a break (a car, a GPS error): for an activity whose device gave no distance.
-  var total = 0.0
-  for piece in readTrack(st.db, id):
-    for i, c in piece:
-      if i > 0:
-        total += haversine(piece[i - 1].lon, piece[i - 1].lat, c.lon, c.lat)
-      result.add (int64(c.t), total)
-
 proc makeDistance(
     st: Session, id: ActivityId
 ): PlotData {.nimcall, raises: [StoreError].} =
-  ## The device's distance, else the distance along the positions.
+  ## The ride's running distance, as the import stored it (`ride/finish.runningDistance`).
   let factor = shownAs(rdDistance).factor
   var points: seq[Point]
   for (t, v) in readSeries(st.db, id, rdDistance):
     points.add (int64(t), v * factor)
-  if points.len == 0:
-    for (t, v) in alongPositions(st, id):
-      points.add (t, v * factor)
   plotData(points)
 
 proc makers(): array[Recorded, MakeActivityPlot] =

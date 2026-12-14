@@ -5,7 +5,7 @@ create table best (
   target integer not null,        -- bests/targets.nim's Target by its number, in the order shown
   start_epoch real not null,      -- Unix seconds, where the stretch began
   elapsed_s real not null,        -- stops included
-  start_m real,                   -- the device's distance from the start of the ride where it began; null without one
+  start_m real,                   -- the ride's distance from its start where it began; null without one
   primary key (activity_id, target)) strict, without rowid;
 
 -- A best time is ranked among those over its target (`ranks`): without this, every row was read for each.

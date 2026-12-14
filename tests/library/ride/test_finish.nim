@@ -12,32 +12,47 @@ suite "activities: the ground covered":
     Coord(t: UnixTime(t), lon: -90.0, lat: -45.0 + metres / 111_195.0)
 
   let one = @[Span(startT: UnixTime(0), endT: UnixTime(100))]
+
+  func total(
+      d: seq[Sample], coords: seq[Coord], stretches: seq[Span], ws: var seq[Warning]
+  ): Option[float] =
+    distanceOf(runningDistance(d, coords, stretches, ws))
+
+  test "the running distance: from 0 at the first reading, at each, never falling; a value not a reading left out":
+    var ws: seq[Warning]
+    check runningDistance(
+      dist([(0, 500.0), (10, 600.0), (20, 0.0), (30, 40.0)]), @[], one, ws
+    ) == dist([(0, 0.0), (10, 100.0), (20, 100.0), (30, 140.0)])
+    check runningDistance(dist([(0, 0.0), (5, NaN), (10, 100.0)]), @[], one, ws) ==
+      dist([(0, 0.0), (10, 100.0)])
+  test "without the device's, at each position, along the stretches":
+    var ws: seq[Warning]
+    let r = runningDistance(@[], @[coordAt(0, 0), coordAt(10, 100)], one, ws)
+    check r.mapIt(int64(it.t)) == @[0'i64, 10] and r[0].v == 0.0 and
+      abs(r[1].v - 100.0) < 1.0
   test "the device's distance, as the sum of its increases: a restart from zero and a fall are no ground":
     var ws: seq[Warning]
-    check distanceOf(dist([(0, 0.0), (10, 100.0), (20, 250.0)]), @[], one, ws) ==
-      some(250.0)
-    check distanceOf(
-      dist([(0, 500.0), (10, 600.0), (20, 0.0), (30, 40.0)]), @[], one, ws
-    ) == some(140.0) # (a crash: the device counts again from zero)
-    check distanceOf(
-      dist([(0, 0.0), (10, 100.0), (11, 99.0), (20, 150.0)]), @[], one, ws
-    ) == some(151.0)
-    check distanceOf(dist([(0, 7.0)]), @[], one, ws) == some(0.0)
+    check total(dist([(0, 0.0), (10, 100.0), (20, 250.0)]), @[], one, ws) == some(250.0)
+    check total(dist([(0, 500.0), (10, 600.0), (20, 0.0), (30, 40.0)]), @[], one, ws) ==
+      some(140.0) # (a crash: the device counts again from zero)
+    check total(dist([(0, 0.0), (10, 100.0), (11, 99.0), (20, 150.0)]), @[], one, ws) ==
+      some(151.0)
+    check total(dist([(0, 7.0)]), @[], one, ws) == some(0.0)
   test "a file without it: the positions, along each stretch and not across a break":
     var ws: seq[Warning]
     let coords =
       @[coordAt(0, 0), coordAt(10, 100), coordAt(50, 5100), coordAt(60, 5200)]
-    let whole = distanceOf(@[], coords, one, ws).get
+    let whole = total(@[], coords, one, ws).get
     check abs(whole - 5200.0) < 1.0
     let cut = @[
       Span(startT: UnixTime(0), endT: UnixTime(10)),
       Span(startT: UnixTime(50), endT: UnixTime(60)),
     ]
-    check abs(distanceOf(@[], coords, cut, ws).get - 200.0) < 1.0
+    check abs(total(@[], coords, cut, ws).get - 200.0) < 1.0
       # (the car, between, is no ground)
   test "neither: none":
     var ws: seq[Warning]
-    check distanceOf(@[], @[], one, ws).isNone
+    check total(@[], @[], one, ws).isNone
     check ws.len == 0
 
   test "a jump in the distance that the positions bear out is kept: the ground missed while the GPS was lost":
@@ -48,7 +63,7 @@ suite "activities: the ground covered":
     d.add (100, 2600.0)
     let coords = @[coordAt(0, 0), coordAt(100, 2500)]
       # (a road a little longer than the straight line)
-    check distanceOf(dist(d), coords, one, ws) == some(2600.0)
+    check total(dist(d), coords, one, ws) == some(2600.0)
     check ws.len == 0
 
   test "a jump the positions do not bear out is replaced by them, with a warning":
@@ -59,17 +74,16 @@ suite "activities: the ground covered":
       d.add (t, 10.0 * float(t) + (if t >= 50: 290.0 else: 0.0))
         # (a damaged reading at 50 s: 300 m in 1 s, kept after)
       coords.add coordAt(t, 10.0 * float(t))
-    check abs(distanceOf(dist(d), coords, one, ws).get - 1000.0) < 1.0
+    check abs(total(dist(d), coords, one, ws).get - 1000.0) < 1.0
     check ws.len == 1 and ws[0].kind == wkDistanceJump
     check "300 m in 1 s" in ws[0].msg
 
   test "with no position to check it against, a jump is capped at the fastest a ride goes":
     var ws: seq[Warning]
-    check distanceOf(dist([(0, 0.0), (1, 500.0), (2, 510.0)]), @[], one, ws) ==
-      some(40.0)
+    check total(dist([(0, 0.0), (1, 500.0), (2, 510.0)]), @[], one, ws) == some(40.0)
     check ws.len == 1 and ws[0].kind == wkDistanceJump
     var quiet: seq[Warning]
-    check distanceOf(dist([(0, 0.0), (10, 290.0)]), @[], one, quiet) == some(290.0)
+    check total(dist([(0, 0.0), (10, 290.0)]), @[], one, quiet) == some(290.0)
       # (29 m/s: fast, but a ride can)
     check quiet.len == 0
 

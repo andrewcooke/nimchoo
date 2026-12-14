@@ -1,5 +1,5 @@
 ## Working out the best times of the rides, and keeping them (`best`, `bests_done`): each ride not yet looked at, once,
-## from the device's distance (`series`) and the height climbed (`altitude.climbing`).  A ride with positions but not
+## from the ride's running distance (`series`) and the height climbed (`altitude.climbing`).  A ride with positions but not
 ## yet the heights of the ground under them waits (as for the climbs); one without positions has only the distances.
 
 import std/options
@@ -17,7 +17,7 @@ type
     target*: Target
     window*: Window
     startM*: Option[float]
-      ## the device's distance from the start of the ride where it began; none for a ride without one
+      ## the ride's distance from its start where it began; none for a ride without one
 
   Done* = object ## what a pass did
     rides*: int ## looked at
@@ -41,15 +41,11 @@ func bestsOf*(distance, climbed: Running): seq[Best] =
         result.add Best(target: t, window: w.get, startM: startM)
 
 proc distanceOf(db: DbConn, id: ActivityId): Running {.raises: [StoreError].} =
-  ## The device's distance as the ride's distance is counted (`ride/finish.distanceOf`): its increases added up from 0
-  ## (a crash may start it again from zero, and a fall is no ground covered).
-  let series = readSeries(db, id, rdDistance)
-  var total = 0.0
-  for i, (t, d) in series:
-    if i > 0:
-      total += max(0.0, d - series[i - 1][1])
+  ## The ride's running distance, as the import stored it (`ride/finish.runningDistance`): its last value is the ride's
+  ## distance.
+  for (t, d) in readSeries(db, id, rdDistance):
     result.t.add float(int64(t))
-    result.total.add total
+    result.total.add d
 
 proc climbedOf(db: DbConn, id: ActivityId): Running {.raises: [StoreError].} =
   ## The height climbed since the start (none without the heights of the ground: those rides wait).

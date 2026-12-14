@@ -1,9 +1,9 @@
 ## Bests: each ride's fastest stretch over set distances and heights climbed, ranked by period.
 ##
-## **The targets** (`targets.nim`, written once): 10, 25, 50, 75, 100 and 150 km of the device's distance, and +500,
+## **The targets** (`targets.nim`, written once): 10, 25, 50, 75, 100 and 150 km of the ride's distance, and +500,
 ## +750, +1000, +1250 and +1500 m climbed.  **A ride's best over a target** is the stretch of it that covers the target
 ## in the least time, stops included (`windows.nim`: two pointers over the running total, the end interpolated so that it
-## covers the target exactly).  The distance is counted as the ride's is (the device's increases added up); the height
+## covers the target exactly).  The distance is the ride's running distance, as the import stored it (`ride/finish.runningDistance`); the height
 ## climbed is `altitude`'s running total (`climbing`), by the same method as the ride's ascent.
 ##
 ## **Kept** in `best` (a row for each target a ride reaches) and `bests_done` (the rides looked at), the tables this

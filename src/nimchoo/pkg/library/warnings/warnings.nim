@@ -54,7 +54,7 @@ type
     wkBadPosition ## positions far from where the ride was (a spike or a burst: dropped)
     wkPoorFirstFix ## the positions before a jump in the first seconds (dropped)
     wkPositionJump ## a jump that did not return: the stretch is split there
-    # the device's distance (ride/finish.distanceOf); one warning to an activity, with the count
+    # the device's distance (ride/finish.runningDistance); one warning to an activity, with the count
     wkDistanceJump
       ## increases of the device's distance faster than a ride goes that the positions do not bear out (each replaced by
       ## the positions' distance, or capped where there are none)

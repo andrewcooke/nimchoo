@@ -7,7 +7,8 @@ import std/[options, strutils]
 
 type
   Measure* = enum ## what a target is an amount of
-    msDistance ## the device's distance
+    msDistance
+      ## the ride's distance (its running distance, `ride/finish.runningDistance`)
     msClimbed ## the height climbed (`altitude`'s, as the ride's ascent)
 
   Target* = enum

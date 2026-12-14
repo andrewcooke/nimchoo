@@ -131,21 +131,11 @@ suite "nch plot":
     let speed = rows(w.cache / "plot-activity-speed.csv")
     check speed.len > 2000 and speed[1].split(',')[^1].parseFloat < 80 # (kmh)
     check "\"name\":\"distance\",\"summary\"" in page and "\"along\":true" in page
-    # the speed in kmh, the distance in km: the device's, else along the positions
+    # the speed in kmh, the distance in km: the ride's running distance, as the import stored it
     check run(w.db, "activity", "--file", "--frames", "distance") == exitOk
     let device =
       rows(w.cache / "plot-activity-distance.csv")[^1].split(',')[^1].parseFloat
     check abs(device - 11.978) < 0.01
-    block:
-      let t =
-        openSession(w.db, allFragments, access = allAccess, extensions = extensions)
-      t.db.execute("delete from series where reading = 'distance'")
-      t.close()
-    check run(w.db, "activity", "--file", "--frames", "distance") == exitOk
-    let along =
-      rows(w.cache / "plot-activity-distance.csv")[^1].split(',')[^1].parseFloat
-    check abs(along - device) / device < 0.05
-      # (the positions agree with the device to within 5%)
     check run(w.db, "activity", "--days", "2018..", "--file") == exitUsage
     check run(w.db, "activity", "--worker", "--activity", $id) == exitUsage
       # (no --frame)

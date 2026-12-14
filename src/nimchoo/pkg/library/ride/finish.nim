@@ -10,6 +10,8 @@
 ## * a position off the Earth is dropped with a warning;
 ## * records are put in time order, records in the same second keep the last;
 ## * the positions are cleaned (`clean.nim`);
+## * the distance is made one running count from the start (`runningDistance`), stored as the activity's `distance` in
+##   place of the device's, so that its last value (the activity's distance) and every reader of it agree;
 ## * the stretches during which the timer ran (between a timer start and the next stop; the reader gives a stop by the
 ##   device, as when it is switched off, as a stop: a crash logs no stop of its own) are the activity's timer segments;
 ##   the riding is from the first to the last (without the empty bits at the ends), and what lies between two is a break
@@ -227,28 +229,35 @@ func straightAcross(coords: seq[Coord], k: var int, a, b: UnixTime): Option[floa
     return none(float)
   some(haversine(coords[k].lon, coords[k].lat, coords[m].lon, coords[m].lat))
 
-func distanceOf*(
+func runningDistance*(
     distance: seq[Sample],
     coords: seq[Coord],
     stretches: seq[Span],
     ws: var seq[Warning],
-): Option[float] =
-  ## The ground an activity covered, in metres.  From the device's own `distance` (a wheel sensor's, or its smoothed
-  ## GPS: better than the length of straight lines between positions), as the sum of its increases: a crash may start it
-  ## again from zero, and a fall is no ground covered.  An increase faster than any ride goes (`clean.tuning`) is checked
-  ## against the positions: after the GPS is lost the device adds the ground it
-  ## missed at once when the fix comes back, and that is real, so it is kept if the positions either side bear it out (up
-  ## to `windingFactor` times the straight line between them, and each position's error); a damaged reading is not, and is
-  ## replaced by that straight line; with no position on one side it is capped at the fastest speed.  A warning says how
-  ## many.  A file without the device's distance: the length of the positions along each stretch (not across a break: a
-  ## car is not riding).  Neither: none.
-  if distance.len > 0:
+): seq[Sample] =
+  ## The ground an activity covered from its start, in metres, at each second it is known: what is stored as its
+  ## `distance`, and its last value the activity's distance (`distanceOf`), so that every reader counts it one way.  From
+  ## the device's own `distance` (a wheel sensor's, or its smoothed GPS: better than the length of straight lines between
+  ## positions), as the sum of its increases: a crash may start it again from zero, and a fall is no ground covered; a
+  ## value that is not a reading (`validValues`) is left out.  An increase faster than any ride goes (`clean.tuning`) is
+  ## checked against the positions: after the GPS is lost the device adds the ground it missed at once when the fix comes
+  ## back, and that is real, so it is kept if the positions either side bear it out (up to `windingFactor` times the
+  ## straight line between them, and each position's error); a damaged reading is not, and is replaced by that straight
+  ## line; with no position on one side it is capped at the fastest speed.  A warning says how many.  A file without the
+  ## device's distance: the length of the positions along each stretch (not across a break: a car is not riding), at each
+  ## position.  Neither: none.
+  var device: seq[Sample]
+  for x in distance:
+    if x.v.classify notin {fcNan, fcInf, fcNegInf} and x.v in validValues[rdDistance]:
+      device.add x
+  if device.len > 0:
     let tune = tuning()
     var total = 0.0
     var k = 0
     var (replaced, first, said) = (0, 0'i64, "")
-    for i in 1 .. distance.high:
-      let (a, b) = (distance[i - 1], distance[i])
+    result.add Sample(t: device[0].t, v: 0.0)
+    for i in 1 .. device.high:
+      let (a, b) = (device[i - 1], device[i])
       var up = max(0.0, b.v - a.v)
       let dt = float(int64(b.t) - int64(a.t))
       if up > tune.fastestMps * max(1.0, dt):
@@ -272,14 +281,16 @@ func distanceOf*(
           inc replaced
           up = instead
       total += up
+      result.add Sample(t: b.t, v: total)
     if replaced > 0:
       ws.add wkDistanceJump,
         0, fmt"{replaced} replaced; the first at second {first}: {said}"
-    return some(total)
+    return
   if coords.len == 0:
-    return none(float)
+    return
   var total = 0.0
   var k = 0
+  result.add Sample(t: coords[0].t, v: 0.0)
   for i in 1 .. coords.high:
     while k < stretches.high and coords[i].t > stretches[k].endT:
       inc k
@@ -287,7 +298,14 @@ func distanceOf*(
     if coords[i - 1].t >= s.startT and coords[i].t <= s.endT:
       total +=
         haversine(coords[i - 1].lon, coords[i - 1].lat, coords[i].lon, coords[i].lat)
-  some(total)
+    result.add Sample(t: coords[i].t, v: total)
+
+func distanceOf*(running: seq[Sample]): Option[float] =
+  ## The activity's distance: the last of its running distance (`runningDistance`); none without one.
+  if running.len > 0:
+    some(running[^1].v)
+  else:
+    none(float)
 
 proc sortedUnique(fixes: seq[Fix], ws: var seq[Warning]): seq[Coord] =
   ## Time order; of several in one second the last (by appearance) is kept.
@@ -445,5 +463,7 @@ proc finish*(
   for s in sessions:
     for p in s.parts:
       var p = p
-      p.distanceM = distanceOf(p.samples[rdDistance], p.coords, p.stretches, ws)
+      p.samples[rdDistance] =
+        runningDistance(p.samples[rdDistance], p.coords, p.stretches, ws)
+      p.distanceM = distanceOf(p.samples[rdDistance])
       result.add p
