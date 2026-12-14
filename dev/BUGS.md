@@ -218,11 +218,20 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## The access model
 
-* **P2. Triggers are not checked** (the authorizer skips statements
-  inside a trigger, `db/access.nim:66-67`).  The three today
-  (`ff/001-schema.sql:44,66`, `segments/001-schema.sql:54`) write
-  their own package's tables, as do SpatiaLite's spatial-index
-  triggers; nothing checks the next one.
+* **P2. Triggers are not checked, and should probably not be
+  allowed** (the authorizer skips statements inside a trigger,
+  `db/access.nim:66-67`).  There are nine today: four in `ff` on
+  `user`'s tables (`ff/001-schema.sql:60-77`), two in `climbs`
+  (`climbs/001-schema.sql:29,36`), two in `segments`
+  (`segments/001-schema.sql:58,76`) and one in `selection`
+  (`selection/001-schema.sql:16`).  Six fire on another package's
+  table (`user_profile`, `user_zone`, `activity_all`, `segment`), so
+  the work a change causes is hidden in the schema of a package above
+  it, out of sight of the code and of `nch packages`.  SpatiaLite's
+  spatial-index triggers are the exception.  Look at each one: what it
+  does as code (an extension point such as `upkeep/tasks`, or a
+  delete by cascade), and whether a check that refuses `create
+  trigger` in a fragment (apart from SpatiaLite's) is worth having.
   
 * **P2. The cascade exemption** (`core/access.nim:113-116`) covers any
   action, not only cascaded writes, and `written` gathers over a whole
