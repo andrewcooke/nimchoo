@@ -1,0 +1,75 @@
+## The best times of a ride, as a section of the summary of an activity (`summary/sections`): a row for each target it
+## reached (`targets`), the time, where in the ride it began (the distance and the time from the start: "12.3km/20m10s")
+## and its places among the rider's best times over the target (`ranks`, which says the periods); a place among the
+## first three carries its medal.  The headline says how many, and the medals.
+
+import std/[algorithm, options, sequtils, tables, times]
+import ../../../core/[errors, extension, ids, line, markup, tabular]
+import ../../library/lookup/lookup
+import ../../library/ui/[interval, units]
+import ../../resource/db/[sqltext, statement]
+import ../../spine/user/session
+import ../../registry/ranks/[places, ranks]
+import ../../view/summary/sections
+import ./targets
+
+{.push raises: [].}
+
+const headings = @["target", "time", "offset"] & Period.mapIt($it)
+
+const bests = Ranked[string](
+  rows: sqlOf(
+    "select target as grp, activity_id, start_epoch as at_epoch, elapsed_s as figure from best"
+  ),
+  better: btLower,
+) ## the best times, ranked among those over the same target
+
+type Row = object ## what a row shows that the standing does not
+  startM: Option[float]
+  startS: float ## from the start of the ride
+
+func offsetText(r: Row): string =
+  ## "12.3km/20m10s".
+  r.startM.map(km).get(notRecorded) & "/" & exactInterval(r.startS)
+
+func lines(standings: seq[Standing[string]], rows: Table[string, Row]): seq[Line] =
+  ## The headline, then the table.
+  result.add headline("bests", standings)
+  result.add headingsLine(headings)
+  for s in standings:
+    result.add rowLine(
+      @[
+        plain(s.group),
+        plain(exactInterval(s.figure)),
+        plain(offsetText(rows.must(s.group))),
+      ] & s.places.mapIt(placeCell(it))
+    )
+
+proc read(
+    st: Session, ext: Extensions, id: int64
+): seq[Line] {.nimcall, raises: [StoreError].} =
+  let standings = standings(st, bests, ActivityId(id), getTime())
+  if standings.len == 0:
+    return @[]
+  var rows: Table[string, Row]
+  for (target, startM, startS) in st.db.query(
+    (string, Option[float], float),
+    "select b.target, b.start_m, b.start_epoch - a.start_epoch from best b " &
+      "join activity a on a.id = b.activity_id where b.activity_id = :id",
+    id = id,
+  ):
+    rows[target] = Row(startM: startM, startS: startS)
+  lines(standings.sortedByIt(targetLabelled.must(it.group)), rows)
+
+proc contribution*(): Contribution =
+  ## The best times of a ride, offered to the summary of the activities.
+  contribute(
+    summarySectionPoint,
+    SummarySection(
+      subject: "activities",
+      name: "bests",
+      summary: ~"the ride's best times over distances and heights climbed, with their places and medals",
+      needs: @["bests"],
+      read: read,
+    ),
+  )

@@ -46,14 +46,6 @@ func runningRises*(elev: openArray[float]): seq[float] =
       last = x
     result.add total
 
-func rises*(elev: openArray[float]): float =
-  ## The rises added up (`runningRises`, all of them).
-  let running = runningRises(elev)
-  if running.len == 0:
-    0.0
-  else:
-    running[^1]
-
 proc climbing*(
     db: DbConn, id: ActivityId
 ): Option[seq[Climbed]] {.raises: [StoreError].} =

@@ -2,7 +2,7 @@ import std/[options, unittest]
 import nimchoo/core/line
 import nimchoo/pkg/registry/ranks/[places, ranks]
 
-func standing(ranks: array[Period, int]): Standing =
+func standing(ranks: array[Period, int]): Standing[int64] =
   for p in Period:
     result.places[p] = some(Place(rank: ranks[p], total: 10))
 

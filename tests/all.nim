@@ -17,6 +17,8 @@ import
     test_ascent, test_blend, test_ensure, test_fill, test_plotframe, test_profile,
     test_stored, test_terraintiles,
   ]
+import ./activity/bests/test_windows as bestsWindows
+import ./activity/bests/test_work as bestsWork
 import
   ./activity/climbs/[
     test_attempts, test_calendarframe, test_chosen, test_command, test_criterion,

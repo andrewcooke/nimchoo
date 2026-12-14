@@ -58,7 +58,7 @@ suite "nch summary: the command line":
     check choose(g, some("nope")).problem.contains("nope")
   test "the sections are in the order the packages are built: the ride before its efforts":
     check choose(g, none(string)).params.sections.mapIt(it.name) ==
-      @["ride", "efforts", "impulse", "zones"]
+      @["ride", "bests", "efforts", "impulse", "zones"]
 
 suite "nch summary: what is shown":
   test "each selected activity (the newest first), its title, then its sections in full":

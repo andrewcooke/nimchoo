@@ -9,6 +9,7 @@
 ## * `altitude <pkg/activity/altitude/package.html>`_ - A ride's altitude: the device's and a terrain model's, blended.  Used by everything that needs one.
 ## * `args <pkg/library/args/package.html>`_ - One command-line parser for all the commands, and the usage text made from the same descriptions.
 ## * `atomic <pkg/library/atomic/package.html>`_ - Writing a file so that nobody ever sees half of it.
+## * `bests <pkg/activity/bests/package.html>`_ - Bests: each ride's fastest stretch over set distances and heights climbed, ranked by period.
 ## * `bytes <pkg/library/bytes/package.html>`_ - Numbers in bytes: reading them out, writing them in few (LEB128, `leb128.nim`), and reading a file.
 ## * `cache <pkg/resource/cache/package.html>`_ - The cache directory: the files commands make, the files built into the program, and their names.
 ## * `calendar <pkg/view/calendar/package.html>`_ - A subject on a calendar: by default the days the selected activities started on.
@@ -59,6 +60,7 @@ import ./core/registry as coreRegistry
 import ./pkg/resource/db/store as dbStore
 import ./pkg/activity/activities/package as pkgActivities
 import ./pkg/activity/altitude/package as pkgAltitude
+import ./pkg/activity/bests/package as pkgBests
 import ./pkg/activity/climbs/package as pkgClimbs
 import ./pkg/activity/ff/package as pkgFf
 import ./pkg/activity/segments/package as pkgSegments
@@ -191,6 +193,30 @@ device's: neither gets it in the type of the ride's.
   `--sort ascent`).  Its running total, the height climbed since the start at each step with its time (`climbing`),
   says what a part of a ride climbed, by the same method.""",
       path: "src/nimchoo/pkg/activity/altitude/",
+      kind: pgkActivity,
+    ),
+    Registered(
+      name: "bests",
+      package: pkgBests.package,
+      summary:
+        "Bests: each ride's fastest stretch over set distances and heights climbed, ranked by period.",
+      doc:
+        """Bests: each ride's fastest stretch over set distances and heights climbed, ranked by period.
+
+**The targets** (`targets.nim`, written once): 10, 25, 50, 75, 100 and 150 km of the device's distance, and +500,
++750, +1000, +1250 and +1500 m climbed.  **A ride's best over a target** is the stretch of it that covers the target
+in the least time, stops included (`windows.nim`: two pointers over the running total, the end interpolated so that it
+covers the target exactly).  The distance is counted as the ride's is (the device's increases added up); the height
+climbed is `altitude`'s running total (`climbing`), by the same method as the ride's ascent.
+
+**Kept** in `best` (a row for each target a ride reaches) and `bests_done` (the rides looked at), the tables this
+package owns, by the task `bests` (`kept.nim`, the point `upkeep/tasks`: after `terrain`; an import runs it, and the
+summary asks for it).  A ride with positions and not yet the heights of the ground under them waits.
+
+**A section of the summary of an activity** (`summarysection.nim`, to `summary/sections`): a row
+for each target the ride reached, its time, where in the ride it began (the distance and the time from the start)
+and its places among the rider's bests over the target, with their medals (`ranks`).""",
+      path: "src/nimchoo/pkg/activity/bests/",
       kind: pgkActivity,
     ),
     Registered(

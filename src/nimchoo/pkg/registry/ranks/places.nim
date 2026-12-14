@@ -41,7 +41,7 @@ func placeCell*(p: Option[Place]): Line =
   else:
     plain(placeText(p.get))
 
-func best*(s: Standing): Option[Medal] =
+func best*[G](s: Standing[G]): Option[Medal] =
   ## The best medal of the figure, of any of its places.
   for p in s.places:
     if p.isSome:
@@ -49,7 +49,7 @@ func best*(s: Standing): Option[Medal] =
       if m.isSome and (result.isNone or m.get < result.get):
         result = m
 
-func headline*(what: string, standings: openArray[Standing]): Line =
+func headline*[G](what: string, standings: openArray[Standing[G]]): Line =
   ## "efforts 3: 1 gold, 2 bronze": how many figures, and their best medals (`what`: what they are).
   var counts: array[Medal, int]
   for s in standings:

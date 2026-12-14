@@ -15,10 +15,11 @@ type
     btLower ## the lower (a time)
     btHigher ## the higher (a distance)
 
-  Ranked* = object ## figures to rank, from the package that knows them
+  Ranked*[G] = object ## figures to rank, from the package that knows them
     rows*: Sql
-      ## every user's figures, as a query whose columns are `grp` (what a figure is ranked among: those of its group),
-      ## `activity_id`, `at_epoch` (Unix seconds: when it happened) and `figure`
+      ## every user's figures, as a query whose columns are `grp` (what a figure is ranked among: those of its group, a
+      ## `G`), `activity_id`, `at_epoch` (Unix seconds: when it happened) and `figure`.  Let `grp` be a column with an
+      ## index (a figure is compared with its group's), not worked out: the query then looks up the group, not every row.
     better*: Better
 
   Period* = enum
@@ -32,18 +33,16 @@ type
   Place* = object ## where a figure ranks: 1 for the best; equal figures share a place
     rank*, total*: int
 
-  Standing* = object
+  Standing*[G] = object
     ## a figure of a ride and its places among its rider's figures of the group
-    group*: int64
+    group*: G
     at*: float ## Unix seconds
     figure*: float
     places*: array[Period, Option[Place]]
       ## none for a period the figure is not in (only the twelve months up to today: it is in the others)
 
-  StandingRow =
-    tuple[
-      group: int64, at, figure: float, period: int, within: bool, better, total: int
-    ]
+  StandingRow[G] =
+    tuple[group: G, at, figure: float, period: int, within: bool, better, total: int]
 
 func yearBefore(at: string): string =
   ## SQL for the instant a calendar year before `at` (Unix seconds, a column or a `:name`), in UTC.
@@ -91,9 +90,9 @@ func beats(b: Better): string =
   of btLower: "o.figure < e.figure"
   of btHigher: "o.figure > e.figure"
 
-proc standings*(
-    st: Store, ranked: Ranked, ride: ActivityId, now: Time
-): seq[Standing] {.raises: [StoreError].} =
+proc standings*[G](
+    st: Store, ranked: Ranked[G], ride: ActivityId, now: Time
+): seq[Standing[G]] {.raises: [StoreError].} =
   ## The figures of the ride, by group and then in the order they happened, each with its places (`Period`) among the
   ## figures of the ride's rider in its group (theirs, whoever asks), of rides of the same sport (the same first part
   ## of the `sport:` tag: road and mountain are both cycling).  One query for them all; a place is one more than the
@@ -116,9 +115,9 @@ proc standings*(
     )
     .with("ride", ride)
     .with("now", now.toUnixFloat)
-  for r in st.db.query(StandingRow, q):
+  for r in st.db.query(StandingRow[G], q):
     if result.len == 0 or result[^1].group != r.group or result[^1].at != r.at:
-      result.add Standing(group: r.group, at: r.at, figure: r.figure)
+      result.add Standing[G](group: r.group, at: r.at, figure: r.figure)
     if r.within:
       result[^1].places[Period(r.period)] =
         some(Place(rank: r.better + 1, total: r.total))

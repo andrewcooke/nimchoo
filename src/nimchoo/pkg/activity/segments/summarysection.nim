@@ -20,9 +20,9 @@ const placeHeadings = @["time"] & Period.mapIt($it)
 
 type Table = object ## the efforts on the segments of one kind
   headings: seq[string]
-  rows: seq[(Described, Standing)]
+  rows: seq[(Described, Standing[int64])]
 
-const efforts = Ranked(
+const efforts = Ranked[int64](
   rows: sqlOf(
     "select segment_id as grp, activity_id, start_epoch as at_epoch, elapsed_s as figure from effort"
   ),

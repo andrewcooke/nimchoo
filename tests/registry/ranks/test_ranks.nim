@@ -30,8 +30,8 @@ proc figure(s: Session, ride: ActivityId, at, figure: float, group = 1) =
     figure = figure,
   )
 
-func ranked(better = btLower): Ranked =
-  Ranked(rows: sqlOf("select * from figures"), better: better)
+func ranked(better = btLower): Ranked[int64] =
+  Ranked[int64](rows: sqlOf("select * from figures"), better: better)
 
 proc at(y: int, m: Month, d: MonthdayRange): float =
   dateTime(y, m, d, zone = utc()).toTime.toUnixFloat
