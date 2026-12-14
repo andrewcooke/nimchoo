@@ -170,6 +170,7 @@ proc writeDecoded*(
               StepInput(
                 sport: a.sport,
                 subSport: a.subSport,
+                devices: a.devices,
                 samples: a.samples,
                 coords: a.coords,
                 labels: labels,

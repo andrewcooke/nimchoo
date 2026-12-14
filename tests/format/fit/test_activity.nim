@@ -115,6 +115,38 @@ suite "activities: the zone a ride was in":
     var ws: seq[Warning]
     check readActivities(p, readBytes(ride), ws)[0].utcOffsetS == some(-3 * 3600)
 
+suite "activities: what recorded them":
+  let fileIdDefn = defn(4, 0, @[(0, 1, enumT), (1, 2, uint16T), (2, 2, uint16T)])
+  func fileId(maker, product: int): seq[byte] =
+    b(4) & b(4) & le16(maker) & le16(product) # (type 4: an activity)
+  let deviceDefn = defn(5, 23, @[(25, 1, enumT), (1, 1, uint8T)])
+  func device(source, kind: int): seq[byte] =
+    b(5) & b(source) & b(kind)
+
+  proc devices(body: seq[byte]): Devices =
+    activities(sessionDefn & session(base, base + 2) & body)[0][0].devices
+
+  test "the head unit: its product as the profile names it, else its maker and number":
+    check devices(fileIdDefn & fileId(1, 3558)).unit == some("edge_130_plus")
+    check devices(fileIdDefn & fileId(1, 65000)).unit == some("garmin-65000")
+    check devices(@[]).unit.isNone
+  test "the ANT+ sensors, each kind once, in order of name; the unit's own not":
+    let d = devices(
+      deviceDefn & device(1, 123) & device(1, 120) & device(5, 4) & device(1, 123)
+        # (speed, heart rate; the unit itself; the speed again, at the end)
+    )
+    check d.sensors == @["bike_speed", "heart_rate"]
+    check devices(deviceDefn & device(3, 2)).sensors.len == 0
+      # (Bluetooth: the profile names no kinds of it)
+  test "a real file: a watch, with a cadence, a speed and a heart rate sensor":
+    var ws: seq[Warning]
+    let d =
+      readActivities(p, readBytes(testSource / "personal/2016-07-19-mpu-s-z2.fit"), ws)[
+        0
+      ].devices
+    check d.unit == some("fr230")
+    check d.sensors == @["bike_cadence", "bike_speed", "heart_rate"]
+
 suite "activities: a session cut at a break of more than 12 hours":
   const t0 = 1_000_000
   func at(t: int): UnixTime =

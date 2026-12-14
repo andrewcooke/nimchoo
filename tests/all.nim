@@ -51,7 +51,9 @@ import ./activity/segments/test_mapfeatures as segmentsMapFeatures
 import ./activity/segments/test_mapframes as segmentsMapFrames
 import ./activity/segments/test_schema as segmentsSchema
 import ./activity/segments/test_summarysection as segmentsSection
-import ./activity/tags/[test_found, test_params, test_sport, test_step, test_tag]
+import
+  ./activity/tags/
+    [test_devices, test_found, test_params, test_sport, test_step, test_tag]
 import
   ./core/[
     test_access, test_ask, test_backticks, test_columns, test_complete, test_errors,

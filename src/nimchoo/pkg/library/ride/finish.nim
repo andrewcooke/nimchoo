@@ -381,7 +381,7 @@ proc uniqueSamples(raw: seq[RawSample]): Samples =
       list[].add x.sample
 
 func activityOf(
-    h: SessionHead, index: int, utcOffsetS: Option[int]
+    h: SessionHead, index: int, utcOffsetS: Option[int], devices: Devices
 ): ActivityData {.raises: [ImportError].} =
   ## The activity of a session, before its records are given to it.
   let lasts = int64(h.endT) - int64(h.startT)
@@ -397,6 +397,7 @@ func activityOf(
     utcOffsetS: utcOffsetS,
     sport: h.sport,
     subSport: h.subSport,
+    devices: devices,
   )
 
 proc onEarth(fixes: seq[Fix], ws: var seq[Warning]): seq[Fix] =
@@ -419,7 +420,7 @@ proc finish*(
     raiseImport(ifNoActivity, "no activity in this file (it has no session)")
   var sessions: seq[ActivityData]
   for i, h in rec.sessions:
-    sessions.add activityOf(h, i, rec.utcOffsetS)
+    sessions.add activityOf(h, i, rec.utcOffsetS, rec.devices)
   sessions.sort do(a, b: ActivityData) -> int:
     result = cmp(a.startT, b.startT)
     if result == 0:

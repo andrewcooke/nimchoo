@@ -22,6 +22,9 @@ type
     sport*, subSport*: Option[string]
       ## what the file says it was, in the program's words where the reader knows them (`ride/sport.nim`): kept by no
       ## table of the importer (the `tags` step makes it a tag)
+    devices*: Devices
+      ## what recorded its file (the head unit, the sensors outside it), in the words of the file's format: kept by no
+      ## table of the importer (the `tags` step makes them tags)
     samples*: Samples ## the readings
     coords*: seq[Coord]
       ## the positions, in time order, after the cleaning (`ride/clean.nim`)

@@ -38,11 +38,21 @@ type
     sport*, subSport*: Option[string]
       ## in the program's words where the reader knows them (`sport.nim`), else the file's own
 
+  Devices* = object
+    ## What recorded a file, in the words of its format: the head unit, and the sensors outside it that it was
+    ## connected to (not those inside it: its GPS, its barometer).
+    unit*: Option[string]
+      ## the head unit's product ("edge_130_plus"); none if the file does not say
+    sensors*: seq[string]
+      ## the kinds of the outside sensors that the format names ("bike_speed", "heart_rate"), each once, in order of
+      ## name
+
   Recording* = object
     sessions*: seq[SessionHead]
       ## in the file's order (an activity's `session` is its place here)
     fixes*: seq[Fix] ## in any order
     samples*: seq[RawSample] ## in any order
     timer*: seq[TimerEvent] ## in any order
+    devices*: Devices
     utcOffsetS*: Option[int]
       ## the device's clock less UTC (seconds), as the file says it: the zone the ride was in; none if it does not say

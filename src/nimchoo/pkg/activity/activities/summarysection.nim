@@ -3,7 +3,8 @@
 ## activities that say they are in a ride (`Value.inRide`: its distance, elapsed time and ascent), each with the rider's
 ## totals up to the ride if it adds up (all time and the twelve months before it, `ranks.totals`) and the ride's places
 ## among the rider's rides (`ranks`, each the better as its value says), with their medals, in one table of a row for
-## each, with no labels (the units say which); then its tags.  The title of the page already says the distance and the active time.
+## each, with no labels (the units say which); then its tags, and in red any kind of sensor it lacks that the rides
+## before it had (`tags/devices`).  The title of the page already says the distance and the active time.
 
 import std/[options, sequtils, strformat, strutils, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
@@ -14,6 +15,7 @@ import ../../spine/importer/[active, describe]
 import ../../spine/user/session
 import ../../registry/subject/values
 import ../ranks/[places, ranks]
+import ../tags/devices
 import ../../view/summary/sections
 
 {.push raises: [].}
@@ -31,6 +33,7 @@ type Ride = object ## what the section shows of an activity
   totalS: float
   maxKmh: Option[float] ## the greatest speed (`activityvalues.max_speed_kmh`)
   tags: seq[string] ## in the order of their folded forms
+  missing: seq[Missing] ## the kinds of sensor it lacks that the rides before it had
   figures: seq[Figure]
     ## of the values in a ride (`Value.inRide`) that have a total or a place
 
@@ -73,6 +76,8 @@ proc lines(r: Ride, zone: Timezone): seq[Line] =
     for t in r.tags:
       tags.add ~" <tag {t}>"
     result.add tags
+  for m in r.missing:
+    result.add missingLine(m)
 
 func rideFigure(v: Value): RideFigure =
   ## The value's figures of every activity that has one, as `ranks` takes them.
@@ -134,6 +139,7 @@ proc read(
     totalS: float(r.endT - r.startT),
     maxKmh: r.maxKmh,
     tags: r.tags.splitWhitespace,
+    missing: missingOf(st, ActivityId(id)),
     figures: figuresOf(st, ext, id),
   )
   let zone = local()
@@ -146,7 +152,7 @@ proc contribution*(): Contribution =
     SummarySection(
       subject: "activities",
       name: "ride",
-      summary: ~"the times and speed of the ride, when it began and ended, the places and totals of its distance, time and ascent, its tags",
+      summary: ~"the times and speed of the ride, when it began and ended, the places and totals of its distance, time and ascent, its tags, and a sensor it lacks that the rides before had",
       read: read,
     ),
   )

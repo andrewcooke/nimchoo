@@ -1,6 +1,7 @@
 import std/[options, os, sequtils, strutils, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/library/bytes/bytes
+import nimchoo/pkg/library/ride/recording
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/format/fit/load
@@ -16,6 +17,42 @@ const
 
 let p = loadProfile(profilePath)
 let dir = getTempDir() / "nch-test-tags-step"
+
+suite "tags: what recorded an activity, as tags":
+  test "the unit and each kind of sensor":
+    check deviceTags(
+      Devices(unit: some("edge_130_plus"), sensors: @["bike_speed", "heart_rate"])
+    )
+      .mapIt($it) == @["unit:edge_130_plus", "sensor:bike_speed", "sensor:heart_rate"]
+    check deviceTags(Devices()).len == 0
+    check deviceTags(Devices(unit: some("a b"))).len == 0 # (cannot be a tag)
+
+  test "an import gives them from the file":
+    removeDir(dir / "devices")
+    createDir(dir / "devices")
+    let s = openSession(
+      dir / "devices" / "x.db",
+      allFragments,
+      access = allAccess,
+      extensions = extensions,
+    )
+    defer:
+      s.close()
+    var ws: seq[Warning]
+    discard s.importFile(
+      p,
+      "ride.fit",
+      readBytes(testSource / "personal/2016-07-19-mpu-s-z2.fit"),
+      ws,
+      @[tagsStep],
+      @[],
+    )
+    let tags =
+      s.tagsOf(ActivityId(s.db.scalar(int64, "select id from activity"))).mapIt($it)
+    for t in [
+      "unit:fr230", "sensor:bike_cadence", "sensor:bike_speed", "sensor:heart_rate"
+    ]:
+      check t in tags
 
 suite "tags: the sport as a tag":
   test "sport:SPORT:SUB-SPORT, or sport:SPORT when there is no sub-sport; no sport, no tag":
@@ -60,6 +97,8 @@ suite "tags: the sport as a tag":
     var ws: seq[Warning]
     let r = s.importFile(p, "ride.fit", readBytes(ride), ws, @[tagsStep])
     check r.activities == 1
-    check r.extras[0].n == 1
+    check r.extras[0].n == 2 # (and its unit, which the profile does not name)
     let a = ActivityId(s.db.scalar(int64, "select id from activity"))
-    check s.tagsOf(a).mapIt($it) == @["sport:cycling"] # (cycling, generic: the file's)
+    check s.tagsOf(a).mapIt($it) ==
+      @["sport:cycling", "unit:garmin-2503"]
+        # (cycling, generic: the file's; a unit with no sensors)

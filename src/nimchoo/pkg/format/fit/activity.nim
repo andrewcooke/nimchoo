@@ -7,10 +7,13 @@
 ## * timestamps below `minCalendarFit` are not calendar times (they count from the device's power-on, FIT spec): such
 ##   records are dropped with a warning, and a session starting at such a time refuses the file;
 ## * a `power_up` or `power_down` event is a stop of the timer by the device (a crash logs no stop of its own);
+## * the head unit is the product of `file_id` (`garmin_product` and the like, by its maker), or its maker and number
+##   when the profile does not name it; a sensor is a `device_info` of an ANT+ device type (those of the unit itself
+##   are `local`, and have none), each kind once though the file lists it at the start and the end;
 ## * the `activity` message's `local_timestamp`, less its `timestamp`, is the zone the ride was in (at its end), if it is
 ##   within `maxUtcOffsetS` (the zones of the Earth): else the file does not say.
 
-import std/[options, strformat, strutils]
+import std/[algorithm, options, strformat, strutils]
 import ../../../core/errors
 import ../../library/profiling/profiling
 import ../../library/readings/readings
@@ -62,6 +65,33 @@ func sportWord*(name: string): Option[string] =
     if n == name:
       return some($k)
   said(name)
+
+func unitOf(p: Profile, r: Record): Option[string] =
+  ## The head unit of a `file_id`: its product as the profile names it (a field of the maker's: `garmin_product`), else
+  ## its maker and number ("garmin-3558"), else its maker; none if the file says nothing of it.
+  let maker = nameOf(p, r, "manufacturer")
+  var product = ""
+  for f in r.fields:
+    if f.name == "product" or f.name.endsWith("_product"):
+      product = valueName(p, f)
+      break
+  if product.len > 0 and not product.allCharsInSet(Digits):
+    some(product)
+  elif product.len > 0 and maker.len > 0:
+    some(maker & "-" & product)
+  elif maker.len > 0:
+    some(maker)
+  else:
+    none(string)
+
+func sensorOf(p: Profile, r: Record): Option[string] =
+  ## The kind of sensor a `device_info` is ("bike_speed"), if it is an ANT+ one: outside the head unit.  (The profile
+  ## embedded names no Bluetooth kinds: its `device_type` has no `ble_device_type`.)
+  let kind = nameOf(p, r, "antplus_device_type")
+  if kind.len > 0:
+    some(kind)
+  else:
+    none(string)
 
 func sessionOf(
     p: Profile, r: Record, index: int
@@ -159,6 +189,11 @@ proc readRecording*(
           let kind = nameOf(p, rec, "type") # (a type the profile lacks is its number)
           if kind.len > 0 and kind != "activity":
             notActivity = true
+          result.devices.unit = unitOf(p, rec)
+        of "device_info":
+          let sensor = sensorOf(p, rec)
+          if sensor.isSome and sensor.get notin result.devices.sensors:
+            result.devices.sensors.add sensor.get
         of "session":
           result.sessions.add sessionOf(p, rec, result.sessions.len)
         of "activity":
@@ -172,6 +207,7 @@ proc readRecording*(
           discard
   finally:
     ws.add r.warnings
+  result.devices.sensors.sort
   if result.sessions.len == 0 and notActivity:
     raiseImport(
       ifMonitor,

@@ -4,6 +4,7 @@
 import std/options
 import ../time/time
 import ./[coord, recording, stretch]
+export recording.Devices
 
 {.push raises: [].}
 
@@ -15,6 +16,8 @@ type ActivityData* = object
   utcOffsetS*: Option[int] ## the zone its file gives (`Recording.utcOffsetS`)
   sport*, subSport*: Option[string]
     ## not stored by the importer: given to the import steps (`tags` makes it a tag)
+  devices*: Devices
+    ## what recorded its file (`Recording.devices`): not stored by the importer, given to the import steps
   distanceM*: Option[float]
     ## the ground covered, ours (`finish.distanceOf`): not the file's total, which covers the whole file
   coords*: seq[Coord] ## in time order, one per second at most, cleaned (`clean.nim`)
