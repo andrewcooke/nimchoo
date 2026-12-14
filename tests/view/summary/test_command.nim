@@ -66,7 +66,7 @@ suite "nch summary: what is shown":
     defer:
       s.close()
     let lines = s.shown
-    check lines.len == 7
+    check lines.len == 15
     check lines[0].contains("short") and not lines[0].contains("km")
       # (the title says which ride: when, not how far; its place is the window's)
     check lines[1] == "" # (each section after a blank line, the first too)
@@ -74,8 +74,15 @@ suite "nch summary: what is shown":
     check lines[2] == "ride 20.0km @ 1h00m,1h00m: 20.0kmh,20.0kmh"
     checkpoint "line 3: " & lines[3]
     check lines[3] == ""
-    checkpoint "line 4: " & lines[4]
-    check lines[4].contains("long")
+    check lines[4 .. 6] ==
+      @[
+        "          all  12m  ..all  ..12m", "distance  2/2  -      2/2    2/2",
+        "elapsed   1/2  -      1/2    1/2",
+      ]
+        # (the places of the ride among the rider's: no ascent without the heights of the ground)
+    check lines[7] == ""
+    checkpoint "line 8: " & lines[8]
+    check lines[8].contains("long")
   test "the ride's tags on a line of their own, after the word":
     let s = world("tags")
     defer:
@@ -85,7 +92,7 @@ suite "nch summary: what is shown":
          select id, 'bike:cotic', 'bike:cotic' from activity"""
     )
     let lines = s.shown
-    check lines[4] == "tags bike:cotic"
+    check lines[8] == "tags bike:cotic"
   test "the order kept with the selection is the order of the pages":
     let s = world("order")
     defer:
@@ -99,4 +106,4 @@ suite "nch summary: what is shown":
       userId = s.userId,
     )
     let lines = s.shown
-    check lines[0].contains("long") and lines[4].contains("short")
+    check lines[0].contains("long") and lines[8].contains("short")

@@ -28,7 +28,8 @@
 ##   activities one by one, with where a line over its time breaks (its gaps: the breaks over time), and its frames on the axis
 ##   of one activity: each reading the device recorded (`series`), and the breaks.  Other packages present what they know
 ##   of activities themselves: `altitude` the altitude, `ff` the impulse (a frame of the plot, a shade of the calendar).
-## * **A section of the summary** (`summarysection.nim`): the ride (its times, speed and tags), offered to `summary/sections`;
+## * **A section of the summary** (`summarysection.nim`): the ride (its times, speed, the places of its distance, elapsed
+##   time and ascent among the rider's rides, with medals, by `ranks`, and its tags), offered to `summary/sections`;
 ##   the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
 ## * **Its values** (`activityvalues.nim`): the distance, the active time, the elapsed time, the average speed while
 ##   active and the greatest speed (the best average over 10 s of the speed readings without their spikes, the SQL function
@@ -63,7 +64,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 const package* = Package(
   depends: @[
     "args", "cache", "calendar", "db", "fold", "geo", "groups", "importer", "lookup",
-    "map", "names", "near", "plot", "readings", "ride", "selection", "series",
+    "map", "names", "near", "plot", "ranks", "readings", "ride", "selection", "series",
     "subject", "summary", "tags", "time", "ui", "upkeep", "user",
   ],
   commands: @[
