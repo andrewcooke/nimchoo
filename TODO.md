@@ -16,9 +16,11 @@ with climbs: what it needs from climbs moves down into `segments`.
    route cells (coarsened to 200 m), the step straight back not a
    junction, a branch ignored under 30% of the main way, 10 rides,
    500 m: 367 segments, median 1.6 km, looked good on the map.
-2. [ ] the detection in the program: a new activity package
+2. [x] matching moved into `segments` (the task `efforts`,
+   `efforts_done`, `addMatched`): climbs only find climbs.
+3. [ ] the detection in the program: a new activity package
    `sectors`, its own table, contributing to `segments/kinds`; found
    after an import (an upkeep task); only added, retired when they
    lapse; none that duplicates a climb (`overlap.nim`).
-3. [ ] its command, selection and subject, built from what climbs has,
+4. [ ] its command, selection and subject, built from what climbs has,
    moved down into `segments` as far as both need it.
