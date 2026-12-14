@@ -12,7 +12,7 @@ import ../../resource/db/[sqltext, statement, store]
 import ../../spine/user/session
 import ../../registry/subject/values
 import ../segments/[display, shown]
-import ./[chosen, completion, describe, report]
+import ./[chosen, completion, report]
 
 {.push raises: [].}
 
@@ -39,7 +39,7 @@ proc candidates(st: Store, ids: seq[int64]): seq[string] {.raises: [StoreError].
     let name = names.getOrDefault(id, unnamed)
     if result.len == 0:
       result.add name
-    result.add fmt"{name} ({km(lengthM)}, {gainText(gainM)})"
+    result.add fmt"{name} ({km(lengthM)}, {climbed(gainM)})"
 
 proc oneClimb(st: Session, text: string): int64 {.nimcall, raises: [StoreError].} =
   ## The one climb the text means: `selected`, the climbs selection's (which must be one); else the climbs whose name

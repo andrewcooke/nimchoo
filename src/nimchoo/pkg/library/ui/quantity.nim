@@ -16,7 +16,7 @@ type Quantity* = enum
   quExactDuration
     ## seconds, written to the second at every size (`1h50m50s`): a time compared with others (a climb's), where two
     ## that differ by seconds must not look the same (`interval.exactInterval`)
-  quHeight ## metres, written in m
+  quHeight ## metres climbed, written with a "+" (`units.climbed`)
   quGradient ## per cent
   quSpeed ## kmh
   quHeartRate ## beats a minute
@@ -33,7 +33,7 @@ func written*(q: Quantity, x: float): string =
   of quExactDuration:
     exactInterval(x)
   of quHeight:
-    count(int64(round(x))) & "m"
+    climbed(x)
   of quGradient:
     formatFloat(x, ffDecimal, 1) & "%"
   of quSpeed:

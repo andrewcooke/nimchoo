@@ -12,6 +12,18 @@ suite "units: a number and its unit":
   test "sizes in bytes, kB and MB; the unit follows with no space":
     check humanBytes(1_400_000) == "1.4MB" and humanBytes(85_000) == "85kB" and
       humanBytes(12) == "12B"
+  test "a height climbed with a +, to the metre, commas from 1,000":
+    check climbed(1125.0) == "+1,125m" and climbed(89.5) == "+90m" and
+      climbed(89.4) == "+89m" and climbed(0.0) == "+0m"
+  test "a height is written by climbed alone (a target's name, typed, is not a figure)":
+    var offenders: seq[string]
+    for s in sources("src"):
+      if s.path.endsWith("library/ui/units.nim") or s.path.endsWith("bests/targets.nim"):
+        continue
+      for line in s.text.splitLines:
+        if "\"+\" &" in line and "\"m\"" in line:
+          offenders.add s.path & ": " & line.strip
+    check offenders == newSeq[string]()
   test "not recorded is a dash":
     check notRecorded == "-"
   test "a number without a pointless decimal part":

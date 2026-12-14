@@ -33,5 +33,5 @@ suite "activities: the ride in the summary":
       @[
         @["distance", "8.0km", "8.0km"],
         @["elapsed", "5h33m", "5h33m"],
-        @["ascent", "120m", "120m"],
+        @["ascent", "+120m", "+120m"],
       ]

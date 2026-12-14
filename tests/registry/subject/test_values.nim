@@ -42,7 +42,7 @@ proc take(p: var State, name, text: string): Problem {.nimcall.} =
 suite "values: each quantity written and read one way":
   test "a figure is written with its unit, in a cell and as a total; a time carries its own":
     check written(quDistance, 102650.0) == "102.7km"
-    check written(quHeight, 1234.4) == "1,234m"
+    check written(quHeight, 1234.4) == "+1,234m"
     check written(quDuration, 5400.0) == "1h30m"
     check written(quDuration, 6650.0) == "1h51m" # (to the minute from an hour)
     check written(quExactDuration, 6650.0) == "1h50m50s"
@@ -73,11 +73,11 @@ suite "values: the totals on the last line of a list":
   test "a column always shown has no name; any other has its name, with spaces":
     check totalText(value("distance", quDistance, shown = true), 58_144_300.0, 3, 3) ==
       "58,144.3km"
-    check totalText(value("ascent", quHeight), 718642.0, 3, 3) == "ascent 718,642m"
+    check totalText(value("ascent", quHeight), 718642.0, 3, 3) == "ascent +718,642m"
     check totalText(value("max-speed", quSpeed), 62.1, 3, 3) == "max speed 62.1kmh"
   test "a total of only some of the rows says of how many":
     check totalText(value("ascent", quHeight), 718642.0, 1118, 1122) ==
-      "ascent 718,642m (of 1,118)"
+      "ascent +718,642m (of 1,118)"
   test "the totals follow the count after a semicolon; none, nothing":
     check totalsTail(@["1.0km", "ascent 2m"]) == "; 1.0km, ascent 2m"
     check totalsTail(@[]) == ""

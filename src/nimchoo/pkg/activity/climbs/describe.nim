@@ -17,10 +17,6 @@ type ClimbInfo* = object
   category*: Option[string] ## "4", "3", "2", "1" or "HC"; none if too small to have one
   lengthM*, gainM*, gradient*: float ## metres, metres, percent
 
-func gainText*(metres: float): string =
-  ## "+89m".
-  "+" & $int(metres + 0.5) & "m"
-
 func gradientText*(percent: float): string =
   ## "17.8%".
   formatFloat(percent, ffDecimal, 1) & "%"
@@ -35,6 +31,6 @@ func climbCells*(c: ClimbInfo): seq[string] =
     c.name,
     c.category.get(notRecorded),
     km(c.lengthM),
-    gainText(c.gainM),
+    climbed(c.gainM),
     gradientText(c.gradient),
   ]
