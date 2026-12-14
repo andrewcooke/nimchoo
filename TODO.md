@@ -5,17 +5,20 @@ this is for tracking short-term related issues only.
 
 longer term tasks go in dev/IDEAS.md or dev/BUGS.md.
 
-## segments: frequent stretches as a second kind, one command (dev/segments.md)
+## segments: frequent stretches as sectors, a kind of their own (dev/segments.md)
 
-1. [ ] explore the detection (scratch script): frequent steps between
-   route cells, chained between junctions.  so far: 200 m cells, a
-   branch ignored under 30% of the main way, 10 rides, 500 m: 367
-   segments, median 1.6 km.  waiting on a look at the map.
-2. [ ] one selection of segments (`segment_selection`, owned by
-   `segments`) in place of `climb_selection`.
-3. [ ] one command, `nch segments`, in place of `nch climbs`: the
-   criteria of every segment in `segments`, a kind's own offered by its
-   package; `--kinds`; the map's subject likewise.
-4. [ ] frequent segments as a second kind (a new activity package, its
-   own table, contributing to `segments/kinds`): only added, retired
-   when they lapse; none that duplicates a climb (`overlap.nim`).
+climbs stay exactly as they are; the frequent kind, `sector`, gets
+its own command, selection and subject (`nch sectors`, `nch map
+sectors`, `nch activities --sectors`), sharing code, not a command,
+with climbs: what it needs from climbs moves down into `segments`.
+
+1. [x] explore the detection (scratch script): frequent steps between
+   route cells (coarsened to 200 m), the step straight back not a
+   junction, a branch ignored under 30% of the main way, 10 rides,
+   500 m: 367 segments, median 1.6 km, looked good on the map.
+2. [ ] the detection in the program: a new activity package
+   `sectors`, its own table, contributing to `segments/kinds`; found
+   after an import (an upkeep task); only added, retired when they
+   lapse; none that duplicates a climb (`overlap.nim`).
+3. [ ] its command, selection and subject, built from what climbs has,
+   moved down into `segments` as far as both need it.
