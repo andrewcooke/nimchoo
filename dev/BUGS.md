@@ -309,6 +309,14 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## Climbs and segments
 
+* **P2. `nch climbs` ranks every sport together**: the personal rank
+  and the leaderboard (`segments/ranks.nim`, `attemptsOn`, `ridersOn`)
+  count efforts of rides of any sport, while the places of the summary
+  (`ranks.standings`) count only those of the ride's sport (the first
+  part of the `sport:` tag).  A run up a climb would rank among the
+  rides in the listing but not in the summary.  Use `topSportSql` in
+  both (and say which sport a listing is of).
+
 * **P3. The split of `segments` from `climbs` is mostly in name**:
   `segments/kinds` has one contributor (`climbs/segmentkind.nim:44-52`);
   segments' docs talk about climbs (`segments/display.nim:1`,
