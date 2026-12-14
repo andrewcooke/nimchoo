@@ -177,6 +177,16 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   build lazy back-filling", against upkeep's premise (and :20 makes
   `ride-names` a task).
   
+* **P2. A value in a ride's summary cannot have `needs`**: the ride
+  section shows the values that say `inRide`
+  (`activities/summarysection.nim`, `figuresOf`), but a section's
+  `needs` is fixed when it is declared, so a task-backed value marked
+  `inRide` would be read before its task ran (a ride just imported
+  with no place, totals without it).  None has `needs` today, and
+  `tests/activity/activities/test_summarysection.nim` refuses one.
+  Fix: a section's `needs` made from the extensions, or the summary
+  collecting the `needs` of the `inRide` values.
+
 * **P2. The tasks are worked out from what was typed**
   (`activities/request.nim:272-285`, `valuesUsed`), not from what is
   read: a `shown` value of another package would be missed (none has
@@ -334,6 +344,23 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   part of the `sport:` tag).  A run up a climb would rank among the
   rides in the listing but not in the summary.  Use `topSportSql` in
   both (and say which sport a listing is of).
+
+* **P3. The places spend a quarter of their time finding the sport**:
+  `topSportSql` (`tags/sport.nim`) is a subquery over the tags for
+  every figure compared (`ranks/ranks.nim`, `standings` and
+  `totals`).  With the sport comparison removed, the summary of 150
+  rides took 5.35 s against 7.27 s (13 ms of 48 ms a ride).  Find the
+  ride's sport once and keep the rides with a `sport:` tag of the same
+  first part, through the tags index (with two sport tags a ride would
+  then compete in both).  Only if the summary feels slow.
+
+* **P3. The places' callers query again for what a standing drops**:
+  `bests/summarysection.nim` reads the offset of each best into a
+  table keyed by target, and `segments/summarysection.nim` matches
+  each segment's description to its standings in a nested loop,
+  because `Standing` carries only the group, when and the figure.
+  Small (one query a ride); the alternative, `ranks` handing back SQL
+  for each caller to join, would make every caller parse the places.
 
 * **P3. The split of `segments` from `climbs` is mostly in name**:
   `segments/kinds` has one contributor (`climbs/segmentkind.nim:44-52`);
