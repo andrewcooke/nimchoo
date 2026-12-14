@@ -32,6 +32,9 @@ suite "window: the keys":
     check moveOf(Key(kind: kkLeft)) == mvLeft
     check moveOf(Key(kind: kkChar, c: 'l')) == mvRight
     check moveOf(Key(kind: kkChar, c: ' ')) == mvPageDown
+    check moveOf(Key(kind: kkChar, c: ' '), paging = true) == mvNext
+      # (through texts, space is the next, as `n`)
+    check moveOf(Key(kind: kkPageDown), paging = true) == mvPageDown
     check moveOf(Key(kind: kkPageUp)) == mvPageUp
     check moveOf(Key(kind: kkChar, c: 'b')) == mvPageUp
     check moveOf(Key(kind: kkHome)) == mvTop
@@ -236,7 +239,10 @@ suite "window: the page":
     ) # (all of it shown: no arrows, nothing below)
 
   test "paging through texts, ? shows n and p (and Shift with the arrows), and Shift Home End, too":
-    check "n p (Shift ← →): the next, the previous" in keysLine(true, false).text
+    check "n space, p (Shift ← →): the next, the previous" in
+      keysLine(true, false).text
+    check "PgDn, PgUp b: a page" in keysLine(true, false).text
+    check "space PgDn, PgUp b: a page" in keysLine(false, false).text
     check "Shift Home End: the first, the last" in keysLine(true, false).text
     check "Shift" notin keysLine(false, false).text
     check "n p" notin keysLine(false, false).text

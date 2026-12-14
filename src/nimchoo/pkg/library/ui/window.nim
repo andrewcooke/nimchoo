@@ -90,17 +90,20 @@ const sideways* = 8
 func keysLine*(paging, folding: bool): Line =
   ## What `?` shows in place of the status line (`paging`: through texts, with `n` and `p`; `folding`: a text in
   ## sections).
-  let pages =
+  let (page, pages) =
     if paging:
-      " · n p (Shift ← →): the next, the previous · Shift Home End: the first, the last"
+      (
+        "PgDn",
+        " · n space, p (Shift ← →): the next, the previous · Shift Home End: the first, the last",
+      )
     else:
-      ""
+      ("space PgDn", "")
   let folds =
     if folding:
       " · Tab Shift-Tab: a section · Enter: fold it · - +: fold, unfold all"
     else:
       ""
-  ~"<hide ↑ ↓ (k j): a line · ← → (h l): sideways · space PgDn, PgUp b: a page · Home End (g G): the ends{pages}{folds} · q Esc: quit>"
+  ~"<hide ↑ ↓ (k j): a line · ← → (h l): sideways · {page}, PgUp b: a page · Home End (g G): the ends{pages}{folds} · q Esc: quit>"
 
 func widenedTo(line: Line, room: Room): Line =
   ## The line as wide as the room where it says (`fill`), if it is narrower and the room has a width.
@@ -207,8 +210,8 @@ func `&`*(a, b: Laid): Laid =
       name: s.name, first: s.first + a.lines.len, kept: s.kept.mapIt(it + a.lines.len)
     )
 
-func moveOf*(k: Key): Move =
-  ## What a key does.
+func moveOf*(k: Key, paging = false): Move =
+  ## What a key does (`paging`: through texts, where space is the next one, not a page).
   case k.kind
   of kkUp:
     mvLineUp
@@ -228,23 +231,40 @@ func moveOf*(k: Key): Move =
     (if k.shift: mvLast else: mvEnd)
   of kkChar:
     case k.c
-    of 'k': mvLineUp
-    of 'j': mvLineDown
-    of 'h': mvLeft
-    of 'l': mvRight
-    of ' ': mvPageDown
-    of 'b': mvPageUp
-    of 'g': mvTop
-    of 'G': mvEnd
-    of 'n': mvNext
-    of 'p': mvPrevious
-    of '\t': mvFocusNext
-    of '\r', '\n': mvFold
-    of '-': mvFoldAll
-    of '+': mvUnfoldAll
-    of '?': mvKeys
-    of 'q', 'Q', '\x03', '\e': mvQuit
-    else: mvStay
+    of 'k':
+      mvLineUp
+    of 'j':
+      mvLineDown
+    of 'h':
+      mvLeft
+    of 'l':
+      mvRight
+    of ' ':
+      (if paging: mvNext else: mvPageDown)
+    of 'b':
+      mvPageUp
+    of 'g':
+      mvTop
+    of 'G':
+      mvEnd
+    of 'n':
+      mvNext
+    of 'p':
+      mvPrevious
+    of '\t':
+      mvFocusNext
+    of '\r', '\n':
+      mvFold
+    of '-':
+      mvFoldAll
+    of '+':
+      mvUnfoldAll
+    of '?':
+      mvKeys
+    of 'q', 'Q', '\x03', '\e':
+      mvQuit
+    else:
+      mvStay
   of kkEnded:
     mvQuit
   of kkBackTab:

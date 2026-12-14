@@ -72,7 +72,7 @@ proc browse*(w: var Opened, laid: LaidOut, around: Around, folds: var Folds): Mo
     at = moved(at, mvStay, shown, room, w.height)
       # (after a resize the window may be past the end)
     drawPage(page(shown, at, around, room, w.height, keys), w.paint)
-    let m = moveOf(nextKey())
+    let m = moveOf(nextKey(), around.place.isSome)
     case m
     of mvQuit:
       return m
