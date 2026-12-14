@@ -18,13 +18,20 @@ suite "activities: the ride in the summary":
       # (shorter, flat; as long in time: a tie)
     s.db.execute("update activity_all set distance_m = 7000 where id = 1")
     s.db.execute("update activity_all set distance_m = 1000 where id = 2")
-    let cells = cellsOf(
-      blockOf(section.read(s, extensions, 2)).filterIt(it.kind == bkTable)[0].lines
-    )
+    let tables = blockOf(section.read(s, extensions, 2)).filterIt(it.kind == bkTable)
+    let cells = cellsOf(tables[0].lines)
     check cells.headings.mapIt(it.text) == @["", "all", "12m", "..all", "..12m"]
     check cells.rows.mapIt(it.mapIt(it.text)) ==
       @[
         @["distance", "2/2", "-", "2/2", "2/2"],
         @["elapsed", "1/2", "-", "1/2", "1/2"],
         @["ascent", "2/2", "-", "2/2", "2/2"],
+      ]
+    let totals = cellsOf(tables[1].lines)
+    check totals.headings.mapIt(it.text) == @["total", "..all", "..12m"]
+    check totals.rows.mapIt(it.mapIt(it.text)) ==
+      @[
+        @["distance", "8.0km", "8.0km"],
+        @["elapsed", "5h33m", "5h33m"],
+        @["ascent", "120m", "120m"],
       ]

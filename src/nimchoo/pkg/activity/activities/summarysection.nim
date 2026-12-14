@@ -1,7 +1,8 @@
 ## The ride, as a section of the summary of an activity (`summary/sections`): its times, its speeds (while active, from
 ## start to end, and the greatest: `activityvalues`), and when it began and ended (the headline); the places of its
 ## distance, elapsed time and ascent among the rider's rides (`ranks`: those values of the activities, `subject/values`,
-## each the better as its value says), with their medals; then its tags.  The title of the page already says the distance and the active time.
+## each the better as its value says), with their medals, and their totals up to the ride (all time and the twelve
+## months before it, `ranks.totals`); then its tags.  The title of the page already says the distance and the active time.
 
 import std/[options, sequtils, strformat, strutils, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
@@ -25,9 +26,14 @@ type Ride = object ## what the section shows of an activity
   tags: seq[string] ## in the order of their folded forms
   places: seq[(string, Standing[int64])]
     ## of the values ranked (`rankedValues`), by name
+  upTo: seq[(Value, array[Period, Option[float]])]
+    ## the rider's totals of the values ranked (`ranks.totals`)
 
-const rankedValues = ["distance", "elapsed", "ascent"]
-  ## the values of the activities whose places are shown, in this order (those the program has)
+const
+  rankedValues = ["distance", "elapsed", "ascent"]
+    ## the values of the activities whose places and totals are shown, in this order (those the program has)
+  totalPeriods = [pdThen, pdThenTwelveMonths]
+    ## the periods of the totals: those looking back from the ride (from today, they would be the same for every ride)
 
 func speedText(r: Ride, t: float): string =
   ## "21.8kmh": the distance over the time `t`; not recorded if either is missing.
@@ -48,6 +54,19 @@ proc lines(r: Ride, zone: Timezone): seq[Line] =
     result.add headingsLine(@[""] & Period.toSeq.mapIt($it))
     for (name, s) in r.places:
       result.add rowLine(@[plain(name)] & s.places.mapIt(placeCell(it)))
+  if r.upTo.len > 0:
+    result.add ~""
+    result.add headingsLine(@["total"] & totalPeriods.mapIt($it))
+    for (v, sums) in r.upTo:
+      var cells = @[plain(v.name)]
+      for p in totalPeriods:
+        cells.add plain(
+          if sums[p].isSome:
+            v.quantity.written(sums[p].get)
+          else:
+            notRecorded
+        )
+      result.add rowLine(cells)
   if r.tags.len > 0:
     result.add ~""
     var tags = ~"<em tags>"
@@ -68,15 +87,28 @@ func ranked(v: Value): Ranked[int64] =
     better: (if v.descending: btHigher else: btLower),
   )
 
+func ranked(ext: Extensions): seq[Value] =
+  ## The values ranked, those the program has, in their order.
+  let values = valuesOf(ext.get(valuePoint), "activities")
+  for name in rankedValues:
+    result.add values.filterIt(it.name == name)
+
 proc placesOf(
     st: Session, ext: Extensions, id: int64
 ): seq[(string, Standing[int64])] {.raises: [StoreError].} =
   ## The places of the ride's figures of the values ranked, those it has.
-  let values = valuesOf(ext.get(valuePoint), "activities")
-  for name in rankedValues:
-    for v in values.filterIt(it.name == name):
-      for s in standings(st, ranked(v), ActivityId(id), getTime()):
-        result.add (name, s)
+  for v in ranked(ext):
+    for s in standings(st, ranked(v), ActivityId(id), getTime()):
+      result.add (v.name, s)
+
+proc totalsOf(
+    st: Session, ext: Extensions, id: int64
+): seq[(Value, array[Period, Option[float]])] {.raises: [StoreError].} =
+  ## The rider's totals of the values ranked, up to the ride; those with none (no ride has an ascent) left out.
+  for v in ranked(ext):
+    let sums = totals(st, ranked(v), ActivityId(id), getTime())
+    if totalPeriods.anyIt(sums[it].isSome):
+      result.add (v, sums)
 
 proc read(
     st: Session, ext: Extensions, id: int64
@@ -108,6 +140,7 @@ proc read(
     maxKmh: r.maxKmh,
     tags: r.tags.splitWhitespace,
     places: placesOf(st, ext, id),
+    upTo: totalsOf(st, ext, id),
   )
   let zone = local()
   lines(ride, zone)
@@ -119,7 +152,7 @@ proc contribution*(): Contribution =
     SummarySection(
       subject: "activities",
       name: "ride",
-      summary: ~"the times and speed of the ride, when it began and ended, the places of its distance, time and ascent, its tags",
+      summary: ~"the times and speed of the ride, when it began and ended, the places and totals of its distance, time and ascent, its tags",
       read: read,
     ),
   )

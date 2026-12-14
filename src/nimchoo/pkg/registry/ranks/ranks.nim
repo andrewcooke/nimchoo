@@ -121,3 +121,26 @@ proc standings*[G](
     if r.within:
       result[^1].places[Period(r.period)] =
         some(Place(rank: r.better + 1, total: r.total))
+
+proc totals*[G](
+    st: Store, ranked: Ranked[G], ride: ActivityId, now: Time
+): array[Period, Option[float]] {.raises: [StoreError].} =
+  ## The figures added up, of every group, in each period as the ride's places count them (looking back from today, or
+  ## from the ride: its own included), among those of the ride's rider of rides of its sport; none where there are none.
+  let q =
+    sqlOf("with r as (") & ranked.rows &
+    sqlOf(
+      "), e as (select id as activity_id, start_epoch as at_epoch from activity where id = :ride)\n" &
+        "select p.n, sum(case when " & byPeriod(among) & " then o.figure end)\n" &
+        """from e
+         join activity ea on ea.id = e.activity_id join file ef on ef.id = ea.file_id
+         join r o
+         join activity oa on oa.id = o.activity_id join file f on f.id = oa.file_id
+         join (""" &
+        periods() & ") p\n" & "where f.user_id = ef.user_id and " & topSportSql("oa.id") &
+        " = " & topSportSql("ea.id") & "\ngroup by p.n"
+    )
+    .with("ride", ride)
+    .with("now", now.toUnixFloat)
+  for (n, total) in st.db.query((int, Option[float]), q):
+    result[Period(n)] = total

@@ -138,3 +138,32 @@ suite "ranks: the places of a figure by period":
       # (with the other cycling: not the running, nor the ride with no sport)
     check standings(s, ranked(), rides[2], now)[0].places[pdAllTime] == place(1, 1)
     check standings(s, ranked(), rides[3], now)[0].places[pdAllTime] == place(1, 1)
+
+suite "ranks: the totals up to a figure":
+  test "every group added up, in each period as the places count it, the ride's own included, of its rider and sport":
+    let (s, rides) = fresh("totals", 4)
+    defer:
+      s.close()
+    s.db.execute(
+      "insert into activity_tag(activity_id, tag, folded) values (:r, 'sport:running', 'sport:running')",
+      r = rides[3],
+    )
+    for (ride, t) in [
+      (rides[0], at(2024, mMar, 1)),
+      (rides[1], at(2025, mSep, 1)),
+      (rides[2], at(2026, mFeb, 1)),
+      (rides[3], at(2026, mJan, 1)),
+    ]:
+      s.db.execute(
+        "update activity_all set start_epoch = :t where id = :r", t = t, r = ride
+      )
+    s.figure(rides[0], at(2024, mMar, 1), 10)
+    s.figure(rides[1], at(2025, mSep, 1), 20)
+    s.figure(rides[1], at(2025, mSep, 1), 5, group = 2)
+    s.figure(rides[2], at(2026, mFeb, 1), 40)
+    s.figure(rides[3], at(2026, mJan, 1), 1000) # (another sport)
+    check totals(s, ranked(), rides[1], now) ==
+      [some(75.0), some(65.0), some(35.0), some(25.0)]
+      # (all; the 12 months up to today; up to the ride; the 12 months up to it)
+    check totals(s, ranked(), rides[0], now)[pdTwelveMonths] == some(65.0)
+    check totals(s, ranked(), rides[0], now)[pdThenTwelveMonths] == some(10.0)
