@@ -8,7 +8,7 @@
 import std/[options, sequtils, strformat, strutils, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/time/time
-import ../../library/ui/[interval, units]
+import ../../library/ui/[interval, quantity, units]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/[active, describe]
 import ../../spine/user/session
@@ -45,16 +45,14 @@ func speedText(r: Ride, t: float): string =
   ## "21.8kmh": the distance over the time `t`; not recorded if either is missing.
   if r.distanceM.isNone or t <= 0:
     return notRecorded
-  let kmh = r.distanceM.get / t * 3.6
-  fmt"{kmh:.1f}kmh"
+  written(quSpeed, r.distanceM.get / t * 3.6)
 
 proc lines(r: Ride, zone: Timezone): seq[Line] =
   let clock = proc(t: int64): string =
     dateTimeText(UnixTime(t), zone)[11 .. 15]
   result.add ~"<em ride> {r.distanceM.map(km).get(notRecorded)} @ {interval(r.activeS)},{interval(r.totalS)}: {speedText(r, r.activeS)},{speedText(r, r.totalS)}"
   if r.maxKmh.isSome:
-    let top = formatFloat(r.maxKmh.get, ffDecimal, 1)
-    result[^1].add ~", <hide max> {top}kmh"
+    result[^1].add ~", <hide max> {written(quSpeed, r.maxKmh.get)}"
   if r.figures.len > 0:
     result.add ~""
     result.add headingsLine((totalPeriods.toSeq & placePeriods.toSeq).mapIt($it))

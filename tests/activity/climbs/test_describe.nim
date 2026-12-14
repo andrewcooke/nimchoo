@@ -25,5 +25,3 @@ suite "climbs: saying a climb":
     check climbCells(
       ClimbInfo(name: "unnamed", lengthM: 1400.0, gainM: 80.0, gradient: 5.8)
     ) == @["unnamed", "-", "1.4km", "+80m", "5.8%"]
-  test "the pieces: the gradient to a tenth (the gain is a height climbed: `units.climbed`)":
-    check gradientText(17.84) == "17.8%" and gradientText(5.0) == "5.0%"

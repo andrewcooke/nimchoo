@@ -1,4 +1,4 @@
-import std/[options, strutils, unittest]
+import std/[options, sequtils, strutils, unittest]
 import nimchoo/pkg/library/ui/[interval, units]
 import ../../support/sources
 
@@ -15,14 +15,30 @@ suite "units: a number and its unit":
   test "a height climbed with a +, to the metre, commas from 1,000":
     check climbed(1125.0) == "+1,125m" and climbed(89.5) == "+90m" and
       climbed(89.4) == "+89m" and climbed(0.0) == "+0m"
-  test "a height is written by climbed alone (a target's name, typed, is not a figure)":
+  test "a height, a speed or a gradient is written by ui alone (`quantity.written`, `climbed`), never by hand":
+    const
+      units = ["m", "kmh", "%"] # (km has km(), and a duration interval())
+      exempt = [
+        ("core/theme.nim", "\\e["), # (a terminal's code, not a figure)
+        ("bests/targets.nim", "& \"m\""), # (a target's name, as it is typed)
+        ("library/near/near.nim", "plainNumber(km * 1000)"),
+          # (a radius, as it is typed)
+        ("ff/stats.nim", "\"%\""), # (a share of a whole, not a gradient)
+        ("ff/zonesection.nim", "$share"), # (a share of a whole)
+        ("user/command.nim", "showZones"), # (a list of shares, the unit once)
+      ]
     var offenders: seq[string]
     for s in sources("src"):
-      if s.path.endsWith("library/ui/units.nim") or s.path.endsWith("bests/targets.nim"):
+      if "/library/ui/" in s.path or s.path.endsWith("registry.nim"):
         continue
       for line in s.text.splitLines:
-        if "\"+\" &" in line and "\"m\"" in line:
-          offenders.add s.path & ": " & line.strip
+        let code = line.strip
+        if code.startsWith("#"):
+          continue
+        for u in units:
+          if ("& \"" & u & "\"") in code or ("}" & u & "\"") in code:
+            if not exempt.anyIt(s.path.endsWith(it[0]) and it[1] in code):
+              offenders.add s.path & ": " & code
     check offenders == newSeq[string]()
   test "not recorded is a dash":
     check notRecorded == "-"

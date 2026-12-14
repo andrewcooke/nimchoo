@@ -7,8 +7,8 @@
 ## No space between a number and its unit.  `climbCells` gives the parts as the cells of a table, under `climbHeadings`,
 ## each with its unit (as every table's cells are).  Pure.
 
-import std/[options, strutils]
-import ../../library/ui/units
+import std/options
+import ../../library/ui/[quantity, units]
 
 {.push raises: [].}
 
@@ -16,10 +16,6 @@ type ClimbInfo* = object
   name*: string ## as shown ("Cerro San Luis₄"), cut to fit if need be by the caller
   category*: Option[string] ## "4", "3", "2", "1" or "HC"; none if too small to have one
   lengthM*, gainM*, gradient*: float ## metres, metres, percent
-
-func gradientText*(percent: float): string =
-  ## "17.8%".
-  formatFloat(percent, ffDecimal, 1) & "%"
 
 const climbHeadings* = @["climb", "cat", "length", "gain", "gradient"]
   ## the headings of the columns `climbCells` gives
@@ -32,5 +28,5 @@ func climbCells*(c: ClimbInfo): seq[string] =
     c.category.get(notRecorded),
     km(c.lengthM),
     climbed(c.gainM),
-    gradientText(c.gradient),
+    written(quGradient, c.gradient),
   ]
