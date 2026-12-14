@@ -85,9 +85,10 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   activities (multisport, or a break over 12 h).
   
 * **P2. Readings are checked after they are used**
-  (`readings/readings.nim:37-48` `validValues`, applied only in
-  `series/step.nim:25`; `ride/finish.nim:448` uses the distances
-  unchecked, `ride/clean.nim:108` trusts `Coord.speed`), and the limits
+  (`readings/readings.nim:37-48` `validValues`, applied in
+  `series/step.nim:25` and to the distance in
+  `ride/finish.runningDistance`; `ride/clean.nim:108` trusts
+  `Coord.speed`), and the limits
   are FIT's encodings (65.534 m/s, uint32/100 m, FIT's altitude
   offset), not meanings.  Unlikely to show: the decoder drops FIT's
   invalid values.
