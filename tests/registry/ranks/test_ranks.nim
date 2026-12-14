@@ -42,7 +42,7 @@ proc place(rank, total: int): Option[Place] =
 let now = dateTime(2026, mJun, 15, zone = utc()).toTime
 
 suite "ranks: the places of a figure by period":
-  test "all time, at the time and the last twelve months, among the rider's own figures":
+  test "all time and the last twelve months, back from today and from the figure, among the rider's own figures":
     let (s, rides) = fresh("periods", 3)
     defer:
       s.close()
@@ -62,15 +62,17 @@ suite "ranks: the places of a figure by period":
     s.figure(
       s.db.scalar(ActivityId, "select max(id) from activity"), at(2026, mJan, 2), 50
     )
-    let c = standings(s, ranked(), rides[2], now, utc())
+    let c = standings(s, ranked(), rides[2], now)
     check c.len == 2
-    check c[0].figure == 120 and c[0].places == [place(4, 4), place(3, 3), place(3, 3)]
-      # (then: the lap after it had not happened)
-    check c[1].places == [place(1, 4), place(1, 4), place(1, 3)]
-    let a = standings(s, ranked(), rides[0], now, utc())
-    check a.len == 1 and a[0].places == [place(3, 4), place(1, 1), none(Place)]
-      # (outside the last twelve months: no place there)
-    check standings(s, ranked(), ActivityId(99), now, utc()).len == 0
+    check c[0].figure == 120 and
+      c[0].places == [place(4, 4), place(3, 3), place(3, 3), place(2, 2)]
+      # (then: the lap after it had not happened, and the first ride was over a year before)
+    check c[1].places == [place(1, 4), place(1, 3), place(1, 4), place(1, 3)]
+    let a = standings(s, ranked(), rides[0], now)
+    check a.len == 1 and
+      a[0].places == [place(3, 4), none(Place), place(1, 1), place(1, 1)]
+      # (outside the twelve months up to today: no place there)
+    check standings(s, ranked(), ActivityId(99), now).len == 0
 
   test "equal figures share a place":
     let (s, rides) = fresh("ties", 2)
@@ -78,10 +80,10 @@ suite "ranks: the places of a figure by period":
       s.close()
     s.figure(rides[0], at(2026, mJan, 1), 60)
     s.figure(rides[1], at(2026, mFeb, 1), 60)
-    check standings(s, ranked(), rides[0], now, utc())[0].places ==
-      [place(1, 2), place(1, 1), place(1, 2)]
-    check standings(s, ranked(), rides[1], now, utc())[0].places ==
-      [place(1, 2), place(1, 2), place(1, 2)]
+    check standings(s, ranked(), rides[0], now)[0].places ==
+      [place(1, 2), place(1, 2), place(1, 1), place(1, 1)]
+    check standings(s, ranked(), rides[1], now)[0].places ==
+      [place(1, 2), place(1, 2), place(1, 2), place(1, 2)]
 
   test "the higher is the better when the figures say so":
     let (s, rides) = fresh("higher", 2)
@@ -89,9 +91,9 @@ suite "ranks: the places of a figure by period":
       s.close()
     s.figure(rides[0], at(2026, mJan, 1), 40)
     s.figure(rides[1], at(2026, mFeb, 1), 60)
-    check standings(s, ranked(btHigher), rides[1], now, utc())[0].places[pdAllTime] ==
+    check standings(s, ranked(btHigher), rides[1], now)[0].places[pdAllTime] ==
       place(1, 2)
-    check standings(s, ranked(btLower), rides[1], now, utc())[0].places[pdAllTime] ==
+    check standings(s, ranked(btLower), rides[1], now)[0].places[pdAllTime] ==
       place(2, 2)
 
   test "a figure is ranked only among those of its group, and the groups come in order":
@@ -101,7 +103,38 @@ suite "ranks: the places of a figure by period":
     s.figure(rides[0], at(2026, mJan, 1), 10, group = 2)
     s.figure(rides[1], at(2026, mFeb, 1), 50, group = 2)
     s.figure(rides[1], at(2026, mFeb, 1), 90, group = 1)
-    let c = standings(s, ranked(), rides[1], now, utc())
+    let c = standings(s, ranked(), rides[1], now)
     check c.len == 2
     check c[0].group == 1 and c[0].places[pdAllTime] == place(1, 1)
     check c[1].group == 2 and c[1].places[pdAllTime] == place(2, 2)
+
+  test "the twelve months up to a figure are a calendar year, back to the same instant":
+    let (s, rides) = fresh("year", 3)
+    defer:
+      s.close()
+    s.figure(rides[0], at(2025, mFeb, 1), 50) # (just in)
+    s.figure(rides[1], at(2025, mFeb, 1) - 1, 40) # (just out)
+    s.figure(rides[2], at(2026, mFeb, 1), 60)
+    check standings(s, ranked(), rides[2], now)[0].places[pdThenTwelveMonths] ==
+      place(2, 2)
+
+  test "a figure is ranked only among those of rides of the same sport, the first part of the tag":
+    let (s, rides) = fresh("sport", 4)
+    defer:
+      s.close()
+    for (ride, tag) in [
+      (rides[0], "sport:cycling:road"),
+      (rides[1], "sport:cycling"),
+      (rides[2], "sport:running"),
+    ]:
+      s.db.execute(
+        "insert into activity_tag(activity_id, tag, folded) values (:ride, :tag, :tag)",
+        ride = ride,
+        tag = tag,
+      )
+    for k, ride in rides:
+      s.figure(ride, at(2026, mJan, 1) + float(k), 60 - float(k))
+    check standings(s, ranked(), rides[0], now)[0].places[pdAllTime] == place(2, 2)
+      # (with the other cycling: not the running, nor the ride with no sport)
+    check standings(s, ranked(), rides[2], now)[0].places[pdAllTime] == place(1, 1)
+    check standings(s, ranked(), rides[3], now)[0].places[pdAllTime] == place(1, 1)

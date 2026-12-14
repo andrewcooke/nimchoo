@@ -1,7 +1,7 @@
 ## The efforts of a ride, as a section of the summary of an activity (`summary/sections`): every pass over a segment that
 ## is not retired, a table for each kind (`segments/kinds`: the climbs ...), each row the segment as its kind describes it
-## (the selected first), then the time and its places among the rider's efforts on the segment (`ranks`): all time, at
-## the time, and the last 12 months; a place among the first three carries its medal.  The headline says how many, and
+## (the selected first), then the time and its places among the rider's efforts on the segment (`ranks`, which says
+## the periods); a place among the first three carries its medal.  The headline says how many, and
 ## the medals.
 
 import std/[sequtils, sets, times]
@@ -44,7 +44,7 @@ func lines(tables: seq[Table]): seq[Line] =
 proc read(
     st: Session, ext: Extensions, id: int64
 ): seq[Line] {.nimcall, raises: [StoreError].} =
-  let standings = standings(st, efforts, ActivityId(id), getTime(), local())
+  let standings = standings(st, efforts, ActivityId(id), getTime())
   if standings.len == 0:
     return @[]
   let shown = st.db.query(

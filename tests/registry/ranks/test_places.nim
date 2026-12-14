@@ -19,6 +19,6 @@ suite "ranks: how a place is written":
   test "a place written":
     check placeText(Place(rank: 3, total: 40)) == "3/40"
   test "the headline counts each figure's best medal":
-    check headline("efforts", [standing([3, 2, 5]), standing([4, 3, 9])]).text ==
+    check headline("efforts", [standing([3, 2, 5, 6]), standing([4, 3, 9, 9])]).text ==
       "efforts 2: 1 silver, 1 bronze"
-    check headline("efforts", [standing([4, 5, 6])]).text == "efforts 1: no medals"
+    check headline("efforts", [standing([4, 5, 6, 7])]).text == "efforts 1: no medals"

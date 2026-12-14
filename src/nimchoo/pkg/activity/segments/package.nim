@@ -14,8 +14,8 @@
 ## to the point `segments/kinds` (`kinds.nim`) how its segments are described.
 ##
 ## **The efforts of a ride are a section of the summary of an activity** (`summarysection.nim`, to `summary/sections`): a
-## table for each kind, each effort with its time and its places among the rider's efforts on the segment, all time, at
-## the time and in the last 12 months, and their medals (`ranks`, which ranks them).
+## table for each kind, each effort with its time and its places among the rider's efforts on the segment by period, and
+## their medals (`ranks`, which ranks them).
 ##
 ## **The gates of the segments and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
 ## `gates`, `efforts`), each segment named as its kind says (`SegmentKind.one`, `name`); the climbs subject draws its

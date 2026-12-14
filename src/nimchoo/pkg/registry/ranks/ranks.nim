@@ -1,11 +1,12 @@
-## The places of a ride's figures among its rider's own, by period: all time, at the time, and the last twelve months
-## (`standings`).  The figures are a package's, handed over as a query (`Ranked`): an effort's time on a segment, grouped
+## The places of a ride's figures among its rider's own, by period: all time and the last twelve months, looking back from
+## today and from the figure (`standings`).  The figures are a package's, handed over as a query (`Ranked`): an effort's time on a segment, grouped
 ## by segment.  Worked out when they are wanted; nothing is stored, so a ride imported later changes them to what the
 ## data say.
 
 import std/[options, times]
 import ../../../core/[errors, ids]
 import ../../resource/db/[sqltext, statement, store]
+import ../../activity/tags/sport
 
 {.push raises: [].}
 
@@ -21,10 +22,12 @@ type
     better*: Better
 
   Period* = enum
-    ## the figures a figure is ranked among, by when they happened, in the order shown (the names are the headings)
-    pdAllTime = "all time" ## every one
-    pdThen = "then" ## those up to its own (all time, as it was then)
-    pdTwelveMonths = "12 months" ## in the twelve months up to now
+    ## the figures a figure is ranked among, by when they happened, in the order shown (the names are the headings):
+    ## looking back from today, then from the figure itself (as it stood then)
+    pdAllTime = "all" ## every one
+    pdTwelveMonths = "12m" ## in the twelve months up to today
+    pdThen = "..all" ## those up to it
+    pdThenTwelveMonths = "..12m" ## in the twelve months up to it
 
   Place* = object ## where a figure ranks: 1 for the best; equal figures share a place
     rank*, total*: int
@@ -35,14 +38,52 @@ type
     at*: float ## Unix seconds
     figure*: float
     places*: array[Period, Option[Place]]
-      ## none for a period the figure is not in (only the twelve months: it is always in the others)
+      ## none for a period the figure is not in (only the twelve months up to today: it is in the others)
 
   StandingRow =
     tuple[
-      group: int64,
-      at, figure: float,
-      betterAll, all, betterTwelve, twelve, betterThen, then: int,
+      group: int64, at, figure: float, period: int, within: bool, better, total: int
     ]
+
+func yearBefore(at: string): string =
+  ## SQL for the instant a calendar year before `at` (Unix seconds, a column or a `:name`), in UTC.
+  "unixepoch(" & at & ", 'unixepoch', '-1 year', 'subsec')"
+
+func among(p: Period): string =
+  ## SQL: that the figure `o` is among those that the figure `e` is ranked among in the period.
+  case p
+  of pdAllTime:
+    "1"
+  of pdTwelveMonths:
+    "o.at_epoch >= " & yearBefore(":now")
+  of pdThen:
+    "o.at_epoch <= e.at_epoch"
+  of pdThenTwelveMonths:
+    "o.at_epoch <= e.at_epoch and o.at_epoch >= " & yearBefore("e.at_epoch")
+
+func within(p: Period): string =
+  ## SQL: that the figure `e` is in the period, and so has a place there.
+  case p
+  of pdAllTime, pdThen, pdThenTwelveMonths:
+    "1"
+  of pdTwelveMonths:
+    "e.at_epoch >= " & yearBefore(":now")
+
+func byPeriod(
+    f: proc(p: Period): string {.noSideEffect, nimcall, raises: [].}
+): string =
+  ## SQL: `f` of the period numbered `p.n`.
+  result = "case p.n"
+  for p in Period:
+    result.add " when " & $ord(p) & " then (" & f(p) & ")"
+  result.add " end"
+
+func periods(): string =
+  ## SQL: a row for each period, its number `n`.
+  for p in Period:
+    if p > Period.low:
+      result.add " union all "
+    result.add "select " & $ord(p) & " as n"
 
 func beats(b: Better): string =
   ## That the figure `o` is better than `e`, in SQL.
@@ -51,34 +92,33 @@ func beats(b: Better): string =
   of btHigher: "o.figure > e.figure"
 
 proc standings*(
-    st: Store, ranked: Ranked, ride: ActivityId, now: Time, zone: Timezone
+    st: Store, ranked: Ranked, ride: ActivityId, now: Time
 ): seq[Standing] {.raises: [StoreError].} =
-  ## The figures of the ride, by group and then in the order they happened, each with its places among the figures of
-  ## the ride's rider in its group (theirs, whoever asks): all time, the last twelve months (back from now, where the
-  ## rider is: `zone`), and at the time.  One query for them all; a place is one more than the number of better figures.
-  let twelveStart = (now.inZone(zone) - 1.years).toTime.toUnixFloat
-  let better = beats(ranked.better)
+  ## The figures of the ride, by group and then in the order they happened, each with its places (`Period`) among the
+  ## figures of the ride's rider in its group (theirs, whoever asks), of rides of the same sport (the same first part
+  ## of the `sport:` tag: road and mountain are both cycling).  One query for them all; a place is one more than the
+  ## number of better figures.
+  let among = byPeriod(among)
   let q =
     sqlOf("with r as (") & ranked.rows &
     sqlOf(
-      ")\nselect e.grp, e.at_epoch, e.figure, sum(" & better & "), count(*), sum(" &
-        better &
-        " and o.at_epoch >= :twelveStart), sum(o.at_epoch >= :twelveStart), sum(" &
-        better & """ and o.at_epoch <= e.at_epoch), sum(o.at_epoch <= e.at_epoch)
-         from r e
+      ")\nselect e.grp, e.at_epoch, e.figure, p.n, " & byPeriod(within) & ", sum((" &
+        among & ") and " & beats(ranked.better) & "), sum(" & among & ")\n" & """from r e
          join activity ea on ea.id = e.activity_id join file ef on ef.id = ea.file_id
          join r o on o.grp = e.grp
          join activity oa on oa.id = o.activity_id join file f on f.id = oa.file_id
-        where e.activity_id = :ride and f.user_id = ef.user_id
-        group by e.grp, e.at_epoch
-        order by e.grp, e.at_epoch"""
+         join (""" &
+        periods() & ") p\n" &
+        "where e.activity_id = :ride and f.user_id = ef.user_id and " &
+        topSportSql("oa.id") & " = " & topSportSql("ea.id") & """
+        group by e.grp, e.at_epoch, p.n
+        order by e.grp, e.at_epoch, p.n"""
     )
     .with("ride", ride)
-    .with("twelveStart", twelveStart)
+    .with("now", now.toUnixFloat)
   for r in st.db.query(StandingRow, q):
-    var s = Standing(group: r.group, at: r.at, figure: r.figure)
-    s.places[pdAllTime] = some(Place(rank: r.betterAll + 1, total: r.all))
-    s.places[pdThen] = some(Place(rank: r.betterThen + 1, total: r.then))
-    if r.at >= twelveStart:
-      s.places[pdTwelveMonths] = some(Place(rank: r.betterTwelve + 1, total: r.twelve))
-    result.add s
+    if result.len == 0 or result[^1].group != r.group or result[^1].at != r.at:
+      result.add Standing(group: r.group, at: r.at, figure: r.figure)
+    if r.within:
+      result[^1].places[Period(r.period)] =
+        some(Place(rank: r.better + 1, total: r.total))
