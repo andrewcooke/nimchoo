@@ -65,18 +65,35 @@ func foldedPattern*(p: TagPattern): string =
   ## A pattern as it is matched: folded as the tags are (`*` stays: it is GLOB's).
   foldText($p)
 
+func matchSql(p: TagPattern, name: string): Sql =
+  ## SQL: that the tag `t` matches the pattern (bound as `name`).  A pattern is folded as the tags are, and `*` is GLOB's:
+  ## a tag holds none of GLOB's other marks.
+  sqlOf("t.folded glob :" & name).with(name, foldText($p))
+
 func tagsSql*(patterns: openArray[TagPattern], activity = "a.id"): Sql =
   ## Conditions, each " and exists (...)", that the activity `activity` (a column of the query) has a tag matching every
-  ## pattern.  A pattern is folded as the tags are, and `*` is GLOB's: a tag holds none of GLOB's other marks.
+  ## pattern (`matchSql`).
   for k, p in patterns:
-    let name = fmt"tagPattern{k}"
     result =
       result &
       sqlOf(
         " and exists (select 1 from activity_tag t where t.activity_id = " & activity &
-          " and t.folded glob :" & name & ")"
-      )
-      .with(name, foldText($p))
+          " and "
+      ) & matchSql(p, fmt"tagPattern{k}") & ")"
+
+func matchingSql*(patterns: openArray[TagPattern], activity = "a.id"): Sql =
+  ## SQL for the activity's tags that match any of the patterns (as `tagsSql` matches them), as given, in the order of
+  ## their folded forms, between spaces; '' if none does.
+  doAssert patterns.len > 0, "a tag matches some pattern"
+  var any = sqlOf("(")
+  for k, p in patterns:
+    if k > 0:
+      any = any & " or "
+    any = any & matchSql(p, fmt"tagShown{k}")
+  sqlOf(
+    "coalesce((select group_concat(tag, ' ') from (select t.tag from activity_tag t where t.activity_id = " &
+      activity & " and "
+  ) & any & ") order by t.folded)), '')"
 
 proc addTags*(
     db: DbConn, activity: ActivityId, tags: openArray[Tag]

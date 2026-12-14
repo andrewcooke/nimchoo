@@ -1,7 +1,8 @@
 ## The listing `nch activities` prints: a row for each activity and a last line with the totals.  Pure (the time zone is a
 ## parameter, the rows are styled lines), so tests need no database or terminal.  An activity is said the standard way
 ## (describe.nim); its figures are those of the values listed (`subject/values`: those shown unless told otherwise, the
-## distance and the active time, and those the command line used), each written as its quantity says.
+## distance and the active time, and those the command line used), each written as its quantity says; the tags that
+## `--tags` matched and the path that `--paths` found have columns too (`Searched`).
 ##
 ##     start             sport    distance  active  from
 ##     2018-03-04 09:12  cycling   102.7km   4h41m  Providencia / Lo Barnechea and back
@@ -31,7 +32,13 @@ type ListRow* = object
   name*: Option[string] ## what it is called (none if nothing)
   position*: string ## its start as `startText` (no GPS if it has none)
   selected*: bool ## it is in the selection (of the current user)
-  tags*: seq[string] ## its tags (read only for `-v`; a tag holds no space)
+  tags*: seq[string]
+    ## its tags: all for `-v`, those `--tags` matched for its column (`Searched`), else none read (a tag holds no space)
+
+type Searched* = object
+  ## the filters by text a listing was asked for that have a column, as a value used has: what was searched for is shown
+  tags*: bool ## `--tags`: the tags that matched
+  paths*: bool ## `--paths`: the path of the file
 
 func startText*(lat, lon: Option[float]): string =
   ## Where an activity started, as every position is written (`geo/position`: "-33.4362,-70.6090", which Google Maps takes
@@ -74,11 +81,13 @@ proc table*(
     verbose: bool,
     room: Room,
     groups: seq[int] = @[],
+    shown = Searched(),
 ): seq[Line] =
   ## The header and a line for each row, as an unlined table (`core/tabular.nim`, the last column wrapped to the room; the figures to
   ## the right): the start, the sport, the figure of each value of `columns` (the rows' `figures`), and "from" (the place and the name) of
   ## each activity (describe.nim), and if `verbose` the sub-sport after the sport, the tags (each in `tag`), and the path
-  ## of the file last.  No lines at all if there are no rows.
+  ## of the file last.  Without `verbose`, a column of `shown` is there too: the tags that matched, the path.  No lines at
+  ## all if there are no rows.
   ##
   ## Styles: a row in the selection is `select` all through (a band, the lines between the columns too); a transition row
   ## is `hide` all through; "-" (not recorded) is `hide`; a figure under its value's `strayBelow` is `warn`.  `groups` (each row's group: rides that overlap) shades every other
@@ -88,8 +97,11 @@ proc table*(
   const first = 2 # the first column of the figures (after the start and the sport)
   var header = activityHeadings
   header.insert(columns.mapIt(it.name), first)
-  if verbose:
-    header.add ["tags", "path"]
+  let (withTags, withPath) = (verbose or shown.tags, verbose or shown.paths)
+  if withTags:
+    header.add "tags"
+  if withPath:
+    header.add "path"
   var table = @[headingsLine(header)]
   for k, r in rows:
     doAssert r.figures.len == columns.len
@@ -120,14 +132,22 @@ proc table*(
         else:
           plain(text)
       )
-    if verbose:
+    if withPath and not verbose: # (`activityCells` gives the path for `verbose`)
+      line.add plain(r.path)
+    if withTags:
       # (each tag in `tag`, over the row's style: in the selection, reverse video in its colour)
       var tags: Line
       for k, t in r.tags:
         if k > 0:
           tags.add span(" ")
         tags.add ~"<tag {t}>"
-      line.insert(tags, line.len - 1)
+      line.insert(
+        tags,
+        if withPath:
+          line.len - 1
+        else:
+          line.len,
+      ) # (before the path)
     var around =
       if r.isTransition:
         @[styleName"hide"]

@@ -291,6 +291,26 @@ suite "list: the command":
       save(db, "--tags", "sport:running*", "sport:cycling*") # ("and": none has both)
     check chosen(db).len == 0
 
+  test "--tags has a column of the tags that matched any pattern, and no others":
+    let db = world("tagcolumn", true)
+    tagged(db, "lisbon1", "bike:Cotic", "place:lisbon")
+    tagged(db, "paris", "bike:bowman")
+    let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
+    defer:
+      st.close()
+    proc shown(args: varargs[string]): seq[string] =
+      listActivities(
+        st, parseArgs(@args, utc(), values = values).params, utc(), dwColour
+      ).printed.texts
+
+    let bikes = shown("--tags", "BIKE:*") # (matched as the filter matches: folded)
+    check bikes[0].endsWith("from  tags")
+    check bikes[1].endsWith("bike:bowman") # (paris, the newest)
+    check bikes[2].endsWith("bike:Cotic") # (as given)
+    check bikes.len == 4 # (and the last line: lisbon2 has no bike)
+    let two = shown("--tags", "bike:*", "sport:*road")
+    check two[1].endsWith("bike:Cotic sport:cycling:road")
+      # (in the order of their folded forms)
   test "by the sub-sport, in the same tag; no sub-sport, the sport alone":
     let db = world("subsport", true)
     discard save(db, "--tags", "sport:*:road")
@@ -1099,6 +1119,20 @@ suite "list: --paths":
     check chosen(db) == @["lisbon1", "paris"]
     discard save(db, "--paths", "/x/bike", "--tags", "sport:running*")
     check chosen(db) == @["paris"]
+  test "--paths has a path column, as -v has":
+    let db = world("pathfound")
+    seen(db, "lisbon1", "/x/bike/a.fit")
+    let st = openSession(db, allFragments, access = allAccess, extensions = extensions)
+    defer:
+      st.close()
+    let rows = listActivities(
+      st,
+      parseArgs(@["--paths", "bike"], utc(), values = values).params,
+      utc(),
+      dwColour,
+    ).printed.texts
+    check rows[0].endsWith("from  path")
+    check rows[1].endsWith("/x/bike/a.fit")
   test "-v has a path column, last":
     let db = world("pathcolumn")
     seen(db, "lisbon1", "/x/bike/a.fit")

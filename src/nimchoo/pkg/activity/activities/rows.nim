@@ -8,14 +8,17 @@ import ../../resource/db/[sqltext, statement, store]
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../registry/subject/[sort, values]
-import ../tags/sport
+import ../tags/[sport, tag]
 import ./[sorting, table]
 
 {.push raises: [].}
 
-func rowColumns*(verbose: bool, userId: UserId): Sql =
+func rowColumns*(
+    verbose: bool, userId: UserId, shown = Searched(), matching: seq[TagPattern] = @[]
+): Sql =
   ## What a row of the listing is made of (see table.nim); what is not recorded (or a place or name of '') is null.
-  ## The path of the file (for `verbose`) is where it was last seen, else its name.
+  ## The path of the file (for `verbose`, or a column of `shown`) is where it was last seen, else its name; the tags are
+  ## all of them for `verbose`, else those that match a pattern of `matching` for a column of `shown`.
   sqlOf(
     "a.id as id, a.start_epoch as start_epoch, a.end_epoch as end_epoch, " & sportSql() &
       " as sport, " &
@@ -23,7 +26,7 @@ func rowColumns*(verbose: bool, userId: UserId): Sql =
       "a.id in "
   ) & selectedSql(userId) & (
     " as chosen, " & (
-      if verbose:
+      if verbose or shown.paths:
       "coalesce((select min(path) from seen_file where file_id = f.id), f.name) as path, "
       else: "f.name as path, "
     ) &
@@ -32,14 +35,18 @@ func rowColumns*(verbose: bool, userId: UserId): Sql =
       # whether it has a start (said "no GPS" if not): -v only
       if verbose: "ST_Y(a.start_point) as slat, ST_X(a.start_point) as slon, "
       else: "null as slat, null as slon, "
-    ) & (
-      # its tags, as given, in the order of their folded forms: -v only
-      if verbose:
+    )
+  ) & (
+    # its tags, as given, in the order of their folded forms: -v; those --tags matched, for its column
+    if verbose:
+      sqlOf(
         "coalesce((select group_concat(tag, ' ') from (select tag from activity_tag " &
           "where activity_id = a.id order by folded)), '') as tags"
-      else:
-        "'' as tags"
-    )
+      )
+    elif shown.tags:
+      matchingSql(matching) & " as tags"
+    else:
+      sqlOf("'' as tags")
   )
 
 const rowFields* =
@@ -126,13 +133,20 @@ proc activityCount*(st: Session): int {.raises: [StoreError].} =
     userId = st.userId,
   )
 
-func orderedRows*(verbose: bool, userId: UserId, where: Sql, orderBy: Sql): Sql =
+func orderedRows*(
+    verbose: bool,
+    userId: UserId,
+    where: Sql,
+    orderBy: Sql,
+    shown = Searched(),
+    matching: seq[TagPattern] = @[],
+): Sql =
   ## The query of the rows (`rowFields`) of the activities `where` says (of `a`, `f`), in the order `orderBy` (what follows
-  ## `order by`: `activityOrderSql`, or `selectionPlaceSql`), the first first.
-  sqlOf("select " & rowFields & " from (select ") & rowColumns(verbose, userId) &
-    ", row_number() over (order by " & orderBy &
-    ") as place from activity_all a join file f on f.id = a.file_id where " & where &
-    ") order by place"
+  ## `order by`: `activityOrderSql`, or `selectionPlaceSql`), the first first; `shown` and `matching` as `rowColumns`.
+  sqlOf("select " & rowFields & " from (select ") &
+    rowColumns(verbose, userId, shown, matching) & ", row_number() over (order by " &
+    orderBy & ") as place from activity_all a join file f on f.id = a.file_id where " &
+    where & ") order by place"
 
 proc selectionRows*(
     st: Session, verbose: bool, order: Option[Sorting], columns: seq[Asked]

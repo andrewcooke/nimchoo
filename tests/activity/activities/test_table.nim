@@ -177,6 +177,35 @@ suite "list table: the table":
     check t[3].endsWith("2m00s  no GPS" & " ".repeat(24) & "        /z/c.fit")
     # the path column starts at the same character in every line (they all end in a path of the same length)
     check t[1].runeLen == t[2].runeLen and t[2].runeLen == t[3].runeLen
+  test "a filter by text has a column without verbose: the tags that matched, the path, last":
+    var rows = @[
+      row(mar4, "cycling", "road", 1000.0, 60.0, "/x/a.fit"),
+      row(aug27, "running", "", 2000.0, 120.0, "/y/bb.fit"),
+    ]
+    rows[0].tags = @["bike:cotic"] # (as read: only those that matched)
+    let both = table.table(
+      rows, cols, zone, false, room(120), shown = Searched(tags: true, paths: true)
+    ).texts
+    check both[0] ==
+      "start             sport    distance  active  from  tags        path"
+    check both[1] ==
+      "2018-03-04 09:12  cycling     1.0km   1m00s        bike:cotic  /x/a.fit"
+    check both[2] ==
+      "2018-08-27 12:00  running     2.0km   2m00s                    /y/bb.fit"
+    let tags = table.table(
+      rows, cols, zone, false, room(120), shown = Searched(tags: true)
+    ).texts
+    check tags[0] == "start             sport    distance  active  from  tags"
+    check tags[1] == "2018-03-04 09:12  cycling     1.0km   1m00s        bike:cotic"
+    let path = table.table(
+      rows, cols, zone, false, room(120), shown = Searched(paths: true)
+    ).texts
+    check path[0] == "start             sport    distance  active  from  path"
+  test "with verbose, a filter by text adds no column (verbose has them)":
+    let rows = @[row(mar4, "cycling", "road", 1000.0, 60.0, "/x/a.fit")]
+    check table.table(
+      rows, cols, zone, true, room(120), shown = Searched(tags: true, paths: true)
+    ).texts == table(rows, zone, true, 120).texts
   test "no GPS is said only if verbose (the positions are not read otherwise)":
     let r = row(mar4, "cycling", "", 1000.0, 60.0, position = "no GPS")
     check table(@[r], zone, false, 120).texts[1].endsWith("1.0km   1m00s")

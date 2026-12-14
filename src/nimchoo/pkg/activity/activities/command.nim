@@ -19,6 +19,7 @@ import ../../spine/user/session
 import ../../reference/names/places
 import ../../registry/subject/[sort, steps, values]
 import ../../registry/upkeep/[step, upkeep]
+import ../tags/tag
 import ./[cmdname, criteria, rows, sorting, table]
 import ./deleterun as deleteRun
 export cmdname
@@ -120,12 +121,13 @@ proc listing(
     drawing: Drawing,
     isSelection = false,
     groups: seq[int] = @[],
+    shown = Searched(),
 ): Listing =
   ## The table and its last line, as they are drawn (`isSelection`: the rows are the selection; `groups`: each row's
-  ## group, shaded as one).
+  ## group, shaded as one; `shown`: the filters by text that have a column).
   let values = columns.mapIt(it.value)
   Listing(
-    table: table(rows, values, zone, verbose, room(unbounded, drawing), groups),
+    table: table(rows, values, zone, verbose, room(unbounded, drawing), groups, shown),
     last: some(footerLine(rows, values, choices, isSelection)),
   )
 
@@ -500,8 +502,17 @@ proc listActivities*(
     listed = "a.id in " & selectedSql(st.userId)
   # the list; the select style marks those listed that are in the selection after the command
   let columns = columnsOf(activityValues(st), askedOf(r.filters) & sorted.used)
+  # (a filter by text has a column, as a value used has: the tags --tags matched, the path --paths found)
+  var matching: seq[TagPattern]
+  for f in r.filters:
+    if f.kind == rtTags:
+      matching.add f.tags
+  let shown =
+    Searched(tags: matching.len > 0, paths: r.filters.anyIt(it.kind == rtPaths))
   let rows = readRows(
-    st, orderedRows(verbose, st.userId, listed, activityOrderSql(order)), columns
+    st,
+    orderedRows(verbose, st.userId, listed, activityOrderSql(order), shown, matching),
+    columns,
   )
   let total = activityCount(st)
   var groups: seq[int] # (each row's group of rides that overlap; none: each row its own)
@@ -518,6 +529,7 @@ proc listActivities*(
     drawing,
     isSelection = request.action.select,
     groups = groups,
+    shown = shown,
   )
   result.notes = r.notes
   result.saved = saved

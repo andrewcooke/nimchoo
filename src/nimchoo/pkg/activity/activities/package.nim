@@ -37,7 +37,9 @@
 ##   `max_speed_kmh`), offered to
 ##   `subject/values`; with those of other packages they make the range options (`--distance 40km..`), the keys of `--sort`,
 ##   the columns of the table (those shown unless told otherwise, and those the command line used) and its totals.
-## * The table (`table.nim`) and its rows (`rows.nim`); the delete (`deleterun.nim`).
+## * The table (`table.nim`) and its rows (`rows.nim`): as a value used has a column, so has a filter by text that is
+##   not the name: the tags `--tags` matched, the path `--paths` found (all the tags, and the path, with `-v`); the delete
+##   (`deleterun.nim`).
 ## * **The selection's order** is what was listed when it was chosen (`--sort KEY... --select`), kept as each activity's
 ##   place in it (`selection`), not as the keys: nothing is worked out again when it is read.  Plain `nch activities`
 ##   lists it in that order with the columns always shown.  Contributes to `importer/after` (`imported.nim`): after an
