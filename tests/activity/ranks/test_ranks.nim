@@ -72,12 +72,12 @@ suite "ranks: the places of a figure by period":
     let c = standings(s, ranked(), rides[2], now)
     check c.len == 2
     check c[0].figure == 120 and
-      c[0].places == [place(4, 4), place(3, 3), place(3, 3), place(2, 2)]
+      c[0].places == [place(3, 3), place(2, 2), place(4, 4), place(3, 3)]
       # (then: the lap after it had not happened, and the first ride was over a year before)
     check c[1].places == [place(1, 4), place(1, 3), place(1, 4), place(1, 3)]
     let a = standings(s, ranked(), rides[0], now)
     check a.len == 1 and
-      a[0].places == [place(3, 4), none(Place), place(1, 1), place(1, 1)]
+      a[0].places == [place(1, 1), place(1, 1), place(3, 4), none(Place)]
       # (outside the twelve months up to today: no place there)
     check standings(s, ranked(), ActivityId(99), now).len == 0
 
@@ -88,7 +88,7 @@ suite "ranks: the places of a figure by period":
     s.figure(rides[0], at(2026, mJan, 1), 60)
     s.figure(rides[1], at(2026, mFeb, 1), 60)
     check standings(s, ranked(), rides[0], now)[0].places ==
-      [place(1, 2), place(1, 2), place(1, 1), place(1, 1)]
+      [place(1, 1), place(1, 1), place(1, 2), place(1, 2)]
     check standings(s, ranked(), rides[1], now)[0].places ==
       [place(1, 2), place(1, 2), place(1, 2), place(1, 2)]
 
@@ -183,7 +183,7 @@ suite "ranks: the totals up to a figure":
     s.figure(rides[2], at(2026, mFeb, 1), 40)
     s.figure(rides[3], at(2026, mJan, 1), 1000) # (another sport)
     check totals(s, rideFigure(), rides[1], now) ==
-      [some(70.0), some(60.0), some(30.0), some(20.0)]
-      # (all; the 12 months up to today; up to the ride; the 12 months up to it)
+      [some(30.0), some(20.0), some(70.0), some(60.0)]
+      # (up to the ride; the 12 months up to it; all; the 12 months up to today)
     check totals(s, rideFigure(), rides[0], now)[pdTwelveMonths] == some(60.0)
     check totals(s, rideFigure(), rides[0], now)[pdThenTwelveMonths] == some(10.0)

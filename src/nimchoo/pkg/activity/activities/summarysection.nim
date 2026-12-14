@@ -37,11 +37,8 @@ type Ride = object ## what the section shows of an activity
   figures: seq[Figure]
     ## of the values in a ride (`Value.inRide`) that have a total or a place
 
-const
-  totalPeriods = [pdThen, pdThenTwelveMonths]
-    ## the periods of the totals: those looking back from the ride (from today, they would be the same for every ride)
-  placePeriods = [pdThen, pdThenTwelveMonths, pdAllTime, pdTwelveMonths]
-    ## the periods of the places, in their columns: those of the totals first, beside them
+const totalPeriods = [pdThen, pdThenTwelveMonths]
+  ## the periods of the totals: those looking back from the ride (from today, they would be the same for every ride)
 
 func speedText(r: Ride, t: float): string =
   ## "21.8kmh": the distance over the time `t`; not recorded if either is missing.
@@ -57,12 +54,10 @@ proc lines(r: Ride, zone: Timezone): seq[Line] =
     result[^1].add ~", <hide max> {written(quSpeed, r.maxKmh.get)}"
   if r.figures.len > 0:
     result.add ~""
-    result.add headingsLine(
-      @[""] & (placePeriods.toSeq & totalPeriods.toSeq).mapIt($it)
-    )
+    result.add headingsLine(@[""] & (Period.toSeq & totalPeriods.toSeq).mapIt($it))
     for f in r.figures:
       var cells = @[plain(f.value.name)]
-      for p in placePeriods:
+      for p in Period:
         cells.add placeCell(f.places[p])
       for p in totalPeriods:
         cells.add plain(

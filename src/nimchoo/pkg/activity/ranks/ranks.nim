@@ -33,11 +33,11 @@ type
 
   Period* = enum
     ## the figures a figure is ranked among, by when they happened, in the order shown (the names are the headings):
-    ## looking back from today, then from the figure itself (as it stood then)
-    pdAllTime = "all" ## every one
-    pdTwelveMonths = "12m" ## in the twelve months up to today (365 days)
+    ## looking back from the figure itself (as it stood then), then from today
     pdThen = "..all" ## those up to it
     pdThenTwelveMonths = "..12m" ## in the twelve months up to it
+    pdAllTime = "all" ## every one
+    pdTwelveMonths = "12m" ## in the twelve months up to today (365 days)
 
   Place* = object ## where a figure ranks: 1 for the best; equal figures share a place
     rank*, total*: int

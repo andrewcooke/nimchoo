@@ -23,9 +23,9 @@ suite "bests: the summary":
     check lines[0].text == "bests 1: 1 gold"
     let cells = cellsOf(blockOf(lines)[1].lines)
     check cells.headings.mapIt(it.text) ==
-      @["target", "time", "offset", "all", "12m", "..all", "..12m"]
+      @["target", "time", "offset", "..all", "..12m", "all", "12m"]
     check cells.rows[0].mapIt(it.text) ==
-      @["10km", "13m53s", "0.0km@0s", "1/3", "1/3", "1/2", "1/2"]
+      @["10km", "13m53s", "0.0km@0s", "1/2", "1/2", "1/3", "1/3"]
     check section.read(s, extensions, int64(rides[2]))[0].text == "bests 1: 1 bronze"
 
   test "a ride that reached no target has no section":
