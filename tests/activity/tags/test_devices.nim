@@ -4,6 +4,7 @@ import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/tags/[devices, tag]
 from nimchoo/registry import allAccess, allFragments, extensions
+import ../../support/styles
 
 let dir = getTempDir() / "nch-test-tags-devices"
 
@@ -46,9 +47,9 @@ suite "tags: a sensor that every ride before had":
     let id = s.ride(base + 2 * day, @bowman)
     let m = missingOf(s, id)
     check m.mapIt(it.sensor) == @["bike_speed"] # (heart rate: only one of them had it)
-    check m[0].bike == "bike:bowman" and m[0].sport == "cycling" and m[0].rides == 2
-    check missingLine(m[0]).text ==
-      "no bike_speed sensor, though each of the 2 cycling rides on bike:bowman in the 30 days before had one"
+    check m[0].bike == "bike:bowman" and m[0].sport == "cycling"
+    check missingLine(m[0]).text == "warning: no bike_speed sensor"
+    check styleOf(missingLine(m[0])[0]) == "warn"
     # once missing, the rides after compare with that one too: said once
     check s.kinds(s.ride(base + 3 * day, @bowman)).len == 0
 
@@ -90,13 +91,12 @@ suite "tags: a sensor that every ride before had":
 
 suite "tags: what an import says of missing sensors":
   test "the days, the latest three and how many earlier":
-    let m =
-      Missing(sensor: "bike_speed", bike: "bike:bowman", sport: "cycling", rides: 9)
+    let m = Missing(sensor: "bike_speed", bike: "bike:bowman", sport: "cycling")
     check reportText(m, @["2024-11-29"]) ==
       "no bike_speed sensor on 2024-11-29, though the cycling rides on bike:bowman in the 30 days before had one"
     check reportText(
       m, @["2020-01-01", "2021-01-01", "2022-01-01", "2023-01-01", "2024-01-01"]
     ) ==
       "no bike_speed sensor on 2022-01-01, 2023-01-01, 2024-01-01 (and 2 earlier), though the cycling rides on bike:bowman in the 30 days before had one"
-    check reportText(Missing(sensor: "heart_rate", rides: 2), @["2024-11-29"]) ==
+    check reportText(Missing(sensor: "heart_rate"), @["2024-11-29"]) ==
       "no heart_rate sensor on 2024-11-29, though the rides with no bike in the 30 days before had one"

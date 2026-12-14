@@ -5,7 +5,7 @@
 ## among those before them.  The rides compared are those of the same user with the same `bike:` tags (or none) and the
 ## same sport (the first part of its tag, `sport.topSportSql`), and only those that say what recorded them (a `unit:`
 ## tag: a file that names no devices says nothing of its sensors).  Worked out when shown, from the tags as they are,
-## so it follows a tag changed or a ride added; shown in red, under the tags in the summary of a ride (`activities`, by
+## so it follows a tag changed or a ride added; shown as a warning under the tags in the summary of a ride (`activities`, by
 ## `missingLine`) and after an import (`missingAfterImport`).
 
 import std/[algorithm, options, sequtils, strformat, strutils, tables, times]
@@ -38,7 +38,6 @@ type Missing* = object
   bike*: string
     ## the `bike:` tags of the rides compared, as given, between spaces ("" if none)
   sport*: string ## their sport (the first part of the tag, folded: "cycling")
-  rides*: int ## how many rides were compared
 
 func bikesSql(activity: string, column: string): string =
   ## SQL for the `bike:` tags of the activity (a column), the column (`tag` or `folded`) of each in the order of their
@@ -64,18 +63,18 @@ proc missingOf*(st: Session, id: ActivityId): seq[Missing] {.raises: [StoreError
         "and b.start_epoch >= me.t - :expected and b.start_epoch < me.t and " &
         bikesSql("b.id", "folded") & " = me.bikes and " & topSportSql("b.id") &
         " = me.sport and " & hasUnitSql("b.id") & ") " & "select min(substr(t.tag, " &
-        $(sensorKey.len + 1) &
-        ")), me.shown, me.sport, (select count(*) from compared) as rides " &
+        $(sensorKey.len + 1) & ")), me.shown, me.sport " &
         "from activity_tag t join compared c on c.id = t.activity_id, me where t.folded like '" &
         sensorKey &
         "%' and not exists (select 1 from activity_tag x where x.activity_id = me.id and x.folded = t.folded) " &
-        "group by t.folded having count(distinct t.activity_id) = rides and rides >= :fewest order by t.folded"
+        "group by t.folded having count(distinct t.activity_id) = (select count(*) from compared) " &
+        "and (select count(*) from compared) >= :fewest order by t.folded"
     )
     .with("id", int64(id))
     .with("expected", expectedS)
     .with("fewest", minCompared)
-  for r in st.db.query(tuple[sensor, bike, sport: string, rides: int], sql):
-    result.add Missing(sensor: r.sensor, bike: r.bike, sport: r.sport, rides: r.rides)
+  for r in st.db.query(tuple[sensor, bike, sport: string], sql):
+    result.add Missing(sensor: r.sensor, bike: r.bike, sport: r.sport)
 
 func ridesText(m: Missing): string =
   ## The rides compared: "cycling rides on bike:bowman", "running rides with no bike".
@@ -93,9 +92,8 @@ func days(): int =
   expectedS div 86_400
 
 func missingLine*(m: Missing): Line =
-  ## A sensor missing from a ride, in red: "no bike_speed sensor, though each of the 9 cycling rides on bike:bowman in
-  ## the 30 days before had one".
-  ~"<bad no {m.sensor} sensor, though each of the {m.rides} {ridesText(m)} in the {days()} days before had one>"
+  ## A sensor missing from a ride, as a warning: "warning: no bike_speed sensor".
+  ~"<warn warning: no {m.sensor} sensor>"
 
 func reportText*(m: Missing, starts: seq[string]): string =
   ## What an import says of the new rides that lack one kind of sensor, those of one group of rides compared (their

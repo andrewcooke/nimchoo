@@ -3,8 +3,8 @@
 ## activities that say they are in a ride (`Value.inRide`: its distance, elapsed time and ascent), each with the rider's
 ## totals up to the ride if it adds up (all time and the twelve months before it, `ranks.totals`) and the ride's places
 ## among the rider's rides (`ranks`, each the better as its value says), with their medals, in one table of a row for
-## each, with no labels (the units say which); then its tags, and in red any kind of sensor it lacks that the rides
-## before it had (`tags/devices`).  The title of the page already says the distance and the active time.
+## each, with no labels (the units say which); then its tags, and a warning for any kind of sensor it lacks that
+## the rides before it had (`tags/devices`).  The title of the page already says the distance and the active time.
 
 import std/[options, sequtils, strformat, strutils, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
