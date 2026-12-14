@@ -19,6 +19,8 @@ import
     test_stored, test_terraintiles,
   ]
 import ./activity/bests/test_besttime as bestsBestTime
+import ./activity/bests/test_summarysection as bestsSummarySection
+import ./activity/bests/test_targets as bestsTargets
 import ./activity/bests/test_windows as bestsWindows
 import ./activity/bests/test_work as bestsWork
 import
