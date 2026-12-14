@@ -2,7 +2,6 @@ import std/[options, os, sequtils, times, unittest]
 import nimchoo/core/[extension, ids, line, tabular]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/segments/[places, ranks]
 import nimchoo/pkg/view/summary/[blocks, sections]
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[climbrows, userdata]
@@ -29,19 +28,6 @@ proc styles(l: Line): seq[string] =
   for sp in l:
     for st in sp.styles:
       result.add $st
-
-suite "segments: the medals of a place":
-  test "gold, silver and bronze for the first three among at least three; the theme's styles":
-    check Place(rank: 1, total: 3).medal == some(mdGold)
-    check Place(rank: 2, total: 40).medal == some(mdSilver)
-    check Place(rank: 3, total: 3).medal == some(mdBronze)
-    check Place(rank: 4, total: 40).medal.isNone
-    check Place(rank: 1, total: medalAmong - 1).medal.isNone
-      # (the first ride over a segment is 1 of 1)
-    for m in Medal:
-      check $m.style in programStyles
-  test "a place written":
-    check placeText(Place(rank: 3, total: 40)) == "3/40"
 
 suite "segments: the efforts of a ride in the summary":
   test "each effort under its kind's headings, with its time, its places and their medals":

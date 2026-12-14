@@ -5,7 +5,8 @@
 ## kind: matching a ride to it (`match.nim`: the gates, the cells round them, `segment_gate_cell`, and the efforts), its
 ## route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `segment_name_number`) and showing it
 ## by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`), how much two overlap (`overlap.nim`), making
-## and deleting segments (`make.nim`) and the ranks of the efforts (`ranks.nim`).
+## and deleting segments (`make.nim`) and the ranks of the climbs' listing (`ranks.nim`: a user's attempts, the people's
+## bests).
 ##
 ## **A segment's kind is the table of another package that holds it**, an extension table keyed by `segment_id` (deleted
 ## with the segment by cascade), never a column here: now one kind, a climb (`climbs`).  A package that makes segments
@@ -13,9 +14,8 @@
 ## to the point `segments/kinds` (`kinds.nim`) how its segments are described.
 ##
 ## **The efforts of a ride are a section of the summary of an activity** (`summarysection.nim`, to `summary/sections`): a
-## table for each kind, each effort with its time and its places in the last 12 months, all time and at the time
-## (`ranks.standings`), the first three places with their medals, gold, silver and bronze (`places.nim`, the theme's
-## styles of those names).
+## table for each kind, each effort with its time and its places among the rider's efforts on the segment, all time, at
+## the time and in the last 12 months, and their medals (`ranks`, which ranks them).
 ##
 ## **The gates of the segments and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
 ## `gates`, `efforts`), each segment named as its kind says (`SegmentKind.one`, `name`); the climbs subject draws its
@@ -29,8 +29,8 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 
 const package* = Package(
   depends: @[
-    "db", "time", "fold", "geo", "importer", "selection", "summary", "tags", "ui",
-    "user", "cache", "map", "ride", "series",
+    "db", "time", "fold", "geo", "importer", "ranks", "selection", "summary", "tags",
+    "ui", "user", "cache", "map", "ride", "series",
   ],
   fragments: @[
     fragment("001-schema.sql")

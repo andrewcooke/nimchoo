@@ -1,0 +1,16 @@
+## Ranks: the places of a ride's figures among its rider's own, by period, and their medals.
+##
+## Code the activity packages share, so that a ranking is written once: a package hands over its figures as a query
+## (`ranks.Ranked`: a group, an activity, when and the figure, every user's, and which way is the better), and gets back
+## the places of a ride's figures (`standings`) among those of its rider in the same group: all time, at the time
+## (`then`: those up to it) and the last twelve months.  A place is one more than the number of better figures, so equal
+## figures share it.  Nothing is stored: a ride imported later changes the places to what the data say.
+##
+## How a place is written (`places.nim`): "3/40", the first three places among at least three with their medals, gold,
+## silver and bronze, in the theme's styles of those names, and a headline that counts the medals.  **Each package shows
+## its own places**, in its own section of the summary (`segments`: the efforts), as the owner of a table presents it;
+## this package has no section, no point and no tables.
+
+import ../../../core/manifest
+
+const package* = Package(depends: @["db", "importer", "ui"])

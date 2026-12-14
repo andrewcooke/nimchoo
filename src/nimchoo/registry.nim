@@ -32,6 +32,7 @@
 ## * `near <pkg/library/near/package.html>`_ - `--from`, `--near` and `--radius`: where a thing is, for the commands that search by place.
 ## * `plot <pkg/view/plot/package.html>`_ - A subject over time: `nch plot`, the view that draws the series packages contribute (`plot/frames`).
 ## * `profiling <pkg/library/profiling/package.html>`_ - Timers for finding out where a long job spends its time.
+## * `ranks <pkg/registry/ranks/package.html>`_ - Ranks: the places of a ride's figures among its rider's own, by period, and their medals.
 ## * `readings <pkg/library/readings/package.html>`_ - What a ride's device measures, named by meaning: heart rate, speed, altitude, ...
 ## * `ride <pkg/library/ride/package.html>`_ - A ride as any reader gives it, and the activities made of it: the timer, the breaks, the positions.
 ## * `segments <pkg/activity/segments/package.html>`_ - Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.
@@ -87,6 +88,7 @@ import ./pkg/library/xlsx/package as pkgXlsx
 import ./pkg/library/zip/package as pkgZip
 import ./pkg/library/zoneinfo/package as pkgZoneinfo
 import ./pkg/reference/names/package as pkgNames
+import ./pkg/registry/ranks/package as pkgRanks
 import ./pkg/registry/subject/package as pkgSubject
 import ./pkg/registry/upkeep/package as pkgUpkeep
 import ./pkg/resource/cache/package as pkgCache
@@ -284,7 +286,8 @@ efforts are a ride's passes over it, gate to gate (`effort`).  This package has 
 kind: matching a ride to it (`match.nim`: the gates, the cells round them, `segment_gate_cell`, and the efforts), its
 route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `segment_name_number`) and showing it
 by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`), how much two overlap (`overlap.nim`), making
-and deleting segments (`make.nim`) and the ranks of the efforts (`ranks.nim`).
+and deleting segments (`make.nim`) and the ranks of the climbs' listing (`ranks.nim`: a user's attempts, the people's
+bests).
 
 **A segment's kind is the table of another package that holds it**, an extension table keyed by `segment_id` (deleted
 with the segment by cascade), never a column here: now one kind, a climb (`climbs`).  A package that makes segments
@@ -292,9 +295,8 @@ calls `make.nim` (only this package writes its tables) and adds its own row in t
 to the point `segments/kinds` (`kinds.nim`) how its segments are described.
 
 **The efforts of a ride are a section of the summary of an activity** (`summarysection.nim`, to `summary/sections`): a
-table for each kind, each effort with its time and its places in the last 12 months, all time and at the time
-(`ranks.standings`), the first three places with their medals, gold, silver and bronze (`places.nim`, the theme's
-styles of those names).
+table for each kind, each effort with its time and its places among the rider's efforts on the segment, all time, at
+the time and in the last 12 months, and their medals (`ranks`, which ranks them).
 
 **The gates of the segments and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
 `gates`, `efforts`), each segment named as its kind says (`SegmentKind.one`, `name`); the climbs subject draws its
@@ -794,6 +796,27 @@ out, or have been set to the wrong zone: an advisory), and is used where the oth
 start, or no rules for it: a warning).""",
       path: "src/nimchoo/pkg/reference/names/",
       kind: pgkReference,
+    ),
+    Registered(
+      name: "ranks",
+      package: pkgRanks.package,
+      summary:
+        "Ranks: the places of a ride's figures among its rider's own, by period, and their medals.",
+      doc:
+        """Ranks: the places of a ride's figures among its rider's own, by period, and their medals.
+
+Code the activity packages share, so that a ranking is written once: a package hands over its figures as a query
+(`ranks.Ranked`: a group, an activity, when and the figure, every user's, and which way is the better), and gets back
+the places of a ride's figures (`standings`) among those of its rider in the same group: all time, at the time
+(`then`: those up to it) and the last twelve months.  A place is one more than the number of better figures, so equal
+figures share it.  Nothing is stored: a ride imported later changes the places to what the data say.
+
+How a place is written (`places.nim`): "3/40", the first three places among at least three with their medals, gold,
+silver and bronze, in the theme's styles of those names, and a headline that counts the medals.  **Each package shows
+its own places**, in its own section of the summary (`segments`: the efforts), as the owner of a table presents it;
+this package has no section, no point and no tables.""",
+      path: "src/nimchoo/pkg/registry/ranks/",
+      kind: pgkRegistry,
     ),
     Registered(
       name: "subject",

@@ -1,15 +1,17 @@
 ## The efforts of a ride, as a section of the summary of an activity (`summary/sections`): every pass over a segment that
 ## is not retired, a table for each kind (`segments/kinds`: the climbs ...), each row the segment as its kind describes it
-## (the selected first), then the time and its places (`ranks.standings`): all time, at the time, and the last 12 months;
-## a place among the first three carries its medal (`places`).  The headline says how many, and the medals.
+## (the selected first), then the time and its places among the rider's efforts on the segment (`ranks`): all time, at
+## the time, and the last 12 months; a place among the first three carries its medal.  The headline says how many, and
+## the medals.
 
-import std/[options, sequtils, sets, times]
+import std/[sequtils, sets, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
-import ../../library/ui/[interval, units, vocabulary]
+import ../../library/ui/[interval, vocabulary]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
+import ../../registry/ranks/[places, ranks]
 import ../../view/summary/sections
-import ./[kinds, places, ranks]
+import ./kinds
 
 {.push raises: [].}
 
@@ -20,53 +22,21 @@ type Table = object ## the efforts on the segments of one kind
   headings: seq[string]
   rows: seq[(Described, Standing)]
 
-func placeCell(p: Option[Place]): Line =
-  if p.isNone:
-    return plain(notRecorded)
-  let m = p.get.medal
-  if m.isSome:
-    ~"<{m.get} {placeText(p.get)}>"
-  else:
-    plain(placeText(p.get))
-
-func best(s: Standing): Option[Medal] =
-  ## The best medal of the effort, of any of its places.
-  for p in s.places:
-    if p.isSome:
-      let m = p.get.medal
-      if m.isSome and (result.isNone or m.get < result.get):
-        result = m
-
-func headline(tables: seq[Table]): Line =
-  var n = 0
-  var counts: array[Medal, int]
-  for t in tables:
-    for (_, s) in t.rows:
-      inc n
-      let m = s.best
-      if m.isSome:
-        inc counts[m.get]
-  result = ~"<em efforts> {n}"
-  var first = true
-  for m in Medal:
-    if counts[m] > 0:
-      result.add if first:
-        ~": "
-      else:
-        ~", "
-      result.add ~"<{m} {counts[m]} {m}>"
-      first = false
-  if first:
-    result.add ~": <hide no medals>"
+const efforts = Ranked(
+  rows: sqlOf(
+    "select segment_id as grp, activity_id, start_epoch as at_epoch, elapsed_s as figure from effort"
+  ),
+  better: btLower,
+) ## the efforts' times, ranked among those on the same segment
 
 func lines(tables: seq[Table]): seq[Line] =
   ## The headline, then each table.
-  result.add headline(tables)
+  result.add headline("efforts", tables.mapIt(it.rows.mapIt(it[1])).concat)
   for t in tables:
     result.add headingsLine(t.headings & placeHeadings)
     for (d, s) in t.rows:
       result.add rowLine(
-        d.cells.mapIt(plain(it)) & @[plain(exactInterval(s.elapsed))] &
+        d.cells.mapIt(plain(it)) & @[plain(exactInterval(s.figure))] &
           s.places.mapIt(placeCell(it)),
         selectedIf(d.selected),
       )
@@ -74,20 +44,20 @@ func lines(tables: seq[Table]): seq[Line] =
 proc read(
     st: Session, ext: Extensions, id: int64
 ): seq[Line] {.nimcall, raises: [StoreError].} =
-  let standings = standings(st, ActivityId(id), getTime(), local())
+  let standings = standings(st, efforts, ActivityId(id), getTime(), local())
   if standings.len == 0:
     return @[]
   let shown = st.db.query(
     int64,
     "select id from segment where retired = 0 and id in (select value from json_each(:ids))",
-    ids = jsonList(standings.mapIt(it.segment)),
+    ids = jsonList(standings.mapIt(it.group)),
   ).toHashSet
   var tables: seq[Table]
   for kind in ext.get(segmentKindPoint):
     var t = Table(headings: kind.headings)
     for d in kind.describe(st, shown.toSeq):
       for s in standings:
-        if s.segment == d.id:
+        if s.group == d.id:
           t.rows.add (d, s)
     if t.rows.len > 0:
       tables.add t
