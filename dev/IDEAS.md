@@ -193,4 +193,16 @@
   interface to progress output (is this used by anythin otehr than
   import now? - i suspect it might be triggered by deleting data and
   the associated rebuilding).
-  
+
+* Store sensor info.  Useful for checking battery state.  More than
+  that, some kind of summary of current state of likely sensors with a
+  big red warning if a battery is probably flat.
+
+* Update the FIT profile (`src/nimchoo/pkg/format/fit/Profile.xlsx`)
+  to the current SDK.  The embedded one is the old copy from choochoo,
+  kept to ease checking against it.  It lacks newer names: Bluetooth
+  sensors have no `ble_device_type`, so the sensor tags miss them, and
+  products it does not know show as a number (`unit:garmin-2503`,
+  which a newer profile may name).  Check that the tests against the
+  SDK's CSVs still pass, and the licence of the new SDK.
+
