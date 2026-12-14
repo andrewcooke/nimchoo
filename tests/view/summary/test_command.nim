@@ -74,11 +74,13 @@ suite "nch summary: what is shown":
     check lines[2] == "ride 20.0km @ 1h00m,1h00m: 20.0kmh,20.0kmh"
     checkpoint "line 3: " & lines[3]
     check lines[3] == ""
-    check lines[4 .. 6] ==
+    check lines[4 .. 6].mapIt(it.splitWhitespace) ==
       @[
-        " ..all   ..12m  ..all  ..12m  all  12m",
-        "70.0km  70.0km    2/2    2/2  2/2  -", " 2h00m   2h00m    1/2    1/2  1/2  -",
+        @["..all", "..12m", "..all", "..12m", "all", "12m"],
+        @["70.0km", "70.0km", "2/2", "2/2", "2/2", "-"],
+        @["2h00m", "2h00m", "1/2", "1/2", "1/2", "-"],
       ]
+        # (the cells: how a table is laid out is `tabular`'s)
         # (the rider's totals up to the ride, its own included, the long ride the day before; then the ride's places
         # among the rider's: no ascent without the heights of the ground)
     check lines[7] == ""
