@@ -1,5 +1,5 @@
 ## The best times of a ride, as a section of the summary of an activity (`summary/sections`): a row for each target it
-## reached (`targets`), the time, where in the ride it began (the distance and the time from the start: "12.3km/20m10s")
+## reached (`targets`), the time, where in the ride it began (the distance and the time from the start: "12.3km@20m10s")
 ## and its places among the rider's best times over the target (`ranks`, which says the periods); a place among the
 ## first three carries its medal.  The headline says how many, and the medals.
 
@@ -29,8 +29,9 @@ type Row = object ## what a row shows that the standing does not
   startS: float ## from the start of the ride
 
 func offsetText(r: Row): string =
-  ## "12.3km/20m10s".
-  r.startM.map(km).get(notRecorded) & "/" & exactInterval(r.startS)
+  ## "12.3km@20m10s": where it began, as a distance and a time from the start (as the ride line has a distance @ a
+  ## time).
+  r.startM.map(km).get(notRecorded) & "@" & exactInterval(r.startS)
 
 func lines(standings: seq[Standing[string]], rows: Table[string, Row]): seq[Line] =
   ## The headline, then the table.

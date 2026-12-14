@@ -78,7 +78,7 @@ suite "bests: the summary":
     check cells.headings.mapIt(it.text) ==
       @["target", "time", "offset", "all", "12m", "..all", "..12m"]
     check cells.rows[0].mapIt(it.text) ==
-      @["10km", "13m53s", "0.0km/0s", "1/3", "1/3", "1/2", "1/2"]
+      @["10km", "13m53s", "0.0km@0s", "1/3", "1/3", "1/2", "1/2"]
     check section.read(s, extensions, int64(rides[2]))[0].text == "bests 1: 1 bronze"
 
   test "a ride that reached no target has no section":
@@ -103,4 +103,4 @@ suite "bests: the summary":
       )
     let rows = cellsOf(blockOf(section.read(s, extensions, int64(r)))[1].lines).rows
     check rows.mapIt(it[0].text) == @["10km", "25km", "+500m"]
-    check rows[0][2].text == "-/0s" # (no distance where it began)
+    check rows[0][2].text == "-@0s" # (no distance where it began)
