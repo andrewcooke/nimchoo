@@ -9,7 +9,7 @@ import ../../support/climbdata
 let section = extensions.get(summarySectionPoint).filterIt(it.name == "ride")[0]
 
 suite "activities: the ride in the summary":
-  test "the places of its distance, elapsed time and ascent, each the more the better, among the rider's":
+  test "the totals of its distance, elapsed time and ascent up to it, and their places, each the more the better, among the rider's":
     let s = fresh("ride-places")
     defer:
       s.close()
@@ -19,19 +19,14 @@ suite "activities: the ride in the summary":
     s.db.execute("update activity_all set distance_m = 7000 where id = 1")
     s.db.execute("update activity_all set distance_m = 1000 where id = 2")
     let tables = blockOf(section.read(s, extensions, 2)).filterIt(it.kind == bkTable)
+    check tables.len == 1
     let cells = cellsOf(tables[0].lines)
-    check cells.headings.mapIt(it.text) == @["", "all", "12m", "..all", "..12m"]
+    check cells.headings.mapIt(it.text) ==
+      @["..all", "..12m", "..all", "..12m", "all", "12m"]
+        # (the rider's totals up to the ride, then the ride's places; no labels: the units say which row)
     check cells.rows.mapIt(it.mapIt(it.text)) ==
       @[
-        @["distance", "2/2", "-", "2/2", "2/2"],
-        @["elapsed", "1/2", "-", "1/2", "1/2"],
-        @["ascent", "2/2", "-", "2/2", "2/2"],
-      ]
-    let totals = cellsOf(tables[1].lines)
-    check totals.headings.mapIt(it.text) == @["total", "..all", "..12m"]
-    check totals.rows.mapIt(it.mapIt(it.text)) ==
-      @[
-        @["distance", "8.0km", "8.0km"],
-        @["elapsed", "5h33m", "5h33m"],
-        @["ascent", "+120m", "+120m"],
+        @["8.0km", "8.0km", "2/2", "2/2", "2/2", "-"],
+        @["5h33m", "5h33m", "1/2", "1/2", "1/2", "-"],
+        @["+120m", "+120m", "2/2", "2/2", "2/2", "-"],
       ]

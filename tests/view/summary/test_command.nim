@@ -66,7 +66,7 @@ suite "nch summary: what is shown":
     defer:
       s.close()
     let lines = s.shown
-    check lines.len == 23
+    check lines.len == 15
     check lines[0].contains("short") and not lines[0].contains("km")
       # (the title says which ride: when, not how far; its place is the window's)
     check lines[1] == "" # (each section after a blank line, the first too)
@@ -76,20 +76,14 @@ suite "nch summary: what is shown":
     check lines[3] == ""
     check lines[4 .. 6] ==
       @[
-        "          all  12m  ..all  ..12m", "distance  2/2  -      2/2    2/2",
-        "elapsed   1/2  -      1/2    1/2",
+        " ..all   ..12m  ..all  ..12m  all  12m",
+        "70.0km  70.0km    2/2    2/2  2/2  -", " 2h00m   2h00m    1/2    1/2  1/2  -",
       ]
-        # (the places of the ride among the rider's: no ascent without the heights of the ground)
+        # (the rider's totals up to the ride, its own included, the long ride the day before; then the ride's places
+        # among the rider's: no ascent without the heights of the ground)
     check lines[7] == ""
-    check lines[8 .. 10] ==
-      @[
-        "total      ..all   ..12m", "distance  70.0km  70.0km",
-        "elapsed    2h00m   2h00m",
-      ]
-        # (the rider's up to the ride, its own included; the long ride was the day before)
-    check lines[11] == ""
-    checkpoint "line 12: " & lines[12]
-    check lines[12].contains("long")
+    checkpoint "line 8: " & lines[8]
+    check lines[8].contains("long")
   test "the ride's tags on a line of their own, after the word":
     let s = world("tags")
     defer:
@@ -99,7 +93,7 @@ suite "nch summary: what is shown":
          select id, 'bike:cotic', 'bike:cotic' from activity"""
     )
     let lines = s.shown
-    check lines[12] == "tags bike:cotic"
+    check lines[8] == "tags bike:cotic"
   test "the order kept with the selection is the order of the pages":
     let s = world("order")
     defer:
@@ -113,4 +107,4 @@ suite "nch summary: what is shown":
       userId = s.userId,
     )
     let lines = s.shown
-    check lines[0].contains("long") and lines[12].contains("short")
+    check lines[0].contains("long") and lines[8].contains("short")
