@@ -57,10 +57,6 @@ func putUint*(s: var string, offset, size: int, v: uint64) {.raises: [].} =
   for i in 0 ..< size:
     s[offset + i] = char((v shr (8 * i)) and 0xFF)
 
-func putInt*(s: var string, offset, size: int, v: int64) {.raises: [].} =
-  ## The same for a signed value (two's complement: `getInt` reads it back).
-  putUint(s, offset, size, cast[uint64](v))
-
 func addUint*(s: var string, size: int, v: uint64) {.raises: [].} =
   ## The lowest `size` (0 to 8) bytes of `v` added at the end, little-endian.
   let at = s.len

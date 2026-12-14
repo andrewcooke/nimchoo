@@ -88,7 +88,7 @@ suite "ui markup: drawing":
 
   test "every span has the base look with its styles over it, in order":
     let p = looks(t, "a <red b <em c>> <line <red d>>")
-    check p[0] == baseLook(t)
+    check p[0] == lookOf(t, @[])
     check p[1].fg == Colour(kind: ckBasic, index: 1)
     check p[2].fg == Colour(kind: ckBasic, index: 1)
     check p[2].weight == wtBold

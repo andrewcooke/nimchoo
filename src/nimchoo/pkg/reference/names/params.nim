@@ -79,10 +79,10 @@ type
     of laChange:
       change*: Action[Mark] ## (`akAdd`: at the position given, `Mark.at`)
 
-const returnWord* = "return"
+const returnWord = "return"
   ## the point of return of the selected ride, given for a position
 
-func parsePoint*(v: string): Option[Point] =
+func parsePoint(v: string): Option[Point] =
   ## `return` (any case), or what `near.parseLocus` reads.
   if v.toLowerAscii == returnWord:
     return some(Point(kind: ptReturn))

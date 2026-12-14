@@ -21,7 +21,7 @@ const readingFields*: array[ScalarReading, seq[string]] = [
 const positionFields* = (lat: "position_lat", lon: "position_long")
   ## the fields of a position, in semicircles
 
-func firstNum*(r: Record, name: string): Option[float] =
+func firstNum(r: Record, name: string): Option[float] =
   ## The first value of a numeric field.
   let f = r.field(name)
   if f.isSome:

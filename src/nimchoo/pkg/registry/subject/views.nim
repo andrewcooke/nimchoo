@@ -35,9 +35,7 @@ func askedOf*(a: AskedArgs): Asked =
     frame: (if a.frame.len > 0: some(a.frame) else: none(string)),
   )
 
-func subjectsWith*[T](
-    g: Globals, point: ExtensionPoint[T], typed: string
-): seq[string] =
+func subjectsWith[T](g: Globals, point: ExtensionPoint[T], typed: string): seq[string] =
   ## The subjects that have frames contributed to a view's `point`, whose names start with `typed`: what the shell may
   ## offer for the SUBJECT of that view (each view's spec says so, from the registry in `g`).
   let frames = g.extensions.get(point)
@@ -59,7 +57,7 @@ func framesOf*[T](all: seq[T], subject: string): seq[T] =
   ## The frames of a subject, in the order they were contributed.
   all.filterIt(it.subject == subject)
 
-func frameNames*[T](all: seq[T], typed: string): seq[string] =
+func frameNames[T](all: seq[T], typed: string): seq[string] =
   ## The names of the frames that start with what is typed (of every subject: the words before it are not known when
   ## completing), each once.
   for f in all:

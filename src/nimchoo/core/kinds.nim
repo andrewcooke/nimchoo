@@ -99,13 +99,6 @@ const pgUses*: array[PgKind, tuple[may: set[PgKind], rule: string]] = [
   ## bite, and among the others the registry keeps the graph a DAG (dev/PACKAGES.md, "Pgkinds and ptkinds").  Checked
   ## against every declared dependency by `tests/core/test_imports.nim`.
 
-func ruleBroken*(user, used: PgKind, usedName: string): Option[string] =
-  ## The rule that a package of pgkind `user` breaks by using `usedName`, of pgkind `used`; none if it may.
-  if used in pgUses[user].may or (usedName == contextPackage and user != pgkLibrary):
-    none(string)
-  else:
-    some(pgUses[user].rule)
-
 func pgKindNamed*(name: string): Option[PgKind] =
   ## The pgkind called `name` (as its directory is), if there is one.
   for k in PgKind:

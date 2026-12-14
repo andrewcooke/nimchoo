@@ -15,12 +15,18 @@ proc fresh(name: string): string =
 
 suite "terrain tiles":
   test "a position's tile is named by its south-west corner, in each hemisphere":
-    check tileName(-33.4, -70.6) == "S34/S34W071"
-    check tileName(51.5, -0.1) == "N51/N51W001"
-    check tileName(-12.0, 130.9) == "S12/S12E130"
+    proc named(lat, lon: float): string =
+      ## the name of the tile asked for (none can be had: it is listed as missing)
+      var terrain = newTerrain(newDownloads(fresh("named"), envOf(TileNet()), silent()))
+      discard terrain.load(lat, lon)
+      terrain.missing()[0]
+
+    check named(-33.4, -70.6) == "S34/S34W071"
+    check named(51.5, -0.1) == "N51/N51W001"
+    check named(-12.0, 130.9) == "S12/S12E130"
       # (on an edge: the tile to its north and east)
-    check tileName(0.0, 0.0) == "N00/N00E000"
-    check tileName(-0.5, 179.5) == "S01/S01E179"
+    check named(0.0, 0.0) == "N00/N00E000"
+    check named(-0.5, 179.5) == "S01/S01E179"
 
   test "a file of the wrong size is a TerrainError":
     expect TerrainError:

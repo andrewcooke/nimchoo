@@ -14,7 +14,7 @@ const
   defaultRadiusM* = 1000.0
   minRadiusM* = 100.0
   maxRadiusM* = 20000.0
-  maxPlaceName* = 60
+  maxPlaceName = 60
     ## the most characters a name given by hand has (a landmark's, a climb's)
 
 type Landmark* = object

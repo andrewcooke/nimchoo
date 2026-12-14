@@ -303,7 +303,7 @@ proc fetchAll*[T](s: Stmt): seq[T] {.raises: [StoreError].} =
   while s.nextRow():
     result.add readRow[T](s)
 
-proc fetchOne*[T](s: Stmt): Option[T] {.raises: [StoreError].} =
+proc fetchOne[T](s: Stmt): Option[T] {.raises: [StoreError].} =
   if s.nextRow():
     result = some(readRow[T](s))
 
@@ -351,22 +351,22 @@ proc prepareSql*(db: DbConn, q: Sql, package: string): Stmt {.raises: [StoreErro
     if not used[k]:
       raiseStore(fmt"the value :{a.name} is not used by the query: {q.text}")
 
-proc runQuery*(
+proc runQuery(
     db: DbConn, T: typedesc, q: Sql, package: string
 ): seq[T] {.raises: [StoreError].} =
   fetchAll[T](prepareSql(db, q, package))
 
-proc runQueryOne*(
+proc runQueryOne(
     db: DbConn, T: typedesc, q: Sql, package: string
 ): Option[T] {.raises: [StoreError].} =
   fetchOne[T](prepareSql(db, q, package))
 
-proc runScalar*(
+proc runScalar(
     db: DbConn, T: typedesc, q: Sql, package: string
 ): T {.raises: [StoreError].} =
   theRow(fetchOne[T](prepareSql(db, q, package)), q.text)
 
-proc runExecute*(db: DbConn, q: Sql, package: string) {.raises: [StoreError].} =
+proc runExecute(db: DbConn, q: Sql, package: string) {.raises: [StoreError].} =
   prepareSql(db, q, package).run()
 
 template query*(db: DbConn, T: typedesc, q: Sql): untyped =

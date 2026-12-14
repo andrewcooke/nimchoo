@@ -41,7 +41,7 @@ type
   Extensions* = object ## What the packages contributed, by the name of the point.
     byPoint: Table[string, seq[Contribution]]
 
-func moduleOf*(file: string): string =
+func moduleOf(file: string): string =
   ## A source file's path from the packages' directory ("spine/importer/steps.nim"), or its name if it is not in one.
   const marker = "/pkg/"
   let at = file.rfind(marker)

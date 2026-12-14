@@ -190,7 +190,7 @@ func profileOf*(
       else:
         terrain[k] + clamp(device[k] - level[k], -cap, cap)
 
-func heightsAt*(
+func heightsAt(
     stretch: openArray[Coord], heights: openArray[Height]
 ): seq[Option[float]] =
   ## The height at each position of a stretch (of the ground, or the device's altitude), by its time (none for a

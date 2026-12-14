@@ -43,11 +43,7 @@ suite "byte primitives":
   test "what is written is read back, little-endian, in place or added":
     var s = newString(6)
     s.putUint(0, 2, 0xBEEF)
-    s.putInt(2, 4, -5)
     check s.getUint(0, 2) == 0xBEEF'u64 and s[0] == '\xEF'
-    check s.getInt(2, 4) == -5
-    s.putInt(2, 4, int64(high(int32)))
-    check s.getInt(2, 4) == int64(high(int32))
     var t = "x"
     t.addUint(8, cast[uint64](1.5))
     check t.len == 9 and cast[float](t.getUint(1, 8)) == 1.5

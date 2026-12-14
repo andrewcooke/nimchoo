@@ -48,11 +48,6 @@ func nameOf(south, west: int): string =
   let lat = fmt"{ns}{abs(south):02}"
   fmt"{lat}/{lat}{ew}{abs(west):03}"
 
-func tileName*(lat, lon: float): string =
-  ## The tile that holds a position (degrees), as the source names it: "S34/S34W071".
-  let (s, w) = corner(lat, lon)
-  nameOf(s, w)
-
 func readTile*(raw: string, south, west: int): Tile {.raises: [TerrainError].} =
   ## The tile from its inflated bytes.  A TerrainError if they are not `tileBytes` long.
   if raw.len != tileBytes:

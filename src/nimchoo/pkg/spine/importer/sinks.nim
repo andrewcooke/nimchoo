@@ -63,7 +63,7 @@ func widestOutcome(): int =
 const outcomeWidth = widestOutcome() + 1
   ## the words of the outcomes are padded to this (and a space), so that the paths line up
 
-func outcomeText*(o: Outcome): string =
+func outcomeText(o: Outcome): string =
   ## The word of an outcome, padded so that the paths after it line up.
   let w = outcomeWord(o)
   w & spaces(outcomeWidth - w.len)

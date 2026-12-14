@@ -6,6 +6,14 @@ import nimchoo/core/[kinds, ownership]
 import nimchoo/registry as generated
 import ../support/[importgraph, sources]
 
+func ruleBroken(user, used: PgKind, usedName: string): Option[string] =
+  ## The rule (`kinds.pgUses`) that a package of pgkind `user` breaks by using `usedName`, of pgkind `used`; none if it
+  ## may.
+  if used in pgUses[user].may or (usedName == contextPackage and user != pgkLibrary):
+    none(string)
+  else:
+    some(pgUses[user].rule)
+
 proc tree(files: openArray[(string, string)]): Table[string, string] =
   for (path, text) in files:
     result[path] = text

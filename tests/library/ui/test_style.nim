@@ -26,7 +26,7 @@ suite "ui style: rendering":
 
   test "a style the theme lacks changes nothing":
     let t = parseTheme("fg=white\nem weight=bold")
-    check lookOf(t, @[anyStyle("nosuch")]) == baseLook(t)
+    check lookOf(t, @[anyStyle("nosuch")]) == lookOf(t, @[])
     check lookOf(t, @[styleName"em"]).weight == wtBold
 
   test "the built-in themes are themes, each with a rule for every style the program uses":

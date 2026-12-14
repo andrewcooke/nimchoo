@@ -39,7 +39,7 @@ suite "ui theme: reading a theme file":
   test "the line with no name is the base":
     let t = parseTheme("fg=#808080 weight=bold\nem fg=#ffffff")
     check t.given("").fg == some(rgb(128, 128, 128))
-    check baseLook(t).weight == wtBold
+    check lookOf(t, @[]).weight == wtBold
 
   test "colours are terminal, one of the sixteen, or #rrggbb":
     let t = parseTheme("x fg=terminal bg=bright-blue\ny fg=red bg=#000000")
@@ -85,9 +85,9 @@ suite "ui theme: looks":
     check l.over(t.given("plain-weight")).weight == wtNormal
 
   test "the base look is the terminal's own, with what the base gives":
-    check baseLook(parseTheme("")) == terminalLook
-    check baseLook(parseTheme("bg=black")).bg == Colour(kind: ckBasic, index: 0)
-    check baseLook(parseTheme("bg=black")).fg == Colour(kind: ckTerminal)
+    check lookOf(parseTheme(""), @[]) == terminalLook
+    check lookOf(parseTheme("bg=black"), @[]).bg == Colour(kind: ckBasic, index: 0)
+    check lookOf(parseTheme("bg=black"), @[]).fg == Colour(kind: ckTerminal)
 
   test "the terminal codes of a look":
     check terminalCodes(terminalLook) == ""
@@ -113,7 +113,7 @@ suite "ui theme: nested rules and ties":
     check t.ties("select", "em").len == 0
 
   test "a style the theme lacks changes nothing":
-    check t.look("nosuch") == baseLook(t)
+    check t.look("nosuch") == lookOf(t, @[])
 
   test "a tie drops the outermost style (the inner wins), and is reported":
     check t.look("select", "code").fg == rgb(255, 0, 0)

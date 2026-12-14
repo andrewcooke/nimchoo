@@ -429,10 +429,6 @@ func lookOf*(theme: Theme, styles: seq[StyleName]): Look =
   ## How text in `styles` (the outermost first) looks.
   looked(theme, styles).look
 
-func baseLook*(theme: Theme): Look =
-  ## The look of text in no style: the terminal's own, with what the base gives.
-  lookOf(theme, @[])
-
 func hasScale*(theme: Theme, name: string): bool =
   ## Whether the theme can draw a number inside the style `name`: it has stops for `name`, or for no name.
   theme.rules.anyIt(it.at.isSome and it.names.allIt(it == name))
@@ -996,7 +992,7 @@ func uncommented(line: string): string =
       return s[0 ..< k].strip
   s
 
-const exitOnError* = "EXIT_ON_ERROR"
+const exitOnError = "EXIT_ON_ERROR"
   ## a line of a theme that asks that a problem of the theme end the program, not fall back to a built-in theme
 
 func exitsOnError*(text: string): bool =
