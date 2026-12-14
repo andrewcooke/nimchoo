@@ -117,6 +117,7 @@ func ascentValue(): Value =
     first: ~"the most climbed first",
     total: toSum,
     shown: false,
+    inRide: true,
     sql: sqlOf("ascent_m(a.id)"),
   )
 

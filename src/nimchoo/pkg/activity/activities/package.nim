@@ -28,8 +28,8 @@
 ##   activities one by one, with where a line over its time breaks (its gaps: the breaks over time), and its frames on the axis
 ##   of one activity: each reading the device recorded (`series`), and the breaks.  Other packages present what they know
 ##   of activities themselves: `altitude` the altitude, `ff` the impulse (a frame of the plot, a shade of the calendar).
-## * **A section of the summary** (`summarysection.nim`): the ride (its times, speed, the rider's totals of its distance,
-##   elapsed time and ascent up to it and their places among the rider's rides, with medals, by `ranks`, in one table,
+## * **A section of the summary** (`summarysection.nim`): the ride (its times, speed, the rider's totals of the values in a
+##   ride, `Value.inRide`: its distance, elapsed time and ascent, up to it and their places among the rider's rides, with medals, by `ranks`, in one table,
 ##   and its tags), offered to `summary/sections`;
 ##   the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
 ## * **Its values** (`activityvalues.nim`): the distance, the active time, the elapsed time, the average speed while

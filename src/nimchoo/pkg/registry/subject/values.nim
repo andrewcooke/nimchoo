@@ -56,6 +56,9 @@ type
     total*: Total
     shown*: bool
       ## a column of the listing even when not asked about (a value used to filter or sort is one anyway)
+    inRide*: bool
+      ## in the summary of a ride: the ride's place among the rider's rides and, if it adds up (`toSum`), the rider's
+      ## total up to it (a value of the activities, of the whole ride: not of one item)
     strayBelow*: Option[float]
       ## a figure under this is marked (`warn`) in the listing: often a stray recording (0.0 km)
     sql*: Sql

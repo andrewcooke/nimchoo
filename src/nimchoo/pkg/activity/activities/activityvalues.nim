@@ -33,6 +33,7 @@ func distanceValue*(): Value =
     first: ~"the longest first",
     total: toSum,
     shown: true,
+    inRide: true,
     strayBelow: some(50.0), # (shows as 0.0)
     sql: sqlOf("a.distance_m"),
   )
@@ -63,6 +64,7 @@ func elapsedValue(): Value =
     first: ~"the most time from start to end first",
     total: toSum,
     shown: false,
+    inRide: true,
     sql: sqlOf("(a.end_epoch - a.start_epoch)"),
   )
 

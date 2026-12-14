@@ -1,9 +1,9 @@
 ## The ride, as a section of the summary of an activity (`summary/sections`): its times, its speeds (while active, from
-## start to end, and the greatest: `activityvalues`), and when it began and ended (the headline); the places of its
-## distance, elapsed time and ascent: the rider's totals up to the ride (all time and the twelve months before it,
-## `ranks.totals`) and the ride's places among the rider's rides (`ranks`: those values of the activities,
-## `subject/values`, each the better as its value says), with their medals, in one table of a row for each, with no
-## labels (the units say which); then its tags.  The title of the page already says the distance and the active time.
+## start to end, and the greatest: `activityvalues`), and when it began and ended (the headline); the values of the
+## activities that say they are in a ride (`Value.inRide`: its distance, elapsed time and ascent), each with the rider's
+## totals up to the ride if it adds up (all time and the twelve months before it, `ranks.totals`) and the ride's places
+## among the rider's rides (`ranks`, each the better as its value says), with their medals, in one table of a row for
+## each, with no labels (the units say which); then its tags.  The title of the page already says the distance and the active time.
 
 import std/[options, sequtils, strformat, strutils, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
@@ -20,7 +20,8 @@ import ../../view/summary/sections
 
 type Figure = object ## a value ranked, as the ride's table shows it
   value: Value
-  sums: array[Period, Option[float]] ## the rider's totals (`ranks.totals`)
+  sums: array[Period, Option[float]]
+    ## the rider's totals (`ranks.totals`); none of a value that does not add up
   places: array[Period, Option[Place]] ## the ride's places; none when it has no figure
 
 type Ride = object ## what the section shows of an activity
@@ -31,11 +32,9 @@ type Ride = object ## what the section shows of an activity
   maxKmh: Option[float] ## the greatest speed (`activityvalues.max_speed_kmh`)
   tags: seq[string] ## in the order of their folded forms
   figures: seq[Figure]
-    ## of the values ranked (`rankedValues`) that have a total or a place
+    ## of the values in a ride (`Value.inRide`) that have a total or a place
 
 const
-  rankedValues = ["distance", "elapsed", "ascent"]
-    ## the values of the activities whose places and totals are shown, in this order (those the program has)
   totalPeriods = [pdThen, pdThenTwelveMonths]
     ## the periods of the totals: those looking back from the ride (from today, they would be the same for every ride)
   placePeriods = [pdThen, pdThenTwelveMonths, pdAllTime, pdTwelveMonths]
@@ -87,21 +86,20 @@ func rideFigure(v: Value): RideFigure =
     better: (if v.descending: btHigher else: btLower),
   )
 
-func ranked(ext: Extensions): seq[Value] =
-  ## The values ranked, those the program has, in their order.
-  let values = valuesOf(ext.get(valuePoint), "activities")
-  for name in rankedValues:
-    result.add values.filterIt(it.name == name)
-
 proc figuresOf(
     st: Session, ext: Extensions, id: int64
 ): seq[Figure] {.raises: [StoreError].} =
-  ## The rider's totals and the ride's places of the values ranked, those with either (no ride has an ascent when the
-  ## program cannot work one out).
+  ## The rider's totals and the ride's places of the values in a ride, in the order of the registry, those with either
+  ## (no ride has an ascent when the program cannot work one out); a total only of a value that adds up.
   let now = getTime()
-  for v in ranked(ext):
+  for v in valuesOf(ext.get(valuePoint), "activities").filterIt(it.inRide):
     let placed = places(st, rideFigure(v), ActivityId(id), now)
-    var f = Figure(value: v, sums: totals(st, rideFigure(v), ActivityId(id), now))
+    var f = Figure(value: v)
+    case v.total
+    of toSum:
+      f.sums = totals(st, rideFigure(v), ActivityId(id), now)
+    of toMax, toNone:
+      discard
     if placed.isSome:
       f.places = placed.get
     if placed.isSome or totalPeriods.anyIt(f.sums[it].isSome):

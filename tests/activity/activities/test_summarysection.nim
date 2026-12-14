@@ -1,7 +1,8 @@
-import std/[sequtils, unittest]
+import std/[options, sequtils, unittest]
 import nimchoo/core/[extension, line, tabular]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/registry/subject/values
 import nimchoo/pkg/view/summary/[blocks, sections]
 from nimchoo/registry import extensions
 import ../../support/climbdata
@@ -30,3 +31,9 @@ suite "activities: the ride in the summary":
         @["5h33m", "5h33m", "1/2", "1/2", "1/2", "-"],
         @["+120m", "+120m", "2/2", "2/2", "2/2", "-"],
       ]
+  test "the values in a ride, in the order of the registry: of the activities, of the whole ride, needing no task":
+    let inRide = extensions.get(valuePoint).filterIt(it.inRide)
+    check inRide.mapIt(it.name) == @["distance", "elapsed", "ascent"]
+    check inRide.allIt(it.subject == "activities" and it.item.isNone)
+    check inRide.allIt(it.needs.len == 0)
+      # (the section's tasks are its own, fixed: a value that needs one would be read before its work is done)
