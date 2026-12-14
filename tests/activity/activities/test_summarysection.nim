@@ -23,13 +23,13 @@ suite "activities: the ride in the summary":
     check tables.len == 1
     let cells = cellsOf(tables[0].lines)
     check cells.headings.mapIt(it.text) ==
-      @["..all", "..12m", "all", "12m", "..all", "..12m"]
-        # (the ride's places, then the rider's totals up to the ride; no labels: the units say which row)
+      @["", "..all", "..12m", "all", "12m", "..all", "..12m"]
+        # (the value, the ride's places, then the rider's totals up to the ride)
     check cells.rows.mapIt(it.mapIt(it.text)) ==
       @[
-        @["2/2", "2/2", "2/2", "-", "8.0km", "8.0km"],
-        @["1/2", "1/2", "1/2", "-", "5h33m", "5h33m"],
-        @["2/2", "2/2", "2/2", "-", "+120m", "+120m"],
+        @["distance", "2/2", "2/2", "2/2", "-", "8.0km", "8.0km"],
+        @["elapsed", "1/2", "1/2", "1/2", "-", "5h33m", "5h33m"],
+        @["ascent", "2/2", "2/2", "2/2", "-", "+120m", "+120m"],
       ]
   test "the values in a ride, in the order of the registry: of the activities, of the whole ride, needing no task":
     let inRide = extensions.get(valuePoint).filterIt(it.inRide)

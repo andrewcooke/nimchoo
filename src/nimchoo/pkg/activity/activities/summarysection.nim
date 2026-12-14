@@ -3,7 +3,7 @@
 ## activities that say they are in a ride (`Value.inRide`: its distance, elapsed time and ascent), each with the rider's
 ## places among the rider's rides (`ranks`, each the better as its value says), with their medals, and then its totals
 ## up to the ride if it adds up (all time and the twelve months before it, `ranks.totals`), in one table of a row for
-## each, with no labels (the units say which); then its tags, and a warning for any kind of sensor it lacks that
+## each, named by the value; then its tags, and a warning for any kind of sensor it lacks that
 ## the rides before it had (`tags/devices`).  The title of the page already says the distance and the active time.
 
 import std/[options, sequtils, strformat, strutils, times]
@@ -57,9 +57,11 @@ proc lines(r: Ride, zone: Timezone): seq[Line] =
     result[^1].add ~", <hide max> {written(quSpeed, r.maxKmh.get)}"
   if r.figures.len > 0:
     result.add ~""
-    result.add headingsLine((placePeriods.toSeq & totalPeriods.toSeq).mapIt($it))
+    result.add headingsLine(
+      @[""] & (placePeriods.toSeq & totalPeriods.toSeq).mapIt($it)
+    )
     for f in r.figures:
-      var cells: seq[Line]
+      var cells = @[plain(f.value.name)]
       for p in placePeriods:
         cells.add placeCell(f.places[p])
       for p in totalPeriods:

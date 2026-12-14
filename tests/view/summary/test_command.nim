@@ -77,8 +77,8 @@ suite "nch summary: what is shown":
     check lines[4 .. 6].mapIt(it.splitWhitespace) ==
       @[
         @["..all", "..12m", "all", "12m", "..all", "..12m"],
-        @["2/2", "2/2", "2/2", "-", "70.0km", "70.0km"],
-        @["1/2", "1/2", "1/2", "-", "2h00m", "2h00m"],
+        @["distance", "2/2", "2/2", "2/2", "-", "70.0km", "70.0km"],
+        @["elapsed", "1/2", "1/2", "1/2", "-", "2h00m", "2h00m"],
       ]
         # (the cells: how a table is laid out is `tabular`'s)
         # (the ride's places among the rider's; then the rider's totals up to the ride, its own included, the long
