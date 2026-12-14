@@ -5,7 +5,7 @@
 
 import std/[options, strutils]
 import ../../../core/markup
-import ../../library/ui/style
+import ../../library/ui/[style, units]
 
 {.push raises: [].}
 
@@ -25,12 +25,9 @@ func top*(s: Standing): string =
   ## The share of the earlier days that were higher, as "top 4%": the smaller, the nearer the
   ## highest the curve has been.  "top <1%" if some were higher but fewer than 1 in 200; "top 0%" if
   ## none were.
-  if s.earlier == 0 or s.higher == 0:
-    return "top 0%"
-  if s.higher == s.earlier:
-    return "top 100%"
-  let pc = 100.0 * float(s.higher) / float(s.earlier)
-  "top " & (if pc < 0.5: "<1%" elif pc >= 99.5: ">99%" else: $int(pc + 0.5) & "%")
+  if s.earlier == 0:
+    return "top " & share(0)
+  "top " & share(100.0 * float(s.higher) / float(s.earlier))
 
 func curve(name: string, style: StyleName, standing: Option[Standing]): Line =
   result.add ~"{name}: "

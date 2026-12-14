@@ -11,7 +11,7 @@
 import std/[algorithm, math, options, strformat, strutils]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/readings/believed
-import ../../library/ui/[interval, style]
+import ../../library/ui/[interval, quantity, style, units]
 import ../../spine/user/[profile, session, zones]
 import ../../view/summary/sections
 import ./[calc, impulses]
@@ -26,14 +26,14 @@ func rangeText(zone: int, h: Heart): string =
   ## The zone's range, written as a range is typed: `..115bpm` for the first, `164bpm..` for the last, `115..130bpm`
   ## (the unit once, after the last number).
   let edges = h.zones.edges
-  let edge = proc(i: int): string =
-    $int(round(edges[i] * float(h.fthr) / 100))
+  let edge = proc(i: int): Option[float] =
+    some(round(edges[i] * float(h.fthr) / 100))
   if zone == 1:
-    ".." & edge(0) & "bpm"
+    writtenRange(quHeartRate, none(float), edge(0))
   elif zone == h.zones.count:
-    edge(edges.high) & "bpm.."
+    writtenRange(quHeartRate, edge(edges.high), none(float))
   else:
-    edge(zone - 2) & ".." & edge(zone - 1) & "bpm"
+    writtenRange(quHeartRate, edge(zone - 2), edge(zone - 1))
 
 func shown(z: InZones): seq[int] =
   ## The zones with a line: all but the last always, the last (above the last edge) if the ride was there.
@@ -43,8 +43,7 @@ func shown(z: InZones): seq[int] =
     result.add z.seconds.len
 
 func headline(z: InZones, total: float): Line =
-  let average = int(round(z.average))
-  ~"<em zones> {interval(total)} with heart rate, average {average}bpm, highest {z.highest}bpm"
+  ~"<em zones> {interval(total)} with heart rate, average {written(quHeartRate, z.average)}, highest {written(quHeartRate, float(z.highest))}"
 
 const headings = @["zone", "", "time", "share", "range"]
 
@@ -53,7 +52,7 @@ func barLines(z: InZones, h: Heart, total, longest: float): seq[Line] =
   for zone in z.shown.reversed: # (the hardest at the top, as heart rates go up)
     let s = z.seconds[zone - 1]
     let n = int(round(float(barWidth) * s / longest))
-    let share = int(round(100 * s / total))
+    let share = share(100 * s / total)
     let range = rangeText(zone, h)
     let shade = float(zone - 1) / float(z.seconds.len - 1)
     result.add rowLine(
@@ -62,7 +61,7 @@ func barLines(z: InZones, h: Heart, total, longest: float): seq[Line] =
         (if n > 0: @[Span(text: " ".repeat(n), styles: shaded(scale, shade))]
         else: @[]),
         plain(interval(s)),
-        plain($share & "%"),
+        plain(share),
         ~"<hide {range}>",
       ]
     )

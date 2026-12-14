@@ -43,6 +43,37 @@ func written*(q: Quantity, x: float): string =
   of quCount:
     count(int64(round(x)))
 
+func unitAfter(q: Quantity): Option[string] =
+  ## The unit that follows the number as `written` writes it; none where the unit is part of the number (an interval).
+  case q
+  of quDistance:
+    some("km")
+  of quHeight:
+    some("m")
+  of quGradient:
+    some("%")
+  of quSpeed:
+    some("kmh")
+  of quHeartRate:
+    some("bpm")
+  of quCount:
+    some("")
+  of quDuration, quExactDuration:
+    none(string)
+
+func writtenRange*(q: Quantity, lo, hi: Option[float]): string =
+  ## A range, its ends written as `written` writes a figure: `..115bpm`, `164bpm..`, `115..130bpm`: the unit once, after
+  ## the last number (at each end where it is part of the number: `1h00m..2h30m`).
+  doAssert lo.isSome or hi.isSome, "a range has an end"
+  if lo.isNone:
+    return ".." & written(q, hi.get)
+  if hi.isNone:
+    return written(q, lo.get) & ".."
+  let first = written(q, lo.get)
+  let unit = unitAfter(q)
+  (if unit.isSome: first[0 ..< first.len - unit.get.len] else: first) & ".." &
+    written(q, hi.get)
+
 func endParser*(q: Quantity): EndParser =
   ## How an end of a range of the figure is read: with its unit (`40km`, `2h30m`, `500m`), or a plain number.
   case q

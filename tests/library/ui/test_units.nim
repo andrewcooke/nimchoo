@@ -15,17 +15,15 @@ suite "units: a number and its unit":
   test "a height climbed with a +, to the metre, commas from 1,000":
     check climbed(1125.0) == "+1,125m" and climbed(89.5) == "+90m" and
       climbed(89.4) == "+89m" and climbed(0.0) == "+0m"
-  test "a height, a speed or a gradient is written by ui alone (`quantity.written`, `climbed`), never by hand":
+  test "a height, a speed, a gradient, a heart rate or a share is written by ui alone, never by hand":
     const
-      units = ["m", "kmh", "%"] # (km has km(), and a duration interval())
+      units = ["m", "kmh", "%", "bpm"] # (km has km(), and a duration interval())
       exempt = [
         ("core/theme.nim", "\\e["), # (a terminal's code, not a figure)
         ("bests/targets.nim", "& \"m\""), # (a target's name, as it is typed)
         ("library/near/near.nim", "plainNumber(km * 1000)"),
           # (a radius, as it is typed)
-        ("ff/stats.nim", "\"%\""), # (a share of a whole, not a gradient)
-        ("ff/zonesection.nim", "$share"), # (a share of a whole)
-        ("user/command.nim", "showZones"), # (a list of shares, the unit once)
+        ("user/command.nim", "showZones"), # (the zones as they are typed, the unit once)
       ]
     var offenders: seq[string]
     for s in sources("src"):
@@ -40,6 +38,9 @@ suite "units: a number and its unit":
             if not exempt.anyIt(s.path.endsWith(it[0]) and it[1] in code):
               offenders.add s.path & ": " & code
     check offenders == newSeq[string]()
+  test "a share of a whole in whole per cent; only none is 0% and only all 100%":
+    check share(0.0) == "0%" and share(0.3) == "<1%" and share(23.4) == "23%" and
+      share(99.6) == ">99%" and share(100.0) == "100%"
   test "not recorded is a dash":
     check notRecorded == "-"
   test "a number without a pointless decimal part":

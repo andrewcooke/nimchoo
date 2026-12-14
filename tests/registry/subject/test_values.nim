@@ -40,6 +40,12 @@ proc take(p: var State, name, text: string): Problem {.nimcall.} =
     p.ranges.add ValueRange(value: v, spread: spread.get)
 
 suite "values: each quantity written and read one way":
+  test "a range as its figures are written: the unit once, after the last number; a time carries its own at each end":
+    check writtenRange(quHeartRate, none(float), some(115.0)) == "..115bpm"
+    check writtenRange(quHeartRate, some(164.0), none(float)) == "164bpm.."
+    check writtenRange(quHeartRate, some(115.0), some(130.0)) == "115..130bpm"
+    check writtenRange(quHeight, some(500.0), some(1000.0)) == "+500..+1,000m"
+    check writtenRange(quDuration, some(3600.0), some(9000.0)) == "1h00m..2h30m"
   test "a figure is written with its unit, in a cell and as a total; a time carries its own":
     check written(quDistance, 102650.0) == "102.7km"
     check written(quHeight, 1234.4) == "+1,234m"

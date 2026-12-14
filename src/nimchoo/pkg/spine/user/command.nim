@@ -8,7 +8,7 @@
 import std/[options, sequtils, strformat]
 import ../../../core/[ask, errors, extension, globals, logfile, tabular]
 import ../../library/args/[args, usage]
-import ../../library/ui/[pager, units, vocabulary]
+import ../../library/ui/[pager, quantity, units, vocabulary]
 import ../../resource/db/[statement, store]
 import ./[has, made, params, profile, session, users, zones]
 
@@ -52,7 +52,8 @@ proc userLines*(
   ):
     var row = @[
       r.name,
-      (if r.fthr.isSome: $r.fthr.get & "bpm" else: "-"),
+      (if r.fthr.isSome: written(quHeartRate, float(r.fthr.get))
+      else: notRecorded),
       showZones(zonesOf(st.db, UserId(r.id))) & "%", # (the unit once, after the list)
     ]
     for h in has:

@@ -138,7 +138,7 @@ func rowLine*(cells: seq[Line], styles: seq[StyleName] = @[]): Line =
   tableLine(cells, styles & anyStyle(rowStyle))
 
 func isNumber*(text: string): bool =
-  ## Whether a cell is a number as the program writes one (`ui/units`): a sign, digits with commas, a decimal part, and
+  ## Whether a cell is a number as the program writes one (`ui/units`): a sign (or `<`, `>`: a share, `<1%`, `ui/share`), digits with commas, a decimal part, and
   ## its unit if it has one (`+1,211.5m`, `7.4%`, `63.7km`), its commas between thousands; a duration (`4h41m`, `22m00s`, `1:02:03`); a count of a
   ## count (`2 of 31`, `2/107`); several of them, between spaces (`1m00s 2m00s`).
   let t = text.strip
@@ -159,7 +159,7 @@ func isNumber*(text: string): bool =
   if unit > 3:
     return false
   let n = t[0 ..< t.len - unit] # (the number without its unit)
-  var k = (if n.len > 0 and n[0] in {'+', '-'}: 1 else: 0)
+  var k = (if n.len > 0 and n[0] in {'+', '-', '<', '>'}: 1 else: 0)
   let start = k
   while k < n.len and (n[k] in Digits or n[k] == ','):
     inc k

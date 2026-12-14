@@ -122,6 +122,16 @@ func climbed*(metres: float): string =
   ## distance.
   "+" & count(int64(round(metres))) & "m"
 
+func share*(percent: float): string =
+  ## "23%": a share of a whole, in whole per cent; "<1%" for one above none that rounds to none, ">99%" for one below
+  ## all that rounds to all (so that only none is "0%" and only all "100%").
+  if percent > 0.0 and percent < 0.5:
+    "<1%"
+  elif percent >= 99.5 and percent < 100.0:
+    ">99%"
+  else:
+    $int(round(percent)) & "%"
+
 func plainNumber*(x: float): string =
   ## Without a pointless decimal part (to four places): 5.0 -> "5", 1.25 -> "1.25".
   formatFloat(x, ffDecimal, 4).strip(leading = false, chars = {'0'}).strip(
