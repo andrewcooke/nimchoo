@@ -11,7 +11,8 @@ html, body, #map { height: 100%; margin: 0; }
 #cursor:empty { display: none; }
 
 #caption {
-  position: absolute; z-index: 1000; left: 54px; top: 10px; padding: 4px 8px;
+  /* under Leaflet's controls (800): a long caption must not cover the list of frames and stop its clicks */
+  position: absolute; z-index: 750; left: 54px; top: 10px; padding: 4px 8px;
   background: rgba(255, 255, 255, 0.85);
   color: #222222;
   font: 13px sans-serif;
