@@ -4,7 +4,7 @@ import nimchoo/pkg/library/near/near
 import nimchoo/pkg/library/ui/units
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/climbs/[found, params, work]
+import nimchoo/pkg/activity/climbs/[found, params]
 import ../../support/climbdata
 
 proc world(name: string): Session =
@@ -12,7 +12,7 @@ proc world(name: string): Session =
   let s = fresh(name)
   addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
   addRide(s, "default", "two", 2_000_000, 6.0, eastbound(6.0))
-  discard ensureClimbs(s)
+  discard workOut(s)
   s
 
 proc point(lat, lon: float): Option[Locus] =

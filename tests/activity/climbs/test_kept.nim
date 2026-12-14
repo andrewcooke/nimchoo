@@ -6,6 +6,7 @@ import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/upkeep/upkeep
 import nimchoo/pkg/activity/climbs/kept
+import nimchoo/pkg/activity/segments/efforts
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[climbrows, env, shims]
 
@@ -34,11 +35,13 @@ let ctx = quietContext(Globals(offline: true))
 useTestCache() # (the places are looked for in the test cache, never the real one)
 
 suite "climbs: kept up to date":
-  test "the point has the tasks, names after climbs after terrain":
+  test "the point has the tasks, names after climbs after terrain and efforts":
     let names = extensions.get(upkeepPoint).mapIt(it.name)
     check names.find("terrain") in 0 ..< names.find("climbs")
+    check names.find("efforts") in 0 ..< names.find("climbs")
     check names.find("climbs") in 0 ..< names.find("climb-names")
-    check climbNamesTask.needs == @["climbs"] and climbsTask.needs == @["terrain"]
+    check climbNamesTask.needs == @["climbs"] and
+      climbsTask.needs == @["terrain", "efforts"]
 
   test "the climbs of the activities not looked at are found, and said; a second time there is nothing":
     let s = fresh("work")
@@ -47,6 +50,7 @@ suite "climbs: kept up to date":
     discard s.addActivity("a")
     discard s.addActivity("b")
     check s.db.scalar(int, "select count(*) from climbs_done") == 0
+    discard effortsTask.run(s, ctx)
     let first = climbsTask.run(s, ctx)
     check first.len == 1 and
       first[0].text == "climbs for 2 activities: 0 new climbs, 0 efforts"
@@ -68,6 +72,7 @@ suite "climbs: kept up to date":
           text.add sp.text
         text.add "\n"
       frames.add (text, final)
+    discard effortsTask.run(s, ctx)
     discard climbsTask.run(s, shown)
     check frames.len >= 2
     check frames[^1].final and not frames[0].final
@@ -78,11 +83,24 @@ suite "climbs: kept up to date":
       if f.final:
         inc finals
     check finals == 1
+  test "activities not matched to the segments wait, and say so":
+    let s = fresh("unmatched")
+    defer:
+      s.close()
+    discard s.addActivity("a")
+    discard s.addActivity("b")
+    let said = climbsTask.run(s, ctx)
+    check said.len == 1 and
+      said[0].text ==
+      "the climbs of 2 activities wait for them to be matched to the segments"
+    check s.db.scalar(int, "select count(*) from climbs_done") == 0
+
   test "nothing to work out: nothing is shown":
     let s = fresh("nothing")
     defer:
       s.close()
     discard s.addActivity("a")
+    discard effortsTask.run(s, ctx)
     check climbsTask.run(s, ctx).len == 1
     var frames = 0
     var shown = ctx

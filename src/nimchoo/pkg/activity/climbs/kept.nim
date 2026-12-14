@@ -1,5 +1,5 @@
 ## What `climbs` keeps up to date (the point `upkeep/tasks`): `climbs`, the climbs of every activity not yet looked at
-## (after `terrain`: they are found on the altitude), and `climb-names`, the names of the climbs that have none (after
+## (after `terrain`, as they are found on the altitude, and `efforts`, which says the stored climbs a ride went over), and `climb-names`, the names of the climbs that have none (after
 ## `climbs`).  Two tasks, as two steps of `nch climbs`: a climb that is not named cannot be asked for by name, and naming
 ## needs the names of places, which may wait for a download when the climbs need not.  An import runs both, so that the
 ## wait is there and not at the first `nch climbs` or `nch map` after it; what reads the climbs asks for them first (it is
@@ -37,10 +37,17 @@ proc workOutClimbs(
       text: fmt"the climbs of {rides} wait for the heights of the ground",
       style: styleName"warn",
     )
+  if worked.unmatched > 0:
+    let rides = counted(worked.unmatched, "activity", "activities")
+    result.add StepReport(
+      kind: rkWarning,
+      text: fmt"the climbs of {rides} wait for them to be matched to the segments",
+      style: styleName"warn",
+    )
 
 const climbsTask* = Upkeep(
   name: "climbs",
-  needs: @["terrain"],
+  needs: @["terrain", "efforts"],
   run: workOutClimbs,
   failed: "the climbs of the activities not looked at could not be worked out",
 ) ## the climbs of the activities not yet looked at

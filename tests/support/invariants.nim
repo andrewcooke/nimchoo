@@ -95,10 +95,10 @@ const allInvariants* = [
       "not exists (select 1 from segment_gate_cell g where g.segment_id = s.id and g.which = 1))",
   ),
   Invariant(
-    name: "an activity with efforts has been looked at for climbs",
+    name: "an activity with efforts has been matched to the segments",
     offenders:
       "select distinct cast(e.activity_id as text) from effort e " &
-      "where e.activity_id not in (select activity_id from climbs_done)",
+      "where e.activity_id not in (select activity_id from efforts_done)",
   ),
   Invariant(
     name: "every climb has a name decision (a name, or \"\")",

@@ -2,7 +2,7 @@ import std/[algorithm, options, os, unittest]
 import nimchoo/pkg/library/geo/cells
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/climbs/work
+import nimchoo/pkg/activity/segments/efforts
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/climbrows
 
@@ -109,7 +109,7 @@ suite "segments: the segments a ride may have gone over":
     check s.db.query(int64, segmentsThroughSql, ride = down).len == 0
     check s.db.query(int64, segmentsThroughSql, ride = startOnly).len == 0
     check s.db.query(int64, segmentsThroughSql, ride = elsewhere).len == 0
-  test "the rides over a segment are the ones already looked at that may have gone over it":
+  test "the rides over a segment are the ones already matched that may have gone over it":
     let s = fresh("rides")
     defer:
       s.close()
@@ -120,9 +120,9 @@ suite "segments: the segments a ride may have gone over":
     let b = s.addActivity("b")
     s.visit(b, -70.600, -33.400, 100)
     s.visit(b, -70.590, -33.390, 200)
-    s.db.execute("insert into climbs_done(activity_id) values (:a)", a = a)
+    s.db.execute("insert into efforts_done(activity_id) values (:a)", a = a)
     check s.db.query(int64, ridesThroughSql, segment = segment) ==
-      @[a] # (b has not been looked at)
+      @[a] # (b has not been matched)
   test "a pass across a gap in the samples, the gate crossed between two samples 90 m apart, is found":
     # (a sample within half the gap of the crossing is in the block: the margin of 100 m allows gaps up to 150 m)
     let s = fresh("gap")

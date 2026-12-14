@@ -48,8 +48,9 @@ suite "database: opening and bringing the schema up to date":
       s.close()
     for t in [
       "user", "file", "activity_all", "series", "ride_break", "route", "seen_file",
-      "segment", "effort", "climbs_done", "landmark", "ff_model", "impulse", "country",
-      "coverage", "feature", "activity_selection", "user_profile", "fragment",
+      "segment", "effort", "efforts_done", "climbs_done", "landmark", "ff_model",
+      "impulse", "country", "coverage", "feature", "activity_selection", "user_profile",
+      "fragment",
     ]:
       checkpoint t
       check s.db.scalar(

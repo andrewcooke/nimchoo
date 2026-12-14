@@ -6,7 +6,7 @@ import nimchoo/pkg/library/ui/[style, vocabulary]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/after
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/climbs/[chosen, imported, kept]
+import nimchoo/pkg/activity/climbs/[chosen, imported]
 from nimchoo/registry import extensions
 import ../../support/[climbdata, env, shims]
 
@@ -24,12 +24,12 @@ suite "climbs: after an import":
       s.close()
     addRide(s, "default", "old", 1_000_000, 5.0, eastbound(5.0))
     let old = s.db.scalar(int64, "select max(id) from activity")
-    discard climbsTask.run(s, ctx)
+    discard workOut(s)
     discard selectNewClimbs.run(s, @[ActivityId(old)], ctx)
     check chosenClimbs(s).len == 1
     addRide(s, "default", "flat", 2_000_000, 5.0, @[0.0, 5.0, 10.0])
     let flat = s.db.scalar(int64, "select max(id) from activity")
-    discard climbsTask.run(s, ctx)
+    discard workOut(s)
     let said = selectNewClimbs.run(s, @[ActivityId(flat)], ctx)
     check chosenClimbs(s).len == 0 # (they went up none: it is empty)
     discard selectNewClimbs.run(s, @[ActivityId(old)], ctx)

@@ -5,7 +5,7 @@ import nimchoo/core/[errors, line]
 import nimchoo/pkg/library/groups/groups
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/climbs/[attempts, found, params, work]
+import nimchoo/pkg/activity/climbs/[attempts, found, params]
 import ../../support/[climbdata, climbrows, rooms, userdata]
 
 proc twoCopies(name: string): Session =
@@ -14,7 +14,7 @@ proc twoCopies(name: string): Session =
   addRide(result, "default", "long", 1_000_000, 5.0, eastbound(5.0))
   addRide(result, "default", "short", 2_000_000, 5.0, eastbound(5.0, to0 = 3500.0))
   addRide(result, "default", "short2", 3_000_000, 5.0, eastbound(5.0, to0 = 3500.0))
-  discard ensureClimbs(result)
+  discard workOut(result)
 
 suite "climbs: --duplicates":
   test "a climb whose route cannot be read is an error, not an empty route":
@@ -39,7 +39,7 @@ suite "climbs: --duplicates":
       s.close()
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
     addRide(s, "default", "north", 2_000_000, 5.0, eastbound(5.0), northM = 5000.0)
-    discard ensureClimbs(s)
+    discard workOut(s)
     check s.count("segment") == 2
     check foundClimbs(s, ClimbCriteria(duplicates: true)).ids.len == 0
 
@@ -59,7 +59,7 @@ suite "climbs: --duplicates":
     defer:
       s.close()
     addRide(s, "default", "north", 4_000_000, 5.0, eastbound(5.0), northM = 5000.0)
-    discard ensureClimbs(s)
+    discard workOut(s)
     check s.count("segment") == 3
     check groupedByCopies(s, @[1'i64, 3, 2]) == @[@[1'i64, 2], @[3'i64]]
     check groupedByCopies(s, @[3'i64, 2, 1]) == @[@[3'i64], @[2'i64, 1]]
@@ -69,7 +69,7 @@ suite "climbs: --duplicates":
     defer:
       s.close()
     addRide(s, "default", "north", 4_000_000, 5.0, eastbound(5.0), northM = 5000.0)
-    discard ensureClimbs(s)
+    discard workOut(s)
     let grouped = groupedByCopies(s, @[1'i64, 3, 2])
     let ids = grouped.concat
     let lines = summaryLines(

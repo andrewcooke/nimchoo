@@ -3,7 +3,7 @@ import nimchoo/core/[errors, ids]
 import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/climbs/[attempts, found, params, report, work]
+import nimchoo/pkg/activity/climbs/[attempts, found, params, report]
 import nimchoo/pkg/activity/segments/display
 import ../../support/[climbdata, rooms, styles, userdata]
 
@@ -18,7 +18,7 @@ proc world(name: string): Session =
   addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
   addRide(s, "bob", "two", 2_000_000, 4.0, eastbound(4.0))
   addRide(s, "default", "three", 3_000_000, 6.0, eastbound(6.0))
-  discard ensureClimbs(s)
+  discard workOut(s)
   s.db.execute(
     "insert into activity_selection(user_id, activity_id, n) select :userId, id, (select count(*) from activity_selection where user_id = :userId) + row_number() over (order by start_epoch desc, id desc) - 1 from activity where start_epoch = 1000000",
     userId = s.userId,
@@ -56,7 +56,7 @@ suite "attempts: from the tables":
     addRide(s, "default", "early", 1_000_000, 5.0, eastbound(5.0))
     addRide(s, "default", "slow", 2_000_000, 4.0, eastbound(4.0))
     addRide(s, "bob", "same", 3_000_000, 5.0, eastbound(5.0))
-    discard ensureClimbs(s)
+    discard workOut(s)
     s.db.execute(
       "insert into activity_selection(user_id, activity_id, n) select :userId, id, (select count(*) from activity_selection where user_id = :userId) + row_number() over (order by start_epoch desc, id desc) - 1 from activity",
       userId = s.userId,

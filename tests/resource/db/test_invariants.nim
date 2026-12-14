@@ -31,7 +31,7 @@ proc fresh(name: string): Session =
   )
   db.execute("insert into segment(id, length_m, name) values (1, 500, 'x')")
   db.climbOfLast(40.0, 8.0)
-  db.execute("insert into climbs_done values (1)")
+  db.execute("insert into efforts_done values (1)")
 
 proc effort(db: DbConn, startT, finishT: int) =
   db.execute(

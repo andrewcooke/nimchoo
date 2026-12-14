@@ -6,8 +6,8 @@ import nimchoo/pkg/spine/series/stored
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/[countries, lookup, suggest]
 import nimchoo/pkg/activity/activities/[activityvalues, criteria, sorting]
-import nimchoo/pkg/activity/climbs/work
 import nimchoo/pkg/activity/climbs/criterion as climbsCriterion
+import nimchoo/pkg/activity/segments/efforts
 import nimchoo/pkg/activity/tags/tag
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/sources

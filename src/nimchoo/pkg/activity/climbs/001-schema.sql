@@ -32,7 +32,7 @@ begin
   delete from climb_selection where segment_id = new.id;
 end;
 
--- A retired activity was not looked at (or new climbs would give it efforts); shown again, it is.
+-- A retired activity was not looked at; shown again, it is (its climbs may have been found in no other ride).
 create trigger climbs_done_retired after update of retired on activity_all
 when new.retired and not old.retired
 begin

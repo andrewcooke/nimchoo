@@ -152,6 +152,7 @@ suite "delete: the command":
       select 1, id, 1, 61, 60, 0 from activity"""
     )
     s.db.execute("insert into climbs_done(activity_id) select id from activity")
+    s.db.execute("insert into efforts_done(activity_id) select id from activity")
     s.close()
     check run(d, "--no") == exitFailure
     let before =
@@ -164,8 +165,8 @@ suite "delete: the command":
     defer:
       after.close()
     for t in [
-      "activity", "series", "ride_break", "activity_selection", "effort", "climbs_done",
-      "file", "seen_file",
+      "activity", "series", "ride_break", "activity_selection", "effort",
+      "efforts_done", "climbs_done", "file", "seen_file",
     ]:
       check after.count(t) == 0
     check after.count("segment") == 1 and

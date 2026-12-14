@@ -3,7 +3,7 @@ import nimchoo/core/extension
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/[sort, subjects]
-import nimchoo/pkg/activity/climbs/[chosen, sorting, work]
+import nimchoo/pkg/activity/climbs/[chosen, sorting]
 import nimchoo/registry
 import ../../support/[climbdata, climbrows]
 
@@ -12,7 +12,7 @@ proc world(name: string): Session =
   let s = fresh(name)
   addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
   addRide(s, "default", "two", 2_000_000, 6.0, eastbound(6.0))
-  discard ensureClimbs(s)
+  discard workOut(s)
   s
 
 suite "climbs selection":

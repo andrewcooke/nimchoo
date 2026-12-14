@@ -2,7 +2,9 @@
 ##
 ## A segment is a stretch of road shared by every user, a copy with its own route (`segment`), and the
 ## efforts are a ride's passes over it, gate to gate (`effort`).  This package has what every segment has, whatever its
-## kind: matching a ride to it (`match.nim`: the gates, the cells round them, `segment_gate_cell`, and the efforts), its
+## kind: matching a ride to it (`match.nim`: the gates, the cells round them, `segment_gate_cell`, and the efforts;
+## `efforts.nim`: every ride matched once to every segment, by the task `efforts` of `upkeep/tasks` and as a segment is
+## made, `efforts_done`), its
 ## route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `segment_name_number`) and showing it
 ## by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`), how much two overlap (`overlap.nim`), making
 ## and deleting segments (`make.nim`) and the ranks of the climbs' listing (`ranks.nim`: a user's attempts, the people's
@@ -22,20 +24,23 @@
 ## gates with them (`gatesOf`).
 
 import ../../../core/[extension, manifest]
-import ./[kinds, mapframes, summarysection]
+import ../../registry/upkeep/upkeep
+import ./[efforts, kinds, mapframes, summarysection]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[summarysection.contribution()] & mapframes.contributions()
+  @[contribute(upkeepPoint, effortsTask), summarysection.contribution()] &
+    mapframes.contributions()
 
 const package* = Package(
   depends: @[
     "db", "time", "fold", "geo", "importer", "ranks", "selection", "summary", "tags",
-    "ui", "user", "cache", "map", "ride", "series",
+    "ui", "user", "cache", "map", "ride", "series", "upkeep", "profiling", "lookup",
   ],
   fragments: @[
     fragment("001-schema.sql")
       # segment.name_was: a forgotten name, for its number
-      # segment, effort, segment_gate_cell (the cells round the gates: a trigger fills it), segment_name_number
+      # segment, effort, segment_gate_cell (the cells round the gates: a trigger fills it), segment_name_number,
+      # efforts_done (the activities matched)
   ],
   defines: @[
     pointDecl(

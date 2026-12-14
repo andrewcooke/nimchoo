@@ -45,7 +45,9 @@ import
 import ./activity/ff/test_completion as ffCompletion
 import ./activity/ff/test_params as ffParamsTest
 import ./activity/ranks/[test_places, test_ranks]
-import ./activity/segments/[test_gatecells, test_make, test_match, test_overlap]
+import
+  ./activity/segments/
+    [test_efforts, test_gatecells, test_make, test_match, test_overlap]
 import ./activity/segments/test_display as segmentsDisplay
 import ./activity/segments/test_mapfeatures as segmentsMapFeatures
 import ./activity/segments/test_mapframes as segmentsMapFrames

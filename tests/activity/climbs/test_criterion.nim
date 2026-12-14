@@ -4,14 +4,13 @@ import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/[sqltext, statement]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/activities/criterion
-import nimchoo/pkg/activity/climbs/work
 import nimchoo/pkg/activity/climbs/criterion as climbsCriterion
 import ../../support/climbdata
 
 proc world(name: string): Session =
   let s = fresh(name)
   addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
-  discard ensureClimbs(s)
+  discard workOut(s)
   s
 
 suite "climbs: the criterion --climbs offered to activities":

@@ -12,7 +12,7 @@ suite "climbs: working them out":
     defer:
       s.close()
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
-    let w = ensureClimbs(s)
+    let w = workOut(s)
     check w == Worked(activities: 1, segments: 1, efforts: 1)
     check s.count("segment") == 1 and s.count("effort") == 1 and
       s.count("climbs_done") == 1
@@ -24,7 +24,7 @@ suite "climbs: working them out":
       # 3 km at 5 m/s
     check abs(s.db.scalar(float, "select start_m from effort") - 1500.0) < 10.0
       # (the ride starts 500 m before the road does, which climbs from 1 km)
-    check ensureClimbs(s) == Worked()
+    check workOut(s) == Worked()
 
   test "another nch working out the same rides meanwhile does not stop this one, nor do them twice":
     let s = fresh("two-writers")
@@ -40,10 +40,10 @@ suite "climbs: working them out":
       if done == 1:
         # (after the first ride, the other does the rest: this one read them as to do)
         try:
-          otherWorked = ensureClimbs(other)
+          otherWorked = workOut(other)
         except StoreError:
           discard
-    let w = ensureClimbs(s, progress)
+    let w = workOut(s, progress)
     check otherWorked.activities == 2 and w.activities == 1
     check s.count("climbs_done") == 3 and s.count("segment") == 1 and
       s.count("effort") == 3
@@ -55,7 +55,7 @@ suite "climbs: working them out":
     addUser(s.path, "bob")
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
     addRide(s, "bob", "two", 2_000_000, 4.0, eastbound(4.0))
-    let w = ensureClimbs(s)
+    let w = workOut(s)
     check w == Worked(activities: 2, segments: 1, efforts: 2)
     check s.count("segment") == 1
     let fast =
@@ -76,12 +76,14 @@ suite "climbs: working them out":
     addRide(s, "default", "early", 500_000, 5.0, eastbound(5.0), withAltitude = false)
       # (its altitude is the terrain's, smoothed: altitude/blend)
     addRide(s, "default", "later", 1_000_000, 5.0, eastbound(5.0))
-    let w = ensureClimbs(s)
+    let w = workOut(s)
     check w.segments == 1 and w.efforts == 2
     check s.db.scalar(int, "select found_epoch from segment") == 500_000
     check s.db.scalar(int, "select count(distinct activity_id) from effort") == 2
     addRide(s, "default", "third", 3_000_000, 5.0, eastbound(5.0), withAltitude = false)
-    check ensureClimbs(s) == Worked(activities: 1, segments: 0, efforts: 1)
+    check workOut(s) == Worked(activities: 1, segments: 0, efforts: 0)
+      # (its effort is the matching's, before)
+    check s.db.scalar(int, "select count(distinct activity_id) from effort") == 3
 
   test "a ride without the heights of the ground waits, and so do those after it, until they are stored":
     let s = fresh("waits")
@@ -90,25 +92,27 @@ suite "climbs: working them out":
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
     addRide(s, "default", "two", 2_000_000, 5.0, eastbound(5.0), withTerrain = false)
     addRide(s, "default", "three", 3_000_000, 5.0, eastbound(5.0))
-    check ensureClimbs(s) == Worked(activities: 1, segments: 1, efforts: 1, waiting: 2)
-    check ensureClimbs(s) == Worked(waiting: 2)
+    check workOut(s) == Worked(activities: 1, segments: 1, efforts: 3, waiting: 2)
+      # (the new climb is matched against every ride, those that wait for their climbs too)
+    check workOut(s) == Worked(waiting: 2)
     var heights: seq[Height]
     for i, x in eastbound(5.0):
       heights.add (UnixTime(2_000_000 + i), altitude(x))
     writeHeights(s.db, ActivityId(2), UnixTime(2_000_000), heights)
-    check ensureClimbs(s) == Worked(activities: 2, segments: 0, efforts: 2)
+    check workOut(s) == Worked(activities: 2, segments: 0, efforts: 0)
+    check s.count("segment") == 1 and s.count("effort") == 3
 
   test "a ride that is older than those already looked at is dealt with in its turn":
     let s = fresh("older")
     defer:
       s.close()
     addRide(s, "default", "later", 2_000_000, 5.0, eastbound(5.0))
-    discard ensureClimbs(s)
+    discard workOut(s)
     addRide(s, "default", "older", 1_000_000, 4.0, eastbound(4.0))
       # imported afterwards, started before
-    let w = ensureClimbs(s)
-    check w == Worked(activities: 1, segments: 0, efforts: 1)
-      # the segment stays as it was found
+    let w = workOut(s)
+    check w == Worked(activities: 1, segments: 0, efforts: 0)
+      # the segment stays as it was found (and the matching gave the older ride its effort)
     check s.db.scalar(int, "select found_epoch from segment") == 2000000
     check s.count("effort") == 2
 
@@ -124,7 +128,7 @@ suite "climbs: working them out":
       x -= 5.0
     let lap = xs & back & xs
     addRide(s, "default", "laps", 1_000_000, 5.0, lap)
-    let w = ensureClimbs(s)
+    let w = workOut(s)
     check w.segments == 1 and w.efforts == 2 # up, down (no climb), up again
     check s.db.scalar(
       int, "select count(*) from effort where elapsed_s between 580 and 600"
@@ -137,7 +141,7 @@ suite "climbs: working them out":
     addRide(s, "default", "long", 1_000_000, 5.0, eastbound(5.0)) # up the whole 3 km
     addRide(s, "default", "short", 2_000_000, 5.0, eastbound(5.0, to0 = 3500.0))
       # stops 500 m before the top
-    let w = ensureClimbs(s)
+    let w = workOut(s)
     check w.segments == 2
     check s.count("segment") == 2
     # the long ride earned an effort on both (it crosses the gates of the shorter one), the short ride on its own only
@@ -156,7 +160,7 @@ suite "climbs: working them out":
     addRide(s, "default", "long", 1_000_000, 5.0, eastbound(5.0))
     addRide(s, "default", "short", 2_000_000, 5.0, eastbound(5.0, to0 = 3500.0))
     addRide(s, "default", "short2", 3_000_000, 5.0, eastbound(5.0, to0 = 3500.0))
-    discard ensureClimbs(s)
+    discard workOut(s)
     check s.count("segment") == 2
     check s.db.scalar(int, "select count(*) from effort where segment_id = 2") == 3
   test "a longer ride after a shorter one crosses its gates and makes no segment (the shorter climb is the common part)":
@@ -165,7 +169,7 @@ suite "climbs: working them out":
       s.close()
     addRide(s, "default", "short", 1_000_000, 5.0, eastbound(5.0, to0 = 3500.0))
     addRide(s, "default", "long", 2_000_000, 5.0, eastbound(5.0))
-    let w = ensureClimbs(s)
+    let w = workOut(s)
     check w.segments == 1 and s.count("segment") == 1
     check s.db.scalar(int, "select count(*) from effort where segment_id = 1") == 2
   test "rides elsewhere have nothing to do with it":
@@ -174,7 +178,7 @@ suite "climbs: working them out":
       s.close()
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
     addRide(s, "default", "north", 2_000_000, 5.0, eastbound(5.0), northM = 5000.0)
-    let w = ensureClimbs(s)
+    let w = workOut(s)
     check w.activities == 2 and w.segments == 2 # the other road has its own climb
     check s.count("effort") == 2 and
       s.db.scalar(int, "select count(distinct segment_id) from effort") == 2
@@ -185,16 +189,16 @@ suite "climbs: working them out":
       s.close()
     fill(s, "fill") # one coordinate: no ride
     addRide(s, "default", "flat", 1_000_000, 5.0, @[0.0, 5.0])
-    check ensureClimbs(s) == Worked(activities: 2, segments: 0, efforts: 0)
+    check workOut(s) == Worked(activities: 2, segments: 0, efforts: 0)
     check s.count("climbs_done") == 2
-    check ensureClimbs(s) == Worked()
+    check workOut(s) == Worked()
 
   test "the count says how many names given by hand would be lost":
     let s = fresh("manual")
     defer:
       s.close()
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
-    discard ensureClimbs(s)
+    discard workOut(s)
     check countClimbs(s).manual == 0
     check describe(countClimbs(s)) == "1 climb and 1 effort (of every user)"
     s.db.execute("update segment set name = 'Mine', manual = 1")
@@ -209,12 +213,12 @@ suite "climbs: working them out":
     defer:
       s.close()
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
-    discard ensureClimbs(s)
+    discard workOut(s)
     check countClimbs(s) == Counts(segments: 1, efforts: 1)
     clearClimbs(s)
     check countClimbs(s) == Counts()
     check s.count("climbs_done") == 0 and s.count("activity") == 1 # the rides stay
-    check ensureClimbs(s) == Worked(activities: 1, segments: 1, efforts: 1)
+    check workOut(s) == Worked(activities: 1, segments: 1, efforts: 1)
 
   test "progress is reported":
     let s = fresh("progress")
@@ -224,7 +228,7 @@ suite "climbs: working them out":
     addRide(s, "default", "two", 2_000_000, 5.0, eastbound(5.0))
     var seen: seq[(int, int)]
     var counts: seq[Worked]
-    discard ensureClimbs(
+    discard workOut(
       s,
       proc(done, total: int, soFar: Worked) {.closure, raises: [].} =
         seen.add (done, total)
@@ -242,7 +246,7 @@ suite "climbs: stretches of riding":
     defer:
       s.close()
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0), breaksAfter = @[600])
-    discard ensureClimbs(s)
+    discard workOut(s)
     check s.db.scalar(int, "select count(*) from ride_break where kind = 'manual'") == 1
     # nothing was made across it: the invariant that nimble invariants checks on real data
     for line in violations(s.db):
@@ -255,7 +259,7 @@ suite "climbs: stretches of riding":
     defer:
       s.close()
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
-    discard ensureClimbs(s)
+    discard workOut(s)
     check s.db.scalar(int, "select count(*) from segment where length_m > 2500") == 1
 
   test "a ride that has a break before the climb still finds it, with its effort":
@@ -263,7 +267,7 @@ suite "climbs: stretches of riding":
     defer:
       s.close()
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0), breaksAfter = @[100])
-    check ensureClimbs(s) == Worked(activities: 1, segments: 1, efforts: 1)
+    check workOut(s) == Worked(activities: 1, segments: 1, efforts: 1)
     for line in violations(s.db):
       check not line.startsWith("every effort lies within one stretch")
 
@@ -272,14 +276,14 @@ suite "climbs: stretches of riding":
     defer:
       whole.close()
     addRide(whole, "default", "one", 1_000_000, 5.0, eastbound(5.0))
-    discard ensureClimbs(whole)
+    discard workOut(whole)
     let broken = fresh("startbroken")
     defer:
       broken.close()
     addRide(
       broken, "default", "one", 1_000_000, 5.0, eastbound(5.0), breaksAfter = @[100]
     )
-    discard ensureClimbs(broken)
+    discard workOut(broken)
     let a = whole.db.scalar(float, "select start_m from effort")
     let b = broken.db.scalar(float, "select start_m from effort")
     check a > 400
@@ -294,7 +298,7 @@ suite "climbs: stretches of riding":
     # because the pass is not within one of its stretches
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0), breaksAfter = @[600])
     addRide(s, "default", "two", 2_000_000, 5.0, eastbound(5.0))
-    discard ensureClimbs(s)
+    discard workOut(s)
     check s.db.scalar(
       int,
       "select count(*) from effort e join segment c on c.id = e.segment_id where c.length_m > 2500",

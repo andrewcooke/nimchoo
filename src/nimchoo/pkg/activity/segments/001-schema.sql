@@ -72,9 +72,16 @@ create table segment_name_number (
   name text not null primary key,
   highest integer not null) strict, without rowid;
 
--- A retired activity has no efforts (they would count in the ranks); shown again, the climbs' work finds them again.
+-- The activities matched against the segments (one with no positions too), so that each is matched once (the task
+-- `efforts`): a segment made later is matched against them as it is made (`efforts.addMatched`).
+create table efforts_done (
+  activity_id integer primary key references activity_all(id) on delete cascade) strict, without rowid;
+
+-- A retired activity has no efforts (they would count in the ranks) and is not matched (or new segments would give it
+-- efforts); shown again, the task `efforts` matches it again.
 create trigger effort_retired after update of retired on activity_all
 when new.retired and not old.retired
 begin
   delete from effort where activity_id = new.id;
+  delete from efforts_done where activity_id = new.id;
 end;

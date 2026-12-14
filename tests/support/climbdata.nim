@@ -10,6 +10,8 @@ import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/visits
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/altitude/stored
+import nimchoo/pkg/activity/climbs/work
+import nimchoo/pkg/activity/segments/efforts
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ./arrays
 
@@ -125,3 +127,11 @@ func eastbound*(speed: float, from0 = -500.0, to0 = 6500.0): seq[float] =
 proc another*(s: Session): Session =
   ## A second connection to the same database, as another `nch` running at the same time would have.
   openSession(s.path, allFragments, access = allAccess, extensions = extensions)
+
+proc workOut*(
+    s: Session,
+    progress: proc(done, total: int, soFar: Worked) {.closure, raises: [].} = nil,
+): Worked =
+  ## As the import does: the rides matched to the segments there are (`efforts`), then their climbs found.
+  discard ensureEfforts(s)
+  ensureClimbs(s, progress)

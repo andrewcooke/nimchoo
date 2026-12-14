@@ -83,14 +83,14 @@ suite "segments: the tables":
         activityId = a,
       )
     s.db.execute(
-      "insert into climbs_done(activity_id) values (:activityId)", activityId = a
+      "insert into efforts_done(activity_id) values (:activityId)", activityId = a
     )
-    check s.count("effort") == 2 and s.count("climbs_done") == 1
+    check s.count("effort") == 2 and s.count("efforts_done") == 1
     s.db.execute("delete from segment where id = 2")
     check s.count("effort") == 1 # the segment's efforts go with it
     s.db.execute("delete from file")
       # the ride goes (file, then activity, then what refers to it)
-    check s.count("effort") == 0 and s.count("climbs_done") == 0
+    check s.count("effort") == 0 and s.count("efforts_done") == 0
     check s.count("segment") == 1 # ... and the segment stays
 
   test "a lap is another effort; the same pass is not recorded twice":

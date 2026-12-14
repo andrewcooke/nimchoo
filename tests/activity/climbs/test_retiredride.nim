@@ -4,7 +4,6 @@
 import std/unittest
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/climbs/work
 import ../../support/climbdata
 
 proc efforts(s: Session, tag: string): int =
@@ -35,14 +34,14 @@ suite "climbs: a retired ride":
       s.close()
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
     addRide(s, "default", "two", 2_000_000, 5.0, eastbound(5.0))
-    discard ensureClimbs(s)
+    discard workOut(s)
     let before = s.efforts("two")
     check before > 0 and s.looked("two") == 1
     s.retire("two", true)
     check s.efforts("two") == 0 and s.looked("two") == 0
     check s.efforts("one") > 0 # (the other ride keeps its own)
-    discard ensureClimbs(s)
+    discard workOut(s)
     check s.efforts("two") == 0 # (retired: not looked at)
     s.retire("two", false)
-    discard ensureClimbs(s)
+    discard workOut(s)
     check s.efforts("two") == before and s.looked("two") == 1
