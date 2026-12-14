@@ -6,7 +6,7 @@
 import std/[options, times]
 import ../../../core/[errors, ids]
 import ../../resource/db/[sqltext, statement, store]
-import ../../activity/tags/sport
+import ../tags/sport
 
 {.push raises: [].}
 

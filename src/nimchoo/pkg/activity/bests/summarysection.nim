@@ -9,7 +9,7 @@ import ../../library/lookup/lookup
 import ../../library/ui/[interval, units]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
-import ../../registry/ranks/[places, ranks]
+import ../ranks/[places, ranks]
 import ../../view/summary/sections
 import ./targets
 

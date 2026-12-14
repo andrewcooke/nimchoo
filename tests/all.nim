@@ -42,6 +42,7 @@ import
   ]
 import ./activity/ff/test_completion as ffCompletion
 import ./activity/ff/test_params as ffParamsTest
+import ./activity/ranks/[test_places, test_ranks]
 import ./activity/segments/[test_gatecells, test_make, test_match, test_overlap]
 import ./activity/segments/test_display as segmentsDisplay
 import ./activity/segments/test_mapfeatures as segmentsMapFeatures
@@ -104,7 +105,6 @@ import ./reference/names/test_completion as landmarkCompletion
 import ./reference/names/test_naming as namesNaming
 import ./reference/names/test_params as landmarkParams
 import ./reference/names/test_rides as landmarkRides
-import ./registry/ranks/[test_places, test_ranks]
 import
   ./registry/subject/[test_sort, test_steps, test_subjects, test_values, test_views]
 import ./registry/upkeep/test_upkeep

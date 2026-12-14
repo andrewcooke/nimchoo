@@ -2,7 +2,7 @@ import std/[options, os, times, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/resource/db/[sqltext, statement]
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/registry/ranks/ranks
+import nimchoo/pkg/activity/ranks/ranks
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/userdata
 

@@ -131,7 +131,8 @@ reference, registry, activity, view.
   checks.  The rules are written once, `core/kinds.pgUses`, and the imports test checks every declared dependency
   against them.
 * **The directory is a claim, checked** (`tests/core/test_inventory.nim`): a library has no tables, commands or points;
-  a view defines presentation points and owns no tables; an activity package owns tables or has a command.
+  a view defines presentation points and owns no tables; an activity package owns tables or has a command, or is code
+  that other activity packages share about rides (`ranks`), and so has an activity package depending on it.
 
 **ptkind**, an extension point's kind, is declared with the point (`pointDecl(point, ptkPresentation, summary)`):
 presentation, pipeline, variant, reach-up.  `nch packages --points` lists the points under their ptkinds, each with

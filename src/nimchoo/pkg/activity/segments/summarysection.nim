@@ -9,7 +9,7 @@ import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/ui/[interval, vocabulary]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
-import ../../registry/ranks/[places, ranks]
+import ../ranks/[places, ranks]
 import ../../view/summary/sections
 import ./kinds
 

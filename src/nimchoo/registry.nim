@@ -33,7 +33,7 @@
 ## * `near <pkg/library/near/package.html>`_ - `--from`, `--near` and `--radius`: where a thing is, for the commands that search by place.
 ## * `plot <pkg/view/plot/package.html>`_ - A subject over time: `nch plot`, the view that draws the series packages contribute (`plot/frames`).
 ## * `profiling <pkg/library/profiling/package.html>`_ - Timers for finding out where a long job spends its time.
-## * `ranks <pkg/registry/ranks/package.html>`_ - Ranks: the places of a ride's figures among its rider's own, by period, and their medals.
+## * `ranks <pkg/activity/ranks/package.html>`_ - Ranks: the places of a ride's figures among its rider's own, by period, and their medals.
 ## * `readings <pkg/library/readings/package.html>`_ - What a ride's device measures, named by meaning: heart rate, speed, altitude, ...
 ## * `ride <pkg/library/ride/package.html>`_ - A ride as any reader gives it, and the activities made of it: the timer, the breaks, the positions.
 ## * `segments <pkg/activity/segments/package.html>`_ - Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.
@@ -63,6 +63,7 @@ import ./pkg/activity/altitude/package as pkgAltitude
 import ./pkg/activity/bests/package as pkgBests
 import ./pkg/activity/climbs/package as pkgClimbs
 import ./pkg/activity/ff/package as pkgFf
+import ./pkg/activity/ranks/package as pkgRanks
 import ./pkg/activity/segments/package as pkgSegments
 import ./pkg/activity/tags/package as pkgTags
 import ./pkg/format/fit/package as pkgFit
@@ -90,7 +91,6 @@ import ./pkg/library/xlsx/package as pkgXlsx
 import ./pkg/library/zip/package as pkgZip
 import ./pkg/library/zoneinfo/package as pkgZoneinfo
 import ./pkg/reference/names/package as pkgNames
-import ./pkg/registry/ranks/package as pkgRanks
 import ./pkg/registry/subject/package as pkgSubject
 import ./pkg/registry/upkeep/package as pkgUpkeep
 import ./pkg/resource/cache/package as pkgCache
@@ -303,6 +303,29 @@ efforts section of the summary (`segments`) describes them, the selected first."
 
 The tables (`ff_model`, `ff_model_pattern`, `model_selection`, `impulse`) are this package's.""",
       path: "src/nimchoo/pkg/activity/ff/",
+      kind: pgkActivity,
+    ),
+    Registered(
+      name: "ranks",
+      package: pkgRanks.package,
+      summary:
+        "Ranks: the places of a ride's figures among its rider's own, by period, and their medals.",
+      doc:
+        """Ranks: the places of a ride's figures among its rider's own, by period, and their medals.
+
+Code the activity packages share, so that a ranking is written once: a package hands over its figures as a query
+(`ranks.Ranked`: a group, an activity, when and the figure, every user's, and which way is the better), and gets back
+the places of a ride's figures (`standings`) among those of its rider in the same group, of rides of the same sport
+(the first part of the `sport:` tag: road and mountain are both cycling): all time and the last twelve months, looking
+back from today (`all`, `12m`) and from the figure, as it stood then (`..all`, `..12m`).  A place is one more than the
+number of better figures, so equal figures share it.  Nothing is stored: a ride imported later changes the places to what the data say.
+
+How a place is written (`places.nim`): "3/40", the first three places among at least three with their medals, gold,
+silver and bronze, in the theme's styles of those names, and a headline that counts the medals.  **Each package shows
+its own places**, in its own section of the summary (`segments`: the efforts; `bests`: the best times; `activities`: the ride's
+distance, time and ascent), as the owner of a table presents it;
+this package has no section, no point and no tables.""",
+      path: "src/nimchoo/pkg/activity/ranks/",
       kind: pgkActivity,
     ),
     Registered(
@@ -828,29 +851,6 @@ out, or have been set to the wrong zone: an advisory), and is used where the oth
 start, or no rules for it: a warning).""",
       path: "src/nimchoo/pkg/reference/names/",
       kind: pgkReference,
-    ),
-    Registered(
-      name: "ranks",
-      package: pkgRanks.package,
-      summary:
-        "Ranks: the places of a ride's figures among its rider's own, by period, and their medals.",
-      doc:
-        """Ranks: the places of a ride's figures among its rider's own, by period, and their medals.
-
-Code the activity packages share, so that a ranking is written once: a package hands over its figures as a query
-(`ranks.Ranked`: a group, an activity, when and the figure, every user's, and which way is the better), and gets back
-the places of a ride's figures (`standings`) among those of its rider in the same group, of rides of the same sport
-(the first part of the `sport:` tag: road and mountain are both cycling): all time and the last twelve months, looking
-back from today (`all`, `12m`) and from the figure, as it stood then (`..all`, `..12m`).  A place is one more than the
-number of better figures, so equal figures share it.  Nothing is stored: a ride imported later changes the places to what the data say.
-
-How a place is written (`places.nim`): "3/40", the first three places among at least three with their medals, gold,
-silver and bronze, in the theme's styles of those names, and a headline that counts the medals.  **Each package shows
-its own places**, in its own section of the summary (`segments`: the efforts; `bests`: the best times; `activities`: the ride's
-distance, time and ascent), as the owner of a table presents it;
-this package has no section, no point and no tables.""",
-      path: "src/nimchoo/pkg/registry/ranks/",
-      kind: pgkRegistry,
     ),
     Registered(
       name: "subject",

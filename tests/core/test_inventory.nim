@@ -157,7 +157,10 @@ suite "the real registry":
         check p.tables.len == 0 and p.defines.len > 0 and
           p.defines.allIt(it.kind == ptkPresentation)
       of pgkActivity:
-        check p.tables.len > 0 or p.commands.len > 0
+        let activityDependents =
+          inv.packages.filterIt(it.kind == pgkActivity and it.name in p.dependents)
+        check p.tables.len > 0 or p.commands.len > 0 or activityDependents.len > 0
+          # (shared code about rides: another activity package uses it)
       of pgkResource, pgkFormat, pgkSpine, pgkReference, pgkRegistry:
         discard
           # (what they are is not in what a package declares: the directory says it)

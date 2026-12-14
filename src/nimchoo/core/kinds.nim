@@ -49,11 +49,11 @@ const pgKinds*: array[PgKind, tuple[name, what: string]] = [
   ),
   pgkRegistry: (
     "registry",
-    "where the activity packages meet the views and each other: the subjects a view can show, the tasks that keep the data up to date, the ranks",
+    "where the activity packages and the views meet: the subjects a view can show, the tasks that keep the data up to date",
   ),
   pgkActivity: (
     "activity",
-    "what is known of your rides, a package each: the activities as listed, their altitude, climbs and segments, fitness and fatigue, tags",
+    "what is known of your rides, a package each: the activities as listed, their altitude, climbs and segments, best times and places, fitness and fatigue, tags",
   ),
   pgkView: (
     "view",

@@ -12,8 +12,8 @@ import ../../library/ui/[interval, quantity, units]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/[active, describe]
 import ../../spine/user/session
-import ../../registry/ranks/[places, ranks]
 import ../../registry/subject/values
+import ../ranks/[places, ranks]
 import ../../view/summary/sections
 
 {.push raises: [].}

@@ -1,6 +1,6 @@
 import std/[options, unittest]
 import nimchoo/core/line
-import nimchoo/pkg/registry/ranks/[places, ranks]
+import nimchoo/pkg/activity/ranks/[places, ranks]
 
 func standing(ranks: array[Period, int]): Standing[int64] =
   for p in Period:
