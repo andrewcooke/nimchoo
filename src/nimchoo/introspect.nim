@@ -292,7 +292,7 @@ func docLine(text: string, state: var DocState): Line =
 
 func kindsOf(packages: seq[PackageInfo], room: Room): Laid =
   ## The pgkinds of the packages, lowest first: how many of them are of each, what it is, and what a package of it may
-  ## use, where that is narrowed (`kinds.pgUses`).
+  ## use, where that is narrowed (`kinds.pgUses`), with `user` beside it above the libraries (`kinds.contextPackage`).
   var rows: seq[Line]
   for kind in PgKind:
     let n = packages.countIt(it.kind == kind)
@@ -301,8 +301,16 @@ func kindsOf(packages: seq[PackageInfo], room: Room): Laid =
     let (name, what) = pgKinds[kind]
     let rule = pgUses[kind].rule
     rows.add rowLine(
-      @[plain(name), plain($n), (if rule.len > 0: ~"{what}; {rule}"
-        else: ~"{what}")]
+      @[
+        plain(name),
+        plain($n),
+        if rule.len == 0:
+          ~"{what}"
+        elif kind == pgkLibrary:
+          ~"{what}; {rule}"
+        else:
+          ~"{what}; {rule} (and `{contextPackage}`, who a command is for)",
+      ]
     )
   tabled(
     ruled(@[headingsLine(@["kind", "packages", "what it is"])] & rows, room),

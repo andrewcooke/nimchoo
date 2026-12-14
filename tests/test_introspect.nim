@@ -81,7 +81,7 @@ suite "nch packages: the commands":
 
 suite "nch packages: the views":
   test "above the list, the kinds of its packages, lowest first, with how many and what each is":
-    let lines = summaryOf(world(), 200).whole.texts
+    let lines = summaryOf(world(), 300).whole.texts
     check lines[0].unlinedCells == @["kind", "packages", "what it is"]
     check lines[1 .. 4].mapIt(it.unlinedCells[0 .. 1]) ==
       @[@["library", "1"], @["resource", "1"], @["registry", "1"], @["activity", "1"]]
@@ -187,6 +187,19 @@ suite "nch packages: the views of the real registry":
   let inv = inventoryOf(
     generated.packages, generated.extensions, generated.points, generated.schema
   )
+
+  test "the pgkinds with what each may use, and `user` beside it above the libraries":
+    let rows = summaryOf(inv, 1000).whole.texts
+    proc row(kind: string): string =
+      for r in rows:
+        if r.startsWith(kind & " "):
+          return r
+
+    check row("library").endsWith("a library uses only libraries") # (no `user`)
+    check row("resource").endsWith(
+      "only libraries and resources (and user, who a command is for)"
+    )
+    check row("view").endsWith("spine package (and user, who a command is for)")
 
   test "the points in a table for each ptkind, in the order of the ptkinds: the reach-ups last":
     var titles: seq[string]
