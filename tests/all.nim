@@ -17,6 +17,7 @@ import
     test_ascent, test_blend, test_ensure, test_fill, test_plotframe, test_profile,
     test_stored, test_terraintiles,
   ]
+import ./activity/bests/test_besttime as bestsBestTime
 import ./activity/bests/test_windows as bestsWindows
 import ./activity/bests/test_work as bestsWork
 import

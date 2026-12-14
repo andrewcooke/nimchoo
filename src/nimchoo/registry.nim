@@ -215,7 +215,10 @@ summary asks for it).  A ride with positions and not yet the heights of the grou
 
 **A section of the summary of an activity** (`summarysection.nim`, to `summary/sections`): a row
 for each target the ride reached, its time, where in the ride it began (the distance and the time from the start)
-and its places among the rider's bests over the target, with their medals (`ranks`).""",
+and its places among the rider's bests over the target, with their medals (`ranks`).
+
+**A value of the activities** (`besttime.nim`, to `subject/values`), of one item, the target: `nch activities
+--best-time 50km ..1h40m`, `--sort best-time:+1000m` (the fastest first), and a column of each ride's best.""",
       path: "src/nimchoo/pkg/activity/bests/",
       kind: pgkActivity,
     ),
