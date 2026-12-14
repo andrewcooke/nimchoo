@@ -1,5 +1,5 @@
-import std/[math, sequtils, unittest]
-import nimchoo/core/[errors, extension]
+import std/[math, options, sequtils, unittest]
+import nimchoo/core/[errors, extension, ids]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/values
@@ -12,6 +12,22 @@ suite "a ride's ascent":
     check rises([100.0, 102.0, 101.0, NaN, 105.0, 105.0, 104.0]) == 6.0
     check rises([NaN, NaN]) == 0.0
     check rises(newSeq[float]()) == 0.0
+
+  test "the running total of the rises, after each step":
+    check runningRises([100.0, 102.0, 101.0, NaN, 105.0, 105.0, 104.0]) ==
+      @[0.0, 2.0, 2.0, 2.0, 6.0, 6.0, 6.0]
+    check runningRises(newSeq[float]()).len == 0
+
+  test "the height climbed since the start, in time order, ends at the ascent; none without heights of the ground":
+    let s = fresh("climbing")
+    s.addRide("default", "a", 1000, 5.0, eastbound(5.0))
+    s.addRide("default", "b", 9000, 5.0, eastbound(5.0), withTerrain = false)
+    let c = climbing(s.db, ActivityId(1)).get
+    check c.len > 2 and c[0].climbedM == 0.0
+    for i in 1 ..< c.len:
+      check c[i].t > c[i - 1].t and c[i].climbedM >= c[i - 1].climbedM
+    check c[^1].climbedM == s.db.scalar(float, "select ascent_m(1)")
+    check climbing(s.db, ActivityId(2)).isNone
 
   test "the road's climb, through SQL; null for a ride whose heights of the ground are not stored":
     let s = fresh("ascent")

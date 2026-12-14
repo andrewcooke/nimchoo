@@ -21,7 +21,8 @@
 ##   `ride_ascent` by the task `ascent` (for every ride with terrain heights and no ascent: so a change of method, a
 ##   fragment that empties the table, is caught up by the next run), and offered as the SQL function `ascent_m(activity_id)`
 ##   (`db/functions`: the stored figure, else worked out) and the value `ascent` of the activities (`--ascent 1000m..`,
-##   `--sort ascent`).
+##   `--sort ascent`).  Its running total, the height climbed since the start at each step with its time (`climbing`),
+##   says what a part of a ride climbed, by the same method.
 
 import ../../../core/[extension, manifest]
 import ../../registry/upkeep/upkeep
