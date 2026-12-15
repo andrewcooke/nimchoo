@@ -358,7 +358,7 @@ together, as the climbs.  A sector is a segment (`segments`, which has its route
 
 **Named** (`naming.nim`, the task `sector-names`) by the road along most of it and the roads that cross at its ends
 (`roads`: OpenStreetMap's, fetched by the tile where they are needed and kept): "Avenida Holanda: Luis Thayer Ojeda →
-Avenida Los Leones".  The sectors are a kind of segment (`segmentkind.nim`, to `segments/kinds`): the efforts section
+Avenida Los Leones"; with no road, by what it is in or near (`segments/lastresort.nim`).  The sectors are a kind of segment (`segmentkind.nim`, to `segments/kinds`): the efforts section
 of the summary (`segments`) describes them.""",
       path: "src/nimchoo/pkg/activity/sectors/",
       kind: pgkActivity,
@@ -378,7 +378,8 @@ kind: matching a ride to it (`match.nim`: the gates, the cells round them, `segm
 made, `efforts_done`), its
 route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `segment_name_number`) and showing it
 by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`), how much two overlap (`overlap.nim`), making
-and deleting segments (`make.nim`) and the ranks of the climbs' listing (`ranks.nim`: a user's attempts, the people's
+and deleting segments (`make.nim`), the last resort of their naming (`lastresort.nim`: the park they are in or near, or
+the town) and the ranks of the climbs' listing (`ranks.nim`: a user's attempts, the people's
 bests).
 
 **A segment's kind is the table of another package that holds it**, an extension table keyed by `segment_id` (deleted

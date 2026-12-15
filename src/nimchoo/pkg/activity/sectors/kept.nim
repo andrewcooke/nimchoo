@@ -7,6 +7,7 @@ import std/[options, strformat]
 import ../../../core/[errors, line, markup]
 import ../../library/ui/[style, units]
 import ../../spine/user/session
+import ../../reference/names/open
 import ../../reference/roads/roads
 import ../../registry/upkeep/[step, upkeep]
 import ./[naming, work]
@@ -53,7 +54,8 @@ proc nameTheSectors(
     st: Session, ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
   let r = openRoads(ctx.g, st, ctx.command, ctx.say)
-  if r.isNone:
+  let n = openNames(ctx.g, st, ctx.command, ctx.say)
+  if r.isNone or n.isNone:
     let waiting = namelessCount(st)
     if waiting > 0:
       result.add StepReport(
@@ -63,12 +65,12 @@ proc nameTheSectors(
         style: styleName"warn",
       )
     return
-  let named = nameSectors(st, r.get)
+  let named = nameSectors(st, r.get, n.get)
   if named.named + named.nothing > 0:
     let sectors = counted(named.named + named.nothing, "sector", "sectors")
     result.add StepReport(
       text:
-        fmt"named {sectors}: {count(named.named)} by their roads, {count(named.nothing)} with none"
+        fmt"named {sectors}: {count(named.named)}, {count(named.nothing)} with nothing near"
     )
   if named.damaged.len > 0:
     result.add StepReport(

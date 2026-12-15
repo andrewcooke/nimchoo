@@ -1,13 +1,16 @@
-## Naming the segments: for each that has no name yet, ask the names module for a name from the places
-## near its route, and keep it on the segment (as text).  Done after `ensureClimbs`, when a command wants the
-## names.  If the names cannot be had (no network) it is a DownloadError and the command stops.
+## Naming the climbs: for each that has no name yet, ask the names module for a name from the places near its route;
+## failing that, the road along most of it ("Camino Al Alfalfal"), and failing that what it is in or near
+## (`segments/lastresort`); and keep it on the segment (as text).  Done after `ensureClimbs`, when a command wants the
+## names.  If the names or the roads cannot be had (no network) it is a DownloadError and the command stops.
 
 import std/[options, strformat]
 import ../../../core/[errors, globals, line, logfile, markup]
+import ../../library/geo/box
 import ../../library/ui/units
 import ../../resource/db/[statement, store]
-import ../../reference/names/[climb, climbpick, countries, open]
-import ../segments/[edit, routes]
+import ../../reference/names/[climb, countries, open]
+import ../../reference/roads/roads
+import ../segments/[edit, lastresort, match, routes]
 
 {.push raises: [].}
 
@@ -32,8 +35,36 @@ proc nameless(st: Store, only: Option[int64]): seq[int64] {.raises: [StoreError]
       "select s.id from segment s join climb c on c.segment_id = s.id where s.name is null order by s.id",
     )
 
+const
+  alongM = 20.0 ## a road this near the route lies along it
+  marginM = 100.0 ## round the route, for the roads to have
+
+proc roadAlong(
+    st: Store, r: Roads, route: Path
+): Option[string] {.raises: [StoreError, DownloadError].} =
+  ## The road along most of the climb, if any lies along it.
+  var line: seq[LonLat]
+  for i in 0 ..< route.len:
+    line.add (route.lon[i], route.lat[i])
+  r.ensureRoads(widened(route.lon, route.lat, marginM))
+  let along = st.roadsAlong(line, alongM)
+  if along.len > 0:
+    return some(along[0].name)
+
+proc nameOne(
+    st: Store, names: Names, r: Roads, route: Path
+): string {.raises: [StoreError, DownloadError].} =
+  ## The climb's name ("" if nothing names it).
+  let pick = nameClimb(names, route.lon, route.lat)
+  if pick.isSome:
+    return pick.get.name
+  let road = roadAlong(st, r, route)
+  if road.isSome:
+    return road.get
+  lastResortName(st, r, names, route)
+
 proc ensureSegmentNames*(
-    st: Store, names: Names, only = none(int64)
+    st: Store, names: Names, r: Roads, only = none(int64)
 ): Named {.raises: [StoreError, DownloadError].} =
   ## Name the segments that have no name yet (a null name; "" is a segment looked at that has none near): all of them, or
   ## `only` that one (`--edit NAME --auto`, which touches no other).  If the names are needed and cannot be had, a
@@ -43,17 +74,16 @@ proc ensureSegmentNames*(
     if route.isNone:
       result.damaged.add id
       continue
-    var pick: Option[Pick]
+    var name: string
     try:
-      pick = nameClimb(names, route.get.lon, route.get.lat)
+      name = nameOne(st, names, r, route.get)
     except OfflineError:
       inc result.left
       continue
-    if pick.isSome:
-      setFoundName(st, id, pick.get.name)
+    setFoundName(st, id, name)
+    if name.len > 0:
       inc result.named
     else:
-      setFoundName(st, id, "")
       inc result.nothing
 
 func damagedText(n: Named): string =
@@ -75,9 +105,10 @@ proc nameClimbs*(
   ## and the climbs wait for a later run; what was done goes to the log.  Used by `nch climbs` and by the import, and for
   ## `only` one climb by `--edit NAME --auto`.
   let names = openNames(g, st, command, say)
+  let r = openRoads(g, st, command, say)
   var named: Named
-  if names.isSome:
-    named = ensureSegmentNames(st, names.get, only)
+  if names.isSome and r.isSome:
+    named = ensureSegmentNames(st, names.get, r.get, only)
   else:
     named.left = nameless(st, only).len
   if named.damaged.len > 0:
@@ -87,7 +118,7 @@ proc nameClimbs*(
     let climbs = counted(named.left, "climb", "climbs")
     let them = if named.left == 1: "it" else: "them"
     let why =
-      if names.isNone:
+      if names.isNone or r.isNone:
         ~"{climbs} left unnamed: there is no cache directory to keep the names of places in"
       else:
         ~"{climbs} left unnamed (`--no-network`; the next run that may use the network names {them})"

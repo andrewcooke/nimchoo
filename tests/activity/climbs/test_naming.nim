@@ -1,13 +1,15 @@
-import std/[options, os, strutils, unittest]
+import std/[options, os, strutils, tables, unittest]
 import nimchoo/core/[errors, line]
+import nimchoo/pkg/library/vectortile/vectortile
 import nimchoo/pkg/resource/db/statement
-import nimchoo/pkg/resource/download/[fetch, handle]
+import nimchoo/pkg/resource/download/[fetch, handle, sources]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/countries
+import nimchoo/pkg/reference/roads/roads
 import nimchoo/pkg/activity/climbs/naming
 import nimchoo/pkg/activity/segments/[match, routes]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
-import ../../support/[climbrows, env, namesdata, shims, testglobals]
+import ../../support/[climbrows, env, namesdata, shims, testglobals, tilemake]
 
 proc segmentAt(s: Session, lons: openArray[float], lat: float) =
   ## A segment along a line of latitude, with altitudes that rise.
@@ -20,13 +22,14 @@ proc segmentAt(s: Session, lons: openArray[float], lat: float) =
   )
   s.db.climbOfLast(100.0, 5.0)
 
-proc world(name: string): tuple[net: Net, names: Names, st: Session] =
+proc world(name: string): tuple[net: Net, names: Names, roads: Roads, st: Session] =
   let net = Net(chile: @[santiago, sanCristobal, pass, barrio].join("\n") & "\n")
   let top = getTempDir() / "nch-test-climbs-naming" / name
   removeDir(top)
   let st =
     openSession(top / "x.db", allFragments, access = allAccess, extensions = extensions)
-  (net, newNames(st, newDownloads(top / "data", envOf(net), silent())), st)
+  let dl = newDownloads(top / "data", envOf(net), silent())
+  (net, newNames(st, dl), newRoads(st, dl), st)
 
 suite "climbs: naming the segments":
   test "a segment is named from the places near it, once":
@@ -36,7 +39,7 @@ suite "climbs: naming the segments":
     segmentAt(w.st, [-70.14, -70.135, -70.13, -70.125, -70.12], -32.83)
       # tops out at the pass
     segmentAt(w.st, [-71.0, -71.01], -40.0) # nothing near it
-    let r = ensureSegmentNames(w.st, w.names)
+    let r = ensureSegmentNames(w.st, w.names, w.roads)
     check r == Named(named: 1, nothing: 1)
     check w.st.db.scalar(string, "select name from segment where id = 1") ==
       "Paso Los Libertadores"
@@ -44,7 +47,7 @@ suite "climbs: naming the segments":
       # (looked at, nothing near)
     check w.st.db.scalar(int, "select count(*) from segment where name is null") == 0
     let gets = w.net.gets.len
-    check ensureSegmentNames(w.st, w.names) == Named() # nothing left to look at
+    check ensureSegmentNames(w.st, w.names, w.roads) == Named() # nothing left to look at
     check w.net.gets.len == gets
 
   test "one segment can be named alone (`--edit NAME --auto`): the others wait":
@@ -53,7 +56,8 @@ suite "climbs: naming the segments":
       w.st.close()
     segmentAt(w.st, [-70.14, -70.135, -70.13, -70.125, -70.12], -32.83)
     segmentAt(w.st, [-71.0, -71.01], -40.0)
-    check ensureSegmentNames(w.st, w.names, only = some(2'i64)) == Named(nothing: 1)
+    check ensureSegmentNames(w.st, w.names, w.roads, only = some(2'i64)) ==
+      Named(nothing: 1)
     check w.st.db.scalar(int, "select count(*) from segment where name is null") == 1
     check w.st.db.scalar(int, "select id from segment where name is null") == 1
 
@@ -68,17 +72,17 @@ suite "climbs: naming the segments":
     var env = envOf(Net())
     env.fetcher.get = proc(url: string): FetchResult {.closure, raises: [].} =
       FetchResult(ok: false, message: "cannot reach download.geonames.org")
-    let names = newNames(st, newDownloads(top / "data", env, silent()))
+    let dl = newDownloads(top / "data", env, silent())
+    let (names, roads) = (newNames(st, dl), newRoads(st, dl))
     segmentAt(st, [-70.14, -70.12], -32.83)
     segmentAt(st, [-70.14, -70.12], -32.9)
     expect DownloadError:
-      discard ensureSegmentNames(st, names)
+      discard ensureSegmentNames(st, names, roads)
     check st.db.scalar(int, "select count(*) from segment where name is null") == 2
     # the network back: the same segments are named now
     let good = Net(chile: @[santiago, sanCristobal, pass, barrio].join("\n") & "\n")
-    let r = ensureSegmentNames(
-      st, newNames(st, newDownloads(top / "data", envOf(good), silent()))
-    )
+    let gooddl = newDownloads(top / "data", envOf(good), silent())
+    let r = ensureSegmentNames(st, newNames(st, gooddl), newRoads(st, gooddl))
     check r.named + r.nothing == 2
     check st.db.scalar(int, "select count(*) from segment where name is null") == 0
 
@@ -89,14 +93,16 @@ suite "climbs: naming the segments":
     segmentAt(w.st, [-70.14, -70.135, -70.13, -70.125, -70.12], -32.83)
     var names = w.names
     names.dl.offline = true
-    let before = ensureSegmentNames(w.st, names)
+    let roads = w.roads
+    let before = ensureSegmentNames(w.st, names, roads)
     check before.left == 1 and before.named == 0 and before.nothing == 0
     check w.net.gets.len == 0
     check w.st.db.scalar(int, "select count(*) from segment where name is null") == 1
-    check ensureSegmentNames(w.st, w.names).named == 1 # (a run that may use the network)
+    check ensureSegmentNames(w.st, w.names, w.roads).named == 1
+      # (a run that may use the network)
     let gets = w.net.gets.len
     segmentAt(w.st, [-70.14, -70.135, -70.13, -70.125, -70.12], -32.831)
-    let again = ensureSegmentNames(w.st, names) # (the places are loaded now)
+    let again = ensureSegmentNames(w.st, names, roads) # (the places are loaded now)
     check again.left == 0 and again.named == 1
     check w.net.gets.len == gets
 
@@ -108,19 +114,19 @@ suite "climbs: naming the segments":
     w.st.db.execute("insert into segment(length_m) values (1000)")
     w.st.db.climbOfLast(100.0, 5.0) # (no route)
     segmentAt(w.st, [-70.14, -70.135, -70.13, -70.125, -70.12], -32.83)
-    let r = ensureSegmentNames(w.st, w.names)
+    let r = ensureSegmentNames(w.st, w.names, w.roads)
     check r.damaged == @[1'i64] and r.named == 1 and r.nothing == 0
     check w.st.db.scalar(int, "select name is null from segment where id = 1") == 1
       # (still to do: not "")
     check w.st.db.scalar(string, "select name from segment where id = 2") ==
       "Paso Los Libertadores"
     # said again while it is still damaged, and named once the route is there
-    check ensureSegmentNames(w.st, w.names).damaged == @[1'i64]
+    check ensureSegmentNames(w.st, w.names, w.roads).damaged == @[1'i64]
     w.st.db.execute(
       "update segment set route = GeomFromText(:wkt, 4326) where id = 1",
       wkt = "LINESTRING Z(-70.14 -32.83 100, -70.12 -32.83 120)",
     )
-    let again = ensureSegmentNames(w.st, w.names)
+    let again = ensureSegmentNames(w.st, w.names, w.roads)
     check again.damaged.len == 0 and again.named + again.nothing == 1
     check w.st.db.scalar(int, "select count(*) from segment where name is null") == 0
 
@@ -144,9 +150,9 @@ suite "climbs: naming the segments":
     defer:
       w.st.close()
     segmentAt(w.st, [-70.14, -70.12], -32.83)
-    check ensureSegmentNames(w.st, w.names).named == 1
+    check ensureSegmentNames(w.st, w.names, w.roads).named == 1
     segmentAt(w.st, [-70.54, -70.52], -33.35)
-    let r = ensureSegmentNames(w.st, w.names)
+    let r = ensureSegmentNames(w.st, w.names, w.roads)
     check r.named == 1
     check w.st.db.scalar(string, "select name from segment where id = 2") ==
       "Lo Barnechea" # (it ends there)
@@ -164,3 +170,85 @@ suite "climbs: naming the segments":
         Named(left: 1)
     check said.len == 1 and "no cache directory" in said[0].plainText
     check w.st.db.scalar(int, "select count(*) from segment where name is null") == 1
+
+suite "climbs: named when no place is near":
+  # a tile of the map far from the places of the names (-71.0, -36.0), the climb across its middle, west to east
+  let (tx, ty) = tileOf(14, -71.0, -36.0)
+  proc at(x, y: int): (float, float) =
+    ## A point of the tile, in the units of its extent.
+    let p = lonLat(14, tx, ty, 4096, (int32(x), int32(y)))
+    (p.lon, p.lat)
+
+  proc climbAcross(st: Session) =
+    var lons: seq[float]
+    for x in countup(500, 3500, 500):
+      lons.add at(x, 2048)[0]
+    segmentAt(st, lons, at(0, 2048)[1])
+
+  proc parks(net: Net, name: string, corners: seq[(int, int)]) =
+    ## A park in the tile of parks (zoom 10) that holds the map's tile, its corners given in the units of the map's.
+    var ring: seq[(int, int)]
+    for (x, y) in corners:
+      ring.add (((tx mod 16) * 4096 + x) div 16, ((ty mod 16) * 4096 + y) div 16)
+    net.bodies[urlFor(mapTile, mapBuild & "/10/" & $(tx div 16) & "/" & $(ty div 16))] = tileBytes(
+      @[
+        layerBytes(
+          "park",
+          @["name", "class"],
+          @[textValue(name), textValue("nature_reserve")],
+          @[TileFeature(kind: 3, tags: @[0, 0, 1, 1], geometry: ring(ring))],
+        )
+      ]
+    )
+
+  test "by the road along it":
+    let w = world("road")
+    defer:
+      w.st.close()
+    w.net.bodies[urlFor(mapTile, mapBuild & "/14/" & $tx & "/" & $ty)] = tileBytes(
+      @[
+        layerBytes(
+          "transportation_name",
+          @["name", "class"],
+          @[textValue("Camino Al Alfalfal"), textValue("tertiary")],
+          @[
+            TileFeature(
+              kind: 2, tags: @[0, 0, 1, 1], geometry: line(@[(0, 2048), (4096, 2048)])
+            )
+          ],
+        )
+      ]
+    )
+    parks(w.net, "Reserva Lejana", @[(0, 0), (100, 0), (100, 100), (0, 100)])
+      # (the road comes first)
+    climbAcross(w.st)
+    check ensureSegmentNames(w.st, w.names, w.roads) == Named(named: 1)
+    check w.st.db.scalar(string, "select name from segment") == "Camino Al Alfalfal"
+
+  test "by the park it is in, or near":
+    let w = world("in-park")
+    defer:
+      w.st.close()
+    parks(w.net, "Santuario Los Nogales", @[(0, 0), (4096, 0), (4096, 4096), (0, 4096)])
+    climbAcross(w.st)
+    discard ensureSegmentNames(w.st, w.names, w.roads)
+    check w.st.db.scalar(string, "select name from segment") == "Santuario Los Nogales"
+    let v = world("near-park")
+    defer:
+      v.st.close()
+    parks(v.net, "Quebrada de La Plata", @[(0, 0), (500, 0), (500, 500), (0, 500)])
+    climbAcross(v.st)
+    discard ensureSegmentNames(v.st, v.names, v.roads)
+    check v.st.db.scalar(string, "select name from segment") ==
+      "near Quebrada de La Plata"
+
+  test "by the town it is near, within 50 km":
+    let w = world("town")
+    defer:
+      w.st.close()
+    w.net.chile &=
+      gn(5, "Curacaví", -36.2, -71.0, "P", "PPL", 1000) & "\n" & # (22 km)
+      gn(6, "Pueblo Viejo", -36.1, -71.0, "P", "PPLQ") & "\n" # (abandoned: not a town)
+    climbAcross(w.st)
+    discard ensureSegmentNames(w.st, w.names, w.roads)
+    check w.st.db.scalar(string, "select name from segment") == "near Curacaví"

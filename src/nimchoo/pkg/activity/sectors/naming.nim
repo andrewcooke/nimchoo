@@ -4,16 +4,18 @@
 ## the junctions are: the route stops short of them) near the route's ends, the most important there (by the class of
 ## road; not one that lies along the sector, as its own cycleway): "Avenida Holanda: Luis Thayer Ojeda → Avenida Los
 ## Leones", "Camino al Volcán: from Camino al Toyo", or "Camino a Farellones" with no road crossing at either end (its
-## number tells it from the others of that name: `segments/ordinal.nim`).  No route nor road along it: "" (looked at,
-## and nothing to call it).  The roads and routes are fetched when they are not kept (`roads.ensureRoads`,
+## number tells it from the others of that name: `segments/ordinal.nim`).  No route nor road along it: the park it is
+## in or near, or the town it is near (`segments/lastresort`); "" (looked at, and nothing to call it) only far from
+## any.  The roads and routes are fetched when they are not kept (`roads.ensureRoads`,
 ## `ensureRoutes`); with `--no-network` the sector waits, unnamed (null), for a run that may use the network, as does
 ## one whose route cannot be read (damaged data).
 import std/[options, sequtils, strformat]
 import ../../../core/errors
 import ../../library/geo/box
 import ../../resource/db/[statement, store]
+import ../../reference/names/countries
 import ../../reference/roads/roads
-import ../segments/[edit, match, routes]
+import ../segments/[edit, lastresort, match, routes]
 
 {.push raises: [].}
 
@@ -98,9 +100,11 @@ proc nameless(st: Store): seq[int64] {.raises: [StoreError].} =
     "select s.id from segment s join sector c on c.segment_id = s.id where s.name is null order by s.id",
   )
 
-proc nameSectors*(st: Store, r: Roads): Named {.raises: [StoreError, DownloadError].} =
-  ## Name the sectors that have no name yet, by the roads (fetched if they are not kept; `--no-network` leaves the
-  ## sectors whose roads are not kept unnamed, `left`).
+proc nameSectors*(
+    st: Store, r: Roads, n: Names
+): Named {.raises: [StoreError, DownloadError].} =
+  ## Name the sectors that have no name yet, by the roads, else by what they are in or near (`segments/lastresort`)
+  ## (fetched if they are not kept; `--no-network` leaves the sectors whose roads are not kept unnamed, `left`).
   for id in nameless(st):
     let route = tryRoute(st, id)
     if route.isNone:
@@ -109,6 +113,8 @@ proc nameSectors*(st: Store, r: Roads): Named {.raises: [StoreError, DownloadErr
     var name: string
     try:
       name = r.nameOne(st, id, route.get)
+      if name.len == 0:
+        name = lastResortName(st, r, n, route.get)
     except OfflineError:
       inc result.left
       continue

@@ -1,11 +1,12 @@
 ## A made-up GeoNames world for tests of the names: lines of a country file, the outlines and the list of
-## countries, and a network that serves them.
+## countries, and a network that serves them, and the map (its build `mapBuild`: water where a test gives no tile of
+## its own, in `bodies`) and no cycle routes.
 
-import std/[options, os, strutils]
+import std/[options, os, strutils, tables]
 import nimchoo/pkg/resource/download/[fetch, sources]
 import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
-import ./[shapefile, zips]
+import ./[shapefile, tilemake, zips]
 
 proc gn*(
     id: int,
@@ -55,12 +56,33 @@ proc infoLine*(iso, name: string, id: int): string =
 type Net* = ref object
   gets*: seq[string]
   chile*: string
+  bodies*: Table[string, string] ## what other addresses give (a tile of the map)
+
+const mapBuild* = "b1"
 
 proc envOf*(net: Net): Env =
   result.fetcher.head = proc(url: string): Option[int64] {.closure, raises: [].} =
     none(int64)
   result.fetcher.get = proc(url: string): FetchResult {.closure, raises: [].} =
     net.gets.add url
+    if url in net.bodies:
+      return FetchResult(ok: true, status: 200, body: net.bodies.getOrDefault(url))
+    if url == urlFor(mapTiles):
+      return FetchResult(
+        ok: true,
+        status: 200,
+        body:
+          """{"tiles": ["https://tiles.openfreemap.org/planet/""" & mapBuild &
+          """/{z}/{x}/{y}.pbf"]}""",
+      )
+    if "tiles.openfreemap.org" in url: # (water: no roads, no parks)
+      return FetchResult(
+        ok: true, status: 200, body: tileBytes(@[layerBytes("water", @[], @[], @[])])
+      )
+    if "waymarkedtrails" in url:
+      return FetchResult(
+        ok: true, status: 200, body: """{"type":"FeatureCollection","features":[]}"""
+      )
     try:
       if url == urlFor(naturalEarthCountries):
         return FetchResult(ok: true, status: 200, body: naturalEarthZip([chileShape]))

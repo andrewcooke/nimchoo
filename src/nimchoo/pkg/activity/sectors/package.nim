@@ -11,7 +11,7 @@
 ##
 ## **Named** (`naming.nim`, the task `sector-names`) by the road along most of it and the roads that cross at its ends
 ## (`roads`: OpenStreetMap's, fetched by the tile where they are needed and kept): "Avenida Holanda: Luis Thayer Ojeda →
-## Avenida Los Leones".  The sectors are a kind of segment (`segmentkind.nim`, to `segments/kinds`): the efforts section
+## Avenida Los Leones"; with no road, by what it is in or near (`segments/lastresort.nim`).  The sectors are a kind of segment (`segmentkind.nim`, to `segments/kinds`): the efforts section
 ## of the summary (`segments`) describes them.
 
 import ../../../core/[extension, manifest]
@@ -27,8 +27,8 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 
 const package* = Package(
   depends: @[
-    "db", "geo", "importer", "profiling", "ride", "roads", "segments", "series", "ui",
-    "upkeep", "user",
+    "db", "geo", "importer", "names", "profiling", "ride", "roads", "segments",
+    "series", "ui", "upkeep", "user",
   ],
   fragments: @[fragment("001-schema.sql")], # sector, sector_chain
   contributes: contributions,

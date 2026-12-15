@@ -1,12 +1,13 @@
 ## Naming a climb: from its route (positions in order, the last being the top) it finds
 ## the country of the top, makes sure the names of that country are in the table (names/lookup.nim), looks at the features
 ## near the route and picks a name by the rules of climbpick.nim; a landmark (`landmarks.nim`) holding the top comes first.  A name, or none; or a DownloadError if the names
-## were needed and could not be had.
+## were needed and could not be had.  `nearestTown` is the last resort of a segment's naming (climbs and sectors), when
+## nothing nearer names it.
 
 import std/options
 import ../../../core/errors
 import ../../library/geo/geo
-import ./[climbpick, countries, landmarks, lookup]
+import ./[climbpick, codes, countries, landmarks, lookup]
 
 {.push raises: [].}
 
@@ -68,3 +69,21 @@ proc nameClimb*(
   if n.prepare(lons, lats).status != rdReady:
     return none(Pick)
   pickClimbName(n.candidatesNear(lons, lats))
+
+const townSearchM = 50_000.0
+  ## how far a town is looked for, to say what a segment with nothing nearer is near
+
+proc nearestTown*(
+    n: Names, lon, lat: float
+): Option[tuple[name: string, metres: float]] {.raises: [StoreError, DownloadError].} =
+  ## The populated place nearest the point (not an abandoned one), within `townSearchM`, and how far it is: the last
+  ## thing a segment is named by, when there is nothing nearer to name it by.  None if there is none so near.  A
+  ## DownloadError as `nameClimb`.
+  if n.prepare([lon], [lat], townSearchM).status != rdReady:
+    return none(tuple[name: string, metres: float])
+  for f in n.featuresNear([lon], [lat], townSearchM):
+    if not f.isPlace or f.code.isInactivePlace:
+      continue
+    let d = haversine(lon, lat, f.lon, f.lat)
+    if d <= townSearchM and (result.isNone or d < result.get.metres):
+      result = some((f.name, d))

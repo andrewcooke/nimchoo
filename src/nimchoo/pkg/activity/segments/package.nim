@@ -7,7 +7,8 @@
 ## made, `efforts_done`), its
 ## route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `segment_name_number`) and showing it
 ## by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`), how much two overlap (`overlap.nim`), making
-## and deleting segments (`make.nim`) and the ranks of the climbs' listing (`ranks.nim`: a user's attempts, the people's
+## and deleting segments (`make.nim`), the last resort of their naming (`lastresort.nim`: the park they are in or near, or
+## the town) and the ranks of the climbs' listing (`ranks.nim`: a user's attempts, the people's
 ## bests).
 ##
 ## **A segment's kind is the table of another package that holds it**, an extension table keyed by `segment_id` (deleted
@@ -35,6 +36,7 @@ const package* = Package(
   depends: @[
     "db", "time", "fold", "geo", "importer", "ranks", "selection", "summary", "tags",
     "ui", "user", "cache", "map", "ride", "series", "upkeep", "profiling", "lookup",
+    "names", "roads",
   ],
   fragments: @[
     fragment("001-schema.sql")
