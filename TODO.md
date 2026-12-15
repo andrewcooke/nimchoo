@@ -57,8 +57,9 @@ with climbs: what it needs from climbs moves down into `segments`.
 
 ### steps for 3
 
-1. [ ] the tile format reader (a format package; fuzz tests).
-2. [ ] `roads`: the source module, the cache kind, the table `road`,
-   `ensureRoads(st, route)`.
+1. [x] the tile format reader (library `vectortile`; fuzzed).
+2. [x] `roads` (reference): `source.nim` (OpenFreeMap), kept in
+   `data/roads` (downloads may now be "not kept"), `road`,
+   `ensureRoads`, `roadsAlong`, `roadCrossing`.
 3. [ ] `sectors`: detection, the route cut from a ride, overlap,
    naming; the task `sectors`.
