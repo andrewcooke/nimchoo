@@ -1,0 +1,214 @@
+## Roads (reference/roads): the tiles' roads kept in the cache, read from tiles made by hand (support/tilemake) on a
+## made-up network, and what lies along a line and what crosses it.
+
+import std/[options, os, sequtils, strutils, tables, unittest]
+import nimchoo/core/errors
+import nimchoo/pkg/library/geo/[box, geo]
+import nimchoo/pkg/library/vectortile/vectortile
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/resource/download/[fetch, handle, sources]
+import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/reference/roads/[roads, source, tilefile]
+from nimchoo/registry import allAccess, allFragments, extensions
+import ../../support/[shims, tilemake]
+
+const
+  build = "b1"
+  (tx, ty) = (4977, 9817) # a tile of Santiago
+  tileJson =
+    """{"tilejson": "3.0.0", "tiles": ["https://tiles.openfreemap.org/planet/b1/{z}/{x}/{y}.pbf"]}"""
+
+type Net = ref object
+  bodies: Table[string, string]
+  gets: seq[string]
+
+proc envOf(net: Net): Env =
+  result.fetcher.head = proc(url: string): Option[int64] {.closure, raises: [].} =
+    none(int64)
+  result.fetcher.get = proc(url: string): FetchResult {.closure, raises: [].} =
+    net.gets.add url
+    if url in net.bodies:
+      FetchResult(ok: true, status: 200, body: net.bodies.getOrDefault(url))
+    else:
+      FetchResult(ok: false, status: 404, message: "the server said 404")
+  result.freeBytes = proc(dir: string): Option[int64] {.closure, raises: [].} =
+    none(int64)
+
+proc tileUrl(x, y: int): string =
+  urlFor(mapTile, build & "/14/" & $x & "/" & $y)
+
+proc newNet(): Net =
+  result = Net()
+  result.bodies[urlFor(mapTiles)] = tileJson
+  result.bodies[tileUrl(tx, ty)] = roadsTile()
+
+let top = getTempDir() / "nch-test-roads"
+
+proc fresh(name: string): Session =
+  removeDir(top / name)
+  openSession(
+    top / name / "x.db", allFragments, access = allAccess, extensions = extensions
+  )
+
+proc at(x, y: int): LonLat =
+  ## A point of the tile, in the units of its extent.
+  lonLat(14, tx, ty, 4096, (int32(x), int32(y)))
+
+proc inTile(): Box =
+  let (a, b) = (at(1000, 1000), at(3000, 3000))
+  Box(minX: a.lon, minY: b.lat, maxX: b.lon, maxY: a.lat)
+
+suite "roads: the file kept in the cache":
+  test "roads are written and read back; a damaged file is none":
+    let roads = @[
+      Road(
+        name: "Avenida Holanda",
+        class: "secondary",
+        points: @[(-70.6, -33.4), (-70.59, -33.41)],
+      ),
+      Road(
+        name: "Ciclovía\tEl Rosal",
+        class: "cycleway",
+        points: @[(-70.5, -33.3), (-70.51, -33.31), (-70.52, -33.3)],
+      ),
+    ]
+    let text = roadsText(roads)
+    check text.splitLines.len == 3 # (and the last line ends)
+    let back = parseRoads(text).get
+    check back[0] == roads[0]
+    check back[1].name == "Ciclovía El Rosal" # (a tab would break the line)
+    check parseRoads("").get.len == 0
+    for bad in [
+      "minor\tX", "minor\tX\t-70.6,-33.4", "minor\tX\t-70.6;-33.4 -70.5,-33.3",
+      "\tX\t1,2 3,4", "minor\tX\ta,b 1,2",
+    ]:
+      check parseRoads(bad).isNone
+
+suite "roads: the source":
+  test "the build of the map is read from the TileJSON":
+    check buildOf(tileJson) == some(build)
+    check buildOf(
+      """{"tiles": ["https://tiles.openfreemap.org/planet/20261214_190122_pt/{z}/{x}/{y}.pbf"]}"""
+    ) == some("20261214_190122_pt")
+    for bad in [
+      "", "{", """{"tiles": []}""", """{"tiles": [3]}""",
+      """{"tiles": ["https://elsewhere.org/planet/b1/{z}/{x}/{y}.pbf"]}""",
+      """{"tiles": ["https://tiles.openfreemap.org/planet/../{z}/{x}/{y}.pbf"]}""",
+    ]:
+      check buildOf(bad).isNone
+
+  test "only the named roads a bike rides are kept, with where they are":
+    let roads = roadsOfTile(roadsTile(), tx, ty)
+    check roads.mapIt(it.name) == @["Avenida Holanda", "Avenida Los Leones"]
+    check roads[0].class == "secondary" and roads[0].points[0] == at(0, 0)
+    let classes = @["name", "class", "subclass"]
+    let values = @[
+      textValue("X"),
+      textValue("path"),
+      textValue("cycleway"),
+      textValue("footway"),
+      textValue("aerialway"),
+      textValue("motorway"),
+      textValue("minor"),
+    ]
+    func road(tags: seq[int]): TileFeature =
+      TileFeature(kind: 2, tags: tags, geometry: line([(0, 0), (10, 10)]))
+    let tile = tileBytes(
+      @[
+        layerBytes(
+          "transportation_name",
+          classes,
+          values,
+          @[
+            road(@[0, 0, 1, 1, 2, 2]), # a cycleway: kept
+            road(@[0, 0, 1, 1, 2, 3]), # a footway
+            road(@[0, 0, 1, 4]), # a cable car
+            road(@[0, 0, 1, 5]), # a motorway
+            road(@[1, 6]), # a road with no name
+            road(@[0, 0, 1, 6]), # a minor road: kept
+          ],
+        )
+      ]
+    )
+    check roadsOfTile(tile, tx, ty).mapIt(it.class) == @["cycleway", "minor"]
+
+suite "roads: put in the database":
+  test "a tile is fetched once, kept, and read from the cache for a new database; the TileJSON once a run":
+    let net = newNet()
+    let s = fresh("fetched")
+    defer:
+      s.close()
+    let r = newRoads(s, newDownloads(top / "fetched" / "data", envOf(net), silent()))
+    r.ensureRoads(inTile())
+    check net.gets == @[urlFor(mapTiles), tileUrl(tx, ty)]
+    check s.db.scalar(int, "select count(*) from road") == 2
+    check s.db.scalar(int, "select count(*) from road_tile") == 1
+    check fileExists(top / "fetched" / "data" / "roads" / "14" / $tx / ($ty & ".txt"))
+    r.ensureRoads(inTile())
+    check net.gets.len == 2 # (in the database)
+    let again = fresh("fetched-again")
+    defer:
+      again.close()
+    var d = newDownloads(top / "fetched" / "data", envOf(net), silent())
+    d.offline = true
+    newRoads(again, d).ensureRoads(inTile())
+    check net.gets.len == 2 # (from the cache, with no network)
+    check again.db.scalar(int, "select count(*) from road") == 2
+
+  test "a tile not in the cache cannot be had offline; one that cannot be had is a DownloadError, and nothing is kept":
+    let net = newNet()
+    let s = fresh("offline")
+    defer:
+      s.close()
+    var d = newDownloads(top / "offline" / "data", envOf(net), silent())
+    d.offline = true
+    expect OfflineError:
+      newRoads(s, d).ensureRoads(inTile())
+    check net.gets.len == 0
+    net.bodies.del tileUrl(tx, ty)
+    expect DownloadError:
+      newRoads(s, newDownloads(top / "offline" / "data", envOf(net), silent()))
+        .ensureRoads(inTile())
+    check s.db.scalar(int, "select count(*) from road_tile") == 0
+    net.bodies[tileUrl(tx, ty)] = "\xff\xff"
+    expect DownloadError:
+      newRoads(s, newDownloads(top / "offline" / "data", envOf(net), silent()))
+        .ensureRoads(inTile())
+    check not dirExists(top / "offline" / "data" / "roads")
+
+  test "a damaged file in the cache is fetched again":
+    let net = newNet()
+    let s = fresh("damaged")
+    defer:
+      s.close()
+    let path = top / "damaged" / "data" / "roads" / "14" / $tx / ($ty & ".txt")
+    createDir(path.parentDir)
+    writeFile(path, "not roads")
+    newRoads(s, newDownloads(top / "damaged" / "data", envOf(net), silent()))
+      .ensureRoads(inTile())
+    check net.gets.len == 2 and parseRoads(readFile(path)).get.len == 2
+
+suite "roads: along and across a line":
+  test "the road along a line, and the one that crosses it nearest a point":
+    let net = newNet()
+    let s = fresh("along")
+    defer:
+      s.close()
+    newRoads(s, newDownloads(top / "along" / "data", envOf(net), silent())).ensureRoads(
+      inTile()
+    )
+    # Avenida Holanda runs along the top edge of the tile; Avenida Los Leones crosses it at x = 100
+    let along = s.roadsAlong([at(500, 5), at(3000, 5)], 20.0)
+    check along.mapIt(it.name) == @["Avenida Holanda"]
+    let (a, b) = (at(500, 5), at(3000, 5))
+    check abs(along[0].metres / haversine(a.lon, a.lat, b.lon, b.lat) - 1) < 0.01
+      # (all of it: 1.25 km)
+    check s.roadsAlong([at(500, 400), at(3000, 400)], 20.0).len == 0 # (200 m away)
+    let crossing =
+      s.roadCrossing([at(0, 5), at(1000, 5)], at(0, 5), 100.0, "Avenida Holanda")
+    check crossing == some("Avenida Los Leones")
+    check s.roadCrossing([at(0, 5), at(1000, 5)], at(1000, 5), 100.0, "Avenida Holanda").isNone
+      # (it crosses 500 m from that end)
+    check s.roadCrossing(
+      [at(500, 5), at(1000, 5)], at(500, 5), 400.0, "Avenida Holanda"
+    ).isNone # (the line does not reach it)

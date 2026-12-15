@@ -173,3 +173,9 @@ func jsonList*(ids: openArray[int64]): string =
 func jsonList*[T: AnyId](ids: openArray[T]): string =
   ## The same for the ids of rows (`ActivityId`, `FileId` ...).
   jsonList(ids.mapIt(int64(it)))
+
+func utmSrid*(geom: string): string =
+  ## The SRID of the UTM zone of a geometry's first point (`geom` is a column or a name in the query), where SpatiaLite's
+  ## lengths and buffers are in metres (`ST_Transform`).
+  "case when ST_Y(StartPoint(" & geom & ")) < 0 then 32700 else 32600 end + " &
+    "cast((ST_X(StartPoint(" & geom & ")) + 180) / 6 as integer) + 1"

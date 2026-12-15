@@ -36,6 +36,7 @@
 ## * `ranks <pkg/activity/ranks/package.html>`_ - Ranks: the places of a ride's figures among its rider's own, by period, and their medals.
 ## * `readings <pkg/library/readings/package.html>`_ - What a ride's device measures, named by meaning: heart rate, speed, altitude, ...
 ## * `ride <pkg/library/ride/package.html>`_ - A ride as any reader gives it, and the activities made of it: the timer, the breaks, the positions.
+## * `roads <pkg/reference/roads/package.html>`_ - Roads: the names of the roads, from a map's vector tiles, to name what lies along them.
 ## * `segments <pkg/activity/segments/package.html>`_ - Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.
 ## * `selection <pkg/spine/selection/package.html>`_ - The selection: the activities that commands work on unless told otherwise.
 ## * `series <pkg/spine/series/package.html>`_ - The readings of an activity, stored: heart rate, speed, altitude, position and the rest.
@@ -93,6 +94,7 @@ import ./pkg/library/xlsx/package as pkgXlsx
 import ./pkg/library/zip/package as pkgZip
 import ./pkg/library/zoneinfo/package as pkgZoneinfo
 import ./pkg/reference/names/package as pkgNames
+import ./pkg/reference/roads/package as pkgRoads
 import ./pkg/registry/subject/package as pkgSubject
 import ./pkg/registry/upkeep/package as pkgUpkeep
 import ./pkg/resource/cache/package as pkgCache
@@ -882,6 +884,27 @@ zone the file gives (its device's clock less UTC) is checked against it to the q
 out, or have been set to the wrong zone: an advisory), and is used where the other cannot be had (no zone near the
 start, or no rules for it: a warning).""",
       path: "src/nimchoo/pkg/reference/names/",
+      kind: pgkReference,
+    ),
+    Registered(
+      name: "roads",
+      package: pkgRoads.package,
+      summary:
+        "Roads: the names of the roads, from a map's vector tiles, to name what lies along them.",
+      doc:
+        """Roads: the names of the roads, from a map's vector tiles, to name what lies along them.
+
+The roads come from the vector tiles of OpenFreeMap (OpenStreetMap, in the OpenMapTiles schema; credited in NOTICE),
+at zoom 14 (a tile is about 2.4 km across at the equator, 2 km at Santiago): the source is one module (`source.nim`),
+and nothing else knows it, so that another source would be another file of the same shape.  A tile is fetched when a
+place in it needs its roads (`download/sources.mapTile`, not kept as it comes, found through the map's TileJSON, whose
+address of the tiles changes with each build of the map), and only its named roads of the kinds a bike rides (the
+roads, tracks and cycleways: not motorways, footways, cable cars or roads still being built) are kept, in a text file
+of our own in the cache (`data/roads/14/x/y.txt`, `tilefile.nim`), so that a database made again needs no network.
+The roads of a tile read are in the database (`road`, `road_tile`: the tables this package owns), and SpatiaLite
+answers what lies along a line and what crosses it (`roads.nim`).  A tile kept is never fetched again (roads seldom
+change; delete `data/roads` to fetch them afresh).""",
+      path: "src/nimchoo/pkg/reference/roads/",
       kind: pgkReference,
     ),
     Registered(

@@ -27,11 +27,6 @@ const
   padDegrees = 0.001
     ## added to the box of a route to find the others near it (about 100 m, more than `gateRadius` up to latitude 77)
 
-func zoneOf(geom: string): string =
-  ## The SRID of the UTM zone of a geometry's first point (`geom` is a column or a name in the query).
-  "case when ST_Y(StartPoint(" & geom & ")) < 0 then 32700 else 32600 end + " &
-    "cast((ST_X(StartPoint(" & geom & ")) + 180) / 6 as integer) + 1"
-
 func flat(geom, srid: string): string =
   ## The geometry in metres of that zone, in two dimensions, simplified.
   "ST_Simplify(CastToXY(ST_Transform(" & geom & ", " & srid & ")), :simplify)"
@@ -45,7 +40,7 @@ const
   nearCopiesSql =
     "select aid, bid from (select aid, bid, " & insideShares &
     " from (select a.id aid, b.id bid, " & flat("a.route", "a.srid") & " pa, " &
-    flat("b.route", "a.srid") & " pb from (select id, route, " & zoneOf("route") &
+    flat("b.route", "a.srid") & " pb from (select id, route, " & utmSrid("route") &
     " srid from segment) a join segment b on b.id > a.id and " &
     inBox(
       "b.id", "segment", "route",
@@ -55,7 +50,7 @@ const
   repeatSql =
     "select count(*) from (select " & insideShares & " from (select " &
     flat("s.route", "q.srid") & " pa, " & flat("q.n", "q.srid") & " pb from (select n, " &
-    zoneOf("n") &
+    utmSrid("n") &
     " srid from (select GeomFromText(:route, 4326) n)) q join segment s on s.id in (select value from json_each(:among)))) " &
     "where sa > :keep and sb > :keep"
 
