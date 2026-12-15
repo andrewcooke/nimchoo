@@ -21,15 +21,15 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   (substring, `climbs/report.nim:30`), `oneClimb` (substring, then
   whole name, `climbtime.nim:44`), each with its own errors (also
   `attempts.nim:47`, `criterion.nim:22`); `typedForm`
-  (`climbtime.nim:19`) inverts `ordinalForms` (`segments/display.nim`)
+  (`climbtime.nim:19`) inverts `ordinalForms` (`sectors/display.nim`)
   by hand.  Where a number typed matched the start of a longer one,
   one rule was fixed (`holdsTyped`) and `oneClimb`'s fallback is
   still its own.  One resolver.
   
 * **P2. A climb's name number is handled in five places**
-  (`segments/ordinal.nim`, the fold/trim SQL four times;
-  `segments/edit.nim`: `rename`, `setAuto`, `setFoundName`,
-  `forgetFoundNames`; `segments/make.nim:39`).  `rename` does not
+  (`sectors/ordinal.nim`, the fold/trim SQL four times;
+  `sectors/edit.nim`: `rename`, `setAuto`, `setFoundName`,
+  `forgetFoundNames`; `sectors/make.nim:39`).  `rename` does not
   clear `name_was`, so a forget, a rename and `--auto` can give two
   climbs the same shown name (rare).  Unnamed climbs take a number at
   creation, wasted once they are named, so their subscripts grow.
@@ -151,7 +151,7 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 * **P2. `needs` exists on `Value`, `CalendarShade`, `PlotFrame` and
   `SummarySection` only**: map frames, calendar frames, `Criterion`
-  and the efforts section (`segments/summarysection.nim:106-113`) have
+  and the efforts section (`sectors/summarysection.nim:106-113`) have
   none, so after an import that could not fetch a tile or a name,
   `activities --climbs X`, `calendar climbs`, the map's climbs, gates
   and efforts and the summary's efforts show old work, without a word,
@@ -233,10 +233,10 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   allowed** (the authorizer skips statements inside a trigger,
   `db/access.nim:66-67`).  There are nine today: four in `ff` on
   `user`'s tables (`ff/001-schema.sql:60-77`), two in `climbs`
-  (`climbs/001-schema.sql:29,36`), two in `segments`
-  (`segments/001-schema.sql:58,76`) and one in `selection`
+  (`climbs/001-schema.sql:29,36`), two in `sectors`
+  (`sectors/001-schema.sql:58,76`) and one in `selection`
   (`selection/001-schema.sql:16`).  Six fire on another package's
-  table (`user_profile`, `user_zone`, `activity_all`, `segment`), so
+  table (`user_profile`, `user_zone`, `activity_all`, `sector`), so
   the work a change causes is hidden in the schema of a package above
   it, out of sight of the code and of `nch packages`.  SpatiaLite's
   spatial-index triggers are the exception.  Look at each one: what it
@@ -300,7 +300,7 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   squash: `importer/001-schema.sql` (names `importer/extract.nim` and
   `importer/stretch.nim`), `series/001-schema.sql:5`,
   `ff/001-schema.sql:49`, and `dev/segments.md` (deleted) in
-  `climbs/001-schema.sql` and `segments/001-schema.sql`;
+  `climbs/001-schema.sql` and `sectors/001-schema.sql`;
   `profiling/package.nim:4` says profiling holds the only module-level
   state but the checkpointer's (`test_rules.nim` lists four);
   `user.Zones` and `zoneinfo.Zones`, two types with one name.
@@ -318,10 +318,10 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   model and landmark names in the delete prompts are not shown as
   typed names.
 
-## Climbs and segments
+## Climbs, segments and sectors
 
 * **P2. `nch climbs` ranks every sport together**: the personal rank
-  and the leaderboard (`segments/ranks.nim`, `attemptsOn`, `ridersOn`)
+  and the leaderboard (`sectors/ranks.nim`, `attemptsOn`, `ridersOn`)
   count efforts of rides of any sport, while the places of the summary
   (`ranks.standings`) count only those of the ride's sport (the first
   part of the `sport:` tag).  A run up a climb would rank among the
@@ -339,26 +339,26 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 * **P3. The places' callers query again for what a standing drops**:
   `bests/summarysection.nim` reads the offset of each best into a
-  table keyed by target, and `segments/summarysection.nim` matches
-  each segment's description to its standings in a nested loop,
+  table keyed by target, and `sectors/summarysection.nim` matches
+  each sector's description to its standings in a nested loop,
   because `Standing` carries only the group, when and the figure.
   Small (one query a ride); the alternative, `ranks` handing back SQL
   for each caller to join, would make every caller parse the places.
 
-* **P3. The split of `segments` from `climbs` is mostly in name**:
-  `segments/kinds` has one contributor (`climbs/segmentkind.nim:44-52`);
-  segments' docs talk about climbs (`segments/display.nim:1`,
-  `ordinal.nim:1`); `nch climbs` drives the segment features;
-  `segments/mapframes.nim:20-26` (`kinded`) calls each kind's whole
-  `describe` (every segment's name, the selection, every cell) to keep
+* **P3. The split of `sectors` from `climbs` is mostly in name**:
+  `sectors/kinds` had one contributor (`climbs/sectorkind.nim`; now `segments` too);
+  sectors' docs talk about climbs (`sectors/display.nim:1`,
+  `ordinal.nim:1`); `nch climbs` drives the sector features;
+  `sectors/mapframes.nim:20-26` (`kinded`) calls each kind's whole
+  `describe` (every sector's name, the selection, every cell) to keep
   one cell as the name.  Fold back until a second kind, or move name,
-  number, retiring and the resolver fully into segments.
+  number, retiring and the resolver fully into sectors.
   
 * **P3. Small**: `names/rides` (`names/rides.nim:32-54`) is built to
   combine several contributors and has one
   (`activities/landmarkrides.nim`); `shownName`
-  (`climbs/byname.nim:39-41`) loads every segment; the fragment
-  comments in `segments/package.nim:37-39` are on the wrong file.
+  (`climbs/byname.nim:39-41`) loads every sector; the fragment
+  comments in `sectors/package.nim:37-39` are on the wrong file.
 
 ## The views
 
@@ -383,13 +383,13 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   
 * **P3. The `tables` field of frames and shades is read by nothing but
   tests**; `ff/impulses.nim:162` (`impulseTables`) exists to fill it,
-  and `SegmentKind.tables` (`segments/kinds.nim:25`) too.
+  and `SectorKind.tables` (`sectors/kinds.nim:25`) too.
   
 * **P3. The summary's sections write tables as styled markup and
   `summary/blocks.nim:41-196` parses them back** (rows, cell breaks,
   ranks from `em`/`hide`, number columns guessed by parsing text, used
   by `layout.nim:49`).  Two sections write tables this way
-  (`ff/summarysection.nim:48-53`, `segments/summarysection.nim:69-72`),
+  (`ff/summarysection.nim:48-53`, `sectors/summarysection.nim:69-72`),
   besides the dead climbs one.
   
 * **P3. The plot fetches one frame of one ride per request**, each a
