@@ -37,7 +37,7 @@ proc describeClimbs(
 const climbKind* = SectorKind(
   name: "climbs",
   one: "climb",
-  tables: @["climb", "climb_selection", "sector", "sector_name_number"],
+  tables: @["climb", "sector_selection", "sector", "sector_name_number"],
   headings: climbHeadings,
   describe: describeClimbs,
 ) ## the climbs, a kind of sector

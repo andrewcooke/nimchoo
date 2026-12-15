@@ -16,7 +16,7 @@ import ../../spine/user/session
 import ../../reference/names/places
 import ../../registry/subject/[sort, subjects, values]
 import ../sectors/[display, overlap, shown]
-import ./[attempts, params, sorting]
+import ./[attempts, chosen, params, sorting]
 
 {.push raises: [].}
 
@@ -99,7 +99,7 @@ func searchOf(
     result =
       result &
       sqlOf(
-        " and s.id in (select sector_id from climb_selection where user_id = :among)"
+        " and s.id in (select sector_id from sector_selection where user_id = :among)"
       )
       .with("among", st.userId)
   if conditions.len > 0:
@@ -156,11 +156,7 @@ proc foundClimbs*(
   let names = shownNames(st)
   var referred: array[Referent, Option[int64]]
   if c.referenced(rfPrevious):
-    let chosen = st.db.query(
-      int64,
-      "select sector_id from climb_selection where user_id = :userId",
-      userId = st.userId,
-    )
+    let chosen = chosenClimbs(st)
     if chosen.len != 1:
       raiseStore(
         fmt"`previous` needs a climbs selection of exactly one climb, and it has {chosen.len} (see `nch climbs`)"
@@ -240,7 +236,7 @@ proc foundClimbs*(
         "select s.id from sector s join climb c on c.sector_id = s.id where (s.id in ("
       ) & query &
       sqlOf(
-        ") or s.id in (select sector_id from climb_selection where user_id = :alsoOwner))"
+        ") or s.id in (select sector_id from sector_selection where user_id = :alsoOwner))"
       )
       .with("alsoOwner", st.userId)
   result.ids = st.db.query(

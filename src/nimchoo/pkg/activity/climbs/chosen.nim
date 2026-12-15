@@ -1,11 +1,13 @@
-## The climbs selection: the climbs a user has chosen (`climb_selection`), what `nch climbs` lists and the climbs subject's
-## views show, as `activity_selection` is the activities'.  Chosen by `nch climbs CRITERIA --select` and by an import.
+## The climbs selection: the climbs a user has chosen (their rows of `sectors/chosen`), what `nch climbs` lists and the
+## climbs subject's views show, as `activity_selection` is the activities'.  Chosen by `nch climbs CRITERIA --select` and
+## by an import.
 
 import std/options
 import ../../../core/errors
-import ../../resource/db/[sqltext, statement, store]
+import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
 import ../../registry/subject/sort
+import ../sectors/chosen as sectorsChosen
 import ./sorting
 
 {.push raises: [].}
@@ -13,16 +15,7 @@ import ./sorting
 proc replaceClimbSelection*(st: Session, ids: seq[int64]) {.raises: [StoreError].} =
   ## Make the climbs `ids` the climbs selection of the store's user, in place of the one there was, in their order: all
   ## or nothing.
-  st.writing:
-    st.db.execute(
-      "delete from climb_selection where user_id = :userId", userId = st.userId
-    )
-    st.db.execute(
-      """insert into climb_selection(user_id, sector_id, n)
-          select :userId, value, min(key) from json_each(:ids) group by value""",
-      userId = st.userId,
-      ids = jsonList(ids),
-    )
+  st.replaceChosen(sqlOf("select sector_id from climb"), ids)
 
 proc chosenClimbs*(
     st: Session, order = none(Sorting)
@@ -37,7 +30,7 @@ proc chosenClimbs*(
   st.db.query(
     int64,
     sqlOf(
-      """select s.id from climb_selection sel join sector s on s.id = sel.sector_id
+      """select s.id from sector_selection sel join sector s on s.id = sel.sector_id
           join climb c on c.sector_id = s.id
           where sel.user_id = :userId order by """
     )

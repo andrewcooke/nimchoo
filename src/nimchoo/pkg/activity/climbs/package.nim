@@ -1,7 +1,7 @@
 ## Climbs: found in the rides, named, and ranked.
 ##
 ## The climbs are found in the rides, from their altitude (`altitude`: the device's and the terrain's blended), once (after an import, which works out those of every activity not yet looked at, about a
-## minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept: a climb is a sector (`sectors`, which has its route, name and efforts) with a row in `climb`, its gain, gradient and category; `climb`, `climbs_done` and `climb_selection` are the tables this package owns.
+## minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept: a climb is a sector (`sectors`, which has its route, name and efforts) with a row in `climb`, its gain, gradient and category; `climb` and `climbs_done` are the tables this package owns.
 ## A ride that goes over part of a climb but not all of it makes a climb of its own.  Climbs are shared by all users; a climb
 ## is never deleted one at a time (`--retire` hides it, and `--duplicates` finds the near copies to hide), only all
 ## together (`climbs --all --delete`).
@@ -28,8 +28,8 @@
 ## (`imported.nim`): the climbs of the new activities are the climbs selection; and to `names/landmarks`: a landmark made or
 ## deleted forgets the names of the climbs that top out in it.
 ##
-## **The climbs are a subject** (`subject.nim`): each user has a climbs selection (`climb_selection`,
-## `chosen.nim`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
+## **The climbs are a subject** (`subject.nim`): each user has a climbs selection (their rows of
+## `sectors/chosen`, `chosen.nim`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
 ## `calendarframe.nim`).  The climbs are a kind of sector (`sectorkind.nim`, to `sectors/kinds`): the
 ## efforts section of the summary (`sectors`) describes them, the selected first.
 
@@ -64,8 +64,7 @@ const package* = Package(
     "roads", "sectors", "selection", "series", "subject", "time", "ui", "upkeep", "user",
   ],
   fragments: @[
-    fragment("001-schema.sql")
-      # climb (what makes a sector a climb), climbs_done, climb_selection (the climbs subject)
+    fragment("001-schema.sql") # climb (what makes a sector a climb), climbs_done
   ],
   commands: @[
     CommandDecl(

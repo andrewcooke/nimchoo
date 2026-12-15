@@ -46,7 +46,7 @@ suite "nch climbs":
     check climbsCommand.run(testGlobals(path), @["--ridden", "--select"]) == exitOk
     let chosen =
       openSession(path, allFragments, access = allAccess, extensions = extensions)
-    check chosen.count("climb_selection") == 1
+    check chosen.count("sector_selection") == 1
     chosen.close()
     check climbs(path) == exitOk
     check climbsCommand.run(testGlobals(path), @["-v"]) == exitOk
@@ -57,13 +57,13 @@ suite "nch climbs":
     ) == exitOk
     let narrowed =
       openSession(path, allFragments, access = allAccess, extensions = extensions)
-    check narrowed.count("climb_selection") == 0 # (the climb is no HC)
+    check narrowed.count("sector_selection") == 0 # (the climb is no HC)
     narrowed.close()
     check climbsCommand.run(testGlobals(path), @["--ridden", "--also", "--select"]) ==
       exitOk
     let added =
       openSession(path, allFragments, access = allAccess, extensions = extensions)
-    check added.count("climb_selection") == 1
+    check added.count("sector_selection") == 1
     added.close()
 
   test "--names looks at all the climbs; a text that no climb has is refused, as `activities --climbs` refuses it":
@@ -159,7 +159,7 @@ suite "nch climbs: the values":
     expect StoreError:
       discard search("--gain", "previous~1%") # (no climb is selected)
     st.db.execute(
-      "insert into climb_selection(user_id, sector_id, n) select :userId, id, (select count(*) from climb_selection where user_id = :userId) + row_number() over (order by id) - 1 from sector",
+      "insert into sector_selection(user_id, sector_id, n) select :userId, id, (select count(*) from sector_selection where user_id = :userId) + row_number() over (order by id) - 1 from sector",
       userId = st.userId,
     )
     check search("--length", "previous~1%").ids.len == 1

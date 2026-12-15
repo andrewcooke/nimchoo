@@ -87,3 +87,26 @@ begin
   delete from effort where activity_id = new.id;
   delete from efforts_done where activity_id = new.id;
 end;
+
+-- The sectors a user has chosen, of every kind: each kind's selection (the climbs subject, `nch climbs CRITERIA
+-- --select`, and an import, which chooses the climbs of the activities it imported) is the rows whose sector is of that
+-- kind (`chosen.nim`), as `activity_selection` is the activities', each with its place in its kind's order (`n`, from
+-- 0: not unique, as each kind counts its own).  Rows belong to the user whose selection it is; the sectors are shared.
+-- A kind's selection is replaced as a whole, the others' kept.
+create table sector_selection (
+  user_id integer not null references user(id) on delete cascade,
+  sector_id integer not null references sector(id) on delete cascade,
+  n integer not null,
+  primary key (user_id, sector_id)) strict, without rowid;
+
+-- A foreign key needs an index of its own (the primary key starts with the user): deleting sectors scanned the
+-- selections.
+create index sector_selection_sector on sector_selection(sector_id);
+
+-- A selection never holds a retired sector (so nothing that reads it need ask): retiring one takes it out of every
+-- user's.
+create trigger sector_selection_retired after update of retired on sector
+when new.retired and not old.retired
+begin
+  delete from sector_selection where sector_id = new.id;
+end;

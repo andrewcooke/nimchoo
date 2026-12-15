@@ -98,7 +98,7 @@ const
   climbTables = @[
     "activity", "climb", "climbs_done", "effort", "sector", "activity_selection"
   ] ## what the climbs frame of the activities reads (it works nothing out)
-  chosenTables = @["climb", "climb_selection", "sector"]
+  chosenTables = @["climb", "sector_selection", "sector"]
     ## what the climbs subject's climbs and gates read
   climbsStyle = Bundle(
     name: "templates/activities-map-climbs.json", data: staticRead("map-climbs.json")
@@ -135,7 +135,7 @@ proc contributions*(): seq[Contribution] =
         shown: false,
         readsSelection: true,
         tables: @[
-          "activity", "activity_tag", "climb", "climb_selection", "effort", "file",
+          "activity", "activity_tag", "climb", "sector_selection", "effort", "file",
           "route", "sector",
         ],
         make: makeChosenRoutes,

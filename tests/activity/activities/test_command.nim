@@ -1351,12 +1351,12 @@ suite "list: --climb-time":
       check e.msg.contains("Sintra₁ (1.0km, +200m), Sintra₂ (1.0km, +100m)")
       check e.msg.contains("typed as a digit: `sintra 1` for Sintra₁")
     s.db.execute(
-      "insert into climb_selection(user_id, sector_id, n) values (:u, 2, 0)",
+      "insert into sector_selection(user_id, sector_id, n) values (:u, 2, 0)",
       u = s.userId,
     )
     check find(s, "selected") == 2
     s.db.execute(
-      "insert into climb_selection(user_id, sector_id, n) values (:u, 1, 1)",
+      "insert into sector_selection(user_id, sector_id, n) values (:u, 1, 1)",
       u = s.userId,
     )
     expect StoreError:

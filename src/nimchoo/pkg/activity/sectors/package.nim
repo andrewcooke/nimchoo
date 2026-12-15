@@ -9,7 +9,7 @@
 ## made, `efforts_done`), its
 ## route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `sector_name_number`) and showing it
 ## by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`), how much two overlap (`overlap.nim`), making
-## and deleting sectors (`make.nim`), the last resort of their naming (`lastresort.nim`: the park they are in, the hill,
+## and deleting sectors (`make.nim`), the selections of each kind (`chosen.nim`, `sector_selection`), the last resort of their naming (`lastresort.nim`: the park they are in, the hill,
 ## the park or the town they are near) and the ranks of the climbs' listing (`ranks.nim`: a user's attempts, the people's
 ## bests).
 ##

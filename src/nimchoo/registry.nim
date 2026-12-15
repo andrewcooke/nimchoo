@@ -239,7 +239,7 @@ and its places among the rider's bests over the target, with their medals (`rank
       doc: """Climbs: found in the rides, named, and ranked.
 
 The climbs are found in the rides, from their altitude (`altitude`: the device's and the terrain's blended), once (after an import, which works out those of every activity not yet looked at, about a
-minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept: a climb is a sector (`sectors`, which has its route, name and efforts) with a row in `climb`, its gain, gradient and category; `climb`, `climbs_done` and `climb_selection` are the tables this package owns.
+minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept: a climb is a sector (`sectors`, which has its route, name and efforts) with a row in `climb`, its gain, gradient and category; `climb` and `climbs_done` are the tables this package owns.
 A ride that goes over part of a climb but not all of it makes a climb of its own.  Climbs are shared by all users; a climb
 is never deleted one at a time (`--retire` hides it, and `--duplicates` finds the near copies to hide), only all
 together (`climbs --all --delete`).
@@ -266,8 +266,8 @@ import runs them, and `nch climbs` and the value `climb-time` ask for them first
 (`imported.nim`): the climbs of the new activities are the climbs selection; and to `names/landmarks`: a landmark made or
 deleted forgets the names of the climbs that top out in it.
 
-**The climbs are a subject** (`subject.nim`): each user has a climbs selection (`climb_selection`,
-`chosen.nim`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
+**The climbs are a subject** (`subject.nim`): each user has a climbs selection (their rows of
+`sectors/chosen`, `chosen.nim`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
 `calendarframe.nim`).  The climbs are a kind of sector (`sectorkind.nim`, to `sectors/kinds`): the
 efforts section of the summary (`sectors`) describes them, the selected first.""",
       path: "src/nimchoo/pkg/activity/climbs/",
@@ -356,7 +356,7 @@ kind: matching a ride to it (`match.nim`: the gates, the cells round them, `sect
 made, `efforts_done`), its
 route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `sector_name_number`) and showing it
 by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`), how much two overlap (`overlap.nim`), making
-and deleting sectors (`make.nim`), the last resort of their naming (`lastresort.nim`: the park they are in, the hill,
+and deleting sectors (`make.nim`), the selections of each kind (`chosen.nim`, `sector_selection`), the last resort of their naming (`lastresort.nim`: the park they are in, the hill,
 the park or the town they are near) and the ranks of the climbs' listing (`ranks.nim`: a user's attempts, the people's
 bests).
 

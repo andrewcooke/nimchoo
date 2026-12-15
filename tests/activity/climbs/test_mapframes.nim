@@ -105,7 +105,7 @@ suite "climbs frames: the climbs subject":
     defer:
       s.close()
     s.db.execute(
-      "insert into climb_selection(user_id, sector_id, n) select :userId, id, (select count(*) from climb_selection where user_id = :userId) + row_number() over (order by id) - 1 from sector",
+      "insert into sector_selection(user_id, sector_id, n) select :userId, id, (select count(*) from sector_selection where user_id = :userId) + row_number() over (order by id) - 1 from sector",
       userId = s.userId,
     )
 
