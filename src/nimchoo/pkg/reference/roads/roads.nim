@@ -6,7 +6,7 @@
 ## tile is in both tiles (the tiles overlap a little): what lies along a line is measured on the union of a name's
 ## lines, so that nothing is counted twice.
 
-import std/[options, os, strformat, strutils]
+import std/[json, options, os, strformat, strutils]
 import ../../../core/[errors, globals, line]
 import ../../library/atomic/atomic
 import ../../library/geo/box
@@ -122,6 +122,17 @@ proc boxOf(line: openArray[LonLat], marginM: float): Box =
   widened(lons, lats, marginM)
 
 const
+  classes = ["trunk", "primary", "secondary", "tertiary", "minor"]
+    ## the classes of road by importance, the most first; the others (service roads, tracks, bus lanes, cycleways) after
+  classRank =
+    "case r.class " & (
+      block:
+        var whens = ""
+        for i, c in classes:
+          whens.add "when '" & c & "' then " & $i & " "
+        whens
+    ) & "else " & $classes.len & " end"
+
   inMetres =
     "(select ST_Transform(g, srid) m, ST_Transform(n, srid) nm, srid from (select g, n, " &
     utmSrid("g") &
@@ -135,11 +146,13 @@ const
     ) & " group by r.name having metres > 0 order by metres desc, r.name"
 
   crossingSql =
-    "select r.name, min(ST_Distance(q.nm, ST_Transform(ST_Intersection(r.line, GeomFromText(:line, 4326)), q.srid))) d " &
+    "select r.name, " & classRank &
+    " rank, min(ST_Distance(q.nm, ST_Transform(ST_Intersection(r.line, GeomFromText(:line, 4326)), q.srid))) d " &
     "from road r, " & inMetres & " q where " & inBox(
       "r.id", "road", "line", cornerMarks
-    ) & " and r.name != :but and ST_Intersects(r.line, GeomFromText(:line, 4326)) " &
-    "group by r.name having d <= :radius order by d, r.name limit 1"
+    ) &
+    " and r.name not in (select value from json_each(:but)) and ST_Intersects(r.line, GeomFromText(:line, 4326)) " &
+    "group by r.name having d <= :radius order by min(rank), d, r.name limit 1"
 
 proc roadsAlong*(
     st: Store, line: openArray[LonLat], withinM: float
@@ -163,21 +176,25 @@ proc roadsAlong*(
   )
 
 proc roadCrossing*(
-    st: Store, line: openArray[LonLat], near: LonLat, withinM: float, but: string
+    st: Store,
+    line: openArray[LonLat],
+    near: LonLat,
+    withinM: float,
+    but: openArray[string],
 ): Option[string] {.raises: [StoreError].} =
-  ## The road, not called `but`, that crosses the line nearest the point, within `withinM` of it; none if none does.
-  ## The roads round it must be in the database (`ensureRoads`).
+  ## The road, not one of `but`, that crosses the line within `withinM` of the point: the most important (by its class),
+  ## then the nearest; none if none does.  The roads round it must be in the database (`ensureRoads`).
   if line.len < 2:
     return
   let b = boxOf(line, 0.0)
   let found = st.db.query(
-    tuple[name: string, d: float],
+    tuple[name: string, rank: int, d: float],
     crossingSql,
     line = lineText(line),
     lon = near.lon,
     lat = near.lat,
     radius = withinM,
-    but = but,
+    but = $(%(@but)),
     west = b.minX,
     south = b.minY,
     east = b.maxX,

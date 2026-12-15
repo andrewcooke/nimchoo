@@ -205,10 +205,50 @@ suite "roads: along and across a line":
       # (all of it: 1.25 km)
     check s.roadsAlong([at(500, 400), at(3000, 400)], 20.0).len == 0 # (200 m away)
     let crossing =
-      s.roadCrossing([at(0, 5), at(1000, 5)], at(0, 5), 100.0, "Avenida Holanda")
+      s.roadCrossing([at(0, 5), at(1000, 5)], at(0, 5), 100.0, ["Avenida Holanda"])
     check crossing == some("Avenida Los Leones")
-    check s.roadCrossing([at(0, 5), at(1000, 5)], at(1000, 5), 100.0, "Avenida Holanda").isNone
-      # (it crosses 500 m from that end)
     check s.roadCrossing(
-      [at(500, 5), at(1000, 5)], at(500, 5), 400.0, "Avenida Holanda"
+      [at(0, 5), at(1000, 5)], at(1000, 5), 100.0, ["Avenida Holanda"]
+    ).isNone # (it crosses 500 m from that end)
+    check s.roadCrossing(
+      [at(500, 5), at(1000, 5)], at(500, 5), 400.0, ["Avenida Holanda"]
     ).isNone # (the line does not reach it)
+
+  test "of the roads that cross, the most important wins, then the nearest; those left out are not asked":
+    let net = newNet()
+    let values = @[
+      textValue("Main"),
+      textValue("minor"),
+      textValue("Pasaje Uno"),
+      textValue("Gran Avenida"),
+      textValue("primary"),
+      textValue("Otra Gran Avenida"),
+    ]
+    func road(name, class: int, points: seq[(int, int)]): TileFeature =
+      TileFeature(kind: 2, tags: @[0, name, 1, class], geometry: line(points))
+    net.bodies[tileUrl(tx, ty)] = tileBytes(
+      @[
+        layerBytes(
+          "transportation_name",
+          @["name", "class"],
+          values,
+          @[
+            road(0, 1, @[(0, 500), (4000, 500)]), # along the line
+            road(2, 1, @[(150, 0), (150, 1000)]), # a minor street, nearest
+            road(3, 4, @[(400, 0), (400, 1000)]), # a primary road, further
+            road(5, 4, @[(600, 0), (600, 1000)]), # another, further still
+          ],
+        )
+      ]
+    )
+    let s = fresh("crossing")
+    defer:
+      s.close()
+    newRoads(s, newDownloads(top / "crossing" / "data", envOf(net), silent()))
+      .ensureRoads(inTile())
+    let line = [at(100, 500), at(1000, 500)]
+    check s.roadCrossing(line, at(100, 500), 400.0, ["Main"]) == some("Gran Avenida")
+    check s.roadCrossing(line, at(100, 500), 400.0, ["Main", "Gran Avenida"]) ==
+      some("Otra Gran Avenida")
+    check s.roadCrossing(line, at(100, 500), 100.0, ["Main"]) == some("Pasaje Uno")
+      # (the primary roads are too far)
