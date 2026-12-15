@@ -22,7 +22,7 @@ const
   bits* = 1 ## coarsening of the cells: 200 m across
   minRides* = 10 ## a step made by fewer rides is not kept
   minLengthM* = 500.0 ## a sector shorter than this is not made
-  branchShare* = 0.3
+  branchShare = 0.3
     ## a step weaker than this share of the busiest way out of its cell, or into the next, is noise
 
 type

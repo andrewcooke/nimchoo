@@ -9,7 +9,7 @@ import ../segments/[display, kinds, shown]
 
 {.push raises: [].}
 
-const sectorHeadings* = @["sector", "length"] ## the headings of a sector's cells
+const sectorHeadings = @["sector", "length"] ## the headings of a sector's cells
 
 proc describeSectors(
     st: Session, ids: seq[int64]

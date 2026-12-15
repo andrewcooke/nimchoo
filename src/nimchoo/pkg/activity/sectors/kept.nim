@@ -13,7 +13,7 @@ import ./[naming, work]
 
 {.push raises: [].}
 
-func sectorLines*(done, total: int, found: Found): seq[Line] =
+func sectorLines(done, total: int, found: Found): seq[Line] =
   ## The two lines that follow the work, as the import's do.
   ##
   ##     finding sectors 12 / 367 chains
