@@ -1,5 +1,6 @@
 ## Where the roads come from: OpenFreeMap's vector tiles (`download/sources.mapTiles`, `mapTile`), in the OpenMapTiles
-## schema, whose layer `transportation_name` has the roads with their names.  All that is the source's own is here; the
+## schema, whose layer `transportation_name` has the roads with their names, and `park` the parks and reserves (with
+## their outlines: `parksOf`, from tiles of a lower zoom).  All that is the source's own is here; the
 ## rest of the package asks only `roadsOf` for the roads of a tile.
 ##
 ## The address of the tiles has the build of the map in it (`planet/20261214_190122_pt/14/x/y.pbf`), which changes each
@@ -25,6 +26,11 @@ const
   roadsKept* = (@roadClasses & "cycleway").join(" ")
     ## what a tile's file keeps (`tilefile`: a file that kept otherwise is fetched again)
   roadsLayer = "transportation_name"
+  parkZoom* = 10
+    ## the zoom of the tiles read for parks: a tile about 35 km across at Santiago, so that a reserve some way off is
+    ## in the few tiles round a segment (the large ones are drawn at this zoom; a small park is not, and is not wanted)
+  parksLayer = "park"
+  parksKept* = "named parks" ## what a tile's file keeps (`tilefile`)
 
 type MapTiles* = object ## the map's tiles, as one run asks for them
   dl: Downloads
@@ -67,6 +73,18 @@ proc build(m: MapTiles): string {.raises: [DownloadError].} =
       raise m.dl.couldNot("where the map's tiles are")
   m.known[].get
 
+func parkOf(f: Feature, z, x, y, extent: int): seq[Road] =
+  ## The feature's outlines (a ring a line), if it is a named park or reserve (its label, a point, is not kept).
+  let name = f.text("name")
+  if f.kind != gkPolygon or name.isNone:
+    return
+  for part in f.parts:
+    var park = Road(name: name.get, class: f.text("class").get("park"))
+    for p in part:
+      park.points.add lonLat(z, x, y, extent, p)
+    if park.points.len >= 4:
+      result.add park
+
 func roadOf(f: Feature, z, x, y, extent: int): seq[Road] =
   ## The feature's lines, if it is a named road of a class a bike rides.
   let name = f.text("name")
@@ -92,14 +110,46 @@ func roadsOfTile*(tile: string, x, y: int): seq[Road] {.raises: [VectorTileError
     for f in layer.features:
       result.add roadOf(f, roadZoom, x, y, layer.extent)
 
-proc roadsOf*(m: MapTiles, x, y: int): seq[Road] {.raises: [DownloadError].} =
-  ## The roads a bike rides in tile `roadZoom/x/y`, fetched.
-  let arg = m.build & "/" & $roadZoom & "/" & $x & "/" & $y
+func parksOfTile*(tile: string, x, y: int): seq[Road] {.raises: [VectorTileError].} =
+  ## The named parks and reserves in tile `parkZoom/x/y`, from its bytes, each outline a `Road` (a closed ring).
+  for layer in readTile(tile, [parksLayer]):
+    for f in layer.features:
+      result.add parkOf(f, parkZoom, x, y, layer.extent)
+
+proc tileOf(
+    m: MapTiles, z, x, y: int, what: string
+): string {.raises: [DownloadError].} =
+  ## The bytes of tile `z/x/y`, fetched.
+  let arg = m.build & "/" & $z & "/" & $x & "/" & $y
   let tile = m.dl.fetchedBytes(mapTile, arg)
   if tile.isNone:
-    raise m.dl.couldNot("the roads of tile " & $roadZoom & "/" & $x & "/" & $y)
+    raise m.dl.couldNot(what & " of tile " & $z & "/" & $x & "/" & $y)
+  tile.get
+
+proc parksOf*(m: MapTiles, x, y: int): seq[Road] {.raises: [DownloadError].} =
+  ## The named parks and reserves in tile `parkZoom/x/y`, fetched.
+  let what = "the parks"
+  let tile = m.tileOf(parkZoom, x, y, what)
   try:
-    roadsOfTile(tile.get, x, y)
+    parksOfTile(tile, x, y)
   except VectorTileError as e:
-    m.failed(mapTile, arg, "the tile cannot be read (" & e.msg & ")")
-    raise m.dl.couldNot("the roads of tile " & $roadZoom & "/" & $x & "/" & $y)
+    m.failed(
+      mapTile,
+      m.build & "/" & $parkZoom & "/" & $x & "/" & $y,
+      "the tile cannot be read (" & e.msg & ")",
+    )
+    raise m.dl.couldNot(what & " of tile " & $parkZoom & "/" & $x & "/" & $y)
+
+proc roadsOf*(m: MapTiles, x, y: int): seq[Road] {.raises: [DownloadError].} =
+  ## The roads a bike rides in tile `roadZoom/x/y`, fetched.
+  let what = "the roads"
+  let tile = m.tileOf(roadZoom, x, y, what)
+  try:
+    roadsOfTile(tile, x, y)
+  except VectorTileError as e:
+    m.failed(
+      mapTile,
+      m.build & "/" & $roadZoom & "/" & $x & "/" & $y,
+      "the tile cannot be read (" & e.msg & ")",
+    )
+    raise m.dl.couldNot(what & " of tile " & $roadZoom & "/" & $x & "/" & $y)

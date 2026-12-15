@@ -317,3 +317,53 @@ suite "roads: cycle routes":
       s.close()
     check net.gets == @[routesUrl, namesUrl]
     check fileExists(dir / "routes" / "12" / $rx / ($ry & ".txt"))
+
+suite "roads: parks":
+  # the tile of parks (zoom 10) that holds the map's tile; a reserve over the map's tile's top left quarter
+  let (px, py) = (tx div 16, ty div 16)
+  proc inParks(x, y: int): (int, int) =
+    ## A point of the map's tile (zoom 14) in the units of the tile of parks.
+    (((tx mod 16) * 4096 + x) div 16, ((ty mod 16) * 4096 + y) div 16)
+
+  proc parksNet(): Net =
+    result = newNet()
+    let values =
+      @[textValue("Reserva Uno"), textValue("nature_reserve"), textValue("Una Plaza")]
+    result.bodies[urlFor(mapTile, build & "/10/" & $px & "/" & $py)] = tileBytes(
+      @[
+        layerBytes(
+          "park",
+          @["name", "class"],
+          values,
+          @[
+            TileFeature(
+              kind: 3,
+              tags: @[0, 0, 1, 1],
+              geometry: ring(
+                @[
+                  inParks(0, 0), inParks(2048, 0), inParks(2048, 2048), inParks(0, 2048)
+                ]
+              ),
+            ),
+            TileFeature(kind: 1, tags: @[0, 2, 1, 1], geometry: @[9'u64, 10, 10]),
+              # (a label: a point, not kept)
+          ],
+        )
+      ]
+    )
+
+  test "the park nearest a point: none in it but 0 m inside, how far outside, none beyond the limit":
+    let net = parksNet()
+    let s = fresh("parks")
+    defer:
+      s.close()
+    newRoads(s, newDownloads(top / "parks" / "data", envOf(net), silent())).ensureParks(
+      inTile()
+    )
+    check s.db.scalar(int, "select count(*) from park") == 1
+    check s.nearestPark(at(1000, 1000), 500.0) == some(("Reserva Uno", 0.0))
+    let near = s.nearestPark(at(2048 + 400, 1000), 500.0)
+    check near.isSome and near.get.name == "Reserva Uno" and
+      abs(near.get.metres - 195) < 10 # (400 units of 4096 of a tile 2 km across)
+    check s.nearestPark(at(4000, 4000), 500.0).isNone
+    check fileExists(top / "parks" / "data" / "roads" / "10" / $px / ($py & ".txt"))

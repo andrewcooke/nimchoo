@@ -43,6 +43,10 @@ func line*(points: openArray[(int, int)]): seq[uint64] =
   let s = steps(points)
   @[command(1, 1)] & s[0 .. 1] & @[command(2, points.len - 1)] & s[2 .. ^1]
 
+func ring*(points: openArray[(int, int)]): seq[uint64] =
+  ## The commands of a polygon's ring through the points (closed by the format: the first is not given again).
+  line(points) & @[command(7, 1)]
+
 func textValue*(t: string): string =
   bytesField(1, t)
 

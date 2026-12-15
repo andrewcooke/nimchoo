@@ -1,7 +1,8 @@
 ## The way into the roads: `openRoads(g, st)` opens the downloads (`download/handle`: the cache, `--no-network`, the
 ## downloads told in the log and on the screen); `ensureRoads` puts the roads of a box in the database (from the cache,
-## or fetched: `source.nim`), and `ensureRoutes` the cycle routes (`routesource.nim`), each kept in the cache in the
-## same form; `roadsAlong`, `routesAlong` and `roadCrossing` say what lies along a line and what crosses it.
+## or fetched: `source.nim`), `ensureRoutes` the cycle routes (`routesource.nim`) and `ensureParks` the parks, each kept
+## in the cache in the same form; `roadsAlong`, `routesAlong` and `roadCrossing` say what lies along a line and what
+## crosses it, and `nearestPark` what park is near a point.
 ##
 ## Lengths and distances are in metres, in the UTM zone of the line (`db/sqltext.utmSrid`).  A road cut at the edge of a
 ## tile is in both tiles (the tiles overlap a little): what lies along a line is measured on the union of a name's
@@ -51,19 +52,21 @@ func lineText(points: openArray[LonLat]): string =
   "LINESTRING(" & parts.join(", ") & ")"
 
 type Ways = enum
-  ## the two kinds of named way kept: the map's roads, and the cycle routes
+  ## the kinds of named thing kept: the map's roads, the cycle routes, and the map's parks (their outlines)
   wsRoads
   wsRoutes
+  wsParks
 
 func zoomOf(w: Ways): int =
   case w
   of wsRoads: roadZoom
   of wsRoutes: routeZoom
+  of wsParks: parkZoom
 
 func sourceOf(w: Ways): Source =
   ## (the source whose directory in the cache the ways are kept in)
   case w
-  of wsRoads: mapTile
+  of wsRoads, wsParks: mapTile
   of wsRoutes: routeTile
 
 func tablesOf(w: Ways): tuple[tiles, ways, kind: string] =
@@ -73,6 +76,8 @@ func tablesOf(w: Ways): tuple[tiles, ways, kind: string] =
     ("road_tile", "road", "class")
   of wsRoutes:
     ("route_tile", "cycle_route", "network")
+  of wsParks:
+    ("park_tile", "park", "class")
 
 func tileName(w: Ways, x, y: int): string =
   fmt"{zoomOf(w)}/{x}/{y}"
@@ -82,6 +87,7 @@ func keptOf(w: Ways): string =
   case w
   of wsRoads: roadsKept
   of wsRoutes: routesKept
+  of wsParks: parksKept
 
 proc keptPath(r: Roads, w: Ways, x, y: int): string =
   ## Where the ways of a tile are kept in the cache.
@@ -120,6 +126,8 @@ proc fetched(r: Roads, w: Ways, x, y: int): seq[Road] {.raises: [DownloadError].
     r.tiles.roadsOf(x, y)
   of wsRoutes:
     r.dl.routesOf(x, y)
+  of wsParks:
+    r.tiles.parksOf(x, y)
 
 proc loadTile(r: Roads, w: Ways, x, y: int) {.raises: [StoreError, DownloadError].} =
   ## The ways of a tile, into the database (from the cache, or fetched and kept).
@@ -162,6 +170,10 @@ proc ensureRoads*(r: Roads, b: Box) {.raises: [StoreError, DownloadError].} =
 proc ensureRoutes*(r: Roads, b: Box) {.raises: [StoreError, DownloadError].} =
   ## The cycle routes of every tile the box meets are in the database, as `ensureRoads`.
   r.ensure(wsRoutes, b)
+
+proc ensureParks*(r: Roads, b: Box) {.raises: [StoreError, DownloadError].} =
+  ## The parks of every tile the box meets are in the database, as `ensureRoads`.
+  r.ensure(wsParks, b)
 
 proc boxOf(line: openArray[LonLat], marginM: float): Box =
   var lons, lats: seq[float]
@@ -211,6 +223,13 @@ const
     "from cycle_route r, " & inMetres & " q where " &
     inBox("r.id", "cycle_route", "line", cornerMarks) &
     " group by r.name having share >= :least order by min(rank), share desc, r.name"
+
+  nearestParkSql =
+    "select r.name, min(case when coalesce(ST_Within(MakePoint(:lon, :lat, 4326), MakePolygon(r.line)), 0) then 0 " &
+    "else ST_Distance(q.nm, ST_Transform(r.line, q.srid)) end) d " & "from park r, " &
+    inMetres & " q where " & inBox("r.id", "park", "line", cornerMarks) &
+    " group by r.name having d <= :radius order by d, r.name limit 1"
+    ## (a ring cut at the edge of a tile is still closed, so it is a polygon too)
 
   crossingSql =
     "select r.name, " & classRank &
@@ -266,6 +285,27 @@ proc routesAlong*(
       north = b.maxY,
     )
     .mapIt(it.name)
+
+proc nearestPark*(
+    st: Store, at: LonLat, withinM: float
+): Option[tuple[name: string, metres: float]] {.raises: [StoreError].} =
+  ## The park or reserve nearest the point, within `withinM`, and how far it is (0 if the point is in it); none if there
+  ## is none so near.  The parks round it must be in the database (`ensureParks`).
+  let b = boxOf([at], withinM)
+  let found = st.db.query(
+    tuple[name: string, metres: float],
+    nearestParkSql,
+    line = lineText([at, at]),
+    lon = at.lon,
+    lat = at.lat,
+    radius = withinM,
+    west = b.minX,
+    south = b.minY,
+    east = b.maxX,
+    north = b.maxY,
+  )
+  if found.len > 0:
+    return some(found[0])
 
 proc roadCrossing*(
     st: Store,
