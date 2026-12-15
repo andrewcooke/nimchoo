@@ -320,6 +320,14 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## Climbs, segments and sectors
 
+* **P2. A damaged route is reported with an id, as a climb**:
+  `sectors/overlap.nim:109` raises `damagedRoute("sector " & $id)`,
+  which shows an internal id (no ids are ever shown).  The message
+  (`sectors/routes.nim:11-13`) also calls every sector a climb and
+  says to run `nch climbs --all --delete`, which does not touch a
+  damaged segment.  It should name the sector as it is shown (its
+  name, or its kind) and give the cure of its kind.
+
 * **P2. `nch climbs` ranks every sport together**: the personal rank
   and the leaderboard (`sectors/ranks.nim`, `attemptsOn`, `ridersOn`)
   count efforts of rides of any sport, while the places of the summary
