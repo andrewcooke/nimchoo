@@ -116,7 +116,7 @@ import ./reference/names/test_completion as landmarkCompletion
 import ./reference/names/test_naming as namesNaming
 import ./reference/names/test_params as landmarkParams
 import ./reference/names/test_rides as landmarkRides
-import ./reference/roads/test_roads
+import ./reference/roads/[test_roads, test_routesource]
 import
   ./registry/subject/[test_sort, test_steps, test_subjects, test_values, test_views]
 import ./registry/upkeep/test_upkeep

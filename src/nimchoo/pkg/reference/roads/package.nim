@@ -1,4 +1,4 @@
-## Roads: the names of the roads, from a map's vector tiles, to name what lies along them.
+## Roads: the names of the roads and cycle routes, from map tiles, to name what lies along them.
 ##
 ## The roads come from the vector tiles of OpenFreeMap (OpenStreetMap, in the OpenMapTiles schema; credited in NOTICE),
 ## at zoom 14 (a tile is about 2.4 km across at the equator, 2 km at Santiago): the source is one module (`source.nim`),
@@ -10,10 +10,16 @@
 ## The roads of a tile read are in the database (`road`, `road_tile`: the tables this package owns), and SpatiaLite
 ## answers what lies along a line and what crosses it (`roads.nim`).  A tile kept is never fetched again (roads seldom
 ## change; delete `data/roads` to fetch them afresh).
+##
+## **Cycle routes** (Mapocho 42k, EuroVelo 3) are route relations of OpenStreetMap, whose ways often have no name of
+## their own, and the map's tiles leave them out: they come from Waymarked Trails (`routesource.nim`, the one module that
+## knows it), by its tiles of zoom 12 and the names of the routes in them, kept in the same form (`data/routes/12/x/y.txt`,
+## the class being the route's network, `LOC` to `INT`) and read into `cycle_route` and `route_tile`.  Its policy allows
+## only open-source, non-commercial use: a commercial use of the program would replace that module.
 
 import ../../../core/manifest
 
 const package* = Package(
   depends: @["atomic", "db", "download", "geo", "vectortile"],
-  fragments: @[fragment("001-schema.sql")], # road_tile, road
+  fragments: @[fragment("001-schema.sql")], # road_tile, road, route_tile, cycle_route
 )

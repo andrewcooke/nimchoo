@@ -1,19 +1,20 @@
 ## The way into the roads: `openRoads(g, st)` opens the downloads (`download/handle`: the cache, `--no-network`, the
 ## downloads told in the log and on the screen); `ensureRoads` puts the roads of a box in the database (from the cache,
-## or fetched: `source.nim`); `roadsAlong` and `roadCrossing` say what lies along a line and what crosses it.
+## or fetched: `source.nim`), and `ensureRoutes` the cycle routes (`routesource.nim`), each kept in the cache in the
+## same form; `roadsAlong`, `routesAlong` and `roadCrossing` say what lies along a line and what crosses it.
 ##
 ## Lengths and distances are in metres, in the UTM zone of the line (`db/sqltext.utmSrid`).  A road cut at the edge of a
 ## tile is in both tiles (the tiles overlap a little): what lies along a line is measured on the union of a name's
 ## lines, so that nothing is counted twice.
 
-import std/[json, options, os, strformat, strutils]
+import std/[json, options, os, sequtils, strformat, strutils]
 import ../../../core/[errors, globals, line]
 import ../../library/atomic/atomic
 import ../../library/geo/box
 import ../../library/vectortile/vectortile
 import ../../resource/db/[sqltext, statement, store]
 import ../../resource/download/[fetch, handle, sources]
-import ./[source, tilefile]
+import ./[routesource, source, tilefile]
 
 {.push raises: [].}
 
@@ -49,25 +50,49 @@ func lineText(points: openArray[LonLat]): string =
     parts.add formatFloat(p.lon, ffDecimal, 7) & " " & formatFloat(p.lat, ffDecimal, 7)
   "LINESTRING(" & parts.join(", ") & ")"
 
-func tileName(x, y: int): string =
-  fmt"{roadZoom}/{x}/{y}"
+type Ways = enum
+  ## the two kinds of named way kept: the map's roads, and the cycle routes
+  wsRoads
+  wsRoutes
 
-proc keptPath(r: Roads, x, y: int): string =
-  ## Where the roads of a tile are kept in the cache.
-  sourceDir(r.dl.dataDir, mapTile) / $roadZoom / $x / ($y & ".txt")
+func zoomOf(w: Ways): int =
+  case w
+  of wsRoads: roadZoom
+  of wsRoutes: routeZoom
 
-proc kept(r: Roads, x, y: int): Option[seq[Road]] =
-  ## The roads of a tile kept in the cache; none if they are not there, or the file is damaged.
-  let path = r.keptPath(x, y)
+func sourceOf(w: Ways): Source =
+  ## (the source whose directory in the cache the ways are kept in)
+  case w
+  of wsRoads: mapTile
+  of wsRoutes: routeTile
+
+func tablesOf(w: Ways): tuple[tiles, ways, kind: string] =
+  ## the table of the tiles read, the table of the ways, and the ways' column of their kind
+  case w
+  of wsRoads:
+    ("road_tile", "road", "class")
+  of wsRoutes:
+    ("route_tile", "cycle_route", "network")
+
+func tileName(w: Ways, x, y: int): string =
+  fmt"{zoomOf(w)}/{x}/{y}"
+
+proc keptPath(r: Roads, w: Ways, x, y: int): string =
+  ## Where the ways of a tile are kept in the cache.
+  sourceDir(r.dl.dataDir, sourceOf(w)) / $zoomOf(w) / $x / ($y & ".txt")
+
+proc kept(r: Roads, w: Ways, x, y: int): Option[seq[Road]] =
+  ## The ways of a tile kept in the cache; none if they are not there, or the file is damaged.
+  let path = r.keptPath(w, x, y)
   try:
     if fileExists(path):
       return parseRoads(readFile(path))
   except IOError, OSError:
     discard
 
-proc keep(r: Roads, x, y: int, roads: seq[Road]) =
-  ## Keep the roads of a tile in the cache; if that cannot be done they are used all the same, and the log says why.
-  let path = r.keptPath(x, y)
+proc keep(r: Roads, w: Ways, x, y: int, roads: seq[Road]) =
+  ## Keep the ways of a tile in the cache; if that cannot be done they are used all the same, and the log says why.
+  let path = r.keptPath(w, x, y)
   try:
     createDir(path.parentDir)
     writeAtomic(path, roadsText(roads))
@@ -75,44 +100,62 @@ proc keep(r: Roads, x, y: int, roads: seq[Road]) =
     r.dl.sink(
       DownloadEvent(
         kind: deFailed,
-        source: mapTile.name,
+        source: sourceOf(w).name,
         url: path,
         why:
-          "cannot keep the roads of tile " & tileName(x, y) & ": " &
+          "cannot keep the ways of tile " & tileName(w, x, y) & ": " &
           getCurrentExceptionMsg(),
       )
     )
 
-proc loadTile(r: Roads, x, y: int) {.raises: [StoreError, DownloadError].} =
-  ## The roads of a tile, into the database (from the cache, or fetched and kept).
-  let name = tileName(x, y)
+proc fetched(r: Roads, w: Ways, x, y: int): seq[Road] {.raises: [DownloadError].} =
+  case w
+  of wsRoads:
+    r.tiles.roadsOf(x, y)
+  of wsRoutes:
+    r.dl.routesOf(x, y)
+
+proc loadTile(r: Roads, w: Ways, x, y: int) {.raises: [StoreError, DownloadError].} =
+  ## The ways of a tile, into the database (from the cache, or fetched and kept).
+  let name = tileName(w, x, y)
+  let t = tablesOf(w)
   if r.st.db.scalar(
-    int, "select count(*) from road_tile where tile = :name", name = name
+    int, "select count(*) from " & t.tiles & " where tile = :name", name = name
   ) > 0:
     return
-  var roads = r.kept(x, y)
+  var roads = r.kept(w, x, y)
   if roads.isNone:
-    roads = some(r.tiles.roadsOf(x, y))
-    r.keep(x, y, roads.get)
+    roads = some(r.fetched(w, x, y))
+    r.keep(w, x, y, roads.get)
   r.st.writing:
-    r.st.db.execute("insert or ignore into road_tile(tile) values (:name)", name = name)
+    r.st.db.execute(
+      "insert or ignore into " & t.tiles & "(tile) values (:name)", name = name
+    )
     for road in roads.get:
       r.st.db.execute(
-        "insert into road(tile, name, class, line) values (:name, :road, :class, GeomFromText(:line, 4326))",
+        "insert into " & t.ways & "(tile, name, " & t.kind &
+          ", line) values (:name, :road, :kind, GeomFromText(:line, 4326))",
         name = name,
         road = road.name,
-        class = road.class,
+        kind = road.class,
         line = lineText(road.points),
       )
+
+proc ensure(r: Roads, w: Ways, b: Box) {.raises: [StoreError, DownloadError].} =
+  let (west, north) = tileOf(zoomOf(w), b.minX, b.maxY)
+  let (east, south) = tileOf(zoomOf(w), b.maxX, b.minY)
+  for x in west .. east:
+    for y in north .. south:
+      r.loadTile(w, x, y)
 
 proc ensureRoads*(r: Roads, b: Box) {.raises: [StoreError, DownloadError].} =
   ## The roads of every tile the box meets are in the database.  A DownloadError (and the reason told to the sink) if a
   ## tile cannot be had.
-  let (west, north) = tileOf(roadZoom, b.minX, b.maxY)
-  let (east, south) = tileOf(roadZoom, b.maxX, b.minY)
-  for x in west .. east:
-    for y in north .. south:
-      r.loadTile(x, y)
+  r.ensure(wsRoads, b)
+
+proc ensureRoutes*(r: Roads, b: Box) {.raises: [StoreError, DownloadError].} =
+  ## The cycle routes of every tile the box meets are in the database, as `ensureRoads`.
+  r.ensure(wsRoutes, b)
 
 proc boxOf(line: openArray[LonLat], marginM: float): Box =
   var lons, lats: seq[float]
@@ -145,6 +188,24 @@ const
       "r.id", "road", "line", cornerMarks
     ) & " group by r.name having metres > 0 order by metres desc, r.name"
 
+  networks = ["LOC", "REG", "NAT", "INT"]
+    ## the networks of cycle routes, the most local first: the name a rider uses (Mapocho 42k, not EuroVelo 3)
+  networkRank =
+    "case r.network " & (
+      block:
+        var whens = ""
+        for i, n in networks:
+          whens.add "when '" & n & "' then " & $i & " "
+        whens
+    ) & "else " & $networks.len & " end"
+
+  routesAlongSql =
+    "select r.name, " & networkRank &
+    " rank, ST_Length(ST_Intersection(q.m, ST_Union(ST_Buffer(ST_Transform(r.line, q.srid), :radius)))) / ST_Length(q.m) share " &
+    "from cycle_route r, " & inMetres & " q where " &
+    inBox("r.id", "cycle_route", "line", cornerMarks) &
+    " group by r.name having share >= :least order by min(rank), share desc, r.name"
+
   crossingSql =
     "select r.name, " & classRank &
     " rank, min(ST_Distance(q.nm, ST_Transform(ST_Intersection(r.line, GeomFromText(:line, 4326)), q.srid))) d " &
@@ -174,6 +235,30 @@ proc roadsAlong*(
     east = b.maxX,
     north = b.maxY,
   )
+
+proc routesAlong*(
+    st: Store, line: openArray[LonLat], withinM, least: float
+): seq[string] {.raises: [StoreError].} =
+  ## The cycle routes that lie along at least the share `least` of the line (within `withinM` of it), the most local
+  ## first (`networks`), then the most along.  The routes round it must be in the database (`ensureRoutes`).
+  if line.len < 2:
+    return
+  let b = boxOf(line, withinM)
+  st.db
+    .query(
+      tuple[name: string, rank: int, share: float],
+      routesAlongSql,
+      line = lineText(line),
+      lon = line[0].lon,
+      lat = line[0].lat,
+      radius = withinM,
+      least = least,
+      west = b.minX,
+      south = b.minY,
+      east = b.maxX,
+      north = b.maxY,
+    )
+    .mapIt(it.name)
 
 proc roadCrossing*(
     st: Store,

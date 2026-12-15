@@ -1,7 +1,7 @@
 ## Roads (reference/roads): the tiles' roads kept in the cache, read from tiles made by hand (support/tilemake) on a
 ## made-up network, and what lies along a line and what crosses it.
 
-import std/[options, os, sequtils, strutils, tables, unittest]
+import std/[math, options, os, sequtils, strutils, tables, unittest]
 import nimchoo/core/errors
 import nimchoo/pkg/library/geo/[box, geo]
 import nimchoo/pkg/library/vectortile/vectortile
@@ -252,3 +252,59 @@ suite "roads: along and across a line":
       some("Otra Gran Avenida")
     check s.roadCrossing(line, at(100, 500), 100.0, ["Main"]) == some("Pasaje Uno")
       # (the primary roads are too far)
+
+proc mercator(p: LonLat): string =
+  ## A point in web mercator, as the route tiles give it: "[x,y]".
+  let x = p.lon * PI / 180 * 6378137.0
+  let y = ln(tan(PI / 4 + p.lat * PI / 360)) * 6378137.0
+  "[" & $x & "," & $y & "]"
+
+proc routeTileOf(pieces: seq[tuple[routes: seq[int], points: seq[LonLat]]]): string =
+  var features: seq[string]
+  for p in pieces:
+    features.add """{"type":"Feature","properties":{"top_relations":[""" &
+      p.routes.join(",") & "]" &
+      ""","child_relations":[]},"geometry":{"type":"LineString","coordinates":[""" &
+      p.points.mapIt(mercator(it)).join(",") & "]}}"
+  """{"type":"FeatureCollection","features":[""" & features.join(",") & "]}"
+
+suite "roads: cycle routes":
+  # the tile of routes (zoom 12) that holds the map's tile; three routes along the line (500, 5) to (3000, 5): a regional
+  # one and a local one all along it, an international one along a third of it
+  let (rx, ry) = (tx div 4, ty div 4)
+  let routesUrl = urlFor(routeTile, $rx & "/" & $ry)
+  let namesUrl = urlFor(routeNames, "1,2,3")
+  proc routesNet(): Net =
+    result = newNet()
+    result.bodies[routesUrl] = routeTileOf(
+      @[(@[1, 2], @[at(400, 5), at(3100, 5)]), (@[3], @[at(500, 5), at(1300, 5)])]
+    )
+    result.bodies[namesUrl] = """{"results":[
+      {"id":1,"name":"Ruta Regional","group":"REG"},{"id":2,"name":"Ciclovía Local","group":"LOC"},
+      {"id":3,"name":"EuroVelo 99","group":"INT"}]}"""
+
+  test "the routes along a line: the most local first, none along less than the share asked":
+    let net = routesNet()
+    let s = fresh("routes")
+    defer:
+      s.close()
+    newRoads(s, newDownloads(top / "routes" / "data", envOf(net), silent()))
+      .ensureRoutes(inTile())
+    check s.routesAlong([at(500, 5), at(3000, 5)], 20.0, 0.5) ==
+      @["Ciclovía Local", "Ruta Regional"]
+    check s.routesAlong([at(500, 5), at(3000, 5)], 20.0, 0.3) ==
+      @["Ciclovía Local", "Ruta Regional", "EuroVelo 99"]
+    check s.routesAlong([at(500, 400), at(3000, 400)], 20.0, 0.1).len == 0 # (200 m away)
+    check s.roadsAlong([at(500, 5), at(3000, 5)], 20.0).len == 0 # (the roads are apart)
+
+  test "the routes of a tile are fetched once and kept: a new database reads them from the cache":
+    let net = routesNet()
+    let dir = top / "routes-kept" / "data"
+    removeDir(dir)
+    for name in ["routes-kept-1", "routes-kept-2"]:
+      let s = fresh(name)
+      newRoads(s, newDownloads(dir, envOf(net), silent())).ensureRoutes(inTile())
+      check s.db.scalar(int, "select count(*) from cycle_route") == 3
+      s.close()
+    check net.gets == @[routesUrl, namesUrl]
+    check fileExists(dir / "routes" / "12" / $rx / ($ry & ".txt"))

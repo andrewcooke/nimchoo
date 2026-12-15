@@ -36,7 +36,7 @@
 ## * `ranks <pkg/activity/ranks/package.html>`_ - Ranks: the places of a ride's figures among its rider's own, by period, and their medals.
 ## * `readings <pkg/library/readings/package.html>`_ - What a ride's device measures, named by meaning: heart rate, speed, altitude, ...
 ## * `ride <pkg/library/ride/package.html>`_ - A ride as any reader gives it, and the activities made of it: the timer, the breaks, the positions.
-## * `roads <pkg/reference/roads/package.html>`_ - Roads: the names of the roads, from a map's vector tiles, to name what lies along them.
+## * `roads <pkg/reference/roads/package.html>`_ - Roads: the names of the roads and cycle routes, from map tiles, to name what lies along them.
 ## * `sectors <pkg/activity/sectors/package.html>`_ - Sectors: the stretches of road ridden often, found in the rides and named by their roads.
 ## * `segments <pkg/activity/segments/package.html>`_ - Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.
 ## * `selection <pkg/spine/selection/package.html>`_ - The selection: the activities that commands work on unless told otherwise.
@@ -917,9 +917,9 @@ start, or no rules for it: a warning).""",
       name: "roads",
       package: pkgRoads.package,
       summary:
-        "Roads: the names of the roads, from a map's vector tiles, to name what lies along them.",
+        "Roads: the names of the roads and cycle routes, from map tiles, to name what lies along them.",
       doc:
-        """Roads: the names of the roads, from a map's vector tiles, to name what lies along them.
+        """Roads: the names of the roads and cycle routes, from map tiles, to name what lies along them.
 
 The roads come from the vector tiles of OpenFreeMap (OpenStreetMap, in the OpenMapTiles schema; credited in NOTICE),
 at zoom 14 (a tile is about 2.4 km across at the equator, 2 km at Santiago): the source is one module (`source.nim`),
@@ -930,7 +930,13 @@ roads, tracks and cycleways: not motorways, footways, cable cars or roads still 
 of our own in the cache (`data/roads/14/x/y.txt`, `tilefile.nim`), so that a database made again needs no network.
 The roads of a tile read are in the database (`road`, `road_tile`: the tables this package owns), and SpatiaLite
 answers what lies along a line and what crosses it (`roads.nim`).  A tile kept is never fetched again (roads seldom
-change; delete `data/roads` to fetch them afresh).""",
+change; delete `data/roads` to fetch them afresh).
+
+**Cycle routes** (Mapocho 42k, EuroVelo 3) are route relations of OpenStreetMap, whose ways often have no name of
+their own, and the map's tiles leave them out: they come from Waymarked Trails (`routesource.nim`, the one module that
+knows it), by its tiles of zoom 12 and the names of the routes in them, kept in the same form (`data/routes/12/x/y.txt`,
+the class being the route's network, `LOC` to `INT`) and read into `cycle_route` and `route_tile`.  Its policy allows
+only open-source, non-commercial use: a commercial use of the program would replace that module.""",
       path: "src/nimchoo/pkg/reference/roads/",
       kind: pgkReference,
     ),

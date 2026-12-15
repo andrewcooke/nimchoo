@@ -39,5 +39,11 @@ data (c) OpenStreetMap contributors, available under the Open Database License
 (https://www.openstreetmap.org/copyright).  A tile is downloaded when a sector needs one; only its named road lines
 are kept, in the cache directory (`data/roads/`), and the parts used are in the database.
 
+The names of cycle routes, used to name the sectors along them, come from Waymarked Trails
+(https://cycling.waymarkedtrails.org), made from OpenStreetMap data (c) OpenStreetMap contributors, available under
+the Open Database License.  A tile of routes and the names of its routes are downloaded when a sector needs them, and
+kept in the cache directory (`data/routes/`).  Waymarked Trails allows its API to be used only by open-source,
+non-commercial programs.
+
 Map tiles shown by `nch map` are loaded by the browser from OpenStreetMap
 (c) OpenStreetMap contributors, and Leaflet (BSD 2-Clause) from unpkg.com.
