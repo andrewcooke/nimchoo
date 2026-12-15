@@ -78,7 +78,7 @@ type
       came*: int64 ## how much has come
       total*: Option[int64] ## how big it will be, if known
     of deDownloaded:
-      path*: string ## where it is now
+      kept*: Option[string] ## where it is kept (none: handed to the caller)
       size*: int64
     of deReading, deWorking:
       label*: string
@@ -241,7 +241,9 @@ proc checkContent(src: Source, arg, body: string): Option[string] =
     none(string)
 
 proc cachedPath*(dataDir: string, src: Source, arg = ""): Option[string] =
-  ## The path of the source's file if the cache has it (there, and not empty); none if not.
+  ## The path of the source's file if the cache has it (there, and not empty); none if not, or the source is not kept.
+  if src.keeping == skNotKept:
+    return none(string)
   let path = sourceDir(dataDir, src) / fileFor(src, arg)
   try:
     if fileExists(path) and getFileSize(path) > 0:
@@ -249,16 +251,11 @@ proc cachedPath*(dataDir: string, src: Source, arg = ""): Option[string] =
   except OSError:
     discard
 
-proc fetchSource*(
-    env: Env, sink: Sink, dataDir: string, src: Source, arg = ""
+proc fetchBody(
+    env: Env, sink: Sink, dataDir: string, src: Source, arg: string, room: bool
 ): Option[string] =
-  ## The path of the source's file in the cache: already there, or fetched now.  None if it could
-  ## not be had (a failed event says why).
-  let cached = cachedPath(dataDir, src, arg)
-  if cached.isSome:
-    return cached
-  let dir = sourceDir(dataDir, src)
-  let path = dir / fileFor(src, arg)
+  ## What the server gives for the source, checked (its size, what it is); none if it could not be had (a failed event
+  ## says why).  With `room`, the disk must have room for it and what is made from it.
   let url = urlFor(src, arg)
   sink(
     DownloadEvent(
@@ -279,18 +276,19 @@ proc fetchSource*(
       "the file is " & humanBytes(announced.get) & ", more than the " &
         humanBytes(src.maxBytes) & " allowed",
     )
-  let size = if announced.isSome: announced.get else: src.maxBytes
-  let need = size * spaceFactor + reserveBytes
-  let free = env.freeBytes(dataDir)
-  if free.isSome and free.get < need:
-    return fail(
-      sink,
-      src,
-      url,
-      "not enough room on the disk: " & humanBytes(need) &
-        " wanted (the file, what is made from it and " & humanBytes(reserveBytes) &
-        " to spare), " & humanBytes(free.get) & " free",
-    )
+  if room:
+    let size = if announced.isSome: announced.get else: src.maxBytes
+    let need = size * spaceFactor + reserveBytes
+    let free = env.freeBytes(dataDir)
+    if free.isSome and free.get < need:
+      return fail(
+        sink,
+        src,
+        url,
+        "not enough room on the disk: " & humanBytes(need) &
+          " wanted (the file, what is made from it and " & humanBytes(reserveBytes) &
+          " to spare), " & humanBytes(free.get) & " free",
+      )
   # the file
   let tick = proc(done, total: int64) {.closure, raises: [].} =
     sink(
@@ -321,10 +319,25 @@ proc fetchSource*(
   let problem = checkContent(src, arg, r.body)
   if problem.isSome:
     return fail(sink, src, url, problem.get)
+  some(r.body)
+
+proc fetchSource*(
+    env: Env, sink: Sink, dataDir: string, src: Source, arg = ""
+): Option[string] =
+  ## The path of the source's file in the cache: already there, or fetched now.  None if it could
+  ## not be had (a failed event says why).  The source is one that is kept.
+  let cached = cachedPath(dataDir, src, arg)
+  if cached.isSome:
+    return cached
+  let path = sourceDir(dataDir, src) / fileFor(src, arg)
+  let url = urlFor(src, arg)
+  let body = fetchBody(env, sink, dataDir, src, arg, room = true)
+  if body.isNone:
+    return none(string)
   try:
     createDir(path.parentDir)
-      # (`dir`, or below it when the file's name has a directory: a terrain tile's)
-    writeAtomic(path, r.body)
+      # (the source's directory, or below it when the file's name has a directory: a terrain tile's)
+    writeAtomic(path, body.get)
   except IOError, OSError:
     return
       fail(sink, src, url, "cannot write " & path & ": " & getCurrentExceptionMsg())
@@ -333,8 +346,26 @@ proc fetchSource*(
       kind: deDownloaded,
       source: src.name,
       url: url,
-      path: path,
-      size: int64(r.body.len),
+      kept: some(path),
+      size: int64(body.get.len),
     )
   )
   some(path)
+
+proc fetchBytes*(
+    env: Env, sink: Sink, dataDir: string, src: Source, arg = ""
+): Option[string] =
+  ## What the server gives for a source that is not kept, fetched now.  None if it could not be had (a failed event
+  ## says why).
+  doAssert src.keeping == skNotKept, "a source that is kept is fetched into the cache"
+  result = fetchBody(env, sink, dataDir, src, arg, room = false)
+  if result.isSome:
+    sink(
+      DownloadEvent(
+        kind: deDownloaded,
+        source: src.name,
+        url: urlFor(src, arg),
+        kept: none(string),
+        size: int64(result.get.len),
+      )
+    )

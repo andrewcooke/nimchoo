@@ -28,6 +28,12 @@ suite "download handle":
     writeFile(path, "CL\tChile")
     check d.fetched(geonamesCountryInfo) == some(path)
 
+  test "offline, a source that is not kept is not had":
+    var d = newDownloads(fresh("offline-notkept"), failing(), silent())
+    d.offline = true
+    check d.fetchedBytes(mapTiles).isNone
+    check d.couldNot("the map's tiles") of OfflineError
+
   test "what could not be had says why: the last failure told":
     let d = newDownloads(fresh("failed"), failing(), silent())
     check d.fetched(geonamesCountryInfo).isNone

@@ -67,6 +67,13 @@ proc fetched*(d: Downloads, src: Source, arg = ""): Option[string] =
     return cachedPath(d.dataDir, src, arg)
   fetchSource(d.env, d.sink, d.dataDir, src, arg)
 
+proc fetchedBytes*(d: Downloads, src: Source, arg = ""): Option[string] =
+  ## What the server gives for a source that is not kept; none with `--no-network`, or if it could not be had (`couldNot`
+  ## says it).
+  if d.offline:
+    return none(string)
+  fetchBytes(d.env, d.sink, d.dataDir, src, arg)
+
 proc refuse*(d: Downloads, src: Source, why: string, path: string, arg = "") =
   ## A file that came but cannot be read: say so, and delete it so that it is fetched again.
   d.sink(

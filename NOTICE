@@ -33,5 +33,11 @@ the `altitude` package says how).  The tiles' required attribution:
 * United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data
   courtesy of the U.S. Geological Survey.
 
+The names of roads, used to name the sectors (stretches of road ridden often), come from the vector tiles of
+OpenFreeMap (https://openfreemap.org), in the OpenMapTiles schema (https://openmaptiles.org), made from OpenStreetMap
+data (c) OpenStreetMap contributors, available under the Open Database License
+(https://www.openstreetmap.org/copyright).  A tile is downloaded when a sector needs one; only its named road lines
+are kept, in the cache directory (`data/roads/`), and the parts used are in the database.
+
 Map tiles shown by `nch map` are loaded by the browser from OpenStreetMap
 (c) OpenStreetMap contributors, and Leaflet (BSD 2-Clause) from unpkg.com.

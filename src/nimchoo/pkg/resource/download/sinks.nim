@@ -27,7 +27,8 @@ proc logSink*(l: Log, command: string): Sink =
         lvInfo,
         command,
         leDownloaded,
-        ev.url & "  " & humanBytes(ev.size) & "  " & ev.path,
+        ev.url & "  " & humanBytes(ev.size) &
+          (if ev.kept.isSome: "  " & ev.kept.get else: ""),
       )
     of deFailed:
       l.log(lvError, command, leFailed, ev.url & "  " & ev.why)

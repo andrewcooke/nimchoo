@@ -1,7 +1,7 @@
 import
   std/[
-    atomics, monotimes, nativesockets, net, options, os, sets, strutils, tables, times,
-    unittest,
+    atomics, monotimes, nativesockets, net, options, os, sequtils, sets, strutils,
+    tables, times, unittest,
   ]
 import zippy
 import nimchoo/core/[line, logfile]
@@ -115,6 +115,28 @@ suite "download: fetching":
     check fetchSource(envOf(net), sinkOf(net), dir, geonamesCountryInfo).isSome
     check readFile(dir / "geonames" / "countryInfo.txt") == "AD\tAND\n"
 
+  test "a source that is not kept is handed over, checked, said, and nothing is written; each time it is fetched again":
+    let net = newNet()
+    let dir = fresh("notkept")
+    let url = urlFor(mapTile, "v1/14/8297/5635")
+    check url == "https://tiles.openfreemap.org/planet/v1/14/8297/5635.pbf"
+    net.bodies[url] = "tile"
+    check fetchBytes(envOf(net), sinkOf(net), dir, mapTile, "v1/14/8297/5635") ==
+      some("tile")
+    check not dirExists(dir) # (nothing kept)
+    check cachedPath(dir, mapTile, "v1/14/8297/5635").isNone
+    let done = net.events.filterIt(it.kind == deDownloaded)
+    check done.len == 1 and done[0].kept.isNone and done[0].size == 4
+    discard fetchBytes(envOf(net), sinkOf(net), dir, mapTile, "v1/14/8297/5635")
+    check net.gets.len == 2
+    net.free = some(0'i64) # (no room is needed: nothing is written)
+    check fetchBytes(envOf(net), sinkOf(net), dir, mapTiles).isNone # (404)
+    check fetchBytes(envOf(net), sinkOf(net), dir, mapTile, "v1/14/8297/5635") ==
+      some("tile")
+    net.bodies[url] = ""
+    check fetchBytes(envOf(net), sinkOf(net), dir, mapTile, "v1/14/8297/5635").isNone
+    check "empty" in net.failed[^1].why
+
   test "a gzip file is checked, and one whose name has a directory is kept in it":
     let net = newNet()
     let dir = fresh("gzip")
@@ -149,7 +171,9 @@ suite "download: fetching":
     check net.gets.len == 0 and "more than" in net.failed[0].why
     # ... and one that turns out bigger than the server said
     let net2 = newNet()
-    let small = Source(name: "t", url: "http://x/{arg}", file: "{arg}", maxBytes: 10)
+    let small = Source(
+      name: "t", url: "http://x/{arg}", keeping: skKept, file: "{arg}", maxBytes: 10
+    )
     net2.bodies["http://x/a"] = repeat("z", 50)
     check fetchSource(envOf(net2), sinkOf(net2), fresh("big2"), small, "a").isNone
 
@@ -210,7 +234,7 @@ suite "download: the same events in the log and on the screen":
         kind: deDownloaded,
         source: "geonames",
         url: chile,
-        path: "/c/CL.zip",
+        kept: some("/c/CL.zip"),
         size: 1_421_434,
       )
     )

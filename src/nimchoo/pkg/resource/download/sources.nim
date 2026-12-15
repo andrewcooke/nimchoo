@@ -1,6 +1,10 @@
 ## Everything nch downloads, listed in one place: where from, what the file is, how big it may be.
 ## (Data that must travel with the program, or be pinned, is not downloaded.)
 ## A pattern's `{arg}` is replaced by the argument given when the source is fetched (a country code).
+##
+## A source's file is kept in the cache as it came (`skKept`), or handed to the caller and not kept (`skNotKept`): what
+## only says where the rest is (a map's TileJSON, whose address changes with each build of the map), or what the caller
+## keeps a part of in its own form (a vector tile, of which `roads` keeps the road lines).
 
 import std/options
 
@@ -19,10 +23,14 @@ type
     of fkPlain, fkGzip:
       discard
 
+  Keeping* = enum
+    skKept ## kept in the cache as it came, and read from there after
+    skNotKept ## handed to the caller, and fetched again when it is wanted again
+
   Source* = object
-    name*: string ## also the directory of its files under `data/` in the cache
+    name*: string
+      ## also the directory of its files under `data/` in the cache (the caller's own, if not kept)
     url*: string ## the address, with `{arg}` where the argument goes
-    file*: string ## the name of the file kept
     format*: Format
     maxBytes*: int64
       ## a bigger file is refused (before it is fetched, if the server says)
@@ -31,13 +39,21 @@ type
       ## what it is needed for, said before it is fetched (`{arg}` as in the others)
     label*: string
       ## a few words for the screen ("locations in CL"); `why` is for the log
+    case keeping*: Keeping
+    of skKept:
+      file*: string ## the name of the file kept
+    of skNotKept:
+      discard
 
 const
   geonamesCredit = "GeoNames (https://www.geonames.org), licensed under CC BY 4.0"
+  openFreeMapCredit =
+    "OpenFreeMap (https://openfreemap.org), OpenMapTiles (https://openmaptiles.org); data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright), ODbL"
 
   geonamesCountry* = Source(
     name: "geonames",
     url: "https://download.geonames.org/export/dump/{arg}.zip",
+    keeping: skKept,
     file: "{arg}.zip",
     format: Format(kind: fkZip, entry: "{arg}.txt"),
     maxBytes: 200 * 1024 * 1024,
@@ -51,6 +67,7 @@ const
     name: "naturalearth",
     url:
       "https://naturalearth.s3.amazonaws.com/50m_cultural/ne_50m_admin_0_countries.zip",
+    keeping: skKept,
     file: "ne_50m_admin_0_countries.zip",
     format: Format(kind: fkZip, entry: "ne_50m_admin_0_countries.shp"),
     maxBytes: 20 * 1024 * 1024,
@@ -64,6 +81,7 @@ const
   geonamesCountryInfo* = Source(
     name: "geonames",
     url: "https://download.geonames.org/export/dump/countryInfo.txt",
+    keeping: skKept,
     file: "countryInfo.txt",
     format: Format(kind: fkPlain),
     maxBytes: 5 * 1024 * 1024,
@@ -75,6 +93,7 @@ const
   terrainTile* = Source(
     name: "terrain",
     url: "https://s3.amazonaws.com/elevation-tiles-prod/skadi/{arg}.hgt.gz",
+    keeping: skKept,
     file: "{arg}.hgt.gz",
     format: Format(kind: fkGzip),
     maxBytes: 40 * 1024 * 1024,
@@ -86,6 +105,32 @@ const
     ## The height of the ground over one degree square, by its directory and name (`S34/S34W071`): SRTM at one arc-second
     ## as 3601 × 3601 big-endian 16-bit metres, gzipped (about 13 MB).  Kept in a directory of the same
     ## name, as on the server.
+
+  mapTiles* = Source(
+    name: "roads",
+    url: "https://tiles.openfreemap.org/planet",
+    format: Format(kind: fkPlain),
+    maxBytes: 1024 * 1024,
+    attribution: openFreeMapCredit,
+    why: "where the current map's tiles are, for the names of roads",
+    label: "the map's tiles",
+    keeping: skNotKept,
+  )
+    ## The map's TileJSON (19 kB), which gives the address of its tiles: it changes with each build of the map (weekly),
+    ## and the old ones go.
+
+  mapTile* = Source(
+    name: "roads",
+    url: "https://tiles.openfreemap.org/planet/{arg}.pbf",
+    format: Format(kind: fkPlain),
+    maxBytes: 8 * 1024 * 1024,
+    attribution: openFreeMapCredit,
+    why: "the names of the roads in tile {arg}",
+    label: "roads {arg}",
+    keeping: skNotKept,
+  )
+    ## A vector tile of the map (OpenMapTiles' layers), by the build of the map and the tile (`20261214_190122_pt/14/
+    ## 8297/5635`): 726 kB in central Paris; the free service allows bulk downloads of up to 3,000 tiles, 4 at a time.
 
 func fill(pattern, arg: string): string =
   var i = 0
@@ -103,8 +148,12 @@ func urlFor*(s: Source, arg = ""): string =
   fill(s.url, arg)
 
 func fileFor*(s: Source, arg = ""): string =
-  ## The file name, with `arg` put in.
-  fill(s.file, arg)
+  ## The file name of a source that is kept, with `arg` put in.
+  case s.keeping
+  of skKept:
+    fill(s.file, arg)
+  of skNotKept:
+    raiseAssert "a source that is not kept has no file: " & s.name
 
 func entryFor*(s: Source, arg = ""): Option[string] =
   ## The name of the entry in the zip, with `arg` put in (none if the file is not a zip).
