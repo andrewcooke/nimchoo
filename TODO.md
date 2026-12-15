@@ -18,7 +18,7 @@ with climbs: what it needs from climbs moves down into `segments`.
    500 m: 367 segments, median 1.6 km, looked good on the map.
 2. [x] matching moved into `segments` (the task `efforts`,
    `efforts_done`, `addMatched`): climbs only find climbs.
-3. [ ] the detection in the program: a new activity package
+3. [x] the detection in the program: a new activity package
    `sectors`, its own table, contributing to `segments/kinds`; found
    after an import (an upkeep task); only added, retired when they
    lapse; none that duplicates a climb (`overlap.nim`).
@@ -61,5 +61,5 @@ with climbs: what it needs from climbs moves down into `segments`.
 2. [x] `roads` (reference): `source.nim` (OpenFreeMap), kept in
    `data/roads` (downloads may now be "not kept"), `road`,
    `ensureRoads`, `roadsAlong`, `roadCrossing`.
-3. [ ] `sectors`: detection, the route cut from a ride, overlap,
+3. [x] `sectors`: detection, the route cut from a ride, overlap,
    naming; the task `sectors`.
