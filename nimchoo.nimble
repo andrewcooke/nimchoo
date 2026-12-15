@@ -3,7 +3,7 @@
 version = "0.1.0"
 author = "andrew cooke"
 description = "lightweight tools for fitness data (rework of choochoo)"
-license = "MIT"
+license = "AGPL-3.0-or-later"
 srcDir = "src"
 bin = @["nch"]
 

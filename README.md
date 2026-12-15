@@ -78,3 +78,11 @@ over command parameters.
 ## eye candy
 
 i'll try get some screenshots here soon.
+
+## licence
+
+nimchoo is free software under the GNU Affero General Public License,
+version 3 or later (see LICENSE).  a commercial licence is also
+available, for use that does not meet the terms of the AGPL: contact
+andrew@acooke.org.  the data it downloads keep their own licences (see
+NOTICE).
