@@ -1,7 +1,8 @@
 ## The last resort of a segment's naming (climbs and sectors), when their own rules find nothing: the park or reserve
-## its middle lies in ("Santuario de la Naturaleza Los Nogales"), else the nearest within `parkM` ("near Monumento Natural
-## Quebrada de La Plata": the map's parks, `roads.nearestPark`, private reserves among them), else the nearest town
-## within 50 km ("near Curacaví": GeoNames, `names/climb.nearestTown`).  Generic, but a name: a segment is left with
+## its middle lies in ("Santuario de la Naturaleza Los Nogales"), else the nearest pass, peak or hill within 5 km ("near
+## Cuesta de Lo Prado": GeoNames, `names/climb.nearestTerrain`), else the nearest park within `parkM` ("near Monumento
+## Natural Quebrada de La Plata": the map's parks, `roads.nearestPark`, private reserves among them), else the nearest
+## town within 50 km ("near Curacaví": GeoNames, `names/climb.nearestTown`).  Generic, but a name: a segment is left with
 ## none ("") only far from any town.
 
 import std/options
@@ -29,9 +30,13 @@ proc lastResortName*(
   let at = middleOf(route)
   r.ensureParks(widened([at.lon], [at.lat], parkM))
   let park = st.nearestPark(at, parkM)
+  if park.isSome and park.get.metres == 0:
+    return park.get.name
+  let terrain = n.nearestTerrain(at.lon, at.lat)
+  if terrain.isSome:
+    return "near " & terrain.get.name
   if park.isSome:
-    return (if park.get.metres == 0: park.get.name
-    else: "near " & park.get.name)
+    return "near " & park.get.name
   let town = n.nearestTown(at.lon, at.lat)
   if town.isSome:
     return "near " & town.get.name

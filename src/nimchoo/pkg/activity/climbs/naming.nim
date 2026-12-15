@@ -1,11 +1,11 @@
 ## Naming the climbs: for each that has no name yet, ask the names module for a name from the places near its route;
-## failing that, the road along most of it ("Camino Al Alfalfal"), and failing that what it is in or near
+## failing that, the road along half of it or more ("Camino Al Alfalfal"), and failing that what it is in or near
 ## (`segments/lastresort`); and keep it on the segment (as text).  Done after `ensureClimbs`, when a command wants the
 ## names.  If the names or the roads cannot be had (no network) it is a DownloadError and the command stops.
 
 import std/[options, strformat]
 import ../../../core/[errors, globals, line, logfile, markup]
-import ../../library/geo/box
+import ../../library/geo/[box, geo]
 import ../../library/ui/units
 import ../../resource/db/[statement, store]
 import ../../reference/names/[climb, countries, open]
@@ -37,18 +37,23 @@ proc nameless(st: Store, only: Option[int64]): seq[int64] {.raises: [StoreError]
 
 const
   alongM = 20.0 ## a road this near the route lies along it
+  roadShare = 0.5 ## a road along this share of the climb, or more, names it
   marginM = 100.0 ## round the route, for the roads to have
 
 proc roadAlong(
     st: Store, r: Roads, route: Path
 ): Option[string] {.raises: [StoreError, DownloadError].} =
-  ## The road along most of the climb, if any lies along it.
+  ## The road along most of the climb, if it lies along `roadShare` of it or more.
   var line: seq[LonLat]
+  var lengthM = 0.0
   for i in 0 ..< route.len:
     line.add (route.lon[i], route.lat[i])
+    if i > 0:
+      lengthM +=
+        haversine(route.lon[i - 1], route.lat[i - 1], route.lon[i], route.lat[i])
   r.ensureRoads(widened(route.lon, route.lat, marginM))
   let along = st.roadsAlong(line, alongM)
-  if along.len > 0:
+  if along.len > 0 and along[0].metres >= roadShare * lengthM:
     return some(along[0].name)
 
 proc nameOne(

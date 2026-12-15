@@ -83,3 +83,15 @@ func pickClimbName*(candidates: openArray[Candidate]): Option[Pick] =
     for kind in PickKind: # (the order of the enum is the order of preference)
       if best[kind].isSome:
         return best[kind]
+
+func pickTerrain*(candidates: openArray[Candidate], withinM: float): Option[Candidate] =
+  ## The terrain within `withinM` of the middle by the same order of kinds as the climbs' rules (a pass, else a peak,
+  ## else a hill, ridge or valley; the closest of its kind): the last resort of a segment's naming, beyond the rules'
+  ## reach.
+  for kind in [pkPass, pkPeak, pkHill]:
+    for c in candidates:
+      if kindOf(c) == some(kind) and c.fromMiddleM <= withinM and
+          (result.isNone or c.fromMiddleM < result.get.fromMiddleM):
+        result = some(c)
+    if result.isSome:
+      return

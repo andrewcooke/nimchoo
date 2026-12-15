@@ -225,6 +225,28 @@ suite "climbs: named when no place is near":
     check ensureSegmentNames(w.st, w.names, w.roads) == Named(named: 1)
     check w.st.db.scalar(string, "select name from segment") == "Camino Al Alfalfal"
 
+  test "not by a road along less than half of it":
+    let w = world("short-road")
+    defer:
+      w.st.close()
+    w.net.bodies[urlFor(mapTile, mapBuild & "/14/" & $tx & "/" & $ty)] = tileBytes(
+      @[
+        layerBytes(
+          "transportation_name",
+          @["name", "class"],
+          @[textValue("Ruta 68"), textValue("motorway")],
+          @[
+            TileFeature(
+              kind: 2, tags: @[0, 0, 1, 1], geometry: line(@[(0, 2048), (1500, 2048)])
+            )
+          ],
+        )
+      ]
+    ) # (along a third of it)
+    climbAcross(w.st)
+    discard ensureSegmentNames(w.st, w.names, w.roads)
+    check w.st.db.scalar(string, "select name from segment") == ""
+
   test "by the park it is in, or near":
     let w = world("in-park")
     defer:
@@ -241,6 +263,27 @@ suite "climbs: named when no place is near":
     discard ensureSegmentNames(v.st, v.names, v.roads)
     check v.st.db.scalar(string, "select name from segment") ==
       "near Quebrada de La Plata"
+
+  test "by a pass, peak or hill within 5 km (a pass first), before a park it is only near":
+    let w = world("hill")
+    defer:
+      w.st.close()
+    w.net.chile &=
+      gn(7, "Cuesta de Lo Prado", -36.03, -71.0, "T", "PASS") & "\n" & # (3 km)
+      gn(8, "Cerro San Francisco", -36.02, -71.0, "T", "HLL") & "\n" # (2 km, but a hill)
+    parks(w.net, "Quebrada de La Plata", @[(0, 0), (500, 0), (500, 500), (0, 500)])
+    climbAcross(w.st)
+    discard ensureSegmentNames(w.st, w.names, w.roads)
+    check w.st.db.scalar(string, "select name from segment") == "near Cuesta de Lo Prado"
+    let v = world("hill-in-park")
+    defer:
+      v.st.close()
+    v.net.chile &= gn(7, "Cuesta de Lo Prado", -36.03, -71.0, "T", "PASS") & "\n"
+    parks(v.net, "Santuario Los Nogales", @[(0, 0), (4096, 0), (4096, 4096), (0, 4096)])
+    climbAcross(v.st)
+    discard ensureSegmentNames(v.st, v.names, v.roads)
+    check v.st.db.scalar(string, "select name from segment") == "Santuario Los Nogales"
+      # (the park it is in comes first)
 
   test "by the town it is near, within 50 km":
     let w = world("town")
