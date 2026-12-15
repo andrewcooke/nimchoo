@@ -37,6 +37,7 @@
 ## * `readings <pkg/library/readings/package.html>`_ - What a ride's device measures, named by meaning: heart rate, speed, altitude, ...
 ## * `ride <pkg/library/ride/package.html>`_ - A ride as any reader gives it, and the activities made of it: the timer, the breaks, the positions.
 ## * `roads <pkg/reference/roads/package.html>`_ - Roads: the names of the roads, from a map's vector tiles, to name what lies along them.
+## * `sectors <pkg/activity/sectors/package.html>`_ - Sectors: the stretches of road ridden often, found in the rides and named by their roads.
 ## * `segments <pkg/activity/segments/package.html>`_ - Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.
 ## * `selection <pkg/spine/selection/package.html>`_ - The selection: the activities that commands work on unless told otherwise.
 ## * `series <pkg/spine/series/package.html>`_ - The readings of an activity, stored: heart rate, speed, altitude, position and the rest.
@@ -66,6 +67,7 @@ import ./pkg/activity/bests/package as pkgBests
 import ./pkg/activity/climbs/package as pkgClimbs
 import ./pkg/activity/ff/package as pkgFf
 import ./pkg/activity/ranks/package as pkgRanks
+import ./pkg/activity/sectors/package as pkgSectors
 import ./pkg/activity/segments/package as pkgSegments
 import ./pkg/activity/tags/package as pkgTags
 import ./pkg/format/fit/package as pkgFit
@@ -334,6 +336,30 @@ its own places**, in its own section of the summary (`segments`: the efforts; `b
 distance, time and ascent), as the owner of a table presents it;
 this package has no section, no point and no tables.""",
       path: "src/nimchoo/pkg/activity/ranks/",
+      kind: pgkActivity,
+    ),
+    Registered(
+      name: "sectors",
+      package: pkgSectors.package,
+      summary:
+        "Sectors: the stretches of road ridden often, found in the rides and named by their roads.",
+      doc:
+        """Sectors: the stretches of road ridden often, found in the rides and named by their roads.
+
+**Found** (`detect.nim`, `work.nim`; the task `sectors` of `upkeep/tasks`, after an import): the cells the rides went
+through (`route_cell`), coarsened to 200 m, give the steps from cell to cell that at least ten rides made (a weak
+branch beside a strong one is noise, as a track along the edge of a cell jitters); the steps are joined into chains
+between the junctions, and a chain of 500 m or more is made a sector, its route cut from the ride through it of median
+length, unless half of it lies along a stored segment already (a climb, or a sector found before).  Each chain is
+looked at once (`sector_chain`); a sector is only made, never changed, and the rides of every user find them
+together, as the climbs.  A sector is a segment (`segments`, which has its route, name and efforts) with a row in
+`sector`; `sector` and `sector_chain` are the tables this package owns.
+
+**Named** (`naming.nim`, the task `sector-names`) by the road along most of it and the roads that cross at its ends
+(`roads`: OpenStreetMap's, fetched by the tile where they are needed and kept): "Avenida Holanda: Luis Thayer Ojeda →
+Avenida Los Leones".  The sectors are a kind of segment (`segmentkind.nim`, to `segments/kinds`): the efforts section
+of the summary (`segments`) describes them.""",
+      path: "src/nimchoo/pkg/activity/sectors/",
       kind: pgkActivity,
     ),
     Registered(

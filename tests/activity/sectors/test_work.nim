@@ -1,0 +1,201 @@
+## Finding the sectors (sectors/work.nim) in made-up rides along one road on the equator (support/climbdata), and naming
+## them (sectors/naming.nim) by roads from tiles made by hand (support/tilemake) on a made-up network.
+
+import std/[options, os, tables, unittest]
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/resource/download/[fetch, handle, sources]
+import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/reference/roads/roads
+import nimchoo/pkg/activity/sectors/[naming, work]
+import nimchoo/pkg/activity/segments/efforts
+import ../../support/[climbdata, shims, tilemake, userdata]
+
+proc flat(
+    s: Session,
+    n: int,
+    xs: seq[float],
+    first = 0,
+    northM = 0.0,
+    breaksAfter: seq[int] = @[],
+) =
+  ## `n` rides along the road, without heights (no climbs).
+  for i in first ..< first + n:
+    addRide(
+      s,
+      "default",
+      "r" & $i,
+      1_000_000 + 100_000 * i,
+      5.0,
+      xs,
+      withAltitude = false,
+      withTerrain = false,
+      northM = northM,
+      breaksAfter = breaksAfter,
+    )
+
+func westbound(speed: float, from0 = -500.0, to0 = 6500.0): seq[float] =
+  var x = to0
+  while x >= from0:
+    result.add x
+    x -= speed
+
+proc findAll(s: Session): Found =
+  discard ensureEfforts(s)
+  ensureSectors(s)
+
+suite "sectors: finding them":
+  test "ten rides along a road make a sector, matched to them all; it is looked at once":
+    let s = fresh("sectors-ten")
+    defer:
+      s.close()
+    flat(s, 10, eastbound(5.0))
+    let found = findAll(s)
+    check found.sectors == 1 and found.efforts == 10 and found.chains == 1
+    check s.count("sector") == 1 and s.count("sector_chain") == 1
+    let length = s.db.scalar(float, "select length_m from segment")
+    check length > 6000 and length < 7000
+      # (cut where it leaves the first cell, 200 m in, and enters the last)
+    check s.db.scalar(int, "select n_passes from sector") == 10
+    check s.db.scalar(
+      int,
+      "select count(*) from sector where lead_in is not null and lead_out is not null",
+    ) == 1
+    check findAll(s).chains == 0
+    # (a new ride is matched to the sector as any is to a segment)
+    flat(s, 1, eastbound(5.0), first = 10)
+    check findAll(s).chains == 0 and s.count("effort") == 11
+
+  test "nine rides do not":
+    let s = fresh("sectors-nine")
+    defer:
+      s.close()
+    flat(s, 9, eastbound(5.0))
+    check findAll(s) == Found()
+
+  test "a road ridden both ways is a sector each way":
+    let s = fresh("sectors-both")
+    defer:
+      s.close()
+    flat(s, 10, eastbound(5.0))
+    flat(s, 10, westbound(5.0), first = 10)
+    let found = findAll(s)
+    check found.sectors == 2 and found.efforts == 20
+
+  test "a chain along a climb is no sector":
+    let s = fresh("sectors-climb")
+    defer:
+      s.close()
+    for i in 0 ..< 10:
+      addRide(
+        s,
+        "default",
+        "c" & $i,
+        1_000_000 + 100_000 * i,
+        5.0,
+        eastbound(5.0, 500.0, 4500.0),
+      )
+    discard workOut(s)
+    check s.count("climb") == 1
+    let found = ensureSectors(s)
+    check found.chains == 1 and found.sectors == 0
+    # (more rides along it make no new chain)
+    flat(s, 10, eastbound(5.0, 500.0, 4500.0), first = 10)
+    check findAll(s).chains == 0
+
+  test "a chain whose rides all stop on it is looked at, and no sector":
+    let s = fresh("sectors-breaks")
+    defer:
+      s.close()
+    flat(s, 10, eastbound(5.0), breaksAfter = @[600])
+    let found = findAll(s)
+    check found.chains == 1 and found.sectors == 0
+
+const
+  build = "b1"
+  tileJson =
+    """{"tilejson": "3.0.0", "tiles": ["https://tiles.openfreemap.org/planet/b1/{z}/{x}/{y}.pbf"]}"""
+  northM = 1000.0
+    # (the rides are inside one tile: 14/8192/8191, from the equator and the meridian)
+  (tx, ty) = (8192, 8191)
+
+func unit(m: float): int =
+  ## A distance in metres (east, or north from the equator) in the units of the tile's extent.
+  int(m / (360.0 / 16384.0 / metre) * 4096.0)
+
+type Net = ref object
+  bodies: Table[string, string]
+
+proc envOf(net: Net): Env =
+  result.fetcher.head = proc(url: string): Option[int64] {.closure, raises: [].} =
+    none(int64)
+  result.fetcher.get = proc(url: string): FetchResult {.closure, raises: [].} =
+    # (a tile not given has no roads: as at sea, where the server gives the water)
+    FetchResult(
+      ok: true,
+      status: 200,
+      body:
+        net.bodies.getOrDefault(url, tileBytes(@[layerBytes("water", @[], @[], @[])])),
+    )
+  result.freeBytes = proc(dir: string): Option[int64] {.closure, raises: [].} =
+    none(int64)
+
+proc roadsTo(name: string, offline = false): Downloads =
+  ## Roads on a made-up network: the road the rides go along, and two that cross it, one near each end of the sector,
+  ## and a cycleway beside it that crosses at the start too.
+  let net = Net()
+  net.bodies[urlFor(mapTiles)] = tileJson
+  let y = 4096 - unit(northM)
+  let values = @[
+    textValue("Main Road"),
+    textValue("secondary"),
+    textValue("First Street"),
+    textValue("Last Street"),
+    textValue("Main Road Cycleway"),
+    textValue("cycleway"),
+  ]
+  func road(name, class: int, points: seq[(int, int)]): TileFeature =
+    TileFeature(kind: 2, tags: @[0, name, 1, class], geometry: line(points))
+  net.bodies[urlFor(mapTile, build & "/14/" & $tx & "/" & $ty)] = tileBytes(
+    @[
+      layerBytes(
+        "transportation_name",
+        @["name", "class"],
+        values,
+        @[
+          road(0, 1, @[(0, y), (4096, y)]),
+          road(2, 1, @[(unit(400), y - 500), (unit(400), y + 500)]),
+          road(3, 1, @[(unit(2250), y - 500), (unit(2250), y + 500)]),
+          road(4, 5, @[(0, y - 3), (unit(380), y - 3), (unit(400), y + 100)]),
+        ],
+      )
+    ]
+  )
+  removeDir(dir / name)
+  result = newDownloads(dir / name / "data", envOf(net), silent())
+  result.offline = offline
+
+suite "sectors: naming them":
+  test "a sector is named by the road along it and those crossing at its ends":
+    let s = fresh("sectors-named")
+    defer:
+      s.close()
+    flat(s, 10, eastbound(5.0, 300.0, 2350.0), northM = northM)
+    check findAll(s).sectors == 1
+    let named = nameSectors(s, newRoads(s, roadsTo("sectors-named-roads")))
+    check named.named == 1 and named.left == 0
+    check s.db.scalar(string, "select name from segment") ==
+      "Main Road: First Street → Last Street"
+      # (not the cycleway beside the road, which crosses at the start too)
+    check nameSectors(s, newRoads(s, roadsTo("sectors-named-roads"))) == Named()
+
+  test "a sector with no road along it is named \"\", and one whose roads cannot be had waits":
+    let s = fresh("sectors-unnamed")
+    defer:
+      s.close()
+    flat(s, 10, eastbound(5.0, 300.0, 2350.0), northM = 3000.0) # (a tile with no roads)
+    check findAll(s).sectors == 1
+    check nameSectors(s, newRoads(s, roadsTo("sectors-unnamed-off", offline = true))).left ==
+      1
+    check s.db.scalar(Option[string], "select name from segment").isNone
+    check nameSectors(s, newRoads(s, roadsTo("sectors-unnamed-roads"))).nothing == 1
+    check s.db.scalar(Option[string], "select name from segment") == some("")
