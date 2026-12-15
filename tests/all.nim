@@ -45,17 +45,16 @@ import
 import ./activity/ff/test_completion as ffCompletion
 import ./activity/ff/test_params as ffParamsTest
 import ./activity/ranks/[test_places, test_ranks]
-import ./activity/sectors/test_detect
-import ./activity/sectors/test_work as sectorsWork
 import
-  ./activity/segments/
-    [test_efforts, test_gatecells, test_make, test_match, test_overlap]
-import ./activity/segments/test_display as segmentsDisplay
-import ./activity/segments/test_mapfeatures as segmentsMapFeatures
-import ./activity/segments/test_mapframes as segmentsMapFrames
-import ./activity/segments/test_ranks as segmentsRanks
-import ./activity/segments/test_schema as segmentsSchema
-import ./activity/segments/test_summarysection as segmentsSection
+  ./activity/sectors/[test_efforts, test_gatecells, test_make, test_match, test_overlap]
+import ./activity/sectors/test_display as sectorsDisplay
+import ./activity/sectors/test_mapfeatures as sectorsMapFeatures
+import ./activity/sectors/test_mapframes as sectorsMapFrames
+import ./activity/sectors/test_ranks as sectorsRanks
+import ./activity/sectors/test_schema as sectorsSchema
+import ./activity/sectors/test_summarysection as sectorsSection
+import ./activity/segments/test_detect
+import ./activity/segments/test_work as segmentsWork
 import
   ./activity/tags/
     [test_devices, test_found, test_params, test_sport, test_step, test_tag]

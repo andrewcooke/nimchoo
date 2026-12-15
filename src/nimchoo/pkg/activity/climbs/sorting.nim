@@ -1,5 +1,5 @@
 ## The keys the climbs are sorted by (`nch climbs --sort`): the values of the climbs (`subject/values`: the gain, the
-## length, ... and those of other packages), and the name, each a value of the climb's rows `s` (`segment`) and `c`
+## length, ... and those of other packages), and the name, each a value of the climb's rows `s` (`sector`) and `c`
 ## (`climb`).  No `category`: it is made from the gain, so it orders as `gain` does.
 
 import std/sequtils

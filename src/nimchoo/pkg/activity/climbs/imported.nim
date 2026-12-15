@@ -24,7 +24,7 @@ proc selectClimbs(
     st.db.query(
       int64,
       sqlOf(
-        "select s.id from segment s join climb c on c.segment_id = s.id where s.id in (select value from json_each(:ids)) order by "
+        "select s.id from sector s join climb c on c.sector_id = s.id where s.id in (select value from json_each(:ids)) order by "
       )
         .with("ids", jsonList(chosen)) & climbOrderSql(defaultClimbOrder),
     )

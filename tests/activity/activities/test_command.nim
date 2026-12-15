@@ -10,7 +10,7 @@ import nimchoo/pkg/reference/names/landmarks
 import nimchoo/pkg/registry/subject/sort
 import nimchoo/pkg/activity/activities/[criteria, sorting]
 import nimchoo/pkg/activity/activities/command as listCommand
-import nimchoo/pkg/activity/segments/ordinal
+import nimchoo/pkg/activity/sectors/ordinal
 import nimchoo/pkg/activity/tags/[step, tag]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[arrays, climbrows, rooms, styles, testglobals]
@@ -1189,16 +1189,16 @@ suite "list: --climbs":
       s.close()
     for (name, gain) in [("Sintra", 200.0), ("Sintra", 100.0), ("Cabo da Roca", 50.0)]:
       s.db.execute(
-        "insert into segment(length_m, name, route) values (1000, :name, GeomFromText('LINESTRING Z(0 0 0, 0.01 0 10)', 4326))",
+        "insert into sector(length_m, name, route) values (1000, :name, GeomFromText('LINESTRING Z(0 0 0, 0.01 0 10)', 4326))",
         name = name,
       )
       s.db.climbOfLast(gain, 5.0)
       assignNumber(s, lastInsertId(s.db))
-    for (tag, segment) in [("lisbon1", 1), ("lisbon1", 3), ("lisbon2", 2)]:
+    for (tag, sector) in [("lisbon1", 1), ("lisbon1", 3), ("lisbon2", 2)]:
       s.db.execute(
-        """insert into effort(segment_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
-        select :segmentId, a.id, 1, 61, 60, 0 from activity a join file f on f.id = a.file_id where f.name = :name""",
-        segmentId = segment,
+        """insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
+        select :sectorId, a.id, 1, 61, 60, 0 from activity a join file f on f.id = a.file_id where f.name = :name""",
+        sectorId = sector,
         name = tag,
       )
 
@@ -1224,7 +1224,7 @@ suite "list: --climbs":
     let db = world("climbretired", true)
     climbs(db)
     let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
-    s.db.execute("update segment set retired = 1 where id = 1")
+    s.db.execute("update sector set retired = 1 where id = 1")
     s.close()
     discard save(db, "--climbs", "sintra₁")
     check chosen(db) == @["lisbon1"]
@@ -1248,7 +1248,7 @@ suite "list: --climb-time":
       s.close()
     for (name, gain) in [("Sintra", 200.0), ("Sintra", 100.0), ("Cabo da Roca", 50.0)]:
       s.db.execute(
-        "insert into segment(length_m, name, route) values (1000, :name, GeomFromText('LINESTRING Z(0 0 0, 0.01 0 10)', 4326))",
+        "insert into sector(length_m, name, route) values (1000, :name, GeomFromText('LINESTRING Z(0 0 0, 0.01 0 10)', 4326))",
         name = name,
       )
       s.db.climbOfLast(gain, 5.0)
@@ -1257,7 +1257,7 @@ suite "list: --climb-time":
       ("lisbon1", 1, 60), ("lisbon1", 100, 120), ("lisbon2", 1, 90)
     ]:
       s.db.execute(
-        """insert into effort(segment_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
+        """insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
         select 1, a.id, :start, :start + :elapsed, :elapsed, 0 from activity a join file f on f.id = a.file_id
         where f.name = :name""",
         start = start,
@@ -1329,7 +1329,7 @@ suite "list: --climb-time":
       let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
       defer:
         s.close()
-      s.db.execute("delete from segment")
+      s.db.execute("delete from sector")
     let after = shown(db)
     check after.filterIt(it.startsWith("20")).mapIt(it[0 .. 15]) ==
       kept.mapIt(it[0 .. 15])
@@ -1351,12 +1351,12 @@ suite "list: --climb-time":
       check e.msg.contains("Sintra₁ (1.0km, +200m), Sintra₂ (1.0km, +100m)")
       check e.msg.contains("typed as a digit: `sintra 1` for Sintra₁")
     s.db.execute(
-      "insert into climb_selection(user_id, segment_id, n) values (:u, 2, 0)",
+      "insert into climb_selection(user_id, sector_id, n) values (:u, 2, 0)",
       u = s.userId,
     )
     check find(s, "selected") == 2
     s.db.execute(
-      "insert into climb_selection(user_id, segment_id, n) values (:u, 1, 1)",
+      "insert into climb_selection(user_id, sector_id, n) values (:u, 1, 1)",
       u = s.userId,
     )
     expect StoreError:

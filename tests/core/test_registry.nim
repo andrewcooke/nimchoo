@@ -318,7 +318,7 @@ suite "extension points":
       @[
         "activities/criteria", "calendar/days", "calendar/frames", "calendar/shades",
         "db/functions", "importer/after", "importer/steps", "map/frames",
-        "names/landmarks", "names/rides", "plot/frames", "segments/kinds",
+        "names/landmarks", "names/rides", "plot/frames", "sectors/kinds",
         "subject/subjects", "subject/values", "summary/sections", "upkeep/tasks",
         "user/has", "user/made", "web/pages",
       ]

@@ -1,10 +1,10 @@
-## A climb found by the name `nch climbs --all` shows for it, number (subscript) and all (changing it: `segments/edit`).
+## A climb found by the name `nch climbs --all` shows for it, number (subscript) and all (changing it: `sectors/edit`).
 
 import std/[algorithm, sequtils, strutils, tables]
 import ../../../core/errors
 import ../../library/fold/fold
 import ../../resource/db/store
-import ../segments/[display, shown]
+import ../sectors/[display, shown]
 
 {.push raises: [].}
 

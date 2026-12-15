@@ -28,7 +28,7 @@ const
   roadsLayer = "transportation_name"
   parkZoom* = 10
     ## the zoom of the tiles read for parks: a tile about 35 km across at Santiago, so that a reserve some way off is
-    ## in the few tiles round a segment (the large ones are drawn at this zoom; a small park is not, and is not wanted)
+    ## in the few tiles round a sector (the large ones are drawn at this zoom; a small park is not, and is not wanted)
   parksLayer = "park"
   parksKept* = "named parks" ## what a tile's file keeps (`tilefile`)
 

@@ -13,7 +13,7 @@ suite "climbs report: the words":
 suite "climbs report: the display while they are worked out":
   test "two lines like the import's: plain, then the counts good joined by hidden dots":
     let lines =
-      climbingLines(120, 1986, Worked(activities: 120, segments: 12, efforts: 40))
+      climbingLines(120, 1986, Worked(activities: 120, sectors: 12, efforts: 40))
     check lines.len == 2
     check lines[0].text == "climbing 120 / 1,986 activities"
     check styleOf(lines[0][0]) == "em" and styleOf(lines[0][1]) == ""
@@ -22,9 +22,9 @@ suite "climbs report: the display while they are worked out":
     check styleOf(lines[1][0]) == "good" and styleOf(lines[1][2]) == "good"
     check lines[1][1].text == " · " and styleOf(lines[1][1]) == "hide"
   test "the line after the display, as the import has one":
-    check workedText(Worked(activities: 1650, segments: 138, efforts: 2661)) ==
+    check workedText(Worked(activities: 1650, sectors: 138, efforts: 2661)) ==
       "1,650 activities: 138 new climbs, 2,661 efforts"
-    check workedText(Worked(activities: 1, segments: 1, efforts: 1)) ==
+    check workedText(Worked(activities: 1, sectors: 1, efforts: 1)) ==
       "1 activity: 1 new climb, 1 effort"
 
 suite "climbs report: the lines":

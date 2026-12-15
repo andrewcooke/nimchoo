@@ -1,6 +1,6 @@
 ## A ride's time up a climb, as a value of the activities of one item, the climb (`subject/values`): `nch activities
 ## --climb-time farellones₂ ..1h50m` (the rides with an effort on it under 1h50m), `--sort climb-time:farellones₂` (the
-## fastest first: the ranking on the climb).  Its figures are the rides' efforts on the climb (`effort`, of `segments`), a
+## fastest first: the ranking on the climb).  Its figures are the rides' efforts on the climb (`effort`, of `sectors`), a
 ## ride that went up twice having two.  The climb is one climb, never several, so that a figure is never of another climb:
 ## a name that means several is an error that lists them.
 
@@ -11,7 +11,7 @@ import ../../library/ui/units
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/user/session
 import ../../registry/subject/values
-import ../segments/[display, shown]
+import ../sectors/[display, shown]
 import ./[chosen, completion, report]
 
 {.push raises: [].}
@@ -32,7 +32,7 @@ proc candidates(st: Store, ids: seq[int64]): seq[string] {.raises: [StoreError].
   let names = shownNames(st)
   for (id, lengthM, gainM) in st.db.query(
     (int64, float, float),
-    "select s.id, s.length_m, c.gain_m from segment s join climb c on c.segment_id = s.id " &
+    "select s.id, s.length_m, c.gain_m from sector s join climb c on c.sector_id = s.id " &
       "where s.id in (select value from json_each(:ids)) order by c.gain_m desc, s.id",
     ids = jsonList(ids),
   ):
@@ -70,7 +70,7 @@ proc oneClimb(st: Session, text: string): int64 {.nimcall, raises: [StoreError].
   )
 
 func effortsOf(climb: int64, slot: string): Sql =
-  sqlOf("effort e where e.activity_id = a.id and e.segment_id = :" & slot).with(
+  sqlOf("effort e where e.activity_id = a.id and e.sector_id = :" & slot).with(
     slot, climb
   )
 

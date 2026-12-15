@@ -21,7 +21,7 @@ suite "climbs: --duplicates":
     let s = fresh("dupsdamaged")
     defer:
       s.close()
-    s.db.execute("insert into segment(length_m) values (1000)")
+    s.db.execute("insert into sector(length_m) values (1000)")
     s.db.climbOfLast(100.0, 5.0)
     expect StoreError:
       discard foundClimbs(s, ClimbCriteria(duplicates: true))
@@ -30,7 +30,7 @@ suite "climbs: --duplicates":
     let s = twoCopies("dups")
     defer:
       s.close()
-    check s.count("segment") == 2
+    check s.count("sector") == 2
     check foundClimbs(s, ClimbCriteria(duplicates: true)).ids.sorted == @[1'i64, 2]
 
   test "climbs far apart are not duplicates":
@@ -40,17 +40,17 @@ suite "climbs: --duplicates":
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
     addRide(s, "default", "north", 2_000_000, 5.0, eastbound(5.0), northM = 5000.0)
     discard workOut(s)
-    check s.count("segment") == 2
+    check s.count("sector") == 2
     check foundClimbs(s, ClimbCriteria(duplicates: true)).ids.len == 0
 
   test "one of two retired: neither is a duplicate of a climb searched; both retired, they are among the retired":
     let s = twoCopies("dupsretired")
     defer:
       s.close()
-    s.db.execute("update segment set retired = 1 where id = 1")
+    s.db.execute("update sector set retired = 1 where id = 1")
     check foundClimbs(s, ClimbCriteria(duplicates: true)).ids.len == 0
     check foundClimbs(s, ClimbCriteria(duplicates: true, retired: true)).ids.len == 0
-    s.db.execute("update segment set retired = 1")
+    s.db.execute("update sector set retired = 1")
     check foundClimbs(s, ClimbCriteria(duplicates: true, retired: true)).ids.sorted ==
       @[1'i64, 2]
 
@@ -60,7 +60,7 @@ suite "climbs: --duplicates":
       s.close()
     addRide(s, "default", "north", 4_000_000, 5.0, eastbound(5.0), northM = 5000.0)
     discard workOut(s)
-    check s.count("segment") == 3
+    check s.count("sector") == 3
     check groupedByCopies(s, @[1'i64, 3, 2]) == @[@[1'i64, 2], @[3'i64]]
     check groupedByCopies(s, @[3'i64, 2, 1]) == @[@[3'i64], @[2'i64, 1]]
 

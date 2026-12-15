@@ -34,7 +34,7 @@ suite "climbs frames: the climbs":
     check map(w.db, "--frames", "climbs") == exitOk
     let path = frameFile(w.cache, "climbs")
     for (sql, expected) in [
-      ("update segment set name = 'Renamed'", "Renamed"),
+      ("update sector set name = 'Renamed'", "Renamed"),
       ("update climb set category = 'HC'", "HC"),
     ]:
       let s =
@@ -44,7 +44,7 @@ suite "climbs frames: the climbs":
       check map(w.db, "--frames", "climbs") == exitOk
       check expected in readFile(path)
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
-    s.db.execute("update segment set retired = 1")
+    s.db.execute("update sector set retired = 1")
     s.close()
     check map(w.db, "--frames", "climbs") == exitOk
     check kinds(parseFile(path)).len == 0 # (no climb now)
@@ -72,7 +72,7 @@ suite "climbs frames: they only read":
       it.text == "nch climbs" and it.styles == @[styleName"code"]
     ) # (what is typed is drawn as code on the page, as the plot's warnings are)
     check s.db.scalar(int, "select count(*) from climbs_done") == 0
-    check s.db.scalar(int, "select count(*) from segment") == 0
+    check s.db.scalar(int, "select count(*) from sector") == 0
   test "no note when the selected activities are worked out":
     let w = world(dir, "worked")
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
@@ -105,7 +105,7 @@ suite "climbs frames: the climbs subject":
     defer:
       s.close()
     s.db.execute(
-      "insert into climb_selection(user_id, segment_id, n) select :userId, id, (select count(*) from climb_selection where user_id = :userId) + row_number() over (order by id) - 1 from segment",
+      "insert into climb_selection(user_id, sector_id, n) select :userId, id, (select count(*) from climb_selection where user_id = :userId) + row_number() over (order by id) - 1 from sector",
       userId = s.userId,
     )
 

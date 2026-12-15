@@ -1,35 +1,58 @@
-## Sectors: the stretches of road ridden often, found in the rides and named by their roads.
+## Sectors: stretches of road that rides are matched to, with the efforts over them and their ranks.
 ##
-## **Found** (`detect.nim`, `work.nim`; the task `sectors` of `upkeep/tasks`, after an import): the cells the rides went
-## through (`route_cell`), coarsened to 200 m, give the steps from cell to cell that at least ten rides made (a weak
-## branch beside a strong one is noise, as a track along the edge of a cell jitters); the steps are joined into chains
-## between the junctions, and a chain of 500 m or more is made a sector, its route cut from the ride through it of median
-## length, unless half of it lies along a stored segment already (a climb, or a sector found before).  Each chain is
-## looked at once (`sector_chain`); a sector is only made, never changed, and the rides of every user find them
-## together, as the climbs.  A sector is a segment (`segments`, which has its route, name and efforts) with a row in
-## `sector`; `sector` and `sector_chain` are the tables this package owns.
+## An internal name, for what climbs and segments share: a person sees a climb or a segment, each with its own command.
 ##
-## **Named** (`naming.nim`, the task `sector-names`) by the road along most of it and the roads that cross at its ends
-## (`roads`: OpenStreetMap's, fetched by the tile where they are needed and kept): "Avenida Holanda: Luis Thayer Ojeda →
-## Avenida Los Leones"; with no road, by what it is in or near (`segments/lastresort.nim`).  The sectors are a kind of segment (`segmentkind.nim`, to `segments/kinds`): the efforts section
-## of the summary (`segments`) describes them.
+## A sector is a stretch of road shared by every user, a copy with its own route (`sector`), and the
+## efforts are a ride's passes over it, gate to gate (`effort`).  This package has what every sector has, whatever its
+## kind: matching a ride to it (`match.nim`: the gates, the cells round them, `sector_gate_cell`, and the efforts;
+## `efforts.nim`: every ride matched once to every sector, by the task `efforts` of `upkeep/tasks` and as a sector is
+## made, `efforts_done`), its
+## route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `sector_name_number`) and showing it
+## by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`), how much two overlap (`overlap.nim`), making
+## and deleting sectors (`make.nim`), the last resort of their naming (`lastresort.nim`: the park they are in, the hill,
+## the park or the town they are near) and the ranks of the climbs' listing (`ranks.nim`: a user's attempts, the people's
+## bests).
+##
+## **A sector's kind is the table of another package that holds it**, an extension table keyed by `sector_id` (deleted
+## with the sector by cascade), never a column here: now two kinds, a climb (`climbs`) and a segment (`segments`).  A package that makes sectors
+## calls `make.nim` (only this package writes its tables) and adds its own row in the same transaction, and contributes
+## to the point `sectors/kinds` (`kinds.nim`) how its sectors are described.
+##
+## **The efforts of a ride are a section of the summary of an activity** (`summarysection.nim`, to `summary/sections`): a
+## table for each kind, each effort with its time and its places among the rider's efforts on the sector by period, and
+## their medals (`ranks`, which ranks them).
+##
+## **The gates of the sectors and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
+## `gates`, `efforts`), each sector named as its kind says (`SectorKind.one`, `name`); the climbs subject draws its
+## gates with them (`gatesOf`).
 
 import ../../../core/[extension, manifest]
 import ../../registry/upkeep/upkeep
-import ./[kept, segmentkind]
+import ./[efforts, kinds, mapframes, summarysection]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[
-    contribute(upkeepPoint, sectorsTask),
-    contribute(upkeepPoint, sectorNamesTask),
-    segmentkind.contribution(),
-  ]
+  @[contribute(upkeepPoint, effortsTask), summarysection.contribution()] &
+    mapframes.contributions()
 
 const package* = Package(
   depends: @[
-    "db", "geo", "importer", "names", "profiling", "ride", "roads", "segments",
-    "series", "ui", "upkeep", "user",
+    "db", "time", "fold", "geo", "importer", "ranks", "selection", "summary", "tags",
+    "ui", "user", "cache", "map", "ride", "series", "upkeep", "profiling", "lookup",
+    "names", "roads",
   ],
-  fragments: @[fragment("001-schema.sql")], # sector, sector_chain
+  fragments: @[
+    fragment("001-schema.sql")
+      # sector.name_was: a forgotten name, for its number
+      # sector, effort, sector_gate_cell (the cells round the gates: a trigger fills it), sector_name_number,
+      # efforts_done (the activities matched)
+  ],
+  defines: @[
+    pointDecl(
+      sectorKindPoint,
+      ptkVariant,
+      summary =
+        "the kinds of sector, from the packages whose tables make them: how their sectors are described",
+    )
+  ],
   contributes: contributions,
 )

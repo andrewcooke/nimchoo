@@ -7,7 +7,7 @@ import ../../library/near/near
 import ../../library/ui/units
 import ../../reference/names/landmarks
 import ../../registry/subject/[sort, steps, values]
-import ../segments/[display, match, overlap]
+import ../sectors/[display, match, overlap]
 import ./[completion, detect, sorting]
 
 {.push raises: [].}

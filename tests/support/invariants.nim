@@ -30,7 +30,7 @@ const allInvariants* = [
   Invariant(
     name: "every effort lies within one stretch of riding of its activity",
     offenders:
-      "select e.activity_id || ' segment ' || e.segment_id || ' at ' || e.start_epoch from effort e " &
+      "select e.activity_id || ' sector ' || e.sector_id || ' at ' || e.start_epoch from effort e " &
       "join activity a on a.id = e.activity_id " &
       "where e.start_epoch < a.riding_start_epoch or e.finish_epoch > a.riding_end_epoch " &
       "or exists (select 1 from ride_break b where b.activity_id = e.activity_id and b.kind in " &
@@ -40,7 +40,7 @@ const allInvariants* = [
   Invariant(
     name: "an effort starts before it finishes, and elapsed is the difference",
     offenders:
-      "select activity_id || ' segment ' || segment_id from effort " &
+      "select activity_id || ' sector ' || sector_id from effort " &
       "where finish_epoch <= start_epoch or abs(elapsed_s - (finish_epoch - start_epoch)) > 0.001",
   ),
   Invariant(
@@ -90,19 +90,19 @@ const allInvariants* = [
   Invariant(
     name: "every climb with a route has the cells round both its gates",
     offenders:
-      "select cast(s.id as text) from segment s where s.route is not null and (" &
-      "not exists (select 1 from segment_gate_cell g where g.segment_id = s.id and g.which = 0) or " &
-      "not exists (select 1 from segment_gate_cell g where g.segment_id = s.id and g.which = 1))",
+      "select cast(s.id as text) from sector s where s.route is not null and (" &
+      "not exists (select 1 from sector_gate_cell g where g.sector_id = s.id and g.which = 0) or " &
+      "not exists (select 1 from sector_gate_cell g where g.sector_id = s.id and g.which = 1))",
   ),
   Invariant(
-    name: "an activity with efforts has been matched to the segments",
+    name: "an activity with efforts has been matched to the sectors",
     offenders:
       "select distinct cast(e.activity_id as text) from effort e " &
       "where e.activity_id not in (select activity_id from efforts_done)",
   ),
   Invariant(
     name: "every climb has a name decision (a name, or \"\")",
-    offenders: "select cast(id as text) from segment where name is null",
+    offenders: "select cast(id as text) from sector where name is null",
   ),
   Invariant(
     name: "every activity with positions has a naming decision",
@@ -113,13 +113,13 @@ const allInvariants* = [
   Invariant(
     name: "a climb has positive length and gain",
     offenders:
-      "select cast(s.id as text) from segment s join climb c on c.segment_id = s.id " &
+      "select cast(s.id as text) from sector s join climb c on c.sector_id = s.id " &
       "where s.length_m <= 0 or c.gain_m <= 0",
   ),
   Invariant(
-    name: "every segment has one kind (now: a climb, a row in climb)",
+    name: "every sector has one kind (now: a climb, a row in climb)",
     offenders:
-      "select cast(id as text) from segment where id not in (select segment_id from climb)",
+      "select cast(id as text) from sector where id not in (select sector_id from climb)",
   ),
   Invariant(
     name: "no foreign key points at nothing",

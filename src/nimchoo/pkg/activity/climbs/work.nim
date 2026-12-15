@@ -1,11 +1,11 @@
 ## Bringing the climbs up to date: for every activity not yet looked at, in the order of their start times (all users
 ## together, so that the catalogue does not depend on whose rides came first), find the climbs in it, and make each that
-## is not a stored segment again a segment.  Done when a command wants the climbs (as `ff` does for impulses), and kept.
+## is not a stored sector again a sector.  Done when a command wants the climbs (as `ff` does for impulses), and kept.
 ##
-## The rides are matched to the segments first (`segments`, the task `efforts`), so a ride's efforts say which stored
-## segments it went over: a climb found on one of them is that segment again.  A new segment is matched, as it is made,
+## The rides are matched to the sectors first (`sectors`, the task `efforts`), so a ride's efforts say which stored
+## sectors it went over: a climb found on one of them is that sector again.  A new sector is matched, as it is made,
 ## against every ride already matched (`addMatched`: the ride it came from too, so that a later lap over the same climb
-## is that segment again).
+## is that sector again).
 ##
 ## A ride's altitude is `altitude`'s (the device's and the terrain's blended): a ride whose heights of the ground are not
 ## stored yet waits, and so do the rides after it (see `ensureClimbs`).  The climbs are found in each stretch of riding
@@ -23,17 +23,17 @@ import ../../library/ui/units
 import ../../resource/db/[statement, store]
 import ../../spine/series/stored as series
 import ../altitude/[blend, profile]
-import ../segments/[efforts, make, match, overlap]
+import ../sectors/[efforts, make, match, overlap]
 import ./detect
 
 {.push raises: [].}
 
 type Worked* = object
-  activities*, segments*, efforts*: int ## the efforts on the new segments
+  activities*, sectors*, efforts*: int ## the efforts on the new sectors
   waiting*: int
     ## activities not looked at because one (the first of them) has positions but no heights of the ground yet
   unmatched*: int
-    ## activities not looked at because one (the first of them) is not matched to the segments yet (the task `efforts`
+    ## activities not looked at because one (the first of them) is not matched to the sectors yet (the task `efforts`
     ## failed, or the activity came after it)
 
 func climbPath(p: Profile, c: Climb): Path =
@@ -50,7 +50,7 @@ proc workOn(
   let make = maker(st)
   let insertClimb = prepareStmt(
     st.db,
-    "insert into climb(segment_id, gain_m, gradient_pct, category) values (?, ?, ?, ?)",
+    "insert into climb(sector_id, gain_m, gradient_pct, category) values (?, ?, ?, ?)",
   )
   var profiles: seq[Profile]
   timed "climbs: read the ride":
@@ -63,10 +63,10 @@ proc workOn(
       rides.remember(id, track)
   if profiles.len == 0:
     return
-  # the climbs this ride has an effort on (a climb is the same again only as a climb: a sector on the same road is not it)
+  # the climbs this ride has an effort on (a climb is the same again only as a climb: a segment on the same road is not it)
   var matched = st.db.query(
     int64,
-    "select distinct e.segment_id from effort e join climb c on c.segment_id = e.segment_id where e.activity_id = :id",
+    "select distinct e.sector_id from effort e join climb c on c.sector_id = e.sector_id where e.activity_id = :id",
     id = id,
   )
   let foundAt =
@@ -77,7 +77,7 @@ proc workOn(
       climbs = findClimbs(prof)
     for climb in climbs:
       let route = climbPath(prof, climb)
-      # the same climb again only if the ride went over that segment: a climb that overlaps a stored one but stops
+      # the same climb again only if the ride went over that sector: a climb that overlaps a stored one but stops
       # short of its finish (or starts after its start) earned no effort on it, and is a climb of its own
       var repeat = false
       timed "climbs: is it a repeat":
@@ -85,7 +85,7 @@ proc workOn(
       if repeat:
         continue
       let made = addMatched(st, make, rides, climb.length, foundAt, route)
-      insertClimb.bindInt(1, made.segment)
+      insertClimb.bindInt(1, made.sector)
       insertClimb.bindReal(2, climb.gain)
       insertClimb.bindReal(3, climb.gradient)
       if climb.category.isSome:
@@ -93,16 +93,16 @@ proc workOn(
       else:
         insertClimb.bindNull(4)
       insertClimb.run()
-      inc result.segments
+      inc result.sectors
       result.efforts += made.efforts
       let own = st.db.scalar(
         int,
-        "select count(*) from effort where segment_id = :segment and activity_id = :id",
-        segment = made.segment,
+        "select count(*) from effort where sector_id = :sector and activity_id = :id",
+        sector = made.sector,
         id = id,
       )
       if own > 0:
-        matched.add made.segment
+        matched.add made.sector
 
 proc ensureClimbs*(
     st: Store,
@@ -110,7 +110,7 @@ proc ensureClimbs*(
 ): Worked {.raises: [StoreError].} =
   ## Look at the activities that have not been looked at, and bring the climbs up to date.  It stops at the first (in
   ## time) that has positions but not the heights of the ground under them (`altitude`), or is not matched to the
-  ## segments yet (`efforts`): it and those after it wait (`waiting`, `unmatched`), so that the catalogue is what it would
+  ## sectors yet (`efforts`): it and those after it wait (`waiting`, `unmatched`), so that the catalogue is what it would
   ## have been had every tile been there.
   let todo = st.db.query(
     tuple[id: ActivityId, matched, heights: bool],
@@ -151,14 +151,14 @@ proc ensureClimbs*(
       progress(k + 1, upTo, result)
 
 type Counts* = object
-  segments*, efforts*: int
-  manual*: int ## of the segments, those with a name given by hand
+  sectors*, efforts*: int
+  manual*: int ## of the sectors, those with a name given by hand
 
 func describe*(c: Counts): string =
   ## "43 climbs and 220 efforts (of every user)", and what would be lost that cannot be made again:
   ## "43 climbs and 220 efforts (of every user); 2 names given by hand are lost".
   result =
-    counted(c.segments, "climb", "climbs") & " and " &
+    counted(c.sectors, "climb", "climbs") & " and " &
     counted(c.efforts, "effort", "efforts") & " (of every user)"
   if c.manual > 0:
     result.add "; " & $c.manual & (
@@ -168,19 +168,18 @@ func describe*(c: Counts): string =
 
 proc countClimbs*(st: Store): Counts {.raises: [StoreError].} =
   ## How many climbs there are, and the efforts on them.
-  result.segments = st.db.scalar(int, "select count(*) from climb")
+  result.sectors = st.db.scalar(int, "select count(*) from climb")
   result.efforts = st.db.scalar(
-    int,
-    "select count(*) from effort where segment_id in (select segment_id from climb)",
+    int, "select count(*) from effort where sector_id in (select sector_id from climb)"
   )
   result.manual = st.db.scalar(
     int,
-    "select count(*) from segment s join climb c on c.segment_id = s.id where s.manual = 1",
+    "select count(*) from sector s join climb c on c.sector_id = s.id where s.manual = 1",
   )
 
 proc clearClimbs*(st: Store) {.raises: [StoreError].} =
-  ## Delete every segment, with the efforts on them (of every user), the record of what was
+  ## Delete every sector, with the efforts on them (of every user), the record of what was
   ## looked at and the numbers given to names: the next `ensureClimbs` starts again, as in a new database.
   st.writing:
     st.db.execute("delete from climbs_done")
-    st.deleteSegments(st.db.query(int64, "select segment_id from climb"))
+    st.deleteSectors(st.db.query(int64, "select sector_id from climb"))

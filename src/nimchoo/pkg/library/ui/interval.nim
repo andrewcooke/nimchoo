@@ -9,7 +9,7 @@
 ##   interval is rounded to the minute (`4h41m`); from a day it is `2d03h07m`;
 ## * a zero after the first unit is kept (`1h00m`), so columns line up;
 ## * under a minute it is just seconds (`45s`), and nothing is `0s`;
-## * a time compared with others (an effort on a segment) keeps its seconds at every size (`1h45m10s`: `exactInterval`).
+## * a time compared with others (an effort on a sector) keeps its seconds at every size (`1h45m10s`: `exactInterval`).
 
 import std/[math, strutils]
 

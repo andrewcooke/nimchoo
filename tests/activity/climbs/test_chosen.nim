@@ -21,7 +21,7 @@ suite "climbs selection":
     defer:
       s.close()
     check chosenClimbs(s).len == 0
-    let all = s.db.query(int64, "select id from segment order by id")
+    let all = s.db.query(int64, "select id from sector order by id")
     check all.len >= 1
     s.replaceClimbSelection(all)
     check chosenClimbs(s).len == all.len
@@ -34,19 +34,19 @@ suite "climbs selection":
     let s = world("chosen-retired")
     defer:
       s.close()
-    let all = s.db.query(int64, "select id from segment order by id")
+    let all = s.db.query(int64, "select id from sector order by id")
     s.replaceClimbSelection(all)
-    s.db.execute("update segment set retired = 1 where id = :id", id = all[0])
+    s.db.execute("update sector set retired = 1 where id = :id", id = all[0])
     check all[0] notin chosenClimbs(s)
-    s.db.execute("update segment set retired = 0 where id = :id", id = all[0])
+    s.db.execute("update sector set retired = 0 where id = :id", id = all[0])
     check all[0] notin chosenClimbs(s)
 
   test "deleting the climbs empties it":
     let s = world("chosen-delete")
     defer:
       s.close()
-    s.replaceClimbSelection(s.db.query(int64, "select id from segment"))
-    s.db.execute("delete from segment")
+    s.replaceClimbSelection(s.db.query(int64, "select id from sector"))
+    s.db.execute("delete from sector")
     check chosenClimbs(s).len == 0
 
   test "its order: as it was chosen; another given, it lists in that one; an import's is the biggest first":
@@ -57,12 +57,12 @@ suite "climbs selection":
       (1000.0, 50.0, "b"), (3000.0, 30.0, "a"), (2000.0, 90.0, "")
     ]:
       s.db.execute(
-        "insert into segment(length_m, name) values (:l, :n)",
+        "insert into sector(length_m, name) values (:l, :n)",
         l = length,
         n = (if name.len == 0: none(string) else: some(name)),
       )
       s.db.climbOfLast(gain, 1.0)
-    let all = s.db.query(int64, "select id from segment order by id")
+    let all = s.db.query(int64, "select id from sector order by id")
     s.replaceClimbSelection(@[all[1], all[2], all[0]])
     check chosenClimbs(s) == @[all[1], all[2], all[0]] # (as given)
     check chosenClimbs(s, some(defaultClimbOrder)) ==
@@ -84,5 +84,5 @@ suite "climbs subject":
     defer:
       s.close()
     check climbs[0].selected(s) == 0
-    s.replaceClimbSelection(s.db.query(int64, "select id from segment"))
+    s.replaceClimbSelection(s.db.query(int64, "select id from sector"))
     check climbs[0].selected(s) > 0

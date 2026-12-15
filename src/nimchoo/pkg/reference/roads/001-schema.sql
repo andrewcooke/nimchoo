@@ -1,4 +1,4 @@
--- Roads: the named roads of the map tiles read (`roads.nim`), the named cycle routes and the parks, to name segments.
+-- Roads: the named roads of the map tiles read (`roads.nim`), the named cycle routes and the parks, to name sectors.
 
 -- The tiles whose roads are in `road` (`z/x/y`), so that each is read once.
 create table road_tile (

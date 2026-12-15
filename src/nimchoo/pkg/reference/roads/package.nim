@@ -18,7 +18,7 @@
 ## the class being the route's network, `LOC` to `INT`) and read into `cycle_route` and `route_tile`.
 ##
 ## **Parks and reserves** come from the same map, from its tiles of zoom 10 (about 35 km across), so that one some way
-## off is in the few tiles round a segment: their outlines, kept in the same form (`data/roads/10/x/y.txt`) and read into
+## off is in the few tiles round a sector: their outlines, kept in the same form (`data/roads/10/x/y.txt`) and read into
 ## `park` and `park_tile`; `nearestPark` says which is near a point, to name what has no road ("near Monumento Natural
 ## Quebrada de La Plata").  Its policy allows
 ## only open-source, non-commercial use: a commercial use of the program would replace that module.

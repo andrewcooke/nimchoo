@@ -25,7 +25,7 @@ suite "climbs: the climbs that criteria find":
       s.close()
     let all = foundClimbs(s, ClimbCriteria()).ids
     check all.len == 1
-    s.db.execute("update segment set retired = 1")
+    s.db.execute("update sector set retired = 1")
     check foundClimbs(s, ClimbCriteria()).ids.len == 0
 
   test "--ridden: those the selected activities went up":

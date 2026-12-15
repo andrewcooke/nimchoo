@@ -29,7 +29,7 @@ suite "climbs: the criterion --climbs offered to activities":
     let s = world("criterion-number")
     defer:
       s.close()
-    let id = s.db.scalar(int64, "select id from segment")
+    let id = s.db.scalar(int64, "select id from sector")
     expect StoreError:
       discard climbCriterion.resolve(s, @[$id])
 
@@ -48,7 +48,7 @@ suite "climbs: the criterion --climbs offered to activities":
     let s = world("criterion-alone")
     defer:
       s.close()
-    let name = s.db.scalar(string, "select coalesce(name, '') from segment limit 1")
+    let name = s.db.scalar(string, "select coalesce(name, '') from sector limit 1")
     let piece = climbCriterion.resolve(
       s, @[if name.len > 0: name else: "not yet named"]
     ).condition

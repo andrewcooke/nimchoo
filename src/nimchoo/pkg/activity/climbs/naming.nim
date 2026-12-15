@@ -1,6 +1,6 @@
 ## Naming the climbs: for each that has no name yet, ask the names module for a name from the places near its route;
 ## failing that, the road along half of it or more ("Camino Al Alfalfal"), and failing that what it is in or near
-## (`segments/lastresort`); and keep it on the segment (as text).  Done after `ensureClimbs`, when a command wants the
+## (`sectors/lastresort`); and keep it on the sector (as text).  Done after `ensureClimbs`, when a command wants the
 ## names.  If the names or the roads cannot be had (no network) it is a DownloadError and the command stops.
 
 import std/[options, strformat]
@@ -10,28 +10,28 @@ import ../../library/ui/units
 import ../../resource/db/[statement, store]
 import ../../reference/names/[climb, countries, open]
 import ../../reference/roads/roads
-import ../segments/[edit, lastresort, match, routes]
+import ../sectors/[edit, lastresort, match, routes]
 
 {.push raises: [].}
 
 type Named* = object
-  named*: int ## segments given a name
+  named*: int ## sectors given a name
   left*: int
-    ## segments left without a name (null) because `--no-network` and the places near them are not in the cache
+    ## sectors left without a name (null) because `--no-network` and the places near them are not in the cache
   damaged*: seq[int64]
-    ## segments whose route cannot be read: left without a name (null), so that they are tried again
+    ## sectors whose route cannot be read: left without a name (null), so that they are tried again
 
 proc nameless(st: Store, only: Option[int64]): seq[int64] {.raises: [StoreError].} =
   if only.isSome:
     st.db.query(
       int64,
-      "select s.id from segment s join climb c on c.segment_id = s.id where s.name is null and s.id = :id",
+      "select s.id from sector s join climb c on c.sector_id = s.id where s.name is null and s.id = :id",
       id = only.get,
     )
   else:
     st.db.query(
       int64,
-      "select s.id from segment s join climb c on c.segment_id = s.id where s.name is null order by s.id",
+      "select s.id from sector s join climb c on c.sector_id = s.id where s.name is null order by s.id",
     )
 
 const
@@ -67,11 +67,11 @@ proc nameOne(
     return road.get
   lastResortName(st, r, names, route)
 
-proc ensureSegmentNames*(
+proc ensureSectorNames*(
     st: Store, names: Names, r: Roads, only = none(int64)
 ): Named {.raises: [StoreError, DownloadError].} =
-  ## Name the segments that have no name yet (a null name): all of them, or `only` that one (`--edit NAME --auto`, which
-  ## touches no other).  If the names are needed and cannot be had, a DownloadError: the segments named so far keep their
+  ## Name the sectors that have no name yet (a null name): all of them, or `only` that one (`--edit NAME --auto`, which
+  ## touches no other).  If the names are needed and cannot be had, a DownloadError: the sectors named so far keep their
   ## names and the rest stay null.
   for id in nameless(st, only):
     let route = tryRoute(st, id)
@@ -109,7 +109,7 @@ proc nameClimbs*(
   let r = openRoads(g, st, command, say)
   var named: Named
   if names.isSome and r.isSome:
-    named = ensureSegmentNames(st, names.get, r.get, only)
+    named = ensureSectorNames(st, names.get, r.get, only)
   else:
     named.left = nameless(st, only).len
   if named.damaged.len > 0:

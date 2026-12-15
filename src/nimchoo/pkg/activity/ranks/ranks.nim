@@ -1,6 +1,6 @@
 ## The places of a ride's figures among its rider's own, by period: all time and the last twelve months, looking back from
 ## today and from the figure.  The figures are a package's, handed over as a query, of one of two kinds: figures in
-## groups (`Ranked`: an effort's time, grouped by segment; a best time, by target), each with its places
+## groups (`Ranked`: an effort's time, grouped by sector; a best time, by target), each with its places
 ## (`standings`), and a figure of the whole ride (`RideFigure`: its distance), with its places (`places`) and the
 ## rider's total up to it (`totals`: a total of figures of different groups would mean nothing).  Worked out when they are wanted; nothing is stored, so a ride imported later changes them to what the
 ## data say.

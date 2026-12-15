@@ -30,7 +30,7 @@ suite "nch climbs":
       openSession(path, allFragments, access = allAccess, extensions = extensions)
     defer:
       again.close()
-    check again.count("segment") == 1 and again.count("climbs_done") == 1
+    check again.count("sector") == 1 and again.count("climbs_done") == 1
 
   test "the climbs of the selected activities (--ridden), kept as the climbs selection":
     let s = fresh("command-selected")
@@ -84,12 +84,12 @@ suite "nch climbs":
     check climbs(path, "--all", "--delete") == exitFailure
     let before =
       openSession(path, allFragments, access = allAccess, extensions = extensions)
-    check before.count("segment") == 1
+    check before.count("sector") == 1
     before.close()
     check climbsCommand.run(testGlobals(path), @["--all", "--delete", "-y"]) == exitOk
     let after =
       openSession(path, allFragments, access = allAccess, extensions = extensions)
-    check after.count("segment") == 0 and after.count("effort") == 0 and
+    check after.count("sector") == 0 and after.count("effort") == 0 and
       after.count("climbs_done") == 0
     check after.count("activity") == 1
     after.close()
@@ -98,7 +98,7 @@ suite "nch climbs":
       openSession(path, allFragments, access = allAccess, extensions = extensions)
     defer:
       again.close()
-    check again.count("segment") == 1
+    check again.count("sector") == 1
     check climbsCommand.run(testGlobals(path), @["--delete", "-y"]) == exitUsage
 
   test "a selection with no climbs in it is not an error":
@@ -159,7 +159,7 @@ suite "nch climbs: the values":
     expect StoreError:
       discard search("--gain", "previous~1%") # (no climb is selected)
     st.db.execute(
-      "insert into climb_selection(user_id, segment_id, n) select :userId, id, (select count(*) from climb_selection where user_id = :userId) + row_number() over (order by id) - 1 from segment",
+      "insert into climb_selection(user_id, sector_id, n) select :userId, id, (select count(*) from climb_selection where user_id = :userId) + row_number() over (order by id) - 1 from sector",
       userId = st.userId,
     )
     check search("--length", "previous~1%").ids.len == 1

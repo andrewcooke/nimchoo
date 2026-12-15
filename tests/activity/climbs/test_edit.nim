@@ -4,14 +4,14 @@ import nimchoo/core/[errors, globals]
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/climbs/[byname, command, found, kept, params, report, work]
-import nimchoo/pkg/activity/segments/[edit, ordinal, shown]
+import nimchoo/pkg/activity/sectors/[edit, ordinal, shown]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[climbrows, rooms, testglobals]
 
 let dir = getTempDir() / "nch-test-climbs-edit"
 
 proc fresh(name: string, climbs: openArray[(string, float)]): string =
-  ## A database with segments: (name, gain), "" for one not yet named.
+  ## A database with sectors: (name, gain), "" for one not yet named.
   removeDir(dir / name)
   createDir(dir / name)
   result = dir / name / "x.db"
@@ -20,7 +20,7 @@ proc fresh(name: string, climbs: openArray[(string, float)]): string =
     s.close()
   for (n, gain) in climbs:
     s.db.execute(
-      """insert into segment(length_m, name, route)
+      """insert into sector(length_m, name, route)
       values (2000, :name, GeomFromText('LINESTRING Z(-70 -33 100, -70.01 -33 200)', 4326))""",
       name = (if n.len == 0: none(string) else: some(n)),
     )
@@ -60,8 +60,8 @@ suite "nch climbs: names, and the list of all":
     check shown(db) == @["Farellones", "Cuesta₂", "Cuesta₁"]
     check climbs(db, "--edit", "cuesta₁", "--rename", "Old road") == exitOk
       # (case does not matter)
-    check q(db, "select name from segment where id = 1", string) == "Old road"
-    check q(db, "select manual from segment where id = 1", int) == 1
+    check q(db, "select name from sector where id = 1", string) == "Old road"
+    check q(db, "select manual from sector where id = 1", int) == 1
     check shown(db) == @["Farellones", "Cuesta", "Old road"]
   test "a number is never given twice: not after its climb is renamed away or deleted, nor when it comes back; until every climb is deleted":
     let db = fresh("again", [("Cuesta", 100.0), ("Cuesta", 200.0), ("Cuesta", 300.0)])
@@ -70,19 +70,19 @@ suite "nch climbs: names, and the list of all":
       s.close()
     proc add(name: string): int =
       s.db.execute(
-        "insert into segment(length_m, name) values (1000, :name)", name = name
+        "insert into sector(length_m, name) values (1000, :name)", name = name
       )
       s.db.climbOfLast(50.0, 5.0)
       let id = lastInsertId(s.db)
       assignNumber(s, id)
-      s.db.scalar(int, "select name_n from segment where id = :id", id = id)
+      s.db.scalar(int, "select name_n from sector where id = :id", id = id)
 
     rename(s, 3, "Other") # (Cuesta₃, the highest, goes)
     check add("cuesta") == 4 # (before: 3 again)
-    s.db.execute("delete from segment where id = 4")
+    s.db.execute("delete from sector where id = 4")
     check add("Cuesta") == 5
     rename(s, 3, "Cuesta") # (back again: a new number, not its old one)
-    check s.db.scalar(int, "select name_n from segment where id = 3") == 6
+    check s.db.scalar(int, "select name_n from sector where id = 3") == 6
     check add("Elsewhere") == 1 # (each name has its own)
     clearClimbs(s) # (every climb deleted: the numbers start again, as in a new database)
     check add("Cuesta") == 1
@@ -91,12 +91,12 @@ suite "nch climbs: names, and the list of all":
       fresh("accents", [("Ñuñoa", 100.0), ("ñuñoa", 200.0), ("Nunoa", 300.0)])
     check shown(db) == @["Nunoa₃", "ñuñoa₂", "Ñuñoa₁"]
     check climbs(db, "--edit", "ÑUÑOA₂", "--rename", "Other") == exitOk
-    check q(db, "select name from segment where id = 2", string) == "Other"
+    check q(db, "select name from sector where id = 2", string) == "Other"
   test "a shared name needs its number; a name that is not there is an error; nothing changes":
     let db = fresh("errors", [("Cuesta", 100.0), ("Cuesta", 200.0)])
     check climbs(db, "--edit", "Cuesta", "--rename", "X") == exitFailure
     check climbs(db, "--edit", "Nowhere", "--rename", "X") == exitFailure
-    check q(db, "select count(*) from segment where manual = 1", int) == 0
+    check q(db, "select count(*) from sector where manual = 1", int) == 0
     let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
@@ -107,15 +107,15 @@ suite "nch climbs: names, and the list of all":
   test "a name that looks numbered is refused":
     let db = fresh("numbered", [("Cuesta", 100.0)])
     check climbs(db, "--edit", "Cuesta", "--rename", "Cuesta₂") == exitUsage
-    check q(db, "select name from segment", string) == "Cuesta"
+    check q(db, "select name from sector", string) == "Cuesta"
   test "--auto hands the climb back to the program":
     let db = fresh("auto", [("Cuesta", 100.0)])
     check climbs(db, "--edit", "Cuesta", "--rename", "Mine") == exitOk
-    check q(db, "select manual from segment", int) == 1
+    check q(db, "select manual from sector", int) == 1
     check climbs(db, "--edit", "Mine", "--auto") == exitOk
-    check q(db, "select coalesce(name, '-') from segment", string) == "-"
+    check q(db, "select coalesce(name, '-') from sector", string) == "-"
       # (to be named again: null, and offline it is not done now)
-    check q(db, "select manual from segment", int) == 0
+    check q(db, "select manual from sector", int) == 0
   test "--user is allowed (it says whose selection and whose best time); the changes are shared":
     let db = fresh("user", [("Cuesta", 100.0)])
     check command.run(testGlobals(db, user = "default"), @["--all"]) == exitOk
@@ -125,7 +125,7 @@ suite "nch climbs: names, and the list of all":
   test "a manual name survives the program's naming":
     let db = fresh("survive", [("", 100.0)])
     check climbs(db, "--edit", "not yet named", "--rename", "Mine") == exitOk
-    check q(db, "select count(*) from segment where name is null", int) == 0
+    check q(db, "select count(*) from sector where name is null", int) == 0
       # (nothing left for the program)
 
 suite "climbs and the landmarks":
@@ -136,10 +136,10 @@ suite "climbs and the landmarks":
       s.close()
     rename(s, 3, "Mine")
     climbNamesChange.forget(s, -70.01, -33.0, 500.0) # (the top of every climb)
-    check s.db.scalar(int, "select count(*) from segment where name is null") == 2
-    check s.db.scalar(string, "select name from segment where id = 3") == "Mine"
+    check s.db.scalar(int, "select count(*) from sector where name is null") == 2
+    check s.db.scalar(string, "select name from sector where id = 3") == "Mine"
     climbNamesChange.forget(s, -71.0, -34.0, 500.0) # (far away: nothing)
-    check s.db.scalar(int, "select count(*) from segment where name is null") == 2
+    check s.db.scalar(int, "select count(*) from sector where name is null") == 2
     check climbNamesChange.task == "climb-names"
   test "a name found again the same keeps its number; another is numbered as a new name":
     let db = fresh("again", [("Cuesta", 100.0), ("Cuesta", 90.0)])
@@ -148,14 +148,13 @@ suite "climbs and the landmarks":
       s.close()
     forgetFoundNames(s, @[1'i64, 2])
     setFoundName(s, 2, "Cuesta")
-    check s.db.scalar(int, "select name_n from segment where id = 2") == 2
+    check s.db.scalar(int, "select name_n from sector where id = 2") == 2
     setFoundName(s, 1, "Curva 14")
-    check s.db.scalar(int, "select name_n from segment where id = 1") == 1
-    check s.db.scalar(int, "select count(*) from segment where name_was is not null") ==
-      0
+    check s.db.scalar(int, "select name_n from sector where id = 1") == 1
+    check s.db.scalar(int, "select count(*) from sector where name_was is not null") == 0
     setFoundName(s, 1, "Cuesta")
       # (no name forgotten: a change of name is numbered again)
-    check s.db.scalar(int, "select name_n from segment where id = 1") == 3
+    check s.db.scalar(int, "select name_n from sector where id = 1") == 3
 
 suite "nch climbs: retiring":
   test "a retired climb is left out of the searches but keeps its place in the numbering; --retired finds it, --unretire shows it again":
@@ -167,8 +166,8 @@ suite "nch climbs: retiring":
     check climbs(db, "--names", "Cuesta₂", "--retire") == exitOk
     check shown(db) ==
       @["Farellones", "Cuesta₃", "Cuesta₁"] # (the gap shows: no ₂)
-    check q(db, "select retired from segment where id = 2", int) == 1
-    check q(db, "select count(*) from segment", int) == 4 # nothing is deleted
+    check q(db, "select retired from sector where id = 2", int) == 1
+    check q(db, "select count(*) from sector", int) == 4 # nothing is deleted
     let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
@@ -185,4 +184,4 @@ suite "nch climbs: retiring":
     check shown(db) == @["Cuesta"]
     check climbs(db) == exitOk # (the selection still lists it)
     check climbs(db, "--retire") == exitOk # (already retired: nothing to do)
-    check q(db, "select count(*) from segment where retired = 1", int) == 1
+    check q(db, "select count(*) from sector where retired = 1", int) == 1

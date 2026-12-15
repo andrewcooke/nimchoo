@@ -86,7 +86,7 @@ func pickClimbName*(candidates: openArray[Candidate]): Option[Pick] =
 
 func pickTerrain*(candidates: openArray[Candidate], withinM: float): Option[Candidate] =
   ## The terrain within `withinM` of the middle by the same order of kinds as the climbs' rules (a pass, else a peak,
-  ## else a hill, ridge or valley; the closest of its kind): the last resort of a segment's naming, beyond the rules'
+  ## else a hill, ridge or valley; the closest of its kind): the last resort of a sector's naming, beyond the rules'
   ## reach.
   for kind in [pkPass, pkPeak, pkHill]:
     for c in candidates:

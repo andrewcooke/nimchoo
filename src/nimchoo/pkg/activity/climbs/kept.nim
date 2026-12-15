@@ -13,7 +13,7 @@ import ../../resource/db/[statement, store]
 import ../../spine/user/session
 import ../../reference/names/changes
 import ../../registry/upkeep/[step, upkeep]
-import ../segments/edit
+import ../sectors/edit
 import ./[naming, report, work]
 
 {.push raises: [].}
@@ -41,7 +41,8 @@ proc workOutClimbs(
     let rides = counted(worked.unmatched, "activity", "activities")
     result.add StepReport(
       kind: rkWarning,
-      text: fmt"the climbs of {rides} wait for them to be matched to the segments",
+      text:
+        fmt"the climbs of {rides} wait for them to be matched to the climbs and segments",
       style: styleName"warn",
     )
 
@@ -78,7 +79,7 @@ proc forgetClimbNames(
     st,
     st.db.query(
       int64,
-      """select s.id from segment s join climb c on c.segment_id = s.id
+      """select s.id from sector s join climb c on c.sector_id = s.id
         where haversine_m(:lon, :lat, ST_X(EndPoint(s.route)), ST_Y(EndPoint(s.route))) <= :radiusM""",
       lon = lon,
       lat = lat,

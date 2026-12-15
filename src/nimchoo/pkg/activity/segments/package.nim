@@ -1,56 +1,35 @@
-## Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.
+## Segments: the stretches of road ridden often, found in the rides and named by their roads.
 ##
-## A segment is a stretch of road shared by every user, a copy with its own route (`segment`), and the
-## efforts are a ride's passes over it, gate to gate (`effort`).  This package has what every segment has, whatever its
-## kind: matching a ride to it (`match.nim`: the gates, the cells round them, `segment_gate_cell`, and the efforts;
-## `efforts.nim`: every ride matched once to every segment, by the task `efforts` of `upkeep/tasks` and as a segment is
-## made, `efforts_done`), its
-## route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `segment_name_number`) and showing it
-## by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`), how much two overlap (`overlap.nim`), making
-## and deleting segments (`make.nim`), the last resort of their naming (`lastresort.nim`: the park they are in, the hill,
-## the park or the town they are near) and the ranks of the climbs' listing (`ranks.nim`: a user's attempts, the people's
-## bests).
+## **Found** (`detect.nim`, `work.nim`; the task `segments` of `upkeep/tasks`, after an import): the cells the rides went
+## through (`route_cell`), coarsened to 200 m, give the steps from cell to cell that at least ten rides made (a weak
+## branch beside a strong one is noise, as a track along the edge of a cell jitters); the steps are joined into chains
+## between the junctions, and a chain of 500 m or more is made a segment, its route cut from the ride through it of median
+## length, unless half of it lies along a stored sector already (a climb, or a segment found before).  Each chain is
+## looked at once (`segment_chain`); a segment is only made, never changed, and the rides of every user find them
+## together, as the climbs.  A segment is a sector (`sectors`, which has its route, name and efforts) with a row in
+## `segment`; `segment` and `segment_chain` are the tables this package owns.
 ##
-## **A segment's kind is the table of another package that holds it**, an extension table keyed by `segment_id` (deleted
-## with the segment by cascade), never a column here: now one kind, a climb (`climbs`).  A package that makes segments
-## calls `make.nim` (only this package writes its tables) and adds its own row in the same transaction, and contributes
-## to the point `segments/kinds` (`kinds.nim`) how its segments are described.
-##
-## **The efforts of a ride are a section of the summary of an activity** (`summarysection.nim`, to `summary/sections`): a
-## table for each kind, each effort with its time and its places among the rider's efforts on the segment by period, and
-## their medals (`ranks`, which ranks them).
-##
-## **The gates of the segments and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
-## `gates`, `efforts`), each segment named as its kind says (`SegmentKind.one`, `name`); the climbs subject draws its
-## gates with them (`gatesOf`).
+## **Named** (`naming.nim`, the task `segment-names`) by the road along most of it and the roads that cross at its ends
+## (`roads`: OpenStreetMap's, fetched by the tile where they are needed and kept): "Avenida Holanda: Luis Thayer Ojeda →
+## Avenida Los Leones"; with no road, by what it is in or near (`sectors/lastresort.nim`).  The segments are a kind of
+## sector (`sectorkind.nim`, to `sectors/kinds`): the efforts section of the summary (`sectors`) describes them.
 
 import ../../../core/[extension, manifest]
 import ../../registry/upkeep/upkeep
-import ./[efforts, kinds, mapframes, summarysection]
+import ./[kept, sectorkind]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(upkeepPoint, effortsTask), summarysection.contribution()] &
-    mapframes.contributions()
+  @[
+    contribute(upkeepPoint, segmentsTask),
+    contribute(upkeepPoint, segmentNamesTask),
+    sectorkind.contribution(),
+  ]
 
 const package* = Package(
   depends: @[
-    "db", "time", "fold", "geo", "importer", "ranks", "selection", "summary", "tags",
-    "ui", "user", "cache", "map", "ride", "series", "upkeep", "profiling", "lookup",
-    "names", "roads",
+    "db", "geo", "importer", "names", "profiling", "ride", "roads", "sectors", "series",
+    "ui", "upkeep", "user",
   ],
-  fragments: @[
-    fragment("001-schema.sql")
-      # segment.name_was: a forgotten name, for its number
-      # segment, effort, segment_gate_cell (the cells round the gates: a trigger fills it), segment_name_number,
-      # efforts_done (the activities matched)
-  ],
-  defines: @[
-    pointDecl(
-      segmentKindPoint,
-      ptkVariant,
-      summary =
-        "the kinds of segment, from the packages whose tables make them: how their segments are described",
-    )
-  ],
+  fragments: @[fragment("001-schema.sql")], # segment, segment_chain
   contributes: contributions,
 )

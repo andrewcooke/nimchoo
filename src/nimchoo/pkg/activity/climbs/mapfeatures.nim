@@ -1,4 +1,4 @@
-## The climbs as GeoJSON features for the map's frames (`mapframes.nim`; their gates and efforts are `segments`').  Every
+## The climbs as GeoJSON features for the map's frames (`mapframes.nim`; their gates and efforts are `sectors`').  Every
 ## feature says what it is in a property `kind` ("climb") and carries only facts, never colours or widths: the frame's
 ## drawing decides how things look.  Pure.
 

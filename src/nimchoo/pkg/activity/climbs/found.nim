@@ -1,4 +1,4 @@
-## The climbs that criteria find (`nch climbs CRITERIA`, `--all`): one query, each criterion a condition on `segment` (the names
+## The climbs that criteria find (`nch climbs CRITERIA`, `--all`): one query, each criterion a condition on `sector` (the names
 ## are matched as they are shown, with their numbers, so those are found first: `attempts.namedClimbs`).  The retired
 ## climbs are searched only with `--retired`, and then only they; the climbs selection may hold either.
 ##
@@ -15,7 +15,7 @@ import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../reference/names/places
 import ../../registry/subject/[sort, subjects, values]
-import ../segments/[display, overlap, shown]
+import ../sectors/[display, overlap, shown]
 import ./[attempts, params, sorting]
 
 {.push raises: [].}
@@ -61,9 +61,7 @@ proc figureOf(
   st.db.scalar(
     Option[float],
     sqlOf("select (") & v.sql &
-      sqlOf(
-        ") from segment s join climb c on c.segment_id = s.id where s.id = :figureOf"
-      )
+      sqlOf(") from sector s join climb c on c.sector_id = s.id where s.id = :figureOf")
       .with("figureOf", id),
   )
 
@@ -91,7 +89,7 @@ func searchOf(
 ): Sql =
   ## The climbs (retired, or not) among those `among` says that meet every condition (or, `invert`, do not).
   result = sqlOf(
-      "select s.id from segment s join climb c on c.segment_id = s.id where s.retired = :searchRetired"
+      "select s.id from sector s join climb c on c.sector_id = s.id where s.retired = :searchRetired"
     )
     .with("searchRetired", ord(retired))
   case among
@@ -101,7 +99,7 @@ func searchOf(
     result =
       result &
       sqlOf(
-        " and s.id in (select segment_id from climb_selection where user_id = :among)"
+        " and s.id in (select sector_id from climb_selection where user_id = :among)"
       )
       .with("among", st.userId)
   if conditions.len > 0:
@@ -126,7 +124,7 @@ proc duplicateClimbs(st: Session, retired: bool): seq[int64] {.raises: [StoreErr
   ## The climbs that are near copies of another (`copyPairs`), among the retired climbs or among the others:
   ## retiring one of two near copies leaves the other a duplicate of nothing.
   let state = st.db.query(
-    int64, "select id from segment where retired = :retired", retired = ord(retired)
+    int64, "select id from sector where retired = :retired", retired = ord(retired)
   ).toHashSet
   var found = initHashSet[int64]()
   for (a, b) in copyPairs(st):
@@ -160,7 +158,7 @@ proc foundClimbs*(
   if c.referenced(rfPrevious):
     let chosen = st.db.query(
       int64,
-      "select segment_id from climb_selection where user_id = :userId",
+      "select sector_id from climb_selection where user_id = :userId",
       userId = st.userId,
     )
     if chosen.len != 1:
@@ -179,7 +177,7 @@ proc foundClimbs*(
     )
   if c.ridden:
     conditions.add sqlOf(
-      "exists (select 1 from effort e where e.segment_id = s.id and e.activity_id in "
+      "exists (select 1 from effort e where e.sector_id = s.id and e.activity_id in "
     ) & selectedSql(st.userId) & ")"
   if c.categories.len > 0:
     conditions.add sqlOf("c.category in (select value from json_each(:categories))")
@@ -223,9 +221,9 @@ proc foundClimbs*(
     let latest = st.db.queryOne(
       int64,
       sqlOf(
-        "select s.id from segment s join climb c on c.segment_id = s.id where s.id in ("
+        "select s.id from sector s join climb c on c.sector_id = s.id where s.id in ("
       ) & searchOf(st, conditions, among, c.retired, false) &
-        ") order by (select max(a.start_epoch) from effort e join activity a on a.id = e.activity_id where e.segment_id = s.id) desc nulls last, s.id limit 1",
+        ") order by (select max(a.start_epoch) from effort e join activity a on a.id = e.activity_id where e.sector_id = s.id) desc nulls last, s.id limit 1",
     )
     if latest.isNone:
       raiseStore(
@@ -239,15 +237,15 @@ proc foundClimbs*(
     # (--also: the climbs selection is added, after the criteria)
     query =
       sqlOf(
-        "select s.id from segment s join climb c on c.segment_id = s.id where (s.id in ("
+        "select s.id from sector s join climb c on c.sector_id = s.id where (s.id in ("
       ) & query &
       sqlOf(
-        ") or s.id in (select segment_id from climb_selection where user_id = :alsoOwner))"
+        ") or s.id in (select sector_id from climb_selection where user_id = :alsoOwner))"
       )
       .with("alsoOwner", st.userId)
   result.ids = st.db.query(
     int64,
     sqlOf(
-      "select s.id from segment s join climb c on c.segment_id = s.id where s.id in ("
+      "select s.id from sector s join climb c on c.sector_id = s.id where s.id in ("
     ) & query & ") order by " & climbOrderSql(order),
   )

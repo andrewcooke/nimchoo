@@ -8,7 +8,7 @@ import ../../library/fold/fold
 import ../../library/ui/[style, units]
 import ../../resource/db/[sqltext, statement, store]
 import ../../registry/subject/values
-import ../segments/[display, shown]
+import ../sectors/[display, shown]
 import ./[describe, work]
 
 {.push raises: [].}
@@ -28,7 +28,7 @@ proc climbsNamed*(
   let names = shownNames(st)
   let ids = st.db.query(
     int64,
-    "select s.id from segment s join climb c on c.segment_id = s.id where " &
+    "select s.id from sector s join climb c on c.sector_id = s.id where " &
       (if retiredToo: "1" else: "s.retired = 0") & " order by c.gain_m desc, s.id",
   )
   for t in texts:
@@ -49,14 +49,14 @@ proc countRetired*(st: Store): int {.raises: [StoreError].} =
   ## How many climbs are retired (hidden).
   st.db.scalar(
     int,
-    "select count(*) from segment s join climb c on c.segment_id = s.id where s.retired = 1",
+    "select count(*) from sector s join climb c on c.sector_id = s.id where s.retired = 1",
   )
 
 proc countLive*(st: Store): int {.raises: [StoreError].} =
   ## How many climbs are not retired (those a list is chosen from).
   st.db.scalar(
     int,
-    "select count(*) from segment s join climb c on c.segment_id = s.id where s.retired = 0",
+    "select count(*) from sector s join climb c on c.sector_id = s.id where s.retired = 0",
   )
 
 # --- the lines
@@ -100,7 +100,7 @@ func climbingLines*(done, total: int, worked: Worked): seq[Line] =
   ##     climbing 120 / 1,986 activities
   ##     climbs 12 · efforts 40
   let (d, t) = (count(done), count(total))
-  let (c, e) = (count(worked.segments), count(worked.efforts))
+  let (c, e) = (count(worked.sectors), count(worked.efforts))
   @[
     ~"<em climbing {d}> / {t} activities",
     ~"<good climbs {c}><hide  · ><good efforts {e}>",
@@ -109,7 +109,7 @@ func climbingLines*(done, total: int, worked: Worked): seq[Line] =
 func workedText*(worked: Worked): string =
   ## What was worked out, in words: "1,986 activities: 161 new climbs, 3,635 efforts".
   let activities = counted(worked.activities, "activity", "activities")
-  let climbs = counted(worked.segments, "new climb", "new climbs")
+  let climbs = counted(worked.sectors, "new climb", "new climbs")
   fmt"{activities}: {climbs}, {counted(worked.efforts, ""effort"", ""efforts"")}"
 
 proc totalsText*(
@@ -129,7 +129,7 @@ proc totalsText*(
       (Option[float], int, int),
       sqlOf("select " & how & "((") & v.sql & sqlOf(")), count((") & v.sql &
         sqlOf(
-          ")), count(*) from segment s join climb c on c.segment_id = s.id where s.id in (select value from json_each(:ids))"
+          ")), count(*) from sector s join climb c on c.sector_id = s.id where s.id in (select value from json_each(:ids))"
         )
         .with("ids", jsonList(ids)),
     )

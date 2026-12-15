@@ -29,7 +29,7 @@ suite "access: statements":
   test "a package may read the tables it depends on and write its own":
     let s = open("own")
     check s.refusal("climbs", "select count(*) from activity") == ""
-    check s.refusal("segments", "delete from effort") == ""
+    check s.refusal("sectors", "delete from effort") == ""
     s.close()
 
   test "a package may not write the table of another, and the message says who, what and where":
@@ -132,7 +132,7 @@ suite "access: fragments":
     except StoreError as e:
       why = e.msg
     check "'climbs'" in why and "'activity_all'" in why
-    execScriptAs(s.db, "alter table effort add column zz text", "segments")
+    execScriptAs(s.db, "alter table effort add column zz text", "sectors")
     s.close()
 
   test "a package may put a trigger on a table of one it depends on, and not on one it does not":
@@ -156,10 +156,9 @@ suite "access: fragments":
 
 suite "access: views":
   proc withView(name: string): Session =
-    ## A database with a view of `segments` over its table of efforts.
+    ## A database with a view of `sectors` over its table of efforts.
     let view = Fragment(
-      name: "segments/999-view.sql",
-      sql: "create view effort_v as select * from effort;",
+      name: "sectors/999-view.sql", sql: "create view effort_v as select * from effort;"
     )
     createDir(dir)
     let path = dir / name & ".db"
@@ -173,10 +172,10 @@ suite "access: views":
     let s = withView("view")
     defer:
       s.close()
-    check s.refusal("segments", "select activity_id from effort_v") == ""
+    check s.refusal("sectors", "select activity_id from effort_v") == ""
     check s.refusal("climbs", "select activity_id from effort_v") == ""
     let why = s.refusal("series", "select activity_id from effort_v")
-    check "'series'" in why and "'effort_v'" in why and "'segments'" in why
+    check "'series'" in why and "'effort_v'" in why and "'sectors'" in why
     check s.refusal("series", "select count(*) from effort_v") != ""
       # (read as the table under it, of the same owner: the same answer)
 

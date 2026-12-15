@@ -1,8 +1,8 @@
 ## Naming a climb: from its route (positions in order, the last being the top) it finds
 ## the country of the top, makes sure the names of that country are in the table (names/lookup.nim), looks at the features
 ## near the route and picks a name by the rules of climbpick.nim; a landmark (`landmarks.nim`) holding the top comes first.  A name, or none; or a DownloadError if the names
-## were needed and could not be had.  `nearestTerrain` and `nearestTown` are last resorts of a segment's naming (climbs
-## and sectors), when nothing nearer names it.
+## were needed and could not be had.  `nearestTerrain` and `nearestTown` are last resorts of a sector's naming (climbs
+## and segments), when nothing nearer names it.
 
 import std/options
 import ../../../core/errors
@@ -94,7 +94,7 @@ proc nearestTerrain*(
     n: Names, lon, lat: float
 ): Option[tuple[name: string, metres: float]] {.raises: [StoreError, DownloadError].} =
   ## The pass, peak or hill within `terrainSearchM` of the point, by the order of kinds of the climbs' rules
-  ## (`climbpick.pickTerrain`), and how far it is: a last resort of a segment's naming, as `nearestTown`.
+  ## (`climbpick.pickTerrain`), and how far it is: a last resort of a sector's naming, as `nearestTown`.
   if n.prepare([lon], [lat], terrainSearchM).status != rdReady:
     return none(tuple[name: string, metres: float])
   let found = pickTerrain(n.candidatesNear([lon], [lat]), terrainSearchM)
@@ -105,7 +105,7 @@ proc nearestTown*(
     n: Names, lon, lat: float
 ): Option[tuple[name: string, metres: float]] {.raises: [StoreError, DownloadError].} =
   ## The populated place nearest the point (not an abandoned one), within `townSearchM`, and how far it is: the last
-  ## thing a segment is named by, when there is nothing nearer to name it by.  None if there is none so near.  A
+  ## thing a sector is named by, when there is nothing nearer to name it by.  None if there is none so near.  A
   ## DownloadError as `nameClimb`.
   n.nearestOf(
     lon,

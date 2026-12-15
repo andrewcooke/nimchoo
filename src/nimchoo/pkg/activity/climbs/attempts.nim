@@ -1,6 +1,6 @@
 ## What `nch climbs` shows of the rides over each climb: a summary line a climb, and with -v the attempts under it.
 ## There are two kinds of rank, and they are never shown together.  The personal places compare the best attempt of the
-## selected rides with the user's own attempts on the climb, in each period ("3/12", `segments/ranks.periodsOf`; with -v
+## selected rides with the user's own attempts on the climb, in each period ("3/12", `sectors/ranks.periodsOf`; with -v
 ## each attempt's rank among all of them); the leaderboard rank compares each person's best time ("4 of 6", with
 ## `--everyone`).  Both are worked out when they are wanted, from the efforts; nothing is stored.
 ##
@@ -17,7 +17,7 @@ import ../../spine/importer/describe
 import ../../spine/user/session
 import ../../registry/subject/values
 import ../ranks/[places, ranks]
-import ../segments/[display, ranks, shown]
+import ../sectors/[display, ranks, shown]
 import ./[describe, report]
 
 {.push raises: [].}
@@ -40,8 +40,8 @@ proc climbsOfActivities*(
     return
   st.db.query(
     int64,
-    "select s.id from segment s join climb c on c.segment_id = s.id where s.retired = 0 and exists (select 1 from effort e " &
-      "where e.segment_id = s.id and e.activity_id in (select value from json_each(:ids))) " &
+    "select s.id from sector s join climb c on c.sector_id = s.id where s.retired = 0 and exists (select 1 from effort e " &
+      "where e.sector_id = s.id and e.activity_id in (select value from json_each(:ids))) " &
       "order by c.gain_m desc, s.id",
     ids = jsonList(activities),
   )
@@ -59,7 +59,7 @@ proc namedClimbs*(
     found.add hits
   for id in st.db.query(
     int64,
-    "select s.id from segment s join climb c on c.segment_id = s.id where s.retired = :retired order by c.gain_m desc, s.id",
+    "select s.id from sector s join climb c on c.sector_id = s.id where s.retired = :retired order by c.gain_m desc, s.id",
     retired = ord(retired),
   ):
     if id in found:
@@ -87,7 +87,7 @@ proc summaries*(
     sums[id] = Summary()
   for r in st.db.query(
     ClimbRow,
-    "select s.id, s.length_m, c.gain_m, c.gradient_pct, c.category, s.manual from segment s join climb c on c.segment_id = s.id " &
+    "select s.id, s.length_m, c.gain_m, c.gradient_pct, c.category, s.manual from sector s join climb c on c.sector_id = s.id " &
       "where s.id in (select value from json_each(:ids))",
     ids = wanted,
   ):
@@ -104,7 +104,7 @@ proc summaries*(
       tuple[id: int64, x: Option[float]],
       sqlOf("select s.id, (") & v.sql &
         sqlOf(
-          ") from segment s join climb c on c.segment_id = s.id where s.id in (select value from json_each(:ids))"
+          ") from sector s join climb c on c.sector_id = s.id where s.id in (select value from json_each(:ids))"
         )
         .with("ids", wanted),
     ):

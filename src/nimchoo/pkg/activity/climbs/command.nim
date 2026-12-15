@@ -15,7 +15,7 @@ import ../../resource/db/[statement, store]
 import ../../spine/user/session
 import ../../registry/subject/[sort, steps, values]
 import ../../registry/upkeep/[step, upkeep]
-import ../segments/edit
+import ../sectors/edit
 import ./[attempts, byname, chosen, found, naming, params, report, sorting, work]
 
 {.push raises: [].}
@@ -153,7 +153,7 @@ proc actOn(
   let retiring = act == acRetire
   let changing = st.db.query(
     int64,
-    "select id from segment where id in (select value from json_each(:ids)) and retired = :was",
+    "select id from sector where id in (select value from json_each(:ids)) and retired = :was",
     ids = jsonList(ids),
     was = ord(not retiring),
   )

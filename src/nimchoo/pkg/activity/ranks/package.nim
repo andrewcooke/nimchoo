@@ -11,7 +11,7 @@
 ##
 ## How a place is written (`places.nim`): "3/40", the first three places among at least three with their medals, gold,
 ## silver and bronze, in the theme's styles of those names, and a headline that counts the medals.  **Each package shows
-## its own places**, in its own section of the summary (`segments`: the efforts; `bests`: the best times; `activities`: the ride's
+## its own places**, in its own section of the summary (`sectors`: the efforts; `bests`: the best times; `activities`: the ride's
 ## distance, time and ascent), as the owner of a table presents it;
 ## this package has no section, no point and no tables.
 

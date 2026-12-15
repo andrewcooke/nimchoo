@@ -11,7 +11,7 @@ import nimchoo/pkg/spine/importer/visits
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/altitude/stored
 import nimchoo/pkg/activity/climbs/work
-import nimchoo/pkg/activity/segments/efforts
+import nimchoo/pkg/activity/sectors/efforts
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ./arrays
 
@@ -132,6 +132,6 @@ proc workOut*(
     s: Session,
     progress: proc(done, total: int, soFar: Worked) {.closure, raises: [].} = nil,
 ): Worked =
-  ## As the import does: the rides matched to the segments there are (`efforts`), then their climbs found.
+  ## As the import does: the rides matched to the sectors there are (`efforts`), then their climbs found.
   discard ensureEfforts(s)
   ensureClimbs(s, progress)

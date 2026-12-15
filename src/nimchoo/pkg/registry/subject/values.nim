@@ -41,7 +41,7 @@ type
     find*: proc(st: Session, text: string): int64 {.nimcall, raises: [StoreError].}
       ## the item the text names; a `StoreError` with the sentence to say if it names none, or several (which)
     rows*: proc(item: int64, slot: string): Sql {.nimcall, noSideEffect, raises: [].}
-      ## the thing's rows of the item, as written after `from` (`effort e where e.activity_id = a.id and e.segment_id =
+      ## the thing's rows of the item, as written after `from` (`effort e where e.activity_id = a.id and e.sector_id =
       ## :SLOT`): the value's `sql` is the figure of one of them; `slot` names its values uniquely in the query
     at*: Sql ## what orders the rows, oldest first (`e.start_epoch`)
 

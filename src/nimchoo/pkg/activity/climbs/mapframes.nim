@@ -1,8 +1,8 @@
 ## The frames of the climbs on a map (`map/frames`).  For the activities: the climbs the selected activities went up;
 ## `climbs` supports that subject, it does not manage it (the selection is the activities'), and a note says when some
 ## activities have no climbs worked out (the import and `nch climbs` do that).  (Their gates and efforts are frames of
-## `segments`.)  For the climbs, the subject it manages: the climbs of the climbs selection, their gates (drawn as
-## `segments` draws gates), and the routes of your rides that went up them (drawn as the activities' routes are).  The
+## `sectors`.)  For the climbs, the subject it manages: the climbs of the climbs selection, their gates (drawn as
+## `sectors` draws gates), and the routes of your rides that went up them (drawn as the activities' routes are).  The
 ## frames only read.  The style of each is shipped here, next to the frame.
 
 import std/[options, sequtils, strformat, tables]
@@ -14,23 +14,23 @@ import ../../spine/selection/selection
 import ../../spine/user/session
 import ../activities/mapfeatures as activityFeatures
 import ../activities/mapframes as activityFrames
-import ../segments/[display, mapfeatures, shown]
-import ../segments/mapframes as segmentFrames
+import ../sectors/[display, mapfeatures, shown]
+import ../sectors/mapframes as sectorFrames
 import ../../view/map/[frames, geojson]
-import ./[attempts, chosen, mapfeatures, segmentkind]
+import ./[attempts, chosen, mapfeatures, sectorkind]
 
 {.push raises: [].}
 
-proc climbsOf(st: Session, segments: seq[int64]): seq[Climb] {.raises: [StoreError].} =
+proc climbsOf(st: Session, sectors: seq[int64]): seq[Climb] {.raises: [StoreError].} =
   ## The climbs, in the order given.
-  if segments.len == 0:
+  if sectors.len == 0:
     return
   let names = shownNames(st)
-  for id in segments:
+  for id in sectors:
     for r in st.db.query(
       tuple[lengthM, gainM, gradient: float, category: Option[string], geometry: string],
       """select s.length_m, c.gain_m, c.gradient_pct, c.category, AsGeoJSON(s.route, 5)
-          from segment s join climb c on c.segment_id = s.id where s.id = :id""",
+          from sector s join climb c on c.sector_id = s.id where s.id = :id""",
       id = id,
     ):
       result.add Climb(
@@ -70,21 +70,21 @@ proc makeChosenClimbs(st: Session): FrameData {.raises: [StoreError].} =
 
 proc makeChosenGates(st: Session): FrameData {.raises: [StoreError].} =
   result.geojson = featureCollection(
-    segmentFrames.gatesOf(st, chosenClimbs(st), @[climbKind]).mapIt(gateFeature(it))
+    sectorFrames.gatesOf(st, chosenClimbs(st), @[climbKind]).mapIt(gateFeature(it))
   )
 
 proc ridesUp(
-    st: Session, segments: seq[int64]
+    st: Session, sectors: seq[int64]
 ): seq[ActivityId] {.raises: [StoreError].} =
   ## The user's activities that have an effort on any of the climbs, oldest first.
   st.db.query(
     ActivityId,
     """select a.id from activity a join file f on f.id = a.file_id
         where f.user_id = :userId and exists (select 1 from effort e
-          where e.activity_id = a.id and e.segment_id in (select value from json_each(:segments)))
+          where e.activity_id = a.id and e.sector_id in (select value from json_each(:sectors)))
         order by a.start_epoch, a.id""",
     userId = st.userId,
-    segments = jsonList(segments),
+    sectors = jsonList(sectors),
   )
 
 proc makeChosenRoutes(st: Session): FrameData {.raises: [StoreError].} =
@@ -96,9 +96,9 @@ proc makeChosenRoutes(st: Session): FrameData {.raises: [StoreError].} =
 
 const
   climbTables = @[
-    "activity", "climb", "climbs_done", "effort", "segment", "activity_selection"
+    "activity", "climb", "climbs_done", "effort", "sector", "activity_selection"
   ] ## what the climbs frame of the activities reads (it works nothing out)
-  chosenTables = @["climb", "climb_selection", "segment"]
+  chosenTables = @["climb", "climb_selection", "sector"]
     ## what the climbs subject's climbs and gates read
   climbsStyle = Bundle(
     name: "templates/activities-map-climbs.json", data: staticRead("map-climbs.json")
@@ -136,7 +136,7 @@ proc contributions*(): seq[Contribution] =
         readsSelection: true,
         tables: @[
           "activity", "activity_tag", "climb", "climb_selection", "effort", "file",
-          "route", "segment",
+          "route", "sector",
         ],
         make: makeChosenRoutes,
         style: routesStyle,

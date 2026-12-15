@@ -13,7 +13,7 @@ suite "ranks: how a place is written":
     check Place(rank: 3, total: 3).medal == some(mdBronze)
     check Place(rank: 4, total: 40).medal.isNone
     check Place(rank: 1, total: medalAmong - 1).medal.isNone
-      # (the first ride over a segment is 1 of 1)
+      # (the first ride over a sector is 1 of 1)
     for m in Medal:
       check $m.style in programStyles
   test "a place written":

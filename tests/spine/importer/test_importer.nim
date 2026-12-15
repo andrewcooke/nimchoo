@@ -120,8 +120,7 @@ suite "import: a real ride":
     check r.outcome == ioImported
     check r.activities == 1
     check r.coords == 2099
-    check r.stretches == 1
-      # its 20 timer segments are auto-pauses the rider did not leave
+    check r.stretches == 1 # its 20 timer sectors are auto-pauses the rider did not leave
     check ws.len == 0
     check s.count("ride_break") > 0 # (its pauses)
     check s.count("file") == 1

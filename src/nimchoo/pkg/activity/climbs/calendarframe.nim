@@ -17,7 +17,7 @@ proc makeCalendar(st: Session): CalendarData {.raises: [StoreError].} =
     int64,
     """select cast(e.start_epoch as integer) from effort e
         join activity a on a.id = e.activity_id join file f on f.id = a.file_id
-        where f.user_id = :userId and e.segment_id in (select value from json_each(:climbs))
+        where f.user_id = :userId and e.sector_id in (select value from json_each(:climbs))
         order by e.start_epoch""",
     userId = st.userId,
     climbs = jsonList(climbs),
@@ -35,7 +35,7 @@ proc contribution*(): Contribution =
       subject: "climbs",
       summary: ~"a day is marked when you went up a selected climb",
       readsSelection: true,
-      tables: @["activity", "climb_selection", "effort", "file", "segment"],
+      tables: @["activity", "climb_selection", "effort", "file", "sector"],
       make: makeCalendar,
     ),
   )

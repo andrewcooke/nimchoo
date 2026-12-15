@@ -14,7 +14,7 @@ type Medal* = enum
   mdBronze = "bronze"
 
 const medalAmong* = 3
-  ## a place wins a medal only among at least this many figures (the first ride over a segment is always 1 of 1)
+  ## a place wins a medal only among at least this many figures (the first ride over a sector is always 1 of 1)
 
 func style*(m: Medal): StyleName =
   ## The theme's style of the medal: its name.

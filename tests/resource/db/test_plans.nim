@@ -7,7 +7,7 @@ import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/[countries, lookup, suggest]
 import nimchoo/pkg/activity/activities/[activityvalues, criteria, sorting]
 import nimchoo/pkg/activity/climbs/criterion as climbsCriterion
-import nimchoo/pkg/activity/segments/efforts
+import nimchoo/pkg/activity/sectors/efforts
 import nimchoo/pkg/activity/tags/tag
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/sources
@@ -74,14 +74,14 @@ suite "query plans: no query reads a whole table":
       check scans(p).len == 0
   test "the climbs a ride may have gone over, and the rides over a climb, are found through the cell index":
     for (what, text) in [
-      ("the segments a ride may have gone over", segmentsThroughSql),
-      ("the rides that may have gone over a segment", ridesThroughSql),
+      ("the sectors a ride may have gone over", sectorsThroughSql),
+      ("the rides that may have gone over a sector", ridesThroughSql),
     ]:
       let p = plan(st.db, text)
       checkpoint what
       check scans(p).len == 0
       check p.anyIt(
-        "USING COVERING INDEX segment_gate_cell_cell" in it or
+        "USING COVERING INDEX sector_gate_cell_cell" in it or
           "USING INDEX route_cell_cell" in it or
           "USING COVERING INDEX route_cell_cell" in it
       )
@@ -102,7 +102,7 @@ suite "query plans: no query reads a whole table":
       ("the arrays of a reading", stored.arraysSql),
       (
         "the efforts on a climb",
-        "select e.elapsed_s from effort e where e.segment_id = ?",
+        "select e.elapsed_s from effort e where e.sector_id = ?",
       ),
       ("what was seen of a user", "select path from seen_file where user_id = ?"),
     ]:

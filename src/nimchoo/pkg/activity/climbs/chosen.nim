@@ -18,7 +18,7 @@ proc replaceClimbSelection*(st: Session, ids: seq[int64]) {.raises: [StoreError]
       "delete from climb_selection where user_id = :userId", userId = st.userId
     )
     st.db.execute(
-      """insert into climb_selection(user_id, segment_id, n)
+      """insert into climb_selection(user_id, sector_id, n)
           select :userId, value, min(key) from json_each(:ids) group by value""",
       userId = st.userId,
       ids = jsonList(ids),
@@ -37,8 +37,8 @@ proc chosenClimbs*(
   st.db.query(
     int64,
     sqlOf(
-      """select s.id from climb_selection sel join segment s on s.id = sel.segment_id
-          join climb c on c.segment_id = s.id
+      """select s.id from climb_selection sel join sector s on s.id = sel.sector_id
+          join climb c on c.sector_id = s.id
           where sel.user_id = :userId order by """
     )
       .with("userId", st.userId) & orderBy,

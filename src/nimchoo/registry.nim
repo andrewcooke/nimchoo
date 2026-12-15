@@ -37,8 +37,8 @@
 ## * `readings <pkg/library/readings/package.html>`_ - What a ride's device measures, named by meaning: heart rate, speed, altitude, ...
 ## * `ride <pkg/library/ride/package.html>`_ - A ride as any reader gives it, and the activities made of it: the timer, the breaks, the positions.
 ## * `roads <pkg/reference/roads/package.html>`_ - Roads: the names of the roads and cycle routes, from map tiles, to name what lies along them.
-## * `sectors <pkg/activity/sectors/package.html>`_ - Sectors: the stretches of road ridden often, found in the rides and named by their roads.
-## * `segments <pkg/activity/segments/package.html>`_ - Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.
+## * `sectors <pkg/activity/sectors/package.html>`_ - Sectors: stretches of road that rides are matched to, with the efforts over them and their ranks.
+## * `segments <pkg/activity/segments/package.html>`_ - Segments: the stretches of road ridden often, found in the rides and named by their roads.
 ## * `selection <pkg/spine/selection/package.html>`_ - The selection: the activities that commands work on unless told otherwise.
 ## * `series <pkg/spine/series/package.html>`_ - The readings of an activity, stored: heart rate, speed, altitude, position and the rest.
 ## * `subject <pkg/registry/subject/package.html>`_ - Subjects: what the views are views of (the activities, the climbs).
@@ -239,14 +239,14 @@ and its places among the rider's bests over the target, with their medals (`rank
       doc: """Climbs: found in the rides, named, and ranked.
 
 The climbs are found in the rides, from their altitude (`altitude`: the device's and the terrain's blended), once (after an import, which works out those of every activity not yet looked at, about a
-minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept: a climb is a segment (`segments`, which has its route, name and efforts) with a row in `climb`, its gain, gradient and category; `climb`, `climbs_done` and `climb_selection` are the tables this package owns.
+minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept: a climb is a sector (`sectors`, which has its route, name and efforts) with a row in `climb`, its gain, gradient and category; `climb`, `climbs_done` and `climb_selection` are the tables this package owns.
 A ride that goes over part of a climb but not all of it makes a climb of its own.  Climbs are shared by all users; a climb
 is never deleted one at a time (`--retire` hides it, and `--duplicates` finds the near copies to hide), only all
 together (`climbs --all --delete`).
 
 **Describing a climb**: `Cerro San Luis₄  4 0.5km +89m 17.8%` (name, category, length, gain,
-gradient).  A name shared by several climbs carries a **kept number as a subscript** (`segment.name_n`, given when the climb
-gets its name, never renumbered and never given twice: `segments/ordinal.nim`), typed as `Cerro San Luis₄`, `Cerro San Luis 4` or `Cerro San Luis4`.  In `nch climbs`
+gradient).  A name shared by several climbs carries a **kept number as a subscript** (`sector.name_n`, given when the climb
+gets its name, never renumbered and never given twice: `sectors/ordinal.nim`), typed as `Cerro San Luis₄`, `Cerro San Luis 4` or `Cerro San Luis4`.  In `nch climbs`
 the summary follows: the best of the selected rides, then in each period (`ranks`: all time and the last twelve months,
 then up to that best and the twelve months before it) the best and that one's place (`3/12`, with its medal), and the
 attempts; `--everyone` swaps it for the leaderboard (riders, fastest and who, your best's place among each person's
@@ -260,7 +260,7 @@ Offers `--climbs TEXT...` to `nch activities` (the point `activities/criteria`):
 climb whose name holds the text.  Offers the activities the value `climb-time` (`climbtime.nim`), of one climb: `nch
 activities --climb-time farellones₂ ..1h50m`, `--sort climb-time:farellones₂` (the fastest first), and a column of the
 times of each ride's efforts on it.  Offers the frame `climbs` of the activities to the map (`mapframes.nim`; their gates and efforts are
-`segments`' frames).
+`sectors`' frames).
 Keeps the climbs and their names up to date (`kept.nim`, the tasks `climbs` and `climb-names` of `upkeep/tasks`: an
 import runs them, and `nch climbs` and the value `climb-time` ask for them first).  Contributes to `importer/after`
 (`imported.nim`): the climbs of the new activities are the climbs selection; and to `names/landmarks`: a landmark made or
@@ -268,8 +268,8 @@ deleted forgets the names of the climbs that top out in it.
 
 **The climbs are a subject** (`subject.nim`): each user has a climbs selection (`climb_selection`,
 `chosen.nim`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
-`calendarframe.nim`).  The climbs are a kind of segment (`segmentkind.nim`, to `segments/kinds`): the
-efforts section of the summary (`segments`) describes them, the selected first.""",
+`calendarframe.nim`).  The climbs are a kind of sector (`sectorkind.nim`, to `sectors/kinds`): the
+efforts section of the summary (`sectors`) describes them, the selected first.""",
       path: "src/nimchoo/pkg/activity/climbs/",
       kind: pgkActivity,
     ),
@@ -333,7 +333,7 @@ number of better figures, so equal figures share it.  Nothing is stored: a ride 
 
 How a place is written (`places.nim`): "3/40", the first three places among at least three with their medals, gold,
 silver and bronze, in the theme's styles of those names, and a headline that counts the medals.  **Each package shows
-its own places**, in its own section of the summary (`segments`: the efforts; `bests`: the best times; `activities`: the ride's
+its own places**, in its own section of the summary (`sectors`: the efforts; `bests`: the best times; `activities`: the ride's
 distance, time and ascent), as the owner of a table presents it;
 this package has no section, no point and no tables.""",
       path: "src/nimchoo/pkg/activity/ranks/",
@@ -343,23 +343,35 @@ this package has no section, no point and no tables.""",
       name: "sectors",
       package: pkgSectors.package,
       summary:
-        "Sectors: the stretches of road ridden often, found in the rides and named by their roads.",
+        "Sectors: stretches of road that rides are matched to, with the efforts over them and their ranks.",
       doc:
-        """Sectors: the stretches of road ridden often, found in the rides and named by their roads.
+        """Sectors: stretches of road that rides are matched to, with the efforts over them and their ranks.
 
-**Found** (`detect.nim`, `work.nim`; the task `sectors` of `upkeep/tasks`, after an import): the cells the rides went
-through (`route_cell`), coarsened to 200 m, give the steps from cell to cell that at least ten rides made (a weak
-branch beside a strong one is noise, as a track along the edge of a cell jitters); the steps are joined into chains
-between the junctions, and a chain of 500 m or more is made a sector, its route cut from the ride through it of median
-length, unless half of it lies along a stored segment already (a climb, or a sector found before).  Each chain is
-looked at once (`sector_chain`); a sector is only made, never changed, and the rides of every user find them
-together, as the climbs.  A sector is a segment (`segments`, which has its route, name and efforts) with a row in
-`sector`; `sector` and `sector_chain` are the tables this package owns.
+An internal name, for what climbs and segments share: a person sees a climb or a segment, each with its own command.
 
-**Named** (`naming.nim`, the task `sector-names`) by the road along most of it and the roads that cross at its ends
-(`roads`: OpenStreetMap's, fetched by the tile where they are needed and kept): "Avenida Holanda: Luis Thayer Ojeda →
-Avenida Los Leones"; with no road, by what it is in or near (`segments/lastresort.nim`).  The sectors are a kind of segment (`segmentkind.nim`, to `segments/kinds`): the efforts section
-of the summary (`segments`) describes them.""",
+A sector is a stretch of road shared by every user, a copy with its own route (`sector`), and the
+efforts are a ride's passes over it, gate to gate (`effort`).  This package has what every sector has, whatever its
+kind: matching a ride to it (`match.nim`: the gates, the cells round them, `sector_gate_cell`, and the efforts;
+`efforts.nim`: every ride matched once to every sector, by the task `efforts` of `upkeep/tasks` and as a sector is
+made, `efforts_done`), its
+route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `sector_name_number`) and showing it
+by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`), how much two overlap (`overlap.nim`), making
+and deleting sectors (`make.nim`), the last resort of their naming (`lastresort.nim`: the park they are in, the hill,
+the park or the town they are near) and the ranks of the climbs' listing (`ranks.nim`: a user's attempts, the people's
+bests).
+
+**A sector's kind is the table of another package that holds it**, an extension table keyed by `sector_id` (deleted
+with the sector by cascade), never a column here: now two kinds, a climb (`climbs`) and a segment (`segments`).  A package that makes sectors
+calls `make.nim` (only this package writes its tables) and adds its own row in the same transaction, and contributes
+to the point `sectors/kinds` (`kinds.nim`) how its sectors are described.
+
+**The efforts of a ride are a section of the summary of an activity** (`summarysection.nim`, to `summary/sections`): a
+table for each kind, each effort with its time and its places among the rider's efforts on the sector by period, and
+their medals (`ranks`, which ranks them).
+
+**The gates of the sectors and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
+`gates`, `efforts`), each sector named as its kind says (`SectorKind.one`, `name`); the climbs subject draws its
+gates with them (`gatesOf`).""",
       path: "src/nimchoo/pkg/activity/sectors/",
       kind: pgkActivity,
     ),
@@ -367,33 +379,23 @@ of the summary (`segments`) describes them.""",
       name: "segments",
       package: pkgSegments.package,
       summary:
-        "Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.",
+        "Segments: the stretches of road ridden often, found in the rides and named by their roads.",
       doc:
-        """Segments: stretches of road that rides are matched to, with the efforts over them and their ranks.
+        """Segments: the stretches of road ridden often, found in the rides and named by their roads.
 
-A segment is a stretch of road shared by every user, a copy with its own route (`segment`), and the
-efforts are a ride's passes over it, gate to gate (`effort`).  This package has what every segment has, whatever its
-kind: matching a ride to it (`match.nim`: the gates, the cells round them, `segment_gate_cell`, and the efforts;
-`efforts.nim`: every ride matched once to every segment, by the task `efforts` of `upkeep/tasks` and as a segment is
-made, `efforts_done`), its
-route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `segment_name_number`) and showing it
-by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`), how much two overlap (`overlap.nim`), making
-and deleting segments (`make.nim`), the last resort of their naming (`lastresort.nim`: the park they are in, the hill,
-the park or the town they are near) and the ranks of the climbs' listing (`ranks.nim`: a user's attempts, the people's
-bests).
+**Found** (`detect.nim`, `work.nim`; the task `segments` of `upkeep/tasks`, after an import): the cells the rides went
+through (`route_cell`), coarsened to 200 m, give the steps from cell to cell that at least ten rides made (a weak
+branch beside a strong one is noise, as a track along the edge of a cell jitters); the steps are joined into chains
+between the junctions, and a chain of 500 m or more is made a segment, its route cut from the ride through it of median
+length, unless half of it lies along a stored sector already (a climb, or a segment found before).  Each chain is
+looked at once (`segment_chain`); a segment is only made, never changed, and the rides of every user find them
+together, as the climbs.  A segment is a sector (`sectors`, which has its route, name and efforts) with a row in
+`segment`; `segment` and `segment_chain` are the tables this package owns.
 
-**A segment's kind is the table of another package that holds it**, an extension table keyed by `segment_id` (deleted
-with the segment by cascade), never a column here: now one kind, a climb (`climbs`).  A package that makes segments
-calls `make.nim` (only this package writes its tables) and adds its own row in the same transaction, and contributes
-to the point `segments/kinds` (`kinds.nim`) how its segments are described.
-
-**The efforts of a ride are a section of the summary of an activity** (`summarysection.nim`, to `summary/sections`): a
-table for each kind, each effort with its time and its places among the rider's efforts on the segment by period, and
-their medals (`ranks`, which ranks them).
-
-**The gates of the segments and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
-`gates`, `efforts`), each segment named as its kind says (`SegmentKind.one`, `name`); the climbs subject draws its
-gates with them (`gatesOf`).""",
+**Named** (`naming.nim`, the task `segment-names`) by the road along most of it and the roads that cross at its ends
+(`roads`: OpenStreetMap's, fetched by the tile where they are needed and kept): "Avenida Holanda: Luis Thayer Ojeda →
+Avenida Los Leones"; with no road, by what it is in or near (`sectors/lastresort.nim`).  The segments are a kind of
+sector (`sectorkind.nim`, to `sectors/kinds`): the efforts section of the summary (`sectors`) describes them.""",
       path: "src/nimchoo/pkg/activity/segments/",
       kind: pgkActivity,
     ),
@@ -940,7 +942,7 @@ knows it), by its tiles of zoom 12 and the names of the routes in them, kept in 
 the class being the route's network, `LOC` to `INT`) and read into `cycle_route` and `route_tile`.
 
 **Parks and reserves** come from the same map, from its tiles of zoom 10 (about 35 km across), so that one some way
-off is in the few tiles round a segment: their outlines, kept in the same form (`data/roads/10/x/y.txt`) and read into
+off is in the few tiles round a sector: their outlines, kept in the same form (`data/roads/10/x/y.txt`) and read into
 `park` and `park_tile`; `nearestPark` says which is near a point, to name what has no road ("near Monumento Natural
 Quebrada de La Plata").  Its policy allows
 only open-source, non-commercial use: a commercial use of the program would replace that module.""",
@@ -1297,7 +1299,7 @@ and their tables unlined, at their natural width (`layout`).  The keys scroll th
 through the selection.  `nch --no-window`, and output that is not a terminal, print every thing whole.
 
 The summary is a view and knows no subject: it defines the point `summary/sections` (`sections.nim`), to which the
-packages that know a subject contribute what they show of one of its things (`activities`: the ride; `segments`: its
+packages that know a subject contribute what they show of one of its things (`activities`: the ride; `sectors`: its
 efforts), and reads the subjects from `subject/subjects`.  A section reads once a thing and gives a block of lines in
 the markup (`blocks`: text, and tables in `th` and `tr`); what is shown is the section's, how and where the view's.""",
       path: "src/nimchoo/pkg/view/summary/",

@@ -86,12 +86,12 @@ proc withClimb*(db: string) =
   defer:
     s.close()
   s.db.execute(
-    """insert into segment(length_m, name, route)
+    """insert into sector(length_m, name, route)
     values (1000, 'Cerro', GeomFromText('LINESTRING Z(-9.14 38.72 10, -9.13 38.72 100)', 4326))"""
   )
   s.db.climbOfLast(90.0, 9.0, some("4"))
   s.db.execute(
-    """insert into effort(segment_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
+    """insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
     values (1, 1, 1, 61, 60, 0)"""
   )
 

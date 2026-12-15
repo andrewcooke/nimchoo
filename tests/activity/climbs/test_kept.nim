@@ -6,7 +6,7 @@ import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/upkeep/upkeep
 import nimchoo/pkg/activity/climbs/kept
-import nimchoo/pkg/activity/segments/efforts
+import nimchoo/pkg/activity/sectors/efforts
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[climbrows, env, shims]
 
@@ -83,7 +83,7 @@ suite "climbs: kept up to date":
       if f.final:
         inc finals
     check finals == 1
-  test "activities not matched to the segments wait, and say so":
+  test "activities not matched to the sectors wait, and say so":
     let s = fresh("unmatched")
     defer:
       s.close()
@@ -92,7 +92,7 @@ suite "climbs: kept up to date":
     let said = climbsTask.run(s, ctx)
     check said.len == 1 and
       said[0].text ==
-      "the climbs of 2 activities wait for them to be matched to the segments"
+      "the climbs of 2 activities wait for them to be matched to the climbs and segments"
     check s.db.scalar(int, "select count(*) from climbs_done") == 0
 
   test "nothing to work out: nothing is shown":
@@ -113,12 +113,12 @@ suite "climbs: kept up to date":
     defer:
       s.close()
     s.db.execute(
-      """insert into segment(length_m, route)
+      """insert into sector(length_m, route)
       values (1000, GeomFromText('LINESTRING Z(-70.60 -33.40 10, -70.59 -33.40 100)', 4326))"""
     )
     s.db.climbOfLast(90.0, 9.0, some("4"))
-    check s.db.scalar(int, "select count(*) from segment where name is null") == 1
+    check s.db.scalar(int, "select count(*) from sector where name is null") == 1
     check climbNamesTask.run(s, ctx).len == 0
     # (offline, with nothing in the test cache: not named, and not marked as having no name near; the names are tested in
     # test_naming.nim)
-    check s.db.scalar(int, "select count(*) from segment where name is null") == 1
+    check s.db.scalar(int, "select count(*) from sector where name is null") == 1
