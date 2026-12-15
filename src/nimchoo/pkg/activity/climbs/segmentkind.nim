@@ -34,15 +34,14 @@ proc describeClimbs(
       cmp(b.selected, a.selected)
   ) # (stable: the biggest first within each)
 
+const climbKind* = SegmentKind(
+  name: "climbs",
+  one: "climb",
+  tables: @["climb", "climb_selection", "segment", "segment_name_number"],
+  headings: climbHeadings,
+  describe: describeClimbs,
+) ## the climbs, a kind of segment
+
 proc contribution*(): Contribution =
   ## The climbs, a kind of segment.
-  contribute(
-    segmentKindPoint,
-    SegmentKind(
-      name: "climbs",
-      one: "climb",
-      tables: @["climb", "climb_selection", "segment", "segment_name_number"],
-      headings: climbHeadings,
-      describe: describeClimbs,
-    ),
-  )
+  contribute(segmentKindPoint, climbKind)

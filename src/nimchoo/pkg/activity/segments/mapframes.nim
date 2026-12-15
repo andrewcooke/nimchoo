@@ -18,10 +18,10 @@ import ./[kinds, mapfeatures, match, routes]
 {.push raises: [].}
 
 proc kinded(
-    st: Session, ids: seq[int64]
+    st: Session, ids: seq[int64], kinds: seq[SegmentKind]
 ): Table[int64, Kinded] {.raises: [StoreError].} =
-  ## The segments that are of a kind, each named as shown, with its kind's names.
-  for kind in st.extensions.get(segmentKindPoint):
+  ## The segments that are of one of the kinds, each named as shown, with its kind's names.
+  for kind in kinds:
     for d in kind.describe(st, ids):
       result[d.id] = Kinded(id: d.id, name: d.cells[0], one: kind.one, many: kind.name)
 
@@ -39,10 +39,11 @@ proc segmentsOfActivities(
   )
 
 proc gatesOf*(
-    st: Session, segments: seq[int64]
+    st: Session, segments: seq[int64], kinds: seq[SegmentKind]
 ): seq[GateLine] {.raises: [StoreError].} =
-  ## The two gates of each of the segments that is of a kind (the lines `overPaths` counts a pass across).
-  let known = kinded(st, segments)
+  ## The two gates of each of the segments that is of one of the kinds (the lines `overPaths` counts a pass across): a
+  ## subject of one kind asks only its own, so reads only its tables.
+  let known = kinded(st, segments, kinds)
   for id in segments:
     if id in known:
       let (s, g) = (known.getOrDefault(id), gateLines(readRoute(st, id)))
@@ -79,7 +80,8 @@ proc effortsOf(
 ): seq[EffortLine] {.raises: [StoreError].} =
   ## The part of each ride that is a stored effort on a segment of a kind: from where it crossed the start gate to where
   ## it crossed the finish gate (`effortPath`).  The efforts come by activity, so each ride's positions are read once.
-  let known = kinded(st, segmentsOfActivities(st, ids))
+  let known =
+    kinded(st, segmentsOfActivities(st, ids), st.extensions.get(segmentKindPoint))
   var positions: seq[Coord]
   var readFor = -1'i64
   for e in st.db.query(
@@ -105,7 +107,10 @@ proc effortsOf(
 
 proc makeGates(st: Session): FrameData {.raises: [StoreError].} =
   result.geojson = featureCollection(
-    gatesOf(st, segmentsOfActivities(st, selectedIds(st))).mapIt(gateFeature(it))
+    gatesOf(
+      st, segmentsOfActivities(st, selectedIds(st)), st.extensions.get(segmentKindPoint)
+    )
+      .mapIt(gateFeature(it))
   )
 
 proc makeEfforts(st: Session): FrameData {.raises: [StoreError].} =

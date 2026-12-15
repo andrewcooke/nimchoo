@@ -17,7 +17,7 @@ import ../activities/mapframes as activityFrames
 import ../segments/[display, mapfeatures, shown]
 import ../segments/mapframes as segmentFrames
 import ../../view/map/[frames, geojson]
-import ./[attempts, chosen, mapfeatures]
+import ./[attempts, chosen, mapfeatures, segmentkind]
 
 {.push raises: [].}
 
@@ -70,7 +70,7 @@ proc makeChosenClimbs(st: Session): FrameData {.raises: [StoreError].} =
 
 proc makeChosenGates(st: Session): FrameData {.raises: [StoreError].} =
   result.geojson = featureCollection(
-    segmentFrames.gatesOf(st, chosenClimbs(st)).mapIt(gateFeature(it))
+    segmentFrames.gatesOf(st, chosenClimbs(st), @[climbKind]).mapIt(gateFeature(it))
   )
 
 proc ridesUp(
