@@ -39,16 +39,26 @@ with climbs: what it needs from climbs moves down into `segments`.
   server turns away automated use (two tries: 504, then 502 at
   capacity); a Chile extract is 354 MB, for every new area.
 
-### open: where the road names come from
+### road names (decided)
 
-* leaning to OpenFreeMap vector tiles (OpenMapTiles schema, layer
-  `transportation_name`), zoom 14, fetched where a sector needs a
-  name: "no limits on requests", no key, bulk downloads capped at
-  3,000 tiles / 50 MB, 4 at a time, own User-Agent; attribution.
-  measured on central Paris (14/8297/5635): 422 KB compressed, 726 KB
-  raw, 376 named road lines (297 names), the Champs-Élysées there.
-  keep only the named road lines in a table, drop the tile; a reader
-  for the tile format in Nim (protobuf + gzip).
-* still to judge: how good the names are (name the trial chains, e.g.
-  from tiles, before writing the reader).
+* from OpenFreeMap vector tiles (OpenMapTiles, `transportation_name`,
+  zoom 14; the address read from the TileJSON, as it changes with
+  each build of the map), behind one module of a `roads` package so
+  the source can be replaced; each tile filtered to its named road
+  lines and kept in the cache (`data/roads`, our own text format),
+  so a rebuild needs no network; fetched again after a long time.
+* measured on the trial: 223 tiles, 13.6 MB downloaded in 21 s, 6.3
+  MB of road lines kept (28 KB a tile).
+* a sector's name: its principal road (most of the route within
+  ~20 m), road classes only (no cable cars), a named cycleway
+  counting; then the roads crossing the route at its two ends, where
+  there are any ("Avenida X: A → B"); a subscript number tells apart
+  the rest ("Camino a Farellones₇").  climbs keep their own naming.
 
+### steps for 3
+
+1. [ ] the tile format reader (a format package; fuzz tests).
+2. [ ] `roads`: the source module, the cache kind, the table `road`,
+   `ensureRoads(st, route)`.
+3. [ ] `sectors`: detection, the route cut from a ride, overlap,
+   naming; the task `sectors`.
