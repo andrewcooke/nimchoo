@@ -1,11 +1,13 @@
-## Naming the sectors by their roads (`roads`): the road along most of the route (within `alongM` of it), then the roads
-## that cross the ride at the sector's two ends, looked for along its leads (the ride through the end cells, where the
-## junctions are: the route stops short of them) nearest the route's ends: "Avenida Holanda: Luis Thayer Ojeda → Avenida
-## Los Leones", "Camino al Volcán: from Camino al Toyo", or "Camino a Farellones" with no road crossing at either end (its
-## number tells it from the others of that name: `segments/ordinal.nim`).  No road along it: "" (looked at, and nothing to
-## call it).  The roads are fetched when they are not kept (`roads.ensureRoads`); with `--no-network` the sector waits,
-## unnamed (null), for a run that may use the network, as does one whose route cannot be read (damaged data).
-
+## Naming the sectors by their ways (`roads`): the cycle route along half or more of the route (within `alongM` of it;
+## the most local, if several: "Mapocho 42k", whose ways often have no name), else the road along most of it, then the
+## roads that cross the ride at the sector's two ends, looked for along its leads (the ride through the end cells, where
+## the junctions are: the route stops short of them) near the route's ends, the most important there (by the class of
+## road; not one that lies along the sector, as its own cycleway): "Avenida Holanda: Luis Thayer Ojeda → Avenida Los
+## Leones", "Camino al Volcán: from Camino al Toyo", or "Camino a Farellones" with no road crossing at either end (its
+## number tells it from the others of that name: `segments/ordinal.nim`).  No route nor road along it: "" (looked at,
+## and nothing to call it).  The roads and routes are fetched when they are not kept (`roads.ensureRoads`,
+## `ensureRoutes`); with `--no-network` the sector waits, unnamed (null), for a run that may use the network, as does
+## one whose route cannot be read (damaged data).
 import std/[options, sequtils, strformat]
 import ../../../core/errors
 import ../../library/geo/box
@@ -17,6 +19,7 @@ import ../segments/[edit, match, routes]
 
 const
   alongM = 20.0 ## a road this near the route lies along it
+  routeShare = 0.5 ## a cycle route along this share of the route, or more, names it
   crossingM = 300.0
     ## a road crossing a lead this near the route's end is the junction there (a lead is at most a cell, 200 m, across)
   marginM = 100.0 ## round the route and its leads, for the roads to have
@@ -67,14 +70,21 @@ proc nameOne(
   for p in line & leadIn & leadOut:
     lons.add p.lon
     lats.add p.lat
-  r.ensureRoads(widened(lons, lats, marginM))
+  let box = widened(lons, lats, marginM)
+  r.ensureRoads(box)
+  r.ensureRoutes(box)
+  let routes = st.routesAlong(line, alongM, routeShare)
   let along = st.roadsAlong(line, alongM)
-  if along.len == 0:
+  if routes.len == 0 and along.len == 0:
     return ""
-  let road = along[0].name
+  let road =
+    if routes.len > 0:
+      routes[0]
+    else:
+      along[0].name
   # (a road along the sector, as its own cycleway, is not one that crosses it; the lead and the route's first and last
   # steps, so that a road at the very end is crossed)
-  let beside = along.mapIt(it.name)
+  let beside = along.mapIt(it.name) & routes
   let start =
     st.roadCrossing(leadIn & line[0 .. min(1, line.high)], line[0], crossingM, beside)
   let finish = st.roadCrossing(

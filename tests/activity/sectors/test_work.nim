@@ -1,7 +1,7 @@
 ## Finding the sectors (sectors/work.nim) in made-up rides along one road on the equator (support/climbdata), and naming
 ## them (sectors/naming.nim) by roads from tiles made by hand (support/tilemake) on a made-up network.
 
-import std/[options, os, tables, unittest]
+import std/[math, options, os, strutils, tables, unittest]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/resource/download/[fetch, handle, sources]
 import nimchoo/pkg/spine/user/session
@@ -129,20 +129,29 @@ proc envOf(net: Net): Env =
   result.fetcher.head = proc(url: string): Option[int64] {.closure, raises: [].} =
     none(int64)
   result.fetcher.get = proc(url: string): FetchResult {.closure, raises: [].} =
-    # (a tile not given has no roads: as at sea, where the server gives the water)
-    FetchResult(
-      ok: true,
-      status: 200,
-      body:
-        net.bodies.getOrDefault(url, tileBytes(@[layerBytes("water", @[], @[], @[])])),
-    )
+    # (a tile not given has no roads, as at sea, where the server gives the water, nor routes)
+    let nothing =
+      if "waymarkedtrails" in url:
+        """{"type":"FeatureCollection","features":[]}"""
+      else:
+        tileBytes(@[layerBytes("water", @[], @[], @[])])
+    FetchResult(ok: true, status: 200, body: net.bodies.getOrDefault(url, nothing))
   result.freeBytes = proc(dir: string): Option[int64] {.closure, raises: [].} =
     none(int64)
 
-proc roadsTo(name: string, offline = false): Downloads =
+proc roadsTo(name: string, offline = false, route = false): Downloads =
   ## Roads on a made-up network: the road the rides go along, and two that cross it, one near each end of the sector,
-  ## and a cycleway beside it that crosses at the start too.
+  ## and a cycleway beside it that crosses at the start too; with `route`, a cycle route along the road.
   let net = Net()
+  if route:
+    let (east, north) = (
+      2400.0 * metre * PI / 180 * 6378137.0, northM * metre * PI / 180 * 6378137.0
+    ) # (web mercator, near enough at the equator)
+    net.bodies[urlFor(routeTile, $(tx div 4) & "/" & $(ty div 4))] =
+      """{"features":[{"properties":{"top_relations":[7]},"geometry":{"type":"LineString","coordinates":[[0,""" &
+      $north & "],[" & $east & "," & $north & "]]}}]}"
+    net.bodies[urlFor(routeNames, "7")] =
+      """{"results":[{"id":7,"name":"Ruta del Río","group":"LOC"}]}"""
   net.bodies[urlFor(mapTiles)] = tileJson
   let y = 4096 - unit(northM)
   let values = @[
@@ -187,6 +196,16 @@ suite "sectors: naming them":
       "Main Road: First Street → Last Street"
       # (not the cycleway beside the road, which crosses at the start too)
     check nameSectors(s, newRoads(s, roadsTo("sectors-named-roads"))) == Named()
+
+  test "a cycle route along a sector names it before the road, and is not taken for a road crossing":
+    let s = fresh("sectors-route")
+    defer:
+      s.close()
+    flat(s, 10, eastbound(5.0, 300.0, 2350.0), northM = northM)
+    check findAll(s).sectors == 1
+    discard nameSectors(s, newRoads(s, roadsTo("sectors-route-roads", route = true)))
+    check s.db.scalar(string, "select name from segment") ==
+      "Ruta del Río: First Street → Last Street"
 
   test "a sector with no road along it is named \"\", and one whose roads cannot be had waits":
     let s = fresh("sectors-unnamed")
