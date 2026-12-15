@@ -17,7 +17,7 @@ import ./step
 type Upkeep* = object
   name*: string ## what it keeps, as the tasks that need it name it: "terrain"
   needs*: seq[string]
-    ## the tasks it needs done first (they are run with it; its package depends on theirs, so they come first)
+    ## the tasks it needs done first (they are run with it, and before it: `inOrder`)
   run*: proc(st: Session, ctx: StepContext): seq[StepReport] {.
     nimcall, raises: [StoreError, DownloadError]
   .}
@@ -39,6 +39,23 @@ func wantedOf(tasks: seq[Upkeep], names: seq[string]): HashSet[string] =
       doAssert task.len == 1, "no upkeep task is called " & name
       todo.add task[0].needs
 
+func inOrder*(tasks: seq[Upkeep]): seq[Upkeep] =
+  ## The tasks, each after those it needs (otherwise in the order given).
+  let names = tasks.mapIt(it.name).toHashSet
+  var done: HashSet[string]
+  var left = tasks
+  while left.len > 0:
+    var next = -1
+    for i, t in left:
+      if t.needs.allIt(it in done or it notin names):
+        next = i
+        break
+    doAssert next >= 0,
+      "the upkeep tasks need each other: " & left.mapIt(it.name).join(", ")
+    result.add left[next]
+    done.incl left[next].name
+    left.delete(next)
+
 func allTasks*(g: Globals): seq[string] =
   ## The name of every task (what a change of the activities runs: the import).
   g.extensions.get(upkeepPoint).mapIt(it.name)
@@ -50,7 +67,7 @@ proc bringUpToDate*(
   ## `shown` says); what they said and what they could not do (one failing does not stop the others).
   let tasks = g.extensions.get(upkeepPoint)
   let wanted = wantedOf(tasks, names)
-  for task in tasks:
+  for task in inOrder(tasks):
     if task.name in wanted:
       result = result & runStep(g, st, command, shown, task.failed, task.run)
 

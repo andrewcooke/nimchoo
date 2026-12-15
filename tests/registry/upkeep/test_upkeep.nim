@@ -89,6 +89,34 @@ suite "upkeep: the tasks":
     check ok
     check text.find("ran first") in 0 ..< text.find("ran second")
     check "ran other" notin text
+  test "a task runs after those it needs, wherever the registry puts it; tasks that need each other are a bug":
+    proc names(ts: seq[Upkeep]): seq[string] =
+      for t in ts:
+        result.add t.name
+
+    let late = @[
+      Upkeep(name: "c", needs: @["b"], run: other, failed: "c"),
+      Upkeep(name: "a", run: other, failed: "a"),
+      Upkeep(name: "b", needs: @["a", "elsewhere"], run: other, failed: "b"),
+    ]
+    check names(inOrder(late)) == @["a", "b", "c"]
+    let (ok, text) = logOf(
+      "late",
+      withTasks(
+        Upkeep(name: "second", needs: @["first"], run: second, failed: "no second"),
+        Upkeep(name: "first", run: first, failed: "no first"),
+      ),
+      @["second"],
+    )
+    check ok and text.find("ran first") in 0 ..< text.find("ran second")
+    expect AssertionDefect:
+      discard inOrder(
+        @[
+          Upkeep(name: "x", needs: @["y"], run: other, failed: "x"),
+          Upkeep(name: "y", needs: @["x"], run: other, failed: "y"),
+        ]
+      )
+
   test "a task that fails makes the run fail, and the others still run":
     let (ok, text) = logOf(
       "fails",
