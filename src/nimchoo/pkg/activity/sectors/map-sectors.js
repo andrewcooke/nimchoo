@@ -12,6 +12,8 @@
   const { L, map, helpers: h } = ctx, s = ctx.style;
   const sameRoadM = 15;           // two sectors are on the same road if their points are this close
   const sameRoadLengthM = 60;     // ... along at least this length (so roads that merely cross are not the same road)
+  const roundingStepM = 10;       // the longest side corner cutting is given (so a corner is rounded close to it) ...
+  const cleanM = 1;               // ... and how far the points kept after it may stray from the curve (the rest are dropped)
 
   // how far from the road (in metres, negative: to the right of the direction of travel) the middle of a lane is.  The lanes
   // alternate sides of the road: 0 to the right, 1 to the left, 2 further right, 3 further left ...  (no routes: no threads)
@@ -90,7 +92,9 @@
       placed.forEach(([f, original, l]) => {
         const off = offsetM(lanes.get(f.properties.id));
         const road = h.simplifyPath(original, Math.abs(off) * 0.35);       // (so that hairpins do not make loops)
-        l.setLatLngs(L.GeoJSON.coordsToLatLngs(h.smoothPath(h.offsetPath(road, off), ctx.common.smooth_rounds), 0));
+        const beside = h.densifyPath(h.offsetPath(road, off), roundingStepM);
+        const drawn = h.simplifyPath(h.smoothPath(beside, ctx.common.smooth_rounds), cleanM);
+        l.setLatLngs(L.GeoJSON.coordsToLatLngs(drawn, 0));
       });
       moved = true;
     }

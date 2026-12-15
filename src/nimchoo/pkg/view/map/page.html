@@ -77,6 +77,21 @@
     return p;
   }
 
+  // the path with points added along each side so that none is longer than `stepM` metres (the points it had are kept), so
+  // that corner cutting rounds a corner within a few metres of it, however long the sides that meet there; the height (a
+  // third number) is carried along
+  function densifyPath(points, stepM) {
+    if (points.length < 2 || stepM <= 0) return points;
+    const kx = metresPerDegree * Math.cos(points[0][1] * Math.PI / 180), ky = metresPerDegree;
+    const out = [points[0]];
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i];
+      const n = Math.max(1, Math.ceil(Math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * ky) / stepM));
+      for (let k = 1; k <= n; k++) out.push(a.map((v, j) => v + (b[j] - v) * k / n));
+    }
+    return out;
+  }
+
   // a path with fewer points, none of it further than `tolM` metres from the original (Douglas-Peucker)
   function simplifyPath(points, tolM) {
     const n = points.length;
@@ -99,7 +114,7 @@
     return points.filter((p, i) => keep[i]);
   }
 
-  const helpers = { metresPerDegree, text, metresPerPixel, rgb, mix, offsetPath, smoothPath, simplifyPath };
+  const helpers = { metresPerDegree, text, metresPerPixel, rgb, mix, offsetPath, smoothPath, simplifyPath, densifyPath };
 
   // --- the frames: what is common to them (map-style.json), and each with its file, its own style and the name of its drawing
   const common = {{{style}}};
