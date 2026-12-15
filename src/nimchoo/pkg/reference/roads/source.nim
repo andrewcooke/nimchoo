@@ -110,7 +110,7 @@ func roadsOfTile*(tile: string, x, y: int): seq[Road] {.raises: [VectorTileError
     for f in layer.features:
       result.add roadOf(f, roadZoom, x, y, layer.extent)
 
-func parksOfTile*(tile: string, x, y: int): seq[Road] {.raises: [VectorTileError].} =
+func parksOfTile(tile: string, x, y: int): seq[Road] {.raises: [VectorTileError].} =
   ## The named parks and reserves in tile `parkZoom/x/y`, from its bytes, each outline a `Road` (a closed ring).
   for layer in readTile(tile, [parksLayer]):
     for f in layer.features:
