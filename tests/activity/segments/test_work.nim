@@ -1,16 +1,22 @@
 ## Finding the segments (segments/work.nim) in made-up rides along one road on the equator (support/climbdata), and naming
 ## them (segments/naming.nim) by roads from tiles made by hand (support/tilemake) on a made-up network.
 
-import std/[math, options, os, tables, unittest]
+import std/[math, options, os, sequtils, tables, unittest]
+import nimchoo/core/[extension, globals, ids]
 import nimchoo/pkg/library/geo/position
+import nimchoo/pkg/library/ui/[style, vocabulary]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/resource/download/[handle, sources]
+import nimchoo/pkg/spine/importer/after
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/countries
 import nimchoo/pkg/reference/roads/roads
+import nimchoo/pkg/registry/subject/subjects
+import nimchoo/pkg/activity/climbs/chosen as climbsChosen
 import nimchoo/pkg/activity/sectors/efforts
-import nimchoo/pkg/activity/segments/[naming, work]
-import ../../support/[climbdata, shims, tilemake, userdata]
+import nimchoo/pkg/activity/segments/[chosen, imported, naming, work]
+from nimchoo/registry import extensions
+import ../../support/[climbdata, climbrows, env, shims, tilemake, userdata]
 from ../../support/namesdata import envOf, mapBuild, Net
 
 proc flat(
@@ -232,3 +238,37 @@ suite "segments: naming them":
     check findAll(s).segments == 1
     check named(s, roadsTo("segments-park-roads", park = true)).named == 1
     check s.db.scalar(string, "select name from sector") == "Reserva del Río"
+
+suite "segments: the selection, the subject and after an import":
+  let ctx = quietContext(Globals(offline: true))
+
+  test "the points have the contributions":
+    check extensions.get(afterImportPoint).anyIt(it.failed == selectNewSegments.failed)
+    check extensions.get(subjectPoint).anyIt(it.name == "segments")
+
+  test "the segments of the new activities are the segments selection, in the selection's style; the climbs' is kept":
+    let s = fresh("segments-imported")
+    defer:
+      s.close()
+    flat(s, 10, eastbound(5.0))
+    check findAll(s).segments == 1
+    let segment = s.db.scalar(int64, "select sector_id from segment")
+    let rides = s.db.query(ActivityId, "select id from activity order by id")
+    check segmentsOfActivities(s, rides) == @[segment]
+    s.db.execute("insert into sector(length_m) values (1000)")
+    s.db.climbOfLast(50.0, 5.0)
+    let climb = s.db.scalar(int64, "select max(id) from sector")
+    s.replaceClimbSelection(@[climb])
+    let said = selectNewSegments.run(s, rides[0 .. 1], ctx)
+    check chosenSegments(s) == @[segment]
+    check said.len == 1 and said[0].text == "selected the segment of the new activities"
+    check said[0].style == selectedStyle
+    check chosenClimbs(s) == @[climb] # (kept)
+    flat(s, 1, eastbound(5.0), first = 10, northM = 3000.0) # (along no segment)
+    let away = s.db.scalar(ActivityId, "select max(id) from activity")
+    discard findAll(s)
+    check selectNewSegments.run(s, @[away], ctx)[0].text ==
+      "selected no segments (the new activities rode none)"
+    check chosenSegments(s).len == 0
+    check selectNewSegments.run(s, @[], ctx).len == 0 # (an import that added nothing)
+    check chosenSegments(s).len == 0 and chosenClimbs(s) == @[climb]

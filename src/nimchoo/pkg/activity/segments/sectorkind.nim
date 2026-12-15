@@ -1,11 +1,13 @@
-## The segments as a kind of sector (`sectors/kinds`): a segment is described by its name and length, the longest first.
+## The segments as a kind of sector (`sectors/kinds`): a segment is described by its name and length, the selected
+## first, then the longest first.
 
-import std/tables
+import std/[algorithm, sets, tables]
 import ../../../core/[errors, extension]
 import ../../library/ui/units
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
 import ../sectors/[display, kinds, shown]
+import ./chosen
 
 {.push raises: [].}
 
@@ -15,6 +17,7 @@ proc describeSegments(
     st: Session, ids: seq[int64]
 ): seq[Described] {.nimcall, raises: [StoreError].} =
   let names = shownNames(st)
+  let picked = chosenSegments(st).toHashSet
   for r in st.db.query(
     tuple[id: int64, lengthM: float],
     """select s.id, s.length_m from sector s join segment c on c.sector_id = s.id
@@ -22,8 +25,14 @@ proc describeSegments(
     ids = jsonList(ids),
   ):
     result.add Described(
-      id: r.id, cells: @[names.getOrDefault(r.id, notYetNamed), km(r.lengthM)]
+      id: r.id,
+      cells: @[names.getOrDefault(r.id, notYetNamed), km(r.lengthM)],
+      selected: r.id in picked,
     )
+  result.sort(
+    proc(a, b: Described): int =
+      cmp(b.selected, a.selected)
+  ) # (stable: the longest first within each)
 
 proc contribution*(): Contribution =
   ## The segments, a kind of sector.
@@ -32,7 +41,7 @@ proc contribution*(): Contribution =
     SectorKind(
       name: "segments",
       one: "segment",
-      tables: @["segment", "sector", "sector_name_number"],
+      tables: @["segment", "sector", "sector_name_number", "sector_selection"],
       headings: segmentHeadings,
       describe: describeSegments,
     ),

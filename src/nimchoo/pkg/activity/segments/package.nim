@@ -12,23 +12,31 @@
 ## **Named** (`naming.nim`, the task `segment-names`) by the road along most of it and the roads that cross at its ends
 ## (`roads`: OpenStreetMap's, fetched by the tile where they are needed and kept): "Avenida Holanda: Luis Thayer Ojeda →
 ## Avenida Los Leones"; with no road, by what it is in or near (`sectors/lastresort.nim`).  The segments are a kind of
-## sector (`sectorkind.nim`, to `sectors/kinds`): the efforts section of the summary (`sectors`) describes them.
+## sector (`sectorkind.nim`, to `sectors/kinds`): the efforts section of the summary (`sectors`) describes them, the
+## selected first.
+##
+## **The segments are a subject** (`subject.nim`): each user has a segments selection (their rows of `sectors/chosen`,
+## `chosen.nim`), which an import makes the segments of the new activities (`imported.nim`, to `importer/after`), as the
+## climbs selection is the climbs'.
 
 import ../../../core/[extension, manifest]
+import ../../spine/importer/after
 import ../../registry/upkeep/upkeep
-import ./[kept, sectorkind]
+import ./[imported, kept, sectorkind, subject]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[
     contribute(upkeepPoint, segmentsTask),
     contribute(upkeepPoint, segmentNamesTask),
+    contribute(afterImportPoint, selectNewSegments),
+    subject.contribution(),
     sectorkind.contribution(),
   ]
 
 const package* = Package(
   depends: @[
     "db", "geo", "importer", "names", "profiling", "ride", "roads", "sectors", "series",
-    "ui", "upkeep", "user",
+    "subject", "ui", "upkeep", "user",
   ],
   fragments: @[fragment("001-schema.sql")], # segment, segment_chain
   contributes: contributions,
