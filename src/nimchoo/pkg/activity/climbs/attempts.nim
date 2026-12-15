@@ -1,13 +1,14 @@
 ## What `nch climbs` shows of the rides over each climb: a summary line a climb, and with -v the attempts under it.
-## There are two ranks, and they are never shown together.  The personal rank compares one attempt with the user's own
-## attempts on the climb ("3 of 12"); the leaderboard rank compares each person's best time ("4 of 6", with `--everyone`).
-## Both are worked out when they are wanted, from the efforts; nothing is stored.
+## There are two kinds of rank, and they are never shown together.  The personal places compare the best attempt of the
+## selected rides with the user's own attempts on the climb, in each period ("3/12", `segments/ranks.periodsOf`; with -v
+## each attempt's rank among all of them); the leaderboard rank compares each person's best time ("4 of 6", with
+## `--everyone`).  Both are worked out when they are wanted, from the efforts; nothing is stored.
 ##
 ## Which climbs are shown is not decided here: the selected rides' climbs, or those whose name holds some text.
 ## Whatever the climbs, all their attempts count, those of the selected rides and the others.
 
 import std/[algorithm, options, sequtils, tables, times]
-import ../../../core/[errors, markup, tabular]
+import ../../../core/[errors, line, tabular]
 import ../../library/lookup/lookup
 import ../../library/time/time
 import ../../library/ui/[interval, style, units, vocabulary]
@@ -15,6 +16,7 @@ import ../../resource/db/[sqltext, statement, store]
 import ../../spine/importer/describe
 import ../../spine/user/session
 import ../../registry/subject/values
+import ../ranks/[places, ranks]
 import ../segments/[display, ranks, shown]
 import ./[describe, report]
 
@@ -130,95 +132,102 @@ func rankText(rank, total: int): string =
 proc dateText(startT: int64, zone: Timezone): string =
   dateTimeText(UnixTime(startT), zone)[0 .. 9]
 
-func best(s: Summary, selectedOnly = false): Option[Attempt] =
-  ## The user's fastest attempt (the first, if several are equal); with `selectedOnly`, the fastest of those on selected rides.
-  for a in s.attempts:
-    if selectedOnly and not a.selected:
-      continue
-    if result.isNone or a.elapsed < result.get.elapsed:
-      result = some(a)
+const shownPeriods = [pdAllTime, pdTwelveMonths, pdThen, pdThenTwelveMonths]
+  ## the periods of the table, in its order: from today, then from the selected best
+
+proc whenText(a: Attempt, zone: Timezone): string =
+  ## "9m41s 2019-11-02": the time and the day of the ride.
+  exactInterval(a.elapsed) & " " & dateText(int64(a.activity.startT), zone)
 
 proc summaryLines*(
     rows: seq[Summary],
     everyone, verbose: bool,
     zone: Timezone,
     room: Room,
+    now: Time,
     extra: seq[Value] = @[],
     groups: seq[int] = @[],
 ): tuple[lines: seq[Line], attempts: seq[bool]] =
   ## A table of the climbs (`core/tabular.nim`), each the standard way, then how the user did on it:
   ##
-  ##     climb                 cat  length   gain  gradient             best    best selected  rank  attempts
-  ##     Cerro San Luis₄  4       0.5km   +89m     17.8%  8m25s 2019-03-02  9m41s 2020-08-14     3         4
+  ##     climb            cat  length  gain  gradient  best selected       all                rank  12m  rank  ...  attempts
+  ##     Cerro San Luis₄  4    0.5km   +89m  17.8%     9m41s 2020-08-14    8m25s 2019-03-02   3/4   -    -     ...         4
   ##
-  ## the best time of all the user's attempts, with its date, and (in the selection's colour) the best of those on the
-  ## selected rides, with its date, and where that one ranks among all the user's own attempts, then how many there are.  Or, with `everyone`, the people: how many have ridden it, the fastest and who,
-  ## and where the user's best is among them.  With `verbose` the attempts (or the people's best times) follow each
-  ## climb, the fastest first; those of the selected rides in the selection's colour.  The values `extra` (those used that the description lacks: the efforts) follow the
-  ## description, a column each (the rows' `figures`).  `groups` (each row's group: near copies) shades every other group,
-  ## not every other row (`tabular.ruledRows`).  The table is unlined, as a result listed is; with each line, whether it is
-  ## an attempt (not a row of the climbs' table).
-  let header =
-    climbHeadings & extra.mapIt(it.name) & (
-      if everyone:
-        @["riders", "fastest", "by", "you", ""]
-      else:
-        @["best", "best selected", "rank", "attempts", ""]
-    )
-  var cells: seq[seq[string]]
+  ## the best of the attempts on the selected rides, with its date (in the selection's colour), then for each period
+  ## (`shownPeriods`: all time and the last twelve months, then up to the selected best and the twelve months before it)
+  ## the best attempt with its date and where the selected best ranks there (`periodsOf`; in the selection's colour, with
+  ## its medal), then how many attempts there are.  Or, with `everyone`, the people: how many have ridden it, the fastest
+  ## and who, and where the user's best is among them.  With `verbose` the attempts (or the people's best times) follow
+  ## each climb, the fastest first; those of the selected rides in the selection's colour.  The values `extra` (those
+  ## used that the description lacks: the efforts) follow the description, a column each (the rows' `figures`).
+  ## `groups` (each row's group: near copies) shades every other group, not every other row (`tabular.ruledRows`).  The
+  ## table is unlined, as a result listed is; with each line, whether it is an attempt (not a row of the climbs' table).
+  let selected = proc(l: Line): Line =
+    l.within(selectedStyle)
+  var header = (climbHeadings & extra.mapIt(it.name)).mapIt(plain(it))
+  if everyone:
+    header.add @["riders", "fastest", "by", "you", ""].mapIt(plain(it))
+  else:
+    header.add selected(plain("best selected"))
+    for p in shownPeriods:
+      header.add @[plain($p), selected(plain("rank"))]
+    header.add @[plain("attempts"), plain("")]
+  var cells: seq[seq[Line]]
   for s in rows:
-    var tail: seq[string]
+    var tail: seq[Line]
     if everyone:
       if s.riders.len == 0:
-        tail = @["0", notRecorded, notRecorded, notRecorded]
+        tail = @["0", notRecorded, notRecorded, notRecorded].mapIt(plain(it))
       else:
         var you = notRecorded
         for r in s.riders:
           if r.me:
             you = rankText(r.rank, r.total)
-        tail =
-          @[$s.riders.len, exactInterval(s.riders[0].elapsed), s.riders[0].user, you]
-    else:
-      if s.attempts.len == 0:
-        tail = @[notRecorded, notRecorded, notRecorded, "0"]
-      else:
-        let fastest = s.best.get
-        let chosen = s.best(selectedOnly = true)
         tail = @[
-          exactInterval(fastest.elapsed) & " " &
-            dateText(int64(fastest.activity.startT), zone),
-          (
-            if chosen.isSome:
-            exactInterval(chosen.get.elapsed) & " " &
-              dateText(int64(chosen.get.activity.startT), zone)
-            else: notRecorded
-          ),
-          (if chosen.isSome: $chosen.get.rank else: notRecorded),
-          $s.attempts.len,
-        ]
-    var figures: seq[string]
-    for k, v in extra:
-      figures.add s.figures[k]
-        .map(
-          proc(x: float): string =
-            written(v.quantity, x)
-        )
-        .get(notRecorded)
-    cells.add climbCells(s.climb) & figures & tail &
-      @[(if s.manual: "manual" else: "")] # (a name given by a person)
-  let n = extra.len # (the columns after the description move along)
-  func styled(c: int, text: string): Line =
-    # (the best on the selected rides and its rank, in the selection's colour)
-    if not everyone and c in [6 + n, 7 + n]:
-      ~"<{selectedStyle} {text}>"
+          $s.riders.len, exactInterval(s.riders[0].elapsed), s.riders[0].user, you
+        ].mapIt(plain(it))
     else:
-      plain(text)
+      let periods = periodsOf(s.attempts, now.toUnixFloat)
+      tail.add selected(
+        plain(
+          periods.chosen
+            .map(
+              proc(a: Attempt): string =
+                whenText(a, zone)
+            )
+            .get(notRecorded)
+        )
+      )
+      for p in shownPeriods:
+        let b = periods.periods[p]
+        tail.add plain(
+          b.best
+            .map(
+              proc(a: Attempt): string =
+                whenText(a, zone)
+            )
+            .get(notRecorded)
+        )
+        tail.add selected(placeCell(b.place))
+      tail.add plain($s.attempts.len)
+    var figures: seq[Line]
+    for k, v in extra:
+      figures.add plain(
+        s.figures[k]
+          .map(
+            proc(x: float): string =
+              written(v.quantity, x)
+          )
+          .get(notRecorded)
+      )
+    cells.add climbCells(s.climb).mapIt(plain(it)) & figures & tail &
+      @[plain(if s.manual: "manual" else: "")] # (a name given by a person)
 
   var lines: seq[Line]
-  lines.add headingsLine(toSeq(header.pairs).mapIt(styled(it[0], it[1])))
+  lines.add headingsLine(header)
   for k, row in cells:
     lines.add rowLine(
-      toSeq(row.pairs).mapIt(styled(it[0], it[1])),
+      row,
       if k > 0 and groups.len > 0 and groups[k] == groups[k - 1]:
         @[anyStyle(sameStyle)]
       else:

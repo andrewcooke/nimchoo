@@ -122,6 +122,9 @@ suite "attempts: matching typed names to climbs, the one rule":
     check climbsNamed(s, @["cuesta"], retiredToo = true)[0].ids == @[id]
     check climbsNamed(s, @["farellones 2"], retiredToo = true)[0].ids.len == 0
 
+let now = fromUnix(10_000_000)
+  # (1970-04-26: every ride of the world is in the twelve months before it)
+
 suite "attempts: the lines":
   test "the summary of the user's attempts: the best of the selected rides in the selection's colour; with -v the attempts":
     let s = world("lines-own")
@@ -129,70 +132,93 @@ suite "attempts: the lines":
       s.close()
     let rows = summaries(s, ridden(s))
     let lines = summaryLines(
-      rows, everyone = false, verbose = false, zone = utc(), room = 120
+      rows, everyone = false, verbose = false, zone = utc(), room = 120, now = now
     ).lines
     let table = lines.texts
     check table.len == 2 # (the headings, the climb)
-    check table[0].startsWith("climb") and table[0].endsWith("attempts") and
-      "best selected" in table[0]
-    check table[0].find("best") < table[0].find("best selected") and
-      table[0].find("rank") < table[0].find("attempts")
-    # the best (with its date) is the faster ride, from 1970-02; the selected ride is the slower of the two: its time and
-    # date, and its rank (just the number) among the user's own attempts; the number of attempts is last
+    check table[0].startsWith("climb") and table[0].endsWith("attempts")
+    var at = 0
+    for h in ["best selected", "all", "12m", "..all", "..12m", "attempts"]:
+      check table[0].find(h, at) > at
+      at = table[0].find(h, at)
+    # the selected ride is the slower of the two (1970-01-12); of all time and of the twelve months up to `now`, the best
+    # is the faster (1970-02-04) and the selected is second; up to the selected one there is only it.  The number of
+    # attempts is last.
     check table[1].startsWith(unnamed)
     let cells = unlinedCells(table[1])
-    check cells[^1] == "2" and cells[^2] == "2"
-      # (attempts, then the rank of the selected one)
-    check "1970-02-04" in table[1] and "1970-01-12" in table[1]
-      # (the best, and the best selected)
-    check lines[1]
-      .filterIt(styleOf(it) == "select")
-      .mapIt(it.text.strip)
-      .join(" ")
-      .contains("1970-01-12")
-    check lines[1].filterIt(styleOf(it) == "select").mapIt(it.text.strip)[^1].endsWith(
-      "2"
-    )
-    # (the selection's columns are side by side: one span, the line between them too, so that a background runs on)
-    check lines[0].unfilled.filterIt(styleOf(it) == "select").mapIt(
-      it.text.splitWhitespace.join(" ")
-    ) == @["best selected rank"]
-    check lines[1].unfilled.filterIt(styleOf(it) == "select").len == 1
-    let long = summaryLines(rows, false, true, utc(), 120).lines.texts
+    check cells[^9 .. ^1] ==
+      @[cells[^9], "2/2", cells[^7], "2/2", cells[^5], "1/1", cells[^3], "1/1", "2"]
+    check cells[^9].endsWith("1970-02-04") and cells[^7].endsWith("1970-02-04")
+    check cells[^5].endsWith("1970-01-12") and cells[^3].endsWith("1970-01-12")
+    check cells[^10].endsWith("1970-01-12") # (the best selected)
+    # (the best selected and the ranks, in the selection's colour; the bests are not)
+    check lines[1].unfilled.filterIt(styleOf(it) == "select").mapIt(it.text.strip) ==
+      @[cells[^10], "2/2", "2/2", "1/1", "1/1"]
+    check lines[0].unfilled.filterIt(styleOf(it) == "select").mapIt(it.text.strip) ==
+      @["best selected", "rank", "rank", "rank", "rank"]
+    let long = summaryLines(rows, false, true, utc(), 120, now).lines.texts
     check long.len == 4 and long[0] == table[0] and long[1] == table[1]
-    check summaryLines(rows, false, true, utc(), 120).attempts ==
+    check summaryLines(rows, false, true, utc(), 120, now).attempts ==
       @[false, false, true, true] # (the headings, the climb, its two attempts)
     check long[2].strip.startsWith("1  ") and long[3].strip.startsWith("2  ") and
       " of " notin long[2]
     check long[2].startsWith("    ") and "1970-02-" in long[2]
     # the attempt of the selected ride (the slower, 1970-01) is in the selection's colour, the other is not
-    let lines2 = summaryLines(rows, false, true, utc(), 120).lines
+    let lines2 = summaryLines(rows, false, true, utc(), 120, now).lines
     check styleOf(lines2[2][1]) == "" and styleOf(lines2[3][1]) == "select" and
       "1970-01-12" in lines2[3].text
     # (where there is no colour, in brackets in the indent, so nothing moves)
-    let marked = summaryLines(rows, false, true, utc(), room(120, dwPlain)).lines
+    let marked = summaryLines(rows, false, true, utc(), room(120, dwPlain), now).lines
     check marked[2].plainText == lines2[2].text
     check marked[3].plainText.startsWith("   [") and marked[3].plainText.endsWith("]") and
       marked[3].plainText[4 ..^ 2] == lines2[3].text[4 ..^ 1]
+  test "a rank among three or more, of the first three, has its medal; a ride older than twelve months has no rank there":
+    let s = world("lines-medals")
+    defer:
+      s.close()
+    addRide(s, "default", "four", 4_000_000, 4.0, eastbound(4.0)) # (the slowest)
+    discard workOut(s)
+    let line =
+      summaryLines(summaries(s, ridden(s)), false, false, utc(), 120, now).lines[1]
+    let silver = line.filterIt(styleOf(it) == "silver").mapIt(it.text.strip)
+    check silver ==
+      @["2/3", "2/3"]
+        # (all time, and the twelve months: the selected is second of three)
+    check line.filterIt(styleOf(it) == "silver").allIt(
+      it.styles[0] == anyStyle("select")
+    )
+    let later =
+      summaryLines(
+        summaries(s, ridden(s)), false, false, utc(), 120, fromUnix(34_000_000)
+      ).lines[1].text
+    let cells = unlinedCells(later)
+    check cells[^6] == "-"
+      # (no rank in the twelve months up to 1971-01-28: the selected ride is older)
+    check cells[^7].endsWith("1970-02-04") # (the best of the two rides of those months)
+    check cells[^8] == "2/3" # (of all time, still)
+
   test "no selected ride on the climb (found by --names): dashes in the selection's columns":
     let s = world("lines-none-selected")
     defer:
       s.close()
     s.db.execute("delete from activity_selection")
     let table = summaryLines(
-      summaries(s, namedClimbs(s, @["unnamed"])), false, false, utc(), 120
+      summaries(s, namedClimbs(s, @["unnamed"])), false, false, utc(), 120, now
     ).lines.texts
-    check not table[1].contains("1970-01") and
-      unlinedCells(table[1])[^3 .. ^1] == @["-", "-", "2"]
+    # (no best selected, so no ranks, and nothing up to it; the bests of all time and of the twelve months stand)
+    let cells = unlinedCells(table[1])
+    check cells[^10 .. ^1] ==
+      @["-", cells[^9], "-", cells[^7], "-", "-", "-", "-", "-", "2"]
+    check cells[^9].endsWith("1970-02-04") and cells[^7].endsWith("1970-02-04")
   test "with everyone: the people, never the personal rank":
     let s = world("lines-everyone")
     defer:
       s.close()
     let rows = summaries(s, ridden(s))
-    let table = summaryLines(rows, true, false, utc(), 120).lines.texts
+    let table = summaryLines(rows, true, false, utc(), 120, now).lines.texts
     check "riders" in table[0] and "fastest" in table[0] and "attempts" notin table[0]
     check table[1].endsWith("1 of 2") and "default" in table[1]
-    let long = summaryLines(rows, true, true, utc(), 120).lines.texts
+    let long = summaryLines(rows, true, true, utc(), 120, now).lines.texts
     check long.len == 4 and "default (you)" in long[2] and "bob" in long[3]
   test "a climb you never rode: dashes":
     let s = world("lines-never")
@@ -200,7 +226,7 @@ suite "attempts: the lines":
       s.close()
     s.db.execute("update file set user_id = (select id from user where name = 'bob')")
     let table =
-      summaryLines(summaries(s, ridden(s)), false, false, utc(), 120).lines.texts
+      summaryLines(summaries(s, ridden(s)), false, false, utc(), 120, now).lines.texts
     check table[1].endsWith("0") and unlinedCells(table[1])[^4 .. ^2] == @[
       "-", "-", "-"
     ]

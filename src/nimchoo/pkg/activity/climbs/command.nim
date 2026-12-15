@@ -281,6 +281,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       list.attempts.verbose,
       local(),
       g.room(osOut).boundless,
+      getTime(),
       extra,
       groups,
     )

@@ -61,8 +61,22 @@ func yearBefore(at: string): string =
   ## SQL for the instant twelve months (`twelveMonthsS`) before `at` (Unix seconds, a column or a `:name`).
   "(" & at & " - " & $twelveMonthsS & ")"
 
+func counts*(p: Period, o, e, now: float): bool =
+  ## Whether a figure at `o` (Unix seconds) is among those a figure at `e` is ranked among in the period, today being
+  ## `now`; whether `e` itself has a place there is `counts(p, e, e, now)`.  The rule of `among` and `within`, for
+  ## figures already in hand (a test checks that they agree).
+  case p
+  of pdAllTime:
+    true
+  of pdTwelveMonths:
+    o >= now - float(twelveMonthsS)
+  of pdThen:
+    o <= e
+  of pdThenTwelveMonths:
+    o <= e and o >= e - float(twelveMonthsS)
+
 func among(p: Period): string =
-  ## SQL: that the figure `o` is among those that the figure `e` is ranked among in the period.
+  ## SQL: that the figure `o` is among those that the figure `e` is ranked among in the period (`counts`).
   case p
   of pdAllTime:
     "1"
@@ -74,7 +88,7 @@ func among(p: Period): string =
     "o.at_epoch <= e.at_epoch and o.at_epoch >= " & yearBefore("e.at_epoch")
 
 func within(p: Period): string =
-  ## SQL: that the figure `e` is in the period, and so has a place there.
+  ## SQL: that the figure `e` is in the period, and so has a place there (`counts(p, e, e, now)`).
   case p
   of pdAllTime, pdThen, pdThenTwelveMonths:
     "1"

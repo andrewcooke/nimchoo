@@ -1,16 +1,19 @@
 ## The rides over segments and their ranks, for the climbs' listing: a user's attempts on each segment, ranked among
-## their own, and each person's best, ranked among the people.  (The places of a ride's efforts by period are `ranks`':
+## their own, the bests and places of the selected best by period (`periodsOf`), and each person's best, ranked among the
+## people.  (The places of a ride's efforts by period are `ranks`':
 ## `summarysection.nim`.)  Worked out when they are wanted, from the efforts; nothing is stored, so a ride imported later changes them to what the
 ## data say.  All the attempts count, those of the selected rides and the others (which segments are wanted is the
 ## caller's choice).
 
 import std/[options, tables]
 import ../../../core/errors
+import ../../library/fold/fold
 import ../../library/time/time
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/importer/describe
 import ../../spine/selection/selection
 import ../../spine/user/session
+import ../ranks/ranks
 import ../tags/sport
 
 {.push raises: [].}
@@ -20,6 +23,7 @@ type
     activityId*: ActivityId
     activity*: ActivityInfo
     elapsed*: float ## seconds, gate to gate
+    at*: float ## when the effort began (Unix seconds)
     rank*, total*: int ## the personal rank: 1 for the fastest of the user's own attempts
     selected*: bool ## the ride is one of the selected activities
 
@@ -35,7 +39,7 @@ type
       segmentId, activityId, startT, endT: int64,
       sport: string,
       place, name: Option[string],
-      elapsed: float,
+      elapsed, at: float,
       selected: bool,
       rank, total: int,
     ]
@@ -57,7 +61,7 @@ proc attemptsOn*(
     AttemptRow,
     sqlOf(
       "select e.segment_id, a.id, a.start_epoch, a.end_epoch, " & sportSql() & """,
-              nullif(a.start_place, ''), nullif(a.name, ''), e.elapsed_s,
+              nullif(a.start_place, ''), nullif(a.name, ''), e.elapsed_s, e.start_epoch,
               a.id in """
     ) & selectedSql(st.userId) &
       sqlOf(
@@ -84,6 +88,7 @@ proc attemptsOn*(
       activityId: ActivityId(r.activityId),
       activity: info,
       elapsed: r.elapsed,
+      at: r.at,
       selected: r.selected,
       rank: r.rank,
       total: r.total,
@@ -117,3 +122,53 @@ proc ridersOn*(
       total: r.total,
       me: r.userId == int64(st.userId),
     )
+
+type
+  PeriodBest* = object
+    ## the best attempt of a period, and the place there of the selected best
+    best*: Option[Attempt]
+    place*: Option[Place]
+
+  Periods* = object ## the user's attempts on a segment by period (`ranks.Period`)
+    chosen*: Option[Attempt]
+      ## the best of the selected rides' attempts: what the places are of, and what `..all` and `..12m` look back from
+    periods*: array[Period, PeriodBest]
+
+func faster(a, b: Attempt): bool =
+  ## The faster; of equal times, the earlier.
+  a.elapsed < b.elapsed or (a.elapsed == b.elapsed and a.at < b.at)
+
+func periodsOf*(attempts: seq[Attempt], now: float): Periods =
+  ## The best of the selected attempts, and in each period the best attempt and the place of the selected best, as
+  ## `ranks` places a ride's efforts: among the attempts of the same sport as the selected best (with none selected, every
+  ## attempt), a place one more than the number of faster ones.  The periods that look back from the selected best
+  ## (`..all`, `..12m`) are empty with none selected; a place is none where the selected best is not in the period.
+  for a in attempts:
+    if a.selected and (result.chosen.isNone or faster(a, result.chosen.get)):
+      result.chosen = some(a)
+  let sport = result.chosen.map(
+    proc(c: Attempt): string =
+      foldText(c.activity.sport)
+  )
+  for p in Period:
+    if p in {pdThen, pdThenTwelveMonths} and result.chosen.isNone:
+      continue
+    let e = result.chosen
+      .map(
+        proc(c: Attempt): float =
+          c.at
+      )
+      .get(now)
+    var better, total = 0
+    for a in attempts:
+      if sport.isSome and foldText(a.activity.sport) != sport.get:
+        continue
+      if not counts(p, a.at, e, now):
+        continue
+      inc total
+      if result.periods[p].best.isNone or faster(a, result.periods[p].best.get):
+        result.periods[p].best = some(a)
+      if result.chosen.isSome and a.elapsed < result.chosen.get.elapsed:
+        inc better
+    if result.chosen.isSome and counts(p, e, e, now):
+      result.periods[p].place = some(Place(rank: better + 1, total: total))

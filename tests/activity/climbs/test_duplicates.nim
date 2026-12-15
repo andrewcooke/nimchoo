@@ -78,6 +78,7 @@ suite "climbs: --duplicates":
       verbose = false,
       zone = utc(),
       room = 120,
+      now = getTime(),
       groups = groupNumbers(ids, grouped),
     ).lines
     check lines[1 .. 3].mapIt(it.anyIt(styleName"alt" in it.styles)) ==

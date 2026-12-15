@@ -187,3 +187,30 @@ suite "ranks: the totals up to a figure":
       # (up to the ride; the 12 months up to it; all; the 12 months up to today)
     check totals(s, rideFigure(), rides[0], now)[pdTwelveMonths] == some(60.0)
     check totals(s, rideFigure(), rides[0], now)[pdThenTwelveMonths] == some(10.0)
+
+suite "ranks: the rule of the periods, for figures in hand":
+  test "counts says what the database's places count, in every period":
+    # figures a month apart over three years, each ranked by the database and by `counts`
+    let (s, rides) = fresh("counts", 36)
+    defer:
+      s.close()
+    var ats: seq[float]
+    for k, r in rides:
+      let a = at(2023, mJul, 1) + float(k) * 30.5 * 86400
+      ats.add a
+      s.figure(r, a, float((k * 7) mod 36)) # (an order unlike the time's)
+    for k, r in rides:
+      let c = standings(s, ranked(), r, now)
+      for p in Period:
+        var better, total = 0
+        for j, o in ats:
+          if counts(p, o, ats[k], now.toUnixFloat):
+            inc total
+            if (j * 7) mod 36 < (k * 7) mod 36:
+              inc better
+        let expected =
+          if counts(p, ats[k], ats[k], now.toUnixFloat):
+            place(better + 1, total)
+          else:
+            none(Place)
+        check c[0].places[p] == expected

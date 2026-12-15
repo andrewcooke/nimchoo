@@ -53,6 +53,7 @@ import
 import ./activity/segments/test_display as segmentsDisplay
 import ./activity/segments/test_mapfeatures as segmentsMapFeatures
 import ./activity/segments/test_mapframes as segmentsMapFrames
+import ./activity/segments/test_ranks as segmentsRanks
 import ./activity/segments/test_schema as segmentsSchema
 import ./activity/segments/test_summarysection as segmentsSection
 import
