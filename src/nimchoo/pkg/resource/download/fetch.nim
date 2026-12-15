@@ -23,7 +23,9 @@ when defined(posix):
 const
   reserveBytes = 500'i64 * 1024 * 1024 ## left free on the disk after a download
   spaceFactor = 3'i64 ## the file, and what is made from it (the database, a copy)
-  userAgent = "nimchoo (https://github.com/andrewcooke/nimchoo)"
+  project = "https://github.com/andrewcooke/nimchoo"
+  userAgent = "nimchoo (" & project & ")"
+    ## who asks: the program, and where it is (sent as the referrer too, which some services' policies ask for)
 
 type
   FetchResult* = object
@@ -142,7 +144,11 @@ proc realFetcher*(timeoutMs = 60_000): Fetcher =
   ## HTTP and HTTPS by `std/httpclient` (HTTPS needs the program built with -d:ssl and OpenSSL installed).
   result.head = proc(url: string): Option[int64] {.closure, raises: [].} =
     try:
-      let c = newHttpClient(userAgent = userAgent, timeout = timeoutMs)
+      let c = newHttpClient(
+        userAgent = userAgent,
+        timeout = timeoutMs,
+        headers = newHttpHeaders({"Referer": project}),
+      )
       defer:
         c.close()
       let r = c.head(url)
@@ -157,7 +163,11 @@ proc realFetcher*(timeoutMs = 60_000): Fetcher =
       url: string, tick: Tick, maxBytes: int64
   ): FetchResult {.closure, raises: [].} =
     try:
-      let c = newHttpClient(userAgent = userAgent, timeout = timeoutMs)
+      let c = newHttpClient(
+        userAgent = userAgent,
+        timeout = timeoutMs,
+        headers = newHttpHeaders({"Referer": project}),
+      )
       defer:
         c.close()
       c.onProgressChanged = proc(

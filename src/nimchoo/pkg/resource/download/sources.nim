@@ -50,6 +50,9 @@ const
   openFreeMapCredit =
     "OpenFreeMap (https://openfreemap.org), OpenMapTiles (https://openmaptiles.org); data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright), ODbL"
 
+  waymarkedTrailsCredit =
+    "Waymarked Trails (https://cycling.waymarkedtrails.org); data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright), ODbL"
+
   geonamesCountry* = Source(
     name: "geonames",
     url: "https://download.geonames.org/export/dump/{arg}.zip",
@@ -131,6 +134,31 @@ const
   )
     ## A vector tile of the map (OpenMapTiles' layers), by the build of the map and the tile (`20261214_190122_pt/14/
     ## 8297/5635`): 726 kB in central Paris; the free service allows bulk downloads of up to 3,000 tiles, 4 at a time.
+
+  routeTile* = Source(
+    name: "routes",
+    url: "https://cycling.waymarkedtrails.org/api/v1/tiles/12/{arg}.json",
+    format: Format(kind: fkPlain),
+    maxBytes: 16 * 1024 * 1024,
+    attribution: waymarkedTrailsCredit,
+    why: "the cycle routes in tile {arg}",
+    label: "cycle routes {arg}",
+    keeping: skNotKept,
+  )
+    ## The pieces of the cycle routes in a tile of zoom 12 (`x/y`), as GeoJSON in web mercator, each with the routes it is
+    ## part of (their ids, not their names): 240 kB in central Paris, 15 kB at most in Santiago.  The service's policy:
+    ## open-source, non-commercial use at a moderate rate, tiles cached, a correct referrer.
+
+  routeNames* = Source(
+    name: "routes",
+    url: "https://cycling.waymarkedtrails.org/api/v1/list/by_ids?relations={arg}",
+    format: Format(kind: fkPlain),
+    maxBytes: 4 * 1024 * 1024,
+    attribution: waymarkedTrailsCredit,
+    why: "the names of the cycle routes {arg}",
+    label: "cycle route names",
+    keeping: skNotKept,
+  ) ## The names, refs and networks of the routes whose ids are given (`1,2,3`), as JSON.
 
 func fill(pattern, arg: string): string =
   var i = 0
