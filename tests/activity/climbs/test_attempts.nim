@@ -1,10 +1,11 @@
-import std/[sequtils, strutils, times, unittest]
+import std/[options, sequtils, strutils, times, unittest]
 import nimchoo/core/[errors, ids]
 import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/climbs/[attempts, found, params, report]
 import nimchoo/pkg/activity/segments/display
+import nimchoo/pkg/activity/tags/tag
 import ../../support/[climbdata, rooms, styles, userdata]
 
 proc ridden(s: Session): seq[int64] =
@@ -38,6 +39,21 @@ suite "attempts: from the tables":
     check sums[0].attempts[0].activity.startT.int64 == 1_000_000 and
       sums[0].attempts[0].rank == 2
     check sums[0].attempts[1].rank == 1 and sums[0].attempts[1].total == 2
+  test "an attempt is ranked among the user's attempts of its sport":
+    let s = world("attempts-sport")
+    defer:
+      s.close()
+    addRide(s, "default", "run", 4_000_000, 7.0, eastbound(7.0)) # (the fastest)
+    discard workOut(s)
+    let run = s.db.scalar(ActivityId, "select max(id) from activity")
+    discard s.db.addTags(run, [parseTag("sport:running").tag.get])
+    let attempts = summaries(s, ridden(s))[0].attempts
+    check attempts.len == 3
+    check attempts[2].rank == 1 and attempts[2].total == 1
+      # (the run: alone in its sport)
+    check attempts[0].rank == 2 and attempts[0].total == 2 and attempts[1].rank == 1
+      # (the rides are ranked without it)
+
   test "the leaderboard compares people's best times, not attempts":
     let s = world("attempts-riders")
     defer:

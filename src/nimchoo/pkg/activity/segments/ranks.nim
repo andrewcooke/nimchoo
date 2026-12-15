@@ -24,7 +24,8 @@ type
     activity*: ActivityInfo
     elapsed*: float ## seconds, gate to gate
     at*: float ## when the effort began (Unix seconds)
-    rank*, total*: int ## the personal rank: 1 for the fastest of the user's own attempts
+    rank*, total*: int
+      ## the personal rank: 1 for the fastest of the user's own attempts of the same sport (as `ranks` places a figure)
     selected*: bool ## the ride is one of the selected activities
 
   Rider* = object ## A person's best time on a segment.
@@ -56,7 +57,8 @@ proc attemptsOn*(
     st: Session, ids: seq[int64]
 ): Table[int64, seq[Attempt]] {.raises: [StoreError].} =
   ## The user's attempts on each of the segments (one with none is absent), oldest first.  One query for all of them; the
-  ## ranks are the database's (`rank()`: equal times share a rank, the next is one plus the number of faster times).
+  ## ranks are the database's (`rank()`: equal times share a rank, the next is one plus the number of faster times),
+  ## among the attempts of the same sport.
   for r in st.db.query(
     AttemptRow,
     sqlOf(
@@ -66,8 +68,10 @@ proc attemptsOn*(
     ) & selectedSql(st.userId) &
       sqlOf(
         """,
-              rank() over (partition by e.segment_id order by e.elapsed_s),
-              count(*) over (partition by e.segment_id)
+              rank() over (partition by e.segment_id, """ &
+          topSportSql("a.id") & """ order by e.elapsed_s),
+              count(*) over (partition by e.segment_id, """ &
+          topSportSql("a.id") & """)
          from effort e join activity a on a.id = e.activity_id join file f on f.id = a.file_id
         where e.segment_id in (select value from json_each(:ids)) and f.user_id = :userId
         order by e.segment_id, a.start_epoch, e.start_epoch"""
