@@ -1,8 +1,9 @@
 ## The frames of sectors on the map of the activities (`map/frames`): the gates of the sectors the selected
 ## activities have efforts on (the lines a ride has to cross), and the part of each ride that is an effort.  Each
 ## sector's kind (`sectors/kinds`) says what it is called; the frames only read.  The gates are drawn by the frames of
-## a kind too (`gatesOf`, `gatesStyle`, `gatesScript`: the climbs subject's).  The style of each is shipped here, next
-## to the frame.
+## a kind too (`gatesOf`, `gatesStyle`, `gatesScript`: the climbs subject's), and so are the routes of the rides over a
+## kind's chosen sectors (`routesOver`, drawn as the activities' routes are).  The style of each is shipped here, next to
+## the frame.
 
 import std/[options, sequtils, tables]
 import ../../../core/[errors, extension, ids, markup]
@@ -12,6 +13,8 @@ import ../../resource/db/[sqltext, statement]
 import ../../spine/selection/selection
 import ../../spine/series/stored as series
 import ../../spine/user/session
+import ../activities/mapfeatures as activityFeatures
+import ../activities/mapframes as activityFrames
 import ../../view/map/[frames, geojson]
 import ./[kinds, mapfeatures, match, routes]
 
@@ -105,6 +108,31 @@ proc effortsOf(
       points: effortPath(positions, e.startT, e.finishT),
     )
 
+proc ridesOver(
+    st: Session, sectors: seq[int64]
+): seq[ActivityId] {.raises: [StoreError].} =
+  ## The user's activities that have an effort on any of the sectors, oldest first.
+  st.db.query(
+    ActivityId,
+    """select a.id from activity a join file f on f.id = a.file_id
+        where f.user_id = :userId and exists (select 1 from effort e
+          where e.activity_id = a.id and e.sector_id in (select value from json_each(:sectors)))
+        order by a.start_epoch, a.id""",
+    userId = st.userId,
+    sectors = jsonList(sectors),
+  )
+
+proc routesOver*(
+    st: Session, sectors: seq[int64], kind: SectorKind
+): FrameData {.raises: [StoreError].} =
+  ## The frame of the routes of the user's rides over the sectors (a kind's chosen ones), drawn as the activities'
+  ## routes are (`routesStyle`, `routesScript`), with a note when they rode none.
+  let rides = ridesOver(st, sectors)
+  if rides.len == 0:
+    let what = kind.name
+    result.warnings.add ~"you have ridden none of the selected {what}"
+  result.geojson = featureCollection(routesOf(st, rides).mapIt(routeFeature(it)))
+
 proc makeGates(st: Session): FrameData {.raises: [StoreError].} =
   result.geojson = featureCollection(
     gatesOf(
@@ -120,6 +148,8 @@ proc makeEfforts(st: Session): FrameData {.raises: [StoreError].} =
 const
   frameTables = @["activity", "activity_selection", "effort", "sector", "series"]
     ## what the two frames read, besides the tables of each kind (`SectorKind.tables`)
+  routesOverTables* = @["activity", "activity_tag", "effort", "file", "route"]
+    ## what `routesOver` reads, besides what chose the sectors
   gatesStyle* = Bundle(
     name: "templates/activities-map-gates.json", data: staticRead("map-gates.json")
   )

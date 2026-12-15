@@ -2,7 +2,7 @@
 ## `climbs` supports that subject, it does not manage it (the selection is the activities'), and a note says when some
 ## activities have no climbs worked out (the import and `nch climbs` do that).  (Their gates and efforts are frames of
 ## `sectors`.)  For the climbs, the subject it manages: the climbs of the climbs selection, their gates (drawn as
-## `sectors` draws gates), and the routes of your rides that went up them (drawn as the activities' routes are).  The
+## `sectors` draws gates), and the routes of your rides that went up them (`sectors.routesOver`).  The
 ## frames only read.  The style of each is shipped here, next to the frame.
 
 import std/[options, sequtils, strformat, tables]
@@ -12,7 +12,6 @@ import ../../resource/cache/unpack
 import ../../resource/db/statement
 import ../../spine/selection/selection
 import ../../spine/user/session
-import ../activities/mapfeatures as activityFeatures
 import ../activities/mapframes as activityFrames
 import ../sectors/[display, mapfeatures, shown]
 import ../sectors/mapframes as sectorFrames
@@ -73,26 +72,8 @@ proc makeChosenGates(st: Session): FrameData {.raises: [StoreError].} =
     sectorFrames.gatesOf(st, chosenClimbs(st), @[climbKind]).mapIt(gateFeature(it))
   )
 
-proc ridesUp(
-    st: Session, sectors: seq[int64]
-): seq[ActivityId] {.raises: [StoreError].} =
-  ## The user's activities that have an effort on any of the climbs, oldest first.
-  st.db.query(
-    ActivityId,
-    """select a.id from activity a join file f on f.id = a.file_id
-        where f.user_id = :userId and exists (select 1 from effort e
-          where e.activity_id = a.id and e.sector_id in (select value from json_each(:sectors)))
-        order by a.start_epoch, a.id""",
-    userId = st.userId,
-    sectors = jsonList(sectors),
-  )
-
 proc makeChosenRoutes(st: Session): FrameData {.raises: [StoreError].} =
-  let rides = ridesUp(st, chosenClimbs(st))
-  let routes = routesOf(st, rides)
-  if rides.len == 0:
-    result.warnings.add ~"you have ridden none of the selected climbs"
-  result.geojson = featureCollection(routes.mapIt(routeFeature(it)))
+  routesOver(st, chosenClimbs(st), climbKind)
 
 const
   climbTables = @[
@@ -134,10 +115,7 @@ proc contributions*(): seq[Contribution] =
         summary: ~"the routes of your rides that went up them",
         shown: false,
         readsSelection: true,
-        tables: @[
-          "activity", "activity_tag", "climb", "sector_selection", "effort", "file",
-          "route", "sector",
-        ],
+        tables: routesOverTables & chosenTables,
         make: makeChosenRoutes,
         style: routesStyle,
         styleKeys: routesStyleKeys,

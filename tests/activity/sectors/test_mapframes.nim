@@ -2,8 +2,8 @@
 ## activities have efforts on, and the efforts; each from the data as they are, each declaring the tables it reads (with
 ## those of each kind).
 
-import std/[json, os, unittest]
-import nimchoo/core/[access, extension, globals]
+import std/[json, os, sequtils, unittest]
+import nimchoo/core/[access, extension, globals, line]
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[access, statement]
@@ -121,3 +121,23 @@ suite "sectors frames: they only read, and declare it":
     for name in ["gates", "efforts"]:
       check frameOf(name).make(s).warnings.len == 0
     check s.db.scalar(int, "select count(*) from sector") == 0
+
+suite "sectors frames: the routes over a kind's sectors":
+  test "the routes of the rides over the sectors; none ridden is said, in the kind's name":
+    let w = world(dir, "routes-over")
+    withClimb(w.db)
+    let s = openSession(
+      w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
+    )
+    defer:
+      s.close()
+    let kind = SectorKind(name: "hills", one: "hill")
+    let sector = s.db.scalar(int64, "select id from sector")
+    let over = routesOver(s, @[sector], kind)
+    check over.warnings.len == 0
+    check kinds(parseJson(over.geojson)) ==
+      @["route"] # (ride 1 went over it; ride 2 did not)
+    let none = routesOver(s, @[], kind)
+    check none.warnings.mapIt(it.plainText) ==
+      @["you have ridden none of the selected hills"]
+    check kinds(parseJson(none.geojson)).len == 0

@@ -14,5 +14,7 @@ suite "tools: the packages as a Graphviz graph":
     )
     check dot.startsWith("digraph packages {") and dot.endsWith("}\n")
     check "{ rank=same; " in dot
-    check "\"climbs\" -> \"activities\";" in dot
-    check "\"climbs\" -> \"args\";" notin dot # (climbs has args through activities)
+    check "\"sectors\" -> \"activities\";" in dot
+    check "\"climbs\" -> \"activities\";" notin dot
+      # (climbs has activities through sectors)
+    check "\"sectors\" -> \"args\";" notin dot # (sectors has args through activities)
