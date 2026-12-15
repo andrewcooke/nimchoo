@@ -111,10 +111,15 @@ proc showText*(g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line]
   if last.isSome:
     g.show(osOut, last.get)
 
+proc printedOf*(laid: LaidOut, room: Room, terminal: bool): seq[Line] =
+  ## A result printed as the window would show it were it as high as the text: to a terminal, laid out for its width
+  ## (`room`: a table's gaps as the window's, so that a result that fits does not look otherwise than one that does
+  ## not); elsewhere as large as the text (`boundless`: a table as `ruled` lays it out, nothing wrapped).
+  laid(if terminal: room else: room.boundless).whole
+
 proc showText*(g: Globals, laid: LaidOut, last: Option[Line]) =
-  ## A result and its last line on stdout (`showText`), printed as the window would show it were it as large as the
-  ## text.
-  showText(g, laid(g.room(osOut).boundless).whole, laid, last)
+  ## A result and its last line on stdout (`showText`), printed as `printedOf` says.
+  showText(g, printedOf(laid, g.room(osOut), g.terminal[osOut]), laid, last)
 
 func laidOf*(l: Tabled, room: Room): Laid =
   ## A result listed as the window shows it: what is said before and after wrapped to the room, the table (headed)

@@ -6,11 +6,12 @@
 ## shows the keys in its place.  What stays put: the text's title at the top; a table's headings under it when they have
 ## gone off the top and the table's rows are still shown; and a table's first column at the left when the window is
 ## scrolled sideways (the start of an activity: which row it is).  A line cut at an edge is marked there (`‹`, `›`).  A
-## table is laid out at its natural width (nothing wrapped: the window scrolls instead), and a line or a table is
-## widened to the window where it is narrower (`line.widened`: where it says, a table's gaps; not as markup,
-## `line.widens`).  A line is drawn once (`line.Drawn`, with its stand-ins), then cut and its edges marked.  Printed (no terminal,
-## `--no-window`), a text is what the window would show were it as large as the text (`boundless`: nothing wrapped,
-## nothing widened), without its status line and marks (`whole`).  Pure: what a key does, where the window may be, and
+## table is laid out at its natural width (nothing wrapped: the window scrolls instead), its gaps between columns a
+## spring between `tabular.minGap` and `maxGap` spaces, fitted to the window (`tableOf`), and a line of text is widened
+## to the window where it is narrower (`line.widened`: where it says; not as markup, `line.widens`).  A line is drawn
+## once (`line.Drawn`, with its stand-ins), then cut and its edges marked.  Printed, a text is what the window would
+## show were it as high as the text (to a terminal, as wide as it; with no terminal, as wide as the text: `boundless`,
+## nothing wrapped nor widened), without its status line and marks (`whole`: `pager.showText`).  Pure: what a key does, where the window may be, and
 ## what a page holds; the drawing is `screen`'s.
 ##
 ## A text in sections (the summary's) can be folded: a folded section shows its headline only (`Section.kept`), its
@@ -20,7 +21,7 @@
 ## they are kept from one text to the next (`Folds`).
 
 import std/[options, sequtils, sets, strutils]
-import ../../../core/[keys, line, markup]
+import ../../../core/[keys, line, markup, tabular]
 import ./units
 
 {.push raises: [].}
@@ -145,32 +146,22 @@ func firstGap(line: Line): int =
     at += @[s].width
   if inGap: at else: 0
 
-func tableOf*(lines: seq[Line], room: Room, headed: bool, spread = none(int)): Laid =
-  ## The lines of a table (`ruled`, laid out at its natural width: `unbounded`), its first line its headings if `headed`:
-  ## widened to the room if narrower (by `spread` columns a gap at most, if given: a small table is not pulled apart),
-  ## its first column staying.
+func tableOf*(lines: seq[Line], room: Room, headed: bool): Laid =
+  ## The lines of a table (`ruled`, laid out as it is printed, at its natural width: `unbounded`), its first line its
+  ## headings if `headed`, its first column staying.  In a window, its gaps (`fill`) are made to fit the room, as a
+  ## spring: between `minGap` and `maxGap` spaces each, past which the window scrolls (too narrow) or the table grows
+  ## no more (too wide).  Printed, or as markup, it is as it is.
+  func isGap(s: Span): bool =
+    anyStyle(fillStyle) in s.styles
+
   let widest = lines.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0)
-  let gaps =
-    (if lines.len > 0: lines[0].countIt(anyStyle(fillStyle) in it.styles)
-    else: 0)
-  let extra =
-    if room.widens:
-      min(
-        room.columns - widest,
-        spread
-          .map(
-            proc(s: int): int =
-              gaps * s
-          )
-          .get(room.columns),
-      )
-    else:
-      0
-  let shown =
-    if extra > 0:
-      widened(lines, extra)
-    else:
-      lines
+  let gaps = (if lines.len > 0: lines[0].filterIt(it.isGap) else: @[])
+  let least = -gaps.mapIt(max(0, @[it].width - minGap)).foldl(a + b, 0)
+    # (the most the gaps may lose: a lined table's, of one space, none)
+  let most = gaps.len * (maxGap - printGap)
+  let extra = (if room.widens: clamp(room.columns - widest, least, most)
+  else: 0)
+  let shown = (if extra != 0: widened(lines, extra) else: lines)
   let keep = (if shown.len > 0: firstGap(shown[0]) else: 0)
   let width = shown.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0)
   Laid(

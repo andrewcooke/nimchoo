@@ -1,4 +1,4 @@
-import std/[options, sequtils, sets, strutils, unittest]
+import std/[options, sequtils, sets, strutils, sugar, unittest]
 import nimchoo/core/[keys, line, markup, tabular]
 import nimchoo/pkg/library/ui/[pager, screen, window]
 import ../../support/rooms
@@ -109,15 +109,39 @@ suite "window: what fits is printed":
     check not fits(@[plain("x".repeat(81))], last, 80, 23)
 
 suite "window: a table":
-  test "laid out at its natural width, widened to a wider window in its gaps; its first column and gap stay":
-    let t = listed(3, 60)
-    check t.lines.mapIt(it.width).max == 60
+  test "its gaps a spring: squeezed to minGap in a narrow window, grown to maxGap in a wide one; its first column stays":
+    func row(t: Laid): string =
+      t.lines[1].text
+
+    let gap = (n: int) => " ".repeat(n)
+    check row(listed(3, 200)) ==
+      "2026-01-01" & gap(maxGap) & "row 1" & gap(maxGap) & "from somewhere"
+      # (no wider, however wide the window)
+    check row(listed(3, 34)) == "2026-01-01   row 1  from somewhere"
+      # (as wide as the window: the first gap first)
+    check row(listed(3, 33)) ==
+      "2026-01-01" & gap(printGap) & "row 1" & gap(printGap) & "from somewhere"
+    check row(listed(3, 32)) == "2026-01-01 row 1  from somewhere"
+    check row(listed(3, 10)) ==
+      "2026-01-01" & gap(minGap) & "row 1" & gap(minGap) & "from somewhere"
+      # (no narrower: the window scrolls)
+    let t = listed(3, 200)
     check t.frozen.allIt(it == t.lines[1].text.find("row"))
       # ("2026-01-01" and the gap that follows)
     check t.heading == @[some(0), some(0), some(0), some(0)]
-    let narrow = listed(3, 20)
-    check narrow.lines[1].text == "2026-01-01  row 1  from somewhere"
-      # (not wrapped, not widened)
+    check listed(3, Room(columns: unbounded, drawing: dwPlain)).row ==
+      "2026-01-01" & gap(printGap) & "row 1" & gap(printGap) & "from somewhere"
+      # (printed: as `ruled` lays it out)
+
+  test "printed to a terminal, as the window lays it out for its width; elsewhere, as `ruled` does":
+    let laid: LaidOut = proc(room: Room): Laid =
+      listed(1, room)
+    check printedOf(laid, 200, terminal = true)[1].text ==
+      "2026-01-01" & " ".repeat(maxGap) & "row 1" & " ".repeat(maxGap) & "from somewhere"
+      # (as in the window: only the height decides which)
+    check printedOf(laid, 200, terminal = false)[1].text ==
+      "2026-01-01" & " ".repeat(printGap) & "row 1" & " ".repeat(printGap) &
+      "from somewhere"
 
   test "one text after another: a table's headings are found where they now are":
     let t = textOf(numbered(2), 200) & listed(2, 40)
@@ -128,12 +152,12 @@ suite "window: a table":
     let t = listed(1, 20, from0 = "a long way from anywhere at all")
     let p = page(t, Position(left: 8), Around(), 20, 4, keys = false)
     let row = p[1]
-    check row.text.startsWith("2026-01-01  ‹")
+    check row.text.startsWith("2026-01-01 ‹") # (squeezed: it does not fit)
     check row.text.endsWith("›")
     check row.width == 20
     check row.anyIt(it.text == "‹" and styleName"hide" in it.styles)
     check page(t, Position(), Around(), 20, 4, keys = false)[1].text ==
-      "2026-01-01  row 1  ›"
+      "2026-01-01 row 1 a ›"
 
   test "scrolled sideways, what fits stays still: a line of text that fits, and a table all of whose lines do":
     let wide = listed(1, 20, from0 = "a long way from anywhere at all")
@@ -147,7 +171,7 @@ suite "window: a table":
       textOf(@[plain("x".repeat(30))], 20)
     let p = page(t, Position(left: 8), Around(), 20, 8, keys = false)
     check p[0].text == "a title" # (text that fits)
-    check p[2].text.startsWith("2026-01-01  ‹") # (the wide table moves)
+    check p[2].text.startsWith("2026-01-01 ‹") # (the wide table moves)
     check p[3].text.startsWith("a") and "‹" notin p[3].text
       # (the narrow one stays: it fits, widened)
     check p[4].text.startsWith("‹") # (text wider than the window moves)
@@ -168,7 +192,7 @@ suite "window: a table":
       4,
       keys = false,
     )
-    check p[0].text.startsWith("a  ‹")
+    check p[0].text.startsWith("a ‹")
   test "a mark is in the styles of the row it is in (the selection, alt), and dim":
     let row = @[
       Span(text: "2026-01-01", styles: @[styleName"select"]),
@@ -359,9 +383,10 @@ suite "pager: a result listed, in the window":
     )
     let t = laidOf(l, 30)
     check t.lines.texts[0 .. 1] == @["a note before the table, long", "enough to wrap"]
-    check t.lines[3].width == "name  ".len + 50 # (the row whole: nothing wrapped)
+    check t.lines[3].width == "name ".len + 50
+      # (the row whole: nothing wrapped, its gap squeezed)
     check t.heading[3] == some(2) and t.lines[^1].text == "and after"
-    check t.frozen[3] == "name  ".len
+    check t.frozen[3] == "name ".len
 
   test "printed, it is what a window as large as the text shows: nothing wrapped, nothing widened":
     let l = Tabled(

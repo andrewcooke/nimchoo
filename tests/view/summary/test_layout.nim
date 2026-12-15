@@ -52,7 +52,7 @@ suite "summary: a thing's text":
         shown("b", @[~"<em b>", plain(""), plain(""), plain("b2"), plain("")]),
         shown("c", table("s", 1) & table("t", 1)),
       ],
-      0,
+      unbounded,
     )
     check d.lines.texts ==
       @[
@@ -67,7 +67,7 @@ suite "summary: a thing's text":
         shown("a", @[~"<em a>"] & table("r", 1) & table("s", 1)),
         shown("b", @[~"<em b>", plain("")] & table("t", 1)),
       ],
-      0,
+      unbounded,
     )
     check d.lines.texts ==
       @[
@@ -78,21 +78,22 @@ suite "summary: a thing's text":
   test "a section with nothing to show is left out":
     check document(title, @[shown("a", @[plain("")])], 40).lines.len == 0
 
-  test "a table is unlined, at its natural width (nothing wrapped), its numbers to the right; in a wider room, a space more a gap at most":
+  test "a table is unlined, its numbers to the right, its gaps a spring (`window.tableOf`); nothing wrapped":
     let ss = @[shown("a", @[~"<th name | km>", ~"<tr a | 5.5>", ~"<tr b | 12.0>"])]
-    check document(title, ss, 0).lines.texts[1 .. 3] ==
-      @["name    km", "a      5.5", "b     12.0"]
-    check document(title, ss, 14).lines.texts[2 .. 3] == @["a       5.5", "b      12.0"]
+    check document(title, ss, unbounded).lines.texts[1 .. 3] ==
+      @["name    km", "a      5.5", "b     12.0"] # (as printed)
+    check document(title, ss, 14).lines.texts[2 .. 3] ==
+      @["a        5.5", "b       12.0"]
+    check document(title, ss, 9).lines.texts[2 .. 3] == @["a     5.5", "b    12.0"]
     let three = @[shown("a", @[~"<th a | b | c>", ~"<tr x | 1 | 2>"])]
-    check document(title, three, 40).lines.texts[1 .. 2] == @["a   b   c", "x   1   2"]
-    check document(title, three, 8).lines.texts[2] == "x   1  2" # (what room there is)
-    check document(title, three, 7).lines.texts[2] == "x  1  2" # (none: as it is)
+    check document(title, three, 40).lines.texts[1 .. 2] ==
+      @["a    b    c", "x    1    2"]
     let xs = "x".repeat(60)
     let long = @[shown("a", @[~"<th name | from>", ~"<tr a | {xs}>"])]
-    check document(title, long, 20).lines[2].width == 66 # (not wrapped to the room)
+    check document(title, long, 20).lines[2].width == 65 # (not wrapped to the room)
 
   test "a table's headings and first column are known to the window, so that they stay":
-    let d = document(title, @[shown("a", @[~"<em a>"] & table("r", 2))], 0)
+    let d = document(title, @[shown("a", @[~"<em a>"] & table("r", 2))], unbounded)
     check d.heading == @[none(int), none(int), some(2), some(2), some(2)]
     check d.frozen[3] == "name  ".len # (the first column and its gap)
 

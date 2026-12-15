@@ -203,9 +203,8 @@ proc usageText*(room: Room): seq[Line] =
 # --- the views ---------------------------------------------------------------------------------------------------------
 
 func tabled(lines: seq[Line], room: Room, headed: bool): Laid =
-  ## A table of the views, laid out for the window (`tableOf`) at the width it was wrapped to: not widened, so that a small
-  ## table is not pulled across a wide terminal, nor printed differently from how it is drawn.
-  tableOf(lines, room, headed, spread = some(0))
+  ## A table of the views, laid out for the window (`tableOf`) at the width it was wrapped to.
+  tableOf(lines, room, headed)
 
 func listOf(items: seq[string]): string =
   if items.len == 0:

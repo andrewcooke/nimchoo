@@ -1,13 +1,13 @@
 ## The summary's text for a thing: its title, then each section's block (`blocks`) laid out for the window (`ui/window`):
 ## its lines widened to the window where they say, its tables unlined, at their natural width (the window scrolls
-## sideways; in a wider window a space more between columns at most), their numbers to the right.  The vertical space is placed from the shape of the text, so that every
+## sideways), their numbers to the right.  The vertical space is placed from the shape of the text, so that every
 ## section is spaced alike: a blank line before each section, and before and after each table (but none between a
 ## headline, in `em`, and the table under it, which it is about); a blank line a section writes is kept (the ride's,
 ## before its tags); blank lines side by side are one, and none ends a section.  Folded in the window, a section shows
 ## its headline: its lines in `em`, the first its header (or its first line, if it has none in `em`).  Printed, it is the
 ## same text in a room without a width (`boundless`: nothing widened).  Pure.
 
-import std/[options, sequtils]
+import std/sequtils
 import ../../../core/[line, tabular]
 import ../../library/ui/window
 import ./blocks
@@ -54,7 +54,6 @@ func document*(title: Line, sections: seq[Shown], room: Room): Laid =
             tableLines(p, room.drawing),
             room,
             headed = cellsOf(p.lines).headings.anyIt(it.len > 0),
-            spread = some(1),
           )
         spaced = true # (and after it)
     if part.lines.len > 0:

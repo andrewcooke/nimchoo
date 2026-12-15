@@ -9,7 +9,7 @@
 ## define them all (a test checks); a theme that lacks one draws its text as the text around it.
 
 import std/[sequtils, strutils]
-from std/unicode import Rune, runes, toUTF8
+from std/unicode import `$`, Rune, runes, toUTF8
 import ./columns
 
 {.push raises: [].}
@@ -366,24 +366,29 @@ func filling*(text: string, styles: seq[StyleName] = @[]): Span =
   Span(text: text, styles: @[anyStyle(fillStyle)] & styles)
 
 func widened*(lines: seq[Line], extra: int): seq[Line] =
-  ## The lines, each with `extra` more columns, shared among its spans in `fillStyle` by their place in it: the k-th of
-  ## every line gets as many as the others' k-th, the first ones one more when they do not divide; a line with fewer gets
-  ## less (so the columns of a table, whose row with an empty last cell has no last gap, stay lined up).  Nothing in
-  ## `fillStyle`: the line as it is.
+  ## The lines, each with `extra` more columns (fewer, if it is negative), shared among its spans in `fillStyle` by their
+  ## place in it: the k-th of every line gets as many as the others' k-th, the first ones one more when they do not
+  ## divide; a line with fewer gets less (so the columns of a table, whose row with an empty last cell has no last gap,
+  ## stay lined up).  A span keeps one character at least.  Nothing in `fillStyle`: the line as it is.
   func isSpace(s: Span): bool =
     anyStyle(fillStyle) in s.styles
 
   let most = lines.mapIt(it.countIt(it.isSpace)).foldl(max(a, b), 0)
+  let amount = abs(extra)
   for l in lines:
     var line = l
     var k = 0
     for s in line.mitems:
-      if s.isSpace and extra > 0:
-        let more = extra div most + (if k < extra mod most: 1 else: 0)
-        var fill = " "
+      if s.isSpace and amount > 0:
+        let change = amount div most + (if k < amount mod most: 1 else: 0)
+        var runes: seq[Rune]
         for r in s.text.runes:
-          fill = r.toUTF8
-        s.text.add fill.repeat(more)
+          runes.add r
+        if extra > 0:
+          let fill = (if runes.len > 0: $runes[^1] else: " ")
+          s.text.add fill.repeat(change)
+        else:
+          s.text = $runes[0 ..< max(1, runes.len - change)]
         inc k
     result.add line
 

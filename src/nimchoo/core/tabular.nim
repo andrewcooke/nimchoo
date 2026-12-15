@@ -28,6 +28,14 @@ import ./line
 const minLastWidth* = 30
   ## the last column is never narrower than this, however narrow the width
 
+const
+  printGap* = 2
+    ## the spaces between the columns of a table (not lined) as it is printed (`ruled`)
+  minGap* = 1
+    ## the fewest a window shows: a table narrower than its window is never squeezed further, but scrolls
+  maxGap* = 4
+    ## the most a window shows: a table in a wide window grows no more, so that it does not look skeletal
+
 const units = ["kmh", "km", "m", "%", "bpm", "W", "s", "d", "h"]
   ## the units a number may carry: in its cell ("63.7km"), never in its heading ("distance/km")
 
@@ -217,7 +225,7 @@ func laidOut(
   let gap =
     # what follows each column but the last, its spaces where a view adds room
     if not lined:
-      @[filling("  ")]
+      @[filling(" ".repeat(printGap))]
     else:
       @[filling(" "), span("│", lineStyle), filling(" ")]
 
