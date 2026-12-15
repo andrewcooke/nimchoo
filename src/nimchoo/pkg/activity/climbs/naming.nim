@@ -15,12 +15,11 @@ import ../segments/[edit, lastresort, match, routes]
 {.push raises: [].}
 
 type Named* = object
-  named*, nothing*: int ## segments given a name, and those looked at that have none near
+  named*: int ## segments given a name
   left*: int
     ## segments left without a name (null) because `--no-network` and the places near them are not in the cache
   damaged*: seq[int64]
-    ## segments whose route cannot be read: left without a name (null), so that they are tried again, not marked as
-    ## having none near
+    ## segments whose route cannot be read: left without a name (null), so that they are tried again
 
 proc nameless(st: Store, only: Option[int64]): seq[int64] {.raises: [StoreError].} =
   if only.isSome:
@@ -59,7 +58,7 @@ proc roadAlong(
 proc nameOne(
     st: Store, names: Names, r: Roads, route: Path
 ): string {.raises: [StoreError, DownloadError].} =
-  ## The climb's name ("" if nothing names it).
+  ## The climb's name.
   let pick = nameClimb(names, route.lon, route.lat)
   if pick.isSome:
     return pick.get.name
@@ -71,9 +70,9 @@ proc nameOne(
 proc ensureSegmentNames*(
     st: Store, names: Names, r: Roads, only = none(int64)
 ): Named {.raises: [StoreError, DownloadError].} =
-  ## Name the segments that have no name yet (a null name; "" is a segment looked at that has none near): all of them, or
-  ## `only` that one (`--edit NAME --auto`, which touches no other).  If the names are needed and cannot be had, a
-  ## DownloadError: the segments named so far keep their names and the rest stay null.
+  ## Name the segments that have no name yet (a null name): all of them, or `only` that one (`--edit NAME --auto`, which
+  ## touches no other).  If the names are needed and cannot be had, a DownloadError: the segments named so far keep their
+  ## names and the rest stay null.
   for id in nameless(st, only):
     let route = tryRoute(st, id)
     if route.isNone:
@@ -86,10 +85,7 @@ proc ensureSegmentNames*(
       inc result.left
       continue
     setFoundName(st, id, name)
-    if name.len > 0:
-      inc result.named
-    else:
-      inc result.nothing
+    inc result.named
 
 func damagedText(n: Named): string =
   ## What to say about climbs that were not named because their route cannot be read.
@@ -129,12 +125,8 @@ proc nameClimbs*(
         ~"{climbs} left unnamed (`--no-network`; the next run that may use the network names {them})"
     say warnLine(why)
     g.log.log(lvWarn, command, leAdvisory, why.plainText)
-  if named.named + named.nothing > 0:
-    let namedClimbs = counted(named.named, "climb", "climbs")
+  if named.named > 0:
     g.log.log(
-      lvInfo,
-      command,
-      leDone,
-      fmt"named {namedClimbs} ({count(named.nothing)} with no name near)",
+      lvInfo, command, leDone, fmt"named {counted(named.named, ""climb"", ""climbs"")}"
     )
   named

@@ -22,7 +22,7 @@ proc describeSectors(
     ids = jsonList(ids),
   ):
     result.add Described(
-      id: r.id, cells: @[names.getOrDefault(r.id, unnamed), km(r.lengthM)]
+      id: r.id, cells: @[names.getOrDefault(r.id, notYetNamed), km(r.lengthM)]
     )
 
 proc contribution*(): Contribution =

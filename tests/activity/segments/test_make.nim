@@ -17,7 +17,7 @@ proc fresh(name: string): Session =
 let route = pathOf([(0.0, 0.0), (1000.0, 0.0)], 100.0, slope = 0.05)
 
 suite "segments: making and deleting":
-  test "a new segment has its route, length and when it was found, and its number among the unnamed":
+  test "a new segment has its route, length and when it was found, and no name nor number yet":
     let s = fresh("add")
     defer:
       s.close()
@@ -30,7 +30,9 @@ suite "segments: making and deleting":
       route.lon.len
     check s.db.scalar(int64, "select found_epoch from segment where id = :b", b = b) ==
       78
-    check s.db.query(int, "select name_n from segment order by id") == @[1, 2]
+    check s.db.scalar(
+      int, "select count(*) from segment where name is null and name_n is null"
+    ) == 2
 
   test "efforts are added once: one already there is kept":
     let s = fresh("efforts")

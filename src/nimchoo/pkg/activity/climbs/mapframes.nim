@@ -35,7 +35,7 @@ proc climbsOf(st: Session, segments: seq[int64]): seq[Climb] {.raises: [StoreErr
     ):
       result.add Climb(
         id: id,
-        name: names.getOrDefault(id, unnamed),
+        name: names.getOrDefault(id, notYetNamed),
         category: r.category,
         lengthM: r.lengthM,
         gainM: r.gainM,

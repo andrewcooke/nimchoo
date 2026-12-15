@@ -29,14 +29,13 @@ proc maker*(st: Store): Maker {.raises: [StoreError].} =
 proc addSegment*(
     m: Maker, st: Store, lengthM: float, foundAt: int64, route: Path
 ): int64 {.raises: [StoreError].} =
-  ## A new segment (with no name yet, numbered among the unnamed): its id.  Its kind is for the caller to add (a row in
+  ## A new segment (with no name yet, nor a number): its id.  Its kind is for the caller to add (a row in
   ## its own table, in the same transaction).
   m.segment.bindReal(1, lengthM)
   m.segment.bindInt(2, foundAt)
   m.segment.bindText(3, lineStringText(route))
   m.segment.run()
   result = lastInsertId(st.db)
-  assignNumber(st, result)
 
 proc addEfforts*(
     m: Maker, segment: int64, activity: ActivityId, efforts: seq[Effort]

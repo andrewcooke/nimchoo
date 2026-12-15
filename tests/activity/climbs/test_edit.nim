@@ -1,4 +1,4 @@
-import std/[os, tables, unittest]
+import std/[options, os, tables, unittest]
 import db_connector/db_sqlite
 import nimchoo/core/[errors, globals]
 import nimchoo/pkg/resource/db/[statement, store]
@@ -11,7 +11,7 @@ import ../../support/[climbrows, rooms, testglobals]
 let dir = getTempDir() / "nch-test-climbs-edit"
 
 proc fresh(name: string, climbs: openArray[(string, float)]): string =
-  ## A database with segments: (name, gain), "" for none; named ones are marked as looked at.
+  ## A database with segments: (name, gain), "" for one not yet named.
   removeDir(dir / name)
   createDir(dir / name)
   result = dir / name / "x.db"
@@ -22,7 +22,7 @@ proc fresh(name: string, climbs: openArray[(string, float)]): string =
     s.db.execute(
       """insert into segment(length_m, name, route)
       values (2000, :name, GeomFromText('LINESTRING Z(-70 -33 100, -70.01 -33 200)', 4326))""",
-      name = n,
+      name = (if n.len == 0: none(string) else: some(n)),
     )
     s.db.climbOfLast(gain, 5.0)
     assignNumber(s, lastInsertId(s.db))
@@ -124,7 +124,7 @@ suite "nch climbs: names, and the list of all":
     ) == exitOk
   test "a manual name survives the program's naming":
     let db = fresh("survive", [("", 100.0)])
-    check climbs(db, "--edit", "unnamed", "--rename", "Mine") == exitOk
+    check climbs(db, "--edit", "not yet named", "--rename", "Mine") == exitOk
     check q(db, "select count(*) from segment where name is null", int) == 0
       # (nothing left for the program)
 

@@ -57,7 +57,9 @@ suite "climbs selection":
       (1000.0, 50.0, "b"), (3000.0, 30.0, "a"), (2000.0, 90.0, "")
     ]:
       s.db.execute(
-        "insert into segment(length_m, name) values (:l, :n)", l = length, n = name
+        "insert into segment(length_m, name) values (:l, :n)",
+        l = length,
+        n = (if name.len == 0: none(string) else: some(name)),
       )
       s.db.climbOfLast(gain, 1.0)
     let all = s.db.query(int64, "select id from segment order by id")
@@ -66,7 +68,7 @@ suite "climbs selection":
     check chosenClimbs(s, some(defaultClimbOrder)) ==
       @[all[2], all[0], all[1]] # (the biggest first)
     check chosenClimbs(s, sortingOf(climbKeys(climbValues(s)), @["name"])) ==
-      @[all[1], all[0], all[2]] # (alphabetically, the unnamed last)
+      @[all[1], all[0], all[2]] # (alphabetically, the one not yet named last)
     s.replaceClimbSelection(@[all[0], all[0], all[2]])
     check chosenClimbs(s) == @[all[0], all[2]] # (given twice: once, at its first place)
 

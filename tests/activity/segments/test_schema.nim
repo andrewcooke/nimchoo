@@ -42,7 +42,7 @@ suite "segments: the tables":
               search_frame = BuildMbr(50, 50, 51, 51))""",
     ) == 0
 
-  test "a segment has a name, null until it is named (\"\" is named, with nothing near)":
+  test "a segment has a name, null until it is named, and never blank; its number is null until then too":
     let s = fresh("name")
     defer:
       s.close()
@@ -52,7 +52,12 @@ suite "segments: the tables":
       int,
       "select count(*) from pragma_table_info('segment') where name = 'name_checked'",
     ) == 0
-    check s.db.scalar(int, "select count(*) from segment where name is null") == 1
+    check s.db.scalar(
+      int, "select count(*) from segment where name is null and name_n is null"
+    ) == 1
+    for blank in ["", "  "]:
+      expect StoreError:
+        s.db.execute("update segment set name = :name", name = blank)
     s.db.execute("update segment set name = 'Cerro Calan'")
     check s.db.scalar(string, "select name from segment") == "Cerro Calan"
 

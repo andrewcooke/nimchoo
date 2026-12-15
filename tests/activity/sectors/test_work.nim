@@ -2,6 +2,7 @@
 ## them (sectors/naming.nim) by roads from tiles made by hand (support/tilemake) on a made-up network.
 
 import std/[math, options, os, tables, unittest]
+import nimchoo/pkg/library/geo/position
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/resource/download/[handle, sources]
 import nimchoo/pkg/spine/user/session
@@ -210,7 +211,7 @@ suite "sectors: naming them":
     check s.db.scalar(string, "select name from segment") ==
       "Ruta del Río: First Street → Last Street"
 
-  test "a sector with no road along it is named \"\", and one whose roads cannot be had waits":
+  test "a sector with nothing near it is named by where it is, and one whose roads cannot be had waits":
     let s = fresh("sectors-unnamed")
     defer:
       s.close()
@@ -218,8 +219,10 @@ suite "sectors: naming them":
     check findAll(s).sectors == 1
     check named(s, roadsTo("sectors-unnamed-off", offline = true)).left == 1
     check s.db.scalar(Option[string], "select name from segment").isNone
-    check named(s, roadsTo("sectors-unnamed-roads")).nothing == 1
-    check s.db.scalar(Option[string], "select name from segment") == some("")
+    check named(s, roadsTo("sectors-unnamed-roads")).named == 1
+    let name = s.db.scalar(string, "select name from segment")
+    check parsePosition(name).isSome and abs(parsePosition(name).get.lat - 0.027) < 0.001
+      # (3 km north of the equator)
 
   test "a sector with no road along it is named by the park it is in":
     let s = fresh("sectors-park")

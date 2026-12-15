@@ -26,7 +26,7 @@ proc describeClimbs(
     ids = jsonList(ids),
   ):
     let climb = climbOf(
-      names.getOrDefault(r.id, unnamed), r.category, r.lengthM, r.gainM, r.gradient
+      names.getOrDefault(r.id, notYetNamed), r.category, r.lengthM, r.gainM, r.gradient
     )
     result.add Described(id: r.id, cells: climbCells(climb), selected: r.id in picked)
   result.sort(

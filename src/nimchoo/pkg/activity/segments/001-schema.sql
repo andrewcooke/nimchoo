@@ -4,22 +4,24 @@
 -- of the database, so that they can compare.  It is a copy: it has its own route and refers to no
 -- ride, so it stays when rides are deleted or imported again.
 --
--- The name is text made from the places near the top (see names/), a copy and not a link: null until it is made
--- (the command that finds the climb makes it, or stops), "" if nothing was near it (null again if it could not be made: `--no-network`, or no network).
+-- The name is text made from what is near the segment (`climbs/naming`, `sectors/naming`), a copy and not a link: null
+-- until it is made (it always can be, at the last its position: `segments/lastresort`; but not with `--no-network`, or
+-- no network, or a damaged route), never blank.
 -- manual is 1 for a name the author gave (`nch climbs --edit NAME --rename NEW`): the system never changes it.
 create table segment (
   id integer primary key,
   length_m real not null,
   found_epoch integer,                -- when the ride it was first found on began (a note, not a link)
-  name text,
+  name text check (name is null or trim(name) <> ''),
   manual integer not null default 0 check (manual in (0, 1)),
   -- hidden from the lists, as a segment can be hidden on Strava.  Nothing is deleted: it keeps its efforts and its number
   -- among the climbs of its name (`name_n`, so that the gap shows), it still takes the efforts of new rides, and it still
   -- counts as a stored climb when a new one is looked for (or the next ride would make it again).
   retired integer not null default 0 check (retired in (0, 1)),
   route blob,
-  -- the number among the climbs that share the name ("Farellones₃"): given when the climb gets its name, and kept
-  name_n integer not null default 1,
+  -- the number among the segments that share the name ("Farellones₃"): given when the segment gets its name, and kept
+  -- (null until it has had one)
+  name_n integer,
   -- the name the program had found when a change forgot it (null again: a landmark made or deleted near its top), so
   -- that a name found again the same keeps its number among the segments of that name (`edit.setFoundName`); null when
   -- nothing was forgotten

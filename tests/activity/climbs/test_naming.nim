@@ -1,5 +1,6 @@
 import std/[options, os, strutils, tables, unittest]
 import nimchoo/core/[errors, line]
+import nimchoo/pkg/library/geo/position
 import nimchoo/pkg/library/vectortile/vectortile
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/resource/download/[fetch, handle, sources]
@@ -40,11 +41,11 @@ suite "climbs: naming the segments":
       # tops out at the pass
     segmentAt(w.st, [-71.0, -71.01], -40.0) # nothing near it
     let r = ensureSegmentNames(w.st, w.names, w.roads)
-    check r == Named(named: 1, nothing: 1)
+    check r == Named(named: 2)
     check w.st.db.scalar(string, "select name from segment where id = 1") ==
       "Paso Los Libertadores"
-    check w.st.db.scalar(string, "select name from segment where id = 2") == ""
-      # (looked at, nothing near)
+    check w.st.db.scalar(string, "select name from segment where id = 2") ==
+      "-40.0000,-71.0100" # (nothing near: where it is, its middle)
     check w.st.db.scalar(int, "select count(*) from segment where name is null") == 0
     let gets = w.net.gets.len
     check ensureSegmentNames(w.st, w.names, w.roads) == Named() # nothing left to look at
@@ -57,7 +58,7 @@ suite "climbs: naming the segments":
     segmentAt(w.st, [-70.14, -70.135, -70.13, -70.125, -70.12], -32.83)
     segmentAt(w.st, [-71.0, -71.01], -40.0)
     check ensureSegmentNames(w.st, w.names, w.roads, only = some(2'i64)) ==
-      Named(nothing: 1)
+      Named(named: 1)
     check w.st.db.scalar(int, "select count(*) from segment where name is null") == 1
     check w.st.db.scalar(int, "select id from segment where name is null") == 1
 
@@ -83,7 +84,7 @@ suite "climbs: naming the segments":
     let good = Net(chile: @[santiago, sanCristobal, pass, barrio].join("\n") & "\n")
     let gooddl = newDownloads(top / "data", envOf(good), silent())
     let r = ensureSegmentNames(st, newNames(st, gooddl), newRoads(st, gooddl))
-    check r.named + r.nothing == 2
+    check r.named == 2
     check st.db.scalar(int, "select count(*) from segment where name is null") == 0
 
   test "offline: what is loaded is used, the rest is left (null) and counted, nothing is fetched":
@@ -95,7 +96,7 @@ suite "climbs: naming the segments":
     names.dl.offline = true
     let roads = w.roads
     let before = ensureSegmentNames(w.st, names, roads)
-    check before.left == 1 and before.named == 0 and before.nothing == 0
+    check before.left == 1 and before.named == 0
     check w.net.gets.len == 0
     check w.st.db.scalar(int, "select count(*) from segment where name is null") == 1
     check ensureSegmentNames(w.st, w.names, w.roads).named == 1
@@ -115,7 +116,7 @@ suite "climbs: naming the segments":
     w.st.db.climbOfLast(100.0, 5.0) # (no route)
     segmentAt(w.st, [-70.14, -70.135, -70.13, -70.125, -70.12], -32.83)
     let r = ensureSegmentNames(w.st, w.names, w.roads)
-    check r.damaged == @[1'i64] and r.named == 1 and r.nothing == 0
+    check r.damaged == @[1'i64] and r.named == 1
     check w.st.db.scalar(int, "select name is null from segment where id = 1") == 1
       # (still to do: not "")
     check w.st.db.scalar(string, "select name from segment where id = 2") ==
@@ -127,7 +128,7 @@ suite "climbs: naming the segments":
       wkt = "LINESTRING Z(-70.14 -32.83 100, -70.12 -32.83 120)",
     )
     let again = ensureSegmentNames(w.st, w.names, w.roads)
-    check again.damaged.len == 0 and again.named + again.nothing == 1
+    check again.damaged.len == 0 and again.named == 1
     check w.st.db.scalar(int, "select count(*) from segment where name is null") == 0
 
   test "a route is read in one place: none when damaged, or the error that says what to do":
@@ -245,7 +246,8 @@ suite "climbs: named when no place is near":
     ) # (along a third of it)
     climbAcross(w.st)
     discard ensureSegmentNames(w.st, w.names, w.roads)
-    check w.st.db.scalar(string, "select name from segment") == ""
+    check w.st.db.scalar(string, "select name from segment") ==
+      positionText((at(2000, 2048)[0], at(2000, 2048)[1])) # (nothing else: where it is)
 
   test "by the park it is in, or near":
     let w = world("in-park")

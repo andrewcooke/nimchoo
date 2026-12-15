@@ -57,11 +57,9 @@ proc nameTheClimbs(
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
   ## Name the climbs that have no name yet (`nameClimbs`).
   let named = nameClimbs(ctx.g, st, ctx.command, ctx.say)
-  if named.named + named.nothing > 0:
-    let climbs = counted(named.named + named.nothing, "climb", "climbs")
+  if named.named > 0:
     result.add StepReport(
-      text:
-        fmt"named {climbs}: {count(named.named)} with a name, {count(named.nothing)} with none near"
+      text: fmt"named {counted(named.named, ""climb"", ""climbs"")}"
     )
 
 const climbNamesTask* = Upkeep(

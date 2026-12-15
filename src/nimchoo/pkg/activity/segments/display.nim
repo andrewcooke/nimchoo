@@ -1,30 +1,27 @@
 ## How a climb is shown by name.  Names need not be unique: climbs that share a name (without regard to case) are shown
 ## with their number as a subscript, "Farellones₃", and only when the name is shared.  The number is kept with the climb
 ## (`segment.name_n`, given when the climb gets its name: the next one among those with that name) and never changes, so
-## "Farellones₃" is always the same climb.  A climb with no name is "unnamed".  What a person types is "Farellones₃" or
+## "Farellones₃" is always the same climb.  A climb not yet named (offline, say) is "not yet named", with no number.  What a person types is "Farellones₃" or
 ## "Farellones 3" or "Farellones3" (`ordinalForms`).
 
-import std/[strutils, tables, unicode]
+import std/[options, strutils, tables, unicode]
 import ../../library/fold/fold
 
 {.push raises: [].}
 
 const
-  unnamed* = "unnamed"
+  notYetNamed* = "not yet named" ## (a run that may use the network names it)
   subscriptDigits =
     ["₀", "₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈", "₉"]
 
 type Shown* = object
   id*: int64
-  name*: string ## "" if it has none
-  n*: int ## its number among the climbs with that name
-
-func baseName(name: string): string =
-  if name.strip.len == 0: unnamed else: name.strip
+  name*: Option[string] ## none if it is not yet named
+  n*: int ## its number among the climbs with that name (if it has one)
 
 func groupKey(name: string): string =
-  ## What climbs of one name share (case and accents folded, "unnamed" for none): the key of their numbering.
-  foldText(baseName(name))
+  ## What climbs of one name share (case and accents folded): the key of their numbering.
+  foldText(name.strip)
 
 func subscriptNumber*(n: int): string =
   ## 12 -> "₁₂".
@@ -54,15 +51,17 @@ func displayNames*(climbs: openArray[Shown]): seq[string] =
   ## One text per climb, in the order given.
   var sizes = initCountTable[string]()
   for c in climbs:
-    sizes.inc groupKey(c.name)
+    if c.name.isSome:
+      sizes.inc groupKey(c.name.get)
   result = newSeq[string](climbs.len)
   for i, c in climbs:
-    let base = baseName(c.name)
     result[i] =
-      if sizes[groupKey(c.name)] > 1:
-        base & subscriptNumber(c.n)
+      if c.name.isNone:
+        notYetNamed
+      elif sizes[groupKey(c.name.get)] > 1:
+        c.name.get.strip & subscriptNumber(c.n)
       else:
-        base
+        c.name.get.strip
 
 func digitKind(r: Rune): int =
   ## 1 for a digit, 2 for a subscript digit, 0 for neither: a subscript after a digit starts another number (the number

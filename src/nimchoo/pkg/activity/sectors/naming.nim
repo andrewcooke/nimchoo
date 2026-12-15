@@ -4,9 +4,8 @@
 ## the junctions are: the route stops short of them) near the route's ends, the most important there (by the class of
 ## road; not one that lies along the sector, as its own cycleway): "Avenida Holanda: Luis Thayer Ojeda → Avenida Los
 ## Leones", "Camino al Volcán: from Camino al Toyo", or "Camino a Farellones" with no road crossing at either end (its
-## number tells it from the others of that name: `segments/ordinal.nim`).  No route nor road along it: the park it is
-## in or near, or the town it is near (`segments/lastresort`); "" (looked at, and nothing to call it) only far from
-## any.  The roads and routes are fetched when they are not kept (`roads.ensureRoads`,
+## number tells it from the others of that name: `segments/ordinal.nim`).  No route nor road along it: what it is in
+## or near, or where it is (`segments/lastresort`).  The roads and routes are fetched when they are not kept (`roads.ensureRoads`,
 ## `ensureRoutes`); with `--no-network` the sector waits, unnamed (null), for a run that may use the network, as does
 ## one whose route cannot be read (damaged data).
 import std/[options, sequtils, strformat]
@@ -27,7 +26,7 @@ const
   marginM = 100.0 ## round the route and its leads, for the roads to have
 
 type Named* = object
-  named*, nothing*: int ## sectors given a name, and those with no road along them
+  named*: int ## sectors given a name
   left*: int
     ## sectors left without a name (null): `--no-network`, and the roads round them not kept
   damaged*: seq[int64]
@@ -63,8 +62,8 @@ proc leadOf(
 
 proc nameOne(
     r: Roads, st: Store, id: int64, route: Path
-): string {.raises: [StoreError, DownloadError].} =
-  ## The sector's name from its roads ("" if none lies along it).
+): Option[string] {.raises: [StoreError, DownloadError].} =
+  ## The sector's name from its roads (none if none lies along it).
   let line = route.points
   let leadIn = st.leadOf(id, "lead_in")
   let leadOut = st.leadOf(id, "lead_out")
@@ -78,7 +77,7 @@ proc nameOne(
   let routes = st.routesAlong(line, alongM, routeShare)
   let along = st.roadsAlong(line, alongM)
   if routes.len == 0 and along.len == 0:
-    return ""
+    return none(string)
   let road =
     if routes.len > 0:
       routes[0]
@@ -92,7 +91,7 @@ proc nameOne(
   let finish = st.roadCrossing(
     line[max(0, line.high - 1) .. ^1] & leadOut, line[^1], crossingM, beside
   )
-  nameOf(road, start, finish)
+  some(nameOf(road, start, finish))
 
 proc nameless(st: Store): seq[int64] {.raises: [StoreError].} =
   st.db.query(
@@ -112,17 +111,17 @@ proc nameSectors*(
       continue
     var name: string
     try:
-      name = r.nameOne(st, id, route.get)
-      if name.len == 0:
-        name = lastResortName(st, r, n, route.get)
+      let byRoads = r.nameOne(st, id, route.get)
+      name =
+        if byRoads.isSome:
+          byRoads.get
+        else:
+          lastResortName(st, r, n, route.get)
     except OfflineError:
       inc result.left
       continue
     setFoundName(st, id, name)
-    if name.len > 0:
-      inc result.named
-    else:
-      inc result.nothing
+    inc result.named
 
 proc namelessCount*(st: Store): int {.raises: [StoreError].} =
   ## The sectors that have no name yet.

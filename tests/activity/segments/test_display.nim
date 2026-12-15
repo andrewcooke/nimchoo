@@ -1,8 +1,8 @@
-import std/unittest
+import std/[options, unittest]
 import nimchoo/pkg/activity/segments/display
 
 func s(id: int64, name: string, n: int): Shown =
-  Shown(id: id, name: name, n: n)
+  Shown(id: id, name: some(name), n: n)
 
 suite "segments display: names with a kept number as a subscript":
   test "a name used once is shown plain, whatever its number":
@@ -22,10 +22,11 @@ suite "segments display: names with a kept number as a subscript":
   test "different names are separate groups":
     check displayNames([s(1, "A", 1), s(2, "B", 1), s(3, "A", 2)]) ==
       @["A₁", "B", "A₂"]
-  test "no name is unnamed, and unnamed climbs are numbered too":
-    check displayNames([s(1, "", 1)]) == @["unnamed"]
-    check displayNames([s(1, "", 1), s(2, "  ", 2), s(3, "Unnamed", 3)]) ==
-      @["unnamed₁", "unnamed₂", "Unnamed₃"]
+  test "a segment not yet named is said to be so, with no number, and is in no group":
+    let waiting = Shown(id: 1, n: 0)
+    check displayNames([waiting]) == @["not yet named"]
+    check displayNames([waiting, Shown(id: 2, n: 0), s(3, "Not yet named", 1)]) ==
+      @["not yet named", "not yet named", "Not yet named"]
   test "a number of several digits":
     check subscriptNumber(0) == "₀" and subscriptNumber(12) == "₁₂" and
       subscriptNumber(907) == "₉₀₇"

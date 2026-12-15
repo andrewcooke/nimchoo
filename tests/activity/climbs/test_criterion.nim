@@ -22,7 +22,7 @@ suite "climbs: the criterion --climbs offered to activities":
     let s = world("criterion-words")
     defer:
       s.close()
-    let r = climbCriterion.resolve(s, @["unnamed", "unname"])
+    let r = climbCriterion.resolve(s, @["not yet named", "not yet"])
     check r.condition.packages == @["climbs"]
 
   test "a number is text: no climb is known by its number":
@@ -49,7 +49,8 @@ suite "climbs: the criterion --climbs offered to activities":
     defer:
       s.close()
     let name = s.db.scalar(string, "select coalesce(name, '') from segment limit 1")
-    let piece =
-      climbCriterion.resolve(s, @[if name.len > 0: name else: "unnamed"]).condition
+    let piece = climbCriterion.resolve(
+      s, @[if name.len > 0: name else: "not yet named"]
+    ).condition
     let whole = sqlFrom("select a.id from activity a where ", "climbs") & piece
     discard prepareSql(s.db, whole, "climbs")

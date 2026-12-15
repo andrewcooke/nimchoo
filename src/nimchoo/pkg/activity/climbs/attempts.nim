@@ -92,7 +92,7 @@ proc summaries*(
     ids = wanted,
   ):
     sums.mustMut(r.id).climb = climbOf(
-      names.getOrDefault(r.id, unnamed), r.category, r.lengthM, r.gainM, r.gradient
+      names.getOrDefault(r.id, notYetNamed), r.category, r.lengthM, r.gainM, r.gradient
     )
     sums.mustMut(r.id).manual = r.manual
   let attempts = attemptsOn(st, ids)

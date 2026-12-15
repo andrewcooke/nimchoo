@@ -9,7 +9,8 @@ import ./ordinal
 {.push raises: [].}
 
 proc rename*(st: Store, id: int64, name: string) {.raises: [StoreError].} =
-  ## Give the segment a name of the person's choosing: kept, and not looked at again by the program.
+  ## Give the segment a name of the person's choosing (not blank: `climbs/params.nameProblem` refuses one): kept, and
+  ## not looked at again by the program.
   st.db.execute(
     "update segment set name = :name, manual = 1 where id = :id",
     name = name.strip,
@@ -20,11 +21,9 @@ proc rename*(st: Store, id: int64, name: string) {.raises: [StoreError].} =
 proc setAuto*(st: Store, id: int64) {.raises: [StoreError].} =
   ## Forget the name (null): the command then names the segment again (a climb: `climbs/naming`) from the places near it (`ensureSegmentNames`).
   st.db.execute("update segment set name = null, manual = 0 where id = :id", id = id)
-  assignNumber(st, id)
 
 proc setFoundName*(st: Store, id: int64, name: string) {.raises: [StoreError].} =
-  ## The name the program found for the segment ("" when nothing was near it: looked at, and nothing to call it).  A
-  ## name found again the same as the one a change forgot (`forgetFoundNames`) keeps its number.
+  ## The name the program found for the segment (never blank).  A name found again the same as the one a change forgot (`forgetFoundNames`) keeps its number.
   st.db.execute("update segment set name = :name where id = :id", name = name, id = id)
   let same = st.db.scalar(
     int,

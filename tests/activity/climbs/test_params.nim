@@ -36,6 +36,8 @@ suite "climbs: the command line":
     )
     check parseArgs(@["--rename", "Y"]).problem == "`--rename` goes with `--edit NAME`"
     check parseArgs(@["--auto"]).problem == "`--auto` goes with `--edit NAME`"
+    check parseArgs(@["--edit", "X", "--rename", "  "]).problem ==
+      "a name cannot be empty" # (not taken for `--auto`)
     check parseArgs(@["--edit", " ", "--auto"]).problem.contains("needs the name")
     check parseArgs(@["Cerro"]).problem == "unexpected argument Cerro"
   test "names that are refused":

@@ -49,4 +49,4 @@ suite "completing climbs":
     s.db.climbOfLast(100.0, 5.0)
     let g = s.completing()
     s.close()
-    check completeClimbNames(g, "") == @["unnamed"]
+    check completeClimbNames(g, "") == @["not yet named"]

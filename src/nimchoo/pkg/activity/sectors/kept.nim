@@ -66,11 +66,9 @@ proc nameTheSectors(
       )
     return
   let named = nameSectors(st, r.get, n.get)
-  if named.named + named.nothing > 0:
-    let sectors = counted(named.named + named.nothing, "sector", "sectors")
+  if named.named > 0:
     result.add StepReport(
-      text:
-        fmt"named {sectors}: {count(named.named)}, {count(named.nothing)} with nothing near"
+      text: fmt"named {counted(named.named, ""sector"", ""sectors"")}"
     )
   if named.damaged.len > 0:
     result.add StepReport(

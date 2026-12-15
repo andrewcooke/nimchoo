@@ -96,8 +96,6 @@ proc editClimb(g: Globals, st: Store, e: Edit): int {.raises: [StoreError].} =
       said =
         if named.named == 1:
           ~"{was} is now called {shownName(st, id)}"
-        elif named.nothing == 1:
-          ~"{was}: the name is forgotten; no place is near it (it is shown as {shownName(st, id)})"
         else:
           ~"{was}: the name is forgotten"
     except DownloadError as e:

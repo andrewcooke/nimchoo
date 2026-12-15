@@ -36,7 +36,7 @@ proc candidates(st: Store, ids: seq[int64]): seq[string] {.raises: [StoreError].
       "where s.id in (select value from json_each(:ids)) order by c.gain_m desc, s.id",
     ids = jsonList(ids),
   ):
-    let name = names.getOrDefault(id, unnamed)
+    let name = names.getOrDefault(id, notYetNamed)
     if result.len == 0:
       result.add name
     result.add fmt"{name} ({km(lengthM)}, {climbed(gainM)})"

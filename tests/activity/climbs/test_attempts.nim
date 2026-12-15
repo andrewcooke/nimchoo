@@ -99,7 +99,7 @@ suite "attempts: from the tables":
     s.db.execute("update segment set retired = 1")
     check ridden(s).len == 0
     expect StoreError: # (retired: not found by --names)
-      discard namedClimbs(s, @["unnamed"])
+      discard namedClimbs(s, @["not yet named"])
   test "--names: the climbs whose shown name holds the text, case and accents ignored":
     let s = world("attempts-name")
     defer:
@@ -160,7 +160,7 @@ suite "attempts: the lines":
     # the selected ride is the slower of the two (1970-01-12); of all time and of the twelve months up to `now`, the best
     # is the faster (1970-02-04) and the selected is second; up to the selected one there is only it.  The number of
     # attempts is last.
-    check table[1].startsWith(unnamed)
+    check table[1].startsWith(notYetNamed)
     let cells = unlinedCells(table[1])
     check cells[^9 .. ^1] ==
       @[cells[^9], "2/2", cells[^7], "2/2", cells[^5], "1/1", cells[^3], "1/1", "2"]
@@ -219,7 +219,7 @@ suite "attempts: the lines":
       s.close()
     s.db.execute("delete from activity_selection")
     let table = summaryLines(
-      summaries(s, namedClimbs(s, @["unnamed"])), false, false, utc(), 120, now
+      summaries(s, namedClimbs(s, @["not yet named"])), false, false, utc(), 120, now
     ).lines.texts
     # (no best selected, so no ranks, and nothing up to it; the bests of all time and of the twelve months stand)
     let cells = unlinedCells(table[1])

@@ -71,7 +71,7 @@ suite "nch climbs":
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
     let path = s.path
     s.close()
-    check climbsCommand.run(testGlobals(path), @["--names", "unnamed"]) == exitOk
+    check climbsCommand.run(testGlobals(path), @["--names", "not yet named"]) == exitOk
       # (nothing is selected)
     check climbsCommand.run(testGlobals(path), @["--names", "nonesuch"]) == exitFailure
 

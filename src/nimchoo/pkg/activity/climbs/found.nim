@@ -168,7 +168,7 @@ proc foundClimbs*(
         fmt"`previous` needs a climbs selection of exactly one climb, and it has {chosen.len} (see `nch climbs`)"
       )
     referred[rfPrevious] = some(chosen[0])
-    result.notes.add "previous: " & names.getOrDefault(chosen[0], unnamed)
+    result.notes.add "previous: " & names.getOrDefault(chosen[0], notYetNamed)
   if c.duplicates:
     conditions.add sqlOf("s.id in (select value from json_each(:duplicates))").with(
       "duplicates", jsonList(duplicateClimbs(st, c.retired))
@@ -232,7 +232,7 @@ proc foundClimbs*(
         "`latest` is the climb ridden most recently of those that meet the other criteria, and none does"
       )
     referred[rfLatest] = latest
-    result.notes.add "latest: " & names.getOrDefault(latest.get, unnamed)
+    result.notes.add "latest: " & names.getOrDefault(latest.get, notYetNamed)
     conditions.add rangesOf(st, c, rfLatest, referred)
   var query = searchOf(st, conditions, among, c.retired, c.invert)
   if also:
