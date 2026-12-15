@@ -70,6 +70,25 @@ func pointLineDistance*(p: XY, line: openArray[XY]): float =
   for i in 0 ..< line.high:
     result = min(result, pointSegmentDistance(p, line[i], line[i + 1]))
 
+func locate*(p: XY, line: openArray[XY]): tuple[distance, along: float] =
+  ## Where `p` falls on the polyline: how far it is from its nearest point, and how far along the line that point is.
+  result = (Inf, 0.0)
+  var before = 0.0
+  for i in 0 ..< line.high:
+    let (a, b) = (line[i], line[i + 1])
+    let dx = b.x - a.x
+    let dy = b.y - a.y
+    let len2 = dx * dx + dy * dy
+    let u =
+      if len2 == 0:
+        0.0
+      else:
+        max(0.0, min(1.0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2))
+    let d = dist(p, XY(x: a.x + u * dx, y: a.y + u * dy))
+    if d < result.distance:
+      result = (d, before + u * sqrt(len2))
+    before += sqrt(len2)
+
 type RouteGrid* = object
   ## A polyline cut into a grid, to ask how far points are from it without measuring to every segment: each segment is
   ## kept in every cell its bounding box touches.

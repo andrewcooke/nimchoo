@@ -1,8 +1,10 @@
-## Whether climbs lie on one another, asked of SpatiaLite: the share of a route that is within `gateRadius` of another
-## (`ST_Buffer`, `ST_Intersection`, `ST_Length`).  Two questions use it, with different limits:
+## Whether segments lie on one another, asked of SpatiaLite: the share of a route that is within `gateRadius` of another
+## (`ST_Buffer`, `ST_Intersection`, `ST_Length`).  Three questions use it, with different limits:
 ##
 ##  * `isRepeat`: a climb just found is one that is stored if less than `repeatLimit` of each lies outside the other
 ##    (only the stored ones the ride earned an effort on are asked);
+##  * `alongShare`: how much of a route lies along the stored segments (any of them), for a new sector, which is not
+##    made where half of it is a road already known;
 ##  * `nearCopies`: for the duplicates report, pairs of stored climbs of which less than `nearCopyLimit` of each lies
 ##    outside the other (a short climb inside a long one is not, and a chain of climbs that each overlap the next is not).
 ##
@@ -12,7 +14,9 @@
 ## ground just beyond an end counts, which made no difference on the same climbs.  Measured and compared with the code
 ## these replace.
 
+import std/[math, options]
 import ../../../core/errors
+import ../../library/geo/geo
 import ../../resource/db/[sqltext, statement, store]
 import ./[match, routes]
 
@@ -53,6 +57,71 @@ const
     utmSrid("n") &
     " srid from (select GeomFromText(:route, 4326) n)) q join segment s on s.id in (select value from json_each(:among)))) " &
     "where sa > :keep and sb > :keep"
+
+  nearSql =
+    "select s.id, AsText(s.route) from segment s where " &
+    inBox(
+      "s.id",
+      "segment",
+      "route",
+      "MbrMinX(GeomFromText(:route, 4326)) - :pad, MbrMinY(GeomFromText(:route, 4326)) - :pad, " &
+        "MbrMaxX(GeomFromText(:route, 4326)) + :pad, MbrMaxY(GeomFromText(:route, 4326)) + :pad",
+    ) & " order by s.id" ## the stored segments near a route
+
+  alongSql =
+    "select coalesce(ST_Length(ST_Intersection(q.pa, ST_Union(ST_Buffer(" &
+    flat("s.route", "q.srid") &
+    ", :radius, :segments)))) / ST_Length(q.pa), 0) from (select " & flat("n", "srid") &
+    " pa, srid, n from (select n, " & utmSrid("n") &
+    " srid from (select GeomFromText(:route, 4326) n))) q join segment s on s.id in (select value from json_each(:among))"
+    ## the share of a route within the radius of the segments `among`, all together
+
+func sameWay*(route, segment: Path): bool =
+  ## Whether the route runs along the segment the way the segment goes: of its points within `gateRadius` of it, the last
+  ## is further along it than the first.
+  if route.len < 2 or segment.len < 2:
+    return false
+  let pr = projection(route.lon[0], route.lat[0])
+  var line: seq[XY]
+  for i in 0 ..< segment.len:
+    line.add pr.project(segment.lon[i], segment.lat[i])
+  var first, last = NaN
+  for i in 0 ..< route.len:
+    let at = locate(pr.project(route.lon[i], route.lat[i]), line)
+    if at.distance <= gateRadius:
+      if first.isNaN:
+        first = at.along
+      last = at.along
+  not first.isNaN and last > first
+
+proc alongShare*(st: Store, route: Path): float {.raises: [StoreError].} =
+  ## The share of `route` that lies along the stored segments (retired ones too) that go its way, all together: within
+  ## `gateRadius` of one or another.  (A road ridden both ways has a segment each way: the other way is not along it.)
+  if route.len < 2:
+    return 0.0
+  let text = lineStringText(route)
+  var among: seq[int64]
+  for (id, r) in st.db.query(
+    tuple[id: int64, route: Option[string]], nearSql, route = text, pad = padDegrees
+  ):
+    let path = parseLineString(r)
+    if path.isNone:
+      raiseStore(damagedRoute("segment " & $id))
+    if sameWay(route, path.get):
+      among.add id
+  if among.len == 0:
+    return 0.0
+  st.db
+    .scalar(
+      Option[float],
+      alongSql,
+      route = text,
+      among = jsonList(among),
+      simplify = simplifyM,
+      radius = gateRadius,
+      segments = bufferSegments,
+    )
+    .get(0.0)
 
 proc nearCopies*(st: Store): seq[tuple[a, b: int64]] {.raises: [StoreError].} =
   ## The pairs of stored climbs (retired ones too) that are near copies of each other, the lower id first.  A climb whose

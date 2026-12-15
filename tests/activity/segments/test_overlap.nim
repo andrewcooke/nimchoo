@@ -72,3 +72,32 @@ suite "segments: near copies (the duplicates report)":
     let near = pathOf([(100.0, 0.0), (3100.0, 0.0)], 10.0)
     let far = pathOf([(0.0, 9000.0), (3000.0, 9000.0)], 10.0)
     check copies([a, far, near, a]) == @[(1'i64, 3'i64), (1'i64, 4'i64), (3'i64, 4'i64)]
+
+suite "segments: the share of a route along the stored segments":
+  let s = withRoutes(
+    "overlapalong",
+    [
+      pathOf([(0.0, 0.0), (2000.0, 0.0)], 10.0),
+      pathOf([(3000.0, 0.0), (4000.0, 0.0)], 10.0),
+    ],
+  )
+  test "a route along a stored segment, a little off, is all along it; one further off, none":
+    check s.alongShare(pathOf([(0.0, 10.0), (2000.0, 10.0)], 10.0)) > 0.99
+    check s.alongShare(pathOf([(0.0, 40.0), (2000.0, 40.0)], 10.0)) == 0.0
+  test "the segments count together, and only where the route is along them":
+    let share = s.alongShare(pathOf([(1000.0, 0.0), (5000.0, 0.0)], 10.0))
+    check abs(share - 0.5) < 0.02 # (1000 m of the first, 1000 of the second, of 4000)
+  test "a route the other way along a segment is not along it":
+    check s.alongShare(pathOf([(2000.0, 0.0), (0.0, 0.0)], 10.0)) == 0.0
+    check sameWay(
+      pathOf([(500.0, 0.0), (900.0, 0.0)], 10.0),
+      pathOf([(0.0, 0.0), (2000.0, 0.0)], 10.0),
+    )
+    check not sameWay(
+      pathOf([(900.0, 0.0), (500.0, 0.0)], 10.0),
+      pathOf([(0.0, 0.0), (2000.0, 0.0)], 10.0),
+    )
+    check not sameWay(
+      pathOf([(0.0, 500.0), (900.0, 500.0)], 10.0),
+      pathOf([(0.0, 0.0), (2000.0, 0.0)], 10.0),
+    )
