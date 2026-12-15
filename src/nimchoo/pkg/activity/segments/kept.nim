@@ -38,9 +38,15 @@ proc workOutSegments(
     ctx.show(segmentLines(found.chains, found.chains, found), true)
     let chains = counted(found.chains, "chain", "chains")
     let segments = counted(found.segments, "new segment", "new segments")
+    let replacing =
+      if found.replaced > 0:
+        " (in place of " &
+          counted(found.replaced, "segment ridden less", "segments ridden less") & ")"
+      else:
+        ""
     result.add StepReport(
       text:
-        fmt"segments from {chains}: {segments}, {counted(found.efforts, ""effort"", ""efforts"")}"
+        fmt"segments from {chains}: {segments}{replacing}, {counted(found.efforts, ""effort"", ""efforts"")}"
     )
 
 const segmentsTask* = Upkeep(

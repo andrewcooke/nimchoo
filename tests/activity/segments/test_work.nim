@@ -85,6 +85,29 @@ suite "segments: finding them":
     let found = findAll(s)
     check found.segments == 1 and found.efforts == 3 and found.chains == 1
 
+  test "a road ridden more replaces the segment it was when ridden less; a retired one stays":
+    for retired in [false, true]:
+      let s = fresh("segments-replaced-" & $retired)
+      defer:
+        s.close()
+      flat(s, 3, eastbound(5.0, -500.0, 4000.0))
+      let weak = findAll(s)
+      check weak.segments == 1 and weak.replaced == 0
+      check s.db.scalar(int, "select min_rides from segment") == ladder[^1]
+      if retired:
+        s.db.execute("update sector set retired = 1")
+      flat(s, 20, eastbound(5.0), first = 3)
+        # (along it and on: 57 % of the road is the weak segment)
+      let strong = findAll(s)
+      if retired:
+        check strong.segments == 0 and s.count("segment") == 1
+      else:
+        check strong.segments == 1 and strong.replaced == 1
+        check s.count("segment") == 1
+        check s.db.scalar(int, "select min_rides from segment") == ladder[0]
+        check s.db.scalar(float, "select length_m from sector") > 6000
+        check s.count("effort") == 20 # (the weak segment's efforts went with it)
+
   test "a road ridden both ways is a segment each way":
     let s = fresh("segments-both")
     defer:

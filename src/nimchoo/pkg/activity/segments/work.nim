@@ -1,8 +1,11 @@
 ## Bringing the segments up to date: the chains of cells ridden often (`detect.nim`, a pass for each limit of its `ladder`,
 ## the strongest first) that have not been looked at, each made
 ## a segment unless it is too short or half of it lies along a stored sector already (`overlap.alongShare`: a climb, or a
-## segment found before), and looked at once (`segment_chain`).  Segments are only made, never changed: a road ridden more
-## often, or differently, gives new chains, of which those not along a segment already become segments.
+## segment found before), and looked at once (`segment_chain`).  Segments are made, never changed: a road ridden more
+## often, or differently, gives new chains, of which those not along a segment already become segments.  But a segment
+## found with a lower limit of rides (`segment.min_rides`) is replaced by a chain of a stronger pass that covers half of
+## it or more (`overlap.coveredBy`): ridden more, a road cut into pieces when it was ridden a few times becomes one
+## segment again, as it would be found anew.  (Climbs, and retired segments, are never replaced.)
 ##
 ## A segment's route is cut from one ride through its chain (the pass of median length that has no break there: a ride
 ## with a detour is not taken), from where it leaves the first cell to where it enters the last, and the segment is matched
@@ -10,7 +13,7 @@
 ## as many rides as its pass asked for have an effort on it: else the ride it was cut from is not like the others, and the next pass is
 ## tried.  Each chain is one transaction.
 
-import std/[options, sets, strutils]
+import std/[options, sequtils, sets, strutils]
 import ../../../core/[errors, ids]
 import ../../library/geo/[cells, geo]
 import ../../library/profiling/profiling
@@ -32,6 +35,7 @@ type
     chains*: int ## chains looked at
     segments*: int ## made of them
     efforts*: int ## on the segments made
+    replaced*: int ## segments deleted, as a segment made covers them
 
   Cut = object
     route: Path
@@ -106,9 +110,19 @@ proc makeSegment(
     let length = lengthOf(route)
     if length < minLengthM:
       return
+    var covered: seq[int64]
     var share: float
     timed "segments: along stored sectors":
-      share = st.alongShare(route)
+      let near = st.sameWayNear(route)
+      let weaker = st.db.query(
+        int64,
+        """select g.sector_id from segment g join sector s on s.id = g.sector_id
+            where g.min_rides < :minRides and not s.retired and g.sector_id in (select value from json_each(:near))""",
+        minRides = minRides,
+        near = jsonList(near),
+      )
+      covered = st.coveredBy(route, weaker, alongLimit)
+      share = st.alongShare(route, near.filterIt(it notin covered))
     if share >= alongLimit:
       return
     let foundAt = st.db.scalar(
@@ -126,16 +140,19 @@ proc makeSegment(
       # (the ride it was cut from is not like the others: a detour, another line through a junction)
       st.deleteSectors(@[made.sector])
       continue
+    st.deleteSectors(covered)
     st.db.execute(
-      "insert into segment(sector_id, n_passes, lead_in, lead_out) values " &
-        "(:sector, :passes, GeomFromText(:leadIn, 4326), GeomFromText(:leadOut, 4326))",
+      "insert into segment(sector_id, n_passes, min_rides, lead_in, lead_out) values " &
+        "(:sector, :passes, :minRides, GeomFromText(:leadIn, 4326), GeomFromText(:leadOut, 4326))",
       sector = made.sector,
       passes = passes.len,
+      minRides = minRides,
       leadIn = leadText(cut.get.leadIn),
       leadOut = leadText(cut.get.leadOut),
     )
     inc found.segments
     found.efforts += made.efforts
+    found.replaced += covered.len
     return
 
 proc ensureSegments*(

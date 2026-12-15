@@ -91,8 +91,8 @@ suite "database: opening and bringing the schema up to date":
       ## reals with no unit: a model's numbers (powers, weights)
     const counted = [
       "id", "manual", "retired", "is_default", "which", "cell", "cell_lon", "cell_lat",
-      "n", "name_n", "n_heights", "n_readings", "n_passes", "features", "population",
-      "highest", "session", "part", "target",
+      "n", "name_n", "n_heights", "n_readings", "n_passes", "min_rides", "features",
+      "population", "highest", "session", "part", "target",
     ]
       ## integers that measure nothing: (besides the ids) flags, cells of the grid, counts, numbers given in order, a
       ## kind by its number (an enum's `ord`)
