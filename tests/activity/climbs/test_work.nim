@@ -102,6 +102,18 @@ suite "climbs: working them out":
     check workOut(s) == Worked(activities: 2, segments: 0, efforts: 0)
     check s.count("segment") == 1 and s.count("effort") == 3
 
+  test "a climb along a segment of another kind is a climb of its own, not that segment again":
+    let s = fresh("otherkind")
+    defer:
+      s.close()
+    addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
+    discard workOut(s)
+    s.db.execute("delete from climb")
+      # (the segment is now of another kind: a sector, say)
+    addRide(s, "default", "two", 2_000_000, 5.0, eastbound(5.0))
+    check workOut(s).segments == 1
+    check s.count("segment") == 2 and s.count("climb") == 1
+
   test "a ride that is older than those already looked at is dealt with in its turn":
     let s = fresh("older")
     defer:

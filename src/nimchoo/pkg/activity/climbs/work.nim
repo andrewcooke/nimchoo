@@ -63,9 +63,11 @@ proc workOn(
       rides.remember(id, track)
   if profiles.len == 0:
     return
-  # the segments this ride has an effort on
+  # the climbs this ride has an effort on (a climb is the same again only as a climb: a sector on the same road is not it)
   var matched = st.db.query(
-    int64, "select distinct segment_id from effort where activity_id = :id", id = id
+    int64,
+    "select distinct e.segment_id from effort e join climb c on c.segment_id = e.segment_id where e.activity_id = :id",
+    id = id,
   )
   let foundAt =
     st.db.scalar(int64, "select start_epoch from activity where id = :id", id = id)
