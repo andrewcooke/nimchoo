@@ -84,9 +84,6 @@ const
   climbsStyle = Bundle(
     name: "templates/activities-map-climbs.json", data: staticRead("map-climbs.json")
   )
-  climbsScript = Bundle(
-    name: "templates/activities-map-climbs.js", data: staticRead("map-climbs.js")
-  )
 
 proc contributions*(): seq[Contribution] =
   ## The frames of the climbs, offered to the map for the activities.
@@ -102,8 +99,8 @@ proc contributions*(): seq[Contribution] =
         tables: climbTables,
         make: makeClimbs,
         style: climbsStyle,
-        styleKeys: @["color", "opacity", "width_m", "gap_m", "lane_m"],
-        script: some(climbsScript),
+        styleKeys: sectorsStyleKeys,
+        script: some(sectorsScript),
       ),
     ),
     # (the routes first: the climbs are drawn beside their threads, from the spread the routes' drawing says)
@@ -133,8 +130,8 @@ proc contributions*(): seq[Contribution] =
         tables: chosenTables,
         make: makeChosenClimbs,
         style: climbsStyle,
-        styleKeys: @["color", "opacity", "width_m", "gap_m", "lane_m"],
-        script: some(climbsScript),
+        styleKeys: sectorsStyleKeys,
+        script: some(sectorsScript),
       ),
     ),
     contribute(

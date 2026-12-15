@@ -34,15 +34,14 @@ proc describeSegments(
       cmp(b.selected, a.selected)
   ) # (stable: the longest first within each)
 
+const segmentKind* = SectorKind(
+  name: "segments",
+  one: "segment",
+  tables: @["segment", "sector", "sector_name_number", "sector_selection"],
+  headings: segmentHeadings,
+  describe: describeSegments,
+) ## the segments, a kind of sector
+
 proc contribution*(): Contribution =
   ## The segments, a kind of sector.
-  contribute(
-    sectorKindPoint,
-    SectorKind(
-      name: "segments",
-      one: "segment",
-      tables: @["segment", "sector", "sector_name_number", "sector_selection"],
-      headings: segmentHeadings,
-      describe: describeSegments,
-    ),
-  )
+  contribute(sectorKindPoint, segmentKind)

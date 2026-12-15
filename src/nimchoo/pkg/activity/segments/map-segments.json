@@ -1,0 +1,8 @@
+{{! How the segments are drawn, as JSON (their drawing, activities-map-sectors.js, reads it): transparent violet bands beside the
+    road, marking sections of it, in metres on the ground: width_m wide, gap_m beyond the threads of the routes, lane_m from the
+    middle of one lane to the next (segments on the same stretch of road go in different lanes, alternately on each side).  Being
+    sizes on the ground, they are bands when zoomed in and all but disappear when zoomed out.  color_name is what the caption calls
+    the colour. }}
+{
+  "color": "#845ef7", "color_name": "violet", "opacity": 0.6, "width_m": 15, "gap_m": 15, "lane_m": 18
+}

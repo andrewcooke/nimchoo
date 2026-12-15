@@ -95,6 +95,28 @@ proc withClimb*(db: string) =
     values (1, 1, 1, 61, 60, 0)"""
   )
 
+proc withSegment*(db: string) =
+  ## A segment ridden by activity 1, chosen (the segments selection).
+  let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
+  defer:
+    s.close()
+  s.db.execute(
+    """insert into sector(length_m, name, route)
+    values (1800, 'Avenida Holanda', GeomFromText('LINESTRING Z(-9.14 38.72 10, -9.13 38.72 10)', 4326))"""
+  )
+  let id = s.db.scalar(int64, "select last_insert_rowid()")
+  s.db.execute("insert into segment(sector_id, n_passes) values (:id, 10)", id = id)
+  s.db.execute(
+    """insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
+    values (:id, 1, 1, 61, 60, 0)""",
+    id = id,
+  )
+  s.db.execute(
+    "insert into sector_selection(user_id, sector_id, n) values (:userId, :id, 0)",
+    userId = s.userId,
+    id = id,
+  )
+
 proc withRideAlongClimb*(db: string) =
   ## The positions of ride 1 over the climb (a point a second for the 60 s of its effort, along the climb's line).
   let s = openSession(db, allFragments, access = allAccess, extensions = extensions)

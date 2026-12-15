@@ -2,7 +2,8 @@
 ## activities have efforts on (the lines a ride has to cross), and the part of each ride that is an effort.  Each
 ## sector's kind (`sectors/kinds`) says what it is called; the frames only read.  The gates are drawn by the frames of
 ## a kind too (`gatesOf`, `gatesStyle`, `gatesScript`: the climbs subject's), and so are the routes of the rides over a
-## kind's chosen sectors (`routesOver`, drawn as the activities' routes are).  The style of each is shipped here, next to
+## kind's chosen sectors (`routesOver`, drawn as the activities' routes are) and the sectors themselves, as bands beside
+## the road in the kind's colours (`sectorsScript`, `sectorsStyleKeys`).  The style of each is shipped here, next to
 ## the frame.
 
 import std/[options, sequtils, tables]
@@ -162,6 +163,12 @@ const
     name: "templates/activities-map-efforts.js", data: staticRead("map-efforts.js")
   )
   gatesStyleKeys* = @["start", "finish", "weight", "opacity"]
+  sectorsScript* = Bundle(
+    name: "templates/activities-map-sectors.js", data: staticRead("map-sectors.js")
+  )
+    ## the drawing of a kind's sectors, whose features have an id, a name, a length_m and facts (for the popup)
+  sectorsStyleKeys* = @["color", "color_name", "opacity", "width_m", "gap_m", "lane_m"]
+    ## the keys of a kind's style that `sectorsScript` reads
 
 proc contributions*(): seq[Contribution] =
   ## The frames of the sectors, offered to the map for the activities.

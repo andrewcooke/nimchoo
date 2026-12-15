@@ -1,14 +1,16 @@
-// How the climbs are drawn on the map: a frame's drawing (see the map package, `map/frames.nim`), editable here in
-// system/templates/ (delete it to have the system standard again).  The numbers and colours are in activities-map-climbs.json.
+// How sectors (the climbs, the segments) are drawn on the map: a frame's drawing (see the map package, `map/frames.nim`),
+// editable here in system/templates/ (delete it to have the system standard again).  The numbers and colours are each kind's
+// (activities-map-climbs.json, activities-map-segments.json); a feature has an id, a name, its length_m and the facts its popup
+// shows under the name.
 //
-// Transparent grey bands beside the road, marking sections of it, under the routes.  A band is a fixed width on the ground and a
+// Transparent bands beside the road, marking sections of it, under the routes.  A band is a fixed width on the ground and a
 // fixed distance beyond the outermost thread of the routes, in metres, so it is a band beside the road when zoomed in and all but
-// disappears when zoomed out (its width in pixels is worked out again when the zoom changes).  Climbs on the same stretch of road
-// go in different lanes so that they do not overlap: a climb takes the lowest lane that no climb on the same road (a longer one,
-// placed first) has, and climbs that share no road share a lane.
+// disappears when zoomed out (its width in pixels is worked out again when the zoom changes).  Sectors on the same stretch of
+// road go in different lanes so that they do not overlap: a sector takes the lowest lane that no sector on the same road (a
+// longer one, placed first) has, and sectors that share no road share a lane.
 (features, ctx) => {
   const { L, map, helpers: h } = ctx, s = ctx.style;
-  const sameRoadM = 15;           // two climbs are on the same road if their points are this close
+  const sameRoadM = 15;           // two sectors are on the same road if their points are this close
   const sameRoadLengthM = 60;     // ... along at least this length (so roads that merely cross are not the same road)
 
   // how far from the road (in metres, negative: to the right of the direction of travel) the middle of a lane is.  The lanes
@@ -43,9 +45,9 @@
     return { points, near, box };
   }
 
-  // the lane (0, 1, 2 ...) of each climb, by its id
-  function lanesOf(climbs) {
-    const sorted = climbs.slice().sort((a, b) => b.properties.length_m - a.properties.length_m || a.properties.id - b.properties.id);
+  // the lane (0, 1, 2 ...) of each sector, by its id
+  function lanesOf(sectors) {
+    const sorted = sectors.slice().sort((a, b) => b.properties.length_m - a.properties.length_m || a.properties.id - b.properties.id);
     if (sorted.length === 0) return new Map();
     const origin = sorted[0].geometry.coordinates[0];
     const roads = sorted.map((f) => roadOf(f.geometry.coordinates, origin, sameRoadM));
@@ -68,17 +70,14 @@
     return lanes;
   }
 
-  const climbs = features.filter((f) => (f.properties || {}).kind === 'climb');
-  const lanes = lanesOf(climbs);
+  const lanes = lanesOf(features);
   const placed = [];
-  const layer = L.geoJSON({ type: 'FeatureCollection', features: climbs }, {
+  const layer = L.geoJSON({ type: 'FeatureCollection', features }, {
     style: { color: s.color, weight: 1, opacity: s.opacity },
     onEachFeature: (f, l) => {
       const p = f.properties || {};
-      const facts = (p.category ? 'category ' + h.text(p.category) + ', ' : '') + (p.length_m / 1000).toFixed(1) + 'km, +' +
-                    Math.round(p.gain_m) + 'm, ' + p.gradient.toFixed(1) + '%';
       l.bindTooltip(h.text(p.name || ''), { sticky: true });
-      l.bindPopup('<b>' + h.text(p.name || '') + '</b><br>' + facts);
+      l.bindPopup('<b>' + h.text(p.name || '') + '</b><br>' + h.text(p.facts || ''));
       placed.push([f, f.geometry.coordinates, l]);
     }
   });
@@ -98,6 +97,7 @@
     const weight = s.width_m / h.metresPerPixel(map.getZoom(), map.getCenter().lat);
     placed.forEach(([f, original, l]) => l.setStyle({ weight }));
   };
-  const m = climbs.length;
-  return { bounds: layer.getBounds(), rank: 2, update, caption: m ? m + ' climbs (grey, beside the road, to either side)' : '' };
+  const m = features.length;
+  const caption = m ? m + ' ' + ctx.name + ' (' + s.color_name + ', beside the road, to either side)' : '';
+  return { bounds: layer.getBounds(), rank: 2, update, caption };
 }

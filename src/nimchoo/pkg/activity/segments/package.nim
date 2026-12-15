@@ -17,12 +17,12 @@
 ##
 ## **The segments are a subject** (`subject.nim`): each user has a segments selection (their rows of `sectors/chosen`,
 ## `chosen.nim`), which an import makes the segments of the new activities (`imported.nim`, to `importer/after`), as the
-## climbs selection is the climbs'.
+## climbs selection is the climbs', and which the map shows (`nch map segments`: `mapframes.nim`).
 
 import ../../../core/[extension, manifest]
 import ../../spine/importer/after
 import ../../registry/upkeep/upkeep
-import ./[imported, kept, sectorkind, subject]
+import ./[imported, kept, mapframes, sectorkind, subject]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[
@@ -31,12 +31,12 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     contribute(afterImportPoint, selectNewSegments),
     subject.contribution(),
     sectorkind.contribution(),
-  ]
+  ] & mapframes.contributions()
 
 const package* = Package(
   depends: @[
-    "db", "geo", "importer", "names", "profiling", "ride", "roads", "sectors", "series",
-    "subject", "ui", "upkeep", "user",
+    "activities", "cache", "db", "geo", "importer", "map", "names", "profiling", "ride",
+    "roads", "sectors", "series", "subject", "ui", "upkeep", "user",
   ],
   fragments: @[fragment("001-schema.sql")], # segment, segment_chain
   contributes: contributions,

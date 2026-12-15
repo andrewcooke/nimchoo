@@ -400,7 +400,7 @@ selected first.
 
 **The segments are a subject** (`subject.nim`): each user has a segments selection (their rows of `sectors/chosen`,
 `chosen.nim`), which an import makes the segments of the new activities (`imported.nim`, to `importer/after`), as the
-climbs selection is the climbs'.""",
+climbs selection is the climbs', and which the map shows (`nch map segments`: `mapframes.nim`).""",
       path: "src/nimchoo/pkg/activity/segments/",
       kind: pgkActivity,
     ),
