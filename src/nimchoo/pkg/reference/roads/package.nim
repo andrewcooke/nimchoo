@@ -5,8 +5,9 @@
 ## and nothing else knows it, so that another source would be another file of the same shape.  A tile is fetched when a
 ## place in it needs its roads (`download/sources.mapTile`, not kept as it comes, found through the map's TileJSON, whose
 ## address of the tiles changes with each build of the map), and only its named roads of the kinds a bike rides (the
-## roads, tracks and cycleways: not motorways, footways, cable cars or roads still being built) are kept, in a text file
-## of our own in the cache (`data/roads/14/x/y.txt`, `tilefile.nim`), so that a database made again needs no network.
+## roads, motorways included, tracks and cycleways: not footways, cable cars or roads still being built) are kept, in a
+## text file of our own in the cache (`data/roads/14/x/y.txt`, `tilefile.nim`, which says what it kept: a file that kept
+## otherwise is fetched again), so that a database made again needs no network.
 ## The roads of a tile read are in the database (`road`, `road_tile`: the tables this package owns), and SpatiaLite
 ## answers what lies along a line and what crosses it (`roads.nim`).  A tile kept is never fetched again (roads seldom
 ## change; delete `data/roads` to fetch them afresh).

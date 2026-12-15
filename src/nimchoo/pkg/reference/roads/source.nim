@@ -4,8 +4,9 @@
 ##
 ## The address of the tiles has the build of the map in it (`planet/20261214_190122_pt/14/x/y.pbf`), which changes each
 ## week while the old builds go: it is read from the map's TileJSON, once a run.  A road is kept if it has a name and is
-## of a class a bike rides: the roads (but motorways), service roads, tracks, bus lanes and cycleways (a `path` whose
-## subclass is `cycleway`); a footway, steps, a cable car, a race track or a road still being built is not.
+## of a class a bike rides: the roads (motorways too, ridden on the shoulder outside the cities), service roads, tracks,
+## bus lanes and cycleways (a `path` whose subclass is `cycleway`); a footway, steps, a cable car, a race track or a road
+## still being built is not.
 
 import std/[json, options, strutils]
 import ../../../core/errors
@@ -17,8 +18,12 @@ import ./tilefile
 
 const
   roadZoom* = 14 ## the zoom of the tiles read: the most detailed the map has
-  roadClasses =
-    ["trunk", "primary", "secondary", "tertiary", "minor", "service", "track", "busway"]
+  roadClasses = [
+    "motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service",
+    "track", "busway",
+  ] ## (a motorway is ridden on its shoulder outside the cities: Ruta 68)
+  roadsKept* = (@roadClasses & "cycleway").join(" ")
+    ## what a tile's file keeps (`tilefile`: a file that kept otherwise is fetched again)
   roadsLayer = "transportation_name"
 
 type MapTiles* = object ## the map's tiles, as one run asks for them

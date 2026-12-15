@@ -72,17 +72,19 @@ suite "roads: the file kept in the cache":
         points: @[(-70.5, -33.3), (-70.51, -33.31), (-70.52, -33.3)],
       ),
     ]
-    let text = roadsText(roads)
-    check text.splitLines.len == 3 # (and the last line ends)
-    let back = parseRoads(text).get
+    let text = roadsText(roads, "some roads")
+    check text.splitLines.len == 4 # (what was kept, the roads, and the last line ends)
+    let back = parseRoads(text, "some roads").get
     check back[0] == roads[0]
     check back[1].name == "Ciclovía El Rosal" # (a tab would break the line)
-    check parseRoads("").get.len == 0
+    check parseRoads(roadsText(@[], "some roads"), "some roads").get.len == 0
+    check parseRoads(text, "other roads").isNone # (kept otherwise: fetched again)
+    check parseRoads("", "some roads").isNone
     for bad in [
       "minor\tX", "minor\tX\t-70.6,-33.4", "minor\tX\t-70.6;-33.4 -70.5,-33.3",
       "\tX\t1,2 3,4", "minor\tX\ta,b 1,2",
     ]:
-      check parseRoads(bad).isNone
+      check parseRoads("kept\tsome roads\n" & bad, "some roads").isNone
 
 suite "roads: the source":
   test "the build of the map is read from the TileJSON":
@@ -123,14 +125,16 @@ suite "roads: the source":
             road(@[0, 0, 1, 1, 2, 2]), # a cycleway: kept
             road(@[0, 0, 1, 1, 2, 3]), # a footway
             road(@[0, 0, 1, 4]), # a cable car
-            road(@[0, 0, 1, 5]), # a motorway
+            road(@[0, 0, 1, 5]), # a motorway: kept
             road(@[1, 6]), # a road with no name
             road(@[0, 0, 1, 6]), # a minor road: kept
           ],
         )
       ]
     )
-    check roadsOfTile(tile, tx, ty).mapIt(it.class) == @["cycleway", "minor"]
+    check roadsOfTile(tile, tx, ty).mapIt(it.class) == @[
+      "cycleway", "motorway", "minor"
+    ]
 
 suite "roads: put in the database":
   test "a tile is fetched once, kept, and read from the cache for a new database; the TileJSON once a run":
@@ -186,7 +190,7 @@ suite "roads: put in the database":
     writeFile(path, "not roads")
     newRoads(s, newDownloads(top / "damaged" / "data", envOf(net), silent()))
       .ensureRoads(inTile())
-    check net.gets.len == 2 and parseRoads(readFile(path)).get.len == 2
+    check net.gets.len == 2 and parseRoads(readFile(path), roadsKept).get.len == 2
 
 suite "roads: along and across a line":
   test "the road along a line, and the one that crosses it nearest a point":
@@ -214,7 +218,7 @@ suite "roads: along and across a line":
       [at(500, 5), at(1000, 5)], at(500, 5), 400.0, ["Avenida Holanda"]
     ).isNone # (the line does not reach it)
 
-  test "of the roads that cross, the most important wins, then the nearest; those left out are not asked":
+  test "of the roads that cross, the most important wins, then the nearest; those left out, and motorways, are not asked":
     let net = newNet()
     let values = @[
       textValue("Main"),
@@ -223,6 +227,8 @@ suite "roads: along and across a line":
       textValue("Gran Avenida"),
       textValue("primary"),
       textValue("Otra Gran Avenida"),
+      textValue("Autopista"),
+      textValue("motorway"),
     ]
     func road(name, class: int, points: seq[(int, int)]): TileFeature =
       TileFeature(kind: 2, tags: @[0, name, 1, class], geometry: line(points))
@@ -237,6 +243,7 @@ suite "roads: along and across a line":
             road(2, 1, @[(150, 0), (150, 1000)]), # a minor street, nearest
             road(3, 4, @[(400, 0), (400, 1000)]), # a primary road, further
             road(5, 4, @[(600, 0), (600, 1000)]), # another, further still
+            road(6, 7, @[(120, 0), (120, 1000)]), # a motorway, nearest: never a crossing
           ],
         )
       ]
@@ -252,6 +259,8 @@ suite "roads: along and across a line":
       some("Otra Gran Avenida")
     check s.roadCrossing(line, at(100, 500), 100.0, ["Main"]) == some("Pasaje Uno")
       # (the primary roads are too far)
+    check s.roadCrossing(line, at(100, 500), 100.0, ["Main", "Pasaje Uno"]).isNone
+      # (only the motorway is left that near)
 
 proc mercator(p: LonLat): string =
   ## A point in web mercator, as the route tiles give it: "[x,y]".

@@ -89,7 +89,7 @@ suite "cycle routes: fuzzing the source":
         let names = namesOf(l)
         if pieces.isSome and names.isSome:
           inc read
-          discard roadsText(routesFrom(pieces.get, names.get))
+          discard roadsText(routesFrom(pieces.get, names.get), routesKept)
       except Exception as e: # the point of the test: nothing may be raised
         what = signatureOf(e)
       if what != "" and what notin failures:

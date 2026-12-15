@@ -20,6 +20,7 @@ const
   routeZoom* = 12 ## the zoom of the service's tiles
   earthRadiusM = 6378137.0 ## of web mercator's sphere
   namesAtOnce = 50 ## the most routes whose names are asked for in one request
+  routesKept* = "named cycle routes" ## what a tile's file keeps (`tilefile`)
 
 type
   Piece* = object ## a line of a tile, and the routes it is part of

@@ -77,6 +77,12 @@ func tablesOf(w: Ways): tuple[tiles, ways, kind: string] =
 func tileName(w: Ways, x, y: int): string =
   fmt"{zoomOf(w)}/{x}/{y}"
 
+func keptOf(w: Ways): string =
+  ## what a tile's file keeps
+  case w
+  of wsRoads: roadsKept
+  of wsRoutes: routesKept
+
 proc keptPath(r: Roads, w: Ways, x, y: int): string =
   ## Where the ways of a tile are kept in the cache.
   sourceDir(r.dl.dataDir, sourceOf(w)) / $zoomOf(w) / $x / ($y & ".txt")
@@ -86,7 +92,7 @@ proc kept(r: Roads, w: Ways, x, y: int): Option[seq[Road]] =
   let path = r.keptPath(w, x, y)
   try:
     if fileExists(path):
-      return parseRoads(readFile(path))
+      return parseRoads(readFile(path), keptOf(w))
   except IOError, OSError:
     discard
 
@@ -95,7 +101,7 @@ proc keep(r: Roads, w: Ways, x, y: int, roads: seq[Road]) =
   let path = r.keptPath(w, x, y)
   try:
     createDir(path.parentDir)
-    writeAtomic(path, roadsText(roads))
+    writeAtomic(path, roadsText(roads, keptOf(w)))
   except IOError, OSError:
     r.dl.sink(
       DownloadEvent(
@@ -212,7 +218,8 @@ const
     "from road r, " & inMetres & " q where " & inBox(
       "r.id", "road", "line", cornerMarks
     ) &
-    " and r.name not in (select value from json_each(:but)) and ST_Intersects(r.line, GeomFromText(:line, 4326)) " &
+    " and r.class <> 'motorway' and r.name not in (select value from json_each(:but))" &
+    " and ST_Intersects(r.line, GeomFromText(:line, 4326)) " &
     "group by r.name having d <= :radius order by min(rank), d, r.name limit 1"
 
 proc roadsAlong*(
@@ -268,7 +275,8 @@ proc roadCrossing*(
     but: openArray[string],
 ): Option[string] {.raises: [StoreError].} =
   ## The road, not one of `but`, that crosses the line within `withinM` of the point: the most important (by its class),
-  ## then the nearest; none if none does.  The roads round it must be in the database (`ensureRoads`).
+  ## then the nearest; none if none does.  Not a motorway: it passes over or under a junction, not through it.  The
+  ## roads round it must be in the database (`ensureRoads`).
   if line.len < 2:
     return
   let b = boxOf(line, 0.0)
