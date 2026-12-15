@@ -1,4 +1,5 @@
-## Bringing the segments up to date: the chains of cells ridden often (`detect.nim`) that have not been looked at, each made
+## Bringing the segments up to date: the chains of cells ridden often (`detect.nim`, a pass for each limit of its `ladder`,
+## the strongest first) that have not been looked at, each made
 ## a segment unless it is too short or half of it lies along a stored sector already (`overlap.alongShare`: a climb, or a
 ## segment found before), and looked at once (`segment_chain`).  Segments are only made, never changed: a road ridden more
 ## often, or differently, gives new chains, of which those not along a segment already become segments.
@@ -6,7 +7,7 @@
 ## A segment's route is cut from one ride through its chain (the pass of median length that has no break there: a ride
 ## with a detour is not taken), from where it leaves the first cell to where it enters the last, and the segment is matched
 ## against every ride already matched as it is made (`sectors/efforts.addMatched`).  It is kept only if at least
-## `minRides` rides have an effort on it: else the ride it was cut from is not like the others, and the next pass is
+## as many rides as its pass asked for have an effort on it: else the ride it was cut from is not like the others, and the next pass is
 ## tried.  Each chain is one transaction.
 
 import std/[options, sets, strutils]
@@ -83,7 +84,12 @@ proc readRidden(st: Store): Ridden {.raises: [StoreError].} =
     result = blocksOf(visits)
 
 proc makeSegment(
-    st: Store, chain: Chain, passes: seq[Pass], rides: var Rides, found: var Found
+    st: Store,
+    chain: Chain,
+    passes: seq[Pass],
+    minRides: int,
+    rides: var Rides,
+    found: var Found,
 ) {.raises: [StoreError].} =
   ## The chain as a segment, if it can be cut and is not along stored sectors (inside the caller's transaction).
   var tried = 0
@@ -136,28 +142,30 @@ proc ensureSegments*(
     st: Store,
     progress: proc(done, total: int, soFar: Found) {.closure, raises: [].} = nil,
 ): Found {.raises: [StoreError].} =
-  ## Look at the chains not yet looked at, and make the segments of them.
+  ## Look at the chains not yet looked at, a pass for each limit of the `ladder` in turn, and make the segments of them.
   let rides0 = st.readRidden()
-  var chains: seq[Chain]
-  timed "segments: chains":
-    chains = chainsOf(rides0)
-  let seen = st.db.query(string, "select chain from segment_chain").toHashSet
-  var todo: seq[Chain]
-  for c in chains:
-    if c.lengthM >= minLengthM and keyOf(c) notin seen:
-      todo.add c
+  var seen = st.db.query(string, "select chain from segment_chain").toHashSet
+  var todo: seq[tuple[chain: Chain, minRides: int]]
+  for minRides in ladder:
+    var chains: seq[Chain]
+    timed "segments: chains":
+      chains = chainsOf(rides0, minRides)
+    for c in chains:
+      if c.lengthM >= minLengthM and not seen.containsOrIncl(keyOf(c)):
+        todo.add (c, minRides)
+          # (a chain the same at a lower limit is looked at once, at the higher)
   if todo.len == 0:
     return
   let starts = startsOf(rides0)
   var rides: Rides
-  for k, c in todo:
+  for k, (c, minRides) in todo:
     let key = keyOf(c)
     st.writing:
       let done = st.db.scalar(
         int, "select count(*) from segment_chain where chain = :key", key = key
       )
       if done == 0:
-        makeSegment(st, c, passesOf(c, rides0, starts), rides, result)
+        makeSegment(st, c, passesOf(c, rides0, starts), minRides, rides, result)
         st.db.execute("insert into segment_chain(chain) values (:key)", key = key)
         inc result.chains
     if progress != nil:

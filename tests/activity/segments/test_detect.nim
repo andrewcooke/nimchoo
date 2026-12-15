@@ -1,6 +1,6 @@
 ## Finding the stretches ridden often (segments/detect.nim): made-up visits to the cells of the grid.
 
-import std/[sequtils, strutils, tables, unittest]
+import std/[algorithm, sequtils, strutils, tables, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/library/geo/cells
 import nimchoo/pkg/activity/segments/detect
@@ -39,15 +39,15 @@ suite "segments: finding the chains":
     var ten: seq[seq[Visit]]
     for i in 1 .. 10:
       ten.add ride(i, east(0, 41))
-    check chainsOf(rides(ten)) == @[coarse(east(0, 41))]
-    check chainsOf(rides(ten[0 .. 8])).len == 0
+    check chainsOf(rides(ten), 10) == @[coarse(east(0, 41))]
+    check chainsOf(rides(ten[0 .. 8]), 10).len == 0
 
   test "a road ridden both ways is a chain each way, the way straight back no junction":
     var both: seq[seq[Visit]]
     for i in 1 .. 10:
       both.add ride(i, east(0, 41))
       both.add ride(100 + i, west(0, 41))
-    let chains = chainsOf(rides(both))
+    let chains = chainsOf(rides(both), 10)
     check chains.len == 2
     check coarse(east(0, 41)) in chains and coarse(west(0, 41)) in chains
 
@@ -64,7 +64,7 @@ suite "segments: finding the chains":
           int64(1009 + 10 * k),
         )
       turning.add v
-    let chains = chainsOf(rides(turning))
+    let chains = chainsOf(rides(turning), 10)
     check chains.len == 3 # to the junction, on from it, and north from it
     check coarse(east(0, 21)) in chains
     # with forty rides straight on, the ten turning are a quarter of the busiest way: the turn is noise, and the road is
@@ -72,15 +72,34 @@ suite "segments: finding the chains":
     var strong = turning
     for i in 11 .. 40:
       strong.add ride(i, east(0, 41))
-    let unbroken = chainsOf(rides(strong))
+    let unbroken = chainsOf(rides(strong), 10)
     check unbroken.len == 2 and coarse(east(0, 41)) in unbroken
+
+  test "a strong road is one chain at a high limit, and cut by a turn ridden less at a lower":
+    var visits: seq[seq[Visit]]
+    for i in 1 .. 30:
+      visits.add ride(i, east(0, 41))
+    for i in 1 .. 10:
+      var v = ride(100 + i, east(0, 21))
+      for k in 1 .. 20:
+        v.add (
+          ActivityId(100 + i),
+          cell(21, iy0 + k),
+          int64(1000 + 10 * k),
+          int64(1009 + 10 * k),
+        )
+      visits.add v
+    check chainsOf(rides(visits), 20) ==
+      @[coarse(east(0, 41))] # (the turn, ten rides, is under the limit)
+    check chainsOf(rides(visits), 10).len == 3 # (to the turn, on from it, and north)
+    check ladder == ladder.sorted(Descending) # (the strongest first)
 
   test "the passes through a chain, and the one of median length first":
     var visits: seq[seq[Visit]]
     for i in 1 .. 10:
       visits.add ride(i, east(0, 41), t0 = 1000 * i)
     let r = rides(visits)
-    let chain = chainsOf(r)[0]
+    let chain = chainsOf(r, 10)[0]
     let passes = passesOf(chain, r, startsOf(r))
     check passes.len == 10
     let p = passes[0]

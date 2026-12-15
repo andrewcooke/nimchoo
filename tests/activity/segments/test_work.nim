@@ -14,7 +14,7 @@ import nimchoo/pkg/reference/roads/roads
 import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/activity/climbs/chosen as climbsChosen
 import nimchoo/pkg/activity/sectors/efforts
-import nimchoo/pkg/activity/segments/[chosen, imported, naming, work]
+import nimchoo/pkg/activity/segments/[chosen, detect, imported, naming, work]
 from nimchoo/registry import extensions
 import ../../support/[climbdata, climbrows, env, shims, tilemake, userdata]
 from ../../support/namesdata import envOf, mapBuild, Net
@@ -74,12 +74,16 @@ suite "segments: finding them":
     flat(s, 1, eastbound(5.0), first = 10)
     check findAll(s).chains == 0 and s.count("effort") == 11
 
-  test "nine rides do not":
-    let s = fresh("segments-nine")
+  test "three rides make a segment (the lowest limit of the ladder); two do not":
+    check ladder[^1] == 3
+    let s = fresh("segments-three")
     defer:
       s.close()
-    flat(s, 9, eastbound(5.0))
+    flat(s, 2, eastbound(5.0))
     check findAll(s) == Found()
+    flat(s, 1, eastbound(5.0), first = 2)
+    let found = findAll(s)
+    check found.segments == 1 and found.efforts == 3 and found.chains == 1
 
   test "a road ridden both ways is a segment each way":
     let s = fresh("segments-both")

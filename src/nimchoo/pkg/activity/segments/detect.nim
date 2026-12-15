@@ -2,7 +2,7 @@
 ##
 ## The cells are coarsened to `bits` (200 m across), and each ride becomes the list of coarse cells it went through, one
 ## visit each (consecutive visits to one cell made one).  A step is a move from one cell to the next; the steps that at
-## least `minRides` rides made are kept, but for a branch weaker than `branchShare` of the busiest way out of its cell or
+## least `minRides` rides made are kept (a limit the caller gives: `ladder`), but for a branch weaker than `branchShare` of the busiest way out of its cell or
 ## into the next (a track along the edge of a cell jitters between the two: such a step is noise, not a road).  The kept
 ## steps are joined into chains wherever a cell has one way in and one way on (the way straight back, a road ridden both
 ## ways, does not count: else every cell of such a road would be a junction); a chain ends at a junction, or where the
@@ -20,7 +20,9 @@ import ../../library/geo/[cells, geo]
 
 const
   bits* = 1 ## coarsening of the cells: 200 m across
-  minRides* = 10 ## a step made by fewer rides is not kept
+  ladder* = [20, 10, 5, 3]
+    ## the limits of rides segments are found with, a pass each, the strongest first: a road ridden often is found whole
+    ## before a lower limit lets in the branches that would cut it, and each pass adds roads the ones before did not
   minLengthM* = 500.0 ## a segment shorter than this is not made
   branchShare = 0.3
     ## a step weaker than this share of the busiest way out of its cell, or into the next, is noise
@@ -68,8 +70,8 @@ func stepCounts(rides: Ridden): Table[Step, int] =
     for s in seen:
       result.mgetOrPut(s, 0) += 1
 
-func chainsOf*(rides: Ridden): seq[Chain] =
-  ## The chains of the steps ridden often, in a fixed order.
+func chainsOf*(rides: Ridden, minRides: int): seq[Chain] =
+  ## The chains of the steps ridden by at least `minRides` rides, in a fixed order.
   let counts = stepCounts(rides)
   var bestOut, bestIn: Table[Cell, int]
   for s, n in counts:
