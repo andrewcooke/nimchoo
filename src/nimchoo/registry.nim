@@ -48,6 +48,7 @@
 ## * `ui <pkg/library/ui/package.html>`_ - How the program looks: the rules of everything a person reads, and the helpers that keep them.
 ## * `upkeep <pkg/registry/upkeep/package.html>`_ - Keeping what is worked out from the activities up to date, whoever changed them (`upkeep/tasks`).
 ## * `user <pkg/spine/user/package.html>`_ - The users, and which one a command works for.
+## * `vectortile <pkg/library/vectortile/package.html>`_ - Reading the vector tiles map servers give: the layers asked for, and where their points are.
 ## * `version <pkg/library/version/package.html>`_ - What `nch --version` says: the version in nimchoo.nimble and the git commit it was built from.
 ## * `warnings <pkg/library/warnings/package.html>`_ - Warnings: oddities in a file that do not stop us reading it.
 ## * `web <pkg/resource/web/package.html>`_ - The local web server: runs `nch` commands named in addresses and shows their pages.
@@ -85,6 +86,7 @@ import ./pkg/library/ride/package as pkgRide
 import ./pkg/library/templating/package as pkgTemplating
 import ./pkg/library/time/package as pkgTime
 import ./pkg/library/ui/package as pkgUi
+import ./pkg/library/vectortile/package as pkgVectortile
 import ./pkg/library/version/package as pkgVersion
 import ./pkg/library/warnings/package as pkgWarnings
 import ./pkg/library/xlsx/package as pkgXlsx
@@ -760,6 +762,23 @@ the keys); `n` and `p` page through the summary's things, whose sections fold (T
 is.  The work before the result prints as usual, before the window opens.  The screen is drawn line by line from its
 top-left, never erased whole.""",
       path: "src/nimchoo/pkg/library/ui/",
+      kind: pgkLibrary,
+    ),
+    Registered(
+      name: "vectortile",
+      package: pkgVectortile.package,
+      summary:
+        "Reading the vector tiles map servers give: the layers asked for, and where their points are.",
+      doc:
+        """Reading the vector tiles map servers give: the layers asked for, and where their points are.
+
+The format is the Mapbox Vector Tile format, version 2 (protobuf): a tile's layers, their features' values and lines;
+and where a point of a tile is on the earth (Web Mercator).
+
+Only what the program asks of a tile is kept (the layers named); a tile from outside is not trusted, so every length
+and count is checked against the bytes, and a tile that cannot be read is a `VectorTileError`, never a Defect (it is
+fuzzed).""",
+      path: "src/nimchoo/pkg/library/vectortile/",
       kind: pgkLibrary,
     ),
     Registered(

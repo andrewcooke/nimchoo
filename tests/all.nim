@@ -93,6 +93,8 @@ import
     test_clockspans, test_interval, test_live, test_ranges, test_style, test_units,
     test_vocabulary, test_window,
   ]
+import ./library/vectortile/test_vectortile
+import ./library/vectortile/test_fuzz as vectortileFuzz
 import ./library/version/test_version
 import ./library/warnings/test_warnings
 import ./library/xlsx/test_xlsx

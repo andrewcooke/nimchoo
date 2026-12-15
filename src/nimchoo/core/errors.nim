@@ -20,6 +20,8 @@ type
 
   XlsxError* = object of NchError ## A file that is not a readable xlsx file.
 
+  VectorTileError* = object of NchError ## Bytes that are not a readable vector tile.
+
   ZipError* = object of NchError
     ## Bytes that are not a readable zip file, or an entry that cannot be read.
 
@@ -77,6 +79,10 @@ proc raiseProfile*(
 proc raiseXlsx*(msg: string) {.noreturn, raises: [XlsxError].} =
   ## Raise an XlsxError.
   raise (ref XlsxError)(msg: msg)
+
+proc raiseVectorTile*(msg: string) {.noreturn, raises: [VectorTileError].} =
+  ## Raise a VectorTileError.
+  raise (ref VectorTileError)(msg: msg)
 
 proc raiseZip*(msg: string) {.noreturn, raises: [ZipError].} =
   ## Raise a ZipError.
