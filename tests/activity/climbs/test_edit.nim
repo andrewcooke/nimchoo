@@ -3,10 +3,10 @@ import db_connector/db_sqlite
 import nimchoo/core/[errors, globals]
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/climbs/[command, found, kept, params, sectorkind, work]
+import nimchoo/pkg/activity/climbs/[command, kept, sectorkind, work]
 import nimchoo/pkg/activity/sectors/[byname, edit, listing, ordinal, shown]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
-import ../../support/[climbrows, rooms, testglobals]
+import ../../support/[climbdata, climbrows, rooms, testglobals]
 
 let dir = getTempDir() / "nch-test-climbs-edit"
 
@@ -42,7 +42,7 @@ proc shown(db: string): seq[string] =
   defer:
     s.close()
   let names = shownNames(s)
-  for id in foundClimbs(s, ClimbCriteria()).ids:
+  for id in foundClimbs(s, climbCriteria()).ids:
     result.add names[id]
 
 suite "nch climbs: names, and the list of all":
@@ -188,7 +188,7 @@ suite "nch climbs: retiring":
     let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
-    check foundClimbs(s, ClimbCriteria(retired: true)).ids == @[2'i64]
+    check foundClimbs(s, climbCriteria(retired = true)).ids == @[2'i64]
     check countRetired(s, climbKind) == 1
     check findShown(s, climbKind, "Cuesta₂") == 2 # (it can still be found by its name)
     check climbs(db, "--retired") == exitOk

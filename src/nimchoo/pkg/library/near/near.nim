@@ -106,11 +106,16 @@ func parsedAs(v: string, _: typedesc[Spot]): Option[Spot] =
 func parsedAs(v: string, _: typedesc[Locus]): Option[Locus] =
   parseLocus(v)
 
+func unreadable(v: string, references: bool): Line =
+  ## The refusal of a position that cannot be read.  Not in the generic `takeSpot`: the markup there would be expanded
+  ## where it is instantiated, which need not see `spotHelp`.
+  ~"cannot read the position '{v}' ({spotHelp(references)})"
+
 func takeSpot[S](w: var Where[S], v: string, passes: bool): Problem =
   ## `--from SPOT` (where the thing starts), `--near SPOT` (a point its route passes).
   let spot = parsedAs(v, S)
   if spot.isNone:
-    return refuse(~"cannot read the position '{v}' ({spotHelp(S is Spot)})")
+    return refuse(unreadable(v, S is Spot))
   if passes:
     w.passes = spot
   else:

@@ -5,7 +5,7 @@ import nimchoo/core/[errors, line]
 import nimchoo/pkg/library/groups/groups
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/climbs/[copies, found, params, sectorkind]
+import nimchoo/pkg/activity/climbs/[copies, sectorkind]
 import nimchoo/pkg/activity/sectors/listing
 import ../../support/[climbdata, climbrows, rooms, userdata]
 
@@ -25,14 +25,14 @@ suite "climbs: --duplicates":
     s.db.execute("insert into sector(length_m) values (1000)")
     s.db.climbOfLast(100.0, 5.0)
     expect StoreError:
-      discard foundClimbs(s, ClimbCriteria(duplicates: true))
+      discard foundClimbs(s, climbCriteria(duplicates = true))
 
   test "climbs that largely overlap are found, both of them":
     let s = twoCopies("dups")
     defer:
       s.close()
     check s.count("sector") == 2
-    check foundClimbs(s, ClimbCriteria(duplicates: true)).ids.sorted == @[1'i64, 2]
+    check foundClimbs(s, climbCriteria(duplicates = true)).ids.sorted == @[1'i64, 2]
 
   test "climbs far apart are not duplicates":
     let s = fresh("nodups")
@@ -42,17 +42,17 @@ suite "climbs: --duplicates":
     addRide(s, "default", "north", 2_000_000, 5.0, eastbound(5.0), northM = 5000.0)
     discard workOut(s)
     check s.count("sector") == 2
-    check foundClimbs(s, ClimbCriteria(duplicates: true)).ids.len == 0
+    check foundClimbs(s, climbCriteria(duplicates = true)).ids.len == 0
 
   test "one of two retired: neither is a duplicate of a climb searched; both retired, they are among the retired":
     let s = twoCopies("dupsretired")
     defer:
       s.close()
     s.db.execute("update sector set retired = 1 where id = 1")
-    check foundClimbs(s, ClimbCriteria(duplicates: true)).ids.len == 0
-    check foundClimbs(s, ClimbCriteria(duplicates: true, retired: true)).ids.len == 0
+    check foundClimbs(s, climbCriteria(duplicates = true)).ids.len == 0
+    check foundClimbs(s, climbCriteria(duplicates = true, retired = true)).ids.len == 0
     s.db.execute("update sector set retired = 1")
-    check foundClimbs(s, ClimbCriteria(duplicates: true, retired: true)).ids.sorted ==
+    check foundClimbs(s, climbCriteria(duplicates = true, retired = true)).ids.sorted ==
       @[1'i64, 2]
 
   test "listed, near copies are together, the groups in the order of their first climb":
@@ -93,4 +93,4 @@ suite "climbs: --duplicates":
     check copyPairs(s) == @[(a: 1'i64, b: 2'i64)]
     s.db.execute("insert into climb_distinct(lo_id, hi_id) values (1, 2)")
     check copyPairs(s).len == 0
-    check foundClimbs(s, ClimbCriteria(duplicates: true)).ids.len == 0
+    check foundClimbs(s, climbCriteria(duplicates = true)).ids.len == 0

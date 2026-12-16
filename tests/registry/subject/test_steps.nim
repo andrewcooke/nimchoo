@@ -3,7 +3,8 @@ import nimchoo/core/[line, optdoc]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/registry/subject/[steps, subjects]
 import nimchoo/pkg/activity/activities/criteria as activityCriteria
-import nimchoo/pkg/activity/climbs/params as climbParams
+import nimchoo/pkg/activity/climbs/command as climbsCommand
+import nimchoo/pkg/activity/sectors/params as sectorParams
 
 const things =
   Words(things: "things", every: "every thing", selection: "things selection")
@@ -46,7 +47,7 @@ suite "subject: the steps that involve the selection":
   test "activities and climbs take the same options from here":
     for (names, docs) in [
       ("activities", activityCriteria.criteriaSpec(values = @[]).docs),
-      ("climbs", climbParams.climbSpec(@[]).docs),
+      ("climbs", climbCommand.sectorSpec(@[]).docs),
     ]:
       for o in ["--all", "--select", "--also", "--within"]:
         check docs.countIt(o in it.names) == 1

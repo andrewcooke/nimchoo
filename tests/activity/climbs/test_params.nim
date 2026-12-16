@@ -4,27 +4,28 @@ import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/near/near
 import nimchoo/pkg/library/ui/units
 import nimchoo/pkg/registry/subject/[steps, subjects, values]
-import nimchoo/pkg/activity/climbs/[climbvalues, params]
-import nimchoo/pkg/activity/sectors/found
+import nimchoo/pkg/activity/climbs/[climbvalues, command, params]
+import nimchoo/pkg/activity/sectors/[found, params]
 from nimchoo/registry import extensions
 
 let climbsValues = climbValues(extensions.get(valuePoint)) ## (as the command has them)
 
-proc parseArgs(args: seq[string]): Parsed[Params] =
-  params.parseArgs(args, climbsValues)
+proc parseArgs(args: seq[string]): Parsed[Params[ClimbOwn]] =
+  climbCommand.parseArgs(args, climbsValues)
 
 suite "climbs: the command line":
   test "no arguments: the climbs selection; --all: every climb":
     let p = parseArgs(@[])
-    check p.problem.len == 0 and p.params.action == caList and
+    check p.problem.len == 0 and p.params.action == saList and
       p.params.list.search.kind == seSelection
     let a = parseArgs(@["--all"])
-    check a.problem.len == 0 and a.params.action == caList and
-      a.params.list.search == Search(kind: seAll) and not a.params.list.criteria.given
+    check a.problem.len == 0 and a.params.action == saList and
+      a.params.list.search == Search(kind: seAll) and
+      not climbCommand.given(a.params.list.criteria)
   test "rename and auto":
     let r = parseArgs(@["--edit", "Morro La Cabra₁", "--rename", "  La Cabra  "])
-    check r.problem.len == 0 and r.params.action == caEdit and
-      r.params.edit.climb == "Morro La Cabra₁"
+    check r.problem.len == 0 and r.params.action == saEdit and
+      r.params.edit.sector == "Morro La Cabra₁"
     check r.params.edit.change.kind == ckRename and
       r.params.edit.change.newName == "La Cabra"
     let a = parseArgs(@["--edit", "X", "--auto"])
@@ -42,28 +43,30 @@ suite "climbs: the command line":
     check parseArgs(@["--edit", " ", "--auto"]).problem.contains("needs the name")
     check parseArgs(@["Cerro"]).problem == "unexpected argument Cerro"
   test "names that are refused":
-    check nameProblem("Cerro Calán").isNone
-    check nameProblem("  ").get.contains("empty")
-    check nameProblem("x".repeat(61)).get.contains("at most")
-    check nameProblem("a\nb").get.contains("control")
-    check nameProblem("Cuesta₂").get.contains("subscript")
-    check nameProblem("Cuesta (the 2/3 one)").isNone
+    check nameProblem("Cerro Calán", "climbs").isNone
+    check nameProblem("  ", "climbs").get.contains("empty")
+    check nameProblem("x".repeat(61), "climbs").get.contains("at most")
+    check nameProblem("a\nb", "climbs").get.contains("control")
+    check nameProblem("Cuesta₂", "climbs").get.contains("subscript")
+    check nameProblem("Cuesta (the 2/3 one)", "climbs").isNone
     check parseArgs(@["--edit", "X", "--rename", "Cuesta₂"]).problem.contains(
       "subscript"
     )
   test "an old-style (n/m) at the end is just text now":
-    check nameProblem("Cuesta (2/3)").isNone
+    check nameProblem("Cuesta (2/3)", "climbs").isNone
 
 suite "climbs: retiring":
   test "--retired and --duplicates are criteria; --retire and --unretire act on what a search finds":
     let found = parseArgs(@["--retired", "--duplicates"])
-    check found.problem.len == 0 and found.params.action == caList and
-      found.params.list.criteria.retired and found.params.list.criteria.duplicates
+    check found.problem.len == 0 and found.params.action == saList and
+      found.params.list.criteria.sector.retired and
+      found.params.list.criteria.own.duplicates
     let act = parseArgs(@["--duplicates", "--names", "X", "--retire"])
-    check act.problem.len == 0 and act.params.action == caAct and
-      act.params.act == acRetire and act.params.scope.criteria.duplicates
-    check parseArgs(@["--retired", "--unretire"]).params.act == acUnretire
-    check parseArgs(@["--duplicates", "--distinct"]).params.act == acDistinct
+    check act.problem.len == 0 and act.params.action == saAct and
+      act.params.act.kind == akRetire and act.params.scope.criteria.own.duplicates
+    check parseArgs(@["--retired", "--unretire"]).params.act.kind == akUnretire
+    let own = parseArgs(@["--duplicates", "--distinct"]).params.act
+    check own.kind == akOwn and own.own.name == "--distinct"
     check parseArgs(@["--retire"]).params.scope.search.kind == seSelection
       # (no criteria: the selection)
     check parseArgs(@["--all", "--retire"]).params.scope.search.kind == seAll
@@ -82,7 +85,7 @@ suite "climbs: retiring":
 suite "climbs params: --delete":
   test "--delete needs --all, and -y answers it":
     let c = parseArgs(@["--all", "--delete", "-y"])
-    check c.problem == "" and c.params.action == caDeleteAll and c.yOrN == ynYes
+    check c.problem == "" and c.params.action == saDeleteAll and c.yOrN == ynYes
       # (twice: no pause)
     check parseArgs(@["--delete"]).problem == "`--delete` goes with `--all`"
     check parseArgs(@["--all", "--delete", "--retired"]).problem.len > 0
@@ -91,9 +94,9 @@ suite "climbs params: --delete":
 suite "climbs params: --names, -v, --everyone":
   test "names, and the flags":
     let c = parseArgs(@["--names", "farellones", "cuesta", "-v", "--everyone"])
-    check c.problem == "" and c.params.action == caList and
+    check c.problem == "" and c.params.action == saList and
       c.params.list.search.kind == seFound
-    check c.params.list.criteria.names == @["farellones", "cuesta"] and
+    check c.params.list.criteria.sector.names == @["farellones", "cuesta"] and
       c.params.list.attempts.verbose and c.params.list.attempts.everyone
   test "--names needs text and goes with the other criteria, not with a change of one climb or the delete":
     check parseArgs(@["--names"]).problem.len > 0
@@ -118,22 +121,23 @@ suite "climbs params: criteria":
     check p.problem == ""
     let l = p.params.list
     check l.search.kind == seFound and l.search.select and l.attempts.verbose
-    let c = l.criteria
-    check c.names == @["Farellones", "62"] and c.ridden and c.categories == @["HC", "1"]
+    let c = l.criteria.sector
+    check c.names == @["Farellones", "62"] and c.ridden and
+      l.criteria.own.categories == @["HC", "1"]
     check c.start == some(Locus(kind: loPoint, at: (lon: -70.63, lat: -33.42))) and
-      c.sectorCriteria.startKm == 5.0 and c.passes.isNone
+      c.startKm == 5.0 and c.passes.isNone
 
   test "--near takes a place's name, and the radius has a default":
-    let c = parseArgs(@["--near", "Providencia"]).params.list.criteria
+    let c = parseArgs(@["--near", "Providencia"]).params.list.criteria.sector
     check c.passes == some(Locus(kind: loName, name: "Providencia")) and
-      c.sectorCriteria.passKm == defaultPassRadius.inKm and c.start.isNone
-    check parseArgs(@["--from", "0,0"]).params.list.criteria.sectorCriteria.startKm ==
+      c.passKm == defaultPassRadius.inKm and c.start.isNone
+    check parseArgs(@["--from", "0,0"]).params.list.criteria.sector.startKm ==
       defaultStartRadius.inKm
 
   test "the radius has its unit; with none it is the question, km added":
     let q = parseArgs(@["--near", "0,0", "--radius", "3"])
     check q.kind == pkUnit and q.fix.args == @["--near", "0,0", "--radius", "3km"]
-    check parseArgs(@["--near", "0,0", "--radius", "500m"]).params.list.criteria.sectorCriteria.passKm ==
+    check parseArgs(@["--near", "0,0", "--radius", "500m"]).params.list.criteria.sector.passKm ==
       0.5
     for bad in ["-1km", "nan", "3mi", "infkm"]:
       check parseArgs(@["--near", "0,0", "--radius", bad]).problem.contains("radius")

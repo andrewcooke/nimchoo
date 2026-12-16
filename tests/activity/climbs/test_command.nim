@@ -4,9 +4,9 @@ import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/values
-import nimchoo/pkg/activity/climbs/[climbvalues, found, params, sectorkind]
+import nimchoo/pkg/activity/climbs/[climbvalues, sectorkind]
 import nimchoo/pkg/activity/climbs/command as climbsCommand
-import nimchoo/pkg/activity/sectors/[found, listing]
+import nimchoo/pkg/activity/sectors/[found, listing, params]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[climbdata, rooms, styles, testglobals, userdata]
 
@@ -147,7 +147,7 @@ suite "nch climbs: the values":
       st.close()
     let values = climbValues(st)
     proc search(args: varargs[string]): Found =
-      let p = params.parseArgs(@args, values)
+      let p = climbCommand.parseArgs(@args, values)
       doAssert p.kind == pkOk, p.why.plainText
       foundClimbs(st, p.params.list.criteria)
 
@@ -179,7 +179,7 @@ suite "nch climbs: the values":
     let values = climbValues(st)
     let extra = columnsOf(values, @["efforts"]).filterIt(not it.shown)
     check extra.mapIt(it.name) == @["efforts"]
-    let ids = foundClimbs(st, ClimbCriteria()).ids
+    let ids = foundClimbs(st, climbCriteria()).ids
     let lines = summaryLines(
       climbKind,
       summaries(st, climbKind, ids, extra),

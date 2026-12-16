@@ -3,15 +3,18 @@
 ## the ride went through: a ride without its cells is not found by the climbs, as with the importer).
 
 import std/[math, options, os, strutils]
-import nimchoo/core/ids
+import nimchoo/core/[errors, ids]
+import nimchoo/pkg/library/near/near
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
+import nimchoo/pkg/library/ui/units
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/visits
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/registry/subject/[subjects, values]
 import nimchoo/pkg/activity/altitude/stored
-import nimchoo/pkg/activity/climbs/work
-import nimchoo/pkg/activity/sectors/efforts
+import nimchoo/pkg/activity/climbs/[command, params, work]
+import nimchoo/pkg/activity/sectors/[efforts, found, kindcommand]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ./arrays
 
@@ -142,3 +145,36 @@ proc workOut*(
   ## As the import does: the rides matched to the sectors there are (`efforts`), then their climbs found.
   discard ensureEfforts(s)
   ensureClimbs(s, progress)
+
+func climbCriteria*(
+    names: seq[string] = @[],
+    ridden = false,
+    start = none(Locus),
+    passes = none(Locus),
+    radius = none(Distance),
+    ranges: seq[ValueRange] = @[],
+    retired = false,
+    invert = false,
+    categories: seq[string] = @[],
+    duplicates = false,
+): ClimbCriteria =
+  ## The criteria of `nch climbs`, as its options give them, written flat.
+  ClimbCriteria(
+    sector: SectorCriteria(
+      names: names,
+      ridden: ridden,
+      start: start,
+      passes: passes,
+      radius: radius,
+      ranges: ranges,
+      retired: retired,
+      invert: invert,
+    ),
+    own: ClimbOwn(categories: categories, duplicates: duplicates),
+  )
+
+proc foundClimbs*(
+    s: Session, c: ClimbCriteria, among = amEvery, also = false
+): Found {.raises: [StoreError].} =
+  ## The climbs the criteria find, in the default order, as `nch climbs` finds them.
+  foundIn(s, climbCommand, c, among, also)

@@ -5,14 +5,14 @@ import nimchoo/core/[errors, ids]
 import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/climbs/[found, params, sectorkind]
+import nimchoo/pkg/activity/climbs/sectorkind
 import nimchoo/pkg/activity/sectors/[byname, display, listing]
 import nimchoo/pkg/activity/tags/tag
 import ../../support/[climbdata, rooms, styles, userdata]
 
 proc ridden(s: Session): seq[int64] =
   ## The climbs the selected activities went up (`--ridden`).
-  foundClimbs(s, ClimbCriteria(ridden: true)).ids
+  foundClimbs(s, climbCriteria(ridden = true)).ids
 
 proc world(name: string): Session =
   ## The default user rode at 5 and at 6 m/s, bob at 4 m/s; only the slowest-but-one ride is selected.

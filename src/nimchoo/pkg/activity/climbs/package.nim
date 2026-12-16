@@ -9,13 +9,13 @@
 ## **Describing a climb**: `Cerro San Luis₄  4 0.5km +89m 17.8%` (name, category, length, gain,
 ## gradient).  A name shared by several climbs carries a **kept number as a subscript** (`sector.name_n`, given when the climb
 ## gets its name, never renumbered and never given twice: `sectors/ordinal.nim`), typed as `Cerro San Luis₄`, `Cerro San Luis 4` or `Cerro San Luis4`.  In `nch climbs`
-## (`command.nim`, `params.nim`; what it shares with any kind of sector is `sectors`': finding them by name, by
-## criteria, and listing them: `byname.nim`, `found.nim`, `listing.nim`) the summary follows: the best of the selected rides, then in each period (`ranks`: all time and the last twelve months,
+## (`command.nim`: the command of every kind of sector, `sectors/kindcommand.nim`, with what the climbs have of their
+## own) the summary follows: the best of the selected rides, then in each period (`ranks`: all time and the last twelve months,
 ## then up to that best and the twelve months before it) the best and that one's place (`3/12`, with its medal), and the
 ## attempts; `--everyone` swaps it for the leaderboard (riders, fastest and who, your best's place among each person's
 ## best); the two are never shown together, are worked out when asked for and never stored.  `-v` lists the attempts.  The selection chooses the climbs,
-## never the attempts.  The climbs' own criteria are their categories and their near copies (`found.nim`, `copies.nim`:
-## `--duplicates`, `--distinct`).  **The climb's values** (`climbvalues.nim`, to `subject/values`): the gain, length, gradient and
+## never the attempts.  The climbs' own criteria are their categories and their near copies (`params.nim`, `copies.nim`:
+## `--duplicates`, listed together, and the `ACTION` `--distinct`); `--all --delete` is theirs too.  **The climb's values** (`climbvalues.nim`, to `subject/values`): the gain, length, gradient and
 ## efforts, each a range option (`--gain 100m..`, with `previous~10%`: the one selected climb, and `latest~10%`: the climb
 ## ridden most recently of those the other criteria find) and a key of `--sort`; a value used that the description lacks
 ## is a column of its own, and a value with a total is summed on the last line.
@@ -62,8 +62,8 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 const package* = Package(
   depends: @[
     "activities", "altitude", "args", "cache", "calendar", "db", "fold", "geo",
-    "groups", "importer", "map", "names", "near", "profiling", "roads", "sectors",
-    "selection", "series", "subject", "time", "ui", "upkeep", "user",
+    "groups", "importer", "map", "names", "profiling", "roads", "sectors", "selection",
+    "series", "subject", "time", "ui", "upkeep", "user",
   ],
   fragments: @[
     fragment("001-schema.sql") # climb (what makes a sector a climb), climbs_done

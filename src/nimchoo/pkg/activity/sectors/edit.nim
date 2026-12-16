@@ -9,7 +9,7 @@ import ./ordinal
 {.push raises: [].}
 
 proc rename*(st: Store, id: int64, name: string) {.raises: [StoreError].} =
-  ## Give the sector a name of the person's choosing (not blank: `climbs/params.nameProblem` refuses one): kept, and
+  ## Give the sector a name of the person's choosing (not blank: `params.nameProblem` refuses one): kept, and
   ## not looked at again by the program.
   st.db.execute(
     "update sector set name = :name, manual = 1 where id = :id",

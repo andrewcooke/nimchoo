@@ -247,13 +247,13 @@ together (`climbs --all --delete`).
 **Describing a climb**: `Cerro San Luis₄  4 0.5km +89m 17.8%` (name, category, length, gain,
 gradient).  A name shared by several climbs carries a **kept number as a subscript** (`sector.name_n`, given when the climb
 gets its name, never renumbered and never given twice: `sectors/ordinal.nim`), typed as `Cerro San Luis₄`, `Cerro San Luis 4` or `Cerro San Luis4`.  In `nch climbs`
-(`command.nim`, `params.nim`; what it shares with any kind of sector is `sectors`': finding them by name, by
-criteria, and listing them: `byname.nim`, `found.nim`, `listing.nim`) the summary follows: the best of the selected rides, then in each period (`ranks`: all time and the last twelve months,
+(`command.nim`: the command of every kind of sector, `sectors/kindcommand.nim`, with what the climbs have of their
+own) the summary follows: the best of the selected rides, then in each period (`ranks`: all time and the last twelve months,
 then up to that best and the twelve months before it) the best and that one's place (`3/12`, with its medal), and the
 attempts; `--everyone` swaps it for the leaderboard (riders, fastest and who, your best's place among each person's
 best); the two are never shown together, are worked out when asked for and never stored.  `-v` lists the attempts.  The selection chooses the climbs,
-never the attempts.  The climbs' own criteria are their categories and their near copies (`found.nim`, `copies.nim`:
-`--duplicates`, `--distinct`).  **The climb's values** (`climbvalues.nim`, to `subject/values`): the gain, length, gradient and
+never the attempts.  The climbs' own criteria are their categories and their near copies (`params.nim`, `copies.nim`:
+`--duplicates`, listed together, and the `ACTION` `--distinct`); `--all --delete` is theirs too.  **The climb's values** (`climbvalues.nim`, to `subject/values`): the gain, length, gradient and
 efforts, each a range option (`--gain 100m..`, with `previous~10%`: the one selected climb, and `latest~10%`: the climb
 ridden most recently of those the other criteria find) and a key of `--sort`; a value used that the description lacks
 is a column of its own, and a value with a total is summed on the last line.
@@ -362,12 +362,14 @@ and deleting sectors (`make.nim`), the selections of each kind (`chosen.nim`, `s
 the park or the town they are near) and the ranks of the listing (`ranks.nim`: a user's attempts, the people's
 bests).
 
-**What the command of each kind shares** (`nch climbs`): finding the sectors of a kind by name, only among its own
-(`byname.nim`: one by the whole name, those whose names hold a text, completion), by criteria (`found.nim`: names,
-the selected rides, a place, the ranges of its values, retired; the kind's own criteria are conditions its command
-adds), the keys of `--sort` (`sorting.nim`), its selection in an order (`chosen.nim`), and the listing with each
-sector's times and ranks (`listing.nim`).  A kind says its table and its own order (`kinds.nim`: `source`, written
-by its package, which may read its table, and `natural`).
+**The command of every kind** (`nch climbs`): its command line (`params.nim`) and what it does (`kindcommand.nim`),
+made from what the kind has of its own (`params.SectorCommand`: its own criteria, actions and deleting, its values,
+how it names one, the tasks a list asks for first), so a kind's command module only declares it.  Its pieces:
+finding the sectors of a kind by name, only among its own (`byname.nim`: one by the whole name, those whose names
+hold a text, completion), by criteria (`found.nim`: names, the selected rides, a place, the ranges of its values,
+retired; the kind's own criteria are conditions it adds), the keys of `--sort` (`sorting.nim`), its selection in an
+order (`chosen.nim`), and the listing with each sector's times and ranks (`listing.nim`).  A kind says its table and
+its own order (`kinds.nim`: `source`, written by its package, which may read its table, and `natural`).
 
 **A sector's kind is the table of another package that holds it**, an extension table keyed by `sector_id` (deleted
 with the sector by cascade), never a column here: now two kinds, a climb (`climbs`) and a segment (`segments`).  A package that makes sectors

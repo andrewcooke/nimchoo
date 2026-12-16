@@ -602,14 +602,15 @@ proc parseModes*[B, M, T](
     spec: Spec[B],
     start: B,
     finish: proc(mode: M, raw: B): Parsed[T] {.nimcall, raises: [].},
+    present: seq[M],
 ): Parsed[T] =
   ## Read the arguments into a builder `B` (with a `help` field, set by `helpFlag`), find the mode they fit (`spec.modes`,
-  ## one for each value of the enum `M`, written with it, `@[cmAll: mode(...), cmEdit: ...]`, so that the compiler checks
-  ## the order), then `finish` it: the command's own step that turns what was read into
-  ## valid parameters, knowing the mode (what is left to check is relations between values).  The order:
+  ## one for each of the modes `present`, in their order), then `finish` it: the command's own step that turns what was
+  ## read into valid parameters, knowing the mode (what is left to check is relations between values).  The order:
   ## the walk (a value refused, an option given twice), help, the mode, `finish`, then a number given
-  ## without its unit (asked about only when the rest is valid).
-  doAssert spec.modes.len == ord(high(M)) - ord(low(M)) + 1, "a mode line for each mode"
+  ## without its unit (asked about only when the rest is valid).  `present` is for commands made from one pattern, some
+  ## without one of its modes (a kind of sector that cannot be deleted); the others have every mode of their enum.
+  doAssert spec.modes.len == present.len, "a mode line for each mode"
   var raw = start
   var fix: UnitFix
   var yOrN: YesOrNo
@@ -624,7 +625,20 @@ proc parseModes*[B, M, T](
   of mkProblem:
     return problemWith[T](m.why)
   of mkFits:
-    result = finish(M(ord(low(M)) + m.mode), raw)
+    result = finish(present[m.mode], raw)
   if result.kind == pkOk and fix.missing.len > 0:
     result = Parsed[T](kind: pkUnit, fix: fix)
   result.yOrN = yOrN
+
+proc parseModes*[B, M, T](
+    args: seq[string],
+    spec: Spec[B],
+    start: B,
+    finish: proc(mode: M, raw: B): Parsed[T] {.nimcall, raises: [].},
+): Parsed[T] =
+  ## `parseModes` of a command with every mode of its enum `M`: `spec.modes` written with it, `@[cmAll: mode(...),
+  ## cmEdit: ...]`, so that the compiler checks the order.
+  var present: seq[M]
+  for m in M:
+    present.add m
+  parseModes(args, spec, start, finish, present)

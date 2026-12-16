@@ -61,7 +61,7 @@ suite "vocabulary: the last line of a list":
       ("pkg/reference/names/command.nim", "table(k, shown"),
       ("pkg/reference/names/command.nim", "suggestionLines"),
       ("introspect.nim", "summaryOf"),
-      ("pkg/activity/climbs/command.nim", "countLive"),
+      ("pkg/activity/sectors/kindcommand.nim", "countLive"),
       ("pkg/activity/activities/table.nim", "footerLine"),
     ]:
       let text = readFile(repository / "src" / "nimchoo" / file)

@@ -13,12 +13,14 @@
 ## the park or the town they are near) and the ranks of the listing (`ranks.nim`: a user's attempts, the people's
 ## bests).
 ##
-## **What the command of each kind shares** (`nch climbs`): finding the sectors of a kind by name, only among its own
-## (`byname.nim`: one by the whole name, those whose names hold a text, completion), by criteria (`found.nim`: names,
-## the selected rides, a place, the ranges of its values, retired; the kind's own criteria are conditions its command
-## adds), the keys of `--sort` (`sorting.nim`), its selection in an order (`chosen.nim`), and the listing with each
-## sector's times and ranks (`listing.nim`).  A kind says its table and its own order (`kinds.nim`: `source`, written
-## by its package, which may read its table, and `natural`).
+## **The command of every kind** (`nch climbs`): its command line (`params.nim`) and what it does (`kindcommand.nim`),
+## made from what the kind has of its own (`params.SectorCommand`: its own criteria, actions and deleting, its values,
+## how it names one, the tasks a list asks for first), so a kind's command module only declares it.  Its pieces:
+## finding the sectors of a kind by name, only among its own (`byname.nim`: one by the whole name, those whose names
+## hold a text, completion), by criteria (`found.nim`: names, the selected rides, a place, the ranges of its values,
+## retired; the kind's own criteria are conditions it adds), the keys of `--sort` (`sorting.nim`), its selection in an
+## order (`chosen.nim`), and the listing with each sector's times and ranks (`listing.nim`).  A kind says its table and
+## its own order (`kinds.nim`: `source`, written by its package, which may read its table, and `natural`).
 ##
 ## **A sector's kind is the table of another package that holds it**, an extension table keyed by `sector_id` (deleted
 ## with the sector by cascade), never a column here: now two kinds, a climb (`climbs`) and a segment (`segments`).  A package that makes sectors
@@ -45,7 +47,7 @@ const package* = Package(
   depends: @[
     "activities", "db", "time", "fold", "geo", "importer", "ranks", "selection",
     "summary", "tags", "ui", "user", "cache", "map", "ride", "series", "upkeep",
-    "profiling", "lookup", "names", "roads", "subject", "near",
+    "profiling", "lookup", "names", "roads", "subject", "near", "args", "groups",
   ],
   fragments: @[
     fragment("001-schema.sql")
