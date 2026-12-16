@@ -11,12 +11,12 @@ import ../../library/args/[args, usage]
 import ../../library/groups/groups
 import ../../library/near/near
 import ../../library/ui/[pager, style, units, vocabulary, window]
-import ../../resource/db/[statement, store]
+import ../../resource/db/[sqltext, statement, store]
 import ../../spine/user/session
 import ../../registry/subject/[sort, steps, values]
 import ../../registry/upkeep/[step, upkeep]
-import ../sectors/edit
-import ./[attempts, byname, chosen, found, naming, params, report, sorting, work]
+import ../sectors/[byname, chosen, edit, listing]
+import ./[climbvalues, copies, found, naming, params, sectorkind, work]
 
 {.push raises: [].}
 
@@ -77,7 +77,7 @@ func retiredText(n: int): string =
 
 proc editClimb(g: Globals, st: Store, e: Edit): int {.raises: [StoreError].} =
   ## `--edit NAME` with one thing to change.
-  let id = findShown(st, e.climb)
+  let id = findShown(st, climbKind, e.climb)
   let was = shownName(st, id)
   var said: Line
   case e.change.kind
@@ -142,7 +142,7 @@ proc actOn(
   let ids =
     case scope.search.kind
     of seSelection:
-      chosenClimbs(st)
+      chosenOf(st, climbKind)
     of seAll, seFound:
       foundClimbs(st, scope.criteria, scope.search.searchedAmong).ids
   if act == acDistinct:
@@ -231,9 +231,9 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       # (the selection, in its own order or the one given: kept with it if asked)
       if list.order.isSome:
         used.add list.order.get.mapIt(it.key.name)
-      ids = chosenClimbs(st, list.order)
+      ids = chosenOf(st, climbKind, list.order)
       if list.search.select and list.order.isSome:
-        st.replaceClimbSelection(ids)
+        st.replaceSelection(climbKind, ids)
       if ids.len == 0:
         g.tell(
           osOut,
@@ -255,11 +255,11 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         ids = grouped.concat
         groups = groupNumbers(ids, grouped)
       if list.search.select:
-        st.replaceClimbSelection(ids)
+        st.replaceSelection(climbKind, ids)
         g.log.log(lvInfo, commandName, leSaved, counted(ids.len, "climb", "climbs"))
       if list.search.kind == seAll:
         # (--all: every climb, and how many are hidden)
-        let hidden = countRetired(st)
+        let hidden = countRetired(st, climbKind)
         if hidden > 0:
           g.warn retiredText(hidden)
       if ids.len == 0:
@@ -269,8 +269,9 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         return exitOk
     let columns = columnsOf(values, used)
     let extra = columns.filterIt(not it.shown) # (the description has the others)
-    let listed = summaries(st, ids, extra)
+    let listed = summaries(st, climbKind, ids, extra)
     let natural = summaryLines(
+      climbKind,
       listed,
       list.attempts.everyone,
       list.attempts.verbose,
@@ -281,7 +282,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       groups,
     )
     # (the last line, as the activities': the count in the selection's style when the climbs listed are the selection)
-    let total = countLive(st)
+    let total = countLive(st, climbKind)
     let last = doneLine(
       listDone(
         ids.len,
@@ -289,7 +290,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         "climb",
         "climbs",
         list.search.isSelection,
-        totalsText(st, columns, ids),
+        totalsText(st, climbKind, columns, ids),
       )
     )
     showText(

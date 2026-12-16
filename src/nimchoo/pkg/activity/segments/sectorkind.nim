@@ -37,6 +37,9 @@ proc describeSegments(
 const segmentKind* = SectorKind(
   name: "segments",
   one: "segment",
+  source: sqlOf("sector s join segment c on c.sector_id = s.id"),
+  members: sqlOf("select sector_id from segment"),
+  natural: @[("s.length_m", true)],
   tables: @["segment", "sector", "sector_name_number", "sector_selection"],
   headings: segmentHeadings,
   describe: describeSegments,

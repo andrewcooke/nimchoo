@@ -7,8 +7,8 @@ import ../../library/near/near
 import ../../library/ui/units
 import ../../reference/names/landmarks
 import ../../registry/subject/[sort, steps, values]
-import ../sectors/[display, match, overlap]
-import ./[completion, detect, sorting]
+import ../sectors/[display, found, match, overlap, sorting]
+import ./[completion, detect]
 
 {.push raises: [].}
 
@@ -218,9 +218,9 @@ func climbSpec*(values: seq[Value]): Spec[Raw] =
         sortOption(
           Raw,
           words,
-          climbKeys(values),
+          keysOf(values),
           "gain",
-          Completion(kind: ckWords, words: climbKeyWords(values)),
+          Completion(kind: ckWords, words: keyWords(values)),
         ),
       ] & stepOptions(Raw, words) &
       @[
@@ -310,18 +310,22 @@ func climbSpec*(values: seq[Value]): Spec[Raw] =
   for k, v in values:
     result.opts.insert(rangeOption[Raw](v, takeValue), ranged + 1 + k)
 
+func sectorCriteria*(c: ClimbCriteria): SectorCriteria =
+  ## The criteria every kind of sector has (`sectors/found`); the categories and the near copies are the climbs' own.
+  SectorCriteria(
+    names: c.names,
+    ridden: c.ridden,
+    start: c.start,
+    passes: c.passes,
+    radius: c.radius,
+    ranges: c.ranges,
+    retired: c.retired,
+    invert: c.invert,
+  )
+
 func given*(c: ClimbCriteria): bool =
   ## Whether any criterion is given (none: every climb, `--all`).
-  c.duplicates or c.retired or c.names.len > 0 or c.ridden or c.start.isSome or
-    c.passes.isSome or c.categories.len > 0 or c.ranges.len > 0
-
-func startKm*(c: ClimbCriteria): float =
-  ## The radius of `--from`.
-  startKm(c.radius)
-
-func passKm*(c: ClimbCriteria): float =
-  ## The radius of `--near`.
-  passKm(c.radius)
+  c.duplicates or c.categories.len > 0 or c.sectorCriteria.given
 
 func criteriaOf(raw: Raw): ClimbCriteria =
   ## The criteria given (none, with `--all`: every climb).
@@ -366,7 +370,7 @@ func finish(mode: ClimbMode, raw: Raw): Parsed[Params] =
       )
     var order = none(Sorting)
     if raw.sortWords.len > 0:
-      let keys = climbKeys(raw.values)
+      let keys = keysOf(raw.values)
       order = sortingOf(keys, raw.sortWords)
       if order.isNone:
         return problemWith[Params](sortProblem(keys, raw.sortWords))

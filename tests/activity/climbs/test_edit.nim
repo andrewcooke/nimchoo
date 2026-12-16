@@ -3,8 +3,8 @@ import db_connector/db_sqlite
 import nimchoo/core/[errors, globals]
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/climbs/[byname, command, found, kept, params, report, work]
-import nimchoo/pkg/activity/sectors/[edit, ordinal, shown]
+import nimchoo/pkg/activity/climbs/[command, found, kept, params, sectorkind, work]
+import nimchoo/pkg/activity/sectors/[byname, edit, listing, ordinal, shown]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[climbrows, rooms, testglobals]
 
@@ -101,9 +101,26 @@ suite "nch climbs: names, and the list of all":
     defer:
       s.close()
     expect StoreError:
-      discard findShown(s, "Cuesta")
-    check findShown(s, "Cuesta₁") == 1 and findShown(s, "cuesta 2") == 2 and
-      findShown(s, "CUESTA1") == 1 # (typed any way)
+      discard findShown(s, climbKind, "Cuesta")
+    check findShown(s, climbKind, "Cuesta₁") == 1 and
+      findShown(s, climbKind, "cuesta 2") == 2 and
+      findShown(s, climbKind, "CUESTA1") == 1 # (typed any way)
+  test "a segment of the name is not a climb: --edit does not find it":
+    let db = fresh("segment-named", [("Cuesta", 100.0)])
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
+    s.db.execute("insert into sector(length_m, name) values (1000, 'Mirador')")
+    s.db.execute(
+      "insert into segment(sector_id, path) values (last_insert_rowid(), '1')"
+    )
+    try:
+      discard findShown(s, climbKind, "Mirador")
+      check false
+    except StoreError as e:
+      check e.msg ==
+        "no climb is called 'Mirador' (see `nch climbs --all` for the names)"
+    s.close()
+    check climbs(db, "--edit", "Mirador", "--rename", "X") == exitFailure
+    check q(db, "select name from sector where name = 'Mirador'", string) == "Mirador"
   test "a name that looks numbered is refused":
     let db = fresh("numbered", [("Cuesta", 100.0)])
     check climbs(db, "--edit", "Cuesta", "--rename", "Cuesta₂") == exitUsage
@@ -172,8 +189,8 @@ suite "nch climbs: retiring":
     defer:
       s.close()
     check foundClimbs(s, ClimbCriteria(retired: true)).ids == @[2'i64]
-    check countRetired(s) == 1
-    check findShown(s, "Cuesta₂") == 2 # (it can still be found by its name)
+    check countRetired(s, climbKind) == 1
+    check findShown(s, climbKind, "Cuesta₂") == 2 # (it can still be found by its name)
     check climbs(db, "--retired") == exitOk
     check climbs(db, "--retired", "--names", "cuesta", "--unretire") == exitOk
     check shown(db) == @["Farellones", "Cuesta₃", "Cuesta₂", "Cuesta₁"]

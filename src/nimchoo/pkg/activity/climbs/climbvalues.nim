@@ -6,7 +6,8 @@
 
 import ../../../core/[extension, markup]
 import ../../resource/db/sqltext
-import ../../registry/subject/values
+import ../../spine/user/session
+import ../../registry/subject/[sort, values]
 
 {.push raises: [].}
 
@@ -71,3 +72,13 @@ proc contributions*(): seq[Contribution] =
     contribute(valuePoint, gradientValue()),
     contribute(valuePoint, effortsValue()),
   ]
+
+const defaultClimbOrder* = @[SortBy(key: gainValue().key)] ## the biggest first
+
+func climbValues*(all: seq[Value]): seq[Value] =
+  ## The values of the climbs, of those of every subject (`valuePoint`).
+  valuesOf(all, "climbs")
+
+proc climbValues*(st: Session): seq[Value] =
+  ## The values of the climbs the session's registry has.
+  climbValues(st.extensions.get(valuePoint))

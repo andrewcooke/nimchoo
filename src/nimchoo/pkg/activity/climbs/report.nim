@@ -1,63 +1,13 @@
-## What `nch climbs` shows: the rows (from the tables, after `ensureClimbs`) and the lines made from
-## them.  Distances are metres in the database and kilometres on the screen; a time is gate to
-## gate, stops included.  The formatting is pure.
+## How a climb is put into words: its description from its columns (the name cut to fit), and the lines that follow
+## the work while the climbs are worked out.  Pure.
 
-import std/[options, sequtils, strformat, tables]
-import ../../../core/[columns, errors, markup]
-import ../../library/fold/fold
+import std/[options, strformat]
+import ../../../core/[columns, markup]
 import ../../library/ui/[style, units]
-import ../../resource/db/[sqltext, statement, store]
-import ../../registry/subject/values
-import ../sectors/[display, shown]
+import ../sectors/display
 import ./[describe, work]
 
 {.push raises: [].}
-
-# --- the rows
-
-type NamedClimbs* = tuple[text: string, ids: seq[int64]]
-  ## the climbs a text typed by the user meant (none: no climb has it)
-
-proc climbsNamed*(
-    st: Store, texts: seq[string], retiredToo: bool
-): seq[NamedClimbs] {.raises: [StoreError].} =
-  ## Match typed texts to climbs: the one rule for `climbs --names` and `activities --climbs`.  A climb's name as shown
-  ## ("Farellones₂") holds the text, case and accents ignored ("farellones 2" and "farellones2" mean "farellones₂":
-  ## `ordinalForms`), a number the text ends in being a whole number (`holdsTyped`).  Retired climbs only with `retiredToo`.
-  ## The ids of each text are the biggest climb first.
-  let names = shownNames(st)
-  let ids = st.db.query(
-    int64,
-    "select s.id from sector s join climb c on c.sector_id = s.id where " &
-      (if retiredToo: "1" else: "s.retired = 0") & " order by c.gain_m desc, s.id",
-  )
-  for t in texts:
-    let wanted = ordinalForms(t).mapIt(foldText(it))
-    var hits: seq[int64]
-    for id in ids:
-      let shown = foldText(names.getOrDefault(id, ""))
-      if wanted.anyIt(holdsTyped(shown, it)):
-        hits.add id
-    result.add (t, hits)
-
-func noClimbNamed*(text: string, retiredToo: bool): string =
-  ## The error when no climb matches a text (`climbsNamed`).
-  let which = if retiredToo: "no climb" else: "no climb that is not retired"
-  fmt"{which} has '{text}' in its name (`nch climbs --all` lists them)"
-
-proc countRetired*(st: Store): int {.raises: [StoreError].} =
-  ## How many climbs are retired (hidden).
-  st.db.scalar(
-    int,
-    "select count(*) from sector s join climb c on c.sector_id = s.id where s.retired = 1",
-  )
-
-proc countLive*(st: Store): int {.raises: [StoreError].} =
-  ## How many climbs are not retired (those a list is chosen from).
-  st.db.scalar(
-    int,
-    "select count(*) from sector s join climb c on c.sector_id = s.id where s.retired = 0",
-  )
 
 # --- the lines
 
@@ -111,28 +61,3 @@ func workedText*(worked: Worked): string =
   let activities = counted(worked.activities, "activity", "activities")
   let climbs = counted(worked.sectors, "new climb", "new climbs")
   fmt"{activities}: {climbs}, {counted(worked.efforts, ""effort"", ""efforts"")}"
-
-proc totalsText*(
-    st: Store, values: seq[Value], ids: seq[int64]
-): string {.raises: [StoreError].} =
-  ## "; efforts 1,234": the total of each value that has one (`totalText`), over the climbs `ids`, for the last line.
-  var totals: seq[string]
-  for v in values:
-    let how =
-      case v.total
-      of toSum: "sum"
-      of toMax: "max"
-      of toNone: ""
-    if how.len == 0 or ids.len == 0:
-      continue
-    let (x, covered, rows) = st.db.scalar(
-      (Option[float], int, int),
-      sqlOf("select " & how & "((") & v.sql & sqlOf(")), count((") & v.sql &
-        sqlOf(
-          ")), count(*) from sector s join climb c on c.sector_id = s.id where s.id in (select value from json_each(:ids))"
-        )
-        .with("ids", jsonList(ids)),
-    )
-    if x.isSome:
-      totals.add totalText(v, x.get, covered, rows)
-  totalsTail(totals)

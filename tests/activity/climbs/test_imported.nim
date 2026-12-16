@@ -6,7 +6,8 @@ import nimchoo/pkg/library/ui/[style, vocabulary]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/after
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/climbs/[chosen, imported]
+import nimchoo/pkg/activity/climbs/[imported, sectorkind]
+import nimchoo/pkg/activity/sectors/chosen
 from nimchoo/registry import extensions
 import ../../support/[climbdata, env, shims]
 
@@ -26,13 +27,14 @@ suite "climbs: after an import":
     let old = s.db.scalar(int64, "select max(id) from activity")
     discard workOut(s)
     discard selectNewClimbs.run(s, @[ActivityId(old)], ctx)
-    check chosenClimbs(s).len == 1
+    check chosenOf(s, climbKind).len == 1
     addRide(s, "default", "flat", 2_000_000, 5.0, @[0.0, 5.0, 10.0])
     let flat = s.db.scalar(int64, "select max(id) from activity")
     discard workOut(s)
     let said = selectNewClimbs.run(s, @[ActivityId(flat)], ctx)
-    check chosenClimbs(s).len == 0 # (they went up none: it is empty)
+    check chosenOf(s, climbKind).len == 0 # (they went up none: it is empty)
     discard selectNewClimbs.run(s, @[ActivityId(old)], ctx)
     check selectNewClimbs.run(s, @[], ctx).len == 0
-    check chosenClimbs(s).len == 1 # (an import that added nothing leaves it alone)
+    check chosenOf(s, climbKind).len == 1
+      # (an import that added nothing leaves it alone)
     check said[^1].style == selectedStyle

@@ -3,7 +3,8 @@ import nimchoo/core/extension
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/[sort, subjects]
-import nimchoo/pkg/activity/climbs/[chosen, sorting]
+import nimchoo/pkg/activity/climbs/[climbvalues, sectorkind]
+import nimchoo/pkg/activity/sectors/[chosen, sorting]
 import nimchoo/registry
 import ../../support/[climbdata, climbrows]
 
@@ -20,34 +21,34 @@ suite "climbs selection":
     let s = world("chosen-replace")
     defer:
       s.close()
-    check chosenClimbs(s).len == 0
+    check chosenOf(s, climbKind).len == 0
     let all = s.db.query(int64, "select id from sector order by id")
     check all.len >= 1
-    s.replaceClimbSelection(all)
-    check chosenClimbs(s).len == all.len
-    s.replaceClimbSelection(@[all[0]])
-    check chosenClimbs(s) == @[all[0]]
-    s.replaceClimbSelection(@[])
-    check chosenClimbs(s).len == 0
+    s.replaceSelection(climbKind, all)
+    check chosenOf(s, climbKind).len == all.len
+    s.replaceSelection(climbKind, @[all[0]])
+    check chosenOf(s, climbKind) == @[all[0]]
+    s.replaceSelection(climbKind, @[])
+    check chosenOf(s, climbKind).len == 0
 
   test "retiring a climb takes it out of every selection; showing it again does not put it back":
     let s = world("chosen-retired")
     defer:
       s.close()
     let all = s.db.query(int64, "select id from sector order by id")
-    s.replaceClimbSelection(all)
+    s.replaceSelection(climbKind, all)
     s.db.execute("update sector set retired = 1 where id = :id", id = all[0])
-    check all[0] notin chosenClimbs(s)
+    check all[0] notin chosenOf(s, climbKind)
     s.db.execute("update sector set retired = 0 where id = :id", id = all[0])
-    check all[0] notin chosenClimbs(s)
+    check all[0] notin chosenOf(s, climbKind)
 
   test "deleting the climbs empties it":
     let s = world("chosen-delete")
     defer:
       s.close()
-    s.replaceClimbSelection(s.db.query(int64, "select id from sector"))
+    s.replaceSelection(climbKind, s.db.query(int64, "select id from sector"))
     s.db.execute("delete from sector")
-    check chosenClimbs(s).len == 0
+    check chosenOf(s, climbKind).len == 0
 
   test "its order: as it was chosen; another given, it lists in that one; an import's is the biggest first":
     let s = fresh("chosen-order")
@@ -63,14 +64,15 @@ suite "climbs selection":
       )
       s.db.climbOfLast(gain, 1.0)
     let all = s.db.query(int64, "select id from sector order by id")
-    s.replaceClimbSelection(@[all[1], all[2], all[0]])
-    check chosenClimbs(s) == @[all[1], all[2], all[0]] # (as given)
-    check chosenClimbs(s, some(defaultClimbOrder)) ==
+    s.replaceSelection(climbKind, @[all[1], all[2], all[0]])
+    check chosenOf(s, climbKind) == @[all[1], all[2], all[0]] # (as given)
+    check chosenOf(s, climbKind, some(defaultClimbOrder)) ==
       @[all[2], all[0], all[1]] # (the biggest first)
-    check chosenClimbs(s, sortingOf(climbKeys(climbValues(s)), @["name"])) ==
+    check chosenOf(s, climbKind, sortingOf(keysOf(climbValues(s)), @["name"])) ==
       @[all[1], all[0], all[2]] # (alphabetically, the one not yet named last)
-    s.replaceClimbSelection(@[all[0], all[0], all[2]])
-    check chosenClimbs(s) == @[all[0], all[2]] # (given twice: once, at its first place)
+    s.replaceSelection(climbKind, @[all[0], all[0], all[2]])
+    check chosenOf(s, climbKind) ==
+      @[all[0], all[2]] # (given twice: once, at its first place)
 
 suite "climbs subject":
   test "the climbs are a subject, not the default, and count the selection":
@@ -84,5 +86,5 @@ suite "climbs subject":
     defer:
       s.close()
     check climbs[0].selected(s) == 0
-    s.replaceClimbSelection(s.db.query(int64, "select id from sector"))
+    s.replaceSelection(climbKind, s.db.query(int64, "select id from sector"))
     check climbs[0].selected(s) > 0

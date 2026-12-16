@@ -6,13 +6,14 @@ import ../../library/time/time
 import ../../library/ui/units
 import ../../resource/db/statement
 import ../../spine/user/session
+import ../sectors/chosen
 import ../../view/calendar/frames
-import ./chosen
+import ./sectorkind
 
 {.push raises: [].}
 
 proc makeCalendar(st: Session): CalendarData {.raises: [StoreError].} =
-  let climbs = chosenClimbs(st)
+  let climbs = chosenOf(st, climbKind)
   for t in st.db.query(
     int64,
     """select cast(e.start_epoch as integer) from effort e

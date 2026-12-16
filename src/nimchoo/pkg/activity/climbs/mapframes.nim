@@ -14,9 +14,10 @@ import ../../spine/selection/selection
 import ../../spine/user/session
 import ../activities/mapframes as activityFrames
 import ../sectors/[display, mapfeatures, shown]
+import ../sectors/chosen as sectorsChosen
 import ../sectors/mapframes as sectorFrames
 import ../../view/map/[frames, geojson]
-import ./[attempts, chosen, mapfeatures, sectorkind]
+import ./[mapfeatures, sectorkind]
 
 {.push raises: [].}
 
@@ -58,22 +59,25 @@ proc unworked(st: Session, ids: seq[ActivityId]): seq[Line] {.raises: [StoreErro
 proc makeClimbs(st: Session): FrameData {.raises: [StoreError].} =
   let ids = selectedIds(st)
   result.warnings = unworked(st, ids)
-  result.geojson =
-    featureCollection(climbsOf(st, climbsOfActivities(st, ids)).mapIt(climbFeature(it)))
+  result.geojson = featureCollection(
+    climbsOf(st, ofActivities(st, climbKind, ids)).mapIt(climbFeature(it))
+  )
 
 # --- the climbs subject: the climbs selection
 
 proc makeChosenClimbs(st: Session): FrameData {.raises: [StoreError].} =
   result.geojson =
-    featureCollection(climbsOf(st, chosenClimbs(st)).mapIt(climbFeature(it)))
+    featureCollection(climbsOf(st, chosenOf(st, climbKind)).mapIt(climbFeature(it)))
 
 proc makeChosenGates(st: Session): FrameData {.raises: [StoreError].} =
   result.geojson = featureCollection(
-    sectorFrames.gatesOf(st, chosenClimbs(st), @[climbKind]).mapIt(gateFeature(it))
+    sectorFrames.gatesOf(st, chosenOf(st, climbKind), @[climbKind]).mapIt(
+      gateFeature(it)
+    )
   )
 
 proc makeChosenRoutes(st: Session): FrameData {.raises: [StoreError].} =
-  routesOver(st, chosenClimbs(st), climbKind)
+  routesOver(st, chosenOf(st, climbKind), climbKind)
 
 const
   climbTables = @[

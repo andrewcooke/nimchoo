@@ -1,8 +1,10 @@
 ## The selections of the sectors (sectors/chosen): one table, a selection for each kind, each replaced alone.
 
 import std/unittest
+import nimchoo/core/ids
 import nimchoo/pkg/resource/db/[sqltext, statement]
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/activity/climbs/sectorkind
 import nimchoo/pkg/activity/sectors/chosen
 import ../../support/[climbdata, climbrows]
 
@@ -60,3 +62,17 @@ suite "sectors: the selections":
       s.close()
     expect AssertionDefect:
       s.replaceChosen(climbs, @[3'i64])
+
+suite "sectors: those of given activities":
+  test "the climbs of the activities named, not of the selection":
+    let s = fresh("of-activities")
+    addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
+    discard workOut(s)
+    defer:
+      s.close()
+    let all = s.db.query(ActivityId, "select id from activity")
+    check ofActivities(s, climbKind, all).len == 1
+    check ofActivities(s, climbKind, @[]).len == 0
+    check ofActivities(s, climbKind, @[ActivityId(99999)]).len == 0
+    s.db.execute("update sector set retired = 1")
+    check ofActivities(s, climbKind, all).len == 0 # (a retired climb is hidden)

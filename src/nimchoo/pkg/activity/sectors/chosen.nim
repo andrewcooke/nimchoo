@@ -3,9 +3,12 @@
 ## kind says which sectors are its (`members`, a piece of query of its own package, which may read its table), so that
 ## choosing climbs leaves the segments chosen, and the other way round.
 
-import ../../../core/errors
+import std/options
+import ../../../core/[errors, ids]
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/user/session
+import ../../registry/subject/sort
+import ./[kinds, sorting]
 
 {.push raises: [].}
 
@@ -33,3 +36,56 @@ proc replaceChosen*(
         .with("userId", st.userId)
         .with("ids", jsonList(ids))
     )
+
+proc selectedIn*(st: Session, members: Sql): seq[int64] {.raises: [StoreError].} =
+  ## The sectors of the kind whose sectors `members` selects in the store's user's selection, in its order (for a
+  ## kind's `describe`, which cannot name its kind).
+  st.db.query(
+    int64,
+    sqlOf(
+      "select sector_id from sector_selection where user_id = :userId and sector_id in ("
+    )
+      .with("userId", st.userId) & members & sqlOf(") order by n"),
+  )
+
+proc replaceSelection*(
+    st: Session, k: SectorKind, ids: seq[int64]
+) {.raises: [StoreError].} =
+  ## Make the sectors `ids` of the kind the store's user's selection of that kind (`replaceChosen`).
+  st.replaceChosen(k.members, ids)
+
+proc chosenOf*(
+    st: Session, k: SectorKind, order = none(Sorting)
+): seq[int64] {.raises: [StoreError].} =
+  ## The sectors of the kind in the store's user's selection, in the order (none: the selection's own), retired ones
+  ## too (a search with `--retired` may have chosen them).
+  let orderBy =
+    if order.isSome:
+      orderSql(k, order.get)
+    else:
+      sqlOf("sel.n")
+  st.db.query(
+    int64,
+    sqlOf("select s.id from ") & k.source &
+      sqlOf(
+        " join sector_selection sel on sel.sector_id = s.id where sel.user_id = :userId order by "
+      )
+      .with("userId", st.userId) & orderBy,
+  )
+
+proc ofActivities*(
+    st: Store, k: SectorKind, activities: seq[ActivityId]
+): seq[int64] {.raises: [StoreError].} =
+  ## The sectors of the kind (not retired) that the activities rode, in the kind's own order.
+  if activities.len == 0:
+    return
+  st.db.query(
+    int64,
+    sqlOf("select s.id from ") & k.source &
+      sqlOf(
+        " where s.retired = 0 and exists (select 1 from effort e " &
+          "where e.sector_id = s.id and e.activity_id in (select value from json_each(:ids))) order by " &
+          k.naturalSql
+      )
+      .with("ids", jsonList(activities)),
+  )

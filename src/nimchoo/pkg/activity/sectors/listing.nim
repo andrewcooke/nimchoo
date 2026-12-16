@@ -1,11 +1,10 @@
-## What `nch climbs` shows of the rides over each climb: a summary line a climb, and with -v the attempts under it.
-## There are two kinds of rank, and they are never shown together.  The personal places compare the best attempt of the
-## selected rides with the user's own attempts on the climb, in each period ("3/12", `sectors/ranks.periodsOf`; with -v
-## each attempt's rank among all of them); the leaderboard rank compares each person's best time ("4 of 6", with
-## `--everyone`).  Both are worked out when they are wanted, from the efforts; nothing is stored.
-##
-## Which climbs are shown is not decided here: the selected rides' climbs, or those whose name holds some text.
-## Whatever the climbs, all their attempts count, those of the selected rides and the others.
+## What the command of a kind of sector lists (`nch climbs`): the sectors with the rides over each, a row a sector, and
+## with -v the attempts under it.  There are two kinds of rank, and they are never shown together.  The personal places
+## compare the best attempt of the selected rides with the user's own attempts on the sector, in each period ("3/12",
+## `ranks.periodsOf`; with -v each attempt's rank among all of them); the leaderboard rank compares each person's best
+## time ("4 of 6", with `--everyone`).  Both are worked out when they are wanted, from the efforts; nothing is stored.
+## Each sector is described as its kind says (`kinds.describe`).  Whatever the sectors, all their attempts count, those
+## of the selected rides and the others.
 
 import std/[algorithm, options, sequtils, tables, times]
 import ../../../core/[errors, line, tabular]
@@ -17,84 +16,52 @@ import ../../spine/importer/describe
 import ../../spine/user/session
 import ../../registry/subject/values
 import ../ranks/[places, ranks]
-import ../sectors/[display, ranks, shown]
-import ./[describe, report]
+import ./[kinds, ranks]
 
 {.push raises: [].}
 
 type Summary* = object
-  climb*: ClimbInfo
+  cells*: seq[string] ## the sector as its kind describes it (`kinds.describe`)
   manual*: bool ## its name was given by a person
   attempts*: seq[Attempt] ## the user's, oldest first
   riders*: seq[Rider] ## each person's best, the fastest first
   figures*: seq[Option[float]]
     ## the figures of the values listed beside the description (`summaryLines`' `extra`), in their order
 
-# --- which climbs
-
-proc climbsOfActivities*(
-    st: Store, activities: seq[ActivityId]
-): seq[int64] {.raises: [StoreError].} =
-  ## The climbs (not retired) that the activities went up, the biggest first.  (The list is bound as one value, see `jsonList`.)
-  if activities.len == 0:
-    return
-  st.db.query(
-    int64,
-    "select s.id from sector s join climb c on c.sector_id = s.id where s.retired = 0 and exists (select 1 from effort e " &
-      "where e.sector_id = s.id and e.activity_id in (select value from json_each(:ids))) " &
-      "order by c.gain_m desc, s.id",
-    ids = jsonList(activities),
+proc countRetired*(st: Store, k: SectorKind): int {.raises: [StoreError].} =
+  ## How many sectors of the kind are retired (hidden).
+  st.db.scalar(
+    int, sqlOf("select count(*) from ") & k.source & sqlOf(" where s.retired = 1")
   )
 
-proc namedClimbs*(
-    st: Store, texts: seq[string], retired = false
-): seq[int64] {.raises: [StoreError].} =
-  ## The climbs whose name as shown ("Farellones₂") holds any of the texts, case and accents ignored, the biggest first:
-  ## those not retired, or (`retired`) those retired.  "farellones 2" and "farellones2" mean "farellones₂" as well
-  ## (`ordinalForms`).  A text that no climb has is an error, as in `activities --climbs`.
-  var found: seq[int64]
-  for (t, hits) in climbsNamed(st, texts, retiredToo = retired):
-    if hits.len == 0:
-      raiseStore(noClimbNamed(t, retiredToo = retired))
-    found.add hits
-  for id in st.db.query(
-    int64,
-    "select s.id from sector s join climb c on c.sector_id = s.id where s.retired = :retired order by c.gain_m desc, s.id",
-    retired = ord(retired),
-  ):
-    if id in found:
-      result.add id
+proc countLive*(st: Store, k: SectorKind): int {.raises: [StoreError].} =
+  ## How many sectors of the kind are not retired (those a list is chosen from).
+  st.db.scalar(
+    int, sqlOf("select count(*) from ") & k.source & sqlOf(" where s.retired = 0")
+  )
 
 # --- the rows
 
-type ClimbRow =
-  tuple[
-    id: int64, lengthM, gainM, gradient: float, category: Option[string], manual: bool
-  ]
-
 proc summaries*(
-    st: Session, ids: seq[int64], extra: seq[Value] = @[]
+    st: Session, k: SectorKind, ids: seq[int64], extra: seq[Value] = @[]
 ): seq[Summary] {.raises: [StoreError].} =
-  ## The climbs `ids`, in that order, with the user's attempts, everyone's best times and the figures of the values
-  ## `extra`.  Three queries for all of them, and one a value (not three for each): the ranks are the database's
-  ## (`rank()`: equal times share a rank, the next is one plus the number of faster times).
+  ## The sectors `ids` of the kind, in that order, with the user's attempts, everyone's best times and the figures of
+  ## the values `extra`.  A few queries for all of them, and one a value (not some for each): the ranks are the
+  ## database's (`rank()`: equal times share a rank, the next is one plus the number of faster times).
   if ids.len == 0:
     return
-  let names = shownNames(st)
   let wanted = jsonList(ids)
   var sums = initTable[int64, Summary]()
   for id in ids:
     sums[id] = Summary()
-  for r in st.db.query(
-    ClimbRow,
-    "select s.id, s.length_m, c.gain_m, c.gradient_pct, c.category, s.manual from sector s join climb c on c.sector_id = s.id " &
-      "where s.id in (select value from json_each(:ids))",
+  for d in k.describe(st, ids):
+    sums.mustMut(d.id).cells = d.cells
+  for (id, manual) in st.db.query(
+    tuple[id: int64, manual: bool],
+    "select id, manual from sector where id in (select value from json_each(:ids))",
     ids = wanted,
   ):
-    sums.mustMut(r.id).climb = climbOf(
-      names.getOrDefault(r.id, notYetNamed), r.category, r.lengthM, r.gainM, r.gradient
-    )
-    sums.mustMut(r.id).manual = r.manual
+    sums.mustMut(id).manual = manual
   let attempts = attemptsOn(st, ids)
   let riders = ridersOn(st, ids)
   var figures: seq[Table[int64, float]]
@@ -102,11 +69,8 @@ proc summaries*(
     var byId: Table[int64, float]
     for (id, x) in st.db.query(
       tuple[id: int64, x: Option[float]],
-      sqlOf("select s.id, (") & v.sql &
-        sqlOf(
-          ") from sector s join climb c on c.sector_id = s.id where s.id in (select value from json_each(:ids))"
-        )
-        .with("ids", wanted),
+      sqlOf("select s.id, (") & v.sql & sqlOf(") from ") & k.source &
+        sqlOf(" where s.id in (select value from json_each(:ids))").with("ids", wanted),
     ):
       if x.isSome:
         byId[id] = x.get
@@ -140,6 +104,7 @@ proc whenText(a: Attempt, zone: Timezone): string =
   exactInterval(a.elapsed) & " " & dateText(int64(a.activity.startT), zone)
 
 proc summaryLines*(
+    k: SectorKind,
     rows: seq[Summary],
     everyone, verbose: bool,
     zone: Timezone,
@@ -148,7 +113,7 @@ proc summaryLines*(
     extra: seq[Value] = @[],
     groups: seq[int] = @[],
 ): tuple[lines: seq[Line], attempts: seq[bool]] =
-  ## A table of the climbs (`core/tabular.nim`), each the standard way, then how the user did on it:
+  ## A table of the sectors of the kind (`core/tabular.nim`), each as the kind describes it, then how the user did on it:
   ##
   ##     climb            cat  length  gain  gradient  best selected       all                rank  12m  rank  ...  attempts
   ##     Cerro San Luis₄  4    0.5km   +89m  17.8%     9m41s 2020-08-14    8m25s 2019-03-02   3/4   -    -     ...         4
@@ -158,13 +123,13 @@ proc summaryLines*(
   ## the best attempt with its date and where the selected best ranks there (`periodsOf`; in the selection's colour, with
   ## its medal), then how many attempts there are.  Or, with `everyone`, the people: how many have ridden it, the fastest
   ## and who, and where the user's best is among them.  With `verbose` the attempts (or the people's best times) follow
-  ## each climb, the fastest first; those of the selected rides in the selection's colour.  The values `extra` (those
+  ## each sector, the fastest first; those of the selected rides in the selection's colour.  The values `extra` (those
   ## used that the description lacks: the efforts) follow the description, a column each (the rows' `figures`).
   ## `groups` (each row's group: near copies) shades every other group, not every other row (`tabular.ruledRows`).  The
-  ## table is unlined, as a result listed is; with each line, whether it is an attempt (not a row of the climbs' table).
+  ## table is unlined, as a result listed is; with each line, whether it is an attempt (not a row of the sectors' table).
   let selected = proc(l: Line): Line =
     l.within(selectedStyle)
-  var header = (climbHeadings & extra.mapIt(it.name)).mapIt(plain(it))
+  var header = (k.headings & extra.mapIt(it.name)).mapIt(plain(it))
   if everyone:
     header.add @["riders", "fastest", "by", "you", ""].mapIt(plain(it))
   else:
@@ -220,7 +185,7 @@ proc summaryLines*(
           )
           .get(notRecorded)
       )
-    cells.add climbCells(s.climb).mapIt(plain(it)) & figures & tail &
+    cells.add s.cells.mapIt(plain(it)) & figures & tail &
       @[plain(if s.manual: "manual" else: "")] # (a name given by a person)
 
   var lines: seq[Line]
@@ -267,7 +232,32 @@ proc summaryLines*(
         )
     if inner.len == 0:
       continue
-    # (no headings: the climb's row says what they are)
+    # (no headings: the sector's row says what they are)
     for e in ruled(inner, room, indent = 4):
       result.lines.add e
       result.attempts.add true
+
+proc totalsText*(
+    st: Store, k: SectorKind, values: seq[Value], ids: seq[int64]
+): string {.raises: [StoreError].} =
+  ## "; efforts 1,234": the total of each value that has one (`totalText`), over the sectors `ids`, for the last line.
+  var totals: seq[string]
+  for v in values:
+    let how =
+      case v.total
+      of toSum: "sum"
+      of toMax: "max"
+      of toNone: ""
+    if how.len == 0 or ids.len == 0:
+      continue
+    let (x, covered, rows) = st.db.scalar(
+      (Option[float], int, int),
+      sqlOf("select " & how & "((") & v.sql & sqlOf(")), count((") & v.sql &
+        sqlOf(")), count(*) from ") & k.source &
+        sqlOf(" where s.id in (select value from json_each(:ids))").with(
+          "ids", jsonList(ids)
+        ),
+    )
+    if x.isSome:
+      totals.add totalText(v, x.get, covered, rows)
+  totalsTail(totals)

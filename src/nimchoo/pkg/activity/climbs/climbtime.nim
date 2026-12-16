@@ -11,8 +11,8 @@ import ../../library/ui/units
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/user/session
 import ../../registry/subject/values
-import ../sectors/[display, shown]
-import ./[chosen, completion, report]
+import ../sectors/[byname, chosen, display, shown]
+import ./[completion, sectorkind]
 
 {.push raises: [].}
 
@@ -43,18 +43,18 @@ proc candidates(st: Store, ids: seq[int64]): seq[string] {.raises: [StoreError].
 
 proc oneClimb(st: Session, text: string): int64 {.nimcall, raises: [StoreError].} =
   ## The one climb the text means: `selected`, the climbs selection's (which must be one); else the climbs whose name
-  ## holds the text, as `--names` finds them (`climbsNamed`, retired ones too), of which a name that is the whole text is
+  ## holds the text, as `--names` finds them (`sectors/byname.sectorsNamed`, retired ones too), of which a name that is the whole text is
   ## the one ("farellones 2" is Farellones₂).  An error if it means none, or several (which, to choose from).
   if text.toLowerAscii == "selected":
-    let chosen = chosenClimbs(st)
+    let chosen = chosenOf(st, climbKind)
     if chosen.len != 1:
       raiseStore(
         fmt"`selected` is the climb of the climbs selection, which must hold one, and it holds {chosen.len} (see `nch climbs`)"
       )
     return chosen[0]
-  let ids = climbsNamed(st, @[text], retiredToo = true)[0].ids
+  let ids = sectorsNamed(st, climbKind, @[text], retiredToo = true)[0].ids
   if ids.len == 0:
-    raiseStore(noClimbNamed(text, retiredToo = true))
+    raiseStore(noneNamed(climbKind, text, retiredToo = true))
   if ids.len == 1:
     return ids[0]
   let wanted = ordinalForms(text).mapIt(foldText(it))

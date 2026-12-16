@@ -4,8 +4,9 @@ import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/values
-import nimchoo/pkg/activity/climbs/[attempts, found, params, report, sorting]
+import nimchoo/pkg/activity/climbs/[climbvalues, found, params, sectorkind]
 import nimchoo/pkg/activity/climbs/command as climbsCommand
+import nimchoo/pkg/activity/sectors/[found, listing]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[climbdata, rooms, styles, testglobals, userdata]
 
@@ -180,10 +181,18 @@ suite "nch climbs: the values":
     check extra.mapIt(it.name) == @["efforts"]
     let ids = foundClimbs(st, ClimbCriteria()).ids
     let lines = summaryLines(
-      summaries(st, ids, extra), false, false, utc(), 200, getTime(), extra
+      climbKind,
+      summaries(st, climbKind, ids, extra),
+      false,
+      false,
+      utc(),
+      200,
+      getTime(),
+      extra,
     ).lines
     check lines[0].plainText.contains("gradient  efforts  ")
     check unlinedCells(lines[1].plainText)[5] == "2" # (after the description)
-    check totalsText(st, columnsOf(values, @["efforts"]), ids) == "; efforts 2"
-    check totalsText(st, columnsOf(values, newSeq[string]()), ids) == ""
+    check totalsText(st, climbKind, columnsOf(values, @["efforts"]), ids) ==
+      "; efforts 2"
+    check totalsText(st, climbKind, columnsOf(values, newSeq[string]()), ids) == ""
       # (gain, length, gradient: no total)

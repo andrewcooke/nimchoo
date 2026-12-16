@@ -10,8 +10,15 @@
 ## route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `sector_name_number`) and showing it
 ## by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`), how much two overlap (`overlap.nim`), making
 ## and deleting sectors (`make.nim`), the selections of each kind (`chosen.nim`, `sector_selection`), the last resort of their naming (`lastresort.nim`: the park they are in, the hill,
-## the park or the town they are near) and the ranks of the climbs' listing (`ranks.nim`: a user's attempts, the people's
+## the park or the town they are near) and the ranks of the listing (`ranks.nim`: a user's attempts, the people's
 ## bests).
+##
+## **What the command of each kind shares** (`nch climbs`): finding the sectors of a kind by name, only among its own
+## (`byname.nim`: one by the whole name, those whose names hold a text, completion), by criteria (`found.nim`: names,
+## the selected rides, a place, the ranges of its values, retired; the kind's own criteria are conditions its command
+## adds), the keys of `--sort` (`sorting.nim`), its selection in an order (`chosen.nim`), and the listing with each
+## sector's times and ranks (`listing.nim`).  A kind says its table and its own order (`kinds.nim`: `source`, written
+## by its package, which may read its table, and `natural`).
 ##
 ## **A sector's kind is the table of another package that holds it**, an extension table keyed by `sector_id` (deleted
 ## with the sector by cascade), never a column here: now two kinds, a climb (`climbs`) and a segment (`segments`).  A package that makes sectors
@@ -38,7 +45,7 @@ const package* = Package(
   depends: @[
     "activities", "db", "time", "fold", "geo", "importer", "ranks", "selection",
     "summary", "tags", "ui", "user", "cache", "map", "ride", "series", "upkeep",
-    "profiling", "lookup", "names", "roads",
+    "profiling", "lookup", "names", "roads", "subject", "near",
   ],
   fragments: @[
     fragment("001-schema.sql")

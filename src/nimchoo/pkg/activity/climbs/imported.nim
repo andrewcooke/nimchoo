@@ -8,7 +8,8 @@ import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/after
 import ../../spine/user/session
 import ../../registry/upkeep/step
-import ./[attempts, chosen, sorting]
+import ../sectors/[chosen, sorting]
+import ./[climbvalues, sectorkind]
 
 {.push raises: [].}
 
@@ -19,15 +20,16 @@ proc selectClimbs(
   ## added nothing leaves it as it was.
   if ids.len == 0:
     return
-  let chosen = climbsOfActivities(st, ids)
-  st.replaceClimbSelection(
+  let chosen = ofActivities(st, climbKind, ids)
+  st.replaceSelection(
+    climbKind,
     st.db.query(
       int64,
       sqlOf(
         "select s.id from sector s join climb c on c.sector_id = s.id where s.id in (select value from json_each(:ids)) order by "
       )
-        .with("ids", jsonList(chosen)) & climbOrderSql(defaultClimbOrder),
-    )
+        .with("ids", jsonList(chosen)) & orderSql(climbKind, defaultClimbOrder),
+    ),
   )
   @[
     StepReport(

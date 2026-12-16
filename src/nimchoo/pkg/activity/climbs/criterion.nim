@@ -8,7 +8,8 @@ import ../../library/args/args
 import ../../resource/db/sqltext
 import ../../spine/user/session
 import ../activities/criterion
-import ./[completion, report]
+import ../sectors/byname
+import ./[completion, sectorkind]
 
 {.push raises: [].}
 
@@ -32,9 +33,9 @@ proc resolveClimbs(
   if texts.len == 0:
     raiseStore("`--climbs` needs some text")
   var ids: seq[int64]
-  for (t, hits) in climbsNamed(st, texts, retiredToo = true):
+  for (t, hits) in sectorsNamed(st, climbKind, texts, retiredToo = true):
     if hits.len == 0:
-      raiseStore(noClimbNamed(t, retiredToo = true))
+      raiseStore(noneNamed(climbKind, t, retiredToo = true))
     for id in hits:
       if id notin ids:
         ids.add id

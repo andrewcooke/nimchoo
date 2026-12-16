@@ -5,7 +5,8 @@ import nimchoo/core/[errors, line]
 import nimchoo/pkg/library/groups/groups
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/climbs/[attempts, found, params]
+import nimchoo/pkg/activity/climbs/[copies, found, params, sectorkind]
+import nimchoo/pkg/activity/sectors/listing
 import ../../support/[climbdata, climbrows, rooms, userdata]
 
 proc twoCopies(name: string): Session =
@@ -73,7 +74,8 @@ suite "climbs: --duplicates":
     let grouped = groupedByCopies(s, @[1'i64, 3, 2])
     let ids = grouped.concat
     let lines = summaryLines(
-      summaries(s, ids),
+      climbKind,
+      summaries(s, climbKind, ids),
       everyone = false,
       verbose = false,
       zone = utc(),

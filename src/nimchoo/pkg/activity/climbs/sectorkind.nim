@@ -5,8 +5,8 @@ import std/[algorithm, options, sets, tables]
 import ../../../core/[errors, extension]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
-import ../sectors/[display, kinds, shown]
-import ./[chosen, describe, report]
+import ../sectors/[chosen, display, kinds, shown]
+import ./[describe, report]
 
 {.push raises: [].}
 
@@ -17,7 +17,7 @@ proc describeClimbs(
     st: Session, ids: seq[int64]
 ): seq[Described] {.nimcall, raises: [StoreError].} =
   let names = shownNames(st)
-  let picked = chosenClimbs(st).toHashSet
+  let picked = selectedIn(st, sqlOf("select sector_id from climb")).toHashSet
   for r in st.db.query(
     ClimbRow,
     """select s.id, s.length_m, c.gain_m, c.gradient_pct, c.category
@@ -37,6 +37,9 @@ proc describeClimbs(
 const climbKind* = SectorKind(
   name: "climbs",
   one: "climb",
+  source: sqlOf("sector s join climb c on c.sector_id = s.id"),
+  members: sqlOf("select sector_id from climb"),
+  natural: @[("c.gain_m", true)],
   tables: @["climb", "sector_selection", "sector", "sector_name_number"],
   headings: climbHeadings,
   describe: describeClimbs,

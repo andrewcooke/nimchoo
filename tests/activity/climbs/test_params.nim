@@ -4,7 +4,8 @@ import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/near/near
 import nimchoo/pkg/library/ui/units
 import nimchoo/pkg/registry/subject/[steps, subjects, values]
-import nimchoo/pkg/activity/climbs/[params, sorting]
+import nimchoo/pkg/activity/climbs/[climbvalues, params]
+import nimchoo/pkg/activity/sectors/found
 from nimchoo/registry import extensions
 
 let climbsValues = climbValues(extensions.get(valuePoint)) ## (as the command has them)
@@ -120,19 +121,19 @@ suite "climbs params: criteria":
     let c = l.criteria
     check c.names == @["Farellones", "62"] and c.ridden and c.categories == @["HC", "1"]
     check c.start == some(Locus(kind: loPoint, at: (lon: -70.63, lat: -33.42))) and
-      c.startKm == 5.0 and c.passes.isNone
+      c.sectorCriteria.startKm == 5.0 and c.passes.isNone
 
   test "--near takes a place's name, and the radius has a default":
     let c = parseArgs(@["--near", "Providencia"]).params.list.criteria
     check c.passes == some(Locus(kind: loName, name: "Providencia")) and
-      c.passKm == defaultPassRadius.inKm and c.start.isNone
-    check parseArgs(@["--from", "0,0"]).params.list.criteria.startKm ==
+      c.sectorCriteria.passKm == defaultPassRadius.inKm and c.start.isNone
+    check parseArgs(@["--from", "0,0"]).params.list.criteria.sectorCriteria.startKm ==
       defaultStartRadius.inKm
 
   test "the radius has its unit; with none it is the question, km added":
     let q = parseArgs(@["--near", "0,0", "--radius", "3"])
     check q.kind == pkUnit and q.fix.args == @["--near", "0,0", "--radius", "3km"]
-    check parseArgs(@["--near", "0,0", "--radius", "500m"]).params.list.criteria.passKm ==
+    check parseArgs(@["--near", "0,0", "--radius", "500m"]).params.list.criteria.sectorCriteria.passKm ==
       0.5
     for bad in ["-1km", "nan", "3mi", "infkm"]:
       check parseArgs(@["--near", "0,0", "--radius", bad]).problem.contains("radius")

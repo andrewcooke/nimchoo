@@ -50,3 +50,15 @@ suite "completing climbs":
     let g = s.completing()
     s.close()
     check completeClimbNames(g, "") == @["not yet named"]
+
+  test "a segment's name is not a climb's: neither its name nor its words are offered":
+    let s = freshDb("climbs-not-segments")
+    s.addSector("Farellones")
+    s.db.execute("insert into sector(length_m, name) values (1000, 'Mirador Alto')")
+    s.db.execute(
+      "insert into segment(sector_id, path) values (last_insert_rowid(), '1')"
+    )
+    let g = s.completing()
+    s.close()
+    check completeClimbNames(g, "") == @["Farellones"]
+    check completeClimbWords(g, "") == @["Farellones"]
