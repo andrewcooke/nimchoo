@@ -13,7 +13,7 @@ it up with standard tools and see what is inside)
 
 * automatic **detection of climbs and segments** in activities
 
-* **automatic naming** of activities, climbs
+* **automatic naming** of activities, climbs and segments
 
 * heart rate based **fitness / fatigue** models, with user-adjustable
   parameters

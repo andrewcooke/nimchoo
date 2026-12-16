@@ -150,6 +150,33 @@ type
     smDelete
     smEdit
 
+type NoOwn* = object ## the criteria of a kind that has none of its own
+
+func noneGiven(own: NoOwn): bool =
+  false
+
+proc noConditions(
+    st: Session, criteria: Criteria[NoOwn]
+): seq[Sql] {.nimcall, raises: [StoreError].} =
+  @[]
+
+func noneUsed(own: NoOwn): seq[string] =
+  @[]
+
+proc notGrouped(
+    st: Session, own: NoOwn, ids: seq[int64]
+): Option[seq[seq[int64]]] {.nimcall, raises: [StoreError].} =
+  none(seq[seq[int64]])
+
+func withoutOwn*(c: SectorCommand[NoOwn]): SectorCommand[NoOwn] =
+  ## The command of a kind with no criteria of its own: `c`, with what is said of them filled in (none given, none used,
+  ## no conditions, no groups).
+  result = c
+  result.ownGiven = noneGiven
+  result.conditions = noConditions
+  result.used = noneUsed
+  result.grouped = notGrouped
+
 func nameProblem*(s, things: string): Option[string] =
   ## What is wrong with `s` as the name of a sector of the kind called `things` ("climbs"); none if it can be one.
   let t = s.strip

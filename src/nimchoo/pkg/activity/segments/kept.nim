@@ -3,7 +3,7 @@
 ## wait for a download (the roads) when finding them need not.
 
 import std/[math, options, strformat, strutils]
-import ../../../core/[errors, line, markup]
+import ../../../core/[errors, globals, line, markup]
 import ../../library/ui/[style, units]
 import ../../spine/user/session
 import ../../reference/names/open
@@ -63,13 +63,14 @@ const segmentsTask* = Upkeep(
   failed: "the segments of the roads ridden often could not be worked out",
 ) ## the segments of the paths ridden most
 
-proc nameTheSegments(
-    st: Session, ctx: StepContext
+proc naming(
+    st: Session, ctx: StepContext, only: Option[int64]
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
+  ## Name the segments that have none (`only`: that one, whose new name its command says), and say what could not be.
   let r = openRoads(ctx.g, st, ctx.command, ctx.say)
   let n = openNames(ctx.g, st, ctx.command, ctx.say)
   if r.isNone or n.isNone:
-    let waiting = namelessCount(st)
+    let waiting = namelessCount(st, only)
     if waiting > 0:
       result.add StepReport(
         text:
@@ -78,8 +79,8 @@ proc nameTheSegments(
         style: styleName"warn",
       )
     return
-  let named = nameSegments(st, r.get, n.get)
-  if named.named > 0:
+  let named = nameSegments(st, r.get, n.get, only)
+  if named.named > 0 and only.isNone:
     result.add StepReport(
       text: fmt"named {counted(named.named, ""segment"", ""segments"")}"
     )
@@ -108,9 +109,32 @@ proc nameTheSegments(
       style: styleName"warn",
     )
 
+proc nameTheSegments(
+    st: Session, ctx: StepContext
+): seq[StepReport] {.raises: [StoreError, DownloadError].} =
+  naming(st, ctx, none(int64))
+
 const segmentNamesTask* = Upkeep(
   name: "segment-names",
   needs: @["segments"],
   run: nameTheSegments,
   failed: "the segments that have no name could not be named",
 ) ## the names of the segments that have none
+
+proc nameOneSegment*(
+    g: Globals, st: Session, command: string, id: int64
+): bool {.raises: [StoreError].} =
+  ## Name the segment `id`, which has no name, as `command`: whether it could (what it could not do is said, as the task
+  ## says it).
+  discard runStep(
+    g,
+    st,
+    command,
+    shAll,
+    segmentNamesTask.failed,
+    proc(
+        st: Session, ctx: StepContext
+    ): seq[StepReport] {.closure, raises: [StoreError, DownloadError].} =
+      naming(st, ctx, some(id)),
+  )
+  namelessCount(st, some(id)) == 0

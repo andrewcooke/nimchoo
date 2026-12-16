@@ -122,8 +122,8 @@ how each command behaves is in its usage (`nch CMD --help`) and its package's do
 every command follows:
 
 * **a type in the database has a plural command** managing the
-  collection (`activities`, `climbs`, `users`, `ff`, `landmarks`,
-  `tags`): `TYPE [which ones] [action]`; a named type takes a NAME,
+  collection (`activities`, `climbs`, `segments`, `users`, `ff`,
+  `landmarks`, `tags`): `TYPE [which ones] [action]`; a named type takes a NAME,
   activities take criteria or the selection.  **commands about things
   outside the database are singular** (`map`, `plot`, `calendar`,
   `summary`, `fit`, `log`, `cache`, `db`, `import`).

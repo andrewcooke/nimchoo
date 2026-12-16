@@ -19,11 +19,17 @@
 ## **The segments are a subject** (`subject.nim`): each user has a segments selection (their rows of
 ## `sectors/chosen`), which an import makes the segments of the new activities (`imported.nim`, to `importer/after`), as the
 ## climbs selection is the climbs', and which the map shows (`nch map segments`: `mapframes.nim`).
+##
+## **`nch segments`** (`command.nim`) is the command of every kind of sector (`sectors/kindcommand.nim`), with nothing
+## of their own: the selection, or those criteria find, with each one's times and ranks; `--retire`, `--unretire`;
+## `--edit NAME` to rename one or name it again.  **The segment's values** (`segmentvalues.nim`, to `subject/values`):
+## its length, efforts and rides (how many rides went along it, by everyone: the default order, the most ridden first),
+## each a range option and a key of `--sort`.
 
 import ../../../core/[extension, manifest]
 import ../../spine/importer/after
 import ../../registry/upkeep/upkeep
-import ./[imported, kept, mapframes, sectorkind, subject]
+import ./[command, imported, kept, mapframes, sectorkind, segmentvalues, subject]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[
@@ -32,13 +38,22 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     contribute(afterImportPoint, selectNewSegments),
     subject.contribution(),
     sectorkind.contribution(),
-  ] & mapframes.contributions()
+  ] & mapframes.contributions() & segmentvalues.contributions()
 
 const package* = Package(
   depends: @[
     "activities", "cache", "db", "geo", "importer", "map", "names", "profiling", "ride",
-    "roads", "sectors", "series", "subject", "ui", "upkeep", "user",
+    "roads", "sectors", "series", "subject", "ui", "upkeep", "user", "args",
   ],
   fragments: @[fragment("001-schema.sql")], # segment, segment_unmade
+  commands: @[
+    CommandDecl(
+      name: command.commandName,
+      summary: "the segments selection (or the segments found), with times and ranks",
+      run: command.run,
+      args: command.args,
+      head: command.headOptions,
+    )
+  ],
   contributes: contributions,
 )

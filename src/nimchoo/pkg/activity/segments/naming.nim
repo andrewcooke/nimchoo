@@ -108,17 +108,23 @@ proc nameOne(
     st.roadMeeting(around(line, leadOut, line[^1]), line[^1], junctionM, meetM, beside)
   some(nameOf(road, start, finish))
 
-proc nameless(st: Store): seq[int64] {.raises: [StoreError].} =
+proc nameless(st: Store, only = none(int64)): seq[int64] {.raises: [StoreError].} =
+  ## The segments that have no name yet (of `only`, just it, if it has none).
   st.db.query(
     int64,
-    "select s.id from sector s join segment c on c.sector_id = s.id where s.name is null order by s.id",
+    """select s.id from sector s join segment c on c.sector_id = s.id
+        where s.name is null and (:only is null or s.id = :only) order by s.id""",
+    only = only,
   )
 
-proc nameSegments*(st: Store, r: Roads, n: Names): Named {.raises: [StoreError].} =
-  ## Name the segments that have no name yet, by the roads, else by what they are in or near (`sectors/lastresort`)
-  ## (fetched if they are not kept; `--no-network` leaves the segments whose roads are not kept unnamed, `left`, and
-  ## ways that cannot be had leave those that need them, `unreached`).
-  for id in nameless(st):
+proc nameSegments*(
+    st: Store, r: Roads, n: Names, only = none(int64)
+): Named {.raises: [StoreError].} =
+  ## Name the segments that have no name yet (`only`: that one, for `nch segments --edit NAME --auto`), by the roads,
+  ## else by what they are in or near (`sectors/lastresort`) (fetched if they are not kept; `--no-network` leaves the
+  ## segments whose roads are not kept unnamed, `left`, and ways that cannot be had leave those that need them,
+  ## `unreached`).
+  for id in nameless(st, only):
     let route = tryRoute(st, id)
     if route.isNone:
       result.damaged.add id
@@ -140,6 +146,6 @@ proc nameSegments*(st: Store, r: Roads, n: Names): Named {.raises: [StoreError].
     setFoundName(st, id, name)
     inc result.named
 
-proc namelessCount*(st: Store): int {.raises: [StoreError].} =
-  ## The segments that have no name yet.
-  nameless(st).len
+proc namelessCount*(st: Store, only = none(int64)): int {.raises: [StoreError].} =
+  ## The segments that have no name yet (of `only`, whether it has none).
+  nameless(st, only).len

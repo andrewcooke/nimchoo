@@ -57,6 +57,7 @@ import ./activity/sectors/test_ranks as sectorsRanks
 import ./activity/sectors/test_schema as sectorsSchema
 import ./activity/sectors/test_summarysection as sectorsSection
 import ./activity/segments/[test_automaton, test_detect]
+import ./activity/segments/test_command as segmentsCommand
 import ./activity/segments/test_mapframes as segmentsMapframes
 import ./activity/segments/test_work as segmentsWork
 import

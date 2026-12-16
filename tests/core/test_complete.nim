@@ -231,6 +231,7 @@ suite "tab completion: the real commands":
       ("tags", "--add"),
       ("activities", "--sort"),
       ("climbs", "--sort"),
+      ("segments", "--sort"),
     ] # (an action keeps its name: `--delete KIND...`, `--add TAG...`, `--sort KEY...`)
     for c in commands:
       for d in c.args(Globals()).options:

@@ -412,7 +412,13 @@ selected first.
 
 **The segments are a subject** (`subject.nim`): each user has a segments selection (their rows of
 `sectors/chosen`), which an import makes the segments of the new activities (`imported.nim`, to `importer/after`), as the
-climbs selection is the climbs', and which the map shows (`nch map segments`: `mapframes.nim`).""",
+climbs selection is the climbs', and which the map shows (`nch map segments`: `mapframes.nim`).
+
+**`nch segments`** (`command.nim`) is the command of every kind of sector (`sectors/kindcommand.nim`), with nothing
+of their own: the selection, or those criteria find, with each one's times and ranks; `--retire`, `--unretire`;
+`--edit NAME` to rename one or name it again.  **The segment's values** (`segmentvalues.nim`, to `subject/values`):
+its length, efforts and rides (how many rides went along it, by everyone: the default order, the most ridden first),
+each a range option and a key of `--sort`.""",
       path: "src/nimchoo/pkg/activity/segments/",
       kind: pgkActivity,
     ),
