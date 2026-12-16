@@ -21,8 +21,8 @@ import ../sectors/[edit, lastresort, match, routes]
 const
   alongM = 20.0 ## a road this near the route lies along it
   routeShare = 0.5 ## a cycle route along this share of the route, or more, names it
-  crossingM = 300.0
-    ## a road crossing a lead this near the route's end is the junction there (a lead is at most a cell, 200 m, across)
+  crossingM = 600.0
+    ## a road crossing a lead this near the route's end is the junction there (a lead is at most a cell, 400 m, across)
   marginM = 100.0 ## round the route and its leads, for the roads to have
 
 type Named* = object

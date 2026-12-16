@@ -68,7 +68,7 @@ suite "segments: finding them":
     check s.count("segment") == 1 and s.count("segment_unmade") == 0
     let length = s.db.scalar(float, "select length_m from sector")
     check length > 6000 and length < 7000
-      # (cut where it leaves the first cell, 200 m in, and enters the last)
+      # (cut where it leaves the first cell, up to 400 m in, and enters the last)
     check s.db.scalar(
       int,
       "select count(*) from segment where lead_in is not null and lead_out is not null",

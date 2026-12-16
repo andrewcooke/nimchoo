@@ -5,7 +5,9 @@ import nimchoo/core/ids
 import nimchoo/pkg/library/geo/cells
 import nimchoo/pkg/activity/segments/detect
 
-const iy0 = 90 * 1024 # (the equator)
+const
+  iy0 = 90 * 1024 # (the equator)
+  w = 1 shl bits # (fine cells across a coarse one)
 
 proc ride(id: int, xs: seq[int], iy = iy0, t0 = 0): seq[Visit] =
   ## Visits to the fine cells `xs` along a row, ten seconds each.
@@ -31,9 +33,10 @@ func coarse(xs: seq[int], iy = iy0): seq[Cell] =
 
 suite "segments: the rides as paths":
   test "a ride's visits to the fine cells of one coarse cell are one block":
-    let r = blocksOf(ride(1, @[0, 1, 2, 3, 3]))
-    check r[ActivityId(1)].mapIt(it.fine) == @[2, 3] # (0 and 1; 2, 3 and 3 again)
-    check r[ActivityId(1)][0].tIn == 0 and r[ActivityId(1)][0].tOut == 19
+    let r = blocksOf(ride(1, toSeq(0 ..< w) & @[w, w]))
+    check r[ActivityId(1)].mapIt(it.fine) ==
+      @[w, 2] # (the first coarse cell's; then one fine cell twice)
+    check r[ActivityId(1)][0].tIn == 0 and r[ActivityId(1)][0].tOut == 10 * (w - 1) + 9
 
   test "the passes along a path, and the one of median length first":
     var visits: seq[seq[Visit]]
@@ -44,11 +47,15 @@ suite "segments: the rides as paths":
     let passes = passesOf(path, r, startsOf(r))
     check passes.len == 10
     let p = passes[0]
-    check p.leadIn == 1000 and p.start == 1019 and p.finish == 1400 and p.leadOut == 1419
-      # (in the first cell from 0 to 19 s, the last from 400 s)
-    check p.fine == 38 # (the cells between the first two and the last two)
+    let last = 41 div w # (the last coarse cell; it holds fine cells from last * w to 41)
+    check p.leadIn == 1000 and p.start == 1000 + 10 * (w - 1) + 9 and
+      p.finish == 1000 + 10 * last * w and p.leadOut == 1419
+      # (in the first cell until it has been through w fine cells, in the last from fine cell last * w)
+    check p.fine == last * w - w
+      # (the fine cells between the first coarse cell and the last)
     check byMedian(passes)[0].start == passes[^1].start # (all alike: the latest first)
-    check abs(path.lengthM - 20 * 217.2) < 2 # (20 steps of a coarse cell, 2/1024 degree)
+    check abs(path.lengthM - float(last * w) * 108.6) < 2
+      # (a step of a coarse cell, w/1024 degree, for each)
     check keyOf(path) == path.mapIt($int64(it)).join(",")
 
 proc along(id: int, cells: seq[(int, int)]): seq[Visit] =

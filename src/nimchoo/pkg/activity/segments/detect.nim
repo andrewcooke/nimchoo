@@ -1,6 +1,6 @@
 ## Finding the stretches of road ridden often, from the cells the rides went through (`route_cell`).  Pure.
 ##
-## The cells are coarsened to `bits` (200 m across), and each ride becomes the list of coarse cells it went through, one
+## The cells are coarsened to `bits` (400 m across), and each ride becomes the list of coarse cells it went through, one
 ## visit each (consecutive visits to one cell made one): a path.  The candidates are the paths that many rides went
 ## along whole: maximal at a limit of the `ladder` (`automaton`: that many rides hold it, and no path one cell longer is
 ## held by as many), 500 m or more.  They are chosen best first (rides × length), whole, each unless much of it was
@@ -18,7 +18,7 @@ import ./automaton
 {.push raises: [].}
 
 const
-  bits* = 1 ## coarsening of the cells: 200 m across
+  bits* = 2 ## coarsening of the cells: 400 m across
   ladder* = [20, 10, 5, 3]
     ## the numbers of rides the candidates are maximal at: a road ridden often is a candidate whole, apart from the
     ## longer routes that a few rides took along it; the least is the fewest rides a segment is found with
