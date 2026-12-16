@@ -11,7 +11,7 @@ import ../../registry/subject/[sort, values]
 
 {.push raises: [].}
 
-func gainValue*(): Value =
+func gainValue(): Value =
   ## The height gained, the size of a climb: its default order.
   Value(
     subject: "climbs",
