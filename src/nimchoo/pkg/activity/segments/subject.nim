@@ -4,12 +4,13 @@
 import ../../../core/[errors, extension, markup]
 import ../../spine/user/session
 import ../../registry/subject/subjects
-import ./chosen
+import ../sectors/chosen
+import ./sectorkind
 
 {.push raises: [].}
 
 proc selected(st: Session): int {.raises: [StoreError].} =
-  chosenSegments(st).len
+  chosenOf(st, segmentKind).len
 
 const segmentsSubject = Subject(
   name: "segments",

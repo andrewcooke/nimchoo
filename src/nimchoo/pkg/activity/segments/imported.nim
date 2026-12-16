@@ -7,7 +7,8 @@ import ../../library/ui/[units, vocabulary]
 import ../../spine/importer/after
 import ../../spine/user/session
 import ../../registry/upkeep/step
-import ./chosen
+import ../sectors/chosen
+import ./sectorkind
 
 {.push raises: [].}
 
@@ -18,8 +19,8 @@ proc selectSegments(
   ## added nothing leaves it as it was.
   if ids.len == 0:
     return
-  let chosen = segmentsOfActivities(st, ids)
-  st.replaceSegmentSelection(chosen)
+  let chosen = ofActivities(st, segmentKind, ids)
+  st.replaceSelection(segmentKind, chosen)
   @[
     StepReport(
       text:

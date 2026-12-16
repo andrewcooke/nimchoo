@@ -9,10 +9,10 @@ import ../../resource/cache/unpack
 import ../../resource/db/statement
 import ../../spine/user/session
 import ../activities/mapframes as activityFrames
-import ../sectors/[display, mapfeatures, shown]
+import ../sectors/[chosen, display, mapfeatures, shown]
 import ../sectors/mapframes as sectorFrames
 import ../../view/map/[frames, geojson]
-import ./[chosen, mapfeatures, sectorkind]
+import ./[mapfeatures, sectorkind]
 
 {.push raises: [].}
 
@@ -38,16 +38,19 @@ proc segmentsOf(
       )
 
 proc makeSegments(st: Session): FrameData {.raises: [StoreError].} =
-  result.geojson =
-    featureCollection(segmentsOf(st, chosenSegments(st)).mapIt(segmentFeature(it)))
+  result.geojson = featureCollection(
+    segmentsOf(st, chosenOf(st, segmentKind)).mapIt(segmentFeature(it))
+  )
 
 proc makeGates(st: Session): FrameData {.raises: [StoreError].} =
   result.geojson = featureCollection(
-    sectorFrames.gatesOf(st, chosenSegments(st), @[segmentKind]).mapIt(gateFeature(it))
+    sectorFrames.gatesOf(st, chosenOf(st, segmentKind), @[segmentKind]).mapIt(
+      gateFeature(it)
+    )
   )
 
 proc makeRoutes(st: Session): FrameData {.raises: [StoreError].} =
-  routesOver(st, chosenSegments(st), segmentKind)
+  routesOver(st, chosenOf(st, segmentKind), segmentKind)
 
 const
   chosenTables = @["segment", "sector_selection", "sector"]

@@ -14,7 +14,7 @@ import nimchoo/pkg/reference/roads/roads
 import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/activity/climbs/sectorkind as climbsKind
 import nimchoo/pkg/activity/sectors/[chosen, edit, efforts]
-import nimchoo/pkg/activity/segments/[chosen, detect, imported, naming, work]
+import nimchoo/pkg/activity/segments/[detect, imported, naming, sectorkind, work]
 from nimchoo/registry import extensions
 import ../../support/[climbdata, climbrows, env, shims, tilemake, userdata]
 from ../../support/namesdata import envOf, mapBuild, Net
@@ -387,13 +387,13 @@ suite "segments: the selection, the subject and after an import":
     check findAll(s).made == 1
     let segment = s.db.scalar(int64, "select sector_id from segment")
     let rides = s.db.query(ActivityId, "select id from activity order by id")
-    check segmentsOfActivities(s, rides) == @[segment]
+    check ofActivities(s, segmentKind, rides) == @[segment]
     s.db.execute("insert into sector(length_m) values (1000)")
     s.db.climbOfLast(50.0, 5.0)
     let climb = s.db.scalar(int64, "select max(id) from sector")
     s.replaceSelection(climbKind, @[climb])
     let said = selectNewSegments.run(s, rides[0 .. 1], ctx)
-    check chosenSegments(s) == @[segment]
+    check chosenOf(s, segmentKind) == @[segment]
     check said.len == 1 and said[0].text == "selected the segment of the new activities"
     check said[0].style == selectedStyle
     check chosenOf(s, climbKind) == @[climb] # (kept)
@@ -402,6 +402,6 @@ suite "segments: the selection, the subject and after an import":
     discard findAll(s)
     check selectNewSegments.run(s, @[away], ctx)[0].text ==
       "selected no segments (the new activities rode none)"
-    check chosenSegments(s).len == 0
+    check chosenOf(s, segmentKind).len == 0
     check selectNewSegments.run(s, @[], ctx).len == 0 # (an import that added nothing)
-    check chosenSegments(s).len == 0 and chosenOf(s, climbKind) == @[climb]
+    check chosenOf(s, segmentKind).len == 0 and chosenOf(s, climbKind) == @[climb]

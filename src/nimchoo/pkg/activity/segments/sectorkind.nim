@@ -6,8 +6,7 @@ import ../../../core/[errors, extension]
 import ../../library/ui/units
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
-import ../sectors/[display, kinds, shown]
-import ./chosen
+import ../sectors/[chosen, display, kinds, shown]
 
 {.push raises: [].}
 
@@ -17,7 +16,7 @@ proc describeSegments(
     st: Session, ids: seq[int64]
 ): seq[Described] {.nimcall, raises: [StoreError].} =
   let names = shownNames(st)
-  let picked = chosenSegments(st).toHashSet
+  let picked = selectedIn(st, sqlOf("select sector_id from segment")).toHashSet
   for r in st.db.query(
     tuple[id: int64, lengthM: float],
     """select s.id, s.length_m from sector s join segment c on c.sector_id = s.id
