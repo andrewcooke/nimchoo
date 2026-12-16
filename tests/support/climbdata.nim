@@ -46,9 +46,10 @@ proc addRide*(
     northM = 0.0,
     breaksAfter: seq[int] = @[],
     withTerrain = true,
+    ys: seq[float] = @[],
 ) =
   ## A ride along the road: the places it passes in turn (metres east), a point a second, in one
-  ## stretch of riding.  After the points whose index is in `breaksAfter` the timer is stopped
+  ## stretch of riding; `northM` north of the equator, or each `ys` (metres) north, to leave the road.  After the points whose index is in `breaksAfter` the timer is stopped
   ## for a minute (the rider is carried on to the next place): a new stretch.  With `withTerrain` the heights of the
   ## ground are stored too (the road's own: so the ride's altitude is the road's), as an import would.
   let u = s.db.scalar(int64, "select id from user where name = :name", name = user)
@@ -72,11 +73,17 @@ proc addRide*(
   var t = startT
   var stretches: seq[(int, int)] # (start, end) times of each stretch
   var since = startT
+  doAssert ys.len in [0, xs.len], "a north for each east"
   for i, x in xs:
-    coords.add Coord(t: UnixTime(t), lon: x * metre, lat: northM * metre)
+    let y =
+      if ys.len > 0:
+        ys[i]
+      else:
+        northM
+    coords.add Coord(t: UnixTime(t), lon: x * metre, lat: y * metre)
     alts.add (if withAltitude: some(altitude(x)) else: none(float))
     wkt.add formatFloat(x * metre, ffDecimal, 9) & " " &
-      formatFloat(northM * metre, ffDecimal, 9)
+      formatFloat(y * metre, ffDecimal, 9)
     if i in breaksAfter:
       stretches.add (since, t)
       t += 60

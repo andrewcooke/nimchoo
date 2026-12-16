@@ -1,8 +1,8 @@
 ## The way into the roads: `openRoads(g, st)` opens the downloads (`download/handle`: the cache, `--no-network`, the
 ## downloads told in the log and on the screen); `ensureRoads` puts the roads of a box in the database (from the cache,
 ## or fetched: `source.nim`), `ensureRoutes` the cycle routes (`routesource.nim`) and `ensureParks` the parks, each kept
-## in the cache in the same form; `roadsAlong`, `routesAlong` and `roadCrossing` say what lies along a line and what
-## crosses it, and `nearestPark` what park is near a point.
+## in the cache in the same form; `roadsAlong`, `routesAlong` and `roadMeeting` say what lies along a line and what
+## meets it, and `nearestPark` what park is near a point.
 ##
 ## Lengths and distances are in metres, in the UTM zone of the line (`db/sqltext.utmSrid`).  A road cut at the edge of a
 ## tile is in both tiles (the tiles overlap a little): what lies along a line is measured on the union of a name's
@@ -231,14 +231,12 @@ const
     " group by r.name having d <= :radius order by d, r.name limit 1"
     ## (a ring cut at the edge of a tile is still closed, so it is a polygon too)
 
-  crossingSql =
+  meetingSql =
     "select r.name, " & classRank &
-    " rank, min(ST_Distance(q.nm, ST_Transform(ST_Intersection(r.line, GeomFromText(:line, 4326)), q.srid))) d " &
-    "from road r, " & inMetres & " q where " & inBox(
-      "r.id", "road", "line", cornerMarks
-    ) &
+    " rank, min(ST_Distance(q.nm, ST_Transform(r.line, q.srid))) d " & "from road r, " &
+    inMetres & " q where " & inBox("r.id", "road", "line", cornerMarks) &
     " and r.class <> 'motorway' and r.name not in (select value from json_each(:but))" &
-    " and ST_Intersects(r.line, GeomFromText(:line, 4326)) " &
+    " and ST_Distance(q.m, ST_Transform(r.line, q.srid)) <= :touch " &
     "group by r.name having d <= :radius order by min(rank), d, r.name limit 1"
 
 proc roadsAlong*(
@@ -307,26 +305,28 @@ proc nearestPark*(
   if found.len > 0:
     return some(found[0])
 
-proc roadCrossing*(
+proc roadMeeting*(
     st: Store,
     line: openArray[LonLat],
     near: LonLat,
-    withinM: float,
+    withinM, touchM: float,
     but: openArray[string],
 ): Option[string] {.raises: [StoreError].} =
-  ## The road, not one of `but`, that crosses the line within `withinM` of the point: the most important (by its class),
-  ## then the nearest; none if none does.  Not a motorway: it passes over or under a junction, not through it.  The
-  ## roads round it must be in the database (`ensureRoads`).
+  ## The road, not one of `but`, that the line meets (comes within `touchM` of: crossing it, or turning off or onto it)
+  ## within `withinM` of the point: the most important (by its class), then the nearest; none if none does.  Not a
+  ## motorway: it passes over or under a junction, not through it.  The roads round it must be in the database
+  ## (`ensureRoads`).
   if line.len < 2:
     return
-  let b = boxOf(line, 0.0)
+  let b = boxOf(line, touchM)
   let found = st.db.query(
     tuple[name: string, rank: int, d: float],
-    crossingSql,
+    meetingSql,
     line = lineText(line),
     lon = near.lon,
     lat = near.lat,
     radius = withinM,
+    touch = touchM,
     but = $(%(@but)),
     west = b.minX,
     south = b.minY,

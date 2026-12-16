@@ -9,7 +9,7 @@
 ## text file of our own in the cache (`data/roads/14/x/y.txt`, `tilefile.nim`, which says what it kept: a file that kept
 ## otherwise is fetched again), so that a database made again needs no network.
 ## The roads of a tile read are in the database (`road`, `road_tile`: the tables this package owns), and SpatiaLite
-## answers what lies along a line and what crosses it (`roads.nim`).  A tile kept is never fetched again (roads seldom
+## answers what lies along a line and what meets it (`roads.nim`).  A tile kept is never fetched again (roads seldom
 ## change; delete `data/roads` to fetch them afresh).
 ##
 ## **Cycle routes** (Mapocho 42k, EuroVelo 3) are route relations of OpenStreetMap, whose ways often have no name of

@@ -3,7 +3,7 @@
 
 import std/[math, options, os, sequtils, strutils, tables, unittest]
 import nimchoo/core/[extension, globals, ids]
-import nimchoo/pkg/library/geo/position
+import nimchoo/pkg/library/geo/[cells, position]
 import nimchoo/pkg/library/ui/[style, vocabulary]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/resource/download/[handle, sources]
@@ -40,6 +40,40 @@ proc flat(
       withTerrain = false,
       northM = northM,
       breaksAfter = breaksAfter,
+    )
+
+func viaStreets(
+    i: int, northM: float, firstM = 400.0, lastM = 2250.0
+): tuple[xs, ys: seq[float]] =
+  ## A ride that comes in along First Street (`firstM` east; from the north or the south, by `i`), goes along Main Road
+  ## (`northM`) and leaves along Last Street (`lastM` east; north or south): the rides come together at one junction
+  ## and part at the other.
+  let inSide = if i mod 2 == 0: 1.0 else: -1.0
+  let outSide = if i div 2 mod 2 == 0: 1.0 else: -1.0
+  for d in countdown(300, 5, 5):
+    result.xs.add firstM
+    result.ys.add northM + inSide * float(d)
+  for x in eastbound(5.0, firstM, lastM):
+    result.xs.add x
+    result.ys.add northM
+  for d in countup(5, 300, 5):
+    result.xs.add lastM
+    result.ys.add northM + outSide * float(d)
+
+proc viaStreets(s: Session, n: int, northM: float, firstM = 400.0, lastM = 2250.0) =
+  ## `n` rides `viaStreets`, without heights.
+  for i in 0 ..< n:
+    let (xs, ys) = viaStreets(i, northM, firstM, lastM)
+    addRide(
+      s,
+      "default",
+      "j" & $i,
+      1_000_000 + 100_000 * i,
+      5.0,
+      xs,
+      withAltitude = false,
+      withTerrain = false,
+      ys = ys,
     )
 
 func westbound(speed: float, from0 = -500.0, to0 = 6500.0): seq[float] =
@@ -88,6 +122,23 @@ suite "segments: finding them":
     flat(s, 1, eastbound(5.0), first = 2)
     let found = findAll(s)
     check found.made == 1 and found.efforts == 3
+
+  test "a segment starts where the rides come together and finishes where they part, a little inside, not at the cells' edges":
+    let s = fresh("segments-junctions")
+    defer:
+      s.close()
+    viaStreets(s, 10, 0.0, 217.0, 2389.0) # (junctions in the middle of their cells)
+    check findAll(s).made == 1
+    let (start, finish) = s.db.scalar(
+      tuple[start, finish: float],
+      "select X(StartPoint(route)), X(EndPoint(route)) from sector",
+    )
+    check abs(start / metre - 267.0) < 25.0 and abs(finish / metre - 2339.0) < 25.0
+      # (50 m inside the junctions, give or take the 25 m within which rides that have just parted still agree)
+    let first = bounds(coarsen(cellOf(217.0 * metre, 0.0).get, bits), bits)
+    let last = bounds(coarsen(cellOf(2389.0 * metre, 0.0).get, bits), bits)
+    check abs(first.east / metre - 267.0) > 100.0 and
+      abs(last.west / metre - 2339.0) > 100.0 # (the cells' edges, where the ends were)
 
   test "a road ridden both ways is a segment each way":
     let s = fresh("segments-both")
@@ -263,7 +314,7 @@ suite "segments: naming them":
     let s = fresh("segments-named")
     defer:
       s.close()
-    flat(s, 10, eastbound(5.0, 300.0, 2350.0), northM = northM)
+    viaStreets(s, 10, northM)
     check findAll(s).made == 1
     let found = named(s, roadsTo("segments-named-roads"))
     check found.named == 1 and found.left == 0
@@ -276,7 +327,7 @@ suite "segments: naming them":
     let s = fresh("segments-route")
     defer:
       s.close()
-    flat(s, 10, eastbound(5.0, 300.0, 2350.0), northM = northM)
+    viaStreets(s, 10, northM)
     check findAll(s).made == 1
     discard named(s, roadsTo("segments-route-roads", route = true))
     check s.db.scalar(string, "select name from sector") ==
@@ -299,7 +350,7 @@ suite "segments: naming them":
     let s = fresh("segments-unreached")
     defer:
       s.close()
-    flat(s, 10, eastbound(5.0, 300.0, 2350.0), northM = northM)
+    viaStreets(s, 10, northM)
     flat(s, 10, eastbound(5.0, 300.0, 2350.0), first = 10, northM = 3000.0)
       # (a tile of its own, which fails)
     check findAll(s).made == 2

@@ -393,7 +393,7 @@ ride along them of median length, unless half of it lies along a climb).  The ri
 as the climbs.  A segment is a sector (`sectors`, which has its route, name and efforts) with a row in `segment`;
 `segment` and `segment_unmade` are the tables this package owns.
 
-**Named** (`naming.nim`, the task `segment-names`) by the road along most of it and the roads that cross at its ends
+**Named** (`naming.nim`, the task `segment-names`) by the road along most of it and the roads met at its ends
 (`roads`: OpenStreetMap's, fetched by the tile where they are needed and kept): "Avenida Holanda: Luis Thayer Ojeda →
 Avenida Los Leones"; with no road, by what it is in or near (`sectors/lastresort.nim`).  The segments are a kind of
 sector (`sectorkind.nim`, to `sectors/kinds`): the efforts section of the summary (`sectors`) describes them, the
@@ -938,7 +938,7 @@ roads, motorways included, tracks and cycleways: not footways, cable cars or roa
 text file of our own in the cache (`data/roads/14/x/y.txt`, `tilefile.nim`, which says what it kept: a file that kept
 otherwise is fetched again), so that a database made again needs no network.
 The roads of a tile read are in the database (`road`, `road_tile`: the tables this package owns), and SpatiaLite
-answers what lies along a line and what crosses it (`roads.nim`).  A tile kept is never fetched again (roads seldom
+answers what lies along a line and what meets it (`roads.nim`).  A tile kept is never fetched again (roads seldom
 change; delete `data/roads` to fetch them afresh).
 
 **Cycle routes** (Mapocho 42k, EuroVelo 3) are route relations of OpenStreetMap, whose ways often have no name of

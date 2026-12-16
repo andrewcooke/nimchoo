@@ -236,16 +236,16 @@ suite "roads: along and across a line":
       # (all of it: 1.25 km)
     check s.roadsAlong([at(500, 400), at(3000, 400)], 20.0).len == 0 # (200 m away)
     let crossing =
-      s.roadCrossing([at(0, 5), at(1000, 5)], at(0, 5), 100.0, ["Avenida Holanda"])
+      s.roadMeeting([at(0, 5), at(1000, 5)], at(0, 5), 100.0, 20.0, ["Avenida Holanda"])
     check crossing == some("Avenida Los Leones")
-    check s.roadCrossing(
-      [at(0, 5), at(1000, 5)], at(1000, 5), 100.0, ["Avenida Holanda"]
+    check s.roadMeeting(
+      [at(0, 5), at(1000, 5)], at(1000, 5), 100.0, 20.0, ["Avenida Holanda"]
     ).isNone # (it crosses 500 m from that end)
-    check s.roadCrossing(
-      [at(500, 5), at(1000, 5)], at(500, 5), 400.0, ["Avenida Holanda"]
+    check s.roadMeeting(
+      [at(500, 5), at(1000, 5)], at(500, 5), 400.0, 20.0, ["Avenida Holanda"]
     ).isNone # (the line does not reach it)
 
-  test "of the roads that cross, the most important wins, then the nearest; those left out, and motorways, are not asked":
+  test "of the roads the line meets, crossing or turning off, the most important wins, then the nearest; those left out, and motorways, are not asked":
     let net = newNet()
     let values = @[
       textValue("Main"),
@@ -281,13 +281,20 @@ suite "roads: along and across a line":
     newRoads(s, newDownloads(top / "crossing" / "data", envOf(net), silent()))
       .ensureRoads(inTile())
     let line = [at(100, 500), at(1000, 500)]
-    check s.roadCrossing(line, at(100, 500), 400.0, ["Main"]) == some("Gran Avenida")
-    check s.roadCrossing(line, at(100, 500), 400.0, ["Main", "Gran Avenida"]) ==
+    check s.roadMeeting(line, at(100, 500), 400.0, 20.0, ["Main"]) ==
+      some("Gran Avenida")
+    check s.roadMeeting(line, at(100, 500), 400.0, 20.0, ["Main", "Gran Avenida"]) ==
       some("Otra Gran Avenida")
-    check s.roadCrossing(line, at(100, 500), 100.0, ["Main"]) == some("Pasaje Uno")
+    check s.roadMeeting(line, at(100, 500), 100.0, 20.0, ["Main"]) == some("Pasaje Uno")
       # (the primary roads are too far)
-    check s.roadCrossing(line, at(100, 500), 100.0, ["Main", "Pasaje Uno"]).isNone
+    check s.roadMeeting(line, at(100, 500), 100.0, 20.0, ["Main", "Pasaje Uno"]).isNone
       # (only the motorway is left that near)
+    let turning = [at(155, 0), at(155, 495), at(350, 495)]
+      # (down beside Pasaje Uno, 3 m from it, and along Main: it never crosses Pasaje Uno)
+    check s.roadMeeting(turning, at(300, 495), 400.0, 20.0, ["Main"]) ==
+      some("Pasaje Uno")
+    check s.roadMeeting(turning, at(300, 495), 400.0, 1.0, ["Main"]).isNone
+      # (nor passes within a metre of it)
 
 proc mercator(p: LonLat): string =
   ## A point in web mercator, as the route tiles give it: "[x,y]".

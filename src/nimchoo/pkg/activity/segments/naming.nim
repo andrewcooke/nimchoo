@@ -1,17 +1,17 @@
 ## Naming the segments by their ways (`roads`): the cycle route along half or more of the route (within `alongM` of it;
 ## the most local, if several: "Mapocho 42k", whose ways often have no name), else the road along most of it, then the
-## roads that cross the ride at the segment's two ends, looked for along its leads (the ride through the end cells, where
-## the junctions are: the route stops short of them) near the route's ends, the most important there (by the class of
-## road; not one that lies along the segment, as its own cycleway): "Avenida Holanda: Luis Thayer Ojeda → Avenida Los
-## Leones", "Camino al Volcán: from Camino al Toyo", or "Camino a Farellones" with no road crossing at either end (its
+## roads at the segment's two junctions: those the ride meets (crosses, or turns off or onto) within `junctionM` of each
+## gate, on either side of it (the gates are just inside where the rides come together and part), the most important
+## there (by the class of road; not one that lies along the segment, as its own cycleway): "Avenida Holanda: Luis Thayer
+## Ojeda → Avenida Los Leones", "Camino al Volcán: from Camino al Toyo", or "Camino a Farellones" with no road met at either end (its
 ## number tells it from the others of that name: `sectors/ordinal.nim`).  No route nor road along it: what it is in
 ## or near, or where it is (`sectors/lastresort`).  The roads and routes are fetched when they are not kept (`roads.ensureRoads`,
 ## `ensureRoutes`); with `--no-network` the segment waits, unnamed (null), for a run that may use the network, as does
 ## one whose route cannot be read (damaged data), and one whose ways cannot be had (a tile that failed): the others are
 ## named all the same.
-import std/[options, sequtils, strformat]
+import std/[algorithm, options, sequtils, strformat]
 import ../../../core/errors
-import ../../library/geo/box
+import ../../library/geo/[box, geo]
 import ../../resource/db/[statement, store]
 import ../../reference/names/countries
 import ../../reference/roads/roads
@@ -22,8 +22,10 @@ import ../sectors/[edit, lastresort, match, routes]
 const
   alongM = 20.0 ## a road this near the route lies along it
   routeShare = 0.5 ## a cycle route along this share of the route, or more, names it
-  crossingM = 600.0
-    ## a road crossing a lead this near the route's end is the junction there (a lead is at most a cell, 400 m, across)
+  junctionM = 100.0
+    ## a road the ride meets this near a gate is the junction there (the gates are 50 m inside where the rides come
+    ## together and part)
+  meetM = 20.0 ## a ride this near a road meets it
   marginM = 100.0 ## round the route and its leads, for the roads to have
 
 type Named* = object
@@ -63,6 +65,18 @@ proc leadOf(
   if lead.isSome:
     result = lead.get.points
 
+func near(points: openArray[LonLat], at: LonLat, m: float): seq[LonLat] =
+  ## The points from the first, as long as they are within `m` of `at`.
+  for p in points:
+    if haversine(p.lon, p.lat, at.lon, at.lat) > m:
+      break
+    result.add p
+
+func around(before, after: seq[LonLat], gate: LonLat): seq[LonLat] =
+  ## The ride near a gate: the end of `before` and the start of `after`, within `junctionM` of it.
+  result = near(before.reversed, gate, junctionM).reversed
+  result.add near(after, gate, junctionM)
+
 proc nameOne(
     r: Roads, st: Store, id: int64, route: Path
 ): Option[string] {.raises: [StoreError, DownloadError].} =
@@ -86,14 +100,12 @@ proc nameOne(
       routes[0]
     else:
       along[0].name
-  # (a road along the segment, as its own cycleway, is not one that crosses it; the lead and the route's first and last
-  # steps, so that a road at the very end is crossed)
+  # (a road along the segment, as its own cycleway, is not one at a junction)
   let beside = along.mapIt(it.name) & routes
   let start =
-    st.roadCrossing(leadIn & line[0 .. min(1, line.high)], line[0], crossingM, beside)
-  let finish = st.roadCrossing(
-    line[max(0, line.high - 1) .. ^1] & leadOut, line[^1], crossingM, beside
-  )
+    st.roadMeeting(around(leadIn, line, line[0]), line[0], junctionM, meetM, beside)
+  let finish =
+    st.roadMeeting(around(line, leadOut, line[^1]), line[^1], junctionM, meetM, beside)
   some(nameOf(road, start, finish))
 
 proc nameless(st: Store): seq[int64] {.raises: [StoreError].} =

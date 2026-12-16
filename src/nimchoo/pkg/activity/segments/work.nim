@@ -6,14 +6,20 @@
 ## another), so an import changes a few segments, and finding them again from all the rides takes a fraction of a second.
 ##
 ## A segment's route is cut from one ride along its path (the pass of median length that has no break there: a ride with
-## a detour is not taken), from where it leaves the first cell to where it enters the last, and the segment is matched
+## a detour is not taken), and the segment is matched
 ## against every ride already matched as it is made (`sectors/efforts.addMatched`).  It is kept only if at least the
 ## least of the `ladder` of rides have an effort on it (else the ride it was cut from is not like the others, and the
 ## next pass is tried), if it is `minLengthM` or more once cut, and unless half of it lies along a stored sector that is
 ## not a segment (`overlap.alongShare`: a climb; the choice has dealt with the other segments).  Each path is one
 ## transaction.
+##
+## The cells are coarse (400 m), so a path's ends are known only to within a cell.  The route starts where the rides
+## along the path come together in its first cell, and finishes where they part in its last: the ride it is cut from is
+## followed out from the cell's edge as long as nearly all of them (`agreeShare`) passed within `agreeM` of it, and the
+## gate is put `marginM` back from there, so that a ride turning in at the junction crosses it.  With the gates at the
+## junctions, the segments either side of one meet there, and a short path is not shortened by two half cells.
 
-import std/[options, sequtils, sets, strutils, tables]
+import std/[algorithm, options, sequtils, sets, strutils, tables]
 import ../../../core/[errors, ids]
 import ../../library/geo/[cells, geo]
 import ../../library/profiling/profiling
@@ -29,6 +35,11 @@ const
   alongLimit = 0.5
     ## a path is not made a segment if this share of it, or more, lies along stored sectors that are not segments
   triedPasses = 5 ## the passes tried for one that can be cut (no break between its ends)
+  agreeM = 25.0 ## a ride went through a point if it passed this near
+  marginM = 50.0
+    ## the gates are this far inside where the rides come together, so that a ride that turns in there crosses them
+  agreeShare = 0.9
+    ## the share of the rides along a path that must have gone through a point of an end cell for the segment to reach it
 
 type
   Unmade* = enum ## why a chosen path could not be made a segment
@@ -49,21 +60,79 @@ type
     route: Path
     leadIn, leadOut: seq[tuple[lon, lat: float]]
 
-func cutOf(track: Track, p: Pass): Option[Cut] =
-  ## The pass cut from its ride: none if the ride has a break between its ends, or no line there.
+type
+  Points = seq[tuple[t: int64, lon, lat: float]]
+
+  End = object ## the rides along a path at one of its ends
+    proj: Projection ## centred on the end's cell
+    lines: seq[seq[XY]] ## each pass's line through the cell
+
+func pointsIn(track: Track, a, b: int64, widened = false): Points =
+  ## The positions of the ride from `a` to `b` (`widened`: and the one either side, so that a line through a cell
+  ## reaches its edges).
   for stretch in track:
-    if stretch.len == 0 or int64(stretch[0].t) > p.start or
-        int64(stretch[^1].t) < p.finish:
+    for i, c in stretch:
+      let t = int64(c.t)
+      let next = i < stretch.high and int64(stretch[i + 1].t) in a .. b
+      let last = i > 0 and int64(stretch[i - 1].t) in a .. b
+      if t in a .. b or widened and (next or last):
+        result.add (t, c.lon, c.lat)
+
+func endOf(cell: Cell, lines: seq[Points]): End =
+  result.proj = projection(cell.centre(bits).lon, cell.centre(bits).lat)
+  for w in lines:
+    result.lines.add w.mapIt(result.proj.project(it.lon, it.lat))
+
+func agreed(e: End, lon, lat: float): bool =
+  ## Whether `agreeShare` of the rides passed near the point (near their lines, as a device records sparsely on a
+  ## straight).
+  let x = e.proj.project(lon, lat)
+  var n = 0
+  for line in e.lines:
+    if line.len == 1 and dist(x, line[0]) <= agreeM or
+        line.len > 1 and pointLineDistance(x, line) <= agreeM:
+      inc n
+  float(n) >= agreeShare * float(e.lines.len)
+
+func reached(outward: Points, e: End): Option[int64] =
+  ## How far into an end cell the segment goes: the points of the ride it is cut from, from the cell's edge outward, are
+  ## followed as long as nearly all the rides went the same way (`agreed`), and the end is `marginM` back from the
+  ## last; none if that is not beyond the edge.
+  var last = -1
+  while last < outward.high and e.agreed(outward[last + 1].lon, outward[last + 1].lat):
+    inc last
+  var m = 0.0
+  for i in countdown(last, 1):
+    m +=
+      haversine(outward[i].lon, outward[i].lat, outward[i - 1].lon, outward[i - 1].lat)
+    if m >= marginM:
+      return some(outward[i - 1].t)
+
+func reach(track: Track, p: Pass, ins, outs: End): tuple[start, finish: int64] =
+  ## Where the segment cut from the pass starts and finishes: where the rides come together in the first cell and part
+  ## in the last (`reached`), not the cells' edges.
+  var back = pointsIn(track, p.leadIn, p.start)
+  back.reverse
+  (
+    reached(back, ins).get(p.start),
+    reached(pointsIn(track, p.finish, p.leadOut), outs).get(p.finish),
+  )
+
+func cutOf(track: Track, p: Pass, start, finish: int64): Option[Cut] =
+  ## The pass cut from its ride, from `start` to `finish`: none if the ride has a break between its ends, or no line
+  ## there.
+  for stretch in track:
+    if stretch.len == 0 or int64(stretch[0].t) > start or int64(stretch[^1].t) < finish:
       continue
     var cut: Cut
     for c in stretch:
       let t = int64(c.t)
-      if t in p.leadIn .. p.start:
+      if t in p.leadIn .. start:
         cut.leadIn.add (c.lon, c.lat)
-      if t in p.start .. p.finish:
+      if t in start .. finish:
         cut.route.lon.add c.lon
         cut.route.lat.add c.lat
-      if t in p.finish .. p.leadOut:
+      if t in finish .. p.leadOut:
         cut.leadOut.add (c.lon, c.lat)
     if cut.route.len >= 2:
       return some(cut)
@@ -101,13 +170,24 @@ proc makeSegment(
   ## The chosen path made a segment (inside the caller's transaction), or why it could not be.
   var tried = 0
   result = some(unNotWhole)
+  var ins, outs: End
+  timed "segments: the ends":
+    var lineIns, lineOuts: seq[Points]
+    for q in passes:
+      let track = readTrack(st.db, q.activity)
+      lineIns.add pointsIn(track, q.leadIn, q.start, widened = true)
+      lineOuts.add pointsIn(track, q.finish, q.leadOut, widened = true)
+    ins = endOf(chosen.cells[0], lineIns)
+    outs = endOf(chosen.cells[^1], lineOuts)
   for p in byMedian(passes):
     if tried == triedPasses:
       return
     inc tried
     var cut: Option[Cut]
     timed "segments: cut":
-      cut = cutOf(readTrack(st.db, p.activity), p)
+      let track = readTrack(st.db, p.activity)
+      let (start, finish) = reach(track, p, ins, outs)
+      cut = cutOf(track, p, start, finish)
     if cut.isNone:
       continue
     let route = cut.get.route

@@ -6,9 +6,9 @@
 ## held by as many), 500 m or more.  They are chosen best first (rides × length), whole, each unless much of it was
 ## chosen already: the same rides give the same choice, whatever their order.
 ##
-## A pass is one ride's run along a whole path, cell after cell: it gives where the segment's route is cut (from where
-## the ride leaves the path's first cell to where it enters its last, so that the gates are out of the junctions at its
-## ends), and its leads, the ride through the end cells, where the roads that cross at the ends are looked for.
+## A pass is one ride's run along a whole path, cell after cell: it gives the ride through the path's end cells, where
+## the segment's route is cut (`work.nim`: where the rides come together and part) and its leads, the ride beyond the
+## gates, where the roads met at the ends are looked for.
 
 import std/[algorithm, sequtils, sets, strutils, tables]
 import ../../../core/ids
