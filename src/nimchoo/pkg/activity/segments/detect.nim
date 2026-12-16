@@ -1,19 +1,13 @@
 ## Finding the stretches of road ridden often, from the cells the rides went through (`route_cell`).  Pure.
 ##
 ## The cells are coarsened to `bits` (200 m across), and each ride becomes the list of coarse cells it went through, one
-## visit each (consecutive visits to one cell made one).  A step is a move from one cell to the next; the steps that at
-## least `minRides` rides made are kept (a limit the caller gives: `ladder`), but for a branch weaker than `branchShare` of the busiest way out of its cell or
-## into the next (a track along the edge of a cell jitters between the two: such a step is noise, not a road).  The kept
-## steps are joined into chains wherever a cell has one way in and one way on (the way straight back, a road ridden both
-## ways, does not count: else every cell of such a road would be a junction); a chain ends at a junction, or where the
-## rides thin out.
+## visit each (consecutive visits to one cell made one): a path.  The candidates are the paths that many rides went
+## along whole: maximal at a limit of the `ladder` (`automaton`: that many rides hold it, and no path one cell longer is
+## held by as many), 500 m or more.  They are chosen best first (rides × length), whole, each unless much of it was
+## chosen already: the same rides give the same choice, whatever their order.
 ##
-## The candidates are the paths of cells ridden whole by many rides: maximal at a limit of the `ladder` (`automaton`),
-## 500 m or more.  They are chosen best first (rides × length), whole, each unless much of it was chosen already: the
-## same rides give the same choice, whatever their order.
-##
-## A pass is one ride's run through a whole chain, cell after cell: it gives where the segment's route is cut (from where
-## the ride leaves the chain's first cell to where it enters its last, so that the gates are out of the junctions at its
+## A pass is one ride's run along a whole path, cell after cell: it gives where the segment's route is cut (from where
+## the ride leaves the path's first cell to where it enters its last, so that the gates are out of the junctions at its
 ## ends), and its leads, the ride through the end cells, where the roads that cross at the ends are looked for.
 
 import std/[algorithm, sequtils, sets, strutils, tables]
@@ -26,13 +20,11 @@ import ./automaton
 const
   bits* = 1 ## coarsening of the cells: 200 m across
   ladder* = [20, 10, 5, 3]
-    ## the limits of rides segments are found with, a pass each, the strongest first: a road ridden often is found whole
-    ## before a lower limit lets in the branches that would cut it, and each pass adds roads the ones before did not
+    ## the numbers of rides the candidates are maximal at: a road ridden often is a candidate whole, apart from the
+    ## longer routes that a few rides took along it; the least is the fewest rides a segment is found with
   minLengthM* = 500.0 ## a segment shorter than this is not made
   takenLimit = 0.2
     ## a candidate is not chosen if more than this share of its steps are steps of one chosen before
-  branchShare = 0.3
-    ## a step weaker than this share of the busiest way out of its cell, or into the next, is noise
 
 type
   Visit* = tuple[activity: ActivityId, cell: Cell, tIn, tOut: int64]
@@ -46,9 +38,9 @@ type
 
   Ridden* = Table[ActivityId, seq[Block]] ## the rides as blocks
 
-  Chain* = seq[Cell] ## coarse cells, in the order they are ridden
+  CellPath* = seq[Cell] ## coarse cells, in the order they are ridden
 
-  Pass* = object ## one ride's run through a whole chain
+  Pass* = object ## one ride's run along a whole path
     activity*: ActivityId
     leadIn*, start*, finish*, leadOut*: int64
       ## when it enters the first cell, leaves it, enters the last cell, and leaves it
@@ -68,68 +60,11 @@ func blocksOf*(visits: openArray[Visit]): Ridden =
 
 type Step = tuple[a, b: Cell]
 
-func stepCounts(rides: Ridden): Table[Step, int] =
-  ## How many rides made each step.
-  for blocks in rides.values:
-    var seen: HashSet[Step]
-    for i in 1 ..< blocks.len:
-      seen.incl (blocks[i - 1].cell, blocks[i].cell)
-    for s in seen:
-      result.mgetOrPut(s, 0) += 1
-
-func chainsOf*(rides: Ridden, minRides: int): seq[Chain] =
-  ## The chains of the steps ridden by at least `minRides` rides, in a fixed order.
-  let counts = stepCounts(rides)
-  var bestOut, bestIn: Table[Cell, int]
-  for s, n in counts:
-    if n >= minRides:
-      bestOut[s.a] = max(bestOut.getOrDefault(s.a), n)
-      bestIn[s.b] = max(bestIn.getOrDefault(s.b), n)
-  var steps: seq[Step]
-  for s, n in counts:
-    if n >= minRides and float(n) >= branchShare * float(bestOut.getOrDefault(s.a)) and
-        float(n) >= branchShare * float(bestIn.getOrDefault(s.b)):
-      steps.add s
-  steps.sort(
-    proc(x, y: Step): int =
-      cmp((int64(x.a), int64(x.b)), (int64(y.a), int64(y.b)))
-  )
-  var outs, ins: Table[Cell, seq[Cell]]
-  for s in steps:
-    outs.mgetOrPut(s.a, @[]).add s.b
-    ins.mgetOrPut(s.b, @[]).add s.a
-
-  func onward(p, c: Cell): Cell =
-    ## The one way on from `c`, come from `p`, if `c` is no junction; `c` itself if it is.
-    let ways = outs.getOrDefault(c).filterIt(it != p)
-    if ways.len != 1:
-      return c
-    let from0 = ins.getOrDefault(c).filterIt(it != ways[0])
-    if from0 == @[p]:
-      ways[0]
-    else:
-      c
-
-  var used: HashSet[Step]
-  for s in steps:
-    # a chain starts at a step that does not carry on from another
-    if ins.getOrDefault(s.a).anyIt(onward(it, s.a) == s.b) or s in used:
-      continue
-    var chain = @[s.a, s.b]
-    used.incl s
-    while true:
-      let next = onward(chain[^2], chain[^1])
-      if next == chain[^1] or (chain[^1], next) in used:
-        break
-      used.incl (chain[^1], next)
-      chain.add next
-    result.add chain
-
-func keyOf*(c: Chain): string =
-  ## The chain as text, to know it again.
+func keyOf*(c: CellPath): string =
+  ## The path as text, to know it again.
   c.mapIt($int64(it)).join(",")
 
-func lengthM*(c: Chain): float =
+func lengthM*(c: CellPath): float =
   ## Metres from the middle of the first cell to the middle of the last, cell by cell: about what a ride covers, as the
   ## route cut from it starts and ends half a cell in.
   for i in 1 ..< c.len:
@@ -149,8 +84,8 @@ func startsOf*(rides: Ridden): Starts =
     for i, b in rides.getOrDefault(id):
       result.mgetOrPut(b.cell, @[]).add (id, i)
 
-func passesOf*(c: Chain, rides: Ridden, starts: Starts): seq[Pass] =
-  ## The runs of the rides through the whole chain, by ride and time.
+func passesOf*(c: CellPath, rides: Ridden, starts: Starts): seq[Pass] =
+  ## The runs of the rides along the whole path, by ride and time.
   for (id, i) in starts.getOrDefault(c[0]):
     let blocks = rides.getOrDefault(id)
     if i + c.high > blocks.high:
@@ -190,7 +125,7 @@ func byMedian*(passes: seq[Pass]): seq[Pass] =
   )
 
 type Candidate* = object ## a path of cells ridden whole by many rides
-  cells*: Chain
+  cells*: CellPath
   rides*: int ## how many rides went along the whole of it
   lengthM*: float
 

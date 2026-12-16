@@ -81,14 +81,20 @@ suite "sectors: the share of a route along the stored sectors":
       pathOf([(3000.0, 0.0), (4000.0, 0.0)], 10.0),
     ],
   )
+  proc along(st: Session, route: Path): float =
+    ## The share of `route` along the stored sectors near it that go its way.
+    st.alongShare(route, st.sameWayNear(route))
+
   test "a route along a stored sector, a little off, is all along it; one further off, none":
-    check s.alongShare(pathOf([(0.0, 10.0), (2000.0, 10.0)], 10.0)) > 0.99
-    check s.alongShare(pathOf([(0.0, 40.0), (2000.0, 40.0)], 10.0)) == 0.0
+    check s.along(pathOf([(0.0, 10.0), (2000.0, 10.0)], 10.0)) > 0.99
+    check s.alongShare(pathOf([(0.0, 10.0), (2000.0, 10.0)], 10.0), @[]) == 0.0
+      # (none of the stored sectors asked about)
+    check s.along(pathOf([(0.0, 40.0), (2000.0, 40.0)], 10.0)) == 0.0
   test "the sectors count together, and only where the route is along them":
-    let share = s.alongShare(pathOf([(1000.0, 0.0), (5000.0, 0.0)], 10.0))
+    let share = s.along(pathOf([(1000.0, 0.0), (5000.0, 0.0)], 10.0))
     check abs(share - 0.5) < 0.02 # (1000 m of the first, 1000 of the second, of 4000)
   test "a route the other way along a sector is not along it":
-    check s.alongShare(pathOf([(2000.0, 0.0), (0.0, 0.0)], 10.0)) == 0.0
+    check s.along(pathOf([(2000.0, 0.0), (0.0, 0.0)], 10.0)) == 0.0
     check sameWay(
       pathOf([(500.0, 0.0), (900.0, 0.0)], 10.0),
       pathOf([(0.0, 0.0), (2000.0, 0.0)], 10.0),

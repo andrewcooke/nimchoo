@@ -19,7 +19,7 @@ proc world(name: string): Session =
       result.db.climbOfLast(50.0, 5.0)
     else:
       result.db.execute(
-        "insert into segment(sector_id, n_passes) values (last_insert_rowid(), 10)"
+        "insert into segment(sector_id, path) values (last_insert_rowid(), 'path ' || last_insert_rowid())"
       )
 
 proc chosen(s: Session): seq[int64] =

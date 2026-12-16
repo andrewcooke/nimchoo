@@ -1,15 +1,14 @@
 ## Segments: the stretches of road ridden often, found in the rides and named by their roads.
 ##
-## **Found** (`detect.nim`, `work.nim`; the task `segments` of `upkeep/tasks`, after an import): the cells the rides went
-## through (`route_cell`), coarsened to 200 m, give the steps from cell to cell that enough rides made (a weak branch
-## beside a strong one is noise, as a track along the edge of a cell jitters); the steps are joined into chains between
-## the junctions, and a chain of 500 m or more is made a segment, its route cut from the ride through it of median
-## length, unless half of it lies along a stored sector already (a climb, or a segment found before).  Each chain is
-## looked at once (`segment_chain`); a segment is only made, never changed, and the rides of every user find them
-## together, as the climbs.  "Enough" falls in passes, 20 rides, then 10, 5 and 3, each adding roads the ones before
-## did not: a road ridden often is found whole before a lower limit lets in the branches that would cut it.  A segment
-## is a sector (`sectors`, which has its route, name and efforts) with a row in `segment`; `segment` and `segment_chain`
-## are the tables this package owns.
+## **Found** (`detect.nim`, `automaton.nim`, `work.nim`; the task `segments` of `upkeep/tasks`, after an import): each
+## ride is the path of 200 m cells it went through (`route_cell`, coarsened); the candidates are the paths that many
+## rides went along whole (maximal at 20, 10, 5 or 3 rides: no path one cell longer is ridden by as many), and they are
+## chosen best first (rides × length), whole, each unless much of it was chosen already.  The choice is made again from
+## all the rides at each import, and the same rides give the same choice, whatever their order; the stored segments
+## are made to match it (those of paths no longer chosen deleted, those newly chosen made, their routes cut from the
+## ride along them of median length, unless half of it lies along a climb).  The rides of every user find them together,
+## as the climbs.  A segment is a sector (`sectors`, which has its route, name and efforts) with a row in `segment`;
+## `segment` and `segment_unmade` are the tables this package owns.
 ##
 ## **Named** (`naming.nim`, the task `segment-names`) by the road along most of it and the roads that cross at its ends
 ## (`roads`: OpenStreetMap's, fetched by the tile where they are needed and kept): "Avenida Holanda: Luis Thayer Ojeda →
@@ -40,6 +39,6 @@ const package* = Package(
     "activities", "cache", "db", "geo", "importer", "map", "names", "profiling", "ride",
     "roads", "sectors", "series", "subject", "ui", "upkeep", "user",
   ],
-  fragments: @[fragment("001-schema.sql")], # segment, segment_chain
+  fragments: @[fragment("001-schema.sql")], # segment, segment_unmade
   contributes: contributions,
 )

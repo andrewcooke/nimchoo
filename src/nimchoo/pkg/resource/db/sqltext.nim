@@ -12,7 +12,7 @@
 ## Short queries with fixed text need no `Sql`: `query(db, T, "... where id = :id", id = 3)` takes the same `:names` and the
 ## values by name (`statement.nim`); a `?` in the text is an error.
 
-import std/[options, sequtils]
+import std/[json, options, sequtils]
 import ../../../core/ids
 import ./access
 
@@ -173,6 +173,15 @@ func jsonList*(ids: openArray[int64]): string =
 func jsonList*[T: AnyId](ids: openArray[T]): string =
   ## The same for the ids of rows (`ActivityId`, `FileId` ...).
   jsonList(ids.mapIt(int64(it)))
+
+func jsonList*(texts: openArray[string]): string =
+  ## The same for texts.
+  result = "["
+  for i, t in texts:
+    if i > 0:
+      result.add ','
+    result.add escapeJson(t)
+  result.add ']'
 
 func utmSrid*(geom: string): string =
   ## The SRID of the UTM zone of a geometry's first point (`geom` is a column or a name in the query), where SpatiaLite's

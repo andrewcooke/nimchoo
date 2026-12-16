@@ -3,8 +3,8 @@
 ##
 ##  * `isRepeat`: a climb just found is one that is stored if less than `repeatLimit` of each lies outside the other
 ##    (only the stored ones the ride earned an effort on are asked);
-##  * `alongShare`: how much of a route lies along the stored sectors (any of them), for a new segment, which is not
-##    made where half of it is a road already known;
+##  * `alongShare`: how much of a route lies along stored sectors (those of `sameWayNear` the caller keeps), for a new
+##    segment, which is not made where half of it is a climb already;
 ##  * `nearCopies`: for the duplicates report, pairs of stored climbs of which less than `nearCopyLimit` of each lies
 ##    outside the other (a short climb inside a long one is not, and a chain of climbs that each overlap the next is not).
 ##
@@ -94,23 +94,31 @@ func sameWay*(route, sector: Path): bool =
       last = at.along
   not first.isNaN and last > first
 
-proc alongShare*(st: Store, route: Path): float {.raises: [StoreError].} =
-  ## The share of `route` that lies along the stored sectors (retired ones too) that go its way, all together: within
-  ## `gateRadius` of one or another.  (A road ridden both ways has a sector each way: the other way is not along it.)
+proc sameWayNear*(st: Store, route: Path): seq[int64] {.raises: [StoreError].} =
+  ## The stored sectors (retired ones too) near `route` that go its way, by id.  (A road ridden both ways has a sector
+  ## each way: the other way is not along it.)
   if route.len < 2:
-    return 0.0
-  let text = lineStringText(route)
-  var among: seq[int64]
+    return
   for (id, r) in st.db.query(
-    tuple[id: int64, route: Option[string]], nearSql, route = text, pad = padDegrees
+    tuple[id: int64, route: Option[string]],
+    nearSql,
+    route = lineStringText(route),
+    pad = padDegrees,
   ):
     let path = parseLineString(r)
     if path.isNone:
       raiseStore(damagedRoute("sector " & $id))
     if sameWay(route, path.get):
-      among.add id
-  if among.len == 0:
+      result.add id
+
+proc alongShare*(
+    st: Store, route: Path, among: seq[int64]
+): float {.raises: [StoreError].} =
+  ## The share of `route` that lies along the stored sectors `among` (of `sameWayNear`), all together: within
+  ## `gateRadius` of one or another.
+  if route.len < 2 or among.len == 0:
     return 0.0
+  let text = lineStringText(route)
   st.db
     .scalar(
       Option[float],

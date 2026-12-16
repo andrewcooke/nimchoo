@@ -1,16 +1,19 @@
-## Bringing the segments up to date: the chains of cells ridden often (`detect.nim`, a pass for each limit of its `ladder`,
-## the strongest first) that have not been looked at, each made
-## a segment unless it is too short or half of it lies along a stored sector already (`overlap.alongShare`: a climb, or a
-## segment found before), and looked at once (`segment_chain`).  Segments are only made, never changed: a road ridden more
-## often, or differently, gives new chains, of which those not along a segment already become segments.
+## Bringing the segments up to date: the paths of cells chosen from all the rides (`detect.chosenOf`, the same whatever
+## the order of the rides), and the stored segments made to match.  A segment whose path is no longer chosen is deleted
+## (with its efforts; a retired one is kept, and its path is not made again); a chosen path with no segment is made one,
+## and one that cannot be made is remembered (`segment_unmade`) and tried again only when the number of rides along it
+## changes.  A ride added changes the choice only near where it went (and where what it changed was in the way of
+## another), so an import changes a few segments, and finding them again from all the rides takes a fraction of a second.
 ##
-## A segment's route is cut from one ride through its chain (the pass of median length that has no break there: a ride
-## with a detour is not taken), from where it leaves the first cell to where it enters the last, and the segment is matched
-## against every ride already matched as it is made (`sectors/efforts.addMatched`).  It is kept only if at least
-## as many rides as its pass asked for have an effort on it: else the ride it was cut from is not like the others, and the next pass is
-## tried.  Each chain is one transaction.
+## A segment's route is cut from one ride along its path (the pass of median length that has no break there: a ride with
+## a detour is not taken), from where it leaves the first cell to where it enters the last, and the segment is matched
+## against every ride already matched as it is made (`sectors/efforts.addMatched`).  It is kept only if at least the
+## least of the `ladder` of rides have an effort on it (else the ride it was cut from is not like the others, and the
+## next pass is tried), if it is `minLengthM` or more once cut, and unless half of it lies along a stored sector that is
+## not a segment (`overlap.alongShare`: a climb; the choice has dealt with the other segments).  Each path is one
+## transaction.
 
-import std/[options, sets, strutils]
+import std/[options, sequtils, sets, strutils, tables]
 import ../../../core/[errors, ids]
 import ../../library/geo/[cells, geo]
 import ../../library/profiling/profiling
@@ -24,14 +27,15 @@ import ./detect
 
 const
   alongLimit = 0.5
-    ## a chain is not made a segment if this share of it, or more, lies along stored sectors
+    ## a path is not made a segment if this share of it, or more, lies along stored sectors that are not segments
   triedPasses = 5 ## the passes tried for one that can be cut (no break between its ends)
 
 type
   Found* = object ## what was done
-    chains*: int ## chains looked at
-    segments*: int ## made of them
+    made*: int ## segments made, of paths newly chosen
+    unmade*: int ## paths newly chosen that could not be made segments
     efforts*: int ## on the segments made
+    dropped*: int ## segments deleted, their paths no longer chosen
 
   Cut = object
     route: Path
@@ -84,18 +88,13 @@ proc readRidden(st: Store): Ridden {.raises: [StoreError].} =
     result = blocksOf(visits)
 
 proc makeSegment(
-    st: Store,
-    chain: Chain,
-    passes: seq[Pass],
-    minRides: int,
-    rides: var Rides,
-    found: var Found,
-) {.raises: [StoreError].} =
-  ## The chain as a segment, if it can be cut and is not along stored sectors (inside the caller's transaction).
+    st: Store, chosen: Candidate, passes: seq[Pass], rides: var Rides, found: var Found
+): bool {.raises: [StoreError].} =
+  ## The chosen path as a segment, if it can be (inside the caller's transaction).
   var tried = 0
   for p in byMedian(passes):
     if tried == triedPasses:
-      return
+      return false
     inc tried
     var cut: Option[Cut]
     timed "segments: cut":
@@ -105,12 +104,22 @@ proc makeSegment(
     let route = cut.get.route
     let length = lengthOf(route)
     if length < minLengthM:
-      return
+      return false
     var share: float
     timed "segments: along stored sectors":
-      share = st.alongShare(route)
+      let near = st.sameWayNear(route)
+      let segments = st.db.query(
+        int64,
+        "select sector_id from segment where sector_id in (select value from json_each(:near))",
+        near = jsonList(near),
+      ).toHashSet
+      var others: seq[int64]
+      for id in near:
+        if id notin segments:
+          others.add id
+      share = st.alongShare(route, others)
     if share >= alongLimit:
-      return
+      return false
     let foundAt = st.db.scalar(
       int64, "select start_epoch from activity_all where id = :id", id = p.activity
     )
@@ -122,51 +131,74 @@ proc makeSegment(
       "select count(distinct activity_id) from effort where sector_id = :sector",
       sector = made.sector,
     )
-    if ridden < minRides:
+    if ridden < ladder[^1]:
       # (the ride it was cut from is not like the others: a detour, another line through a junction)
       st.deleteSectors(@[made.sector])
       continue
     st.db.execute(
-      "insert into segment(sector_id, n_passes, lead_in, lead_out) values " &
-        "(:sector, :passes, GeomFromText(:leadIn, 4326), GeomFromText(:leadOut, 4326))",
+      "insert into segment(sector_id, path, lead_in, lead_out) values " &
+        "(:sector, :path, GeomFromText(:leadIn, 4326), GeomFromText(:leadOut, 4326))",
       sector = made.sector,
-      passes = passes.len,
+      path = keyOf(chosen.cells),
       leadIn = leadText(cut.get.leadIn),
       leadOut = leadText(cut.get.leadOut),
     )
-    inc found.segments
     found.efforts += made.efforts
-    return
+    return true
+  false
 
 proc ensureSegments*(
     st: Store,
     progress: proc(done, total: int, soFar: Found) {.closure, raises: [].} = nil,
 ): Found {.raises: [StoreError].} =
-  ## Look at the chains not yet looked at, a pass for each limit of the `ladder` in turn, and make the segments of them.
-  let rides0 = st.readRidden()
-  var seen = st.db.query(string, "select chain from segment_chain").toHashSet
-  var todo: seq[tuple[chain: Chain, minRides: int]]
-  for minRides in ladder:
-    var chains: seq[Chain]
-    timed "segments: chains":
-      chains = chainsOf(rides0, minRides)
-    for c in chains:
-      if c.lengthM >= minLengthM and not seen.containsOrIncl(keyOf(c)):
-        todo.add (c, minRides)
-          # (a chain the same at a lower limit is looked at once, at the higher)
+  ## Choose the paths from all the rides, delete the segments of paths no longer chosen, and make segments of those
+  ## newly chosen.
+  let ridden = st.readRidden()
+  var chosen: seq[Candidate]
+  timed "segments: choose":
+    chosen = chosenOf(ridden)
+  let keys = jsonList(chosen.mapIt(keyOf(it.cells)))
+  let stale = st.db.query(
+    int64,
+    """select g.sector_id from segment g join sector s on s.id = g.sector_id
+        where not s.retired and g.path not in (select value from json_each(:keys))""",
+    keys = keys,
+  )
+  st.writing:
+    st.deleteSectors(stale)
+    st.db.execute(
+      "delete from segment_unmade where path not in (select value from json_each(:keys))",
+      keys = keys,
+    )
+  result.dropped = stale.len
+  let stored = st.db.query(string, "select path from segment").toHashSet
+  var unmade: Table[string, int]
+  for (path, n) in st.db.query(
+    tuple[path: string, n: int], "select path, n_rides from segment_unmade"
+  ):
+    unmade[path] = n
+  var todo: seq[Candidate]
+  for c in chosen:
+    let key = keyOf(c.cells)
+    if key notin stored and unmade.getOrDefault(key, -1) != c.rides:
+      todo.add c
   if todo.len == 0:
     return
-  let starts = startsOf(rides0)
+  let starts = startsOf(ridden)
   var rides: Rides
-  for k, (c, minRides) in todo:
-    let key = keyOf(c)
+  for k, c in todo:
     st.writing:
-      let done = st.db.scalar(
-        int, "select count(*) from segment_chain where chain = :key", key = key
-      )
-      if done == 0:
-        makeSegment(st, c, passesOf(c, rides0, starts), minRides, rides, result)
-        st.db.execute("insert into segment_chain(chain) values (:key)", key = key)
-        inc result.chains
+      if makeSegment(st, c, passesOf(c.cells, ridden, starts), rides, result):
+        inc result.made
+        st.db.execute(
+          "delete from segment_unmade where path = :path", path = keyOf(c.cells)
+        )
+      else:
+        inc result.unmade
+        st.db.execute(
+          "insert or replace into segment_unmade(path, n_rides) values (:path, :n)",
+          path = keyOf(c.cells),
+          n = c.rides,
+        )
     if progress != nil:
       progress(k + 1, todo.len, result)

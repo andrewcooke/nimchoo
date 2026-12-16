@@ -7,13 +7,13 @@ import nimchoo/pkg/library/geo/position
 import nimchoo/pkg/library/ui/[style, vocabulary]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/resource/download/[handle, sources]
-import nimchoo/pkg/spine/importer/after
+import nimchoo/pkg/spine/importer/[after, retired]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/countries
 import nimchoo/pkg/reference/roads/roads
 import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/activity/climbs/chosen as climbsChosen
-import nimchoo/pkg/activity/sectors/efforts
+import nimchoo/pkg/activity/sectors/[edit, efforts]
 import nimchoo/pkg/activity/segments/[chosen, detect, imported, naming, work]
 from nimchoo/registry import extensions
 import ../../support/[climbdata, climbrows, env, shims, tilemake, userdata]
@@ -52,29 +52,33 @@ proc findAll(s: Session): Found =
   discard ensureEfforts(s)
   ensureSegments(s)
 
+proc paths(s: Session): seq[string] =
+  ## The paths of the segments, in order.
+  s.db.query(string, "select path from segment order by path")
+
 suite "segments: finding them":
-  test "ten rides along a road make a segment, matched to them all; it is looked at once":
+  test "ten rides along a road make a segment, matched to them all; it is made once":
     let s = fresh("segments-ten")
     defer:
       s.close()
     flat(s, 10, eastbound(5.0))
     let found = findAll(s)
-    check found.segments == 1 and found.efforts == 10 and found.chains == 1
-    check s.count("segment") == 1 and s.count("segment_chain") == 1
+    check found.made == 1 and found.efforts == 10 and found.unmade == 0 and
+      found.dropped == 0
+    check s.count("segment") == 1 and s.count("segment_unmade") == 0
     let length = s.db.scalar(float, "select length_m from sector")
     check length > 6000 and length < 7000
       # (cut where it leaves the first cell, 200 m in, and enters the last)
-    check s.db.scalar(int, "select n_passes from segment") == 10
     check s.db.scalar(
       int,
       "select count(*) from segment where lead_in is not null and lead_out is not null",
     ) == 1
-    check findAll(s).chains == 0
-    # (a new ride is matched to the segment as any is to a sector)
+    check findAll(s) == Found()
+    # (a new ride is matched to the segment as any is to a sector, and changes nothing else)
     flat(s, 1, eastbound(5.0), first = 10)
-    check findAll(s).chains == 0 and s.count("effort") == 11
+    check findAll(s) == Found() and s.count("effort") == 11
 
-  test "three rides make a segment (the lowest limit of the ladder); two do not":
+  test "three rides make a segment (the least of the ladder); two do not":
     check ladder[^1] == 3
     let s = fresh("segments-three")
     defer:
@@ -83,7 +87,7 @@ suite "segments: finding them":
     check findAll(s) == Found()
     flat(s, 1, eastbound(5.0), first = 2)
     let found = findAll(s)
-    check found.segments == 1 and found.efforts == 3 and found.chains == 1
+    check found.made == 1 and found.efforts == 3
 
   test "a road ridden both ways is a segment each way":
     let s = fresh("segments-both")
@@ -92,9 +96,9 @@ suite "segments: finding them":
     flat(s, 10, eastbound(5.0))
     flat(s, 10, westbound(5.0), first = 10)
     let found = findAll(s)
-    check found.segments == 2 and found.efforts == 20
+    check found.made == 2 and found.efforts == 20
 
-  test "a chain along a climb is no segment":
+  test "a path along a climb is no segment, and is tried again only when more rides go along it":
     let s = fresh("segments-climb")
     defer:
       s.close()
@@ -110,18 +114,67 @@ suite "segments: finding them":
     discard workOut(s)
     check s.count("climb") == 1
     let found = ensureSegments(s)
-    check found.chains == 1 and found.segments == 0
-    # (more rides along it make no new chain)
+    check found.unmade == 1 and found.made == 0
+    check s.db.scalar(int, "select n_rides from segment_unmade") == 10
+    check ensureSegments(s) == Found()
     flat(s, 10, eastbound(5.0, 500.0, 4500.0), first = 10)
-    check findAll(s).chains == 0
+    check findAll(s).unmade == 1
+    check s.db.scalar(int, "select n_rides from segment_unmade") == 20
 
-  test "a chain whose rides all stop on it is looked at, and no segment":
+  test "a path whose rides all stop on it is no segment":
     let s = fresh("segments-breaks")
     defer:
       s.close()
     flat(s, 10, eastbound(5.0), breaksAfter = @[600])
     let found = findAll(s)
-    check found.chains == 1 and found.segments == 0
+    check found.unmade == 1 and found.made == 0
+
+  test "a segment whose path is no longer chosen is deleted, and made again when it is":
+    let s = fresh("segments-dropped")
+    defer:
+      s.close()
+    flat(s, 3, eastbound(5.0))
+    check findAll(s).made == 1
+    let short = paths(s)
+    # five rides further along the road: the three rides' path is part of theirs, held by more, and no longer chosen
+    flat(s, 5, eastbound(5.0, -500.0, 9500.0), first = 3)
+    let found = findAll(s)
+    check found.made == 1 and found.dropped == 1
+    check s.count("segment") == 1 and paths(s) != short
+    let longer = s.db.query(ActivityId, "select id from activity order by id")[3 .. 7]
+    check s.setRetired(longer, true).len == 5
+    let back = findAll(s)
+    check back.made == 1 and back.dropped == 1 and paths(s) == short
+
+  test "the same rides make the same segments, in one import or in two":
+    let once = fresh("segments-once")
+    let twice = fresh("segments-twice")
+    defer:
+      once.close()
+      twice.close()
+    flat(twice, 3, eastbound(5.0))
+    discard findAll(twice)
+    for s in [once, twice]:
+      if s == once:
+        flat(s, 3, eastbound(5.0))
+      flat(s, 5, eastbound(5.0, -500.0, 9500.0), first = 3)
+      flat(s, 4, westbound(5.0), first = 8)
+      discard findAll(s)
+    check paths(once).len == 2 and paths(once) == paths(twice)
+
+  test "a retired segment is kept when its path is no longer chosen, and not made again":
+    let s = fresh("segments-retired")
+    defer:
+      s.close()
+    flat(s, 3, eastbound(5.0))
+    check findAll(s).made == 1
+    let segment = s.db.scalar(int64, "select sector_id from segment")
+    s.setRetired(segment, true)
+    check findAll(s) == Found() # (still chosen: not made again)
+    flat(s, 5, eastbound(5.0, -500.0, 9500.0), first = 3)
+    let found = findAll(s)
+    check found.made == 1 and found.dropped == 0
+    check s.count("segment") == 2
 
 const
   northM = 1000.0
@@ -203,7 +256,7 @@ suite "segments: naming them":
     defer:
       s.close()
     flat(s, 10, eastbound(5.0, 300.0, 2350.0), northM = northM)
-    check findAll(s).segments == 1
+    check findAll(s).made == 1
     let found = named(s, roadsTo("segments-named-roads"))
     check found.named == 1 and found.left == 0
     check s.db.scalar(string, "select name from sector") ==
@@ -216,7 +269,7 @@ suite "segments: naming them":
     defer:
       s.close()
     flat(s, 10, eastbound(5.0, 300.0, 2350.0), northM = northM)
-    check findAll(s).segments == 1
+    check findAll(s).made == 1
     discard named(s, roadsTo("segments-route-roads", route = true))
     check s.db.scalar(string, "select name from sector") ==
       "Ruta del Río: First Street → Last Street"
@@ -226,7 +279,7 @@ suite "segments: naming them":
     defer:
       s.close()
     flat(s, 10, eastbound(5.0, 300.0, 2350.0), northM = 3000.0) # (a tile with no roads)
-    check findAll(s).segments == 1
+    check findAll(s).made == 1
     check named(s, roadsTo("segments-unnamed-off", offline = true)).left == 1
     check s.db.scalar(Option[string], "select name from sector").isNone
     check named(s, roadsTo("segments-unnamed-roads")).named == 1
@@ -239,7 +292,7 @@ suite "segments: naming them":
     defer:
       s.close()
     flat(s, 10, eastbound(5.0, 300.0, 2350.0), northM = 3000.0) # (a tile with no roads)
-    check findAll(s).segments == 1
+    check findAll(s).made == 1
     check named(s, roadsTo("segments-park-roads", park = true)).named == 1
     check s.db.scalar(string, "select name from sector") == "Reserva del Río"
 
@@ -255,7 +308,7 @@ suite "segments: the selection, the subject and after an import":
     defer:
       s.close()
     flat(s, 10, eastbound(5.0))
-    check findAll(s).segments == 1
+    check findAll(s).made == 1
     let segment = s.db.scalar(int64, "select sector_id from segment")
     let rides = s.db.query(ActivityId, "select id from activity order by id")
     check segmentsOfActivities(s, rides) == @[segment]

@@ -1,5 +1,4 @@
-## What `segments` keeps up to date (the point `upkeep/tasks`): `segments`, the segments of the chains not yet looked at
-## (after `efforts`, which a new segment is matched with, and `climbs`, which a segment must not lie along), and
+## What `segments` keeps up to date (the point `upkeep/tasks`): `segments`, the segments of the paths ridden most (after `efforts`, which a new segment is matched with, and `climbs`, which a segment must not lie along), and
 ## `segment-names`, the names of the segments that have none (after `segments`).  Two tasks, as for the climbs: naming may
 ## wait for a download (the roads) when finding them need not.
 
@@ -17,12 +16,12 @@ import ./[naming, work]
 func segmentLines(done, total: int, found: Found): seq[Line] =
   ## The two lines that follow the work, as the import's do.
   ##
-  ##     finding segments 12 / 367 chains
+  ##     finding segments 12 / 36 paths
   ##     segments 9 · efforts 140
   let (d, t) = (count(done), count(total))
-  let (n, e) = (count(found.segments), count(found.efforts))
+  let (n, e) = (count(found.made), count(found.efforts))
   @[
-    ~"<em finding segments {d}> / {t} chains",
+    ~"<em finding segments {d}> / {t} paths",
     ~"<good segments {n}><hide  · ><good efforts {e}>",
   ]
 
@@ -34,13 +33,16 @@ proc workOutSegments(
     proc(done, total: int, soFar: Found) {.closure, raises: [].} =
       ctx.show(segmentLines(done, total, soFar), false),
   )
-  if found.chains > 0:
-    ctx.show(segmentLines(found.chains, found.chains, found), true)
-    let chains = counted(found.chains, "chain", "chains")
-    let segments = counted(found.segments, "new segment", "new segments")
+  let tried = found.made + found.unmade
+  if tried > 0:
+    ctx.show(segmentLines(tried, tried, found), true)
+  if tried > 0 or found.dropped > 0:
+    let made = counted(found.made, "new segment", "new segments")
+    let efforts = counted(found.efforts, "effort", "efforts")
+    let dropped = counted(found.dropped, "segment", "segments")
     result.add StepReport(
       text:
-        fmt"segments from {chains}: {segments}, {counted(found.efforts, ""effort"", ""efforts"")}"
+        fmt"{made}, {efforts}; {dropped} dropped, no longer among the paths ridden most"
     )
 
 const segmentsTask* = Upkeep(
@@ -48,7 +50,7 @@ const segmentsTask* = Upkeep(
   needs: @["efforts", "climbs"],
   run: workOutSegments,
   failed: "the segments of the roads ridden often could not be worked out",
-) ## the segments of the chains not yet looked at
+) ## the segments of the paths ridden most
 
 proc nameTheSegments(
     st: Session, ctx: StepContext

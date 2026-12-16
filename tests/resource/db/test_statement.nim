@@ -148,6 +148,11 @@ suite "statement: a query built from pieces, with named values":
       )
       .with("ids", jsonList([2'i64, 1'i64, 99'i64]))
     check db.query(string, q) == @["alpha", "beta"]
+    let named = sqlOf(
+        "select id from t where name in (select value from json_each(:names)) order by id"
+      )
+      .with("names", jsonList(["beta", "a \"quoted\" name", "alpha"]))
+    check db.query(int64, named) == @[1'i64, 2]
   test "a name with no value, a value with no name, or a name given two values is an error that says which":
     let db = memory()
     defer:
