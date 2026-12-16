@@ -149,6 +149,13 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## Upkeep: what reads stored work asks for it
 
+* **P2. Retiring an activity runs no upkeep**: `nch activities
+  --retire` (`activities/command.nim:566`) runs the tasks only when
+  showing activities again, so a retired ride still counts in the
+  segments (chosen from all the rides that are not retired) until the
+  next import or `--unretire`.  Retiring should run the tasks as
+  showing again does.
+
 * **P2. `needs` exists on `Value`, `CalendarShade`, `PlotFrame` and
   `SummarySection` only**: map frames, calendar frames, `Criterion`
   and the efforts section (`sectors/summarysection.nim:106-113`) have
