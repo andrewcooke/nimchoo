@@ -14,6 +14,8 @@ type Net = ref object
   bodies: Table[string, string]
   sizes: Table[string, int64] ## what a HEAD request says (when the server says)
   failures: Table[string, string] ## urls that fail, and why
+  answers: Table[string, tuple[status: int, headers: seq[tuple[name, value: string]]]]
+    ## the status and headers of an answer (200 and none if not given)
   heads, gets: seq[string]
   free: Option[int64]
   events: seq[DownloadEvent]
@@ -32,7 +34,13 @@ proc envOf(net: Net): Env =
     if url notin net.bodies:
       return
         FetchResult(ok: false, status: 404, message: "the server said 404 Not Found")
-    FetchResult(ok: true, status: 200, body: net.bodies.getOrDefault(url))
+    let answer = net.answers.getOrDefault(url, (200, @[]))
+    FetchResult(
+      ok: true,
+      status: answer.status,
+      body: net.bodies.getOrDefault(url),
+      headers: answer.headers,
+    )
   result.freeBytes = proc(dir: string): Option[int64] {.closure, raises: [].} =
     net.free
 
@@ -136,6 +144,25 @@ suite "download: fetching":
     net.bodies[url] = ""
     check fetchBytes(envOf(net), sinkOf(net), dir, mapTile, "v1/14/8297/5635").isNone
     check "empty" in net.failed[^1].why
+
+  test "an empty answer is taken only when the source says how its server marks one, and it is so marked":
+    let net = newNet()
+    let dir = fresh("emptymark")
+    let url = urlFor(mapTile, "v1/14/0/0")
+    net.bodies[url] = ""
+    net.answers[url] = (200, @[(name: "x-ofm-debug", value: "empty tile")])
+    check fetchBytes(envOf(net), sinkOf(net), dir, mapTile, "v1/14/0/0") == some("")
+    net.answers[url] = (204, @[])
+    check fetchBytes(envOf(net), sinkOf(net), dir, mapTile, "v1/14/0/0") == some("")
+    net.answers[url] = (200, @[(name: "x-ofm-debug", value: "specific PBF planet v1")])
+    check fetchBytes(envOf(net), sinkOf(net), dir, mapTile, "v1/14/0/0").isNone
+      # (a server in trouble may answer with nothing)
+    check net.failed.len == 1 and "empty" in net.failed[0].why
+    let names = urlFor(routeNames, "7")
+    net.bodies[names] = ""
+    net.answers[names] = (204, @[])
+    check fetchBytes(envOf(net), sinkOf(net), dir, routeNames, "7").isNone
+      # (a source that says no mark takes no empty answer)
 
   test "a gzip file is checked, and one whose name has a directory is kept in it":
     let net = newNet()

@@ -33,6 +33,7 @@ type
     case ok*: bool
     of true:
       body*: string
+      headers*: seq[tuple[name, value: string]] ## the names in lower case
     of false:
       message*: string ## why not
 
@@ -179,7 +180,11 @@ proc realFetcher*(timeoutMs = 60_000): Fetcher =
           checkProgress(int64(progress), maxBytes)
       let r = c.get(url)
       if r.code.is2xx:
-        return FetchResult(ok: true, status: int(r.code), body: r.body)
+        var headers: seq[tuple[name, value: string]]
+        for name, value in r.headers.pairs:
+          headers.add (name.toLowerAscii, value)
+        return
+          FetchResult(ok: true, status: int(r.code), body: r.body, headers: headers)
       return FetchResult(
         ok: false, status: int(r.code), message: "the server said " & r.status
       )
@@ -226,9 +231,20 @@ proc fail(sink: Sink, src: Source, url, why: string): Option[string] =
   sink(DownloadEvent(kind: deFailed, source: src.name, url: url, why: why))
   none(string)
 
-proc checkContent(src: Source, arg, body: string): Option[string] =
+func isEmptyAnswer(src: Source, r: FetchResult): bool =
+  ## Whether an answer with no body is a valid one, as the source says its server marks it.
+  doAssert r.ok
+  if src.emptyMark.isNone:
+    return false
+  let mark = src.emptyMark.get
+  r.status == 204 or (name: mark.header, value: mark.value) in r.headers
+
+proc checkContent(src: Source, arg: string, r: FetchResult): Option[string] =
   ## What is wrong with what came, if anything is: that it is not what was asked for.
+  let body = r.body
   if body.len == 0:
+    if isEmptyAnswer(src, r):
+      return none(string)
     return some("the file is empty")
   case src.format.kind
   of fkPlain:
@@ -326,7 +342,7 @@ proc fetchBody(
       "the file is " & humanBytes(int64(r.body.len)) & ", more than the " &
         humanBytes(src.maxBytes) & " allowed",
     )
-  let problem = checkContent(src, arg, r.body)
+  let problem = checkContent(src, arg, r)
   if problem.isSome:
     return fail(sink, src, url, problem.get)
   some(r.body)
@@ -336,6 +352,8 @@ proc fetchSource*(
 ): Option[string] =
   ## The path of the source's file in the cache: already there, or fetched now.  None if it could
   ## not be had (a failed event says why).  The source is one that is kept.
+  doAssert src.emptyMark.isNone,
+    "a kept file has something in it (an empty one is taken for one not in the cache)"
   let cached = cachedPath(dataDir, src, arg)
   if cached.isSome:
     return cached

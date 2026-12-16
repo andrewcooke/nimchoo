@@ -327,15 +327,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## Climbs, segments and sectors
 
-* **P2. An empty map tile stops the naming of every segment**:
-  `download/fetch.nim:231` (`checkContent`) refuses any empty file,
-  but OpenFreeMap serves an empty vector tile where there is nothing
-  (seen: 14/4992/9828, in the Andes, no roads), which is a valid
-  answer, not a failure.  Naming then stops for all the segments
-  ("cannot get the roads of tile ...").  A source should say whether
-  an empty file can be an answer; for the roads' tiles it means no
-  roads.
-
 * **P2. A damaged route is reported with an id, as a climb**:
   `sectors/overlap.nim:109` raises `damagedRoute("sector " & $id)`,
   which shows an internal id (no ids are ever shown).  The message

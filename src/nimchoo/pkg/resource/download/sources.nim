@@ -39,6 +39,11 @@ type
       ## what it is needed for, said before it is fetched (`{arg}` as in the others)
     label*: string
       ## a few words for the screen ("locations in CL"); `why` is for the log
+    emptyMark*: Option[tuple[header, value: string]]
+      ## how the server marks an empty answer that is a valid one (nothing there): an answer with no body is taken when it
+      ## is a 204 (No Content) or carries this header with this value (the name in lower case); none: an empty answer is
+      ## never taken (a server in trouble may answer with nothing, and a cache keep it).  Only for a source not kept: a
+      ## kept file has something in it
     case keeping*: Keeping
     of skKept:
       file*: string ## the name of the file kept
@@ -130,10 +135,13 @@ const
     attribution: openFreeMapCredit,
     why: "the names of the roads in tile {arg}",
     label: "roads {arg}",
+    emptyMark: some((header: "x-ofm-debug", value: "empty tile")),
     keeping: skNotKept,
   )
     ## A vector tile of the map (OpenMapTiles' layers), by the build of the map and the tile (`20261214_190122_pt/14/
-    ## 8297/5635`): 726 kB in central Paris; the free service allows bulk downloads of up to 3,000 tiles, 4 at a time.
+    ## 8297/5635`): 726 kB in central Paris; the free service allows bulk downloads of up to 3,000 tiles, 4 at a time.  A
+    ## build has no file for a tile with nothing in it, and the server answers such a tile with nothing, marked (its
+    ## nginx configuration, `@empty_tile`): no bytes are a valid tile, of no layers.
 
   routeTile* = Source(
     name: "routes",

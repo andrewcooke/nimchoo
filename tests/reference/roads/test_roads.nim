@@ -21,6 +21,8 @@ const
 type Net = ref object
   bodies: Table[string, string]
   gets: seq[string]
+  marked: seq[string]
+    ## addresses whose answer is marked as the server marks an empty tile
 
 proc envOf(net: Net): Env =
   result.fetcher.head = proc(url: string): Option[int64] {.closure, raises: [].} =
@@ -28,7 +30,14 @@ proc envOf(net: Net): Env =
   result.fetcher.get = proc(url: string): FetchResult {.closure, raises: [].} =
     net.gets.add url
     if url in net.bodies:
-      FetchResult(ok: true, status: 200, body: net.bodies.getOrDefault(url))
+      let headers =
+        if url in net.marked:
+          @[(name: "x-ofm-debug", value: "empty tile")]
+        else:
+          @[]
+      FetchResult(
+        ok: true, status: 200, body: net.bodies.getOrDefault(url), headers: headers
+      )
     else:
       FetchResult(ok: false, status: 404, message: "the server said 404")
   result.freeBytes = proc(dir: string): Option[int64] {.closure, raises: [].} =
@@ -179,6 +188,24 @@ suite "roads: put in the database":
       newRoads(s, newDownloads(top / "offline" / "data", envOf(net), silent()))
         .ensureRoads(inTile())
     check not dirExists(top / "offline" / "data" / "roads")
+
+  test "a tile the server marks as empty has no roads, and is kept as one with none; one empty and not marked fails":
+    let net = newNet()
+    net.bodies[tileUrl(tx, ty)] = ""
+    let s = fresh("empty")
+    defer:
+      s.close()
+    expect DownloadError:
+      newRoads(s, newDownloads(top / "empty" / "data", envOf(net), silent()))
+        .ensureRoads(inTile())
+    check s.db.scalar(int, "select count(*) from road_tile") == 0
+    net.marked.add tileUrl(tx, ty)
+    let r = newRoads(s, newDownloads(top / "empty" / "data", envOf(net), silent()))
+    r.ensureRoads(inTile())
+    check s.db.scalar(int, "select count(*) from road_tile") == 1
+    check s.db.scalar(int, "select count(*) from road") == 0
+    let path = top / "empty" / "data" / "roads" / "14" / $tx / ($ty & ".txt")
+    check parseRoads(readFile(path), roadsKept).get.len == 0
 
   test "a damaged file in the cache is fetched again":
     let net = newNet()
