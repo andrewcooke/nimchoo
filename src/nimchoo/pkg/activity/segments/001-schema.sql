@@ -6,7 +6,6 @@
 create table segment (
   sector_id integer primary key references sector(id) on delete cascade,
   n_passes integer not null,          -- the rides' runs through its cells when it was found
-  min_rides integer not null,         -- the limit of rides of the pass that found it (a stronger pass may replace it)
   lead_in blob,
   lead_out blob) strict;
 select RecoverGeometryColumn('segment', 'lead_in', 4326, 'LINESTRING', 'XY');

@@ -3,9 +3,8 @@
 ##
 ##  * `isRepeat`: a climb just found is one that is stored if less than `repeatLimit` of each lies outside the other
 ##    (only the stored ones the ride earned an effort on are asked);
-##  * `alongShare`: how much of a route lies along stored sectors (any of them: `sameWayNear`), for a new segment,
-##    which is not made where half of it is a road already known; and `coveredBy`, the stored sectors of which that
-##    share lies along a new segment, which replaces them if they were found with less to go on;
+##  * `alongShare`: how much of a route lies along the stored sectors (any of them), for a new segment, which is not
+##    made where half of it is a road already known;
 ##  * `nearCopies`: for the duplicates report, pairs of stored climbs of which less than `nearCopyLimit` of each lies
 ##    outside the other (a short climb inside a long one is not, and a chain of climbs that each overlap the next is not).
 ##
@@ -77,15 +76,6 @@ const
     " srid from (select GeomFromText(:route, 4326) n))) q join sector s on s.id in (select value from json_each(:among))"
     ## the share of a route within the radius of the sectors `among`, all together
 
-  coveredSql =
-    "select id from (select s.id id, ST_Length(ST_Intersection(" &
-    flat("s.route", "q.srid") & ", ST_Buffer(" & flat("q.n", "q.srid") &
-    ", :radius, :segments))) / ST_Length(" & flat("s.route", "q.srid") &
-    ") share from (select n, " & utmSrid("n") &
-    " srid from (select GeomFromText(:route, 4326) n)) q join sector s on s.id in (select value from json_each(:among))) " &
-    "where share >= :share order by id"
-    ## those of the sectors `among` of which at least `:share` is within the radius of a route
-
 func sameWay*(route, sector: Path): bool =
   ## Whether the route runs along the sector the way the sector goes: of its points within `gateRadius` of it, the last
   ## is further along it than the first.
@@ -104,31 +94,23 @@ func sameWay*(route, sector: Path): bool =
       last = at.along
   not first.isNaN and last > first
 
-proc sameWayNear*(st: Store, route: Path): seq[int64] {.raises: [StoreError].} =
-  ## The stored sectors (retired ones too) near `route` that go its way, by id.  (A road ridden both ways has a sector
-  ## each way: the other way is not along it.)
+proc alongShare*(st: Store, route: Path): float {.raises: [StoreError].} =
+  ## The share of `route` that lies along the stored sectors (retired ones too) that go its way, all together: within
+  ## `gateRadius` of one or another.  (A road ridden both ways has a sector each way: the other way is not along it.)
   if route.len < 2:
-    return
+    return 0.0
+  let text = lineStringText(route)
+  var among: seq[int64]
   for (id, r) in st.db.query(
-    tuple[id: int64, route: Option[string]],
-    nearSql,
-    route = lineStringText(route),
-    pad = padDegrees,
+    tuple[id: int64, route: Option[string]], nearSql, route = text, pad = padDegrees
   ):
     let path = parseLineString(r)
     if path.isNone:
       raiseStore(damagedRoute("sector " & $id))
     if sameWay(route, path.get):
-      result.add id
-
-proc alongShare*(
-    st: Store, route: Path, among: seq[int64]
-): float {.raises: [StoreError].} =
-  ## The share of `route` that lies along the stored sectors `among` (of `sameWayNear`), all together: within
-  ## `gateRadius` of one or another.
-  if route.len < 2 or among.len == 0:
+      among.add id
+  if among.len == 0:
     return 0.0
-  let text = lineStringText(route)
   st.db
     .scalar(
       Option[float],
@@ -177,21 +159,3 @@ proc isRepeat*(
     segments = bufferSegments,
     keep = 1.0 - repeatLimit,
   ) > 0
-
-proc coveredBy*(
-    st: Store, route: Path, among: seq[int64], share: float
-): seq[int64] {.raises: [StoreError].} =
-  ## Those of the stored sectors `among` (of `sameWayNear`) of which at least `share` lies along `route`: within
-  ## `gateRadius` of it.
-  if route.len < 2 or among.len == 0:
-    return
-  st.db.query(
-    int64,
-    coveredSql,
-    route = lineStringText(route),
-    among = jsonList(among),
-    share = share,
-    simplify = simplifyM,
-    radius = gateRadius,
-    segments = bufferSegments,
-  )

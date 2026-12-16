@@ -105,9 +105,7 @@ proc withSegment*(db: string) =
     values (1800, 'Avenida Holanda', GeomFromText('LINESTRING Z(-9.14 38.72 10, -9.13 38.72 10)', 4326))"""
   )
   let id = s.db.scalar(int64, "select last_insert_rowid()")
-  s.db.execute(
-    "insert into segment(sector_id, n_passes, min_rides) values (:id, 10, 10)", id = id
-  )
+  s.db.execute("insert into segment(sector_id, n_passes) values (:id, 10)", id = id)
   s.db.execute(
     """insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
     values (:id, 1, 1, 61, 60, 0)""",
