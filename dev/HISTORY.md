@@ -4287,3 +4287,34 @@ lives, one piece of work); the work that does not need it goes on, what needs it
 source is tried in its place, and the next run that would fetch it tries again.  For the climbs and the activities,
 whose places come a country file at a time, it changes little; for the segments, a tile at a time, it is the
 difference.  `nch climbs --edit NAME --auto` lost its own handling of the error.  Rebuild: no.
+
+Detected segments (2026-12-15 and 16): the stretches many rides share, as Strava's, beside the climbs.  What climbs and
+segments share became the internal `sectors` package (route, gates, efforts, ranks, naming's last resort, selection,
+map drawing), each kind a table of its own package keyed by `sector_id`; "segment" is what a person sees.  **The first
+version** joined the steps between cells ridden by many rides into chains, in passes of falling limits (20, 10, 5, 3
+rides) so that a busy road was found whole before a lower limit cut it into branches, and replaced pieces by a road
+ridden more.  It depended on the order the rides came in (the chains made stayed made), so importing the same rides in
+two batches gave other segments, and it was dropped.  **The design now** (the author's model: rides as paths through
+a graph of cells, segments as the paths ridden whole by many) is the same whatever the order: (1) each ride is its path
+of 400 m cells; (2) a suffix automaton of all the paths (`automaton.nim`, about 50 ms) gives the paths ridden end to
+end by at least k rides that no longer path through them is, for k = 20, 10, 5 and 3 pooled (k = 3 alone found the
+busy roads only inside long rare routes: the Farellones climb only in a 20.7 km route of 4 rides), 500 m or more; (3)
+they are chosen whole, best first by rides × length, each unless more than a fifth of its steps are taken already;
+(4) at each import the stored segments are reconciled with the choice: a segment whose path is no longer chosen is
+deleted with its efforts (a retired one is kept, and its path not made again), a new path is cut from the ride of
+median length (up to five tried) and dropped if under 500 m, half along a climb, or ridden through both gates by fewer
+than 3 rides; a path that could not be made is remembered (`segment_unmade`) until its count of rides changes, and the
+import says how many and why.  **The cells are 400 m**: at 200 m and 300 m the G-345 and the Farellones climb came in
+pieces (at 400 m: 26 km and 16.5 km whole, the hairpins inside a few cells); the cost is in town, where streets a block
+apart share cells.  **The ends** are not the cells' edges (up to a cell from the junction, a gap between two segments
+meeting there, and 31 paths too short once the end cells were cut off): the ride is followed out through each end cell
+while nine rides in ten passed within 25 m of it, and the gate is put 50 m back inside, so that a ride turning in
+there crosses it; the naming then looks for the road the ride meets (crosses, or turns off or onto) within 100 m of
+each gate, as the junctions the rides turn at are seldom crossings.  **Tried and dropped**, measured on the real rides
+with a replay month by month: trimming a candidate into the parts not yet taken (530 segments and 16,349 efforts, but
+111 dropped in a month when no ride went there, against 32, and busy roads cut where their count changed); cleaning
+the flicks between neighbouring cells (no clear difference); closed paths in place of maximal ones (far too many); 300
+m cells; hysteresis at the cells' edges (fewer overcounted segments, the climbs no better, twice the churn).  The real
+rides give 147 segments, 2,388 efforts (the first version: 468 segments, about 14,000 efforts), half of them
+on routes over 4 km; segments come and go as rides are added (about 11 a month, most living on in a longer one).  Still
+to come: `nch segments`.  Rebuild: `~/reboot.sh`.
