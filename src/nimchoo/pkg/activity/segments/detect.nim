@@ -8,6 +8,10 @@
 ## ways, does not count: else every cell of such a road would be a junction); a chain ends at a junction, or where the
 ## rides thin out.
 ##
+## The candidates are the paths of cells ridden whole by many rides: maximal at a limit of the `ladder` (`automaton`),
+## 500 m or more.  They are chosen best first (rides × length), whole, each unless much of it was chosen already: the
+## same rides give the same choice, whatever their order.
+##
 ## A pass is one ride's run through a whole chain, cell after cell: it gives where the segment's route is cut (from where
 ## the ride leaves the chain's first cell to where it enters its last, so that the gates are out of the junctions at its
 ## ends), and its leads, the ride through the end cells, where the roads that cross at the ends are looked for.
@@ -15,6 +19,7 @@
 import std/[algorithm, sequtils, sets, strutils, tables]
 import ../../../core/ids
 import ../../library/geo/[cells, geo]
+import ./automaton
 
 {.push raises: [].}
 
@@ -24,6 +29,8 @@ const
     ## the limits of rides segments are found with, a pass each, the strongest first: a road ridden often is found whole
     ## before a lower limit lets in the branches that would cut it, and each pass adds roads the ones before did not
   minLengthM* = 500.0 ## a segment shorter than this is not made
+  takenLimit = 0.2
+    ## a candidate is not chosen if more than this share of its steps are steps of one chosen before
   branchShare = 0.3
     ## a step weaker than this share of the busiest way out of its cell, or into the next, is noise
 
@@ -181,3 +188,54 @@ func byMedian*(passes: seq[Pass]): seq[Pass] =
       if result == 0:
         result = cmp(b.start, a.start)
   )
+
+type Candidate* = object ## a path of cells ridden whole by many rides
+  cells*: Chain
+  rides*: int ## how many rides went along the whole of it
+  lengthM*: float
+
+func candidatesOf(rides: Ridden): seq[Candidate] =
+  ## The paths of 500 m or more that are maximal at a limit of the `ladder`: ridden whole by at least that many rides,
+  ## and no path one cell longer is.
+  var ids = toSeq(rides.keys)
+  ids.sort(
+    proc(a, b: ActivityId): int =
+      cmp(int64(a), int64(b))
+  )
+  var symbolOf: Table[Cell, Symbol]
+  var cellOf: seq[Cell]
+  var texts: seq[seq[Symbol]]
+  for id in ids:
+    var text: seq[Symbol]
+    for b in rides.getOrDefault(id):
+      if b.cell notin symbolOf:
+        symbolOf[b.cell] = Symbol(cellOf.len)
+        cellOf.add b.cell
+      text.add symbolOf.getOrDefault(b.cell)
+    texts.add text
+  for c in maximalCommon(texts, ladder):
+    let cells = texts[c.text][c.first ..< c.first + c.len].mapIt(cellOf[it])
+    let m = lengthM(cells)
+    if m >= minLengthM:
+      result.add Candidate(cells: cells, rides: c.count, lengthM: m)
+
+func chosenOf*(rides: Ridden): seq[Candidate] =
+  ## The candidates chosen to be segments, the best first: taken in order of rides × length (then by their cells, so
+  ## that the choice is the same whatever the order of the rides), each unless more than `takenLimit` of its steps are
+  ## steps of one chosen before.  A candidate is chosen whole or not at all.
+  var order = candidatesOf(rides)
+  order.sort(
+    proc(x, y: Candidate): int =
+      result = cmp(float(y.rides) * y.lengthM, float(x.rides) * x.lengthM)
+      if result == 0:
+        result = cmp(keyOf(x.cells), keyOf(y.cells))
+  )
+  var taken: HashSet[Step]
+  for c in order:
+    var steps: seq[Step]
+    for i in 1 ..< c.cells.len:
+      steps.add (c.cells[i - 1], c.cells[i])
+    if float(steps.countIt(it in taken)) <= takenLimit * float(steps.len):
+      for st in steps:
+        taken.incl st
+      result.add c

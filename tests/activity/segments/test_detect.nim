@@ -110,3 +110,70 @@ suite "segments: finding the chains":
     check abs(chain.lengthM - 20 * 217.2) < 2
       # (20 steps of a coarse cell, 2/1024 degree)
     check keyOf(chain) == chain.mapIt($int64(it)).join(",")
+
+proc along(id: int, cells: seq[(int, int)]): seq[Visit] =
+  ## Visits to the fine cells (x, y), ten seconds each.
+  for k, (x, y) in cells:
+    result.add (ActivityId(id), cell(x, y), int64(10 * k), int64(10 * k + 9))
+
+func row(a, b: int, y = iy0): seq[(int, int)] =
+  for x in (if a <= b: toSeq(a .. b) else: toSeq(countdown(a, b))):
+    result.add (x, y)
+
+func column(x, a, b: int): seq[(int, int)] =
+  for y in (if a <= b: toSeq(a .. b) else: toSeq(countdown(a, b))):
+    result.add (x, y)
+
+suite "segments: choosing the paths":
+  test "a road ridden whole by three rides is chosen; by two it is not":
+    var visits: seq[seq[Visit]]
+    for i in 1 .. 3:
+      visits.add ride(i, east(0, 41))
+    let chosen = chosenOf(rides(visits))
+    check chosen.len == 1
+    check chosen[0].cells == coarse(east(0, 41)) and chosen[0].rides == 3
+    check chosenOf(rides(visits[0 .. 1])).len == 0
+
+  test "a road shorter than the least length is not chosen":
+    var visits: seq[seq[Visit]]
+    for i in 1 .. 3:
+      visits.add ride(i, east(0, 3)) # (two coarse cells, one step)
+    check chosenOf(rides(visits)).len == 0
+
+  test "a busy road inside rarer routes is a segment of its own":
+    # twelve rides along a road, three from each pair of the ways in (from the north or south) and out
+    var visits: seq[seq[Visit]]
+    var id = 0
+    for into in [column(0, iy0 + 10, iy0 + 1), column(0, iy0 - 10, iy0 - 1)]:
+      for onto in [column(41, iy0 + 1, iy0 + 10), column(41, iy0 - 1, iy0 - 10)]:
+        for i in 1 .. 3:
+          inc id
+          visits.add along(id, into & row(0, 41) & onto)
+    let chosen = chosenOf(rides(visits))
+    check chosen.len == 1
+    check chosen[0].cells == coarse(east(0, 41)) and chosen[0].rides == 12
+
+  test "a road ridden both ways is chosen each way":
+    var visits: seq[seq[Visit]]
+    for i in 1 .. 3:
+      visits.add ride(i, east(0, 41))
+      visits.add ride(10 + i, west(0, 41))
+    check chosenOf(rides(visits)).mapIt(it.cells).sorted(
+      proc(a, b: Chain): int =
+        cmp(int64(a[0]), int64(b[0]))
+    ) == @[coarse(east(0, 41)), coarse(west(0, 41))]
+
+  test "the choice is the same whatever the order of the rides":
+    var visits: seq[seq[Visit]]
+    for i in 1 .. 5:
+      visits.add along(i, row(0, 41) & column(41, iy0 + 1, iy0 + 30))
+    for i in 6 .. 9:
+      visits.add along(i, row(0, 61))
+    for i in 10 .. 12:
+      visits.add along(i, column(50, iy0 - 30, iy0 - 1) & row(50, 90))
+    var reversed: seq[Visit]
+    for v in visits.concat:
+      reversed.add (ActivityId(100 - int64(v.activity)), v.cell, v.tIn, v.tOut)
+    let chosen = chosenOf(blocksOf(visits.concat))
+    check chosen.len >= 2
+    check chosenOf(blocksOf(reversed)) == chosen
