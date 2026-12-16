@@ -83,23 +83,20 @@ proc editClimb(g: Globals, st: Store, e: Edit): int {.raises: [StoreError].} =
   case e.change.kind
   of ckAuto:
     setAuto(st, id)
-    try:
-      let named = nameClimbs(
-        g,
-        st,
-        commandName,
-        proc(line: Line) {.closure, raises: [].} =
-          g.show(osErr, line),
-        only = some(id),
-      )
-      # (what it could not do, nameClimbs has said)
-      said =
-        if named.named == 1:
-          ~"{was} is now called {shownName(st, id)}"
-        else:
-          ~"{was}: the name is forgotten"
-    except DownloadError as e:
-      said = ~"{was}: the name is forgotten; {e.msg} (the next `nch climbs` names it)"
+    let named = nameClimbs(
+      g,
+      st,
+      commandName,
+      proc(line: Line) {.closure, raises: [].} =
+        g.show(osErr, line),
+      only = some(id),
+    )
+    # (what it could not do, nameClimbs has said: the next `nch climbs` names it)
+    said =
+      if named.named == 1:
+        ~"{was} is now called {shownName(st, id)}"
+      else:
+        ~"{was}: the name is forgotten"
   of ckRename:
     rename(st, id, e.change.newName)
     said = ~"{was} is now called {shownName(st, id)}"

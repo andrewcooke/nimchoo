@@ -4276,3 +4276,14 @@ order last, next to the prompt, as the bottom of the terminal was where the eye 
 shown in the window, the top is where one starts, so the first of the order is at the top, everywhere (printed, piped
 and in the window, which opens at its top: the choice of where it opened went).  The last line ("done: ...") stays at
 the bottom, under the rows.  Rebuild: no.
+
+A failed download no longer stops the naming (2026-12-16).  The principle of 2026-11-05 (download failures stop the
+command with the reason, no "later" for a bad connection) was written to remove the half-states names had then
+(`nsLater`, `name_checked`, a pending count); upkeep has since made null "not named yet", filled by the tasks at the
+next import or command, so the principle saved no code, and one tile that could not be had (a dropped connection, a
+marked empty tile) stopped the naming of every segment.  The author's rule now (CLAUDE.md, errors): a download that
+fails is warned of and not retried in the same run (`Downloads` remembers the addresses that failed for as long as it
+lives, one piece of work); the work that does not need it goes on, what needs it is left "not yet named", no other
+source is tried in its place, and the next run that would fetch it tries again.  For the climbs and the activities,
+whose places come a country file at a time, it changes little; for the segments, a tile at a time, it is the
+difference.  `nch climbs --edit NAME --auto` lost its own handling of the error.  Rebuild: no.

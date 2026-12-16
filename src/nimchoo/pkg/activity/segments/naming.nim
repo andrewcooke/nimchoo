@@ -7,7 +7,8 @@
 ## number tells it from the others of that name: `sectors/ordinal.nim`).  No route nor road along it: what it is in
 ## or near, or where it is (`sectors/lastresort`).  The roads and routes are fetched when they are not kept (`roads.ensureRoads`,
 ## `ensureRoutes`); with `--no-network` the segment waits, unnamed (null), for a run that may use the network, as does
-## one whose route cannot be read (damaged data).
+## one whose route cannot be read (damaged data), and one whose ways cannot be had (a tile that failed): the others are
+## named all the same.
 import std/[options, sequtils, strformat]
 import ../../../core/errors
 import ../../library/geo/box
@@ -29,6 +30,8 @@ type Named* = object
   named*: int ## segments given a name
   left*: int
     ## segments left without a name (null): `--no-network`, and the roads round them not kept
+  unreached*: seq[string]
+    ## segments left without a name (null) because their ways could not be had: why, for each
   damaged*: seq[int64]
     ## segments whose route cannot be read: left unnamed, to be tried again
 
@@ -99,11 +102,10 @@ proc nameless(st: Store): seq[int64] {.raises: [StoreError].} =
     "select s.id from sector s join segment c on c.sector_id = s.id where s.name is null order by s.id",
   )
 
-proc nameSegments*(
-    st: Store, r: Roads, n: Names
-): Named {.raises: [StoreError, DownloadError].} =
+proc nameSegments*(st: Store, r: Roads, n: Names): Named {.raises: [StoreError].} =
   ## Name the segments that have no name yet, by the roads, else by what they are in or near (`sectors/lastresort`)
-  ## (fetched if they are not kept; `--no-network` leaves the segments whose roads are not kept unnamed, `left`).
+  ## (fetched if they are not kept; `--no-network` leaves the segments whose roads are not kept unnamed, `left`, and
+  ## ways that cannot be had leave those that need them, `unreached`).
   for id in nameless(st):
     let route = tryRoute(st, id)
     if route.isNone:
@@ -119,6 +121,9 @@ proc nameSegments*(
           lastResortName(st, r, n, route.get)
     except OfflineError:
       inc result.left
+      continue
+    except DownloadError as e:
+      result.unreached.add e.msg
       continue
     setFoundName(st, id, name)
     inc result.named

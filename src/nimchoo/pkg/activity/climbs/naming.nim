@@ -1,7 +1,8 @@
 ## Naming the climbs: for each that has no name yet, ask the names module for a name from the places near its route;
 ## failing that, the road along half of it or more ("Camino Al Alfalfal"), and failing that what it is in or near
 ## (`sectors/lastresort`); and keep it on the sector (as text).  Done after `ensureClimbs`, when a command wants the
-## names.  If the names or the roads cannot be had (no network) it is a DownloadError and the command stops.
+## names.  A climb whose places or roads cannot be had (`--no-network`, or a download that failed) is left without a name,
+## for a later run, and the others are named all the same.
 
 import std/[options, strformat]
 import ../../../core/[errors, globals, line, logfile, markup]
@@ -20,6 +21,8 @@ type Named* = object
     ## sectors left without a name (null) because `--no-network` and the places near them are not in the cache
   damaged*: seq[int64]
     ## sectors whose route cannot be read: left without a name (null), so that they are tried again
+  unreached*: seq[string]
+    ## sectors left without a name (null) because their places or roads could not be had: why, for each
 
 proc nameless(st: Store, only: Option[int64]): seq[int64] {.raises: [StoreError].} =
   if only.isSome:
@@ -69,10 +72,9 @@ proc nameOne(
 
 proc ensureSectorNames*(
     st: Store, names: Names, r: Roads, only = none(int64)
-): Named {.raises: [StoreError, DownloadError].} =
+): Named {.raises: [StoreError].} =
   ## Name the sectors that have no name yet (a null name): all of them, or `only` that one (`--edit NAME --auto`, which
-  ## touches no other).  If the names are needed and cannot be had, a DownloadError: the sectors named so far keep their
-  ## names and the rest stay null.
+  ## touches no other).  Those whose places or roads cannot be had stay null (`left`, `unreached`).
   for id in nameless(st, only):
     let route = tryRoute(st, id)
     if route.isNone:
@@ -83,6 +85,9 @@ proc ensureSectorNames*(
       name = nameOne(st, names, r, route.get)
     except OfflineError:
       inc result.left
+      continue
+    except DownloadError as e:
+      result.unreached.add e.msg
       continue
     setFoundName(st, id, name)
     inc result.named
@@ -99,10 +104,11 @@ proc nameClimbs*(
     command: string,
     say: proc(line: Line) {.closure, raises: [].},
     only = none(int64),
-): Named {.raises: [StoreError, DownloadError].} =
+): Named {.raises: [StoreError].} =
   ## Name the climbs that have no name yet, as `command` (what the log calls it): the names for the places are opened
   ## (`openNames`: the cache, `--no-network`, the downloads told in the log and, through `say`, on the screen) and the climbs
-  ## are named.  What could not be done (no cache directory, offline, a damaged route) is a warning to `say` and the log,
+  ## are named.  What could not be done (no cache directory, offline, a download that failed, a damaged route) is a
+  ## warning to `say` and the log,
   ## and the climbs wait for a later run; what was done goes to the log.  Used by `nch climbs` and by the import, and for
   ## `only` one climb by `--edit NAME --auto`.
   let names = openNames(g, st, command, say)
@@ -115,6 +121,11 @@ proc nameClimbs*(
   if named.damaged.len > 0:
     say warnLine(damagedText(named))
     g.log.log(lvWarn, command, leAdvisory, damagedText(named))
+  if named.unreached.len > 0:
+    let climbs = counted(named.unreached.len, "climb", "climbs")
+    let why = ~"{climbs} left unnamed: {named.unreached[0]} (the next run tries again)"
+    say warnLine(why)
+    g.log.log(lvWarn, command, leAdvisory, why.plainText)
   if named.left > 0:
     let climbs = counted(named.left, "climb", "climbs")
     let them = if named.left == 1: "it" else: "them"

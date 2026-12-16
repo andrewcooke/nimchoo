@@ -50,3 +50,24 @@ suite "download handle":
     writeFile(path, "junk")
     d.refuse(geonamesCountryInfo, "cannot be read", path)
     check not fileExists(path)
+
+  test "an address that failed is not asked for again in the run, and says why again; a new handle asks again":
+    var asked = 0
+    var env = failing()
+    env.fetcher.get = proc(url: string): FetchResult {.closure, raises: [].} =
+      inc asked
+      FetchResult(ok: false, status: 0, message: "the connection was closed")
+    let d = newDownloads(fresh("remembered"), env, silent())
+    check d.fetchedBytes(mapTile, "b1/14/1/1").isNone
+    check d.fetchedBytes(mapTiles).isNone
+    check asked == 2
+    check d.fetchedBytes(mapTile, "b1/14/1/1").isNone
+    check asked == 2 # (remembered)
+    let e = d.couldNot("the roads of tile 14/1/1")
+    check "b1/14/1/1" in e.msg and "the connection was closed" in e.msg
+      # (the failure of that address, not the last one told)
+    check d.fetched(geonamesCountryInfo).isNone and asked == 3
+    check d.fetched(geonamesCountryInfo).isNone and asked == 3
+    check newDownloads(fresh("remembered"), env, silent())
+      .fetchedBytes(mapTile, "b1/14/1/1").isNone
+    check asked == 4

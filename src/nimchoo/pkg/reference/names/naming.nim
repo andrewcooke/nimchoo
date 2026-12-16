@@ -1,8 +1,9 @@
 ## Naming the activities: each that has no name yet (null) gets its start place and its name from the places near its
 ## route (see activity.nim), kept on the activity as text (the importer's `named.nim` writes it).  Done after every
-## `nch import` (a contribution to `importer/after`, `imported.nim`), so the names are decided in the run that imports; the first time (or after a migration) it names every activity.  If the names are
-## needed and cannot be had it is a DownloadError: the activities named so far keep their names, the rest stay null.  With `--no-network`
-## the activities whose places are not in the cache are left null too, and counted (`left`), without an error.
+## `nch import` (a contribution to `importer/after`, `imported.nim`), so the names are decided in the run that imports; the first time (or after a migration) it names every activity.  An activity whose
+## places cannot be had is left null, for a later run, and counted, and the others are named all the same: with
+## `--no-network`, those whose places are not in the cache (`left`); else those whose places could not be downloaded
+## (`unreached`).
 
 import std/[math, options, strformat, strutils]
 import ../../../core/[errors, line, markup]
@@ -30,6 +31,8 @@ type
     left*: int
       ## ... and left without a name because `--no-network` and the places round them are not in the cache (null: the next run
       ## that may use the network names them)
+    unreached*: seq[string]
+      ## ... and left without a name because their places could not be had: why, for each (null: the next run tries again)
     gpsErrors*: seq[GpsErrors]
       ## activities with stretches left out of the search for a place along the route (bad GPS fixes)
     zones*: Zoned ## their time zones
@@ -61,7 +64,8 @@ func leftText*(n: Named): Line =
     @[]
 
 func detailText*(n: Named): string =
-  ## "3 with a name, 2 with only a start place, 1 with neither; 2 GPS errors; 4 left unnamed (`--no-network`)": what naming did,
+  ## "3 with a name, 2 with only a start place, 1 with neither; 2 GPS errors; 4 left unnamed (`--no-network`)" (or "2 left
+  ## unnamed: cannot get ... (the next run tries again)"): what naming did,
   ## said alike on the screen and in the log.
   result =
     fmt"{count(n.named)} with a name, {count(n.startOnly)} with only a start place, {count(n.nothing)} with neither"
@@ -70,6 +74,9 @@ func detailText*(n: Named): string =
     result.add "; " & counted(gps, "GPS error", "GPS errors")
   if n.left > 0:
     result.add "; " & n.leftText.plainText
+  if n.unreached.len > 0:
+    result.add "; " &
+      fmt"{n.unreached.len} left unnamed: {n.unreached[0]} (the next run tries again)"
 
 func quarterHour(s: int): int =
   ## An offset to the nearest quarter of an hour: every zone is a whole number of them from UTC, and a device's clock
@@ -131,7 +138,7 @@ proc ensureActivityNames*(
     names: Names,
     zones: var Zones,
     progress: proc(done, total: int) {.closure, raises: [].} = nil,
-): Named {.raises: [StoreError, DownloadError].} =
+): Named {.raises: [StoreError].} =
   ## Name the activities that have no name yet (the place they started), with their time zones (from the places near
   ## their start, their offsets from the rules in `zones`); `progress` is told how far it has got.
   let todo = pending(st)
@@ -146,6 +153,11 @@ proc ensureActivityNames*(
       got = nameActivity(names, parts)
     except OfflineError:
       inc result.left
+      if progress != nil:
+        progress(k + 1, todo.len)
+      continue
+    except DownloadError as e:
+      result.unreached.add e.msg
       if progress != nil:
         progress(k + 1, todo.len)
       continue

@@ -57,6 +57,7 @@ type Net* = ref object
   gets*: seq[string]
   chile*: string
   bodies*: Table[string, string] ## what other addresses give (a tile of the map)
+  failing*: seq[string] ## parts of addresses whose requests fail (the connection closed)
 
 const mapBuild* = "b1"
 
@@ -65,6 +66,9 @@ proc envOf*(net: Net): Env =
     none(int64)
   result.fetcher.get = proc(url: string): FetchResult {.closure, raises: [].} =
     net.gets.add url
+    for part in net.failing:
+      if part in url:
+        return FetchResult(ok: false, message: "the connection was closed")
     if url in net.bodies:
       return FetchResult(ok: true, status: 200, body: net.bodies.getOrDefault(url))
     if url == urlFor(mapTiles):

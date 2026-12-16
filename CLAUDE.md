@@ -205,6 +205,12 @@ every command follows:
 
 * **ordinary absence is an `Option`**.
 
+* **a download that fails** is warned of and not retried in the
+  same run; the work that does not need it goes on, what needs it is
+  left undone and shown so ("not yet named"), with no other source
+  tried in its place, and the next run that would fetch it naturally
+  tries again.
+
 * **oddities we can recover from are warnings**, collected
     (`library/warnings`), never printed by library code.
 

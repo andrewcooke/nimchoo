@@ -80,6 +80,14 @@ proc nameTheSegments(
       kind: rkWarning,
       style: styleName"warn",
     )
+  if named.unreached.len > 0:
+    result.add StepReport(
+      text:
+        counted(named.unreached.len, "segment", "segments") & " left unnamed: " &
+        named.unreached[0] & " (the next run tries again)",
+      kind: rkWarning,
+      style: styleName"warn",
+    )
   if named.left > 0:
     result.add StepReport(
       text:

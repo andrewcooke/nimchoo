@@ -1,4 +1,4 @@
-import std/[options, os, strutils, tables, unittest]
+import std/[options, os, sequtils, strutils, tables, unittest]
 import nimchoo/core/[errors, line]
 import nimchoo/pkg/library/geo/position
 import nimchoo/pkg/library/vectortile/vectortile
@@ -62,7 +62,7 @@ suite "climbs: naming the sectors":
     check w.st.db.scalar(int, "select count(*) from sector where name is null") == 1
     check w.st.db.scalar(int, "select id from sector where name is null") == 1
 
-  test "without the network it is an error, and the sectors stay unnamed (null) for the next time":
+  test "without the network the sectors stay unnamed (null) for the next run, said, and the network is asked once":
     let top = getTempDir() / "nch-test-climbs-naming" / "offline"
     removeDir(top)
     let st = openSession(
@@ -71,14 +71,19 @@ suite "climbs: naming the sectors":
     defer:
       st.close()
     var env = envOf(Net())
+    var asked: seq[string]
     env.fetcher.get = proc(url: string): FetchResult {.closure, raises: [].} =
+      asked.add url
       FetchResult(ok: false, message: "cannot reach download.geonames.org")
     let dl = newDownloads(top / "data", env, silent())
     let (names, roads) = (newNames(st, dl), newRoads(st, dl))
     sectorAt(st, [-70.14, -70.12], -32.83)
     sectorAt(st, [-70.14, -70.12], -32.9)
-    expect DownloadError:
-      discard ensureSectorNames(st, names, roads)
+    let failed = ensureSectorNames(st, names, roads)
+    check failed.named == 0 and failed.unreached.len == 2
+    check "cannot reach download.geonames.org" in failed.unreached[0]
+    check asked.len > 0 and asked.deduplicate == asked
+      # (no address asked twice: the second sector is not kept waiting by the same failure)
     check st.db.scalar(int, "select count(*) from sector where name is null") == 2
     # the network back: the same sectors are named now
     let good = Net(chile: @[santiago, sanCristobal, pass, barrio].join("\n") & "\n")

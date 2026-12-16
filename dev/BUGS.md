@@ -163,9 +163,7 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   `activities --climbs X`, `calendar climbs`, the map's climbs, gates
   and efforts and the summary's efforts show old work, without a word,
   until the next import or `nch climbs` (`map/command.nim:80` passes a
-  `prepare` returning `@[]`).  `names/package.nim:8` says "do not
-  build lazy back-filling", against upkeep's premise (and :20 makes
-  `ride-names` a task).
+  `prepare` returning `@[]`).
   
 * **P2. A value in a ride's summary cannot have `needs`**: the ride
   section shows the values that say `inRide`

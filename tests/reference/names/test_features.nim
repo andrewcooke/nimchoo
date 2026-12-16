@@ -182,6 +182,9 @@ suite "names: loading cells of a country":
       # (the outlines were fetched too)
     check not fileExists(dir / "geonames" / "CL.zip")
     check st.db.scalar(int, "select count(*) from coverage") == 0
-    ensureCells(names, "CL", box(-70.7, -33.5, -70.5, -33.3))
-      # the good file is fetched now
+    ensureCells(
+      newNames(st, newDownloads(dir, envOf(net), silent())),
+      "CL",
+      box(-70.7, -33.5, -70.5, -33.3),
+    ) # the good file is fetched by the next run
     check st.db.scalar(int, "select count(*) from feature") == 1

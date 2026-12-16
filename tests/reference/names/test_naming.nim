@@ -170,7 +170,7 @@ suite "names: naming the activities":
     let r = nameAll(w.st, names)
     check r.named == 1 and r.left == 0
     check w.net.gets.len == fetched
-  test "no network: an error, and what was named so far stays; the rest are named next time":
+  test "no network: the activities are left unnamed, said, and named by the next run":
     let (st, dir) = fresh("nonet")
     defer:
       st.close()
@@ -178,8 +178,9 @@ suite "names: naming the activities":
     var env = envOf(Net())
     env.fetcher.get = proc(url: string): FetchResult {.closure, raises: [].} =
       FetchResult(ok: false, message: "cannot reach download.geonames.org")
-    expect DownloadError:
-      discard nameAll(st, newNames(st, newDownloads(dir, env, silent())))
+    let failed = nameAll(st, newNames(st, newDownloads(dir, env, silent())))
+    check failed.unreached.len == 1 and "cannot reach" in failed.unreached[0]
+    check "1 left unnamed: cannot get" in failed.detailText
     check pending(st) == @[ActivityId(1)]
     let good = Net(chile: @[santiago, barrio].join("\n") & "\n")
     check nameAll(st, newNames(st, newDownloads(dir, envOf(good), silent()))).named == 1

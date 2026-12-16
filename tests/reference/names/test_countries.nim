@@ -215,9 +215,16 @@ suite "names: which countries":
     check st.db.scalar(int, "select count(*) from country") == 0
     check events.len >= 2 and events[0].kind == deStarting and events[1].kind == deFailed and
       "cannot reach" in events[1].why
-    # ... and when the network is back, the next call fills the table
+    # ... and when the network is back, the next run fills the table (a run has a handle of its own, which remembers
+    # what failed in it)
     net.broken = false
-    check names.countries(-68.83, -32.89) == @["AR"]
+    let told = events.len
+    expect DownloadError:
+      discard names.countries(-68.83, -32.89) # (the same run: not asked again)
+    check events.filterIt(it.kind == deStarting).len ==
+      events[0 ..< told].filterIt(it.kind == deStarting).len
+    let again = newNames(st, newDownloads(dir, envOf(net), silent()))
+    check again.countries(-68.83, -32.89) == @["AR"]
     check st.db.scalar(int, "select count(*) from country") == 5
 
   test "files that cannot be read are said, deleted, and fetched again next time":
@@ -247,5 +254,6 @@ suite "names: which countries":
     check said.len >= 1 and said[^1].kind == deFailed and
       "cannot be read" in said[^1].why
     check not fileExists(dir / "naturalearth" / "ne_50m_admin_0_countries.zip")
-    ensureCountries(names) # the good file is fetched
+    ensureCountries(newNames(st, newDownloads(dir, envOf(net), silent())))
+      # the good file is fetched by the next run
     check st.db.scalar(int, "select count(*) from country") == 5

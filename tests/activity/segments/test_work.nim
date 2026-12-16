@@ -1,7 +1,7 @@
 ## Finding the segments (segments/work.nim) in made-up rides along one road on the equator (support/climbdata), and naming
 ## them (segments/naming.nim) by roads from tiles made by hand (support/tilemake) on a made-up network.
 
-import std/[math, options, os, sequtils, tables, unittest]
+import std/[math, options, os, sequtils, strutils, tables, unittest]
 import nimchoo/core/[extension, globals, ids]
 import nimchoo/pkg/library/geo/position
 import nimchoo/pkg/library/ui/[style, vocabulary]
@@ -189,11 +189,17 @@ proc named(s: Session, dl: Downloads): Named =
   ## The segments named, by the roads and names of `dl`.
   nameSegments(s, newRoads(s, dl), newNames(s, dl))
 
-proc roadsTo(name: string, offline = false, route = false, park = false): Downloads =
+proc roadsTo(
+    name: string,
+    offline = false,
+    route = false,
+    park = false,
+    failing: seq[string] = @[],
+): Downloads =
   ## Roads on a made-up network: the road the rides go along, and two that cross it, one near each end of the segment,
   ## and a cycleway beside it that crosses at the start too; with `route`, a cycle route along the road; with `park`, a
   ## reserve over the whole tile of parks (zoom 10) that holds the rides.
-  let net = Net()
+  let net = Net(failing: failing)
   if route:
     let (east, north) = (
       2400.0 * metre * PI / 180 * 6378137.0, northM * metre * PI / 180 * 6378137.0
@@ -286,6 +292,23 @@ suite "segments: naming them":
     let name = s.db.scalar(string, "select name from sector")
     check parsePosition(name).isSome and abs(parsePosition(name).get.lat - 0.027) < 0.001
       # (3 km north of the equator)
+
+  test "a segment whose roads cannot be had is left for the next run, and the others are named":
+    let s = fresh("segments-unreached")
+    defer:
+      s.close()
+    flat(s, 10, eastbound(5.0, 300.0, 2350.0), northM = northM)
+    flat(s, 10, eastbound(5.0, 300.0, 2350.0), first = 10, northM = 3000.0)
+      # (a tile of its own, which fails)
+    check findAll(s).made == 2
+    let found = named(
+      s,
+      roadsTo("segments-unreached-roads", failing = @["/14/" & $tx & "/" & $(ty - 1)]),
+    )
+    check found.named == 1 and found.left == 0
+    check found.unreached.len == 1 and "the connection was closed" in found.unreached[0]
+    check s.db.query(Option[string], "select name from sector order by id") ==
+      @[some("Main Road: First Street → Last Street"), none(string)]
 
   test "a segment with no road along it is named by the park it is in":
     let s = fresh("segments-park")
