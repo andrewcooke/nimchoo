@@ -63,7 +63,7 @@ suite "segments: finding them":
       s.close()
     flat(s, 10, eastbound(5.0))
     let found = findAll(s)
-    check found.made == 1 and found.efforts == 10 and found.unmade == 0 and
+    check found.made == 1 and found.efforts == 10 and sum(found.unmade) == 0 and
       found.dropped == 0
     check s.count("segment") == 1 and s.count("segment_unmade") == 0
     let length = s.db.scalar(float, "select length_m from sector")
@@ -114,11 +114,12 @@ suite "segments: finding them":
     discard workOut(s)
     check s.count("climb") == 1
     let found = ensureSegments(s)
-    check found.unmade == 1 and found.made == 0
+    check found.unmade == [unNotWhole: 0, unShort: 0, unAlongClimb: 1, unFewRides: 0] and
+      found.made == 0
     check s.db.scalar(int, "select n_rides from segment_unmade") == 10
     check ensureSegments(s) == Found()
     flat(s, 10, eastbound(5.0, 500.0, 4500.0), first = 10)
-    check findAll(s).unmade == 1
+    check findAll(s).unmade[unAlongClimb] == 1
     check s.db.scalar(int, "select n_rides from segment_unmade") == 20
 
   test "a path whose rides all stop on it is no segment":
@@ -127,7 +128,8 @@ suite "segments: finding them":
       s.close()
     flat(s, 10, eastbound(5.0), breaksAfter = @[600])
     let found = findAll(s)
-    check found.unmade == 1 and found.made == 0
+    check found.unmade == [unNotWhole: 1, unShort: 0, unAlongClimb: 0, unFewRides: 0] and
+      found.made == 0
 
   test "a segment whose path is no longer chosen is deleted, and made again when it is":
     let s = fresh("segments-dropped")

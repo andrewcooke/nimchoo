@@ -2,7 +2,7 @@
 ## `segment-names`, the names of the segments that have none (after `segments`).  Two tasks, as for the climbs: naming may
 ## wait for a download (the roads) when finding them need not.
 
-import std/[options, strformat]
+import std/[math, options, strformat, strutils]
 import ../../../core/[errors, line, markup]
 import ../../library/ui/[style, units]
 import ../../spine/user/session
@@ -25,6 +25,16 @@ func segmentLines(done, total: int, found: Found): seq[Line] =
     ~"<good segments {n}><hide  · ><good efforts {e}>",
   ]
 
+func unmadeText(unmade: array[Unmade, int]): string =
+  ## "; 4 paths not made: 2 too short once cut, 2 along a climb", or nothing.
+  var whys: seq[string]
+  for why, n in unmade:
+    if n > 0:
+      whys.add fmt"{n} {why}"
+  if whys.len > 0:
+    result =
+      fmt"; {counted(sum(unmade), ""path"", ""paths"")} not made: " & whys.join(", ")
+
 proc workOutSegments(
     st: Session, ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
@@ -33,7 +43,7 @@ proc workOutSegments(
     proc(done, total: int, soFar: Found) {.closure, raises: [].} =
       ctx.show(segmentLines(done, total, soFar), false),
   )
-  let tried = found.made + found.unmade
+  let tried = found.made + sum(found.unmade)
   if tried > 0:
     ctx.show(segmentLines(tried, tried, found), true)
   if tried > 0 or found.dropped > 0:
@@ -42,7 +52,8 @@ proc workOutSegments(
     let dropped = counted(found.dropped, "segment", "segments")
     result.add StepReport(
       text:
-        fmt"{made}, {efforts}; {dropped} dropped, no longer among the paths ridden most"
+        fmt"{made}, {efforts}; {dropped} dropped, no longer among the paths ridden most" &
+        unmadeText(found.unmade)
     )
 
 const segmentsTask* = Upkeep(

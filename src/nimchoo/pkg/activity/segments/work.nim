@@ -31,9 +31,17 @@ const
   triedPasses = 5 ## the passes tried for one that can be cut (no break between its ends)
 
 type
+  Unmade* = enum ## why a chosen path could not be made a segment
+    unNotWhole = "no ride along it whole" ## every ride stops or breaks on it
+    unShort = "too short once cut"
+    unAlongClimb = "along a climb"
+    unFewRides = "too few rides on the route cut"
+      ## each ride tried was not like the others
+
   Found* = object ## what was done
     made*: int ## segments made, of paths newly chosen
-    unmade*: int ## paths newly chosen that could not be made segments
+    unmade*: array[Unmade, int]
+      ## paths newly chosen that could not be made segments, by why
     efforts*: int ## on the segments made
     dropped*: int ## segments deleted, their paths no longer chosen
 
@@ -89,12 +97,13 @@ proc readRidden(st: Store): Ridden {.raises: [StoreError].} =
 
 proc makeSegment(
     st: Store, chosen: Candidate, passes: seq[Pass], rides: var Rides, found: var Found
-): bool {.raises: [StoreError].} =
-  ## The chosen path as a segment, if it can be (inside the caller's transaction).
+): Option[Unmade] {.raises: [StoreError].} =
+  ## The chosen path made a segment (inside the caller's transaction), or why it could not be.
   var tried = 0
+  result = some(unNotWhole)
   for p in byMedian(passes):
     if tried == triedPasses:
-      return false
+      return
     inc tried
     var cut: Option[Cut]
     timed "segments: cut":
@@ -104,7 +113,7 @@ proc makeSegment(
     let route = cut.get.route
     let length = lengthOf(route)
     if length < minLengthM:
-      return false
+      return some(unShort)
     var share: float
     timed "segments: along stored sectors":
       let near = st.sameWayNear(route)
@@ -119,7 +128,7 @@ proc makeSegment(
           others.add id
       share = st.alongShare(route, others)
     if share >= alongLimit:
-      return false
+      return some(unAlongClimb)
     let foundAt = st.db.scalar(
       int64, "select start_epoch from activity_all where id = :id", id = p.activity
     )
@@ -134,6 +143,7 @@ proc makeSegment(
     if ridden < ladder[^1]:
       # (the ride it was cut from is not like the others: a detour, another line through a junction)
       st.deleteSectors(@[made.sector])
+      result = some(unFewRides)
       continue
     st.db.execute(
       "insert into segment(sector_id, path, lead_in, lead_out) values " &
@@ -144,8 +154,7 @@ proc makeSegment(
       leadOut = leadText(cut.get.leadOut),
     )
     found.efforts += made.efforts
-    return true
-  false
+    return none(Unmade)
 
 proc ensureSegments*(
     st: Store,
@@ -188,13 +197,14 @@ proc ensureSegments*(
   var rides: Rides
   for k, c in todo:
     st.writing:
-      if makeSegment(st, c, passesOf(c.cells, ridden, starts), rides, result):
+      let why = makeSegment(st, c, passesOf(c.cells, ridden, starts), rides, result)
+      if why.isNone:
         inc result.made
         st.db.execute(
           "delete from segment_unmade where path = :path", path = keyOf(c.cells)
         )
       else:
-        inc result.unmade
+        inc result.unmade[why.get]
         st.db.execute(
           "insert or replace into segment_unmade(path, n_rides) values (:path, :n)",
           path = keyOf(c.cells),
