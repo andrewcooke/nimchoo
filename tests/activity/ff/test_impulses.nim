@@ -10,7 +10,7 @@ import nimchoo/pkg/spine/importer/importer
 import nimchoo/pkg/spine/series/step
 import nimchoo/pkg/spine/user/[made, session]
 import nimchoo/pkg/spine/user/command as userCommand
-import nimchoo/pkg/registry/subject/subjects
+import nimchoo/pkg/registry/subject/steps
 import nimchoo/pkg/activity/ff/[calc, command, impulses, models, params]
 import nimchoo/pkg/activity/tags/tag
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess

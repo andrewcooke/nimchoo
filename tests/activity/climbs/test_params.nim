@@ -3,7 +3,7 @@ import nimchoo/core/extension
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/near/near
 import nimchoo/pkg/library/ui/units
-import nimchoo/pkg/registry/subject/[steps, subjects, values]
+import nimchoo/pkg/registry/subject/[steps, values]
 import nimchoo/pkg/activity/climbs/[climbvalues, command, params]
 import nimchoo/pkg/activity/sectors/[found, params]
 from nimchoo/registry import extensions

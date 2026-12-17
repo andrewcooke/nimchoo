@@ -30,12 +30,22 @@ type
       ## what follows the colon ("bike" of "tag:bike"); a key without a prefix has none
     resolved*: Option[Sql]
       ## its SQL, worked out with the database before the order is used (a value of one item: `values.resolvedKey`)
+    reversed*: bool
+      ## the worse first (`nch summary --reverse`), those with none still last
 
   Sorting* = seq[SortBy] ## the keys, the first counts most; never empty
 
 func `==`*(a, b: SortKey): bool =
   ## The same key: a subject's keys are known by their names.
   a.name == b.name and a.prefixed == b.prefixed
+
+func reversed*(order: Sorting): Sorting =
+  ## Every key the other way round (the worse first), those with none still last.
+  order.mapIt(
+    SortBy(
+      key: it.key, prefix: it.prefix, resolved: it.resolved, reversed: not it.reversed
+    )
+  )
 
 func `$`*(s: SortBy): string =
   ## As typed: "distance", "tag:bike".
@@ -86,14 +96,15 @@ func valueSql(s: SortBy, slot: string): Sql =
     s.key.sql
 
 func orderSql*(order: Sorting, tieBreak: TieBreak, backwards = false): Sql =
-  ## What follows `order by`: each key's value, the better first and none last, then `tieBreak`; `backwards`, the other
-  ## way round (the last first: `--last`).
+  ## What follows `order by`: each key's value, the better first (the worse, if it is `reversed`) and none last, then
+  ## `tieBreak`; `backwards`, all the other way round (the last first: `--last`).
   doAssert order.len > 0 and tieBreak.len > 0
   func way(descending: bool): string =
     if descending != backwards: " desc" else: " asc"
   let nulls = if backwards: " nulls first, " else: " nulls last, "
   for k, s in order:
-    result = result & valueSql(s, fmt"sort{k}") & way(s.key.descending) & nulls
+    result =
+      result & valueSql(s, fmt"sort{k}") & way(s.key.descending != s.reversed) & nulls
   result = result & tieBreak.mapIt(it.column & way(it.descending)).join(", ")
 
 func sortHelp(w: Words, keys: seq[SortKey], default: string): Line =

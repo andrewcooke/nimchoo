@@ -11,7 +11,7 @@ import nimchoo/pkg/library/ui/units
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/visits
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/registry/subject/[subjects, values]
+import nimchoo/pkg/registry/subject/[steps, values]
 import nimchoo/pkg/activity/altitude/stored
 import nimchoo/pkg/activity/climbs/[command, params, work]
 import nimchoo/pkg/activity/sectors/[efforts, found, kindcommand]

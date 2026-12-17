@@ -4,18 +4,25 @@
 import std/options
 import ../../../core/[errors, extension, markup]
 import ../../spine/user/session
-import ../../registry/subject/subjects
-import ../sectors/[attemptsection, chosen]
+import ../../registry/subject/[sort, subjects, values]
+import ../sectors/[attemptsection, chosen, sorting]
 import ../../view/summary/sections
-import ./sectorkind
+import ./[sectorkind, segmentvalues]
 
 {.push raises: [].}
 
-proc pick(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
-  pickSectors(st, segmentKind)
+proc pick(
+    st: Session, order: Option[Sorting]
+): seq[Pick] {.nimcall, raises: [StoreError].} =
+  pickSectors(st, segmentKind, order)
 
-proc all(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
-  allSectors(st, segmentKind)
+proc all(
+    st: Session, order: Option[Sorting]
+): seq[Pick] {.nimcall, raises: [StoreError].} =
+  allSectors(st, segmentKind, order)
+
+func keys(all: seq[Value]): seq[SortKey] =
+  keysOf(segmentValues(all))
 
 proc selected(st: Session): int {.raises: [StoreError].} =
   chosenOf(st, segmentKind).len
@@ -24,7 +31,7 @@ const segmentsSubject = Subject(
   name: "segments",
   summary: ~"the segments of the segments selection (an import selects those of the new activities)",
   selected: selected,
-  pick: some(Picking(selection: pick, all: all)),
+  pick: some(Picking(selection: pick, all: all, keys: keys)),
   emptyHint: ~"an import selects the segments of the new activities",
 )
 

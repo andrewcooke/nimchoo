@@ -1,9 +1,9 @@
-import std/[options, os, sequtils, strutils, unittest]
+import std/[algorithm, options, os, sequtils, strutils, unittest]
 import nimchoo/core/[globals, line]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/registry/subject/subjects
+import nimchoo/pkg/registry/subject/[sort, subjects]
 import nimchoo/pkg/view/summary/[command, params]
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/climbrows
@@ -44,7 +44,7 @@ proc shown(s: Session): seq[string] =
   let c = choose(g, none(string)).params
   var picks: seq[Pick]
   s.reading:
-    picks = c.picking.selection(s)
+    picks = c.picking.selection(s, none(Sorting))
   printedLines(s, c, picks, room(120)).mapIt(it.text)
 
 suite "nch summary: the command line":
@@ -63,12 +63,35 @@ suite "nch summary: the command line":
     let picking = choose(g, none(string)).params.picking
     var selected, all: seq[Pick]
     s.reading:
-      selected = picking.selection(s)
-      all = picking.all(s)
+      selected = picking.selection(s, none(Sorting))
+      all = picking.all(s, none(Sorting))
     check selected.len == 1
     check all.len == 2 and all[0].start.get > all[1].start.get
     check parseArgs(@["climbs", "--all"]).params ==
       Params(subject: some("climbs"), all: true)
+  test "--sort orders the things by the subject's keys, --reverse the other way round; --reverse needs --sort":
+    let s = world("sorted")
+    defer:
+      s.close()
+    func labels(picks: seq[Pick]): seq[string] =
+      picks.mapIt(it.label)
+
+    var byDistance, reversed, all, selection: seq[Pick]
+    let c = choose(g, none(string), @["distance"]).params
+    let r = choose(g, none(string), @["distance"], reverse = true).params
+    s.reading:
+      selection = c.picking.selection(s, none(Sorting))
+      byDistance = c.picking.selection(s, c.order)
+      reversed = r.picking.selection(s, r.order)
+      all = c.picking.all(s, c.order)
+    check byDistance.labels == reversed.labels.reversed
+    check all.labels == byDistance.labels
+    check byDistance.labels.anyIt("long" in it) and "long" in byDistance[0].label
+    check selection.len == 2
+    check "'12m' is not a key to sort by" in choose(g, some("climbs"), @["12m"]).problem
+    check parseArgs(@["--reverse"]).problem != ""
+    check parseArgs(@["climbs", "--sort", "gain", "length", "--reverse"]).params ==
+      Params(subject: some("climbs"), sortWords: @["gain", "length"], reverse: true)
   test "the subject must have sections":
     check choose(g, none(string)).params.subject.name == "activities"
     check choose(g, some("ff")).problem == "there is no summary of ff"
@@ -144,7 +167,7 @@ suite "nch summary: what is shown":
     let c = choose(g, some("climbs")).params
     var picks: seq[Pick]
     s.reading:
-      picks = c.picking.selection(s)
+      picks = c.picking.selection(s, none(Sorting))
     let lines = printedLines(s, c, picks, room(120)).mapIt(it.text)
     check lines[0] == "Cuesta (3, 1.5km, +120m, 8.0%)"
     check lines[2] == "efforts 1: no medals"

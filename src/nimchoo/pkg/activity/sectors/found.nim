@@ -15,7 +15,7 @@ import ../../resource/db/[distance, sqltext, statement]
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../reference/names/places
-import ../../registry/subject/[sort, subjects, values]
+import ../../registry/subject/[sort, steps, values]
 import ./[byname, chosen, display, kinds, shown, sorting]
 
 {.push raises: [].}

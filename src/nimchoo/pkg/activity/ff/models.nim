@@ -6,7 +6,7 @@ import ../../../core/[errors, ids]
 import ../../library/fold/fold
 import ../../library/hashing/hashing
 import ../../resource/db/[sqltext, statement, store]
-import ../../registry/subject/subjects
+import ../../registry/subject/steps
 import ../tags/tag
 import ./calc
 

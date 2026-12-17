@@ -38,3 +38,9 @@ suite "sort: the keys of --sort":
     check q.args.len == 2 and q.args[0].name != q.args[1].name
     check orderSql(order, @[("x.id", false)], backwards = true).text ==
       "x.n asc nulls first, x.t desc nulls first, x.t desc nulls first, x.id desc"
+
+  test "reversed, each key the worse first, but none still last, and the tie-break as it was":
+    let order = sortingOf(keys, @["size", "tag:a"]).get.reversed
+    check orderSql(order, @[("x.id", false)]).text ==
+      "x.n asc nulls last, x.t desc nulls last, x.id asc"
+    check order.reversed.mapIt(it.reversed) == @[false, false]

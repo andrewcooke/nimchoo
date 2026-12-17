@@ -15,7 +15,7 @@ import std/options
 import ../../../core/ids
 import ../../library/ui/[clockspans, units]
 import ../../resource/db/sqltext
-import ../../registry/subject/[sort, subjects, values]
+import ../../registry/subject/[sort, steps, values]
 import ../tags/tag
 import ./criterion
 export Among, clockspans

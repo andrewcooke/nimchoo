@@ -9,8 +9,9 @@ import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/describe
 import ../../spine/selection/selection
 import ../../spine/user/session
-import ../../registry/subject/subjects
+import ../../registry/subject/[sort, subjects, values]
 import ../tags/sport
+import ./sorting
 
 {.push raises: [].}
 
@@ -42,18 +43,38 @@ proc pickActivities*(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
     st, selectedSql(st.userId) & sqlOf(" order by ") & selectionPlaceSql(st.userId)
   )
 
-proc allActivities(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
-  ## The user's activities (but the retired), the newest first (as `nch activities --all` lists them).
+proc orderedBy(st: Session, order: Sorting): Sql {.raises: [StoreError].} =
+  ## What follows `order by`, the keys resolved (a best time's target found).
+  activityOrderSql(resolvedOrder(st, order).order)
+
+proc selectedActivities(
+    st: Session, order: Option[Sorting]
+): seq[Pick] {.nimcall, raises: [StoreError].} =
+  ## The selected activities, in the order (none: the selection's).
+  if order.isNone:
+    pickActivities(st)
+  else:
+    picksWhere(st, selectedSql(st.userId) & " order by " & orderedBy(st, order.get))
+
+proc allActivities(
+    st: Session, order: Option[Sorting]
+): seq[Pick] {.nimcall, raises: [StoreError].} =
+  ## The user's activities (but the retired), in the order (none: the newest first, as `nch activities --all` lists
+  ## them).
   picksWhere(
     st,
     sqlOf(
-      "(select a.id from activity a join file f on f.id = a.file_id where f.user_id = :allUser) order by a.start_epoch desc, a.id desc"
+      "(select a.id from activity a join file f on f.id = a.file_id where f.user_id = :allUser) order by "
     )
-      .with("allUser", st.userId),
+      .with("allUser", st.userId) & orderedBy(st, order.get(defaultActivityOrder)),
   )
 
-const activityPicking* = Picking(selection: pickActivities, all: allActivities)
-  ## the activities one by one: the selected, or all
+func keys(all: seq[Value]): seq[SortKey] =
+  activityKeys(activityValues(all))
+
+const activityPicking* =
+  Picking(selection: selectedActivities, all: allActivities, keys: keys)
+  ## the activities one by one: the selected, or all, in an order
 
 proc selected(st: Session): int {.raises: [StoreError].} =
   selectedCount(st)

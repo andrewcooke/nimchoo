@@ -11,10 +11,10 @@ import ../../library/ui/[interval, vocabulary, window]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/describe
 import ../../spine/user/session
-import ../../registry/subject/subjects
+import ../../registry/subject/[sort, subjects]
 import ../ranks/[places, ranks]
 import ../../view/summary/[blocks, sections]
-import ./[chosen, kinds, ranks]
+import ./[chosen, kinds, ranks, sorting]
 
 {.push raises: [].}
 
@@ -41,19 +41,26 @@ proc sectorPicks(
   for id in ids:
     result.add Pick(id: id, start: none(int64), label: label(described.must(id)))
 
-proc pickSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].} =
-  ## The sectors of the kind in the user's selection, in its order (`sectorPicks`).
-  sectorPicks(st, k, chosenOf(st, k))
+proc pickSectors*(
+    st: Session, k: SectorKind, order = none(Sorting)
+): seq[Pick] {.raises: [StoreError].} =
+  ## The sectors of the kind in the user's selection, in the order (none: the selection's).
+  sectorPicks(st, k, chosenOf(st, k, order))
 
-proc allSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].} =
-  ## The sectors of the kind (but the retired), in the kind's own order (`kinds.naturalSql`, as its command lists them).
+proc allSectors*(
+    st: Session, k: SectorKind, order = none(Sorting)
+): seq[Pick] {.raises: [StoreError].} =
+  ## The sectors of the kind (but the retired), in the order (none: the kind's own, `kinds.naturalSql`, as its command
+  ## lists them).
+  let orderBy = (if order.isSome: orderSql(k, order.get)
+  else: sqlOf(k.naturalSql))
   sectorPicks(
     st,
     k,
     st.db.query(
       int64,
-      sqlOf("select s.id from ") & k.source &
-        sqlOf(" where s.retired = 0 order by " & k.naturalSql),
+      sqlOf("select s.id from ") & k.source & sqlOf(" where s.retired = 0 order by ") &
+        orderBy,
     ),
   )
 

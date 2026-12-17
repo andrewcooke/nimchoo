@@ -4,18 +4,25 @@
 import std/options
 import ../../../core/[errors, extension, markup]
 import ../../spine/user/session
-import ../../registry/subject/subjects
-import ../sectors/[attemptsection, chosen]
+import ../../registry/subject/[sort, subjects, values]
+import ../sectors/[attemptsection, chosen, sorting]
 import ../../view/summary/sections
-import ./sectorkind
+import ./[climbvalues, sectorkind]
 
 {.push raises: [].}
 
-proc pick(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
-  pickSectors(st, climbKind)
+proc pick(
+    st: Session, order: Option[Sorting]
+): seq[Pick] {.nimcall, raises: [StoreError].} =
+  pickSectors(st, climbKind, order)
 
-proc all(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
-  allSectors(st, climbKind)
+proc all(
+    st: Session, order: Option[Sorting]
+): seq[Pick] {.nimcall, raises: [StoreError].} =
+  allSectors(st, climbKind, order)
+
+func keys(all: seq[Value]): seq[SortKey] =
+  keysOf(climbValues(all))
 
 proc selected(st: Session): int {.raises: [StoreError].} =
   chosenOf(st, climbKind).len
@@ -24,7 +31,7 @@ const climbsSubject = Subject(
   name: "climbs",
   summary: ~"the climbs of the climbs selection (see `nch climbs --select`)",
   selected: selected,
-  pick: some(Picking(selection: pick, all: all)),
+  pick: some(Picking(selection: pick, all: all, keys: keys)),
   emptyHint: ~"see `nch climbs CRITERIA --select`",
 )
 

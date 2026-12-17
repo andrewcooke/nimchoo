@@ -8,16 +8,11 @@ import std/[options, sequtils]
 import ../../../core/[errors, extension, line, markup]
 import ../../library/args/args
 import ../../spine/user/session
+import ./[sort, values]
 
 {.push raises: [].}
 
 type
-  Among* = enum
-    ## Where a search looks.
-    amEvery ## every one of them (a search looks at every one unless told otherwise)
-    amSelection
-      ## --within: only the selection (the "and" of a search with the one before)
-
   SelectedCount* = proc(st: Session): int {.nimcall, raises: [StoreError].}
     ## How many things the user's selection of the subject holds.
 
@@ -28,13 +23,19 @@ type
       ## when it began, Unix seconds; none for a thing with no time of its own (a climb)
     label*: string ## what the user reads: "2026-11-21 09:21 El Toyo and back"
 
-  PickList* = proc(st: Session): seq[Pick] {.nimcall, raises: [StoreError].}
-    ## Some of the subject's things, in an order.
+  PickList* = proc(st: Session, order: Option[Sorting]): seq[Pick] {.
+    nimcall, raises: [StoreError]
+  .}
+    ## Some of the subject's things, in the order (none: their own), its keys resolved here.
+
+  SortKeys* = proc(all: seq[Value]): seq[SortKey] {.nimcall, noSideEffect, raises: [].}
+    ## The keys the subject's things are sorted by (its command's `--sort`), of the values of every subject.
 
   Picking* = object ## a subject's things one by one, for a view that shows them so
-    selection*: PickList ## the user's selection, in its order
+    selection*: PickList ## the user's selection (in its own order)
     all*: PickList
-      ## every one (but the retired), in the subject's own order (as its command lists them)
+      ## every one but the retired (in the subject's own order, as its command lists them)
+    keys*: SortKeys
 
   TimeGap* = tuple[t0, t1: int64]
     ## A stretch of a thing's own time (Unix seconds) in which nothing was recorded: a ride's pause.

@@ -1,7 +1,7 @@
 import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/[line, optdoc]
 import nimchoo/pkg/library/args/args
-import nimchoo/pkg/registry/subject/[steps, subjects]
+import nimchoo/pkg/registry/subject/steps
 import nimchoo/pkg/activity/activities/criteria as activityCriteria
 import nimchoo/pkg/activity/climbs/command as climbsCommand
 import nimchoo/pkg/activity/sectors/params as sectorParams

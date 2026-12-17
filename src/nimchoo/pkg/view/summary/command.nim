@@ -1,20 +1,21 @@
-## `nch summary [SUBJECT] [--all]`: the selected things of a subject (by default the activities), one at a time, in the window
+## `nch summary [SUBJECT] [--all] [--sort KEY... [--reverse]]`: the selected things of a subject (by default the activities), one at a time, in the window
 ## (`ui/pager`): a title (the thing as the subject says it: `subject.Pick`), then the sections the packages that know it
 ## contribute (`summary/sections`, laid out by `layout`).  The keys scroll the window, and `n` and `p` page through the
-## selection in its order (`--all`: every thing, in the subject's own order).  Enter on a thing a table names (a climb
+## selection in its order (`--all`: every thing, in the subject's own order; `--sort`, the order of the subject's keys,
+## `subject.Picking.keys`).  Enter on a thing a table names (a climb
 ## in a ride's efforts: `window.Things`) shows its summary over this one (a stack, `Stacked`), as `nch summary climbs`
 ## would if its section shows the selected (`o`), as `nch summary climbs --all` if it shows all (`-`), and Esc goes
 ## back to where the window was.  Nothing changes the selection.  Printed (`nch --no-window`, or no terminal), every thing, one after another, as the window would show it
 ## were it as large as the thing.  The sections are in the order the packages are built, the more fundamental first
 ## (the ride, then its efforts).
 
-import std/[algorithm, options, sequtils, strformat, tables]
+import std/[algorithm, options, sequtils, strformat, strutils, tables]
 import ../../../core/[errors, extension, globals, line, markup, tabular]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, window]
 import ../../resource/db/store
 import ../../spine/user/session
-import ../../registry/subject/[subjects, views]
+import ../../registry/subject/[sort, subjects, values, views]
 import ../../registry/upkeep/upkeep
 import ./[layout, params, sections]
 
@@ -30,7 +31,7 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   summarySpec().argsDoc
 
 const intro = @[
-  ~"The selected things of a subject (by default the activities of the selection: see `nch activities --select`), one at a time, in the selection's order (with `--all`, every thing of the subject, in its own order): the thing on its first line, then its sections.  On a terminal, in a window with a cursor on a cell or a section's header, that the arrows move, the window following it; `k` and `j` move the window a line, `h` and `l` sideways, space, PgDn and PgUp a page, Home and End to the ends, the cursor kept in sight; space at the end of a thing, or `n`, the next thing, `p` the one before (Shift-Right and Shift-Left too), Shift-Home the first and Shift-End the last; Tab and Shift-Tab move the cursor from header to header, Enter on a header steps its section from folded (its headline only, marked `+`) to its selected rows (`o`, if its rows can be selected; where a section opens, or on all with `--all`) to all its rows (`-`) and back to folded, `-` folds all and `+` opens all, and a section stays as it was left from thing to thing; Enter on a name underlined (a climb in a ride's efforts, a ride in a climb's) shows its summary over this one, among the selection of its kind if its section shows the selected (`o`: `nch summary climbs`), among all of them if it shows all (`-`: `nch summary climbs --all`), the selection unchanged, and Esc or Backspace goes back to where you were; `?` shows the keys, `q` (or Esc at the first summary) leaves the last page on the screen.  Elsewhere (`nch --no-window`, a pipe), every thing printed whole, one after another."
+  ~"The selected things of a subject (by default the activities of the selection: see `nch activities --select`), one at a time, in the selection's order (with `--all`, every thing of the subject, in its own order; with `--sort`, in the order of the subject's keys, as its command sorts them): the thing on its first line, then its sections.  On a terminal, in a window with a cursor on a cell or a section's header, that the arrows move, the window following it; `k` and `j` move the window a line, `h` and `l` sideways, space, PgDn and PgUp a page, Home and End to the ends, the cursor kept in sight; space at the end of a thing, or `n`, the next thing, `p` the one before (Shift-Right and Shift-Left too), Shift-Home the first and Shift-End the last; Tab and Shift-Tab move the cursor from header to header, Enter on a header steps its section from folded (its headline only, marked `+`) to its selected rows (`o`, if its rows can be selected; where a section opens, or on all with `--all`) to all its rows (`-`) and back to folded, `-` folds all and `+` opens all, and a section stays as it was left from thing to thing; Enter on a name underlined (a climb in a ride's efforts, a ride in a climb's) shows its summary over this one, among the selection of its kind if its section shows the selected (`o`: `nch summary climbs`), among all of them if it shows all (`-`: `nch summary climbs --all`), the selection unchanged, and Esc or Backspace goes back to where you were; `?` shows the keys, `q` (or Esc at the first summary) leaves the last page on the screen.  Elsewhere (`nch --no-window`, a pipe), every thing printed whole, one after another."
 ]
 
 func sectionLines(sections: seq[SummarySection], room: Room): seq[Line] =
@@ -56,15 +57,19 @@ proc usageText*(g: Globals, room: Room): seq[Line] =
   )
 
 type Chosen* = object
-  ## the subject, the things of its selection, and its sections in order
+  ## the subject, its things and their order, and its sections in order
   subject*: Subject
   picking*: Picking
+  order*: Option[Sorting] ## none: the things' own
   sections*: seq[SummarySection]
   extensions*: Extensions
     ## what the packages contributed (a section may read a point of its own)
 
-proc choose*(g: Globals, asked: Option[string]): Parsed[Chosen] =
-  ## The subject the command line asks for and its sections, by name, or what is wrong (the registry says what exists).
+proc choose*(
+    g: Globals, asked: Option[string], sortWords: seq[string] = @[], reverse = false
+): Parsed[Chosen] =
+  ## The subject the command line asks for, its sections, and the order of its keys `sortWords` (`reverse`: the other
+  ## way round), by name, or what is wrong (the registry says what exists).
   let subject =
     chooseSubject(g.extensions.get(subjectPoint), asked, "a summary", defaultSubject)
   if subject.kind != pkOk:
@@ -73,9 +78,30 @@ proc choose*(g: Globals, asked: Option[string]): Parsed[Chosen] =
   let mine = g.extensions.get(summarySectionPoint).filterIt(it.subject == s.name)
   if mine.len == 0 or s.pick.isNone:
     return problemWith[Chosen](~"there is no summary of {s.name}")
+  var order = none(Sorting)
+  if sortWords.len > 0:
+    let keys = s.pick.get.keys(g.extensions.get(valuePoint))
+    order = sortingOf(keys, sortWords)
+    if order.isNone:
+      return problemWith[Chosen](sortProblem(keys, sortWords))
+    if reverse:
+      order = some(order.get.reversed)
   parsedOk(
-    Chosen(subject: s, picking: s.pick.get, sections: mine, extensions: g.extensions)
+    Chosen(
+      subject: s,
+      picking: s.pick.get,
+      order: order,
+      sections: mine,
+      extensions: g.extensions,
+    )
   )
+
+proc pagesOf(st: Session, c: Chosen, all: bool): seq[Pick] {.raises: [StoreError].} =
+  ## The things a summary pages through: the selection, or `all`, in the order.
+  if all:
+    c.picking.all(st, c.order)
+  else:
+    c.picking.selection(st, c.order)
 
 func title*(p: Pick): Line =
   ## The first line of a thing's text: the thing as the subject says it.
@@ -112,8 +138,13 @@ type Stacked = object
   view: Option[View]
 
 func named(s: Stacked): string =
-  ## The summary as it would be typed after `nch summary`: "climbs --all".
-  s.chosen.subject.name & (if s.all: " --all" else: "")
+  ## The summary as it would be typed after `nch summary`: "climbs --all --sort gain".
+  result = s.chosen.subject.name & (if s.all: " --all" else: "")
+  let order = s.chosen.order
+  if order.isSome:
+    result.add " --sort " & order.get.mapIt($it).join(" ")
+    if order.get[0].reversed:
+      result.add " --reverse"
 
 proc browse(
     g: Globals, st: Session, first: Stacked, w: var Opened
@@ -131,7 +162,7 @@ proc browse(
     let t = title(shown.picks[shown.at])
     let laid = proc(room: Room, folds: Folds): Laid =
       document(t, drawn, room, folds)
-    let around = Around(
+    let around = window.Around(
       path: (if stack.len > 1: stack.mapIt(it.named) else: @[]),
       place: some((shown.at, shown.picks.len)),
     )
@@ -159,7 +190,7 @@ proc browse(
         let c = opened.params
         var picks: seq[Pick]
         st.reading:
-          picks = (if o.all: c.picking.all(st) else: c.picking.selection(st))
+          picks = pagesOf(st, c, o.all)
         let at = picks.mapIt(it.id).find(o.thing.id)
         if at >= 0:
           # (otherwise it is retired: shown, but in neither list)
@@ -181,7 +212,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   of pkOk:
     discard
   let p = parsed.params
-  let chosen = choose(g, p.subject)
+  let chosen = choose(g, p.subject, p.sortWords, p.reverse)
   if chosen.kind != pkOk:
     return usageError(g, "nch summary", usageText(g, g.room(osErr)), chosen.problem)
   let c = chosen.params
@@ -201,7 +232,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     let said = upkept(g, st, commandName, needs)
     var picks: seq[Pick]
     st.reading:
-      picks = (if p.all: c.picking.all(st) else: c.picking.selection(st))
+      picks = pagesOf(st, c, p.all)
     if picks.len == 0:
       g.warn(~"there are no {c.subject.name}") # (nothing to show is no failure)
       return exitOk

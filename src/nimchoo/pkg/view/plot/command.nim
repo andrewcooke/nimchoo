@@ -24,7 +24,7 @@ import ../../library/ui/[ranges, style]
 import ../../resource/cache/cache
 import ../../resource/web/[pages, view]
 import ../../spine/user/session
-import ../../registry/subject/[subjects, views]
+import ../../registry/subject/[sort, subjects, views]
 import ../../registry/upkeep/upkeep
 import ./[frames, page, params]
 
@@ -170,7 +170,7 @@ proc ofActivities(
   ## A frame of one activity, made for the one the page asks for (its series as the frame names them: the page knows which
   ## activity it asked for), or for every one of the subject's (`--file`: each series named by its activity, and by its
   ## own name too unless that is "default").  Its lines break at the thing's gaps (`Subject.gaps`).
-  let picks = c.subject.pick.get.selection(st)
+  let picks = c.subject.pick.get.selection(st, none(Sorting))
   var wanted = picks
   if p.activity.isSome:
     wanted = picks.filterIt(it.id == p.activity.get)
@@ -237,7 +237,7 @@ proc makePage(g: Globals, c: Chosen, p: Params, dir: string): Made =
     except StoreError as e:
       return Made(status: failure(g, "nch plot", e.msg))
     try:
-      picks = c.subject.pick.get.selection(st)
+      picks = c.subject.pick.get.selection(st, none(Sorting))
     except StoreError as e:
       return Made(status: failure(g, "nch plot", e.msg))
     finally:

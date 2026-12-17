@@ -7,11 +7,16 @@
 import std/[sequtils, strformat, strutils]
 import ../../../core/[line, markup]
 import ../../library/args/args
-import ./subjects
 
 {.push raises: [].}
 
 type
+  Among* = enum
+    ## Where a search looks.
+    amEvery ## every one of them (a search looks at every one unless told otherwise)
+    amSelection
+      ## --within: only the selection (the "and" of a search with the one before)
+
   Steps* = object
     ## What the options of the steps say, as they are read.  A command's parse state holds one, called `steps`
     ## (`stepOptions` sets it); what a command acts on is the `Search` made of it (`searchOf`).

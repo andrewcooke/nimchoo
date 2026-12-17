@@ -12,7 +12,7 @@ import ../../library/near/near
 import ../../library/ui/[pager, style, units, vocabulary, window]
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/user/session
-import ../../registry/subject/[sort, steps, subjects, values]
+import ../../registry/subject/[sort, steps, values]
 import ../../registry/upkeep/[step, upkeep]
 import ./[byname, chosen, edit, found, kinds, listing, params]
 
