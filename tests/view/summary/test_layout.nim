@@ -146,11 +146,11 @@ suite "summary: a section's three states, in the window":
     let laid = laidAs(@[shown("a", @[~"<em a> 3"] & choosing(3, 1))])
     var v = opened(laid, Folds(), 60, 20)
     check v.header == "o a 3" and v.shownRows == @["r1"]
-    v = v.stepped(mvFold, 60, 20)
+    v = v.stepped(mvEnter, 60, 20)
     check v.header == "- a 3" and v.shownRows == @["r1", "r2", "r3"]
-    v = v.stepped(mvFold, 60, 20)
+    v = v.stepped(mvEnter, 60, 20)
     check v.header == "+ a 3" and v.shownRows.len == 0
-    v = v.stepped(mvFold, 60, 20)
+    v = v.stepped(mvEnter, 60, 20)
     check v.header == "o a 3" and v.shownRows == @["r1"]
 
   test "all its rows selected, or none, a section has no `o`: all, folded, all":
@@ -158,9 +158,9 @@ suite "summary: a section's three states, in the window":
       let laid = laidAs(@[shown("a", @[~"<em a> 2"] & choosing(2, selected))])
       var v = opened(laid, Folds(), 60, 20)
       check v.header == "- a 2" and v.shownRows == @["r1", "r2"]
-      v = v.stepped(mvFold, 60, 20)
+      v = v.stepped(mvEnter, 60, 20)
       check v.header == "+ a 2"
-      check v.stepped(mvFold, 60, 20).header == "- a 2"
+      check v.stepped(mvEnter, 60, 20).header == "- a 2"
 
   test "showing the selected, a table with none of them is left out, headings and all":
     let laid =
@@ -168,7 +168,7 @@ suite "summary: a section's three states, in the window":
     let v = opened(laid, Folds(), 60, 20)
     check v.shownRows == @["r1"]
     check v.showing.folded.linesOf.texts.countIt(it.strip.startsWith("name")) == 1
-    check v.stepped(mvFold, 60, 20).shownRows == @["r1", "r2", "q1", "q2"]
+    check v.stepped(mvEnter, 60, 20).shownRows == @["r1", "r2", "q1", "q2"]
 
   test "+ opens every section to all its rows, - folds them; the states are kept by name for the next text":
     let ss = @[
@@ -195,4 +195,4 @@ suite "summary: a section's three states, in the window":
 
     var v = opened(laidAs(@[Shown(name: "a", pieces: piece)]), Folds(), 60, 20)
     check v.shownRows == @["r1", "r3"] and v.things == @[10'i64, 30]
-    check v.stepped(mvFold, 60, 20).things == @[10'i64, 20, 30]
+    check v.stepped(mvEnter, 60, 20).things == @[10'i64, 20, 30]

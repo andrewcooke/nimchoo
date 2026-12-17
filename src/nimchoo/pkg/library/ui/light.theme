@@ -33,6 +33,8 @@ silver  fg=#000000 bg=#d6d9de
 bronze  fg=#000000 bg=#e3ae80
 # the window's cursor: a cell or a header (added to its own styles)
 cursor  reverse=yes
+# a cell the window opens: a thing's name (Enter on it shows its summary)
+link  underline=yes
 # every other row of a table (of each band of rows: the selected, the others; not the usages')
 alt
 

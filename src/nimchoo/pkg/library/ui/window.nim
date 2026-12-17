@@ -32,6 +32,11 @@
 ## selected, all, folded), `-` folds all and `+` opens all; the text is laid out again (`LaidAs`: a section showing its
 ## selected has only those laid out) and the cursor goes to its section's header.  The states chosen are kept by the
 ## sections' names from one text to the next (`Folds`); the cursor starts at the first place in sight of each text.
+##
+## A table may say what its rows show (`Things`: climbs, named in its first column); the cell that names a thing is in
+## `link`, and Enter on it opens the things of that table as shown, at that one (`opening`), which what shows the text
+## acts on (`pager.browse`, the summary).  Esc and Backspace go back to the text before (`Around.path`, shown at the
+## start of the status line), and quit at the first.
 
 import std/[options, sequtils, strutils, tables]
 import ../../../core/[columns, keys, line, markup, tabular]
@@ -101,6 +106,9 @@ type
     chosen*: Table[string, Fold]
 
   Around* = object ## what the status line says beside where the window is
+    path*: seq[string]
+      ## the texts the window came through to this one (the subjects of the summaries opened: `activities › climbs`);
+      ## none: this is the first, and Esc quits
     place*: Option[tuple[at, count: int]]
       ## the text's place (from 0) among those the window pages through (the summary's things)
     last*: Option[Line] ## the text's last line (`done: 40 of 1,121 activities`)
@@ -112,6 +120,11 @@ type
   Place = object ## a place of the cursor on its line
     spans: Slice[int] ## its spans
     first, last: int ## its columns, as drawn: from `first` up to `last`
+
+  Opening* = object
+    ## what Enter on a thing's name opens: the things of its table, as shown, and which
+    things*: seq[Thing]
+    at*: int
 
   Showing* = object
     ## a text as the window shows it, made again only when the text or its folds change (`showingOf`): the cursor and
@@ -154,7 +167,9 @@ type
     mvLast
     mvHeaderNext ## the cursor to the next section's header
     mvHeaderPrevious
-    mvFold ## on a header, its section's next state (`Fold`)
+    mvEnter
+      ## what the cursor's place does: a header, its section's next state (`Fold`); a thing's name, open it
+    mvBack ## back to the text before (Esc, Backspace); at the first, quit
     mvFoldAll
     mvOpenAll ## every section all
     mvKeys ## the keys in place of the status line, until the next key
@@ -163,9 +178,9 @@ type
 const sideways* = 8
   ## the columns a key moves the window sideways (one at a time is too slow to be of use)
 
-func keysLine*(paging, folding: bool): Line =
+func keysLine*(paging, folding: bool, opening = false, back = false): Line =
   ## What `?` shows in place of the status line (`paging`: through texts, with `n` and `p`; `folding`: a text in
-  ## sections).
+  ## sections; `opening`: with things to open; `back`: a text opened from another).
   let pages =
     if paging:
       " · n p (Shift ← →), space at the end: the next, the previous · Shift Home End: the first, the last"
@@ -176,7 +191,9 @@ func keysLine*(paging, folding: bool): Line =
       " · Tab Shift-Tab: a section · Enter on it: fold, the selected, all · - +: fold, open all"
     else:
       ""
-  ~"<hide ↑ ↓ ← →: the cursor · k j: a line · h l: sideways · space PgDn, PgUp b: a page · Home End (g G): the ends{pages}{folds} · q Esc: quit>"
+  let opens = (if opening: " · Enter on a name underlined: open it" else: "")
+  let quits = (if back: " · Esc ⌫: back · q: quit" else: " · q Esc: quit")
+  ~"<hide ↑ ↓ ← →: the cursor · k j: a line · h l: sideways · space PgDn, PgUp b: a page · Home End (g G): the ends{pages}{folds}{opens}{quits}>"
 
 func widenedTo(line: Line, room: Room): Line =
   ## The line as wide as the room where it says (`fill`), if it is narrower and the room has a width.
@@ -224,6 +241,8 @@ func firstGap(line: Line): int =
     at += @[s].width
   if inGap: at else: 0
 
+const cursorStyle = styleName"cursor"
+const linkStyle = styleName"link"
 const cursorOpens = "<cursor"
   ## where the cursor starts, as markup (`withCursor`): `<cursor ...>`, or `<cursor>`
 
@@ -368,15 +387,17 @@ func moveOf*(k: Key, paging = false): Move =
     of '\t':
       mvHeaderNext
     of '\r', '\n':
-      mvFold
+      mvEnter
     of '-':
       mvFoldAll
     of '+':
       mvOpenAll
     of '?':
       mvKeys
-    of 'q', 'Q', '\x03', '\e':
+    of 'q', 'Q', '\x03':
       mvQuit
+    of '\e', '\x7f', '\b':
+      mvBack
     else:
       mvStay
   of kkEnded:
@@ -435,8 +456,8 @@ func moved*(p: Position, m: Move, t: Laid, room: Room, height: int): Position =
   of mvRight:
     left += sideways
   of mvStay, mvNext, mvPrevious, mvFirst, mvLast, mvHeaderNext, mvHeaderPrevious,
-      mvFold, mvFoldAll, mvOpenAll, mvKeys, mvQuit, mvCellUp, mvCellDown, mvCellLeft,
-      mvCellRight:
+      mvEnter, mvBack, mvFoldAll, mvOpenAll, mvKeys, mvQuit, mvCellUp, mvCellDown,
+      mvCellLeft, mvCellRight:
     discard
   Position(
     top: max(0, min(top, lastTop(t, rows))),
@@ -478,10 +499,10 @@ func firstOfRow(t: Laid, k: int): bool =
   let before = t.lines[k - 1].table.get
   before.row != here.get.row or before.heading != here.get.heading
 
-func cursorOn(line: Line, spans: Slice[int], trimmed: bool): Line =
-  ## The line with its spans `spans` in `cursor`, inside the styles round them all (a row's `tr`) and outside those
-  ## within (`<cursor - <em efforts>>`); `trimmed`, the spaces at their ends left out (a cell's, not what it holds),
-  ## and a cell that holds nothing an empty span in `cursor` (`<cursor>`).
+func styledOn(line: Line, spans: Slice[int], style: StyleName, trimmed: bool): Line =
+  ## The line with its spans `spans` in `style` (the cursor, a link), inside the styles round them all (a row's `tr`)
+  ## and outside those within (`<cursor - <em efforts>>`); `trimmed`, the spaces at their ends left out (a cell's, not
+  ## what it holds), and a cell that holds nothing an empty span in the style (`<cursor>`).
   var round = line[spans.a].styles
   for k in spans:
     var n = 0
@@ -492,7 +513,7 @@ func cursorOn(line: Line, spans: Slice[int], trimmed: bool): Line =
     if k notin spans:
       result.add s
       continue
-    let styles = round & styleName"cursor" & s.styles[round.len ..^ 1]
+    let styles = round & style & s.styles[round.len ..^ 1]
     let lead =
       if trimmed and k == spans.a:
         s.text.len - s.text.strip(trailing = false).len
@@ -506,9 +527,7 @@ func cursorOn(line: Line, spans: Slice[int], trimmed: bool): Line =
     let inner = s.text[lead ..< max(lead, s.text.len - trail)]
     if lead > 0:
       result.add Span(text: s.text[0 ..< lead], styles: s.styles)
-    if inner.len > 0 or k == spans.b and not result.anyIt(
-      styleName"cursor" in it.styles
-    ):
+    if inner.len > 0 or k == spans.b and not result.anyIt(style in it.styles):
       result.add Span(text: inner, styles: styles)
     if trail > 0 and lead + inner.len < s.text.len:
       result.add Span(text: s.text[lead + inner.len ..^ 1], styles: s.styles)
@@ -521,7 +540,7 @@ func placeOf(line: Line, spans: Slice[int], room: Room): Place =
       first: line[0 ..< spans.a].drawnWidth(room),
       last: line[0 .. spans.b].drawnWidth(room),
     )
-  let text = markupOf(line.cursorOn(spans, trimmed = true))
+  let text = markupOf(line.styledOn(spans, cursorStyle, trimmed = true))
   let first = text.find(cursorOpens)
   doAssert first >= 0, "the cursor in a line as markup: " & text
   var (k, depth) = (first, 0)
@@ -602,9 +621,9 @@ func withCursor(line: Line, place: Place, drawing: Drawing): Drawn =
   ## (`tabular.plainLead`, `plainMinGap`).
   case drawing
   of dwColour:
-    line.cursorOn(place.spans, trimmed = false).asDrawn(drawing)
+    line.styledOn(place.spans, cursorStyle, trimmed = false).asDrawn(drawing)
   of dwMarkup:
-    line.cursorOn(place.spans, trimmed = true).asDrawn(drawing)
+    line.styledOn(place.spans, cursorStyle, trimmed = true).asDrawn(drawing)
   of dwPlain:
     let d = line.asDrawn(drawing)
     d.sliced(0, max(0, place.first - 1)) & Drawn(@[span("[")]) &
@@ -700,6 +719,9 @@ func statusLine(
   if t.widest(room) - p.left > room.columns:
     arrows.add " →"
   var parts: seq[Line]
+  if around.path.len > 0:
+    let path = around.path.join(" › ")
+    parts.add ~"<hide {path}>"
   if around.place.isSome:
     let (at, n) = around.place.get
     let shownAt = count(at + 1)
@@ -786,9 +808,44 @@ func folded*(t: Laid, f: Folds): Laid =
       partial: s.partial,
     )
 
+func tableRuns(t: Laid): seq[Slice[int]] =
+  ## The lines of each table, side by side (a table's lines share its headings and its width: two tables may touch).
+  func same(a, b: Option[InTable]): bool =
+    a.isSome and b.isSome and a.get.heading == b.get.heading and
+      a.get.width == b.get.width
+
+  var k = 0
+  while k < t.lines.len:
+    if t.lines[k].table.isNone:
+      inc k
+      continue
+    var j = k
+    while j + 1 < t.lines.len and same(t.lines[j].table, t.lines[j + 1].table):
+      inc j
+    result.add k .. j
+    k = j + 1
+
+func linked(t: Laid, room: Room): Laid =
+  ## The text with each cell that names a thing in `link` (the first line of its row), its table as wide as it then is
+  ## (as markup, `<link ...>` adds columns).
+  result = t
+  for k, l in t.lines:
+    if l.table.isSome and l.table.get.thing.isSome and t.firstOfRow(k):
+      let cells = cellPlaces(l.line, room)
+      if l.table.get.naming < cells.len:
+        result.lines[k].line =
+          l.line.styledOn(cells[l.table.get.naming].spans, linkStyle, trimmed = true)
+  for run in result.tableRuns:
+    let width =
+      run.mapIt(result.lines[it].line.drawnWidth(room)).foldl(max(a, b), 0) +
+      cursorRoom(room.drawing)
+    for k in run:
+      result.lines[k].table.get.width = max(result.lines[k].table.get.width, width)
+
 func showingOf(laid: LaidAs, folds: Folds, room: Room): Showing =
-  ## The text as the window shows it, laid out for the room and the folds, and the places of the cursor on it.
-  let folded = laid(room, folds).folded(folds)
+  ## The text as the window shows it, laid out for the room and the folds, the names of things in `link`, and the
+  ## places of the cursor on it.
+  let folded = laid(room, folds).folded(folds).linked(room)
   Showing(laid: laid, folds: folds, folded: folded, places: folded.placesOf(room))
 
 func page*(
@@ -818,7 +875,12 @@ func page*(
     result.add Drawn(newSeq[Span]())
   result.add (
     if keys:
-      keysLine(around.place.isSome, t.sections.len > 0)
+      keysLine(
+        around.place.isSome,
+        t.sections.len > 0,
+        t.lines.anyIt(it.table.isSome and it.table.get.thing.isSome),
+        around.path.len > 0,
+      )
     else:
       t.statusLine(p, shown, around, room)
   )
@@ -933,6 +995,26 @@ func resized*(v: View, room: Room, height: int): View =
   w.showing = showingOf(v.showing.laid, v.showing.folds, room)
   w.pushed(room, height)
 
+func opening*(v: View): Option[Opening] =
+  ## What Enter opens where the cursor is: on a cell naming a thing, the things of its table as shown (one a row, in
+  ## its order) and which of them; none elsewhere.
+  if v.cursor.isNone:
+    return
+  let t = v.showing.folded
+  let (line, column) = v.cursor.get
+  let table = t.lines[line].table
+  if table.isNone or table.get.thing.isNone or table.get.naming != column:
+    return
+  for run in t.tableRuns:
+    if line in run:
+      var o = Opening()
+      for k in run:
+        if t.firstOfRow(k) and t.lines[k].table.get.thing.isSome:
+          if k == line:
+            o.at = o.things.len
+          o.things.add t.lines[k].table.get.thing.get
+      return some(o)
+
 func scrolled(v: View, m: Move, room: Room, height: int): View =
   ## The window moved by `m` (`moved`), the cursor pushed along.
   var w = v
@@ -1024,7 +1106,7 @@ func refolded(v: View, m: Move, room: Room, height: int): View =
   else: none(int))
   var folds = v.showing.folds
   case m
-  of mvFold:
+  of mvEnter:
     if owner.isNone or t.sections[owner.get].kept[0] != v.cursor.get.line:
       return v
     let s = t.sections[owner.get]
@@ -1061,8 +1143,8 @@ func stepped*(v: View, m: Move, room: Room, height: int): View =
     v.along(m == mvCellRight, room, height)
   of mvHeaderNext, mvHeaderPrevious:
     v.headerward(m == mvHeaderNext, room, height)
-  of mvFold, mvFoldAll, mvOpenAll:
+  of mvEnter, mvFoldAll, mvOpenAll:
     v.refolded(m, room, height)
   of mvStay, mvLineUp, mvLineDown, mvPageUp, mvPageDown, mvPageOrNext, mvTop, mvEnd,
-      mvLeft, mvRight, mvNext, mvPrevious, mvFirst, mvLast, mvKeys, mvQuit:
+      mvLeft, mvRight, mvNext, mvPrevious, mvFirst, mvLast, mvKeys, mvQuit, mvBack:
     v.scrolled(m, room, height)

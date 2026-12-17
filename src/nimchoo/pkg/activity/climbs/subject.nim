@@ -14,6 +14,9 @@ import ./sectorkind
 proc pick(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
   pickSectors(st, climbKind)
 
+proc these(st: Session, ids: seq[int64]): seq[Pick] {.nimcall, raises: [StoreError].} =
+  sectorPicks(st, climbKind, ids)
+
 proc selected(st: Session): int {.raises: [StoreError].} =
   chosenOf(st, climbKind).len
 
@@ -21,7 +24,7 @@ const climbsSubject = Subject(
   name: "climbs",
   summary: ~"the climbs of the climbs selection (see `nch climbs --select`)",
   selected: selected,
-  pick: some[PickList](pick),
+  pick: some(Picking(selection: pick, these: these)),
   emptyHint: ~"see `nch climbs CRITERIA --select`",
 )
 

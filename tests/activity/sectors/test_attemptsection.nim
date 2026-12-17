@@ -62,6 +62,12 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
     check picks.mapIt(it.label) ==
       @["Alto (-, 0.9km, +60m, 6.7%)", "Cuesta (3, 1.5km, +120m, 8.0%)"]
     check picks.allIt(it.start.isNone) # (a climb has no time of its own)
+    check sectorPicks(s, climbKind, @[1'i64, 2, 1]).mapIt(it.label) ==
+      @[
+        "Cuesta (3, 1.5km, +120m, 8.0%)", "Alto (-, 0.9km, +60m, 6.7%)",
+        "Cuesta (3, 1.5km, +120m, 8.0%)",
+      ]
+        # (any of them, in the order asked, as often as asked: a summary opened from a table)
   test "each kind offers the section to the summary of its subject":
     let efforts = extensions.get(summarySectionPoint).filterIt(it.name == "efforts")
     check efforts.mapIt(it.subject) == @["activities", "climbs", "segments"]

@@ -47,7 +47,7 @@ const activitySubject = Subject(
   summary: ~"the inside of each selected activity, over its own time (tick them on the page; see `nch activities --select`)",
   selected: selected,
   emptyHint: ~"see `nch activities --select`",
-  pick: some[PickList](pickActivities),
+  pick: some(activityPicking),
   gaps: some[GapList](timeGaps),
 )
 

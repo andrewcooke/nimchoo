@@ -155,7 +155,8 @@ searches here read `activity_all` with `--retired` saying which, and a selection
 * **A section of the summary** (`summarysection.nim`): the ride (its times, speed, the rider's totals of the values in a
   ride, `Value.inRide`: its distance, elapsed time and ascent, up to it and their places among the rider's rides, with medals, by `ranks`, in one table,
   and its tags), offered to `summary/sections`;
-  the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
+  the subject's things one by one (`subject.activityPicking`: the selected in the selection's order, or any by id)
+  serve the summary and the plot.
 * **Its values** (`activityvalues.nim`): the distance, the active time, the elapsed time, the average speed while
   active and the greatest speed (the best average over 10 s of the speed readings without their spikes, the SQL function
   `max_speed_kmh`), offered to
@@ -1326,12 +1327,16 @@ web options are done as every view does them (`web/view`).""",
 --sort ... --select`), one at a time, in the window (`ui/pager`): a title (the thing as its subject says it), then its
 sections in the order the packages are built (the more fundamental first: the ride before its efforts), spaced alike
 and their tables unlined, at their natural width (`layout`).  The keys scroll the window, and `n` and `p` page
-through the selection.  `nch --no-window`, and output that is not a terminal, print every thing whole.
+through the selection.  Enter on a thing a table names (a climb in a ride's efforts) shows its summary over this
+one, paging through that table's things as it showed them, and Esc goes back.  `nch --no-window`, and output that is
+not a terminal, print every thing whole.
 
 The summary is a view and knows no subject: it defines the point `summary/sections` (`sections.nim`), to which the
 packages that know a subject contribute what they show of one of its things (`activities`: the ride; `sectors`: its
-efforts; `climbs` and `segments`: the efforts on one), and reads the subjects from `subject/subjects`.  A section reads once a thing and gives a block of lines in
-the markup (`blocks`: text, and tables in `th` and `tr`); what is shown is the section's, how and where the view's.""",
+efforts; `climbs` and `segments`: the efforts on one), and reads the subjects from `subject/subjects` (a subject
+gives its things one by one: its selection, or any by id).  A section reads once a thing and gives its block
+(`blocks`: text, and tables in `th` and `tr`, a table with the things its rows show); what is shown is the section's,
+how and where the view's.""",
       path: "src/nimchoo/pkg/view/summary/",
       kind: pgkView,
     ),

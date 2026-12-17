@@ -31,7 +31,8 @@
 ## * **A section of the summary** (`summarysection.nim`): the ride (its times, speed, the rider's totals of the values in a
 ##   ride, `Value.inRide`: its distance, elapsed time and ascent, up to it and their places among the rider's rides, with medals, by `ranks`, in one table,
 ##   and its tags), offered to `summary/sections`;
-##   the subject's things one by one (`subject.pickActivities`, in the selection's order) serve the summary and the plot.
+##   the subject's things one by one (`subject.activityPicking`: the selected in the selection's order, or any by id)
+##   serve the summary and the plot.
 ## * **Its values** (`activityvalues.nim`): the distance, the active time, the elapsed time, the average speed while
 ##   active and the greatest speed (the best average over 10 s of the speed readings without their spikes, the SQL function
 ##   `max_speed_kmh`), offered to

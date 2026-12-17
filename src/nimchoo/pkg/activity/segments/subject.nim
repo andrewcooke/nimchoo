@@ -14,6 +14,9 @@ import ./sectorkind
 proc pick(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
   pickSectors(st, segmentKind)
 
+proc these(st: Session, ids: seq[int64]): seq[Pick] {.nimcall, raises: [StoreError].} =
+  sectorPicks(st, segmentKind, ids)
+
 proc selected(st: Session): int {.raises: [StoreError].} =
   chosenOf(st, segmentKind).len
 
@@ -21,7 +24,7 @@ const segmentsSubject = Subject(
   name: "segments",
   summary: ~"the segments of the segments selection (an import selects those of the new activities)",
   selected: selected,
-  pick: some[PickList](pick),
+  pick: some(Picking(selection: pick, these: these)),
   emptyHint: ~"an import selects the segments of the new activities",
 )
 

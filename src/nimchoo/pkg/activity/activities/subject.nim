@@ -1,8 +1,8 @@
 ## The activities as a subject (`subject/subjects`): what the views show by default, with the user's selection of them,
-## and the selected activities one by one (`pickActivities`), for the views that show them so (`activity` of the plot is
-## the same list).
+## and the activities one by one (`activityPicking`: the selected, or any by id), for the views that show them so
+## (`activity` of the plot is the same list).
 
-import std/[options, times]
+import std/[options, sequtils, times]
 import ../../../core/[errors, extension, markup]
 import ../../library/time/time
 import ../../resource/db/[sqltext, statement]
@@ -14,16 +14,16 @@ import ../tags/sport
 
 {.push raises: [].}
 
-proc pickActivities*(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
-  ## The selected activities in the selection's order (as they were listed when they were chosen), each said the
-  ## standard way (`importer/describe`: when it started and ended, the sport, where).
+proc picksWhere(st: Session, which: Sql): seq[Pick] {.raises: [StoreError].} =
+  ## The activities `which` (what follows `where a.id in`, and the order), each said the standard way
+  ## (`importer/describe`: when it started and ended, the sport, where).
   let zone = local()
   for (id, startEpoch, endEpoch, sport, place, name) in st.db.query(
     (int64, int64, int64, string, Option[string], Option[string]),
     sqlOf(
       "select a.id, a.start_epoch, a.end_epoch, " & sportSql() &
         ", nullif(a.start_place, ''), nullif(a.name, '') from activity a join file f on f.id = a.file_id where a.id in "
-    ) & selectedSql(st.userId) & sqlOf(" order by ") & selectionPlaceSql(st.userId),
+    ) & which,
   ):
     let (s, subSport) = sportParts(sport)
     let info = ActivityInfo(
@@ -36,6 +36,27 @@ proc pickActivities*(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
     )
     result.add Pick(id: id, start: some(startEpoch), label: activityLine(info, zone))
 
+proc pickActivities*(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
+  ## The selected activities in the selection's order (as they were listed when they were chosen).
+  picksWhere(
+    st, selectedSql(st.userId) & sqlOf(" order by ") & selectionPlaceSql(st.userId)
+  )
+
+proc activityPicks(
+    st: Session, ids: seq[int64]
+): seq[Pick] {.nimcall, raises: [StoreError].} =
+  ## The activities `ids`, in that order.
+  let found = picksWhere(
+    st, sqlOf("(select value from json_each(:ids))").with("ids", jsonList(ids))
+  )
+  for id in ids:
+    let at = found.mapIt(it.id).find(id)
+    doAssert at >= 0, "an activity just read"
+    result.add found[at]
+
+const activityPicking* = Picking(selection: pickActivities, these: activityPicks)
+  ## the activities one by one: the selected, or any by id
+
 proc selected(st: Session): int {.raises: [StoreError].} =
   selectedCount(st)
 
@@ -44,7 +65,7 @@ const activitiesSubject = Subject(
   summary: ~"the activities of the selection (see `nch activities --select`)",
   selected: selected,
   emptyHint: ~"see `nch activities --select`",
-  pick: some[PickList](pickActivities),
+  pick: some(activityPicking),
 )
 
 proc contribution*(): Contribution =

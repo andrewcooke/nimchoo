@@ -73,10 +73,11 @@ suite "window: the keys":
     check moveOf(Key(kind: kkEnd, shift: true)) == mvLast
     check moveOf(Key(kind: kkUp, shift: true)) == mvCellUp
 
-  test "q, Esc, Ctrl-C and the end of the input quit; ? shows the keys; anything else, a resize too, stays":
+  test "q, Ctrl-C and the end of the input quit; Esc and Backspace go back; ? shows the keys; anything else stays":
     check moveOf(Key(kind: kkChar, c: 'q')) == mvQuit
     check moveOf(Key(kind: kkChar, c: '\x03')) == mvQuit
-    check moveOf(Key(kind: kkChar, c: '\e')) == mvQuit
+    check moveOf(Key(kind: kkChar, c: '\e')) == mvBack
+    check moveOf(Key(kind: kkChar, c: '\x7f')) == mvBack
     check moveOf(Key(kind: kkEnded)) == mvQuit
     check moveOf(Key(kind: kkChar, c: '?')) == mvKeys
     check moveOf(Key(kind: kkInterrupted)) == mvStay
@@ -352,7 +353,7 @@ suite "window: folding":
   test "Tab and Shift-Tab move the cursor from header to header; Enter folds; - and + fold and unfold all":
     check moveOf(Key(kind: kkChar, c: '\t')) == mvHeaderNext
     check moveOf(Key(kind: kkBackTab)) == mvHeaderPrevious
-    check moveOf(Key(kind: kkChar, c: '\r')) == mvFold
+    check moveOf(Key(kind: kkChar, c: '\r')) == mvEnter
     check moveOf(Key(kind: kkChar, c: '-')) == mvFoldAll
     check moveOf(Key(kind: kkChar, c: '+')) == mvOpenAll
 
@@ -389,7 +390,7 @@ suite "window: folding":
 
   test "Enter on a header folds its section, the cursor on its row; all folded, all unfolded":
     let t = sectioned()
-    var v = t.viewOf(Position(top: 4), (6, 0)).stepped(mvFold, 60, 8)
+    var v = t.viewOf(Position(top: 4), (6, 0)).stepped(mvEnter, 60, 8)
     check v.showing.folds.chosen["efforts"] == fdFolded and v.at.top == 4 and
       v.cursor == some((6, 0)) # (efforts' header: line 6, row 2, still)
     v = t.viewOf(Position(top: 8), (11, 0)).stepped(mvFoldAll, 60, 8)
@@ -406,14 +407,14 @@ suite "window: folding":
     let b = (textOf(@[plain(""), ~"<em b>"], 40) & listed(2, 40)).section("b", @[1])
     let t = textOf(@[plain(""), ~"<em a>"], 40).section("a", @[1]) & b
     let inRow = t.viewOf(cursor = (5, 1))
-    check inRow.stepped(mvFold, 40, 20) == inRow
+    check inRow.stepped(mvEnter, 40, 20) == inRow
     let v = inRow.stepped(mvFoldAll, 40, 20)
     check v.cursor == some((3, 0)) # (b's header)
 
   test "a text with no places has no cursor, nothing to fold, and the arrows scroll":
     let t = textOf(numbered(20), 40)
     let v = t.viewOf(Position(top: 3))
-    check v.stepped(mvFold, 40, 10) == v
+    check v.stepped(mvEnter, 40, 10) == v
     check v.stepped(mvCellDown, 40, 10).at.top == 4
     check v.stepped(mvCellDown, 40, 10).cursor.isNone
     check t.folded(Folds()).lines == t.lines
@@ -548,3 +549,62 @@ suite "screen: a page drawn over the screen":
     check frameOf(@["a", "b"]) == "\e[H" & "a\e[K\nb\e[K" & "\e[J"
     check "\e[2J" notin frameOf(@["a"])
       # (never the whole screen: some terminals keep it)
+
+suite "window: opening a thing":
+  func climbs(n: int, room: Room): Laid =
+    ## A table of `n` climbs ("2026-01-01  row k  from ..."), its rows' things named in its second column.
+    var table = @[headingsLine(@["start", "what", "from"])]
+    for k in 1 .. n:
+      table.add rowLine(
+        @[plain("2026-01-01"), plain("row " & $k), plain("from somewhere")]
+      )
+    let rows = ruledRows(table, Room(columns: unbounded, drawing: room.drawing))
+    tableOf(
+      rows,
+      room,
+      some(
+        Things(
+          subject: "climbs", column: 1, ids: toSeq(1'i64 .. int64(n)).mapIt(it * 10)
+        )
+      ),
+    )
+
+  test "Enter on a thing's name opens the things of its table, as shown, at that one; elsewhere nothing":
+    let t = climbs(3, 40)
+    let named = t.viewOf(cursor = (2, 1))
+    check named.opening ==
+      some(
+        Opening(
+          things: @[10'i64, 20, 30].mapIt(Thing(subject: "climbs", id: it)), at: 1
+        )
+      )
+    check t.viewOf(cursor = (2, 0)).opening.isNone # (not its name)
+    check t.viewOf(cursor = (0, 1)).opening.isNone # (the headings)
+    check named.stepped(mvEnter, 40, 10) == named
+      # (the window leaves it to what shows the text: `pager.browse`)
+
+  test "a thing's name is in `link`: in colour its cell, as markup `<link ...>`, without colour nothing":
+    let p = page(climbs(2, 40), Position(), Around(), 40, 6, keys = false)
+    check p[1].filterIt(styleName"link" in it.styles).mapIt(it.text).join == "row 1"
+    check p[0].allIt(styleName"link" notin it.styles) # (the headings open nothing)
+    let m = room(60, dwMarkup)
+    check page(climbs(2, m), Position(), Around(), m, 6, keys = false)[1].text ==
+      "<tr 2026-01-01 | <link row 1> | from somewhere>"
+    let r = room(40, dwPlain)
+    check page(climbs(2, r), Position(), Around(), r, 6, keys = false)[1].text ==
+      page(listed(2, r), Position(), Around(), r, 6, keys = false)[1].text
+
+  test "the status line starts with the path; the keys say Enter opens and Esc goes back where they do":
+    let s = page(
+      climbs(2, 60),
+      Position(),
+      Around(path: @["activities", "climbs"]),
+      60,
+      6,
+      keys = false,
+    )[^1]
+    check s.text.startsWith("activities › climbs · ")
+    check "Enter on a name underlined: open it" in
+      keysLine(false, false, opening = true).text
+    check "Esc ⌫: back · q: quit" in keysLine(false, false, back = true).text
+    check "q Esc: quit" in keysLine(false, false).text

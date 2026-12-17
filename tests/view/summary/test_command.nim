@@ -1,4 +1,4 @@
-import std/[options, os, sequtils, strutils, unittest]
+import std/[algorithm, options, os, sequtils, strutils, unittest]
 import nimchoo/core/[globals, line]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/[statement, store]
@@ -44,7 +44,7 @@ proc shown(s: Session): seq[string] =
   let c = choose(g, none(string)).params
   var picks: seq[Pick]
   s.reading:
-    picks = c.pick(s)
+    picks = c.picking.selection(s)
   printedLines(s, c, picks, room(120)).mapIt(it.text)
 
 suite "nch summary: the command line":
@@ -53,6 +53,18 @@ suite "nch summary: the command line":
     check parseArgs(@["activities"]).params == Params(subject: some("activities"))
     check parseArgs(@["--full"]).problem != ""
     check parseArgs(@["a", "b"]).problem != ""
+  test "the activities one by one: the selected in the selection's order, or any by id, in the order asked":
+    let s = world("picks")
+    defer:
+      s.close()
+    let picking = choose(g, none(string)).params.picking
+    var selected, asked: seq[Pick]
+    s.reading:
+      selected = picking.selection(s)
+      asked = picking.these(s, selected.reversed.mapIt(it.id) & @[selected[0].id])
+    check selected.len == 2 and selected[0].label != selected[1].label
+    check asked.mapIt(it.label) ==
+      @[selected[1].label, selected[0].label, selected[0].label]
   test "the subject must have sections":
     check choose(g, none(string)).params.subject.name == "activities"
     check choose(g, some("ff")).problem == "there is no summary of ff"
@@ -128,7 +140,7 @@ suite "nch summary: what is shown":
     let c = choose(g, some("climbs")).params
     var picks: seq[Pick]
     s.reading:
-      picks = c.pick(s)
+      picks = c.picking.selection(s)
     let lines = printedLines(s, c, picks, room(120)).mapIt(it.text)
     check lines[0] == "Cuesta (3, 1.5km, +120m, 8.0%)"
     check lines[2] == "efforts 1: no medals"

@@ -54,11 +54,19 @@ proc closeWindow*(g: Globals, w: Opened, last: Option[Line]) =
   if last.isSome:
     g.show(osOut, last.get)
 
-proc browse*(w: var Opened, laid: LaidAs, around: Around, folds: var Folds): Move =
-  ## The text in the window from its top, the cursor at the first place in sight, until a key asks to quit or (when
-  ## paging, `around.place`) for another text: `mvQuit`, `mvNext`, `mvPrevious`, `mvFirst` or `mvLast`.  Its sections
-  ## as `folds` says, which the keys change (kept for the next text).
-  var view = none(View)
+type Left* = object ## why the window left a text, and where it was on it
+  move*: Move
+    ## `mvQuit`; `mvBack` (a text opened from another: `Around.path`); `mvNext`, `mvPrevious`, `mvFirst` or `mvLast`
+    ## (when paging, `Around.place`); `mvEnter`, a thing to open (`opening`)
+  view*: View ## where the window was, to come back to (`browse`'s `resume`)
+  opening*: Option[Opening] ## with `mvEnter`, what Enter opens
+
+proc browse*(
+    w: var Opened, laid: LaidAs, around: Around, folds: var Folds, resume = none(View)
+): Left =
+  ## The text in the window from its top (or where `resume` left it), the cursor at the first place in sight, until a
+  ## key asks to leave it (`Left`).  Its sections as `folds` says, which the keys change (kept for the next text).
+  var view = resume
   var keys = false
   var width = -1
   while true:
@@ -80,18 +88,26 @@ proc browse*(w: var Opened, laid: LaidAs, around: Around, folds: var Folds): Mov
     let m = settled(
       moveOf(nextKey(), around.place.isSome), now.at, shown.folded, room, w.height
     )
+    let leaving = Left(move: m, view: now)
     case m
     of mvQuit:
-      return m
+      return leaving
+    of mvBack:
+      return (if around.path.len > 0: leaving
+      else: Left(move: mvQuit, view: now))
+    of mvEnter:
+      let opening = now.opening
+      if opening.isSome:
+        return Left(move: mvEnter, view: now, opening: opening)
     of mvNext:
       if around.place.isSome and around.place.get.at + 1 < around.place.get.count:
-        return m
+        return leaving
     of mvPrevious, mvFirst:
       if around.place.isSome and around.place.get.at > 0:
-        return m
+        return leaving
     of mvLast:
       if around.place.isSome and around.place.get.at + 1 < around.place.get.count:
-        return m
+        return leaving
     else:
       discard
     keys = m == mvKeys

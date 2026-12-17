@@ -29,15 +29,20 @@ func label(d: Described): string =
   else:
     d.cells[0] & " (" & d.cells[1 ..^ 1].join(", ") & ")"
 
-proc pickSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].} =
-  ## The sectors of the kind in the user's selection, in its order, each said as its kind describes it.  A sector has
-  ## no time of its own, so no `start`.
-  let ids = chosenOf(st, k)
+proc sectorPicks*(
+    st: Session, k: SectorKind, ids: seq[int64]
+): seq[Pick] {.raises: [StoreError].} =
+  ## The sectors `ids` of the kind, in that order, each said as its kind describes it.  A sector has no time of its
+  ## own, so no `start`.
   var described = initTable[int64, Described]()
   for d in k.describe(st, ids):
     described[d.id] = d
   for id in ids:
     result.add Pick(id: id, start: none(int64), label: label(described.must(id)))
+
+proc pickSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].} =
+  ## The sectors of the kind in the user's selection, in its order (`sectorPicks`).
+  sectorPicks(st, k, chosenOf(st, k))
 
 proc readAttempts(
     st: Session, ext: Extensions, id: int64
