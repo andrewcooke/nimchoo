@@ -7,7 +7,7 @@ import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/settings
 from nimchoo/registry import allAccess, allFragments, extensions, schema
-import ./support/[rooms, styles, testglobals]
+import ./support/[laid, rooms, styles, testglobals]
 
 suite "nch --config: the settings":
   let dir = getTempDir() / "nch-test-introspect"
@@ -27,11 +27,12 @@ suite "nch --config: the settings":
   test "in the window the settings are a table without headings, and the environment's headings stay":
     let g = testGlobals(dir / "x.db", user = "bob")
     let laid = configOf(g, @["activities"]).laidOf(room(80))
-    check laid.lines.anyIt(span("--no-network", "code") in it) # (offline, as tests are)
+    check laid.linesOf.anyIt(span("--no-network", "code") in it)
+      # (offline, as tests are)
     check laid.heading[0].isNone and laid.heading[^1].isSome
     let first = laid.heading.find(laid.heading[^1])
       # (the environment's first line: its headings)
-    check laid.lines[first].text.startsWith("variable")
+    check laid.linesOf[first].text.startsWith("variable")
     check laid.heading[0 ..< first].allIt(it.isNone)
 
   test "the database's path and where it came from are decided in one place":

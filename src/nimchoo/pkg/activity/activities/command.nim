@@ -6,7 +6,7 @@
 ## This module is newer than `importer` and reads its tables (activity, file, coords, route) directly.
 
 import std/[options, sequtils, strformat, strutils, tables, times]
-import ../../../core/[errors, extension, globals, logfile, markup]
+import ../../../core/[errors, extension, globals, logfile, markup, tabular]
 import ../../library/args/[args, usage]
 import ../../library/groups/groups
 import ../../library/lookup/lookup
@@ -108,7 +108,7 @@ type Listing* = object
   ## What `nch activities` lists: what is said before the table, the table (at its natural width), and its last line
   ## ("done: 40 of 1,121 activities"; none when nothing is listed).
   notes*: seq[Line]
-  table*: seq[Line]
+  table*: seq[RuledLine]
   last*: Option[Line]
   saved*: Option[int] ## how many were kept as the selection, if they were
 

@@ -96,7 +96,7 @@ proc tablesListed(g: Globals, path: string): Tabled {.raises: [StoreError].} =
   let free = freeSpace(path).get("")
   result = Tabled(
     before: @[~"<file {path}> ({humanBytes(size(path))}{free})", ~""],
-    table: ruled(
+    table: ruledRows(
       @[
         headingsLine(
           @[

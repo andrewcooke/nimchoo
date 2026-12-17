@@ -302,7 +302,7 @@ suite "nch ff":
     var m = defaultModel()
     m.name = "flat"
     m.patterns = @[pattern("sport:cycling*")]
-    check table(modelKind(), @[s.defaultM, m], @[true, false], 200).mapIt(it.text) ==
+    check table(modelKind(), @[s.defaultM, m], @[true, false], 200).mapIt(it.line.text) ==
       @[
         "model    gamma  zero  one  fitness decay  fatigue decay  fitness scale  fatigue scale  tags",
         "default      2     1    6            42d             7d              1              5",

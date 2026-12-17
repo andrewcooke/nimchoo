@@ -1,7 +1,7 @@
 ## `--duplicates`, a criterion of `nch climbs`: the climbs that are near copies of another, among those searched.
 
 import std/[algorithm, sequtils, times, unittest]
-import nimchoo/core/[errors, line]
+import nimchoo/core/[errors, line, tabular]
 import nimchoo/pkg/library/groups/groups
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
@@ -80,7 +80,7 @@ suite "climbs: --duplicates":
       room = 120,
       now = getTime(),
       groups = groupNumbers(ids, grouped),
-    )
+    ).linesOf
     check lines[1 .. 3].mapIt(it.anyIt(styleName"alt" in it.styles)) ==
       @[false, false, true] # (the headings first)
 

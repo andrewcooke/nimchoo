@@ -27,19 +27,27 @@ import ./units
 {.push raises: [].}
 
 type
-  Laid* = object
-    ## a text laid out for the window, with what the window needs to know of each line
+  InTable* = object ## of a line in a table, what the window needs to know of it
+    row*: int
+      ## the row it shows, from 0 (-1: the headings, or the rule under them); a row wrapped over several lines gives
+      ## each of them its number
+    width*: int ## the table's width (its widest line), as a table moves sideways as one
+    frozen*: int
+      ## the columns at its left that stay when the window is scrolled sideways (the table's first column and the gap
+      ## after it)
+    heading*: Option[int]
+      ## the line of the table's headings, in the text (that line itself for the headings); none: the table has none
+
+  LaidLine* = object
+    ## a line of a text laid out for the window, and what the window needs to know of it
+    line*: Line
+    table*: Option[InTable]
+      ## the table it is in; none: a line of text, which moves whole
+
+  Laid* = object ## a text laid out for the window
     title*: Option[Line] ## at the top of the window, whatever is shown under it
-    lines*: seq[Line]
-    heading*: seq[Option[int]]
-      ## of each line in a table with headings, the line of the headings (that line itself for the headings)
+    lines*: seq[LaidLine]
     sections*: seq[Section] ## the text's sections, if it has them, in order
-    frozen*: seq[int]
-      ## of each line, the columns at its left that stay when the window is scrolled sideways (a table's first column
-      ## and the gap after it; 0: the line moves whole)
-    tableWidth*: seq[Option[int]]
-      ## of each line in a table, the table's width (its widest line), as a table moves sideways as one; none for a line
-      ## of text
 
   LaidOut* = proc(room: Room): Laid {.closure, raises: [].}
     ## a text laid out for a room (as wide as the window), again when the window is resized
@@ -115,12 +123,7 @@ func widenedTo(line: Line, room: Room): Line =
 
 func textOf*(lines: seq[Line], room: Room): Laid =
   ## Lines of text: in no table, moving whole, each widened to the room where it says.
-  Laid(
-    lines: lines.mapIt(it.widenedTo(room)),
-    heading: lines.mapIt(none(int)),
-    frozen: lines.mapIt(0),
-    tableWidth: lines.mapIt(none(int)),
-  )
+  Laid(lines: lines.mapIt(LaidLine(line: it.widenedTo(room))))
 
 func titled*(t: Laid, title: Line, room: Room): Laid =
   ## The text under a title (widened to the room where it says).
@@ -146,14 +149,15 @@ func firstGap(line: Line): int =
     at += @[s].width
   if inGap: at else: 0
 
-func tableOf*(lines: seq[Line], room: Room, headed: bool): Laid =
-  ## The lines of a table (`ruled`, laid out as it is printed, at its natural width: `unbounded`), its first line its
-  ## headings if `headed`, its first column staying.  In a window, its gaps (`fill`) are made to fit the room, as a
-  ## spring: between `minGap` and `maxGap` spaces each, past which the window scrolls (too narrow) or the table grows
-  ## no more (too wide).  Printed, or as markup, it is as it is.
+func tableOf*(rows: seq[RuledLine], room: Room): Laid =
+  ## The lines of a table, each with the row it shows (`ruledRows`, laid out as it is printed, at its natural width:
+  ## `unbounded`), its headings (row -1) staying above its rows, its first column at the left.  In a window, its gaps
+  ## (`fill`) are made to fit the room, as a spring: between `minGap` and `maxGap` spaces each, past which the window
+  ## scrolls (too narrow) or the table grows no more (too wide).  Printed, or as markup, it is as it is.
   func isGap(s: Span): bool =
     anyStyle(fillStyle) in s.styles
 
+  let lines = rows.mapIt(it.line)
   let widest = lines.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0)
   let gaps = (if lines.len > 0: lines[0].filterIt(it.isGap) else: @[])
   let least = -gaps.mapIt(max(0, @[it].width - minGap)).foldl(a + b, 0)
@@ -164,32 +168,47 @@ func tableOf*(lines: seq[Line], room: Room, headed: bool): Laid =
   let shown = (if extra != 0: widened(lines, extra) else: lines)
   let keep = (if shown.len > 0: firstGap(shown[0]) else: 0)
   let width = shown.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0)
-  Laid(
-    tableWidth: shown.mapIt(some(width)),
-    lines: shown,
-    heading: shown.mapIt(
-      if headed:
-        some(0)
-      else:
-        none(int)
-    ),
-    frozen: shown.mapIt(keep),
-  )
+  let headings = rows.mapIt(it.row).find(-1)
+  for k, line in shown:
+    result.lines.add LaidLine(
+      line: line,
+      table: some(
+        InTable(
+          row: rows[k].row,
+          width: width,
+          frozen: keep,
+          heading: (if headings >= 0: some(headings) else: none(int)),
+        )
+      ),
+    )
+
+func heading(l: LaidLine): Option[int] =
+  ## The line of the headings of the table the line is in, if it has them.
+  if l.table.isSome:
+    l.table.get.heading
+  else:
+    none(int)
+
+func headedBy(l: LaidLine, heading: Option[int]): LaidLine =
+  ## The line, in a table, its headings at another line (the text it is in changed); a line of text as it is.
+  result = l
+  if l.table.isSome:
+    var t = l.table.get
+    t.heading = heading
+    result.table = some(t)
 
 func whole*(t: Laid): seq[Line] =
   ## The text as it is printed: its title, then its lines (laid out in a `boundless` room: nothing wrapped or widened).
-  (if t.title.isSome: @[t.title.get] else: @[]) & t.lines
+  (if t.title.isSome: @[t.title.get] else: @[]) & t.lines.mapIt(it.line)
 
 func `&`*(a, b: Laid): Laid =
   ## One text after the other (the title the first's, if it has one).
   result = a
   if result.title.isNone:
     result.title = b.title
-  result.lines.add b.lines
-  result.frozen.add b.frozen
-  result.tableWidth.add b.tableWidth
-  for h in b.heading:
-    result.heading.add(
+  for l in b.lines:
+    let h = l.heading
+    result.lines.add l.headedBy(
       if h.isSome:
         some(h.get + a.lines.len)
       else:
@@ -270,7 +289,7 @@ func rowsOf*(t: Laid, height: int): int =
 func held(t: Laid, top: int): bool =
   ## Whether, with the window's first line at `top`, a table's headings stay above it (gone off the top, the table
   ## still shown).
-  top < t.lines.len and t.heading[top].isSome and t.heading[top].get < top
+  top < t.lines.len and t.lines[top].heading.isSome and t.lines[top].heading.get < top
 
 func lastTop(t: Laid, rows: int): int =
   ## The furthest the window's first line goes: the last line shown at the bottom (one line more when headings stay).
@@ -279,7 +298,7 @@ func lastTop(t: Laid, rows: int): int =
     result = min(result + 1, t.lines.high)
 
 func widest(t: Laid, room: Room): int =
-  t.lines.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0)
+  t.lines.mapIt(it.line.drawnWidth(room)).foldl(max(a, b), 0)
 
 func moved*(p: Position, m: Move, t: Laid, room: Room, height: int): Position =
   ## Where the window is after the move, for a window `room` wide and `height` high: never before the start of the text,
@@ -329,7 +348,7 @@ func fits*(lines: seq[Line], last: Option[Line], room: Room, height: int): bool 
 func shownLines(t: Laid, top, rows: int): seq[int] =
   ## The lines a page shows, by their place in the text: the headings that stay, then from `top`.
   if t.held(top):
-    result.add t.heading[top].get
+    result.add t.lines[top].heading.get
   var k = top
   while result.len < rows and k < t.lines.len:
     result.add k
@@ -356,13 +375,14 @@ func mark(text: string, covered, line: Drawn): Drawn =
 func cut(t: Laid, k, left: int, room: Room): Drawn =
   ## The line `k` as the window shows it, `left` columns along: its columns that stay, then those in sight; marked where
   ## it goes on past an edge.
-  let l = t.lines[k].asDrawn(room.drawing)
+  let l = t.lines[k].line.asDrawn(room.drawing)
   let n = l.width
-  if t.tableWidth[k].get(n) <= room.columns:
+  let table = t.lines[k].table
+  if (if table.isSome: table.get.width else: n) <= room.columns:
     # (it fits: it stays, whatever the others do)
     return l
-  let keep = (if t.frozen[k] < room.columns: t.frozen[k]
-  else: 0)
+  let frozen = (if table.isSome: table.get.frozen else: 0)
+  let keep = (if frozen < room.columns: frozen else: 0)
   let start = keep + left # (the first column in sight after those that stay)
   let space = room.columns - keep
   var moving = l.sliced(start, start + space)
@@ -374,7 +394,7 @@ func cut(t: Laid, k, left: int, room: Room): Drawn =
   l.sliced(0, keep) & moving
 
 func isHeadings(t: Laid, k: int): bool =
-  t.heading[k] == some(k)
+  t.lines[k].heading == some(k)
 
 func counted(t: Laid, k: int): int =
   ## How many of the text's lines up to `k` are not headings (the rows of a table, the lines of text).
@@ -496,7 +516,7 @@ func folded*(t: Laid, f: Folds): Laid =
       owner[k] = some(i)
   result.title = t.title
   for k, l in t.lines:
-    var line = l
+    var line = l.line
     if owner[k].isSome:
       let s = t.sections[owner[k].get]
       let closed = s.name in f.folded
@@ -513,15 +533,15 @@ func folded*(t: Laid, f: Folds): Laid =
             line[k].styles.add styleName"focus"
             inc k
     at[k] = some(result.lines.len)
-    result.lines.add line
-    result.frozen.add t.frozen[k]
-    result.tableWidth.add t.tableWidth[k]
-    result.heading.add(
-      if t.heading[k].isSome and at[t.heading[k].get].isSome:
-        at[t.heading[k].get]
+    var laid = l
+    laid.line = line
+    let h = l.heading
+    result.lines.add laid.headedBy(
+      if h.isSome:
+        at[h.get]
       else:
-        none(int)
-    )
+        h
+    ) # (the headings folded away with their table: none)
   for s in t.sections:
     result.sections.add Section(
       name: s.name,

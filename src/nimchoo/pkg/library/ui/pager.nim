@@ -8,7 +8,7 @@
 ## (`openWindow`, `browse`, `closeWindow`).
 
 import std/[options, sequtils, terminal]
-import ../../../core/[globals, keys, line, markup, theme]
+import ../../../core/[globals, keys, line, markup, tabular, theme]
 import ./[screen, window]
 
 {.push raises: [].}
@@ -18,9 +18,10 @@ const windowNote* = ~"on a terminal, a list that does not fit is shown in a wind
 
 type Tabled* = object
   ## a result listed: what is said before its table, the table (at its natural width: laid out in a `boundless`
-  ## room), what is said after it, and its last line ("done: 40 of 1,121 activities")
+  ## room, each line with the row it shows: `ruledRows`), what is said after it, and its last line ("done: 40 of 1,121
+  ## activities")
   before*: seq[Line]
-  table*: seq[Line]
+  table*: seq[RuledLine]
   after*: seq[Line]
   last*: Option[Line]
 
@@ -122,10 +123,9 @@ proc showText*(g: Globals, laid: LaidOut, last: Option[Line]) =
   showText(g, printedOf(laid, g.room(osOut), g.terminal[osOut]), laid, last)
 
 func laidOf*(l: Tabled, room: Room): Laid =
-  ## A result listed as the window shows it: what is said before and after wrapped to the room, the table (headed)
-  ## with its headings and first column staying.
-  textOf(l.before.mapIt(it.wrapped(room)).concat, room) &
-    tableOf(l.table, room, headed = true) &
+  ## A result listed as the window shows it: what is said before and after wrapped to the room, the table with its
+  ## headings (if it has them) and first column staying.
+  textOf(l.before.mapIt(it.wrapped(room)).concat, room) & tableOf(l.table, room) &
     textOf(l.after.mapIt(it.wrapped(room)).concat, room)
 
 proc showTabled*(g: Globals, l: Tabled) =

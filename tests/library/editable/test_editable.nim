@@ -140,5 +140,5 @@ suite "editable: a type declared once":
       @[false, true],
       room(80, dwPlain),
     )
-    check t.mapIt(it.plainText) ==
+    check t.mapIt(it.line.plainText) ==
       @[" thing  size  labels", " a       1.0  p", "[b       0.0]"]

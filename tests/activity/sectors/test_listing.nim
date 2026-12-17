@@ -1,7 +1,7 @@
 ## The listing of a kind of sector (src/nimchoo/pkg/activity/sectors/listing.nim), on climbs.
 
 import std/[sequtils, strutils, times, unittest]
-import nimchoo/core/errors
+import nimchoo/core/[errors, tabular]
 import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
@@ -62,7 +62,8 @@ suite "listing: the lines":
     defer:
       s.close()
     let rows = summaries(s, climbKind, ridden(s))
-    let lines = summaryLines(climbKind, rows, zone = utc(), room = 120, now = now)
+    let lines =
+      summaryLines(climbKind, rows, zone = utc(), room = 120, now = now).linesOf
     let table = lines.texts
     check table.len == 2 # (the headings, the climb)
     check table[0].startsWith("climb") and table[0].endsWith("attempts")
@@ -91,8 +92,9 @@ suite "listing: the lines":
       s.close()
     addRide(s, "default", "four", 4_000_000, 4.0, eastbound(4.0)) # (the slowest)
     discard workOut(s)
-    let line =
-      summaryLines(climbKind, summaries(s, climbKind, ridden(s)), utc(), 120, now)[1]
+    let line = summaryLines(
+      climbKind, summaries(s, climbKind, ridden(s)), utc(), 120, now
+    ).linesOf[1]
     let silver = line.filterIt(styleOf(it) == "silver").mapIt(it.text.strip)
     check silver ==
       @["2/3", "2/3"]
@@ -103,7 +105,7 @@ suite "listing: the lines":
     let later =
       summaryLines(
         climbKind, summaries(s, climbKind, ridden(s)), utc(), 120, fromUnix(34_000_000)
-      )[1].text
+      ).linesOf[1].text
     let cells = unlinedCells(later)
     check cells[^6] == "-"
       # (no rank in the twelve months up to 1971-01-28: the selected ride is older)
@@ -121,7 +123,7 @@ suite "listing: the lines":
       utc(),
       120,
       now,
-    ).texts
+    ).linesOf.texts
     # (no best selected, so no ranks, and nothing up to it; the bests of all time and of the twelve months stand)
     let cells = unlinedCells(table[1])
     check cells[^10 .. ^1] ==
@@ -132,8 +134,9 @@ suite "listing: the lines":
     defer:
       s.close()
     s.db.execute("update file set user_id = (select id from user where name = 'bob')")
-    let table =
-      summaryLines(climbKind, summaries(s, climbKind, ridden(s)), utc(), 120, now).texts
+    let table = summaryLines(
+      climbKind, summaries(s, climbKind, ridden(s)), utc(), 120, now
+    ).linesOf.texts
     check table[1].endsWith("0") and unlinedCells(table[1])[^4 .. ^2] == @[
       "-", "-", "-"
     ]

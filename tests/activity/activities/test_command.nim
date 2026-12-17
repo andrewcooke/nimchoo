@@ -1,5 +1,5 @@
 import std/[algorithm, options, os, sequtils, strutils, times, unittest]
-import nimchoo/core/[errors, extension, globals, ids, logfile]
+import nimchoo/core/[errors, extension, globals, ids, logfile, tabular]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
@@ -19,7 +19,7 @@ let values = activityValues(extensions.get(valuePoint)) ## (as the command has t
 
 func printed(l: Listing): seq[Line] =
   ## The listing as it is printed.
-  l.notes & l.table & (if l.last.isSome: @[l.last.get] else: @[])
+  l.notes & l.table.linesOf & (if l.last.isSome: @[l.last.get] else: @[])
 
 func climbTimeNeeds(values: seq[Value]): seq[string] =
   ## What the activities' value `climb-time` reads, as the command finds it.

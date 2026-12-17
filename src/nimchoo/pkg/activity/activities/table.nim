@@ -82,7 +82,7 @@ proc table*(
     room: Room,
     groups: seq[int] = @[],
     shown = Searched(),
-): seq[Line] =
+): seq[RuledLine] =
   ## The header and a line for each row, as an unlined table (`core/tabular.nim`, the last column wrapped to the room; the figures to
   ## the right): the start, the sport, the figure of each value of `columns` (the rows' `figures`), and "from" (the place and the name) of
   ## each activity (describe.nim), and if `verbose` the sub-sport after the sport, the tags (each in `tag`), and the path
@@ -158,7 +158,7 @@ proc table*(
     if k > 0 and groups.len > 0 and groups[k] == groups[k - 1]:
       around.add anyStyle(sameStyle)
     table.add rowLine(line, around)
-  ruled(table, room)
+  ruledRows(table, room)
 
 func bySport*(sports: openArray[string]): seq[(string, int)] =
   ## How many of each sport, the most first, then by name.

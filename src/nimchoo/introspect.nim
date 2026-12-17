@@ -202,10 +202,6 @@ proc usageText*(room: Room): seq[Line] =
 
 # --- the views ---------------------------------------------------------------------------------------------------------
 
-func tabled(lines: seq[Line], room: Room, headed: bool): Laid =
-  ## A table of the views, laid out for the window (`tableOf`) at the width it was wrapped to.
-  tableOf(lines, room, headed)
-
 func listOf(items: seq[string]): string =
   if items.len == 0:
     "-"
@@ -311,10 +307,8 @@ func kindsOf(packages: seq[PackageInfo], room: Room): Laid =
           ~"{what}; {rule} (and `{contextPackage}`, who a command is for)",
       ]
     )
-  tabled(
-    ruled(@[headingsLine(@["kind", "packages", "what it is"])] & rows, room),
-    room,
-    headed = true,
+  tableOf(
+    ruledRows(@[headingsLine(@["kind", "packages", "what it is"])] & rows, room), room
   )
 
 func summaryOf*(inv: Inventory, room: Room, filter = PackageFilter()): Laid =
@@ -368,10 +362,9 @@ func summaryOf*(inv: Inventory, room: Room, filter = PackageFilter()): Laid =
   for l in wrap("U/B: how many packages the package uses / is used by.", room.columns):
     after.add plain(l)
   kindsOf(order, room) & textOf(@[~""], room) &
-    tabled(
-      ruled(@[headingsLine(@["package", "kind", "U/B", "meaning"])] & rows, room),
+    tableOf(
+      ruledRows(@[headingsLine(@["package", "kind", "U/B", "meaning"])] & rows, room),
       room,
-      headed = true,
     ) & textOf(after, room)
 
 func pointNote(name, module, holds: string, kind = none(PtKind)): Line =
@@ -479,7 +472,7 @@ func detailOf*(inv: Inventory, name: string, room: Room): Laid =
   for k, c in p.contributes:
     let label = (if k == 0: "contributes to" else: "")
     fields.add field(label, ~"<code {c.point}>: " & contributionLine(c))
-  textOf(text, room) & tabled(ruled(fields, room, narrow = 20), room, headed = false)
+  textOf(text, room) & tableOf(ruledRows(fields, room, narrow = 20), room)
 
 func pointsOf*(inv: Inventory, room: Room): Laid =
   ## The extension points in a table for each ptkind (each laid out for the window, its headings staying), under its name and what it is, the reach-ups last; each point a row:
@@ -508,8 +501,8 @@ func pointsOf*(inv: Inventory, room: Room): Laid =
     result =
       result & textOf(@[~"", ~"<em {title}>: {what}", ~""], room) &
       # (a blank line above each table, the first too: apart from the command line)
-      tabled(
-        ruled(
+      tableOf(
+        ruledRows(
           @[
             headingsLine(
               @[
@@ -521,7 +514,6 @@ func pointsOf*(inv: Inventory, room: Room): Laid =
           room,
         ),
         room,
-        headed = true,
       )
 
 func pointDetailOf*(inv: Inventory, name: string, room: Room): Laid =
@@ -540,8 +532,7 @@ func pointDetailOf*(inv: Inventory, name: string, room: Room): Laid =
   if pt.typeName.len > 0:
     fields.add rowLine(@[~"each a", ~"<code {pt.typeName}>"])
   result =
-    title & tabled(ruled(fields, room, narrow = 20), room, headed = false) &
-    textOf(@[~""], room)
+    title & tableOf(ruledRows(fields, room, narrow = 20), room) & textOf(@[~""], room)
   if pt.contributors.len == 0:
     return result & textOf(@[~"nothing contributes to it"], room)
   var rows: seq[Line]
@@ -555,14 +546,13 @@ func pointDetailOf*(inv: Inventory, name: string, room: Room): Laid =
     )
   result =
     result &
-    tabled(
-      ruled(
+    tableOf(
+      ruledRows(
         @[headingsLine(@["contributed by (in order)", "what", "where it is made"])] &
           rows,
         room,
       ),
       room,
-      headed = true,
     )
 
 # --- the command -------------------------------------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 import std/[options, sequtils, sets, strutils, sugar, unittest]
 import nimchoo/core/[keys, line, markup, tabular]
 import nimchoo/pkg/library/ui/[pager, screen, window]
-import ../../support/rooms
+import ../../support/[laid, rooms]
 
 func texts(ls: seq[Line]): seq[string] =
   ls.mapIt(it.text)
@@ -11,6 +11,11 @@ func page(
 ): seq[Line] =
   ## The page's lines as drawn, their spans looked into.
   window.page(t, p, around, room, height, keys).mapIt(it.spans)
+
+func rowsOf(lines: seq[Line]): seq[RuledLine] =
+  ## The lines of a table without headings, made by hand, each a row of its own.
+  for k, l in lines:
+    result.add (k, l)
 
 func numbered(n: int): seq[Line] =
   ## A text of `n` lines, "line 1" ...
@@ -22,8 +27,7 @@ func listed(n: int, room: Room, from0 = "from somewhere"): Laid =
   var table = @[headingsLine(@["start", "what", "from"])]
   for k in 1 .. n:
     table.add rowLine(@[plain("2026-01-01"), plain("row " & $k), plain(from0)])
-  let lines = ruled(table, Room(columns: unbounded, drawing: room.drawing))
-  tableOf(lines, room, headed = true)
+  tableOf(ruledRows(table, Room(columns: unbounded, drawing: room.drawing)), room)
 
 suite "window: the keys":
   test "the arrows and j k move a line, h l sideways; space, PgDn, PgUp and b a page; Home, End, g and G to the ends":
@@ -111,7 +115,7 @@ suite "window: what fits is printed":
 suite "window: a table":
   test "its gaps a spring: squeezed to minGap in a narrow window, grown to maxGap in a wide one; its first column stays":
     func row(t: Laid): string =
-      t.lines[1].text
+      t.linesOf[1].text
 
     let gap = (n: int) => " ".repeat(n)
     check row(listed(3, 200)) ==
@@ -126,7 +130,7 @@ suite "window: a table":
       "2026-01-01" & gap(minGap) & "row 1" & gap(minGap) & "from somewhere"
       # (no narrower: the window scrolls)
     let t = listed(3, 200)
-    check t.frozen.allIt(it == t.lines[1].text.find("row"))
+    check t.frozen.allIt(it == t.linesOf[1].text.find("row"))
       # ("2026-01-01" and the gap that follows)
     check t.heading == @[some(0), some(0), some(0), some(0)]
     check listed(3, Room(columns: unbounded, drawing: dwPlain)).row ==
@@ -142,6 +146,19 @@ suite "window: a table":
     check printedOf(laid, 200, terminal = false)[1].text ==
       "2026-01-01" & " ".repeat(printGap) & "row 1" & " ".repeat(printGap) &
       "from somewhere"
+
+  test "each line of a table knows the row it shows: the headings -1, a row wrapped over lines on each of them":
+    check listed(2, 40).row == @[some(-1), some(0), some(1)]
+    let wrapped = ruledRows(
+      @[headingsLine(@["n", "v"]), rowLine(@[plain("aa bb"), plain("x")])],
+      room(40).boundless,
+      narrow = 3,
+    )
+    check tableOf(wrapped, 40).row == @[some(-1), some(0), some(0)]
+    check (textOf(numbered(1), 40) & listed(1, 40)).row ==
+      @[none(int), some(-1), some(0)] # (a line of text is in no table)
+    check tableOf(rowsOf(numbered(2)), 40).heading ==
+      @[none(int), none(int)] # (no row -1: no headings to stay)
 
   test "one text after another: a table's headings are found where they now are":
     let t = textOf(numbered(2), 200) & listed(2, 40)
@@ -162,9 +179,10 @@ suite "window: a table":
   test "scrolled sideways, what fits stays still: a line of text that fits, and a table all of whose lines do":
     let wide = listed(1, 20, from0 = "a long way from anywhere at all")
     let narrow = tableOf(
-      @[@[span("a"), Span(text: "  ", styles: @[anyStyle(fillStyle)]), span("b")]],
+      rowsOf(
+        @[@[span("a"), Span(text: "  ", styles: @[anyStyle(fillStyle)]), span("b")]]
+      ),
       20,
-      headed = false,
     )
     let t =
       textOf(@[plain("a title")], 20) & wide & narrow &
@@ -184,14 +202,8 @@ suite "window: a table":
         span("y".repeat(30)),
       ],
     ]
-    let p = page(
-      tableOf(rows, 20, headed = false),
-      Position(left: 8),
-      Around(),
-      20,
-      4,
-      keys = false,
-    )
+    let p =
+      page(tableOf(rowsOf(rows), 20), Position(left: 8), Around(), 20, 4, keys = false)
     check p[0].text.startsWith("a ‹")
   test "a mark is in the styles of the row it is in (the selection, alt), and dim":
     let row = @[
@@ -199,7 +211,7 @@ suite "window: a table":
       Span(text: "  ", styles: @[styleName"select", anyStyle(fillStyle)]),
       Span(text: "a long way from anywhere at all", styles: @[styleName"select"]),
     ]
-    let t = tableOf(@[row], 20, headed = false)
+    let t = tableOf(rowsOf(@[row]), 20)
     let marks = page(t, Position(left: 8), Around(), 20, 3, keys = false)[0].filterIt(
       it.text in ["‹", "›"]
     )
@@ -314,19 +326,20 @@ suite "window: folding":
   test "folded, a section shows the lines before its header and its headline; its header marked; the focus in its style":
     let t = sectioned()
     let f = t.folded(Folds(folded: ["efforts"].toHashSet))
-    check f.lines.texts ==
+    check f.linesOf.texts ==
       @[
         "", "▾ ride 12", "ride too", "ride 1", "ride 2", "", "▸ efforts 12",
         "efforts too", "", "▾ zones 12", "zones too", "zones 1", "zones 2",
       ]
-    check f.lines[1].mapIt(styleName"focus" in it.styles) ==
+    check f.linesOf[1].mapIt(styleName"focus" in it.styles) ==
       @[true, false, true, false]
         # (the first section's, by default: the mark and the name, not the space between nor the rest)
         # (the first section, by default)
-    check not f.lines[6].anyIt(styleName"focus" in it.styles)
+    check not f.linesOf[6].anyIt(styleName"focus" in it.styles)
     check f.sections.mapIt(it.first) == @[0, 5, 8]
     let bare = t.folded(Folds(focus: some("zones")))
-    check bare.lines[1].text == "▾ ride 12" and bare.lines[11].text == "▾ zones 12"
+    check bare.linesOf[1].text == "▾ ride 12" and
+      bare.linesOf[11].text == "▾ zones 12"
       # (no mark of the focus but its style, which is not seen without colour)
 
   test "a table folded away takes its headings with it":
@@ -359,7 +372,7 @@ suite "window: folding":
     check t.folded(f).lines.len == 9 and at.top == 2
       # (zones' header would be on row 1, but the window goes no further than the end)
     (at, f) = refolded(at, f, mvUnfoldAll, t, 60, 8)
-    check f.folded.len == 0 and t.folded(f).lines[at.top + 5].text == "▾ zones 12"
+    check f.folded.len == 0 and t.folded(f).linesOf[at.top + 5].text == "▾ zones 12"
       # (zones' header was on row 5)
 
   test "a text with no sections has nothing to fold or focus":
@@ -372,7 +385,7 @@ suite "pager: a result listed, in the window":
   test "what is said before and after wrapped to the room; the table at its natural width, its headings staying":
     let l = Tabled(
       before: @[plain("a note before the table, long enough to wrap")],
-      table: ruled(
+      table: ruledRows(
         @[
           headingsLine(@["name", "from"]), rowLine(@[plain("a"), plain("x".repeat(50))])
         ],
@@ -382,16 +395,18 @@ suite "pager: a result listed, in the window":
       last: none(Line),
     )
     let t = laidOf(l, 30)
-    check t.lines.texts[0 .. 1] == @["a note before the table, long", "enough to wrap"]
-    check t.lines[3].width == "name ".len + 50
+    check t.linesOf.texts[0 .. 1] == @[
+      "a note before the table, long", "enough to wrap"
+    ]
+    check t.linesOf[3].width == "name ".len + 50
       # (the row whole: nothing wrapped, its gap squeezed)
-    check t.heading[3] == some(2) and t.lines[^1].text == "and after"
+    check t.heading[3] == some(2) and t.linesOf[^1].text == "and after"
     check t.frozen[3] == "name ".len
 
   test "printed, it is what a window as large as the text shows: nothing wrapped, nothing widened":
     let l = Tabled(
       before: @[plain("a note before the table, long enough to wrap"), ~"a<fill>b"],
-      table: ruled(
+      table: ruledRows(
         @[headingsLine(@["name", "n"]), rowLine(@[plain("a"), plain("1")])],
         room(30).boundless,
       ),

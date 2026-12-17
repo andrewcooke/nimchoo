@@ -81,4 +81,4 @@ suite "nch log: showing":
 suite "nch log: in the window":
   test "the newest first, where the window opens; printed, the oldest first":
     let t = windowed(@[plain("old"), plain("new")], 40)
-    check t.lines.mapIt(it.text) == @["new", "old"]
+    check t.lines.mapIt(it.line.text) == @["new", "old"]

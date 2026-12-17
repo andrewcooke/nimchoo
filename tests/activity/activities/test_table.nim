@@ -1,4 +1,5 @@
 import std/[math, options, sequtils, strutils, times, unicode, unittest]
+import nimchoo/core/tabular
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/activity/activities/[activityvalues, table]
@@ -41,7 +42,7 @@ proc footer(rows: seq[ListRow], choices = none(int), isSelection = false): Line 
   footerLine(rows, cols, choices, isSelection)
 
 proc table(rows: seq[ListRow], zone: Timezone, verbose: bool, room: Room): seq[Line] =
-  table.table(rows, cols, zone, verbose, room)
+  table.table(rows, cols, zone, verbose, room).linesOf
 
 func texts(ls: seq[Line]): seq[string] =
   for l in ls:
@@ -185,7 +186,7 @@ suite "list table: the table":
     rows[0].tags = @["bike:cotic"] # (as read: only those that matched)
     let both = table.table(
       rows, cols, zone, false, room(120), shown = Searched(tags: true, paths: true)
-    ).texts
+    ).linesOf.texts
     check both[0] ==
       "start             sport    distance  active  from  tags        path"
     check both[1] ==
@@ -194,18 +195,18 @@ suite "list table: the table":
       "2018-08-27 12:00  running     2.0km   2m00s                    /y/bb.fit"
     let tags = table.table(
       rows, cols, zone, false, room(120), shown = Searched(tags: true)
-    ).texts
+    ).linesOf.texts
     check tags[0] == "start             sport    distance  active  from  tags"
     check tags[1] == "2018-03-04 09:12  cycling     1.0km   1m00s        bike:cotic"
     let path = table.table(
       rows, cols, zone, false, room(120), shown = Searched(paths: true)
-    ).texts
+    ).linesOf.texts
     check path[0] == "start             sport    distance  active  from  path"
   test "with verbose, a filter by text adds no column (verbose has them)":
     let rows = @[row(mar4, "cycling", "road", 1000.0, 60.0, "/x/a.fit")]
     check table.table(
       rows, cols, zone, true, room(120), shown = Searched(tags: true, paths: true)
-    ).texts == table(rows, zone, true, 120).texts
+    ).linesOf.texts == table(rows, zone, true, 120).texts
   test "no GPS is said only if verbose (the positions are not read otherwise)":
     let r = row(mar4, "cycling", "", 1000.0, 60.0, position = "no GPS")
     check table(@[r], zone, false, 120).texts[1].endsWith("1.0km   1m00s")

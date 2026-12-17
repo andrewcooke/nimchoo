@@ -2,7 +2,7 @@ import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/[line, markup]
 import nimchoo/pkg/library/ui/window
 import nimchoo/pkg/view/summary/[blocks, layout]
-import ../../support/rooms
+import ../../support/[laid, rooms]
 
 func shown(name: string, lines: seq[Line]): Shown =
   Shown(name: name, pieces: blockOf(lines))
@@ -24,7 +24,7 @@ suite "summary: with styles or as markup, printed or in the window":
       $drawing:
       let room = room(60, drawing)
       let d = document(title, @[shown("a", @[~"<em a> text"] & table("r", 2))], room)
-      let printed = d.lines.mapIt(it.drawnText(drawing))
+      let printed = d.linesOf.mapIt(it.drawnText(drawing))
       let windowed =
         page(d, Position(), Around(), room, 20, keys = false).mapIt(it.text)
       let row = printed.filterIt("r1" in it)
@@ -40,7 +40,7 @@ suite "summary: a thing's text":
       title, @[shown("a", @[~"<em a>", plain("a text")]), shown("b", @[~"<em b>"])], 40
     )
     check d.title.get.text == "title"
-    check d.lines.texts == @["", "a", "a text", "", "b"]
+    check d.linesOf.texts == @["", "a", "a text", "", "b"]
     check d.sections.mapIt((it.name, it.first, it.kept)) ==
       @[("a", 0, @[1]), ("b", 3, @[4])]
 
@@ -54,7 +54,7 @@ suite "summary: a thing's text":
       ],
       unbounded,
     )
-    check d.lines.texts ==
+    check d.linesOf.texts ==
       @[
         "", "a", "", "name  n", "r1    1", "", "after", "", "b", "", "b2", "",
         "name  n", "s1    1", "", "name  n", "t1    1",
@@ -69,7 +69,7 @@ suite "summary: a thing's text":
       ],
       unbounded,
     )
-    check d.lines.texts ==
+    check d.linesOf.texts ==
       @[
         "", "a", "name  n", "r1    1", "", "name  n", "s1    1", "", "b", "", "name  n",
         "t1    1",
@@ -80,17 +80,17 @@ suite "summary: a thing's text":
 
   test "a table is unlined, its numbers to the right, its gaps a spring (`window.tableOf`); nothing wrapped":
     let ss = @[shown("a", @[~"<th name | km>", ~"<tr a | 5.5>", ~"<tr b | 12.0>"])]
-    check document(title, ss, unbounded).lines.texts[1 .. 3] ==
+    check document(title, ss, unbounded).linesOf.texts[1 .. 3] ==
       @["name    km", "a      5.5", "b     12.0"] # (as printed)
-    check document(title, ss, 14).lines.texts[2 .. 3] ==
+    check document(title, ss, 14).linesOf.texts[2 .. 3] ==
       @["a        5.5", "b       12.0"]
-    check document(title, ss, 9).lines.texts[2 .. 3] == @["a     5.5", "b    12.0"]
+    check document(title, ss, 9).linesOf.texts[2 .. 3] == @["a     5.5", "b    12.0"]
     let three = @[shown("a", @[~"<th a | b | c>", ~"<tr x | 1 | 2>"])]
-    check document(title, three, 40).lines.texts[1 .. 2] ==
+    check document(title, three, 40).linesOf.texts[1 .. 2] ==
       @["a    b    c", "x    1    2"]
     let xs = "x".repeat(60)
     let long = @[shown("a", @[~"<th name | from>", ~"<tr a | {xs}>"])]
-    check document(title, long, 20).lines[2].width == 65 # (not wrapped to the room)
+    check document(title, long, 20).linesOf[2].width == 65 # (not wrapped to the room)
 
   test "a table's headings and first column are known to the window, so that they stay":
     let d = document(title, @[shown("a", @[~"<em a>"] & table("r", 2))], unbounded)
@@ -101,5 +101,5 @@ suite "summary: a thing's text":
     let t = ~"<em title><fill><hide x>"
     let ss = @[shown("a", @[~"a<fill>b"])]
     check document(t, ss, 12).title.get.text == "title      x"
-    check document(t, ss, 12).lines.texts == @["", "a          b"]
+    check document(t, ss, 12).linesOf.texts == @["", "a          b"]
     check document(t, ss, room(12).boundless).whole.texts == @["title x", "", "a b"]

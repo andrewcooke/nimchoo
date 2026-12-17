@@ -342,7 +342,7 @@ func edited*[T, X](kind: Kind[T, X], a: Action[T], old: T): T =
 
 func table*[T, X](
     kind: Kind[T, X], things: seq[T], selected: seq[bool], room: Room
-): seq[Line] =
+): seq[RuledLine] =
   ## The things as a table (`core/tabular`, unlined: a result listed): the name, then each attribute.  A selected one is a band in the selection's
   ## style.  No lines if there are none.
   if things.len == 0:
@@ -353,7 +353,7 @@ func table*[T, X](
     for a in kind.attrs:
       row.add a.show(t)
     table.add rowLine(row, selectedIf(selected[k]))
-  ruled(table, room)
+  ruledRows(table, room)
 
 func sayList*(names: openArray[string]): string =
   ## "a, b and c"

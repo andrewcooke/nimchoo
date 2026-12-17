@@ -38,7 +38,7 @@ func recalculated(): Line =
 
 proc userLines*(
     st: Store, has: seq[UserHas], room: Room
-): seq[Line] {.raises: [StoreError].} =
+): seq[RuledLine] {.raises: [StoreError].} =
   ## The users as a table (`core/tabular.nim`), one to a row: name, FTHR ("-" if not set), zones, what the other packages
   ## say they have (`has`: how many activities, say), and "yes" for the default user.
   var header = @["user", "fthr", "zones"]
@@ -61,7 +61,7 @@ proc userLines*(
     row.add (if r.isDefault: "yes" else: "")
     rows.add rowLine(row.mapIt(plain(it)))
   header.add "default"
-  ruled(@[headingsLine(header)] & rows, room)
+  ruledRows(@[headingsLine(header)] & rows, room)
 
 proc userCount(st: Store): int {.raises: [StoreError].} =
   st.db.scalar(int, "select count(*) from user")

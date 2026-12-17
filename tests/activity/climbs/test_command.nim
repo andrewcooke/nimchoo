@@ -1,5 +1,5 @@
 import std/[sequtils, strutils, times, unittest]
-import nimchoo/core/[errors, globals, ids, line]
+import nimchoo/core/[errors, globals, ids, line, tabular]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
@@ -180,7 +180,7 @@ suite "nch climbs: the values":
     let ids = foundClimbs(st, climbCriteria()).ids
     let lines = summaryLines(
       climbKind, summaries(st, climbKind, ids, extra), utc(), 200, getTime(), extra
-    )
+    ).linesOf
     check lines[0].plainText.contains("gradient  efforts  ")
     check unlinedCells(lines[1].plainText)[5] == "2" # (after the description)
     check totalsText(st, climbKind, columnsOf(values, @["efforts"]), ids) ==

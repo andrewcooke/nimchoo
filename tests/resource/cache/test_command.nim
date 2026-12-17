@@ -1,5 +1,5 @@
 import std/[options, os, sequtils, strutils, tables, unittest]
-import nimchoo/core/[globals, line]
+import nimchoo/core/[globals, line, tabular]
 import nimchoo/pkg/library/hashing/hashing
 import nimchoo/pkg/library/ui/pager
 import nimchoo/pkg/resource/cache/[files, unpack]
@@ -10,7 +10,7 @@ let dir = getTempDir() / "nch-test-cache"
 
 func printed(l: Tabled): seq[Line] =
   ## The listing as it is printed (its last line aside).
-  l.before & l.table & l.after
+  l.before & l.table.linesOf & l.after
 
 proc fresh(name: string): string =
   result = dir / name

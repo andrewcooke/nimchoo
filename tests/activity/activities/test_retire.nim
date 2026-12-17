@@ -1,7 +1,7 @@
 ## `nch activities --retire`, `--unretire` and `--retired`: retired activities are kept but out of sight.
 
 import std/[options, os, sequtils, strutils, times, unittest]
-import nimchoo/core/[extension, globals, ids, line]
+import nimchoo/core/[extension, globals, ids, line, tabular]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/[sqltext, statement]
 import nimchoo/pkg/spine/importer/[remove, retired]
@@ -18,7 +18,7 @@ let listed = activityValues(extensions.get(valuePoint)) ## (as the command has t
 
 func printed(l: Listing): seq[Line] =
   ## The listing as it is printed.
-  l.notes & l.table & (if l.last.isSome: @[l.last.get] else: @[])
+  l.notes & l.table.linesOf & (if l.last.isSome: @[l.last.get] else: @[])
 
 proc fresh(name: string): string =
   removeDir(dir / name)

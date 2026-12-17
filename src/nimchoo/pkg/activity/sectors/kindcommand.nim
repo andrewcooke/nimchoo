@@ -233,7 +233,7 @@ proc listed[E](
   showText(
     g,
     proc(room: Room): Laid =
-      tableOf(natural, room, headed = true),
+      tableOf(natural, room),
     some(last),
   )
   exitOk

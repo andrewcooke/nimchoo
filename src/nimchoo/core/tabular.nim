@@ -340,6 +340,10 @@ func ruledRows*(
     return
   laidOut(cells, room, indent, narrow, alternate, lined)
 
+func linesOf*(rows: seq[RuledLine]): seq[Line] =
+  ## The lines of a table laid out (`ruledRows`), without the rows they show: as it is printed.
+  rows.mapIt(it.line)
+
 func ruled*(
     lines: seq[Line],
     room: Room,
@@ -349,4 +353,4 @@ func ruled*(
     lined = false,
 ): seq[Line] =
   ## The table written in `lines`, as `ruledRows()` makes it, without saying which row each line shows.
-  ruledRows(lines, room, indent, narrow, alternate, lined).mapIt(it.line)
+  ruledRows(lines, room, indent, narrow, alternate, lined).linesOf

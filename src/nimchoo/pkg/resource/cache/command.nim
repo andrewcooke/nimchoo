@@ -84,7 +84,7 @@ proc summaryListed*(dir: string, room: Room): Tabled =
       emIf(u.authors > 0),
     )
     yours = yours or u.authors > 0
-  result.table = ruled(table, room)
+  result.table = ruledRows(table, room)
   if yours:
     result.after.add yoursNote
 
@@ -103,7 +103,7 @@ proc filesListed*(dir: string, kinds: seq[Kind], room: Room): Tabled =
     table.add rowLine(
       @[~"<file {f.path}>", plain(humanBytes(f.bytes))], emIf(f.authors)
     )
-  result.table = ruled(table, room)
+  result.table = ruledRows(table, room)
   if files.anyIt(it.authors):
     result.after.add ~"<em emphasised>: files of yours (changed or added), which `--delete` keeps"
 
