@@ -1,7 +1,7 @@
 ## The places of a ride's figures among its rider's own, by period: all time and the last twelve months, looking back from
 ## today and from the figure.  The figures are a package's, handed over as a query, of one of two kinds: figures in
 ## groups (`Ranked`: an effort's time, grouped by sector; a best time, by target), each with its places
-## (`standings`), and a figure of the whole ride (`RideFigure`: its distance), with its places (`places`) and the
+## (`standings`: a ride's; `standingsIn`: a rider's in one group), and a figure of the whole ride (`RideFigure`: its distance), with its places (`places`) and the
 ## rider's total up to it (`totals`: a total of figures of different groups would mean nothing).  Worked out when they are wanted; nothing is stored, so a ride imported later changes them to what the
 ## data say.
 
@@ -45,14 +45,22 @@ type
   Standing*[G] = object
     ## a figure of a ride and its places among its rider's figures of the group
     group*: G
-    at: float
+    ride*: ActivityId ## the ride it is of
+    at*: float
       ## Unix seconds, as stored (a fraction for an effort: two in one second are two), to tell figures of a group apart
     figure*: float
     places*: array[Period, Option[Place]]
       ## none for a period the figure is not in (only the twelve months up to today: it is in the others)
 
   StandingRow[G] =
-    tuple[group: G, at, figure: float, period: int, within: bool, better, total: int]
+    tuple[
+      group: G,
+      ride: int64,
+      at, figure: float,
+      period: int,
+      within: bool,
+      better, total: int,
+    ]
 
 const twelveMonthsS = 365 * 86400
   ## the twelve months of a period, in seconds: always 365 days, a leap year or not
@@ -117,37 +125,70 @@ func beats(b: Better): string =
   of btLower: "o.figure < e.figure"
   of btHigher: "o.figure > e.figure"
 
-proc standings*[G](
-    st: Store, ranked: Ranked[G], ride: ActivityId, now: Time
+proc standingsWhere[G](
+    st: Store, ranked: Ranked[G], which: string, order: string, bound: Sql, now: Time
 ): seq[Standing[G]] {.raises: [StoreError].} =
-  ## The figures of the ride, by group and then in the order they happened, each with its places (`Period`) among the
-  ## figures of the ride's rider in its group (theirs, whoever asks), of rides of the same sport (the same first part
-  ## of the `sport:` tag: road and mountain are both cycling).  One query for them all; a place is one more than the
-  ## number of better figures.
+  ## The figures `e` that `which` (SQL) picks, in the `order` (SQL, before the period), each with its places (`Period`)
+  ## among the figures of its rider in its group, of rides of the same sport (the same first part of the `sport:` tag:
+  ## road and mountain are both cycling).  One query for them all; a place is one more than the number of better
+  ## figures.  `bound` carries the values `which` names.
   let among = byPeriod(among)
   let q =
     sqlOf("with r as (") & ranked.rows &
     sqlOf(
-      ")\nselect e.grp, e.at_epoch, e.figure, p.n, " & byPeriod(within) & ", sum((" &
-        among & ") and " & beats(ranked.better) & "), sum(" & among & ")\n" & """from r e
+      ")\nselect e.grp, e.activity_id, e.at_epoch, e.figure, p.n, " & byPeriod(within) &
+        ", sum((" & among & ") and " & beats(ranked.better) & "), sum(" & among & ")\n" &
+        """from r e
          join activity ea on ea.id = e.activity_id join file ef on ef.id = ea.file_id
          join r o on o.grp = e.grp
          join activity oa on oa.id = o.activity_id join file f on f.id = oa.file_id
          join (""" &
-        periods() & ") p\n" &
-        "where e.activity_id = :ride and f.user_id = ef.user_id and " &
+        periods() & ") p\n" & "where " & which & " and f.user_id = ef.user_id and " &
         topSportSql("oa.id") & " = " & topSportSql("ea.id") & """
-        group by e.grp, e.at_epoch, p.n
-        order by e.grp, e.at_epoch, p.n"""
-    )
-    .with("ride", ride)
-    .with("now", now.toUnixFloat)
-  for r in st.db.query(StandingRow[G], q):
+        group by e.grp, e.activity_id, e.at_epoch, p.n
+        order by """ &
+        order & ", p.n"
+    ) & bound
+  for r in st.db.query(StandingRow[G], q.with("now", now.toUnixFloat)):
     if result.len == 0 or result[^1].group != r.group or result[^1].at != r.at:
-      result.add Standing[G](group: r.group, at: r.at, figure: r.figure)
+      result.add Standing[G](
+        group: r.group, ride: ActivityId(r.ride), at: r.at, figure: r.figure
+      )
     if r.within:
       result[^1].places[Period(r.period)] =
         some(Place(rank: r.better + 1, total: r.total))
+
+proc standings*[G](
+    st: Store, ranked: Ranked[G], ride: ActivityId, now: Time
+): seq[Standing[G]] {.raises: [StoreError].} =
+  ## The figures of the ride, by group and then in the order they happened, each with its places (`Period`) among the
+  ## figures of the ride's rider in its group (theirs, whoever asks), of rides of the same sport.
+  standingsWhere(
+    st,
+    ranked,
+    "e.activity_id = :ride",
+    "e.grp, e.at_epoch",
+    sqlOf("").with("ride", ride),
+    now,
+  )
+
+proc standingsIn*[G](
+    st: Store, ranked: Ranked[G], group: G, user: UserId, now: Time
+): seq[Standing[G]] {.raises: [StoreError].} =
+  ## The user's figures in the group, the best first (of equal figures, the earlier), each with its places as
+  ## `standings` gives them.
+  let best =
+    case ranked.better
+    of btLower: "e.figure"
+    of btHigher: "e.figure desc"
+  standingsWhere(
+    st,
+    ranked,
+    "e.grp = :group and ef.user_id = :user",
+    best & ", e.at_epoch",
+    sqlOf("").with("group", group).with("user", user),
+    now,
+  )
 
 proc totals*(
     st: Store, f: RideFigure, ride: ActivityId, now: Time

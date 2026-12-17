@@ -48,6 +48,7 @@ import ./activity/ranks/[test_places, test_ranks]
 import
   ./activity/sectors/
     [test_chosen, test_efforts, test_gatecells, test_make, test_match, test_overlap]
+import ./activity/sectors/test_attemptsection as sectorsAttempts
 import ./activity/sectors/test_byname as sectorsByName
 import ./activity/sectors/test_display as sectorsDisplay
 import ./activity/sectors/test_listing as sectorsListing

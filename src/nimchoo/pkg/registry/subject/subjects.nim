@@ -24,7 +24,8 @@ type
   Pick* = object
     ## One thing of a selection, for a view that shows them one by one (the plot of an activity).
     id*: int64 ## the thing's number (an activity's)
-    start*: int64 ## when it began, Unix seconds
+    start*: Option[int64]
+      ## when it began, Unix seconds; none for a thing with no time of its own (a climb)
     label*: string ## what the user reads: "2026-11-21 09:21 El Toyo and back"
 
   PickList* = proc(st: Session): seq[Pick] {.nimcall, raises: [StoreError].}

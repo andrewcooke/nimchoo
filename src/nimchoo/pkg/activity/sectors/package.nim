@@ -31,6 +31,11 @@
 ## table for each kind, each effort with its time and its places among the rider's efforts on the sector by period, and
 ## their medals (`ranks`, which ranks them).
 ##
+## **The efforts on a sector are a section of the summary of its kind** (`attemptsection.nim`: offered by each kind's
+## package to the summary of its subject, `nch summary climbs`): the selected sectors one by one, each titled as its kind
+## describes it, then the user's efforts on it, the fastest first, each with the places it has in its ride's summary
+## (`ranks.standingsIn`) and its ride, those of the selected rides in the selection's colour.
+##
 ## **The gates of the sectors and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
 ## `gates`, `efforts`), each sector named as its kind says (`SectorKind.one`, `name`); the climbs subject draws its
 ## gates with them (`gatesOf`).

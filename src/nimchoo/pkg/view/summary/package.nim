@@ -8,7 +8,7 @@
 ##
 ## The summary is a view and knows no subject: it defines the point `summary/sections` (`sections.nim`), to which the
 ## packages that know a subject contribute what they show of one of its things (`activities`: the ride; `sectors`: its
-## efforts), and reads the subjects from `subject/subjects`.  A section reads once a thing and gives a block of lines in
+## efforts; `climbs` and `segments`: the efforts on one), and reads the subjects from `subject/subjects`.  A section reads once a thing and gives a block of lines in
 ## the markup (`blocks`: text, and tables in `th` and `tr`); what is shown is the section's, how and where the view's.
 
 import ../../../core/[extension, manifest]

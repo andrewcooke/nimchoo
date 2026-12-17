@@ -5,7 +5,7 @@
 ## would show it were it as large as the thing.  The sections are in the order the packages are built, the more fundamental first (the ride, then
 ## its efforts).
 
-import std/[options, sequtils, strformat]
+import std/[algorithm, options, sequtils, strformat]
 import ../../../core/[errors, extension, globals, line, markup, tabular]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, window]
@@ -31,10 +31,10 @@ const intro = @[
 ]
 
 func sectionLines(sections: seq[SummarySection], room: Room): seq[Line] =
-  ## The sections, as a table for the usage (from the registry).
+  ## The sections, as a table for the usage (from the registry), those of a subject together, in their order.
   if sections.len > 0:
     var table = @[headingsLine(@["subject", "section", "what it shows"])]
-    for s in sections:
+    for s in sections.sortedByIt(it.subject):
       table.add rowLine(@[plain(s.subject), plain(s.name), s.summary])
     result = tableLines(table, room)
     result.add ~""

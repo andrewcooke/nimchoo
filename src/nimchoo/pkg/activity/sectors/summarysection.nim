@@ -11,7 +11,7 @@ import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
 import ../ranks/[places, ranks]
 import ../../view/summary/sections
-import ./kinds
+import ./[kinds, ranks]
 
 {.push raises: [].}
 
@@ -21,13 +21,6 @@ const placeHeadings = @["time"] & Period.mapIt($it)
 type Table = object ## the efforts on the sectors of one kind
   headings: seq[string]
   rows: seq[(Described, Standing[int64])]
-
-const efforts = Ranked[int64](
-  rows: sqlOf(
-    "select sector_id as grp, activity_id, start_epoch as at_epoch, elapsed_s as figure from effort"
-  ),
-  better: btLower,
-) ## the efforts' times, ranked among those on the same sector
 
 func lines(tables: seq[Table]): seq[Line] =
   ## The headline, then each table.
@@ -44,7 +37,7 @@ func lines(tables: seq[Table]): seq[Line] =
 proc read(
     st: Session, ext: Extensions, id: int64
 ): seq[Line] {.nimcall, raises: [StoreError].} =
-  let standings = standings(st, efforts, ActivityId(id), getTime())
+  let standings = standings(st, effortTimes, ActivityId(id), getTime())
   if standings.len == 0:
     return @[]
   let shown = st.db.query(

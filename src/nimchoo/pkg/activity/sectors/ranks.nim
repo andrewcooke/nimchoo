@@ -18,6 +18,14 @@ import ../tags/sport
 
 {.push raises: [].}
 
+const effortTimes* = Ranked[int64](
+  rows: sqlOf(
+    "select sector_id as grp, activity_id, start_epoch as at_epoch, elapsed_s as figure from effort"
+  ),
+  better: btLower,
+)
+  ## the efforts' times, ranked among those on the same sector (`ranks`: the places of the summaries)
+
 type
   Attempt* = object ## One pass of the user over a sector.
     activityId*: ActivityId

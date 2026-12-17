@@ -1,4 +1,4 @@
-import std/[options, os, times, unittest]
+import std/[options, os, sequtils, times, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/resource/db/[sqltext, statement]
 import nimchoo/pkg/spine/user/session
@@ -81,6 +81,24 @@ suite "ranks: the places of a figure by period":
       # (outside the twelve months up to today: no place there)
     check standings(s, ranked(), ActivityId(99), now).len == 0
 
+  test "a rider's figures in a group, the best first, each with the places a ride's figures have":
+    let (s, rides) = fresh("group", 3)
+    defer:
+      s.close()
+    s.figure(rides[0], at(2024, mMar, 1), 100)
+    s.figure(rides[1], at(2025, mSep, 1), 90)
+    s.figure(rides[2], at(2026, mFeb, 1), 120)
+    s.figure(rides[2], at(2026, mFeb, 1) + 1000, 80)
+    s.figure(rides[0], at(2024, mMar, 1), 10, group = 2) # (another group)
+    let g = standingsIn(s, ranked(), 1'i64, s.userId, now)
+    check g.mapIt(it.figure) == @[80.0, 90, 100, 120]
+    check g.mapIt(it.ride) == @[rides[2], rides[1], rides[0], rides[2]]
+    for r in rides:
+      for one in standings(s, ranked(), r, now):
+        if one.group == 1:
+          check g.filterIt(it.ride == r and it.at == one.at)[0].places == one.places
+    check standingsIn(s, ranked(btHigher), 1'i64, s.userId, now)[0].figure == 120
+    check standingsIn(s, ranked(), 3'i64, s.userId, now).len == 0
   test "equal figures share a place":
     let (s, rides) = fresh("ties", 2)
     defer:

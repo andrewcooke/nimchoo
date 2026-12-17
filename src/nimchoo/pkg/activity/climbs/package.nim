@@ -32,7 +32,7 @@
 ##
 ## **The climbs are a subject** (`subject.nim`): each user has a climbs selection (their rows of
 ## `sectors/chosen`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
-## `calendarframe.nim`).  The climbs are a kind of sector (`sectorkind.nim`, to `sectors/kinds`): the
+## `calendarframe.nim`; `nch summary climbs`: each climb and your efforts on it, `sectors/attemptsection.nim`).  The climbs are a kind of sector (`sectorkind.nim`, to `sectors/kinds`): the
 ## efforts section of the summary (`sectors`) describes them, the selected first.
 
 import ../../../core/[extension, manifest]
@@ -53,17 +53,16 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     contribute(upkeepPoint, climbNamesTask),
     contribute(landmarkChangePoint, climbNamesChange),
     contribute(afterImportPoint, selectNewClimbs),
-    subject.contribution(),
     sectorkind.contribution(),
     calendarframe.contribution(),
     climbtime.contribution(),
-  ] & mapframes.contributions() & climbvalues.contributions()
+  ] & subject.contributions() & mapframes.contributions() & climbvalues.contributions()
 
 const package* = Package(
   depends: @[
     "activities", "altitude", "args", "cache", "calendar", "db", "fold", "geo",
     "groups", "importer", "map", "names", "profiling", "roads", "sectors", "selection",
-    "series", "subject", "time", "ui", "upkeep", "user",
+    "series", "subject", "summary", "time", "ui", "upkeep", "user",
   ],
   fragments: @[
     fragment("001-schema.sql") # climb (what makes a sector a climb), climbs_done

@@ -1,0 +1,71 @@
+## The sectors of a kind's selection one by one, and a sector's attempts as a section of their summary (`nch summary
+## climbs`): what a kind's subject offers the summary (`subject/subjects`, `summary/sections`), the same for every kind.
+## Each sector is titled as its kind describes it (`kinds.describe`); its section is the user's attempts on it, the
+## fastest first, each with its places among the user's attempts (`ranks`, the same places as the efforts of a ride:
+## `summarysection.nim`) and the ride, those of the selected rides in the selection's colour.
+
+import std/[options, sequtils, strutils, tables, times]
+import ../../../core/[errors, extension, ids, line, markup, tabular]
+import ../../library/lookup/lookup
+import ../../library/ui/[interval, vocabulary]
+import ../../spine/importer/describe
+import ../../spine/user/session
+import ../../registry/subject/subjects
+import ../ranks/[places, ranks]
+import ../../view/summary/sections
+import ./[chosen, kinds, ranks]
+
+{.push raises: [].}
+
+const attemptHeadings =
+  @["time"] & Period.mapIt($it) &
+  @["ride"]
+    ## the headings of an attempt's cells: the time, the places (`Period`, in its order), the ride
+
+func label(d: Described): string =
+  ## "Farellones₃ (HC, 14.5km, +1,052m, 7.2%)": the sector's name, then the rest of its description.
+  if d.cells.len < 2:
+    d.cells.join
+  else:
+    d.cells[0] & " (" & d.cells[1 ..^ 1].join(", ") & ")"
+
+proc pickSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].} =
+  ## The sectors of the kind in the user's selection, in its order, each said as its kind describes it.  A sector has
+  ## no time of its own, so no `start`.
+  let ids = chosenOf(st, k)
+  var described = initTable[int64, Described]()
+  for d in k.describe(st, ids):
+    described[d.id] = d
+  for id in ids:
+    result.add Pick(id: id, start: none(int64), label: label(described.must(id)))
+
+proc readAttempts*(
+    st: Session, ext: Extensions, id: int64
+): seq[Line] {.nimcall, raises: [StoreError].} =
+  ## The user's attempts on the sector `id`, the fastest first: the headline (how many, and their medals), then a row
+  ## each.  None: the user has not ridden it.
+  let standings = standingsIn(st, effortTimes, id, st.userId, getTime())
+  if standings.len == 0:
+    return @[]
+  var byEffort = initTable[(ActivityId, float), Attempt]()
+  for a in attemptsOn(st, @[id]).getOrDefault(id):
+    byEffort[(a.activityId, a.at)] = a
+  let zone = local()
+  result.add headline("efforts", standings)
+  result.add headingsLine(attemptHeadings)
+  for s in standings:
+    let a = byEffort.must((s.ride, s.at))
+    result.add rowLine(
+      @[plain(exactInterval(s.figure))] & s.places.mapIt(placeCell(it)) &
+        @[plain(activityLine(a.activity, zone))],
+      selectedIf(a.selected),
+    )
+
+func attemptSection*(k: SectorKind): SummarySection =
+  ## The attempts on a sector of the kind, offered to the summary of the kind's subject (named as the kind is).
+  SummarySection(
+    subject: k.name,
+    name: "efforts",
+    summary: ~"your efforts on the {k.one}, the fastest first, with their places and medals (those of the selected rides in colour)",
+    read: readAttempts,
+  )

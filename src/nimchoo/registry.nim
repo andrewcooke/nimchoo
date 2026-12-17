@@ -270,7 +270,7 @@ deleted forgets the names of the climbs that top out in it.
 
 **The climbs are a subject** (`subject.nim`): each user has a climbs selection (their rows of
 `sectors/chosen`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
-`calendarframe.nim`).  The climbs are a kind of sector (`sectorkind.nim`, to `sectors/kinds`): the
+`calendarframe.nim`; `nch summary climbs`: each climb and your efforts on it, `sectors/attemptsection.nim`).  The climbs are a kind of sector (`sectorkind.nim`, to `sectors/kinds`): the
 efforts section of the summary (`sectors`) describes them, the selected first.""",
       path: "src/nimchoo/pkg/activity/climbs/",
       kind: pgkActivity,
@@ -326,7 +326,8 @@ The tables (`ff_model`, `ff_model_pattern`, `model_selection`, `impulse`) are th
 
 Code the activity packages share, so that a ranking is written once: a package hands over its figures as a query
 (`ranks.Ranked`: a group, an activity, when and the figure, every user's, and which way is the better), and gets back
-the places of a ride's figures (`standings`) among those of its rider in the same group; or hands over a figure of the
+the places of a ride's figures (`standings`) among those of its rider in the same group, or of every figure of a
+rider in one group, the best first (`standingsIn`: the efforts on one sector); or hands over a figure of the
 whole ride (`RideFigure`: one a ride, no group) and gets back its places and the rider's totals up to it (a total
 only of these: figures of different groups do not add up).  Always among rides of the same sport
 (the first part of the `sport:` tag: road and mountain are both cycling): all time and the last twelve months, looking
@@ -380,6 +381,11 @@ to the point `sectors/kinds` (`kinds.nim`) how its sectors are described.
 table for each kind, each effort with its time and its places among the rider's efforts on the sector by period, and
 their medals (`ranks`, which ranks them).
 
+**The efforts on a sector are a section of the summary of its kind** (`attemptsection.nim`: offered by each kind's
+package to the summary of its subject, `nch summary climbs`): the selected sectors one by one, each titled as its kind
+describes it, then the user's efforts on it, the fastest first, each with the places it has in its ride's summary
+(`ranks.standingsIn`) and its ride, those of the selected rides in the selection's colour.
+
 **The gates of the sectors and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
 `gates`, `efforts`), each sector named as its kind says (`SectorKind.one`, `name`); the climbs subject draws its
 gates with them (`gatesOf`).""",
@@ -412,7 +418,8 @@ selected first.
 
 **The segments are a subject** (`subject.nim`): each user has a segments selection (their rows of
 `sectors/chosen`), which an import makes the segments of the new activities (`imported.nim`, to `importer/after`), as the
-climbs selection is the climbs', and which the map shows (`nch map segments`: `mapframes.nim`).
+climbs selection is the climbs', and which the views show (`nch map segments`: `mapframes.nim`; `nch summary
+segments`: each segment and your efforts on it, `sectors/attemptsection.nim`).
 
 **`nch segments`** (`command.nim`) is the command of every kind of sector (`sectors/kindcommand.nim`), with nothing
 of their own: the selection, or those criteria find, with each one's times and ranks; `--retire`, `--unretire`;
@@ -1322,7 +1329,7 @@ through the selection.  `nch --no-window`, and output that is not a terminal, pr
 
 The summary is a view and knows no subject: it defines the point `summary/sections` (`sections.nim`), to which the
 packages that know a subject contribute what they show of one of its things (`activities`: the ride; `sectors`: its
-efforts), and reads the subjects from `subject/subjects`.  A section reads once a thing and gives a block of lines in
+efforts; `climbs` and `segments`: the efforts on one), and reads the subjects from `subject/subjects`.  A section reads once a thing and gives a block of lines in
 the markup (`blocks`: text, and tables in `th` and `tr`); what is shown is the section's, how and where the view's.""",
       path: "src/nimchoo/pkg/view/summary/",
       kind: pgkView,

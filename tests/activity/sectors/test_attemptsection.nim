@@ -1,0 +1,96 @@
+import std/[options, os, sequtils, strutils, times, unittest]
+import nimchoo/core/[extension, ids, line, tabular]
+import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/activity/climbs/sectorkind
+import nimchoo/pkg/activity/sectors/[attemptsection, chosen]
+import nimchoo/pkg/view/summary/[blocks, sections]
+from nimchoo/registry import allAccess, allFragments, extensions
+import ../../support/[climbrows, userdata]
+
+let dir = getTempDir() / "nch-test-sectors-attempts"
+
+proc fresh(name: string): Session =
+  removeDir(dir / name)
+  openSession(
+    dir / name / "x.db", allFragments, access = allAccess, extensions = extensions
+  )
+
+proc effort(s: Session, sector: int64, ride: ActivityId, at, elapsed: float) =
+  s.db.execute(
+    """insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
+       values (:sector, :ride, :at, :finish, :elapsed, 0)""",
+    sector = sector,
+    ride = ride,
+    at = at,
+    finish = at + elapsed,
+    elapsed = elapsed,
+  )
+
+proc world(name: string): (Session, seq[ActivityId]) =
+  ## Two climbs, "Cuesta" (1) and "Alto" (2), and three rides ("ride 1" ...), every one selected but the first; the
+  ## rides went up the Cuesta, the second twice.
+  let s = fresh(name)
+  for tag in ["a", "b", "c"]:
+    fill(s, tag)
+  s.db.execute("update activity_all set name = 'ride ' || id")
+  let rides = s.db.query(ActivityId, "select id from activity order by id")
+  s.db.execute(
+    "delete from activity_selection where activity_id = :ride", ride = rides[0]
+  )
+  s.db.execute("insert into sector(length_m, name) values (1500, 'Cuesta')")
+  s.db.climbOfLast(120.0, 8.0, some("3"))
+  s.db.execute("insert into sector(length_m, name) values (900, 'Alto')")
+  s.db.climbOfLast(60.0, 6.7)
+  let recent = getTime().toUnixFloat - 30 * 86400.0
+  s.effort(1, rides[0], recent, 100)
+  s.effort(1, rides[1], recent + 86400, 90)
+  s.effort(1, rides[1], recent + 86400 + 1000, 95) # (a second lap)
+  s.effort(1, rides[2], recent + 2 * 86400, 80)
+  (s, rides)
+
+let section = attemptSection(climbKind)
+
+suite "sectors: the selected sectors one by one, and the attempts on each":
+  test "the selection in its order, each titled as its kind describes it":
+    let (s, _) = world("picks")
+    defer:
+      s.close()
+    s.replaceSelection(climbKind, @[2'i64, 1])
+    let picks = pickSectors(s, climbKind)
+    check picks.mapIt(it.id) == @[2'i64, 1]
+    check picks.mapIt(it.label) ==
+      @["Alto (-, 0.9km, +60m, 6.7%)", "Cuesta (3, 1.5km, +120m, 8.0%)"]
+    check picks.allIt(it.start.isNone) # (a climb has no time of its own)
+  test "each kind offers the section to the summary of its subject":
+    let efforts = extensions.get(summarySectionPoint).filterIt(it.name == "efforts")
+    check efforts.mapIt(it.subject) == @["activities", "climbs", "segments"]
+    check section.subject == "climbs"
+  test "the fastest first, each with its places, its ride, and the selected rides in colour":
+    let (s, _) = world("attempts")
+    defer:
+      s.close()
+    let lines = section.read(s, extensions, 1)
+    check lines[0].text == "efforts 4: 1 gold, 2 silver"
+    let table = cellsOf(blockOf(lines)[1].lines)
+    check table.headings.mapIt(it.text) ==
+      @["time", "..all", "..12m", "all", "12m", "ride"]
+    check table.rows.mapIt(it[0 .. 4].mapIt(it.text)) ==
+      @[
+        @["1m20s", "1/4", "1/4", "1/4", "1/4"],
+        @["1m30s", "1/2", "1/2", "2/4", "2/4"],
+        @["1m35s", "2/3", "2/3", "3/4", "3/4"],
+        @["1m40s", "1/1", "1/1", "4/4", "4/4"],
+      ]
+        # (the places are those the ride's efforts have in its own summary: back then, the lap after the first and
+        # the ride after had not happened)
+    check table.rows.mapIt(it[5].text.split(" ")[^2 .. ^1].join(" ")) ==
+      @["ride 3", "ride 2", "ride 2", "ride 1"] # (the second ride's two laps)
+    let rows = blockOf(lines)[1].lines[1 ..^ 1]
+    check rows.mapIt(it.anyIt("select" in it.styles.mapIt($it))) ==
+      @[true, true, true, false]
+  test "a sector not ridden has no section":
+    let (s, _) = world("none")
+    defer:
+      s.close()
+    check section.read(s, extensions, 2).len == 0

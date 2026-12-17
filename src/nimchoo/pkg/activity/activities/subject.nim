@@ -34,7 +34,7 @@ proc pickActivities*(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
       place: place,
       name: name,
     )
-    result.add Pick(id: id, start: startEpoch, label: activityLine(info, zone))
+    result.add Pick(id: id, start: some(startEpoch), label: activityLine(info, zone))
 
 proc selected(st: Session): int {.raises: [StoreError].} =
   selectedCount(st)

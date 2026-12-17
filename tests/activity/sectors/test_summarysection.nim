@@ -14,7 +14,9 @@ proc fresh(name: string): Session =
     dir / name / "x.db", allFragments, access = allAccess, extensions = extensions
   )
 
-let section = extensions.get(summarySectionPoint).filterIt(it.name == "efforts")[0]
+let section = extensions.get(summarySectionPoint).filterIt(
+  it.subject == "activities" and it.name == "efforts"
+)[0]
 
 proc drawn(s: Session, ride: ActivityId): Option[seq[Line]] =
   ## The block, if there is one.

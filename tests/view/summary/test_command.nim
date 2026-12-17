@@ -6,6 +6,7 @@ import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/view/summary/[command, params]
 from nimchoo/registry import allAccess, allFragments, extensions
+import ../../support/climbrows
 
 let dir = getTempDir() / "nch-test-summary"
 let g = Globals(fragments: allFragments, access: allAccess, extensions: extensions)
@@ -54,7 +55,7 @@ suite "nch summary: the command line":
     check parseArgs(@["a", "b"]).problem != ""
   test "the subject must have sections":
     check choose(g, none(string)).params.subject.name == "activities"
-    check choose(g, some("climbs")).problem == "there is no summary of climbs"
+    check choose(g, some("ff")).problem == "there is no summary of ff"
     check choose(g, some("nope")).problem.contains("nope")
   test "the sections are in the order the packages are built: the ride before its efforts":
     check choose(g, none(string)).params.sections.mapIt(it.name) ==
@@ -110,3 +111,25 @@ suite "nch summary: what is shown":
     )
     let lines = s.shown
     check lines[0].contains("long") and lines[8].contains("short")
+  test "the climbs: each selected climb, titled as its kind says, then the efforts on it":
+    let s = world("climbs")
+    defer:
+      s.close()
+    s.db.execute("insert into sector(length_m, name) values (1500, 'Cuesta')")
+    s.db.climbOfLast(120.0, 8.0, some("3"))
+    s.db.execute(
+      """insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
+         select 1, id, start_epoch, start_epoch + 100, 100, 0 from activity where name = 'long'"""
+    )
+    s.db.execute(
+      "insert into sector_selection(user_id, sector_id, n) values (:userId, 1, 0)",
+      userId = s.userId,
+    )
+    let c = choose(g, some("climbs")).params
+    var picks: seq[Pick]
+    s.reading:
+      picks = c.pick(s)
+    let lines = printedLines(s, c, picks, room(120)).mapIt(it.text)
+    check lines[0] == "Cuesta (3, 1.5km, +120m, 8.0%)"
+    check lines[2] == "efforts 1: no medals"
+    check lines[4].splitWhitespace[0 .. 4] == @["1m40s", "1/1", "1/1", "1/1", "-"]

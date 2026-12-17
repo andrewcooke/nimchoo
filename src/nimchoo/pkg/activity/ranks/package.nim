@@ -2,7 +2,8 @@
 ##
 ## Code the activity packages share, so that a ranking is written once: a package hands over its figures as a query
 ## (`ranks.Ranked`: a group, an activity, when and the figure, every user's, and which way is the better), and gets back
-## the places of a ride's figures (`standings`) among those of its rider in the same group; or hands over a figure of the
+## the places of a ride's figures (`standings`) among those of its rider in the same group, or of every figure of a
+## rider in one group, the best first (`standingsIn`: the efforts on one sector); or hands over a figure of the
 ## whole ride (`RideFigure`: one a ride, no group) and gets back its places and the rider's totals up to it (a total
 ## only of these: figures of different groups do not add up).  Always among rides of the same sport
 ## (the first part of the `sport:` tag: road and mountain are both cycling): all time and the last twelve months, looking
