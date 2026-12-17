@@ -42,6 +42,12 @@
   contributor): either each subject's frame says which days to draw
   plain, or accept that days are days of activity.
 
+* **The calendar in the window?** (open question): every other result
+  is shown in the scrolling window when it does not fit, but the
+  calendar is a grid of days, not a table, so what stays put (the
+  headings, the first column) does not apply.  The same window,
+  another kind, or none (printed whole, as now).
+
 * **Themes: the ties**: `alt` changing the background
   if that looks better; once `nch log theme` has shown which ties
   happen, a test that the built-in themes draw those stacks without
