@@ -5,6 +5,17 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## The efforts on a climb or a segment are in the summary (2026-12-17)
+
+The author wanted to see the efforts on one climb or segment: a list of attempts, the fastest first, with times and
+ranks, the selected rides highlighted.  `nch climbs --efforts` was considered, and `nch summary climbs` chosen: the
+climbs and segments were already subjects, the summary already showed things one at a time, and `nch summary` alone
+stays the activities.  Each attempt has the places by period that a ride's efforts have in the ride's summary, from the
+same query (`ranks.standingsIn`), so the two never disagree; all four periods are kept, though `all` repeats the row's
+place, for a later idea.  The listing's `-v` became a second display of the same attempts and went; the leaderboard
+(`--everyone`) went too, with one rider in the database (comparing riders is still an idea for the summary).  A sector
+has no time of its own, so a subject's thing (`Pick`) has an optional start.
+
 ## The same ride twice is imported, warned of, and retired (2026-12-10)
 
 Duplicates were found by the file's hash only, so the same ride from two files (a file changed, a file fixed, a
