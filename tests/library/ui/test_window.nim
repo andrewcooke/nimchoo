@@ -569,19 +569,27 @@ suite "window: opening a thing":
       ),
     )
 
-  test "Enter on a thing's name opens the things of its table, as shown, at that one; elsewhere nothing":
+  test "Enter on a thing's name opens that thing; elsewhere nothing":
     let t = climbs(3, 40)
     let named = t.viewOf(cursor = (2, 1))
-    check named.opening ==
-      some(
-        Opening(
-          things: @[10'i64, 20, 30].mapIt(Thing(subject: "climbs", id: it)), at: 1
-        )
-      )
+    check named.opening.map(o => o.thing) == some(Thing(subject: "climbs", id: 20))
     check t.viewOf(cursor = (2, 0)).opening.isNone # (not its name)
     check t.viewOf(cursor = (0, 1)).opening.isNone # (the headings)
     check named.stepped(mvEnter, 40, 10) == named
       # (the window leaves it to what shows the text: `pager.browse`)
+
+  test "among the selection if its section shows the selected (`o`), among all if it shows all (`-`) or has none":
+    func on(t: Laid, folds: Folds): Opening =
+      var v = opened(t.fixed, folds, 60, 1000)
+      v.cursor = some((2, 1))
+      v.opening.get
+
+    let inSection = climbs(3, 40).section("climbs", @[0], selectable = true)
+    check not inSection.on(Folds()).all # (a section opens on the selected)
+    check inSection.on(Folds(all: true)).all # (the text of `--all`: on all)
+    check inSection.on(Folds(chosen: {"climbs": fdAll}.toTable)).all
+    check not inSection.on(Folds(all: true, chosen: {"climbs": fdSelected}.toTable)).all
+    check climbs(3, 40).on(Folds()).all # (no section: every row is shown)
 
   test "a thing's name is in `link`: in colour its cell, as markup `<link ...>`, without colour nothing":
     let p = page(climbs(2, 40), Position(), Around(), 40, 6, keys = false)

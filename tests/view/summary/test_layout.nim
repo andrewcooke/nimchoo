@@ -153,14 +153,33 @@ suite "summary: a section's three states, in the window":
     v = v.stepped(mvEnter, 60, 20)
     check v.header == "o a 3" and v.shownRows == @["r1"]
 
-  test "all its rows selected, or none, a section has no `o`: all, folded, all":
-    for selected in [0, 2]:
-      let laid = laidAs(@[shown("a", @[~"<em a> 2"] & choosing(2, selected))])
-      var v = opened(laid, Folds(), 60, 20)
-      check v.header == "- a 2" and v.shownRows == @["r1", "r2"]
-      v = v.stepped(mvEnter, 60, 20)
-      check v.header == "+ a 2"
-      check v.stepped(mvEnter, 60, 20).header == "- a 2"
+  test "all its rows selected, a section still has `o`: it says what Enter on a name there opens":
+    let laid = laidAs(@[shown("a", @[~"<em a> 2"] & choosing(2, 2))])
+    var v = opened(laid, Folds(), 60, 20)
+    check v.header == "o a 2" and v.shownRows == @["r1", "r2"]
+    v = v.stepped(mvEnter, 60, 20)
+    check v.header == "- a 2" and v.shownRows == @["r1", "r2"]
+
+  test "none of its rows selected, a table of things shows none (o); a table of no things cannot be selected: no `o`":
+    var things = shown("a", @[~"<em a> 2"] & choosing(2, 0))
+    things.pieces = things.pieces.withThings(
+      @[some(Things(subject: "climbs", column: 0, ids: @[1'i64, 2]))]
+    )
+    let v = opened(laidAs(@[things]), Folds(), 60, 20)
+    check v.header == "o a 2" and v.shownRows.len == 0
+    check v.stepped(mvEnter, 60, 20).shownRows == @["r1", "r2"]
+    let plainRows = laidAs(@[shown("a", @[~"<em a> 2"] & choosing(2, 0))])
+    var w = opened(plainRows, Folds(), 60, 20)
+    check w.header == "- a 2" and w.shownRows == @["r1", "r2"]
+    w = w.stepped(mvEnter, 60, 20)
+    check w.header == "+ a 2"
+    check w.stepped(mvEnter, 60, 20).header == "- a 2"
+
+  test "in the summary of `--all`, a section opens on all its rows":
+    let laid = laidAs(@[shown("a", @[~"<em a> 3"] & choosing(3, 1))])
+    let v = opened(laid, Folds(all: true), 60, 20)
+    check v.header == "- a 3" and v.shownRows == @["r1", "r2", "r3"]
+    check v.stepped(mvEnter, 60, 20).stepped(mvEnter, 60, 20).header == "o a 3"
 
   test "showing the selected, a table with none of them is left out, headings and all":
     let laid =

@@ -26,16 +26,18 @@
 ## again or its folds change, not as the cursor moves.
 ##
 ## A text in sections (the summary's) shows each in one of three states (`Fold`): folded, its headline only
-## (`Section.kept`), its header marked `+`; its selected rows, marked `o` (only a section with some of its rows selected
-## and some not: `Section.partial`); or all, marked `-`.  A section opens on its selected rows if it can, otherwise all.
+## (`Section.kept`), its header marked `+`; its selected rows, marked `o` (only a section whose rows can be selected:
+## `Section.selectable`); or all, marked `-`.  A section opens on its selected rows if it can (all, in the text of
+## `--all`: `Folds.all`), otherwise all.
 ## `Tab` and `Shift-Tab` move the cursor from header to header; `Enter` on a header steps its section on (folded, the
 ## selected, all, folded), `-` folds all and `+` opens all; the text is laid out again (`LaidAs`: a section showing its
 ## selected has only those laid out) and the cursor goes to its section's header.  The states chosen are kept by the
 ## sections' names from one text to the next (`Folds`); the cursor starts at the first place in sight of each text.
 ##
 ## A table may say what its rows show (`Things`: climbs, named in its first column); the cell that names a thing is in
-## `link`, and Enter on it opens the things of that table as shown, at that one (`opening`), which what shows the text
-## acts on (`pager.browse`, the summary).  Esc and Backspace go back to the text before (`Around.path`, shown at the
+## `link`, and Enter on it opens that thing among the selection of its kind if its section shows the selected (`o`),
+## among all of them if it shows all (`-`): `opening`, which what shows the text acts on (`pager.browse`, the
+## summary).  Esc and Backspace go back to the text before (`Around.path`, shown at the
 ## start of the status line), and quit at the first.
 
 import std/[options, sequtils, strutils, tables]
@@ -92,18 +94,21 @@ type
     first*: int ## the line it begins at
     kept*: seq[int]
       ## the lines it shows folded: its headline, its header (the line marked) first; those before it are shown too
-    partial*: bool
-      ## some of its rows are selected and some not: it can show the selected alone (`fdSelected`)
+    selectable*: bool
+      ## its rows can be selected: it can show the selected alone (`fdSelected`), and what it opens is then the
+      ## selection (`opening`)
 
   Fold* = enum ## what a section shows
     fdFolded ## its headline (`Section.kept`), its header marked `+`
     fdSelected
-      ## its selected rows (a table with none left out), marked `o`; only a partial section
+      ## its selected rows (a table with none left out), marked `o`; only a selectable section
     fdAll ## every row, marked `-`
 
   Folds* = object
     ## the sections' states chosen, by name, kept from one text to the next
     chosen*: Table[string, Fold]
+    all*: bool
+      ## a section not chosen shows all its rows (the text of `--all`); otherwise its selected, if it is selectable
 
   Around* = object ## what the status line says beside where the window is
     path*: seq[string]
@@ -121,10 +126,10 @@ type
     spans: Slice[int] ## its spans
     first, last: int ## its columns, as drawn: from `first` up to `last`
 
-  Opening* = object
-    ## what Enter on a thing's name opens: the things of its table, as shown, and which
-    things*: seq[Thing]
-    at*: int
+  Opening* = object ## what Enter on a thing's name opens
+    thing*: Thing
+    all*: bool
+      ## among all the things of its kind (its section shows all); otherwise among the selection (it shows the selected)
 
   Showing* = object
     ## a text as the window shows it, made again only when the text or its folds change (`showingOf`): the cursor and
@@ -212,21 +217,21 @@ func titled*(t: Laid, title: Line, room: Room): Laid =
   result = t
   result.title = some(title.widenedTo(room))
 
-func section*(t: Laid, name: string, kept: seq[int], partial = false): Laid =
-  ## The text as a section of its own, showing the lines `kept` when folded (one at least: its header first); `partial`,
-  ## some of its rows selected and some not.
+func section*(t: Laid, name: string, kept: seq[int], selectable = false): Laid =
+  ## The text as a section of its own, showing the lines `kept` when folded (one at least: its header first);
+  ## `selectable`, its rows can be selected.
   doAssert kept.len > 0, "a section shows its header when folded"
   result = t
-  result.sections = @[Section(name: name, first: 0, kept: kept, partial: partial)]
+  result.sections = @[Section(name: name, first: 0, kept: kept, selectable: selectable)]
 
-func foldOf*(f: Folds, name: string, partial: bool): Fold =
-  ## What the section `name` shows: as chosen (the selected alone only if it is `partial`, otherwise all), or, if not
-  ## chosen, the selected if it is partial, otherwise all.
-  let chosen = f.chosen.getOrDefault(name, fdSelected)
-  if chosen == fdSelected and not partial: fdAll else: chosen
+func foldOf*(f: Folds, name: string, selectable: bool): Fold =
+  ## What the section `name` shows: as chosen, or if not chosen all (`Folds.all`) or the selected; the selected only
+  ## if it is `selectable`, otherwise all.
+  let chosen = f.chosen.getOrDefault(name, (if f.all: fdAll else: fdSelected))
+  if chosen == fdSelected and not selectable: fdAll else: chosen
 
 func foldOf(f: Folds, s: Section): Fold =
-  f.foldOf(s.name, s.partial)
+  f.foldOf(s.name, s.selectable)
 
 func firstGap(line: Line): int =
   ## The columns up to the end of the line's first gap between columns (its spaces, `fillStyle`, and the line between
@@ -340,7 +345,7 @@ func `&`*(a, b: Laid): Laid =
       name: s.name,
       first: s.first + a.lines.len,
       kept: s.kept.mapIt(it + a.lines.len),
-      partial: s.partial,
+      selectable: s.selectable,
     )
 
 func moveOf*(k: Key, paging = false): Move =
@@ -805,7 +810,7 @@ func folded*(t: Laid, f: Folds): Laid =
       name: s.name,
       first: at[s.first].get,
       kept: s.kept.filterIt(at[it].isSome).mapIt(at[it].get),
-      partial: s.partial,
+      selectable: s.selectable,
     )
 
 func tableRuns(t: Laid): seq[Slice[int]] =
@@ -996,8 +1001,8 @@ func resized*(v: View, room: Room, height: int): View =
   w.pushed(room, height)
 
 func opening*(v: View): Option[Opening] =
-  ## What Enter opens where the cursor is: on a cell naming a thing, the things of its table as shown (one a row, in
-  ## its order) and which of them; none elsewhere.
+  ## What Enter opens where the cursor is: on a cell naming a thing, that thing, among all of its kind if its section
+  ## shows all (or it is in none), otherwise among the selection; none elsewhere.
   if v.cursor.isNone:
     return
   let t = v.showing.folded
@@ -1005,15 +1010,13 @@ func opening*(v: View): Option[Opening] =
   let table = t.lines[line].table
   if table.isNone or table.get.thing.isNone or table.get.naming != column:
     return
-  for run in t.tableRuns:
-    if line in run:
-      var o = Opening()
-      for k in run:
-        if t.firstOfRow(k) and t.lines[k].table.get.thing.isSome:
-          if k == line:
-            o.at = o.things.len
-          o.things.add t.lines[k].table.get.thing.get
-      return some(o)
+  let owner = t.ownerOf(line)
+  some(
+    Opening(
+      thing: table.get.thing.get,
+      all: owner.isNone or v.showing.folds.foldOf(t.sections[owner.get]) == fdAll,
+    )
+  )
 
 func scrolled(v: View, m: Move, room: Room, height: int): View =
   ## The window moved by `m` (`moved`), the cursor pushed along.
@@ -1099,7 +1102,7 @@ func headerward(v: View, next: bool, room: Room, height: int): View =
 
 func refolded(v: View, m: Move, room: Room, height: int): View =
   ## The sections' states after a move about them: `Enter` on a header steps its section on (folded, its selected rows
-  ## if it is partial, all, folded; elsewhere it does nothing), `-` folds all and `+` opens all.  The text is laid out
+  ## if it is selectable, all, folded; elsewhere it does nothing), `-` folds all and `+` opens all.  The text is laid out
   ## again; a cursor in a section goes to its header, where it was in the window.
   let t = v.showing.folded
   let owner = (if v.cursor.isSome: t.ownerOf(v.cursor.get.line)
@@ -1113,7 +1116,7 @@ func refolded(v: View, m: Move, room: Room, height: int): View =
     folds.chosen[s.name] =
       case folds.foldOf(s)
       of fdFolded:
-        (if s.partial: fdSelected else: fdAll)
+        (if s.selectable: fdSelected else: fdAll)
       of fdSelected:
         fdAll
       of fdAll:

@@ -8,6 +8,7 @@ import std/[options, sequtils, strutils, tables, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/lookup/lookup
 import ../../library/ui/[interval, vocabulary, window]
+import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/describe
 import ../../spine/user/session
 import ../../registry/subject/subjects
@@ -29,7 +30,7 @@ func label(d: Described): string =
   else:
     d.cells[0] & " (" & d.cells[1 ..^ 1].join(", ") & ")"
 
-proc sectorPicks*(
+proc sectorPicks(
     st: Session, k: SectorKind, ids: seq[int64]
 ): seq[Pick] {.raises: [StoreError].} =
   ## The sectors `ids` of the kind, in that order, each said as its kind describes it.  A sector has no time of its
@@ -43,6 +44,18 @@ proc sectorPicks*(
 proc pickSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].} =
   ## The sectors of the kind in the user's selection, in its order (`sectorPicks`).
   sectorPicks(st, k, chosenOf(st, k))
+
+proc allSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].} =
+  ## The sectors of the kind (but the retired), in the kind's own order (`kinds.naturalSql`, as its command lists them).
+  sectorPicks(
+    st,
+    k,
+    st.db.query(
+      int64,
+      sqlOf("select s.id from ") & k.source &
+        sqlOf(" where s.retired = 0 order by " & k.naturalSql),
+    ),
+  )
 
 proc readAttempts(
     st: Session, ext: Extensions, id: int64

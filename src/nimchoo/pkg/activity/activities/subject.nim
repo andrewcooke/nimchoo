@@ -1,8 +1,8 @@
 ## The activities as a subject (`subject/subjects`): what the views show by default, with the user's selection of them,
-## and the activities one by one (`activityPicking`: the selected, or any by id), for the views that show them so
+## and the activities one by one (`activityPicking`: the selected, or all), for the views that show them so
 ## (`activity` of the plot is the same list).
 
-import std/[options, sequtils, times]
+import std/[options, times]
 import ../../../core/[errors, extension, markup]
 import ../../library/time/time
 import ../../resource/db/[sqltext, statement]
@@ -42,20 +42,18 @@ proc pickActivities*(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
     st, selectedSql(st.userId) & sqlOf(" order by ") & selectionPlaceSql(st.userId)
   )
 
-proc activityPicks(
-    st: Session, ids: seq[int64]
-): seq[Pick] {.nimcall, raises: [StoreError].} =
-  ## The activities `ids`, in that order.
-  let found = picksWhere(
-    st, sqlOf("(select value from json_each(:ids))").with("ids", jsonList(ids))
+proc allActivities(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
+  ## The user's activities (but the retired), the newest first (as `nch activities --all` lists them).
+  picksWhere(
+    st,
+    sqlOf(
+      "(select a.id from activity a join file f on f.id = a.file_id where f.user_id = :allUser) order by a.start_epoch desc, a.id desc"
+    )
+      .with("allUser", st.userId),
   )
-  for id in ids:
-    let at = found.mapIt(it.id).find(id)
-    doAssert at >= 0, "an activity just read"
-    result.add found[at]
 
-const activityPicking* = Picking(selection: pickActivities, these: activityPicks)
-  ## the activities one by one: the selected, or any by id
+const activityPicking* = Picking(selection: pickActivities, all: allActivities)
+  ## the activities one by one: the selected, or all
 
 proc selected(st: Session): int {.raises: [StoreError].} =
   selectedCount(st)

@@ -1,4 +1,4 @@
-import std/[algorithm, options, os, sequtils, strutils, unittest]
+import std/[options, os, sequtils, strutils, unittest]
 import nimchoo/core/[globals, line]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/[statement, store]
@@ -53,18 +53,22 @@ suite "nch summary: the command line":
     check parseArgs(@["activities"]).params == Params(subject: some("activities"))
     check parseArgs(@["--full"]).problem != ""
     check parseArgs(@["a", "b"]).problem != ""
-  test "the activities one by one: the selected in the selection's order, or any by id, in the order asked":
+  test "the activities one by one: the selected in the selection's order, or all (`--all`), the newest first":
     let s = world("picks")
     defer:
       s.close()
+    s.db.execute(
+      "delete from activity_selection where activity_id = (select min(id) from activity)"
+    )
     let picking = choose(g, none(string)).params.picking
-    var selected, asked: seq[Pick]
+    var selected, all: seq[Pick]
     s.reading:
       selected = picking.selection(s)
-      asked = picking.these(s, selected.reversed.mapIt(it.id) & @[selected[0].id])
-    check selected.len == 2 and selected[0].label != selected[1].label
-    check asked.mapIt(it.label) ==
-      @[selected[1].label, selected[0].label, selected[0].label]
+      all = picking.all(s)
+    check selected.len == 1
+    check all.len == 2 and all[0].start.get > all[1].start.get
+    check parseArgs(@["climbs", "--all"]).params ==
+      Params(subject: some("climbs"), all: true)
   test "the subject must have sections":
     check choose(g, none(string)).params.subject.name == "activities"
     check choose(g, some("ff")).problem == "there is no summary of ff"

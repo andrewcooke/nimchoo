@@ -29,15 +29,12 @@ type
     label*: string ## what the user reads: "2026-11-21 09:21 El Toyo and back"
 
   PickList* = proc(st: Session): seq[Pick] {.nimcall, raises: [StoreError].}
-    ## The things of the user's selection of the subject, in its order (as they were listed when they were chosen).
-
-  PickOf* =
-    proc(st: Session, ids: seq[int64]): seq[Pick] {.nimcall, raises: [StoreError].}
-    ## The things `ids` of the subject, in that order (one is a bug if it is not there: the ids were just read).
+    ## Some of the subject's things, in an order.
 
   Picking* = object ## a subject's things one by one, for a view that shows them so
-    selection*: PickList ## the user's selection
-    these*: PickOf ## any of them, by id (a thing the summary opens from another's table)
+    selection*: PickList ## the user's selection, in its order
+    all*: PickList
+      ## every one (but the retired), in the subject's own order (as its command lists them)
 
   TimeGap* = tuple[t0, t1: int64]
     ## A stretch of a thing's own time (Unix seconds) in which nothing was recorded: a ride's pause.
