@@ -25,8 +25,10 @@ suite "summary: with styles or as markup, printed or in the window":
       let room = room(60, drawing)
       let d = document(title, @[shown("a", @[~"<em a> text"] & table("r", 2))], room)
       let printed = d.linesOf.mapIt(it.drawnText(drawing))
-      let windowed =
-        page(d, Position(), Around(), room, 20, keys = false).mapIt(it.text)
+      let windowed = page(
+          showingOf(d, Folds(), room), Position(), Around(), room, 20, keys = false
+        )
+        .mapIt(it.text)
       let row = printed.filterIt("r1" in it)
       check row.len == 1 and row[0] in windowed
       check (row[0] == "<tr r1 | 1>") == (drawing == dwMarkup)

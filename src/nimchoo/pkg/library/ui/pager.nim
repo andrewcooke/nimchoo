@@ -61,26 +61,26 @@ proc browse*(w: var Opened, laid: LaidOut, around: Around, folds: var Folds): Mo
   var view = none(View)
   var keys = false
   var width = -1
-  var text: Laid
   while true:
     let size = windowSize()
     let room = Room(columns: size.width, drawing: w.paint.drawing)
-    if size.width != width:
-      text = laid(room)
-      width = size.width
     w.height = size.height
-    let now = (
-      if view.isNone:
-        opened(text, folds, room, w.height)
-      else:
-        view.get.stepped(mvStay, text, room, w.height)
-        # (after a resize the window may be past the end, the cursor off its place)
-    )
-    view = some(now)
-    let shown = text.folded(now.folds)
+    if size.width != width:
+      let text = laid(room)
+      view = some(
+        if view.isNone:
+          opened(text, folds, room, w.height)
+        else:
+          view.get.relaid(text, room, w.height)
+      )
+      width = size.width
+    let now = view.get.stepped(mvStay, room, w.height)
+      # (after a resize the window may be past the end, the cursor off its place)
+    let shown = now.showing
     drawPage(page(shown, now.at, around, room, w.height, keys, now.cursor), w.paint)
-    let m =
-      settled(moveOf(nextKey(), around.place.isSome), now.at, shown, room, w.height)
+    let m = settled(
+      moveOf(nextKey(), around.place.isSome), now.at, shown.folded, room, w.height
+    )
     case m
     of mvQuit:
       return m
@@ -96,8 +96,8 @@ proc browse*(w: var Opened, laid: LaidOut, around: Around, folds: var Folds): Mo
     else:
       discard
     keys = m == mvKeys
-    view = some(now.stepped(m, text, room, w.height))
-    folds = view.get.folds
+    view = some(now.stepped(m, room, w.height))
+    folds = view.get.showing.folds
 
 proc showText*(g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line]) =
   ## A result and its last line on stdout: `printed` if it fits the terminal, or if there is no window to open

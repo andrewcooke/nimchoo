@@ -75,8 +75,8 @@
 ## (`core/line.markupOf`, which reads back as the line): each style by name, literal text as `<code ...>`, the window's
 ## own styles too (the status line).  Nothing is laid out: a table is its `<th ...>` and `<tr ...>` lines,
 ## nothing is wrapped or widened (`<fill>` shows where room would be added), and no row is put in `alt`.  It is how a
-## stream is drawn, like colour, so the window shows it as it shows anything else (but with no cursor: there are no
-## cells), and `--no-window` prints it.
+## stream is drawn, like colour, so the window shows it as it shows anything else (the cursor `<cursor ...>`, round
+## what a cell holds: a cell is between the `|`), and `--no-window` prints it.
 ##
 ## **Help** (`args/usage.nim`).  Every usage in one order (`usageOf`): the synopsis ("usage:" in `em`, the command
 ## lines in `code`), the introduction, the options (made from their descriptions: `args`), the notes, then sections
