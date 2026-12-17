@@ -7,7 +7,7 @@ import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/ff/kept
 import nimchoo/pkg/view/summary/sections
 from nimchoo/registry import allAccess, allFragments, extensions
-import ../../support/[env, rideworld, shims]
+import ../../support/[env, pieces, rideworld, shims]
 
 let section = extensions.get(summarySectionPoint).filterIt(it.name == "impulse")[0]
 
@@ -28,7 +28,7 @@ suite "ff: the impulse of a ride in the summary":
       "insert into ff_model_pattern(model_id, pattern, folded) select id, 'sport:none', 'sport:none' from ff_model where name = 'another'"
     )
     let ride = s.db.scalar(int64, "select min(activity_id) from impulse")
-    let lines = section.read(s, extensions, ride).mapIt(it.plainText)
+    let lines = section.read(s, extensions, ride).linesIn.mapIt(it.plainText)
     check lines[0].startsWith("impulse ") and ": fitness " in lines[0] and
       ", fatigue " in lines[0] and ", form " in lines[0] and "(+" in lines[0]
     check lines[1].startsWith("model") and lines.len == 4

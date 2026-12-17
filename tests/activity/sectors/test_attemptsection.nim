@@ -6,7 +6,7 @@ import nimchoo/pkg/activity/climbs/sectorkind
 import nimchoo/pkg/activity/sectors/[attemptsection, chosen]
 import nimchoo/pkg/view/summary/[blocks, sections]
 from nimchoo/registry import allAccess, allFragments, extensions
-import ../../support/[climbrows, userdata]
+import ../../support/[climbrows, pieces, userdata]
 
 let dir = getTempDir() / "nch-test-sectors-attempts"
 
@@ -70,7 +70,7 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
     let (s, _) = world("attempts")
     defer:
       s.close()
-    let lines = section.read(s, extensions, 1)
+    let lines = section.read(s, extensions, 1).linesIn
     check lines[0].text == "efforts 4: 1 gold, 2 silver"
     let table = cellsOf(blockOf(lines)[1].lines)
     check table.headings.mapIt(it.text) ==
@@ -89,6 +89,10 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
     let rows = blockOf(lines)[1].lines[1 ..^ 1]
     check rows.mapIt(it.anyIt("select" in it.styles.mapIt($it))) ==
       @[true, true, true, false]
+    let rides = section.read(s, extensions, 1)[1].things.get
+    check rides.subject == "activities" and rides.column == 5
+    check rides.ids.len == 4 and rides.ids[1] == rides.ids[2]
+      # (the window opens the ride from its cell; the second ride's two laps)
   test "a sector not ridden has no section":
     let (s, _) = world("none")
     defer:

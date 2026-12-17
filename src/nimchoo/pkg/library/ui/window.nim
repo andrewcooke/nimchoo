@@ -40,6 +40,17 @@ import ./units
 {.push raises: [].}
 
 type
+  Thing* = object
+    ## a thing of a subject, that the window can open (a climb): its subject's name and its id (internal: never shown)
+    subject*: string
+    id*: int64
+
+  Things* = object
+    ## what a table's rows show: things of one subject, each named in one column
+    subject*: string ## the subject's name ("climbs")
+    column*: int ## the column that names them, from 0
+    ids*: seq[int64] ## each row's, in order
+
   InTable* = object ## of a line in a table, what the window needs to know of it
     row*: int
       ## the row it shows, from 0 (-1: the headings, or the rule under them); a row wrapped over several lines gives
@@ -50,6 +61,8 @@ type
       ## after it)
     heading*: Option[int]
       ## the line of the table's headings, in the text (that line itself for the headings); none: the table has none
+    thing*: Option[Thing] ## the thing its row shows, if the table says (`Things`)
+    naming*: int ## the column that names the thing
 
   LaidLine* = object
     ## a line of a text laid out for the window, and what the window needs to know of it
@@ -225,12 +238,16 @@ func cursorRoom(drawing: Drawing): int =
   of dwMarkup:
     cursorOpens.len + 2 # (and its space and `>`)
 
-func tableOf*(rows: seq[RuledLine], room: Room): Laid =
+func tableOf*(rows: seq[RuledLine], room: Room, things = none(Things)): Laid =
   ## The lines of a table, each with the row it shows (`ruledRows`, laid out as it is printed, at its natural width:
   ## `unbounded`), its headings (row -1) staying above its rows, its first column at the left.  In a window, its gaps
   ## (`fill`) are made to fit the room, as a spring: between `minGap` (`plainMinGap` without colour) and `maxGap` spaces
   ## each, past which the window scrolls (too narrow) or the table grows no more (too wide); its width allows for the
-  ## cursor (`cursorRoom`).  Printed, or as markup, it is as it is.
+  ## cursor (`cursorRoom`).  Printed, or as markup, it is as it is.  With `things`, each row's line knows the thing it
+  ## shows (one for each row).
+  doAssert things.isNone or
+    things.get.ids.len == rows.filterIt(it.row >= 0).mapIt(it.row).deduplicate.len,
+    "a thing for each row of the table"
   func isGap(s: Span): bool =
     anyStyle(fillStyle) in s.styles
 
@@ -257,6 +274,12 @@ func tableOf*(rows: seq[RuledLine], room: Room): Laid =
           width: width,
           frozen: keep,
           heading: (if headings >= 0: some(headings) else: none(int)),
+          thing:
+            if things.isSome and rows[k].row >= 0:
+              some(Thing(subject: things.get.subject, id: things.get.ids[rows[k].row]))
+            else:
+              none(Thing),
+          naming: (if things.isSome: things.get.column else: 0),
         )
       ),
     )

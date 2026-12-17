@@ -5,7 +5,7 @@ import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/bests/[targets, work]
 import nimchoo/pkg/view/summary/[blocks, sections]
 from nimchoo/registry import extensions
-import ../../support/bestsdata
+import ../../support/[bestsdata, pieces]
 
 suite "bests: the summary":
   let section = extensions.get(summarySectionPoint).filterIt(it.name == "bests")[0]
@@ -19,14 +19,15 @@ suite "bests: the summary":
     for k, mps in [10.0, 12.0, 8.0]:
       rides.add s.ride($k, recent + k * 86400, mps)
     discard ensureBests(s)
-    let lines = section.read(s, extensions, int64(rides[1]))
+    let lines = section.read(s, extensions, int64(rides[1])).linesIn
     check lines[0].text == "bests 1: 1 gold"
     let cells = cellsOf(blockOf(lines)[1].lines)
     check cells.headings.mapIt(it.text) ==
       @["target", "time", "offset", "..all", "..12m", "all", "12m"]
     check cells.rows[0].mapIt(it.text) ==
       @["10km", "13m53s", "0.0km@0s", "1/2", "1/2", "1/3", "1/3"]
-    check section.read(s, extensions, int64(rides[2]))[0].text == "bests 1: 1 bronze"
+    check section.read(s, extensions, int64(rides[2])).linesIn[0].text ==
+      "bests 1: 1 bronze"
 
   test "a ride that reached no target has no section":
     let s = fresh("none")
@@ -48,6 +49,6 @@ suite "bests: the summary":
         target = int64(ord(target)),
         elapsed = elapsed,
       )
-    let rows = cellsOf(blockOf(section.read(s, extensions, int64(r)))[1].lines).rows
+    let rows = cellsOf(section.read(s, extensions, int64(r))[1].lines).rows
     check rows.mapIt(it[0].text) == @["10km", "25km", "+500m"]
     check rows[0][2].text == "-@0s" # (no distance where it began)

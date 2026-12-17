@@ -19,7 +19,7 @@ suite "activities: the ride in the summary":
       # (shorter, flat; as long in time: a tie)
     s.db.execute("update activity_all set distance_m = 7000 where id = 1")
     s.db.execute("update activity_all set distance_m = 1000 where id = 2")
-    let tables = blockOf(section.read(s, extensions, 2)).filterIt(it.kind == bkTable)
+    let tables = section.read(s, extensions, 2).filterIt(it.kind == bkTable)
     check tables.len == 1
     let cells = cellsOf(tables[0].lines)
     check cells.headings.mapIt(it.text) ==

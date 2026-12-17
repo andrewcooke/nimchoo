@@ -1,10 +1,11 @@
 import std/[options, os, sequtils, times, unittest]
 import nimchoo/core/[extension, ids, line, tabular]
+import nimchoo/pkg/library/ui/window
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/view/summary/[blocks, sections]
 from nimchoo/registry import allAccess, allFragments, extensions
-import ../../support/[climbrows, userdata]
+import ../../support/[climbrows, pieces, userdata]
 
 let dir = getTempDir() / "nch-test-sectors-section"
 
@@ -20,7 +21,7 @@ let section = extensions.get(summarySectionPoint).filterIt(
 
 proc drawn(s: Session, ride: ActivityId): Option[seq[Line]] =
   ## The block, if there is one.
-  let lines = section.read(s, extensions, int64(ride))
+  let lines = section.read(s, extensions, int64(ride)).linesIn
   if lines.len > 0:
     some(lines)
   else:
@@ -68,6 +69,9 @@ suite "sectors: the efforts of a ride in the summary":
     check slowest[8].styles == @["bronze"] and slowest[6].styles.len == 0
       # (alone then: no medal)
     check s.drawn(rides[0]).get[0].text == "efforts 1: 1 bronze"
+    let things = section.read(s, extensions, int64(rides[2]))[1].things
+    check things == some(Things(subject: "climbs", column: 0, ids: @[1'i64]))
+      # (the window opens the climb from its name)
   test "a retired sector is not shown; a ride with no efforts has no section":
     let s = fresh("retired")
     defer:

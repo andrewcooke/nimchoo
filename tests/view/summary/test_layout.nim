@@ -181,3 +181,18 @@ suite "summary: a section's three states, in the window":
     v = v.stepped(mvFoldAll, 60, 30)
     check v.shownRows.len == 0 and
       v.showing.folded.linesOf.texts.filterIt(it.len > 0) == @["+ a 3", "+ b 1"]
+
+  test "a table's rows know their things, the selected alone too":
+    var picked = choosing(3, 1)
+    picked[3] = ~"<select <tr r3 | 3>>"
+    let piece = blockOf(@[~"<em a> 3"] & picked).withThings(
+        @[some(Things(subject: "climbs", column: 0, ids: @[10'i64, 20, 30]))]
+      )
+    func things(v: View): seq[int64] =
+      v.showing.folded.lines
+        .filterIt(it.table.isSome and it.table.get.thing.isSome)
+        .mapIt(it.table.get.thing.get.id)
+
+    var v = opened(laidAs(@[Shown(name: "a", pieces: piece)]), Folds(), 60, 20)
+    check v.shownRows == @["r1", "r3"] and v.things == @[10'i64, 30]
+    check v.stepped(mvFold, 60, 20).things == @[10'i64, 20, 30]

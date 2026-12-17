@@ -13,7 +13,7 @@ import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/readings/believed
 import ../../library/ui/[interval, quantity, style, units]
 import ../../spine/user/[profile, session, zones]
-import ../../view/summary/sections
+import ../../view/summary/[blocks, sections]
 import ./[calc, impulses]
 
 {.push raises: [].}
@@ -68,7 +68,7 @@ func barLines(z: InZones, h: Heart, total, longest: float): seq[Line] =
 
 proc read(
     st: Session, ext: Extensions, id: int64
-): seq[Line] {.nimcall, raises: [StoreError].} =
+): seq[Piece] {.nimcall, raises: [StoreError].} =
   let h = heartOf(st.db, st.userId)
   if h.isNone:
     return @[]
@@ -84,7 +84,7 @@ proc read(
   if heart.flat + heart.spikes > 0:
     aside.add faultsLine(heart.flat, heart.spikes).within(styleName"hide")
   let head = headline(z, total)
-  @[head] & barLines(z, h.get, total, longest) & aside
+  blockOf(@[head] & barLines(z, h.get, total, longest) & aside)
 
 proc contribution*(): Contribution =
   ## The heart-rate zones of a ride, offered to the summary of the activities.

@@ -11,7 +11,7 @@
 ## room for the window's cursor).  Printed, it is the same text in a room without a width (`boundless`: nothing
 ## widened).  Pure.
 
-import std/sequtils
+import std/[options, sequtils]
 import ../../../core/[line, tabular]
 import ../../library/ui/[vocabulary, window]
 import ./blocks
@@ -26,6 +26,10 @@ func tableRows(p: Piece, drawing: Drawing): seq[RuledLine] =
   ## The table, unlined, at its natural width.
   ruledRows(p.lines, Room(columns: unbounded, drawing: drawing))
 
+func tableIn(p: Piece, room: Room): Laid =
+  ## The table laid out for the window, its rows knowing their things.
+  tableOf(tableRows(p, room.drawing), room, p.things)
+
 func isRow(l: Line): bool =
   not l.anyIt(anyStyle(headingsStyle) in it.styles)
 
@@ -38,10 +42,18 @@ func partial(s: Shown): bool =
   rows.anyIt(it.isSelected) and not rows.allIt(it.isSelected)
 
 func selectedOnly(p: Piece): seq[Piece] =
-  ## The table with its selected rows only (and its headings); none if none is selected.
-  let rows = p.lines.filterIt(it.isRow and it.isSelected)
-  if rows.len > 0:
-    result.add Piece(kind: bkTable, lines: p.lines.filterIt(not it.isRow) & rows)
+  ## The table with its selected rows only (and its headings, and the things of those rows); none if none is selected.
+  let rows = p.lines.filterIt(it.isRow)
+  let kept = toSeq(0 ..< rows.len).filterIt(rows[it].isSelected)
+  if kept.len > 0:
+    var things = p.things
+    if things.isSome:
+      things.get.ids = kept.mapIt(things.get.ids[it])
+    result.add Piece(
+      kind: bkTable,
+      lines: p.lines.filterIt(not it.isRow) & kept.mapIt(rows[it]),
+      things: things,
+    )
 
 func document*(title: Line, sections: seq[Shown], room: Room, folds: Folds): Laid =
   ## The text of a thing for a window `room` wide: its title, then its sections, spaced, each as `folds` says.
@@ -81,7 +93,7 @@ func document*(title: Line, sections: seq[Shown], room: Room, folds: Folds): Lai
         if spaced or not headline:
           part = part & blankLine
         headline = false
-        part = part & tableOf(tableRows(p, room.drawing), room)
+        part = part & p.tableIn(room)
         spaced = true # (and after it)
     if part.lines.len > 0:
       if kept.len == 0:

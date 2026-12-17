@@ -10,7 +10,7 @@ import ../../../core/[errors, extension, line, markup, tabular]
 import ../../library/ui/[units, vocabulary]
 import ../../resource/db/statement
 import ../../spine/user/session
-import ../../view/summary/sections
+import ../../view/summary/[blocks, sections]
 import ./[calc, curve, impulses, models]
 
 {.push raises: [].}
@@ -54,7 +54,7 @@ func lines(rows: seq[Row], first: int): seq[Line] =
 
 proc read(
     st: Session, ext: Extensions, id: int64
-): seq[Line] {.nimcall, raises: [StoreError].} =
+): seq[Piece] {.nimcall, raises: [StoreError].} =
   let (startT, endT) = st.db
     .queryOne(
       tuple[startT, endT: int64],
@@ -80,7 +80,7 @@ proc read(
     return @[]
   let first = (if selected.len > 0: models.mapIt(it.id).find(selected[0])
   else: 0)
-  lines(rows, first)
+  blockOf(lines(rows, first))
 
 proc contribution*(): Contribution =
   ## The impulse of a ride, offered to the summary of the activities.

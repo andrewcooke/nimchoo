@@ -7,7 +7,7 @@ import nimchoo/pkg/spine/user/[profile, session, zones]
 import nimchoo/pkg/activity/ff/zonesection
 import nimchoo/pkg/view/summary/[blocks, sections]
 from nimchoo/registry import allAccess, allFragments, extensions
-import ../../support/[env, rideworld]
+import ../../support/[env, pieces, rideworld]
 
 let section = extensions.get(summarySectionPoint).filterIt(it.name == "zones")[0]
 
@@ -22,7 +22,7 @@ suite "ff: the heart-rate zones of a ride in the summary":
     let ride = s.db.scalar(
       int64, "select min(activity_id) from series where reading = 'heart_rate'"
     )
-    let lines = section.read(s, extensions, ride)
+    let lines = section.read(s, extensions, ride).linesIn
     check lines[0].plainText.startsWith("zones ") and
       "with heart rate, average " in lines[0].plainText and
       "bpm, highest " in lines[0].plainText
@@ -53,7 +53,7 @@ suite "ff: the heart-rate zones of a ride in the summary":
     let ride = s.db.scalar(
       int64, "select min(activity_id) from series where reading = 'heart_rate'"
     )
-    let rows = cellsOf(blockOf(section.read(s, extensions, ride))[1].lines).rows
+    let rows = cellsOf(section.read(s, extensions, ride)[1].lines).rows
     check rows.mapIt(it[0].text) == @["Z3", "Z2", "Z1"]
     check rows[0][4].text.endsWith("bpm..") and rows[0][3].text == "100%"
   test "nothing for a ride with no heart rate, or a user with no FTHR":

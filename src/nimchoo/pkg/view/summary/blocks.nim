@@ -1,9 +1,12 @@
-## A section's block: the lines a section gives, in the markup, read into pieces that the view lays out (`layout`):
-## lines of text, blank lines, and tables (lines of `<th ...>` and `<tr ...>` side by side, `tabular.cellsOf`; a selected
-## row is `<select <tr ...>>`).  Pure.
+## A section's block: what a section gives, in pieces that the view lays out (`layout`): lines of text, blank lines,
+## and tables (lines of `<th ...>` and `<tr ...>` side by side, `tabular.cellsOf`; a selected row is `<select <tr
+## ...>>`), a table with the things its rows show if it says (`window.Things`: a climb, that the window can open).  A
+## section writes its lines in the markup and reads them into pieces (`blockOf`), then gives its tables their things
+## (`withThings`).  Pure.
 
-import std/[sequtils, strutils]
+import std/[options, sequtils, strutils]
 import ../../../core/[line, tabular]
+import ../../library/ui/window
 
 {.push raises: [].}
 
@@ -21,6 +24,8 @@ type
       discard
     of bkTable:
       lines*: seq[Line]
+      things*: Option[Things]
+        ## what its rows show (one a row), if they are things the window can open
 
 func blockOf*(lines: seq[Line]): seq[Piece] =
   ## The pieces of a section's lines: `th` and `tr` lines side by side are one table (a `th` starts a new one; a `tr`
@@ -39,3 +44,14 @@ func blockOf*(lines: seq[Line]): seq[Piece] =
       result.add Piece(kind: bkTable)
       inTable = true
     result[^1].lines.add l
+
+func withThings*(pieces: seq[Piece], things: seq[Option[Things]]): seq[Piece] =
+  ## The pieces, their tables given what their rows show, in order (one for each table, none for a table of no things).
+  result = pieces
+  var k = 0
+  for p in result.mitems:
+    if p.kind == bkTable:
+      doAssert k < things.len, "the things of each table"
+      p.things = things[k]
+      inc k
+  doAssert k == things.len, "a table for each things"

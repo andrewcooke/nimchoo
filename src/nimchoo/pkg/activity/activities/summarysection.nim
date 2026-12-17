@@ -16,7 +16,7 @@ import ../../spine/user/session
 import ../../registry/subject/values
 import ../ranks/[places, ranks]
 import ../tags/devices
-import ../../view/summary/sections
+import ../../view/summary/[blocks, sections]
 
 {.push raises: [].}
 
@@ -109,7 +109,7 @@ proc figuresOf(
 
 proc read(
     st: Session, ext: Extensions, id: int64
-): seq[Line] {.nimcall, raises: [StoreError].} =
+): seq[Piece] {.nimcall, raises: [StoreError].} =
   let got = st.db.queryOne(
     tuple[
       startT, endT: int64,
@@ -140,7 +140,7 @@ proc read(
     figures: figuresOf(st, ext, id),
   )
   let zone = local()
-  lines(ride, zone)
+  blockOf(lines(ride, zone))
 
 proc contribution*(): Contribution =
   ## The ride, offered to the summary of the activities.

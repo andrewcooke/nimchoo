@@ -10,7 +10,7 @@ import ../../library/ui/[interval, units]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
 import ../ranks/[places, ranks]
-import ../../view/summary/sections
+import ../../view/summary/[blocks, sections]
 import ./targets
 
 {.push raises: [].}
@@ -48,7 +48,7 @@ func lines(standings: seq[Standing[Target]], rows: Table[Target, Row]): seq[Line
 
 proc read(
     st: Session, ext: Extensions, id: int64
-): seq[Line] {.nimcall, raises: [StoreError].} =
+): seq[Piece] {.nimcall, raises: [StoreError].} =
   let standings = standings(st, bests, ActivityId(id), getTime())
   if standings.len == 0:
     return @[]
@@ -60,7 +60,7 @@ proc read(
     id = id,
   ):
     rows[target] = Row(startM: startM, startS: startS)
-  lines(standings, rows) # (in the order of the targets: their numbers)
+  blockOf(lines(standings, rows)) # (in the order of the targets: their numbers)
 
 proc contribution*(): Contribution =
   ## The best times of a ride, offered to the summary of the activities.

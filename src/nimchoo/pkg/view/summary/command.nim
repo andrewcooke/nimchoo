@@ -13,7 +13,7 @@ import ../../resource/db/store
 import ../../spine/user/session
 import ../../registry/subject/[subjects, views]
 import ../../registry/upkeep/upkeep
-import ./[blocks, layout, params, sections]
+import ./[layout, params, sections]
 
 {.push raises: [].}
 
@@ -84,9 +84,9 @@ proc readSections(
   ## What each section has to show of the thing `id` (those with nothing left out), read in one transaction.
   st.reading:
     for s in c.sections:
-      let lines = s.read(st, c.extensions, id)
-      if lines.len > 0:
-        result.add Shown(name: s.name, pieces: blockOf(lines))
+      let pieces = s.read(st, c.extensions, id)
+      if pieces.len > 0:
+        result.add Shown(name: s.name, pieces: pieces)
 
 proc printedLines*(
     st: Session, c: Chosen, picks: seq[Pick], room: Room
