@@ -4,14 +4,16 @@
 ## section is spaced alike: a blank line before each section, and before and after each table (but none between a
 ## headline, in `em`, and the table under it, which it is about); a blank line a section writes is kept (the ride's,
 ## before its tags); blank lines side by side are one, and none ends a section.  Folded in the window, a section shows
-## its headline: its lines in `em`, the first its header (or its first line, if it has none in `em`).  Without colour,
+## its headline: its lines in `em`, the first its header (or its first line, if it has none in `em`).  A section with
+## some of its rows selected and some not (`window.Section.partial`) can show its selected rows alone: its tables laid
+## out with those only, a table with none left out (`window.foldOf`).  Without colour,
 ## its lines of text are `tabular.plainLead` columns in, as its tables' rows are, so that they line up (and a header has
 ## room for the window's cursor).  Printed, it is the same text in a room without a width (`boundless`: nothing
 ## widened).  Pure.
 
 import std/sequtils
 import ../../../core/[line, tabular]
-import ../../library/ui/window
+import ../../library/ui/[vocabulary, window]
 import ./blocks
 
 {.push raises: [].}
@@ -24,8 +26,25 @@ func tableRows(p: Piece, drawing: Drawing): seq[RuledLine] =
   ## The table, unlined, at its natural width.
   ruledRows(p.lines, Room(columns: unbounded, drawing: drawing))
 
-func document*(title: Line, sections: seq[Shown], room: Room): Laid =
-  ## The text of a thing for a window `room` wide: its title, then its sections, spaced.
+func isRow(l: Line): bool =
+  not l.anyIt(anyStyle(headingsStyle) in it.styles)
+
+func isSelected(l: Line): bool =
+  l.anyIt(selectedStyle in it.styles)
+
+func partial(s: Shown): bool =
+  ## Whether some of the section's rows are selected and some not.
+  let rows = s.pieces.filterIt(it.kind == bkTable).mapIt(it.lines.filter(isRow)).concat
+  rows.anyIt(it.isSelected) and not rows.allIt(it.isSelected)
+
+func selectedOnly(p: Piece): seq[Piece] =
+  ## The table with its selected rows only (and its headings); none if none is selected.
+  let rows = p.lines.filterIt(it.isRow and it.isSelected)
+  if rows.len > 0:
+    result.add Piece(kind: bkTable, lines: p.lines.filterIt(not it.isRow) & rows)
+
+func document*(title: Line, sections: seq[Shown], room: Room, folds: Folds): Laid =
+  ## The text of a thing for a window `room` wide: its title, then its sections, spaced, each as `folds` says.
   let blankLine = textOf(@[newSeq[Span]()], room)
   let indent = rowIndent(room.drawing)
   result = textOf(@[], room).titled(title, room)
@@ -34,7 +53,18 @@ func document*(title: Line, sections: seq[Shown], room: Room): Laid =
     var spaced = true # (a blank line before each section)
     var headline = false # (the last piece a headline, with no blank after it)
     var kept: seq[int] # (its lines in em, shown folded)
-    for p in s.pieces:
+    let partial = s.partial
+    let pieces =
+      if folds.foldOf(s.name, partial) == fdSelected:
+        s.pieces.mapIt(
+          if it.kind == bkTable:
+            it.selectedOnly
+          else:
+            @[it]
+        ).concat
+      else:
+        s.pieces
+    for p in pieces:
       case p.kind
       of bkBlank:
         spaced = true
@@ -56,4 +86,4 @@ func document*(title: Line, sections: seq[Shown], room: Room): Laid =
     if part.lines.len > 0:
       if kept.len == 0:
         kept.add 1 # (the line after the blank before the section)
-      result = result & part.section(s.name, kept)
+      result = result & part.section(s.name, kept, partial)

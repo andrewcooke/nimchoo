@@ -1,4 +1,4 @@
-import std/[options, sequtils, sets, strutils, sugar, unittest]
+import std/[options, sequtils, strutils, sugar, tables, unittest]
 import nimchoo/core/[keys, line, markup, tabular]
 import nimchoo/pkg/library/ui/[pager, screen, window]
 import ../../support/[laid, rooms]
@@ -16,17 +16,19 @@ func page(
     cursor = none(Cursor),
 ): seq[Line] =
   ## The page's lines as drawn, their spans looked into (a text with no sections, as there is nothing to fold).
-  window.page(showingOf(t, Folds(), room), p, around, room, height, keys, cursor).mapIt(
-    it.spans
-  )
+  window.page(t.showing(room), p, around, room, height, keys, cursor).mapIt(it.spans)
 
 func viewOf(t: Laid, at = Position(), cursor: tuple[line, column: int]): View =
   ## A view of the text, unfolded, the window at `at` and the cursor at `cursor` (in colour).
-  View(showing: showingOf(t, Folds(), 60), at: at, cursor: some(cursor))
+  result = opened(t.fixed, Folds(), 60, 1000)
+  result.at = at
+  result.cursor = some(cursor)
 
 func viewOf(t: Laid, at: Position): View =
   ## A view of the text, unfolded, the window at `at`, with no cursor.
-  View(showing: showingOf(t, Folds(), 60), at: at)
+  result = opened(t.fixed, Folds(), 60, 1000)
+  result.at = at
+  result.cursor = none(Cursor)
 
 func rowsOf(lines: seq[Line]): seq[RuledLine] =
   ## The lines of a table without headings, made by hand, each a row of its own.
@@ -352,15 +354,15 @@ suite "window: folding":
     check moveOf(Key(kind: kkBackTab)) == mvHeaderPrevious
     check moveOf(Key(kind: kkChar, c: '\r')) == mvFold
     check moveOf(Key(kind: kkChar, c: '-')) == mvFoldAll
-    check moveOf(Key(kind: kkChar, c: '+')) == mvUnfoldAll
+    check moveOf(Key(kind: kkChar, c: '+')) == mvOpenAll
 
   test "folded, a section shows the lines before its header and its headline; its header marked":
     let t = sectioned()
-    let f = t.folded(Folds(folded: ["efforts"].toHashSet))
+    let f = t.folded(Folds(chosen: {"efforts": fdFolded}.toTable))
     check f.linesOf.texts ==
       @[
-        "", "▾ ride 12", "ride too", "ride 1", "ride 2", "", "▸ efforts 12",
-        "efforts too", "", "▾ zones 12", "zones too", "zones 1", "zones 2",
+        "", "- ride 12", "ride too", "ride 1", "ride 2", "", "+ efforts 12",
+        "efforts too", "", "- zones 12", "zones too", "zones 1", "zones 2",
       ]
     check f.sections.mapIt(it.first) == @[0, 5, 8]
 
@@ -368,12 +370,12 @@ suite "window: folding":
     let b = (textOf(@[plain(""), plain("b")], 40) & listed(2, 40)).section("b", @[1])
     let t = textOf(@[plain(""), plain("a")], 40).section("a", @[1]) & b
     check t.folded(Folds()).heading[4] == some(4)
-    let f = t.folded(Folds(folded: ["b"].toHashSet))
+    let f = t.folded(Folds(chosen: {"b": fdFolded}.toTable))
     check f.lines.len == 4 and f.heading.allIt(it.isNone)
 
   test "the cursor moves from header to header, the window moving to show it, and stops at the ends":
     let t = sectioned()
-    var v = opened(t, Folds(), 60, 5)
+    var v = opened(t.fixed, Folds(), 60, 5)
     check v.cursor == some((1, 0)) # (the first place in sight: the first header)
     v = v.stepped(mvHeaderNext, 60, 5)
     check v.cursor == some((6, 0)) and v.at.top == 3
@@ -388,15 +390,16 @@ suite "window: folding":
   test "Enter on a header folds its section, the cursor on its row; all folded, all unfolded":
     let t = sectioned()
     var v = t.viewOf(Position(top: 4), (6, 0)).stepped(mvFold, 60, 8)
-    check "efforts" in v.showing.folds.folded and v.at.top == 4 and
+    check v.showing.folds.chosen["efforts"] == fdFolded and v.at.top == 4 and
       v.cursor == some((6, 0)) # (efforts' header: line 6, row 2, still)
     v = t.viewOf(Position(top: 8), (11, 0)).stepped(mvFoldAll, 60, 8)
-    check v.showing.folds.folded == ["ride", "efforts", "zones"].toHashSet
+    check toSeq(v.showing.folds.chosen.values) == @[fdFolded, fdFolded, fdFolded]
     check v.showing.folded.lines.len == 9 and v.at.top == 2 and v.cursor == some((7, 0))
       # (zones' header would be on row 3, but the window goes no further than the end)
-    v = v.stepped(mvUnfoldAll, 60, 8)
-    check v.showing.folds.folded.len == 0 and v.cursor == some((11, 0))
-    check v.showing.folded.linesOf[v.at.top + 5].text == "▾ zones 12"
+    v = v.stepped(mvOpenAll, 60, 8)
+    check toSeq(v.showing.folds.chosen.values) == @[fdAll, fdAll, fdAll] and
+      v.cursor == some((11, 0))
+    check v.showing.folded.linesOf[v.at.top + 5].text == "- zones 12"
       # (zones' header was on row 5)
 
   test "folding all, a cursor in a section folded away goes to its header; Enter on a cell does nothing":
@@ -418,7 +421,7 @@ suite "window: folding":
 suite "window: the cursor in a table":
   test "it opens on the first place in sight; the arrows move it a cell, stopping at the ends of a row":
     let t = listed(30, 40)
-    var v = opened(t, Folds(), 40, 6)
+    var v = opened(t.fixed, Folds(), 40, 6)
     check v.cursor == some((0, 0)) # (the headings)
     v = v.stepped(mvCellDown, 40, 6).stepped(mvCellRight, 40, 6)
     check v.cursor == some((1, 1))
@@ -478,28 +481,29 @@ suite "window: the cursor in a table":
 
   test "as markup the cursor is `<cursor ...>`, round what a cell holds and round a header's mark and name":
     let m = room(60, dwMarkup)
-    var v = opened(listed(2, m), Folds(), m, 6).stepped(mvCellDown, m, 6).stepped(
+    var v = opened(listed(2, m).fixed, Folds(), m, 6).stepped(mvCellDown, m, 6).stepped(
         mvCellRight, m, 6
       )
     check window.page(v.showing, v.at, Around(), m, 6, false, v.cursor)[1].spans.text ==
       "<tr 2026-01-01 | <cursor row 1> | from somewhere>"
     let t =
       textOf(@[plain(""), ~"<em efforts> 4: no medals"], m).section("efforts", @[1])
-    v = opened(t, Folds(), m, 6)
+    v = opened(t.fixed, Folds(), m, 6)
     check window.page(v.showing, v.at, Around(), m, 6, false, v.cursor)[1].spans.text ==
-      "<cursor ▾ <em efforts>> 4: no medals"
+      "<cursor - <em efforts>> 4: no medals"
     let empty = tableOf(
       ruledRows(@[headingsLine(@["", "what"]), rowLine(@[plain("a"), plain("b")])], m),
       m,
     )
-    v = opened(empty, Folds(), m, 6)
+    v = opened(empty.fixed, Folds(), m, 6)
     check window.page(v.showing, v.at, Around(), m, 6, false, v.cursor)[0].spans.text ==
       "<th <cursor> | what>"
 
   test "as markup, sideways the window follows the cursor, its cell in sight":
     let m = room(30, dwMarkup)
-    var v =
-      opened(listed(2, m, "somewhere far"), Folds(), m, 4).stepped(mvCellDown, m, 4)
+    var v = opened(listed(2, m, "somewhere far").fixed, Folds(), m, 4).stepped(
+        mvCellDown, m, 4
+      )
     v = v.stepped(mvCellRight, m, 4).stepped(mvCellRight, m, 4)
     check v.cursor == some((1, 2)) and v.at.left > 0
     check "<cursor somewhere far>" in

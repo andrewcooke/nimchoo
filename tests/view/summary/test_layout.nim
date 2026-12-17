@@ -1,4 +1,4 @@
-import std/[options, sequtils, sets, strutils, unittest]
+import std/[options, sequtils, strutils, tables, unittest]
 import nimchoo/core/[line, markup]
 import nimchoo/pkg/library/ui/window
 import nimchoo/pkg/view/summary/[blocks, layout]
@@ -11,6 +11,30 @@ func texts(ls: seq[Line]): seq[string] =
   ls.mapIt(it.text)
 
 let title = plain("title")
+
+func document(title: Line, sections: seq[Shown], room: Room): Laid =
+  ## As the window first shows it, no section's state chosen.
+  layout.document(title, sections, room, Folds())
+
+func choosing(n, selected: int, prefix = "r"): seq[Line] =
+  ## A table of `n` rows ("r1" ...), with headings, the first `selected` of them selected.
+  result.add ~"<th name | n>"
+  for k in 1 .. n:
+    result.add(
+      if k <= selected:
+        ~"<select <tr {prefix}{k} | {k}>>"
+      else:
+        ~"<tr {prefix}{k} | {k}>"
+    )
+
+func shownRows(v: View): seq[string] =
+  ## The rows of the tables the window shows, by their first cell.
+  v.showing.folded.linesOf.texts
+    .filterIt(it.strip.startsWith("r") or it.strip.startsWith("q"))
+    .mapIt(it.strip.splitWhitespace[0])
+
+func header(v: View): string =
+  v.showing.folded.linesOf[v.cursor.get.line].text
 
 func table(prefix: string, n: int): seq[Line] =
   ## A table of `n` rows ("p1" ...), with headings.
@@ -25,9 +49,7 @@ suite "summary: with styles or as markup, printed or in the window":
       let room = room(60, drawing)
       let d = document(title, @[shown("a", @[~"<em a> text"] & table("r", 2))], room)
       let printed = d.linesOf.mapIt(it.drawnText(drawing))
-      let windowed = page(
-          showingOf(d, Folds(), room), Position(), Around(), room, 20, keys = false
-        )
+      let windowed = page(d.showing(room), Position(), Around(), room, 20, keys = false)
         .mapIt(it.text)
       let row = printed.filterIt("r1" in it)
       check row.len == 1 and row[0] in windowed
@@ -82,8 +104,8 @@ suite "summary: a thing's text":
     let d = document(title, ss, room(60, dwPlain))
     check d.linesOf.mapIt(it.plainText) ==
       @["", "  a 12", "  text", "", "  name    n", "  r1      1"]
-    check d.folded(Folds(folded: ["a"].toHashSet)).linesOf.mapIt(it.plainText) ==
-      @["", "  ▸ a 12"]
+    check d.folded(Folds(chosen: {"a": fdFolded}.toTable)).linesOf.mapIt(it.plainText) ==
+      @["", "  + a 12"]
     check document(title, ss, 60).linesOf[1].text == "a 12" # (in colour, as it is)
 
   test "a section with nothing to show is left out":
@@ -114,3 +136,48 @@ suite "summary: a thing's text":
     check document(t, ss, 12).title.get.text == "title      x"
     check document(t, ss, 12).linesOf.texts == @["", "a          b"]
     check document(t, ss, room(12).boundless).whole.texts == @["title x", "", "a b"]
+
+suite "summary: a section's three states, in the window":
+  func laidAs(ss: seq[Shown]): LaidAs =
+    result = proc(room: Room, folds: Folds): Laid =
+      layout.document(plain("title"), ss, room, folds)
+
+  test "some of its rows selected, a section opens on them (o); Enter shows all (-), folds it (+), and so on":
+    let laid = laidAs(@[shown("a", @[~"<em a> 3"] & choosing(3, 1))])
+    var v = opened(laid, Folds(), 60, 20)
+    check v.header == "o a 3" and v.shownRows == @["r1"]
+    v = v.stepped(mvFold, 60, 20)
+    check v.header == "- a 3" and v.shownRows == @["r1", "r2", "r3"]
+    v = v.stepped(mvFold, 60, 20)
+    check v.header == "+ a 3" and v.shownRows.len == 0
+    v = v.stepped(mvFold, 60, 20)
+    check v.header == "o a 3" and v.shownRows == @["r1"]
+
+  test "all its rows selected, or none, a section has no `o`: all, folded, all":
+    for selected in [0, 2]:
+      let laid = laidAs(@[shown("a", @[~"<em a> 2"] & choosing(2, selected))])
+      var v = opened(laid, Folds(), 60, 20)
+      check v.header == "- a 2" and v.shownRows == @["r1", "r2"]
+      v = v.stepped(mvFold, 60, 20)
+      check v.header == "+ a 2"
+      check v.stepped(mvFold, 60, 20).header == "- a 2"
+
+  test "showing the selected, a table with none of them is left out, headings and all":
+    let laid =
+      laidAs(@[shown("a", @[~"<em a> 4"] & choosing(2, 1) & choosing(2, 0, "q"))])
+    let v = opened(laid, Folds(), 60, 20)
+    check v.shownRows == @["r1"]
+    check v.showing.folded.linesOf.texts.countIt(it.strip.startsWith("name")) == 1
+    check v.stepped(mvFold, 60, 20).shownRows == @["r1", "r2", "q1", "q2"]
+
+  test "+ opens every section to all its rows, - folds them; the states are kept by name for the next text":
+    let ss = @[
+      shown("a", @[~"<em a> 3"] & choosing(3, 1)),
+      shown("b", @[~"<em b> 1"] & choosing(1, 1)),
+    ]
+    var v = opened(laidAs(ss), Folds(), 60, 30).stepped(mvOpenAll, 60, 30)
+    check v.shownRows == @["r1", "r2", "r3", "r1"]
+    check opened(laidAs(ss), v.showing.folds, 60, 30).shownRows == v.shownRows
+    v = v.stepped(mvFoldAll, 60, 30)
+    check v.shownRows.len == 0 and
+      v.showing.folded.linesOf.texts.filterIt(it.len > 0) == @["+ a 3", "+ b 1"]

@@ -54,10 +54,10 @@ proc closeWindow*(g: Globals, w: Opened, last: Option[Line]) =
   if last.isSome:
     g.show(osOut, last.get)
 
-proc browse*(w: var Opened, laid: LaidOut, around: Around, folds: var Folds): Move =
+proc browse*(w: var Opened, laid: LaidAs, around: Around, folds: var Folds): Move =
   ## The text in the window from its top, the cursor at the first place in sight, until a key asks to quit or (when
   ## paging, `around.place`) for another text: `mvQuit`, `mvNext`, `mvPrevious`, `mvFirst` or `mvLast`.  Its sections
-  ## folded as `folds` says, which the keys change (kept for the next text).
+  ## as `folds` says, which the keys change (kept for the next text).
   var view = none(View)
   var keys = false
   var width = -1
@@ -66,12 +66,11 @@ proc browse*(w: var Opened, laid: LaidOut, around: Around, folds: var Folds): Mo
     let room = Room(columns: size.width, drawing: w.paint.drawing)
     w.height = size.height
     if size.width != width:
-      let text = laid(room)
       view = some(
         if view.isNone:
-          opened(text, folds, room, w.height)
+          opened(laid, folds, room, w.height)
         else:
-          view.get.relaid(text, room, w.height)
+          view.get.resized(room, w.height)
       )
       width = size.width
     let now = view.get.stepped(mvStay, room, w.height)
@@ -108,7 +107,9 @@ proc showText*(g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line]
     if w.isSome:
       try:
         var folds = Folds() # (a result in no sections: nothing to fold)
-        discard browse(w.get, laid, Around(last: last), folds)
+        let sectionless = proc(room: Room, folds: Folds): Laid =
+          laid(room)
+        discard browse(w.get, sectionless, Around(last: last), folds)
       finally:
         closeWindow(g, w.get, last)
       return

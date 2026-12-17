@@ -1,6 +1,6 @@
 ## In tests, what a text laid out for the window (`window.Laid`) knows of its lines, one fact at a time, a value a line:
 ## its lines (`linesOf`), the line of each one's headings (`heading`), its columns that stay (`frozen`) and the row of
-## its table it shows (`row`).
+## its table it shows (`row`); and a text already laid out as the window takes one (`fixed`, `showing`).
 
 import std/[options, sequtils]
 import nimchoo/core/line
@@ -29,3 +29,12 @@ func row*(t: Laid): seq[Option[int]] =
     else:
       none(int)
   )
+
+func fixed*(t: Laid): LaidAs =
+  ## The text as the window lays one out, whatever the room and the sections' states: as it is.
+  result = proc(room: Room, folds: Folds): Laid =
+    t
+
+func showing*(t: Laid, room: Room): Showing =
+  ## The text as the window shows it, opened in the room.
+  opened(t.fixed, Folds(), room, 1000).showing

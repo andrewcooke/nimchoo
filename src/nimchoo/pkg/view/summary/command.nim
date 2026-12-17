@@ -5,7 +5,7 @@
 ## would show it were it as large as the thing.  The sections are in the order the packages are built, the more fundamental first (the ride, then
 ## its efforts).
 
-import std/[algorithm, options, sequtils, strformat]
+import std/[algorithm, options, sequtils, strformat, tables]
 import ../../../core/[errors, extension, globals, line, markup, tabular]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, window]
@@ -27,7 +27,7 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   summarySpec().argsDoc
 
 const intro = @[
-  ~"The selected things of a subject (by default the activities of the selection: see `nch activities --select`), one at a time, in the selection's order: the thing on its first line, then its sections.  On a terminal, in a window with a cursor on a cell or a section's header, that the arrows move, the window following it; `k` and `j` move the window a line, `h` and `l` sideways, space, PgDn and PgUp a page, Home and End to the ends, the cursor kept in sight; space at the end of a thing, or `n`, the next thing, `p` the one before (Shift-Right and Shift-Left too), Shift-Home the first and Shift-End the last; Tab and Shift-Tab move the cursor from header to header, Enter on a header folds its section (its headline only) or unfolds it, `-` folds all and `+` unfolds all, and what is folded stays folded from thing to thing; `?` shows the keys, `q` or Esc leaves the last page on the screen.  Elsewhere (`nch --no-window`, a pipe), every thing printed whole, one after another."
+  ~"The selected things of a subject (by default the activities of the selection: see `nch activities --select`), one at a time, in the selection's order: the thing on its first line, then its sections.  On a terminal, in a window with a cursor on a cell or a section's header, that the arrows move, the window following it; `k` and `j` move the window a line, `h` and `l` sideways, space, PgDn and PgUp a page, Home and End to the ends, the cursor kept in sight; space at the end of a thing, or `n`, the next thing, `p` the one before (Shift-Right and Shift-Left too), Shift-Home the first and Shift-End the last; Tab and Shift-Tab move the cursor from header to header, Enter on a header steps its section from folded (its headline only, marked `+`) to its selected rows (`o`, if only some are selected) to all its rows (`-`) and back to folded, `-` folds all and `+` opens all, and a section stays as it was left from thing to thing; `?` shows the keys, `q` or Esc leaves the last page on the screen.  Elsewhere (`nch --no-window`, a pipe), every thing printed whole, one after another."
 ]
 
 func sectionLines(sections: seq[SummarySection], room: Room): seq[Line] =
@@ -95,7 +95,9 @@ proc printedLines*(
   for i, p in picks:
     if i > 0:
       result.add ~""
-    result.add document(title(p), readSections(st, c, p.id), room.boundless).whole
+    let sections = readSections(st, c, p.id)
+    let all = Folds(chosen: sections.mapIt((it.name, fdAll)).toTable) # (every row)
+    result.add document(title(p), sections, room.boundless, all).whole
 
 proc browse(
     st: Session, c: Chosen, picks: seq[Pick], w: var Opened
@@ -107,8 +109,8 @@ proc browse(
   while true:
     let drawn = readSections(st, c, picks[at].id)
     let t = title(picks[at])
-    let laid = proc(room: Room): Laid =
-      document(t, drawn, room)
+    let laid = proc(room: Room, folds: Folds): Laid =
+      document(t, drawn, room, folds)
     case w.browse(laid, Around(place: some((at, picks.len))), folds)
     of mvNext:
       at += 1
