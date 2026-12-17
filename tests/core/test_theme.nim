@@ -24,10 +24,10 @@ func fgOf(t: Theme, name: string): Colour =
 suite "ui theme: reading a theme file":
   test "a rule gives only the properties it names":
     let t =
-      parseTheme("# a comment\n\nlink  underline=yes\nem fg=#ff8000 weight=bold\n")
-    check t.given("link").underline == some(true)
-    check t.given("link").fg.isNone
-    check t.given("link").weight.isNone
+      parseTheme("# a comment\n\njump  underline=yes\nem fg=#ff8000 weight=bold\n")
+    check t.given("jump").underline == some(true)
+    check t.given("jump").fg.isNone
+    check t.given("jump").weight.isNone
     check t.given("em").fg == some(rgb(255, 128, 0))
     check t.given("em").weight == some(wtBold)
 

@@ -35,7 +35,7 @@
 ## sections' names from one text to the next (`Folds`); the cursor starts at the first place in sight of each text.
 ##
 ## A table may say what its rows show (`Things`: climbs, named in its first column); the cell that names a thing is in
-## `link`, and Enter on it opens that thing among the selection of its kind if its section shows the selected (`o`),
+## `jump`, and Enter on it opens that thing among the selection of its kind if its section shows the selected (`o`),
 ## among all of them if it shows all (`-`): `opening`, which what shows the text acts on (`pager.browse`, the
 ## summary).  Esc and Backspace go back to the text before (`Around.path`, shown at the
 ## start of the status line), and quit at the first.
@@ -247,7 +247,7 @@ func firstGap(line: Line): int =
   if inGap: at else: 0
 
 const cursorStyle = styleName"cursor"
-const linkStyle = styleName"link"
+const jumpStyle = styleName"jump"
 const cursorOpens = "<cursor"
   ## where the cursor starts, as markup (`withCursor`): `<cursor ...>`, or `<cursor>`
 
@@ -505,7 +505,7 @@ func firstOfRow(t: Laid, k: int): bool =
   before.row != here.get.row or before.heading != here.get.heading
 
 func styledOn(line: Line, spans: Slice[int], style: StyleName, trimmed: bool): Line =
-  ## The line with its spans `spans` in `style` (the cursor, a link), inside the styles round them all (a row's `tr`)
+  ## The line with its spans `spans` in `style` (the cursor, a name that opens), inside the styles round them all (a row's `tr`)
   ## and outside those within (`<cursor - <em efforts>>`); `trimmed`, the spaces at their ends left out (a cell's, not
   ## what it holds), and a cell that holds nothing an empty span in the style (`<cursor>`).
   var round = line[spans.a].styles
@@ -830,16 +830,16 @@ func tableRuns(t: Laid): seq[Slice[int]] =
     result.add k .. j
     k = j + 1
 
-func linked(t: Laid, room: Room): Laid =
-  ## The text with each cell that names a thing in `link` (the first line of its row), its table as wide as it then is
-  ## (as markup, `<link ...>` adds columns).
+func jumping(t: Laid, room: Room): Laid =
+  ## The text with each cell that names a thing in `jump` (the first line of its row), its table as wide as it then is
+  ## (as markup, `<jump ...>` adds columns).
   result = t
   for k, l in t.lines:
     if l.table.isSome and l.table.get.thing.isSome and t.firstOfRow(k):
       let cells = cellPlaces(l.line, room)
       if l.table.get.naming < cells.len:
         result.lines[k].line =
-          l.line.styledOn(cells[l.table.get.naming].spans, linkStyle, trimmed = true)
+          l.line.styledOn(cells[l.table.get.naming].spans, jumpStyle, trimmed = true)
   for run in result.tableRuns:
     let width =
       run.mapIt(result.lines[it].line.drawnWidth(room)).foldl(max(a, b), 0) +
@@ -848,9 +848,9 @@ func linked(t: Laid, room: Room): Laid =
       result.lines[k].table.get.width = max(result.lines[k].table.get.width, width)
 
 func showingOf(laid: LaidAs, folds: Folds, room: Room): Showing =
-  ## The text as the window shows it, laid out for the room and the folds, the names of things in `link`, and the
+  ## The text as the window shows it, laid out for the room and the folds, the names of things in `jump`, and the
   ## places of the cursor on it.
-  let folded = laid(room, folds).folded(folds).linked(room)
+  let folded = laid(room, folds).folded(folds).jumping(room)
   Showing(laid: laid, folds: folds, folded: folded, places: folded.placesOf(room))
 
 func page*(

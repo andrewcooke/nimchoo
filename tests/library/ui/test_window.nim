@@ -591,13 +591,13 @@ suite "window: opening a thing":
     check not inSection.on(Folds(all: true, chosen: {"climbs": fdSelected}.toTable)).all
     check climbs(3, 40).on(Folds()).all # (no section: every row is shown)
 
-  test "a thing's name is in `link`: in colour its cell, as markup `<link ...>`, without colour nothing":
+  test "a thing's name is in `jump`: in colour its cell, as markup `<jump ...>`, without colour nothing":
     let p = page(climbs(2, 40), Position(), Around(), 40, 6, keys = false)
-    check p[1].filterIt(styleName"link" in it.styles).mapIt(it.text).join == "row 1"
-    check p[0].allIt(styleName"link" notin it.styles) # (the headings open nothing)
+    check p[1].filterIt(styleName"jump" in it.styles).mapIt(it.text).join == "row 1"
+    check p[0].allIt(styleName"jump" notin it.styles) # (the headings open nothing)
     let m = room(60, dwMarkup)
     check page(climbs(2, m), Position(), Around(), m, 6, keys = false)[1].text ==
-      "<tr 2026-01-01 | <link row 1> | from somewhere>"
+      "<tr 2026-01-01 | <jump row 1> | from somewhere>"
     let r = room(40, dwPlain)
     check page(climbs(2, r), Position(), Around(), r, 6, keys = false)[1].text ==
       page(listed(2, r), Position(), Around(), r, 6, keys = false)[1].text
