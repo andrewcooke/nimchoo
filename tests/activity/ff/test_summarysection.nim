@@ -32,8 +32,8 @@ suite "ff: the impulse of a ride in the summary":
     check lines[0].startsWith("impulse ") and ": fitness " in lines[0] and
       ", fatigue " in lines[0] and ", form " in lines[0] and "(+" in lines[0]
     check lines[1].startsWith("model") and lines.len == 4
-    check lines[2].startsWith("[default") and lines[3].startsWith("another")
-      # (without colour, the selected model in brackets)
+    check lines[2].startsWith("*default") and lines[3].startsWith("another")
+      # (without colour, the selected model after a `*`)
     check lines[3].startsWith("another  -")
       # (the row as written, `another | -`: another counts no ride of this sport, so no impulse)
   test "nothing for a ride with no impulse":

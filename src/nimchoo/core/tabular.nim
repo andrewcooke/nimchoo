@@ -275,7 +275,7 @@ func laidOut(
     else:
       inBand[k] = inBand[k - 1] + 1
   let leads = rowStyles.mapIt(lead(it, room.drawing))
-    # (the stand-ins a row's styles put before it: without colour, the bracket of a selected row)
+    # (the stand-ins a row's styles put before it: without colour, the `*` of a selected row)
   let most = leads.foldl(max(a, b), 0)
   for i, l in lines:
     var line = stripped(l.lead & l.text)
@@ -320,8 +320,8 @@ func ruledRows*(
   ## literal text has its backticks), a newline in it starting a paragraph of its own.  Every row has as many cells as
   ## the headings (the headings are styled lines: a column about the selection in its style).  A row in styles
   ## (`<select <tr ...>>`) is in them all through, the lines between its columns too, outside the styles of its cells: a
-  ## row of the selection is one band (without colour in brackets, its stand-in, and every other line a column further in,
-  ## so that the columns line up; the bracket in the indent, if there is one).  A table without headings shows none (a list of labels and values: `nch packages
+  ## row of the selection is one band (without colour a `*` before it, its stand-in, and every other line a column further
+  ## in, so that the columns line up; the `*` in the indent, if there is one).  A table without headings shows none (a list of labels and values: `nch packages
   ## NAME`).  With `alternate` (as every table is unless it says otherwise), every other row of a band is inside `alt`
   ## (`line.alternated`): rows told apart.  A band is a run of rows side by side in the same styles (the selected rows,
   ## the others), and each alternates from its own first row, so a selected row is always in the selection's colour

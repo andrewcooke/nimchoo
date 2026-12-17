@@ -111,8 +111,8 @@ suite "calendar: colours and marks":
     check styleOf(aug.cellOf(2)) == "hide" # the 1st
   test "without colour the cells are 5 wide and marked":
     let aug = calendarLines(rs, @[], utc(), dtData, later, plainScreen).monthRow("Aug")
-    check aug.plainCellOf(2 + 26).text == " [27]"
-    check aug.plainCellOf(2 + 27).text == " [28]"
+    check aug.plainCellOf(2 + 26).text == " *27 "
+    check aug.plainCellOf(2 + 27).text == " *28 "
     check aug.plainCellOf(2 + 25).text == "  -- "
     check aug.plainCellOf(0).text == "     "
     check aug.plainText.len == calendarWidth(plainScreen)

@@ -133,7 +133,7 @@ suite "editable: a type declared once":
       "`--edit` needs one of `--rename NEW`, `--size N`"
     )
     check parse("--add", "x", "--size", "200").problem.contains("a size from 0 to 100")
-  test "the table: the name and each attribute; the selected in brackets where there is no colour":
+  test "the table: the name and each attribute; the selected after a `*` where there is no colour":
     let t = table(
       kind(),
       @[Thing(name: "a", size: 1, labels: @["p"]), Thing(name: "b")],
@@ -141,4 +141,4 @@ suite "editable: a type declared once":
       room(80, dwPlain),
     )
     check t.mapIt(it.line.plainText) ==
-      @[" thing  size  labels", " a       1.0  p", "[b       0.0]"]
+      @[" thing  size  labels", " a       1.0  p", "*b       0.0"]

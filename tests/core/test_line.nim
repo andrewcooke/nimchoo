@@ -94,12 +94,12 @@ suite "lines: merging":
     check merged(@[span("a", "code"), span(" │ "), span("b", "code")]).len == 3
 
 suite "lines: stand-ins where there is no colour":
-  test "each run of the selection is in brackets, once, and only without colour":
+  test "each run of the selection has a `*` before it, once, and only without colour":
     let line =
       @[span("a "), span("b", "select"), span(" c", "select", "alt"), span(" d")]
-    check line.drawnText(dwPlain) == "a [b c] d"
+    check line.drawnText(dwPlain) == "a *b c d"
     check line.drawnText(dwColour) == "a b c d"
-    check line.drawnWidth(dwPlain) == line.width + 2
+    check line.drawnWidth(dwPlain) == line.width + 1
   test "in a warning, literal text keeps its backticks, with colour or without":
     let warning = @[span("see ", "warn"), span("nch", "warn", "code")]
     check warning.drawnText(dwColour) == "see `nch`"

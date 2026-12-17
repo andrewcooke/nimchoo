@@ -69,7 +69,7 @@ static:
   doAssert labelWidth >= monthNames.mapIt(it.len).max + 1 and yearWidth >= 5
 
 func coloured(s: Screen): bool =
-  ## Whether the days are told apart by their styles (in colour, or as markup, which names them), not by brackets.
+  ## Whether the days are told apart by their styles (in colour, or as markup, which names them), not by a `*`.
   s.drawing != dwPlain
 
 func cellWidth(s: Screen): int =
@@ -90,7 +90,7 @@ type DayKind = enum
 
 func dayCell(day: int, kind: DayKind, s: Screen): Line =
   ## A day, by what falls on it.  With colour it is the two digits (the space after each day is the line's: see
-  ## `calendarLines`); without, five columns, a marked day in brackets, the stand-in of the selection (`line.asDrawn`).
+  ## `calendarLines`); without, five columns, a marked day after a `*`, the stand-in of the selection (`line.asDrawn`).
   if s.coloured:
     case kind
     of dkMarked:
@@ -102,7 +102,7 @@ func dayCell(day: int, kind: DayKind, s: Screen): Line =
   else:
     let text = (if kind == dkNone: "--" else: two(day))
     if kind == dkMarked:
-      ~" <{selectedStyle} {text}>"
+      ~" <{selectedStyle} {text}> "
     else:
       ~"  {text} "
 

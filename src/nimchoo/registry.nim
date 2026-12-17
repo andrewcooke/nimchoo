@@ -798,9 +798,9 @@ printed, to the terminal, for sentences are not read sideways.  Every other row 
 otherwise (the selection's tables and those of the help).  A test refuses columns lined up any other way.
 
 **Without colour** (a pipe, `NO_COLOR`).  How a stream is drawn is one fact (`core/line.Drawing`, in its `Room` and
-its `Paint`), and what must still be seen has its stand-in when a line is drawn (`core/line.asDrawn`): the selection
-in brackets, literal text between backticks.  What lays lines out measures them as drawn, and a table keeps its
-columns lined up (a space where a row's bracket would be).  Nothing else marks it: the focus of the window is not seen.
+its `Paint`), and what must still be seen has its stand-in when a line is drawn (`core/line.asDrawn`): a `*` before
+the selection, literal text between backticks.  What lays lines out measures them as drawn, and a table keeps its
+columns lined up (a space where a row's `*` would be).  Nothing else marks it: the focus of the window is not seen.
 
 **As markup** (`nch --no-style`, both streams).  Every line is written as the markup that makes it
 (`core/line.markupOf`, which reads back as the line): each style by name, literal text as `<code ...>`, the window's

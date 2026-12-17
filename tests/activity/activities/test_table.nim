@@ -64,8 +64,8 @@ suite "list table: the last line":
     check l.text.startsWith("done: 2 of 1,113 activities")
     check l.filterIt(styleOf(it) == "select").mapIt(it.text) == @["2"]
     check footerLine(rows, cols, some 1113, isSelection = true).plainText.startsWith(
-      "done: [2] of 1,113 activities"
-    ) # (where there is no colour, in brackets)
+      "done: *2 of 1,113 activities"
+    ) # (where there is no colour, after a `*`)
   test "a count with no totals":
     check footer(@[], some 3).text == "done: 0 of 3 activities"
 
@@ -345,12 +345,12 @@ suite "list table: looks":
       check styleOf(sp) == "em"
 
 suite "activities table: marks where there is no colour":
-  test "the selected rows are in brackets, and every line is a column further in":
+  test "the selected rows have a `*` before them, and every line is a column further in":
     var picked = row(aug27, "cycling", "road", 5000.0, 600.0)
     picked.selected = true
     let other = row(aug27, "running", "", 3000.0, 900.0)
     let plainLines = table(@[picked, other], zone, false, 120)
     let marked = table(@[picked, other], zone, false, room(120, dwPlain))
     check marked[0].plainText == " " & plainLines[0].text
-    check marked[1].plainText == "[" & plainLines[1].text & "]"
+    check marked[1].plainText == "*" & plainLines[1].text
     check marked[2].plainText == " " & plainLines[2].text

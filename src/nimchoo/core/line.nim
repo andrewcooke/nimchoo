@@ -169,7 +169,7 @@ type Drawing* = enum ## how text is drawn where it goes
   dwColour ## in the theme's colours: every style is seen
   dwPlain
     ## without colour: no style is seen, but those that must be have a stand-in in the text (`asDrawn`): literal text
-    ## between backticks, the selection in brackets
+    ## between backticks, a `*` before the selection
   dwMarkup
     ## as the markup that the code wrote (`nch --no-style`): every style named (`markupOf`), nothing laid out (no table
     ## ruled, no text wrapped nor widened), so that what is drawn says which style each piece is in
@@ -255,8 +255,8 @@ func spans*(d: Drawn): Line =
 func asDrawn*(line: Line, drawing: Drawing): Drawn =
   ## The line with the stand-ins it is drawn with in its text, so that its text is what is drawn, column for column (to
   ## measure it, `drawnWidth`, or cut it at a column, `sliced`): literal text between backticks where it is `ticked`, and
-  ## without colour each run of the selection (`select`) in brackets, as a selected row, a day of the calendar or the
-  ## count of a list that is the selection.  A span so marked no longer has the style its stand-in stands for, which
+  ## without colour a `*` before each run of the selection (`select`), as a selected row, a day of the calendar or the
+  ## count of a list that is the selection (brackets are the window's cursor).  A span so marked no longer has the style its stand-in stands for, which
   ## would mark it again.  Spans of the same styles side by side are one, so a phrase of code wrapped into words has its
   ## backticks at its ends.  As markup, it is one plain span, its markup (`markupOf`): every style is its stand-in.
   if drawing == dwMarkup:
@@ -275,15 +275,13 @@ func asDrawn*(line: Line, drawing: Drawing): Drawn =
       s = Span(text: '`' & s.text & '`', styles: s.styles.filterIt($it != codeStyle))
     if drawing == dwPlain and select in s.styles:
       if k == 0 or select notin spans[k - 1].styles:
-        s.text = "[" & s.text
-      if k == spans.high or select notin spans[k + 1].styles:
-        s.text.add "]"
+        s.text = "*" & s.text
       s.styles = s.styles.filterIt(it != select)
     drawn.add s
   Drawn(drawn)
 
 func lead*(styles: seq[StyleName], drawing: Drawing): int =
-  ## The columns that the stand-ins of `styles` put before text in them (1 for the selection without colour: `[`), for a
+  ## The columns that the stand-ins of `styles` put before text in them (1 for the selection without colour: `*`), for a
   ## layout that keeps lines with and without them lined up (`ruled`).
   asDrawn(@[Span(text: "x", styles: styles)], drawing).spans[0].text.find('x')
 

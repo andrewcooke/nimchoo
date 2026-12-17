@@ -1145,8 +1145,8 @@ func drawn*(d: Drawn, paint: Paint): tuple[text: string, ties: seq[Tie]] =
   result.text = dr.text
 
 func drawn*(line: Line, paint: Paint): tuple[text: string, ties: seq[Tie]] =
-  ## The line as text for a terminal, and the ties met: drawn with its stand-ins (`line.asDrawn`: without colour the
-  ## selection in brackets and literal text between backticks; in colour, literal text in a message keeps its backticks,
+  ## The line as text for a terminal, and the ties met: drawn with its stand-ins (`line.asDrawn`: without colour a `*`
+  ## before the selection and literal text between backticks; in colour, literal text in a message keeps its backticks,
   ## so that the message is one colour; as markup, its markup), then coloured.
   drawn(asDrawn(line, paint.drawing), paint)
 
