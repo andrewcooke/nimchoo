@@ -7,10 +7,16 @@ func texts(ls: seq[Line]): seq[string] =
   ls.mapIt(it.text)
 
 func page(
-    t: Laid, p: Position, around: Around, room: Room, height: int, keys: bool
+    t: Laid,
+    p: Position,
+    around: Around,
+    room: Room,
+    height: int,
+    keys: bool,
+    cursor = none(Cursor),
 ): seq[Line] =
   ## The page's lines as drawn, their spans looked into.
-  window.page(t, p, around, room, height, keys).mapIt(it.spans)
+  window.page(t, p, around, room, height, keys, cursor).mapIt(it.spans)
 
 func rowsOf(lines: seq[Line]): seq[RuledLine] =
   ## The lines of a table without headings, made by hand, each a row of its own.
@@ -30,10 +36,14 @@ func listed(n: int, room: Room, from0 = "from somewhere"): Laid =
   tableOf(ruledRows(table, Room(columns: unbounded, drawing: room.drawing)), room)
 
 suite "window: the keys":
-  test "the arrows and j k move a line, h l sideways; space, PgDn, PgUp and b a page; Home, End, g and G to the ends":
-    check moveOf(Key(kind: kkUp)) == mvLineUp
+  test "the arrows move the cursor; j k move a line, h l sideways; space, PgDn, PgUp and b a page; Home, End, g and G to the ends":
+    check moveOf(Key(kind: kkUp)) == mvCellUp
+    check moveOf(Key(kind: kkDown)) == mvCellDown
+    check moveOf(Key(kind: kkLeft)) == mvCellLeft
+    check moveOf(Key(kind: kkRight)) == mvCellRight
+    check moveOf(Key(kind: kkChar, c: 'k')) == mvLineUp
     check moveOf(Key(kind: kkChar, c: 'j')) == mvLineDown
-    check moveOf(Key(kind: kkLeft)) == mvLeft
+    check moveOf(Key(kind: kkChar, c: 'h')) == mvLeft
     check moveOf(Key(kind: kkChar, c: 'l')) == mvRight
     check moveOf(Key(kind: kkChar, c: ' ')) == mvPageDown
     check moveOf(Key(kind: kkChar, c: ' '), paging = true) == mvPageOrNext
@@ -49,7 +59,7 @@ suite "window: the keys":
     check moveOf(Key(kind: kkLeft, shift: true)) == mvPrevious
     check moveOf(Key(kind: kkHome, shift: true)) == mvFirst
     check moveOf(Key(kind: kkEnd, shift: true)) == mvLast
-    check moveOf(Key(kind: kkUp, shift: true)) == mvLineUp
+    check moveOf(Key(kind: kkUp, shift: true)) == mvCellUp
 
   test "q, Esc, Ctrl-C and the end of the input quit; ? shows the keys; anything else, a resize too, stays":
     check moveOf(Key(kind: kkChar, c: 'q')) == mvQuit
@@ -327,14 +337,14 @@ suite "window: folding":
         )
         .section(name, @[1, 2])
 
-  test "Tab and Shift-Tab move the focus; Enter folds; - and + fold and unfold all":
-    check moveOf(Key(kind: kkChar, c: '\t')) == mvFocusNext
-    check moveOf(Key(kind: kkBackTab)) == mvFocusPrevious
+  test "Tab and Shift-Tab move the cursor from header to header; Enter folds; - and + fold and unfold all":
+    check moveOf(Key(kind: kkChar, c: '\t')) == mvHeaderNext
+    check moveOf(Key(kind: kkBackTab)) == mvHeaderPrevious
     check moveOf(Key(kind: kkChar, c: '\r')) == mvFold
     check moveOf(Key(kind: kkChar, c: '-')) == mvFoldAll
     check moveOf(Key(kind: kkChar, c: '+')) == mvUnfoldAll
 
-  test "folded, a section shows the lines before its header and its headline; its header marked; the focus in its style":
+  test "folded, a section shows the lines before its header and its headline; its header marked":
     let t = sectioned()
     let f = t.folded(Folds(folded: ["efforts"].toHashSet))
     check f.linesOf.texts ==
@@ -342,16 +352,7 @@ suite "window: folding":
         "", "▾ ride 12", "ride too", "ride 1", "ride 2", "", "▸ efforts 12",
         "efforts too", "", "▾ zones 12", "zones too", "zones 1", "zones 2",
       ]
-    check f.linesOf[1].mapIt(styleName"focus" in it.styles) ==
-      @[true, false, true, false]
-        # (the first section's, by default: the mark and the name, not the space between nor the rest)
-        # (the first section, by default)
-    check not f.linesOf[6].anyIt(styleName"focus" in it.styles)
     check f.sections.mapIt(it.first) == @[0, 5, 8]
-    let bare = t.folded(Folds(focus: some("zones")))
-    check bare.linesOf[1].text == "▾ ride 12" and
-      bare.linesOf[11].text == "▾ zones 12"
-      # (no mark of the focus but its style, which is not seen without colour)
 
   test "a table folded away takes its headings with it":
     let b = (textOf(@[plain(""), plain("b")], 40) & listed(2, 40)).section("b", @[1])
@@ -360,37 +361,117 @@ suite "window: folding":
     let f = t.folded(Folds(folded: ["b"].toHashSet))
     check f.lines.len == 4 and f.heading.allIt(it.isNone)
 
-  test "the focus moves from header to header, the window moving to show it, and stops at the ends":
+  test "the cursor moves from header to header, the window moving to show it, and stops at the ends":
     let t = sectioned()
-    var (at, f) = refolded(Position(), Folds(), mvFocusNext, t, 60, 5)
-    check f.focus == some("efforts") and at.top == 3
+    var v = opened(t, Folds(), 60, 5)
+    check v.cursor == some((1, 0)) # (the first place in sight: the first header)
+    v = v.stepped(mvHeaderNext, t, 60, 5)
+    check v.cursor == some((6, 0)) and v.at.top == 3
       # (four rows of text: its header, line 6, on the last)
-    (at, f) = refolded(at, f, mvFocusNext, t, 60, 5)
-    check f.focus == some("zones") and at.top == 8
-    (at, f) = refolded(at, f, mvFocusNext, t, 60, 5)
-    check f.focus == some("zones")
-    (at, f) = refolded(Position(top: 12), Folds(), mvFocusPrevious, t, 60, 5)
-    check f.focus == some("ride") and at.top == 1
+    v = v.stepped(mvHeaderNext, t, 60, 5)
+    check v.cursor == some((11, 0)) and v.at.top == 8
+    v = v.stepped(mvHeaderNext, t, 60, 5)
+    check v.cursor == some((11, 0))
+    v = v.stepped(mvHeaderPrevious, t, 60, 5).stepped(mvHeaderPrevious, t, 60, 5)
+    check v.cursor == some((1, 0)) and v.at.top == 1
 
-  test "a fold keeps the header in focus on its row; all folded, all unfolded":
+  test "Enter on a header folds its section, the cursor on its row; all folded, all unfolded":
     let t = sectioned()
-    var (at, f) =
-      refolded(Position(top: 4), Folds(focus: some("efforts")), mvFold, t, 60, 8)
-    check "efforts" in f.folded and at.top == 4 # (efforts' header: line 6, row 2, still)
-    (at, f) =
-      refolded(Position(top: 10), Folds(focus: some("zones")), mvFoldAll, t, 60, 8)
-    check f.folded == ["ride", "efforts", "zones"].toHashSet
-    check t.folded(f).lines.len == 9 and at.top == 2
-      # (zones' header would be on row 1, but the window goes no further than the end)
-    (at, f) = refolded(at, f, mvUnfoldAll, t, 60, 8)
-    check f.folded.len == 0 and t.folded(f).linesOf[at.top + 5].text == "▾ zones 12"
+    var v = View(at: Position(top: 4), cursor: some((6, 0))).stepped(mvFold, t, 60, 8)
+    check "efforts" in v.folds.folded and v.at.top == 4 and v.cursor == some((6, 0))
+      # (efforts' header: line 6, row 2, still)
+    v = View(at: Position(top: 8), cursor: some((11, 0))).stepped(mvFoldAll, t, 60, 8)
+    check v.folds.folded == ["ride", "efforts", "zones"].toHashSet
+    check t.folded(v.folds).lines.len == 9 and v.at.top == 2 and v.cursor == some(
+      (7, 0)
+    ) # (zones' header would be on row 3, but the window goes no further than the end)
+    v = v.stepped(mvUnfoldAll, t, 60, 8)
+    check v.folds.folded.len == 0 and v.cursor == some((11, 0))
+    check t.folded(v.folds).linesOf[v.at.top + 5].text == "▾ zones 12"
       # (zones' header was on row 5)
 
-  test "a text with no sections has nothing to fold or focus":
+  test "folding all, a cursor in a section folded away goes to its header; Enter on a cell does nothing":
+    let b = (textOf(@[plain(""), ~"<em b>"], 40) & listed(2, 40)).section("b", @[1])
+    let t = textOf(@[plain(""), ~"<em a>"], 40).section("a", @[1]) & b
+    let inRow = View(cursor: some((5, 1)))
+    check inRow.stepped(mvFold, t, 40, 20) == inRow
+    let v = inRow.stepped(mvFoldAll, t, 40, 20)
+    check v.cursor == some((3, 0)) # (b's header)
+
+  test "a text with no places has no cursor, nothing to fold, and the arrows scroll":
     let t = textOf(numbered(20), 40)
-    check refolded(Position(top: 3), Folds(), mvFold, t, 40, 10) ==
-      (Position(top: 3), Folds())
+    let v = View(at: Position(top: 3))
+    check v.stepped(mvFold, t, 40, 10) == v
+    check v.stepped(mvCellDown, t, 40, 10).at.top == 4
+    check v.stepped(mvCellDown, t, 40, 10).cursor.isNone
     check t.folded(Folds()).lines == t.lines
+
+suite "window: the cursor in a table":
+  test "it opens on the first place in sight; the arrows move it a cell, stopping at the ends of a row":
+    let t = listed(30, 40)
+    var v = opened(t, Folds(), 40, 6)
+    check v.cursor == some((0, 0)) # (the headings)
+    v = v.stepped(mvCellDown, t, 40, 6).stepped(mvCellRight, t, 40, 6)
+    check v.cursor == some((1, 1))
+    check v.stepped(mvCellRight, t, 40, 6).stepped(mvCellRight, t, 40, 6).cursor ==
+      some((1, 2)) # (the last column: it stops)
+    check v.stepped(mvCellLeft, t, 40, 6).stepped(mvCellLeft, t, 40, 6).cursor ==
+      some((1, 0))
+
+  test "down past the bottom the window follows; up from the first row under the headings, a row up":
+    let t = listed(30, 40)
+    var v = View(cursor: some((4, 1))).stepped(mvCellDown, t, 40, 6)
+    check v.cursor == some((5, 1)) and v.at.top == 2
+      # (the headings held, then rows 2 to 5)
+    v = View(at: Position(top: 2), cursor: some((2, 1))).stepped(mvCellUp, t, 40, 6)
+    check v.cursor == some((1, 1)) and v.at.top == 1
+
+  test "down from the headings held at the top, to the first row shown":
+    let t = listed(30, 40)
+    let v =
+      View(at: Position(top: 10), cursor: some((0, 1))).stepped(mvCellDown, t, 40, 6)
+    check v.cursor == some((10, 1)) and v.at.top == 10
+
+  test "the other keys scroll, and the cursor is pushed by the edge to the first row in sight, not the headings":
+    let t = listed(30, 40)
+    let v = View(cursor: some((1, 2))).stepped(mvPageDown, t, 40, 6)
+    check v.at.top == 4 and v.cursor == some((4, 2))
+    let up =
+      View(at: Position(top: 10), cursor: some((13, 0))).stepped(mvLineUp, t, 40, 6)
+    check up.cursor == some((12, 0)) # (the last row in sight)
+
+  test "over text with no place in it, the arrows scroll a line at a time":
+    let t = listed(1, 40) & textOf(numbered(10), 40) & listed(1, 40)
+    var v = View(cursor: some((1, 0)))
+    v = v.stepped(mvCellDown, t, 40, 6)
+    check v.cursor == some((1, 0)) and v.at.top == 1 # (the next place, line 12, is far)
+    for k in 1 .. 7:
+      v = v.stepped(mvCellDown, t, 40, 6)
+    check v.cursor == some((12, 0))
+
+  test "sideways, the window follows the cursor, its cell in sight with room for its marks":
+    let t = listed(1, 20, from0 = "a long way from anywhere at all")
+    let v = View(cursor: some((1, 0))).stepped(mvCellRight, t, 20, 4).stepped(
+        mvCellRight, t, 20, 4
+      )
+    check v.cursor == some((1, 2)) and v.at.left > 0
+    check "a long" in page(t, v.at, Around(), 20, 4, keys = false, v.cursor)[1].text
+      # (wider than the window: its start)
+
+  test "in colour the cursor's cell is in `cursor`; without, in brackets, nothing moved; as markup, none":
+    let coloured = listed(2, 40)
+    let p = page(coloured, Position(), Around(), 40, 6, keys = false, some((1, 1)))
+    check p[1].filterIt(styleName"cursor" in it.styles).mapIt(it.text).join == "row 1"
+    let r = room(40, dwPlain)
+    let plain = listed(2, r)
+    let marked = page(plain, Position(), Around(), r, 6, keys = false, some((1, 1)))[1]
+    let bare = page(plain, Position(), Around(), r, 6, keys = false)[1]
+    check "[row 1]" in marked.text and marked.width == bare.width
+    check marked.text.replace("[", " ").replace("]", " ") == bare.text
+    let first = page(plain, Position(), Around(), r, 6, keys = false, some((1, 0)))[1]
+    check first.text.startsWith(" [2026-01-01]")
+    let m = room(40, dwMarkup)
+    check opened(listed(2, m), Folds(), m, 6).cursor.isNone
 
 suite "pager: a result listed, in the window":
   test "what is said before and after wrapped to the room; the table at its natural width, its headings staying":

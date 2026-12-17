@@ -13,7 +13,7 @@ import ./[screen, window]
 
 {.push raises: [].}
 
-const windowNote* = ~"on a terminal, a list that does not fit is shown in a window that the keys move: up and down a line, left and right sideways (the first column and the headings stay), space and PgUp a page, Home and End to the ends; `?` shows the keys, `q` or Esc leaves the last page on the screen; `nch --no-window` prints it whole."
+const windowNote* = ~"on a terminal, a list that does not fit is shown in a window, with a cursor on one cell that the arrows move, the window following it; `k` and `j` move the window a line, `h` and `l` sideways (the first column and the headings stay), space and PgUp a page, Home and End to the ends, the cursor kept in sight; `?` shows the keys, `q` or Esc leaves the last page on the screen; `nch --no-window` prints it whole."
   ## what a listing's usage says of the window (a paragraph of its notes)
 
 type Tabled* = object
@@ -55,10 +55,10 @@ proc closeWindow*(g: Globals, w: Opened, last: Option[Line]) =
     g.show(osOut, last.get)
 
 proc browse*(w: var Opened, laid: LaidOut, around: Around, folds: var Folds): Move =
-  ## The text in the window from its top until a key asks to quit or (when paging, `around.place`) for another text:
-  ## `mvQuit`, `mvNext`, `mvPrevious`, `mvFirst` or `mvLast`.  Its sections folded as `folds` says, which the keys change (kept for the next
-  ## text).
-  var at = Position()
+  ## The text in the window from its top, the cursor at the first place in sight, until a key asks to quit or (when
+  ## paging, `around.place`) for another text: `mvQuit`, `mvNext`, `mvPrevious`, `mvFirst` or `mvLast`.  Its sections
+  ## folded as `folds` says, which the keys change (kept for the next text).
+  var view = none(View)
   var keys = false
   var width = -1
   var text: Laid
@@ -69,11 +69,18 @@ proc browse*(w: var Opened, laid: LaidOut, around: Around, folds: var Folds): Mo
       text = laid(room)
       width = size.width
     w.height = size.height
-    let shown = text.folded(folds)
-    at = moved(at, mvStay, shown, room, w.height)
-      # (after a resize the window may be past the end)
-    drawPage(page(shown, at, around, room, w.height, keys), w.paint)
-    let m = settled(moveOf(nextKey(), around.place.isSome), at, shown, room, w.height)
+    let now = (
+      if view.isNone:
+        opened(text, folds, room, w.height)
+      else:
+        view.get.stepped(mvStay, text, room, w.height)
+        # (after a resize the window may be past the end, the cursor off its place)
+    )
+    view = some(now)
+    let shown = text.folded(now.folds)
+    drawPage(page(shown, now.at, around, room, w.height, keys, now.cursor), w.paint)
+    let m =
+      settled(moveOf(nextKey(), around.place.isSome), now.at, shown, room, w.height)
     case m
     of mvQuit:
       return m
@@ -89,11 +96,8 @@ proc browse*(w: var Opened, laid: LaidOut, around: Around, folds: var Folds): Mo
     else:
       discard
     keys = m == mvKeys
-    case m
-    of mvFocusNext, mvFocusPrevious, mvFold, mvFoldAll, mvUnfoldAll:
-      (at, folds) = refolded(at, folds, m, text, room, w.height)
-    else:
-      at = moved(at, m, shown, room, w.height)
+    view = some(now.stepped(m, text, room, w.height))
+    folds = view.get.folds
 
 proc showText*(g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line]) =
   ## A result and its last line on stdout: `printed` if it fits the terminal, or if there is no window to open

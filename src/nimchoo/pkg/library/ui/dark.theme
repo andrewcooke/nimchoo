@@ -60,7 +60,7 @@ gold    fg=DARK_GREY bg=#d4af37
 silver  fg=DARK_GREY bg=#b0b4bc
 bronze  fg=DARK_GREY bg=#b0703a
 
-focus   underline=yes
+cursor  reverse=yes
 alt     bg=DARK_GREY
 
 # "viridis" colour scale

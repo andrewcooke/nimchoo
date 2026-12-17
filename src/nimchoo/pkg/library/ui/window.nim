@@ -14,11 +14,20 @@
 ## nothing wrapped nor widened), without its status line and marks (`whole`: `pager.showText`).  Pure: what a key does, where the window may be, and
 ## what a page holds; the drawing is `screen`'s.
 ##
+## A cursor moves over the text as over a spreadsheet (`View`, `stepped`): its places are the cells of the tables (the
+## headings' too; a row wrapped over lines has its cells on its first) and the sections' headers (`placesOf`), and it is
+## always on the screen.  The arrows move it: `←` `→` a cell along the row (stopping at its ends; on a place alone on its
+## line, they scroll sideways), `↑` `↓` to the same column of the row above or below, or the nearest place that way, the
+## window scrolling a line at a time over text with none; the window follows it.  The other keys scroll the window, and
+## the cursor is pushed along by its edge.  In colour the cursor's place is in `cursor`; without colour it is in
+## brackets, in the columns kept for them (`tabular.plainLead`, `plainMinGap`); as markup there is none (the text is
+## the markup, nothing laid out).
+##
 ## A text in sections (the summary's) can be folded: a folded section shows its headline only (`Section.kept`), its
-## header marked `▸` (unfolded `▾`).  `Tab` and `Shift-Tab` move a focus from header to header (in `focus`, which is
-## not seen without colour), the window moving to show it; `Enter` folds or unfolds the section in focus, `-` folds all and
-## `+` unfolds all, the header in focus staying on its row.  The folds and the focus are by the sections' names, so that
-## they are kept from one text to the next (`Folds`).
+## header marked `▸` (unfolded `▾`).  `Tab` and `Shift-Tab` move the cursor from header to header; `Enter` on a header
+## folds or unfolds its section, `-` folds all and `+` unfolds all, the cursor staying on its row.  The folds are by the
+## sections' names, so that they are kept from one text to the next (`Folds`); the cursor starts at the first place in
+## sight of each text.
 
 import std/[options, sequtils, sets, strutils]
 import ../../../core/[keys, line, markup, tabular]
@@ -58,14 +67,23 @@ type
     kept*: seq[int]
       ## the lines it shows folded: its headline, its header (the line marked) first; those before it are shown too
 
-  Folds* = object ## which sections are folded, and which has the focus, by name
+  Folds* = object ## which sections are folded, by name
     folded*: HashSet[string]
-    focus*: Option[string] ## none: the first section
 
   Around* = object ## what the status line says beside where the window is
     place*: Option[tuple[at, count: int]]
       ## the text's place (from 0) among those the window pages through (the summary's things)
     last*: Option[Line] ## the text's last line (`done: 40 of 1,121 activities`)
+
+  Cursor* = tuple[line, column: int]
+    ## where the cursor is, in the text as shown (folded): the line of a place (a header's, or a row's first) and which
+    ## of its places, from the left (0 on a header)
+
+  View* = object
+    ## where the window is on a text, what is folded, and where the cursor is
+    at*: Position
+    folds*: Folds
+    cursor*: Option[Cursor] ## none: there is no place in sight
 
   Position* = object ## where the window is on the text
     top*: int ## the first line shown (under the headings that stay, if any)
@@ -73,8 +91,12 @@ type
 
   Move* = enum
     mvStay ## nothing moves (an unknown key; a resized window: the page is drawn again)
-    mvLineUp
+    mvLineUp ## the window a line (`k`); the cursor pushed along by its edge
     mvLineDown
+    mvCellUp ## the cursor to the row above (`↑`), the window following it
+    mvCellDown
+    mvCellLeft ## the cursor a cell along the row (`←`)
+    mvCellRight
     mvPageUp
     mvPageDown
     mvPageOrNext
@@ -87,9 +109,9 @@ type
     mvPrevious
     mvFirst ## the first text
     mvLast
-    mvFocusNext ## the focus to the next section's header
-    mvFocusPrevious
-    mvFold ## fold or unfold the section in focus
+    mvHeaderNext ## the cursor to the next section's header
+    mvHeaderPrevious
+    mvFold ## on a header, fold or unfold its section
     mvFoldAll
     mvUnfoldAll
     mvKeys ## the keys in place of the status line, until the next key
@@ -108,10 +130,10 @@ func keysLine*(paging, folding: bool): Line =
       ""
   let folds =
     if folding:
-      " · Tab Shift-Tab: a section · Enter: fold it · - +: fold, unfold all"
+      " · Tab Shift-Tab: a section · Enter on it: fold it · - +: fold, unfold all"
     else:
       ""
-  ~"<hide ↑ ↓ (k j): a line · ← → (h l): sideways · space PgDn, PgUp b: a page · Home End (g G): the ends{pages}{folds} · q Esc: quit>"
+  ~"<hide ↑ ↓ ← →: the cursor · k j: a line · h l: sideways · space PgDn, PgUp b: a page · Home End (g G): the ends{pages}{folds} · q Esc: quit>"
 
 func widenedTo(line: Line, room: Room): Line =
   ## The line as wide as the room where it says (`fill`), if it is narrower and the room has a width.
@@ -169,7 +191,10 @@ func tableOf*(rows: seq[RuledLine], room: Room): Laid =
   else: 0)
   let shown = (if extra != 0: widened(lines, extra) else: lines)
   let keep = (if shown.len > 0: firstGap(shown[0]) else: 0)
-  let width = shown.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0)
+  let width =
+    shown.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0) +
+    (if room.drawing == dwPlain: 1 else: 0)
+    # (and the cursor's `]` after the last column)
   let headings = rows.mapIt(it.row).find(-1)
   for k, line in shown:
     result.lines.add LaidLine(
@@ -225,13 +250,13 @@ func moveOf*(k: Key, paging = false): Move =
   ## What a key does (`paging`: through texts, where space goes on to the next once the end of one is shown).
   case k.kind
   of kkUp:
-    mvLineUp
+    mvCellUp
   of kkDown:
-    mvLineDown
+    mvCellDown
   of kkLeft:
-    (if k.shift: mvPrevious else: mvLeft)
+    (if k.shift: mvPrevious else: mvCellLeft)
   of kkRight:
-    (if k.shift: mvNext else: mvRight)
+    (if k.shift: mvNext else: mvCellRight)
   of kkPageUp:
     mvPageUp
   of kkPageDown:
@@ -263,7 +288,7 @@ func moveOf*(k: Key, paging = false): Move =
     of 'p':
       mvPrevious
     of '\t':
-      mvFocusNext
+      mvHeaderNext
     of '\r', '\n':
       mvFold
     of '-':
@@ -279,7 +304,7 @@ func moveOf*(k: Key, paging = false): Move =
   of kkEnded:
     mvQuit
   of kkBackTab:
-    mvFocusPrevious
+    mvHeaderPrevious
   of kkOther, kkInterrupted:
     mvStay
 
@@ -300,7 +325,12 @@ func lastTop(t: Laid, rows: int): int =
     result = min(result + 1, t.lines.high)
 
 func widest(t: Laid, room: Room): int =
-  t.lines.mapIt(it.line.drawnWidth(room)).foldl(max(a, b), 0)
+  ## The width of the widest line, or table (with the columns it keeps for the cursor).
+  t.lines
+    .mapIt(
+      max(it.line.drawnWidth(room), (if it.table.isSome: it.table.get.width else: 0))
+    )
+    .foldl(max(a, b), 0)
 
 func moved*(p: Position, m: Move, t: Laid, room: Room, height: int): Position =
   ## Where the window is after the move, for a window `room` wide and `height` high: never before the start of the text,
@@ -326,8 +356,9 @@ func moved*(p: Position, m: Move, t: Laid, room: Room, height: int): Position =
     left -= sideways
   of mvRight:
     left += sideways
-  of mvStay, mvNext, mvPrevious, mvFirst, mvLast, mvFocusNext, mvFocusPrevious, mvFold,
-      mvFoldAll, mvUnfoldAll, mvKeys, mvQuit:
+  of mvStay, mvNext, mvPrevious, mvFirst, mvLast, mvHeaderNext, mvHeaderPrevious,
+      mvFold, mvFoldAll, mvUnfoldAll, mvKeys, mvQuit, mvCellUp, mvCellDown, mvCellLeft,
+      mvCellRight:
     discard
   Position(
     top: max(0, min(top, lastTop(t, rows))),
@@ -356,6 +387,80 @@ func shownLines(t: Laid, top, rows: int): seq[int] =
     result.add k
     inc k
 
+type Place = tuple[first, last: int]
+  ## where a place of the cursor is on its line, as drawn: the columns from `first` up to `last`
+
+func isHeader(t: Laid, k: int): bool =
+  t.sections.anyIt(it.kept[0] == k)
+
+func firstOfRow(t: Laid, k: int): bool =
+  ## Whether the line `k` is the first of a row of a table (or its headings).
+  let here = t.lines[k].table
+  if here.isNone:
+    return false
+  if k == 0 or t.lines[k - 1].table.isNone:
+    return true
+  let before = t.lines[k - 1].table.get
+  before.row != here.get.row or before.heading != here.get.heading
+
+func hasPlaces(t: Laid, k: int, room: Room): bool =
+  ## Whether the cursor can be on the line `k` (never as markup, which lays nothing out).
+  room.drawing != dwMarkup and (t.isHeader(k) or t.firstOfRow(k))
+
+func headerPlace(line: Line, room: Room): Place =
+  ## The columns of a header's mark and name (`folded`: the mark, a space, then its name in `em`; the mark alone if it
+  ## has none).
+  var name = 0
+  while name < line.len and styleName"em" notin line[name].styles:
+    inc name
+  if name == line.len:
+    return (0, line[0 .. 0].drawnWidth(room))
+  var ends = name
+  while ends < line.len and styleName"em" in line[ends].styles:
+    inc ends
+  (line[0 ..< max(0, name - 2)].drawnWidth(room), line[0 ..< ends].drawnWidth(room))
+
+func cellPlaces(line: Line, room: Room): seq[Place] =
+  ## The columns of the cells of a table's line: between its gaps (`fill`), the first after the columns a row keeps before
+  ## it (`tabular.rowIndent`).
+  var start = rowIndent(room.drawing).drawnWidth(room)
+  var inGap = false
+  for i, s in line:
+    let gap = anyStyle(fillStyle) in s.styles
+    if gap and not inGap:
+      result.add (start, line[0 ..< i].drawnWidth(room))
+    elif inGap and not gap:
+      start = line[0 ..< i].drawnWidth(room)
+    inGap = gap
+  let ends = line.drawnWidth(room)
+  if not inGap and ends > start:
+    result.add (start, ends)
+
+func placesOn(t: Laid, k: int, room: Room): seq[Place] =
+  ## The places of the cursor on the line `k`, from the left: its header's, or its row's cells.
+  if not t.hasPlaces(k, room):
+    @[]
+  elif t.isHeader(k):
+    @[headerPlace(t.lines[k].line, room)]
+  else:
+    cellPlaces(t.lines[k].line, room)
+
+func cursorStyled(d: Drawn): Drawn =
+  Drawn(d.spans.mapIt(Span(text: it.text, styles: it.styles & styleName"cursor")))
+
+func withCursor(l: Drawn, place: Place, drawing: Drawing): Drawn =
+  ## The line with the cursor on the place: in colour, in `cursor`; without, between brackets, in the columns kept for
+  ## them before and after (`tabular.plainLead`, `plainMinGap`).
+  let (first, last) = place
+  case drawing
+  of dwColour:
+    l.sliced(0, first) & l.sliced(first, last).cursorStyled & l.sliced(last, l.width)
+  of dwPlain:
+    l.sliced(0, max(0, first - 1)) & Drawn(@[span("[")]) & l.sliced(first, last) &
+      Drawn(@[span("]")]) & l.sliced(last + 1, l.width)
+  of dwMarkup:
+    l
+
 func mark(text: string, covered, line: Drawn): Drawn =
   ## A mark that the line goes on past an edge, in place of the column `covered`: in that column's styles (the line's
   ## last, if the line has ended before it), so that it stays in the row's band (the selection, `alt`), and dim.
@@ -374,10 +479,12 @@ func mark(text: string, covered, line: Drawn): Drawn =
     ]
   )
 
-func cut(t: Laid, k, left: int, room: Room): Drawn =
+func cut(t: Laid, k, left: int, room: Room, cursor = none(Place)): Drawn =
   ## The line `k` as the window shows it, `left` columns along: its columns that stay, then those in sight; marked where
-  ## it goes on past an edge.
-  let l = t.lines[k].line.asDrawn(room.drawing)
+  ## it goes on past an edge, and where the cursor is, if it is on it.
+  let drawn = t.lines[k].line.asDrawn(room.drawing)
+  let l = (if cursor.isSome: drawn.withCursor(cursor.get, room.drawing)
+  else: drawn)
   let n = l.width
   let table = t.lines[k].table
   if (if table.isSome: table.get.width else: n) <= room.columns:
@@ -468,15 +575,27 @@ func statusLine(
     l
 
 func page*(
-    t: Laid, p: Position, around: Around, room: Room, height: int, keys: bool
+    t: Laid,
+    p: Position,
+    around: Around,
+    room: Room,
+    height: int,
+    keys: bool,
+    cursor = none(Cursor),
 ): seq[Drawn] =
   ## The page of a window `height` rows high and `room` wide at `p`: the title, the lines (what stays, then what is in
-  ## sight), blank rows after the end of the text, and the status line (or, with `keys`, the keys).
+  ## sight, the cursor on its place), blank rows after the end of the text, and the status line (or, with `keys`, the
+  ## keys).
   if t.title.isSome:
     result.add t.title.get.asDrawn(room.drawing).sliced(0, room.columns)
   let shown = t.shownLines(p.top, t.rowsOf(height))
   for k in shown:
-    result.add t.cut(k, p.left, room)
+    let place =
+      if cursor.isSome and cursor.get.line == k:
+        some(t.placesOn(k, room)[cursor.get.column])
+      else:
+        none(Place)
+    result.add t.cut(k, p.left, room, place)
   while result.len < max(1, height - 1):
     result.add Drawn(newSeq[Span]())
   result.add (
@@ -488,61 +607,47 @@ func page*(
     .asDrawn(room.drawing)
     .truncated(room.columns)
 
-func focusOf(t: Laid, f: Folds): Option[string] =
-  ## The section in focus: the one named, else the first (none: the text has no sections).
-  if f.focus.isSome and t.sections.anyIt(it.name == f.focus.get):
-    f.focus
-  elif t.sections.len > 0:
-    some(t.sections[0].name)
-  else:
-    none(string)
+func ownerOf(t: Laid, k: int): Option[int] =
+  ## The section the line `k` is in, by its place in `t.sections`.
+  for i, s in t.sections:
+    if s.first <= k:
+      result = some(i)
 
-func header(t: Laid, name: string): int =
-  ## The line of the section's header.
-  for s in t.sections:
-    if s.name == name:
-      return s.kept[0]
-  raiseAssert "no section " & name
+func shownAt(t: Laid, f: Folds): seq[Option[int]] =
+  ## Of each line of the text, its place in the text as shown with the folds (none: folded away).
+  var n = 0
+  for k in 0 ..< t.lines.len:
+    let owner = t.ownerOf(k)
+    if owner.isSome:
+      let s = t.sections[owner.get]
+      if s.name in f.folded and k > s.kept[0] and k notin s.kept:
+        result.add none(int)
+        continue
+    result.add some(n)
+    inc n
+
+func withMark(line: Line, closed: bool): Line =
+  ## A section's header, marked `▸` (folded) or `▾` before its name (its first span in `em`, after its indent; at the
+  ## start if it has none).
+  var name = 0
+  while name < line.len and styleName"em" notin line[name].styles:
+    inc name
+  if name == line.len:
+    name = 0
+  line[0 ..< name] & @[span(if closed: "▸" else: "▾"), span(" ")] & line[name ..^ 1]
 
 func folded*(t: Laid, f: Folds): Laid =
   ## The text as the window shows it: the folded sections their headlines only, each header marked (`▸` folded, `▾`
-  ## not) and the one in focus in `focus` (which, where there is no colour, is not seen).
-  let focus = t.focusOf(f)
-  var at = newSeq[Option[int]](t.lines.len)
-    # (each line's place in the result, if it is shown)
-  var owner = newSeq[Option[int]](t.lines.len)
-  for i, s in t.sections:
-    let ends = (if i < t.sections.high: t.sections[i + 1].first
-    else: t.lines.len)
-    for k in s.first ..< ends:
-      owner[k] = some(i)
+  ## not).
+  let at = t.shownAt(f)
   result.title = t.title
   for k, l in t.lines:
-    var line = l.line
-    if owner[k].isSome:
-      let s = t.sections[owner[k].get]
-      let closed = s.name in f.folded
-      if closed and k > s.kept[0] and k notin s.kept:
-        continue
-      if k == s.kept[0]:
-        let focused = focus == some(s.name)
-        let mark = (if closed: "▸" else: "▾")
-        var name = 0
-          # (the header's name: its first span in em, after its indent; the start if it has none)
-        while name < line.len and styleName"em" notin line[name].styles:
-          inc name
-        if name == line.len:
-          name = 0
-        line = line[0 ..< name] & @[span(mark), span(" ")] & line[name ..^ 1]
-        if focused: # (the mark and the name)
-          line[name].styles.add styleName"focus"
-          var j = name + 2 # (not the space between)
-          while j < line.len and styleName"em" in line[j].styles:
-            line[j].styles.add styleName"focus"
-            inc j
-    at[k] = some(result.lines.len)
+    if at[k].isNone:
+      continue
     var laid = l
-    laid.line = line
+    for s in t.sections:
+      if s.kept[0] == k:
+        laid.line = l.line.withMark(s.name in f.folded)
     let h = l.heading
     result.lines.add laid.headedBy(
       if h.isSome:
@@ -557,45 +662,236 @@ func folded*(t: Laid, f: Folds): Laid =
       kept: s.kept.filterIt(at[it].isSome).mapIt(at[it].get),
     )
 
-func refolded*(
-    p: Position, f: Folds, m: Move, t: Laid, room: Room, height: int
-): tuple[at: Position, folds: Folds] =
-  ## Where the window is and what is folded after a move about sections (`t` unfolded): the focus moved, the window
-  ## moved to show its header; or a fold, the header in focus staying on its row.  Other moves change nothing here.
-  result = (p, f)
-  let focus = t.focusOf(f)
-  if focus.isNone:
+func inSight(t: Laid, p: Position, height: int): seq[int] =
+  t.shownLines(p.top, t.rowsOf(height))
+
+func moving(t: Laid, k: int, room: Room): Option[int] =
+  ## If the line `k` moves when the window is scrolled sideways (it does not fit), the columns at its left that stay.
+  let table = t.lines[k].table
+  let n =
+    max(t.lines[k].line.drawnWidth(room), (if table.isSome: table.get.width else: 0))
+  if n <= room.columns:
+    return none(int)
+  let frozen = (if table.isSome: table.get.frozen else: 0)
+  some(if frozen < room.columns: frozen else: 0)
+
+func whollyShown(t: Laid, k: int, place: Place, left: int, room: Room): bool =
+  ## Whether the place on the line `k` is in sight whole, its brackets and the window's marks at the edges (`‹`, `›`)
+  ## beside it, with the window `left` columns along.
+  let keep = t.moving(k, room)
+  if keep.isNone or place.last <= keep.get:
+    return true
+  let start = (if left > 0: keep.get + left + 1 else: 0)
+    # (scrolled, the columns after those that stay, and the edge's mark; not scrolled, all of them)
+  place.first - 1 >= start and place.last + 2 <= left + room.columns
+
+func partlyShown(t: Laid, k: int, place: Place, left: int, room: Room): bool =
+  ## Whether some of the place on the line `k` is in sight, with the window `left` columns along.
+  let keep = t.moving(k, room)
+  if keep.isNone or place.last <= keep.get:
+    return true
+  place.first < left + room.columns - 1 and place.last > keep.get + left + 1
+
+func followed(v: View, t: Laid, room: Room, height: int): View =
+  ## The view moved, as little as it can, to show the cursor: its line, then its place on it.
+  result = v
+  if v.cursor.isNone:
     return
-  let names = t.sections.mapIt(it.name)
-  let n = names.find(focus.get)
-  let before = t.folded(f)
-  case m
-  of mvFocusNext, mvFocusPrevious:
-    let next = (if m == mvFocusNext: min(n + 1, names.high)
-    else: max(n - 1, 0))
-    result.folds.focus = some(names[next])
-    let shown = t.folded(result.folds)
-    let h = shown.header(names[next])
-    let rows = shown.rowsOf(height)
-    if h < p.top:
-      result.at.top = h
-    elif h >= p.top + rows:
-      result.at.top = h - rows + 1
-  of mvFold, mvFoldAll, mvUnfoldAll:
-    result.folds.focus = focus
-    case m
-    of mvFold:
-      if focus.get in f.folded:
-        result.folds.folded.excl focus.get
-      else:
-        result.folds.folded.incl focus.get
-    of mvFoldAll:
-      result.folds.folded = names.toHashSet
+  let (line, column) = v.cursor.get
+  if line notin t.inSight(result.at, height):
+    if line < result.at.top:
+      result.at.top = line
     else:
-      result.folds.folded.clear
-    let row = before.header(focus.get) - p.top
-    let shown = t.folded(result.folds)
-    result.at.top = shown.header(focus.get) - row
-  else:
+      while line notin t.inSight(result.at, height):
+        let next = moved(result.at, mvLineDown, t, room, height)
+        if next == result.at:
+          break
+        result.at = next
+  let place = t.placesOn(line, room)[column]
+  let keep = t.moving(line, room)
+  if keep.isSome and not t.whollyShown(line, place, result.at.left, room):
+    let space = room.columns - keep.get
+    if place.first - 2 < keep.get + result.at.left or
+        place.last - place.first + 4 > space:
+      # (to its left, or wider than the window: its start at the left)
+      result.at.left = max(0, place.first - 2 - keep.get)
+    else:
+      result.at.left = place.last + 2 - room.columns
+  result.at = moved(result.at, mvStay, t, room, height)
+
+func pushed*(v: View, t: Laid, room: Room, height: int): View =
+  ## The view in the text as shown, the window where it may be (`moved`) and the cursor in sight: pushed by the window's
+  ## edge to the nearest place still in sight (a row, not the headings held above), in the same column if some of it is
+  ## in sight (or the nearest in sight on its line);
+  ## the first place in sight if it had none, or if the text changed under it; none if no place is in sight.
+  result = v
+  result.at = moved(v.at, mvStay, t, room, height)
+  let on = (if v.cursor.isSome: v.cursor.get.line else: -1)
+  let lines = t.inSight(result.at, height).filterIt(
+      t.hasPlaces(it, room) and (it >= result.at.top or it == on)
+    )
+    # (headings held above the rows only if the cursor is on them: pushed, it goes to the first row)
+  if lines.len == 0:
+    result.cursor = none(Cursor)
     return
-  result.at = moved(result.at, mvStay, t.folded(result.folds), room, height)
+  let valid =
+    v.cursor.isSome and v.cursor.get.line < t.lines.len and
+    v.cursor.get.column < t.placesOn(v.cursor.get.line, room).len
+  let line =
+    if not valid:
+      lines[0]
+    elif v.cursor.get.line in lines:
+      v.cursor.get.line
+    elif v.cursor.get.line < result.at.top:
+      lines[0]
+    else:
+      lines[^1]
+  let places = t.placesOn(line, room)
+  var column = (if valid: min(v.cursor.get.column, places.high) else: 0)
+  if not t.partlyShown(line, places[column], result.at.left, room):
+    let seen = toSeq(0 .. places.high).filterIt(
+        t.partlyShown(line, places[it], result.at.left, room)
+      )
+    if seen.len > 0:
+      column = seen[seen.mapIt(abs(it - column)).minIndex]
+  result.cursor = some((line, column))
+
+func opened*(t: Laid, folds: Folds, room: Room, height: int): View =
+  ## A text in the window: at its top, the cursor at the first place in sight, folded as `folds` says.
+  View(folds: folds).pushed(t.folded(folds), room, height)
+
+func scrolled(v: View, m: Move, t: Laid, room: Room, height: int): View =
+  ## The window moved by `m` (`moved`), the cursor pushed along.
+  var w = v
+  w.at = moved(v.at, m, t, room, height)
+  w.pushed(t, room, height)
+
+func upDown(v: View, down: bool, t: Laid, room: Room, height: int): View =
+  ## The cursor to the nearest place above or below (the same column, or the nearest to it), the window following, if
+  ## that place is in sight or one line from it; otherwise the window a line that way (text with no place in it).
+  let v = v.pushed(t, room, height)
+  let scroll = (if down: mvLineDown else: mvLineUp)
+  if v.cursor.isNone:
+    return v.scrolled(scroll, t, room, height)
+  let (line, column) = v.cursor.get
+  var target = none(int)
+  if down:
+    for k in line + 1 ..< t.lines.len:
+      if k >= v.at.top and t.hasPlaces(k, room):
+        # (from headings held above the rows, the first row shown, not the first of the table)
+        target = some(k)
+        break
+  else:
+    for k in countdown(line - 1, 0):
+      if t.hasPlaces(k, room):
+        target = some(k)
+        break
+  let sight = t.inSight(v.at, height)
+  let near =
+    target.isSome and (
+      target.get in sight or (
+        if down:
+          target.get <= sight[^1] + 1
+        else:
+          target.get >= v.at.top - 1
+      )
+    )
+  if not near:
+    return v.scrolled(scroll, t, room, height)
+  result = v
+  result.cursor = some((target.get, min(column, t.placesOn(target.get, room).high)))
+  result = result.followed(t, room, height)
+
+func along(v: View, right: bool, t: Laid, room: Room, height: int): View =
+  ## The cursor a place along its line, the window following; at the end of the line it stops.  A place alone on its
+  ## line (a header), or no place in sight, scrolls the window sideways instead.
+  let v = v.pushed(t, room, height)
+  let scroll = (if right: mvRight else: mvLeft)
+  if v.cursor.isNone or t.placesOn(v.cursor.get.line, room).len < 2:
+    return v.scrolled(scroll, t, room, height)
+  let (line, column) = v.cursor.get
+  let next = column + (if right: 1 else: -1)
+  result = v
+  if next in 0 .. t.placesOn(line, room).high:
+    result.cursor = some((line, next))
+    result = result.followed(t, room, height)
+
+func headerward(v: View, next: bool, t: Laid, room: Room, height: int): View =
+  ## The cursor to the next (or previous) section's header, the window following; at the last (first) it stays.
+  result = v.pushed(t, room, height)
+  let headers = t.sections.mapIt(it.kept[0])
+  if headers.len == 0:
+    return
+  let at =
+    if result.cursor.isSome:
+      result.cursor.get.line
+    elif next:
+      -1
+    else:
+      t.lines.len
+  let found =
+    if next:
+      headers.filterIt(it > at)
+    else:
+      headers.filterIt(it < at)
+  if found.len > 0:
+    let header = (if next: found[0] else: found[^1])
+    result.cursor = some((header, 0))
+    result = result.followed(t, room, height)
+
+func refolded(v: View, m: Move, t: Laid, room: Room, height: int): View =
+  ## The folds after a move about them (`t` unfolded): `Enter` on a header folds or unfolds its section (elsewhere it does
+  ## nothing), `-` and `+` fold and unfold all.  The cursor stays on its row (on its section's header if its line is
+  ## folded away).
+  let before = t.shownAt(v.folds)
+  var source = none(int) # (the cursor's line in the text unfolded)
+  if v.cursor.isSome:
+    for k, a in before:
+      if a == some(v.cursor.get.line):
+        source = some(k)
+  var folds = v.folds
+  case m
+  of mvFold:
+    let header = t.sections.filterIt(source.isSome and it.kept[0] == source.get)
+    if header.len == 0:
+      return v.pushed(t.folded(v.folds), room, height)
+    let name = header[0].name
+    if name in folds.folded:
+      folds.folded.excl name
+    else:
+      folds.folded.incl name
+  of mvFoldAll:
+    folds.folded = t.sections.mapIt(it.name).toHashSet
+  else:
+    folds.folded.clear
+  result = v
+  result.folds = folds
+  let after = t.shownAt(folds)
+  let shown = t.folded(folds)
+  if source.isNone:
+    return result.pushed(shown, room, height)
+  var (line, column) = (after[source.get], v.cursor.get.column)
+  if line.isNone: # (folded away: to its section's header)
+    line = after[t.sections[t.ownerOf(source.get).get].kept[0]]
+    column = 0
+  result.at.top = line.get - (v.cursor.get.line - v.at.top)
+  result.cursor = some((line.get, column))
+  result = result.pushed(shown, room, height)
+
+func stepped*(v: View, m: Move, t: Laid, room: Room, height: int): View =
+  ## The view after a move, the text `t` unfolded (it is shown with the view's folds): the cursor moved (`↑ ↓ ← →`, `Tab`)
+  ## with the window following it, the folds changed (`Enter` on a header, `-`, `+`) with the cursor staying on its
+  ## row, or the window moved (the other keys) with the cursor pushed along by its edge.
+  let shown = t.folded(v.folds)
+  case m
+  of mvCellUp, mvCellDown:
+    v.upDown(m == mvCellDown, shown, room, height)
+  of mvCellLeft, mvCellRight:
+    v.along(m == mvCellRight, shown, room, height)
+  of mvHeaderNext, mvHeaderPrevious:
+    v.headerward(m == mvHeaderNext, shown, room, height)
+  of mvFold, mvFoldAll, mvUnfoldAll:
+    v.refolded(m, t, room, height)
+  of mvStay, mvLineUp, mvLineDown, mvPageUp, mvPageDown, mvPageOrNext, mvTop, mvEnd,
+      mvLeft, mvRight, mvNext, mvPrevious, mvFirst, mvLast, mvKeys, mvQuit:
+    v.scrolled(m, shown, room, height)

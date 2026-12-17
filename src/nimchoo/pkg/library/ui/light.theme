@@ -31,8 +31,8 @@ tag     reverse=yes
 gold    fg=#000000 bg=#f2d16b
 silver  fg=#000000 bg=#d6d9de
 bronze  fg=#000000 bg=#e3ae80
-# the header in the window's focus (added to its own style: the headline's em)
-focus   underline=yes
+# the window's cursor: a cell or a header (added to its own styles)
+cursor  reverse=yes
 # every other row of a table (of each band of rows: the selected, the others; not the usages')
 alt
 
