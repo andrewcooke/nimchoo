@@ -16,6 +16,24 @@ place, for a later idea.  The listing's `-v` became a second display of the same
 (`--everyone`) went too, with one rider in the database (comparing riders is still an idea for the summary).  A sector
 has no time of its own, so a subject's thing (`Pick`) has an optional start.
 
+## The window: one text, scrolled (2026-12-11 to 15)
+
+The summary fitted its sections to the terminal's height, rank by rank, dropping blank lines and narrower forms first;
+the listings were printed whole.  The author wanted the terminal to be a window on a larger text instead: one format
+for every result (tables with headings and no lines, widened with `fill` when the window is wider), scrolled up, down
+and sideways, the title and a status line fixed, a table's headings and first column kept in place, sections folded
+and unfolded, the summary paged from thing to thing, and no alternate screen (the last page stays above the prompt).
+The window opens only when the output and input are terminals and the text does not fit; a pipe and `nch --no-window`
+(which replaced `summary --full`) print it whole, as the window would show it were it as large as the text.  Work done
+before the result (updates, downloads) prints as before, and the window opens over it.  Built in steps: widths in
+terminal columns (`drawnWidth`: wide characters 2, combining marks 0), the window on `nch activities`, sideways
+scrolling with what stays put, the summary (one table kind, `ReadSection` giving lines, the ranks, the forms and the
+compact tables deleted), folding (a `focus` style, kept by section name from thing to thing), then the other listings.
+Pages are drawn from the top-left over the old lines, never by erasing the screen (some terminals copy an erased screen
+into the scrollback).  The blank lines are placed by the view from the text's shape, one rule for every section, rather
+than by each section.  `less -RSX` was considered and left: no folding, no paging between things, nothing kept in
+place, and a program outside ours.  Not done: the calendar (a grid of days, not a table), left to discuss.
+
 ## The same ride twice is imported, warned of, and retired (2026-12-10)
 
 Duplicates were found by the file's hash only, so the same ride from two files (a file changed, a file fixed, a
