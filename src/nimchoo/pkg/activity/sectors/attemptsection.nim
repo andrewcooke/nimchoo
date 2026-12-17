@@ -39,7 +39,7 @@ proc pickSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].
   for id in ids:
     result.add Pick(id: id, start: none(int64), label: label(described.must(id)))
 
-proc readAttempts*(
+proc readAttempts(
     st: Session, ext: Extensions, id: int64
 ): seq[Line] {.nimcall, raises: [StoreError].} =
   ## The user's attempts on the sector `id`, the fastest first: the headline (how many, and their medals), then a row
