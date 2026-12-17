@@ -5,6 +5,23 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## The window's cursor: folding, opening and sorting (2026-12-17)
+
+The author wanted the window to work like a spreadsheet: a cursor on a cell, Enter acting on what it is on.  The
+cursor moves over cells and section headers, drawn as markup like everything else (`<cursor ...>`; `*` and `[...]`
+without colour), from the text as shown (`Showing`), never kept in it.  Enter on a header steps a section through three
+states, marked `+` (folded), `o` (its selected rows) and `-` (all): `o` is offered wherever rows can be selected, even
+when all or none are, because it chooses where a jump goes.  Enter on a name (`jump`) opens that thing's summary on a
+stack, Esc going back: under `o` among the selection of its kind, under `-` among all of them (`nch summary --all`);
+a first design paged through the table's own rows, but no command could show that list, and the author wanted every
+window to be one a command shows.  A jump never changes the selection (the alternative, a can of worms).  Enter on a
+heading (`sort`) sorts its table, the better first, then the worse; `nch summary --sort --reverse` order the pages
+the same way.  Only headings a jump can honour sort, each by a key of the subject its names open, ranked in the
+database by that subject so the table and the summary it opens agree; the places need a ride to mean anything and do
+not sort (sorting on a ranking was judged not that useful), and an effort's time is the one exception, being both
+interesting and the efforts tables' own order.  The step about sorting was first read as being about the listings
+(`nch climbs`); it was about the summary throughout.
+
 ## The efforts on a climb or a segment are in the summary (2026-12-17)
 
 The author wanted to see the efforts on one climb or segment: a list of attempts, the fastest first, with times and
