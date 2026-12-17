@@ -4,8 +4,9 @@
 ## selection in its order (`--all`: every thing, in the subject's own order; `--sort`, the order of the subject's keys,
 ## `subject.Picking.keys`).  Enter on a thing a table names (a climb
 ## in a ride's efforts: `window.Things`) shows its summary over this one (a stack, `Stacked`), as `nch summary climbs`
-## would if its section shows the selected (`o`), as `nch summary climbs --all` if it shows all (`-`), and Esc goes
-## back to where the window was.  Nothing changes the selection.  Printed (`nch --no-window`, or no terminal), every thing, one after another, as the window would show it
+## would if its section shows the selected (`o`), as `nch summary climbs --all` if it shows all (`-`), sorted as its
+## table is if that is by a key of the subject (`ranked`), and Esc goes back to where the window was.  Nothing changes
+## the selection.  Printed (`nch --no-window`, or no terminal), every thing, one after another, as the window would show it
 ## were it as large as the thing.  The sections are in the order the packages are built, the more fundamental first
 ## (the ride, then its efforts).
 
@@ -17,7 +18,7 @@ import ../../resource/db/store
 import ../../spine/user/session
 import ../../registry/subject/[sort, subjects, values, views]
 import ../../registry/upkeep/upkeep
-import ./[layout, params, sections]
+import ./[blocks, layout, params, sections]
 
 {.push raises: [].}
 
@@ -31,7 +32,7 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   summarySpec().argsDoc
 
 const intro = @[
-  ~"The selected things of a subject (by default the activities of the selection: see `nch activities --select`), one at a time, in the selection's order (with `--all`, every thing of the subject, in its own order; with `--sort`, in the order of the subject's keys, as its command sorts them): the thing on its first line, then its sections.  On a terminal, in a window with a cursor on a cell or a section's header, that the arrows move, the window following it; `k` and `j` move the window a line, `h` and `l` sideways, space, PgDn and PgUp a page, Home and End to the ends, the cursor kept in sight; space at the end of a thing, or `n`, the next thing, `p` the one before (Shift-Right and Shift-Left too), Shift-Home the first and Shift-End the last; Tab and Shift-Tab move the cursor from header to header, Enter on a header steps its section from folded (its headline only, marked `+`) to its selected rows (`o`, if its rows can be selected; where a section opens, or on all with `--all`) to all its rows (`-`) and back to folded, `-` folds all and `+` opens all, and a section stays as it was left from thing to thing; Enter on a name underlined (a climb in a ride's efforts, a ride in a climb's) shows its summary over this one, among the selection of its kind if its section shows the selected (`o`: `nch summary climbs`), among all of them if it shows all (`-`: `nch summary climbs --all`), the selection unchanged, and Esc or Backspace goes back to where you were; `?` shows the keys, `q` (or Esc at the first summary) leaves the last page on the screen.  Elsewhere (`nch --no-window`, a pipe), every thing printed whole, one after another."
+  ~"The selected things of a subject (by default the activities of the selection: see `nch activities --select`), one at a time, in the selection's order (with `--all`, every thing of the subject, in its own order; with `--sort`, in the order of the subject's keys, as its command sorts them): the thing on its first line, then its sections.  On a terminal, in a window with a cursor on a cell or a section's header, that the arrows move, the window following it; `k` and `j` move the window a line, `h` and `l` sideways, space, PgDn and PgUp a page, Home and End to the ends, the cursor kept in sight; space at the end of a thing, or `n`, the next thing, `p` the one before (Shift-Right and Shift-Left too), Shift-Home the first and Shift-End the last; Tab and Shift-Tab move the cursor from header to header, Enter on a header steps its section from folded (its headline only, marked `+`) to its selected rows (`o`, if its rows can be selected; where a section opens, or on all with `--all`) to all its rows (`-`) and back to folded, `-` folds all and `+` opens all, and a section stays as it was left from thing to thing; Enter on a heading that sorts (in the theme's `sort`) sorts its table by it, the better first (marked `↓`), and again the other way (`↑`); Enter on a name that opens (in `jump`: a climb in a ride's efforts, a ride in a climb's) shows its summary over this one, among the selection of its kind if its section shows the selected (`o`: `nch summary climbs`), among all of them if it shows all (`-`: `nch summary climbs --all`), in the order of its table if that is sorted by a key of the kind (`--sort gain`, `--reverse`; by the time, in their own order), the selection unchanged, and Esc or Backspace goes back to where you were; `?` shows the keys, `q` (or Esc at the first summary) leaves the last page on the screen.  Elsewhere (`nch --no-window`, a pipe), every thing printed whole, one after another."
 ]
 
 func sectionLines(sections: seq[SummarySection], room: Room): seq[Line] =
@@ -107,15 +108,47 @@ func title*(p: Pick): Line =
   ## The first line of a thing's text: the thing as the subject says it.
   ~"<em {p.label}>"
 
+proc ranked(
+    st: Session, ext: Extensions, p: blocks.Piece
+): blocks.Piece {.raises: [StoreError].} =
+  ## The table with the orders of its rows by each heading that sorts by a key, as the subject of its things orders
+  ## them (`Picking.rank`, both ways), so that a summary opened from it pages through them as the table shows them.
+  result = p
+  if p.kind != bkTable:
+    return
+  for c in result.sorts.mitems:
+    if c.ranked or c.heading.key.isNone:
+      continue
+    let things = p.things.get
+    let subject = ext.get(subjectPoint).filterIt(it.name == things.subject)
+    doAssert subject.len == 1 and subject[0].pick.isSome,
+      "a table's things are of a subject with a summary"
+    let picking = subject[0].pick.get
+    let order = sortingOf(picking.keys(ext.get(valuePoint)), @[c.heading.key.get])
+    doAssert order.isSome, "a heading sorts by a key of its things' subject"
+    let ids = things.ids.deduplicate
+    func rows(ordered: seq[int64]): seq[int] =
+      for id in ordered:
+        for r, shows in things.ids:
+          if shows == id:
+            result.add r
+
+    c.better = rows(picking.rank(st, ids, order.get))
+    c.worse = rows(picking.rank(st, ids, order.get.reversed))
+
 proc readSections(
     st: Session, c: Chosen, id: int64
 ): seq[Shown] {.raises: [StoreError].} =
-  ## What each section has to show of the thing `id` (those with nothing left out), read in one transaction.
+  ## What each section has to show of the thing `id` (those with nothing left out), its tables' orders known, read in
+  ## one transaction.
   st.reading:
     for s in c.sections:
       let pieces = s.read(st, c.extensions, id)
       if pieces.len > 0:
-        result.add Shown(name: s.name, pieces: pieces)
+        var shown: seq[blocks.Piece]
+        for p in pieces:
+          shown.add ranked(st, c.extensions, p)
+        result.add Shown(name: s.name, pieces: shown)
 
 proc printedLines*(
     st: Session, c: Chosen, picks: seq[Pick], room: Room
@@ -125,7 +158,7 @@ proc printedLines*(
     if i > 0:
       result.add ~""
     let sections = readSections(st, c, p.id)
-    let all = Folds(chosen: sections.mapIt((it.name, fdAll)).toTable) # (every row)
+    let all = Choices(folds: sections.mapIt((it.name, fdAll)).toTable) # (every row)
     result.add document(title(p), sections, room.boundless, all).whole
 
 type Stacked = object
@@ -153,20 +186,20 @@ proc browse(
   ## opens its summary over this one, among the selection or all (`Opening.all`); Esc goes back.  A section's state is
   ## kept from thing to thing of a summary.
   var stack = @[first]
-  var folds = initTable[string, Folds]()
+  var folds = initTable[string, Choices]()
     # (by summary: two subjects may each have a section "efforts", and a subject's selection and all open differently)
   while true:
     let shown = stack[^1]
     let name = shown.named
     let drawn = readSections(st, shown.chosen, shown.picks[shown.at].id)
     let t = title(shown.picks[shown.at])
-    let laid = proc(room: Room, folds: Folds): Laid =
+    let laid = proc(room: Room, folds: Choices): Laid =
       document(t, drawn, room, folds)
     let around = window.Around(
       path: (if stack.len > 1: stack.mapIt(it.named) else: @[]),
       place: some((shown.at, shown.picks.len)),
     )
-    var kept = folds.getOrDefault(name, Folds(all: shown.all))
+    var kept = folds.getOrDefault(name, Choices(all: shown.all))
     let left = w.browse(laid, around, kept, shown.view)
     folds[name] = kept
     stack[^1].view = none(View)
@@ -184,7 +217,11 @@ proc browse(
     of mvEnter:
       stack[^1].view = some(left.view) # (to come back to, or to stay at)
       let o = left.opening.get
-      let opened = choose(g, some(o.thing.subject))
+      let opened =
+        if o.sort.isSome:
+          choose(g, some(o.thing.subject), @[o.sort.get.key], o.sort.get.reversed)
+        else:
+          choose(g, some(o.thing.subject))
       if opened.kind == pkOk:
         # (otherwise the subject has no summary: Enter does nothing)
         let c = opened.params

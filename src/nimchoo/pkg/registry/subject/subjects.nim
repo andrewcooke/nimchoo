@@ -31,11 +31,18 @@ type
   SortKeys* = proc(all: seq[Value]): seq[SortKey] {.nimcall, noSideEffect, raises: [].}
     ## The keys the subject's things are sorted by (its command's `--sort`), of the values of every subject.
 
+  Ranking* = proc(st: Session, ids: seq[int64], order: Sorting): seq[int64] {.
+    nimcall, raises: [StoreError]
+  .}
+    ## The things `ids` (each once) in the order, as `PickList` orders them, its keys resolved here (a table of them
+    ## sorted by a key, in the window, as the summary they open is).
+
   Picking* = object ## a subject's things one by one, for a view that shows them so
     selection*: PickList ## the user's selection (in its own order)
     all*: PickList
       ## every one but the retired (in the subject's own order, as its command lists them)
     keys*: SortKeys
+    rank*: Ranking
 
   TimeGap* = tuple[t0, t1: int64]
     ## A stretch of a thing's own time (Unix seconds) in which nothing was recorded: a ride's pause.

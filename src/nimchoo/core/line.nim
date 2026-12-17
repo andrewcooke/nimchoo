@@ -17,7 +17,7 @@ import ./columns
 const
   baseStyles* = [
     "em", "hide", "select", "good", "bad", "warn", "code", "file", "tag", "gold",
-    "silver", "bronze", "alt", "cursor", "jump",
+    "silver", "bronze", "alt", "cursor", "jump", "sort",
   ]
     ## the styles the program uses, each for one thing (plain text is in none: the theme's base): `em` what to read first (titles,
     ## headings); `hide` the bookkeeping, what was not recorded, the lines of tables; `select` the selection and nothing
@@ -25,7 +25,7 @@ const
     ## the program: what is between backticks); `file` the path of a file or a directory; `tag` a tag (reverse video and
     ## no colour of its own, so that a tag in a selected row is in the selection's colour: styles stack); `gold`,
     ## `silver` and `bronze` the first three places of a figure (`ranks`; backgrounds, as on Strava's medals); `alt` every other
-    ## row of a table that asks for it (`alternated`); `cursor` the window's cursor, a cell or a header (`ui/window`: not `select`, which is the selection); `jump` a cell the window opens (a climb's name: Enter on it shows its summary)
+    ## row of a table that asks for it (`alternated`); `cursor` the window's cursor, a cell or a header (`ui/window`: not `select`, which is the selection); `jump` a cell the window opens (a climb's name: Enter on it shows its summary); `sort` a heading that sorts its table (Enter on it)
   lineStyle* = "hide"
     ## the style of the lines of a table or a tree (the box-drawing characters, `│ ─ ┼ └`), which what draws them puts
     ## them in (`ruled`, the tree of packages)

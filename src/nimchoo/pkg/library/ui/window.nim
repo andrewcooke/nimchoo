@@ -28,19 +28,22 @@
 ## A text in sections (the summary's) shows each in one of three states (`Fold`): folded, its headline only
 ## (`Section.kept`), its header marked `+`; its selected rows, marked `o` (only a section whose rows can be selected:
 ## `Section.selectable`); or all, marked `-`.  A section opens on its selected rows if it can (all, in the text of
-## `--all`: `Folds.all`), otherwise all.
+## `--all`: `Choices.all`), otherwise all.
 ## `Tab` and `Shift-Tab` move the cursor from header to header; `Enter` on a header steps its section on (folded, the
 ## selected, all, folded), `-` folds all and `+` opens all; the text is laid out again (`LaidAs`: a section showing its
 ## selected has only those laid out) and the cursor goes to its section's header.  The states chosen are kept by the
-## sections' names from one text to the next (`Folds`); the cursor starts at the first place in sight of each text.
+## sections' names from one text to the next (`Choices`); the cursor starts at the first place in sight of each text.
 ##
 ## A table may say what its rows show (`Things`: climbs, named in its first column); the cell that names a thing is in
 ## `jump`, and Enter on it opens that thing among the selection of its kind if its section shows the selected (`o`),
 ## among all of them if it shows all (`-`): `opening`, which what shows the text acts on (`pager.browse`, the
-## summary).  Esc and Backspace go back to the text before (`Around.path`, shown at the
+## summary).  A table may also say which of its headings sort it (`TableSorts`), in `sort`: Enter on one sorts the table
+## by it, the better first, and again the worse (`Choices.sorted`, by the table's name, kept from text to text like the
+## sections' states; the text is laid out again in that order: `LaidAs`), and a name opened from a table sorted by a
+## key of its subject opens in that order (`Opening.sort`).  Esc and Backspace go back to the text before (`Around.path`, shown at the
 ## start of the status line), and quit at the first.
 
-import std/[options, sequtils, strutils, tables]
+import std/[algorithm, options, sequtils, strutils, tables]
 import ../../../core/[columns, keys, line, markup, tabular]
 import ./units
 
@@ -58,6 +61,17 @@ type
     column*: int ## the column that names them, from 0
     ids*: seq[int64] ## each row's, in order
 
+  SortColumn* = object ## a heading that sorts its table
+    column*: int
+    key*: Option[string]
+      ## the key of the subject of the table's things that orders them the same way (`nch summary --sort`), which a
+      ## jump from the table keeps; none: no key does (an effort's time)
+
+  TableSorts* = object ## what a table's headings sort by
+    name*: string
+      ## the table's, among those of the text, for the order chosen (`Choices.sorted`): "efforts/climbs"
+    columns*: seq[SortColumn]
+
   InTable* = object ## of a line in a table, what the window needs to know of it
     row*: int
       ## the row it shows, from 0 (-1: the headings, or the rule under them); a row wrapped over several lines gives
@@ -70,6 +84,7 @@ type
       ## the line of the table's headings, in the text (that line itself for the headings); none: the table has none
     thing*: Option[Thing] ## the thing its row shows, if the table says (`Things`)
     naming*: int ## the column that names the thing
+    sorts*: Option[TableSorts] ## what its headings sort by, if any do
 
   LaidLine* = object
     ## a line of a text laid out for the window, and what the window needs to know of it
@@ -85,7 +100,7 @@ type
   LaidOut* = proc(room: Room): Laid {.closure, noSideEffect, raises: [].}
     ## a text laid out for a room (as wide as the window), again when the window is resized
 
-  LaidAs* = proc(room: Room, folds: Folds): Laid {.closure, noSideEffect, raises: [].}
+  LaidAs* = proc(room: Room, folds: Choices): Laid {.closure, noSideEffect, raises: [].}
     ## a text laid out for a room, and as its sections' states say (a section showing its selected rows has only those
     ## laid out: `foldOf`), again when the window is resized or a state changes
 
@@ -104,11 +119,17 @@ type
       ## its selected rows (a table with none left out), marked `o`; only a selectable section
     fdAll ## every row, marked `-`
 
-  Folds* = object
-    ## the sections' states chosen, by name, kept from one text to the next
-    chosen*: Table[string, Fold]
+  Sorted* = tuple[column: int, reversed: bool]
+    ## how a table is sorted: by the column (a heading that sorts), the better first or (`reversed`) the worse
+
+  Choices* = object
+    ## what the reader chose of a text, kept from one text to the next: the sections' states and the tables' orders,
+    ## by their names
+    folds*: Table[string, Fold]
     all*: bool
       ## a section not chosen shows all its rows (the text of `--all`); otherwise its selected, if it is selectable
+    sorted*: Table[string, Sorted]
+      ## by the name of the table (`TableSorts.name`); none: its own order
 
   Around* = object ## what the status line says beside where the window is
     path*: seq[string]
@@ -128,6 +149,8 @@ type
 
   Opening* = object ## what Enter on a thing's name opens
     thing*: Thing
+    sort*: Option[tuple[key: string, reversed: bool]]
+      ## the order of its table, if it is sorted by a key of the thing's subject (`SortColumn.key`)
     all*: bool
       ## among all the things of its kind (its section shows all); otherwise among the selection (it shows the selected)
 
@@ -135,8 +158,8 @@ type
     ## a text as the window shows it, made again only when the text or its folds change (`showingOf`): the cursor and
     ## the window's position are in its lines; the cursor is drawn on a page as it is drawn (`page`), never kept in it
     laid: LaidAs ## how it is laid out
-    folds*: Folds
-    folded*: Laid ## as shown, its sections folded as `folds` says
+    choices*: Choices
+    folded*: Laid ## as shown, its sections folded as `choices` says
     places: seq[seq[Place]]
       ## of each of its lines, the places of the cursor on it, from the left
 
@@ -185,7 +208,7 @@ const sideways* = 8
 
 func keysLine*(paging, folding: bool, opening = false, back = false): Line =
   ## What `?` shows in place of the status line (`paging`: through texts, with `n` and `p`; `folding`: a text in
-  ## sections; `opening`: with things to open; `back`: a text opened from another).
+  ## sections; `opening`: with things to open, and tables to sort; `back`: a text opened from another).
   let pages =
     if paging:
       " · n p (Shift ← →), space at the end: the next, the previous · Shift Home End: the first, the last"
@@ -196,7 +219,11 @@ func keysLine*(paging, folding: bool, opening = false, back = false): Line =
       " · Tab Shift-Tab: a section · Enter on it: fold, the selected, all · - +: fold, open all"
     else:
       ""
-  let opens = (if opening: " · Enter on a name underlined: open it" else: "")
+  let opens =
+    if opening:
+      " · Enter on a name: open it, on a heading: sort by it (again: the other way)"
+    else:
+      ""
   let quits = (if back: " · Esc ⌫: back · q: quit" else: " · q Esc: quit")
   ~"<hide ↑ ↓ ← →: the cursor · k j: a line · h l: sideways · space PgDn, PgUp b: a page · Home End (g G): the ends{pages}{folds}{opens}{quits}>"
 
@@ -224,13 +251,13 @@ func section*(t: Laid, name: string, kept: seq[int], selectable = false): Laid =
   result = t
   result.sections = @[Section(name: name, first: 0, kept: kept, selectable: selectable)]
 
-func foldOf*(f: Folds, name: string, selectable: bool): Fold =
-  ## What the section `name` shows: as chosen, or if not chosen all (`Folds.all`) or the selected; the selected only
+func foldOf*(f: Choices, name: string, selectable: bool): Fold =
+  ## What the section `name` shows: as chosen, or if not chosen all (`Choices.all`) or the selected; the selected only
   ## if it is `selectable`, otherwise all.
-  let chosen = f.chosen.getOrDefault(name, (if f.all: fdAll else: fdSelected))
+  let chosen = f.folds.getOrDefault(name, (if f.all: fdAll else: fdSelected))
   if chosen == fdSelected and not selectable: fdAll else: chosen
 
-func foldOf(f: Folds, s: Section): Fold =
+func foldOf(f: Choices, s: Section): Fold =
   f.foldOf(s.name, s.selectable)
 
 func firstGap(line: Line): int =
@@ -248,6 +275,7 @@ func firstGap(line: Line): int =
 
 const cursorStyle = styleName"cursor"
 const jumpStyle = styleName"jump"
+const sortStyle = styleName"sort"
 const cursorOpens = "<cursor"
   ## where the cursor starts, as markup (`withCursor`): `<cursor ...>`, or `<cursor>`
 
@@ -262,13 +290,15 @@ func cursorRoom(drawing: Drawing): int =
   of dwMarkup:
     cursorOpens.len + 2 # (and its space and `>`)
 
-func tableOf*(rows: seq[RuledLine], room: Room, things = none(Things)): Laid =
+func tableOf*(
+    rows: seq[RuledLine], room: Room, things = none(Things), sorts = none(TableSorts)
+): Laid =
   ## The lines of a table, each with the row it shows (`ruledRows`, laid out as it is printed, at its natural width:
   ## `unbounded`), its headings (row -1) staying above its rows, its first column at the left.  In a window, its gaps
   ## (`fill`) are made to fit the room, as a spring: between `minGap` (`plainMinGap` without colour) and `maxGap` spaces
   ## each, past which the window scrolls (too narrow) or the table grows no more (too wide); its width allows for the
   ## cursor (`cursorRoom`).  Printed, or as markup, it is as it is.  With `things`, each row's line knows the thing it
-  ## shows (one for each row).
+  ## shows (one for each row); with `sorts`, every line knows what the headings sort by.
   doAssert things.isNone or
     things.get.ids.len == rows.filterIt(it.row >= 0).mapIt(it.row).deduplicate.len,
     "a thing for each row of the table"
@@ -304,6 +334,7 @@ func tableOf*(rows: seq[RuledLine], room: Room, things = none(Things)): Laid =
             else:
               none(Thing),
           naming: (if things.isSome: things.get.column else: 0),
+          sorts: sorts,
         )
       ),
     )
@@ -760,7 +791,7 @@ func ownerOf(t: Laid, k: int): Option[int] =
     if s.first <= k:
       result = some(i)
 
-func shownAt(t: Laid, f: Folds): seq[Option[int]] =
+func shownAt(t: Laid, f: Choices): seq[Option[int]] =
   ## Of each line of the text, its place in the text as shown with the folds (none: folded away).
   var n = 0
   for k in 0 ..< t.lines.len:
@@ -786,7 +817,7 @@ func withMark(line: Line, fold: Fold): Line =
     name = 0
   line[0 ..< name] & @[span(foldMarks[fold]), span(" ")] & line[name ..^ 1]
 
-func folded*(t: Laid, f: Folds): Laid =
+func folded*(t: Laid, f: Choices): Laid =
   ## The text as the window shows it: the folded sections their headlines only, each header marked as it shows
   ## (`foldMarks`).
   let at = t.shownAt(f)
@@ -830,16 +861,24 @@ func tableRuns(t: Laid): seq[Slice[int]] =
     result.add k .. j
     k = j + 1
 
-func jumping(t: Laid, room: Room): Laid =
-  ## The text with each cell that names a thing in `jump` (the first line of its row), its table as wide as it then is
-  ## (as markup, `<jump ...>` adds columns).
+func targets(t: Laid, room: Room): Laid =
+  ## The text with the cells Enter acts on marked: each that names a thing in `jump` (the first line of its row), each
+  ## heading that sorts in `sort`; each table as wide as it then is (as markup, `<jump ...>` adds columns).
   result = t
   for k, l in t.lines:
-    if l.table.isSome and l.table.get.thing.isSome and t.firstOfRow(k):
-      let cells = cellPlaces(l.line, room)
+    if l.table.isNone:
+      continue
+    let cells = cellPlaces(l.line, room)
+    if l.table.get.thing.isSome and t.firstOfRow(k):
       if l.table.get.naming < cells.len:
         result.lines[k].line =
           l.line.styledOn(cells[l.table.get.naming].spans, jumpStyle, trimmed = true)
+    elif l.table.get.sorts.isSome and l.table.get.heading == some(k):
+      for c in l.table.get.sorts.get.columns.mapIt(it.column).sorted(Descending):
+        # (from the right: the spans to the left of a cell styled stay where they were)
+        if c < cells.len:
+          result.lines[k].line =
+            result.lines[k].line.styledOn(cells[c].spans, sortStyle, trimmed = true)
   for run in result.tableRuns:
     let width =
       run.mapIt(result.lines[it].line.drawnWidth(room)).foldl(max(a, b), 0) +
@@ -847,11 +886,11 @@ func jumping(t: Laid, room: Room): Laid =
     for k in run:
       result.lines[k].table.get.width = max(result.lines[k].table.get.width, width)
 
-func showingOf(laid: LaidAs, folds: Folds, room: Room): Showing =
+func showingOf(laid: LaidAs, folds: Choices, room: Room): Showing =
   ## The text as the window shows it, laid out for the room and the folds, the names of things in `jump`, and the
   ## places of the cursor on it.
-  let folded = laid(room, folds).folded(folds).jumping(room)
-  Showing(laid: laid, folds: folds, folded: folded, places: folded.placesOf(room))
+  let folded = laid(room, folds).folded(folds).targets(room)
+  Showing(laid: laid, choices: folds, folded: folded, places: folded.placesOf(room))
 
 func page*(
     s: Showing,
@@ -989,7 +1028,7 @@ func pushed(v: View, room: Room, height: int): View =
       column = seen[seen.mapIt(abs(it - column)).minIndex]
   result.cursor = some((line, column))
 
-func opened*(laid: LaidAs, folds: Folds, room: Room, height: int): View =
+func opened*(laid: LaidAs, folds: Choices, room: Room, height: int): View =
   ## A text in the window: at its top, its sections as `folds` says, the cursor at the first place in sight.
   View(showing: showingOf(laid, folds, room)).pushed(room, height)
 
@@ -997,7 +1036,7 @@ func resized*(v: View, room: Room, height: int): View =
   ## The view on its text laid out again for a window resized: the window and the cursor where they were if they can
   ## be.
   var w = v
-  w.showing = showingOf(v.showing.laid, v.showing.folds, room)
+  w.showing = showingOf(v.showing.laid, v.showing.choices, room)
   w.pushed(room, height)
 
 func opening*(v: View): Option[Opening] =
@@ -1011,12 +1050,41 @@ func opening*(v: View): Option[Opening] =
   if table.isNone or table.get.thing.isNone or table.get.naming != column:
     return
   let owner = t.ownerOf(line)
-  some(
+  result = some(
     Opening(
       thing: table.get.thing.get,
-      all: owner.isNone or v.showing.folds.foldOf(t.sections[owner.get]) == fdAll,
+      all: owner.isNone or v.showing.choices.foldOf(t.sections[owner.get]) == fdAll,
     )
   )
+  let sorts = table.get.sorts
+  if sorts.isSome and sorts.get.name in v.showing.choices.sorted:
+    let sorted = v.showing.choices.sorted.getOrDefault(sorts.get.name)
+    for c in sorts.get.columns:
+      if c.column == sorted.column and c.key.isSome:
+        result.get.sort = some((c.key.get, sorted.reversed))
+
+func sortingAt(v: View): Option[tuple[name: string, column: int]] =
+  ## The table and the column the cursor is on, if it is on a heading that sorts.
+  if v.cursor.isNone:
+    return
+  let t = v.showing.folded
+  let (line, column) = v.cursor.get
+  let table = t.lines[line].table
+  if table.isSome and table.get.sorts.isSome and table.get.heading == some(line) and
+      table.get.sorts.get.columns.anyIt(it.column == column):
+    return some((table.get.sorts.get.name, column))
+
+func resorted(v: View, room: Room, height: int): View =
+  ## The table under the cursor sorted by the heading it is on: the better first, or if it is sorted so already, the
+  ## other way round.  The text is laid out again, the window and the cursor where they were.
+  let (name, column) = v.sortingAt.get
+  var choices = v.showing.choices
+  let was = choices.sorted.getOrDefault(name, (column: -1, reversed: false))
+  choices.sorted[name] =
+    (column: column, reversed: was.column == column and not was.reversed)
+  result = v
+  result.showing = showingOf(v.showing.laid, choices, room)
+  result = result.pushed(room, height)
 
 func scrolled(v: View, m: Move, room: Room, height: int): View =
   ## The window moved by `m` (`moved`), the cursor pushed along.
@@ -1107,13 +1175,13 @@ func refolded(v: View, m: Move, room: Room, height: int): View =
   let t = v.showing.folded
   let owner = (if v.cursor.isSome: t.ownerOf(v.cursor.get.line)
   else: none(int))
-  var folds = v.showing.folds
+  var folds = v.showing.choices
   case m
   of mvEnter:
     if owner.isNone or t.sections[owner.get].kept[0] != v.cursor.get.line:
       return v
     let s = t.sections[owner.get]
-    folds.chosen[s.name] =
+    folds.folds[s.name] =
       case folds.foldOf(s)
       of fdFolded:
         (if s.selectable: fdSelected else: fdAll)
@@ -1123,7 +1191,7 @@ func refolded(v: View, m: Move, room: Room, height: int): View =
         fdFolded
   of mvFoldAll, mvOpenAll:
     for s in t.sections:
-      folds.chosen[s.name] = (if m == mvFoldAll: fdFolded else: fdAll)
+      folds.folds[s.name] = (if m == mvFoldAll: fdFolded else: fdAll)
   else:
     raiseAssert "not a move about folds: " & $m
   result = v
@@ -1146,7 +1214,12 @@ func stepped*(v: View, m: Move, room: Room, height: int): View =
     v.along(m == mvCellRight, room, height)
   of mvHeaderNext, mvHeaderPrevious:
     v.headerward(m == mvHeaderNext, room, height)
-  of mvEnter, mvFoldAll, mvOpenAll:
+  of mvEnter:
+    if v.sortingAt.isSome:
+      v.resorted(room, height)
+    else:
+      v.refolded(m, room, height)
+  of mvFoldAll, mvOpenAll:
     v.refolded(m, room, height)
   of mvStay, mvLineUp, mvLineDown, mvPageUp, mvPageDown, mvPageOrNext, mvTop, mvEnd,
       mvLeft, mvRight, mvNext, mvPrevious, mvFirst, mvLast, mvKeys, mvQuit, mvBack:

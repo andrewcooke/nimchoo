@@ -14,7 +14,7 @@ let title = plain("title")
 
 func document(title: Line, sections: seq[Shown], room: Room): Laid =
   ## As the window first shows it, no section's state chosen.
-  layout.document(title, sections, room, Folds())
+  layout.document(title, sections, room, Choices())
 
 func choosing(n, selected: int, prefix = "r"): seq[Line] =
   ## A table of `n` rows ("r1" ...), with headings, the first `selected` of them selected.
@@ -104,7 +104,7 @@ suite "summary: a thing's text":
     let d = document(title, ss, room(60, dwPlain))
     check d.linesOf.mapIt(it.plainText) ==
       @["", "  a 12", "  text", "", "  name    n", "  r1      1"]
-    check d.folded(Folds(chosen: {"a": fdFolded}.toTable)).linesOf.mapIt(it.plainText) ==
+    check d.folded(Choices(folds: {"a": fdFolded}.toTable)).linesOf.mapIt(it.plainText) ==
       @["", "  + a 12"]
     check document(title, ss, 60).linesOf[1].text == "a 12" # (in colour, as it is)
 
@@ -139,12 +139,12 @@ suite "summary: a thing's text":
 
 suite "summary: a section's three states, in the window":
   func laidAs(ss: seq[Shown]): LaidAs =
-    result = proc(room: Room, folds: Folds): Laid =
+    result = proc(room: Room, folds: Choices): Laid =
       layout.document(plain("title"), ss, room, folds)
 
   test "some of its rows selected, a section opens on them (o); Enter shows all (-), folds it (+), and so on":
     let laid = laidAs(@[shown("a", @[~"<em a> 3"] & choosing(3, 1))])
-    var v = opened(laid, Folds(), 60, 20)
+    var v = opened(laid, Choices(), 60, 20)
     check v.header == "o a 3" and v.shownRows == @["r1"]
     v = v.stepped(mvEnter, 60, 20)
     check v.header == "- a 3" and v.shownRows == @["r1", "r2", "r3"]
@@ -155,7 +155,7 @@ suite "summary: a section's three states, in the window":
 
   test "all its rows selected, a section still has `o`: it says what Enter on a name there opens":
     let laid = laidAs(@[shown("a", @[~"<em a> 2"] & choosing(2, 2))])
-    var v = opened(laid, Folds(), 60, 20)
+    var v = opened(laid, Choices(), 60, 20)
     check v.header == "o a 2" and v.shownRows == @["r1", "r2"]
     v = v.stepped(mvEnter, 60, 20)
     check v.header == "- a 2" and v.shownRows == @["r1", "r2"]
@@ -165,11 +165,11 @@ suite "summary: a section's three states, in the window":
     things.pieces = things.pieces.withThings(
       @[some(Things(subject: "climbs", column: 0, ids: @[1'i64, 2]))]
     )
-    let v = opened(laidAs(@[things]), Folds(), 60, 20)
+    let v = opened(laidAs(@[things]), Choices(), 60, 20)
     check v.header == "o a 2" and v.shownRows.len == 0
     check v.stepped(mvEnter, 60, 20).shownRows == @["r1", "r2"]
     let plainRows = laidAs(@[shown("a", @[~"<em a> 2"] & choosing(2, 0))])
-    var w = opened(plainRows, Folds(), 60, 20)
+    var w = opened(plainRows, Choices(), 60, 20)
     check w.header == "- a 2" and w.shownRows == @["r1", "r2"]
     w = w.stepped(mvEnter, 60, 20)
     check w.header == "+ a 2"
@@ -177,14 +177,14 @@ suite "summary: a section's three states, in the window":
 
   test "in the summary of `--all`, a section opens on all its rows":
     let laid = laidAs(@[shown("a", @[~"<em a> 3"] & choosing(3, 1))])
-    let v = opened(laid, Folds(all: true), 60, 20)
+    let v = opened(laid, Choices(all: true), 60, 20)
     check v.header == "- a 3" and v.shownRows == @["r1", "r2", "r3"]
     check v.stepped(mvEnter, 60, 20).stepped(mvEnter, 60, 20).header == "o a 3"
 
   test "showing the selected, a table with none of them is left out, headings and all":
     let laid =
       laidAs(@[shown("a", @[~"<em a> 4"] & choosing(2, 1) & choosing(2, 0, "q"))])
-    let v = opened(laid, Folds(), 60, 20)
+    let v = opened(laid, Choices(), 60, 20)
     check v.shownRows == @["r1"]
     check v.showing.folded.linesOf.texts.countIt(it.strip.startsWith("name")) == 1
     check v.stepped(mvEnter, 60, 20).shownRows == @["r1", "r2", "q1", "q2"]
@@ -194,9 +194,9 @@ suite "summary: a section's three states, in the window":
       shown("a", @[~"<em a> 3"] & choosing(3, 1)),
       shown("b", @[~"<em b> 1"] & choosing(1, 1)),
     ]
-    var v = opened(laidAs(ss), Folds(), 60, 30).stepped(mvOpenAll, 60, 30)
+    var v = opened(laidAs(ss), Choices(), 60, 30).stepped(mvOpenAll, 60, 30)
     check v.shownRows == @["r1", "r2", "r3", "r1"]
-    check opened(laidAs(ss), v.showing.folds, 60, 30).shownRows == v.shownRows
+    check opened(laidAs(ss), v.showing.choices, 60, 30).shownRows == v.shownRows
     v = v.stepped(mvFoldAll, 60, 30)
     check v.shownRows.len == 0 and
       v.showing.folded.linesOf.texts.filterIt(it.len > 0) == @["+ a 3", "+ b 1"]
@@ -212,6 +212,56 @@ suite "summary: a section's three states, in the window":
         .filterIt(it.table.isSome and it.table.get.thing.isSome)
         .mapIt(it.table.get.thing.get.id)
 
-    var v = opened(laidAs(@[Shown(name: "a", pieces: piece)]), Folds(), 60, 20)
+    var v = opened(laidAs(@[Shown(name: "a", pieces: piece)]), Choices(), 60, 20)
     check v.shownRows == @["r1", "r3"] and v.things == @[10'i64, 30]
     check v.stepped(mvEnter, 60, 20).things == @[10'i64, 20, 30]
+
+suite "summary: a table sorted in the window":
+  func sortable(selected: int): Shown =
+    ## A section "a" of a table of three climbs, r1 r2 r3, the first `selected` selected, its `n` sorting: r3 r1 r2
+    ## the better first, r2 r1 r3 the worse.
+    result = shown("a", choosing(3, selected))
+    result.pieces = result.pieces
+      .withThings(@[some(Things(subject: "climbs", column: 0, ids: @[10'i64, 20, 30]))])
+      .withSorts(
+        @[
+          @[
+            ColumnSort(
+              heading: SortColumn(column: 1, key: none(string)),
+              better: @[2, 0, 1],
+              worse: @[1, 0, 2],
+            )
+          ]
+        ]
+      )
+
+  func laid(s: Shown, sorted: seq[(string, Sorted)], selected = false): Laid =
+    let choices = Choices(
+      sorted: sorted.toTable,
+      folds: (if selected: {"a": fdSelected}.toTable else: {"a": fdAll}.toTable),
+    )
+    layout.document(plain("title"), @[s], 40, choices)
+
+  test "in its own order until one is chosen; then its rows, and their things, in that order, the heading marked":
+    let own = laid(sortable(0), @[])
+    check own.linesOf.texts.filterIt(it.startsWith("r")).mapIt(it[0 .. 1]) ==
+      @["r1", "r2", "r3"]
+    let better = laid(sortable(0), @[("a/climbs", (column: 1, reversed: false))])
+    check better.linesOf.texts.filterIt(it.startsWith("r")).mapIt(it[0 .. 1]) ==
+      @["r3", "r1", "r2"]
+    check better.lines.filterIt(it.table.isSome and it.table.get.thing.isSome).mapIt(
+      it.table.get.thing.get.id
+    ) == @[30'i64, 10, 20]
+    check "n ↓" in better.linesOf.texts.filterIt(it.startsWith("name"))[0]
+    let worse = laid(sortable(0), @[("a/climbs", (column: 1, reversed: true))])
+    check worse.linesOf.texts.filterIt(it.startsWith("r")).mapIt(it[0 .. 1]) ==
+      @["r2", "r1", "r3"]
+    check "n ↑" in worse.linesOf.texts.filterIt(it.startsWith("name"))[0]
+
+  test "showing its selected, they are in the order chosen too; the table says what its headings sort, by its name":
+    let shown =
+      laid(sortable(2), @[("a/climbs", (column: 1, reversed: false))], selected = true)
+    check shown.linesOf.texts.filterIt(it.startsWith("r")).mapIt(it[0 .. 1]) ==
+      @["r1", "r2"]
+    let sorts = shown.lines.filterIt(it.table.isSome)[0].table.get.sorts.get
+    check sorts.name == "a/climbs" and sorts.columns.mapIt(it.column) == @[1]

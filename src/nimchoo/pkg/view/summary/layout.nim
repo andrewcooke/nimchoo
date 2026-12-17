@@ -12,7 +12,7 @@
 ## room for the window's cursor).  Printed, it is the same text in a room without a width (`boundless`: nothing
 ## widened).  Pure.
 
-import std/[options, sequtils]
+import std/[options, sequtils, tables]
 import ../../../core/[line, tabular]
 import ../../library/ui/[vocabulary, window]
 import ./blocks
@@ -27,9 +27,19 @@ func tableRows(p: Piece, drawing: Drawing): seq[RuledLine] =
   ## The table, unlined, at its natural width.
   ruledRows(p.lines, Room(columns: unbounded, drawing: drawing))
 
-func tableIn(p: Piece, room: Room): Laid =
-  ## The table laid out for the window, its rows knowing their things.
-  tableOf(tableRows(p, room.drawing), room, p.things)
+func tableName(section: string, p: Piece): string =
+  ## A table's name, for the order chosen (`window.TableSorts.name`): its section's and its things' ("efforts/climbs").
+  doAssert p.things.isSome, "a table that sorts shows things"
+  section & "/" & p.things.get.subject
+
+func tableIn(p: Piece, room: Room, section: string): Laid =
+  ## The table laid out for the window, its rows knowing their things, its lines what its headings sort by.
+  let sorts =
+    if p.sorts.len > 0:
+      some(TableSorts(name: tableName(section, p), columns: p.sorts.mapIt(it.heading)))
+    else:
+      none(TableSorts)
+  tableOf(tableRows(p, room.drawing), room, p.things, sorts)
 
 func isRow(l: Line): bool =
   not l.anyIt(anyStyle(headingsStyle) in it.styles)
@@ -44,6 +54,30 @@ func selectable(s: Shown): bool =
   tables.anyIt(it.things.isSome) or
     tables.anyIt(it.lines.anyIt(it.isRow and it.isSelected))
 
+func sortedBy(p: Piece, section: string, choices: Choices): Piece =
+  ## The table in the order chosen for it (`Choices.sorted`), its rows and their things, the heading it is sorted by
+  ## marked `↓` (the better first) or `↑` (the worse first); otherwise as it is.
+  if p.kind != bkTable or p.sorts.len == 0:
+    return p
+  let name = tableName(section, p)
+  if name notin choices.sorted:
+    return p
+  let by = choices.sorted.getOrDefault(name)
+  let c = p.sorts.filterIt(it.heading.column == by.column)
+  if c.len == 0:
+    return p
+  doAssert c[0].ranked, "a table's orders are known before it is laid out"
+  let order = (if by.reversed: c[0].worse else: c[0].better)
+  let rows = p.lines.filterIt(it.isRow)
+  let shown = order & toSeq(0 ..< rows.len).filterIt(it notin order)
+  var headings = cellsOf(@[p.lines[0]]).headings
+  doAssert headings.len > by.column, "a heading that sorts is one of its table's"
+  headings[by.column] = headings[by.column] & span(if by.reversed: " ↑" else: " ↓")
+  result = p
+  result.lines = @[headingsLine(headings)] & shown.mapIt(rows[it])
+  if p.things.isSome:
+    result.things.get.ids = shown.mapIt(p.things.get.ids[it])
+
 func selectedOnly(p: Piece): seq[Piece] =
   ## The table with its selected rows only (and its headings, and the things of those rows); none if none is selected.
   let rows = p.lines.filterIt(it.isRow)
@@ -56,10 +90,12 @@ func selectedOnly(p: Piece): seq[Piece] =
       kind: bkTable,
       lines: p.lines.filterIt(not it.isRow) & kept.mapIt(rows[it]),
       things: things,
+      sorts: p.sorts, # (the headings that sort it; it is in its order already)
     )
 
-func document*(title: Line, sections: seq[Shown], room: Room, folds: Folds): Laid =
-  ## The text of a thing for a window `room` wide: its title, then its sections, spaced, each as `folds` says.
+func document*(title: Line, sections: seq[Shown], room: Room, choices: Choices): Laid =
+  ## The text of a thing for a window `room` wide: its title, then its sections, spaced, each as `choices` says (the
+  ## sections' states and the tables' orders).
   let blankLine = textOf(@[newSeq[Span]()], room)
   let indent = rowIndent(room.drawing)
   result = textOf(@[], room).titled(title, room)
@@ -69,16 +105,17 @@ func document*(title: Line, sections: seq[Shown], room: Room, folds: Folds): Lai
     var headline = false # (the last piece a headline, with no blank after it)
     var kept: seq[int] # (its lines in em, shown folded)
     let selectable = s.selectable
+    let sorted = s.pieces.mapIt(it.sortedBy(s.name, choices))
     let pieces =
-      if folds.foldOf(s.name, selectable) == fdSelected:
-        s.pieces.mapIt(
+      if choices.foldOf(s.name, selectable) == fdSelected:
+        sorted.mapIt(
           if it.kind == bkTable:
             it.selectedOnly
           else:
             @[it]
         ).concat
       else:
-        s.pieces
+        sorted
     for p in pieces:
       case p.kind
       of bkBlank:
@@ -96,7 +133,7 @@ func document*(title: Line, sections: seq[Shown], room: Room, folds: Folds): Lai
         if spaced or not headline:
           part = part & blankLine
         headline = false
-        part = part & p.tableIn(room)
+        part = part & p.tableIn(room, s.name)
         spaced = true # (and after it)
     if part.lines.len > 0:
       if kept.len == 0:

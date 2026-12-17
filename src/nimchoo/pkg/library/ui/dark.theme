@@ -62,6 +62,7 @@ bronze  fg=DARK_GREY bg=#b0703a
 
 cursor  reverse=yes
 jump  underline=yes
+sort  underline=yes
 alt     bg=DARK_GREY
 
 # "viridis" colour scale

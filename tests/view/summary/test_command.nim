@@ -88,6 +88,13 @@ suite "nch summary: the command line":
     check all.labels == byDistance.labels
     check byDistance.labels.anyIt("long" in it) and "long" in byDistance[0].label
     check selection.len == 2
+    var ranked, worse: seq[int64]
+    let order = c.order.get
+    s.reading:
+      ranked = c.picking.rank(s, selection.mapIt(it.id), order)
+      worse = c.picking.rank(s, selection.mapIt(it.id), order.reversed)
+    check ranked == byDistance.mapIt(it.id) and worse == ranked.reversed
+      # (a table sorted by a key, in the window, in the order of the summary it opens)
     check "'12m' is not a key to sort by" in choose(g, some("climbs"), @["12m"]).problem
     check parseArgs(@["--reverse"]).problem != ""
     check parseArgs(@["climbs", "--sort", "gain", "length", "--reverse"]).params ==

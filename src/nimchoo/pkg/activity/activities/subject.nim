@@ -69,11 +69,23 @@ proc allActivities(
       .with("allUser", st.userId) & orderedBy(st, order.get(defaultActivityOrder)),
   )
 
+proc rank(
+    st: Session, ids: seq[int64], order: Sorting
+): seq[int64] {.nimcall, raises: [StoreError].} =
+  ## The activities `ids` in the order.
+  st.db.query(
+    int64,
+    sqlOf(
+      "select a.id from activity_all a where a.id in (select value from json_each(:ids)) order by "
+    )
+      .with("ids", jsonList(ids)) & orderedBy(st, order),
+  )
+
 func keys(all: seq[Value]): seq[SortKey] =
   activityKeys(activityValues(all))
 
 const activityPicking* =
-  Picking(selection: selectedActivities, all: allActivities, keys: keys)
+  Picking(selection: selectedActivities, all: allActivities, keys: keys, rank: rank)
   ## the activities one by one: the selected, or all, in an order
 
 proc selected(st: Session): int {.raises: [StoreError].} =

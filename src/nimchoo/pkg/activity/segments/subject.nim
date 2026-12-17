@@ -21,6 +21,11 @@ proc all(
 ): seq[Pick] {.nimcall, raises: [StoreError].} =
   allSectors(st, segmentKind, order)
 
+proc rank(
+    st: Session, ids: seq[int64], order: Sorting
+): seq[int64] {.nimcall, raises: [StoreError].} =
+  rankSectors(st, segmentKind, ids, order)
+
 func keys(all: seq[Value]): seq[SortKey] =
   keysOf(segmentValues(all))
 
@@ -31,7 +36,7 @@ const segmentsSubject = Subject(
   name: "segments",
   summary: ~"the segments of the segments selection (an import selects those of the new activities)",
   selected: selected,
-  pick: some(Picking(selection: pick, all: all, keys: keys)),
+  pick: some(Picking(selection: pick, all: all, keys: keys, rank: rank)),
   emptyHint: ~"an import selects the segments of the new activities",
 )
 

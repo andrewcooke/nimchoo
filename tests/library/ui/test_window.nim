@@ -20,13 +20,13 @@ func page(
 
 func viewOf(t: Laid, at = Position(), cursor: tuple[line, column: int]): View =
   ## A view of the text, unfolded, the window at `at` and the cursor at `cursor` (in colour).
-  result = opened(t.fixed, Folds(), 60, 1000)
+  result = opened(t.fixed, Choices(), 60, 1000)
   result.at = at
   result.cursor = some(cursor)
 
 func viewOf(t: Laid, at: Position): View =
   ## A view of the text, unfolded, the window at `at`, with no cursor.
-  result = opened(t.fixed, Folds(), 60, 1000)
+  result = opened(t.fixed, Choices(), 60, 1000)
   result.at = at
   result.cursor = none(Cursor)
 
@@ -359,7 +359,7 @@ suite "window: folding":
 
   test "folded, a section shows the lines before its header and its headline; its header marked":
     let t = sectioned()
-    let f = t.folded(Folds(chosen: {"efforts": fdFolded}.toTable))
+    let f = t.folded(Choices(folds: {"efforts": fdFolded}.toTable))
     check f.linesOf.texts ==
       @[
         "", "- ride 12", "ride too", "ride 1", "ride 2", "", "+ efforts 12",
@@ -370,13 +370,13 @@ suite "window: folding":
   test "a table folded away takes its headings with it":
     let b = (textOf(@[plain(""), plain("b")], 40) & listed(2, 40)).section("b", @[1])
     let t = textOf(@[plain(""), plain("a")], 40).section("a", @[1]) & b
-    check t.folded(Folds()).heading[4] == some(4)
-    let f = t.folded(Folds(chosen: {"b": fdFolded}.toTable))
+    check t.folded(Choices()).heading[4] == some(4)
+    let f = t.folded(Choices(folds: {"b": fdFolded}.toTable))
     check f.lines.len == 4 and f.heading.allIt(it.isNone)
 
   test "the cursor moves from header to header, the window moving to show it, and stops at the ends":
     let t = sectioned()
-    var v = opened(t.fixed, Folds(), 60, 5)
+    var v = opened(t.fixed, Choices(), 60, 5)
     check v.cursor == some((1, 0)) # (the first place in sight: the first header)
     v = v.stepped(mvHeaderNext, 60, 5)
     check v.cursor == some((6, 0)) and v.at.top == 3
@@ -391,14 +391,14 @@ suite "window: folding":
   test "Enter on a header folds its section, the cursor on its row; all folded, all unfolded":
     let t = sectioned()
     var v = t.viewOf(Position(top: 4), (6, 0)).stepped(mvEnter, 60, 8)
-    check v.showing.folds.chosen["efforts"] == fdFolded and v.at.top == 4 and
+    check v.showing.choices.folds["efforts"] == fdFolded and v.at.top == 4 and
       v.cursor == some((6, 0)) # (efforts' header: line 6, row 2, still)
     v = t.viewOf(Position(top: 8), (11, 0)).stepped(mvFoldAll, 60, 8)
-    check toSeq(v.showing.folds.chosen.values) == @[fdFolded, fdFolded, fdFolded]
+    check toSeq(v.showing.choices.folds.values) == @[fdFolded, fdFolded, fdFolded]
     check v.showing.folded.lines.len == 9 and v.at.top == 2 and v.cursor == some((7, 0))
       # (zones' header would be on row 3, but the window goes no further than the end)
     v = v.stepped(mvOpenAll, 60, 8)
-    check toSeq(v.showing.folds.chosen.values) == @[fdAll, fdAll, fdAll] and
+    check toSeq(v.showing.choices.folds.values) == @[fdAll, fdAll, fdAll] and
       v.cursor == some((11, 0))
     check v.showing.folded.linesOf[v.at.top + 5].text == "- zones 12"
       # (zones' header was on row 5)
@@ -417,12 +417,12 @@ suite "window: folding":
     check v.stepped(mvEnter, 40, 10) == v
     check v.stepped(mvCellDown, 40, 10).at.top == 4
     check v.stepped(mvCellDown, 40, 10).cursor.isNone
-    check t.folded(Folds()).lines == t.lines
+    check t.folded(Choices()).lines == t.lines
 
 suite "window: the cursor in a table":
   test "it opens on the first place in sight; the arrows move it a cell, stopping at the ends of a row":
     let t = listed(30, 40)
-    var v = opened(t.fixed, Folds(), 40, 6)
+    var v = opened(t.fixed, Choices(), 40, 6)
     check v.cursor == some((0, 0)) # (the headings)
     v = v.stepped(mvCellDown, 40, 6).stepped(mvCellRight, 40, 6)
     check v.cursor == some((1, 1))
@@ -482,27 +482,27 @@ suite "window: the cursor in a table":
 
   test "as markup the cursor is `<cursor ...>`, round what a cell holds and round a header's mark and name":
     let m = room(60, dwMarkup)
-    var v = opened(listed(2, m).fixed, Folds(), m, 6).stepped(mvCellDown, m, 6).stepped(
-        mvCellRight, m, 6
-      )
+    var v = opened(listed(2, m).fixed, Choices(), m, 6)
+      .stepped(mvCellDown, m, 6)
+      .stepped(mvCellRight, m, 6)
     check window.page(v.showing, v.at, Around(), m, 6, false, v.cursor)[1].spans.text ==
       "<tr 2026-01-01 | <cursor row 1> | from somewhere>"
     let t =
       textOf(@[plain(""), ~"<em efforts> 4: no medals"], m).section("efforts", @[1])
-    v = opened(t.fixed, Folds(), m, 6)
+    v = opened(t.fixed, Choices(), m, 6)
     check window.page(v.showing, v.at, Around(), m, 6, false, v.cursor)[1].spans.text ==
       "<cursor - <em efforts>> 4: no medals"
     let empty = tableOf(
       ruledRows(@[headingsLine(@["", "what"]), rowLine(@[plain("a"), plain("b")])], m),
       m,
     )
-    v = opened(empty.fixed, Folds(), m, 6)
+    v = opened(empty.fixed, Choices(), m, 6)
     check window.page(v.showing, v.at, Around(), m, 6, false, v.cursor)[0].spans.text ==
       "<th <cursor> | what>"
 
   test "as markup, sideways the window follows the cursor, its cell in sight":
     let m = room(30, dwMarkup)
-    var v = opened(listed(2, m, "somewhere far").fixed, Folds(), m, 4).stepped(
+    var v = opened(listed(2, m, "somewhere far").fixed, Choices(), m, 4).stepped(
         mvCellDown, m, 4
       )
     v = v.stepped(mvCellRight, m, 4).stepped(mvCellRight, m, 4)
@@ -551,7 +551,7 @@ suite "screen: a page drawn over the screen":
       # (never the whole screen: some terminals keep it)
 
 suite "window: opening a thing":
-  func climbs(n: int, room: Room): Laid =
+  func climbs(n: int, room: Room, sorts = none(TableSorts)): Laid =
     ## A table of `n` climbs ("2026-01-01  row k  from ..."), its rows' things named in its second column.
     var table = @[headingsLine(@["start", "what", "from"])]
     for k in 1 .. n:
@@ -567,7 +567,18 @@ suite "window: opening a thing":
           subject: "climbs", column: 1, ids: toSeq(1'i64 .. int64(n)).mapIt(it * 10)
         )
       ),
+      sorts,
     )
+
+  let sorting = some(
+    TableSorts(
+      name: "efforts/climbs",
+      columns: @[
+        SortColumn(column: 1, key: some("name")),
+        SortColumn(column: 0, key: none(string)),
+      ],
+    )
+  ) # (the name by a key of climbs; the start by none)
 
   test "Enter on a thing's name opens that thing; elsewhere nothing":
     let t = climbs(3, 40)
@@ -579,17 +590,17 @@ suite "window: opening a thing":
       # (the window leaves it to what shows the text: `pager.browse`)
 
   test "among the selection if its section shows the selected (`o`), among all if it shows all (`-`) or has none":
-    func on(t: Laid, folds: Folds): Opening =
+    func on(t: Laid, folds: Choices): Opening =
       var v = opened(t.fixed, folds, 60, 1000)
       v.cursor = some((2, 1))
       v.opening.get
 
     let inSection = climbs(3, 40).section("climbs", @[0], selectable = true)
-    check not inSection.on(Folds()).all # (a section opens on the selected)
-    check inSection.on(Folds(all: true)).all # (the text of `--all`: on all)
-    check inSection.on(Folds(chosen: {"climbs": fdAll}.toTable)).all
-    check not inSection.on(Folds(all: true, chosen: {"climbs": fdSelected}.toTable)).all
-    check climbs(3, 40).on(Folds()).all # (no section: every row is shown)
+    check not inSection.on(Choices()).all # (a section opens on the selected)
+    check inSection.on(Choices(all: true)).all # (the text of `--all`: on all)
+    check inSection.on(Choices(folds: {"climbs": fdAll}.toTable)).all
+    check not inSection.on(Choices(all: true, folds: {"climbs": fdSelected}.toTable)).all
+    check climbs(3, 40).on(Choices()).all # (no section: every row is shown)
 
   test "a thing's name is in `jump`: in colour its cell, as markup `<jump ...>`, without colour nothing":
     let p = page(climbs(2, 40), Position(), Around(), 40, 6, keys = false)
@@ -612,7 +623,41 @@ suite "window: opening a thing":
       keys = false,
     )[^1]
     check s.text.startsWith("activities › climbs · ")
-    check "Enter on a name underlined: open it" in
+    check "Enter on a name: open it, on a heading: sort by it" in
       keysLine(false, false, opening = true).text
     check "Esc ⌫: back · q: quit" in keysLine(false, false, back = true).text
     check "q Esc: quit" in keysLine(false, false).text
+
+  test "a heading that sorts is in `sort`: in colour its cell, as markup `<sort ...>`; others not":
+    let m = room(60, dwMarkup)
+    check page(climbs(2, m, sorting), Position(), Around(), m, 6, keys = false)[0].text ==
+      "<th <sort start> | <sort what> | from>"
+    let p = page(climbs(2, 40, sorting), Position(), Around(), 40, 6, keys = false)
+    check p[0].filterIt(styleName"sort" in it.styles).mapIt(it.text.strip) ==
+      @["start", "what"]
+
+  test "Enter on a heading that sorts sorts its table by it, the better first; again, the worse; elsewhere it does not":
+    let t = climbs(3, 40, sorting)
+    var v = t.viewOf(cursor = (0, 1))
+    v = v.stepped(mvEnter, 40, 10)
+    check v.showing.choices.sorted["efforts/climbs"] == (column: 1, reversed: false)
+    check v.cursor == some((line: 0, column: 1)) # (the cursor stays on it)
+    v = v.stepped(mvEnter, 40, 10)
+    check v.showing.choices.sorted["efforts/climbs"] == (column: 1, reversed: true)
+    v.cursor = some((line: 0, column: 0))
+    check v.stepped(mvEnter, 40, 10).showing.choices.sorted["efforts/climbs"] ==
+      (column: 0, reversed: false) # (another heading: the better first)
+    let other = t.viewOf(cursor = (0, 2)) # (`from` does not sort)
+    check other.stepped(mvEnter, 40, 10).showing.choices.sorted.len == 0
+
+  test "a name opens with its table's order if that is by a key of its subject, not otherwise":
+    let t = climbs(3, 40, sorting)
+    func at(v: View, line, column: int): View =
+      result = v
+      result.cursor = some((line, column))
+
+    var v = t.viewOf(cursor = (0, 1)).stepped(mvEnter, 40, 10).stepped(mvEnter, 40, 10)
+    check v.at(1, 1).opening.get.sort == some((key: "name", reversed: true))
+    v = v.at(0, 0).stepped(mvEnter, 40, 10) # (by the start: no key)
+    check v.at(1, 1).opening.get.sort.isNone
+    check t.viewOf(cursor = (1, 1)).opening.get.sort.isNone # (its own order)

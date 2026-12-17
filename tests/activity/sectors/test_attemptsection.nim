@@ -2,8 +2,9 @@ import std/[options, os, sequtils, strutils, times, unittest]
 import nimchoo/core/[extension, ids, line, tabular]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/climbs/sectorkind
-import nimchoo/pkg/activity/sectors/[attemptsection, chosen]
+import nimchoo/pkg/registry/subject/[sort, subjects, values]
+import nimchoo/pkg/activity/climbs/[climbvalues, sectorkind]
+import nimchoo/pkg/activity/sectors/[attemptsection, chosen, kinds, sorting]
 import nimchoo/pkg/view/summary/[blocks, sections]
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[climbrows, pieces, userdata]
@@ -70,6 +71,25 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
     check allSectors(s, climbKind).mapIt(it.id) == @[1'i64, 2]
     s.db.execute("update sector set retired = 1 where id = 1")
     check allSectors(s, climbKind).mapIt(it.id) == @[2'i64]
+  test "some of them ranked by a key, in the order the summary sorts them by, either way, each once":
+    let (s, _) = world("ranked")
+    defer:
+      s.close()
+    let gain = sortingOf(keysOf(climbValues(extensions.get(valuePoint))), @["gain"]).get
+    check rankSectors(s, climbKind, @[2'i64, 1], gain) == @[1'i64, 2]
+    check rankSectors(s, climbKind, @[1'i64, 2], gain.reversed) == @[2'i64, 1]
+  test "a kind's headings that sort are its own, each by a key of its subject; the ride by one of the activities":
+    let values = extensions.get(valuePoint)
+    let subjects = extensions.get(subjectPoint)
+    for k in extensions.get(sectorKindPoint):
+      checkpoint k.name
+      let subject = subjects.filterIt(it.name == k.name)[0]
+      for (heading, key) in k.sortedBy:
+        check heading in k.headings
+        check sortingOf(subject.pick.get.keys(values), @[key]).isSome
+      check "cat" notin k.sortedBy.mapIt(it.heading)
+    let activities = subjects.filterIt(it.name == "activities")[0]
+    check sortingOf(activities.pick.get.keys(values), @["start"]).isSome
   test "each kind offers the section to the summary of its subject":
     let efforts = extensions.get(summarySectionPoint).filterIt(it.name == "efforts")
     check efforts.mapIt(it.subject) == @["activities", "climbs", "segments"]
@@ -101,6 +121,12 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
     check rides.subject == "activities" and rides.column == 5
     check rides.ids.len == 4 and rides.ids[1] == rides.ids[2]
       # (the window opens the ride from its cell; the second ride's two laps)
+    let sorts = section.read(s, extensions, 1)[1].sorts
+    check sorts.mapIt(it.heading.column) == @[0, 5] # (the time, the ride)
+    check sorts[0].better == @[0, 1, 2, 3] and
+      sorts[0].worse == @[3, 2, 1, 0] # (fastest first, as it is)
+    check sorts[1].heading.key == some("start") and not sorts[1].ranked
+      # (by a key: the summary ranks it)
   test "a sector not ridden has no section":
     let (s, _) = world("none")
     defer:

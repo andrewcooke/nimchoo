@@ -32,9 +32,9 @@ func row*(t: Laid): seq[Option[int]] =
 
 func fixed*(t: Laid): LaidAs =
   ## The text as the window lays one out, whatever the room and the sections' states: as it is.
-  result = proc(room: Room, folds: Folds): Laid =
+  result = proc(room: Room, folds: Choices): Laid =
     t
 
 func showing*(t: Laid, room: Room): Showing =
   ## The text as the window shows it, opened in the room.
-  opened(t.fixed, Folds(), room, 1000).showing
+  opened(t.fixed, Choices(), room, 1000).showing

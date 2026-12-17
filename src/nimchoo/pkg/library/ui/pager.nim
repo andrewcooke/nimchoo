@@ -62,7 +62,7 @@ type Left* = object ## why the window left a text, and where it was on it
   opening*: Option[Opening] ## with `mvEnter`, what Enter opens
 
 proc browse*(
-    w: var Opened, laid: LaidAs, around: Around, folds: var Folds, resume = none(View)
+    w: var Opened, laid: LaidAs, around: Around, folds: var Choices, resume = none(View)
 ): Left =
   ## The text in the window from its top (or where `resume` left it), the cursor at the first place in sight, until a
   ## key asks to leave it (`Left`).  Its sections as `folds` says, which the keys change (kept for the next text).
@@ -112,7 +112,7 @@ proc browse*(
       discard
     keys = m == mvKeys
     view = some(now.stepped(m, room, w.height))
-    folds = view.get.showing.folds
+    folds = view.get.showing.choices
 
 proc showText*(g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line]) =
   ## A result and its last line on stdout: `printed` if it fits the terminal, or if there is no window to open
@@ -122,8 +122,8 @@ proc showText*(g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line]
     var w = openWindow(g)
     if w.isSome:
       try:
-        var folds = Folds() # (a result in no sections: nothing to fold)
-        let sectionless = proc(room: Room, folds: Folds): Laid =
+        var folds = Choices() # (a result in no sections: nothing to fold)
+        let sectionless = proc(room: Room, folds: Choices): Laid =
           laid(room)
         discard browse(w.get, sectionless, Around(last: last), folds)
       finally:

@@ -3,8 +3,9 @@
 ## Each sector is titled as its kind describes it (`kinds.describe`); its section is the user's attempts on it, the
 ## fastest first, each with its places among the user's attempts (`ranks`, the same places as the efforts of a ride:
 ## `summarysection.nim`) and the ride (which the window opens), those of the selected rides in the selection's colour.
+## In the window the time and the ride (by its start) sort the table.
 
-import std/[options, sequtils, strutils, tables, times]
+import std/[algorithm, options, sequtils, strutils, tables, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/lookup/lookup
 import ../../library/ui/[interval, vocabulary, window]
@@ -64,6 +65,18 @@ proc allSectors*(
     ),
   )
 
+proc rankSectors*(
+    st: Session, k: SectorKind, ids: seq[int64], order: Sorting
+): seq[int64] {.raises: [StoreError].} =
+  ## The sectors `ids` of the kind in the order.
+  st.db.query(
+    int64,
+    sqlOf("select s.id from ") & k.source &
+      sqlOf(" where s.id in (select value from json_each(:ids)) order by ").with(
+        "ids", jsonList(ids)
+      ) & orderSql(k, order),
+  )
+
 proc readAttempts(
     st: Session, ext: Extensions, id: int64
 ): seq[Piece] {.nimcall, raises: [StoreError].} =
@@ -89,7 +102,16 @@ proc readAttempts(
     column: attemptHeadings.high,
     ids: standings.mapIt(int64(it.ride)),
   )
-  blockOf(lines).withThings(@[some(rides)])
+  let fastest = toSeq(0 ..< standings.len) # (as it is)
+  let sorts = @[
+    ColumnSort(
+      heading: SortColumn(column: 0, key: none(string)),
+      better: fastest,
+      worse: fastest.reversed,
+    ),
+    ColumnSort(heading: SortColumn(column: attemptHeadings.high, key: some("start"))),
+  ] # (the time, and the ride by when it started)
+  blockOf(lines).withThings(@[some(rides)]).withSorts(@[sorts])
 
 func attemptSection*(k: SectorKind): SummarySection =
   ## The attempts on a sector of the kind, offered to the summary of the kind's subject (named as the kind is).

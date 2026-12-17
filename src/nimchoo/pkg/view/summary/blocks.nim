@@ -2,7 +2,8 @@
 ## and tables (lines of `<th ...>` and `<tr ...>` side by side, `tabular.cellsOf`; a selected row is `<select <tr
 ## ...>>`), a table with the things its rows show if it says (`window.Things`: a climb, that the window can open).  A
 ## section writes its lines in the markup and reads them into pieces (`blockOf`), then gives its tables their things
-## (`withThings`).  Pure.
+## (`withThings`) and the headings that sort them (`withSorts`: by a key of the things' subject, which the summary ranks
+## them by, `ranked`; or by its own ranking, as an effort's time).  Pure.
 
 import std/[options, sequtils, strutils]
 import ../../../core/[line, tabular]
@@ -26,6 +27,17 @@ type
       lines*: seq[Line]
       things*: Option[Things]
         ## what its rows show (one a row), if they are things the window can open
+      sorts*: seq[ColumnSort] ## the headings that sort it
+
+  ColumnSort* = object ## a heading that sorts a table, and the orders of its rows by it
+    heading*: SortColumn
+    better*, worse*: seq[int]
+      ## its rows (from 0), the better first and the worse first; a row in neither (with no value) last either way.
+      ## For a key, the summary fills them in (`ranked`)
+
+func ranked*(c: ColumnSort): bool =
+  ## Whether its orders are known (a section ranks its own columns; the summary those of a key).
+  c.better.len > 0 or c.worse.len > 0
 
 func blockOf*(lines: seq[Line]): seq[Piece] =
   ## The pieces of a section's lines: `th` and `tr` lines side by side are one table (a `th` starts a new one; a `tr`
@@ -55,3 +67,14 @@ func withThings*(pieces: seq[Piece], things: seq[Option[Things]]): seq[Piece] =
       p.things = things[k]
       inc k
   doAssert k == things.len, "a table for each things"
+
+func withSorts*(pieces: seq[Piece], sorts: seq[seq[ColumnSort]]): seq[Piece] =
+  ## The pieces, their tables given the headings that sort them, in order (one for each table).
+  result = pieces
+  var k = 0
+  for p in result.mitems:
+    if p.kind == bkTable:
+      doAssert k < sorts.len, "the sorts of each table"
+      p.sorts = sorts[k]
+      inc k
+  doAssert k == sorts.len, "a table for each sorts"

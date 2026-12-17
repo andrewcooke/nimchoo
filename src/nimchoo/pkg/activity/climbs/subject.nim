@@ -21,6 +21,11 @@ proc all(
 ): seq[Pick] {.nimcall, raises: [StoreError].} =
   allSectors(st, climbKind, order)
 
+proc rank(
+    st: Session, ids: seq[int64], order: Sorting
+): seq[int64] {.nimcall, raises: [StoreError].} =
+  rankSectors(st, climbKind, ids, order)
+
 func keys(all: seq[Value]): seq[SortKey] =
   keysOf(climbValues(all))
 
@@ -31,7 +36,7 @@ const climbsSubject = Subject(
   name: "climbs",
   summary: ~"the climbs of the climbs selection (see `nch climbs --select`)",
   selected: selected,
-  pick: some(Picking(selection: pick, all: all, keys: keys)),
+  pick: some(Picking(selection: pick, all: all, keys: keys, rank: rank)),
   emptyHint: ~"see `nch climbs CRITERIA --select`",
 )
 

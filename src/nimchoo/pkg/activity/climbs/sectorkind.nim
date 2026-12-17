@@ -38,6 +38,10 @@ const climbKind* = SectorKind(
   natural: @[("c.gain_m", true)],
   tables: @["climb", "sector_selection", "sector", "sector_name_number"],
   headings: climbHeadings,
+  sortedBy: @[
+    ("climb", "name"), ("length", "length"), ("gain", "gain"), ("gradient", "gradient")
+  ],
+    # (not `cat`: the category of a gain, which sorts climbs of one category no further)
   describe: describeClimbs,
 ) ## the climbs, a kind of sector
 
