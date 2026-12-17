@@ -6,7 +6,7 @@ import nimchoo/pkg/resource/cache/cache
 import nimchoo/pkg/resource/download/[fetch, sources]
 import nimchoo/pkg/spine/importer/[events, failure, logsink]
 import nimchoo/pkg/spine/importer/command as importCommand
-import ../../support/[fitbuilder, testglobals, tiles]
+import ../../support/[env, fitbuilder, testglobals, tiles]
 
 proc importCmd(g: Globals, args: seq[string]): int =
   ## `nch import ARGS`
@@ -112,13 +112,17 @@ suite "import log: the command":
     check "done       2 files, 1 imported, 1 failed" in text
 
   test "a second run logs no file lines, only the totals":
+    let d = fresh("again")
+    putEnv("NCH_CACHE", d / "cache")
+      # (a cache of its own: a name another test cached for the place would name the ride)
+    defer:
+      useTestCache()
     let tile =
       sourceDir(dataDir(cacheDir().get), terrainTile) /
       fileFor(terrainTile, "N45/N45W090")
     createDir(tile.parentDir)
     writeFile(tile, compress(flatTile(200), BestSpeed, dfGzip))
       # (the ground under the ride, offline, so that its climbs are found, and wait for their names)
-    let d = fresh("again")
     bytesToFile(d / "src" / "a.fit", tiny(base + 1))
     let path = d / "nch.log"
     var g = testGlobals(d / "x.db")
