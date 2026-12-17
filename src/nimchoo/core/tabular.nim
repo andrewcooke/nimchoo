@@ -32,9 +32,23 @@ const
   printGap* = 2
     ## the spaces between the columns of a table (not lined) as it is printed (`ruled`)
   minGap* = 1
-    ## the fewest a window shows: a table narrower than its window is never squeezed further, but scrolls
+    ## the fewest a window shows in colour: a table narrower than its window is never squeezed further, but scrolls
+  plainMinGap* = 2
+    ## the fewest a window shows without colour, where the cursor's cell has a `]` in the gap after it, and a space
+    ## must still part it from the next cell
+  plainLead* = 2
+    ## without colour, the columns before every row of a table (not lined): the selection's `*` (or a space), then the
+    ## window cursor's `[` before the first column
   maxGap* = 4
     ## the most a window shows: a table in a wide window grows no more, so that it does not look skeletal
+
+func rowIndent*(drawing: Drawing): Line =
+  ## What goes before a line of text for it to line up with the rows of a table (not lined) drawn the same way: without
+  ## colour, `plainLead` spaces; otherwise nothing.
+  if drawing == dwPlain:
+    @[span(" ".repeat(plainLead))]
+  else:
+    @[]
 
 const units = ["kmh", "km", "m", "%", "bpm", "W", "s", "d", "h"]
   ## the units a number may carry: in its cell ("63.7km"), never in its heading ("distance/km")
@@ -276,9 +290,15 @@ func laidOut(
       inBand[k] = inBand[k - 1] + 1
   let leads = rowStyles.mapIt(lead(it, room.drawing))
     # (the stand-ins a row's styles put before it: without colour, the `*` of a selected row)
-  let most = leads.foldl(max(a, b), 0)
+  let reserved = (if room.drawing == dwPlain and not lined: plainLead else: 0)
+  let most = max(reserved, leads.foldl(max(a, b), 0))
   for i, l in lines:
+    let lead = (if l.row >= 0: leads[l.row] else: 0)
+    let inRow = max(0, reserved - lead)
+      # (the reserved columns after the row's stand-in, inside its styles: a selected row is `* ` then its first cell)
     var line = stripped(l.lead & l.text)
+    if inRow > 0:
+      line = @[span(" ".repeat(inRow))] & line
     if l.row >= 0 and rowStyles.len > 0 and rowStyles[l.row].len > 0:
       for s in line.mitems:
         s.styles = rowStyles[l.row] & s.styles
@@ -286,7 +306,7 @@ func laidOut(
       line = line.alternated
     if l.row == -1 and not lined:
       line = line.within(styleName"em")
-    let inset = max(indent, most) - (if l.row >= 0: leads[l.row] else: 0)
+    let inset = max(indent, most) - lead - inRow
       # (the stand-ins in the indent, if there is room: nothing moves)
     result.add (l.row, (if inset > 0: @[span(" ".repeat(inset))] else: @[]) & line)
     if lined and l.row == -1 and header.len > 1 and

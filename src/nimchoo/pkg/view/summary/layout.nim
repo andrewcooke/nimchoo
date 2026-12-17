@@ -4,8 +4,10 @@
 ## section is spaced alike: a blank line before each section, and before and after each table (but none between a
 ## headline, in `em`, and the table under it, which it is about); a blank line a section writes is kept (the ride's,
 ## before its tags); blank lines side by side are one, and none ends a section.  Folded in the window, a section shows
-## its headline: its lines in `em`, the first its header (or its first line, if it has none in `em`).  Printed, it is the
-## same text in a room without a width (`boundless`: nothing widened).  Pure.
+## its headline: its lines in `em`, the first its header (or its first line, if it has none in `em`).  Without colour,
+## its lines of text are `tabular.plainLead` columns in, as its tables' rows are, so that they line up (and a header has
+## room for the window's cursor).  Printed, it is the same text in a room without a width (`boundless`: nothing
+## widened).  Pure.
 
 import std/sequtils
 import ../../../core/[line, tabular]
@@ -25,6 +27,7 @@ func tableRows(p: Piece, drawing: Drawing): seq[RuledLine] =
 func document*(title: Line, sections: seq[Shown], room: Room): Laid =
   ## The text of a thing for a window `room` wide: its title, then its sections, spaced.
   let blankLine = textOf(@[newSeq[Span]()], room)
+  let indent = rowIndent(room.drawing)
   result = textOf(@[], room).titled(title, room)
   for s in sections:
     var part = textOf(@[], room)
@@ -42,7 +45,7 @@ func document*(title: Line, sections: seq[Shown], room: Room): Laid =
         headline = p.line.anyIt(styleName"em" in it.styles)
         if headline:
           kept.add part.lines.len
-        part = part & textOf(@[p.line], room)
+        part = part & textOf(@[indent & p.line], room)
         spaced = false
       of bkTable:
         if spaced or not headline:

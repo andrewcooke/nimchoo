@@ -1,4 +1,4 @@
-import std/[options, sequtils, strutils, unittest]
+import std/[options, sequtils, sets, strutils, unittest]
 import nimchoo/core/[line, markup]
 import nimchoo/pkg/library/ui/window
 import nimchoo/pkg/view/summary/[blocks, layout]
@@ -74,6 +74,15 @@ suite "summary: a thing's text":
         "", "a", "name  n", "r1    1", "", "name  n", "s1    1", "", "b", "", "name  n",
         "t1    1",
       ]
+
+  test "without colour, its lines of text start where its tables' rows do; folded, a header's mark is after that":
+    let ss = @[shown("a", @[~"<em a> 12", plain("text")] & table("r", 1))]
+    let d = document(title, ss, room(60, dwPlain))
+    check d.linesOf.mapIt(it.plainText) ==
+      @["", "  a 12", "  text", "", "  name    n", "  r1      1"]
+    check d.folded(Folds(folded: ["a"].toHashSet)).linesOf.mapIt(it.plainText) ==
+      @["", "  ▸ a 12"]
+    check document(title, ss, 60).linesOf[1].text == "a 12" # (in colour, as it is)
 
   test "a section with nothing to show is left out":
     check document(title, @[shown("a", @[plain("")])], 40).lines.len == 0

@@ -7,7 +7,7 @@
 ## gone off the top and the table's rows are still shown; and a table's first column at the left when the window is
 ## scrolled sideways (the start of an activity: which row it is).  A line cut at an edge is marked there (`‹`, `›`).  A
 ## table is laid out at its natural width (nothing wrapped: the window scrolls instead), its gaps between columns a
-## spring between `tabular.minGap` and `maxGap` spaces, fitted to the window (`tableOf`), and a line of text is widened
+## spring between `tabular.minGap` (`plainMinGap` without colour) and `maxGap` spaces, fitted to the window (`tableOf`), and a line of text is widened
 ## to the window where it is narrower (`line.widened`: where it says; not as markup, `line.widens`).  A line is drawn
 ## once (`line.Drawn`, with its stand-ins), then cut and its edges marked.  Printed, a text is what the window would
 ## show were it as high as the text (to a terminal, as wide as it; with no terminal, as wide as the text: `boundless`,
@@ -152,7 +152,8 @@ func firstGap(line: Line): int =
 func tableOf*(rows: seq[RuledLine], room: Room): Laid =
   ## The lines of a table, each with the row it shows (`ruledRows`, laid out as it is printed, at its natural width:
   ## `unbounded`), its headings (row -1) staying above its rows, its first column at the left.  In a window, its gaps
-  ## (`fill`) are made to fit the room, as a spring: between `minGap` and `maxGap` spaces each, past which the window
+  ## (`fill`) are made to fit the room, as a spring: between `minGap` (`plainMinGap` without colour) and `maxGap` spaces
+  ## each, past which the window
   ## scrolls (too narrow) or the table grows no more (too wide).  Printed, or as markup, it is as it is.
   func isGap(s: Span): bool =
     anyStyle(fillStyle) in s.styles
@@ -160,7 +161,8 @@ func tableOf*(rows: seq[RuledLine], room: Room): Laid =
   let lines = rows.mapIt(it.line)
   let widest = lines.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0)
   let gaps = (if lines.len > 0: lines[0].filterIt(it.isGap) else: @[])
-  let least = -gaps.mapIt(max(0, @[it].width - minGap)).foldl(a + b, 0)
+  let fewest = (if room.drawing == dwPlain: plainMinGap else: minGap)
+  let least = -gaps.mapIt(max(0, @[it].width - fewest)).foldl(a + b, 0)
     # (the most the gaps may lose: a lined table's, of one space, none)
   let most = gaps.len * (maxGap - printGap)
   let extra = (if room.widens: clamp(room.columns - widest, least, most)
@@ -525,13 +527,19 @@ func folded*(t: Laid, f: Folds): Laid =
       if k == s.kept[0]:
         let focused = focus == some(s.name)
         let mark = (if closed: "▸" else: "▾")
-        line = @[span(mark), span(" ")] & line
-        if focused: # (the mark and the name, in em at the start of the header)
-          line[0].styles.add styleName"focus"
-          var k = 2 # (not the space between)
-          while k < line.len and styleName"em" in line[k].styles:
-            line[k].styles.add styleName"focus"
-            inc k
+        var name = 0
+          # (the header's name: its first span in em, after its indent; the start if it has none)
+        while name < line.len and styleName"em" notin line[name].styles:
+          inc name
+        if name == line.len:
+          name = 0
+        line = line[0 ..< name] & @[span(mark), span(" ")] & line[name ..^ 1]
+        if focused: # (the mark and the name)
+          line[name].styles.add styleName"focus"
+          var j = name + 2 # (not the space between)
+          while j < line.len and styleName"em" in line[j].styles:
+            line[j].styles.add styleName"focus"
+            inc j
     at[k] = some(result.lines.len)
     var laid = l
     laid.line = line

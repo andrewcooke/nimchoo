@@ -345,12 +345,12 @@ suite "list table: looks":
       check styleOf(sp) == "em"
 
 suite "activities table: marks where there is no colour":
-  test "the selected rows have a `*` before them, and every line is a column further in":
+  test "the selected rows have a `*` before them, and every line is plainLead columns further in":
     var picked = row(aug27, "cycling", "road", 5000.0, 600.0)
     picked.selected = true
     let other = row(aug27, "running", "", 3000.0, 900.0)
     let plainLines = table(@[picked, other], zone, false, 120)
     let marked = table(@[picked, other], zone, false, room(120, dwPlain))
-    check marked[0].plainText == " " & plainLines[0].text
-    check marked[1].plainText == "*" & plainLines[1].text
-    check marked[2].plainText == " " & plainLines[2].text
+    check marked[0].plainText == "  " & plainLines[0].text
+    check marked[1].plainText == "* " & plainLines[1].text
+    check marked[2].plainText == "  " & plainLines[2].text

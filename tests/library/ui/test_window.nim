@@ -133,9 +133,20 @@ suite "window: a table":
     check t.frozen.allIt(it == t.linesOf[1].text.find("row"))
       # ("2026-01-01" and the gap that follows)
     check t.heading == @[some(0), some(0), some(0), some(0)]
-    check listed(3, Room(columns: unbounded, drawing: dwPlain)).row ==
+    check listed(3, Room(columns: unbounded, drawing: dwColour)).row ==
       "2026-01-01" & gap(printGap) & "row 1" & gap(printGap) & "from somewhere"
       # (printed: as `ruled` lays it out)
+
+  test "without colour, a row starts plainLead columns in, and the window squeezes its gaps to plainMinGap, no further":
+    let plain = (n: int) => room(n, dwPlain)
+    check listed(3, plain(unbounded)).linesOf[1].plainText ==
+      " ".repeat(plainLead) & "2026-01-01" & " ".repeat(printGap) & "row 1" &
+      " ".repeat(printGap) & "from somewhere"
+    check listed(3, plain(10)).linesOf[1].plainText ==
+      " ".repeat(plainLead) & "2026-01-01" & " ".repeat(plainMinGap) & "row 1" &
+      " ".repeat(plainMinGap) & "from somewhere"
+    check listed(3, plain(200)).frozen[1] == plainLead + "2026-01-01".len + maxGap
+      # (the columns before the first stay with it)
 
   test "printed to a terminal, as the window lays it out for its width; elsewhere, as `ruled` does":
     let laid: LaidOut = proc(room: Room): Laid =
