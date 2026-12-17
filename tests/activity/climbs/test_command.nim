@@ -50,8 +50,6 @@ suite "nch climbs":
     check chosen.count("sector_selection") == 1
     chosen.close()
     check climbs(path) == exitOk
-    check climbsCommand.run(testGlobals(path), @["-v"]) == exitOk
-    check climbsCommand.run(testGlobals(path), @["--everyone", "-v"]) == exitOk
     # --within finds within the climbs selection (and --select then keeps what it found); --also adds
     check climbsCommand.run(
       testGlobals(path), @["--categories", "hc", "--within", "--select"]
@@ -181,15 +179,8 @@ suite "nch climbs: the values":
     check extra.mapIt(it.name) == @["efforts"]
     let ids = foundClimbs(st, climbCriteria()).ids
     let lines = summaryLines(
-      climbKind,
-      summaries(st, climbKind, ids, extra),
-      false,
-      false,
-      utc(),
-      200,
-      getTime(),
-      extra,
-    ).lines
+      climbKind, summaries(st, climbKind, ids, extra), utc(), 200, getTime(), extra
+    )
     check lines[0].plainText.contains("gradient  efforts  ")
     check unlinedCells(lines[1].plainText)[5] == "2" # (after the description)
     check totalsText(st, climbKind, columnsOf(values, @["efforts"]), ids) ==

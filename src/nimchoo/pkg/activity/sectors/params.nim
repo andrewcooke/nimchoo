@@ -20,7 +20,7 @@ import ./[display, found, kinds, sorting]
 type
   Raw*[E] = object ## what the options fill in
     help, auto, retire, unretire, retired, delete: bool
-    verbose, everyone, ridden, invert: bool
+    ridden, invert: bool
     steps: Steps ## --all, --select, --also, --within
     name, rename: string
     ownAct: string ## the kind's own `ACTION` given, by its name
@@ -96,17 +96,12 @@ type
     of akRetire, akUnretire:
       discard
 
-  Attempts* = object ## how a list shows the attempts
-    verbose*: bool ## list the attempts under each
-    everyone*: bool ## the people's best times instead of the user's own attempts
-
   Criteria*[E] = object
     ## which ones: each criterion given narrows them (all of them, with `--invert`, widen)
     sector*: SectorCriteria ## those every kind has
     own*: E ## the kind's own
 
   Listing*[E] = object ## what the command lists, and how
-    attempts*: Attempts
     search*: Search
     criteria*: Criteria[E]
       ## those of a search that has them (`seFound`); none given otherwise
@@ -248,14 +243,14 @@ func sectorModes[E](c: SectorCommand[E]): seq[Mode] =
     result.add(
       case m
       of smSelection:
-        mode("[--sort KEY... [--select]] [-v] [--everyone]", ~"the {things} selection")
+        mode("[--sort KEY... [--select]]", ~"the {things} selection")
       of smFound:
         mode(
-          "CRITERIA [--invert] [--within | --also] [--sort KEY...] [--select] [-v] [--everyone]",
+          "CRITERIA [--invert] [--within | --also] [--sort KEY...] [--select]",
           ~"the {things} the criteria find",
         )
       of smAll:
-        mode("--all [--sort KEY...] [--select] [-v] [--everyone]", ~"every {one}")
+        mode("--all [--sort KEY...] [--select]", ~"every {one}")
       of smAct:
         mode("[CRITERIA [--invert] [--within] | --all] ACTION", ~"act on them")
       of smDelete:
@@ -335,21 +330,7 @@ func sectorSpec*[E](c: SectorCommand[E], values: seq[Value]): Spec[Raw[E]] =
           c.defaultOrder[0].key.name,
           Completion(kind: ckWords, words: keyWords(values)),
         ),
-      ] & stepOptions(Raw[E], c.words) &
-      @[
-        flag(
-          Raw[E],
-          ["-v", "--verbose"],
-          verbose,
-          ~"list the attempts under each {one}, the fastest first, each with its rank (those of the selected rides in the selection's colour)",
-        ),
-        flag(
-          Raw[E],
-          ["--everyone"],
-          everyone,
-          ~"the people instead of your attempts: how many have ridden each {one}, the fastest and who, and where your best time comes among everyone's best times (\"4 of 6\"); with `-v` each person's best.  (The personal rank and this one are never shown together.)",
-        ),
-      ],
+      ] & stepOptions(Raw[E], c.words),
   )
   if c.deleteAll.isSome:
     result.opts.add flag(Raw[E], ["--delete"], delete, c.deleteAll.get.help)
@@ -424,7 +405,6 @@ func actOf[E](c: SectorCommand[E], raw: Raw[E]): Act =
 func finish[E](mode: SectorMode, raw: Raw[E]): Parsed[Params[E]] =
   ## The parameters of the mode found (the modes say what goes together).
   let c = raw.command
-  let attempts = Attempts(verbose: raw.verbose, everyone: raw.everyone)
   case mode
   of smAct:
     let criteria = criteriaOf(raw)
@@ -452,7 +432,6 @@ func finish[E](mode: SectorMode, raw: Raw[E]): Parsed[Params[E]] =
       Params[E](
         action: saList,
         list: Listing[E](
-          attempts: attempts,
           search: searchOf(raw.steps, c.given(criteria)),
           criteria: criteria,
           order: order,

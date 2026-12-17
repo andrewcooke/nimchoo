@@ -250,9 +250,8 @@ gets its name, never renumbered and never given twice: `sectors/ordinal.nim`), t
 (`command.nim`: the command of every kind of sector, `sectors/kindcommand.nim`, with what the climbs have of their
 own) the summary follows: the best of the selected rides, then in each period (`ranks`: all time and the last twelve months,
 then up to that best and the twelve months before it) the best and that one's place (`3/12`, with its medal), and the
-attempts; `--everyone` swaps it for the leaderboard (riders, fastest and who, your best's place among each person's
-best); the two are never shown together, are worked out when asked for and never stored.  `-v` lists the attempts.  The selection chooses the climbs,
-never the attempts.  The climbs' own criteria are their categories and their near copies (`params.nim`, `copies.nim`:
+attempts, worked out when asked for and never stored (each attempt is in `nch summary climbs`).  The selection
+chooses the climbs, never the attempts.  The climbs' own criteria are their categories and their near copies (`params.nim`, `copies.nim`:
 `--duplicates`, listed together, and the `ACTION` `--distinct`); `--all --delete` is theirs too.  **The climb's values** (`climbvalues.nim`, to `subject/values`): the gain, length, gradient and
 efforts, each a range option (`--gain 100m..`, with `previous~10%`: the one selected climb, and `latest~10%`: the climb
 ridden most recently of those the other criteria find) and a key of `--sort`; a value used that the description lacks
@@ -360,8 +359,8 @@ made, `efforts_done`), its
 route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `sector_name_number`) and showing it
 by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`), how much two overlap (`overlap.nim`), making
 and deleting sectors (`make.nim`), the selections of each kind (`chosen.nim`, `sector_selection`), the last resort of their naming (`lastresort.nim`: the park they are in, the hill,
-the park or the town they are near) and the ranks of the listing (`ranks.nim`: a user's attempts, the people's
-bests).
+the park or the town they are near) and the ranks of the listing (`ranks.nim`: a user's attempts, and their
+bests by period).
 
 **The command of every kind** (`nch climbs`): its command line (`params.nim`) and what it does (`kindcommand.nim`),
 made from what the kind has of its own (`params.SectorCommand`: its own criteria, actions and deleting, its values,

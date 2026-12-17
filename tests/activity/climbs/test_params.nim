@@ -91,36 +91,33 @@ suite "climbs params: --delete":
     check parseArgs(@["--all", "--delete", "--retired"]).problem.len > 0
     check parseArgs(@["--all", "--delete", "--edit", "X", "--retire"]).problem.len > 0
 
-suite "climbs params: --names, -v, --everyone":
-  test "names, and the flags":
-    let c = parseArgs(@["--names", "farellones", "cuesta", "-v", "--everyone"])
+suite "climbs params: --names":
+  test "names":
+    let c = parseArgs(@["--names", "farellones", "cuesta"])
     check c.problem == "" and c.params.action == saList and
       c.params.list.search.kind == seFound
-    check c.params.list.criteria.sector.names == @["farellones", "cuesta"] and
-      c.params.list.attempts.verbose and c.params.list.attempts.everyone
+    check c.params.list.criteria.sector.names == @["farellones", "cuesta"]
   test "--names needs text and goes with the other criteria, not with a change of one climb or the delete":
     check parseArgs(@["--names"]).problem.len > 0
     for o in [@["--delete", "--all"], @["--edit", "X", "--auto"]]:
       check parseArgs(@["--names", "x"] & o).problem.len > 0
     for o in [@["--retired"], @["--duplicates"], @["--retire"]]:
       check parseArgs(@["--names", "x"] & o).problem.len == 0
-  test "-v and --everyone go with the lists only (--all shows them too)":
-    for o in [@["--retire"], @["--edit", "X", "--auto"]]:
-      check parseArgs(@["-v"] & o).problem.len > 0
-      check parseArgs(@["--everyone"] & o).problem.len > 0
-    check parseArgs(@["-v", "--all"]).problem == ""
+  test "-v and --everyone are gone (each attempt is in `nch summary climbs`)":
+    check parseArgs(@["-v"]).problem.len > 0
+    check parseArgs(@["--everyone"]).problem.len > 0
 
 suite "climbs params: criteria":
   test "each criterion is read, and they go together":
     let p = parseArgs(
       @[
         "--names", "Farellones", "62", "--ridden", "--from", "-33.42,-70.63",
-        "--radius", "5km", "--categories", "hc", "1", "--select", "-v",
+        "--radius", "5km", "--categories", "hc", "1", "--select",
       ]
     )
     check p.problem == ""
     let l = p.params.list
-    check l.search.kind == seFound and l.search.select and l.attempts.verbose
+    check l.search.kind == seFound and l.search.select
     let c = l.criteria.sector
     check c.names == @["Farellones", "62"] and c.ridden and
       l.criteria.own.categories == @["HC", "1"]

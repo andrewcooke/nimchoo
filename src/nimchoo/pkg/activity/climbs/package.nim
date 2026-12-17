@@ -12,9 +12,8 @@
 ## (`command.nim`: the command of every kind of sector, `sectors/kindcommand.nim`, with what the climbs have of their
 ## own) the summary follows: the best of the selected rides, then in each period (`ranks`: all time and the last twelve months,
 ## then up to that best and the twelve months before it) the best and that one's place (`3/12`, with its medal), and the
-## attempts; `--everyone` swaps it for the leaderboard (riders, fastest and who, your best's place among each person's
-## best); the two are never shown together, are worked out when asked for and never stored.  `-v` lists the attempts.  The selection chooses the climbs,
-## never the attempts.  The climbs' own criteria are their categories and their near copies (`params.nim`, `copies.nim`:
+## attempts, worked out when asked for and never stored (each attempt is in `nch summary climbs`).  The selection
+## chooses the climbs, never the attempts.  The climbs' own criteria are their categories and their near copies (`params.nim`, `copies.nim`:
 ## `--duplicates`, listed together, and the `ACTION` `--distinct`); `--all --delete` is theirs too.  **The climb's values** (`climbvalues.nim`, to `subject/values`): the gain, length, gradient and
 ## efforts, each a range option (`--gain 100m..`, with `previous~10%`: the one selected climb, and `latest~10%`: the climb
 ## ridden most recently of those the other criteria find) and a key of `--sort`; a value used that the description lacks

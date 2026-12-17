@@ -1,7 +1,6 @@
-## The rides over sectors and their ranks, for the climbs' listing: a user's attempts on each sector, ranked among
-## their own, the bests and places of the selected best by period (`periodsOf`), and each person's best, ranked among the
-## people.  (The places of a ride's efforts by period are `ranks`':
-## `summarysection.nim`.)  Worked out when they are wanted, from the efforts; nothing is stored, so a ride imported later changes them to what the
+## The rides over sectors and their ranks, for the climbs' listing: a user's attempts on each sector, and the bests and
+## places of the selected best by period (`periodsOf`).  (The places of each effort by period are `ranks`', from the
+## efforts' times, `effortTimes`: `summarysection.nim`, `attemptsection.nim`.)  Worked out when they are wanted, from the efforts; nothing is stored, so a ride imported later changes them to what the
 ## data say.  All the attempts count, those of the selected rides and the others (which sectors are wanted is the
 ## caller's choice).
 
@@ -32,16 +31,7 @@ type
     activity*: ActivityInfo
     elapsed*: float ## seconds, gate to gate
     at*: float ## when the effort began (Unix seconds)
-    rank*, total*: int
-      ## the personal rank: 1 for the fastest of the user's own attempts of the same sport (as `ranks` places a figure)
     selected*: bool ## the ride is one of the selected activities
-
-  Rider* = object ## A person's best time on a sector.
-    user*: string
-    elapsed*: float
-    startT*: int64 ## when the ride began (Unix seconds)
-    rank*, total*: int ## the leaderboard rank: 1 for the fastest person
-    me*: bool
 
   AttemptRow =
     tuple[
@@ -50,23 +40,12 @@ type
       place, name: Option[string],
       elapsed, at: float,
       selected: bool,
-      rank, total: int,
-    ]
-  BestRow =
-    tuple[
-      sectorId, userId: int64,
-      user: string,
-      elapsed: float,
-      startT: int64,
-      rank, total: int,
     ]
 
 proc attemptsOn*(
     st: Session, ids: seq[int64]
 ): Table[int64, seq[Attempt]] {.raises: [StoreError].} =
-  ## The user's attempts on each of the sectors (one with none is absent), oldest first.  One query for all of them; the
-  ## ranks are the database's (`rank()`: equal times share a rank, the next is one plus the number of faster times),
-  ## among the attempts of the same sport.
+  ## The user's attempts on each of the sectors (one with none is absent), oldest first.  One query for all of them.
   for r in st.db.query(
     AttemptRow,
     sqlOf(
@@ -75,11 +54,7 @@ proc attemptsOn*(
               a.id in """
     ) & selectedSql(st.userId) &
       sqlOf(
-        """,
-              rank() over (partition by e.sector_id, """ &
-          topSportSql("a.id") & """ order by e.elapsed_s),
-              count(*) over (partition by e.sector_id, """ &
-          topSportSql("a.id") & """)
+        """
          from effort e join activity a on a.id = e.activity_id join file f on f.id = a.file_id
         where e.sector_id in (select value from json_each(:ids)) and f.user_id = :userId
         order by e.sector_id, a.start_epoch, e.start_epoch"""
@@ -102,37 +77,6 @@ proc attemptsOn*(
       elapsed: r.elapsed,
       at: r.at,
       selected: r.selected,
-      rank: r.rank,
-      total: r.total,
-    )
-
-proc ridersOn*(
-    st: Session, ids: seq[int64]
-): Table[int64, seq[Rider]] {.raises: [StoreError].} =
-  ## Each person's best on each of the sectors (one nobody rode is absent), the fastest first: the fastest time, the
-  ## earlier ride if two are equal; then the people ranked by it.
-  for r in st.db.query(
-    BestRow,
-    """with each as (
-         select e.sector_id, f.user_id, u.name, e.elapsed_s, a.start_epoch,
-                row_number() over (partition by e.sector_id, f.user_id order by e.elapsed_s, a.start_epoch) as n
-           from effort e join activity a on a.id = e.activity_id join file f on f.id = a.file_id
-           join user u on u.id = f.user_id
-          where e.sector_id in (select value from json_each(:ids))),
-       best as (select * from each where n = 1)
-       select sector_id, user_id, name, elapsed_s, start_epoch,
-              rank() over (partition by sector_id order by elapsed_s),
-              count(*) over (partition by sector_id)
-         from best order by sector_id, elapsed_s, start_epoch, user_id""",
-    ids = jsonList(ids),
-  ):
-    result.mgetOrPut(r.sectorId, @[]).add Rider(
-      user: r.user,
-      elapsed: r.elapsed,
-      startT: r.startT,
-      rank: r.rank,
-      total: r.total,
-      me: r.userId == int64(st.userId),
     )
 
 type

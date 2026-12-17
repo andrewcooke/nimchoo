@@ -333,14 +333,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   damaged segment.  It should name the sector as it is shown (its
   name, or its kind) and give the cure of its kind.
 
-* **P2. `nch climbs` ranks every sport together**: the personal rank
-  and the leaderboard (`sectors/ranks.nim`, `attemptsOn`, `ridersOn`)
-  count efforts of rides of any sport, while the places of the summary
-  (`ranks.standings`) count only those of the ride's sport (the first
-  part of the `sport:` tag).  A run up a climb would rank among the
-  rides in the listing but not in the summary.  Use `topSportSql` in
-  both (and say which sport a listing is of).
-
 * **P3. The places spend a quarter of their time finding the sport**:
   `topSportSql` (`tags/sport.nim`) is a subquery over the tags for
   every figure compared (`ranks/ranks.nim`, `standings` and

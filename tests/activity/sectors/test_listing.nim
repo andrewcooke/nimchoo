@@ -1,13 +1,12 @@
 ## The listing of a kind of sector (src/nimchoo/pkg/activity/sectors/listing.nim), on climbs.
 
-import std/[options, sequtils, strutils, times, unittest]
-import nimchoo/core/[errors, ids]
+import std/[sequtils, strutils, times, unittest]
+import nimchoo/core/errors
 import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/climbs/sectorkind
 import nimchoo/pkg/activity/sectors/[byname, display, listing]
-import nimchoo/pkg/activity/tags/tag
 import ../../support/[climbdata, rooms, styles, userdata]
 
 proc ridden(s: Session): seq[int64] =
@@ -38,55 +37,7 @@ suite "listing: from the tables":
     let sums = summaries(s, climbKind, ids)
     check sums[0].attempts.len == 2
       # the selected ride and the other, which is not selected
-    check sums[0].attempts[0].activity.startT.int64 == 1_000_000 and
-      sums[0].attempts[0].rank == 2
-    check sums[0].attempts[1].rank == 1 and sums[0].attempts[1].total == 2
-  test "an attempt is ranked among the user's attempts of its sport":
-    let s = world("attempts-sport")
-    defer:
-      s.close()
-    addRide(s, "default", "run", 4_000_000, 7.0, eastbound(7.0)) # (the fastest)
-    discard workOut(s)
-    let run = s.db.scalar(ActivityId, "select max(id) from activity")
-    discard s.db.addTags(run, [parseTag("sport:running").tag.get])
-    let attempts = summaries(s, climbKind, ridden(s))[0].attempts
-    check attempts.len == 3
-    check attempts[2].rank == 1 and attempts[2].total == 1
-      # (the run: alone in its sport)
-    check attempts[0].rank == 2 and attempts[0].total == 2 and attempts[1].rank == 1
-      # (the rides are ranked without it)
-
-  test "the leaderboard compares people's best times, not attempts":
-    let s = world("attempts-riders")
-    defer:
-      s.close()
-    let r = summaries(s, climbKind, ridden(s))[0].riders
-    check r.len == 2
-    check r[0].user == "default" and r[0].rank == 1 and r[0].me and r[0].total == 2
-      # (the 6 m/s ride)
-    check r[1].user == "bob" and r[1].rank == 2 and not r[1].me
-  test "equal times share a rank, and a person's best is the earlier of two equal rides":
-    let s = fresh("attempts-ties")
-    defer:
-      s.close()
-    addUser(s.path, "bob")
-    addRide(s, "default", "late", 4_000_000, 5.0, eastbound(5.0))
-    addRide(s, "default", "early", 1_000_000, 5.0, eastbound(5.0))
-    addRide(s, "default", "slow", 2_000_000, 4.0, eastbound(4.0))
-    addRide(s, "bob", "same", 3_000_000, 5.0, eastbound(5.0))
-    discard workOut(s)
-    s.db.execute(
-      "insert into activity_selection(user_id, activity_id, n) select :userId, id, (select count(*) from activity_selection where user_id = :userId) + row_number() over (order by start_epoch desc, id desc) - 1 from activity",
-      userId = s.userId,
-    )
-    let sum = summaries(s, climbKind, ridden(s))[0]
-    check sum.attempts.len == 3
-    check sum.attempts[0].rank == 1 and sum.attempts[1].rank == 3 and
-      sum.attempts[2].rank == 1 # (oldest first: early, slow, late)
-    check sum.attempts[0].total == 3
-    check sum.riders.len == 2 and sum.riders[0].rank == 1 and sum.riders[1].rank == 1
-    check sum.riders[0].user == "default" and sum.riders[0].startT == 1_000_000
-      # (equal best times: the earlier ride is the best, and the earlier rider is first)
+    check sums[0].attempts[0].activity.startT.int64 == 1_000_000 # (oldest first)
   test "nothing is selected: no climbs; a retired climb is hidden":
     let s = world("attempts-none")
     defer:
@@ -106,20 +57,12 @@ let now = fromUnix(10_000_000)
   # (1970-04-26: every ride of the world is in the twelve months before it)
 
 suite "listing: the lines":
-  test "the summary of the user's attempts: the best of the selected rides in the selection's colour; with -v the attempts":
+  test "the summary of the user's attempts: the best of the selected rides in the selection's colour":
     let s = world("lines-own")
     defer:
       s.close()
     let rows = summaries(s, climbKind, ridden(s))
-    let lines = summaryLines(
-      climbKind,
-      rows,
-      everyone = false,
-      verbose = false,
-      zone = utc(),
-      room = 120,
-      now = now,
-    ).lines
+    let lines = summaryLines(climbKind, rows, zone = utc(), room = 120, now = now)
     let table = lines.texts
     check table.len == 2 # (the headings, the climb)
     check table[0].startsWith("climb") and table[0].endsWith("attempts")
@@ -142,32 +85,14 @@ suite "listing: the lines":
       @[cells[^10], "2/2", "2/2", "1/1", "1/1"]
     check lines[0].unfilled.filterIt(styleOf(it) == "select").mapIt(it.text.strip) ==
       @["best selected", "rank", "rank", "rank", "rank"]
-    let long = summaryLines(climbKind, rows, false, true, utc(), 120, now).lines.texts
-    check long.len == 4 and long[0] == table[0] and long[1] == table[1]
-    check summaryLines(climbKind, rows, false, true, utc(), 120, now).attempts ==
-      @[false, false, true, true] # (the headings, the climb, its two attempts)
-    check long[2].strip.startsWith("1  ") and long[3].strip.startsWith("2  ") and
-      " of " notin long[2]
-    check long[2].startsWith("    ") and "1970-02-" in long[2]
-    # the attempt of the selected ride (the slower, 1970-01) is in the selection's colour, the other is not
-    let lines2 = summaryLines(climbKind, rows, false, true, utc(), 120, now).lines
-    check styleOf(lines2[2][1]) == "" and styleOf(lines2[3][1]) == "select" and
-      "1970-01-12" in lines2[3].text
-    # (where there is no colour, in brackets in the indent, so nothing moves)
-    let marked =
-      summaryLines(climbKind, rows, false, true, utc(), room(120, dwPlain), now).lines
-    check marked[2].plainText == lines2[2].text
-    check marked[3].plainText.startsWith("   [") and marked[3].plainText.endsWith("]") and
-      marked[3].plainText[4 ..^ 2] == lines2[3].text[4 ..^ 1]
   test "a rank among three or more, of the first three, has its medal; a ride older than twelve months has no rank there":
     let s = world("lines-medals")
     defer:
       s.close()
     addRide(s, "default", "four", 4_000_000, 4.0, eastbound(4.0)) # (the slowest)
     discard workOut(s)
-    let line = summaryLines(
-      climbKind, summaries(s, climbKind, ridden(s)), false, false, utc(), 120, now
-    ).lines[1]
+    let line =
+      summaryLines(climbKind, summaries(s, climbKind, ridden(s)), utc(), 120, now)[1]
     let silver = line.filterIt(styleOf(it) == "silver").mapIt(it.text.strip)
     check silver ==
       @["2/3", "2/3"]
@@ -177,14 +102,8 @@ suite "listing: the lines":
     )
     let later =
       summaryLines(
-        climbKind,
-        summaries(s, climbKind, ridden(s)),
-        false,
-        false,
-        utc(),
-        120,
-        fromUnix(34_000_000),
-      ).lines[1].text
+        climbKind, summaries(s, climbKind, ridden(s)), utc(), 120, fromUnix(34_000_000)
+      )[1].text
     let cells = unlinedCells(later)
     check cells[^6] == "-"
       # (no rank in the twelve months up to 1971-01-28: the selected ride is older)
@@ -199,35 +118,22 @@ suite "listing: the lines":
     let table = summaryLines(
       climbKind,
       summaries(s, climbKind, named(s, climbKind, @["not yet named"])),
-      false,
-      false,
       utc(),
       120,
       now,
-    ).lines.texts
+    ).texts
     # (no best selected, so no ranks, and nothing up to it; the bests of all time and of the twelve months stand)
     let cells = unlinedCells(table[1])
     check cells[^10 .. ^1] ==
       @["-", cells[^9], "-", cells[^7], "-", "-", "-", "-", "-", "2"]
     check cells[^9].endsWith("1970-02-04") and cells[^7].endsWith("1970-02-04")
-  test "with everyone: the people, never the personal rank":
-    let s = world("lines-everyone")
-    defer:
-      s.close()
-    let rows = summaries(s, climbKind, ridden(s))
-    let table = summaryLines(climbKind, rows, true, false, utc(), 120, now).lines.texts
-    check "riders" in table[0] and "fastest" in table[0] and "attempts" notin table[0]
-    check table[1].endsWith("1 of 2") and "default" in table[1]
-    let long = summaryLines(climbKind, rows, true, true, utc(), 120, now).lines.texts
-    check long.len == 4 and "default (you)" in long[2] and "bob" in long[3]
   test "a climb you never rode: dashes":
     let s = world("lines-never")
     defer:
       s.close()
     s.db.execute("update file set user_id = (select id from user where name = 'bob')")
-    let table = summaryLines(
-      climbKind, summaries(s, climbKind, ridden(s)), false, false, utc(), 120, now
-    ).lines.texts
+    let table =
+      summaryLines(climbKind, summaries(s, climbKind, ridden(s)), utc(), 120, now).texts
     check table[1].endsWith("0") and unlinedCells(table[1])[^4 .. ^2] == @[
       "-", "-", "-"
     ]

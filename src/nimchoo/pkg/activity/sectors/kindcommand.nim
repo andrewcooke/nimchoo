@@ -217,17 +217,8 @@ proc listed[E](
   let columns = columnsOf(values, used)
   let extra = columns.filterIt(not it.shown) # (the description has the others)
   let rows = summaries(st, k, ids, extra)
-  let natural = summaryLines(
-    k,
-    rows,
-    list.attempts.everyone,
-    list.attempts.verbose,
-    local(),
-    g.room(osOut).boundless,
-    getTime(),
-    extra,
-    groups,
-  )
+  let natural =
+    summaryLines(k, rows, local(), g.room(osOut).boundless, getTime(), extra, groups)
   # (the last line, as the activities': the count in the selection's style when those listed are the selection)
   let last = doneLine(
     listDone(
@@ -242,11 +233,7 @@ proc listed[E](
   showText(
     g,
     proc(room: Room): Laid =
-      var t = tableOf(natural.lines, room, headed = true)
-      for n, attempt in natural.attempts:
-        if attempt: # (not a row of the table: it moves whole)
-          t.frozen[n] = 0
-      t,
+      tableOf(natural, room, headed = true),
     some(last),
   )
   exitOk
