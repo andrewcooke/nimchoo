@@ -1,6 +1,6 @@
 ## The efforts of a ride, as a section of the summary of an activity (`summary/sections`): every pass over a sector that
 ## is not retired, a table for each kind (`sectors/kinds`: the climbs ...), each row the sector as its kind describes it
-## (the selected first), then the time and its places among the rider's efforts on the sector (`ranks`, which says
+## (in its own order; the selected in the selection's colour), then the time and its places among the rider's efforts on the sector (`ranks`, which says
 ## the periods); a place among the first three carries its medal.  The headline says how many, and
 ## the medals.
 
@@ -65,7 +65,8 @@ proc contribution*(): Contribution =
     SummarySection(
       subject: "activities",
       name: "efforts",
-      summary: ~"the ride's efforts on climbs and segments (the selected first), with their places and medals",
+      summary:
+        ~"the ride's efforts on climbs and segments, with their places and medals",
       read: read,
     ),
   )

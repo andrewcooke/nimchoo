@@ -32,7 +32,7 @@
 ## **The climbs are a subject** (`subject.nim`): each user has a climbs selection (their rows of
 ## `sectors/chosen`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
 ## `calendarframe.nim`; `nch summary climbs`: each climb and your efforts on it, `sectors/attemptsection.nim`).  The climbs are a kind of sector (`sectorkind.nim`, to `sectors/kinds`): the
-## efforts section of the summary (`sectors`) describes them, the selected first.
+## efforts section of the summary (`sectors`) describes them, the biggest first.
 
 import ../../../core/[extension, manifest]
 import ../../spine/importer/after

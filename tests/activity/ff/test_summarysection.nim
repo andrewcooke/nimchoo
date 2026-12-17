@@ -14,7 +14,7 @@ let section = extensions.get(summarySectionPoint).filterIt(it.name == "impulse")
 suite "ff: the impulse of a ride in the summary":
   teardown:
     useTestCache()
-  test "the first selected model's headline, then a row a model, the selected first":
+  test "the first selected model's headline, then a row a model, by name":
     let w = world("impulse-section")
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     defer:
@@ -32,9 +32,11 @@ suite "ff: the impulse of a ride in the summary":
     check lines[0].startsWith("impulse ") and ": fitness " in lines[0] and
       ", fatigue " in lines[0] and ", form " in lines[0] and "(+" in lines[0]
     check lines[1].startsWith("model") and lines.len == 4
-    check lines[2].startsWith("*default") and lines[3].startsWith("another")
+    check not lines[0].startsWith("impulse -")
+      # (default's, not another's, first by name)
+    check lines[3].startsWith("*default") and lines[2].startsWith("another")
       # (without colour, the selected model after a `*`)
-    check lines[3].startsWith("another  -")
+    check lines[2].startsWith("another  -")
       # (the row as written, `another | -`: another counts no ride of this sport, so no impulse)
   test "nothing for a ride with no impulse":
     let w = world("impulse-section-none")

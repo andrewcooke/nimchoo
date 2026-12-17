@@ -1,6 +1,6 @@
 ## The impulse of a ride, as a section of the summary of an activity (`summary/sections`): the headline is the first
 ## selected model's (the ride's impulse, and its fitness, fatigue and form after it, with what the ride changed), then a
-## table with a row for every model (the selected first, in their order, then the others by name): the impulse, and the
+## table with a row for every model, by name (the selected in the selection's colour): the impulse, and the
 ## curves after the ride.  A model that does not count the ride (its tags) has no impulse, but its curves still are what
 ## they were then.  Nothing for a ride with no impulse in any model (no heart rate).  What is lacking is worked out first
 ## (the task `impulses`: `needs`).
@@ -42,8 +42,9 @@ func headline(r: Row): Line =
     if which != Which.high:
       result.add ~","
 
-func lines(rows: seq[Row]): seq[Line] =
-  result.add headline(rows[0])
+func lines(rows: seq[Row], first: int): seq[Line] =
+  ## The headline, the row `first`'s (the first selected model's), then the table.
+  result.add headline(rows[first])
   result.add headingsLine(headings)
   for r in rows:
     var cells = @[plain(r.model), plain(r.impulse.map(number).get(notRecorded))]
@@ -61,14 +62,14 @@ proc read(
       id = id,
     )
     .get((0'i64, 0'i64))
-  let selected = selectedModels(st.db, st.userId)
-  let models = selected & loadModels(st.db).filterIt(it.id notin selected.mapIt(it.id))
+  let selected = selectedModels(st.db, st.userId).mapIt(it.id)
+  let models = loadModels(st.db)
   var rows: seq[Row]
   var any = false
-  for k, m in models:
+  for m in models:
     let lumps = userLumps(st.db, st.userId, m)
     var r =
-      Row(model: m.name, selected: k < selected.len, impulse: rideImpulse(st.db, id, m))
+      Row(model: m.name, selected: m.id in selected, impulse: rideImpulse(st.db, id, m))
     any = any or r.impulse.isSome
     for which in Which:
       let v = scaledCurve(m, lumps, which, @[startT - 1, endT])
@@ -77,7 +78,9 @@ proc read(
     rows.add r
   if not any:
     return @[]
-  lines(rows)
+  let first = (if selected.len > 0: models.mapIt(it.id).find(selected[0])
+  else: 0)
+  lines(rows, first)
 
 proc contribution*(): Contribution =
   ## The impulse of a ride, offered to the summary of the activities.
@@ -86,7 +89,7 @@ proc contribution*(): Contribution =
     SummarySection(
       subject: "activities",
       name: "impulse",
-      summary: ~"the ride's impulse, and the fitness, fatigue and form after it, of every model (the selected first)",
+      summary: ~"the ride's impulse, and the fitness, fatigue and form after it, of every model",
       needs: @["impulses"],
       read: read,
     ),

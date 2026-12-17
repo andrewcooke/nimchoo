@@ -1,6 +1,6 @@
 ## A section's block: the lines a section gives, in the markup, read into pieces that the view lays out (`layout`):
 ## lines of text, blank lines, and tables (lines of `<th ...>` and `<tr ...>` side by side, `tabular.cellsOf`; a selected
-## row is `<select <tr ...>>`).  The selection orders what is shown: the selected climbs come first.  Pure.
+## row is `<select <tr ...>>`).  Pure.
 
 import std/[sequtils, strutils]
 import ../../../core/[line, tabular]

@@ -270,7 +270,7 @@ deleted forgets the names of the climbs that top out in it.
 **The climbs are a subject** (`subject.nim`): each user has a climbs selection (their rows of
 `sectors/chosen`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
 `calendarframe.nim`; `nch summary climbs`: each climb and your efforts on it, `sectors/attemptsection.nim`).  The climbs are a kind of sector (`sectorkind.nim`, to `sectors/kinds`): the
-efforts section of the summary (`sectors`) describes them, the selected first.""",
+efforts section of the summary (`sectors`) describes them, the biggest first.""",
       path: "src/nimchoo/pkg/activity/climbs/",
       kind: pgkActivity,
     ),
@@ -413,7 +413,7 @@ as the climbs.  A segment is a sector (`sectors`, which has its route, name and 
 (`roads`: OpenStreetMap's, fetched by the tile where they are needed and kept): "Avenida Holanda: Luis Thayer Ojeda →
 Avenida Los Leones"; with no road, by what it is in or near (`sectors/lastresort.nim`).  The segments are a kind of
 sector (`sectorkind.nim`, to `sectors/kinds`): the efforts section of the summary (`sectors`) describes them, the
-selected first.
+longest first.
 
 **The segments are a subject** (`subject.nim`): each user has a segments selection (their rows of
 `sectors/chosen`), which an import makes the segments of the new activities (`imported.nim`, to `importer/after`), as the

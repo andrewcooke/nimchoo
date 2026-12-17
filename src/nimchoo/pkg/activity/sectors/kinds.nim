@@ -17,7 +17,7 @@ type
 
   DescribeKind* =
     proc(st: Session, ids: seq[int64]): seq[Described] {.nimcall, raises: [StoreError].}
-    ## those of the sectors `ids` that are of the kind, described, in the order the kind shows them (the selected first)
+    ## those of the sectors `ids` that are of the kind, described, in the order the kind shows them (its own: `natural`), each saying whether it is selected
 
   SectorKind* = object
     name*: string ## what the user calls them ("climbs")

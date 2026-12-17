@@ -14,7 +14,7 @@
 ## (`roads`: OpenStreetMap's, fetched by the tile where they are needed and kept): "Avenida Holanda: Luis Thayer Ojeda →
 ## Avenida Los Leones"; with no road, by what it is in or near (`sectors/lastresort.nim`).  The segments are a kind of
 ## sector (`sectorkind.nim`, to `sectors/kinds`): the efforts section of the summary (`sectors`) describes them, the
-## selected first.
+## longest first.
 ##
 ## **The segments are a subject** (`subject.nim`): each user has a segments selection (their rows of
 ## `sectors/chosen`), which an import makes the segments of the new activities (`imported.nim`, to `importer/after`), as the

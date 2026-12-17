@@ -1,7 +1,7 @@
-## The climbs as a kind of sector (`sectors/kinds`): a climb is described the standard way (`describe`), the selected
-## climbs first, then the biggest first.
+## The climbs as a kind of sector (`sectors/kinds`): a climb is described the standard way (`describe`), the biggest
+## first.
 
-import std/[algorithm, options, sets, tables]
+import std/[options, sets, tables]
 import ../../../core/[errors, extension]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
@@ -29,10 +29,6 @@ proc describeClimbs(
       names.getOrDefault(r.id, notYetNamed), r.category, r.lengthM, r.gainM, r.gradient
     )
     result.add Described(id: r.id, cells: climbCells(climb), selected: r.id in picked)
-  result.sort(
-    proc(a, b: Described): int =
-      cmp(b.selected, a.selected)
-  ) # (stable: the biggest first within each)
 
 const climbKind* = SectorKind(
   name: "climbs",
