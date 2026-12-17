@@ -1,19 +1,13 @@
 
 # ideas
 
-* **Best times over fixed distances, with their ranks**: cached values
-  of one item (the distance), reusing `segments/ranks` if the shapes
-  allow.  `climb-rank` (a ride's rank on a climb, as a value) waits
-  until it is used.
-
 * **`nch climbs`** (to design with the author):
 
   * efforts inherit their activity's tags;
 
 * **Detected segments** (Strava's sense: the stretches many rides
   share), designed and built together.  Decided: no long
-  climbs found whole, no segments made by hand (perhaps later), so no
-  `nch segments` while climbs are the only kind.
+  climbs found whole, no segments made by hand (perhaps later).
 
 ## Independent, any time
 
@@ -190,13 +184,9 @@
   n+p.  esc to exit?  do n+p continue to work?
 
 * think this may already be mentioned, but just in case - a unified
-  interface to progress output (is this used by anythin otehr than
+  interface to process output (is this used by anything other than
   import now? - i suspect it might be triggered by deleting data and
   the associated rebuilding).
-
-* Store sensor info.  Useful for checking battery state.  More than
-  that, some kind of summary of current state of likely sensors with a
-  big red warning if a battery is probably flat.
 
 * Update the FIT profile (`src/nimchoo/pkg/format/fit/Profile.xlsx`)
   to the current SDK.  The embedded one is the old copy from choochoo,
@@ -206,3 +196,9 @@
   which a newer profile may name).  Check that the tests against the
   SDK's CSVs still pass, and the licence of the new SDK.
 
+* Callbacks to the summary provide a float value that is the position
+  in the page (0 at top, 1 at bottom) and we set values in existing
+  packages to get the layout we want.
+
+* nch cache downloads (for example) takes a -l flag that sorts by file
+  size (largest first)
