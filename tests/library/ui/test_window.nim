@@ -1,6 +1,6 @@
 import std/[options, sequtils, strutils, sugar, tables, unittest]
 import nimchoo/core/[columns, keys, line, markup, tabular, theme]
-import nimchoo/pkg/library/ui/[pager, screen, window]
+import nimchoo/pkg/library/ui/[laidout, pager, screen, window]
 import ../../support/[laid, rooms]
 
 func texts(ls: seq[Line]): seq[string] =
@@ -84,7 +84,7 @@ suite "window: the keys":
     check moveOf(Key(kind: kkChar, c: 'x')) == mvStay
 
 suite "window: where it may be":
-  let text = textOf(numbered(100), 200)
+  let text = textOf(numbered(100), 200).unfolded
   proc at(top: int, m: Move, height = 21): int =
     moved(Position(top: top), m, text, 40, height).top
 
@@ -97,7 +97,7 @@ suite "window: where it may be":
     check at(10, mvPageUp) == 0
     check at(30, mvTop) == 0
     check at(0, mvEnd) == 80
-    check moved(Position(), mvEnd, textOf(numbered(10), 200), 40, 21).top == 0
+    check moved(Position(), mvEnd, textOf(numbered(10), 200).unfolded, 40, 21).top == 0
       # (a text shorter than the window)
     check at(90, mvStay) == 80 # (the window made taller)
 
@@ -107,23 +107,23 @@ suite "window: where it may be":
     check settled(mvPageOrNext, Position(top: 75), text, 40, 21) == mvPageOrNext
       # (the last lines not yet shown)
     check settled(mvPageOrNext, Position(top: 80), text, 40, 21) == mvNext
-    check settled(mvPageOrNext, Position(), textOf(numbered(10), 200), 40, 21) == mvNext
-      # (a text that fits)
+    check settled(mvPageOrNext, Position(), textOf(numbered(10), 200).unfolded, 40, 21) ==
+      mvNext # (a text that fits)
     check settled(mvPageDown, Position(top: 80), text, 40, 21) == mvPageDown
       # (only space: PgDn stays a page)
 
   test "sideways, eight columns a key, as far as the widest line goes past the window":
-    let wide = textOf(@[plain("x".repeat(60)), plain("y")], 200)
+    let wide = textOf(@[plain("x".repeat(60)), plain("y")], 200).unfolded
     check moved(Position(), mvRight, wide, 40, 10).left == 8
     check moved(Position(left: 16), mvRight, wide, 40, 10).left == 20
     check moved(Position(left: 4), mvLeft, wide, 40, 10).left == 0
-    check moved(Position(), mvRight, textOf(numbered(3), 200), 40, 10).left == 0
+    check moved(Position(), mvRight, textOf(numbered(3), 200).unfolded, 40, 10).left == 0
       # (nothing wider than the window)
 
   test "the status line takes the last row":
-    check textOf(@[], 40).rowsOf(24) == 23
-    check textOf(@[], 40).rowsOf(1) == 1
-    check textOf(@[], 40).titled(plain("t"), 40).rowsOf(24) == 22
+    check textOf(@[], 40).unfolded.rowsOf(24) == 23
+    check textOf(@[], 40).unfolded.rowsOf(1) == 1
+    check textOf(@[], 40).titled(plain("t"), 40).unfolded.rowsOf(24) == 22
       # (and the title the first)
 
 suite "window: what fits is printed":
@@ -240,7 +240,7 @@ suite "window: a table":
     let p = page(t, Position(top: 10), Around(), 40, 6, keys = false)
     check p[0].text.startsWith("start")
     check p[1].text.contains("row 10")
-    let last = moved(Position(), mvEnd, t, 40, 6)
+    let last = moved(Position(), mvEnd, t.unfolded, 40, 6)
     check page(t, last, Around(), 40, 6, keys = false)[4].text.contains("row 30")
 
 suite "window: the page":
@@ -287,7 +287,8 @@ suite "window: the page":
     let p = page(t, Position(top: 10), Around(), 40, 6, keys = false)
     check p[0].text == "title" & " ".repeat(34) & "x"
     check p[1].text == "line 11" and p.len == 6
-    check moved(Position(), mvEnd, t, 40, 6).top == 26 # (four lines under the title)
+    check moved(Position(), mvEnd, t.unfolded, 40, 6).top == 26
+      # (four lines under the title)
 
   test "the status line of a text in sections, paged through: its place, the section at the top, those below":
     let t = (
@@ -417,7 +418,7 @@ suite "window: folding":
     check v.stepped(mvEnter, 40, 10) == v
     check v.stepped(mvCellDown, 40, 10).at.top == 4
     check v.stepped(mvCellDown, 40, 10).cursor.isNone
-    check t.folded(Choices(), dwColour).lines == t.lines
+    check t.folded(Choices(), dwColour).linesOf == t.linesOf
 
 suite "window: the cursor in a table":
   test "it opens on the first place in sight; the arrows move it a cell, stopping at the ends of a row":

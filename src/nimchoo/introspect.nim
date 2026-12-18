@@ -7,7 +7,7 @@ import std/[algorithm, editdistance, options, sequtils, strformat, strutils]
 import ./registry as generated
 import ./core/[errors, globals, inventory, line, manifest, markup, names, tabular, wrap]
 import ./pkg/library/args/[args, usage]
-import ./pkg/library/ui/[live, pager, style, vocabulary, window]
+import ./pkg/library/ui/[laidout, live, pager, style, vocabulary]
 
 {.push raises: [].}
 

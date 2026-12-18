@@ -1,7 +1,7 @@
 import std/[options, os, sequtils, strutils, unittest]
 import nimchoo/core/[globals, line, logfile, optdoc, theme]
 import nimchoo/pkg/library/args/args
-import nimchoo/pkg/library/ui/[style, vocabulary]
+import nimchoo/pkg/library/ui/[laidout, style, vocabulary]
 import nimchoo/pkg/resource/log/[lines, params]
 import nimchoo/pkg/resource/log/command as logCommand
 import ../../support/rooms
@@ -81,4 +81,4 @@ suite "nch log: showing":
 suite "nch log: in the window":
   test "the newest first, where the window opens; printed, the oldest first":
     let t = windowed(@[plain("old"), plain("new")], 40)
-    check t.lines.mapIt(it.line.text) == @["new", "old"]
+    check t.whole.mapIt(it.text) == @["new", "old"]

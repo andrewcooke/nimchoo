@@ -5,7 +5,7 @@ import std/[options, sequtils, strutils, times]
 import ../../../core/[errors, globals]
 import ../../library/args/[args, usage]
 import ../../library/bytes/bytes
-import ../../library/ui/[pager, window]
+import ../../library/ui/[laidout, pager]
 import ../../library/warnings/warnings
 import ./[csvout, default, load, model, params, reader, records, time]
 

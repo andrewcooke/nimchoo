@@ -14,7 +14,7 @@
 
 import std/[options, sequtils, tables]
 import ../../../core/[line, tabular]
-import ../../library/ui/[vocabulary, window]
+import ../../library/ui/[laidout, vocabulary]
 import ./blocks
 
 {.push raises: [].}
@@ -130,7 +130,7 @@ func document*(
           part = part & blankLine
         headline = p.line.anyIt(styleName"em" in it.styles)
         if headline:
-          kept.add part.lines.len
+          kept.add part.len
         part = part & textOf(@[indent & p.line], room)
         spaced = false
       of bkTable:
@@ -139,7 +139,7 @@ func document*(
         headline = false
         part = part & p.tableIn(room, s.name)
         spaced = true # (and after it)
-    if part.lines.len > 0:
+    if part.len > 0:
       if kept.len == 0:
         kept.add 1 # (the line after the blank before the section)
       result = result & part.section(s.name, kept, selectable)

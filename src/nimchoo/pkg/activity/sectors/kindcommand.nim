@@ -9,7 +9,7 @@ import ../../../core/[errors, extension, globals, line, logfile, manifest, unitf
 import ../../library/args/[args, usage]
 import ../../library/groups/groups
 import ../../library/near/near
-import ../../library/ui/[pager, style, units, vocabulary, window]
+import ../../library/ui/[laidout, pager, style, units, vocabulary]
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/user/session
 import ../../registry/subject/[sort, steps, values]

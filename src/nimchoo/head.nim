@@ -8,7 +8,7 @@ import ./[completion, introspect, registry, settings]
 import ./core/[globals, logfile, manifest, theme]
 import ./core/registry as packageRegistry
 import ./pkg/library/args/[args, usage]
-import ./pkg/library/ui/[live, pager, window]
+import ./pkg/library/ui/[laidout, live, pager]
 import ./pkg/library/version/version
 import ./pkg/library/zip/zipchild
 import ./pkg/resource/cache/cache

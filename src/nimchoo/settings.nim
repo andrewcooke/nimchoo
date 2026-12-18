@@ -6,7 +6,7 @@ import std/[options, os, sequtils, strformat, strutils]
 import ./registry as generated
 import ./core/[access, errors, globals, logfile, markup, tabular]
 import ./pkg/format/fit/default
-import ./pkg/library/ui/[style, units, window]
+import ./pkg/library/ui/[laidout, style, units]
 import ./pkg/library/version/version
 import ./pkg/resource/cache/cache
 import ./pkg/resource/db/store

@@ -1,6 +1,6 @@
 import std/[options, sequtils, strutils, tables, unittest]
 import nimchoo/core/[line, markup, tabular, theme]
-import nimchoo/pkg/library/ui/[screen, window]
+import nimchoo/pkg/library/ui/[laidout, screen, window]
 import nimchoo/pkg/view/summary/[blocks, layout]
 import ../../support/[laid, rooms]
 
@@ -74,7 +74,7 @@ suite "summary: a thing's text":
     )
     check d.title.get.text == "title"
     check d.linesOf.texts == @["", "a", "a text", "", "b"]
-    check d.sections.mapIt((it.name, it.first, it.kept)) ==
+    check d.unfolded.sections.mapIt((it.name, it.first, it.kept)) ==
       @[("a", 0, @[1]), ("b", 3, @[4])]
 
   test "a blank line before and after each table; one a section writes is kept; side by side they are one; none ends a section":
@@ -119,7 +119,7 @@ suite "summary: a thing's text":
     check document(title, ss, 60).linesOf[1].text == "a 12" # (in colour, as it is)
 
   test "a section with nothing to show is left out":
-    check document(title, @[shown("a", lines(@[plain("")]))], 40).lines.len == 0
+    check document(title, @[shown("a", lines(@[plain("")]))], 40).len == 0
 
   test "a table is unlined, its numbers to the right, its gaps a spring (`window.tableOf`); nothing wrapped":
     let ss = @[
@@ -192,6 +192,14 @@ suite "summary: a section's three states, in the window":
     check w.header == "+ a 2"
     check w.stepped(mvEnter, 60, 20).header == "= a 2"
 
+  test "folded, a section's tables are not there: the window does not scroll to see them":
+    var wide = choosing(1, 0)
+    wide.rows[0].cells[0] = plain("x".repeat(100))
+    let laid = laidAs(@[shown("a", lines(@[~"<em a> 1"]) & piece(wide))])
+    let folded = Choices(folds: {"a": fdFolded}.toTable)
+    check opened(laid, folded, 60, 20).stepped(mvRight, 60, 20).at.left == 0
+    check opened(laid, Choices(), 60, 20).stepped(mvRight, 60, 20).at.left > 0
+
   test "in the summary of `--all`, a section opens on all its rows":
     let laid = laidAs(@[shown("a", lines(@[~"<em a> 3"]) & piece(choosing(3, 1)))])
     let v = opened(laid, Choices(all: true), 60, 20)
@@ -234,9 +242,7 @@ suite "summary: a section's three states, in the window":
     let pieces =
       lines(@[~"<em a> 3"]) & piece(picked, some(Things(subject: "climbs", column: 0)))
     func things(v: View): seq[int64] =
-      v.showing.folded.lines
-        .filterIt(it.table.isSome and it.table.get.thing.isSome)
-        .mapIt(it.table.get.thing.get.id)
+      v.showing.folded.things.filterIt(it.isSome).mapIt(it.get.id)
 
     var v = opened(laidAs(@[Shown(name: "a", pieces: pieces)]), Choices(), 60, 20)
     check v.shownRows == @["r1", "r3"] and v.things == @[10'i64, 30]
@@ -271,9 +277,8 @@ suite "summary: a table sorted in the window":
     let better = laid(sortable(0), @[("a/climbs", (column: 1, reversed: false))])
     check better.linesOf.texts.filterIt(it.startsWith("r")).mapIt(it[0 .. 1]) ==
       @["r3", "r1", "r2"]
-    check better.lines.filterIt(it.table.isSome and it.table.get.thing.isSome).mapIt(
-      it.table.get.thing.get.id
-    ) == @[30'i64, 10, 20]
+    check better.unfolded.things.filterIt(it.isSome).mapIt(it.get.id) ==
+      @[30'i64, 10, 20]
     check better.linesOf.texts.filterIt(it.startsWith("name")) ==
       own.linesOf.texts.filterIt(it.startsWith("name"))
       # (no arrow: the window marks it, `sorted`)
@@ -286,7 +291,7 @@ suite "summary: a table sorted in the window":
       laid(sortable(2), @[("a/climbs", (column: 1, reversed: false))], selected = true)
     check shown.linesOf.texts.filterIt(it.startsWith("r")).mapIt(it[0 .. 1]) ==
       @["r1", "r2"]
-    let sorts = shown.lines.filterIt(it.table.isSome)[0].table.get.sorts.get
+    let sorts = shown.unfolded.tables[0].at.sorts.get
     check sorts.name == "a/climbs" and sorts.columns.mapIt(it.column) == @[1]
 
   test "sorted by a column with no values at all (no effort in the last twelve months), the rows stay as they are":
@@ -305,7 +310,7 @@ suite "summary: the thing a summary was opened from":
     let marked =
       shown("a", @[piece(rides, some(Things(subject: "activities", column: 0)))])
     func sourced(l: Laid): seq[bool] =
-      l.lines.filterIt(it.table.isSome and it.table.get.row >= 0).mapIt(
+      l.unfolded.lines.filterIt(it.table.isSome and it.row >= 0).mapIt(
         it.line.anyIt(styleName"source" in it.styles)
       )
 

@@ -13,7 +13,7 @@
 import std/[algorithm, options, sequtils, strformat, strutils, tables]
 import ../../../core/[errors, extension, globals, line, markup, tabular]
 import ../../library/args/[args, usage]
-import ../../library/ui/[pager, window]
+import ../../library/ui/[laidout, pager, window]
 import ../../resource/db/store
 import ../../spine/user/session
 import ../../registry/subject/[sort, subjects, values, views]

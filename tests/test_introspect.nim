@@ -4,7 +4,7 @@ import std/[options, sequtils, strformat, strutils, unittest]
 from std/unicode import runeLen
 import nimchoo/core/[inventory, kinds, line, manifest, registry]
 import nimchoo/pkg/library/args/args
-import nimchoo/pkg/library/ui/window
+import nimchoo/pkg/library/ui/laidout
 import nimchoo/introspect
 import nimchoo/registry as generated
 from nimchoo/registry import allAccess, allFragments, commands, schema

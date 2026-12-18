@@ -1,34 +1,46 @@
-## In tests, what a text laid out for the window (`window.Laid`) knows of its lines, one fact at a time, a value a line:
-## its lines (`linesOf`), the line of each one's headings (`heading`), its columns that stay (`frozen`) and the row of
-## its table it shows (`row`); and a text already laid out as the window takes one (`fixed`, `showing`).
+## In tests, what a text laid out for the window (`laidout.Laid`) knows of its lines, as it is laid out (unfolded), one
+## fact at a time, a value a line: its lines (`linesOf`), the line of each one's headings (`heading`), its columns that
+## stay (`frozen`) and the row of its table it shows (`row`); the same of a text as shown (`laidout.Folded`); and a text
+## already laid out as the window takes one (`fixed`, `showing`).
 
 import std/[options, sequtils]
 import nimchoo/core/line
-import nimchoo/pkg/library/ui/window
+import nimchoo/pkg/library/ui/[laidout, window]
 
 {.push raises: [].}
 
-func linesOf*(t: Laid): seq[Line] =
+func linesOf*(t: Folded): seq[Line] =
   t.lines.mapIt(it.line)
 
-func heading*(t: Laid): seq[Option[int]] =
+func heading*(t: Folded): seq[Option[int]] =
+  toSeq(0 ..< t.lines.len).mapIt(t.heading(it))
+
+func frozen*(t: Folded): seq[int] =
+  toSeq(0 ..< t.lines.len).mapIt(t.frozen(it))
+
+func row*(t: Folded): seq[Option[int]] =
   t.lines.mapIt(
     if it.table.isSome:
-      it.table.get.heading
+      some(it.row)
     else:
       none(int)
   )
+
+func things*(t: Folded): seq[Option[Thing]] =
+  ## Of each line, the thing it shows.
+  toSeq(0 ..< t.lines.len).mapIt(t.thingOf(it))
+
+func linesOf*(t: Laid): seq[Line] =
+  t.unfolded.linesOf
+
+func heading*(t: Laid): seq[Option[int]] =
+  t.unfolded.heading
 
 func frozen*(t: Laid): seq[int] =
-  t.lines.mapIt(if it.table.isSome: it.table.get.frozen else: 0)
+  t.unfolded.frozen
 
 func row*(t: Laid): seq[Option[int]] =
-  t.lines.mapIt(
-    if it.table.isSome:
-      some(it.table.get.row)
-    else:
-      none(int)
-  )
+  t.unfolded.row
 
 func fixed*(t: Laid): LaidAs =
   ## The text as the window lays one out, whatever the room and the sections' states: as it is.

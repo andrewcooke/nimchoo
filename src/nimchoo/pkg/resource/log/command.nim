@@ -6,7 +6,7 @@
 import std/[algorithm, options, os, sequtils, strutils]
 import ../../../core/[globals, logfile]
 import ../../library/args/[args, usage]
-import ../../library/ui/[pager, style, window]
+import ../../library/ui/[laidout, pager, style]
 import ./[lines, params]
 
 {.push raises: [].}

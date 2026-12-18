@@ -7,7 +7,7 @@
 ## gone off the top and the table's rows are still shown; and a table's first column at the left when the window is
 ## scrolled sideways (the start of an activity: which row it is).  A line cut at an edge is marked there (`‹`, `›`).  A
 ## table is laid out at its natural width (nothing wrapped: the window scrolls instead), its gaps between columns a
-## spring between `tabular.minGap` (`plainMinGap` without colour) and `maxGap` spaces, fitted to the window (`tableOf`),
+## spring between `tabular.minGap` (`plainMinGap` without colour) and `maxGap` spaces, fitted to the window (`laidout.tableOf`),
 ## and a line of text is widened to the window where it is narrower (`line.widened`: where it says,
 ## `line.widens`).  A line is drawn once (`line.Drawn`, with its stand-ins), then cut and its edges marked.  Printed, a
 ## text is what the window would show were it as high as the text (to a terminal, as wide as it; with no terminal, as
@@ -16,7 +16,7 @@
 ##
 ## A cursor moves over the text as over a spreadsheet (`View`, `stepped`): its places are the cells of the tables (the
 ## headings' too; a row wrapped over lines has its cells on its first), the sections' headers, and a line of text wider
-## than the window, whole (`placesOf`), and it is always on the screen.  The arrows move it: `←` `→` a cell along the
+## than the window, whole (`laidout.placesOf`), and it is always on the screen.  The arrows move it: `←` `→` a cell along the
 ## row, the window first scrolling through a cell that goes on past its edge, and at the row's end on while the line
 ## does (`along`), `↑` `↓` to the nearest place that way, the window scrolling a line at a time over text with none; the
 ## window follows it.  The other keys scroll the window, and the cursor is pushed along by its edge.  Going up and down
@@ -28,114 +28,35 @@
 ## the text: the text as shown (`Showing`: folded, its places found) is made again only when the text is laid out
 ## again or its folds change, not as the cursor moves.
 ##
-## A text in sections (the summary's) shows each in one of three states (`Fold`): folded, its headline only
-## (`Section.kept`), its header marked `+`; its selected rows, marked `-` (only a section whose rows can be selected:
-## `Section.selectable`); or all, marked `=` (the marks in `fold`: more shown as they go).  A section opens on its selected rows if it can (all, in the text of
-## `--all`: `Choices.all`), otherwise all.
+## A text in sections (the summary's) shows each in one of three states (`laidout.Fold`): folded, its headline only
+## (`laidout.Section.kept`), its header marked `+`; its selected rows, marked `-` (only a section whose rows can be selected:
+## `laidout.Section.selectable`); or all, marked `=` (the marks in `fold`: more shown as they go).  A section opens on its selected rows if it can (all, in the text of
+## `--all`: `laidout.Choices.all`), otherwise all.
 ## `Tab` and `Shift-Tab` move the cursor from header to header; `Enter` on a header steps its section on (folded, the
 ## selected, all, folded), `=` shows the section the cursor is in a step more and `-` a step less, `+` and `_` every
 ## section; the text is laid out again (`LaidAs`: a section showing its
 ## selected has only those laid out) and the cursor goes to its section's header.  The states chosen are kept by the
 ## sections' names from one text to the next (`Choices`); the cursor starts at the first place in sight of each text.
 ##
-## A table may say what its rows show (`Things`: climbs, named in its first column); the cell that names a thing is in
+## A table may say what its rows show (`laidout.Things`: climbs, named in its first column); the cell that names a thing is in
 ## `jump`, and Enter on it opens that thing among the selection of its kind if its section shows the selected (`-`),
 ## among all of them if it shows all (`=`): `opening`, which what shows the text acts on (`pager.browse`, the
-## summary).  A table may also say which of its headings sort it (`TableSorts`), in `sort`: Enter on one, or on a cell under it (the cursor following its row), sorts the table
+## summary).  A table may also say which of its headings sort it (`laidout.TableSorts`), in `sort`: Enter on one, or on a cell under it (the cursor following its row), sorts the table
 ## by it, the better first, and again the worse (`Choices.sorted`, by the table's name, kept from text to text like the
 ## sections' states; the text is laid out again in that order: `LaidAs`), and a name opened from a table sorted by a
 ## key of its subject opens in that order (`Opening.sort`).  Esc and Backspace go back to the text before (`Around.path`, shown at the
 ## start of the status line), and quit at the first.
+##
+## The text it moves over is laid out by `laidout` (a tree of sections, text and tables), and shown as `laidout.Folded`:
+## this module is what the keys do to the window and the cursor, and what a page draws.
 
 import std/[options, sequtils, strutils, tables]
-import ../../../core/[keys, line, markup, tabular]
-import ./units
+import ../../../core/[keys, line, markup]
+import ./[laidout, units]
 
 {.push raises: [].}
 
 type
-  Thing* = object
-    ## a thing of a subject, that the window can open (a climb): its subject's name and its id (internal: never shown)
-    subject*: string
-    id*: int64
-
-  Things* = object
-    ## what a table's rows show: things of one subject (each row's `tabular.Row.id`), each named in one column
-    subject*: string ## the subject's name ("climbs")
-    column*: int ## the column that names them, from 0
-
-  SortColumn* = object ## a heading that sorts its table
-    column*: int
-    key*: Option[string]
-      ## the key of the subject of the table's things that orders them the same way (`nch summary --sort`), which a
-      ## jump from the table keeps; none: no key does (an effort's time)
-
-  TableSorts* = object ## what a table's headings sort by
-    name*: string
-      ## the table's, among those of the text, for the order chosen (`Choices.sorted`): "efforts/climbs"
-    columns*: seq[SortColumn]
-
-  InTable* = object ## of a line in a table, what the window needs to know of it
-    row*: int
-      ## the row it shows, from 0 (-1: the headings, or the rule under them); a row wrapped over several lines gives
-      ## each of them its number
-    width*: int ## the table's width (its widest line), as a table moves sideways as one
-    columns*: seq[ColumnAt]
-      ## where its columns are, as laid out (`tabular.Ruled`): the cells of its rows, the places of the cursor
-    frozen*: int
-      ## the columns at its left that stay when the window is scrolled sideways (the table's first column and the gap
-      ## after it)
-    heading*: Option[int]
-      ## the line of the table's headings, in the text (that line itself for the headings); none: the table has none
-    thing*: Option[Thing] ## the thing its row shows, if the table says (`Things`)
-    naming*: int ## the column that names the thing
-    sorts*: Option[TableSorts] ## what its headings sort by, if any do
-
-  LaidLine* = object
-    ## a line of a text laid out for the window, and what the window needs to know of it
-    line*: Line
-    table*: Option[InTable]
-      ## the table it is in; none: a line of text, which moves whole
-
-  Laid* = object ## a text laid out for the window
-    title*: Option[Line] ## at the top of the window, whatever is shown under it
-    lines*: seq[LaidLine]
-    sections*: seq[Section] ## the text's sections, if it has them, in order
-
-  LaidOut* = proc(room: Room): Laid {.closure, noSideEffect, raises: [].}
-    ## a text laid out for a room (as wide as the window), again when the window is resized
-
-  LaidAs* = proc(room: Room, folds: Choices): Laid {.closure, noSideEffect, raises: [].}
-    ## a text laid out for a room, and as its sections' states say (a section showing its selected rows has only those
-    ## laid out: `foldOf`), again when the window is resized or a state changes
-
-  Section* = object ## a part of a text, with a name, that can be folded
-    name*: string
-    first*: int ## the line it begins at
-    kept*: seq[int]
-      ## the lines it shows folded: its headline, its header (the line marked) first; those before it are shown too
-    selectable*: bool
-      ## its rows can be selected: it can show the selected alone (`fdSelected`), and what it opens is then the
-      ## selection (`opening`)
-
-  Fold* = enum ## what a section shows
-    fdFolded ## its headline (`Section.kept`), its header marked `+`
-    fdSelected
-      ## its selected rows (a table with none left out), marked `-`; only a selectable section
-    fdAll ## every row, marked `=`
-
-  Sorted* = tuple[column: int, reversed: bool]
-    ## how a table is sorted: by the column (a heading that sorts), the better first or (`reversed`) the worse
-
-  Choices* = object
-    ## what the reader chose of a text, kept from one text to the next: the sections' states and the tables' orders,
-    ## by their names
-    folds*: Table[string, Fold]
-    all*: bool
-      ## a section not chosen shows all its rows (the text of `--all`); otherwise its selected, if it is selectable
-    sorted*: Table[string, Sorted]
-      ## by the name of the table (`TableSorts.name`); none: its own order
-
   Around* = object ## what the status line says beside where the window is
     path*: seq[string]
       ## the texts the window came through to this one (the subjects of the summaries opened: `activities › climbs`);
@@ -147,9 +68,6 @@ type
   Cursor* = tuple[line, column: int]
     ## where the cursor is, in the text as shown (folded): the line of a place (a header's, or a row's first) and which
     ## of its places, from the left (0 on a header)
-
-  Place = object ## a place of the cursor on its line
-    first, last: int ## its columns, as drawn: from `first` up to `last`
 
   Opening* = object ## what Enter on a thing's name opens
     thing*: Thing
@@ -163,7 +81,7 @@ type
     ## the window's position are in its lines; the cursor is drawn on a page as it is drawn (`page`), never kept in it
     laid: LaidAs ## how it is laid out
     choices*: Choices
-    folded*: Laid ## as shown, its sections folded as `choices` says
+    folded*: Folded ## as shown, its sections folded as `choices` says
     places: seq[seq[Place]]
       ## of each of its lines, the places of the cursor on it, from the left
 
@@ -215,6 +133,11 @@ type
 const sideways* = 8
   ## the columns a key moves the window sideways (one at a time is too slow to be of use)
 
+const cursorStyle = styleName"cursor"
+const jumpStyle = styleName"jump"
+const sortStyle = styleName"sort"
+const sortedStyle = styleName"sorted"
+
 func keysLine*(paging, folding: bool, opening = false, back = false): Line =
   ## What `?` shows in place of the status line (`paging`: through texts, with `n` and `p`; `folding`: a text in
   ## sections; `opening`: with things to open, and tables to sort; `back`: a text opened from another).
@@ -235,131 +158,6 @@ func keysLine*(paging, folding: bool, opening = false, back = false): Line =
       ""
   let quits = (if back: " · Esc ⌫: back · q: quit" else: " · q Esc: quit")
   ~"<hide ↑ ↓ ← →: the cursor · k j: a line · h l: sideways · space PgDn, PgUp b: a page · Home End (g G): the ends{pages}{folds}{opens}{quits}>"
-
-func widenedTo(line: Line, room: Room): Line =
-  ## The line as wide as the room where it says (`fill`), if it is narrower and the room has a width.
-  let w = line.drawnWidth(room)
-  if room.widens and w < room.columns:
-    widened(@[line], room.columns - w)[0]
-  else:
-    line
-
-func textOf*(lines: seq[Line], room: Room): Laid =
-  ## Lines of text: in no table, moving whole, each widened to the room where it says.
-  Laid(lines: lines.mapIt(LaidLine(line: it.widenedTo(room))))
-
-func titled*(t: Laid, title: Line, room: Room): Laid =
-  ## The text under a title (widened to the room where it says).
-  result = t
-  result.title = some(title.widenedTo(room))
-
-func section*(t: Laid, name: string, kept: seq[int], selectable = false): Laid =
-  ## The text as a section of its own, showing the lines `kept` when folded (one at least: its header first);
-  ## `selectable`, its rows can be selected.
-  doAssert kept.len > 0, "a section shows its header when folded"
-  result = t
-  result.sections = @[Section(name: name, first: 0, kept: kept, selectable: selectable)]
-
-func foldOf*(f: Choices, name: string, selectable: bool): Fold =
-  ## What the section `name` shows: as chosen, or if not chosen all (`Choices.all`) or the selected; the selected only
-  ## if it is `selectable`, otherwise all.
-  let chosen = f.folds.getOrDefault(name, (if f.all: fdAll else: fdSelected))
-  if chosen == fdSelected and not selectable: fdAll else: chosen
-
-func foldOf(f: Choices, s: Section): Fold =
-  f.foldOf(s.name, s.selectable)
-
-const cursorStyle = styleName"cursor"
-const jumpStyle = styleName"jump"
-const sortStyle = styleName"sort"
-const foldStyle = styleName"fold"
-const sortedStyle = styleName"sorted"
-
-func cursorRoom(drawing: Drawing): int =
-  ## The columns the cursor adds to a line (`withCursor`): without colour, its `]` after the last column (its `[` is in
-  ## the columns kept before a row).
-  case drawing
-  of dwColour: 0
-  of dwPlain: 1
-
-func tableOf*(
-    r: Ruled, room: Room, things = none(Things), sorts = none(TableSorts)
-): Laid =
-  ## The lines of a table, each with the row it shows (`ruledRows`, laid out as it is printed, at its natural width:
-  ## `unbounded`), its headings (row -1) staying above its rows, its first column at the left.  In a window, its gaps
-  ## are fitted to the room (`tabular.fitted`); its width allows for the cursor (`cursorRoom`).  Printed, it is as it
-  ## is.  With `things`, each row's line knows the thing it shows (its row's id); with `sorts`, every line knows what
-  ## the headings sort by.
-  let shown = (if room.widens: r.fitted(room) else: r)
-  let rows = shown.lines
-  doAssert things.isNone or shown.grid.rows.allIt(it.id.isSome), "a thing for each row"
-  let width =
-    rows.mapIt(it.line.drawnWidth(room)).foldl(max(a, b), 0) + cursorRoom(room.drawing)
-  let keep = (if shown.columns.len > 1: shown.columns[1].first
-  else: 0) # (the first column and the gap after it)
-  let headings = rows.mapIt(it.row).find(-1)
-  for k, l in rows:
-    result.lines.add LaidLine(
-      line: l.line,
-      table: some(
-        InTable(
-          row: l.row,
-          width: width,
-          columns: shown.columns,
-          frozen: keep,
-          heading: (if headings >= 0: some(headings) else: none(int)),
-          thing:
-            if things.isSome and l.row >= 0:
-              some(
-                Thing(subject: things.get.subject, id: shown.grid.rows[l.row].id.get)
-              )
-            else:
-              none(Thing),
-          naming: (if things.isSome: things.get.column else: 0),
-          sorts: sorts,
-        )
-      ),
-    )
-
-func heading(l: LaidLine): Option[int] =
-  ## The line of the headings of the table the line is in, if it has them.
-  if l.table.isSome:
-    l.table.get.heading
-  else:
-    none(int)
-
-func headedBy(l: LaidLine, heading: Option[int]): LaidLine =
-  ## The line, in a table, its headings at another line (the text it is in changed); a line of text as it is.
-  result = l
-  if l.table.isSome:
-    var t = l.table.get
-    t.heading = heading
-    result.table = some(t)
-
-func whole*(t: Laid): seq[Line] =
-  ## The text as it is printed: its title, then its lines (laid out in a `boundless` room: nothing wrapped or widened).
-  (if t.title.isSome: @[t.title.get] else: @[]) & t.lines.mapIt(it.line)
-
-func `&`*(a, b: Laid): Laid =
-  ## One text after the other (the title the first's, if it has one).
-  result = a
-  if result.title.isNone:
-    result.title = b.title
-  for l in b.lines:
-    let h = l.heading
-    result.lines.add l.headedBy(
-      if h.isSome:
-        some(h.get + a.lines.len)
-      else:
-        h
-    )
-  for s in b.sections:
-    result.sections.add Section(
-      name: s.name,
-      first: s.first + a.lines.len,
-      kept: s.kept.mapIt(it + a.lines.len),
-      selectable: s.selectable,
-    )
 
 func moveOf*(k: Key, paging = false): Move =
   ## What a key does (`paging`: through texts, where space goes on to the next once the end of one is shown).
@@ -429,31 +227,30 @@ func moveOf*(k: Key, paging = false): Move =
   of kkOther, kkInterrupted:
     mvStay
 
-func rowsOf*(t: Laid, height: int): int =
+func rowsOf*(t: Folded, height: int): int =
   ## How many lines of the text a window `height` rows high shows (the last row is the status line, the first the title
   ## if there is one).
   max(1, height - 1 - (if t.title.isSome: 1 else: 0))
 
-func held(t: Laid, top: int): bool =
+func held(t: Folded, top: int): bool =
   ## Whether, with the window's first line at `top`, a table's headings stay above it (gone off the top, the table
   ## still shown).
-  top < t.lines.len and t.lines[top].heading.isSome and t.lines[top].heading.get < top
+  top < t.lines.len and t.heading(top).isSome and t.heading(top).get < top
 
-func lastTop(t: Laid, rows: int): int =
+func lastTop(t: Folded, rows: int): int =
   ## The furthest the window's first line goes: the last line shown at the bottom (one line more when headings stay).
   result = max(0, t.lines.len - rows)
   if result > 0 and t.held(result):
     result = min(result + 1, t.lines.high)
 
-func widest(t: Laid, room: Room): int =
+func widest(t: Folded, room: Room): int =
   ## The width of the widest line, or table (with the columns it keeps for the cursor).
-  t.lines
-    .mapIt(
-      max(it.line.drawnWidth(room), (if it.table.isSome: it.table.get.width else: 0))
-    )
-    .foldl(max(a, b), 0)
+  max(
+    t.lines.mapIt(it.line.drawnWidth(room)).foldl(max(a, b), 0),
+    t.tables.mapIt(it.at.width).foldl(max(a, b), 0),
+  )
 
-func moved*(p: Position, m: Move, t: Laid, room: Room, height: int): Position =
+func moved*(p: Position, m: Move, t: Folded, room: Room, height: int): Position =
   ## Where the window is after the move, for a window `room` wide and `height` high: never before the start of the text,
   ## nor so far down or right that the window shows less than it could.
   let rows = t.rowsOf(height)
@@ -486,7 +283,7 @@ func moved*(p: Position, m: Move, t: Laid, room: Room, height: int): Position =
     left: max(0, min(left, t.widest(room) - room.columns)),
   )
 
-func settled*(m: Move, p: Position, t: Laid, room: Room, height: int): Move =
+func settled*(m: Move, p: Position, t: Folded, room: Room, height: int): Move =
   ## The move a key means where the window is: `mvPageOrNext` is a page down while there is more to see, and the next
   ## text once the end is shown.
   if m == mvPageOrNext and moved(p, mvPageDown, t, room, height) == p: mvNext else: m
@@ -499,27 +296,14 @@ func fits*(lines: seq[Line], last: Option[Line], room: Room, height: int): bool 
     inc n
   n <= height and lines.allIt(it.drawnWidth(room) <= room.columns)
 
-func shownLines(t: Laid, top, rows: int): seq[int] =
+func shownLines(t: Folded, top, rows: int): seq[int] =
   ## The lines a page shows, by their place in the text: the headings that stay, then from `top`.
   if t.held(top):
-    result.add t.lines[top].heading.get
+    result.add t.heading(top).get
   var k = top
   while result.len < rows and k < t.lines.len:
     result.add k
     inc k
-
-func isHeader(t: Laid, k: int): bool =
-  t.sections.anyIt(it.kept[0] == k)
-
-func firstOfRow(t: Laid, k: int): bool =
-  ## Whether the line `k` is the first of a row of a table (or its headings).
-  let here = t.lines[k].table
-  if here.isNone:
-    return false
-  if k == 0 or t.lines[k - 1].table.isNone:
-    return true
-  let before = t.lines[k - 1].table.get
-  before.row != here.get.row or before.heading != here.get.heading
 
 func marked(d: Drawn, place: Place, style: StyleName): Drawn =
   ## The drawn line with the place's columns in `style`, inside the styles round them all (a row's: the selection) and
@@ -537,61 +321,6 @@ func marked(d: Drawn, place: Place, style: StyleName): Drawn =
   if middle.len == 0:
     middle = @[Span(styles: @[style])]
   Drawn(d.sliced(0, place.first).spans & middle & d.sliced(place.last, d.width).spans)
-
-func placeOf(line: Line, spans: Slice[int], room: Room): Place =
-  ## The place of the spans `spans`: their columns as drawn.
-  Place(
-    first: line[0 ..< spans.a].drawnWidth(room),
-    last: line[0 .. spans.b].drawnWidth(room),
-  )
-
-func headerPlace(line: Line, room: Room): Place =
-  ## A header's mark and name (`folded`: the mark, a space, then its name in `em`; the mark alone if it has none).
-  var name = 0
-  while name < line.len and styleName"em" notin line[name].styles:
-    inc name
-  if name == line.len:
-    return line.placeOf(0 .. 0, room)
-  var ends = name
-  while ends < line.len and styleName"em" in line[ends].styles:
-    inc ends
-  line.placeOf(max(0, name - 2) ..< ends, room)
-
-func cellPlaces(line: Line, columns: seq[ColumnAt], room: Room): seq[Place] =
-  ## The cells of a table's line, where its columns are (`InTable.columns`); the last as far as the line goes, and none
-  ## if the line ends before it (a row whose last cell is empty).
-  let width = line.drawnWidth(room)
-  for k, c in columns:
-    if k < columns.high:
-      result.add Place(first: c.first, last: c.last)
-    elif width > c.first:
-      result.add Place(first: c.first, last: width)
-
-func wholePlace(line: Line, room: Room): seq[Place] =
-  ## A line of text wider than the window, as one place (from its first span that is not blank), so that the cursor
-  ## can reach it and scroll through it (`along`); none if it fits, or holds nothing.
-  if line.drawnWidth(room) <= room.columns:
-    return
-  var first = 0
-  while first < line.len and line[first].text.strip.len == 0:
-    inc first
-  if first < line.len:
-    result.add line.placeOf(first .. line.high, room)
-
-func placesOf(t: Laid, room: Room): seq[seq[Place]] =
-  ## Of each line of the text, the places of the cursor on it, from the left: a header's, the cells of the first line
-  ## of a row, or a line of text wider than the window, whole.
-  for k, l in t.lines:
-    result.add(
-      if t.isHeader(k):
-        @[headerPlace(l.line, room)]
-      elif t.firstOfRow(k):
-        cellPlaces(l.line, l.table.get.columns, room)
-      elif l.table.isNone:
-        wholePlace(l.line, room)
-      else:
-        @[]
-    )
 
 func withCursor(d: Drawn, place: Place, drawing: Drawing): Drawn =
   ## The drawn line with the cursor on the place: in colour, its columns in `cursor`; without colour, between
@@ -622,18 +351,21 @@ func mark(text: string, covered, line: Drawn): Drawn =
     ]
   )
 
-func targeted(t: Laid, k: int, places: seq[Place], choices: Choices, d: Drawn): Drawn =
+func targeted(
+    t: Folded, k: int, places: seq[Place], choices: Choices, d: Drawn
+): Drawn =
   ## The drawn line `k` with the cells Enter acts on marked, over their whole cells (`places`), padding too: the cell
   ## that names a thing in `jump` (on its row's first line), each heading that sorts in `sort`, and the one its table is
   ## sorted by in `sorted` too (`<sorted <sort gain>>`).
   result = d
-  let table = t.lines[k].table
+  let table = t.tableAt(k)
   if table.isNone:
     return
-  let tb = table.get
-  if tb.thing.isSome and t.firstOfRow(k) and tb.naming < places.len:
-    result = result.marked(places[tb.naming], jumpStyle)
-  elif tb.sorts.isSome and tb.heading == some(k):
+  let tb = table.get.at
+  if tb.things.isSome and t.lines[k].row >= 0 and t.lines[k].first and
+      tb.things.get.column < places.len:
+    result = result.marked(places[tb.things.get.column], jumpStyle)
+  elif tb.sorts.isSome and table.get.heading == some(k):
     let name = tb.sorts.get.name
     let by =
       (if name in choices.sorted: choices.sorted.getOrDefault(name).column
@@ -645,7 +377,7 @@ func targeted(t: Laid, k: int, places: seq[Place], choices: Choices, d: Drawn): 
         result = result.marked(places[c.column], sortStyle)
 
 func cut(
-    t: Laid,
+    t: Folded,
     k, left: int,
     room: Room,
     places: seq[Place],
@@ -661,11 +393,10 @@ func cut(
     else:
       targets
   let n = l.width
-  let table = t.lines[k].table
-  if (if table.isSome: table.get.width else: n) <= room.columns:
+  if t.tableWidth(k).get(n) <= room.columns:
     # (it fits: it stays, whatever the others do)
     return l
-  let frozen = (if table.isSome: table.get.frozen else: 0)
+  let frozen = t.frozen(k)
   let keep = (if frozen < room.columns: frozen else: 0)
   let start = keep + left # (the first column in sight after those that stay)
   let space = room.columns - keep
@@ -677,23 +408,21 @@ func cut(
     moving = mark("‹", moving.sliced(0, 1), l) & moving.sliced(1, space)
   l.sliced(0, keep) & moving
 
-func isHeadings(t: Laid, k: int): bool =
-  t.lines[k].heading == some(k)
-
-func counted(t: Laid, k: int): int =
+func counted(t: Folded, k: int): int =
   ## How many of the text's lines up to `k` are not headings (the rows of a table, the lines of text).
   for j in 0 .. min(k, t.lines.high):
     if not t.isHeadings(j):
       inc result
 
-func sectionAt(t: Laid, k: int): Option[string] =
+func sectionAt(t: Folded, k: int): Option[string] =
   ## The section the line `k` is in.
-  for s in t.sections:
-    if s.first <= k:
-      result = some(s.name)
+  if t.lines[k].section.isSome:
+    some(t.sections[t.lines[k].section.get].name)
+  else:
+    none(string)
 
 func statusLine(
-    t: Laid, p: Position, shown: seq[int], around: Around, room: Room
+    t: Folded, p: Position, shown: seq[int], around: Around, room: Room
 ): Line =
   ## The status line: the text's place, the section at the top of the window, the rows shown and how many there are, an
   ## arrow where there is more, the sections below, the text's last line, and at the right how to see the keys; as wide
@@ -752,72 +481,6 @@ func statusLine(
   else:
     l
 
-func ownerOf(t: Laid, k: int): Option[int] =
-  ## The section the line `k` is in, by its place in `t.sections`.
-  for i, s in t.sections:
-    if s.first <= k:
-      result = some(i)
-
-func shownAt(t: Laid, f: Choices): seq[Option[int]] =
-  ## Of each line of the text, its place in the text as shown with the folds (none: folded away).
-  var n = 0
-  for k in 0 ..< t.lines.len:
-    let owner = t.ownerOf(k)
-    if owner.isSome:
-      let s = t.sections[owner.get]
-      if f.foldOf(s) == fdFolded and k > s.kept[0] and k notin s.kept:
-        result.add none(int)
-        continue
-    result.add some(n)
-    inc n
-
-const foldMarks: array[Fold, string] = ["+", "-", "="]
-  ## a section's header's mark: folded `+` (Enter shows more), its selected `-` (more of it shown), all `=` (the most);
-  ## `=` and `-` are the keys that show the cursor's section a step more or less (`+` and `_` every section)
-
-func withMark(line: Line, fold: Fold, drawing: Drawing): Line =
-  ## A section's header, marked as it shows (`foldMarks`, in `fold`) before its name (its first span in `em`, after its
-  ## indent; at the start if it has none).  Without colour a space follows the name, for the cursor's `]` (`withCursor`).
-  var name = 0
-  while name < line.len and styleName"em" notin line[name].styles:
-    inc name
-  if name == line.len:
-    name = 0
-  var ends = name
-  while ends < line.len and styleName"em" in line[ends].styles:
-    inc ends
-  let room = (if drawing == dwPlain and ends > name: @[span(" ")]
-  else: @[])
-  line[0 ..< name] & @[Span(text: foldMarks[fold], styles: @[foldStyle]), span(" ")] &
-    line[name ..< ends] & room & line[ends ..^ 1]
-
-func folded*(t: Laid, f: Choices, drawing: Drawing): Laid =
-  ## The text as the window shows it: the folded sections their headlines only, each header marked as it shows
-  ## (`foldMarks`).
-  let at = t.shownAt(f)
-  result.title = t.title
-  for k, l in t.lines:
-    if at[k].isNone:
-      continue
-    var laid = l
-    for s in t.sections:
-      if s.kept[0] == k:
-        laid.line = l.line.withMark(f.foldOf(s), drawing)
-    let h = l.heading
-    result.lines.add laid.headedBy(
-      if h.isSome:
-        at[h.get]
-      else:
-        h
-    ) # (the headings folded away with their table: none)
-  for s in t.sections:
-    result.sections.add Section(
-      name: s.name,
-      first: at[s.first].get,
-      kept: s.kept.filterIt(at[it].isSome).mapIt(at[it].get),
-      selectable: s.selectable,
-    )
-
 func showingOf(laid: LaidAs, folds: Choices, room: Room): Showing =
   ## The text as the window shows it, laid out for the room and the folds, and the places of the cursor on it.
   let folded = laid(room, folds).folded(folds, room.drawing)
@@ -853,7 +516,7 @@ func page*(
       keysLine(
         around.place.isSome,
         t.sections.len > 0,
-        t.lines.anyIt(it.table.isSome and it.table.get.thing.isSome),
+        t.tables.anyIt(it.at.things.isSome),
         around.path.len > 0,
       )
     else:
@@ -862,20 +525,18 @@ func page*(
     .asDrawn(room.drawing)
     .truncated(room.columns)
 
-func inSight(t: Laid, p: Position, height: int): seq[int] =
+func inSight(t: Folded, p: Position, height: int): seq[int] =
   t.shownLines(p.top, t.rowsOf(height))
 
-func moving(t: Laid, k: int, room: Room): Option[int] =
+func moving(t: Folded, k: int, room: Room): Option[int] =
   ## If the line `k` moves when the window is scrolled sideways (it does not fit), the columns at its left that stay.
-  let table = t.lines[k].table
-  let n =
-    max(t.lines[k].line.drawnWidth(room), (if table.isSome: table.get.width else: 0))
+  let n = max(t.lines[k].line.drawnWidth(room), t.tableWidth(k).get(0))
   if n <= room.columns:
     return none(int)
-  let frozen = (if table.isSome: table.get.frozen else: 0)
+  let frozen = t.frozen(k)
   some(if frozen < room.columns: frozen else: 0)
 
-func whollyShown(t: Laid, k: int, place: Place, left: int, room: Room): bool =
+func whollyShown(t: Folded, k: int, place: Place, left: int, room: Room): bool =
   ## Whether the place on the line `k` is in sight whole, its brackets and the window's marks at the edges (`‹`, `›`)
   ## beside it, with the window `left` columns along.
   let keep = t.moving(k, room)
@@ -885,7 +546,7 @@ func whollyShown(t: Laid, k: int, place: Place, left: int, room: Room): bool =
     # (scrolled, the columns after those that stay, and the edge's mark; not scrolled, all of them)
   place.first - 1 >= start and place.last + 2 <= left + room.columns
 
-func partlyShown(t: Laid, k: int, place: Place, left: int, room: Room): bool =
+func partlyShown(t: Folded, k: int, place: Place, left: int, room: Room): bool =
   ## Whether some of the place on the line `k` is in sight, with the window `left` columns along.
   let keep = t.moving(k, room)
   if keep.isNone or place.last <= keep.get:
@@ -1020,17 +681,17 @@ func opening*(v: View): Option[Opening] =
     return
   let t = v.showing.folded
   let (line, column) = v.cursor.get
-  let table = t.lines[line].table
-  if table.isNone or table.get.thing.isNone or table.get.naming != column:
+  let thing = t.thingOf(line)
+  if thing.isNone or t.tableAt(line).get.at.things.get.column != column:
     return
-  let owner = t.ownerOf(line)
+  let owner = t.lines[line].section
   result = some(
     Opening(
-      thing: table.get.thing.get,
+      thing: thing.get,
       all: owner.isNone or v.showing.choices.foldOf(t.sections[owner.get]) == fdAll,
     )
   )
-  let sorts = table.get.sorts
+  let sorts = t.tableAt(line).get.at.sorts
   if sorts.isSome and sorts.get.name in v.showing.choices.sorted:
     let sorted = v.showing.choices.sorted.getOrDefault(sorts.get.name)
     for c in sorts.get.columns:
@@ -1044,12 +705,12 @@ func sortingAt(v: View): Option[tuple[name: string, column: int]] =
     return
   let t = v.showing.folded
   let (line, column) = v.cursor.get
-  let table = t.lines[line].table
-  if table.isSome and table.get.sorts.isSome and
-      table.get.sorts.get.columns.anyIt(it.column == column):
-    return some((table.get.sorts.get.name, column))
+  let table = t.tableAt(line)
+  if table.isSome and table.get.at.sorts.isSome and
+      table.get.at.sorts.get.columns.anyIt(it.column == column):
+    return some((table.get.at.sorts.get.name, column))
 
-func texts(l: LaidLine): string =
+func texts(l: ShownLine): string =
   l.line.mapIt(it.text).join
 
 func resorted(v: View, room: Room, height: int): View =
@@ -1064,10 +725,11 @@ func resorted(v: View, room: Room, height: int): View =
   let old = v.showing.folded.lines[v.cursor.get.line]
   result = v
   result.showing = showingOf(v.showing.laid, choices, room)
-  let lines = result.showing.folded.lines
-  for k, l in lines:
-    if l.table.isSome and l.table.get.sorts.isSome and l.table.get.sorts.get.name == name and
-        l.table.get.row >= 0 == (old.table.get.row >= 0) and l.texts == old.texts:
+  let t = result.showing.folded
+  for k, l in t.lines:
+    let table = t.tableAt(k)
+    if table.isSome and table.get.at.sorts.isSome and table.get.at.sorts.get.name == name and
+        l.row >= 0 == (old.row >= 0) and l.texts == old.texts:
       result.cursor = some((k, column))
       result.goal = none(int)
       return result.followed(room, height)
@@ -1196,7 +858,7 @@ func refolded(v: View, m: Move, room: Room, height: int): View =
   ## more and `-` a step less (with the cursor in none, nothing), `+` and `_` every section.  The text is laid
   ## out again; a cursor in a section goes to its header, where it was in the window.
   let t = v.showing.folded
-  let owner = (if v.cursor.isSome: t.ownerOf(v.cursor.get.line)
+  let owner = (if v.cursor.isSome: t.lines[v.cursor.get.line].section
   else: none(int))
   var folds = v.showing.choices
   case m

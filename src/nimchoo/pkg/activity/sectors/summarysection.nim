@@ -7,7 +7,7 @@
 
 import std/[options, sequtils, sets, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
-import ../../library/ui/[interval, vocabulary, window]
+import ../../library/ui/[interval, laidout, vocabulary]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
 import ../ranks/[places, ranks]

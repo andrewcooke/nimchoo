@@ -1,6 +1,6 @@
 import std/[options, unittest]
 import nimchoo/core/[line, tabular]
-import nimchoo/pkg/library/ui/window
+import nimchoo/pkg/library/ui/laidout
 import nimchoo/pkg/view/summary/blocks
 
 suite "summary: a section's block":

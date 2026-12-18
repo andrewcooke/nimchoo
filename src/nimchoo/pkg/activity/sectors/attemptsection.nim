@@ -9,7 +9,7 @@
 import std/[algorithm, options, sequtils, strutils, tables, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/lookup/lookup
-import ../../library/ui/[interval, vocabulary, window]
+import ../../library/ui/[interval, laidout, vocabulary]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/describe
 import ../../spine/user/session

@@ -2,7 +2,7 @@
 
 import std/[options, os, sequtils, strutils, unittest]
 import nimchoo/core/line
-import nimchoo/pkg/library/ui/window
+import nimchoo/pkg/library/ui/laidout
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/settings

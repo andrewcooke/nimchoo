@@ -1,6 +1,6 @@
 import std/[options, os, sequtils, times, unittest]
 import nimchoo/core/[extension, ids, line, tabular]
-import nimchoo/pkg/library/ui/window
+import nimchoo/pkg/library/ui/laidout
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/view/summary/[blocks, sections]

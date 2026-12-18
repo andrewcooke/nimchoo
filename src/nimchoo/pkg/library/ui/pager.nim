@@ -9,7 +9,7 @@
 
 import std/[options, sequtils, terminal]
 import ../../../core/[globals, keys, line, markup, tabular, theme]
-import ./[screen, window]
+import ./[laidout, screen, window]
 
 {.push raises: [].}
 

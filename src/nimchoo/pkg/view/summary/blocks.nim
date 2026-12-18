@@ -6,7 +6,7 @@
 
 import std/[options, sequtils]
 import ../../../core/[line, tabular]
-import ../../library/ui/window
+import ../../library/ui/laidout
 
 {.push raises: [].}
 
