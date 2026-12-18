@@ -144,7 +144,7 @@ const foldMarks: array[Fold, string] = ["+", "-", "="]
   ## a section's header's mark: folded `+` (Enter shows more), its selected `-` (more of it shown), all `=` (the most);
   ## `=` and `-` are the keys that show the cursor's section a step more or less (`+` and `_` every section)
 
-func cursorRoom*(drawing: Drawing): int =
+func cursorRoom(drawing: Drawing): int =
   ## The columns the cursor adds to a line (`window.withCursor`): without colour, its `]` after the last column (its `[`
   ## is in the columns kept before a row).
   case drawing
@@ -232,17 +232,6 @@ func `&`*(a, b: Laid): Laid =
   if result.title.isNone:
     result.title = b.title
   result.parts.add b.parts
-
-func whole*(t: Laid): seq[Line] =
-  ## The text as it is printed: its title, then its lines (laid out in a `boundless` room: nothing wrapped or widened).
-  result = (if t.title.isSome: @[t.title.get] else: @[])
-  for p in t.parts:
-    for b in p.blocks:
-      case b.kind
-      of lkText:
-        result.add b.text
-      of lkTable:
-        result.add b.rows.mapIt(it.line)
 
 func foldOf*(f: Choices, name: string, selectable: bool): Fold =
   ## What the section `name` shows: as chosen, or if not chosen all (`Choices.all`) or the selected; the selected only
@@ -335,6 +324,10 @@ func unfolded*(t: Laid, room = Room(columns: unbounded)): Folded =
   ## The text as it is laid out: every line, no header marked.
   t.shownAs(none(Choices), room)
 
+func whole*(t: Laid): seq[Line] =
+  ## The text as it is printed: its title, then its lines (laid out in a `boundless` room: nothing wrapped or widened).
+  (if t.title.isSome: @[t.title.get] else: @[]) & t.unfolded.lines.mapIt(it.line)
+
 func tableAt*(t: Folded, k: int): Option[ShownTable] =
   ## The table the line `k` is in, if it is in one.
   if t.lines[k].table.isSome:
@@ -377,7 +370,7 @@ func keyOf*(t: Folded, k: int): Option[int] =
   else:
     none(int)
 
-func isHeader*(t: Folded, k: int): bool =
+func isHeader(t: Folded, k: int): bool =
   t.sections.anyIt(it.kept[0] == k)
 
 func isHeadings*(t: Folded, k: int): bool =
