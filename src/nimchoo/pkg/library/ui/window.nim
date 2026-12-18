@@ -19,7 +19,9 @@
 ## than the window, whole (`laidout.placesOf`), and it is always on the screen.  The arrows move it: `←` `→` a cell along the
 ## row, the window first scrolling through a cell that goes on past its edge, and at the row's end on while the line
 ## does (`along`), `↑` `↓` to the nearest place that way, the window scrolling a line at a time over text with none; the
-## window follows it.  The other keys scroll the window, and the cursor is pushed along by its edge.  Going up and down
+## window follows it, to show the cursor's place whole with its brackets (`extent`, in `sight`), or, if the place is
+## wider than the window, the point where the cursor came in: its start going right, its end going left, where it wants
+## to be going up and down.  The other keys scroll the window, and the cursor is pushed along by its edge.  Going up and down
 ## (and pushed to another line), the cursor keeps where it wants to be across the lines, as an editor's does
 ## (`View.goal`): on each line it is on the place nearest to that column, so that it goes back to the right in a table
 ## after a header or a narrower table took it left; any other move of the cursor makes where it is where it wants to
@@ -529,22 +531,33 @@ func moving(t: Folded, k: int, room: Room): Option[int] =
   let frozen = t.frozen(k)
   some(if frozen < room.columns: frozen else: 0)
 
+func sight(keep, left: int, room: Room): Slice[int] =
+  ## Of a line that moves sideways (`moving`: `keep` columns at its left stay), the columns as drawn that are in sight
+  ## with the window `left` columns along, past those that stay: scrolled, from the first after them and the edge's
+  ## `‹` over it; up to the last but one (the last is the `›` of a line that goes on).
+  (if left > 0: keep + left + 1 else: 0) .. left + room.columns - 2
+
+func extent(place: Place): Slice[int] =
+  ## The columns a place takes with the cursor on it: its own, and its brackets either side (drawn without colour, and
+  ## kept in sight in colour too, so that the cursor's place does not move when the colours go).
+  place.first - 1 .. place.last
+
 func whollyShown(t: Folded, k: int, place: Place, left: int, room: Room): bool =
-  ## Whether the place on the line `k` is in sight whole, its brackets and the window's marks at the edges (`‹`, `›`)
-  ## beside it, with the window `left` columns along.
+  ## Whether the place on the line `k` is in sight whole, its brackets too (`extent`), with the window `left` columns
+  ## along (`sight`); a place in the columns that stay always is.
   let keep = t.moving(k, room)
   if keep.isNone or place.last <= keep.get:
     return true
-  let start = (if left > 0: keep.get + left + 1 else: 0)
-    # (scrolled, the columns after those that stay, and the edge's mark; not scrolled, all of them)
-  place.first - 1 >= start and place.last + 2 <= left + room.columns
+  let (seen, needs) = (sight(keep.get, left, room), place.extent)
+  needs.a >= seen.a and needs.b <= seen.b
 
 func partlyShown(t: Folded, k: int, place: Place, left: int, room: Room): bool =
-  ## Whether some of the place on the line `k` is in sight, with the window `left` columns along.
+  ## Whether some of the place on the line `k` is in sight, with the window `left` columns along (`sight`).
   let keep = t.moving(k, room)
   if keep.isNone or place.last <= keep.get:
     return true
-  place.first < left + room.columns - 1 and place.last > keep.get + left + 1
+  let seen = sight(keep.get, left, room)
+  place.first <= seen.b and place.last - 1 >= seen.a
 
 func nearest(places: seq[Place], column: int): int =
   ## Of the places of a line, the one holding `column`, or else the nearest to it (the left of two as near).
@@ -573,8 +586,10 @@ func wanted(v: View): Option[int] =
   else:
     none(int)
 
-func followed(v: View, room: Room, height: int): View =
-  ## The view moved, as little as it can, to show the cursor: its line, then its place on it.
+func followed(v: View, room: Room, height: int, point = none(int)): View =
+  ## The view moved, as little as it can, to show the cursor: its line, then its place on it, whole (`extent`); a place
+  ## wider than the window, at `point` (a column in it: where the cursor came in, as `along` and `upDown` say), from
+  ## its start if that is the point or none is given, to its end if that is.
   result = v
   if v.cursor.isNone:
     return
@@ -592,13 +607,30 @@ func followed(v: View, room: Room, height: int): View =
   let place = v.showing.places[line][column]
   let keep = t.moving(line, room)
   if keep.isSome and not t.whollyShown(line, place, result.at.left, room):
-    let space = room.columns - keep.get
-    if place.first - 2 < keep.get + result.at.left or
-        place.last - place.first + 4 > space:
-      # (to its left, or wider than the window: its start at the left)
-      result.at.left = max(0, place.first - 2 - keep.get)
-    else:
-      result.at.left = place.last + 2 - room.columns
+    let needs = place.extent
+    let seen = sight(keep.get, result.at.left, room)
+    let atLeft = proc(c: int): int = # (the window with the column `c` first in sight)
+      c - 1 - keep.get
+    let atRight = proc(c: int): int = # (with the column `c` last in sight)
+      c + 2 - room.columns
+    let p = point.get(place.first).clamp(place.first, max(place.first, place.last - 1))
+    result.at.left =
+      if needs.len <= room.columns - keep.get - 2: # (it fits: as little as it can)
+        if needs.a < seen.a:
+          atLeft(needs.a)
+        else:
+          atRight(needs.b)
+      elif p == place.first: # (wider than the window: from where it came in)
+        atLeft(needs.a)
+      elif p == place.last - 1:
+        atRight(needs.b)
+      elif p < seen.a:
+        atLeft(p)
+      elif p > seen.b:
+        atRight(p)
+      else:
+        result.at.left
+    result.at.left = max(0, result.at.left)
   result.at = moved(result.at, mvStay, t, room, height)
 
 func pushed(v: View, room: Room, height: int): View =
@@ -770,7 +802,7 @@ func upDown(v: View, down: bool, room: Room, height: int): View =
   result = v
   result.cursor = some((target.get, places[target.get].nearest(want)))
   result.goal = some(want)
-  result = result.followed(room, height)
+  result = result.followed(room, height, some(want))
 
 func along(v: View, right: bool, room: Room, height: int): View =
   ## The cursor a place along its line, the window following.  A place that goes on past the window's edge that way (a
@@ -781,25 +813,35 @@ func along(v: View, right: bool, room: Room, height: int): View =
   if v.cursor.isNone:
     return v.scrolled(scroll, room, height)
   let (line, column) = v.cursor.get
-  let place = v.showing.places[line][column]
+  let places {.cursor.} = v.showing.places[line]
+  let place = places[column]
   let keep = v.showing.folded.moving(line, room)
   let hidden =
     keep.isSome and (
+      let seen = sight(keep.get, v.at.left, room)
       if right:
-        place.last > v.at.left + room.columns - 1
+        place.last - 1 > seen.b
       else:
-        place.first >= keep.get and place.first < keep.get + v.at.left + 1
-    )
-    # (its end, or its start, past the edge: the edge's mark, `‹` `›`, covers a column)
+        place.first >= keep.get and place.first < seen.a
+    ) # (its end, or its start, past the edge)
   let next = column + (if right: 1 else: -1)
-  if hidden or next notin 0 .. v.showing.places[line].high:
+  if hidden or next notin 0 .. places.high:
     let scrolledOn = v.scrolled(scroll, room, height)
-    if scrolledOn.at != v.at or next notin 0 .. v.showing.places[line].high:
+    if scrolledOn.at != v.at or next notin 0 .. places.high:
       return scrolledOn
   result = v
   result.cursor = some((line, next))
   result.goal = none(int)
-  result = result.followed(room, height)
+  result = result.followed(
+    room,
+    height,
+    some(
+      if right:
+        places[next].first
+      else:
+        places[next].last - 1
+    ), # (in at its start going right, at its end going left)
+  )
 
 func headerward(v: View, next: bool, room: Room, height: int): View =
   ## The cursor to the next (or previous) section's header, the window following; at the last (first) it stays.

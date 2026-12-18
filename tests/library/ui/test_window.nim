@@ -774,6 +774,35 @@ suite "window: what is wider than the window":
       v = v.stepped(mvCellLeft, 30, 6)
     check v.cursor.get.column < 2 # (back at its start, then the cell before)
 
+  test "← into a cell wider than the window shows its end, where the cursor came in; → its start":
+    let g = grid(
+      @["a", "from", "z"],
+      @[row(@["1", "a long way from anywhere at all, and further", "end"])],
+    )
+    let t = tableOf(ruledRows(g, room(unbounded)), 30)
+    var v = t.viewOf(cursor = (1, 0)).stepped(mvCellRight, 30, 6)
+    check "a long" in page(t, v.at, Around(), 30, 6, keys = false, v.cursor)[1].text
+    while v.cursor.get.column < 2:
+      v = v.stepped(mvCellRight, 30, 6)
+    v = v.stepped(mvCellLeft, 30, 6)
+    check v.cursor == some((line: 1, column: 1))
+    let shown = page(t, v.at, Around(), 30, 6, keys = false, v.cursor)[1].text
+    check "further" in shown and "a long" notin shown
+
+  test "↓ into a cell wider than the window keeps where the cursor wants to be in sight, not the cell's start":
+    let narrow = grid(@["a", "b", "c"], @[row(@["1", "y".repeat(40), "z"])])
+    let wide = grid(@[row(@["1", "x".repeat(80)])]) # (no headings: ↓ goes to its row)
+    let t =
+      tableOf(ruledRows(narrow, room(unbounded)), 30) & textOf(@[plain("")], 30) &
+      tableOf(ruledRows(wide, room(unbounded)), 30)
+    var v = t.viewOf(cursor = (1, 0))
+    while v.cursor.get.column < 2:
+      v = v.stepped(mvCellRight, 30, 10)
+    let left = v.at.left
+    check left > 0 # (scrolled to `z`)
+    v = v.stepped(mvCellDown, 30, 10)
+    check v.cursor == some((line: 3, column: 1)) and v.at.left == left
+
   test "a line of text wider than the window is a place of the cursor, which ↓ stops on and → scrolls through":
     let t =
       textOf(@[plain("a header that fits"), plain("x".repeat(60))], 20) & listed(1, 20)
