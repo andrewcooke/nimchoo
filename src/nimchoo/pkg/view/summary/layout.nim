@@ -41,7 +41,8 @@ func tableRows(p: Piece, drawing: Drawing): Ruled =
   ruledRows(p.grid, room(unbounded, drawing))
 
 func tableName(section: string, p: Piece): string =
-  ## A table's name, for the order chosen (`window.TableSorts.name`): its section's and its things' ("efforts/climbs").
+  ## A table's name, for the order chosen (`window.TableSorts.name`): its section's and its things' ("efforts/climbs"),
+  ## so a section has one table that sorts of each subject (`document` checks).
   doAssert p.things.isSome, "a table that sorts shows things"
   section & "/" & p.things.get.subject
 
@@ -128,6 +129,12 @@ func document*(
     var kept: seq[int] # (its headlines, shown folded)
     var named = 0 .. -1 # (the spans of its header's name)
     let selectable = s.selectable
+    let names = s.pieces.filterIt(it.kind == bkTable and it.sorts.len > 0).mapIt(
+        tableName(s.name, it)
+      )
+    doAssert names.deduplicate.len == names.len,
+      "two tables that sort in " & s.name &
+        " show one subject: they would share an order"
     let sorted = s.pieces.mapIt(it.fromSource(source).keyed.sortedBy(s.name, choices))
     let pieces =
       if choices.foldOf(s.name, selectable) == fdSelected:

@@ -339,6 +339,23 @@ suite "summary: a table sorted in the window":
     check v.showing.folded.lines[v.cursor.get.line].row == 2
     check v.showing.folded.keyOf(v.cursor.get.line) == some(1)
 
+  test "two tables that sort, of one subject, in one section are a bug: they would share an order":
+    let sorts = @[
+      ColumnSort(
+        heading: SortColumn(column: 1, key: none(string)),
+        orders: some(Orders(better: @[0], worse: @[0])),
+      )
+    ]
+    var g = grid(@["name", "n"], @[row(@["x", "1"])])
+    g.rows[0].id = some(1'i64)
+    let climbs = piece(g, some(Things(subject: "climbs", column: 0)), sorts)
+    discard
+      layout.document(plain("title"), @[shown("a", @[climbs])], room(40), Choices())
+    expect AssertionDefect:
+      discard layout.document(
+        plain("title"), @[shown("a", @[climbs, climbs])], room(40), Choices()
+      )
+
 suite "summary: the thing a summary was opened from":
   test "its rows are in `source` (every one, as a ride climbing twice has two); of another subject, none is":
     var rides = choosing(3, 0)
