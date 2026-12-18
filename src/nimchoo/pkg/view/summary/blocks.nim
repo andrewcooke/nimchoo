@@ -1,11 +1,10 @@
 ## A section's block: what a section gives, in pieces that the view lays out (`layout`): lines of text, blank lines,
-## and tables (lines of `<th ...>` and `<tr ...>` side by side, `tabular.cellsOf`; a selected row is `<select <tr
-## ...>>`), a table with the things its rows show if it says (`window.Things`: a climb, that the window can open).  A
-## section writes its lines in the markup and reads them into pieces (`blockOf`), then gives its tables their things
-## (`withThings`) and the headings that sort them (`withSorts`: by a key of the things' subject, which the summary ranks
-## them by, `ranked`; or by its own ranking, as an effort's time).  Pure.
+## and tables (`tabular.Grid`: a selected row in `select`), a table with the things its rows show if it says
+## (`window.Things`: a climb, that the window can open; each row's id its thing's), and the headings that sort it
+## (by a key of the things' subject, which the summary ranks them by, `ranked`; or by its own ranking, as a place).
+## Pure.
 
-import std/[options, sequtils, strutils]
+import std/[options, sequtils]
 import ../../../core/[line, tabular]
 import ../../library/ui/window
 
@@ -15,7 +14,7 @@ type
   PieceKind* = enum
     bkLine ## a line of text
     bkBlank ## a blank line
-    bkTable ## a table: its lines, in the markup (`tabular.cellsOf`)
+    bkTable ## a table
 
   Piece* = object ## what a section shows, in the order it was written
     case kind*: PieceKind
@@ -24,9 +23,9 @@ type
     of bkBlank:
       discard
     of bkTable:
-      lines*: seq[Line]
+      grid*: Grid
       things*: Option[Things]
-        ## what its rows show (one a row), if they are things the window can open
+        ## what its rows show, if they are things the window can open (each row's id its thing's)
       sorts*: seq[ColumnSort] ## the headings that sort it
 
   ColumnSort* = object ## a heading that sorts a table, and the orders of its rows by it
@@ -38,42 +37,16 @@ type
     better*, worse*: seq[int]
       ## the better first and the worse first; a row in neither (with no value) last either way
 
-func blockOf*(lines: seq[Line]): seq[Piece] =
-  ## The pieces of a section's lines: `th` and `tr` lines side by side are one table (a `th` starts a new one; a `tr`
-  ## with none above it, a table without headings).
-  var inTable = false
-  for l in lines:
-    let blank = l.allIt(it.text.strip.len == 0)
-    if not l.isTableLine or blank:
-      inTable = false
-      if blank:
-        result.add Piece(kind: bkBlank)
-      else:
-        result.add Piece(kind: bkLine, line: l)
-      continue
-    if l.anyIt(anyStyle(headingsStyle) in it.styles) or not inTable:
-      result.add Piece(kind: bkTable)
-      inTable = true
-    result[^1].lines.add l
+const blankPiece* = Piece(kind: bkBlank) ## a blank line
 
-func withThings*(pieces: seq[Piece], things: seq[Option[Things]]): seq[Piece] =
-  ## The pieces, their tables given what their rows show, in order (one for each table, none for a table of no things).
-  result = pieces
-  var k = 0
-  for p in result.mitems:
-    if p.kind == bkTable:
-      doAssert k < things.len, "the things of each table"
-      p.things = things[k]
-      inc k
-  doAssert k == things.len, "a table for each things"
+func piece*(line: Line): Piece =
+  ## A line of text; blank if it has none, whatever its styles.
+  if line.text.len == 0:
+    blankPiece
+  else:
+    Piece(kind: bkLine, line: line)
 
-func withSorts*(pieces: seq[Piece], sorts: seq[seq[ColumnSort]]): seq[Piece] =
-  ## The pieces, their tables given the headings that sort them, in order (one for each table).
-  result = pieces
-  var k = 0
-  for p in result.mitems:
-    if p.kind == bkTable:
-      doAssert k < sorts.len, "the sorts of each table"
-      p.sorts = sorts[k]
-      inc k
-  doAssert k == sorts.len, "a table for each sorts"
+func piece*(g: Grid, things = none(Things), sorts: seq[ColumnSort] = @[]): Piece =
+  ## A table, the things its rows show (each row with its id), and the headings that sort it.
+  doAssert things.isNone or g.rows.allIt(it.id.isSome), "a thing for each row"
+  Piece(kind: bkTable, grid: g, things: things, sorts: sorts)

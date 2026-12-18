@@ -21,7 +21,7 @@ suite "activities: the ride in the summary":
     s.db.execute("update activity_all set distance_m = 1000 where id = 2")
     let tables = section.read(s, extensions, 2).filterIt(it.kind == bkTable)
     check tables.len == 1
-    let cells = cellsOf(tables[0].lines)
+    let cells = tables[0].grid
     check cells.headings.mapIt(it.text) ==
       @["", "..all", "..12m", "all", "12m", "..all", "..12m"]
         # (the value, the ride's places, then the rider's totals up to the ride)

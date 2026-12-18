@@ -90,19 +90,16 @@ proc readAttempts(
   for a in attemptsOn(st, @[id]).getOrDefault(id):
     byEffort[(a.activityId, a.at)] = a
   let zone = local()
-  var lines = @[headline("efforts", standings), headingsLine(attemptHeadings)]
+  var attempts = grid(attemptHeadings)
   for s in standings:
     let a = byEffort.must((s.ride, s.at))
-    lines.add rowLine(
+    attempts.rows.add row(
       @[plain(exactInterval(s.figure))] & s.places.mapIt(placeCell(it)) &
         @[plain(activityLine(a.activity, zone))],
       selectedIf(a.selected),
+      id = some(int64(s.ride)),
     )
-  let rides = Things(
-    subject: "activities",
-    column: attemptHeadings.high,
-    ids: standings.mapIt(int64(it.ride)),
-  )
+  let rides = Things(subject: "activities", column: attemptHeadings.high)
   var sorts: seq[ColumnSort] # (each place, the best first; the ride by when it started)
   for p in Period:
     let placed = toSeq(0 ..< standings.len).filterIt(standings[it].places[p].isSome)
@@ -114,7 +111,7 @@ proc readAttempts(
   sorts.add ColumnSort(
     heading: SortColumn(column: attemptHeadings.high, key: some("start"))
   )
-  blockOf(lines).withThings(@[some(rides)]).withSorts(@[sorts])
+  @[piece(headline("efforts", standings)), piece(attempts, some(rides), sorts)]
 
 func attemptSection*(k: SectorKind): SummarySection =
   ## The attempts on a sector of the kind, offered to the summary of the kind's subject (named as the kind is).

@@ -33,18 +33,18 @@ func offsetText(r: Row): string =
   ## time).
   r.startM.map(km).get(notRecorded) & "@" & exactInterval(r.startS)
 
-func lines(standings: seq[Standing[Target]], rows: Table[Target, Row]): seq[Line] =
+func pieces(standings: seq[Standing[Target]], rows: Table[Target, Row]): seq[Piece] =
   ## The headline, then the table.
-  result.add headline("bests", standings)
-  result.add headingsLine(headings)
+  var bests = grid(headings)
   for s in standings:
-    result.add rowLine(
+    bests.rows.add row(
       @[
         plain(s.group.label),
         plain(exactInterval(s.figure)),
         plain(offsetText(rows.must(s.group))),
       ] & s.places.mapIt(placeCell(it))
     )
+  @[piece(headline("bests", standings)), piece(bests)]
 
 proc read(
     st: Session, ext: Extensions, id: int64
@@ -60,7 +60,7 @@ proc read(
     id = id,
   ):
     rows[target] = Row(startM: startM, startS: startS)
-  blockOf(lines(standings, rows)) # (in the order of the targets: their numbers)
+  pieces(standings, rows) # (in the order of the targets: their numbers)
 
 proc contribution*(): Contribution =
   ## The best times of a ride, offered to the summary of the activities.

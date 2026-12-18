@@ -2,9 +2,9 @@
 ## things (an activity).  The summary is a view; a section says what to show, made by the package that knows it, so the
 ## summary needs nothing of the packages above it.  This is an extension point of this package (`summarySectionPoint`).
 ##
-## A section's `read` takes what it needs of one thing from the database, once, and gives its block (`blocks`): its lines
-## in the markup (a headline in `em`, plain text, a table in `th` and `tr`, an aside in `hide`), read into pieces, its
-## tables with the things their rows show, if they are things the window can open (a climb in a ride's efforts).
+## A section's `read` takes what it needs of one thing from the database, once, and gives its block (`blocks`): its
+## pieces (a headline in `em`, plain text, a table as a `tabular.Grid`, an aside in `hide`), its tables with the things
+## their rows show, if they are things the window can open (a climb in a ride's efforts: each row's id).
 ## What is shown is the section's; how and where is the view's.
 
 import ../../../core/[errors, extension, line]

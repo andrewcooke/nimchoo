@@ -598,22 +598,14 @@ suite "screen: a page drawn over the screen":
 suite "window: opening a thing":
   func climbs(n: int, room: Room, sorts = none(TableSorts)): Laid =
     ## A table of `n` climbs ("2026-01-01  row k  from ..."), its rows' things named in its second column.
-    var table = @[headingsLine(@["start", "what", "from"])]
+    var table = grid(@["start", "what", "from"])
     for k in 1 .. n:
-      table.add rowLine(
-        @[plain("2026-01-01"), plain("row " & $k), plain("from somewhere")]
+      table.rows.add row(
+        @[plain("2026-01-01"), plain("row " & $k), plain("from somewhere")],
+        id = some(int64(k * 10)),
       )
     let rows = ruledRows(table, Room(columns: unbounded, drawing: room.drawing))
-    tableOf(
-      rows,
-      room,
-      some(
-        Things(
-          subject: "climbs", column: 1, ids: toSeq(1'i64 .. int64(n)).mapIt(it * 10)
-        )
-      ),
-      sorts,
-    )
+    tableOf(rows, room, some(Things(subject: "climbs", column: 1)), sorts)
 
   let sorting = some(
     TableSorts(
@@ -709,14 +701,12 @@ suite "window: opening a thing":
 
   test "in colour a heading that sorts is marked over its whole cell, padding too, as the cursor is":
     let rows = ruledRows(
-      @[headingsLine(@["what", "gain"]), rowLine(@[plain("a"), plain("+1,196m")])],
+      grid(@["what", "gain"], @[row(@[plain("a"), plain("+1,196m")], id = some(1'i64))]),
       Room(columns: unbounded, drawing: dwColour),
     )
     let sorts =
       some(TableSorts(name: "t", columns: @[SortColumn(column: 1, key: some("gain"))]))
-    let t = tableOf(
-      rows, 40, some(Things(subject: "climbs", column: 0, ids: @[1'i64])), sorts
-    )
+    let t = tableOf(rows, 40, some(Things(subject: "climbs", column: 0)), sorts)
     var v = t.viewOf(cursor = (0, 1))
     let p = page(v.showing, v.at, Around(), 40, 6, false, v.cursor)[0]
     let marked = p.spans.filterIt(styleName"sort" in it.styles).mapIt(it.text).join
@@ -727,13 +717,13 @@ suite "window: opening a thing":
   test "Enter on a cell of a column that sorts sorts as on its heading, the cursor following its row; a name opens":
     let laid = proc(room: Room, choices: Choices): Laid =
       let worse = choices.sorted.getOrDefault("t").reversed
-      var table = @[headingsLine(@["what", "n"])]
+      var table = grid(@["what", "n"])
       for k in (if worse: @[3, 2, 1] else: @[1, 2, 3]):
-        table.add rowLine(@[plain("row " & $k), plain($k)])
+        table.rows.add row(@[plain("row " & $k), plain($k)], id = some(int64(k)))
       tableOf(
         ruledRows(table, Room(columns: unbounded, drawing: room.drawing)),
         room,
-        some(Things(subject: "climbs", column: 0, ids: @[1'i64, 2, 3])),
+        some(Things(subject: "climbs", column: 0)),
         some(
           TableSorts(name: "t", columns: @[SortColumn(column: 1, key: none(string))])
         ),

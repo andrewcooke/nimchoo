@@ -1,11 +1,14 @@
 import std/[options, sequtils, strutils, tables, unittest]
-import nimchoo/core/[line, markup, theme]
+import nimchoo/core/[line, markup, tabular, theme]
 import nimchoo/pkg/library/ui/[screen, window]
 import nimchoo/pkg/view/summary/[blocks, layout]
 import ../../support/[laid, rooms]
 
-func shown(name: string, lines: seq[Line]): Shown =
-  Shown(name: name, pieces: blockOf(lines))
+func shown(name: string, pieces: seq[Piece]): Shown =
+  Shown(name: name, pieces: pieces)
+
+func lines(ls: seq[Line]): seq[Piece] =
+  ls.mapIt(piece(it))
 
 func texts(ls: seq[Line]): seq[string] =
   ls.mapIt(it.text)
@@ -16,15 +19,15 @@ func document(title: Line, sections: seq[Shown], room: Room): Laid =
   ## As the window first shows it, no section's state chosen.
   layout.document(title, sections, room, Choices())
 
-func choosing(n, selected: int, prefix = "r"): seq[Line] =
-  ## A table of `n` rows ("r1" ...), with headings, the first `selected` of them selected.
-  result.add ~"<th name | n>"
+func choosing(n, selected: int, prefix = "r"): Grid =
+  ## A table of `n` rows ("r1" ...), with headings, the first `selected` of them selected; each row's id 10 times its
+  ## number.
+  result = grid(@["name", "n"])
   for k in 1 .. n:
-    result.add(
-      if k <= selected:
-        ~"<select <tr {prefix}{k} | {k}>>"
-      else:
-        ~"<tr {prefix}{k} | {k}>"
+    result.rows.add row(
+      @[plain(prefix & $k), plain($k)],
+      (if k <= selected: @[styleName"select"] else: @[]),
+      id = some(int64(10 * k)),
     )
 
 func shownRows(v: View): seq[string] =
@@ -36,18 +39,17 @@ func shownRows(v: View): seq[string] =
 func header(v: View): string =
   v.showing.folded.linesOf[v.cursor.get.line].text
 
-func table(prefix: string, n: int): seq[Line] =
+func table(prefix: string, n: int): seq[Piece] =
   ## A table of `n` rows ("p1" ...), with headings.
-  result.add ~"<th name | n>"
-  for k in 1 .. n:
-    result.add ~"<tr {prefix}{k} | {k}>"
+  @[piece(choosing(n, 0, prefix))]
 
 suite "summary: printed or in the window, in colour, plain or as markup":
   for painting in [pnColour, pnPlain, pnMarkup]:
     test "the same lines printed and in the window, laid out alike: " & $painting:
       let paint = Paint(painting: painting)
       let room = room(60, painting.drawing)
-      let d = document(title, @[shown("a", @[~"<em a> text"] & table("r", 2))], room)
+      let d =
+        document(title, @[shown("a", lines(@[~"<em a> text"]) & table("r", 2))], room)
       let printed = d.linesOf.mapIt(render(it, paint))
       let windowed = painted(
         page(d.showing(room), Position(), Around(), room, 20, keys = false), paint, 1000
@@ -63,7 +65,12 @@ suite "summary: printed or in the window, in colour, plain or as markup":
 suite "summary: a thing's text":
   test "the title, then each section after a blank line, the first too":
     let d = document(
-      title, @[shown("a", @[~"<em a>", plain("a text")]), shown("b", @[~"<em b>"])], 40
+      title,
+      @[
+        shown("a", lines(@[~"<em a>", plain("a text")])),
+        shown("b", lines(@[~"<em b>"])),
+      ],
+      40,
     )
     check d.title.get.text == "title"
     check d.linesOf.texts == @["", "a", "a text", "", "b"]
@@ -74,8 +81,8 @@ suite "summary: a thing's text":
     let d = document(
       title,
       @[
-        shown("a", @[plain("a")] & table("r", 1) & @[plain("after")]),
-        shown("b", @[~"<em b>", plain(""), plain(""), plain("b2"), plain("")]),
+        shown("a", lines(@[plain("a")]) & table("r", 1) & lines(@[plain("after")])),
+        shown("b", lines(@[~"<em b>", plain(""), plain(""), plain("b2"), plain("")])),
         shown("c", table("s", 1) & table("t", 1)),
       ],
       unbounded,
@@ -90,8 +97,8 @@ suite "summary: a thing's text":
     let d = document(
       title,
       @[
-        shown("a", @[~"<em a>"] & table("r", 1) & table("s", 1)),
-        shown("b", @[~"<em b>", plain("")] & table("t", 1)),
+        shown("a", lines(@[~"<em a>"]) & table("r", 1) & table("s", 1)),
+        shown("b", lines(@[~"<em b>", plain("")]) & table("t", 1)),
       ],
       unbounded,
     )
@@ -102,7 +109,7 @@ suite "summary: a thing's text":
       ]
 
   test "without colour, its lines of text start where its tables' rows do; folded, a header's mark is after that":
-    let ss = @[shown("a", @[~"<em a> 12", plain("text")] & table("r", 1))]
+    let ss = @[shown("a", lines(@[~"<em a> 12", plain("text")]) & table("r", 1))]
     let d = document(title, ss, room(60, dwPlain))
     check d.linesOf.mapIt(it.plainText) ==
       @["", "  a 12", "  text", "", "  name    n", "  r1      1"]
@@ -112,30 +119,36 @@ suite "summary: a thing's text":
     check document(title, ss, 60).linesOf[1].text == "a 12" # (in colour, as it is)
 
   test "a section with nothing to show is left out":
-    check document(title, @[shown("a", @[plain("")])], 40).lines.len == 0
+    check document(title, @[shown("a", lines(@[plain("")]))], 40).lines.len == 0
 
   test "a table is unlined, its numbers to the right, its gaps a spring (`window.tableOf`); nothing wrapped":
-    let ss = @[shown("a", @[~"<th name | km>", ~"<tr a | 5.5>", ~"<tr b | 12.0>"])]
+    let ss = @[
+      shown(
+        "a", @[piece(grid(@["name", "km"], @[row(@["a", "5.5"]), row(@["b", "12.0"])]))]
+      )
+    ]
     check document(title, ss, unbounded).linesOf.texts[1 .. 3] ==
       @["name    km", "a      5.5", "b     12.0"] # (as printed)
     check document(title, ss, 14).linesOf.texts[2 .. 3] ==
       @["a        5.5", "b       12.0"]
     check document(title, ss, 9).linesOf.texts[2 .. 3] == @["a     5.5", "b    12.0"]
-    let three = @[shown("a", @[~"<th a | b | c>", ~"<tr x | 1 | 2>"])]
+    let three =
+      @[shown("a", @[piece(grid(@["a", "b", "c"], @[row(@["x", "1", "2"])]))])]
     check document(title, three, 40).linesOf.texts[1 .. 2] ==
       @["a    b    c", "x    1    2"]
     let xs = "x".repeat(60)
-    let long = @[shown("a", @[~"<th name | from>", ~"<tr a | {xs}>"])]
+    let long = @[shown("a", @[piece(grid(@["name", "from"], @[row(@["a", xs])]))])]
     check document(title, long, 20).linesOf[2].width == 65 # (not wrapped to the room)
 
   test "a table's headings and first column are known to the window, so that they stay":
-    let d = document(title, @[shown("a", @[~"<em a>"] & table("r", 2))], unbounded)
+    let d =
+      document(title, @[shown("a", lines(@[~"<em a>"]) & table("r", 2))], unbounded)
     check d.heading == @[none(int), none(int), some(2), some(2), some(2)]
     check d.frozen[3] == "name  ".len # (the first column and its gap)
 
   test "a line is widened to the room where it says, in fill, the title too; printed (boundless), nothing is":
     let t = ~"<em title><fill><hide x>"
-    let ss = @[shown("a", @[~"a<fill>b"])]
+    let ss = @[shown("a", lines(@[~"a<fill>b"]))]
     check document(t, ss, 12).title.get.text == "title      x"
     check document(t, ss, 12).linesOf.texts == @["", "a          b"]
     check document(t, ss, room(12).boundless).whole.texts == @["title x", "", "a b"]
@@ -146,7 +159,7 @@ suite "summary: a section's three states, in the window":
       layout.document(plain("title"), ss, room, folds)
 
   test "some of its rows selected, a section opens on them (-); Enter shows all (=), folds it (+), and so on":
-    let laid = laidAs(@[shown("a", @[~"<em a> 3"] & choosing(3, 1))])
+    let laid = laidAs(@[shown("a", lines(@[~"<em a> 3"]) & piece(choosing(3, 1)))])
     var v = opened(laid, Choices(), 60, 20)
     check v.header == "- a 3" and v.shownRows == @["r1"]
     v = v.stepped(mvEnter, 60, 20)
@@ -157,21 +170,22 @@ suite "summary: a section's three states, in the window":
     check v.header == "- a 3" and v.shownRows == @["r1"]
 
   test "all its rows selected, a section still has `-`: it says what Enter on a name there opens":
-    let laid = laidAs(@[shown("a", @[~"<em a> 2"] & choosing(2, 2))])
+    let laid = laidAs(@[shown("a", lines(@[~"<em a> 2"]) & piece(choosing(2, 2)))])
     var v = opened(laid, Choices(), 60, 20)
     check v.header == "- a 2" and v.shownRows == @["r1", "r2"]
     v = v.stepped(mvEnter, 60, 20)
     check v.header == "= a 2" and v.shownRows == @["r1", "r2"]
 
   test "none of its rows selected, a table of things shows none (-); a table of no things cannot be selected: no `-`":
-    var things = shown("a", @[~"<em a> 2"] & choosing(2, 0))
-    things.pieces = things.pieces.withThings(
-      @[some(Things(subject: "climbs", column: 0, ids: @[1'i64, 2]))]
+    let things = shown(
+      "a",
+      lines(@[~"<em a> 2"]) &
+        piece(choosing(2, 0), some(Things(subject: "climbs", column: 0))),
     )
     let v = opened(laidAs(@[things]), Choices(), 60, 20)
     check v.header == "- a 2" and v.shownRows.len == 0
     check v.stepped(mvEnter, 60, 20).shownRows == @["r1", "r2"]
-    let plainRows = laidAs(@[shown("a", @[~"<em a> 2"] & choosing(2, 0))])
+    let plainRows = laidAs(@[shown("a", lines(@[~"<em a> 2"]) & piece(choosing(2, 0)))])
     var w = opened(plainRows, Choices(), 60, 20)
     check w.header == "= a 2" and w.shownRows == @["r1", "r2"]
     w = w.stepped(mvEnter, 60, 20)
@@ -179,14 +193,20 @@ suite "summary: a section's three states, in the window":
     check w.stepped(mvEnter, 60, 20).header == "= a 2"
 
   test "in the summary of `--all`, a section opens on all its rows":
-    let laid = laidAs(@[shown("a", @[~"<em a> 3"] & choosing(3, 1))])
+    let laid = laidAs(@[shown("a", lines(@[~"<em a> 3"]) & piece(choosing(3, 1)))])
     let v = opened(laid, Choices(all: true), 60, 20)
     check v.header == "= a 3" and v.shownRows == @["r1", "r2", "r3"]
     check v.stepped(mvEnter, 60, 20).stepped(mvEnter, 60, 20).header == "- a 3"
 
   test "showing the selected, a table with none of them is left out, headings and all":
-    let laid =
-      laidAs(@[shown("a", @[~"<em a> 4"] & choosing(2, 1) & choosing(2, 0, "q"))])
+    let laid = laidAs(
+      @[
+        shown(
+          "a",
+          lines(@[~"<em a> 4"]) & piece(choosing(2, 1)) & piece(choosing(2, 0, "q")),
+        )
+      ]
+    )
     let v = opened(laid, Choices(), 60, 20)
     check v.shownRows == @["r1"]
     check v.showing.folded.linesOf.texts.countIt(it.strip.startsWith("name")) == 1
@@ -194,8 +214,8 @@ suite "summary: a section's three states, in the window":
 
   test "+ shows every section a step more, - a step less; the states are kept by name for the next text":
     let ss = @[
-      shown("a", @[~"<em a> 3"] & choosing(3, 1)),
-      shown("b", @[~"<em b> 1"] & choosing(1, 1)),
+      shown("a", lines(@[~"<em a> 3"]) & piece(choosing(3, 1))),
+      shown("b", lines(@[~"<em b> 1"]) & piece(choosing(1, 1))),
     ]
     var v = opened(laidAs(ss), Choices(), 60, 30).stepped(mvShowMore, 60, 30)
     check v.shownRows == @["r1", "r2", "r3", "r1"]
@@ -210,16 +230,15 @@ suite "summary: a section's three states, in the window":
 
   test "a table's rows know their things, the selected alone too":
     var picked = choosing(3, 1)
-    picked[3] = ~"<select <tr r3 | 3>>"
-    let piece = blockOf(@[~"<em a> 3"] & picked).withThings(
-        @[some(Things(subject: "climbs", column: 0, ids: @[10'i64, 20, 30]))]
-      )
+    picked.rows[2].styles = @[styleName"select"]
+    let pieces =
+      lines(@[~"<em a> 3"]) & piece(picked, some(Things(subject: "climbs", column: 0)))
     func things(v: View): seq[int64] =
       v.showing.folded.lines
         .filterIt(it.table.isSome and it.table.get.thing.isSome)
         .mapIt(it.table.get.thing.get.id)
 
-    var v = opened(laidAs(@[Shown(name: "a", pieces: piece)]), Choices(), 60, 20)
+    var v = opened(laidAs(@[Shown(name: "a", pieces: pieces)]), Choices(), 60, 20)
     check v.shownRows == @["r1", "r3"] and v.things == @[10'i64, 30]
     check v.stepped(mvEnter, 60, 20).things == @[10'i64, 20, 30]
 
@@ -227,19 +246,16 @@ suite "summary: a table sorted in the window":
   func sortable(selected: int): Shown =
     ## A section "a" of a table of three climbs, r1 r2 r3, the first `selected` selected, its `n` sorting: r3 r1 r2
     ## the better first, r2 r1 r3 the worse.
-    result = shown("a", choosing(3, selected))
-    result.pieces = result.pieces
-      .withThings(@[some(Things(subject: "climbs", column: 0, ids: @[10'i64, 20, 30]))])
-      .withSorts(
-        @[
-          @[
-            ColumnSort(
-              heading: SortColumn(column: 1, key: none(string)),
-              orders: some(Orders(better: @[2, 0, 1], worse: @[1, 0, 2])),
-            )
-          ]
-        ]
+    let sorts = @[
+      ColumnSort(
+        heading: SortColumn(column: 1, key: none(string)),
+        orders: some(Orders(better: @[2, 0, 1], worse: @[1, 0, 2])),
       )
+    ]
+    shown(
+      "a",
+      @[piece(choosing(3, selected), some(Things(subject: "climbs", column: 0)), sorts)],
+    )
 
   func laid(s: Shown, sorted: seq[(string, Sorted)], selected = false): Laid =
     let choices = Choices(
@@ -283,11 +299,11 @@ suite "summary: a table sorted in the window":
 
 suite "summary: the thing a summary was opened from":
   test "its rows are in `source` (every one, as a ride climbing twice has two); of another subject, none is":
-    let s = shown("a", choosing(3, 0))
-    var marked = s
-    marked.pieces = s.pieces.withThings(
-      @[some(Things(subject: "activities", column: 0, ids: @[7'i64, 8, 7]))]
-    )
+    var rides = choosing(3, 0)
+    for r, id in [7'i64, 8, 7]:
+      rides.rows[r].id = some(id)
+    let marked =
+      shown("a", @[piece(rides, some(Things(subject: "activities", column: 0)))])
     func sourced(l: Laid): seq[bool] =
       l.lines.filterIt(it.table.isSome and it.table.get.row >= 0).mapIt(
         it.line.anyIt(styleName"source" in it.styles)

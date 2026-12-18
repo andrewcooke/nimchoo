@@ -27,7 +27,7 @@ type Shown* = object ## a section's block, for this thing
 
 func tableRows(p: Piece, drawing: Drawing): Ruled =
   ## The table, unlined, at its natural width.
-  ruledRows(p.lines, Room(columns: unbounded, drawing: drawing))
+  ruledRows(p.grid, Room(columns: unbounded, drawing: drawing))
 
 func tableName(section: string, p: Piece): string =
   ## A table's name, for the order chosen (`window.TableSorts.name`): its section's and its things' ("efforts/climbs").
@@ -43,21 +43,17 @@ func tableIn(p: Piece, room: Room, section: string): Laid =
       none(TableSorts)
   tableOf(tableRows(p, room.drawing), room, p.things, sorts)
 
-func isRow(l: Line): bool =
-  not l.anyIt(anyStyle(headingsStyle) in it.styles)
-
-func isSelected(l: Line): bool =
-  l.anyIt(selectedStyle in it.styles)
+func isSelected(r: Row): bool =
+  selectedStyle in r.styles
 
 func selectable(s: Shown): bool =
   ## Whether the section's rows can be selected: a table of things (which a selection holds), or one with a row
   ## selected.
   let tables = s.pieces.filterIt(it.kind == bkTable)
-  tables.anyIt(it.things.isSome) or
-    tables.anyIt(it.lines.anyIt(it.isRow and it.isSelected))
+  tables.anyIt(it.things.isSome) or tables.anyIt(it.grid.rows.anyIt(it.isSelected))
 
 func sortedBy(p: Piece, section: string, choices: Choices): Piece =
-  ## The table in the order chosen for it (`Choices.sorted`), its rows and their things (the window marks the heading:
+  ## The table in the order chosen for it (`Choices.sorted`), its rows with their things (the window marks the heading:
   ## `sorted`); otherwise as it is.
   if p.kind != bkTable or p.sorts.len == 0:
     return p
@@ -71,27 +67,19 @@ func sortedBy(p: Piece, section: string, choices: Choices): Piece =
   doAssert c[0].orders.isSome, "a table's orders are known before it is laid out"
   let orders = c[0].orders.get
   let order = (if by.reversed: orders.worse else: orders.better)
-  let rows = p.lines.filterIt(it.isRow)
-  let shown = order & toSeq(0 ..< rows.len).filterIt(it notin order)
+  let rows = p.grid.rows
   result = p
-  result.lines = p.lines.filterIt(not it.isRow) & shown.mapIt(rows[it])
-  if p.things.isSome:
-    result.things.get.ids = shown.mapIt(p.things.get.ids[it])
+  result.grid.rows =
+    (order & toSeq(0 ..< rows.len).filterIt(it notin order)).mapIt(rows[it])
 
 func selectedOnly(p: Piece): seq[Piece] =
-  ## The table with its selected rows only (and its headings, and the things of those rows); none if none is selected.
-  let rows = p.lines.filterIt(it.isRow)
-  let kept = toSeq(0 ..< rows.len).filterIt(rows[it].isSelected)
+  ## The table with its selected rows only (and its headings); none if none is selected.
+  let kept = p.grid.rows.filterIt(it.isSelected)
   if kept.len > 0:
-    var things = p.things
-    if things.isSome:
-      things.get.ids = kept.mapIt(things.get.ids[it])
-    result.add Piece(
-      kind: bkTable,
-      lines: p.lines.filterIt(not it.isRow) & kept.mapIt(rows[it]),
-      things: things,
-      sorts: p.sorts, # (the headings that sort it; it is in its order already)
-    )
+    var g = p.grid
+    g.rows = kept
+    result.add piece(g, p.things, p.sorts)
+      # (the headings that sort it; it is in its order already)
 
 func fromSource(p: Piece, source: Option[Thing]): Piece =
   ## The table with the rows that show `source` (the thing the summary was opened from) in `source`.
@@ -99,12 +87,9 @@ func fromSource(p: Piece, source: Option[Thing]): Piece =
   if p.kind != bkTable or source.isNone or p.things.isNone or
       p.things.get.subject != source.get.subject:
     return
-  var row = 0
-  for l in result.lines.mitems:
-    if l.isRow:
-      if p.things.get.ids[row] == source.get.id:
-        l = l.mapIt(Span(text: it.text, styles: @[sourceStyle] & it.styles))
-      inc row
+  for r in result.grid.rows.mitems:
+    if r.id == some(source.get.id):
+      r.styles = @[sourceStyle] & r.styles
 
 func document*(
     title: Line,

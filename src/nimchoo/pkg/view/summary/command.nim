@@ -127,11 +127,12 @@ proc ranked(
     let picking = subject[0].pick.get
     let order = sortingOf(picking.keys(ext.get(valuePoint)), @[c.heading.key.get])
     doAssert order.isSome, "a heading sorts by a key of its things' subject"
-    let ids = things.ids.deduplicate
+    let shows = p.grid.rows.mapIt(it.id.get)
+    let ids = shows.deduplicate
     func rows(ordered: seq[int64]): seq[int] =
       for id in ordered:
-        for r, shows in things.ids:
-          if shows == id:
+        for r, thing in shows:
+          if thing == id:
             result.add r
 
     c.orders = some(

@@ -22,13 +22,14 @@ suite "ff: the heart-rate zones of a ride in the summary":
     let ride = s.db.scalar(
       int64, "select min(activity_id) from series where reading = 'heart_rate'"
     )
-    let lines = section.read(s, extensions, ride).linesIn
+    let ps = section.read(s, extensions, ride)
+    let lines = ps.linesIn
     check lines[0].plainText.startsWith("zones ") and
       "with heart rate, average " in lines[0].plainText and
       "bpm, highest " in lines[0].plainText
-    let piece = blockOf(lines)[1]
+    let piece = ps[1]
     check piece.kind == bkTable
-    let table = cellsOf(piece.lines)
+    let table = piece.grid
     check table.headings.mapIt(it.text) == @["zone", "", "time", "share", "range"]
     let rows = table.rows.mapIt(it.cells)
     check rows.len in 5 .. 6 and rows[^1][0].text == "Z1" and
@@ -53,7 +54,7 @@ suite "ff: the heart-rate zones of a ride in the summary":
     let ride = s.db.scalar(
       int64, "select min(activity_id) from series where reading = 'heart_rate'"
     )
-    let rows = cellsOf(section.read(s, extensions, ride)[1].lines).rows.mapIt(it.cells)
+    let rows = section.read(s, extensions, ride)[1].grid.rows.mapIt(it.cells)
     check rows.mapIt(it[0].text) == @["Z3", "Z2", "Z1"]
     check rows[0][4].text.endsWith("bpm..") and rows[0][3].text == "100%"
   test "nothing for a ride with no heart rate, or a user with no FTHR":

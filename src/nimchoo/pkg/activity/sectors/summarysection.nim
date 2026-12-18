@@ -35,22 +35,17 @@ func sorts(t: Table): seq[ColumnSort] =
 
 func pieces(tables: seq[Table]): seq[Piece] =
   ## The headline, then each table, its rows the sectors, named in its first column.
-  var lines = @[headline("efforts", tables.mapIt(it.rows.mapIt(it[1])).concat)]
+  result = @[piece(headline("efforts", tables.mapIt(it.rows.mapIt(it[1])).concat))]
   for t in tables:
-    lines.add headingsLine(t.headings & placeHeadings)
+    var g = grid(t.headings & placeHeadings)
     for (d, s) in t.rows:
-      lines.add rowLine(
+      g.rows.add row(
         d.cells.mapIt(plain(it)) & @[plain(exactInterval(s.figure))] &
           s.places.mapIt(placeCell(it)),
         selectedIf(d.selected),
+        id = some(d.id),
       )
-  blockOf(lines)
-    .withThings(
-      tables.mapIt(
-        some(Things(subject: it.kind, column: 0, ids: it.rows.mapIt(it[0].id)))
-      )
-    )
-    .withSorts(tables.mapIt(it.sorts))
+    result.add piece(g, some(Things(subject: t.kind, column: 0)), t.sorts)
 
 proc read(
     st: Session, ext: Extensions, id: int64

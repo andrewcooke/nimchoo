@@ -60,10 +60,9 @@ type
     id*: int64
 
   Things* = object
-    ## what a table's rows show: things of one subject, each named in one column
+    ## what a table's rows show: things of one subject (each row's `tabular.Row.id`), each named in one column
     subject*: string ## the subject's name ("climbs")
     column*: int ## the column that names them, from 0
-    ids*: seq[int64] ## each row's, in order
 
   SortColumn* = object ## a heading that sorts its table
     column*: int
@@ -289,13 +288,11 @@ func tableOf*(
   ## The lines of a table, each with the row it shows (`ruledRows`, laid out as it is printed, at its natural width:
   ## `unbounded`), its headings (row -1) staying above its rows, its first column at the left.  In a window, its gaps
   ## are fitted to the room (`tabular.fitted`); its width allows for the cursor (`cursorRoom`).  Printed, it is as it
-  ## is.  With `things`, each row's line knows the thing it shows (one for each row); with `sorts`, every line knows
-  ## what the headings sort by.
+  ## is.  With `things`, each row's line knows the thing it shows (its row's id); with `sorts`, every line knows what
+  ## the headings sort by.
   let shown = (if room.widens: r.fitted(room) else: r)
   let rows = shown.lines
-  doAssert things.isNone or
-    things.get.ids.len == rows.filterIt(it.row >= 0).mapIt(it.row).deduplicate.len,
-    "a thing for each row of the table"
+  doAssert things.isNone or shown.grid.rows.allIt(it.id.isSome), "a thing for each row"
   let width =
     rows.mapIt(it.line.drawnWidth(room)).foldl(max(a, b), 0) + cursorRoom(room.drawing)
   let keep = (if shown.columns.len > 1: shown.columns[1].first
@@ -313,7 +310,9 @@ func tableOf*(
           heading: (if headings >= 0: some(headings) else: none(int)),
           thing:
             if things.isSome and l.row >= 0:
-              some(Thing(subject: things.get.subject, id: things.get.ids[l.row]))
+              some(
+                Thing(subject: things.get.subject, id: shown.grid.rows[l.row].id.get)
+              )
             else:
               none(Thing),
           naming: (if things.isSome: things.get.column else: 0),

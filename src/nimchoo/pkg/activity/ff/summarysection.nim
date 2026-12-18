@@ -42,15 +42,15 @@ func headline(r: Row): Line =
     if which != Which.high:
       result.add ~","
 
-func lines(rows: seq[Row], first: int): seq[Line] =
+func pieces(rows: seq[Row], first: int): seq[Piece] =
   ## The headline, the row `first`'s (the first selected model's), then the table.
-  result.add headline(rows[first])
-  result.add headingsLine(headings)
+  var models = grid(headings)
   for r in rows:
     var cells = @[plain(r.model), plain(r.impulse.map(number).get(notRecorded))]
     for which in Which:
       cells.add plain(number(r.after[which]))
-    result.add rowLine(cells, selectedIf(r.selected))
+    models.rows.add row(cells, selectedIf(r.selected))
+  @[piece(headline(rows[first])), piece(models)]
 
 proc read(
     st: Session, ext: Extensions, id: int64
@@ -80,7 +80,7 @@ proc read(
     return @[]
   let first = (if selected.len > 0: models.mapIt(it.id).find(selected[0])
   else: 0)
-  blockOf(lines(rows, first))
+  pieces(rows, first)
 
 proc contribution*(): Contribution =
   ## The impulse of a ride, offered to the summary of the activities.

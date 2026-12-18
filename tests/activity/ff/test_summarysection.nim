@@ -36,8 +36,8 @@ suite "ff: the impulse of a ride in the summary":
       # (default's, not another's, first by name)
     check lines[3].startsWith("*default") and lines[2].startsWith("another")
       # (without colour, the selected model after a `*`)
-    check lines[2].startsWith("another  -")
-      # (the row as written, `another | -`: another counts no ride of this sport, so no impulse)
+    check section.read(s, extensions, ride)[1].grid.rows[0].cells[0 .. 1].mapIt(it.text) ==
+      @["another", "-"] # (another counts no ride of this sport, so no impulse)
   test "nothing for a ride with no impulse":
     let w = world("impulse-section-none")
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)

@@ -8,10 +8,9 @@
 
 import std/[options, sequtils, strformat, strutils, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
-import ../../library/time/time
 import ../../library/ui/[interval, quantity, units]
 import ../../resource/db/[sqltext, statement]
-import ../../spine/importer/[active, describe]
+import ../../spine/importer/active
 import ../../spine/user/session
 import ../../registry/subject/values
 import ../ranks/[places, ranks]
@@ -46,15 +45,15 @@ func speedText(r: Ride, t: float): string =
     return notRecorded
   written(quSpeed, r.distanceM.get / t * 3.6)
 
-proc lines(r: Ride, zone: Timezone): seq[Line] =
-  let clock = proc(t: int64): string =
-    dateTimeText(UnixTime(t), zone)[11 .. 15]
-  result.add ~"<em ride> {r.distanceM.map(km).get(notRecorded)} @ {interval(r.activeS)},{interval(r.totalS)}: {speedText(r, r.activeS)},{speedText(r, r.totalS)}"
+func pieces(r: Ride): seq[Piece] =
+  ## The headline, the table of the ride's figures, its tags, and what it is missing.
+  var head: Line = ~"<em ride> {r.distanceM.map(km).get(notRecorded)} @ {interval(r.activeS)},{interval(r.totalS)}: {speedText(r, r.activeS)},{speedText(r, r.totalS)}"
   if r.maxKmh.isSome:
-    result[^1].add ~", <hide max> {written(quSpeed, r.maxKmh.get)}"
+    head.add ~", <hide max> {written(quSpeed, r.maxKmh.get)}"
+  result.add piece(head)
   if r.figures.len > 0:
-    result.add ~""
-    result.add headingsLine(@[""] & (Period.toSeq & totalPeriods.toSeq).mapIt($it))
+    result.add blankPiece
+    var figures = grid(@[""] & (Period.toSeq & totalPeriods.toSeq).mapIt($it))
     for f in r.figures:
       var cells = @[plain(f.value.name)]
       for p in Period:
@@ -66,15 +65,16 @@ proc lines(r: Ride, zone: Timezone): seq[Line] =
           else:
             notRecorded
         )
-      result.add rowLine(cells)
+      figures.rows.add row(cells)
+    result.add piece(figures)
   if r.tags.len > 0:
-    result.add ~""
+    result.add blankPiece
     var tags = ~"<em tags>"
     for t in r.tags:
       tags.add ~" <tag {t}>"
-    result.add tags
+    result.add piece(tags)
   for m in r.missing:
-    result.add missingLine(m)
+    result.add piece(missingLine(m))
 
 func rideFigure(v: Value): RideFigure =
   ## The value's figures of every activity that has one, as `ranks` takes them.
@@ -139,8 +139,7 @@ proc read(
     missing: missingOf(st, ActivityId(id)),
     figures: figuresOf(st, ext, id),
   )
-  let zone = local()
-  blockOf(lines(ride, zone))
+  pieces(ride)
 
 proc contribution*(): Contribution =
   ## The ride, offered to the summary of the activities.

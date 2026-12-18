@@ -54,24 +54,24 @@ suite "sectors: the efforts of a ride in the summary":
       )
     let fastest = s.drawn(rides[2]).get
     check fastest[0].text == "efforts 1: 1 gold"
-    let ps = blockOf(fastest)
-    check cellsOf(ps[1].lines).headings.mapIt(it.text) ==
+    let ps = section.read(s, extensions, int64(rides[2]))
+    check ps[1].grid.headings.mapIt(it.text) ==
       @[
         "climb", "cat", "length", "gain", "gradient", "time", "..all", "..12m", "all",
         "12m",
       ]
-    let row = cellsOf(ps[1].lines).rows[0].cells
+    let row = ps[1].grid.rows[0].cells
     check row.mapIt(it.text) ==
       @["Cuesta", "3", "1.5km", "+120m", "8.0%", "1m20s", "1/3", "1/3", "1/3", "1/3"]
     check row[6].styles == @["gold"] and row[9].styles == @["gold"]
-    let slowest = cellsOf(blockOf(s.drawn(rides[0]).get)[1].lines).rows[0].cells
+    let slowest = section.read(s, extensions, int64(rides[0]))[1].grid.rows[0].cells
     check slowest.mapIt(it.text)[6 .. 9] == @["1/1", "1/1", "3/3", "3/3"]
     check slowest[8].styles == @["bronze"] and slowest[6].styles.len == 0
       # (alone then: no medal)
     check s.drawn(rides[0]).get[0].text == "efforts 1: 1 bronze"
-    let things = section.read(s, extensions, int64(rides[2]))[1].things
-    check things == some(Things(subject: "climbs", column: 0, ids: @[1'i64]))
-      # (the window opens the climb from its name)
+    check ps[1].things == some(Things(subject: "climbs", column: 0))
+    check ps[1].grid.rows.mapIt(it.id) ==
+      @[some(1'i64)] # (the window opens the climb from its name)
     let sorts = section.read(s, extensions, int64(rides[2]))[1].sorts
     check sorts.mapIt(it.heading.column) ==
       @[0, 2, 3, 4]

@@ -98,9 +98,9 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
     let (s, _) = world("attempts")
     defer:
       s.close()
-    let lines = section.read(s, extensions, 1).linesIn
-    check lines[0].text == "efforts 4: 1 gold, 2 silver"
-    let table = cellsOf(blockOf(lines)[1].lines)
+    let ps = section.read(s, extensions, 1)
+    check ps.linesIn[0].text == "efforts 4: 1 gold, 2 silver"
+    let table = ps[1].grid
     check table.headings.mapIt(it.text) ==
       @["time", "..all", "..12m", "all", "12m", "ride"]
     check table.rows.mapIt(it.cells[0 .. 4].mapIt(it.text)) ==
@@ -114,12 +114,11 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
         # the ride after had not happened)
     check table.rows.mapIt(it.cells[5].text.split(" ")[^2 .. ^1].join(" ")) ==
       @["ride 3", "ride 2", "ride 2", "ride 1"] # (the second ride's two laps)
-    let rows = blockOf(lines)[1].lines[1 ..^ 1]
-    check rows.mapIt(it.anyIt("select" in it.styles.mapIt($it))) ==
-      @[true, true, true, false]
-    let rides = section.read(s, extensions, 1)[1].things.get
+    check table.rows.mapIt(styleName"select" in it.styles) == @[true, true, true, false]
+    let rides = ps[1].things.get
+    let ids = table.rows.mapIt(it.id.get)
     check rides.subject == "activities" and rides.column == 5
-    check rides.ids.len == 4 and rides.ids[1] == rides.ids[2]
+    check ids.len == 4 and ids[1] == ids[2]
       # (the window opens the ride from its cell; the second ride's two laps)
     let sorts = section.read(s, extensions, 1)[1].sorts
     check sorts.mapIt(it.heading.column) ==

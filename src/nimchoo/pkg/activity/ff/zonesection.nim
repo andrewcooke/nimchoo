@@ -47,15 +47,16 @@ func headline(z: InZones, total: float): Line =
 
 const headings = @["zone", "", "time", "share", "range"]
 
-func barLines(z: InZones, h: Heart, total, longest: float): seq[Line] =
-  result.add headingsLine(headings)
+func bars(z: InZones, h: Heart, total, longest: float): Grid =
+  ## The table of the zones, a row each, the hardest at the top.
+  result = grid(headings)
   for zone in z.shown.reversed: # (the hardest at the top, as heart rates go up)
     let s = z.seconds[zone - 1]
     let n = int(round(float(barWidth) * s / longest))
     let share = share(100 * s / total)
     let range = rangeText(zone, h)
     let shade = float(zone - 1) / float(z.seconds.len - 1)
-    result.add rowLine(
+    result.rows.add row(
       @[
         ~"Z{zone}",
         (if n > 0: @[Span(text: " ".repeat(n), styles: shaded(scale, shade))]
@@ -80,11 +81,9 @@ proc read(
     longest = max(longest, s)
   if total == 0:
     return @[]
-  var aside: seq[Line]
+  result = @[piece(headline(z, total)), piece(bars(z, h.get, total, longest))]
   if heart.flat + heart.spikes > 0:
-    aside.add faultsLine(heart.flat, heart.spikes).within(styleName"hide")
-  let head = headline(z, total)
-  blockOf(@[head] & barLines(z, h.get, total, longest) & aside)
+    result.add piece(faultsLine(heart.flat, heart.spikes).within(styleName"hide"))
 
 proc contribution*(): Contribution =
   ## The heart-rate zones of a ride, offered to the summary of the activities.

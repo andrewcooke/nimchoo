@@ -19,9 +19,9 @@ suite "bests: the summary":
     for k, mps in [10.0, 12.0, 8.0]:
       rides.add s.ride($k, recent + k * 86400, mps)
     discard ensureBests(s)
-    let lines = section.read(s, extensions, int64(rides[1])).linesIn
-    check lines[0].text == "bests 1: 1 gold"
-    let cells = cellsOf(blockOf(lines)[1].lines)
+    let ps = section.read(s, extensions, int64(rides[1]))
+    check ps.linesIn[0].text == "bests 1: 1 gold"
+    let cells = ps[1].grid
     check cells.headings.mapIt(it.text) ==
       @["target", "time", "offset", "..all", "..12m", "all", "12m"]
     check cells.rows[0].cells.mapIt(it.text) ==
@@ -49,7 +49,6 @@ suite "bests: the summary":
         target = int64(ord(target)),
         elapsed = elapsed,
       )
-    let rows =
-      cellsOf(section.read(s, extensions, int64(r))[1].lines).rows.mapIt(it.cells)
+    let rows = section.read(s, extensions, int64(r))[1].grid.rows.mapIt(it.cells)
     check rows.mapIt(it[0].text) == @["10km", "25km", "+500m"]
     check rows[0][2].text == "-@0s" # (no distance where it began)
