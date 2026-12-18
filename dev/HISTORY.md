@@ -20,7 +20,11 @@ the same way.  Only headings a jump can honour sort, each by a key of the subjec
 database by that subject so the table and the summary it opens agree; the places need a ride to mean anything and do
 not sort (sorting on a ranking was judged not that useful), and an effort's time is the one exception, being both
 interesting and the efforts tables' own order.  The step about sorting was first read as being about the listings
-(`nch climbs`); it was about the summary throughout.
+(`nch climbs`); it was about the summary throughout.  A day later (2026-12-18) the time stopped sorting after all: in
+a ride's efforts the times of different climbs do not compare, and in a climb's `all` gives the same order; and a
+climb's efforts came to sort by each of their places, useful though no jump keeps them (a place stands only for the
+ride it is of).  The marks became `+ - =` in the order of what is shown, `+` and `-` a step at a time; the sorted
+heading a style (`sorted`) in place of arrows; the row a summary was opened from a style (`source`).
 
 ## The efforts on a climb or a segment are in the summary (2026-12-17)
 
