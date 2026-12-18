@@ -143,44 +143,44 @@ suite "summary: a section's three states, in the window":
     result = proc(room: Room, folds: Choices): Laid =
       layout.document(plain("title"), ss, room, folds)
 
-  test "some of its rows selected, a section opens on them (o); Enter shows all (-), folds it (+), and so on":
+  test "some of its rows selected, a section opens on them (-); Enter shows all (=), folds it (+), and so on":
     let laid = laidAs(@[shown("a", @[~"<em a> 3"] & choosing(3, 1))])
     var v = opened(laid, Choices(), 60, 20)
-    check v.header == "o a 3" and v.shownRows == @["r1"]
+    check v.header == "- a 3" and v.shownRows == @["r1"]
     v = v.stepped(mvEnter, 60, 20)
-    check v.header == "- a 3" and v.shownRows == @["r1", "r2", "r3"]
+    check v.header == "= a 3" and v.shownRows == @["r1", "r2", "r3"]
     v = v.stepped(mvEnter, 60, 20)
     check v.header == "+ a 3" and v.shownRows.len == 0
     v = v.stepped(mvEnter, 60, 20)
-    check v.header == "o a 3" and v.shownRows == @["r1"]
+    check v.header == "- a 3" and v.shownRows == @["r1"]
 
-  test "all its rows selected, a section still has `o`: it says what Enter on a name there opens":
+  test "all its rows selected, a section still has `-`: it says what Enter on a name there opens":
     let laid = laidAs(@[shown("a", @[~"<em a> 2"] & choosing(2, 2))])
     var v = opened(laid, Choices(), 60, 20)
-    check v.header == "o a 2" and v.shownRows == @["r1", "r2"]
-    v = v.stepped(mvEnter, 60, 20)
     check v.header == "- a 2" and v.shownRows == @["r1", "r2"]
+    v = v.stepped(mvEnter, 60, 20)
+    check v.header == "= a 2" and v.shownRows == @["r1", "r2"]
 
-  test "none of its rows selected, a table of things shows none (o); a table of no things cannot be selected: no `o`":
+  test "none of its rows selected, a table of things shows none (-); a table of no things cannot be selected: no `-`":
     var things = shown("a", @[~"<em a> 2"] & choosing(2, 0))
     things.pieces = things.pieces.withThings(
       @[some(Things(subject: "climbs", column: 0, ids: @[1'i64, 2]))]
     )
     let v = opened(laidAs(@[things]), Choices(), 60, 20)
-    check v.header == "o a 2" and v.shownRows.len == 0
+    check v.header == "- a 2" and v.shownRows.len == 0
     check v.stepped(mvEnter, 60, 20).shownRows == @["r1", "r2"]
     let plainRows = laidAs(@[shown("a", @[~"<em a> 2"] & choosing(2, 0))])
     var w = opened(plainRows, Choices(), 60, 20)
-    check w.header == "- a 2" and w.shownRows == @["r1", "r2"]
+    check w.header == "= a 2" and w.shownRows == @["r1", "r2"]
     w = w.stepped(mvEnter, 60, 20)
     check w.header == "+ a 2"
-    check w.stepped(mvEnter, 60, 20).header == "- a 2"
+    check w.stepped(mvEnter, 60, 20).header == "= a 2"
 
   test "in the summary of `--all`, a section opens on all its rows":
     let laid = laidAs(@[shown("a", @[~"<em a> 3"] & choosing(3, 1))])
     let v = opened(laid, Choices(all: true), 60, 20)
-    check v.header == "- a 3" and v.shownRows == @["r1", "r2", "r3"]
-    check v.stepped(mvEnter, 60, 20).stepped(mvEnter, 60, 20).header == "o a 3"
+    check v.header == "= a 3" and v.shownRows == @["r1", "r2", "r3"]
+    check v.stepped(mvEnter, 60, 20).stepped(mvEnter, 60, 20).header == "- a 3"
 
   test "showing the selected, a table with none of them is left out, headings and all":
     let laid =
@@ -190,17 +190,21 @@ suite "summary: a section's three states, in the window":
     check v.showing.folded.linesOf.texts.countIt(it.strip.startsWith("name")) == 1
     check v.stepped(mvEnter, 60, 20).shownRows == @["r1", "r2", "q1", "q2"]
 
-  test "+ opens every section to all its rows, - folds them; the states are kept by name for the next text":
+  test "+ shows every section a step more, - a step less; the states are kept by name for the next text":
     let ss = @[
       shown("a", @[~"<em a> 3"] & choosing(3, 1)),
       shown("b", @[~"<em b> 1"] & choosing(1, 1)),
     ]
-    var v = opened(laidAs(ss), Choices(), 60, 30).stepped(mvOpenAll, 60, 30)
+    var v = opened(laidAs(ss), Choices(), 60, 30).stepped(mvShowMore, 60, 30)
     check v.shownRows == @["r1", "r2", "r3", "r1"]
     check opened(laidAs(ss), v.showing.choices, 60, 30).shownRows == v.shownRows
-    v = v.stepped(mvFoldAll, 60, 30)
+    check v.stepped(mvShowMore, 60, 30).shownRows == v.shownRows # (all: no more)
+    v = v.stepped(mvShowLess, 60, 30) # (the selected)
+    check v.shownRows == @["r1", "r1"]
+    v = v.stepped(mvShowLess, 60, 30) # (folded)
     check v.shownRows.len == 0 and
       v.showing.folded.linesOf.texts.filterIt(it.len > 0) == @["+ a 3", "+ b 1"]
+    check v.stepped(mvShowMore, 60, 30).shownRows == @["r1", "r1"] # (a step at a time)
 
   test "a table's rows know their things, the selected alone too":
     var picked = choosing(3, 1)

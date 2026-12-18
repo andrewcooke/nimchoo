@@ -350,20 +350,20 @@ suite "window: folding":
         )
         .section(name, @[1, 2])
 
-  test "Tab and Shift-Tab move the cursor from header to header; Enter folds; - and + fold and unfold all":
+  test "Tab and Shift-Tab move the cursor from header to header; Enter folds; - and + every section a step less or more":
     check moveOf(Key(kind: kkChar, c: '\t')) == mvHeaderNext
     check moveOf(Key(kind: kkBackTab)) == mvHeaderPrevious
     check moveOf(Key(kind: kkChar, c: '\r')) == mvEnter
-    check moveOf(Key(kind: kkChar, c: '-')) == mvFoldAll
-    check moveOf(Key(kind: kkChar, c: '+')) == mvOpenAll
+    check moveOf(Key(kind: kkChar, c: '-')) == mvShowLess
+    check moveOf(Key(kind: kkChar, c: '+')) == mvShowMore
 
   test "folded, a section shows the lines before its header and its headline; its header marked":
     let t = sectioned()
     let f = t.folded(Choices(folds: {"efforts": fdFolded}.toTable), dwColour)
     check f.linesOf.texts ==
       @[
-        "", "- ride 12", "ride too", "ride 1", "ride 2", "", "+ efforts 12",
-        "efforts too", "", "- zones 12", "zones too", "zones 1", "zones 2",
+        "", "= ride 12", "ride too", "ride 1", "ride 2", "", "+ efforts 12",
+        "efforts too", "", "= zones 12", "zones too", "zones 1", "zones 2",
       ]
     check f.sections.mapIt(it.first) == @[0, 5, 8]
 
@@ -388,19 +388,20 @@ suite "window: folding":
     v = v.stepped(mvHeaderPrevious, 60, 5).stepped(mvHeaderPrevious, 60, 5)
     check v.cursor == some((1, 0)) and v.at.top == 1
 
-  test "Enter on a header folds its section, the cursor on its row; all folded, all unfolded":
+  test "Enter on a header folds its section, the cursor on its row; a step less, a step more":
     let t = sectioned()
     var v = t.viewOf(Position(top: 4), (6, 0)).stepped(mvEnter, 60, 8)
     check v.showing.choices.folds["efforts"] == fdFolded and v.at.top == 4 and
       v.cursor == some((6, 0)) # (efforts' header: line 6, row 2, still)
-    v = t.viewOf(Position(top: 8), (11, 0)).stepped(mvFoldAll, 60, 8)
+    v = t.viewOf(Position(top: 8), (11, 0)).stepped(mvShowLess, 60, 8)
+      # (with no selected rows to show: all to folded)
     check toSeq(v.showing.choices.folds.values) == @[fdFolded, fdFolded, fdFolded]
     check v.showing.folded.lines.len == 9 and v.at.top == 2 and v.cursor == some((7, 0))
       # (zones' header would be on row 3, but the window goes no further than the end)
-    v = v.stepped(mvOpenAll, 60, 8)
+    v = v.stepped(mvShowMore, 60, 8)
     check toSeq(v.showing.choices.folds.values) == @[fdAll, fdAll, fdAll] and
       v.cursor == some((11, 0))
-    check v.showing.folded.linesOf[v.at.top + 5].text == "- zones 12"
+    check v.showing.folded.linesOf[v.at.top + 5].text == "= zones 12"
       # (zones' header was on row 5)
 
   test "folding all, a cursor in a section folded away goes to its header; Enter on a cell does nothing":
@@ -408,7 +409,7 @@ suite "window: folding":
     let t = textOf(@[plain(""), ~"<em a>"], 40).section("a", @[1]) & b
     let inRow = t.viewOf(cursor = (5, 1))
     check inRow.stepped(mvEnter, 40, 20) == inRow
-    let v = inRow.stepped(mvFoldAll, 40, 20)
+    let v = inRow.stepped(mvShowLess, 40, 20)
     check v.cursor == some((3, 0)) # (b's header)
 
   test "a text with no places has no cursor, nothing to fold, and the arrows scroll":
@@ -491,16 +492,16 @@ suite "window: the cursor in a table":
       textOf(@[plain(""), ~"<em efforts> 4: no medals"], m).section("efforts", @[1])
     v = opened(t.fixed, Choices(), m, 6)
     check window.page(v.showing, v.at, Around(), m, 6, false, v.cursor)[1].spans.text ==
-      "<cursor <fold -> <em efforts>> 4: no medals"
+      "<cursor <fold => <em efforts>> 4: no medals"
     let r = room(60, dwPlain)
     let tp =
       textOf(@[plain(""), ~"<em efforts> 4: no medals"], r).section("efforts", @[1])
     v = opened(tp.fixed, Choices(), r, 6)
     check window.page(v.showing, v.at, Around(), r, 6, false, v.cursor)[1].text.strip ==
-      "[- efforts] 4: no medals" # (without colour, room for the `]`)
+      "[= efforts] 4: no medals" # (without colour, room for the `]`)
     check v.showing.folded.lines[1].line.filterIt(styleName"fold" in it.styles).mapIt(
       it.text
-    ) == @["-"]
+    ) == @["="]
     let empty = tableOf(
       ruledRows(@[headingsLine(@["", "what"]), rowLine(@[plain("a"), plain("b")])], m),
       m,
