@@ -5,6 +5,27 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## Rendering and the window: structure typed, paint last (2026-12-18)
+
+The author asked for a critical review of the rendering and window code (dev/review-ui.md), prompted by `<fill>`
+missing from `nch --no-style summary`: `--no-style` exists for theme writers, so it should name every style.  The cause
+was the general fault: what a line would look like (colour, plain, markup) was decided before layout, and structure
+(a table's headings and rows, a section's headline, a group, a cell's end) travelled as styles in markup, written by
+the sections and read back by the summary, by `tabular` and by the window, which then rediscovered geometry layout
+had thrown away.  Of three options (markup as a painter; a typed table laid out once; a full box tree and display
+list) the second was chosen, with the laid-out text a tree only as deep as the document: the third's extra machinery
+had no use yet, and its main attraction, the cursor, was a separate question.  In order: the cursor keeps a goal
+column, as an editor's does (`curswant`), so ↓ from a header goes back to the right in the next table; `--no-style`
+became a painting (`Painting`: laid out as colour, then each line written as markup), not a layout; layout returns
+where its columns are, and the window's gaps a spring in `tabular.fitted`; tables are a typed `Grid` of rows, each
+with its styles, group and the id of its thing, built by every command, and the table markup (`th`, `tr`, `same`,
+`|`) went; the laid-out text became a tree (`laidout`), the window moving over a flat `Folded` made from it;
+sections declare their headlines (nothing looks for `em`); after a sort the cursor finds its row by key, not by its
+text; and one rule says what is in sight, the window following where the cursor came into a wide cell.  Ids stay in
+rows because activities have no unique names.  Number columns are still inferred (`isNumber`).  Measured on the way: a
+cursor step over a summary of 1,320 lines took 3.3ms, almost all of it measuring every line on every key and copying
+the text with the view; measured once per showing and shared, it takes 0.7µs.
+
 ## The window's cursor: folding, opening and sorting (2026-12-17)
 
 The author wanted the window to work like a spreadsheet: a cursor on a cell, Enter acting on what it is on.  The
