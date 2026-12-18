@@ -26,6 +26,16 @@ type Shown* = object ## a section's block, for this thing
   name*: string
   pieces*: seq[Piece]
 
+type Keyed = object
+  ## a section's piece, and if it is a table each row's place in the table's own order (`laidout.keyOf`), wherever it
+  ## is sorted to
+  piece: Piece
+  keys: seq[int]
+
+func keyed(p: Piece): Keyed =
+  Keyed(piece: p, keys: (if p.kind == bkTable: toSeq(0 ..< p.grid.rows.len)
+    else: @[]))
+
 func tableRows(p: Piece, drawing: Drawing): Ruled =
   ## The table, unlined, at its natural width.
   ruledRows(p.grid, Room(columns: unbounded, drawing: drawing))
@@ -35,14 +45,16 @@ func tableName(section: string, p: Piece): string =
   doAssert p.things.isSome, "a table that sorts shows things"
   section & "/" & p.things.get.subject
 
-func tableIn(p: Piece, room: Room, section: string): Laid =
-  ## The table laid out for the window, its rows knowing their things, its lines what its headings sort by.
+func tableIn(k: Keyed, room: Room, section: string): Laid =
+  ## The table laid out for the window, its rows knowing their things and what they are, its lines what its headings
+  ## sort by.
+  let p = k.piece
   let sorts =
     if p.sorts.len > 0:
       some(TableSorts(name: tableName(section, p), columns: p.sorts.mapIt(it.heading)))
     else:
       none(TableSorts)
-  tableOf(tableRows(p, room.drawing), room, p.things, sorts)
+  tableOf(tableRows(p, room.drawing), room, p.things, sorts, some(k.keys))
 
 func isSelected(r: Row): bool =
   selectedStyle in r.styles
@@ -53,34 +65,39 @@ func selectable(s: Shown): bool =
   let tables = s.pieces.filterIt(it.kind == bkTable)
   tables.anyIt(it.things.isSome) or tables.anyIt(it.grid.rows.anyIt(it.isSelected))
 
-func sortedBy(p: Piece, section: string, choices: Choices): Piece =
-  ## The table in the order chosen for it (`Choices.sorted`), its rows with their things (the window marks the heading:
-  ## `sorted`); otherwise as it is.
+func sortedBy(k: Keyed, section: string, choices: Choices): Keyed =
+  ## The table in the order chosen for it (`Choices.sorted`), its rows with their things and keys (the window marks the
+  ## heading: `sorted`); otherwise as it is.
+  let p = k.piece
   if p.kind != bkTable or p.sorts.len == 0:
-    return p
+    return k
   let name = tableName(section, p)
   if name notin choices.sorted:
-    return p
+    return k
   let by = choices.sorted.getOrDefault(name)
   let c = p.sorts.filterIt(it.heading.column == by.column)
   if c.len == 0:
-    return p
+    return k
   doAssert c[0].orders.isSome, "a table's orders are known before it is laid out"
   let orders = c[0].orders.get
   let order = (if by.reversed: orders.worse else: orders.better)
-  let rows = p.grid.rows
-  result = p
-  result.grid.rows =
-    (order & toSeq(0 ..< rows.len).filterIt(it notin order)).mapIt(rows[it])
+  let shown = order & toSeq(0 ..< p.grid.rows.len).filterIt(it notin order)
+  result = k
+  result.piece.grid.rows = shown.mapIt(p.grid.rows[it])
+  result.keys = shown.mapIt(k.keys[it])
 
-func selectedOnly(p: Piece): seq[Piece] =
-  ## The table with its selected rows only (and its headings); none if none is selected.
-  let kept = p.grid.rows.filterIt(it.isSelected)
+func selectedOnly(k: Keyed): seq[Keyed] =
+  ## The table with its selected rows only (and its headings, and the rows' keys); none if none is selected.
+  let kept =
+    toSeq(0 ..< k.piece.grid.rows.len).filterIt(k.piece.grid.rows[it].isSelected)
   if kept.len > 0:
-    var g = p.grid
-    g.rows = kept
-    result.add piece(g, p.things, p.sorts)
-      # (the headings that sort it; it is in its order already)
+    var g = k.piece.grid
+    g.rows = kept.mapIt(g.rows[it])
+    result.add Keyed(
+      piece: piece(g, k.piece.things, k.piece.sorts),
+        # (the headings that sort it; it is in its order already)
+      keys: kept.mapIt(k.keys[it]),
+    )
 
 func fromSource(p: Piece, source: Option[Thing]): Piece =
   ## The table with the rows that show `source` (the thing the summary was opened from) in `source`.
@@ -111,18 +128,19 @@ func document*(
     var kept: seq[int] # (its headlines, shown folded)
     var named = 0 .. -1 # (the spans of its header's name)
     let selectable = s.selectable
-    let sorted = s.pieces.mapIt(it.fromSource(source).sortedBy(s.name, choices))
+    let sorted = s.pieces.mapIt(it.fromSource(source).keyed.sortedBy(s.name, choices))
     let pieces =
       if choices.foldOf(s.name, selectable) == fdSelected:
         sorted.mapIt(
-          if it.kind == bkTable:
+          if it.piece.kind == bkTable:
             it.selectedOnly
           else:
             @[it]
         ).concat
       else:
         sorted
-    for p in pieces:
+    for k in pieces:
+      let p = k.piece
       case p.kind
       of bkHeadline:
         if spaced:
@@ -146,7 +164,7 @@ func document*(
         if spaced or not headline:
           part = part & blankLine
         headline = false
-        part = part & p.tableIn(room, s.name)
+        part = part & k.tableIn(room, s.name)
         spaced = true # (and after it)
     if part.len > 0:
       if kept.len == 0:

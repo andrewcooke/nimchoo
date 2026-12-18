@@ -314,6 +314,31 @@ suite "summary: a table sorted in the window":
       check l.linesOf.texts.filterIt(it.startsWith("r")).mapIt(it[0 .. 1]) ==
         @["r1", "r2", "r3"]
 
+  test "sorted, the cursor stays on its row, even beside a row alike":
+    let sorts = @[
+      ColumnSort(
+        heading: SortColumn(column: 1, key: none(string)),
+        orders: some(Orders(better: @[2, 0, 1], worse: @[1, 0, 2])),
+      )
+    ]
+    var g =
+      grid(@["name", "n"], @[row(@["x", "1"]), row(@["x", "1"]), row(@["y", "2"])])
+    for k in 0 .. 2:
+      g.rows[k].id = some(int64(k))
+    let s = shown("a", @[piece(g, some(Things(subject: "climbs", column: 0)), sorts)])
+    func laidAs(s: Shown): LaidAs =
+      result = proc(room: Room, choices: Choices): Laid =
+        layout.document(plain("title"), @[s], room, choices)
+
+    var v = opened(laidAs(s), Choices(all: true), 40, 20)
+    let rows = toSeq(0 ..< v.showing.folded.lines.len).filterIt(
+        v.showing.folded.lines[it].row >= 0
+      )
+    v.cursor = some((rows[1], 1)) # (the second `x 1`)
+    v = v.stepped(mvEnter, 40, 20) # (y, then the first x, then the second)
+    check v.showing.folded.lines[v.cursor.get.line].row == 2
+    check v.showing.folded.keyOf(v.cursor.get.line) == some(1)
+
 suite "summary: the thing a summary was opened from":
   test "its rows are in `source` (every one, as a ride climbing twice has two); of another subject, none is":
     var rides = choosing(3, 0)

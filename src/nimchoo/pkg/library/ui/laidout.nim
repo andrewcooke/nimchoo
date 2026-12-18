@@ -61,6 +61,8 @@ type
       ## the columns at its left that stay when the window is scrolled sideways (its first column and the gap after it)
     things*: Option[Things] ## what its rows show, if it says
     ids: seq[int64] ## each row's thing's id, if it shows things
+    keys: seq[int]
+      ## each row's place in the table's own order: what the row is, wherever it is sorted to (`rowAt`)
     sorts*: Option[TableSorts] ## what its headings sort by, if any do
 
   BlockKind = enum
@@ -170,14 +172,20 @@ func titled*(t: Laid, title: Line, room: Room): Laid =
   result.title = some(title.widenedTo(room))
 
 func tableOf*(
-    r: Ruled, room: Room, things = none(Things), sorts = none(TableSorts)
+    r: Ruled,
+    room: Room,
+    things = none(Things),
+    sorts = none(TableSorts),
+    keys = none(seq[int]),
 ): Laid =
   ## A table (`tabular.ruledRows`, laid out as it is printed, at its natural width: `unbounded`), its headings staying
   ## above its rows, its first column at the left.  In a window, its gaps are fitted to the room (`tabular.fitted`); its
   ## width allows for the cursor (`cursorRoom`).  Printed, it is as it is.  With `things`, each row shows the thing of
-  ## its id; with `sorts`, its headings sort it.
+  ## its id; with `sorts`, its headings sort it; with `keys`, each row's place in the table's own order (otherwise
+  ## where it is), so that a row is known wherever it is sorted to.
   let shown = (if room.widens: r.fitted(room) else: r)
   doAssert things.isNone or shown.grid.rows.allIt(it.id.isSome), "a thing for each row"
+  doAssert keys.isNone or keys.get.len == shown.grid.rows.len, "a key for each row"
   let table = TableAt(
     columns: shown.columns,
     width:
@@ -187,6 +195,7 @@ func tableOf*(
     else: 0), # (the first column and the gap after it)
     things: things,
     ids: (if things.isSome: shown.grid.rows.mapIt(it.id.get) else: @[]),
+    keys: keys.get(toSeq(0 ..< shown.grid.rows.len)),
     sorts: sorts,
   )
   Laid(parts: @[Part(blocks: @[Block(kind: lkTable, rows: shown.lines, table: table)])])
@@ -359,6 +368,14 @@ func thingOf*(t: Folded, k: int): Option[Thing] =
     )
   else:
     none(Thing)
+
+func keyOf*(t: Folded, k: int): Option[int] =
+  ## What the row the line `k` shows is: its place in its table's own order (none: not a row).
+  let i = t.lines[k].table
+  if i.isSome and t.lines[k].row >= 0:
+    some(t.tables[i.get].at.keys[t.lines[k].row])
+  else:
+    none(int)
 
 func isHeader*(t: Folded, k: int): bool =
   t.sections.anyIt(it.kept[0] == k)

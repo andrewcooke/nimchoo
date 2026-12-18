@@ -720,8 +720,9 @@ suite "window: opening a thing":
   test "Enter on a cell of a column that sorts sorts as on its heading, the cursor following its row; a name opens":
     let laid = proc(room: Room, choices: Choices): Laid =
       let worse = choices.sorted.getOrDefault("t").reversed
+      let order = (if worse: @[3, 2, 1] else: @[1, 2, 3])
       var table = grid(@["what", "n"])
-      for k in (if worse: @[3, 2, 1] else: @[1, 2, 3]):
+      for k in order:
         table.rows.add row(@[plain("row " & $k), plain($k)], id = some(int64(k)))
       tableOf(
         ruledRows(table, Room(columns: unbounded, drawing: room.drawing)),
@@ -730,6 +731,7 @@ suite "window: opening a thing":
         some(
           TableSorts(name: "t", columns: @[SortColumn(column: 1, key: none(string))])
         ),
+        some(order.mapIt(it - 1)), # (each row's place in its own order)
       )
     var v = opened(laid, Choices(), 40, 10)
     v.cursor = some((line: 1, column: 1)) # (row 1's `n`)

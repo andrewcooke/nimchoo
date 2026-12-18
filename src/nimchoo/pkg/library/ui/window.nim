@@ -703,26 +703,23 @@ func sortingAt(v: View): Option[tuple[name: string, column: int]] =
       table.get.at.sorts.get.columns.anyIt(it.column == column):
     return some((table.get.at.sorts.get.name, column))
 
-func texts(l: ShownLine): string =
-  l.line.mapIt(it.text).join
-
 func resorted(v: View, room: Room, height: int): View =
   ## The table under the cursor sorted by the column it is on: the better first, or if it is sorted so already, the
-  ## other way round.  The text is laid out again, the window where it was, the cursor on the same row (found by its
-  ## text in the same table: the rows' order is the layout's) or heading, the window following it.
+  ## other way round.  The text is laid out again, the window where it was, the cursor on the same row (its key in the
+  ## same table: `laidout.keyOf`) or heading, the window following it.
   let (name, column) = v.sortingAt.get
   var choices = v.showing.choices
   let was = choices.sorted.getOrDefault(name, (column: -1, reversed: false))
   choices.sorted[name] =
     (column: column, reversed: was.column == column and not was.reversed)
-  let old = v.showing.folded.lines[v.cursor.get.line]
+  let key = v.showing.folded.keyOf(v.cursor.get.line)
   result = v
   result.showing = showingOf(v.showing.laid, choices, room)
   let t {.cursor.} = result.showing.folded
   for k, l in t.lines:
     let table = t.tableAt(k)
     if table.isSome and table.get.at.sorts.isSome and table.get.at.sorts.get.name == name and
-        l.row >= 0 == (old.row >= 0) and l.texts == old.texts:
+        l.first and t.keyOf(k) == key:
       result.cursor = some((k, column))
       result.goal = none(int)
       return result.followed(room, height)
