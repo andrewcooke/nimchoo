@@ -120,12 +120,15 @@ type
       ## selection (`window.opening`)
 
   Folded* = object
-    ## a text as the window shows it: its sections folded as chosen, its lines one after another, each knowing its table
-    ## and section
+    ## a text as the window shows it in a room: its sections folded as chosen, its lines one after another, each knowing
+    ## its table and section, and measured once
     title*: Option[Line]
     lines*: seq[ShownLine]
     tables*: seq[ShownTable]
     sections*: seq[Section]
+    widths*: seq[int]
+      ## of each line, its width as drawn, or its table's if that is wider (as a table moves sideways as one)
+    widest*: int ## the widest of them
 
   Place* = object ## a place of the cursor on its line
     first*, last*: int ## its columns, as drawn: from `first` up to `last`
@@ -252,9 +255,9 @@ func withMark(line: Line, fold: Fold, drawing: Drawing): Line =
   line[0 ..< name] & @[Span(text: foldMarks[fold], styles: @[foldStyle]), span(" ")] &
     line[name ..< ends] & room & line[ends ..^ 1]
 
-func shownAs(t: Laid, f: Option[Choices], drawing: Drawing): Folded =
-  ## The text as shown: with `f`, each section as it says (folded, its headline only), its header marked; without,
-  ## every line as it is.
+func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
+  ## The text as shown in the room: with `f`, each section as it says (folded, its headline only), its header marked;
+  ## without, every line as it is.
   result.title = t.title
   for p in t.parts:
     let fold =
@@ -301,17 +304,22 @@ func shownAs(t: Laid, f: Option[Choices], drawing: Drawing): Folded =
           if l.row == -1 and result.tables[table.get].heading.isNone:
             result.tables[table.get].heading = some(result.lines.len)
         if fold.isSome and at == p.head.get.kept[0]:
-          shown.line = shown.line.withMark(fold.get, drawing)
+          shown.line = shown.line.withMark(fold.get, room.drawing)
         result.lines.add shown
+        result.widths.add max(
+          shown.line.drawnWidth(room),
+          (if table.isSome: result.tables[table.get].at.width else: 0),
+        )
+  result.widest = result.widths.foldl(max(a, b), 0)
 
-func folded*(t: Laid, f: Choices, drawing: Drawing): Folded =
-  ## The text as the window shows it: the folded sections their headlines only, each header marked as it shows
-  ## (`foldMarks`).
-  t.shownAs(some(f), drawing)
+func folded*(t: Laid, f: Choices, room: Room): Folded =
+  ## The text as the window shows it in the room: the folded sections their headlines only, each header marked as it
+  ## shows (`foldMarks`).
+  t.shownAs(some(f), room)
 
-func unfolded*(t: Laid): Folded =
+func unfolded*(t: Laid, room = Room(columns: unbounded)): Folded =
   ## The text as it is laid out: every line, no header marked.
-  t.shownAs(none(Choices), dwColour)
+  t.shownAs(none(Choices), room)
 
 func tableAt*(t: Folded, k: int): Option[ShownTable] =
   ## The table the line `k` is in, if it is in one.
@@ -325,14 +333,6 @@ func heading*(t: Folded, k: int): Option[int] =
   let i = t.lines[k].table
   if i.isSome:
     t.tables[i.get].heading
-  else:
-    none(int)
-
-func tableWidth*(t: Folded, k: int): Option[int] =
-  ## The width of the table the line `k` is in (as a table moves as one), if it is in one.
-  let i = t.lines[k].table
-  if i.isSome:
-    some(t.tables[i.get].at.width)
   else:
     none(int)
 

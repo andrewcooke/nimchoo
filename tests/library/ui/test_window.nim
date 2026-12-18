@@ -345,7 +345,7 @@ suite "window: folding":
 
   test "folded, a section shows the lines before its header and its headline; its header marked":
     let t = sectioned()
-    let f = t.folded(Choices(folds: {"efforts": fdFolded}.toTable), dwColour)
+    let f = t.folded(Choices(folds: {"efforts": fdFolded}.toTable), room(unbounded))
     check f.linesOf.texts ==
       @[
         "", "= ride 12", "ride too", "ride 1", "ride 2", "", "+ efforts 12",
@@ -356,8 +356,8 @@ suite "window: folding":
   test "a table folded away takes its headings with it":
     let b = (textOf(@[plain(""), plain("b")], 40) & listed(2, 40)).section("b", @[1])
     let t = textOf(@[plain(""), plain("a")], 40).section("a", @[1]) & b
-    check t.folded(Choices(), dwColour).heading[4] == some(4)
-    let f = t.folded(Choices(folds: {"b": fdFolded}.toTable), dwColour)
+    check t.folded(Choices(), room(unbounded)).heading[4] == some(4)
+    let f = t.folded(Choices(folds: {"b": fdFolded}.toTable), room(unbounded))
     check f.lines.len == 4 and f.heading.allIt(it.isNone)
 
   test "the cursor moves from header to header, the window moving to show it, and stops at the ends":
@@ -418,7 +418,7 @@ suite "window: folding":
     check v.stepped(mvEnter, 40, 10) == v
     check v.stepped(mvCellDown, 40, 10).at.top == 4
     check v.stepped(mvCellDown, 40, 10).cursor.isNone
-    check t.folded(Choices(), dwColour).linesOf == t.linesOf
+    check t.folded(Choices(), room(unbounded)).linesOf == t.linesOf
 
 suite "window: the cursor in a table":
   test "it opens on the first place in sight; the arrows move it a cell, stopping at the ends of a row":

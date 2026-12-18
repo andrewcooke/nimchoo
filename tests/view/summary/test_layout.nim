@@ -113,9 +113,9 @@ suite "summary: a thing's text":
     let d = document(title, ss, room(60, dwPlain))
     check d.linesOf.mapIt(it.plainText) ==
       @["", "  a 12", "  text", "", "  name    n", "  r1      1"]
-    check d.folded(Choices(folds: {"a": fdFolded}.toTable), dwColour).linesOf.mapIt(
-      it.plainText
-    ) == @["", "  + a 12"]
+    check d
+      .folded(Choices(folds: {"a": fdFolded}.toTable), room(unbounded)).linesOf
+      .mapIt(it.plainText) == @["", "  + a 12"]
     check document(title, ss, 60).linesOf[1].text == "a 12" # (in colour, as it is)
 
   test "a section with nothing to show is left out":
