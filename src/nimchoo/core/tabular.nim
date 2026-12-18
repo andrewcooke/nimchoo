@@ -146,15 +146,15 @@ func isNumber*(text: string): bool =
       return false
   k == n.len
 
-func numberColumns*(rows: seq[seq[Line]]): set[0 .. 31] =
+func numberColumns*(rows: seq[seq[Line]]): seq[int] =
   ## The columns whose cells are all numbers (an empty cell or a dash, nothing recorded, aside; one at least), to be
   ## aligned to the right.  (A column with nothing recorded in it says nothing of what it holds: text or numbers.)
   if rows.len == 0:
     return
-  for c in 0 ..< min(32, rows[0].len):
+  for c in 0 ..< rows[0].len:
     let given = rows.mapIt(it[c].text.strip).filterIt(it notin ["", "-"])
     if given.len > 0 and given.allIt(it.isNumber):
-      result.incl c
+      result.add c
 
 type Ruled* = object
   ## A table laid out (`ruledRows`): its lines, each with the row it shows, and where its columns are, which what shows

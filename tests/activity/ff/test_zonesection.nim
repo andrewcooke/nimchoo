@@ -42,7 +42,7 @@ suite "ff: the heart-rate zones of a ride in the summary":
         let zone = parseInt(r[0].text[1 ..^ 1])
         check r[1][0].styles.mapIt($it) ==
           @["hrzone", formatFloat((zone - 1) / 5, ffDecimal, 2)]
-    check numberColumns(rows) == {2, 3} # (the time and the share to the right)
+    check numberColumns(rows) == @[2, 3] # (the time and the share to the right)
   test "a row a zone, however many the user has":
     let w = world("zone-section-three")
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)

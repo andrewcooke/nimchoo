@@ -339,12 +339,15 @@ suite "tables: columns of numbers":
       @["14.5km", "+1052m", "7.2%", "HC", "162..186bpm", "Ride"],
       @["5.9km", "+409m", "6.9%", "2", "..105bpm", "Run"],
     ].mapIt(it.mapIt(plain(it)))
-    check numberColumns(rows) == {0, 1, 2}
+    check numberColumns(rows) == @[0, 1, 2]
     check not isNumber("km") and not isNumber("5.5kmhs") and isNumber("1,234.6km")
   test "a column is right-aligned when its cells are all numbers (empty cells and dashes aside; one at least)":
     let rows = @[
       @[plain("a"), plain("5.5"), plain("-"), plain(""), plain("HC"), plain("-")],
       @[plain("b"), plain("12.0"), plain("3"), plain(""), plain("4"), plain("-")],
     ]
-    check numberColumns(rows) == {1, 2}
-    check numberColumns(@[]) == {}
+    check numberColumns(rows) == @[1, 2]
+    check numberColumns(@[]).len == 0
+  test "any column of numbers is right-aligned, however many columns come before it":
+    let cells = toSeq(1 .. 40).mapIt(plain("w" & $it)) & @[plain("12.5")]
+    check numberColumns(@[cells]) == @[40]
