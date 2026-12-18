@@ -109,17 +109,12 @@ suite "lines: stand-ins where there is no colour":
     check lead(@[styleName"select"], dwColour) == 0
     check lead(@[styleName"alt"], dwPlain) == 0
 
-suite "lines: as markup, nothing laid out":
-  test "as markup a line is not wrapped (but at a newline), and not widened":
-    let long = plain("a few words that would be wrapped\nthen more")
-    check long.wrapped(room(10, dwMarkup)).mapIt(it.text) ==
-      @["a few words that would be wrapped", "then more"]
-    check long.wrapped(room(10)).len > 2
-    check not room(80, dwMarkup).widens and room(80).widens and
-      not room(unbounded).widens
-  test "as markup a line is measured as its markup, which is drawn":
-    check @[span("ab", "em")].drawnWidth(dwMarkup) == "<em ab>".len
-    check @[span("ab", "em")].asDrawn(dwMarkup).spans == @[span("<em ab>")]
+suite "lines: painted as markup":
+  test "markup is laid out as colour is: only plain has stand-ins":
+    check pnMarkup.drawing == dwColour and pnColour.drawing == dwColour
+    check pnPlain.drawing == dwPlain
+  test "a room with a width widens, whatever is painted; one without does not":
+    check room(80).widens and room(80, dwPlain).widens and not room(unbounded).widens
 
 suite "lines: wrapping":
   test "a cell is wrapped by words as text is, and each word keeps its style":

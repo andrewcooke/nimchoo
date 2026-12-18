@@ -190,7 +190,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     return failure(g, "nch calendar", e.msg)
   try:
     let screen = Screen(
-      drawing: g.drawing[osOut],
+      drawing: g.painting[osOut].drawing,
       width:
         if g.terminal[osOut]:
           some(g.textWidth(osOut))

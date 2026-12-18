@@ -165,14 +165,27 @@ func joined*(line: Line): Line =
     else:
       result.add s
 
-type Drawing* = enum ## how text is drawn where it goes
-  dwColour ## in the theme's colours: every style is seen
+type Drawing* = enum
+  ## what is seen of the styles where text is drawn, as what lays it out must know (the stand-ins take columns)
+  dwColour ## every style is seen (in the theme's colours, or named, as markup)
   dwPlain
-    ## without colour: no style is seen, but those that must be have a stand-in in the text (`asDrawn`): literal text
-    ## between backticks, a `*` before the selection
-  dwMarkup
-    ## as the markup that the code wrote (`nch --no-style`): every style named (`markupOf`), nothing laid out (no table
-    ## ruled, no text wrapped nor widened), so that what is drawn says which style each piece is in
+    ## no style is seen, but those that must be have a stand-in in the text (`asDrawn`): literal text between
+    ## backticks, a `*` before the selection
+
+type Painting* = enum
+  ## how a stream's lines are written, once laid out and drawn (`theme.Paint`): what is laid out is the same for all
+  ## but the stand-ins (`drawing`)
+  pnColour ## in the theme's colours
+  pnPlain ## without colour, with the stand-ins (`dwPlain`)
+  pnMarkup
+    ## as markup (`nch --no-style`): laid out as in colour, then each line written as the markup that makes it
+    ## (`markupOf`), so that every style a theme is asked for is named where it is
+
+func drawing*(p: Painting): Drawing =
+  ## What is seen of the styles, as lines are laid out for the painting: plain without colour, otherwise colour.
+  case p
+  of pnColour, pnMarkup: dwColour
+  of pnPlain: dwPlain
 
 type Room* = object
   ## Where a line is to be drawn, as what lays it out (a table, wrapped text) needs to know: how wide it may be, and how
@@ -192,9 +205,8 @@ func boundless*(r: Room): Room =
   Room(columns: unbounded, drawing: r.drawing)
 
 func widens*(r: Room): bool =
-  ## Whether what is narrower than the room is widened to it where it says (`fill`): the room has a width (a window's),
-  ## and is not drawn as markup (which shows what the code wrote).
-  r.columns < unbounded and r.drawing != dwMarkup
+  ## Whether what is narrower than the room is widened to it where it says (`fill`): the room has a width (a window's).
+  r.columns < unbounded
 
 func inMessage(s: Span): bool =
   ## Whether the span is in a warning or a failure (`messageStyles`), which is one colour.
@@ -245,7 +257,7 @@ func markupOf*(line: Line): string =
 
 type Drawn* = distinct Line
   ## A line as it is drawn (`asDrawn`): its stand-ins in its text, so that its text is what is drawn, column for column,
-  ## and what is left is to colour it from its styles, if in colour (`theme.drawn`).  A type of its own, so that a line
+  ## and what is left is to colour it from its styles, or name them, as markup (`theme.drawn`).  A type of its own, so that a line
   ## is drawn once (the window cuts drawn lines, and adds its marks to them).
 
 func spans*(d: Drawn): Line =
@@ -258,14 +270,7 @@ func asDrawn*(line: Line, drawing: Drawing): Drawn =
   ## without colour a `*` before each run of the selection (`select`), as a selected row, a day of the calendar or the
   ## count of a list that is the selection (brackets are the window's cursor).  A span so marked no longer has the style its stand-in stands for, which
   ## would mark it again.  Spans of the same styles side by side are one, so a phrase of code wrapped into words has its
-  ## backticks at its ends.  As markup, it is one plain span, its markup (`markupOf`): every style is its stand-in.
-  if drawing == dwMarkup:
-    return Drawn(
-      if line.len > 0:
-        @[Span(text: markupOf(line))]
-      else:
-        @[]
-    )
+  ## backticks at its ends.
   let select = anyStyle("select")
   let spans = joined(line)
   var drawn: Line
@@ -433,9 +438,8 @@ func wrapped*(line: Line, room: Room): seq[Line] =
   ## The line broken into lines that take at most `room.columns` as they are drawn there (`drawnWidth`) at spaces (a longer word has a line of its own, a newline
   ## starts a new line, two spaces after a full stop stay two unless the line ends there); each word keeps its styles, and
   ## a space between two words in the same style is in it too (a phrase in a style is not broken by plain spaces).  What
-  ## is typed (a `code` span: `--zones PCT,PCT...`) is not broken unless it is wider than the room.  Drawn as markup,
-  ## only a newline breaks it (`dwMarkup`: what the code wrote).
-  let columns = (if room.drawing == dwMarkup: unbounded else: room.columns)
+  ## is typed (a `code` span: `--zones PCT,PCT...`) is not broken unless it is wider than the room.
+  let columns = room.columns
   var paragraphs: seq[seq[Line]] =
     @[@[newSeq[Span]()]] # paragraphs of words, a word being spans
   for s in line:

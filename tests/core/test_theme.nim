@@ -125,7 +125,7 @@ suite "ui theme: nested rules and ties":
 
   test "the ties met while drawing are kept once each":
     let log = TieLog()
-    let p = Paint(theme: t, drawing: dwColour, ties: log)
+    let p = Paint(theme: t, painting: pnColour, ties: log)
     discard p.shown(@[span("a", "select", "code"), span("b", "select", "code")])
     check log.found.len == 1
     discard p.shown(@[span("a", "select")])
@@ -133,27 +133,30 @@ suite "ui theme: nested rules and ties":
 
 suite "ui theme: drawing a line":
   test "a line is drawn as its spans say, and nothing else: a box-drawing character in no style is like the text round it":
-    let p = Paint(theme: parseTheme("hide fg=bright-black"), drawing: dwColour)
+    let p = Paint(theme: parseTheme("hide fg=bright-black"), painting: pnColour)
     check render(plain("a │ b"), p) == "a │ b"
     check render(@[span("a "), span("│", lineStyle), span(" b")], p) ==
       "a \e[90m│\e[0m b"
   test "the lines of a table in alt are drawn by the rules for alt and the line style together":
     let p = Paint(
-      theme: parseTheme("hide fg=bright-black\nalt+hide fg=red"), drawing: dwColour
+      theme: parseTheme("hide fg=bright-black\nalt+hide fg=red"), painting: pnColour
     )
     check render(@[Span(text: "│", styles: @[styleName"alt", styleName"hide"])], p) ==
       "\e[31m│\e[0m"
   test "a backtick in a text is a character like any other: only a code span is typed":
-    let p = Paint(theme: parseTheme("code fg=blue"), drawing: dwColour)
+    let p = Paint(theme: parseTheme("code fg=blue"), painting: pnColour)
     check render(plain("see `nch climbs` now"), p) == "see `nch climbs` now"
 
 suite "ui theme: drawing as markup":
   test "as markup a line is its markup, with no colour, so that each style is seen by name":
-    let p = Paint(theme: parseTheme("em weight=bold\ncode fg=blue"), drawing: dwMarkup)
+    let p = Paint(theme: parseTheme("em weight=bold\ncode fg=blue"), painting: pnMarkup)
     check render(~"<em a> `b` c", p) == "<em a> <code b> c"
-    check render(~"<warn see `nch`>", p) == "<warn see <code nch>>"
-      # (no backticks: literal text in a message is named too)
-    check render(~"<select x>", p) == "<select x>" # (no brackets)
+    check render(~"<select x>", p) == "<select x>" # (no `*`: the selection is named)
+
+  test "as markup a line is what is drawn in colour, named: literal text in a message in its backticks":
+    let p = Paint(theme: parseTheme("warn fg=red"), painting: pnMarkup)
+    check render(~"<warn see `nch`>", p) == "<warn see \\`nch\\`>"
+      # (a message is one colour: its literal text is not `code`, but between backticks, escaped in markup)
 
 suite "ui theme: references and components":
   test "a reference is the colour of text in those styles, from the rules above":

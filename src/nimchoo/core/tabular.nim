@@ -349,16 +349,8 @@ func ruledRows*(
   ## one, and it is every other group that is in `alt` (the near copies of a climb).  Not `lined`, the headings are in
   ## `em`, two spaces are between the columns, and there are no lines and no rule (a result listed: the module's
   ## documentation).  Each gap between columns, and the rule under the headings, has its spaces (its `─`) in `fill`
-  ## (`line.fillStyle`), where a view that fills its window adds more (`line.widened`).  Drawn as markup (`dwMarkup`), the
-  ## table is not laid out: its lines are as written, `indent` spaces in.
-  let cells = cellsOf(lines)
-  if room.drawing == dwMarkup:
-    let pad = (if indent > 0: @[span(" ".repeat(indent))] else: @[])
-    let headed = lines[0].has(headingsStyle)
-    for k, l in lines:
-      result.add (k - ord(headed), pad & l)
-    return
-  laidOut(cells, room, indent, narrow, alternate, lined)
+  ## (`line.fillStyle`), where a view that fills its window adds more (`line.widened`).
+  laidOut(cellsOf(lines), room, indent, narrow, alternate, lined)
 
 func linesOf*(rows: seq[RuledLine]): seq[Line] =
   ## The lines of a table laid out (`ruledRows`), without the rows they show: as it is printed.

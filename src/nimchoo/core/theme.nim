@@ -1125,17 +1125,24 @@ func endLine(d: var Drawer) =
     d.inForce = ""
 
 type Paint* = object
-  ## how lines are drawn: the theme in force, whether in colour at all, and where the ties met are kept
+  ## how lines are written: the theme in force, the painting (in colour, plain, or as markup), and where the ties met
+  ## are kept
   theme*: Theme
-  drawing*: Drawing
+  painting*: Painting
   ties*: TieLog ## nil: they are not kept
 
 func drawn*(d: Drawn, paint: Paint): tuple[text: string, ties: seq[Tie]] =
   ## The drawn line as text for a terminal, and the ties met: in colour, each look started where it begins and reset
   ## where it ends, and a reset at the end, so that nothing runs on to the next line (spans side by side that look the
-  ## same share one); otherwise its text.  A space that is not to be broken (`line.noBreak`) is drawn as a space.
-  if paint.drawing != dwColour:
+  ## same share one); as markup, its markup (`markupOf`); plain, its text.  A space that is not to be broken
+  ## (`line.noBreak`) is drawn as a space.
+  case paint.painting
+  of pnPlain:
     return (d.spans.text.replace(noBreak, " "), @[])
+  of pnMarkup:
+    return (markupOf(d.spans).replace(noBreak, " "), @[])
+  of pnColour:
+    discard
   var dr: Drawer
   for s in d.spans:
     let (look, ties) = looked(paint.theme, s.styles)
@@ -1147,8 +1154,8 @@ func drawn*(d: Drawn, paint: Paint): tuple[text: string, ties: seq[Tie]] =
 func drawn*(line: Line, paint: Paint): tuple[text: string, ties: seq[Tie]] =
   ## The line as text for a terminal, and the ties met: drawn with its stand-ins (`line.asDrawn`: without colour a `*`
   ## before the selection and literal text between backticks; in colour, literal text in a message keeps its backticks,
-  ## so that the message is one colour; as markup, its markup), then coloured.
-  drawn(asDrawn(line, paint.drawing), paint)
+  ## so that the message is one colour), then coloured (or written as markup).
+  drawn(asDrawn(line, paint.painting.drawing), paint)
 
 func render*(line: Line, paint: Paint): string =
   ## The line as text for a terminal (`drawn`, without the ties).

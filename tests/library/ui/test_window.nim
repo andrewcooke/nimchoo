@@ -1,5 +1,5 @@
 import std/[options, sequtils, strutils, sugar, tables, unittest]
-import nimchoo/core/[keys, line, markup, tabular]
+import nimchoo/core/[columns, keys, line, markup, tabular, theme]
 import nimchoo/pkg/library/ui/[pager, screen, window]
 import ../../support/[laid, rooms]
 
@@ -537,44 +537,40 @@ suite "window: the cursor in a table":
     let first = page(plain, Position(), Around(), r, 6, keys = false, some((1, 0)))[1]
     check first.text.startsWith(" [2026-01-01]")
 
-  test "as markup the cursor is `<cursor ...>`, round what a cell holds and round a header's mark and name":
-    let m = room(60, dwMarkup)
-    var v = opened(listed(2, m).fixed, Choices(), m, 6)
-      .stepped(mvCellDown, m, 6)
-      .stepped(mvCellRight, m, 6)
-    check window.page(v.showing, v.at, Around(), m, 6, false, v.cursor)[1].spans.text ==
-      "<tr 2026-01-01 | <cursor row 1> | from somewhere>"
+  test "painted as markup, the page names the window's styles: the cursor over its cell, as in colour":
+    let markup = Paint(painting: pnMarkup)
+    var v = opened(listed(2, 60).fixed, Choices(), 60, 6)
+      .stepped(mvCellDown, 60, 6)
+      .stepped(mvCellRight, 60, 6)
+    let row = window.page(v.showing, v.at, Around(), 60, 6, false, v.cursor)[1]
+    check painted(@[row], markup, 60)[0] ==
+      "2026-01-01<fill     ><cursor row 1><fill     >from somewhere"
     let t =
-      textOf(@[plain(""), ~"<em efforts> 4: no medals"], m).section("efforts", @[1])
-    v = opened(t.fixed, Choices(), m, 6)
-    check window.page(v.showing, v.at, Around(), m, 6, false, v.cursor)[1].spans.text ==
+      textOf(@[plain(""), ~"<em efforts> 4: no medals"], 60).section("efforts", @[1])
+    v = opened(t.fixed, Choices(), 60, 6)
+    let header = window.page(v.showing, v.at, Around(), 60, 6, false, v.cursor)[1]
+    check painted(@[header], markup, 60)[0] ==
       "<cursor <fold => <em efforts>> 4: no medals"
+
+  test "painted as markup, a line is cut at the window's edge":
+    let markup = Paint(painting: pnMarkup)
+    let v = opened(listed(2, 30, "somewhere far").fixed, Choices(), 30, 6)
+    let lines = window.page(v.showing, v.at, Around(), 30, 6, false, v.cursor)
+    check painted(lines, markup, 30).allIt(it.columns <= 30)
+    check painted(lines, Paint(painting: pnColour), 30) ==
+      painted(lines, Paint(painting: pnColour), 1000)
+      # (in colour, what is laid out fits)
+
+  test "without colour, a header's cursor is in brackets, with room for the `]`":
     let r = room(60, dwPlain)
     let tp =
       textOf(@[plain(""), ~"<em efforts> 4: no medals"], r).section("efforts", @[1])
-    v = opened(tp.fixed, Choices(), r, 6)
+    let v = opened(tp.fixed, Choices(), r, 6)
     check window.page(v.showing, v.at, Around(), r, 6, false, v.cursor)[1].text.strip ==
-      "[= efforts] 4: no medals" # (without colour, room for the `]`)
+      "[= efforts] 4: no medals"
     check v.showing.folded.lines[1].line.filterIt(styleName"fold" in it.styles).mapIt(
       it.text
     ) == @["="]
-    let empty = tableOf(
-      ruledRows(@[headingsLine(@["", "what"]), rowLine(@[plain("a"), plain("b")])], m),
-      m,
-    )
-    v = opened(empty.fixed, Choices(), m, 6)
-    check window.page(v.showing, v.at, Around(), m, 6, false, v.cursor)[0].spans.text ==
-      "<th <cursor> | what>"
-
-  test "as markup, sideways the window follows the cursor, its cell in sight":
-    let m = room(30, dwMarkup)
-    var v = opened(listed(2, m, "somewhere far").fixed, Choices(), m, 4).stepped(
-        mvCellDown, m, 4
-      )
-    v = v.stepped(mvCellRight, m, 4).stepped(mvCellRight, m, 4)
-    check v.cursor == some((1, 2)) and v.at.left > 0
-    check "<cursor somewhere far>" in
-      window.page(v.showing, v.at, Around(), m, 4, false, v.cursor)[1].spans.text
 
 suite "pager: a result listed, in the window":
   test "what is said before and after wrapped to the room; the table at its natural width, its headings staying":
@@ -668,13 +664,16 @@ suite "window: opening a thing":
     check not inSection.on(Choices(all: true, folds: {"climbs": fdSelected}.toTable)).all
     check climbs(3, 40).on(Choices()).all # (no section: every row is shown)
 
-  test "a thing's name is in `jump`: in colour its cell, as markup `<jump ...>`, without colour nothing":
+  test "a thing's name is in `jump`: in colour its cell, named as markup, without colour nothing":
     let p = page(climbs(2, 40), Position(), Around(), 40, 6, keys = false)
     check p[1].filterIt(styleName"jump" in it.styles).mapIt(it.text).join == "row 1"
     check p[0].allIt(styleName"jump" notin it.styles) # (the headings open nothing)
-    let m = room(60, dwMarkup)
-    check page(climbs(2, m), Position(), Around(), m, 6, keys = false)[1].text ==
-      "<tr 2026-01-01 | <jump row 1> | from somewhere>"
+    let v = opened(climbs(2, 60).fixed, Choices(), 60, 6)
+    check painted(
+      window.page(v.showing, v.at, Around(), 60, 6, false),
+      Paint(painting: pnMarkup),
+      60,
+    )[1] == "2026-01-01<fill     ><jump row 1><fill     >from somewhere"
     let r = room(40, dwPlain)
     check page(climbs(2, r), Position(), Around(), r, 6, keys = false)[1].text ==
       page(listed(2, r), Position(), Around(), r, 6, keys = false)[1].text
@@ -694,10 +693,7 @@ suite "window: opening a thing":
     check "Esc ⌫: back · q: quit" in keysLine(false, false, back = true).text
     check "q Esc: quit" in keysLine(false, false).text
 
-  test "a heading that sorts is in `sort`: in colour its cell, as markup `<sort ...>`; others not":
-    let m = room(60, dwMarkup)
-    check page(climbs(2, m, sorting), Position(), Around(), m, 6, keys = false)[0].text ==
-      "<th <sort start> | <sort what> | from>"
+  test "a heading that sorts is in `sort`, its cell; others not":
     let p = page(climbs(2, 40, sorting), Position(), Around(), 40, 6, keys = false)
     check p[0].filterIt(styleName"sort" in it.styles).mapIt(it.text.strip) ==
       @["start", "what"]
@@ -770,16 +766,18 @@ suite "window: opening a thing":
     check v.stepped(mvEnter, 40, 10).showing.choices.sorted["t"].reversed
       # (a name opens: it does not sort)
 
-  test "the heading a table is sorted by is in `sorted` as well as `sort`, as markup `<sort <sorted ...>>`":
-    let m = room(60, dwMarkup)
-    var v = opened(climbs(2, m, sorting).fixed, Choices(), m, 6)
+  test "the heading a table is sorted by is in `sorted` as well as `sort`, either way":
+    let markup = Paint(painting: pnMarkup)
+    var v = opened(climbs(2, 60, sorting).fixed, Choices(), 60, 6)
     v.cursor = some((line: 0, column: 0))
-    v = v.stepped(mvEnter, m, 6)
-    check window.page(v.showing, v.at, Around(), m, 6, false)[0].text ==
-      "<th <sort <sorted start>> | <sort what> | from>"
-    v = v.stepped(mvEnter, m, 6) # (the other way: the same mark)
-    check window.page(v.showing, v.at, Around(), m, 6, false)[0].text ==
-      "<th <sort <sorted start>> | <sort what> | from>"
+    v = v.stepped(mvEnter, 60, 6)
+    let sorted = "<em <sorted <sort start     >><fill     ><sort what ><fill  "
+      # (the heading's whole cell, padding too; cut at the window's edge)
+    check painted(window.page(v.showing, v.at, Around(), 60, 6, false), markup, 60)[0] ==
+      sorted
+    v = v.stepped(mvEnter, 60, 6) # (the other way: the same mark)
+    check painted(window.page(v.showing, v.at, Around(), 60, 6, false), markup, 60)[0] ==
+      sorted
 
 suite "window: what is wider than the window":
   test "→ on a cell that goes on past the window scrolls through it, then stops at the line's end; ← comes back":

@@ -4,7 +4,8 @@
 ## is, so that every page would be kept there.  Drawn from a fixed place, not from where the cursor is, so that a resize,
 ## which makes some terminals wrap the lines above again, does not move it.  The cursor is hidden meanwhile, and the
 ## window's resizing is turned into a key (`SIGWINCH` interrupts the wait for a key: `core/keys`, `kkInterrupted`).  The
-## last page stays on the screen; the prompt comes below where the caller says.
+## last page stays on the screen; the prompt comes below where the caller says.  As markup (`nch --no-style`), a line
+## written is longer than the line laid out, and is cut at the window's edge: to see it all, widen the terminal.
 ##
 ## Escape sequences used: cursor home (ESC [ H), to a row (ESC [ n ; 1 H), erase to the end of the line (ESC [ K) and of
 ## the screen (ESC [ J), hide / show the cursor (ESC [ ? 25 l / h).
@@ -12,7 +13,7 @@
 import std/[strutils, terminal]
 when defined(posix):
   import std/posix
-import ../../../core/[line, theme]
+import ../../../core/[columns, line, theme]
 
 {.push raises: [].}
 
@@ -67,9 +68,18 @@ func frameOf*(shown: seq[string]): string =
   ## not scroll it.
   home & shown.join(toLineEnd & "\n") & toLineEnd & toScreenEnd
 
-proc drawPage*(lines: seq[Drawn], paint: Paint) =
-  ## The page, over the screen (in one write, so that it does not flicker).
-  var shown: seq[string]
+proc painted*(lines: seq[Drawn], paint: Paint, columns: int): seq[string] =
+  ## The lines of a page as they are written on a screen `columns` wide (`theme.shown`): as markup, each cut at its
+  ## edge (what is laid out fits it; its markup is longer).
   for l in lines:
-    shown.add paint.shown(l)
-  write frameOf(shown)
+    let text = paint.shown(l)
+    result.add(
+      if paint.painting == pnMarkup:
+        text.firstColumns(columns)
+      else:
+        text
+    )
+
+proc drawPage*(lines: seq[Drawn], paint: Paint, columns: int) =
+  ## The page, over the screen `columns` wide (in one write, so that it does not flicker).
+  write frameOf(painted(lines, paint, columns))

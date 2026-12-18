@@ -10,7 +10,7 @@
 ## (it leaves an empty span in `line.cellEnd`), and `\|` is a bar (a backslash before `|` is a bar anywhere).  They are
 ## not drawn: they are read into a table (`tabular.ruledRows`), and `<same <tr ...>>` is a row in the group of the row above.  A style with nothing in it (`<em >`, or `<em>`) is an
 ## empty span in it.  `<fill>` is a space where a
-## view that fills its window may add more (`line.fillStyle`): `<em title><fill><hide 1/15>`.
+## view that fills its window may add more (`line.fillStyle`): `<hide 1–40 of 112><fill><hide ? keys>`.
 ##
 ## A style may run over a newline: the text is read into lines (`style.Line`), and each span carries its styles, so a line
 ## is drawn on its own (it starts from nothing and ends with a reset), and can be cut or printed without the next.

@@ -804,12 +804,12 @@ the selection, literal text between backticks.  What lays lines out measures the
 columns lined up (a space where a row's `*` would be).  The window's cursor is in brackets, in columns kept for them
 (`core/tabular.plainLead`, `plainMinGap`).
 
-**As markup** (`nch --no-style`, both streams).  Every line is written as the markup that makes it
-(`core/line.markupOf`, which reads back as the line): each style by name, literal text as `<code ...>`, the window's
-own styles too (the status line).  Nothing is laid out: a table is its `<th ...>` and `<tr ...>` lines,
-nothing is wrapped or widened (`<fill>` shows where room would be added), and no row is put in `alt`.  It is how a
-stream is drawn, like colour, so the window shows it as it shows anything else (the cursor `<cursor ...>`, round
-what a cell holds: a cell is between the `|`), and `--no-window` prints it.
+**As markup** (`nch --no-style`, both streams), for writing a theme.  Every line is laid out as in colour, then
+written as the markup that makes it (`core/line.markupOf`, which reads back as the line): each style a theme is asked
+for, by name, where it is: a table's headings in `em`, every other row in `alt`, the gaps where room is added in
+`fill`, literal text as `<code ...>` (in a message, its backticks, as it is drawn).  It is how a stream is painted
+(`core/line.Painting`), like colour, so the window shows it as it shows anything else, with its own styles (the
+cursor, `jump`, `sort`, `fold`, the status line), each line cut at the window's edge; `--no-window` prints it.
 
 **Help** (`args/usage.nim`).  Every usage in one order (`usageOf`): the synopsis ("usage:" in `em`, the command
 lines in `code`), the introduction, the options (made from their descriptions: `args`), the notes, then sections

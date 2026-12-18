@@ -638,7 +638,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       g.done(said)
       return exitOk
     of akList:
-      let r = listActivities(st, request, zone, g.drawing[osOut])
+      let r = listActivities(st, request, zone, g.room(osOut).drawing)
       if request.scope.kind == scAll:
         let hidden = countRetired(st)
         if hidden > 0:

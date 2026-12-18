@@ -25,7 +25,7 @@ proc live(f: Fake, colour = false): Live =
     size = proc(): tuple[w, h: int] {.closure, raises: [].} =
       (f.w, f.h),
     paint = Paint(
-      theme: parseTheme("bad fg=red"), drawing: (if colour: dwColour else: dwPlain)
+      theme: parseTheme("bad fg=red"), painting: (if colour: pnColour else: pnPlain)
     ),
   )
 

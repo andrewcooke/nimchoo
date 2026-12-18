@@ -1,6 +1,6 @@
 import std/[options, sequtils, strutils, tables, unittest]
-import nimchoo/core/[line, markup]
-import nimchoo/pkg/library/ui/window
+import nimchoo/core/[line, markup, theme]
+import nimchoo/pkg/library/ui/[screen, window]
 import nimchoo/pkg/view/summary/[blocks, layout]
 import ../../support/[laid, rooms]
 
@@ -42,20 +42,22 @@ func table(prefix: string, n: int): seq[Line] =
   for k in 1 .. n:
     result.add ~"<tr {prefix}{k} | {k}>"
 
-suite "summary: with styles or as markup, printed or in the window":
-  for drawing in [dwColour, dwPlain, dwMarkup]:
-    test "the same lines printed and in the window, laid out unless as markup: " &
-      $drawing:
-      let room = room(60, drawing)
+suite "summary: printed or in the window, in colour, plain or as markup":
+  for painting in [pnColour, pnPlain, pnMarkup]:
+    test "the same lines printed and in the window, laid out alike: " & $painting:
+      let paint = Paint(painting: painting)
+      let room = room(60, painting.drawing)
       let d = document(title, @[shown("a", @[~"<em a> text"] & table("r", 2))], room)
-      let printed = d.linesOf.mapIt(it.drawnText(drawing))
-      let windowed = page(d.showing(room), Position(), Around(), room, 20, keys = false)
-        .mapIt(it.text)
+      let printed = d.linesOf.mapIt(render(it, paint))
+      let windowed = painted(
+        page(d.showing(room), Position(), Around(), room, 20, keys = false), paint, 1000
+      )
       let row = printed.filterIt("r1" in it)
       check row.len == 1 and row[0] in windowed
-      check (row[0] == "<tr r1 | 1>") == (drawing == dwMarkup)
-      check printed.anyIt(it == "<em a> text") == (drawing == dwMarkup)
-      check windowed[^1].contains("<hide ") == (drawing == dwMarkup)
+      check printed.anyIt(it.strip == "<em a> text") == (painting == pnMarkup)
+      check row[0].contains("<fill ") == (painting == pnMarkup)
+        # (as markup, laid out as in colour: its gaps named)
+      check windowed[^1].contains("<hide ") == (painting == pnMarkup)
         # (the window's own lines too)
 
 suite "summary: a thing's text":

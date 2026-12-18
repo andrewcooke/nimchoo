@@ -71,7 +71,7 @@ proc browse*(
   var width = -1
   while true:
     let size = windowSize()
-    let room = Room(columns: size.width, drawing: w.paint.drawing)
+    let room = Room(columns: size.width, drawing: w.paint.painting.drawing)
     w.height = size.height
     if size.width != width:
       view = some(
@@ -84,7 +84,9 @@ proc browse*(
     let now = view.get.stepped(mvStay, room, w.height)
       # (after a resize the window may be past the end, the cursor off its place)
     let shown = now.showing
-    drawPage(page(shown, now.at, around, room, w.height, keys, now.cursor), w.paint)
+    drawPage(
+      page(shown, now.at, around, room, w.height, keys, now.cursor), w.paint, size.width
+    )
     let m = settled(
       moveOf(nextKey(), around.place.isSome), now.at, shown.folded, room, w.height
     )

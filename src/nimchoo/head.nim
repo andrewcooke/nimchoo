@@ -77,7 +77,7 @@ func headSpec*(): Spec[Head] =
       customFlag(
         Head,
         ["--no-style"],
-        ~"write every line as the markup that styles it (`\\<em title\\>`), each style by name, nothing laid out (a table as its rows, `\\<tr a | b\\>`): to see which style is which",
+        ~"write every line as the markup that styles it (`\\<em title\\>`), each style by name, laid out as in colour (a table's gaps in `\\<fill ...\\>`, every other row in `\\<alt ...\\>`): to see which style is which, as a theme is written",
         body = (p.noStyle = true; fine),
       ),
       custom(
@@ -148,13 +148,13 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
   # (the theme and the colours first, so that everything said is in them, even a bad command line)
   var g = head.g.withRegistry
   g.terminal = [isatty(stdout), isatty(stderr)]
-  g.drawing =
+  g.painting =
     if head.noStyle:
-      [dwMarkup, dwMarkup]
+      [pnMarkup, pnMarkup]
     else:
       [
-        (if canColourStdout(): dwColour else: dwPlain),
-        (if canColour(): dwColour else: dwPlain),
+        (if canColourStdout(): pnColour else: pnPlain),
+        (if canColour(): pnColour else: pnPlain),
       ]
   g.width = [some(helpWidth(stdout)), some(helpWidth(stderr))]
   let chosen = loadTheme(cacheDir(), head.theme)

@@ -149,7 +149,7 @@ suite "nch calendar --shade: what it needs":
     removeFile(path)
     var h = testGlobals(path)
     check calendarCommand.run(h, @["--shade", "fitness"]) == exitFailure # (no colour)
-    h.drawing = [dwColour, dwColour]
+    h.painting = [pnColour, pnColour]
     check calendarCommand.run(h, @["--shade", "fitness"]) == exitFailure
       # (colour, but a theme with no scale)
     h.theme = parseTheme("0 bg=#000000\n1 bg=#ffffff\n")

@@ -46,9 +46,9 @@ type Globals* = object ## Options given before the command name, for every comma
     ## (`textWidth`)
   terminal*: array[OutStream, bool]
     ## whether each stream is a terminal (`nch` fills it; in tests, neither is): what a width is measured against
-  drawing*: array[OutStream, Drawing]
-    ## how each stream is drawn (`nch` fills it: in colour on a terminal that is not dumb, with NO_COLOR not set; else
-    ## plain, with the stand-ins; both as markup with `--no-style`; in tests, plain)
+  painting*: array[OutStream, Painting]
+    ## how each stream is written (`nch` fills it: in colour on a terminal that is not dumb, with NO_COLOR not set; else
+    ## plain, with the stand-ins; both as markup with `--no-style`; in tests, colour)
 
 const pipedWidth* = 120
   ## the width of text that is not going to a terminal (a file or a pipe has none)
@@ -63,9 +63,9 @@ func textWidth*(g: Globals, o: OutStream): int =
   g.width[o].get(pipedWidth)
 
 func room*(g: Globals, o: OutStream): Room =
-  ## Where text is laid out on `o`: as wide as `textWidth`, drawn as `o` is (what a table or wrapped text must measure:
-  ## `line.drawnWidth`).
-  Room(columns: g.textWidth(o), drawing: g.drawing[o])
+  ## Where text is laid out on `o`: as wide as `textWidth`, with the stand-ins of its painting (what a table or wrapped
+  ## text must measure: `line.drawnWidth`).
+  Room(columns: g.textWidth(o), drawing: g.painting[o].drawing)
 
 proc say*(f: File, text: string) {.raises: [].} =
   ## Write to a standard stream.  If even that fails there is nothing more
@@ -81,8 +81,8 @@ proc file(o: OutStream): File =
   of osErr: stderr
 
 func paintOf*(g: Globals, o: OutStream): Paint =
-  ## How lines are drawn on `o`: in the theme in force, drawn as `o` is.
-  Paint(theme: g.theme, drawing: g.drawing[o], ties: g.ties)
+  ## How lines are written on `o`: in the theme in force, painted as `o` is.
+  Paint(theme: g.theme, painting: g.painting[o], ties: g.ties)
 
 proc show*(g: Globals, o: OutStream, line: Line) =
   ## Write a styled line to `o`, drawn as `o` is.

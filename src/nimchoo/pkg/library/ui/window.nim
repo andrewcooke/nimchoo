@@ -8,7 +8,7 @@
 ## scrolled sideways (the start of an activity: which row it is).  A line cut at an edge is marked there (`‹`, `›`).  A
 ## table is laid out at its natural width (nothing wrapped: the window scrolls instead), its gaps between columns a
 ## spring between `tabular.minGap` (`plainMinGap` without colour) and `maxGap` spaces, fitted to the window (`tableOf`),
-## and a line of text is widened to the window where it is narrower (`line.widened`: where it says; not as markup,
+## and a line of text is widened to the window where it is narrower (`line.widened`: where it says,
 ## `line.widens`).  A line is drawn once (`line.Drawn`, with its stand-ins), then cut and its edges marked.  Printed, a
 ## text is what the window would show were it as high as the text (to a terminal, as wide as it; with no terminal, as
 ## wide as the text: `boundless`, nothing wrapped nor widened), without its status line and marks (`whole`:
@@ -23,9 +23,8 @@
 ## (and pushed to another line), the cursor keeps where it wants to be across the lines, as an editor's does
 ## (`View.goal`): on each line it is on the place nearest to that column, so that it goes back to the right in a table
 ## after a header or a narrower table took it left; any other move of the cursor makes where it is where it wants to
-## be.  In colour the cursor's place is in `cursor`; without colour it is in
-## brackets, in the columns kept for them (`tabular.plainLead`, `plainMinGap`); as markup it is `<cursor ...>` (a
-## table's cells are between its `|`).  The cursor is drawn as a page is (`page`), on the line it is on, never kept in
+## be.  In colour (and as markup) the cursor's place is in `cursor`; without colour it is in
+## brackets, in the columns kept for them (`tabular.plainLead`, `plainMinGap`).  The cursor is drawn as a page is (`page`), on the line it is on, never kept in
 ## the text: the text as shown (`Showing`: folded, its places found) is made again only when the text is laid out
 ## again or its folds change, not as the cursor moves.
 ##
@@ -49,7 +48,7 @@
 ## start of the status line), and quit at the first.
 
 import std/[algorithm, options, sequtils, strutils, tables]
-import ../../../core/[columns, keys, line, markup, tabular]
+import ../../../core/[keys, line, markup, tabular]
 import ./units
 
 {.push raises: [].}
@@ -288,19 +287,13 @@ const jumpStyle = styleName"jump"
 const sortStyle = styleName"sort"
 const foldStyle = styleName"fold"
 const sortedStyle = styleName"sorted"
-const cursorOpens = "<cursor"
-  ## where the cursor starts, as markup (`withCursor`): `<cursor ...>`, or `<cursor>`
 
 func cursorRoom(drawing: Drawing): int =
   ## The columns the cursor adds to a line (`withCursor`): without colour, its `]` after the last column (its `[` is in
-  ## the columns kept before a row); as markup, `<cursor ` and `>`.
+  ## the columns kept before a row).
   case drawing
-  of dwColour:
-    0
-  of dwPlain:
-    1
-  of dwMarkup:
-    cursorOpens.len + 2 # (and its space and `>`)
+  of dwColour: 0
+  of dwPlain: 1
 
 func tableOf*(
     rows: seq[RuledLine], room: Room, things = none(Things), sorts = none(TableSorts)
@@ -309,7 +302,7 @@ func tableOf*(
   ## `unbounded`), its headings (row -1) staying above its rows, its first column at the left.  In a window, its gaps
   ## (`fill`) are made to fit the room, as a spring: between `minGap` (`plainMinGap` without colour) and `maxGap` spaces
   ## each, past which the window scrolls (too narrow) or the table grows no more (too wide); its width allows for the
-  ## cursor (`cursorRoom`).  Printed, or as markup, it is as it is.  With `things`, each row's line knows the thing it
+  ## cursor (`cursorRoom`).  Printed, it is as it is.  With `things`, each row's line knows the thing it
   ## shows (one for each row); with `sorts`, every line knows what the headings sort by.
   doAssert things.isNone or
     things.get.ids.len == rows.filterIt(it.row >= 0).mapIt(it.row).deduplicate.len,
@@ -585,31 +578,12 @@ func styledOn(line: Line, spans: Slice[int], style: StyleName, trimmed: bool): L
       result.add Span(text: s.text[lead + inner.len ..^ 1], styles: s.styles)
 
 func placeOf(line: Line, spans: Slice[int], room: Room): Place =
-  ## The place of the spans `spans`; as markup, its columns are those of `<cursor ...>` in the line drawn with it.
-  if room.drawing != dwMarkup:
-    return Place(
-      spans: spans,
-      first: line[0 ..< spans.a].drawnWidth(room),
-      last: line[0 .. spans.b].drawnWidth(room),
-    )
-  let text = markupOf(line.styledOn(spans, cursorStyle, trimmed = true))
-  let first = text.find(cursorOpens)
-  doAssert first >= 0, "the cursor in a line as markup: " & text
-  var (k, depth) = (first, 0)
-  while true:
-    case text[k]
-    of '\\':
-      inc k
-    of '<':
-      inc depth
-    of '>':
-      dec depth
-    else:
-      discard
-    inc k
-    if depth == 0:
-      break
-  Place(spans: spans, first: text[0 ..< first].columns, last: text[0 ..< k].columns)
+  ## The place of the spans `spans`: their columns as drawn.
+  Place(
+    spans: spans,
+    first: line[0 ..< spans.a].drawnWidth(room),
+    last: line[0 .. spans.b].drawnWidth(room),
+  )
 
 func headerPlace(line: Line, room: Room): Place =
   ## A header's mark and name (`folded`: the mark, a space, then its name in `em`; the mark alone if it has none).
@@ -625,29 +599,14 @@ func headerPlace(line: Line, room: Room): Place =
 
 func cellPlaces(line: Line, room: Room): seq[Place] =
   ## The cells of a table's line.  Laid out, they are between its gaps (`fill`), the first after the columns a row keeps
-  ## before it (`tabular.rowIndent`); as markup, between the ends of its cells (`|`), its styles round them.
-  let gap =
-    if room.drawing == dwMarkup:
-      proc(s: Span): bool =
-        s.styles.len > 0 and $s.styles[^1] == cellEnd
-    else:
-      proc(s: Span): bool =
-        anyStyle(fillStyle) in s.styles
-  let lead =
-    if room.drawing == dwMarkup:
-      0
-    else:
-      rowIndent(room.drawing).drawnWidth(room)
+  ## before it (`tabular.rowIndent`).
+  let lead = rowIndent(room.drawing).drawnWidth(room)
   var start = 0
-  while start < line.len and (
-    line[0 ..< start].drawnWidth(room) < lead or
-    room.drawing == dwMarkup and line[start].styles.len == 0
-  )
-  :
+  while start < line.len and line[0 ..< start].drawnWidth(room) < lead:
     inc start
   var a = start
   for i in start ..< line.len:
-    if gap(line[i]):
+    if anyStyle(fillStyle) in line[i].styles:
       if i > a:
         result.add line.placeOf(a ..< i, room)
       a = i + 1
@@ -681,14 +640,11 @@ func placesOf(t: Laid, room: Room): seq[seq[Place]] =
     )
 
 func withCursor(line: Line, place: Place, drawing: Drawing): Drawn =
-  ## The line drawn with the cursor on the place: in colour, its columns in `cursor`; as markup, what it holds in
-  ## `<cursor ...>`; without colour, between brackets, in the columns kept for them before and after
-  ## (`tabular.plainLead`, `plainMinGap`).
+  ## The line drawn with the cursor on the place: in colour, its columns in `cursor`; without colour, between brackets,
+  ## in the columns kept for them before and after (`tabular.plainLead`, `plainMinGap`).
   case drawing
   of dwColour:
     line.styledOn(place.spans, cursorStyle, trimmed = false).asDrawn(drawing)
-  of dwMarkup:
-    line.styledOn(place.spans, cursorStyle, trimmed = true).asDrawn(drawing)
   of dwPlain:
     let d = line.asDrawn(drawing)
     d.sliced(0, max(0, place.first - 1)) & Drawn(@[span("[")]) &
@@ -880,29 +836,11 @@ func folded*(t: Laid, f: Choices, drawing: Drawing): Laid =
       selectable: s.selectable,
     )
 
-func tableRuns(t: Laid): seq[Slice[int]] =
-  ## The lines of each table, side by side (a table's lines share its headings and its width: two tables may touch).
-  func same(a, b: Option[InTable]): bool =
-    a.isSome and b.isSome and a.get.heading == b.get.heading and
-      a.get.width == b.get.width
-
-  var k = 0
-  while k < t.lines.len:
-    if t.lines[k].table.isNone:
-      inc k
-      continue
-    var j = k
-    while j + 1 < t.lines.len and same(t.lines[j].table, t.lines[j + 1].table):
-      inc j
-    result.add k .. j
-    k = j + 1
-
 func targets(t: Laid, room: Room, choices: Choices): Laid =
   ## The text with the cells Enter acts on marked: each that names a thing in `jump` (the first line of its row), each
-  ## heading that sorts in `sort`, and the one its table is sorted by in `sorted` too (`<sort <sorted gain>>`); each
-  ## table as wide as it then is (as markup, `<jump ...>` adds columns).  In colour
-  ## the whole cell is marked, padding too, as the cursor is (`withCursor`); as markup, what it holds.
-  let trimmed = room.drawing != dwColour
+  ## heading that sorts in `sort`, and the one its table is sorted by in `sorted` too (`<sort <sorted gain>>`).  In
+  ## colour the whole cell is marked, padding too, as the cursor is (`withCursor`); without colour, what it holds.
+  let trimmed = room.drawing == dwPlain
   result = t
   for k, l in t.lines:
     if l.table.isNone:
@@ -924,12 +862,6 @@ func targets(t: Laid, room: Room, choices: Choices): Laid =
           if c == by:
             line = line.styledOn(cells[c].spans, sortedStyle, trimmed)
           result.lines[k].line = line.styledOn(cells[c].spans, sortStyle, trimmed)
-  for run in result.tableRuns:
-    let width =
-      run.mapIt(result.lines[it].line.drawnWidth(room)).foldl(max(a, b), 0) +
-      cursorRoom(room.drawing)
-    for k in run:
-      result.lines[k].table.get.width = max(result.lines[k].table.get.width, width)
 
 func showingOf(laid: LaidAs, folds: Choices, room: Room): Showing =
   ## The text as the window shows it, laid out for the room and the folds, the names of things in `jump`, and the

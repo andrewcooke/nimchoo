@@ -1,5 +1,5 @@
 import std/[sequtils, strutils, unicode, unittest]
-import nimchoo/core/[columns, line, markup, tabular]
+import nimchoo/core/[columns, line, markup, tabular, theme]
 import ../support/[rooms, sources, styles]
 
 func written(
@@ -305,15 +305,31 @@ suite "tables: written as markup":
     )
     check ls.texts == @["name   n  what", "x      7  a", "y     12  b"]
 
-suite "tables: as markup":
-  test "as markup a table is not laid out: its lines are as written, indented, each with its row":
-    let lines = @[~"<th a | b>", ~"<select <tr x | 1>>", ~"<same <tr y | 22>>"]
-    let r = ruledRows(lines, room(80, dwMarkup), indent = 2, lined = true)
-    check r.mapIt(it.row) == @[-1, 0, 1]
-    check r.mapIt(markupOf(it.line)) ==
-      @["  <th a | b>", "  <select <tr x | 1>>", "  <same <tr y | 22>>"]
-    check ruled(lines[1 ..^ 1], room(80, dwMarkup)).mapIt(markupOf(it)) ==
-      @["<select <tr x | 1>>", "<same <tr y | 22>>"]
+suite "tables: painted as markup":
+  let markup = Paint(painting: pnMarkup)
+  let lines = @[
+    ~"<th a | b>",
+    ~"<tr x | 1>",
+    ~"<tr y | 22>",
+    ~"<select <tr z | 3>>",
+    ~"<select <tr w | 4>>",
+  ]
+
+  test "a table painted as markup is laid out as in colour, and names its styles: `em`, `alt`, `fill`":
+    let painted = ruled(lines, room(80)).mapIt(render(it, markup))
+    check painted ==
+      @[
+        "<em a<fill   > b>", "x<fill   > 1", "<alt y<fill   >22>",
+        "<select z<fill   > 3>", "<alt <select w<fill   > 4>>",
+      ]
+
+  test "every style a line is drawn in, in colour, is named when it is painted as markup":
+    for lined in [false, true]:
+      for l in ruled(lines, room(80), lined = lined):
+        let named = render(l, markup)
+        for s in asDrawn(l, pnMarkup.drawing).spans:
+          for st in s.styles:
+            check ("<" & $st) in named
 
 suite "tables: columns of numbers":
   test "numbers as the program writes them: signs, commas, decimals, durations, counts":

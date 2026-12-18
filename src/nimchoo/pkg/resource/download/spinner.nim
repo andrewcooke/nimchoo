@@ -44,7 +44,7 @@ type
     label, url, message, text: Text
     looks: array[LineStyle, Look] ## of the styles the line uses, in the theme in force
     maker: proc(paint: Paint): Live {.nimcall, raises: [].}
-    drawing: Drawing ## how the line is drawn
+    painting: Painting ## how the line is written
 
   Spinner* = ref object
     shared: ptr Shared
@@ -96,7 +96,7 @@ proc loop(s: ptr Shared) {.thread.} =
         rule(["bad"], asStyle(s.looks[lsBad])),
       ]
     )
-    let live = s.maker(Paint(theme: theme, drawing: s.drawing))
+    let live = s.maker(Paint(theme: theme, painting: s.painting))
     let start = getMonoTime()
     while true:
       acquire(s.lock)
@@ -142,7 +142,7 @@ proc startSpinner*(
   let s = cast[ptr Shared](allocShared0(sizeof(Shared)))
   initLock(s.lock)
   s.maker = maker
-  s.drawing = paint.drawing
+  s.painting = paint.painting
   s.looks = [
     lookOf(paint.theme, @[]),
     lookOf(paint.theme, @[styleName"hide"]),

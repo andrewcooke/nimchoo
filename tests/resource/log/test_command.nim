@@ -6,7 +6,7 @@ import nimchoo/pkg/resource/log/[lines, params]
 import nimchoo/pkg/resource/log/command as logCommand
 import ../../support/rooms
 
-let colour = Paint(theme: parseTheme("bad fg=red weight=bold"), drawing: dwColour)
+let colour = Paint(theme: parseTheme("bad fg=red weight=bold"), painting: pnColour)
 
 let dir = getTempDir() / "nch-test-log-command"
 let commands = @["activities", "map", "climbs", "fit"]

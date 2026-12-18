@@ -186,12 +186,12 @@ proc configOf*(g: Globals, commands: seq[string]): Config =
   )
   rows.add row(
     "style",
-    case g.drawing[osOut]
-    of dwColour:
+    case g.painting[osOut]
+    of pnColour:
       ~"in the theme's colours"
-    of dwPlain:
+    of pnPlain:
       ~"without colour (not a terminal, or `$NO_COLOR`)"
-    of dwMarkup:
+    of pnMarkup:
       ~"written as markup (`--no-style`)",
   )
   rows.add row("FIT profile", profileInUse())
