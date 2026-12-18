@@ -55,8 +55,8 @@ func selectable(s: Shown): bool =
     tables.anyIt(it.lines.anyIt(it.isRow and it.isSelected))
 
 func sortedBy(p: Piece, section: string, choices: Choices): Piece =
-  ## The table in the order chosen for it (`Choices.sorted`), its rows and their things, the heading it is sorted by
-  ## marked `↓` (the better first) or `↑` (the worse first); otherwise as it is.
+  ## The table in the order chosen for it (`Choices.sorted`), its rows and their things (the window marks the heading:
+  ## `sorted`); otherwise as it is.
   if p.kind != bkTable or p.sorts.len == 0:
     return p
   let name = tableName(section, p)
@@ -66,15 +66,13 @@ func sortedBy(p: Piece, section: string, choices: Choices): Piece =
   let c = p.sorts.filterIt(it.heading.column == by.column)
   if c.len == 0:
     return p
-  doAssert c[0].ranked, "a table's orders are known before it is laid out"
-  let order = (if by.reversed: c[0].worse else: c[0].better)
+  doAssert c[0].orders.isSome, "a table's orders are known before it is laid out"
+  let orders = c[0].orders.get
+  let order = (if by.reversed: orders.worse else: orders.better)
   let rows = p.lines.filterIt(it.isRow)
   let shown = order & toSeq(0 ..< rows.len).filterIt(it notin order)
-  var headings = cellsOf(@[p.lines[0]]).headings
-  doAssert headings.len > by.column, "a heading that sorts is one of its table's"
-  headings[by.column] = headings[by.column] & span(if by.reversed: " ↑" else: " ↓")
   result = p
-  result.lines = @[headingsLine(headings)] & shown.mapIt(rows[it])
+  result.lines = p.lines.filterIt(not it.isRow) & shown.mapIt(rows[it])
   if p.things.isSome:
     result.things.get.ids = shown.mapIt(p.things.get.ids[it])
 

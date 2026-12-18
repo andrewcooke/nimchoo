@@ -2,10 +2,10 @@
 ## is not retired, a table for each kind (`sectors/kinds`: the climbs ...), each row the sector as its kind describes it
 ## (in its own order; the selected in the selection's colour; its name opens it in the window), then the time and its places among the rider's efforts on the sector (`ranks`, which says
 ## the periods); a place among the first three carries its medal.  In the window the kind's headings that sort
-## (`SectorKind.sortedBy`) and the time sort the table.  The headline says how many, and
+## (`SectorKind.sortedBy`) sort the table (its own order is one of them: a climb's gain).  The headline says how many, and
 ## the medals.
 
-import std/[algorithm, options, sequtils, sets, times]
+import std/[options, sequtils, sets, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/ui/[interval, vocabulary, window]
 import ../../resource/db/[sqltext, statement]
@@ -26,17 +26,12 @@ type Table = object ## the efforts on the sectors of one kind
   rows: seq[(Described, Standing[int64])]
 
 func sorts(t: Table): seq[ColumnSort] =
-  ## The headings that sort the table: the kind's, by their keys, then the time, the fastest first.
+  ## The headings that sort the table: the kind's, by their keys (not the time, nor the places: they compare efforts
+  ## on different sectors).
   for (heading, key) in t.sortedBy:
     let column = t.headings.find(heading)
     doAssert column >= 0, "a heading that sorts is the kind's"
     result.add ColumnSort(heading: SortColumn(column: column, key: some(key)))
-  let fastest = toSeq(0 ..< t.rows.len).sortedByIt(t.rows[it][1].figure)
-  result.add ColumnSort(
-    heading: SortColumn(column: t.headings.len, key: none(string)),
-    better: fastest,
-    worse: fastest.reversed,
-  )
 
 func pieces(tables: seq[Table]): seq[Piece] =
   ## The headline, then each table, its rows the sectors, named in its first column.

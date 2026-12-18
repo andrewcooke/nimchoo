@@ -233,8 +233,7 @@ suite "summary: a table sorted in the window":
           @[
             ColumnSort(
               heading: SortColumn(column: 1, key: none(string)),
-              better: @[2, 0, 1],
-              worse: @[1, 0, 2],
+              orders: some(Orders(better: @[2, 0, 1], worse: @[1, 0, 2])),
             )
           ]
         ]
@@ -257,11 +256,12 @@ suite "summary: a table sorted in the window":
     check better.lines.filterIt(it.table.isSome and it.table.get.thing.isSome).mapIt(
       it.table.get.thing.get.id
     ) == @[30'i64, 10, 20]
-    check "n ↓" in better.linesOf.texts.filterIt(it.startsWith("name"))[0]
+    check better.linesOf.texts.filterIt(it.startsWith("name")) ==
+      own.linesOf.texts.filterIt(it.startsWith("name"))
+      # (no arrow: the window marks it, `sorted`)
     let worse = laid(sortable(0), @[("a/climbs", (column: 1, reversed: true))])
     check worse.linesOf.texts.filterIt(it.startsWith("r")).mapIt(it[0 .. 1]) ==
       @["r2", "r1", "r3"]
-    check "n ↑" in worse.linesOf.texts.filterIt(it.startsWith("name"))[0]
 
   test "showing its selected, they are in the order chosen too; the table says what its headings sort, by its name":
     let shown =
@@ -270,3 +270,11 @@ suite "summary: a table sorted in the window":
       @["r1", "r2"]
     let sorts = shown.lines.filterIt(it.table.isSome)[0].table.get.sorts.get
     check sorts.name == "a/climbs" and sorts.columns.mapIt(it.column) == @[1]
+
+  test "sorted by a column with no values at all (no effort in the last twelve months), the rows stay as they are":
+    var s = sortable(0)
+    s.pieces[0].sorts[0].orders = some(Orders(better: @[], worse: @[]))
+    for reversed in [false, true]:
+      let l = laid(s, @[("a/climbs", (column: 1, reversed: reversed))])
+      check l.linesOf.texts.filterIt(it.startsWith("r")).mapIt(it[0 .. 1]) ==
+        @["r1", "r2", "r3"]

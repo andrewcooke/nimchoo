@@ -74,11 +74,11 @@ suite "sectors: the efforts of a ride in the summary":
       # (the window opens the climb from its name)
     let sorts = section.read(s, extensions, int64(rides[2]))[1].sorts
     check sorts.mapIt(it.heading.column) ==
-      @[0, 2, 3, 4, 5]
-        # (the name, length, gain and gradient, by the kind's keys; the time; not `cat`, not the places)
+      @[0, 2, 3, 4]
+        # (the name, length, gain and gradient, by the kind's keys; not `cat`, nor the time and the places, which
+        # compare efforts on different climbs)
     check sorts.mapIt(it.heading.key) ==
-      @[some("name"), some("length"), some("gain"), some("gradient"), none(string)]
-    check sorts[4].better == @[0] and sorts[4].ranked
+      @[some("name"), some("length"), some("gain"), some("gradient")]
   test "a retired sector is not shown; a ride with no efforts has no section":
     let s = fresh("retired")
     defer:

@@ -63,6 +63,7 @@ bronze  fg=DARK_GREY bg=#b0703a
 cursor  reverse=yes
 jump  underline=yes
 sort  underline=yes
+sorted  italic=yes
 fold  fg=em.fg
 alt     bg=DARK_GREY
 

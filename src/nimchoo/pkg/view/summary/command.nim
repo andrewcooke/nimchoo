@@ -32,7 +32,7 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
   summarySpec().argsDoc
 
 const intro = @[
-  ~"The selected things of a subject (by default the activities of the selection: see `nch activities --select`), one at a time, in the selection's order (with `--all`, every thing of the subject, in its own order; with `--sort`, in the order of the subject's keys, as its command sorts them): the thing on its first line, then its sections.  On a terminal, in a window with a cursor on a cell or a section's header, that the arrows move, the window following it; `k` and `j` move the window a line, `h` and `l` sideways, space, PgDn and PgUp a page, Home and End to the ends, the cursor kept in sight; space at the end of a thing, or `n`, the next thing, `p` the one before (Shift-Right and Shift-Left too), Shift-Home the first and Shift-End the last; Tab and Shift-Tab move the cursor from header to header, Enter on a header steps its section from folded (its headline only, marked `+`) to its selected rows (`-`, if its rows can be selected; where a section opens, or on all with `--all`) to all its rows (`=`) and back to folded, `+` shows every section a step more and `-` a step less, and a section stays as it was left from thing to thing; Enter on a heading that sorts (in the theme's `sort`), or on a cell under it, sorts its table by it, the better first (marked `↓`), and again the other way (`↑`); Enter on a name that opens (in `jump`: a climb in a ride's efforts, a ride in a climb's) shows its summary over this one, among the selection of its kind if its section shows the selected (`-`: `nch summary climbs`), among all of them if it shows all (`=`: `nch summary climbs --all`), in the order of its table if that is sorted by a key of the kind (`--sort gain`, `--reverse`; by the time, in their own order), the selection unchanged, and Esc or Backspace goes back to where you were; `?` shows the keys, `q` (or Esc at the first summary) leaves the last page on the screen.  Elsewhere (`nch --no-window`, a pipe), every thing printed whole, one after another."
+  ~"The selected things of a subject (by default the activities of the selection: see `nch activities --select`), one at a time, in the selection's order (with `--all`, every thing of the subject, in its own order; with `--sort`, in the order of the subject's keys, as its command sorts them): the thing on its first line, then its sections.  On a terminal, in a window with a cursor on a cell or a section's header, that the arrows move, the window following it; `k` and `j` move the window a line, `h` and `l` sideways, space, PgDn and PgUp a page, Home and End to the ends, the cursor kept in sight; space at the end of a thing, or `n`, the next thing, `p` the one before (Shift-Right and Shift-Left too), Shift-Home the first and Shift-End the last; Tab and Shift-Tab move the cursor from header to header, Enter on a header steps its section from folded (its headline only, marked `+`) to its selected rows (`-`, if its rows can be selected; where a section opens, or on all with `--all`) to all its rows (`=`) and back to folded, `+` shows every section a step more and `-` a step less, and a section stays as it was left from thing to thing; Enter on a heading that sorts (in the theme's `sort`), or on a cell under it, sorts its table by it, the better first, and again the other way (the heading in `sorted`; a ride's efforts by the climb's name, length, gain or gradient, a climb's by each place or the ride); Enter on a name that opens (in `jump`: a climb in a ride's efforts, a ride in a climb's) shows its summary over this one, among the selection of its kind if its section shows the selected (`-`: `nch summary climbs`), among all of them if it shows all (`=`: `nch summary climbs --all`), in the order of its table if that is sorted by a key of the kind (`--sort gain`, `--reverse`; by a place, in their own order), the selection unchanged, and Esc or Backspace goes back to where you were; `?` shows the keys, `q` (or Esc at the first summary) leaves the last page on the screen.  Elsewhere (`nch --no-window`, a pipe), every thing printed whole, one after another."
 ]
 
 func sectionLines(sections: seq[SummarySection], room: Room): seq[Line] =
@@ -117,8 +117,9 @@ proc ranked(
   if p.kind != bkTable:
     return
   for c in result.sorts.mitems:
-    if c.ranked or c.heading.key.isNone:
+    if c.orders.isSome:
       continue
+    doAssert c.heading.key.isSome, "a heading sorts by a key, or its section ranks it"
     let things = p.things.get
     let subject = ext.get(subjectPoint).filterIt(it.name == things.subject)
     doAssert subject.len == 1 and subject[0].pick.isSome,
@@ -133,8 +134,12 @@ proc ranked(
           if shows == id:
             result.add r
 
-    c.better = rows(picking.rank(st, ids, order.get))
-    c.worse = rows(picking.rank(st, ids, order.get.reversed))
+    c.orders = some(
+      Orders(
+        better: rows(picking.rank(st, ids, order.get)),
+        worse: rows(picking.rank(st, ids, order.get.reversed)),
+      )
+    )
 
 proc readSections(
     st: Session, c: Chosen, id: int64

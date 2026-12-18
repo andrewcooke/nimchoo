@@ -122,10 +122,14 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
     check rides.ids.len == 4 and rides.ids[1] == rides.ids[2]
       # (the window opens the ride from its cell; the second ride's two laps)
     let sorts = section.read(s, extensions, 1)[1].sorts
-    check sorts.mapIt(it.heading.column) == @[0, 5] # (the time, the ride)
-    check sorts[0].better == @[0, 1, 2, 3] and
-      sorts[0].worse == @[3, 2, 1, 0] # (fastest first, as it is)
-    check sorts[1].heading.key == some("start") and not sorts[1].ranked
+    check sorts.mapIt(it.heading.column) ==
+      @[1, 2, 3, 4, 5]
+        # (each place, the ride; not the time, which `all` orders the same)
+    check sorts[2].orders == some(Orders(better: @[0, 1, 2, 3], worse: @[3, 2, 1, 0]))
+      # (`all`: the best first, as it is)
+    check sorts[0].orders.get.better.len == 4 and
+      sorts.allIt(it.heading.key.isNone or it == sorts[4])
+    check sorts[4].heading.key == some("start") and sorts[4].orders.isNone
       # (by a key: the summary ranks it)
   test "a sector not ridden has no section":
     let (s, _) = world("none")

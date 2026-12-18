@@ -31,13 +31,12 @@ type
 
   ColumnSort* = object ## a heading that sorts a table, and the orders of its rows by it
     heading*: SortColumn
-    better*, worse*: seq[int]
-      ## its rows (from 0), the better first and the worse first; a row in neither (with no value) last either way.
-      ## For a key, the summary fills them in (`ranked`)
+    orders*: Option[Orders]
+      ## none until they are known: a section ranks its own columns, the summary those of a key
 
-func ranked*(c: ColumnSort): bool =
-  ## Whether its orders are known (a section ranks its own columns; the summary those of a key).
-  c.better.len > 0 or c.worse.len > 0
+  Orders* = object ## a table's rows (from 0) in an order, both ways
+    better*, worse*: seq[int]
+      ## the better first and the worse first; a row in neither (with no value) last either way
 
 func blockOf*(lines: seq[Line]): seq[Piece] =
   ## The pieces of a section's lines: `th` and `tr` lines side by side are one table (a `th` starts a new one; a `tr`

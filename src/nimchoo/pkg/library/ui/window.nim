@@ -277,6 +277,7 @@ const cursorStyle = styleName"cursor"
 const jumpStyle = styleName"jump"
 const sortStyle = styleName"sort"
 const foldStyle = styleName"fold"
+const sortedStyle = styleName"sorted"
 const cursorOpens = "<cursor"
   ## where the cursor starts, as markup (`withCursor`): `<cursor ...>`, or `<cursor>`
 
@@ -869,9 +870,10 @@ func tableRuns(t: Laid): seq[Slice[int]] =
     result.add k .. j
     k = j + 1
 
-func targets(t: Laid, room: Room): Laid =
+func targets(t: Laid, room: Room, choices: Choices): Laid =
   ## The text with the cells Enter acts on marked: each that names a thing in `jump` (the first line of its row), each
-  ## heading that sorts in `sort`; each table as wide as it then is (as markup, `<jump ...>` adds columns).  In colour
+  ## heading that sorts in `sort`, and the one its table is sorted by in `sorted` too (`<sort <sorted gain>>`); each
+  ## table as wide as it then is (as markup, `<jump ...>` adds columns).  In colour
   ## the whole cell is marked, padding too, as the cursor is (`withCursor`); as markup, what it holds.
   let trimmed = room.drawing != dwColour
   result = t
@@ -884,11 +886,17 @@ func targets(t: Laid, room: Room): Laid =
         result.lines[k].line =
           l.line.styledOn(cells[l.table.get.naming].spans, jumpStyle, trimmed)
     elif l.table.get.sorts.isSome and l.table.get.heading == some(k):
+      let name = l.table.get.sorts.get.name
+      let by =
+        (if name in choices.sorted: choices.sorted.getOrDefault(name).column
+        else: -1)
       for c in l.table.get.sorts.get.columns.mapIt(it.column).sorted(Descending):
         # (from the right: the spans to the left of a cell styled stay where they were)
         if c < cells.len:
-          result.lines[k].line =
-            result.lines[k].line.styledOn(cells[c].spans, sortStyle, trimmed)
+          var line = result.lines[k].line
+          if c == by:
+            line = line.styledOn(cells[c].spans, sortedStyle, trimmed)
+          result.lines[k].line = line.styledOn(cells[c].spans, sortStyle, trimmed)
   for run in result.tableRuns:
     let width =
       run.mapIt(result.lines[it].line.drawnWidth(room)).foldl(max(a, b), 0) +
@@ -899,7 +907,7 @@ func targets(t: Laid, room: Room): Laid =
 func showingOf(laid: LaidAs, folds: Choices, room: Room): Showing =
   ## The text as the window shows it, laid out for the room and the folds, the names of things in `jump`, and the
   ## places of the cursor on it.
-  let folded = laid(room, folds).folded(folds, room.drawing).targets(room)
+  let folded = laid(room, folds).folded(folds, room.drawing).targets(room, folds)
   Showing(laid: laid, choices: folds, folded: folded, places: folded.placesOf(room))
 
 func page*(

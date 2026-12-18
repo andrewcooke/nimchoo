@@ -713,3 +713,14 @@ suite "window: opening a thing":
     v.cursor = some((line: 3, column: 0)) # (its name)
     check v.stepped(mvEnter, 40, 10).showing.choices.sorted["t"].reversed
       # (a name opens: it does not sort)
+
+  test "the heading a table is sorted by is in `sorted` as well as `sort`, as markup `<sort <sorted ...>>`":
+    let m = room(60, dwMarkup)
+    var v = opened(climbs(2, m, sorting).fixed, Choices(), m, 6)
+    v.cursor = some((line: 0, column: 0))
+    v = v.stepped(mvEnter, m, 6)
+    check window.page(v.showing, v.at, Around(), m, 6, false)[0].text ==
+      "<th <sort <sorted start>> | <sort what> | from>"
+    v = v.stepped(mvEnter, m, 6) # (the other way: the same mark)
+    check window.page(v.showing, v.at, Around(), m, 6, false)[0].text ==
+      "<th <sort <sorted start>> | <sort what> | from>"

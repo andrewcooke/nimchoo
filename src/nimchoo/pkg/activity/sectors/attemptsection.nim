@@ -3,7 +3,8 @@
 ## Each sector is titled as its kind describes it (`kinds.describe`); its section is the user's attempts on it, the
 ## fastest first, each with its places among the user's attempts (`ranks`, the same places as the efforts of a ride:
 ## `summarysection.nim`) and the ride (which the window opens), those of the selected rides in the selection's colour.
-## In the window the time and the ride (by its start) sort the table.
+## In the window each place (`all`, the best first, is the table's own order) and the ride (by its start) sort the
+## table; the time does not, `all` giving the same order.
 
 import std/[algorithm, options, sequtils, strutils, tables, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
@@ -102,15 +103,17 @@ proc readAttempts(
     column: attemptHeadings.high,
     ids: standings.mapIt(int64(it.ride)),
   )
-  let fastest = toSeq(0 ..< standings.len) # (as it is)
-  let sorts = @[
-    ColumnSort(
-      heading: SortColumn(column: 0, key: none(string)),
-      better: fastest,
-      worse: fastest.reversed,
-    ),
-    ColumnSort(heading: SortColumn(column: attemptHeadings.high, key: some("start"))),
-  ] # (the time, and the ride by when it started)
+  var sorts: seq[ColumnSort] # (each place, the best first; the ride by when it started)
+  for p in Period:
+    let placed = toSeq(0 ..< standings.len).filterIt(standings[it].places[p].isSome)
+    let best = placed.sortedByIt(standings[it].places[p].get.rank)
+    sorts.add ColumnSort(
+      heading: SortColumn(column: 1 + ord(p), key: none(string)),
+      orders: some(Orders(better: best, worse: best.reversed)),
+    )
+  sorts.add ColumnSort(
+    heading: SortColumn(column: attemptHeadings.high, key: some("start"))
+  )
   blockOf(lines).withThings(@[some(rides)]).withSorts(@[sorts])
 
 func attemptSection*(k: SectorKind): SummarySection =
