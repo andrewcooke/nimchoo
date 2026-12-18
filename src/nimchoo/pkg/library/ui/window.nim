@@ -354,14 +354,15 @@ func targeted(
   ## that names a thing in `jump` (on its row's first line), each heading that sorts in `sort`, and the one its table is
   ## sorted by in `sorted` too (`<sorted <sort gain>>`).
   result = d
-  let table = t.tableAt(k)
-  if table.isNone:
+  let i = t.lines[k].table
+  if i.isNone:
     return
-  let tb = table.get.at
+  let table {.cursor.} = t.tables[i.get]
+  let tb {.cursor.} = table.at
   if tb.things.isSome and t.lines[k].row >= 0 and t.lines[k].first and
       tb.things.get.column < places.len:
     result = result.marked(places[tb.things.get.column], jumpStyle)
-  elif tb.sorts.isSome and table.get.heading == some(k):
+  elif tb.sorts.isSome and table.heading == some(k):
     let name = tb.sorts.get.name
     let by =
       (if name in choices.sorted: choices.sorted.getOrDefault(name).column
@@ -707,7 +708,10 @@ func opening*(v: View): Option[Opening] =
   let t {.cursor.} = v.showing.folded
   let (line, column) = v.cursor.get
   let thing = t.thingOf(line)
-  if thing.isNone or t.tableAt(line).get.at.things.get.column != column:
+  if thing.isNone:
+    return
+  let tb {.cursor.} = t.tables[t.lines[line].table.get].at # (a thing is a table's)
+  if tb.things.get.column != column:
     return
   let owner = t.lines[line].section
   result = some(
@@ -716,7 +720,7 @@ func opening*(v: View): Option[Opening] =
       all: owner.isNone or v.showing.choices.foldOf(t.sections[owner.get]) == fdAll,
     )
   )
-  let sorts = t.tableAt(line).get.at.sorts
+  let sorts {.cursor.} = tb.sorts
   if sorts.isSome and sorts.get.name in v.showing.choices.sorted:
     let sorted = v.showing.choices.sorted.getOrDefault(sorts.get.name)
     for c in sorts.get.columns:
@@ -730,10 +734,12 @@ func sortingAt(v: View): Option[tuple[name: string, column: int]] =
     return
   let t {.cursor.} = v.showing.folded
   let (line, column) = v.cursor.get
-  let table = t.tableAt(line)
-  if table.isSome and table.get.at.sorts.isSome and
-      table.get.at.sorts.get.columns.anyIt(it.column == column):
-    return some((table.get.at.sorts.get.name, column))
+  let i = t.lines[line].table
+  if i.isNone:
+    return
+  let sorts {.cursor.} = t.tables[i.get].at.sorts
+  if sorts.isSome and sorts.get.columns.anyIt(it.column == column):
+    return some((sorts.get.name, column))
 
 func resorted(v: View, room: Room, height: int): View =
   ## The table under the cursor sorted by the column it is on: the better first, or if it is sorted so already, the
@@ -749,9 +755,9 @@ func resorted(v: View, room: Room, height: int): View =
   result.showing = showingOf(v.showing.laid, choices, room)
   let t {.cursor.} = result.showing.folded
   for k, l in t.lines:
-    let table = t.tableAt(k)
-    if table.isSome and table.get.at.sorts.isSome and table.get.at.sorts.get.name == name and
-        l.first and t.keyOf(k) == key:
+    if l.table.isSome and l.first and t.keyOf(k) == key and
+        t.tables[l.table.get].at.sorts.isSome and
+        t.tables[l.table.get].at.sorts.get.name == name:
       result.cursor = some((k, column))
       result.goal = none(int)
       return result.followed(room, height)

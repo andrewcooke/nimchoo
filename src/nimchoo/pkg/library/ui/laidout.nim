@@ -328,13 +328,6 @@ func whole*(t: Laid): seq[Line] =
   ## The text as it is printed: its title, then its lines (laid out in a `boundless` room: nothing wrapped or widened).
   (if t.title.isSome: @[t.title.get] else: @[]) & t.unfolded.lines.mapIt(it.line)
 
-func tableAt*(t: Folded, k: int): Option[ShownTable] =
-  ## The table the line `k` is in, if it is in one.
-  if t.lines[k].table.isSome:
-    some(t.tables[t.lines[k].table.get])
-  else:
-    none(ShownTable)
-
 func heading*(t: Folded, k: int): Option[int] =
   ## The line of the headings of the table the line `k` is in, if it has them.
   let i = t.lines[k].table
@@ -354,13 +347,11 @@ func frozen*(t: Folded, k: int): int =
 
 func thingOf*(t: Folded, k: int): Option[Thing] =
   ## The thing the line `k` shows, if its table says (a row's lines, not the headings).
-  let tb = t.tableAt(k)
-  if tb.isSome and tb.get.at.things.isSome and t.lines[k].row >= 0:
-    some(
-      Thing(subject: tb.get.at.things.get.subject, id: tb.get.at.ids[t.lines[k].row])
-    )
-  else:
-    none(Thing)
+  let i = t.lines[k].table
+  if i.isNone or t.lines[k].row < 0 or t.tables[i.get].at.things.isNone:
+    return none(Thing)
+  let tb {.cursor.} = t.tables[i.get].at
+  some(Thing(subject: tb.things.get.subject, id: tb.ids[t.lines[k].row]))
 
 func keyOf*(t: Folded, k: int): Option[int] =
   ## What the row the line `k` shows is: its place in its table's own order (none: not a row).
