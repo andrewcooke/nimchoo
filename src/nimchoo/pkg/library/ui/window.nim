@@ -276,6 +276,7 @@ func firstGap(line: Line): int =
 const cursorStyle = styleName"cursor"
 const jumpStyle = styleName"jump"
 const sortStyle = styleName"sort"
+const foldStyle = styleName"fold"
 const cursorOpens = "<cursor"
   ## where the cursor starts, as markup (`withCursor`): `<cursor ...>`, or `<cursor>`
 
@@ -807,17 +808,23 @@ func shownAt(t: Laid, f: Choices): seq[Option[int]] =
 const foldMarks: array[Fold, string] = ["+", "o", "-"]
   ## a section's header's mark: what Enter will do, `+` show more (`-` and `+` the keys that fold and open all)
 
-func withMark(line: Line, fold: Fold): Line =
-  ## A section's header, marked as it shows (`foldMarks`) before its name (its first span in `em`, after its indent; at
-  ## the start if it has none).
+func withMark(line: Line, fold: Fold, drawing: Drawing): Line =
+  ## A section's header, marked as it shows (`foldMarks`, in `fold`) before its name (its first span in `em`, after its
+  ## indent; at the start if it has none).  Without colour a space follows the name, for the cursor's `]` (`withCursor`).
   var name = 0
   while name < line.len and styleName"em" notin line[name].styles:
     inc name
   if name == line.len:
     name = 0
-  line[0 ..< name] & @[span(foldMarks[fold]), span(" ")] & line[name ..^ 1]
+  var ends = name
+  while ends < line.len and styleName"em" in line[ends].styles:
+    inc ends
+  let room = (if drawing == dwPlain and ends > name: @[span(" ")]
+  else: @[])
+  line[0 ..< name] & @[Span(text: foldMarks[fold], styles: @[foldStyle]), span(" ")] &
+    line[name ..< ends] & room & line[ends ..^ 1]
 
-func folded*(t: Laid, f: Choices): Laid =
+func folded*(t: Laid, f: Choices, drawing: Drawing): Laid =
   ## The text as the window shows it: the folded sections their headlines only, each header marked as it shows
   ## (`foldMarks`).
   let at = t.shownAt(f)
@@ -828,7 +835,7 @@ func folded*(t: Laid, f: Choices): Laid =
     var laid = l
     for s in t.sections:
       if s.kept[0] == k:
-        laid.line = l.line.withMark(f.foldOf(s))
+        laid.line = l.line.withMark(f.foldOf(s), drawing)
     let h = l.heading
     result.lines.add laid.headedBy(
       if h.isSome:
@@ -889,7 +896,7 @@ func targets(t: Laid, room: Room): Laid =
 func showingOf(laid: LaidAs, folds: Choices, room: Room): Showing =
   ## The text as the window shows it, laid out for the room and the folds, the names of things in `jump`, and the
   ## places of the cursor on it.
-  let folded = laid(room, folds).folded(folds).targets(room)
+  let folded = laid(room, folds).folded(folds, room.drawing).targets(room)
   Showing(laid: laid, choices: folds, folded: folded, places: folded.placesOf(room))
 
 func page*(

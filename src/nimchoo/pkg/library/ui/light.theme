@@ -37,6 +37,8 @@ cursor  reverse=yes
 jump  underline=yes
 # a heading that sorts its table (Enter on it sorts by it, again the other way round)
 sort  underline=yes
+# the mark of what a section shows, before its name (`+ o -`)
+fold  fg=em.fg  weight=bold
 # every other row of a table (of each band of rows: the selected, the others; not the usages')
 alt
 
