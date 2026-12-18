@@ -90,7 +90,7 @@
 ## at their natural width (a title, a table's headings and its first column stay), with a status line at the bottom (the
 ## thing's place, the section at the top, the rows shown, of how many, the sections below, the result's last line; `?`
 ## the keys); `n` and `p` page through the summary's things, whose sections fold or show their selected rows alone (Tab,
-## Enter, `-`, `+`), whose tables sort by a heading (Enter on it), and whose names open another's summary (Enter on
+## Enter, `-` `=` for one, `_` `+` for all), whose tables sort by a heading (Enter on it), and whose names open another's summary (Enter on
 ## it, Esc back).  A result that fits, and output to a pipe, is printed as it is.  The work before the result prints
 ## as usual, before the window opens.  The screen is drawn line by line from its top-left, never erased whole.
 

@@ -31,7 +31,8 @@
 ## `Section.selectable`); or all, marked `=` (the marks in `fold`: more shown as they go).  A section opens on its selected rows if it can (all, in the text of
 ## `--all`: `Choices.all`), otherwise all.
 ## `Tab` and `Shift-Tab` move the cursor from header to header; `Enter` on a header steps its section on (folded, the
-## selected, all, folded), `+` shows every section a step more and `-` a step less; the text is laid out again (`LaidAs`: a section showing its
+## selected, all, folded), `=` shows the section the cursor is in a step more and `-` a step less, `+` and `_` every
+## section; the text is laid out again (`LaidAs`: a section showing its
 ## selected has only those laid out) and the cursor goes to its section's header.  The states chosen are kept by the
 ## sections' names from one text to the next (`Choices`); the cursor starts at the first place in sight of each text.
 ##
@@ -199,8 +200,10 @@ type
     mvEnter
       ## what the cursor's place does: a header, its section's next state (`Fold`); a thing's name, open it
     mvBack ## back to the text before (Esc, Backspace); at the first, quit
-    mvShowLess ## every section a step less: all, the selected, folded
-    mvShowMore ## every section a step more: folded, the selected, all
+    mvSectionLess ## the cursor's section a step less (`-`): all, the selected, folded
+    mvSectionMore ## the cursor's section a step more (`=`): folded, the selected, all
+    mvShowLess ## every section a step less (`_`)
+    mvShowMore ## every section a step more (`+`)
     mvKeys ## the keys in place of the status line, until the next key
     mvQuit
 
@@ -217,7 +220,7 @@ func keysLine*(paging, folding: bool, opening = false, back = false): Line =
       ""
   let folds =
     if folding:
-      " · Tab Shift-Tab: a section · Enter on it: the selected, all, fold · - +: every section a step less, more"
+      " · Tab Shift-Tab: a section · Enter on it: the selected, all, fold · - =: its section a step less, more · _ +: every section"
     else:
       ""
   let opens =
@@ -428,6 +431,10 @@ func moveOf*(k: Key, paging = false): Move =
     of '\r', '\n':
       mvEnter
     of '-':
+      mvSectionLess
+    of '=':
+      mvSectionMore
+    of '_':
       mvShowLess
     of '+':
       mvShowMore
@@ -495,8 +502,8 @@ func moved*(p: Position, m: Move, t: Laid, room: Room, height: int): Position =
   of mvRight:
     left += sideways
   of mvStay, mvNext, mvPrevious, mvFirst, mvLast, mvHeaderNext, mvHeaderPrevious,
-      mvEnter, mvBack, mvShowLess, mvShowMore, mvKeys, mvQuit, mvCellUp, mvCellDown,
-      mvCellLeft, mvCellRight:
+      mvEnter, mvBack, mvSectionLess, mvSectionMore, mvShowLess, mvShowMore, mvKeys,
+      mvQuit, mvCellUp, mvCellDown, mvCellLeft, mvCellRight:
     discard
   Position(
     top: max(0, min(top, lastTop(t, rows))),
@@ -822,7 +829,7 @@ func shownAt(t: Laid, f: Choices): seq[Option[int]] =
 
 const foldMarks: array[Fold, string] = ["+", "-", "="]
   ## a section's header's mark: folded `+` (Enter shows more), its selected `-` (more of it shown), all `=` (the most);
-  ## `+` and `-` are also the keys that show every section a step more or less
+  ## `=` and `-` are the keys that show the cursor's section a step more or less (`+` and `_` every section)
 
 func withMark(line: Line, fold: Fold, drawing: Drawing): Line =
   ## A section's header, marked as it shows (`foldMarks`, in `fold`) before its name (its first span in `em`, after its
@@ -1244,7 +1251,8 @@ func less(s: Section, f: Fold): Fold =
 
 func refolded(v: View, m: Move, room: Room, height: int): View =
   ## The sections' states after a move about them: `Enter` on a header steps its section on (`more`, and from all back
-  ## to folded; elsewhere it does nothing), `+` shows every section a step more and `-` a step less.  The text is laid
+  ## to folded; elsewhere it does nothing), `=` shows the section the cursor is in (on its header or under it) a step
+  ## more and `-` a step less (with the cursor in none, nothing), `+` and `_` every section.  The text is laid
   ## out again; a cursor in a section goes to its header, where it was in the window.
   let t = v.showing.folded
   let owner = (if v.cursor.isSome: t.ownerOf(v.cursor.get.line)
@@ -1257,6 +1265,13 @@ func refolded(v: View, m: Move, room: Room, height: int): View =
     let s = t.sections[owner.get]
     let now = folds.foldOf(s)
     folds.folds[s.name] = (if now == fdAll: fdFolded else: s.more(now))
+  of mvSectionLess, mvSectionMore:
+    if owner.isNone:
+      return v
+    let s = t.sections[owner.get]
+    let now = folds.foldOf(s)
+    folds.folds[s.name] = (if m == mvSectionMore: s.more(now)
+    else: s.less(now))
   of mvShowLess, mvShowMore:
     for s in t.sections:
       let now = folds.foldOf(s)
@@ -1275,7 +1290,7 @@ func refolded(v: View, m: Move, room: Room, height: int): View =
 
 func stepped*(v: View, m: Move, room: Room, height: int): View =
   ## The view after a move: the cursor moved (`↑ ↓ ← →`, `Tab`) with the window following it, the folds changed (`Enter`
-  ## on a header, `-`, `+`) with the cursor staying on its row, or the window moved (the other keys) with the cursor
+  ## on a header, `-` `=` `_` `+`) with the cursor staying on its row, or the window moved (the other keys) with the cursor
   ## pushed along by its edge.
   case m
   of mvCellUp, mvCellDown:
@@ -1289,7 +1304,7 @@ func stepped*(v: View, m: Move, room: Room, height: int): View =
       v.resorted(room, height)
     else:
       v.refolded(m, room, height)
-  of mvShowLess, mvShowMore:
+  of mvSectionLess, mvSectionMore, mvShowLess, mvShowMore:
     v.refolded(m, room, height)
   of mvStay, mvLineUp, mvLineDown, mvPageUp, mvPageDown, mvPageOrNext, mvTop, mvEnd,
       mvLeft, mvRight, mvNext, mvPrevious, mvFirst, mvLast, mvKeys, mvQuit, mvBack:

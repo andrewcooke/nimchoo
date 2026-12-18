@@ -350,11 +350,13 @@ suite "window: folding":
         )
         .section(name, @[1, 2])
 
-  test "Tab and Shift-Tab move the cursor from header to header; Enter folds; - and + every section a step less or more":
+  test "Tab and Shift-Tab move the cursor from header to header; Enter folds; - and = its section a step less or more, _ and + every section":
     check moveOf(Key(kind: kkChar, c: '\t')) == mvHeaderNext
     check moveOf(Key(kind: kkBackTab)) == mvHeaderPrevious
     check moveOf(Key(kind: kkChar, c: '\r')) == mvEnter
-    check moveOf(Key(kind: kkChar, c: '-')) == mvShowLess
+    check moveOf(Key(kind: kkChar, c: '-')) == mvSectionLess
+    check moveOf(Key(kind: kkChar, c: '=')) == mvSectionMore
+    check moveOf(Key(kind: kkChar, c: '_')) == mvShowLess
     check moveOf(Key(kind: kkChar, c: '+')) == mvShowMore
 
   test "folded, a section shows the lines before its header and its headline; its header marked":
@@ -411,6 +413,20 @@ suite "window: folding":
     check inRow.stepped(mvEnter, 40, 20) == inRow
     let v = inRow.stepped(mvShowLess, 40, 20)
     check v.cursor == some((3, 0)) # (b's header)
+
+  test "- and = fold the section the cursor is in, from a row too (the cursor to its header); above every section, nothing":
+    let b = (textOf(@[plain(""), ~"<em b>"], 40) & listed(2, 40)).section("b", @[1])
+    let a = textOf(@[plain(""), ~"<em a>"], 40).section("a", @[1])
+    let t = textOf(@[plain("x".repeat(60))], 40) & a & b
+      # (a line wider than the window, above every section, is a place)
+    var v = t.viewOf(cursor = (6, 1)).stepped(mvSectionLess, 40, 20)
+    check v.showing.choices.folds == {"b": fdFolded}.toTable and v.cursor == some(
+      (4, 0)
+    ) # (b's header; a as it was)
+    v = v.stepped(mvSectionMore, 40, 20)
+    check v.showing.choices.folds == {"b": fdAll}.toTable and v.cursor == some((4, 0))
+    let above = t.viewOf(cursor = (0, 0))
+    check above.stepped(mvSectionLess, 40, 20) == above
 
   test "a text with no places has no cursor, nothing to fold, and the arrows scroll":
     let t = textOf(numbered(20), 40)
