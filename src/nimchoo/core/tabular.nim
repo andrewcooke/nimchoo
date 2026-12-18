@@ -20,7 +20,7 @@
 ## the table's but the place's (lines or not, an indent, a narrow first column) is said where it is laid out.
 ## Pure: the room to lay out in is given (`line.Room`: how wide, and whether literal text is drawn with backticks there).
 
-import std/[math, sequtils, strutils]
+import std/[math, options, sequtils, strutils]
 import ./line
 
 {.push raises: [].}
@@ -64,16 +64,43 @@ type RuledLine* = tuple[row: int, line: Line]
 type ColumnAt* = tuple[first, last: int]
   ## the columns, as drawn, that a column of a table takes: from `first` up to `last`, its padding too
 
-# A table written as markup.
+type
+  Row* = object ## a row of a table
+    cells*: seq[Line]
+      ## one for each column, each a styled line (a command's name in `code`)
+    styles*: seq[StyleName]
+      ## round the whole row, the gaps between its cells too (the selection: one band)
+    same*: bool
+      ## in the group of the row above (the rides that overlap, the near copies of a climb): shaded as one with it
+    id*: Option[int64]
+      ## the thing it shows, for what shows the table to act on (the window opens it); internal, never shown
 
-type Cells* = object ## a table read from its lines (`cellsOf`)
-  headings*: seq[Line]
-    ## of each column (empty, all of them, in a table without headings)
-  rows*: seq[seq[Line]]
-  rowStyles*: seq[seq[StyleName]]
-    ## the styles round each row's `tr` (`<select <tr ...>>`), but `same`, which says its group
-  groups*: seq[int]
-    ## each row's group: a row in `same` is in the group of the row above, the others each in one
+  Grid* = object
+    ## a table as it is given, to be laid out (`ruledRows`): its headings and its rows, each row as many cells as there
+    ## are headings
+    headings*: seq[Line]
+      ## of each column; all empty: a table without headings (a list of labels and values)
+    rows*: seq[Row]
+
+func row*(
+    cells: seq[Line], styles: seq[StyleName] = @[], same = false, id = none(int64)
+): Row =
+  ## A row of the cells, in `styles`.
+  Row(cells: cells, styles: styles, same: same, id: id)
+
+func row*(cells: seq[string]): Row =
+  ## A row of plain cells.
+  row(cells.mapIt(plain(it)))
+
+func grid*(headings: seq[Line], rows: seq[Row] = @[]): Grid =
+  ## A table of the headings and rows.
+  Grid(headings: headings, rows: rows)
+
+func grid*(headings: seq[string], rows: seq[Row] = @[]): Grid =
+  ## A table of plain headings and the rows.
+  grid(headings.mapIt(plain(it)), rows)
+
+# A table written as markup.
 
 func has(line: Line, style: string): bool =
   line.anyIt(anyStyle(style) in it.styles)
@@ -112,7 +139,7 @@ func cellsIn(
       c[^1].text = c[^1].text.strip(leading = false)
     c = c.filterIt(it.text.len > 0)
 
-func cellsOf*(lines: seq[Line]): Cells =
+func cellsOf*(lines: seq[Line]): Grid =
   ## The table written in `lines`: its headings, if the first is a `th`, then a row for each `tr`.  Anything else, a
   ## second `th` or a row of another width, is a bug in what wrote it.
   doAssert lines.len > 0, "a table has a line"
@@ -124,18 +151,9 @@ func cellsOf*(lines: seq[Line]): Cells =
     doAssert l.has(rowStyle) and not l.has(headingsStyle),
       "a table's line after the first is a row: `" & l.text & "`"
     let (cells, outer) = cellsIn(l, rowStyle)
-    result.rows.add cells
-    result.rowStyles.add outer.filterIt(it != same)
-    result.groups.add(
-      if same in outer and result.groups.len > 0:
-        result.groups[^1]
-      elif result.groups.len > 0:
-        result.groups[^1] + 1
-      else:
-        0
-    )
+    result.rows.add row(cells, outer.filterIt(it != same), same = same in outer)
   if result.headings.len == 0 and result.rows.len > 0:
-    result.headings = newSeq[Line](result.rows[0].len)
+    result.headings = newSeq[Line](result.rows[0].cells.len)
 
 func tableLine(cells: seq[Line], styles: seq[StyleName]): Line =
   ## The cells as a line of the markup, all in `styles` (the last `th` or `tr`), as it is written: `a | b`.
@@ -218,20 +236,23 @@ type Ruled* = object
   ## other gaps (`fitted`).
   lines*: seq[RuledLine]
   columns*: seq[ColumnAt] ## of each column (the last: as wide as its widest line)
-  cells: Cells
+  grid*: Grid ## what it was laid out from
   room: Room
   indent, narrow: int
   alternate, lined: bool
 
 func laidOut(
-    c: Cells, room: Room, indent, narrow: int, alternate, lined: bool, gaps: seq[int]
+    c: Grid, room: Room, indent, narrow: int, alternate, lined: bool, gaps: seq[int]
 ): tuple[lines: seq[RuledLine], columns: seq[ColumnAt]] =
   ## The table read from its lines, laid out (`ruledRows`), with `gaps[k]` spaces after its column `k` (in a lined
   ## table, either side of its line, the first side one more if they do not divide).
   let header = c.headings
-  let rows = c.rows
-  let rowStyles = c.rowStyles
-  let groups = c.groups
+  let rows = c.rows.mapIt(it.cells)
+  let rowStyles = c.rows.mapIt(it.styles)
+  var groups = newSeq[int](rows.len)
+    # (each row's group: one of its own, or the row above's if it is in the same)
+  for k in 1 ..< rows.len:
+    groups[k] = groups[k - 1] + (if c.rows[k].same: 0 else: 1)
   let right = numberColumns(rows)
   doAssert header.len > 0 and rows.allIt(it.len == header.len), "a cell for each column"
   for h in header:
@@ -362,7 +383,36 @@ func laidAgain(r: Ruled, gaps: seq[int]): Ruled =
   ## The table laid out as it was, with `gaps[k]` spaces after its column `k`.
   result = r
   (result.lines, result.columns) =
-    laidOut(r.cells, r.room, r.indent, r.narrow, r.alternate, r.lined, gaps)
+    laidOut(r.grid, r.room, r.indent, r.narrow, r.alternate, r.lined, gaps)
+
+func ruledRows*(
+    g: Grid, room: Room, indent = 0, narrow = 0, alternate = true, lined = false
+): Ruled =
+  ## The table, `indent` spaces in, as styled lines, each with the row it shows: every
+  ## column but the last as wide as its widest cell (and its heading), or wrapped to `narrow` if that is not 0; the columns
+  ## of numbers aligned to the right (`numberColumns`, the last too); the last wrapped to what is left of the room (but
+  ## never narrower than `minLastWidth`), every cell measured as it is drawn there (`line.drawnWidth`: without colour
+  ## literal text has its backticks), a newline in it starting a paragraph of its own.  Every row has as many cells as
+  ## the headings (the headings are styled lines: a column about the selection in its style).  A row in styles
+  ## (`Row.styles`: the selection) is in them all through, the lines between its columns too, outside the styles of its cells: a
+  ## row of the selection is one band (without colour a `*` before it, its stand-in, and every other line a column further
+  ## in, so that the columns line up; the `*` in the indent, if there is one).  A table without headings shows none (a list of labels and values: `nch packages
+  ## NAME`).  With `alternate` (as every table is unless it says otherwise), every other row of a band is inside `alt`
+  ## (`line.alternated`): rows told apart.  A band is a run of rows side by side in the same styles (the selected rows,
+  ## the others), and each alternates from its own first row, so a selected row is always in the selection's colour
+  ## (`alt+select` on every other one) and the selection still stands out.  Rows in one group (`Row.same`) are shaded as
+  ## one, and it is every other group that is in `alt` (the near copies of a climb).  Not `lined`, the headings are in
+  ## `em`, two spaces are between the columns, and there are no lines and no rule (a result listed: the module's
+  ## documentation).  Each gap between columns, and the rule under the headings, has its spaces (its `─`) in `fill`
+  ## (`line.fillStyle`): `printGap` of them, or as many as a window fits it with (`fitted`).
+  Ruled(
+    grid: g,
+    room: room,
+    indent: indent,
+    narrow: narrow,
+    alternate: alternate,
+    lined: lined,
+  ).laidAgain(newSeq[int](max(0, g.headings.high)).mapIt(printGap))
 
 func ruledRows*(
     lines: seq[Line],
@@ -372,32 +422,8 @@ func ruledRows*(
     alternate = true,
     lined = false,
 ): Ruled =
-  ## The table written in `lines` (`cellsOf`), `indent` spaces in, as styled lines, each with the row it shows: every
-  ## column but the last as wide as its widest cell (and its heading), or wrapped to `narrow` if that is not 0; the columns
-  ## of numbers aligned to the right (`numberColumns`, the last too); the last wrapped to what is left of the room (but
-  ## never narrower than `minLastWidth`), every cell measured as it is drawn there (`line.drawnWidth`: without colour
-  ## literal text has its backticks), a newline in it starting a paragraph of its own.  Every row has as many cells as
-  ## the headings (the headings are styled lines: a column about the selection in its style).  A row in styles
-  ## (`<select <tr ...>>`) is in them all through, the lines between its columns too, outside the styles of its cells: a
-  ## row of the selection is one band (without colour a `*` before it, its stand-in, and every other line a column further
-  ## in, so that the columns line up; the `*` in the indent, if there is one).  A table without headings shows none (a list of labels and values: `nch packages
-  ## NAME`).  With `alternate` (as every table is unless it says otherwise), every other row of a band is inside `alt`
-  ## (`line.alternated`): rows told apart.  A band is a run of rows side by side in the same styles (the selected rows,
-  ## the others), and each alternates from its own first row, so a selected row is always in the selection's colour
-  ## (`alt+select` on every other one) and the selection still stands out.  Rows in one group (`same`) are shaded as
-  ## one, and it is every other group that is in `alt` (the near copies of a climb).  Not `lined`, the headings are in
-  ## `em`, two spaces are between the columns, and there are no lines and no rule (a result listed: the module's
-  ## documentation).  Each gap between columns, and the rule under the headings, has its spaces (its `─`) in `fill`
-  ## (`line.fillStyle`): `printGap` of them, or as many as a window fits it with (`fitted`).
-  let cells = cellsOf(lines)
-  Ruled(
-    cells: cells,
-    room: room,
-    indent: indent,
-    narrow: narrow,
-    alternate: alternate,
-    lined: lined,
-  ).laidAgain(newSeq[int](max(0, cells.headings.high)).mapIt(printGap))
+  ## The table written in `lines` (`cellsOf`), laid out (`ruledRows`).
+  ruledRows(cellsOf(lines), room, indent, narrow, alternate, lined)
 
 func fitted*(r: Ruled, room: Room): Ruled =
   ## The table (not lined) laid out again with its gaps fitted to `room` (a window's), as a spring: as near to the
@@ -430,3 +456,9 @@ func ruled*(
 ): seq[Line] =
   ## The table written in `lines`, as `ruledRows()` makes it, without saying which row each line shows.
   ruledRows(lines, room, indent, narrow, alternate, lined).linesOf
+
+func ruled*(
+    g: Grid, room: Room, indent = 0, narrow = 0, alternate = true, lined = false
+): seq[Line] =
+  ## The table, as `ruledRows()` makes it, without saying which row each line shows.
+  ruledRows(g, room, indent, narrow, alternate, lined).linesOf

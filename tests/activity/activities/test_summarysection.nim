@@ -25,7 +25,7 @@ suite "activities: the ride in the summary":
     check cells.headings.mapIt(it.text) ==
       @["", "..all", "..12m", "all", "12m", "..all", "..12m"]
         # (the value, the ride's places, then the rider's totals up to the ride)
-    check cells.rows.mapIt(it.mapIt(it.text)) ==
+    check cells.rows.mapIt(it.cells.mapIt(it.text)) ==
       @[
         @["distance", "2/2", "2/2", "2/2", "-", "8.0km", "8.0km"],
         @["elapsed", "1/2", "1/2", "1/2", "-", "5h33m", "5h33m"],

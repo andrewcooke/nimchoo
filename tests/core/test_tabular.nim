@@ -282,9 +282,10 @@ suite "tables: written as markup":
       ]
     )
     check c.headings.texts == @["climb", "gain"]
-    check c.rows.mapIt(it.texts) == @[@["Farellones", "+1211m"], @["El Toyo", "+245m"]]
-    check c.rows[0][1] == ~"<em +1211m>" # (the styles inside a cell are kept)
-    check c.rowStyles.mapIt(it.mapIt($it)) == @[newSeq[string](), @["select"]]
+    check c.rows.mapIt(it.cells.texts) ==
+      @[@["Farellones", "+1211m"], @["El Toyo", "+245m"]]
+    check c.rows[0].cells[1] == ~"<em +1211m>" # (the styles inside a cell are kept)
+    check c.rows.mapIt(it.styles.mapIt($it)) == @[newSeq[string](), @["select"]]
   test "with no th, the headings are empty, and none is shown":
     let c = cellsOf(@[~"<tr a | 1>", ~"<tr b | 2>"])
     check c.headings.texts == @["", ""]
@@ -298,8 +299,8 @@ suite "tables: written as markup":
         ~"<select <same <tr b | 4>>>",
       ]
     )
-    check c.groups == @[0, 0, 1, 1]
-    check c.rowStyles.mapIt(it.mapIt($it)) == @[@[], @[], @[], @["select"]]
+    check c.rows.mapIt(it.same) == @[false, true, false, true]
+    check c.rows.mapIt(it.styles.mapIt($it)) == @[@[], @[], @[], @["select"]]
     let ls =
       ruled(@[~"<tr a | 1>", ~"<same <tr a | 2>>", ~"<tr b | 3>"], Room(columns: 80))
     check ls.mapIt(styleName"alt" in it[0].styles) == @[false, false, true]
@@ -319,15 +320,15 @@ suite "tables: written as markup":
       ]
     )
     check c.headings.texts == @["a", ""]
-    check c.rows.mapIt(it.texts) ==
+    check c.rows.mapIt(it.cells.texts) ==
       @[@["x|y", "2"], @["", ""]] # (a bar in a value is text)
-    check c.rowStyles.mapIt(it.mapIt($it)) == @[@["select"], @[]]
+    check c.rows.mapIt(it.styles.mapIt($it)) == @[@["select"], @[]]
   test "the spaces round a cell go, but spaces in a style are what it shows (a shaded bar)":
     let bar = Span(text: "   ", styles: shaded("hrzone", 0.5))
     let c =
       cellsOf(@[rowLine(@[plain("Z1"), @[bar], plain("3")]), ~"<tr  a  |  b  |  c >"])
-    check c.rows[0][1] == @[bar]
-    check c.rows[1].texts == @["a", "b", "c"]
+    check c.rows[0].cells[1] == @[bar]
+    check c.rows[1].cells.texts == @["a", "b", "c"]
   test "the columns of numbers are to the right, with nothing said":
     let ls = ruled(
       @[~"<th name | n | what>", ~"<tr x | 7 | a>", ~"<tr y | 12 | b>"],

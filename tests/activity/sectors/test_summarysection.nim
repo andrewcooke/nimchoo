@@ -60,11 +60,11 @@ suite "sectors: the efforts of a ride in the summary":
         "climb", "cat", "length", "gain", "gradient", "time", "..all", "..12m", "all",
         "12m",
       ]
-    let row = cellsOf(ps[1].lines).rows[0]
+    let row = cellsOf(ps[1].lines).rows[0].cells
     check row.mapIt(it.text) ==
       @["Cuesta", "3", "1.5km", "+120m", "8.0%", "1m20s", "1/3", "1/3", "1/3", "1/3"]
     check row[6].styles == @["gold"] and row[9].styles == @["gold"]
-    let slowest = cellsOf(blockOf(s.drawn(rides[0]).get)[1].lines).rows[0]
+    let slowest = cellsOf(blockOf(s.drawn(rides[0]).get)[1].lines).rows[0].cells
     check slowest.mapIt(it.text)[6 .. 9] == @["1/1", "1/1", "3/3", "3/3"]
     check slowest[8].styles == @["bronze"] and slowest[6].styles.len == 0
       # (alone then: no medal)

@@ -24,7 +24,7 @@ suite "bests: the summary":
     let cells = cellsOf(blockOf(lines)[1].lines)
     check cells.headings.mapIt(it.text) ==
       @["target", "time", "offset", "..all", "..12m", "all", "12m"]
-    check cells.rows[0].mapIt(it.text) ==
+    check cells.rows[0].cells.mapIt(it.text) ==
       @["10km", "13m53s", "0.0km@0s", "1/2", "1/2", "1/3", "1/3"]
     check section.read(s, extensions, int64(rides[2])).linesIn[0].text ==
       "bests 1: 1 bronze"
@@ -49,6 +49,7 @@ suite "bests: the summary":
         target = int64(ord(target)),
         elapsed = elapsed,
       )
-    let rows = cellsOf(section.read(s, extensions, int64(r))[1].lines).rows
+    let rows =
+      cellsOf(section.read(s, extensions, int64(r))[1].lines).rows.mapIt(it.cells)
     check rows.mapIt(it[0].text) == @["10km", "25km", "+500m"]
     check rows[0][2].text == "-@0s" # (no distance where it began)

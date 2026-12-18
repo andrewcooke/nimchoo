@@ -103,7 +103,7 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
     let table = cellsOf(blockOf(lines)[1].lines)
     check table.headings.mapIt(it.text) ==
       @["time", "..all", "..12m", "all", "12m", "ride"]
-    check table.rows.mapIt(it[0 .. 4].mapIt(it.text)) ==
+    check table.rows.mapIt(it.cells[0 .. 4].mapIt(it.text)) ==
       @[
         @["1m20s", "1/4", "1/4", "1/4", "1/4"],
         @["1m30s", "1/2", "1/2", "2/4", "2/4"],
@@ -112,7 +112,7 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
       ]
         # (the places are those the ride's efforts have in its own summary: back then, the lap after the first and
         # the ride after had not happened)
-    check table.rows.mapIt(it[5].text.split(" ")[^2 .. ^1].join(" ")) ==
+    check table.rows.mapIt(it.cells[5].text.split(" ")[^2 .. ^1].join(" ")) ==
       @["ride 3", "ride 2", "ride 2", "ride 1"] # (the second ride's two laps)
     let rows = blockOf(lines)[1].lines[1 ..^ 1]
     check rows.mapIt(it.anyIt("select" in it.styles.mapIt($it))) ==
