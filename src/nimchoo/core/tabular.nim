@@ -189,7 +189,7 @@ func laidOut(
   let first = (if headed: -1 else: 0) # (the row the first of `all` is)
   func cellLines(cell: Line): seq[Line] =
     if narrow > 0:
-      cell.wrapped(Room(columns: narrow, drawing: room.drawing))
+      cell.wrapped(room.narrowed(narrow))
     else:
       @[cell]
 
@@ -231,7 +231,7 @@ func laidOut(
     var cells: seq[seq[Line]]
     for k in 0 ..< r.high:
       cells.add cellLines(r[k])
-    cells.add r[^1].wrapped(Room(columns: lastWidth, drawing: room.drawing))
+    cells.add r[^1].wrapped(room.narrowed(lastWidth))
     let lastEmpty = r[^1].width == 0
       # (then nothing follows the last line between columns)
     for i in 0 ..< cells.mapIt(it.len).max:

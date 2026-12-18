@@ -320,7 +320,7 @@ func folded*(t: Laid, f: Choices, room: Room): Folded =
   ## shows (`foldMarks`).
   t.shownAs(some(f), room)
 
-func unfolded*(t: Laid, room = Room(columns: unbounded)): Folded =
+func unfolded*(t: Laid, room = room(unbounded)): Folded =
   ## The text as it is laid out: every line, no header marked.
   t.shownAs(none(Choices), room)
 

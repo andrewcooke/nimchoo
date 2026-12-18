@@ -44,7 +44,7 @@ func listed(n: int, room: Room, from0 = "from somewhere"): Laid =
   var table = grid(@["start", "what", "from"])
   for k in 1 .. n:
     table.rows.add row(@[plain("2026-01-01"), plain("row " & $k), plain(from0)])
-  tableOf(ruledRows(table, Room(columns: unbounded, drawing: room.drawing)), room)
+  tableOf(ruledRows(table, room.boundless), room)
 
 suite "window: the keys":
   test "the arrows move the cursor; j k move a line, h l sideways; space, PgDn, PgUp and b a page; Home, End, g and G to the ends":
@@ -155,7 +155,7 @@ suite "window: a table":
     check t.frozen.allIt(it == t.linesOf[1].text.find("row"))
       # ("2026-01-01" and the gap that follows)
     check t.heading == @[some(0), some(0), some(0), some(0)]
-    check listed(3, Room(columns: unbounded, drawing: dwColour)).row ==
+    check listed(3, room(unbounded)).row ==
       "2026-01-01" & gap(printGap) & "row 1" & gap(printGap) & "from somewhere"
       # (printed: as `ruled` lays it out)
 
@@ -473,7 +473,7 @@ suite "window: the cursor in a table":
     listed(2, 40) &
       (
         textOf(@[plain(""), ~"<em b>"], 40) &
-        tableOf(ruledRows(second, Room(columns: unbounded)), 40)
+        tableOf(ruledRows(second, room(unbounded)), 40)
       ).section("b", @[1], named = 0 .. 0)
 
   test "up and down, the cursor keeps where it wants to be: past a header, back to the right in the next table":
@@ -607,7 +607,7 @@ suite "window: opening a thing":
         @[plain("2026-01-01"), plain("row " & $k), plain("from somewhere")],
         id = some(int64(k * 10)),
       )
-    let rows = ruledRows(table, Room(columns: unbounded, drawing: room.drawing))
+    let rows = ruledRows(table, room.boundless)
     tableOf(rows, room, some(Things(subject: "climbs", column: 1)), sorts)
 
   let sorting = some(
@@ -705,7 +705,7 @@ suite "window: opening a thing":
   test "in colour a heading that sorts is marked over its whole cell, padding too, as the cursor is":
     let rows = ruledRows(
       grid(@["what", "gain"], @[row(@[plain("a"), plain("+1,196m")], id = some(1'i64))]),
-      Room(columns: unbounded, drawing: dwColour),
+      room(unbounded),
     )
     let sorts =
       some(TableSorts(name: "t", columns: @[SortColumn(column: 1, key: some("gain"))]))
@@ -725,7 +725,7 @@ suite "window: opening a thing":
       for k in order:
         table.rows.add row(@[plain("row " & $k), plain($k)], id = some(int64(k)))
       tableOf(
-        ruledRows(table, Room(columns: unbounded, drawing: room.drawing)),
+        ruledRows(table, room.boundless),
         room,
         some(Things(subject: "climbs", column: 0)),
         some(

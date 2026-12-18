@@ -38,7 +38,7 @@ func keyed(p: Piece): Keyed =
 
 func tableRows(p: Piece, drawing: Drawing): Ruled =
   ## The table, unlined, at its natural width.
-  ruledRows(p.grid, Room(columns: unbounded, drawing: drawing))
+  ruledRows(p.grid, room(unbounded, drawing))
 
 func tableName(section: string, p: Piece): string =
   ## A table's name, for the order chosen (`window.TableSorts.name`): its section's and its things' ("efforts/climbs").

@@ -71,7 +71,7 @@ proc browse*(
   var width = -1
   while true:
     let size = windowSize()
-    let room = Room(columns: size.width, drawing: w.paint.painting.drawing)
+    let room = room(size.width, w.paint.painting.drawing)
     w.height = size.height
     if size.width != width:
       view = some(

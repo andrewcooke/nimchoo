@@ -65,7 +65,7 @@ func textWidth*(g: Globals, o: OutStream): int =
 func room*(g: Globals, o: OutStream): Room =
   ## Where text is laid out on `o`: as wide as `textWidth`, with the stand-ins of its painting (what a table or wrapped
   ## text must measure: `line.drawnWidth`).
-  Room(columns: g.textWidth(o), drawing: g.painting[o].drawing)
+  room(g.textWidth(o), g.painting[o].drawing)
 
 proc say*(f: File, text: string) {.raises: [].} =
   ## Write to a standard stream.  If even that fails there is nothing more

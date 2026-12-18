@@ -187,9 +187,13 @@ func room*(columns: int, drawing = dwColour): Room =
 const unbounded* = 1_000_000
   ## the columns of a room that wraps nothing and widens nothing: a table at its natural width
 
+func narrowed*(r: Room, columns: int): Room =
+  ## The room `columns` wide, drawn as it is (part of it: a column of a table, text beside a mark).
+  room(columns, r.drawing)
+
 func boundless*(r: Room): Room =
   ## The room without its width (`unbounded`): where a text is laid out as it is printed.
-  Room(columns: unbounded, drawing: r.drawing)
+  r.narrowed(unbounded)
 
 func widens*(r: Room): bool =
   ## Whether what is narrower than the room is widened to it where it says (`fill`): the room has a width (a window's).

@@ -1,6 +1,6 @@
-import std/[sequtils, unittest]
+import std/[sequtils, strutils, unittest]
 import nimchoo/core/line
-import ../support/[rooms, styles]
+import ../support/[rooms, sources, styles]
 
 suite "lines: measuring and cutting":
   test "width counts the columns of a terminal, over all spans":
@@ -162,3 +162,14 @@ suite "lines: shades pass through":
     check alternated(l)[0].styles.mapIt($it) == @["alt", "fitness", "0.37"]
     check alternated(alternated(l)) == alternated(l)
     check within(l, styleName"select")[0].styles == @[styleName"select"] & a
+
+suite "line: rooms":
+  test "a room is made by `room`, `narrowed` or `boundless`, never field by field, so that its drawing goes with it":
+    for s in sources("src"):
+      if s.path != "src/nimchoo/core/line.nim":
+        var at = s.text.find("Room(")
+        while at >= 0:
+          if at == 0 or s.text[at - 1] notin IdentChars: # (`cursorRoom(` is not one)
+            checkpoint s.path & " builds a room field by field"
+            fail()
+          at = s.text.find("Room(", at + 1)
