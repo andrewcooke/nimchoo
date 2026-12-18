@@ -18,9 +18,12 @@
 ## headings' too; a row wrapped over lines has its cells on its first), the sections' headers, and a line of text wider
 ## than the window, whole (`placesOf`), and it is always on the screen.  The arrows move it: `←` `→` a cell along the
 ## row, the window first scrolling through a cell that goes on past its edge, and at the row's end on while the line
-## does (`along`), `↑` `↓` to the same column of the row above or below, or the nearest place that way, the
-## window scrolling a line at a time over text with none; the window follows it.  The other keys scroll the window, and
-## the cursor is pushed along by its edge.  In colour the cursor's place is in `cursor`; without colour it is in
+## does (`along`), `↑` `↓` to the nearest place that way, the window scrolling a line at a time over text with none; the
+## window follows it.  The other keys scroll the window, and the cursor is pushed along by its edge.  Going up and down
+## (and pushed to another line), the cursor keeps where it wants to be across the lines, as an editor's does
+## (`View.goal`): on each line it is on the place nearest to that column, so that it goes back to the right in a table
+## after a header or a narrower table took it left; any other move of the cursor makes where it is where it wants to
+## be.  In colour the cursor's place is in `cursor`; without colour it is in
 ## brackets, in the columns kept for them (`tabular.plainLead`, `plainMinGap`); as markup it is `<cursor ...>` (a
 ## table's cells are between its `|`).  The cursor is drawn as a page is (`page`), on the line it is on, never kept in
 ## the text: the text as shown (`Showing`: folded, its places found) is made again only when the text is laid out
@@ -170,6 +173,9 @@ type
     showing*: Showing
     at*: Position
     cursor*: Option[Cursor] ## none: there is no place in sight
+    goal*: Option[int]
+      ## the column, as drawn, that the cursor wants to be at, kept as it goes up and down (`upDown`, `pushed`) and
+      ## met as nearly as each line allows (`nearest`); none: where it is (its place's start)
 
   Position* = object ## where the window is on the text
     top*: int ## the first line shown (under the headings that stay, if any)
@@ -1000,6 +1006,33 @@ func partlyShown(t: Laid, k: int, place: Place, left: int, room: Room): bool =
     return true
   place.first < left + room.columns - 1 and place.last > keep.get + left + 1
 
+func nearest(places: seq[Place], column: int): int =
+  ## Of the places of a line, the one holding `column`, or else the nearest to it (the left of two as near).
+  doAssert places.len > 0, "a line with a place"
+  func distance(p: Place): int =
+    if column < p.first:
+      p.first - column
+    elif column >= p.last:
+      column - p.last + 1
+    else:
+      0
+
+  places.mapIt(it.distance).minIndex
+
+func wanted(v: View): Option[int] =
+  ## The column the cursor wants to be at: its goal, else its place's start; none without a cursor (or one no longer on
+  ## a place of the text).
+  if v.goal.isSome:
+    return v.goal
+  if v.cursor.isNone:
+    return
+  let (line, column) = v.cursor.get
+  let places = v.showing.places
+  if line < places.len and column < places[line].len:
+    some(places[line][column].first)
+  else:
+    none(int)
+
 func followed(v: View, room: Room, height: int): View =
   ## The view moved, as little as it can, to show the cursor: its line, then its place on it.
   result = v
@@ -1044,6 +1077,7 @@ func pushed(v: View, room: Room, height: int): View =
     # (headings held above the rows only if the cursor is on them: pushed, it goes to the first row)
   if lines.len == 0:
     result.cursor = none(Cursor)
+    result.goal = none(int)
     return
   let valid =
     v.cursor.isSome and v.cursor.get.line < places.len and
@@ -1058,7 +1092,15 @@ func pushed(v: View, room: Room, height: int): View =
     else:
       lines[^1]
   let here = places[line]
-  var column = (if valid: min(v.cursor.get.column, here.high) else: 0)
+  let moved = valid and line != v.cursor.get.line
+  let want = v.wanted
+  var column =
+    if not valid:
+      0
+    elif moved and want.isSome:
+      here.nearest(want.get)
+    else:
+      min(v.cursor.get.column, here.high)
   if not t.partlyShown(line, here[column], result.at.left, room):
     let seen = toSeq(0 .. here.high).filterIt(
         t.partlyShown(line, here[it], result.at.left, room)
@@ -1066,6 +1108,13 @@ func pushed(v: View, room: Room, height: int): View =
     if seen.len > 0:
       column = seen[seen.mapIt(abs(it - column)).minIndex]
   result.cursor = some((line, column))
+  result.goal =
+    if moved:
+      want # (pushed to another line: it still wants to be where it did)
+    elif valid and column == v.cursor.get.column:
+      v.goal
+    else:
+      none(int) # (pushed along its line, or put on a text that changed: where it is)
 
 func opened*(laid: LaidAs, folds: Choices, room: Room, height: int): View =
   ## A text in the window: at its top, its sections as `folds` says, the cursor at the first place in sight.
@@ -1134,6 +1183,7 @@ func resorted(v: View, room: Room, height: int): View =
     if l.table.isSome and l.table.get.sorts.isSome and l.table.get.sorts.get.name == name and
         l.table.get.row >= 0 == (old.table.get.row >= 0) and l.texts == old.texts:
       result.cursor = some((k, column))
+      result.goal = none(int)
       return result.followed(room, height)
   result = result.pushed(room, height)
 
@@ -1144,15 +1194,16 @@ func scrolled(v: View, m: Move, room: Room, height: int): View =
   w.pushed(room, height)
 
 func upDown(v: View, down: bool, room: Room, height: int): View =
-  ## The cursor to the nearest place above or below (the same column, or the nearest to it), the window following, if
-  ## that place is in sight or one line from it; otherwise the window a line that way (text with no place in it).
+  ## The cursor to the nearest line above or below with a place, on its place nearest to where the cursor wants to be
+  ## (`wanted`, kept as its goal), the window following, if that line is in sight or one line from it; otherwise the
+  ## window a line that way (text with no place in it).
   let v = v.pushed(room, height)
   let scroll = (if down: mvLineDown else: mvLineUp)
   if v.cursor.isNone:
     return v.scrolled(scroll, room, height)
   let t = v.showing.folded
   let places = v.showing.places
-  let (line, column) = v.cursor.get
+  let line = v.cursor.get.line
   var target = none(int)
   if down:
     for k in line + 1 ..< t.lines.len:
@@ -1177,8 +1228,10 @@ func upDown(v: View, down: bool, room: Room, height: int): View =
     )
   if not near:
     return v.scrolled(scroll, room, height)
+  let want = v.wanted.get
   result = v
-  result.cursor = some((target.get, min(column, places[target.get].high)))
+  result.cursor = some((target.get, places[target.get].nearest(want)))
+  result.goal = some(want)
   result = result.followed(room, height)
 
 func along(v: View, right: bool, room: Room, height: int): View =
@@ -1207,6 +1260,7 @@ func along(v: View, right: bool, room: Room, height: int): View =
       return scrolledOn
   result = v
   result.cursor = some((line, next))
+  result.goal = none(int)
   result = result.followed(room, height)
 
 func headerward(v: View, next: bool, room: Room, height: int): View =
@@ -1231,6 +1285,7 @@ func headerward(v: View, next: bool, room: Room, height: int): View =
   if found.len > 0:
     let header = (if next: found[0] else: found[^1])
     result.cursor = some((header, 0))
+    result.goal = none(int)
     result = result.followed(room, height)
 
 func more(s: Section, f: Fold): Fold =
@@ -1286,6 +1341,7 @@ func refolded(v: View, m: Move, room: Room, height: int): View =
     let header = result.showing.folded.sections.filterIt(it.name == name)[0].kept[0]
     result.at.top = max(0, header - (v.cursor.get.line - v.at.top))
     result.cursor = some((header, 0))
+    result.goal = none(int)
   result = result.pushed(room, height)
 
 func stepped*(v: View, m: Move, room: Room, height: int): View =

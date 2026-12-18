@@ -476,6 +476,46 @@ suite "window: the cursor in a table":
       v = v.stepped(mvCellDown, 40, 6)
     check v.cursor == some((12, 0))
 
+  func twoTables(): Laid =
+    ## A table of three columns, then a section whose header is one place and whose table has three columns of
+    ## other widths: its second wide, under the first table's third.
+    let second = @[
+      headingsLine(@["a", "a long second column", "c"]),
+      rowLine(@[plain("1"), plain("2"), plain("3")]),
+    ]
+    listed(2, 40) &
+      (
+        textOf(@[plain(""), ~"<em b>"], 40) &
+        tableOf(ruledRows(second, Room(columns: unbounded)), 40)
+      ).section("b", @[1])
+
+  test "up and down, the cursor keeps where it wants to be: past a header, back to the right in the next table":
+    let t = twoTables()
+    var v = t.viewOf(cursor = (2, 2)) # (the last row's `from`)
+    v = v.stepped(mvCellDown, 40, 20)
+    check v.cursor == some((4, 0)) # (the header: its one place)
+    v = v.stepped(mvCellDown, 40, 20)
+    check v.cursor == some((5, 1))
+      # (the heading under the first table's `from`: the wide second, not the third by number)
+    v = v.stepped(mvCellUp, 40, 20).stepped(mvCellUp, 40, 20)
+    check v.cursor == some((2, 2)) # (and back up to where it came from)
+
+  test "a move along a row, or to a header, makes where the cursor is where it wants to be":
+    let t = twoTables()
+    var v = t.viewOf(cursor = (2, 2)).stepped(mvCellDown, 40, 20)
+    check v.goal.isSome
+    v = v.stepped(mvCellUp, 40, 20).stepped(mvCellLeft, 40, 20)
+    check v.cursor == some((2, 1)) and v.goal.isNone
+    check t.viewOf(cursor = (2, 2)).stepped(mvHeaderNext, 40, 20).goal.isNone
+
+  test "pushed to another line by the window's edge, the cursor keeps where it wants to be":
+    let t = listed(30, 40)
+    var v = t.viewOf(cursor = (1, 2)).stepped(mvCellDown, 40, 6)
+    check v.goal.isSome
+    let want = v.goal
+    v = v.stepped(mvPageDown, 40, 6)
+    check v.cursor.get.column == 2 and v.goal == want
+
   test "sideways, the window follows the cursor, its cell in sight with room for its marks":
     let t = listed(1, 20, from0 = "a long way from anywhere at all")
     let v =
