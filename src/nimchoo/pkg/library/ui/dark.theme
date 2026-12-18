@@ -64,6 +64,7 @@ cursor  reverse=yes
 jump  underline=yes
 sort  underline=yes
 sorted  italic=yes
+source  bg=DARK_GREY
 fold  fg=em.fg
 alt     bg=DARK_GREY
 

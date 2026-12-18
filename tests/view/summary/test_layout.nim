@@ -278,3 +278,25 @@ suite "summary: a table sorted in the window":
       let l = laid(s, @[("a/climbs", (column: 1, reversed: reversed))])
       check l.linesOf.texts.filterIt(it.startsWith("r")).mapIt(it[0 .. 1]) ==
         @["r1", "r2", "r3"]
+
+suite "summary: the thing a summary was opened from":
+  test "its rows are in `source` (every one, as a ride climbing twice has two); of another subject, none is":
+    let s = shown("a", choosing(3, 0))
+    var marked = s
+    marked.pieces = s.pieces.withThings(
+      @[some(Things(subject: "activities", column: 0, ids: @[7'i64, 8, 7]))]
+    )
+    func sourced(l: Laid): seq[bool] =
+      l.lines.filterIt(it.table.isSome and it.table.get.row >= 0).mapIt(
+        it.line.anyIt(styleName"source" in it.styles)
+      )
+
+    let all = Choices(folds: {"a": fdAll}.toTable)
+    check layout.document(
+      plain("t"), @[marked], 40, all, some(Thing(subject: "activities", id: 7))
+    ).sourced == @[true, false, true]
+    check layout.document(
+      plain("t"), @[marked], 40, all, some(Thing(subject: "climbs", id: 7))
+    ).sourced == @[false, false, false]
+    check layout.document(plain("t"), @[marked], 40, all).sourced ==
+      @[false, false, false]

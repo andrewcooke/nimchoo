@@ -19,6 +19,8 @@ import ./blocks
 
 {.push raises: [].}
 
+const sourceStyle = styleName"source"
+
 type Shown* = object ## a section's block, for this thing
   name*: string
   pieces*: seq[Piece]
@@ -91,9 +93,28 @@ func selectedOnly(p: Piece): seq[Piece] =
       sorts: p.sorts, # (the headings that sort it; it is in its order already)
     )
 
-func document*(title: Line, sections: seq[Shown], room: Room, choices: Choices): Laid =
+func fromSource(p: Piece, source: Option[Thing]): Piece =
+  ## The table with the rows that show `source` (the thing the summary was opened from) in `source`.
+  result = p
+  if p.kind != bkTable or source.isNone or p.things.isNone or
+      p.things.get.subject != source.get.subject:
+    return
+  var row = 0
+  for l in result.lines.mitems:
+    if l.isRow:
+      if p.things.get.ids[row] == source.get.id:
+        l = l.mapIt(Span(text: it.text, styles: @[sourceStyle] & it.styles))
+      inc row
+
+func document*(
+    title: Line,
+    sections: seq[Shown],
+    room: Room,
+    choices: Choices,
+    source = none(Thing),
+): Laid =
   ## The text of a thing for a window `room` wide: its title, then its sections, spaced, each as `choices` says (the
-  ## sections' states and the tables' orders).
+  ## sections' states and the tables' orders), the rows that show `source` (the thing it was opened from) in `source`.
   let blankLine = textOf(@[newSeq[Span]()], room)
   let indent = rowIndent(room.drawing)
   result = textOf(@[], room).titled(title, room)
@@ -103,7 +124,7 @@ func document*(title: Line, sections: seq[Shown], room: Room, choices: Choices):
     var headline = false # (the last piece a headline, with no blank after it)
     var kept: seq[int] # (its lines in em, shown folded)
     let selectable = s.selectable
-    let sorted = s.pieces.mapIt(it.sortedBy(s.name, choices))
+    let sorted = s.pieces.mapIt(it.fromSource(source).sortedBy(s.name, choices))
     let pieces =
       if choices.foldOf(s.name, selectable) == fdSelected:
         sorted.mapIt(
