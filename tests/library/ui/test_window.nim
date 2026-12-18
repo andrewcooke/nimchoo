@@ -632,7 +632,7 @@ suite "window: opening a thing":
       keys = false,
     )[^1]
     check s.text.startsWith("activities › climbs · ")
-    check "Enter on a name: open it, on a heading: sort by it" in
+    check "Enter on a name: open it, on a heading or under it: sort by it" in
       keysLine(false, false, opening = true).text
     check "Esc ⌫: back · q: quit" in keysLine(false, false, back = true).text
     check "q Esc: quit" in keysLine(false, false).text
@@ -687,3 +687,28 @@ suite "window: opening a thing":
     check marked.strip == "gain" and marked.len > "gain".len
       # (the padding before it too)
     check p.spans.filterIt(styleName"cursor" in it.styles).mapIt(it.text).join == marked
+
+  test "Enter on a cell of a column that sorts sorts as on its heading, the cursor following its row; a name opens":
+    let laid = proc(room: Room, choices: Choices): Laid =
+      let worse = choices.sorted.getOrDefault("t").reversed
+      var table = @[headingsLine(@["what", "n"])]
+      for k in (if worse: @[3, 2, 1] else: @[1, 2, 3]):
+        table.add rowLine(@[plain("row " & $k), plain($k)])
+      tableOf(
+        ruledRows(table, Room(columns: unbounded, drawing: room.drawing)),
+        room,
+        some(Things(subject: "climbs", column: 0, ids: @[1'i64, 2, 3])),
+        some(
+          TableSorts(name: "t", columns: @[SortColumn(column: 1, key: none(string))])
+        ),
+      )
+    var v = opened(laid, Choices(), 40, 10)
+    v.cursor = some((line: 1, column: 1)) # (row 1's `n`)
+    v = v.stepped(mvEnter, 40, 10)
+    check v.showing.choices.sorted["t"] == (column: 1, reversed: false)
+    v = v.stepped(mvEnter, 40, 10) # (the worse first: row 1 is last)
+    check v.showing.choices.sorted["t"].reversed
+    check v.cursor == some((line: 3, column: 1)) # (it followed its row)
+    v.cursor = some((line: 3, column: 0)) # (its name)
+    check v.stepped(mvEnter, 40, 10).showing.choices.sorted["t"].reversed
+      # (a name opens: it does not sort)

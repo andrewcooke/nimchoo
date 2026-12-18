@@ -37,7 +37,7 @@
 ## A table may say what its rows show (`Things`: climbs, named in its first column); the cell that names a thing is in
 ## `jump`, and Enter on it opens that thing among the selection of its kind if its section shows the selected (`o`),
 ## among all of them if it shows all (`-`): `opening`, which what shows the text acts on (`pager.browse`, the
-## summary).  A table may also say which of its headings sort it (`TableSorts`), in `sort`: Enter on one sorts the table
+## summary).  A table may also say which of its headings sort it (`TableSorts`), in `sort`: Enter on one, or on a cell under it (the cursor following its row), sorts the table
 ## by it, the better first, and again the worse (`Choices.sorted`, by the table's name, kept from text to text like the
 ## sections' states; the text is laid out again in that order: `LaidAs`), and a name opened from a table sorted by a
 ## key of its subject opens in that order (`Opening.sort`).  Esc and Backspace go back to the text before (`Around.path`, shown at the
@@ -221,7 +221,7 @@ func keysLine*(paging, folding: bool, opening = false, back = false): Line =
       ""
   let opens =
     if opening:
-      " · Enter on a name: open it, on a heading: sort by it (again: the other way)"
+      " · Enter on a name: open it, on a heading or under it: sort by it (again: the other way)"
     else:
       ""
   let quits = (if back: " · Esc ⌫: back · q: quit" else: " · q Esc: quit")
@@ -1073,26 +1073,38 @@ func opening*(v: View): Option[Opening] =
         result.get.sort = some((c.key.get, sorted.reversed))
 
 func sortingAt(v: View): Option[tuple[name: string, column: int]] =
-  ## The table and the column the cursor is on, if it is on a heading that sorts.
-  if v.cursor.isNone:
+  ## The table and the column the cursor is on, if that column sorts: its heading, or a cell of it (but a name that
+  ## opens: `opening` wins).
+  if v.cursor.isNone or v.opening.isSome:
     return
   let t = v.showing.folded
   let (line, column) = v.cursor.get
   let table = t.lines[line].table
-  if table.isSome and table.get.sorts.isSome and table.get.heading == some(line) and
+  if table.isSome and table.get.sorts.isSome and
       table.get.sorts.get.columns.anyIt(it.column == column):
     return some((table.get.sorts.get.name, column))
 
+func texts(l: LaidLine): string =
+  l.line.mapIt(it.text).join
+
 func resorted(v: View, room: Room, height: int): View =
-  ## The table under the cursor sorted by the heading it is on: the better first, or if it is sorted so already, the
-  ## other way round.  The text is laid out again, the window and the cursor where they were.
+  ## The table under the cursor sorted by the column it is on: the better first, or if it is sorted so already, the
+  ## other way round.  The text is laid out again, the window where it was, the cursor on the same row (found by its
+  ## text in the same table: the rows' order is the layout's) or heading, the window following it.
   let (name, column) = v.sortingAt.get
   var choices = v.showing.choices
   let was = choices.sorted.getOrDefault(name, (column: -1, reversed: false))
   choices.sorted[name] =
     (column: column, reversed: was.column == column and not was.reversed)
+  let old = v.showing.folded.lines[v.cursor.get.line]
   result = v
   result.showing = showingOf(v.showing.laid, choices, room)
+  let lines = result.showing.folded.lines
+  for k, l in lines:
+    if l.table.isSome and l.table.get.sorts.isSome and l.table.get.sorts.get.name == name and
+        l.table.get.row >= 0 == (old.table.get.row >= 0) and l.texts == old.texts:
+      result.cursor = some((k, column))
+      return result.followed(room, height)
   result = result.pushed(room, height)
 
 func scrolled(v: View, m: Move, room: Room, height: int): View =
