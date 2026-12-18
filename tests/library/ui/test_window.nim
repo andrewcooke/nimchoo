@@ -724,3 +724,29 @@ suite "window: opening a thing":
     v = v.stepped(mvEnter, m, 6) # (the other way: the same mark)
     check window.page(v.showing, v.at, Around(), m, 6, false)[0].text ==
       "<th <sort <sorted start>> | <sort what> | from>"
+
+suite "window: what is wider than the window":
+  test "→ on a cell that goes on past the window scrolls through it, then stops at the line's end; ← comes back":
+    let t = listed(1, 30, from0 = "a long way from anywhere at all, and further")
+    var v = t.viewOf(cursor = (1, 2))
+    v = v.stepped(mvCellRight, 30, 6)
+    let first = v.at.left
+    check first > 0 and v.cursor == some((line: 1, column: 2))
+      # (the cell scrolled, the cursor on it)
+    for _ in 1 .. 20:
+      v = v.stepped(mvCellRight, 30, 6)
+    let last = v.at.left
+    check last > first and v.cursor == some((line: 1, column: 2))
+    check v.stepped(mvCellRight, 30, 6).at.left == last # (its end in sight: no further)
+    for _ in 1 .. 20:
+      v = v.stepped(mvCellLeft, 30, 6)
+    check v.cursor.get.column < 2 # (back at its start, then the cell before)
+
+  test "a line of text wider than the window is a place of the cursor, which ↓ stops on and → scrolls through":
+    let t =
+      textOf(@[plain("a header that fits"), plain("x".repeat(60))], 20) & listed(1, 20)
+    let v = opened(t.fixed, Choices(), 20, 10)
+    check v.cursor == some((line: 1, column: 0))
+      # (the first place: not the line that fits)
+    check v.stepped(mvCellRight, 20, 10).at.left > 0
+    check v.stepped(mvCellDown, 20, 10).cursor.get.line > 1 # (the table's)

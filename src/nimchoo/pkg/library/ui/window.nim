@@ -15,9 +15,10 @@
 ## `pager.showText`).  Pure: what a key does, where the window may be, and what a page holds; the drawing is `screen`'s.
 ##
 ## A cursor moves over the text as over a spreadsheet (`View`, `stepped`): its places are the cells of the tables (the
-## headings' too; a row wrapped over lines has its cells on its first) and the sections' headers (`placesOf`), and it is
-## always on the screen.  The arrows move it: `←` `→` a cell along the row (stopping at its ends; on a place alone on its
-## line, they scroll sideways), `↑` `↓` to the same column of the row above or below, or the nearest place that way, the
+## headings' too; a row wrapped over lines has its cells on its first), the sections' headers, and a line of text wider
+## than the window, whole (`placesOf`), and it is always on the screen.  The arrows move it: `←` `→` a cell along the
+## row, the window first scrolling through a cell that goes on past its edge, and at the row's end on while the line
+## does (`along`), `↑` `↓` to the same column of the row above or below, or the nearest place that way, the
 ## window scrolling a line at a time over text with none; the window follows it.  The other keys scroll the window, and
 ## the cursor is pushed along by its edge.  In colour the cursor's place is in `cursor`; without colour it is in
 ## brackets, in the columns kept for them (`tabular.plainLead`, `plainMinGap`); as markup it is `<cursor ...>` (a
@@ -640,15 +641,28 @@ func cellPlaces(line: Line, room: Room): seq[Place] =
   if a < line.len:
     result.add line.placeOf(a ..< line.len, room)
 
+func wholePlace(line: Line, room: Room): seq[Place] =
+  ## A line of text wider than the window, as one place (from its first span that is not blank), so that the cursor
+  ## can reach it and scroll through it (`along`); none if it fits, or holds nothing.
+  if line.drawnWidth(room) <= room.columns:
+    return
+  var first = 0
+  while first < line.len and line[first].text.strip.len == 0:
+    inc first
+  if first < line.len:
+    result.add line.placeOf(first .. line.high, room)
+
 func placesOf(t: Laid, room: Room): seq[seq[Place]] =
-  ## Of each line of the text, the places of the cursor on it, from the left: a header's, or the cells of the first line
-  ## of a row.
+  ## Of each line of the text, the places of the cursor on it, from the left: a header's, the cells of the first line
+  ## of a row, or a line of text wider than the window, whole.
   for k, l in t.lines:
     result.add(
       if t.isHeader(k):
         @[headerPlace(l.line, room)]
       elif t.firstOfRow(k):
         cellPlaces(l.line, room)
+      elif l.table.isNone:
+        wholePlace(l.line, room)
       else:
         @[]
     )
@@ -1161,18 +1175,32 @@ func upDown(v: View, down: bool, room: Room, height: int): View =
   result = result.followed(room, height)
 
 func along(v: View, right: bool, room: Room, height: int): View =
-  ## The cursor a place along its line, the window following; at the end of the line it stops.  A place alone on its
-  ## line (a header), or no place in sight, scrolls the window sideways instead.
+  ## The cursor a place along its line, the window following.  A place that goes on past the window's edge that way (a
+  ## ride's name wider than the window) scrolls the window through it first; at the end of the line the window scrolls
+  ## on while the line does; with no place in sight, the window scrolls.
   let v = v.pushed(room, height)
   let scroll = (if right: mvRight else: mvLeft)
-  if v.cursor.isNone or v.showing.places[v.cursor.get.line].len < 2:
+  if v.cursor.isNone:
     return v.scrolled(scroll, room, height)
   let (line, column) = v.cursor.get
+  let place = v.showing.places[line][column]
+  let keep = v.showing.folded.moving(line, room)
+  let hidden =
+    keep.isSome and (
+      if right:
+        place.last > v.at.left + room.columns - 1
+      else:
+        place.first >= keep.get and place.first < keep.get + v.at.left + 1
+    )
+    # (its end, or its start, past the edge: the edge's mark, `‹` `›`, covers a column)
   let next = column + (if right: 1 else: -1)
+  if hidden or next notin 0 .. v.showing.places[line].high:
+    let scrolledOn = v.scrolled(scroll, room, height)
+    if scrolledOn.at != v.at or next notin 0 .. v.showing.places[line].high:
+      return scrolledOn
   result = v
-  if next in 0 .. v.showing.places[line].high:
-    result.cursor = some((line, next))
-    result = result.followed(room, height)
+  result.cursor = some((line, next))
+  result = result.followed(room, height)
 
 func headerward(v: View, next: bool, room: Room, height: int): View =
   ## The cursor to the next (or previous) section's header, the window following; at the last (first) it stays.
