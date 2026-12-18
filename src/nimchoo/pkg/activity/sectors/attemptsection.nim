@@ -111,7 +111,7 @@ proc readAttempts(
   sorts.add ColumnSort(
     heading: SortColumn(column: attemptHeadings.high, key: some("start"))
   )
-  @[piece(headline("efforts", standings)), piece(attempts, some(rides), sorts)]
+  @[headline("efforts", tally(standings)), piece(attempts, some(rides), sorts)]
 
 func attemptSection*(k: SectorKind): SummarySection =
   ## The attempts on a sector of the kind, offered to the summary of the kind's subject (named as the kind is).

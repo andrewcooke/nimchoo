@@ -1,5 +1,5 @@
 ## How places are written: "3/40", the medals of the first three, gold, silver and bronze (as on Strava), in the
-## theme's styles of those names (a background), and a headline that counts them ("efforts 3: 1 gold, 2 bronze").  Pure.
+## theme's styles of those names (a background), and a tally of them, for a headline ("3: 1 gold, 2 bronze").  Pure.
 
 import std/options
 import ../../../core/[line, markup]
@@ -49,14 +49,14 @@ func best*[G](s: Standing[G]): Option[Medal] =
       if m.isSome and (result.isNone or m.get < result.get):
         result = m
 
-func headline*[G](what: string, standings: openArray[Standing[G]]): Line =
-  ## "efforts 3: 1 gold, 2 bronze": how many figures, and their best medals (`what`: what they are).
+func tally*[G](standings: openArray[Standing[G]]): Line =
+  ## "3: 1 gold, 2 bronze": how many figures, and their best medals.
   var counts: array[Medal, int]
   for s in standings:
     let m = s.best
     if m.isSome:
       inc counts[m.get]
-  result = ~"<em {what}> {standings.len}"
+  result = plain($standings.len)
   var first = true
   for m in Medal:
     if counts[m] > 0:

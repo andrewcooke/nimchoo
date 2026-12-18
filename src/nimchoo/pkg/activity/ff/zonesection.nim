@@ -42,8 +42,11 @@ func shown(z: InZones): seq[int] =
   if z.seconds[^1] > 0:
     result.add z.seconds.len
 
-func headline(z: InZones, total: float): Line =
-  ~"<em zones> {interval(total)} with heart rate, average {written(quHeartRate, z.average)}, highest {written(quHeartRate, float(z.highest))}"
+func headline(z: InZones, total: float): Piece =
+  headline(
+    "zones",
+    ~"{interval(total)} with heart rate, average {written(quHeartRate, z.average)}, highest {written(quHeartRate, float(z.highest))}",
+  )
 
 const headings = @["zone", "", "time", "share", "range"]
 
@@ -81,7 +84,7 @@ proc read(
     longest = max(longest, s)
   if total == 0:
     return @[]
-  result = @[piece(headline(z, total)), piece(bars(z, h.get, total, longest))]
+  result = @[headline(z, total), piece(bars(z, h.get, total, longest))]
   if heart.flat + heart.spikes > 0:
     result.add piece(faultsLine(heart.flat, heart.spikes).within(styleName"hide"))
 

@@ -79,6 +79,8 @@ type
     name: string
     kept: seq[int]
       ## the lines it shows folded, from the part's first: its headline, its header first; those before it are shown too
+    named: Slice[int]
+      ## the spans of its header that name it (its mark goes before them; none: at the header's start)
     selectable: bool
 
   Part = object ## a section of a text, or text outside any
@@ -115,6 +117,7 @@ type
     name*: string
     first*: int ## its first line
     kept*: seq[int] ## its lines shown folded, its header first
+    named: Slice[int] ## the spans of its header that name it, after its mark
     selectable*: bool
       ## its rows can be selected: it can show the selected alone (`fdSelected`), and what it opens is then the
       ## selection (`window.opening`)
@@ -199,14 +202,17 @@ func len*(t: Laid): int =
     for b in p.blocks:
       result += b.lineCount
 
-func section*(t: Laid, name: string, kept: seq[int], selectable = false): Laid =
+func section*(
+    t: Laid, name: string, kept: seq[int], named = 0 .. -1, selectable = false
+): Laid =
   ## The text as a section of its own, showing the lines `kept` (counted from its first) when folded (one at least: its
-  ## header first); `selectable`, its rows can be selected.
+  ## header first), its header marked before the spans `named`, which name it (none: at its start); `selectable`, its
+  ## rows can be selected.
   doAssert kept.len > 0, "a section shows its header when folded"
   result.title = t.title
   result.parts = @[
     Part(
-      head: some(Head(name: name, kept: kept, selectable: selectable)),
+      head: some(Head(name: name, kept: kept, named: named, selectable: selectable)),
       blocks: t.parts.mapIt(it.blocks).concat,
     )
   ]
@@ -238,18 +244,10 @@ func foldOf*(f: Choices, name: string, selectable: bool): Fold =
 func foldOf*(f: Choices, s: Section): Fold =
   f.foldOf(s.name, s.selectable)
 
-func withMark(line: Line, fold: Fold, drawing: Drawing): Line =
-  ## A section's header, marked as it shows (`foldMarks`, in `fold`) before its name (its first span in `em`, after its
-  ## indent; at the start if it has none).  Without colour a space follows the name, for the cursor's `]`
-  ## (`window.withCursor`).
-  var name = 0
-  while name < line.len and styleName"em" notin line[name].styles:
-    inc name
-  if name == line.len:
-    name = 0
-  var ends = name
-  while ends < line.len and styleName"em" in line[ends].styles:
-    inc ends
+func withMark(line: Line, named: Slice[int], fold: Fold, drawing: Drawing): Line =
+  ## A section's header, marked as it shows (`foldMarks`, in `fold`) and a space, before the spans `named` (at the start
+  ## if there are none).  Without colour a space follows the name, for the cursor's `]` (`window.withCursor`).
+  let (name, ends) = (if named.len > 0: (named.a, named.b + 1) else: (0, 0))
   let room = (if drawing == dwPlain and ends > name: @[span(" ")]
   else: @[])
   line[0 ..< name] & @[Span(text: foldMarks[fold], styles: @[foldStyle]), span(" ")] &
@@ -269,7 +267,14 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
       if p.head.isSome:
         let h = p.head.get
         result.sections.add Section(
-          name: h.name, first: result.lines.len, selectable: h.selectable
+          name: h.name,
+          first: result.lines.len,
+          named:
+            if h.named.len > 0 and fold.isSome:
+              h.named.a + 2 .. h.named.b + 2 # (after the mark and its space)
+            else:
+              h.named,
+          selectable: h.selectable,
         )
         some(result.sections.high)
       else:
@@ -304,7 +309,7 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
           if l.row == -1 and result.tables[table.get].heading.isNone:
             result.tables[table.get].heading = some(result.lines.len)
         if fold.isSome and at == p.head.get.kept[0]:
-          shown.line = shown.line.withMark(fold.get, room.drawing)
+          shown.line = shown.line.withMark(p.head.get.named, fold.get, room.drawing)
         result.lines.add shown
         result.widths.add max(
           shown.line.drawnWidth(room),
@@ -368,17 +373,12 @@ func placeOf(line: Line, spans: Slice[int], room: Room): Place =
     last: line[0 .. spans.b].drawnWidth(room),
   )
 
-func headerPlace(line: Line, room: Room): Place =
-  ## A header's mark and name (`withMark`: the mark, a space, then its name in `em`; the mark alone if it has none).
-  var name = 0
-  while name < line.len and styleName"em" notin line[name].styles:
-    inc name
-  if name == line.len:
-    return line.placeOf(0 .. 0, room)
-  var ends = name
-  while ends < line.len and styleName"em" in line[ends].styles:
-    inc ends
-  line.placeOf(max(0, name - 2) ..< ends, room)
+func headerPlace(line: Line, named: Slice[int], room: Room): Place =
+  ## A header's mark and name (`withMark`: the mark, a space, then the spans `named`; the mark alone if it has none).
+  if named.len == 0:
+    line.placeOf(0 .. 0, room)
+  else:
+    line.placeOf(named.a - 2 .. named.b, room)
 
 func cellPlaces(line: Line, columns: seq[ColumnAt], room: Room): seq[Place] =
   ## The cells of a table's line, where its columns are (`TableAt.columns`); the last as far as the line goes, and none
@@ -407,7 +407,7 @@ func placesOf*(t: Folded, room: Room): seq[seq[Place]] =
   for k, l in t.lines:
     result.add(
       if t.isHeader(k):
-        @[headerPlace(l.line, room)]
+        @[headerPlace(l.line, t.sections[l.section.get].named, room)]
       elif l.table.isSome and l.first:
         cellPlaces(l.line, t.tables[l.table.get].at.columns, room)
       elif l.table.isNone:

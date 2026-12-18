@@ -47,10 +47,10 @@ func speedText(r: Ride, t: float): string =
 
 func pieces(r: Ride): seq[Piece] =
   ## The headline, the table of the ride's figures, its tags, and what it is missing.
-  var head: Line = ~"<em ride> {r.distanceM.map(km).get(notRecorded)} @ {interval(r.activeS)},{interval(r.totalS)}: {speedText(r, r.activeS)},{speedText(r, r.totalS)}"
+  var ride: Line = ~"{r.distanceM.map(km).get(notRecorded)} @ {interval(r.activeS)},{interval(r.totalS)}: {speedText(r, r.activeS)},{speedText(r, r.totalS)}"
   if r.maxKmh.isSome:
-    head.add ~", <hide max> {written(quSpeed, r.maxKmh.get)}"
-  result.add piece(head)
+    ride.add ~", <hide max> {written(quSpeed, r.maxKmh.get)}"
+  result.add headline("ride", ride)
   if r.figures.len > 0:
     result.add blankPiece
     var figures = grid(@[""] & (Period.toSeq & totalPeriods.toSeq).mapIt($it))
@@ -69,10 +69,12 @@ func pieces(r: Ride): seq[Piece] =
     result.add piece(figures)
   if r.tags.len > 0:
     result.add blankPiece
-    var tags = ~"<em tags>"
-    for t in r.tags:
-      tags.add ~" <tag {t}>"
-    result.add piece(tags)
+    var tags: Line
+    for k, t in r.tags:
+      if k > 0:
+        tags.add span(" ")
+      tags.add ~"<tag {t}>"
+    result.add headline("tags", tags)
   for m in r.missing:
     result.add piece(missingLine(m))
 

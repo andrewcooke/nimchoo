@@ -2,9 +2,10 @@
 ## its lines widened to the window where they say, its tables unlined, at their natural width (the window scrolls
 ## sideways), their numbers to the right.  The vertical space is placed from the shape of the text, so that every
 ## section is spaced alike: a blank line before each section, and before and after each table (but none between a
-## headline, in `em`, and the table under it, which it is about); a blank line a section writes is kept (the ride's,
-## before its tags); blank lines side by side are one, and none ends a section.  Folded in the window, a section shows
-## its headline: its lines in `em`, the first its header (or its first line, if it has none in `em`).  A section whose
+## headline and the table under it, which it is about); a blank line a section writes is kept (the ride's, before its
+## tags); blank lines side by side are one, and none ends a section.  A headline is its name in `em`, then what
+## follows it.  Folded in the window, a section shows its headlines, the first its header, marked before its name (or
+## its first line, if it has none).  A section whose
 ## rows can be selected (a table of things, or one with a row selected: `window.Section.selectable`) can show its
 ## selected rows alone, even when that is all of them or none, as it says what Enter opens: its tables laid out with
 ## those only, a table with none left out (`window.foldOf`).  Without colour,
@@ -107,7 +108,8 @@ func document*(
     var part = textOf(@[], room)
     var spaced = true # (a blank line before each section)
     var headline = false # (the last piece a headline, with no blank after it)
-    var kept: seq[int] # (its lines in em, shown folded)
+    var kept: seq[int] # (its headlines, shown folded)
+    var named = 0 .. -1 # (the spans of its header's name)
     let selectable = s.selectable
     let sorted = s.pieces.mapIt(it.fromSource(source).sortedBy(s.name, choices))
     let pieces =
@@ -122,15 +124,22 @@ func document*(
         sorted
     for p in pieces:
       case p.kind
+      of bkHeadline:
+        if spaced:
+          part = part & blankLine
+        if kept.len == 0:
+          named = indent.len ..< indent.len + p.nameOf.len
+        kept.add part.len
+        part = part & textOf(@[indent & p.lineOf], room)
+        headline = true
+        spaced = false
       of bkBlank:
         spaced = true
         headline = false
       of bkLine:
         if spaced:
           part = part & blankLine
-        headline = p.line.anyIt(styleName"em" in it.styles)
-        if headline:
-          kept.add part.len
+        headline = false
         part = part & textOf(@[indent & p.line], room)
         spaced = false
       of bkTable:
@@ -142,4 +151,4 @@ func document*(
     if part.len > 0:
       if kept.len == 0:
         kept.add 1 # (the line after the blank before the section)
-      result = result & part.section(s.name, kept, selectable)
+      result = result & part.section(s.name, kept, named, selectable)

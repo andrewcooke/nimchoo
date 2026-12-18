@@ -35,7 +35,7 @@ func sorts(t: Table): seq[ColumnSort] =
 
 func pieces(tables: seq[Table]): seq[Piece] =
   ## The headline, then each table, its rows the sectors, named in its first column.
-  result = @[piece(headline("efforts", tables.mapIt(it.rows.mapIt(it[1])).concat))]
+  result = @[headline("efforts", tally(tables.mapIt(it.rows.mapIt(it[1])).concat))]
   for t in tables:
     var g = grid(t.headings & placeHeadings)
     for (d, s) in t.rows:

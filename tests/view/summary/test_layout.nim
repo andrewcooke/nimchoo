@@ -10,6 +10,10 @@ func shown(name: string, pieces: seq[Piece]): Shown =
 func lines(ls: seq[Line]): seq[Piece] =
   ls.mapIt(piece(it))
 
+func head(name: string, rest = ""): Piece =
+  ## A headline (drawn `<em name> rest`).
+  headline(name, plain(rest))
+
 func texts(ls: seq[Line]): seq[string] =
   ls.mapIt(it.text)
 
@@ -48,8 +52,7 @@ suite "summary: printed or in the window, in colour, plain or as markup":
     test "the same lines printed and in the window, laid out alike: " & $painting:
       let paint = Paint(painting: painting)
       let room = room(60, painting.drawing)
-      let d =
-        document(title, @[shown("a", lines(@[~"<em a> text"]) & table("r", 2))], room)
+      let d = document(title, @[shown("a", @[head("a", "text")] & table("r", 2))], room)
       let printed = d.linesOf.mapIt(render(it, paint))
       let windowed = painted(
         page(d.showing(room), Position(), Around(), room, 20, keys = false), paint, 1000
@@ -66,10 +69,7 @@ suite "summary: a thing's text":
   test "the title, then each section after a blank line, the first too":
     let d = document(
       title,
-      @[
-        shown("a", lines(@[~"<em a>", plain("a text")])),
-        shown("b", lines(@[~"<em b>"])),
-      ],
+      @[shown("a", @[head("a")] & lines(@[plain("a text")])), shown("b", @[head("b")])],
       40,
     )
     check d.title.get.text == "title"
@@ -82,7 +82,9 @@ suite "summary: a thing's text":
       title,
       @[
         shown("a", lines(@[plain("a")]) & table("r", 1) & lines(@[plain("after")])),
-        shown("b", lines(@[~"<em b>", plain(""), plain(""), plain("b2"), plain("")])),
+        shown(
+          "b", @[head("b")] & lines(@[plain(""), plain(""), plain("b2"), plain("")])
+        ),
         shown("c", table("s", 1) & table("t", 1)),
       ],
       unbounded,
@@ -97,8 +99,8 @@ suite "summary: a thing's text":
     let d = document(
       title,
       @[
-        shown("a", lines(@[~"<em a>"]) & table("r", 1) & table("s", 1)),
-        shown("b", lines(@[~"<em b>", plain("")]) & table("t", 1)),
+        shown("a", @[head("a")] & table("r", 1) & table("s", 1)),
+        shown("b", @[head("b")] & lines(@[plain("")]) & table("t", 1)),
       ],
       unbounded,
     )
@@ -109,7 +111,7 @@ suite "summary: a thing's text":
       ]
 
   test "without colour, its lines of text start where its tables' rows do; folded, a header's mark is after that":
-    let ss = @[shown("a", lines(@[~"<em a> 12", plain("text")]) & table("r", 1))]
+    let ss = @[shown("a", @[head("a", "12")] & lines(@[plain("text")]) & table("r", 1))]
     let d = document(title, ss, room(60, dwPlain))
     check d.linesOf.mapIt(it.plainText) ==
       @["", "  a 12", "  text", "", "  name    n", "  r1      1"]
@@ -117,6 +119,18 @@ suite "summary: a thing's text":
       .folded(Choices(folds: {"a": fdFolded}.toTable), room(unbounded)).linesOf
       .mapIt(it.plainText) == @["", "  + a 12"]
     check document(title, ss, 60).linesOf[1].text == "a 12" # (in colour, as it is)
+
+  test "a section says its headlines: folded, they are what it shows, marked before its name, whatever is in em":
+    let ss = @[
+      shown(
+        "a",
+        @[headline("a", ~"<em 12> km")] & lines(@[~"<em not> a headline"]) &
+          @[head("b", "2")],
+      )
+    ]
+    check document(title, ss, 40)
+      .folded(Choices(folds: {"a": fdFolded}.toTable), room(40)).linesOf.texts ==
+      @["", "+ a 12 km", "b 2"]
 
   test "a section with nothing to show is left out":
     check document(title, @[shown("a", lines(@[plain("")]))], 40).len == 0
@@ -141,8 +155,7 @@ suite "summary: a thing's text":
     check document(title, long, 20).linesOf[2].width == 65 # (not wrapped to the room)
 
   test "a table's headings and first column are known to the window, so that they stay":
-    let d =
-      document(title, @[shown("a", lines(@[~"<em a>"]) & table("r", 2))], unbounded)
+    let d = document(title, @[shown("a", @[head("a")] & table("r", 2))], unbounded)
     check d.heading == @[none(int), none(int), some(2), some(2), some(2)]
     check d.frozen[3] == "name  ".len # (the first column and its gap)
 
@@ -159,7 +172,7 @@ suite "summary: a section's three states, in the window":
       layout.document(plain("title"), ss, room, folds)
 
   test "some of its rows selected, a section opens on them (-); Enter shows all (=), folds it (+), and so on":
-    let laid = laidAs(@[shown("a", lines(@[~"<em a> 3"]) & piece(choosing(3, 1)))])
+    let laid = laidAs(@[shown("a", @[head("a", "3")] & piece(choosing(3, 1)))])
     var v = opened(laid, Choices(), 60, 20)
     check v.header == "- a 3" and v.shownRows == @["r1"]
     v = v.stepped(mvEnter, 60, 20)
@@ -170,7 +183,7 @@ suite "summary: a section's three states, in the window":
     check v.header == "- a 3" and v.shownRows == @["r1"]
 
   test "all its rows selected, a section still has `-`: it says what Enter on a name there opens":
-    let laid = laidAs(@[shown("a", lines(@[~"<em a> 2"]) & piece(choosing(2, 2)))])
+    let laid = laidAs(@[shown("a", @[head("a", "2")] & piece(choosing(2, 2)))])
     var v = opened(laid, Choices(), 60, 20)
     check v.header == "- a 2" and v.shownRows == @["r1", "r2"]
     v = v.stepped(mvEnter, 60, 20)
@@ -179,13 +192,13 @@ suite "summary: a section's three states, in the window":
   test "none of its rows selected, a table of things shows none (-); a table of no things cannot be selected: no `-`":
     let things = shown(
       "a",
-      lines(@[~"<em a> 2"]) &
+      @[head("a", "2")] &
         piece(choosing(2, 0), some(Things(subject: "climbs", column: 0))),
     )
     let v = opened(laidAs(@[things]), Choices(), 60, 20)
     check v.header == "- a 2" and v.shownRows.len == 0
     check v.stepped(mvEnter, 60, 20).shownRows == @["r1", "r2"]
-    let plainRows = laidAs(@[shown("a", lines(@[~"<em a> 2"]) & piece(choosing(2, 0)))])
+    let plainRows = laidAs(@[shown("a", @[head("a", "2")] & piece(choosing(2, 0)))])
     var w = opened(plainRows, Choices(), 60, 20)
     check w.header == "= a 2" and w.shownRows == @["r1", "r2"]
     w = w.stepped(mvEnter, 60, 20)
@@ -195,13 +208,13 @@ suite "summary: a section's three states, in the window":
   test "folded, a section's tables are not there: the window does not scroll to see them":
     var wide = choosing(1, 0)
     wide.rows[0].cells[0] = plain("x".repeat(100))
-    let laid = laidAs(@[shown("a", lines(@[~"<em a> 1"]) & piece(wide))])
+    let laid = laidAs(@[shown("a", @[head("a", "1")] & piece(wide))])
     let folded = Choices(folds: {"a": fdFolded}.toTable)
     check opened(laid, folded, 60, 20).stepped(mvRight, 60, 20).at.left == 0
     check opened(laid, Choices(), 60, 20).stepped(mvRight, 60, 20).at.left > 0
 
   test "in the summary of `--all`, a section opens on all its rows":
-    let laid = laidAs(@[shown("a", lines(@[~"<em a> 3"]) & piece(choosing(3, 1)))])
+    let laid = laidAs(@[shown("a", @[head("a", "3")] & piece(choosing(3, 1)))])
     let v = opened(laid, Choices(all: true), 60, 20)
     check v.header == "= a 3" and v.shownRows == @["r1", "r2", "r3"]
     check v.stepped(mvEnter, 60, 20).stepped(mvEnter, 60, 20).header == "- a 3"
@@ -210,8 +223,7 @@ suite "summary: a section's three states, in the window":
     let laid = laidAs(
       @[
         shown(
-          "a",
-          lines(@[~"<em a> 4"]) & piece(choosing(2, 1)) & piece(choosing(2, 0, "q")),
+          "a", @[head("a", "4")] & piece(choosing(2, 1)) & piece(choosing(2, 0, "q"))
         )
       ]
     )
@@ -222,8 +234,8 @@ suite "summary: a section's three states, in the window":
 
   test "+ shows every section a step more, - a step less; the states are kept by name for the next text":
     let ss = @[
-      shown("a", lines(@[~"<em a> 3"]) & piece(choosing(3, 1))),
-      shown("b", lines(@[~"<em b> 1"]) & piece(choosing(1, 1))),
+      shown("a", @[head("a", "3")] & piece(choosing(3, 1))),
+      shown("b", @[head("b", "1")] & piece(choosing(1, 1))),
     ]
     var v = opened(laidAs(ss), Choices(), 60, 30).stepped(mvShowMore, 60, 30)
     check v.shownRows == @["r1", "r2", "r3", "r1"]
@@ -240,7 +252,7 @@ suite "summary: a section's three states, in the window":
     var picked = choosing(3, 1)
     picked.rows[2].styles = @[styleName"select"]
     let pieces =
-      lines(@[~"<em a> 3"]) & piece(picked, some(Things(subject: "climbs", column: 0)))
+      @[head("a", "3")] & piece(picked, some(Things(subject: "climbs", column: 0)))
     func things(v: View): seq[int64] =
       v.showing.folded.things.filterIt(it.isSome).mapIt(it.get.id)
 

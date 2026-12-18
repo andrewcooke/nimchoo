@@ -1,23 +1,28 @@
-## A section's block: what a section gives, in pieces that the view lays out (`layout`): lines of text, blank lines,
-## and tables (`tabular.Grid`: a selected row in `select`), a table with the things its rows show if it says
-## (`window.Things`: a climb, that the window can open; each row's id its thing's), and the headings that sort it
+## A section's block: what a section gives, in pieces that the view lays out (`layout`): headlines (a name and what
+## follows it: what the section shows folded, the first its header), lines of text, blank lines, and tables
+## (`tabular.Grid`: a selected row in `select`), a table with the things its rows show if it says
+## (`laidout.Things`: a climb, that the window can open; each row's id its thing's), and the headings that sort it
 ## (by a key of the things' subject, which the summary ranks them by, `ranked`; or by its own ranking, as a place).
 ## Pure.
 
 import std/[options, sequtils]
-import ../../../core/[line, tabular]
+import ../../../core/[line, markup, tabular]
 import ../../library/ui/laidout
 
 {.push raises: [].}
 
 type
   PieceKind* = enum
+    bkHeadline ## a headline: a name, and what follows it
     bkLine ## a line of text
     bkBlank ## a blank line
     bkTable ## a table
 
   Piece* = object ## what a section shows, in the order it was written
     case kind*: PieceKind
+    of bkHeadline:
+      name*: string ## what it is about ("efforts"), its name in the window
+      rest*: Line ## what follows the name ("3: 1 gold")
     of bkLine:
       line*: Line
     of bkBlank:
@@ -45,6 +50,18 @@ func piece*(line: Line): Piece =
     blankPiece
   else:
     Piece(kind: bkLine, line: line)
+
+func headline*(name: string, rest: Line): Piece =
+  ## A headline: what it is about, and what follows it.
+  Piece(kind: bkHeadline, name: name, rest: rest)
+
+func nameOf*(p: Piece): Line =
+  ## A headline's name, as it is drawn: in `em`.
+  ~"<em {p.name}>"
+
+func lineOf*(p: Piece): Line =
+  ## A headline, as it is drawn: its name (`nameOf`), then a space and what follows it, if anything does.
+  p.nameOf & (if p.rest.text.len > 0: @[span(" ")] & p.rest else: @[])
 
 func piece*(g: Grid, things = none(Things), sorts: seq[ColumnSort] = @[]): Piece =
   ## A table, the things its rows show (each row with its id), and the headings that sort it.

@@ -9,6 +9,8 @@ import nimchoo/pkg/view/summary/blocks
 func linesIn*(pieces: seq[Piece]): seq[Line] =
   for p in pieces:
     case p.kind
+    of bkHeadline:
+      result.add p.lineOf
     of bkLine:
       result.add p.line
     of bkBlank:

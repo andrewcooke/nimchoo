@@ -33,14 +33,15 @@ func change(x: float): string =
   let n = int64(round(x))
   (if n < 0: "-" else: "+") & count(abs(n))
 
-func headline(r: Row): Line =
-  result = ~"<em impulse> {r.impulse.map(number).get(notRecorded)}:"
+func headline(r: Row): Piece =
+  var rest = plain(r.impulse.map(number).get(notRecorded) & ":")
   for which in Which:
     let after = number(r.after[which])
     let changed = change(r.after[which] - r.before[which])
-    result.add ~" {which} {after} <hide ({changed})>"
+    rest.add ~" {which} {after} <hide ({changed})>"
     if which != Which.high:
-      result.add ~","
+      rest.add ~","
+  headline("impulse", rest)
 
 func pieces(rows: seq[Row], first: int): seq[Piece] =
   ## The headline, the row `first`'s (the first selected model's), then the table.
@@ -50,7 +51,7 @@ func pieces(rows: seq[Row], first: int): seq[Piece] =
     for which in Which:
       cells.add plain(number(r.after[which]))
     models.rows.add row(cells, selectedIf(r.selected))
-  @[piece(headline(rows[first])), piece(models)]
+  @[headline(rows[first]), piece(models)]
 
 proc read(
     st: Session, ext: Extensions, id: int64
