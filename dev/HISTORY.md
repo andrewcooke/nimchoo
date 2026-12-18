@@ -7,7 +7,7 @@ time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *wh
 
 ## Rendering and the window: structure typed, paint last (2026-12-18)
 
-The author asked for a critical review of the rendering and window code (dev/review-ui.md), prompted by `<fill>`
+The author asked for a critical review of the rendering and window code (dev/review-ui.md, deleted when the work was done: git has it), prompted by `<fill>`
 missing from `nch --no-style summary`: `--no-style` exists for theme writers, so it should name every style.  The cause
 was the general fault: what a line would look like (colour, plain, markup) was decided before layout, and structure
 (a table's headings and rows, a section's headline, a group, a cell's end) travelled as styles in markup, written by
