@@ -164,7 +164,7 @@ suite "lines: shades pass through":
     check within(l, styleName"select")[0].styles == @[styleName"select"] & a
 
 suite "line: rooms":
-  test "a room is made by `room`, `narrowed` or `boundless`, never field by field, so that its drawing goes with it":
+  test "a room is made by `room`, `sized` or `boundless`, never field by field, so that its drawing goes with it":
     for s in sources("src"):
       if s.path != "src/nimchoo/core/line.nim":
         var at = s.text.find("Room(")
