@@ -47,7 +47,7 @@
 ## key of its subject opens in that order (`Opening.sort`).  Esc and Backspace go back to the text before (`Around.path`, shown at the
 ## start of the status line), and quit at the first.
 
-import std/[algorithm, options, sequtils, strutils, tables]
+import std/[options, sequtils, strutils, tables]
 import ../../../core/[keys, line, markup, tabular]
 import ./units
 
@@ -81,6 +81,8 @@ type
       ## the row it shows, from 0 (-1: the headings, or the rule under them); a row wrapped over several lines gives
       ## each of them its number
     width*: int ## the table's width (its widest line), as a table moves sideways as one
+    columns*: seq[ColumnAt]
+      ## where its columns are, as laid out (`tabular.Ruled`): the cells of its rows, the places of the cursor
     frozen*: int
       ## the columns at its left that stay when the window is scrolled sideways (the table's first column and the gap
       ## after it)
@@ -148,7 +150,6 @@ type
     ## of its places, from the left (0 on a header)
 
   Place = object ## a place of the cursor on its line
-    spans: Slice[int] ## its spans
     first, last: int ## its columns, as drawn: from `first` up to `last`
 
   Opening* = object ## what Enter on a thing's name opens
@@ -269,19 +270,6 @@ func foldOf*(f: Choices, name: string, selectable: bool): Fold =
 func foldOf(f: Choices, s: Section): Fold =
   f.foldOf(s.name, s.selectable)
 
-func firstGap(line: Line): int =
-  ## The columns up to the end of the line's first gap between columns (its spaces, `fillStyle`, and the line between
-  ## them in a lined table); 0 if it has none.
-  var at = 0
-  var inGap = false
-  for s in line:
-    let gap = anyStyle(fillStyle) in s.styles or s.text in ["│", "┼"]
-    if inGap and not gap:
-      return at
-    inGap = inGap or anyStyle(fillStyle) in s.styles
-    at += @[s].width
-  if inGap: at else: 0
-
 const cursorStyle = styleName"cursor"
 const jumpStyle = styleName"jump"
 const sortStyle = styleName"sort"
@@ -296,46 +284,36 @@ func cursorRoom(drawing: Drawing): int =
   of dwPlain: 1
 
 func tableOf*(
-    rows: seq[RuledLine], room: Room, things = none(Things), sorts = none(TableSorts)
+    r: Ruled, room: Room, things = none(Things), sorts = none(TableSorts)
 ): Laid =
   ## The lines of a table, each with the row it shows (`ruledRows`, laid out as it is printed, at its natural width:
   ## `unbounded`), its headings (row -1) staying above its rows, its first column at the left.  In a window, its gaps
-  ## (`fill`) are made to fit the room, as a spring: between `minGap` (`plainMinGap` without colour) and `maxGap` spaces
-  ## each, past which the window scrolls (too narrow) or the table grows no more (too wide); its width allows for the
-  ## cursor (`cursorRoom`).  Printed, it is as it is.  With `things`, each row's line knows the thing it
-  ## shows (one for each row); with `sorts`, every line knows what the headings sort by.
+  ## are fitted to the room (`tabular.fitted`); its width allows for the cursor (`cursorRoom`).  Printed, it is as it
+  ## is.  With `things`, each row's line knows the thing it shows (one for each row); with `sorts`, every line knows
+  ## what the headings sort by.
+  let shown = (if room.widens: r.fitted(room) else: r)
+  let rows = shown.lines
   doAssert things.isNone or
     things.get.ids.len == rows.filterIt(it.row >= 0).mapIt(it.row).deduplicate.len,
     "a thing for each row of the table"
-  func isGap(s: Span): bool =
-    anyStyle(fillStyle) in s.styles
-
-  let lines = rows.mapIt(it.line)
-  let widest = lines.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0)
-  let gaps = (if lines.len > 0: lines[0].filterIt(it.isGap) else: @[])
-  let fewest = (if room.drawing == dwPlain: plainMinGap else: minGap)
-  let least = -gaps.mapIt(max(0, @[it].width - fewest)).foldl(a + b, 0)
-    # (the most the gaps may lose: a lined table's, of one space, none)
-  let most = gaps.len * (maxGap - printGap)
-  let extra = (if room.widens: clamp(room.columns - widest, least, most)
-  else: 0)
-  let shown = (if extra != 0: widened(lines, extra) else: lines)
-  let keep = (if shown.len > 0: firstGap(shown[0]) else: 0)
   let width =
-    shown.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0) + cursorRoom(room.drawing)
+    rows.mapIt(it.line.drawnWidth(room)).foldl(max(a, b), 0) + cursorRoom(room.drawing)
+  let keep = (if shown.columns.len > 1: shown.columns[1].first
+  else: 0) # (the first column and the gap after it)
   let headings = rows.mapIt(it.row).find(-1)
-  for k, line in shown:
+  for k, l in rows:
     result.lines.add LaidLine(
-      line: line,
+      line: l.line,
       table: some(
         InTable(
-          row: rows[k].row,
+          row: l.row,
           width: width,
+          columns: shown.columns,
           frozen: keep,
           heading: (if headings >= 0: some(headings) else: none(int)),
           thing:
-            if things.isSome and rows[k].row >= 0:
-              some(Thing(subject: things.get.subject, id: things.get.ids[rows[k].row]))
+            if things.isSome and l.row >= 0:
+              some(Thing(subject: things.get.subject, id: things.get.ids[l.row]))
             else:
               none(Thing),
           naming: (if things.isSome: things.get.column else: 0),
@@ -544,43 +522,26 @@ func firstOfRow(t: Laid, k: int): bool =
   let before = t.lines[k - 1].table.get
   before.row != here.get.row or before.heading != here.get.heading
 
-func styledOn(line: Line, spans: Slice[int], style: StyleName, trimmed: bool): Line =
-  ## The line with its spans `spans` in `style` (the cursor, a name that opens), inside the styles round them all (a row's `tr`)
-  ## and outside those within (`<cursor - <em efforts>>`); `trimmed`, the spaces at their ends left out (a cell's, not
-  ## what it holds), and a cell that holds nothing an empty span in the style (`<cursor>`).
-  var round = line[spans.a].styles
-  for k in spans:
+func marked(d: Drawn, place: Place, style: StyleName): Drawn =
+  ## The drawn line with the place's columns in `style`, inside the styles round them all (a row's: the selection) and
+  ## outside those within (`<cursor <fold => <em efforts>>`); a place that holds nothing, an empty span in the style.
+  let inside = d.sliced(place.first, place.last).spans
+  var round = (if inside.len > 0: inside[0].styles else: @[])
+  for s in inside:
     var n = 0
-    while n < min(round.len, line[k].styles.len) and round[n] == line[k].styles[n]:
+    while n < min(round.len, s.styles.len) and round[n] == s.styles[n]:
       inc n
     round.setLen(n)
-  for k, s in line:
-    if k notin spans:
-      result.add s
-      continue
-    let styles = round & style & s.styles[round.len ..^ 1]
-    let lead =
-      if trimmed and k == spans.a:
-        s.text.len - s.text.strip(trailing = false).len
-      else:
-        0
-    let trail =
-      if trimmed and k == spans.b:
-        s.text.len - s.text.strip(leading = false).len
-      else:
-        0
-    let inner = s.text[lead ..< max(lead, s.text.len - trail)]
-    if lead > 0:
-      result.add Span(text: s.text[0 ..< lead], styles: s.styles)
-    if inner.len > 0 or k == spans.b and not result.anyIt(style in it.styles):
-      result.add Span(text: inner, styles: styles)
-    if trail > 0 and lead + inner.len < s.text.len:
-      result.add Span(text: s.text[lead + inner.len ..^ 1], styles: s.styles)
+  var middle = inside.mapIt(
+    Span(text: it.text, styles: round & style & it.styles[round.len ..^ 1])
+  )
+  if middle.len == 0:
+    middle = @[Span(styles: @[style])]
+  Drawn(d.sliced(0, place.first).spans & middle & d.sliced(place.last, d.width).spans)
 
 func placeOf(line: Line, spans: Slice[int], room: Room): Place =
   ## The place of the spans `spans`: their columns as drawn.
   Place(
-    spans: spans,
     first: line[0 ..< spans.a].drawnWidth(room),
     last: line[0 .. spans.b].drawnWidth(room),
   )
@@ -597,21 +558,15 @@ func headerPlace(line: Line, room: Room): Place =
     inc ends
   line.placeOf(max(0, name - 2) ..< ends, room)
 
-func cellPlaces(line: Line, room: Room): seq[Place] =
-  ## The cells of a table's line.  Laid out, they are between its gaps (`fill`), the first after the columns a row keeps
-  ## before it (`tabular.rowIndent`).
-  let lead = rowIndent(room.drawing).drawnWidth(room)
-  var start = 0
-  while start < line.len and line[0 ..< start].drawnWidth(room) < lead:
-    inc start
-  var a = start
-  for i in start ..< line.len:
-    if anyStyle(fillStyle) in line[i].styles:
-      if i > a:
-        result.add line.placeOf(a ..< i, room)
-      a = i + 1
-  if a < line.len:
-    result.add line.placeOf(a ..< line.len, room)
+func cellPlaces(line: Line, columns: seq[ColumnAt], room: Room): seq[Place] =
+  ## The cells of a table's line, where its columns are (`InTable.columns`); the last as far as the line goes, and none
+  ## if the line ends before it (a row whose last cell is empty).
+  let width = line.drawnWidth(room)
+  for k, c in columns:
+    if k < columns.high:
+      result.add Place(first: c.first, last: c.last)
+    elif width > c.first:
+      result.add Place(first: c.first, last: width)
 
 func wholePlace(line: Line, room: Room): seq[Place] =
   ## A line of text wider than the window, as one place (from its first span that is not blank), so that the cursor
@@ -632,21 +587,20 @@ func placesOf(t: Laid, room: Room): seq[seq[Place]] =
       if t.isHeader(k):
         @[headerPlace(l.line, room)]
       elif t.firstOfRow(k):
-        cellPlaces(l.line, room)
+        cellPlaces(l.line, l.table.get.columns, room)
       elif l.table.isNone:
         wholePlace(l.line, room)
       else:
         @[]
     )
 
-func withCursor(line: Line, place: Place, drawing: Drawing): Drawn =
-  ## The line drawn with the cursor on the place: in colour, its columns in `cursor`; without colour, between brackets,
-  ## in the columns kept for them before and after (`tabular.plainLead`, `plainMinGap`).
+func withCursor(d: Drawn, place: Place, drawing: Drawing): Drawn =
+  ## The drawn line with the cursor on the place: in colour, its columns in `cursor`; without colour, between
+  ## brackets, in the columns kept for them before and after (`tabular.plainLead`, `plainMinGap`).
   case drawing
   of dwColour:
-    line.styledOn(place.spans, cursorStyle, trimmed = false).asDrawn(drawing)
+    d.marked(place, cursorStyle)
   of dwPlain:
-    let d = line.asDrawn(drawing)
     d.sliced(0, max(0, place.first - 1)) & Drawn(@[span("[")]) &
       d.sliced(place.first, place.last) & Drawn(@[span("]")]) &
       d.sliced(place.last + 1, d.width)
@@ -669,15 +623,44 @@ func mark(text: string, covered, line: Drawn): Drawn =
     ]
   )
 
-func cut(t: Laid, k, left: int, room: Room, cursor = none(Place)): Drawn =
-  ## The line `k` as the window shows it, `left` columns along: its columns that stay, then those in sight; marked where
-  ## it goes on past an edge, and where the cursor is, if it is on it.
-  let line = t.lines[k].line
+func targeted(t: Laid, k: int, places: seq[Place], choices: Choices, d: Drawn): Drawn =
+  ## The drawn line `k` with the cells Enter acts on marked, over their whole cells (`places`), padding too: the cell
+  ## that names a thing in `jump` (on its row's first line), each heading that sorts in `sort`, and the one its table is
+  ## sorted by in `sorted` too (`<sorted <sort gain>>`).
+  result = d
+  let table = t.lines[k].table
+  if table.isNone:
+    return
+  let tb = table.get
+  if tb.thing.isSome and t.firstOfRow(k) and tb.naming < places.len:
+    result = result.marked(places[tb.naming], jumpStyle)
+  elif tb.sorts.isSome and tb.heading == some(k):
+    let name = tb.sorts.get.name
+    let by =
+      (if name in choices.sorted: choices.sorted.getOrDefault(name).column
+      else: -1)
+    for c in tb.sorts.get.columns:
+      if c.column < places.len:
+        if c.column == by:
+          result = result.marked(places[c.column], sortedStyle)
+        result = result.marked(places[c.column], sortStyle)
+
+func cut(
+    t: Laid,
+    k, left: int,
+    room: Room,
+    places: seq[Place],
+    choices: Choices,
+    cursor = none(Place),
+): Drawn =
+  ## The line `k` as the window shows it, `left` columns along: its columns that stay, then those in sight; its cells
+  ## that Enter acts on marked (`targeted`), and the cursor, if it is on it; marked where it goes on past an edge.
+  let targets = t.targeted(k, places, choices, t.lines[k].line.asDrawn(room.drawing))
   let l =
     if cursor.isSome:
-      line.withCursor(cursor.get, room.drawing)
+      targets.withCursor(cursor.get, room.drawing)
     else:
-      line.asDrawn(room.drawing)
+      targets
   let n = l.width
   let table = t.lines[k].table
   if (if table.isSome: table.get.width else: n) <= room.columns:
@@ -836,37 +819,9 @@ func folded*(t: Laid, f: Choices, drawing: Drawing): Laid =
       selectable: s.selectable,
     )
 
-func targets(t: Laid, room: Room, choices: Choices): Laid =
-  ## The text with the cells Enter acts on marked: each that names a thing in `jump` (the first line of its row), each
-  ## heading that sorts in `sort`, and the one its table is sorted by in `sorted` too (`<sort <sorted gain>>`).  In
-  ## colour the whole cell is marked, padding too, as the cursor is (`withCursor`); without colour, what it holds.
-  let trimmed = room.drawing == dwPlain
-  result = t
-  for k, l in t.lines:
-    if l.table.isNone:
-      continue
-    let cells = cellPlaces(l.line, room)
-    if l.table.get.thing.isSome and t.firstOfRow(k):
-      if l.table.get.naming < cells.len:
-        result.lines[k].line =
-          l.line.styledOn(cells[l.table.get.naming].spans, jumpStyle, trimmed)
-    elif l.table.get.sorts.isSome and l.table.get.heading == some(k):
-      let name = l.table.get.sorts.get.name
-      let by =
-        (if name in choices.sorted: choices.sorted.getOrDefault(name).column
-        else: -1)
-      for c in l.table.get.sorts.get.columns.mapIt(it.column).sorted(Descending):
-        # (from the right: the spans to the left of a cell styled stay where they were)
-        if c < cells.len:
-          var line = result.lines[k].line
-          if c == by:
-            line = line.styledOn(cells[c].spans, sortedStyle, trimmed)
-          result.lines[k].line = line.styledOn(cells[c].spans, sortStyle, trimmed)
-
 func showingOf(laid: LaidAs, folds: Choices, room: Room): Showing =
-  ## The text as the window shows it, laid out for the room and the folds, the names of things in `jump`, and the
-  ## places of the cursor on it.
-  let folded = laid(room, folds).folded(folds, room.drawing).targets(room, folds)
+  ## The text as the window shows it, laid out for the room and the folds, and the places of the cursor on it.
+  let folded = laid(room, folds).folded(folds, room.drawing)
   Showing(laid: laid, choices: folds, folded: folded, places: folded.placesOf(room))
 
 func page*(
@@ -891,7 +846,7 @@ func page*(
         some(s.places[k][cursor.get.column])
       else:
         none(Place)
-    result.add t.cut(k, p.left, room, place)
+    result.add t.cut(k, p.left, room, s.places[k], s.choices, place)
   while result.len < max(1, height - 1):
     result.add Drawn(newSeq[Span]())
   result.add (

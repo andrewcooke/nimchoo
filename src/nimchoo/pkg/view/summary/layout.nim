@@ -25,7 +25,7 @@ type Shown* = object ## a section's block, for this thing
   name*: string
   pieces*: seq[Piece]
 
-func tableRows(p: Piece, drawing: Drawing): seq[RuledLine] =
+func tableRows(p: Piece, drawing: Drawing): Ruled =
   ## The table, unlined, at its natural width.
   ruledRows(p.lines, Room(columns: unbounded, drawing: drawing))
 

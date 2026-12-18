@@ -21,7 +21,7 @@ type Tabled* = object
   ## room, each line with the row it shows: `ruledRows`), what is said after it, and its last line ("done: 40 of 1,121
   ## activities")
   before*: seq[Line]
-  table*: seq[RuledLine]
+  table*: Ruled
   after*: seq[Line]
   last*: Option[Line]
 

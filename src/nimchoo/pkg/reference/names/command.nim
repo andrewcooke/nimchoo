@@ -36,9 +36,7 @@ proc usageText*(room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the notes, wrapped to the room.
   usageOf(commandName, headOptions, landmarkSpec().argsDoc, room, intro, notes)
 
-func suggestionLines(
-    rows: seq[Suggestion], withDistance: bool, room: Room
-): seq[RuledLine] =
+func suggestionLines(rows: seq[Suggestion], withDistance: bool, room: Room): Ruled =
   ## The places found, numbered, as a table (`core/tabular.nim`); how far each is, when near a point.
   var header = @["", "name", "kind", "position"]
   if withDistance:

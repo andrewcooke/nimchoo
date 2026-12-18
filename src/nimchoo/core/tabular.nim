@@ -20,7 +20,7 @@
 ## the table's but the place's (lines or not, an indent, a narrow first column) is said where it is laid out.
 ## Pure: the room to lay out in is given (`line.Room`: how wide, and whether literal text is drawn with backticks there).
 
-import std/[sequtils, strutils]
+import std/[math, sequtils, strutils]
 import ./line
 
 {.push raises: [].}
@@ -60,6 +60,9 @@ func unitInHeading*(heading: string): bool =
 
 type RuledLine* = tuple[row: int, line: Line]
   ## a line of a table and the row it shows (-1: the headings or the rule under them)
+
+type ColumnAt* = tuple[first, last: int]
+  ## the columns, as drawn, that a column of a table takes: from `first` up to `last`, its padding too
 
 # A table written as markup.
 
@@ -209,10 +212,22 @@ func numberColumns*(rows: seq[seq[Line]]): set[0 .. 31] =
     if given.len > 0 and given.allIt(it.isNumber):
       result.incl c
 
+type Ruled* = object
+  ## A table laid out (`ruledRows`): its lines, each with the row it shows, and where its columns are, which what shows
+  ## it uses (a window's cursor goes from cell to cell); with what it was laid out from, to lay it out again with
+  ## other gaps (`fitted`).
+  lines*: seq[RuledLine]
+  columns*: seq[ColumnAt] ## of each column (the last: as wide as its widest line)
+  cells: Cells
+  room: Room
+  indent, narrow: int
+  alternate, lined: bool
+
 func laidOut(
-    c: Cells, room: Room, indent, narrow: int, alternate, lined: bool
-): seq[RuledLine] =
-  ## The table read from its lines, laid out (`ruledRows`).
+    c: Cells, room: Room, indent, narrow: int, alternate, lined: bool, gaps: seq[int]
+): tuple[lines: seq[RuledLine], columns: seq[ColumnAt]] =
+  ## The table read from its lines, laid out (`ruledRows`), with `gaps[k]` spaces after its column `k` (in a lined
+  ## table, either side of its line, the first side one more if they do not divide).
   let header = c.headings
   let rows = c.rows
   let rowStyles = c.rowStyles
@@ -236,16 +251,26 @@ func laidOut(
     for k in 0 ..< r.high:
       for l in cellLines(r[k]):
         widths[k] = max(widths[k], l.drawnWidth(room))
-  let gap =
-    # what follows each column but the last, its spaces where a view adds room
+  doAssert gaps.len == header.high and (not lined or gaps.allIt(it >= 2)),
+    "the spaces after each column but the last"
+  func sides(k: int): tuple[before, after: int] =
+    ## A lined table's spaces before and after the line after column `k`.
+    ((gaps[k] + 1) div 2, gaps[k] div 2)
+
+  func gap(k: int): Line =
+    ## What follows column `k`, its spaces where a view adds room.
     if not lined:
-      @[filling(" ".repeat(printGap))]
+      @[filling(" ".repeat(gaps[k]))]
     else:
-      @[filling(" "), span("│", lineStyle), filling(" ")]
+      @[
+        filling(" ".repeat(k.sides.before)),
+        span("│", lineStyle),
+        filling(" ".repeat(k.sides.after)),
+      ]
 
   var column = indent
   for k in 0 ..< header.high:
-    column += widths[k] + gap.width
+    column += widths[k] + gap(k).width
   let lastWidth = max(minLastWidth, room.columns - column)
   var lastColumn = 0
     # (for a last column to the right: as wide as its widest cell, if that fits)
@@ -274,7 +299,7 @@ func laidOut(
             piece & @[pad]
         )
         if not (lastEmpty and k == r.high - 1):
-          lead.add gap
+          lead.add gap(k)
       var text = (if i < cells[^1].len: cells[^1][i] else: @[])
       if header.high in right and text.width > 0:
         text = @[span(" ".repeat(max(0, lastColumn - text.drawnWidth(room))))] & text
@@ -308,7 +333,9 @@ func laidOut(
       line = line.within(styleName"em")
     let inset = max(indent, most) - lead - inRow
       # (the stand-ins in the indent, if there is room: nothing moves)
-    result.add (l.row, (if inset > 0: @[span(" ".repeat(inset))] else: @[]) & line)
+    result.lines.add (
+      l.row, (if inset > 0: @[span(" ".repeat(inset))] else: @[]) & line
+    )
     if lined and l.row == -1 and header.len > 1 and
         (i == lines.high or lines[i + 1].row != -1):
       # the rule under the headings: crossed where a line divides the columns, as wide as the table
@@ -318,12 +345,24 @@ func laidOut(
         if not (used == 0 and k == header.high - 1):
           # (unless the last column is empty all through: no line before it)
           rule.add @[
-            filling("─", @[styleName(lineStyle)]),
+            filling("─".repeat(k.sides.before), @[styleName(lineStyle)]),
             span("┼", lineStyle),
-            filling("─", @[styleName(lineStyle)]),
+            filling("─".repeat(k.sides.after), @[styleName(lineStyle)]),
           ]
       rule.add span("─".repeat(used), lineStyle)
-      result.add (-1, rule)
+      result.lines.add (-1, rule)
+  var at = max(indent, most)
+    # (where the first column starts, as drawn: after the indent and the stand-ins)
+  for k in 0 ..< header.high:
+    result.columns.add (at, at + widths[k])
+    at += widths[k] + gap(k).width
+  result.columns.add (at, at + used)
+
+func laidAgain(r: Ruled, gaps: seq[int]): Ruled =
+  ## The table laid out as it was, with `gaps[k]` spaces after its column `k`.
+  result = r
+  (result.lines, result.columns) =
+    laidOut(r.cells, r.room, r.indent, r.narrow, r.alternate, r.lined, gaps)
 
 func ruledRows*(
     lines: seq[Line],
@@ -332,7 +371,7 @@ func ruledRows*(
     narrow = 0,
     alternate = true,
     lined = false,
-): seq[RuledLine] =
+): Ruled =
   ## The table written in `lines` (`cellsOf`), `indent` spaces in, as styled lines, each with the row it shows: every
   ## column but the last as wide as its widest cell (and its heading), or wrapped to `narrow` if that is not 0; the columns
   ## of numbers aligned to the right (`numberColumns`, the last too); the last wrapped to what is left of the room (but
@@ -349,12 +388,37 @@ func ruledRows*(
   ## one, and it is every other group that is in `alt` (the near copies of a climb).  Not `lined`, the headings are in
   ## `em`, two spaces are between the columns, and there are no lines and no rule (a result listed: the module's
   ## documentation).  Each gap between columns, and the rule under the headings, has its spaces (its `─`) in `fill`
-  ## (`line.fillStyle`), where a view that fills its window adds more (`line.widened`).
-  laidOut(cellsOf(lines), room, indent, narrow, alternate, lined)
+  ## (`line.fillStyle`): `printGap` of them, or as many as a window fits it with (`fitted`).
+  let cells = cellsOf(lines)
+  Ruled(
+    cells: cells,
+    room: room,
+    indent: indent,
+    narrow: narrow,
+    alternate: alternate,
+    lined: lined,
+  ).laidAgain(newSeq[int](max(0, cells.headings.high)).mapIt(printGap))
 
-func linesOf*(rows: seq[RuledLine]): seq[Line] =
+func fitted*(r: Ruled, room: Room): Ruled =
+  ## The table (not lined) laid out again with its gaps fitted to `room` (a window's), as a spring: as near to the
+  ## room's width as gaps of `minGap` (`plainMinGap` without colour) to `maxGap` spaces make it, the first gaps a space
+  ## more when they do not divide; too wide, the window scrolls; too narrow, it grows no more.  Lined, as it is.
+  let n = r.columns.high # (the gaps: one after each column but the last)
+  if r.lined or n <= 0:
+    return r
+  let widest = r.lines.mapIt(it.line.drawnWidth(r.room)).foldl(max(a, b), 0)
+  let fewest = (if room.drawing == dwPlain: plainMinGap else: minGap)
+  let extra =
+    clamp(room.columns - widest, n * (fewest - printGap), n * (maxGap - printGap))
+  let (each, over) = (extra div n, extra mod n) # (`mod` takes the sign of `extra`)
+  r.laidAgain(
+    toSeq(0 ..< n).mapIt(printGap + each + (if it < abs(over): sgn(over)
+      else: 0))
+  )
+
+func linesOf*(r: Ruled): seq[Line] =
   ## The lines of a table laid out (`ruledRows`), without the rows they show: as it is printed.
-  rows.mapIt(it.line)
+  r.lines.mapIt(it.line)
 
 func ruled*(
     lines: seq[Line],

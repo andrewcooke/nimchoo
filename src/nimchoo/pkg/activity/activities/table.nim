@@ -82,7 +82,7 @@ proc table*(
     room: Room,
     groups: seq[int] = @[],
     shown = Searched(),
-): seq[RuledLine] =
+): Ruled =
   ## The header and a line for each row, as an unlined table (`core/tabular.nim`, the last column wrapped to the room; the figures to
   ## the right): the start, the sport, the figure of each value of `columns` (the rows' `figures`), and "from" (the place and the name) of
   ## each activity (describe.nim), and if `verbose` the sub-sport after the sport, the tags (each in `tag`), and the path

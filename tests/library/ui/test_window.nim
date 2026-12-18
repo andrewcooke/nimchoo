@@ -30,10 +30,9 @@ func viewOf(t: Laid, at: Position): View =
   result.at = at
   result.cursor = none(Cursor)
 
-func rowsOf(lines: seq[Line]): seq[RuledLine] =
-  ## The lines of a table without headings, made by hand, each a row of its own.
-  for k, l in lines:
-    result.add (k, l)
+func rowsOf(rows: seq[seq[Line]], styles: seq[StyleName] = @[]): Ruled =
+  ## A table without headings, of the rows' cells (each row in `styles`), at its natural width.
+  ruledRows(rows.mapIt(rowLine(it, styles)), room(unbounded))
 
 func numbered(n: int): seq[Line] =
   ## A text of `n` lines, "line 1" ...
@@ -191,7 +190,7 @@ suite "window: a table":
     check tableOf(wrapped, 40).row == @[some(-1), some(0), some(0)]
     check (textOf(numbered(1), 40) & listed(1, 40)).row ==
       @[none(int), some(-1), some(0)] # (a line of text is in no table)
-    check tableOf(rowsOf(numbered(2)), 40).heading ==
+    check tableOf(rowsOf(numbered(2).mapIt(@[it])), 40).heading ==
       @[none(int), none(int)] # (no row -1: no headings to stay)
 
   test "one text after another: a table's headings are found where they now are":
@@ -212,12 +211,7 @@ suite "window: a table":
 
   test "scrolled sideways, what fits stays still: a line of text that fits, and a table all of whose lines do":
     let wide = listed(1, 20, from0 = "a long way from anywhere at all")
-    let narrow = tableOf(
-      rowsOf(
-        @[@[span("a"), Span(text: "  ", styles: @[anyStyle(fillStyle)]), span("b")]]
-      ),
-      20,
-    )
+    let narrow = tableOf(rowsOf(@[@[plain("a"), plain("b")]]), 20)
     let t =
       textOf(@[plain("a title")], 20) & wide & narrow &
       textOf(@[plain("x".repeat(30))], 20)
@@ -228,24 +222,13 @@ suite "window: a table":
       # (the narrow one stays: it fits, widened)
     check p[4].text.startsWith("‹") # (text wider than the window moves)
   test "a table moves as one: a short row of a wide table moves with the others":
-    let rows = @[
-      @[span("a"), Span(text: "  ", styles: @[anyStyle(fillStyle)]), span("b")],
-      @[
-        span("c"),
-        Span(text: "  ", styles: @[anyStyle(fillStyle)]),
-        span("y".repeat(30)),
-      ],
-    ]
+    let rows = @[@[plain("a"), plain("b")], @[plain("c"), plain("y".repeat(30))]]
     let p =
       page(tableOf(rowsOf(rows), 20), Position(left: 8), Around(), 20, 4, keys = false)
     check p[0].text.startsWith("a ‹")
   test "a mark is in the styles of the row it is in (the selection, alt), and dim":
-    let row = @[
-      Span(text: "2026-01-01", styles: @[styleName"select"]),
-      Span(text: "  ", styles: @[styleName"select", anyStyle(fillStyle)]),
-      Span(text: "a long way from anywhere at all", styles: @[styleName"select"]),
-    ]
-    let t = tableOf(rowsOf(@[row]), 20)
+    let row = @[plain("2026-01-01"), plain("a long way from anywhere at all")]
+    let t = tableOf(rowsOf(@[row], @[styleName"select"]), 20)
     let marks = page(t, Position(left: 8), Around(), 20, 3, keys = false)[0].filterIt(
       it.text in ["‹", "›"]
     )

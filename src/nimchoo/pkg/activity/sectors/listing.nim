@@ -102,7 +102,7 @@ proc summaryLines*(
     now: Time,
     extra: seq[Value] = @[],
     groups: seq[int] = @[],
-): seq[RuledLine] =
+): Ruled =
   ## A table of the sectors of the kind (`core/tabular.nim`), each as the kind describes it, then how the user did on it:
   ##
   ##     climb            cat  length  gain  gradient  best selected       all                rank  12m  rank  ...  attempts

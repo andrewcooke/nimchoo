@@ -142,16 +142,45 @@ suite "tables: where room may be added":
       80,
       lined = true,
     )
-    check headed[0].line.countIt(fillStyle in it.styles.mapIt($it)) == 4
-    check widened(headed.mapIt(it.line), 6).mapIt(it.text) ==
+    check headed.lines[0].line.countIt(fillStyle in it.styles.mapIt($it)) == 4
+    check widened(headed.linesOf, 6).mapIt(it.text) ==
       @[
         "n    │   k   │  z", "─────┼───────┼───",
         "a    │   p   │  x", "bb   │   qq",
       ] # (6 columns more, shared among the four places of each line: 2, 2, 1, 1)
-    let unlined =
-      ruledRows(written(@["n", "k", "z"], @[@["a", "1", "x"], @["bb", "22", ""]]), 80)
-    check widened(unlined.mapIt(it.line), 4).mapIt(it.text) ==
-      @["n      k    z", "a      1    x", "bb    22"]
+
+suite "tables: fitted to a window":
+  func at(r: Ruled): seq[(int, int)] =
+    ## Where the table's columns are, from their first column up to their last.
+    r.columns.mapIt((it.first, it.last))
+
+  let natural = ruledRows(
+    written(@["n", "k", "z"], @[@["a", "1", "x"], @["bb", "22", ""]]),
+    room(80).boundless,
+  )
+
+  test "laid out, a table says where its columns are, as drawn, padding too":
+    check natural.linesOf.mapIt(it.text) == @["n    k  z", "a    1  x", "bb  22"]
+    check natural.at == @[(0, 2), (4, 6), (8, 9)]
+    let plain = ruledRows(
+      written(@["n", "k"], @[@[plain("a"), plain("1")]], @[@[styleName"select"]]),
+      room(80, dwPlain),
+    )
+    check plain.linesOf.mapIt(it.plainText) == @["  n  k", "* a  1"]
+    check plain.at == @[(2, 3), (5, 6)] # (after the columns kept for `*` and `[`)
+
+  test "in a window its gaps are a spring, shared out, the first a space more; its columns move with them":
+    let wide = natural.fitted(room(13))
+    check wide.linesOf.mapIt(it.text) == @["n      k    z", "a      1    x", "bb    22"]
+    check wide.at == @[(0, 2), (6, 8), (12, 13)]
+    let three = natural.fitted(room(12))
+    check three.at == @[(0, 2), (6, 8), (11, 12)] # (3 more: 2 and 1)
+    check natural.fitted(room(100)).at == wide.at # (`maxGap` at most)
+    let squeezed = natural.fitted(room(7))
+    check squeezed.linesOf.mapIt(it.text) == @["n   k z", "a   1 x", "bb 22"]
+    check natural.fitted(room(3)).at == squeezed.at # (`minGap` at least)
+    check natural.fitted(room(3, dwPlain)).at == natural.at
+      # (without colour, `plainMinGap`: a `]` and a space)
 
 suite "tables: alternate":
   test "with alternate, every other row is inside alt, all through":
@@ -180,7 +209,7 @@ suite "tables: alternate":
     let ls = ruledRows(
       written(@["", ""], rows, @[sel, sel, sel, none, none, sel]), 80, lined = true
     )
-    check ls.mapIt($it.line[0].styles) ==
+    check ls.lines.mapIt($it.line[0].styles) ==
       @["@[select]", "@[alt, select]", "@[select]", "@[]", "@[alt]", "@[select]"]
   test "with groups (same), every other group is inside alt, its rows alike":
     let rows = @["a1", "a2", "a3", "b1", "c1", "c2"].mapIt(@[plain(it), plain("x")])
@@ -189,15 +218,16 @@ suite "tables: alternate":
       80,
       lined = true,
     )
-    check ls.mapIt($it.line[0].styles) == @["@[]", "@[]", "@[]", "@[alt]", "@[]", "@[]"]
+    check ls.lines.mapIt($it.line[0].styles) ==
+      @["@[]", "@[]", "@[]", "@[alt]", "@[]", "@[]"]
   test "a group's rows wrapped onto more lines are all shaded alike":
     let rows = @[
       @[plain("a"), plain("one two three four five six seven eight nine ten")],
       @[plain("b"), plain("x")],
     ]
     let ls = ruledRows(written(@["", ""], rows), 8, lined = true)
-    check ls.len > 2
-    for l in ls:
+    check ls.lines.len > 2
+    for l in ls.lines:
       check (styleName"alt" in l.line[0].styles) == (l.row == 1)
 
 suite "tables: laid out as it is drawn":

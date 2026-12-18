@@ -108,7 +108,7 @@ type Listing* = object
   ## What `nch activities` lists: what is said before the table, the table (at its natural width), and its last line
   ## ("done: 40 of 1,121 activities"; none when nothing is listed).
   notes*: seq[Line]
-  table*: seq[RuledLine]
+  table*: Ruled
   last*: Option[Line]
   saved*: Option[int] ## how many were kept as the selection, if they were
 
