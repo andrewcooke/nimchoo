@@ -508,6 +508,22 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   `--no-style` the markup, make the line wider than the terminal: it
   wraps, and the block redrawn in place no longer covers it.  Cut the
   `Drawn` line instead, as the window does.
+* **P3. `line.stripped` merges the line first** (`core/line.nim`,
+  `merged`), so every stripped line goes through the joining of spans
+  that was there for a table's gaps.  Laid out from grids, tables may
+  no longer need it at all: see what still does before keeping it.
+* **P3. `core/line.baseStyles` holds the window's and the summary's
+  styles** (`cursor`, `jump`, `sort`, `sorted`, `fold`, `source`):
+  core names what packages draw.  A package declaring its styles
+  (and the theme checking them) would keep them with their users.
+* **P3. The calendar's day is wider without colour** (3 columns, 5
+  without: `calendar/calendar.nim`, `cellWidth`), a layout decided by
+  how it will be drawn: the pattern that hid `<fill>` from
+  `--no-style`, smaller.  Without colour the marks need the room; is
+  one width with room for them better?
+* **P3. Laid-out text after a section belongs to no section**
+  (`ui/laidout.nim`, `&`): before the tree, it was the section
+  above's.  Nothing makes such text; a check, or leave it.
 * **P3. As markup, the window's status line is cut where it reaches
   the edge** (`ui/window.page`, `truncated` after `asDrawn`), which
   may be inside a tag (`<hide 1/1,105 · ri…`).  The markup is longer
