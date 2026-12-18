@@ -665,11 +665,11 @@ func pushed(v: View, room: Room, height: int): View =
       lines[^1]
   let here = places[line]
   let moved = valid and line != v.cursor.get.line
-  let want = v.wanted
+  let want = v.wanted # (some: the cursor is on a place, `valid`)
   var column =
     if not valid:
       0
-    elif moved and want.isSome:
+    elif moved:
       here.nearest(want.get)
     else:
       min(v.cursor.get.column, here.high)
