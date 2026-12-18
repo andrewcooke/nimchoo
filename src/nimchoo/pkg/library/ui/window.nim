@@ -870,7 +870,9 @@ func tableRuns(t: Laid): seq[Slice[int]] =
 
 func targets(t: Laid, room: Room): Laid =
   ## The text with the cells Enter acts on marked: each that names a thing in `jump` (the first line of its row), each
-  ## heading that sorts in `sort`; each table as wide as it then is (as markup, `<jump ...>` adds columns).
+  ## heading that sorts in `sort`; each table as wide as it then is (as markup, `<jump ...>` adds columns).  In colour
+  ## the whole cell is marked, padding too, as the cursor is (`withCursor`); as markup, what it holds.
+  let trimmed = room.drawing != dwColour
   result = t
   for k, l in t.lines:
     if l.table.isNone:
@@ -879,13 +881,13 @@ func targets(t: Laid, room: Room): Laid =
     if l.table.get.thing.isSome and t.firstOfRow(k):
       if l.table.get.naming < cells.len:
         result.lines[k].line =
-          l.line.styledOn(cells[l.table.get.naming].spans, jumpStyle, trimmed = true)
+          l.line.styledOn(cells[l.table.get.naming].spans, jumpStyle, trimmed)
     elif l.table.get.sorts.isSome and l.table.get.heading == some(k):
       for c in l.table.get.sorts.get.columns.mapIt(it.column).sorted(Descending):
         # (from the right: the spans to the left of a cell styled stay where they were)
         if c < cells.len:
           result.lines[k].line =
-            result.lines[k].line.styledOn(cells[c].spans, sortStyle, trimmed = true)
+            result.lines[k].line.styledOn(cells[c].spans, sortStyle, trimmed)
   for run in result.tableRuns:
     let width =
       run.mapIt(result.lines[it].line.drawnWidth(room)).foldl(max(a, b), 0) +

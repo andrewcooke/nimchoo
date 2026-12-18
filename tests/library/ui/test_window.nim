@@ -670,3 +670,20 @@ suite "window: opening a thing":
     v = v.at(0, 0).stepped(mvEnter, 40, 10) # (by the start: no key)
     check v.at(1, 1).opening.get.sort.isNone
     check t.viewOf(cursor = (1, 1)).opening.get.sort.isNone # (its own order)
+
+  test "in colour a heading that sorts is marked over its whole cell, padding too, as the cursor is":
+    let rows = ruledRows(
+      @[headingsLine(@["what", "gain"]), rowLine(@[plain("a"), plain("+1,196m")])],
+      Room(columns: unbounded, drawing: dwColour),
+    )
+    let sorts =
+      some(TableSorts(name: "t", columns: @[SortColumn(column: 1, key: some("gain"))]))
+    let t = tableOf(
+      rows, 40, some(Things(subject: "climbs", column: 0, ids: @[1'i64])), sorts
+    )
+    var v = t.viewOf(cursor = (0, 1))
+    let p = page(v.showing, v.at, Around(), 40, 6, false, v.cursor)[0]
+    let marked = p.spans.filterIt(styleName"sort" in it.styles).mapIt(it.text).join
+    check marked.strip == "gain" and marked.len > "gain".len
+      # (the padding before it too)
+    check p.spans.filterIt(styleName"cursor" in it.styles).mapIt(it.text).join == marked
