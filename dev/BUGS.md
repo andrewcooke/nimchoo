@@ -524,10 +524,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 * **P3. Laid-out text after a section belongs to no section**
   (`ui/laidout.nim`, `&`): before the tree, it was the section
   above's.  Nothing makes such text; a check, or leave it.
-* **P3. As markup, the window's status line is cut where it reaches
-  the edge** (`ui/window.page`, `truncated` after `asDrawn`), which
-  may be inside a tag (`<hide 1/1,105 · ri…`).  The markup is longer
-  than the text, so it is cut more often.
 * **P3. `line.markupOf` writes a newline in a span's text as it is**,
   and markup reads a newline as the start of the next line: such a line
   does not read back as itself (a line from `~"..."` never holds one;
