@@ -60,9 +60,9 @@ func whatOf(scope: TagScope): string =
 
 func listed(rows: seq[tuple[tag: string, n: int]], total: int, room: Room): Tabled =
   ## The tags as a table (each in `tag`; none if there are none), with the last line.
-  var table = @[headingsLine(@["tag", "activities"])]
+  var table = grid(@["tag", "activities"])
   for r in rows:
-    table.add rowLine(@[~"<tag {r.tag}>", plain(count(r.n))])
+    table.rows.add row(@[~"<tag {r.tag}>", plain(count(r.n))])
   Tabled(
     table:
       if rows.len == 0:

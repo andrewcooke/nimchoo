@@ -15,7 +15,7 @@
 ## packages that know a subject contribute what they show of one of its things (`activities`: the ride; `sectors`: its
 ## efforts; `climbs` and `segments`: the efforts on one), and reads the subjects from `subject/subjects` (a subject
 ## gives its things one by one: its selection, or all).  A section reads once a thing and gives its block
-## (`blocks`: text, and tables in `th` and `tr`, a table with the things its rows show); what is shown is the section's,
+## (`blocks`: text, and tables, a `tabular.Grid`, a table with the things its rows show); what is shown is the section's,
 ## how and where the view's.
 
 import ../../../core/[extension, manifest]

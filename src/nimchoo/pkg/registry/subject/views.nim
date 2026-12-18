@@ -168,26 +168,25 @@ func frameTable*[T](
   ## The subjects and their frames, as a table for a usage (from the registry), what the marks mean, and the view's
   ## `default` subject.  Frames without names (the calendar's: one a subject) have no column of their own.
   const named = compiles(all[0].name)
-  var rows: seq[Line]
+  var rows: seq[Row]
   for s in subjects:
     for f in framesOf(all, s.name):
       when named:
-        rows.add rowLine(
+        rows.add row(
           @[plain(s.name), plain(f.name & (if f.shown: "*" else: "")), f.summary]
         )
       else:
-        rows.add rowLine(@[plain(s.name), f.summary])
+        rows.add row(@[plain(s.name), f.summary])
   if rows.len == 0:
     return
   when named:
-    result =
-      tableLines(@[headingsLine(@["subject", "frame", "what it is"])] & rows, room)
+    result = tableLines(grid(@["subject", "frame", "what it is"], rows), room)
     result.add ~""
     result.add (
       ~"* drawn when `--frames` is not given; the subject is {default} when none is given."
     ).wrapped(room)
   else:
-    result = tableLines(@[headingsLine(@["subject", "what it is"])] & rows, room)
+    result = tableLines(grid(@["subject", "what it is"], rows), room)
     result.add ~""
     result.add (~"the subject is {default} when none is given.").wrapped(room)
 

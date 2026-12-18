@@ -302,10 +302,10 @@ func optionLines*(docs: seq[OptDoc], room: Room): seq[Line] =
   ## The same, for options with no modes (`nch`'s own, a list of kinds): in the order declared.
   optionLines(docs.mapIt(ListedOption(doc: it, under: none(string))), room)
 
-func tableLines*(lines: seq[Line], room: Room): seq[Line] =
-  ## A table for a usage text, written as markup (`core/tabular.nim`), indented like the options, with lines between the
-  ## columns and under the headings.
-  ruled(lines, room, indent, alternate = false, lined = true)
+func tableLines*(g: Grid, room: Room): seq[Line] =
+  ## A table for a usage text (`core/tabular.nim`), indented like the options, with lines between the columns and under
+  ## the headings.
+  ruled(g, room, indent, alternate = false, lined = true)
     # (a few rows, beside text: no alternate rows)
 
 type Section* = tuple[heading: string, lines: seq[Line]]

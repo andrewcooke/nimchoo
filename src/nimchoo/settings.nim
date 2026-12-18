@@ -225,12 +225,11 @@ proc configOf*(g: Globals, commands: seq[string]): Config =
 func laidOf*(c: Config, room: Room): Laid =
   ## The settings as the window shows them: a table without headings, then the environment's, each at its natural
   ## width.
-  tableOf(ruledRows(c.settings.mapIt(rowLine(it)), room.boundless), room) &
+  tableOf(ruledRows(grid(c.settings.mapIt(row(it))), room.boundless), room) &
     textOf(@[~""], room) &
     tableOf(
       ruledRows(
-        @[headingsLine(@["variable", "value", "meaning"])] &
-          c.environment.mapIt(rowLine(it)),
+        grid(@["variable", "value", "meaning"], c.environment.mapIt(row(it))),
         room.boundless,
       ),
       room,

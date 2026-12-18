@@ -32,7 +32,7 @@ func viewOf(t: Laid, at: Position): View =
 
 func rowsOf(rows: seq[seq[Line]], styles: seq[StyleName] = @[]): Ruled =
   ## A table without headings, of the rows' cells (each row in `styles`), at its natural width.
-  ruledRows(rows.mapIt(rowLine(it, styles)), room(unbounded))
+  ruledRows(grid(rows.mapIt(row(it, styles))), room(unbounded))
 
 func numbered(n: int): seq[Line] =
   ## A text of `n` lines, "line 1" ...
@@ -41,9 +41,9 @@ func numbered(n: int): seq[Line] =
 
 func listed(n: int, room: Room, from0 = "from somewhere"): Laid =
   ## A table of `n` rows ("2026-01-01  row k  from ..."), its headings first, at its natural width.
-  var table = @[headingsLine(@["start", "what", "from"])]
+  var table = grid(@["start", "what", "from"])
   for k in 1 .. n:
-    table.add rowLine(@[plain("2026-01-01"), plain("row " & $k), plain(from0)])
+    table.rows.add row(@[plain("2026-01-01"), plain("row " & $k), plain(from0)])
   tableOf(ruledRows(table, Room(columns: unbounded, drawing: room.drawing)), room)
 
 suite "window: the keys":
@@ -183,7 +183,7 @@ suite "window: a table":
   test "each line of a table knows the row it shows: the headings -1, a row wrapped over lines on each of them":
     check listed(2, 40).row == @[some(-1), some(0), some(1)]
     let wrapped = ruledRows(
-      @[headingsLine(@["n", "v"]), rowLine(@[plain("aa bb"), plain("x")])],
+      grid(@["n", "v"], @[row(@[plain("aa bb"), plain("x")])]),
       room(40).boundless,
       narrow = 3,
     )
@@ -462,10 +462,9 @@ suite "window: the cursor in a table":
   func twoTables(): Laid =
     ## A table of three columns, then a section whose header is one place and whose table has three columns of
     ## other widths: its second wide, under the first table's third.
-    let second = @[
-      headingsLine(@["a", "a long second column", "c"]),
-      rowLine(@[plain("1"), plain("2"), plain("3")]),
-    ]
+    let second = grid(
+      @["a", "a long second column", "c"], @[row(@[plain("1"), plain("2"), plain("3")])]
+    )
     listed(2, 40) &
       (
         textOf(@[plain(""), ~"<em b>"], 40) &
@@ -560,9 +559,7 @@ suite "pager: a result listed, in the window":
     let l = Tabled(
       before: @[plain("a note before the table, long enough to wrap")],
       table: ruledRows(
-        @[
-          headingsLine(@["name", "from"]), rowLine(@[plain("a"), plain("x".repeat(50))])
-        ],
+        grid(@["name", "from"], @[row(@[plain("a"), plain("x".repeat(50))])]),
         room(30).boundless,
       ),
       after: @[plain("and after")],
@@ -581,8 +578,7 @@ suite "pager: a result listed, in the window":
     let l = Tabled(
       before: @[plain("a note before the table, long enough to wrap"), ~"a<fill>b"],
       table: ruledRows(
-        @[headingsLine(@["name", "n"]), rowLine(@[plain("a"), plain("1")])],
-        room(30).boundless,
+        grid(@["name", "n"], @[row(@[plain("a"), plain("1")])]), room(30).boundless
       ),
       last: none(Line),
     )

@@ -14,10 +14,11 @@
 ## The lines are box-drawing characters in `line.lineStyle`.  A cell
 ## is a styled line (`line.nim`: a command's name in `code`), wrapped by words like text.
 ##
-## A table is written as markup, as any other text (`markup.nim`): its headings `<th a | b>` and a row `<tr x | y>`, the
-## styles round a row its own (`<select <tr ...>>`), a row in `same` in the group of the row above (shaded as one), and
-## the columns whose cells are all numbers aligned to the right without being asked (`numberColumns`).  What is not
-## the table's but the place's (lines or not, an indent, a narrow first column) is said where it is laid out.
+## A table is given as a `Grid`: its headings and its rows, the styles round a row its own (the selection), a row in the
+## group of the row above if it says (shaded as one), and the thing it shows if it has one (`Row.id`, which goes with
+## the row wherever it is sorted to); the columns whose cells are all numbers are aligned to the right without being
+## asked (`numberColumns`).  What is not the table's but the place's (lines or not, an indent, a narrow first column)
+## is said where it is laid out.
 ## Pure: the room to lay out in is given (`line.Room`: how wide, and whether literal text is drawn with backticks there).
 
 import std/[math, options, sequtils, strutils]
@@ -100,85 +101,10 @@ func grid*(headings: seq[string], rows: seq[Row] = @[]): Grid =
   ## A table of plain headings and the rows.
   grid(headings.mapIt(plain(it)), rows)
 
-# A table written as markup.
-
-func has(line: Line, style: string): bool =
-  line.anyIt(anyStyle(style) in it.styles)
-
-func isTableLine*(line: Line): bool =
-  ## Whether the line is a table's headings or a row (`<th ...>`, `<tr ...>`).
-  line.has(headingsStyle) or line.has(rowStyle)
-
-func cellsIn(
-    line: Line, style: string
-): tuple[cells: seq[Line], outer: seq[StyleName]] =
-  ## The cells of a `th` or `tr` line, and the styles round it (`<select <tr ...>>`); in each cell the styles inside it.
-  ## A table's line is all row: text outside its style is a bug in what wrote it.
-  let mark = anyStyle(style)
-  var cell: Line
-  for s in line:
-    let at = s.styles.find(mark)
-    if at < 0:
-      doAssert s.text.len == 0,
-        "text outside the table's row: `" & s.text & "` beside <" & style & " ...>"
-      continue
-    if result.cells.len == 0 and cell.len == 0:
-      result.outer = s.styles[0 ..< at]
-    let inner = s.styles[at + 1 ..^ 1]
-    if inner.len > 0 and inner[^1] == anyStyle(cellEnd):
-      result.cells.add cell
-      cell = @[]
-    else:
-      cell.add Span(text: s.text, styles: inner)
-  result.cells.add cell
-  for c in result.cells.mitems:
-    # (the spaces round a `|` go; spaces in a style are what the cell shows: a shaded bar)
-    if c.len > 0 and c[0].styles.len == 0:
-      c[0].text = c[0].text.strip(trailing = false)
-    if c.len > 0 and c[^1].styles.len == 0:
-      c[^1].text = c[^1].text.strip(leading = false)
-    c = c.filterIt(it.text.len > 0)
-
-func cellsOf*(lines: seq[Line]): Grid =
-  ## The table written in `lines`: its headings, if the first is a `th`, then a row for each `tr`.  Anything else, a
-  ## second `th` or a row of another width, is a bug in what wrote it.
-  doAssert lines.len > 0, "a table has a line"
-  let same = anyStyle(sameStyle)
-  for k, l in lines:
-    if k == 0 and l.has(headingsStyle):
-      result.headings = cellsIn(l, headingsStyle).cells
-      continue
-    doAssert l.has(rowStyle) and not l.has(headingsStyle),
-      "a table's line after the first is a row: `" & l.text & "`"
-    let (cells, outer) = cellsIn(l, rowStyle)
-    result.rows.add row(cells, outer.filterIt(it != same), same = same in outer)
-  if result.headings.len == 0 and result.rows.len > 0:
-    result.headings = newSeq[Line](result.rows[0].cells.len)
-
-func tableLine(cells: seq[Line], styles: seq[StyleName]): Line =
-  ## The cells as a line of the markup, all in `styles` (the last `th` or `tr`), as it is written: `a | b`.
-  for k, c in cells:
-    if k > 0:
-      result.add Span(text: " ", styles: styles)
-      result.add Span(styles: styles & anyStyle(cellEnd))
-      result.add Span(text: " ", styles: styles)
-    for s in c:
-      result.add Span(text: s.text, styles: styles & s.styles)
-  if result.len == 0: # (one empty cell: a line in the style still)
-    result.add Span(styles: styles)
-
-func headingsLine*(headings: seq[Line]): Line =
-  ## The headings of a table as a line of the markup (`<th a | b>`), each heading in its styles.
-  tableLine(headings, @[anyStyle(headingsStyle)])
-
-func headingsLine*(headings: seq[string]): Line =
-  ## The same, for headings of plain text.
-  headingsLine(headings.mapIt(plain(it)))
-
-func rowLine*(cells: seq[Line], styles: seq[StyleName] = @[]): Line =
-  ## A row of a table as a line of the markup (`<tr x | y>`), inside `styles` (`<select <tr ...>>`; `same`, in the
-  ## group of the row above).
-  tableLine(cells, styles & anyStyle(rowStyle))
+func grid*(rows: seq[Row]): Grid =
+  ## A table without headings (a list of labels and values), of the rows.
+  doAssert rows.len > 0, "a table without headings has a row, to say how many columns"
+  grid(newSeq[Line](rows[0].cells.len), rows)
 
 func isNumber*(text: string): bool =
   ## Whether a cell is a number as the program writes one (`ui/units`): a sign (or `<`, `>`: a share, `<1%`, `ui/share`), digits with commas, a decimal part, and
@@ -244,7 +170,7 @@ type Ruled* = object
 func laidOut(
     c: Grid, room: Room, indent, narrow: int, alternate, lined: bool, gaps: seq[int]
 ): tuple[lines: seq[RuledLine], columns: seq[ColumnAt]] =
-  ## The table read from its lines, laid out (`ruledRows`), with `gaps[k]` spaces after its column `k` (in a lined
+  ## The table laid out (`ruledRows`), with `gaps[k]` spaces after its column `k` (in a lined
   ## table, either side of its line, the first side one more if they do not divide).
   let header = c.headings
   let rows = c.rows.mapIt(it.cells)
@@ -414,17 +340,6 @@ func ruledRows*(
     lined: lined,
   ).laidAgain(newSeq[int](max(0, g.headings.high)).mapIt(printGap))
 
-func ruledRows*(
-    lines: seq[Line],
-    room: Room,
-    indent = 0,
-    narrow = 0,
-    alternate = true,
-    lined = false,
-): Ruled =
-  ## The table written in `lines` (`cellsOf`), laid out (`ruledRows`).
-  ruledRows(cellsOf(lines), room, indent, narrow, alternate, lined)
-
 func fitted*(r: Ruled, room: Room): Ruled =
   ## The table (not lined) laid out again with its gaps fitted to `room` (a window's), as a spring: as near to the
   ## room's width as gaps of `minGap` (`plainMinGap` without colour) to `maxGap` spaces make it, the first gaps a space
@@ -445,17 +360,6 @@ func fitted*(r: Ruled, room: Room): Ruled =
 func linesOf*(r: Ruled): seq[Line] =
   ## The lines of a table laid out (`ruledRows`), without the rows they show: as it is printed.
   r.lines.mapIt(it.line)
-
-func ruled*(
-    lines: seq[Line],
-    room: Room,
-    indent = 0,
-    narrow = 0,
-    alternate = true,
-    lined = false,
-): seq[Line] =
-  ## The table written in `lines`, as `ruledRows()` makes it, without saying which row each line shows.
-  ruledRows(lines, room, indent, narrow, alternate, lined).linesOf
 
 func ruled*(
     g: Grid, room: Room, indent = 0, narrow = 0, alternate = true, lined = false

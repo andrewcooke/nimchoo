@@ -1,16 +1,22 @@
 import std/[sequtils, strutils, unicode, unittest]
-import nimchoo/core/[columns, line, markup, tabular, theme]
+import nimchoo/core/[columns, line, tabular, theme]
 import ../support/[rooms, sources, styles]
 
 func written(
-    header: seq[string], rows: seq[seq[Line]], styles: seq[seq[StyleName]] = @[]
-): seq[Line] =
-  ## The table as markup (the tests write it from lists): its headings, then each row in its styles.
-  result.add headingsLine(header)
+    header: seq[string],
+    rows: seq[seq[Line]],
+    styles: seq[seq[StyleName]] = @[],
+    same: seq[bool] = @[],
+): Grid =
+  ## The table (the tests write it from lists): its headings, then each row in its styles, in the group of the row
+  ## above if it is `same`.
+  result = grid(header)
   for k, r in rows:
-    result.add rowLine(r, (if styles.len > 0: styles[k] else: @[]))
+    result.rows.add row(
+      r, (if styles.len > 0: styles[k] else: @[]), same = same.len > 0 and same[k]
+    )
 
-func written(header: seq[string], rows: seq[seq[string]]): seq[Line] =
+func written(header: seq[string], rows: seq[seq[string]]): Grid =
   written(header, rows.mapIt(it.mapIt(plain(it))))
 
 func ruledLines(
@@ -18,13 +24,6 @@ func ruledLines(
 ): seq[string] =
   ## The lined table of plain cells, as text.
   ruled(written(header, rows), width, indent, lined = true).mapIt(it.text)
-
-func same(k: bool): seq[StyleName] =
-  ## (a row in the group of the row above)
-  if k:
-    @[anyStyle(sameStyle)]
-  else:
-    @[]
 
 suite "tables":
   test "unlined: the headings in em, two spaces between the columns, no lines and no rule":
@@ -214,7 +213,7 @@ suite "tables: alternate":
   test "with groups (same), every other group is inside alt, its rows alike":
     let rows = @["a1", "a2", "a3", "b1", "c1", "c2"].mapIt(@[plain(it), plain("x")])
     let ls = ruledRows(
-      written(@["", ""], rows, @[false, true, true, false, false, true].mapIt(same(it))),
+      written(@["", ""], rows, same = @[false, true, true, false, false, true]),
       80,
       lined = true,
     )
@@ -272,79 +271,39 @@ suite "tables: laid out as it is drawn":
 func texts(ls: seq[Line]): seq[string] =
   ls.mapIt(it.text)
 
-suite "tables: written as markup":
-  test "a th and the tr under it are read into cells, each row in the styles round it":
-    let c = cellsOf(
-      @[
-        ~"<th climb | gain>",
-        ~"<tr Farellones | <em +1211m>>",
-        ~"<select <tr El Toyo | +245m>>",
-      ]
+suite "tables: a grid":
+  test "a table without headings shows none":
+    let g = grid(@[row(@["a", "1"]), row(@["b", "2"])])
+    check g.headings.texts == @["", ""]
+    check ruled(g, room(80)).texts == @["a  1", "b  2"]
+  test "a row in the group of the row above is shaded as one with it":
+    let g = grid(
+      @[row(@["a", "1"]), row(@[plain("a"), plain("2")], same = true), row(@["b", "3"])]
     )
-    check c.headings.texts == @["climb", "gain"]
-    check c.rows.mapIt(it.cells.texts) ==
-      @[@["Farellones", "+1211m"], @["El Toyo", "+245m"]]
-    check c.rows[0].cells[1] == ~"<em +1211m>" # (the styles inside a cell are kept)
-    check c.rows.mapIt(it.styles.mapIt($it)) == @[newSeq[string](), @["select"]]
-  test "with no th, the headings are empty, and none is shown":
-    let c = cellsOf(@[~"<tr a | 1>", ~"<tr b | 2>"])
-    check c.headings.texts == @["", ""]
-    check ruled(@[~"<tr a | 1>"], Room(columns: 80)).texts == @["a  1"]
-  test "a row in same is in the group of the row above: shaded as one":
-    let c = cellsOf(
-      @[
-        ~"<tr a | 1>",
-        ~"<same <tr a | 2>>",
-        ~"<tr b | 3>",
-        ~"<select <same <tr b | 4>>>",
-      ]
-    )
-    check c.rows.mapIt(it.same) == @[false, true, false, true]
-    check c.rows.mapIt(it.styles.mapIt($it)) == @[@[], @[], @[], @["select"]]
-    let ls =
-      ruled(@[~"<tr a | 1>", ~"<same <tr a | 2>>", ~"<tr b | 3>"], Room(columns: 80))
-    check ls.mapIt(styleName"alt" in it[0].styles) == @[false, false, true]
-  test "text beside a table's row on its line is a bug, not dropped; so is a second th":
+    check ruled(g, room(80)).mapIt(styleName"alt" in it[0].styles) ==
+      @[false, false, true]
+  test "a row of another width than the headings is a bug":
     expect AssertionDefect:
-      discard cellsOf(@[~"<tr a | b> trailing"])
-    expect AssertionDefect:
-      discard cellsOf(@[~"leading <tr a | b>"])
-    expect AssertionDefect:
-      discard cellsOf(@[~"<th a>", ~"<th b>"])
-  test "headings and rows made from lists read back as written, empty cells too":
-    let c = cellsOf(
-      @[
-        headingsLine(@["a", ""]),
-        rowLine(@[plain("x|y"), ~"<em 2>"], @[styleName"select"]),
-        rowLine(@[plain(""), plain("")]),
-      ]
-    )
-    check c.headings.texts == @["a", ""]
-    check c.rows.mapIt(it.cells.texts) ==
-      @[@["x|y", "2"], @["", ""]] # (a bar in a value is text)
-    check c.rows.mapIt(it.styles.mapIt($it)) == @[@["select"], @[]]
-  test "the spaces round a cell go, but spaces in a style are what it shows (a shaded bar)":
+      discard ruled(grid(@["a", "b"], @[row(@["x"])]), room(80))
+  test "a cell is laid out as it is given: spaces in a style are what it shows (a shaded bar)":
     let bar = Span(text: "   ", styles: shaded("hrzone", 0.5))
-    let c =
-      cellsOf(@[rowLine(@[plain("Z1"), @[bar], plain("3")]), ~"<tr  a  |  b  |  c >"])
-    check c.rows[0].cells[1] == @[bar]
-    check c.rows[1].cells.texts == @["a", "b", "c"]
+    let ls =
+      ruled(grid(@["z", "", "n"], @[row(@[plain("Z1"), @[bar], plain("3")])]), room(80))
+    check bar in ls[1]
   test "the columns of numbers are to the right, with nothing said":
     let ls = ruled(
-      @[~"<th name | n | what>", ~"<tr x | 7 | a>", ~"<tr y | 12 | b>"],
-      Room(columns: 80),
+      written(@["name", "n", "what"], @[@["x", "7", "a"], @["y", "12", "b"]]), room(80)
     )
     check ls.texts == @["name   n  what", "x      7  a", "y     12  b"]
 
 suite "tables: painted as markup":
   let markup = Paint(painting: pnMarkup)
-  let lines = @[
-    ~"<th a | b>",
-    ~"<tr x | 1>",
-    ~"<tr y | 22>",
-    ~"<select <tr z | 3>>",
-    ~"<select <tr w | 4>>",
-  ]
+  let sel = @[styleName"select"]
+  let lines = written(
+    @["a", "b"],
+    @[@["x", "1"], @["y", "22"], @["z", "3"], @["w", "4"]].mapIt(it.mapIt(plain(it))),
+    @[@[], @[], sel, sel],
+  )
 
   test "a table painted as markup is laid out as in colour, and names its styles: `em`, `alt`, `fill`":
     let painted = ruled(lines, room(80)).mapIt(render(it, markup))

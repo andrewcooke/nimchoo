@@ -33,7 +33,7 @@ func groupsOf*[T](things: seq[T], pairs: seq[tuple[a, b: T]]): seq[seq[T]] =
 
 func groupNumbers*[T](things: seq[T], groups: seq[seq[T]]): seq[int] =
   ## The number of each thing's group (its place in `groups`, where every thing is), in the order of `things`: for a table
-  ## that shades each group as one (a row in the group of the row above is in `same`: `tabular.ruledRows`).
+  ## that shades each group as one (a row in the group of the row above says so: `tabular.Row.same`).
   var number = initTable[T, int]()
   for k, g in groups:
     for t in g:

@@ -102,7 +102,7 @@ proc table*(
     header.add "tags"
   if withPath:
     header.add "path"
-  var table = @[headingsLine(header)]
+  var table = grid(header)
   for k, r in rows:
     doAssert r.figures.len == columns.len
     var texts = activityCells(info(r, verbose), zone, verbose)
@@ -148,16 +148,16 @@ proc table*(
         else:
           line.len,
       ) # (before the path)
-    var around =
+    let around =
       if r.isTransition:
         @[styleName"hide"]
       elif r.selected:
         @[selectedStyle]
       else:
         @[]
-    if k > 0 and groups.len > 0 and groups[k] == groups[k - 1]:
-      around.add anyStyle(sameStyle)
-    table.add rowLine(line, around)
+    table.rows.add row(
+      line, around, same = k > 0 and groups.len > 0 and groups[k] == groups[k - 1]
+    )
   ruledRows(table, room)
 
 func bySport*(sports: openArray[string]): seq[(string, int)] =

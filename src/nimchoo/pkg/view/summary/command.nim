@@ -38,9 +38,9 @@ const intro = @[
 func sectionLines(sections: seq[SummarySection], room: Room): seq[Line] =
   ## The sections, as a table for the usage (from the registry), those of a subject together, in their order.
   if sections.len > 0:
-    var table = @[headingsLine(@["subject", "section", "what it shows"])]
+    var table = grid(@["subject", "section", "what it shows"])
     for s in sections.sortedByIt(it.subject):
-      table.add rowLine(@[plain(s.subject), plain(s.name), s.summary])
+      table.rows.add row(@[plain(s.subject), plain(s.name), s.summary])
     result = tableLines(table, room)
     result.add ~""
     result.add (~"the subject is {defaultSubject} when none is given.").wrapped(room)

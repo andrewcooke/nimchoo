@@ -3,13 +3,10 @@
 ## are rare in the program's text; `[` is in every synopsis.)  Text between backticks is literal text: `` `nch climbs` `` is
 ## exactly `<code nch climbs>`.  Styles nest, and what text in several looks like is the theme's to say (`core/theme.nim`).
 ## A number from 0 to 1 is a style too, drawn from a scale of the theme (`<fitness <0.37 ...>>`); two at once are refused.
-## A backslash before `<`, `>`, a backtick, `|` or a backslash is that character.  A line written back as markup is
+## A backslash before `<`, `>`, a backtick or a backslash is that character.  A line written back as markup is
 ## `line.markupOf` (what `nch --no-style` shows).
 ##
-## **Tables**: `<th a | b>` is a table's headings and `<tr x | y>` a row (`line.tableStyles`): inside them a `|` ends a cell
-## (it leaves an empty span in `line.cellEnd`), and `\|` is a bar (a backslash before `|` is a bar anywhere).  They are
-## not drawn: they are read into a table (`tabular.ruledRows`), and `<same <tr ...>>` is a row in the group of the row above.  A style with nothing in it (`<em >`, or `<em>`) is an
-## empty span in it.  `<fill>` is a space where a
+## A style with nothing in it (`<em >`, or `<em>`) is an empty span in it.  `<fill>` is a space where a
 ## view that fills its window may add more (`line.fillStyle`): `<hide 1–40 of 112><fill><hide ? keys>`.
 ##
 ## A style may run over a newline: the text is read into lines (`style.Line`), and each span carries its styles, so a line
@@ -55,7 +52,7 @@ func parseMarkup*(text: string): seq[Line] {.raises: [MarkupError].} =
         i += 2
       else:
         raiseMarkup(
-          "a backslash goes only before <, >, `, | or \\ (write \\\\ for a backslash)",
+          "a backslash goes only before <, >, ` or \\ (write \\\\ for a backslash)",
           i + 1,
         )
     of '`':
@@ -107,13 +104,6 @@ func parseMarkup*(text: string): seq[Line] {.raises: [MarkupError].} =
           text: emptyText(open[^1].name), styles: open.mapIt(anyStyle(it.name))
         )
       discard open.pop()
-      inc i
-    of '|':
-      if open.anyIt(it.name in tableStyles) and not open.anyIt(it.tick):
-        flush()
-        result[^1].add Span(styles: open.mapIt(anyStyle(it.name)) & anyStyle(cellEnd))
-      else:
-        buffer.add '|'
       inc i
     of '\n':
       flush()

@@ -13,7 +13,7 @@ func doc(names: openArray[string], metavar, help: string): OptDoc =
 
 func tableLines(header: seq[string], rows: seq[seq[string]], width: int): seq[Line] =
   ## (the tests write cells as text)
-  tableLines(@[headingsLine(header)] & rows.mapIt(rowLine(it.mapIt(plain(it)))), width)
+  tableLines(grid(header, rows.mapIt(row(it))), width)
 
 proc shownOptionLines(docs: seq[OptDoc], width: int): seq[string] =
   ## The option lines as they are shown without colour.

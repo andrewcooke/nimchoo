@@ -68,7 +68,7 @@ proc tablesListed(g: Globals, path: string): Tabled {.raises: [StoreError].} =
     proc(table: string): Option[string] {.raises: [].} =
       (if access.isNil: none(string) else: access.ownerOf(table)),
   )
-  var rows: seq[Line]
+  var rows: seq[tabular.Row]
   for t in h.tables:
     var refers: Line
     for k, r in t.refersTo:
@@ -83,7 +83,7 @@ proc tablesListed(g: Globals, path: string): Tabled {.raises: [StoreError].} =
         if k > 0:
           readers.add ~", "
         readers.add ~"`{r}`"
-    rows.add rowLine(
+    rows.add row(
       @[
         ~"`{t.name}`",
         (if t.owner.isSome: ~"`{t.owner.get}`" else: ~"-"),
@@ -97,14 +97,10 @@ proc tablesListed(g: Globals, path: string): Tabled {.raises: [StoreError].} =
   result = Tabled(
     before: @[~"<file {path}> ({humanBytes(size(path))}{free})", ~""],
     table: ruledRows(
-      @[
-        headingsLine(
-          @[
-            "table", "owner package", "rows", "size", "refers to",
-            "packages with access",
-          ]
-        )
-      ] & rows,
+      grid(
+        @["table", "owner package", "rows", "size", "refers to", "packages with access"],
+        rows,
+      ),
       g.room(osOut).boundless,
     ),
   )

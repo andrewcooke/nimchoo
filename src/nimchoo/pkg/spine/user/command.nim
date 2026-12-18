@@ -5,7 +5,7 @@
 ## What else a user has (the activities, say) is said by the packages above this one, through the extension point
 ## `user/has`: each is a column of the list and a part of what a delete says it will remove.
 
-import std/[options, sequtils, strformat]
+import std/[options, strformat]
 import ../../../core/[ask, errors, extension, globals, logfile, tabular]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, quantity, units, vocabulary]
@@ -44,24 +44,24 @@ proc userLines*(
   var header = @["user", "fthr", "zones"]
   for h in has:
     header.add h.heading
-  var rows: seq[Line]
+  var rows: seq[Row]
   for r in st.db.query(
     tuple[id: int64, name: string, fthr: Option[int], isDefault: bool],
     """select u.id, u.name, p.fthr_bpm, u.is_default
       from user u left join user_profile p on p.user_id = u.id order by u.name""",
   ):
-    var row = @[
+    var cells = @[
       r.name,
       (if r.fthr.isSome: written(quHeartRate, float(r.fthr.get))
       else: notRecorded),
       showZones(zonesOf(st.db, UserId(r.id))) & "%", # (the unit once, after the list)
     ]
     for h in has:
-      row.add count(h.count(st.db, UserId(r.id)))
-    row.add (if r.isDefault: "yes" else: "")
-    rows.add rowLine(row.mapIt(plain(it)))
+      cells.add count(h.count(st.db, UserId(r.id)))
+    cells.add (if r.isDefault: "yes" else: "")
+    rows.add row(cells)
   header.add "default"
-  ruledRows(@[headingsLine(header)] & rows, room)
+  ruledRows(grid(header, rows), room)
 
 proc userCount(st: Store): int {.raises: [StoreError].} =
   st.db.scalar(int, "select count(*) from user")

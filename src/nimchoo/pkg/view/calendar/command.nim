@@ -37,9 +37,9 @@ func shadeLines(shades: seq[CalendarShade], room: Room): seq[Line] =
   ## The shades, as a table (from the registry).
   if shades.len == 0:
     return
-  var table = @[headingsLine(@["shade", "what it shows"])]
+  var table = grid(@["shade", "what it shows"])
   for s in shades:
-    table.add rowLine(@[plain(s.name), s.summary])
+    table.rows.add row(@[plain(s.name), s.summary])
   tableLines(table, room)
 
 proc usageText*(g: Globals, room: Room): seq[Line] =

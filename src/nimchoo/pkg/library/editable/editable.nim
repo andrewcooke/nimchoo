@@ -347,12 +347,12 @@ func table*[T, X](
   ## style.  No lines if there are none.
   if things.len == 0:
     return
-  var table = @[headingsLine(@[kind.one] & kind.attrs.mapIt(it.heading))]
+  var table = grid(@[kind.one] & kind.attrs.mapIt(it.heading))
   for k, t in things:
-    var row = @[plain(kind.nameOf(t))]
+    var cells = @[plain(kind.nameOf(t))]
     for a in kind.attrs:
-      row.add a.show(t)
-    table.add rowLine(row, selectedIf(selected[k]))
+      cells.add a.show(t)
+    table.rows.add row(cells, selectedIf(selected[k]))
   ruledRows(table, room)
 
 func sayList*(names: openArray[string]): string =

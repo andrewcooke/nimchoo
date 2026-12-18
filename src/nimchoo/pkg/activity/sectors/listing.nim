@@ -160,17 +160,12 @@ proc summaryLines*(
     cells.add s.cells.mapIt(plain(it)) & figures & tail &
       @[plain(if s.manual: "manual" else: "")] # (a name given by a person)
 
-  var lines: seq[Line]
-  lines.add headingsLine(header)
-  for k, row in cells:
-    lines.add rowLine(
-      row,
-      if k > 0 and groups.len > 0 and groups[k] == groups[k - 1]:
-        @[anyStyle(sameStyle)]
-      else:
-        @[],
+  var table = grid(header)
+  for k, cs in cells:
+    table.rows.add row(
+      cs, same = k > 0 and groups.len > 0 and groups[k] == groups[k - 1]
     )
-  ruledRows(lines, room)
+  ruledRows(table, room)
 
 proc totalsText*(
     st: Store, k: SectorKind, values: seq[Value], ids: seq[int64]

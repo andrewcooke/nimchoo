@@ -39,29 +39,16 @@ const
     ## every other row of a table that asks for it (`alternated`) is inside it: a theme says what changes there (`alt`,
     ## `alt+code` ...)
 
-const
-  headingsStyle* = "th"
-    ## a table's headings written in markup (`<th climb | gain/m>`): not drawn, read into cells (`tabular.ruledRows`)
-  rowStyle* = "tr" ## a table's row written in markup (`<tr Farellones | +1211>`)
-  tableStyles* = [headingsStyle, rowStyle]
-  sameStyle* = "same"
-    ## round a table's row in the same group as the row above it (`<same <tr ...>>`: the rides that overlap), which
-    ## the table shades as one (`tabular.ruledRows`)
-  fillStyle* = "fill"
-    ## where a line may be widened (`widened`): its text (a space in markup if written empty, `<fill>`) is the least there
-    ## is, and room is added as more of its last character (a space if it has none) (`ruled` puts the gaps between columns in it); not drawn differently
-    ## (a theme may say otherwise)
-  cellEnd* = "|"
-    ## (the style of the empty span that a `|` inside `th` or `tr` leaves in the markup's line, between two cells)
+const fillStyle* = "fill"
+  ## where a line may be widened (`widened`): its text (a space in markup if written empty, `<fill>`) is the least there
+  ## is, and room is added as more of its last character (a space if it has none) (`ruled` puts the gaps between columns in it); not drawn differently
+  ## (a theme may say otherwise)
 
-const layoutStyles* =
-  @tableStyles &
-  @[sameStyle, cellEnd, fillStyle]
-    ## the styles that say how a line is laid out (a table's, where room is added), not what it looks like
+const layoutStyles* = @[fillStyle]
+  ## the styles that say how a line is laid out (where room is added), not what it looks like
 
-const markupEscaped* = {'<', '>', '`', '|', '\\'}
-  ## the characters that markup reads (`markup.parseMarkup`), and so writes after a backslash for themselves (`|` only
-  ## inside a table's line, where it ends a cell)
+const markupEscaped* = {'<', '>', '`', '\\'}
+  ## the characters that markup reads (`markup.parseMarkup`), and so writes after a backslash for themselves
 
 func emptyText*(name: string): string =
   ## What a style written with nothing in it holds (`<em>`): a space for `fill`, so that `a<fill>b` is `a b` until
@@ -221,18 +208,17 @@ func ticked(s: Span, drawing: Drawing): bool =
 
 func markupOf*(line: Line): string =
   ## The line written as markup, which reads back as the line (`markup.parseMarkup`): a style opened (`<name `) where the
-  ## first span in it starts and closed (`>`) after the last, a table's cell ended by `|`, a span of nothing (or of
+  ## first span in it starts and closed (`>`) after the last, a span of nothing (or of
   ## `fill`'s one space) as `<name>`, and `markupEscaped` after a backslash.  Literal text is `<code ...>`, not between
   ## backticks, so that every style is named.
   var open: seq[StyleName]
   for s in line:
-    let ends = s.styles.len > 0 and $s.styles[^1] == cellEnd
-    let styles = (if ends: s.styles[0 ..^ 2] else: s.styles)
-    let empty = not ends and styles.len > 0 and s.text == emptyText($styles[^1])
+    let styles = s.styles
+    let empty = styles.len > 0 and s.text == emptyText($styles[^1])
     var common = 0
     while common < min(open.len, styles.len) and open[common] == styles[common]:
       inc common
-    if not ends and s.text.len == 0 and (empty and common == styles.len or not empty):
+    if s.text.len == 0 and (empty and common == styles.len or not empty):
       continue # (nothing, in styles that are open: nothing to write)
     if empty and common == styles.len:
       dec common # (`fill`'s space: written `<fill>`, so its style is opened here)
@@ -242,14 +228,11 @@ func markupOf*(line: Line): string =
     for st in styles[common ..^ (1 + ord(empty))]:
       result.add "<" & $st & " "
       open.add st
-    if ends:
-      result.add '|'
-    elif empty:
+    if empty:
       result.add "<" & $styles[^1] & ">"
     else:
-      let inTable = open.anyIt($it in tableStyles)
       for c in s.text:
-        if c in markupEscaped and (c != '|' or inTable):
+        if c in markupEscaped:
           result.add '\\'
         result.add c
   for _ in open:

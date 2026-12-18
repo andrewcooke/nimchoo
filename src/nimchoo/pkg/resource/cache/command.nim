@@ -61,11 +61,11 @@ proc summaryListed*(dir: string, room: Room): Tabled =
   ## What `nch cache` shows: where the cache is, and a row for each kind (emphasised if it holds files of the author's),
   ## with a note on the emphasis if a row has it.
   result.before.add ~"the cache is in <file {dir}>"
-  var table = @[headingsLine(@["kind", "files", "size"])]
+  var table = grid(@["kind", "files", "size"])
   var yours = false
   for k in Kind:
     let u = useOf(dir, k)
-    table.add rowLine(
+    table.rows.add row(
       @[
         plain($k),
         plain(
@@ -98,9 +98,9 @@ proc filesListed*(dir: string, kinds: seq[Kind], room: Room): Tabled =
   if files.len == 0:
     result.after.add plain("no files")
     return
-  var table = @[headingsLine(@["file", "size"])]
+  var table = grid(@["file", "size"])
   for f in files:
-    table.add rowLine(
+    table.rows.add row(
       @[~"<file {f.path}>", plain(humanBytes(f.bytes))], emIf(f.authors)
     )
   result.table = ruledRows(table, room)
