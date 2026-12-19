@@ -118,13 +118,20 @@ proc nameless(st: Store, only = none(int64)): seq[int64] {.raises: [StoreError].
   )
 
 proc nameSegments*(
-    st: Store, r: Roads, n: Names, only = none(int64)
+    st: Store,
+    r: Roads,
+    n: Names,
+    only = none(int64),
+    progress: proc(done, total: int, soFar: Named) {.closure, raises: [].} = nil,
 ): Named {.raises: [StoreError].} =
   ## Name the segments that have no name yet (`only`: that one, for `nch segments --edit NAME --auto`), by the roads,
   ## else by what they are in or near (`sectors/lastresort`) (fetched if they are not kept; `--no-network` leaves the
   ## segments whose roads are not kept unnamed, `left`, and ways that cannot be had leave those that need them,
-  ## `unreached`).
-  for id in nameless(st, only):
+  ## `unreached`).  `progress` is told before each segment how many are done, from 0 (a long wait shows at once).
+  let todo = nameless(st, only)
+  for k, id in todo:
+    if progress != nil:
+      progress(k, todo.len, result)
     let route = tryRoute(st, id)
     if route.isNone:
       result.damaged.add id

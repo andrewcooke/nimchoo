@@ -25,6 +25,14 @@ func segmentLines(done, total: int, found: Found): seq[Line] =
     ~"<good segments {n}><hide  · ><good efforts {e}>",
   ]
 
+func namingLines(done, total: int, named: Named): seq[Line] =
+  ## The two lines that follow the naming, as the finding's do.
+  ##
+  ##     naming segments 12 / 147
+  ##     named 11
+  let (d, t, n) = (count(done), count(total), count(named.named))
+  @[~"<em naming segments {d}> / {t}", ~"<good named {n}>"]
+
 func unmadeText(unmade: array[Unmade, int]): string =
   ## "; 4 paths not made: 2 too short once cut, 2 along a climb", or nothing.
   var whys: seq[string]
@@ -79,7 +87,17 @@ proc naming(
         style: styleName"warn",
       )
     return
-  let named = nameSegments(st, r.get, n.get, only)
+  let named = nameSegments(
+    st,
+    r.get,
+    n.get,
+    only,
+    proc(done, total: int, soFar: Named) {.closure, raises: [].} =
+      ctx.show(namingLines(done, total, soFar), false),
+  )
+  let tried = named.named + named.left + named.unreached.len + named.damaged.len
+  if tried > 0:
+    ctx.show(namingLines(tried, tried, named), true)
   if named.named > 0 and only.isNone:
     result.add StepReport(
       text: fmt"named {counted(named.named, ""segment"", ""segments"")}"

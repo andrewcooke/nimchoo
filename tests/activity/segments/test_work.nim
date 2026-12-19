@@ -323,6 +323,23 @@ suite "segments: naming them":
       # (not the cycleway beside the road, which crosses at the start too)
     check named(s, roadsTo("segments-named-roads")) == Named()
 
+  test "naming says how far it has gone before each segment, from none done; with none to name, nothing":
+    let s = fresh("segments-progress")
+    defer:
+      s.close()
+    viaStreets(s, 10, northM)
+    check findAll(s).made == 1
+    let dl = roadsTo("segments-progress-roads")
+    var told: seq[(int, int)]
+    let progress = proc(done, total: int, soFar: Named) {.closure, raises: [].} =
+      told.add (done, total)
+    check nameSegments(s, newRoads(s, dl), newNames(s, dl), progress = progress).named ==
+      1
+    check told == @[(0, 1)]
+    told = @[]
+    discard nameSegments(s, newRoads(s, dl), newNames(s, dl), progress = progress)
+    check told.len == 0
+
   test "a cycle route along a segment names it before the road, and is not taken for a road crossing":
     let s = fresh("segments-route")
     defer:
