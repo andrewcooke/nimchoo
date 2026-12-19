@@ -54,7 +54,7 @@ suite "query plans: no query reads a whole table":
     var named: seq[string]
     for src in sources("src"):
       for m in src.text.findIter(
-        re"""(?:inBox|boxMeetsSql)\(\s*[^,]+,\s*"(\w+)",\s*"(\w+)""""
+        re"""(?:inBoxes|inBox|boxMeetsSql)\(\s*[^,]+,\s*"(\w+)",\s*"(\w+)""""
       ):
         named.add m.captures[0] & "." & m.captures[1]
     check named.len >= 6

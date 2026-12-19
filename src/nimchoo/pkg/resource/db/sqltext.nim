@@ -160,6 +160,16 @@ func inBox*(idColumn, table, geomColumn, corners: string): string =
     "' and f_geometry_column = '" & geomColumn & "' and search_frame = BuildMbr(" &
     corners & "))"
 
+func inBoxes*(idColumn, table, geomColumn, boxes: string): string =
+  ## `inBox` for several boxes at once: `boxes` names a JSON list of boxes, each `[west, south, east, north]` (bound as
+  ## one value, `:boxes`); the rows whose box meets any of them.  A long line is searched a piece at a time this way: the
+  ## one box round it would hold all that lies between its ends.
+  idColumn & " in (select s.ROWID from json_each(" & boxes &
+    ") b, SpatialIndex s where s.f_table_name = '" & table &
+    "' and s.f_geometry_column = '" & geomColumn &
+    "' and s.search_frame = BuildMbr(json_extract(b.value, '$[0]'), json_extract(b.value, '$[1]'), " &
+    "json_extract(b.value, '$[2]'), json_extract(b.value, '$[3]')))"
+
 func jsonList*(ids: openArray[int64]): string =
   ## The numbers as a JSON array, for a list of any length to be bound as ONE value:
   ## `... in (select value from json_each(:ids))`.  (The sql text stays the same, whatever the list.)

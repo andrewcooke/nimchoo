@@ -220,6 +220,23 @@ suite "roads: put in the database":
     check net.gets.len == 2 and parseRoads(readFile(path), roadsKept).get.len == 2
 
 suite "roads: along and across a line":
+  test "a line that turns is searched along all of it: each road along it, by how much":
+    let net = newNet()
+    let s = fresh("turning")
+    defer:
+      s.close()
+    newRoads(s, newDownloads(top / "turning" / "data", envOf(net), silent()))
+      .ensureRoads(inTile())
+    # down Avenida Los Leones (x = 100), then along Avenida Holanda (the top edge): its pieces' boxes, not its one box
+    let (a, b, c) = (at(100, 3000), at(100, 5), at(3000, 5))
+    let along = s.roadsAlong([a, b, c], 20.0)
+    check along.mapIt(it.name) ==
+      @["Avenida Los Leones", "Avenida Holanda"] # (the longer leg first)
+    let legs =
+      (haversine(a.lon, a.lat, b.lon, b.lat), haversine(b.lon, b.lat, c.lon, c.lat))
+    check abs(along[0].metres / legs[0] - 1) < 0.02
+    check abs(along[1].metres / legs[1] - 1) < 0.02
+
   test "the road along a line, and the one that crosses it nearest a point":
     let net = newNet()
     let s = fresh("along")

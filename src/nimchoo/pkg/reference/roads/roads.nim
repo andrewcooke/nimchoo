@@ -11,7 +11,7 @@
 import std/[json, options, os, sequtils, strformat, strutils]
 import ../../../core/[errors, globals, line]
 import ../../library/atomic/atomic
-import ../../library/geo/box
+import ../../library/geo/[box, geo]
 import ../../library/vectortile/vectortile
 import ../../resource/db/[sqltext, statement, store]
 import ../../resource/download/[fetch, handle, sources]
@@ -182,6 +182,23 @@ proc boxOf(line: openArray[LonLat], marginM: float): Box =
     lats.add p.lat
   widened(lons, lats, marginM)
 
+const pieceM = 500.0
+  ## a line is searched for what lies along it a piece this long at a time (`piecesOf`)
+
+func piecesOf(line: openArray[LonLat], marginM: float): string =
+  ## The boxes round the pieces of the line, each `pieceM` long or a step more (the last point of one the first of the
+  ## next), widened by `marginM`: the JSON list `inBoxes` asks for.  (A line from end to end of a city, across it, has in
+  ## its one box the roads of half the city; in its pieces' boxes, those beside it.)
+  var boxes: seq[string]
+  var (start, run) = (0, 0.0)
+  for i in 1 .. line.high:
+    run += haversine(line[i - 1].lon, line[i - 1].lat, line[i].lon, line[i].lat)
+    if run >= pieceM or i == line.high:
+      let b = boxOf(line[start .. i], marginM)
+      boxes.add "[" & $b.minX & "," & $b.minY & "," & $b.maxX & "," & $b.maxY & "]"
+      (start, run) = (i, 0.0)
+  "[" & boxes.join(",") & "]"
+
 const
   classes = ["trunk", "primary", "secondary", "tertiary", "minor"]
     ## the classes of road by importance, the most first; the others (service roads, tracks, bus lanes, cycleways) after
@@ -200,11 +217,18 @@ const
     " srid from (select GeomFromText(:line, 4326) g, MakePoint(:lon, :lat, 4326) n)))"
     ## the line asked about (`m`) and a point (`nm`), in metres, with their zone (`srid`)
 
+  nearLine =
+    "with q as materialized (select l.*, ST_Buffer(l.m, :radius) near from " & inMetres &
+    " l) "
+    ## the line asked about, made once (`inMetres`), and what is within `:radius` of it (`near`): of what the pieces'
+    ## boxes hold, only what comes that near is buffered and joined
+
   alongSql =
+    nearLine &
     "select r.name, ST_Length(ST_Intersection(q.m, ST_Union(ST_Buffer(ST_Transform(r.line, q.srid), :radius)))) metres " &
-    "from road r, " & inMetres & " q where " & inBox(
-      "r.id", "road", "line", cornerMarks
-    ) & " group by r.name having metres > 0 order by metres desc, r.name"
+    "from road r, q where " & inBoxes("r.id", "road", "line", ":boxes") &
+    " and ST_Intersects(q.near, ST_Transform(r.line, q.srid))" &
+    " group by r.name having metres > 0 order by metres desc, r.name"
 
   networks = ["LOC", "REG", "NAT", "INT"]
     ## the networks of cycle routes, the most local first: the name a rider uses (Mapocho 42k, not EuroVelo 3)
@@ -218,10 +242,10 @@ const
     ) & "else " & $networks.len & " end"
 
   routesAlongSql =
-    "select r.name, " & networkRank &
+    nearLine & "select r.name, " & networkRank &
     " rank, ST_Length(ST_Intersection(q.m, ST_Union(ST_Buffer(ST_Transform(r.line, q.srid), :radius)))) / ST_Length(q.m) share " &
-    "from cycle_route r, " & inMetres & " q where " &
-    inBox("r.id", "cycle_route", "line", cornerMarks) &
+    "from cycle_route r, q where " & inBoxes("r.id", "cycle_route", "line", ":boxes") &
+    " and ST_Intersects(q.near, ST_Transform(r.line, q.srid))" &
     " group by r.name having share >= :least order by min(rank), share desc, r.name"
 
   nearestParkSql =
@@ -246,7 +270,6 @@ proc roadsAlong*(
   ## The roads round it must be in the database (`ensureRoads`).
   if line.len < 2:
     return
-  let b = boxOf(line, withinM)
   st.db.query(
     tuple[name: string, metres: float],
     alongSql,
@@ -254,10 +277,7 @@ proc roadsAlong*(
     lon = line[0].lon,
     lat = line[0].lat,
     radius = withinM,
-    west = b.minX,
-    south = b.minY,
-    east = b.maxX,
-    north = b.maxY,
+    boxes = piecesOf(line, withinM),
   )
 
 proc routesAlong*(
@@ -267,7 +287,6 @@ proc routesAlong*(
   ## first (`networks`), then the most along.  The routes round it must be in the database (`ensureRoutes`).
   if line.len < 2:
     return
-  let b = boxOf(line, withinM)
   st.db
     .query(
       tuple[name: string, rank: int, share: float],
@@ -277,10 +296,7 @@ proc routesAlong*(
       lat = line[0].lat,
       radius = withinM,
       least = least,
-      west = b.minX,
-      south = b.minY,
-      east = b.maxX,
-      north = b.maxY,
+      boxes = piecesOf(line, withinM),
     )
     .mapIt(it.name)
 
