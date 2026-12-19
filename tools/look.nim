@@ -6,6 +6,7 @@
 ##     build/look THEME TEXT...          # each TEXT as markup (`<good imported> 3 files <hide (1.2s)>`)
 ##     build/look THEME - < lines.txt    # each line of stdin as markup (`nch --no-style ...` writes it)
 ##     build/look --plain THEME ...      # without colour, as NO_COLOR would show it
+##     build/look dark | less -R         # in a pager: `less -R` (`more` counts colour codes as text, and breaks lines in them)
 ##
 ## The combinations are those of every summary nch prints (`nch --no-window --no-style summary SUBJECT`, for each subject
 ## that has one: about a minute, for the activities of the selection), kept in build/look-summary.txt and made again only
