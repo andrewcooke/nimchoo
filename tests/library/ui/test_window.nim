@@ -34,6 +34,11 @@ func rowsOf(rows: seq[seq[Line]], styles: seq[StyleName] = @[]): Ruled =
   ## A table without headings, of the rows' cells (each row in `styles`), at its natural width.
   ruledRows(grid(rows.mapIt(row(it, styles))), room(unbounded))
 
+func blanks(n: int): seq[Line] =
+  ## A text of `n` blank lines: no place of the cursor on any.
+  for k in 1 .. n:
+    result.add plain("")
+
 func numbered(n: int): seq[Line] =
   ## A text of `n` lines, "line 1" ...
   for k in 1 .. n:
@@ -416,8 +421,8 @@ suite "window: folding":
     let above = t.viewOf(cursor = (0, 0))
     check above.stepped(mvSectionLess, 40, 20) == above
 
-  test "a text with no places has no cursor, nothing to fold, and the arrows scroll":
-    let t = textOf(numbered(20), 40)
+  test "a text with no places (blank lines) has no cursor, nothing to fold, and the arrows scroll":
+    let t = textOf(blanks(20), 40)
     let v = t.viewOf(Position(top: 3))
     check v.stepped(mvEnter, 40, 10) == v
     check v.stepped(mvCellDown, 40, 10).at.top == 4
@@ -455,8 +460,8 @@ suite "window: the cursor in a table":
     let up = t.viewOf(Position(top: 10), (13, 0)).stepped(mvLineUp, 40, 6)
     check up.cursor == some((12, 0)) # (the last row in sight)
 
-  test "over text with no place in it, the arrows scroll a line at a time":
-    let t = listed(1, 40) & textOf(numbered(10), 40) & listed(1, 40)
+  test "over lines with no place on them (blank), the arrows scroll a line at a time":
+    let t = listed(1, 40) & textOf(blanks(10), 40) & listed(1, 40)
     var v = t.viewOf(cursor = (1, 0))
     v = v.stepped(mvCellDown, 40, 6)
     check v.cursor == some((1, 0)) and v.at.top == 1 # (the next place, line 12, is far)
@@ -803,11 +808,13 @@ suite "window: what is wider than the window":
     v = v.stepped(mvCellDown, 30, 10)
     check v.cursor == some((line: 3, column: 1)) and v.at.left == left
 
-  test "a line of text wider than the window is a place of the cursor, which ↓ stops on and → scrolls through":
+  test "every line of text is a place of the cursor, whole: ↓ stops on one that fits, → scrolls through one that does not":
     let t =
-      textOf(@[plain("a header that fits"), plain("x".repeat(60))], 20) & listed(1, 20)
-    let v = opened(t.fixed, Choices(), 20, 10)
-    check v.cursor == some((line: 1, column: 0))
-      # (the first place: not the line that fits)
+      textOf(@[plain("a line that fits"), plain(""), plain("x".repeat(60))], 20) &
+      listed(1, 20)
+    var v = opened(t.fixed, Choices(), 20, 10)
+    check v.cursor == some((line: 0, column: 0)) # (a line that fits is a place)
+    v = v.stepped(mvCellDown, 20, 10)
+    check v.cursor == some((line: 2, column: 0)) # (past the blank line: no place)
     check v.stepped(mvCellRight, 20, 10).at.left > 0
-    check v.stepped(mvCellDown, 20, 10).cursor.get.line > 1 # (the table's)
+    check v.stepped(mvCellDown, 20, 10).cursor.get.line > 2 # (the table's)

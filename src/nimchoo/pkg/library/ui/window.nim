@@ -15,10 +15,10 @@
 ## `pager.showText`).  Pure: what a key does, where the window may be, and what a page holds; the drawing is `screen`'s.
 ##
 ## A cursor moves over the text as over a spreadsheet (`View`, `stepped`): its places are the cells of the tables (the
-## headings' too; a row wrapped over lines has its cells on its first), the sections' headers, and a line of text wider
-## than the window, whole (`laidout.placesOf`), and it is always on the screen.  The arrows move it: `←` `→` a cell along the
+## headings' too; a row wrapped over lines has its cells on its first), the sections' headers, and each line of text
+## that holds any, whole (`laidout.placesOf`), and it is always on the screen.  The arrows move it: `←` `→` a cell along the
 ## row, the window first scrolling through a cell that goes on past its edge, and at the row's end on while the line
-## does (`along`), `↑` `↓` to the nearest place that way, the window scrolling a line at a time over text with none; the
+## does (`along`), `↑` `↓` to the nearest place that way, the window scrolling a line at a time over lines with none (blank); the
 ## window follows it, to show the cursor's place whole with its brackets (`extent`, in `sight`), or, if the place is
 ## wider than the window, the point where the cursor came in: its start going right, its end going left, where it wants
 ## to be going up and down.  The other keys scroll the window, and the cursor is pushed along by its edge.  Going up and down
@@ -772,7 +772,7 @@ func scrolled(v: View, m: Move, room: Room, height: int): View =
 func upDown(v: View, down: bool, room: Room, height: int): View =
   ## The cursor to the nearest line above or below with a place, on its place nearest to where the cursor wants to be
   ## (`wanted`, kept as its goal), the window following, if that line is in sight or one line from it; otherwise the
-  ## window a line that way (text with no place in it).
+  ## window a line that way (lines with no place on them).
   let v = v.pushed(room, height)
   let scroll = (if down: mvLineDown else: mvLineUp)
   if v.cursor.isNone:

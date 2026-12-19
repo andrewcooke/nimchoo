@@ -392,10 +392,8 @@ func cellPlaces(line: Line, columns: seq[ColumnAt], room: Room): seq[Place] =
       result.add Place(first: c.first, last: width)
 
 func wholePlace(line: Line, room: Room): seq[Place] =
-  ## A line of text wider than the window, as one place (from its first span that is not blank), so that the cursor
-  ## can reach it and scroll through it (`window.along`); none if it fits, or holds nothing.
-  if line.drawnWidth(room) <= room.columns:
-    return
+  ## A line of text as one place (from its first span that is not blank), so that the cursor stops on every line that
+  ## says something, and scrolls through one wider than the window (`window.along`); none if it holds nothing.
   var first = 0
   while first < line.len and line[first].text.strip.len == 0:
     inc first
@@ -404,7 +402,7 @@ func wholePlace(line: Line, room: Room): seq[Place] =
 
 func placesOf*(t: Folded, room: Room): seq[seq[Place]] =
   ## Of each line of the text, the places of the cursor on it, from the left: a header's, the cells of the first line
-  ## of a row, or a line of text wider than the window, whole.
+  ## of a row, or a line of text, whole (none on a blank line).
   for k, l in t.lines:
     result.add(
       if t.isHeader(k):
