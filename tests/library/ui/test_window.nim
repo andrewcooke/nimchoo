@@ -602,6 +602,10 @@ suite "screen: a page drawn over the screen":
     check frameOf(@["a", "b"]) == "\e[H" & "a\e[K\nb\e[K" & "\e[J"
     check "\e[2J" notin frameOf(@["a"])
       # (never the whole screen: some terminals keep it)
+    let bg = "\e[48;2;16;32;48m"
+    check frameOf(@["a", "b"], bg) ==
+      "\e[H" & "a" & bg & "\e[K\e[0m\nb" & bg & "\e[K\e[0m" & bg & "\e[J\e[0m"
+      # (cleared in the theme's background: the rest of each row, and the rows below)
 
 suite "window: opening a thing":
   func climbs(n: int, room: Room, sorts = none(TableSorts)): Laid =

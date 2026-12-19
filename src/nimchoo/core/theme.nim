@@ -1151,6 +1151,27 @@ func drawn*(d: Drawn, paint: Paint): tuple[text: string, ties: seq[Tie]] =
   dr.endLine()
   result.text = dr.text
 
+func background*(paint: Paint): string =
+  ## What starts the theme's background, so that what the terminal clears after it (in the colour then in force: its
+  ## "background colour erase") is in it: the base's look (`terminalCodes`), in colour if the base has a background;
+  ## nothing otherwise (the terminal's own background, or no colour).
+  if paint.painting != pnColour:
+    return ""
+  let base = looked(paint.theme, @[]).look
+  if base.bg.kind == ckTerminal:
+    ""
+  else:
+    terminalCodes(base)
+
+func toEdge*(paint: Paint): string =
+  ## What follows a line written in colour so that the rest of its row is in the theme's background (`background`,
+  ## then cleared to the end of the row, then a reset, so that nothing runs on); nothing where it is the terminal's own.
+  let start = paint.background
+  if start.len == 0:
+    ""
+  else:
+    start & "\e[K\e[0m"
+
 func drawn*(line: Line, paint: Paint): tuple[text: string, ties: seq[Tie]] =
   ## The line as text for a terminal, and the ties met: drawn with its stand-ins (`line.asDrawn`: without colour a `*`
   ## before the selection and literal text between backticks; in colour, literal text in a message keeps its backticks,

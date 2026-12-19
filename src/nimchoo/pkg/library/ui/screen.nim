@@ -10,7 +10,7 @@
 ## Escape sequences used: cursor home (ESC [ H), to a row (ESC [ n ; 1 H), erase to the end of the line (ESC [ K) and of
 ## the screen (ESC [ J), hide / show the cursor (ESC [ ? 25 l / h).
 
-import std/[strutils, terminal]
+import std/[sequtils, strutils, terminal]
 when defined(posix):
   import std/posix
 import ../../../core/[columns, line, theme]
@@ -62,11 +62,13 @@ proc endScreen*(r: Resizing, below: int) =
   discard sigaction(SIGWINCH, old, nil)
   write "\e[" & $below & ";1H" & toScreenEnd & showCursor
 
-func frameOf*(shown: seq[string]): string =
+func frameOf*(shown: seq[string], background = ""): string =
   ## What draws a page of lines (as they are drawn, in colour or not) over the screen: from the top-left, each line
-  ## cleared to its end, the rows below cleared; no new line after the last, so that a page as high as the window does
-  ## not scroll it.
-  home & shown.join(toLineEnd & "\n") & toLineEnd & toScreenEnd
+  ## cleared to its end, the rows below cleared, in the theme's `background` (`theme.background`: none, the terminal's
+  ## own); no new line after the last, so that a page as high as the window does not scroll it.
+  let reset = (if background.len > 0: "\e[0m" else: "")
+  home & shown.mapIt(it & background & toLineEnd & reset).join("\n") & background &
+    toScreenEnd & reset
 
 proc painted*(lines: seq[Drawn], paint: Paint, columns: int): seq[string] =
   ## The lines of a page as they are written on a screen `columns` wide (`theme.shown`): as markup, each cut at its
@@ -82,4 +84,4 @@ proc painted*(lines: seq[Drawn], paint: Paint, columns: int): seq[string] =
 
 proc drawPage*(lines: seq[Drawn], paint: Paint, columns: int) =
   ## The page, over the screen `columns` wide (in one write, so that it does not flicker).
-  write frameOf(painted(lines, paint, columns))
+  write frameOf(painted(lines, paint, columns), paint.background)

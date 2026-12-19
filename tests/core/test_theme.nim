@@ -147,6 +147,17 @@ suite "ui theme: drawing a line":
     let p = Paint(theme: parseTheme("code fg=blue"), painting: pnColour)
     check render(plain("see `nch climbs` now"), p) == "see `nch climbs` now"
 
+  test "a line ends cleared to the edge in the base's background, if it has one, in colour only":
+    let base = parseTheme("bg=#102030 fg=#ffffff\nem fg=#ff8000")
+    let colour = Paint(theme: base, painting: pnColour)
+    check colour.background == "\e[38;2;255;255;255;48;2;16;32;48m"
+    check colour.toEdge == colour.background & "\e[K\e[0m"
+    for painting in [pnPlain, pnMarkup]:
+      check Paint(theme: base, painting: painting).toEdge == ""
+    let own = Paint(theme: parseTheme("fg=#ffffff\nem bg=#ff8000"), painting: pnColour)
+    check own.background == "" and own.toEdge == ""
+      # (the terminal's own background: nothing to clear, output as it was)
+
 suite "ui theme: drawing as markup":
   test "as markup a line is its markup, with no colour, so that each style is seen by name":
     let p = Paint(theme: parseTheme("em weight=bold\ncode fg=blue"), painting: pnMarkup)

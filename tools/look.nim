@@ -231,7 +231,7 @@ proc themeOf(given: string): Theme =
 proc showMarkup(paint: Paint, text: string) =
   try:
     for line in parseMarkup(text):
-      echo paint.shown(line)
+      echo paint.shown(line) & paint.toEdge
   except MarkupError as e:
     echo fmt"({e.msg}) {text}"
 
@@ -245,7 +245,7 @@ proc main() =
   let texts = args[1 ..^ 1]
   if texts.len == 0:
     for line in sample(summaries()):
-      echo paint.shown(line)
+      echo paint.shown(line) & paint.toEdge
   for text in texts:
     if text == "-":
       for l in stdin.lines:

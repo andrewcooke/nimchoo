@@ -85,8 +85,9 @@ func paintOf*(g: Globals, o: OutStream): Paint =
   Paint(theme: g.theme, painting: g.painting[o], ties: g.ties)
 
 proc show*(g: Globals, o: OutStream, line: Line) =
-  ## Write a styled line to `o`, drawn as `o` is.
-  file(o).say paintOf(g, o).shown(line) & "\n"
+  ## Write a styled line to `o`, drawn as `o` is, the rest of its row in the theme's background (`toEdge`).
+  let paint = paintOf(g, o)
+  file(o).say paint.shown(line) & paint.toEdge & "\n"
 
 proc prompt*(g: Globals, o: OutStream, line: Line) =
   ## Write a styled line to `o` with no end of line, for a question whose answer is typed after it.
