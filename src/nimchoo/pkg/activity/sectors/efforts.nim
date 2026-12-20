@@ -19,7 +19,7 @@ import ../../library/geo/geo
 import ../../library/lookup/lookup
 import ../../library/profiling/profiling
 import ../../library/ride/coord
-import ../../library/ui/units
+import ../../library/ui/[units, vocabulary]
 import ../../resource/db/[statement, store]
 import ../../spine/series/stored as series
 import ../../spine/user/session
@@ -191,13 +191,15 @@ proc ensureEfforts*(
       progress(k + 1, todo.len, result)
 
 func matchingLines*(done, total: int, matched: Matched): seq[Line] =
-  ## The two lines that follow the work, as the import's do: the first plain ("matching" emphasised), the second the
-  ## count good.
+  ## The two lines that follow the work (`progressLine`, `tallyLine`).
   ##
   ##     matching 120 / 1,986 activities
   ##     efforts 40
-  let (d, t, e) = (count(done), count(total), count(matched.efforts))
-  @[~"<em matching {d}> / {t} activities", ~"<good efforts {e}>"]
+  let e = count(matched.efforts)
+  @[
+    progressLine("matching", done, total, "activity", "activities"),
+    tallyLine(~"<good efforts {e}>"),
+  ]
 
 proc workOutEfforts(
     st: Session, ctx: StepContext

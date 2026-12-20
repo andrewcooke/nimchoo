@@ -1,5 +1,5 @@
 import std/[options, os, times, unittest]
-import nimchoo/core/[globals, ids]
+import nimchoo/core/[globals, ids, markup]
 import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/remove
@@ -364,11 +364,10 @@ suite "delete: progress":
       s.db.scalar(string, "select name from file") == "keeper"
 
 suite "delete: the display":
-  test "two lines, as the import's: the word emphasised, then the counts bad joined by hidden dots":
+  test "two lines, as every step's: plain, then the counts bad joined by hidden dots":
     let lines = deletingLines(340, 1381, 120)
     check lines.len == 2
-    check lines[0].text == "deleting 340 / 1,381 activities"
-    check emphasised(lines[0][0]) and lines[0][0].text == "deleting "
+    check lines[0] == ~"deleting 340 / 1,381 activities"
     check lines[1].text == "activities 340 · files 120"
     check styleOf(lines[1][0]) == "bad" and styleOf(lines[1][2]) == "bad"
     check lines[1][1].text == " · " and styleOf(lines[1][1]) == "hide"

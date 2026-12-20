@@ -76,8 +76,9 @@ suite "climbs: kept up to date":
     discard climbsTask.run(s, shown)
     check frames.len >= 2
     check frames[^1].final and not frames[0].final
-    check frames[^1].text == "climbing 2 / 2 activities\nclimbs 0 · efforts 0\n"
-    check frames[0].text.startsWith("climbing ")
+    check frames[^1].text ==
+      "finding climbs in 2 / 2 activities\nclimbs 0 · efforts 0\n"
+    check frames[0].text.startsWith("finding climbs in ")
     var finals = 0
     for f in frames:
       if f.final:

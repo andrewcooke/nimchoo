@@ -2,7 +2,7 @@
 ## run and are left on screen, final numbers and all, when it ends.  Nothing is
 ## printed per file; failures are counted here and written in the log.
 ##
-##     importing 1,204 / 3,000   2018-08-27-rec.fit
+##     importing 1,204 / 3,000 files   2018-08-27-rec.fit
 ##     imported 3 · unchanged 1,196 · failed 5 (no activity 4, bad format 1) · advisories 17
 ##
 ## `renderImport` is a pure function of the counts, so it is tested without a
@@ -19,14 +19,12 @@ func renderImport*(sum: Summary, index: int, current: string): seq[Line] =
   ## The lines for the run so far: file number `index` (the one being looked
   ## at, `current`, if any) of `sum.total`.  What is zero is left out, except
   ## imported and failed.
-  var first = ~"<em importing {count(index)}> / {count(sum.total)}"
+  var first = progressLine("importing", index, sum.total, "file", "files")
   if current.len > 0:
     first.add ~"<hide    {current}>"
-  var second: Line
+  var parts: seq[Line]
   template part(l: Line) =
-    if second.len > 0:
-      second.add ~"<hide  · >"
-    second.add l
+    parts.add l
 
   # the styles are those of the events of the same name (pkg/library/ui/vocabulary.nim)
   part ~"<{leImported} imported {count(sum.imported)}>"
@@ -44,7 +42,7 @@ func renderImport*(sum: Summary, index: int, current: string): seq[Line] =
     part ~"<{leUnchanged} failed 0>" # (nothing to see: dim)
   if sum.advisories > 0:
     part ~"<{leAdvisory} advisories {count(sum.advisories)}>"
-  @[first, second]
+  @[first, tallyLine(parts)]
 
 proc liveSink*(
     l: Live,

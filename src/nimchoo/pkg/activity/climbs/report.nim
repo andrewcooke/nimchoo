@@ -3,7 +3,7 @@
 
 import std/[options, strformat]
 import ../../../core/[columns, markup]
-import ../../library/ui/[style, units]
+import ../../library/ui/[style, units, vocabulary]
 import ../sectors/display
 import ./[describe, work]
 
@@ -44,16 +44,14 @@ func climbOf*(
 # --- the display while the climbs are worked out
 
 func climbingLines*(done, total: int, worked: Worked): seq[Line] =
-  ## The two lines that follow the work, as the import's do: the first plain ("climbing" emphasised), the second
-  ## the counts good, joined by hidden dots.  The last frame is left on the screen.
+  ## The two lines that follow the work (`progressLine`, `tallyLine`).  The last frame is left on the screen.
   ##
-  ##     climbing 120 / 1,986 activities
+  ##     finding climbs in 120 / 1,986 activities
   ##     climbs 12 · efforts 40
-  let (d, t) = (count(done), count(total))
   let (c, e) = (count(worked.sectors), count(worked.efforts))
   @[
-    ~"<em climbing {d}> / {t} activities",
-    ~"<good climbs {c}><hide  · ><good efforts {e}>",
+    progressLine("finding climbs in", done, total, "activity", "activities"),
+    tallyLine(~"<good climbs {c}>", ~"<good efforts {e}>"),
   ]
 
 func workedLine*(worked: Worked): Line =

@@ -1,5 +1,5 @@
 import std/[options, os, sets, strutils, unittest]
-import nimchoo/core/line
+import nimchoo/core/[line, markup]
 import nimchoo/pkg/library/ui/[style, vocabulary]
 import ../../support/sources
 
@@ -67,3 +67,26 @@ suite "vocabulary: the last line of a list":
       let text = readFile(repository / "src" / "nimchoo" / file)
       check lister in text
       check "listDone" in text
+
+suite "vocabulary: the lines that follow a step":
+  test "how far it has got, plain, the noun agreeing with the total":
+    check progressLine("naming", 120, 1114, "activity", "activities") ==
+      plain("naming 120 / 1,114 activities")
+    check progressLine("deleting", 1, 1, "activity", "activities").text ==
+      "deleting 1 / 1 activity"
+  test "what it has made, its parts joined by dots only a drawing without colour shows":
+    let l = tallyLine(~"<good climbs 12>", ~"<good efforts 40>")
+    check l.text == "climbs 12 · efforts 40"
+    check l[1].text == " · " and $l[1].styles[0] == "hide"
+  test "every progress line is made by `progressLine`: none written by hand (`N / TOTAL` in markup)":
+    var found: seq[string]
+    for s in sources("src"):
+      if s.path.endsWith("ui/vocabulary.nim"):
+        continue
+      let lines = s.text.split('\n')
+      for k, line in lines:
+        if "~\"" in line and ("} / {" in line or "> / {" in line):
+          found.add s.path & ":" & $(k + 1)
+    check found.len == 0
+    if found.len > 0:
+      echo found.join("\n")

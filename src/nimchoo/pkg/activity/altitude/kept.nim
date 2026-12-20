@@ -5,7 +5,7 @@
 
 import std/options
 import ../../../core/[errors, line, markup]
-import ../../library/ui/units
+import ../../library/ui/[units, vocabulary]
 import ../../spine/user/session
 import ../../registry/upkeep/[step, upkeep]
 import ./[ascent, ensure]
@@ -43,9 +43,8 @@ const terrainTask* = Upkeep(
 ) ## the terrain heights of the activities that lack them
 
 func ascentLines(done, total: int): seq[Line] =
-  ## The line that follows the work: "ascent 120 / 1,114 activities".
-  let (d, t) = (count(done), count(total))
-  @[~"<em ascent {d}> / {t} activities"]
+  ## The line that follows the work (`progressLine`): "working out the ascent of 120 / 1,114 activities".
+  @[progressLine("working out the ascent of", done, total, "activity", "activities")]
 
 proc storeAscents(
     st: Session, ctx: StepContext

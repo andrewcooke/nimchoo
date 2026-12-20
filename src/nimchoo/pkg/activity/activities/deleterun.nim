@@ -6,7 +6,7 @@
 
 import std/[options, strformat, strutils, times]
 import ../../../core/[ask, errors, globals, logfile, markup]
-import ../../library/ui/[live, style, units]
+import ../../library/ui/[live, style, units, vocabulary]
 import ../../resource/db/[statement, store]
 import ../../spine/importer/[describe, remove]
 import ../../spine/user/session
@@ -16,14 +16,16 @@ import ./[cmdname, table]
 {.push raises: [].}
 
 func deletingLines*(done, total, files: int): seq[Line] =
-  ## The two lines shown while the activities go, as the import's and the climbs' are (the counts bad here, not good):
-  ## the first plain with the word emphasised, the second the counts joined by hidden dots.
+  ## The two lines shown while the activities go, as every step's are (`progressLine`, `tallyLine`; the counts bad here,
+  ## not good).
   ##
   ##     deleting 340 / 1,381 activities
   ##     activities 340 · files 120
   let (d, f) = (count(done), count(files))
-  let t = counted(total, "activity", "activities")
-  @[~"<em deleting >{d} / {t}", ~"<bad activities {d}><hide  · ><bad files {f}>"]
+  @[
+    progressLine("deleting", done, total, "activity", "activities"),
+    tallyLine(~"<bad activities {d}>", ~"<bad files {f}>"),
+  ]
 
 proc sportsOf*(
     st: Session, ids: seq[ActivityId]

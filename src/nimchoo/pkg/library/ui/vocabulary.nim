@@ -7,7 +7,7 @@
 ## not compile.  A new event is one new value here (and its style).
 
 import std/options
-import ../../../core/logfile
+import ../../../core/[line, logfile, markup]
 import ./[style, units]
 export logfile.parseEvent
 export logfile.LogEvent
@@ -17,6 +17,21 @@ export logfile.LogEvent
 const selectedStyle* = styleName"select"
   ## the style of what is in the selection (a row of the table, a day of the calendar, a ride of the climbs), used for
   ## nothing else
+
+func progressLine*(doing: string, done, total: int, one, many: string): Line =
+  ## The first line that follows a step as it works, one form for every step: what it is doing, in the words of the line
+  ## it says when done, how far it has got, and of what (agreeing with the total), plain: "naming 120 / 1,114
+  ## activities", "finding the best times of 12 / 40 activities".
+  let (d, t) = (count(done), counted(total, one, many))
+  ~"{doing} {d} / {t}"
+
+func tallyLine*(parts: varargs[Line]): Line =
+  ## The second line, what the step has made so far, each part in the style that says what it is, joined by dots that
+  ## only a drawing without colour shows: "climbs 12 · efforts 40".
+  for k, p in parts:
+    if k > 0:
+      result.add ~"<hide  · >"
+    result.add p
 
 func selectedIf*(selected: bool): seq[StyleName] =
   ## The styles round what may be in the selection (a row of a table: `tabular.Row.styles`): the selection's, or none.

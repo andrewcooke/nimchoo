@@ -30,7 +30,8 @@ suite "terrain, as the commands ask for it":
     check e.filled.waiting == 1 and lacking(s.store).len == 1
     let text = waitingText(e).get
     check text.startsWith("no terrain yet for 1 activity: ") and "--no-network" in text
-    check fillingLines(3, 1200)[0].plainText == "terrain 3 / 1,200 activities"
+    check fillingLines(3, 1200)[0].plainText ==
+      "finding the terrain heights of 3 / 1,200 activities"
   test "no cache directory: the rides wait, as offline, and the warning says why":
     let s = fresh("ensure-nocache")
     defer:

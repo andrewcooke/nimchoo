@@ -6,8 +6,8 @@
 ## follows the work, and the warning for rides left without.
 
 import std/[options, strformat, strutils]
-import ../../../core/[errors, globals, line, markup]
-import ../../library/ui/units
+import ../../../core/[errors, globals, line]
+import ../../library/ui/[units, vocabulary]
 import ../../resource/db/store
 import ../../resource/download/handle
 import ./[fill, terraintiles]
@@ -20,9 +20,12 @@ type Ensured* = object ## What `ensureTerrain` did.
     ## why rides were left without (the tiles, and what went wrong); none when none were
 
 func fillingLines*(done, total: int): seq[Line] =
-  ## The line that follows the work, as the import's do: "terrain 120 / 1,114 activities".
-  let (d, t) = (count(done), count(total))
-  @[~"<em terrain {d}> / {t} activities"]
+  ## The line that follows the work (`progressLine`): "finding the terrain heights of 120 / 1,114 activities".
+  @[
+    progressLine(
+      "finding the terrain heights of", done, total, "activity", "activities"
+    )
+  ]
 
 func waitingText*(e: Ensured): Option[string] =
   ## The warning for the rides left without heights: "no terrain yet for 3 activities: cannot get ... (tried again when

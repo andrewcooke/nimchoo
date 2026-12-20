@@ -4,7 +4,7 @@
 
 import std/[options, strutils]
 import ../../../core/[errors, ids, line, markup]
-import ../../library/ui/[style, units]
+import ../../library/ui/[style, units, vocabulary]
 import ../../library/zoneinfo/zoneinfo
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/importer/[named, passes]
@@ -15,9 +15,8 @@ import ./[changes, naming, open]
 {.push raises: [].}
 
 func namingLines(done, total: int): seq[Line] =
-  ## The line that follows the work, as the import's do: "naming 120 / 1,114 activities".
-  let (d, t) = (count(done), count(total))
-  @[~"<em naming {d}> / {t} activities"]
+  ## The line that follows the work (`progressLine`): "naming 120 / 1,114 activities".
+  @[progressLine("naming", done, total, "activity", "activities")]
 
 proc zoneReports(z: Zoned, zones: Zones): seq[StepReport] =
   ## What to say of the activities' time zones: a file that disagrees with the places (advisories), and what could not

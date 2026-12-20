@@ -1,4 +1,5 @@
 import std/[os, sequtils, strutils, unittest]
+import nimchoo/core/markup
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/ui/[live, style, vocabulary]
 import nimchoo/pkg/resource/log/params as logParams
@@ -39,7 +40,7 @@ suite "import display: the lines":
     s.failures[fkBadFormat] = 1
     check renderImport(s, 1204, "ride.fit").texts ==
       @[
-        "importing 1,204 / 3,000   ride.fit",
+        "importing 1,204 / 3,000 files   ride.fit",
         "imported 3 · unchanged 1,196 · failed 5 (no activity 4, bad format 1) · advisories 17",
       ]
 
@@ -60,10 +61,7 @@ suite "import display: the lines":
     check renderImport(Summary(total: 5), 3, "x").texts[1] == "imported 0 · failed 0"
 
   test "at the end there is no current file":
-    check renderImport(Summary(total: 5, done: 5), 5, "").texts[0] == "importing 5 / 5"
-    let first = renderImport(Summary(total: 5, done: 5), 5, "")[0]
-    check first[0].text == "importing 5" and $first[0].styles[0] == "em"
-      # (the number is in the title's style too)
+    check renderImport(Summary(total: 5, done: 5), 5, "")[0] == ~"importing 5 / 5 files"
 
   test "the done line is the summary":
     var s = Summary(done: 3, imported: 2, failed: 1)
@@ -177,7 +175,7 @@ suite "import display: a run":
     check sum.failed == 1
     let drawn = f.live.join
     check f.live.len == 1 # one write: the last frame
-    check drawn.contains("importing 2 / 2\n")
+    check drawn.contains("importing 2 / 2 files\n")
     check drawn.contains("imported 1 · failed 1 (bad format 1)")
     check drawn.endsWith("\e[?25h") # the cursor is back
     check not drawn.contains("bad.fit") # no line per failure

@@ -4,7 +4,7 @@
 
 import std/strformat
 import ../../../core/[errors, line, markup]
-import ../../library/ui/units
+import ../../library/ui/[units, vocabulary]
 import ../../spine/user/session
 import ../../registry/upkeep/[step, upkeep]
 import ./work
@@ -12,9 +12,8 @@ import ./work
 {.push raises: [].}
 
 func bestsLines(done, total: int): seq[Line] =
-  ## The line that follows the work: "bests 120 / 1,114 activities".
-  let (d, t) = (count(done), count(total))
-  @[~"<em bests {d}> / {t} activities"]
+  ## The line that follows the work (`progressLine`): "finding the best times of 120 / 1,114 activities".
+  @[progressLine("finding the best times of", done, total, "activity", "activities")]
 
 proc workOutBests(
     st: Session, ctx: StepContext

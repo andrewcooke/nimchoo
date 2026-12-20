@@ -55,7 +55,3 @@ func unlinedCells*(line: string): seq[string] =
 func plainText*(lines: seq[Line]): string =
   ## Lines as they are shown without colour, one to a line.
   lines.texts.join("\n")
-
-func emphasised*(s: Span): bool =
-  ## Whether the span is in the style `em` (inside another, or alone).
-  s.styles.anyIt($it == "em")

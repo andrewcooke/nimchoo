@@ -4,7 +4,7 @@
 
 import std/[math, options, strformat, strutils]
 import ../../../core/[errors, globals, line, markup]
-import ../../library/ui/[style, units]
+import ../../library/ui/[style, units, vocabulary]
 import ../../spine/user/session
 import ../../reference/names/open
 import ../../reference/roads/roads
@@ -14,24 +14,26 @@ import ./[naming, work]
 {.push raises: [].}
 
 func segmentLines(done, total: int, found: Found): seq[Line] =
-  ## The two lines that follow the work, as the import's do.
+  ## The two lines that follow the work (`progressLine`, `tallyLine`).
   ##
-  ##     finding segments 12 / 36 paths
+  ##     making segments from 12 / 36 paths
   ##     segments 9 · efforts 140
-  let (d, t) = (count(done), count(total))
   let (n, e) = (count(found.made), count(found.efforts))
   @[
-    ~"<em finding segments {d}> / {t} paths",
-    ~"<good segments {n}><hide  · ><good efforts {e}>",
+    progressLine("making segments from", done, total, "path", "paths"),
+    tallyLine(~"<good segments {n}>", ~"<good efforts {e}>"),
   ]
 
 func namingLines(done, total: int, named: Named): seq[Line] =
-  ## The two lines that follow the naming, as the finding's do.
+  ## The two lines that follow the naming (`progressLine`, `tallyLine`).
   ##
-  ##     naming segments 12 / 147
+  ##     naming 12 / 147 segments
   ##     named 11
-  let (d, t, n) = (count(done), count(total), count(named.named))
-  @[~"<em naming segments {d}> / {t}", ~"<good named {n}>"]
+  let n = count(named.named)
+  @[
+    progressLine("naming", done, total, "segment", "segments"),
+    tallyLine(~"<good named {n}>"),
+  ]
 
 func unmadeText(unmade: array[Unmade, int]): string =
   ## "4 paths not made: 2 too short once cut, 2 along a climb".

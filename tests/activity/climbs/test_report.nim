@@ -11,13 +11,11 @@ suite "climbs report: the words":
     check km(50) == "0.1km"
 
 suite "climbs report: the display while they are worked out":
-  test "two lines like the import's: plain, then the counts good joined by hidden dots":
+  test "two lines like every step's: plain, then the counts good joined by hidden dots":
     let lines =
       climbingLines(120, 1986, Worked(activities: 120, sectors: 12, efforts: 40))
     check lines.len == 2
-    check lines[0].text == "climbing 120 / 1,986 activities"
-    check styleOf(lines[0][0]) == "em" and styleOf(lines[0][1]) == ""
-    check lines[0][0].text == "climbing 120" # (the number is in the title's style too)
+    check lines[0] == ~"finding climbs in 120 / 1,986 activities"
     check lines[1].text == "climbs 12 · efforts 40"
     check styleOf(lines[1][0]) == "good" and styleOf(lines[1][2]) == "good"
     check lines[1][1].text == " · " and styleOf(lines[1][1]) == "hide"
