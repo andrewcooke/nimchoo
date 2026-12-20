@@ -25,6 +25,9 @@
 # interpolation in colour ranges is defined using a literal float
 # [0-1].  named ranges are defined and read using selectors, for 
 # example (hrzone+0.5).fg
+# a whole range can be the colour of a selector, its colours changed
+# in {} if wanted: `hrzone bg=(){v=v*0.5}` is the unnamed range,
+# darker; `(fitness)` would be the range named fitness.
 
 # EXIT_ON_ERROR  # (uncommented) is helpful when debugging.
 

@@ -24,6 +24,11 @@
 ##   worked out from another: `foo.fg{v=v^2,h=h+0.1}`.  Inside the braces the bare words are the colour's own components,
 ##   assigned left to right, each seeing the ones before; the arithmetic is `^`, then `*` `/`, then `+` `-`, with
 ##   parentheses and numbers; on assignment `h` wraps (modulo 1: hue is a circle) and the others are clipped to 0 to 1.
+## * A colour may be a **scale**, `(SOURCE)` or `(SOURCE){...}`, in a rule whose selector has no number: the scale
+##   `SOURCE` (`()` the scale with no name, `(fitness)`), whole above the line, read for the selector, each colour worked
+##   out by the braces as `COLOUR{...}` is.  `hrzone bg=(){v=v*0.5}` is the same as writing a stop of `hrzone` for each
+##   stop of the scale with no name (`hrzone+0 bg=(0).bg{v=v*0.5}` ...), with the line's other attributes too; so the
+##   selector has no stops of its own, and two scales on one line have their stops in the same places.
 ## * The line `EXIT_ON_ERROR` asks that a problem of the theme end the program, with the problem, rather than be warned
 ##   of and the built-in theme used in its place (for a theme being written).
 ## * A **variable** is a line `NAME=VALUE`: a colour (`RED=#e04040`, `DIM=code.fg{v=v/2}`), used where a colour is, its
@@ -980,6 +985,80 @@ func variableOf(
     if r.i < r.text.len:
       r.fail(fmt"what follows at {r.i + 1} is not part of the value")
 
+func isScaleValue(value: string): bool =
+  ## Whether an attribute's value is a scale, `(SOURCE)` or `(SOURCE){...}` (a reference has a property after its
+  ## brackets: `(a+b).fg`).
+  let close = value.find(')')
+  value.startsWith('(') and close > 0 and
+    (close == value.high or value[close + 1] == '{') and
+    value[1 ..< close].split('+').allIt(it.strip.len == 0 or it.isStyleName)
+
+func scaled(
+    target: Rule,
+    scales: seq[tuple[p: Property, value: string]],
+    line: int,
+    above: Theme,
+): seq[Rule] {.raises: [ThemeError].} =
+  ## The stops of a rule whose colours are scales (`isScaleValue`): one for each stop of their scales, which are whole
+  ## above the line and have their stops in the same places, each colour worked out by its braces, with the rule's
+  ## other attributes (`target.style`).
+  if target.at.isSome:
+    raiseTheme(
+      fmt"{target.selector}: a colour is a scale only for a selector with no number",
+      line,
+    )
+  var stops: seq[seq[tuple[at: float, colour: Colour]]] # (of each scale)
+  for (p, value) in scales:
+    let close = value.find(')')
+    let inside = value[1 ..< close].strip
+    var source: seq[string]
+    if inside.len > 0:
+      let sel = parseSelector(inside, line)
+      if sel.at.isSome:
+        raiseTheme(fmt"{p}=({inside}): a scale is named with no number", line)
+      source = sel.names
+    let shown = (if source.len > 0: source.join("+") else: "with no name")
+    let found = scalesOf(above).filterIt(it.names == source)
+    if found.len == 0:
+      raiseTheme(fmt"{p}=({inside}): there is no scale {shown} above this line", line)
+    let scale = found[0]
+    if scale.stops[0].at != 0 or scale.stops[^1].at != 1:
+      raiseTheme(
+        fmt"{p}=({inside}): the scale {shown} is not whole above this line (its stops run from 0 to 1)",
+        line,
+      )
+    if not scale.stops[0].style.gives(p):
+      raiseTheme(fmt"{p}=({inside}): the scale {shown} gives no {p}", line)
+    let braces = value[close + 1 ..^ 1]
+    var colours: seq[tuple[at: float, colour: Colour]]
+    for (at, style) in scale.stops:
+      var c = (if p == prFg: style.fg.get else: style.bg.get)
+      if braces.len > 0:
+        var r = Reader(text: braces, line: line, above: above)
+        c = r.braces(c)
+        if r.i < r.text.len:
+          r.fail(fmt"what follows at {r.i + 1} is not part of the value")
+      colours.add (at, c)
+    if stops.len > 0 and colours.mapIt(it.at) != stops[0].mapIt(it.at):
+      raiseTheme(
+        fmt"{target.selector}: the scales of one rule have their stops in the same places",
+        line,
+      )
+    stops.add colours
+  for k, (at, _) in stops[0]:
+    var st = target.style
+    for i, (p, _) in scales:
+      if p == prFg:
+        st.fg = some(stops[i][k].colour)
+      else:
+        st.bg = some(stops[i][k].colour)
+    result.add Rule(
+      names: target.names,
+      at: some(at),
+      selector: (target.names & @[numberText(at)]).join("+"),
+      style: st,
+    )
+
 func uncommented(line: string): string =
   ## The line without its comment, stripped: a line starting with `#` is all comment, and a `#` after a space with a
   ## space or the end after it starts one (not a colour: `#ff0000` has a digit after it).
@@ -1021,6 +1100,29 @@ func parseTheme*(text: string): Theme {.raises: [ThemeError].} =
     if '=' notin words[0]:
       r = parseSelector(words[0], line)
       attributes = words[1 ..^ 1]
+    var scales: seq[tuple[p: Property, value: string]]
+    var others: seq[string]
+    for w in attributeWords(attributes):
+      let kv = w.split('=', maxsplit = 1)
+      if kv.len == 2 and kv[0] in ["fg", "bg"] and kv[1].isScaleValue:
+        if scales.anyIt($it.p == kv[0]):
+          raiseTheme(fmt"{kv[0]} is given twice", line)
+        scales.add ((if kv[0] == "fg": prFg else: prBg), kv[1])
+      else:
+        others.add w
+    if scales.len > 0:
+      for (p, _) in scales:
+        if others.anyIt(it.startsWith($p & "=")):
+          raiseTheme(fmt"{p} is given twice", line)
+      r.style = parseStyle(others, line, result)
+      for made in scaled(r, scales, line, result):
+        let k = key(made.names, made.at)
+        if k in keys:
+          raiseTheme(fmt"{made.selector} is given twice", line)
+        keys.add k
+        lineOf.add line
+        result.rules.add made
+      continue
     let k = key(r.names, r.at)
     if k in keys:
       if r.selector.len == 0:

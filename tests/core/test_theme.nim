@@ -373,6 +373,39 @@ suite "ui theme: scales":
     check problem("0 bg=#000000\n1 bg=#ffffff\nk fg=(y+0.5).bg").contains(
       "no style y above this line"
     )
+  test "a colour may be a scale: its stops given again for the selector, each colour worked out by the braces":
+    let made = parseTheme(
+      "0 bg=#000000\n0.5 bg=#808080\n1 bg=#ffffff\n" &
+        "zone bg=(){v=v*0.5} weight=bold\n" & "copy bg=()\n" & "other bg=(zone)\n"
+    )
+    check made.given("zone+1").bg == some(rgb(0x80, 0x80, 0x80))
+    check made.given("zone+0.5").weight == some(wtBold)
+      # (the line's other attributes, at each stop)
+    check made.look("zone", "1.00").bg == rgb(0x80, 0x80, 0x80)
+    check made.look("zone", "0.75").bg == rgb(0x60, 0x60, 0x60)
+    check made.look("copy", "1.00").bg == rgb(255, 255, 255) # (no braces: as it is)
+    check made.look("other", "0.00").bg == rgb(0, 0, 0)
+    check made.given("other+1").bg == some(rgb(0x80, 0x80, 0x80))
+      # (from a named scale, itself made so)
+    check made.given("zone").bg.isNone # (no rule of its own: only its stops)
+
+  test "a scale as a colour is refused where it cannot be read":
+    let stops = "0 bg=#000000\n1 bg=#ffffff\n"
+    check problem("k bg=()").contains("there is no scale with no name above this line")
+    check problem("0 bg=#000000\nk bg=()").contains("not whole above this line")
+    check problem(stops & "k+0.5 bg=()").contains("only for a selector with no number")
+    check problem(stops & "k fg=()").contains("gives no fg")
+    check problem(stops & "k bg=(nothing)").contains("there is no scale nothing")
+    check problem(stops & "k bg=() bg=#ff0000").contains("bg is given twice")
+    check problem(stops & "k+0 bg=#ff0000\nk bg=()").contains("k+0 is given twice")
+    check problem(
+      stops &
+        "three+0 fg=#000000\nthree+0.5 fg=#000000\nthree+1 fg=#000000\nk bg=() fg=(three)"
+    )
+      .contains("in the same places")
+    check problem(stops & "k bg=(){q=1}").contains("'q' is not a component")
+    check problem(stops & "k bg=(0.5).bg") == "no error" # (a reference, as before)
+
   test "the built-in themes have the scale for every shade":
     for (name, text) in builtInThemes:
       let th = parseTheme(text)
