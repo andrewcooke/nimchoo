@@ -392,22 +392,26 @@ func cellPlaces(line: Line, columns: seq[ColumnAt], room: Room): seq[Place] =
     elif width > c.first:
       result.add Place(first: c.first, last: width)
 
-func wholePlace(line: Line, room: Room): seq[Place] =
-  ## A line of text as one place (from its first span that is not blank), so that the cursor stops on every line that
-  ## says something, and scrolls through one wider than the window (`window.along`); none if it holds nothing.
-  var first = 0
+func wholePlace(line: Line, room: Room, start = 0): seq[Place] =
+  ## A line of text as one place (from its first span that is not blank, from the span `start`), so that the cursor
+  ## stops on every line that says something, and scrolls through one wider than the window (`window.along`); none if
+  ## it holds nothing.
+  var first = start
   while first < line.len and line[first].text.strip.len == 0:
     inc first
   if first < line.len:
     result.add line.placeOf(first .. line.high, room)
 
 func placesOf*(t: Folded, room: Room): seq[seq[Place]] =
-  ## Of each line of the text, the places of the cursor on it, from the left: a header's, the cells of the first line
-  ## of a row, or a line of text, whole (none on a blank line).
+  ## Of each line of the text, the places of the cursor on it, from the left: a header's mark and name, then the rest
+  ## of its line, whole; the cells of the first line of a row; or a line of text, whole (none on a blank line).
   for k, l in t.lines:
     result.add(
       if t.isHeader(k):
-        @[headerPlace(l.line, t.sections[l.section.get].named, room)]
+        let named = t.sections[l.section.get].named
+        @[headerPlace(l.line, named, room)] &
+          wholePlace(l.line, room, start = (if named.len == 0: 1
+            else: named.b + 1))
       elif l.table.isSome and l.first:
         cellPlaces(l.line, t.tables[l.table.get].at.columns, room)
       elif l.table.isNone:

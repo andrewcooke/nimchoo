@@ -15,7 +15,7 @@
 ## `pager.showText`).  Pure: what a key does, where the window may be, and what a page holds; the drawing is `screen`'s.
 ##
 ## A cursor moves over the text as over a spreadsheet (`View`, `stepped`): its places are the cells of the tables (the
-## headings' too; a row wrapped over lines has its cells on its first), the sections' headers, and each line of text
+## headings' too; a row wrapped over lines has its cells on its first), the sections' headers (their mark and name, then the rest of the line), and each line of text
 ## that holds any, whole (`laidout.placesOf`), and it is always on the screen.  The arrows move it: `←` `→` a cell along the
 ## row, the window first scrolling through a cell that goes on past its edge, and at the row's end on while the line
 ## does (`along`), `↑` `↓` to the nearest place that way, the window scrolling a line at a time over lines with none (blank); the
@@ -35,7 +35,7 @@
 ## more shown as they go).  A section with nothing to select (not `laidout.Section.selectable`: no table of things that
 ## a selection holds) has two, folded and shown, `+` and `-`.  A section opens on its selected rows (all, in the text of
 ## `--all`: `laidout.Choices.all`).
-## `Tab` and `Shift-Tab` move the cursor from header to header; `Enter` on a header steps its section on (folded, the
+## `Tab` and `Shift-Tab` move the cursor from header to header; `Enter` on a header's name steps its section on (folded, the
 ## selected, all, folded), `=` shows the section the cursor is in a step more and `-` a step less, `+` and `_` every
 ## section; the text is laid out again (`LaidAs`: a section showing its
 ## selected has only those laid out) and the cursor goes to its section's header.  The states chosen are kept by the
@@ -900,8 +900,9 @@ func refolded(v: View, m: Move, room: Room, height: int): View =
   var folds = v.showing.choices
   case m
   of mvEnter:
-    if owner.isNone or t.sections[owner.get].kept[0] != v.cursor.get.line:
-      return v
+    if owner.isNone or t.sections[owner.get].kept[0] != v.cursor.get.line or
+        v.cursor.get.column != 0:
+      return v # (not on a header's mark and name: the rest of its line is text)
     let s = t.sections[owner.get]
     let now = folds.foldOf(s)
     folds.folds[s.name] = (if s.more(now) == now: fdFolded
