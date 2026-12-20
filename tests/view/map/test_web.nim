@@ -63,11 +63,11 @@ proc environment(cache: string): StringTableRef =
 proc start(
     db, cache: string, extra: seq[string] = @[]
 ): tuple[web: Web, output: string] =
-  ## Start the server (not opening a browser, on any free port) and read the address it
+  ## Start the server (not opening a browser, on any free port, offline) and read the address it
   ## prints.  If it stops instead, `output` is what it said and `web.process` is finished.
   let p = startProcess(
     exe,
-    args = @["--db", db, "map", "--start", "--port", "0"] & extra,
+    args = @["--db", db, "--no-network", "map", "--start", "--port", "0"] & extra,
     env = environment(cache),
     options = {poStdErrToStdOut},
   )
@@ -248,7 +248,7 @@ suite "nch map: a real server":
     let port = w.base.split(':')[^1]
     let p = startProcess(
       exe,
-      args = @["--db", f.db, "map", "--start", "--port", port],
+      args = @["--db", f.db, "--no-network", "map", "--start", "--port", port],
       env = environment(f.cache),
       options = {poStdErrToStdOut},
     )
@@ -296,6 +296,8 @@ suite "nch map: a real server":
     c.headers = newHttpHeaders({"X-Nch-Token": w.token})
     let r = c.request(w.base & "/status")
     check r.code == Http200 and r.body.contains("nch ") and r.body.contains(f.db)
+    check r.body.contains("--no-network")
+      # (its workers are offline as it is: they never fetch what it would not)
     check w.stop() == 130
 
   test "a port held by another program: it says so and does not start":

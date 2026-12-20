@@ -6,7 +6,7 @@
 ## in our header), the command opens its page there and returns, instead of starting another: so the first view (`nch map`,
 ## `nch plot`) stays running, in a terminal of its own or with `&`, and every later one returns at once.  A server from another
 ## build of nch (after `nimble prod`) is stopped, and the command serves in its place (the old one would serve
-## the old pages); one for another database or user is refused.  `--stop` stops the server, from anywhere (`/stop`).
+## the old pages); one for another database or user, or offline where this is not (or the other way), is refused.  `--stop` stops the server, from anywhere (`/stop`).
 
 import std/[net, options, os, osproc, strformat, strutils]
 import ../../../core/[extension, globals, line, logfile, markup]
@@ -25,10 +25,12 @@ type WebOptions* = object
   newToken*: bool ## make a new secret token (the old bookmarks stop working)
 
 proc workerOptions(g: Globals): seq[string] =
-  ## The global options the worker needs to look at the same data as this process.
+  ## The global options the worker needs to look at the same data as this process, and to fetch nothing it would not.
   result = @["--db", resolveDbPath(g.dbPath)]
   if g.user.isSome:
     result.add @["--user", g.user.get]
+  if g.offline:
+    result.add "--no-network"
 
 func serverIdentity(args: seq[string]): string =
   ## What a server says it is (`/status`): the build of nch on the first line, the options its workers get on the second.
@@ -170,7 +172,7 @@ proc serveWeb*(
         return failure(
           g,
           name,
-          ~"a server for another database or user ({what}) is running on port {o.port}: `{name} --stop` it first, or use `--port N`",
+          ~"a server with other options ({what}: another database or user, or `--no-network`) is running on port {o.port}: `{name} --stop` it first, or use `--port N`",
         )
       if o.newToken:
         return failure(
