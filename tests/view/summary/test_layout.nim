@@ -232,13 +232,14 @@ suite "summary: a section's three states, in the window":
     check all.header == "- a 2" and all.stepped(mvSectionMore, 60, 20).header == "- a 2"
       # (in the text of `--all` too; and no step past it)
 
-  test "the rest of a header's line is a place of the cursor, after its mark, name and figure; Enter there folds nothing":
+  test "the rest of a header's line is a place of the cursor, after its mark, name, figure and colon; Enter there folds nothing":
     let zones = shown("zones", @[head("zones", "1h15m", "highest 158bpm")])
     let v = opened(laidAs(@[zones]), Choices(), 60, 20)
     check v.header == "- zones 1h15m: highest 158bpm"
     let places = v.showing.folded.placesOf(room(60))[v.cursor.get.line]
     check places.len == 2 and places[0].first == 0 and
-      places[1].first == "- zones 1h15m".len # (the name and its figure one place)
+      places[1].first == "- zones 1h15m: ".len
+      # (the name, its figure and the colon one place; the details the other)
     let along = v.stepped(mvCellRight, 60, 20)
     check along.cursor.get.column == 1
     check along.stepped(mvEnter, 60, 20).showing.choices.folds.len == 0

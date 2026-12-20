@@ -59,13 +59,18 @@ func headline*(name: string, figure: Line, details: Line = @[]): Piece =
   Piece(kind: bkHeadline, name: name, figure: figure, details: details)
 
 func titleOf*(p: Piece): Line =
-  ## A headline's name and figure, as they are drawn: the name in `em`, then a space and the figure ("efforts 3").
-  ~"<em {p.name}>" & (if p.figure.text.len > 0: @[span(" ")] & p.figure
-  else: @[])
+  ## A headline's name and figure, as they are drawn, with the colon that ends them if details follow: the name in
+  ## `em`, then a space and the figure ("efforts 3:").
+  result = ~"<em {p.name}>"
+  if p.figure.text.len > 0:
+    result.add span(" ")
+    result.add p.figure
+  if p.details.text.len > 0:
+    result.add span(":")
 
 func lineOf*(p: Piece): Line =
-  ## A headline, as it is drawn: its title (`titleOf`), then a colon and the details, if there are any.
-  p.titleOf & (if p.details.text.len > 0: ~": " & p.details
+  ## A headline, as it is drawn: its title (`titleOf`), then a space and the details, if there are any.
+  p.titleOf & (if p.details.text.len > 0: @[span(" ")] & p.details
   else: @[])
 
 func piece*(g: Grid, things = none(Things), sorts: seq[ColumnSort] = @[]): Piece =

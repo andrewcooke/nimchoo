@@ -403,7 +403,7 @@ func wholePlace(line: Line, room: Room, start = 0): seq[Place] =
     result.add line.placeOf(first .. line.high, room)
 
 func placesOf*(t: Folded, room: Room): seq[seq[Place]] =
-  ## Of each line of the text, the places of the cursor on it, from the left: a header's mark and name, then the rest
+  ## Of each line of the text, the places of the cursor on it, from the left: a header's mark and title, then the rest
   ## of its line, whole; the cells of the first line of a row; or a line of text, whole (none on a blank line).
   for k, l in t.lines:
     result.add(
