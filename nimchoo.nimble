@@ -74,10 +74,26 @@ task prod,
   let dirty = if changesCode == 0 and changes.strip.len > 0: " -d:nchDirty" else: ""
   exec "nim c -d:release -d:ssl" & commit & dirty & " --hints:off -o:nch src/nch.nim"
 
+proc inTestDir(body: proc()) =
+  ## `body` with a temporary directory of its own, `$TMPDIR/nch-test-run` (what the tests write is under it: about a
+  ## hundred folders, and the temporary directory is in memory), cleared first and removed if it passes; a failure keeps
+  ## it, to be looked at.
+  let was = getEnv("TMPDIR")
+  let dir = (if was.len > 0: was else: "/tmp/") & "/nch-test-run"
+  rmDir(dir)
+  mkDir(dir)
+  putEnv("TMPDIR", dir & "/")
+  body()
+  putEnv("TMPDIR", was)
+  rmDir(dir)
+
 task testdebug, "Run all tests as a debug build (slower; for tracking down a failure)":
   exec "nimble registry"
   exec "nim c -d:ssl --hints:off -o:build/nch-test src/nch.nim"
-  exec "nim c -r -d:ssl --hints:off tests/all.nim"
+  inTestDir(
+    proc() =
+      exec "nim c -r -d:ssl --hints:off tests/all.nim"
+  )
 
 task fuzzlong,
   "Long fuzz run of the readers of outside input (NCH_FUZZ_ROUNDS mutations per file, default 1500: a few minutes); not part of nimble test":
@@ -85,12 +101,15 @@ task fuzzlong,
   # under tests/data/fuzz/ so that the quick run replays it)
   if getEnv("NCH_FUZZ_ROUNDS") == "":
     putEnv("NCH_FUZZ_ROUNDS", "1500")
-  exec "nim c -r -d:release --checks:on --hints:off tests/format/fit/test_fuzz.nim"
-  exec "nim c -r -d:release --checks:on --hints:off tests/spine/importer/test_fuzz.nim"
-  exec "nim c -r -d:release --checks:on --hints:off tests/library/zip/test_fuzz.nim"
-  exec "nim c -r -d:release --checks:on --hints:off tests/library/xlsx/test_fuzz.nim"
-  exec "nim c -r -d:release --checks:on --hints:off tests/format/fit/test_profilefuzz.nim"
-  exec "nim c -r -d:release --checks:on --hints:off tests/resource/web/test_fuzz.nim"
+  inTestDir(
+    proc() =
+      exec "nim c -r -d:release --checks:on --hints:off tests/format/fit/test_fuzz.nim"
+      exec "nim c -r -d:release --checks:on --hints:off tests/spine/importer/test_fuzz.nim"
+      exec "nim c -r -d:release --checks:on --hints:off tests/library/zip/test_fuzz.nim"
+      exec "nim c -r -d:release --checks:on --hints:off tests/library/xlsx/test_fuzz.nim"
+      exec "nim c -r -d:release --checks:on --hints:off tests/format/fit/test_profilefuzz.nim"
+      exec "nim c -r -d:release --checks:on --hints:off tests/resource/web/test_fuzz.nim"
+  )
 
 task fuzz,
   "Level-2 fuzzing, coverage-guided (needs clang): nimble fuzz TARGET [SECONDS] (fit importer zip xlsx profile request); not part of nimble test":

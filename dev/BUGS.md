@@ -287,18 +287,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 * **P2. `web/launch.nim` (260 lines) is untested**: nothing calls
   `serveWeb` or `stopWeb`, which every `map` and `plot` uses.
   
-* **P3. The tests leave their folders in the temporary directory**:
-  about a hundred fixed names under `getTempDir()`
-  (`nch-test-rides`, `nch-test-bests`, `nch-test-climbs-work`, ...;
-  `tests/support/rideworld.nim:15`, `bestsdata.nim:13` and others),
-  each removed at its start but not at its end.  In shards they are
-  under `nch-test-shard-N`, which `tools/testrun.nim:163` clears at the
-  start of the next run but keeps for its `output.txt`, data and all;
-  a test file run alone leaves them in `/tmp` itself.  On 2026-12-17
-  they held about 1 GB, and `/tmp` is in memory (tmpfs), so they
-  filled the swap.  Each test's folder removed when it ends; a shard
-  keeps only its output.
-  
 * **P3. `nimble unused` spends most of its time idle**
   (`tools/unused.nim`): on 2026-12-13 it took several minutes, its
   `nimsuggest` processes at about 12% CPU each (15 s of CPU in 2

@@ -12,7 +12,8 @@
 ## cannot be run by name stops the run, as it would never run, and a suite that its shard ran no test of fails it (a file
 ## not imported by `tests/all.nim` has suites the binary does not hold).  Of a shard that fails only
 ## the failures are shown (`failures`: what the tests print otherwise, the usages and the passing tests, hid them); the
-## whole output of each shard is kept, `$TMPDIR/nch-test-shard-N/output.txt`.  `nimble testdebug` still runs everything in one process (a debug build, for tracking a failure down).
+## whole output of each shard is kept, `$TMPDIR/nch-test-shard-N/output.txt`, and nothing else of it (a test process
+## removes its own folder when it ends, `tests/support/env.nim`; what one ended by a Defect left is removed here).  `nimble testdebug` still runs everything in one process (a debug build, for tracking a failure down).
 
 import std/[os, osproc, sequtils, streams, strformat, strutils, times]
 
@@ -182,7 +183,15 @@ proc main(): int =
   for i, p in ps:
     shards[i].code = p.waitForExit()
     p.close()
-    shards[i].output = readFile(getTempDir() / fmt"nch-test-shard-{i}" / "output.txt")
+    let tmp = getTempDir() / fmt"nch-test-shard-{i}"
+    shards[i].output = readFile(tmp / "output.txt")
+    for kind, path in walkDir(tmp):
+      # (what a test process did not remove, ended by a Defect: only the output is kept)
+      if path.extractFilename != "output.txt":
+        if kind in {pcDir, pcLinkToDir}:
+          removeDir(path)
+        else:
+          removeFile(path)
     shards[i].unrun = unrun(shards[i].output, shards[i].suites)
     let bad = shards[i].output.count("[FAILED]")
     ran += shards[i].output.count("[OK]") + bad + shards[i].output.count("[SKIPPED]")
