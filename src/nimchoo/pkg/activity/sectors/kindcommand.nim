@@ -161,7 +161,7 @@ proc listed[E](
   let k = c.kind
   # (the kind's own of the rides not looked at, and the names of those that have none, before they are read)
   let kept = bringUpToDate(g, st, k.name, shAll, c.tasks)
-  g.sayAdvisories(k.name, kept)
+  g.sayAdvisories(k.name, kept.advisories)
   if not kept.ok:
     return exitFailure
   var ids: seq[int64]

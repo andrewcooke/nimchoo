@@ -150,7 +150,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   proc named(): int =
     ## What the landmark took the names of, named again (`usesUser`).
     let kept = bringUpToDate(g, user.get, commandName, shAll, changes.tasksOf)
-    g.sayAdvisories(commandName, kept)
+    g.sayAdvisories(commandName, kept.advisories)
     if kept.ok: exitOk else: exitFailure
 
   try:

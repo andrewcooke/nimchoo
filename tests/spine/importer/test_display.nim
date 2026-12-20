@@ -63,38 +63,32 @@ suite "import display: the lines":
   test "at the end there is no current file":
     check renderImport(Summary(total: 5, done: 5), 5, "")[0] == ~"importing 5 / 5 files"
 
-  test "the done line is the summary":
+  test "the done line says what was imported of how many files; what is no problem follows, zeros left out":
+    check importedLine(Summary(done: 3, imported: 2, failed: 1), true) ==
+      ~"imported <good 2> of 3 files"
+    check importedLine(Summary(done: 5, imported: 3, unchanged: 2), true).text ==
+      "imported 3 of 5 files: 2 unchanged"
+    check importedLine(Summary(done: 2, imported: 1, duplicates: 1), true).plainText ==
+      "imported 1 of 2 files: 1 duplicate, more: `nch log import duplicate --last`"
+    check importedLine(Summary(done: 2, imported: 1, duplicates: 1), false).plainText ==
+      "imported 1 of 2 files: 1 duplicate" # (no log, no hint)
+
+  test "the files that failed are warnings, with how to see them":
     var s = Summary(done: 3, imported: 2, failed: 1)
     s.failures[fkBadFormat] = 1
-    check readLine(s).plainText == "read: 3 files, 2 imported, 1 failed (bad format 1)"
-    check readLine(Summary(done: 1, imported: 1)).plainText ==
-      "read: 1 file, 1 imported, 0 failed"
+    check failedLines(s, true).mapIt(it.plainText) ==
+      @["1 file failed (bad format 1), more: `nch log import failed --last`"]
+    check failedLines(Summary(done: 1, known: 1), false).mapIt(it.plainText) ==
+      @["1 file that failed before not tried again (`--slow` tries them)"]
+    check failedLines(Summary(done: 1, imported: 1), true).len == 0
 
-  test "the hint says what to look at, only for what happened":
-    check moreHint(Summary(done: 1, imported: 1), true).plainText == ""
-    check moreHint(Summary(failed: 1), true).plainText ==
-      "more: `nch log import failed --last`"
-    check moreHint(Summary(duplicates: 1, advisories: 2, failed: 1), true).plainText ==
-      "more: `nch log import failed duplicate advisory --last`"
-    check moreHint(Summary(duplicates: 1), true).plainText ==
-      "more: `nch log import duplicate --last`"
-    check moreHint(Summary(failed: 1), false).plainText == "" # no log, no hint
-    check moreHint(Summary(failed: 1), true, later = 90).plainText ==
-      "90 advisories after the files were read, more: `nch log import failed advisory --last`"
-    check moreHint(Summary(), true, later = 1).plainText ==
-      "1 advisory after the files were read, more: `nch log import advisory --last`"
-
-  test "what the hint says is a command line that `nch log` accepts":
-    let hint =
-      moreHint(Summary(duplicates: 1, advisories: 2, failed: 1), true).plainText
-    check hint.startsWith("more: `nch log ") and hint.endsWith("`")
-    let p = logParams.parseArgs(
-      hint["more: `nch log ".len ..^ 2].splitWhitespace, @["import", "map"]
-    )
-    check p.problem == ""
-    check p.params.filter.commands == @["import"]
-    check p.params.filter.events == {leFailed, leDuplicate, leAdvisory}
-    check p.params.filter.last
+  test "what a hint says is a command line that `nch log` accepts":
+    var s = Summary(done: 3, duplicates: 1, failed: 1)
+    s.failures[fkBadFormat] = 1
+    for hint in [importedLine(s, true).plainText, failedLines(s, true)[0].plainText]:
+      let command = hint[hint.find("`nch log ") + "`nch log ".len ..^ 2]
+      let p = logParams.parseArgs(command.splitWhitespace, @["import", "map"])
+      check p.kind == pkOk
 
   test "imported is good even when it is 0":
     check styleOf(renderImport(Summary(total: 1, unchanged: 1), 1, "")[1][0]) == "good"
@@ -179,8 +173,9 @@ suite "import display: a run":
     check drawn.contains("imported 1 · failed 1 (bad format 1)")
     check drawn.endsWith("\e[?25h") # the cursor is back
     check not drawn.contains("bad.fit") # no line per failure
-    check f.outs == @["read: 2 files, 1 imported, 1 failed (bad format 1)\n"]
-    check f.errs.len == 0 # (the hint is the command's last line: `moreHint`)
+    check f.outs == @["done: imported 1 of 2 files\n"]
+    check f.errs ==
+      @["warning: 1 file failed (bad format 1), more: `nch log import failed --last`\n"]
 
   test "a longer run draws frames that follow it, and the last one stays":
     let d = fresh("long")

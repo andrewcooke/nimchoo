@@ -74,15 +74,18 @@ func text*(r: StepReport): string =
   ## What a step said, as the log has it (`line.plainText`: a command in backticks).
   r.line.plainText
 
-func advisoryLine*(command: string, n: int): Line =
-  ## What the screen says of a step's advisories: how many, and how to see them.
+func advisoryLine*(command: string, n: int, logged: bool): Line =
+  ## What the screen says of advisories, as a warning: how many, and how to see them (if there is a log).
   let counts = counted(n, "advisory", "advisories")
-  ~"<warn {counts}>, more: `nch log {command} advisory --last`"
+  if logged:
+    ~"{counts}, more: `nch log {command} advisory --last`"
+  else:
+    ~"{counts}"
 
-proc sayAdvisories*(g: Globals, command: string, d: Done) =
-  ## Say how many advisories the steps gave, and how to see them (once, after the last step: `advisoryLine`).
-  if d.advisories > 0:
-    g.showAll(osErr, @[advisoryLine(command, d.advisories)])
+proc sayAdvisories*(g: Globals, command: string, n: int) =
+  ## Say how many advisories a command's work gave, and how to see them: once, at its end (`advisoryLine`).
+  if n > 0:
+    g.warn(advisoryLine(command, n, g.log.enabled))
 
 proc runStep*(
     g: Globals, st: Session, command: string, shown: Shown, failed: string, work: Work

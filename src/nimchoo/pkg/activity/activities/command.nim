@@ -565,7 +565,7 @@ proc actOn(
     g.log.log(lvInfo, commandName, leSaved, said.plainText)
   if changed.len > 0 and not retiring:
     let kept = bringUpToDate(g, st, commandName, shAll, allTasks(g))
-    g.sayAdvisories(commandName, kept)
+    g.sayAdvisories(commandName, kept.advisories)
     if not kept.ok:
       return exitFailure
   g.done(said)
@@ -600,7 +600,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   # what the values asked about read (the climbs, for `climb-time`), brought up to date first
   let tasks = tasksOf(values, request.valuesUsed)
   let kept = bringUpToDate(g, st, commandName, shAll, tasks)
-  g.sayAdvisories(commandName, kept)
+  g.sayAdvisories(commandName, kept.advisories)
   if not kept.ok:
     return exitFailure
   try:

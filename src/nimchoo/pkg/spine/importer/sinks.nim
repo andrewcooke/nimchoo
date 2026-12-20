@@ -119,33 +119,41 @@ func summaryLine*(s: Summary): Line =
   if s.advisories > 0:
     result.add plain(", " & counted(s.advisories, "advisory", "advisories"))
 
-func readLine*(sum: Summary): Line =
-  ## The line after the files are read: their summary.  It does not say "done:", because what follows (the names, the
-  ## selection) is not over yet.  The same on the screen and in the plain output.
-  ~"read: " & summaryLine(sum)
-
-func moreHint*(s: Summary, logged: bool, later = 0): Line =
-  ## How to see more, the last line of an import: `nch log` with the words of what happened, such as
-  ## "more: `nch log import failed duplicate --last`" (the latest import only), after how many advisories the steps that
-  ## followed the files gave (`later`).  Empty if there is nothing to look into or no log.
-  if not logged:
-    return @[]
-  var words: seq[string]
-  if s.failed > 0:
-    words.add $leFailed
-  if s.duplicates > 0:
-    words.add $leDuplicate
-  if s.advisories + later > 0:
-    words.add $leAdvisory
-  if words.len == 0:
-    return @[]
-  let named = words.join(" ")
-  let hint = ~"more: `nch log {commandName} {named} --last`"
-  if later > 0:
-    let n = counted(later, "advisory", "advisories")
-    ~"<warn {n}> after the files were read, " & hint
+func logHint(event: LogEvent, logged: bool): Line =
+  ## How to see the files of one outcome, after what counts them: ", more: `nch log import failed --last`" (the latest
+  ## import only); nothing if there is no log.
+  if logged:
+    ~", more: `nch log {commandName} {event} --last`"
   else:
-    hint
+    @[]
+
+func importedLine*(s: Summary, logged: bool): Line =
+  ## What the import did with the files, after "done: ", on the screen and in the plain output alike: "imported 1,112 of
+  ## 1,113 files: 1 duplicate, more: ...", the imported in `good`, the others that are no problem counted after it.  The
+  ## files that failed are warnings (`failedLines`), and the advisories are counted at the end, with the steps'.
+  let (n, files) = (count(s.imported), counted(s.done, "file", "files"))
+  result = ~"imported <{leImported} {n}> of {files}"
+  var others: seq[string]
+  if s.duplicates > 0:
+    others.add counted(s.duplicates, "duplicate", "duplicates")
+  if s.unchanged > 0:
+    others.add count(s.unchanged) & " unchanged"
+  if s.monitor > 0:
+    others.add count(s.monitor) & " monitor"
+  if others.len > 0:
+    result.add plain(": " & others.join(", "))
+  if s.duplicates > 0:
+    result.add logHint(leDuplicate, logged)
+
+func failedLines*(s: Summary, logged: bool): seq[Line] =
+  ## The warnings of the files that could not be imported: those that failed now, by kind, and those that failed
+  ## before and were not tried again.
+  if s.failed > 0:
+    let files = counted(s.failed, "file", "files")
+    result.add ~"{files} failed ({failureBreakdown(s)})" & logHint(leFailed, logged)
+  if s.known > 0:
+    let files = counted(s.known, "file", "files")
+    result.add ~"{files} that failed before not tried again (`--slow` tries them)"
 
 func plainLines*(ev: ImportEvent, quiet: bool, logged = false): Lines =
   ## The lines to print for an event.  Failures, advisories and the summary are
@@ -186,7 +194,9 @@ func plainLines*(ev: ImportEvent, quiet: bool, logged = false): Lines =
   of evFinish:
     for note in ev.summary.warnings:
       result.stderr.add warnLine(note)
-    result.stdout.add readLine(ev.summary)
+    result.stdout.add doneLine(importedLine(ev.summary, logged))
+    for l in failedLines(ev.summary, logged):
+      result.stderr.add warnLine(l)
 
 proc plainSink*(g: Globals, quiet: bool, logged = false): Sink =
   ## Print the plain lines as the events come.  `logged`: there is a log, so the

@@ -118,9 +118,7 @@ proc runImport(
   except StoreError as e:
     afterFailed = true
     discard failure(g, "nch import", ~"the new activities could not be listed: {e.msg}")
-  let hint = moreHint(summary, logged, kept.advisories)
-  if hint.len > 0:
-    g.show(osErr, hint)
+  g.sayAdvisories(commandName, summary.advisories + kept.advisories)
   if overlaps > 0:
     # (last, so that it is not lost among the advisories)
     g.warn overlapText(overlaps)

@@ -771,6 +771,10 @@ shows a theme.  (The web pages' colours are their own, in their templates.)
   more of it (how it was done, why some was not) is in the log only (a step's `rkDetail`), and something wrong with the
   result is a warning.
 
+Advisories (something noticed in the data: a sensor's fault) are in the log, and a command that gave any says how
+many, once, at its end, as a warning: "warning: 662 advisories, more: `nch log import advisory --last`"
+(`upkeep/step.sayAdvisories`).  While a step works, two lines follow it (`vocabulary.progressLine`, `tallyLine`).
+
 A warning or a failure is one colour: what is between backticks in it is not in `code` (`theme.messageStyles`).  There
 are no notes: what is not a problem is not said (a setting is `nch --config`'s).  A test refuses "warning: " and
 "done: " written anywhere but the helpers, and a package naming another's command in its messages.

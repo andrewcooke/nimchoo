@@ -254,7 +254,7 @@ suite "import events: sinks":
         kind: evFinish, summary: Summary(done: 3, imported: 1, duplicates: 1, failed: 1)
       ),
       true,
-    ).stdout.texts == @["read: 3 files, 1 imported, 1 duplicate, 1 failed"]
+    ).stdout.texts == @["done: imported 1 of 3 files: 1 duplicate"]
 
   test "the summary mentions known failures":
     check summaryLine(Summary(done: 5, unchanged: 3, known: 2)).plainText ==

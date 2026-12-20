@@ -193,7 +193,8 @@ suite "import: remembered failures":
     check second.failed == 0
     check second.known == 1
     check second.lines[0].startsWith("known")
-    check second.lines[^1].contains("1 known failure (use --slow to retry)")
+    check second.stderr[^1] ==
+      "warning: 1 file that failed before not tried again (--slow tries them)"
     check st.db.scalar(string, "select failure from seen_file") == "bad_format"
 
   test "a failure of the moment (a file that cannot be read) is tried again":

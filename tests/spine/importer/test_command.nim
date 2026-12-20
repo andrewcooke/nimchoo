@@ -63,7 +63,7 @@ suite "nch import: finding files":
     check imported.len == 3
     let names = imported.mapIt(it.split("  ")[1])
     check names == names.sorted
-    check r.lines[^1] == "read: 3 files, 3 imported, 0 failed"
+    check r.lines[^1] == "done: imported 3 of 3 files"
 
   test "a file given twice, or by its directory too, is imported once":
     let d = fresh("dups")
@@ -74,7 +74,7 @@ suite "nch import: finding files":
     let r = importReport(st, @[d / "a.fit", d, d / "a.fit"])
     check r.imported == 1
     check r.duplicates + r.unchanged == 0
-    check r.lines[^1] == "read: 1 file, 1 imported, 0 failed"
+    check r.lines[^1] == "done: imported 1 of 1 file"
 
   test "an explicit file is tried whatever it is called":
     let d = fresh("ext")
@@ -95,7 +95,8 @@ suite "nch import: finding files":
     check r.failed == 2
     check r.lines[0].contains("no such file or directory")
     check r.lines[1].contains("no files found that nch import reads (*.fit)")
-    check r.lines[^1] == "read: 2 files, 0 imported, 2 failed (not found 2)"
+    check r.lines[^1] == "done: imported 0 of 2 files"
+    check r.stderr[^1] == "warning: 2 files failed (not found 2)"
 
 suite "nch import: a mixed run":
   test "a bad file does not stop the others, or undo them":
@@ -138,7 +139,8 @@ suite "nch import: a mixed run":
     let r = importReport(st, @[d], ImportOptions(quiet: true))
     check r.lines.len == 2
     check r.lines[0].startsWith("failed")
-    check r.lines[1] == "read: 2 files, 1 imported, 1 failed (bad format 1)"
+    check r.lines[1] == "done: imported 1 of 2 files"
+    check r.stderr[^1] == "warning: 1 file failed (bad format 1)"
 
   test "repeated advisories in a file are grouped":
     let d = fresh("warn")

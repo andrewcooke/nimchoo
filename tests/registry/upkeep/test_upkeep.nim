@@ -153,9 +153,11 @@ suite "upkeep: the tasks":
     check upkept(g, st, "test", @["mixed"]).mapIt(it.text) ==
       @["could not do that", "a sensor's fault", "another fault"]
   test "the screen counts the advisories, and says how to see them":
-    check advisoryLine("import", 7).text ==
-      "7 advisories, more: nch log import advisory --last"
-    check advisoryLine("plot", 1).text.startsWith("1 advisory,")
+    check advisoryLine("import", 7, true).plainText ==
+      "7 advisories, more: `nch log import advisory --last`"
+    check advisoryLine("plot", 1, true).text.startsWith("1 advisory,")
+    check advisoryLine("plot", 2, false).plainText == "2 advisories"
+      # (no log to see them in)
   test "a name that no task has is a bug":
     expect AssertionDefect:
       discard logOf("unknown", tasks, @["nothing"])

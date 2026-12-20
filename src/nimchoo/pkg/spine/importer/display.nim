@@ -67,7 +67,9 @@ proc liveSink*(
       index = ev.index
     of evFinish:
       l.keep(renderImport(sum, sum.done, ""))
-      stdoutWrite readLine(sum)
+      stdoutWrite doneLine(importedLine(sum, logged))
+      for l in failedLines(sum, logged):
+        stderrWrite warnLine(l)
       for note in ev.summary.warnings:
         stderrWrite warnLine(note)
       return
