@@ -77,41 +77,31 @@ suite "summary: a thing's text":
     check d.unfolded.sections.mapIt((it.name, it.first, it.kept)) ==
       @[("a", 0, @[1]), ("b", 3, @[4])]
 
-  test "a blank line before each table, none after it nor between two tables; one a section writes is kept; side by side they are one; none ends a section":
+  test "a blank line before each table, none after it nor between two tables; side by side they are one; none ends a section":
     let d = document(
       title,
       @[
         shown("a", lines(@[plain("a")]) & table("r", 1) & lines(@[plain("after")])),
-        shown(
-          "b", @[head("b")] & lines(@[plain(""), plain(""), plain("b2"), plain("")])
-        ),
+        shown("b", @[head("b")] & lines(@[plain("b2")])),
         shown("c", table("s", 1) & table("t", 1)),
-        shown("d", table("u", 1) & lines(@[plain("")]) & table("v", 1)),
       ],
       unbounded,
     )
     check d.linesOf.texts ==
       @[
-        "", "a", "", "name  n", "r1    1", "after", "", "b", "", "b2", "", "name  n",
-        "s1    1", "name  n", "t1    1", "", "name  n", "u1    1", "", "name  n",
-        "v1    1",
-      ]
-        # (two tables side by side are one; none after a table; one the section spaces is spaced)
+        "", "a", "", "name  n", "r1    1", "after", "", "b", "b2", "", "name  n",
+        "s1    1", "name  n", "t1    1",
+      ] # (two tables side by side are one; none after a table)
 
-  test "no blank line between a headline and the table under it, unless the section writes one":
+  test "no blank line between a headline and the table under it":
     let d = document(
-      title,
-      @[
-        shown("a", @[head("a")] & table("r", 1) & table("s", 1)),
-        shown("b", @[head("b")] & lines(@[plain("")]) & table("t", 1)),
-      ],
-      unbounded,
+      title, @[shown("a", @[head("a")] & table("r", 1) & table("s", 1))], unbounded
     )
-    check d.linesOf.texts ==
-      @[
-        "", "a", "name  n", "r1    1", "name  n", "s1    1", "", "b", "", "name  n",
-        "t1    1",
-      ]
+    check d.linesOf.texts == @["", "a", "name  n", "r1    1", "name  n", "s1    1"]
+
+  test "a section writes no blank line":
+    expect AssertionDefect:
+      discard piece(plain(""))
 
   test "without colour, its lines of text start where its tables' rows do; folded, a header's mark is after that":
     let ss = @[shown("a", @[head("a", "12")] & lines(@[plain("text")]) & table("r", 1))]
@@ -136,7 +126,7 @@ suite "summary: a thing's text":
       @["", "+ a 12 km", "b 2"]
 
   test "a section with nothing to show is left out":
-    check document(title, @[shown("a", lines(@[plain("")]))], 40).len == 0
+    check document(title, @[shown("a", @[])], 40).len == 0
 
   test "a table is unlined, its numbers to the right, its gaps a spring (`window.tableOf`); nothing wrapped":
     let ss = @[

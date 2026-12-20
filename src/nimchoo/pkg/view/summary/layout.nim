@@ -3,8 +3,8 @@
 ## sideways), their numbers to the right.  The vertical space is placed from the shape of the text, so that every
 ## section is spaced alike: a blank line before each section, and before each table (but none between a headline and
 ## the table under it, which it is about, nor between two tables side by side, which are read as one); none after a
-## table, so that what follows it in its section goes on from it, as it does folded (the ride's tags); a blank line a
-## section writes is kept; blank lines side by side are one, and none ends a section.  A headline is its name in `em`, then what
+## table, so that what follows it in its section goes on from it, as it does folded (the ride's tags); a section writes
+## none of its own.  A headline is its name in `em`, then what
 ## follows it.  Folded in the window, a section shows its headlines, the first its header, marked before its name (or
 ## its first line, if it has none).  A section whose
 ## rows can be selected (a table of things, or one with a row selected: `window.Section.selectable`) can show its
@@ -126,7 +126,7 @@ func document*(
   result = textOf(@[], room).titled(title, room)
   for s in sections:
     var part = textOf(@[], room)
-    var spaced = true # (a blank line before each section)
+    var first = true # (a blank line before each section)
     var headline = false # (the last piece a headline, with no blank after it)
     var afterTable = false # (the last piece a table: one straight after it joins it)
     var kept: seq[int] # (its headlines, shown folded)
@@ -154,7 +154,7 @@ func document*(
       case p.kind
       of bkHeadline:
         afterTable = false
-        if spaced:
+        if first:
           part = part & blankLine
         var headed = Headed(title: indent.len ..< indent.len + p.titleOf.len)
         var at = headed.title.b + 1
@@ -166,25 +166,20 @@ func document*(
         kept.add part.len
         part = part & textOf(@[indent & p.lineOf], room)
         headline = true
-        spaced = false
-      of bkBlank:
-        spaced = true
-        headline = false
-        afterTable = false
       of bkLine:
         afterTable = false
-        if spaced:
+        if first:
           part = part & blankLine
         headline = false
         part = part & textOf(@[indent & p.line], room)
-        spaced = false
       of bkTable:
-        if not afterTable and (spaced or not headline):
+        if not afterTable and (first or not headline):
           part = part & blankLine
         headline = false
         part = part & k.tableIn(room, s.name)
-        spaced = false # (what follows a table goes on from it, as headlines do folded)
         afterTable = true
+          # (what follows a table goes on from it, as headlines do folded)
+      first = false
     if part.len > 0:
       if kept.len == 0:
         kept.add 1 # (the line after the blank before the section)

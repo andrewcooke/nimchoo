@@ -1,5 +1,5 @@
 ## A section's block: what a section gives, in pieces that the view lays out (`layout`): headlines (`NAME FIGURE:
-## DETAILS`, what the section shows folded, the first its header), lines of text, blank lines, and tables
+## DETAILS`, what the section shows folded, the first its header), lines of text, and tables
 ## (`tabular.Grid`: a selected row in `select`), a table with the things its rows show if it says
 ## (`laidout.Things`: a climb, that the window can open; each row's id its thing's), and the headings that sort it
 ## (by a key of the things' subject, which the summary ranks them by, `ranked`; or by its own ranking, as a place).
@@ -20,7 +20,6 @@ type
   PieceKind* = enum
     bkHeadline ## a headline: a name, and what follows it
     bkLine ## a line of text
-    bkBlank ## a blank line
     bkTable ## a table
 
   Piece* = object ## what a section shows, in the order it was written
@@ -33,8 +32,6 @@ type
         ## what follows, after a colon ("1 gold"), each item a place of the cursor; none: nothing
     of bkLine:
       line*: Line
-    of bkBlank:
-      discard
     of bkTable:
       grid*: Grid
       things*: Option[Things]
@@ -50,14 +47,10 @@ type
     better*, worse*: seq[int]
       ## the better first and the worse first; a row in neither (with no value) last either way
 
-const blankPiece = Piece(kind: bkBlank) ## a blank line
-
 func piece*(line: Line): Piece =
-  ## A line of text; blank if it has none, whatever its styles.
-  if line.text.len == 0:
-    blankPiece
-  else:
-    Piece(kind: bkLine, line: line)
+  ## A line of text (the layout spaces the pieces: a section writes no blank line).
+  doAssert line.text.len > 0, "a line says something"
+  Piece(kind: bkLine, line: line)
 
 func headline*(name: string, figure: Line, details: seq[Item]): Piece =
   ## A headline: what it is about, its figure, and what follows, item by item (every headline has this shape, so that
