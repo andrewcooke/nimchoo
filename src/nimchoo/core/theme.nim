@@ -24,11 +24,11 @@
 ##   worked out from another: `foo.fg{v=v^2,h=h+0.1}`.  Inside the braces the bare words are the colour's own components,
 ##   assigned left to right, each seeing the ones before; the arithmetic is `^`, then `*` `/`, then `+` `-`, with
 ##   parentheses and numbers; on assignment `h` wraps (modulo 1: hue is a circle) and the others are clipped to 0 to 1.
-## * A colour may be a **scale**, `(SOURCE)` or `(SOURCE){...}`, in a rule whose selector has no number: the scale
-##   `SOURCE` (`()` the scale with no name, `(fitness)`), whole above the line, read for the selector, each colour worked
-##   out by the braces as `COLOUR{...}` is.  `hrzone bg=(){v=v*0.5}` is the same as writing a stop of `hrzone` for each
-##   stop of the scale with no name (`hrzone+0 bg=(0).bg{v=v*0.5}` ...), with the line's other attributes too; so the
-##   selector has no stops of its own, and two scales on one line have their stops in the same places.
+## * `fg=` or `bg=` may be a **change** on its own, `{...}` with no colour before it: the colour found for the text
+##   without the rule, changed (`unit fg={v=v*0.6}`: a unit is a dimmer version of whatever is round it; `hrzone
+##   bg={v=v*0.5}`: the scale's colour at the number, darker).  It is worked out as the text is drawn (below), so a
+##   calculation that fails there for some colour (`{v=1/v}` of black) leaves that colour as it was.  A stop of a scale
+##   has colours of its own, not changes.
 ## * The line `EXIT_ON_ERROR` asks that a problem of the theme end the program, with the problem, rather than be warned
 ##   of and the built-in theme used in its place (for a theme being written).
 ## * A **variable** is a line `NAME=VALUE`: a colour (`RED=#e04040`, `DIM=code.fg{v=v/2}`), used where a colour is, its
@@ -40,7 +40,10 @@
 ## **Drawing**: a piece of text is in a stack of styles, the outermost first (`line.Span`).  For each property on its own,
 ## the rules that give it and whose names are all in the stack are the candidates, and the one with the most names wins.
 ## If no one rule wins (a **tie**), the outermost style is dropped and the search starts again, so that the inner style
-## wins.  Ties are reported
+## wins.  A change (`fg={...}`) is not a candidate: the changes whose names are all in the stack are applied after, to
+## what the winner gave, each to what the one before made, the least specific first and of two alike the outer first
+## (so that the inner has the last word, as in a tie); one less specific than the winner is overruled by it, as a rule
+## is.  Ties are reported
 ## (`drawn`), and logged once each (`TieLog`).  A number in the stack is drawn from a **scale**: the stops whose other
 ## names are all in the stack, a candidate with those names and one more (`fitness+0` ... before `0` ...): its colours are
 ## interpolated in HSV (`between`) between the two stops either side of the number, its other properties the lower
@@ -80,8 +83,37 @@ type
     prItalic = "italic"
     prReverse = "reverse"
 
+  OpKind = enum
+    opNumber
+    opComponent
+    opNeg
+    opAdd = "+"
+    opSub = "-"
+    opMul = "*"
+    opDiv = "/"
+    opPow = "^"
+
+  Op = object ## a step of a calculation, which is kept in postfix order
+    kind: OpKind
+    x: float ## of `opNumber`
+    component: string ## of `opComponent`: r g b h s v, the colour's own
+
+  Calculation = seq[Op]
+    ## a calculation as read, its references and variables already numbers: only the components of the colour it
+    ## changes are left to be filled in
+
+  Change = seq[tuple[component: string, value: Calculation]]
+    ## `{C=EXPR,...}`: the components assigned in turn, each seeing the ones before
+
+  Tint* = object ## a colour a rule gives
+    case relative*: bool
+    of false:
+      colour*: Colour
+    of true:
+      change: Change ## of the colour found without the rule (`fg={v=v*0.6}`)
+
   Style* = object ## what a rule gives: none for a property it leaves to the others
-    fg*, bg*: Option[Colour]
+    fg*, bg*: Option[Tint]
     weight*: Option[Weight]
     underline*, italic*, reverse*: Option[bool]
 
@@ -165,6 +197,18 @@ func `==`*(a, b: Colour): bool =
     a.index == b.index
   of ckRgb:
     a.r == b.r and a.g == b.g and a.b == b.b
+
+func fixed*(c: Colour): Tint =
+  ## The colour `c`, whatever the colour found without the rule.
+  Tint(relative: false, colour: c)
+
+func `==`*(a, b: Tint): bool =
+  if a.relative != b.relative:
+    return false
+  if a.relative:
+    a.change == b.change
+  else:
+    a.colour == b.colour
 
 func numberOf*(name: string): Option[float] =
   ## The number a name is, from 0 to 1 (`0`, `0.37`, `1`): the stop of a scale; none for any other name.
@@ -310,6 +354,80 @@ func between*(a, b: Colour, k: float): Colour =
     dh += 1
   toColour(fromHsv(x.h + k * dh, x.s + k * (y.s - x.s), x.v + k * (y.v - x.v)))
 
+const largest = 1e100
+  ## (a calculation's values are kept below this, so that no step can overflow: a theme's numbers are 0 to 1, and a
+  ## few steps of them)
+
+type Worked[T] = object ## what a calculation came to, or why it came to nothing
+  case ok: bool
+  of true:
+    value: T
+  of false:
+    why: string
+
+func worked(calc: Calculation, c: Option[Rgb]): Worked[float] =
+  ## The calculation's value, with the components of `c` (which it has, if it uses them: they are read only where there
+  ## is a colour); or why it has none (`0^-1`, a value too large).
+  var stack: seq[float]
+  for op in calc:
+    case op.kind
+    of opNumber:
+      stack.add op.x
+    of opComponent:
+      stack.add c.get.component(op.component)
+    of opNeg:
+      stack[^1] = -stack[^1]
+    of opAdd, opSub, opMul, opDiv, opPow:
+      let y = stack.pop
+      let x = stack.pop
+      var z: float
+      case op.kind
+      of opAdd:
+        z = x + y
+      of opSub:
+        z = x - y
+      of opMul:
+        z = x * y
+      of opDiv:
+        if abs(y) < 1 / largest:
+          return Worked[float](ok: false, why: fmt"{x}/{y} is not a number")
+        z = x / y
+      of opPow:
+        if x == 0 and y < 0:
+          return Worked[float](ok: false, why: fmt"0^{y} is not a number")
+        if x < 0 and y != floor(y):
+          return Worked[float](ok: false, why: fmt"{x}^{y} is not a number")
+        if x != 0 and y * ln(abs(x)) > ln(largest):
+          return Worked[float](ok: false, why: fmt"{x}^{y} is too large")
+        z = pow(x, y)
+      of opNumber, opComponent, opNeg:
+        raiseAssert "not an operator"
+      if abs(z) > largest:
+        return Worked[float](ok: false, why: fmt"{x}{op.kind}{y} is too large")
+      stack.add z
+  Worked[float](ok: true, value: stack[0])
+
+func changed(c: Rgb, change: Change): Worked[Rgb] =
+  ## `c` with the change's components assigned in turn, each seeing the ones before.
+  var c = c
+  for (name, calc) in change:
+    let w = calc.worked(some(c))
+    if not w.ok:
+      return Worked[Rgb](ok: false, why: w.why)
+    c = c.withComponent(name, w.value)
+  Worked[Rgb](ok: true, value: c)
+
+func on*(t: Tint, c: Colour): Colour =
+  ## The colour the tint gives where `c` is the colour found without it: its own, or `c` changed.  Only a `#rrggbb`
+  ## colour has components to change, and a change whose arithmetic fails for `c` (`v=1/v` of black) leaves it as it
+  ## was: a change is applied as text is drawn, where there is no one to tell.
+  if not t.relative:
+    return t.colour
+  if c.kind != ckRgb:
+    return c
+  let w = c.toRgb.changed(t.change)
+  (if w.ok: w.value.toColour else: c)
+
 # ---- looks
 
 func gives*(s: Style, p: Property): bool =
@@ -327,10 +445,10 @@ func take(look: var Look, s: Style, p: Property) =
   case p
   of prFg:
     if s.fg.isSome:
-      look.fg = s.fg.get
+      look.fg = s.fg.get.on(look.fg)
   of prBg:
     if s.bg.isSome:
-      look.bg = s.bg.get
+      look.bg = s.bg.get.on(look.bg)
   of prWeight:
     if s.weight.isSome:
       look.weight = s.weight.get
@@ -385,9 +503,19 @@ func at(scale: Scale, k: float): Style =
   else: 0.0)
   result = lo.style
   if lo.style.fg.isSome and hi.style.fg.isSome:
-    result.fg = some(between(lo.style.fg.get, hi.style.fg.get, f))
+    result.fg = some(fixed(between(lo.style.fg.get.colour, hi.style.fg.get.colour, f)))
   if lo.style.bg.isSome and hi.style.bg.isSome:
-    result.bg = some(between(lo.style.bg.get, hi.style.bg.get, f))
+    result.bg = some(fixed(between(lo.style.bg.get.colour, hi.style.bg.get.colour, f)))
+
+func isChange(s: Style, p: Property): bool =
+  ## Whether the style gives `p` as a change of the colour found without it (`fg={v=v*0.6}`).
+  case p
+  of prFg:
+    s.fg.isSome and s.fg.get.relative
+  of prBg:
+    s.bg.isSome and s.bg.get.relative
+  of prWeight, prUnderline, prItalic, prReverse:
+    false
 
 func looked*(theme: Theme, styles: seq[StyleName]): tuple[look: Look, ties: seq[Tie]] =
   ## How text in `styles` (the outermost first) looks, and the ties met on the way (the module's documentation).  Two
@@ -396,11 +524,15 @@ func looked*(theme: Theme, styles: seq[StyleName]): tuple[look: Look, ties: seq[
   doAssert full.countIt(it.numberOf.isSome) <= 1,
     "two numbers in one stack of styles: " & full.join("+")
   let scales = scalesOf(theme)
+  let fullNames = full.filterIt(it.numberOf.isNone)
   result.look = terminalLook
   for p in Property:
+    # (the colours and the other properties: the winner, as a tie is broken)
     var stack = full
     var tied = false
     var winner: Option[string]
+    var level = -1
+      # (how specific the winner is: a change less specific is overruled by it)
     while true:
       let names = stack.filterIt(it.numberOf.isNone)
       let numbers = stack.filterIt(it.numberOf.isSome)
@@ -414,7 +546,8 @@ func looked*(theme: Theme, styles: seq[StyleName]): tuple[look: Look, ties: seq[
           found.add (sel, st)
 
       for r in theme.rules:
-        if r.at.isNone and r.style.gives(p) and r.names.allIt(it in names):
+        if r.at.isNone and r.style.gives(p) and not r.style.isChange(p) and
+            r.names.allIt(it in names):
           consider(r.names.len, r.selector, r.style)
       if numbers.len > 0:
         for s in scales:
@@ -424,11 +557,26 @@ func looked*(theme: Theme, styles: seq[StyleName]): tuple[look: Look, ties: seq[
         if found.len == 1:
           result.look.take(found[0].style, p)
           winner = some(found[0].selector)
+          level = best
         break
       tied = true
       stack.delete(0)
     if tied:
       result.ties.add Tie(stack: full.join("+"), property: p, winner: winner)
+    # (then the changes, on what it gave: the least specific first, and of two alike the outer first)
+    var changes: seq[tuple[count, outermost: int, style: Style]]
+    for r in theme.rules:
+      if r.at.isNone and r.style.isChange(p) and r.names.len >= level and
+          r.names.allIt(it in fullNames):
+        let outermost = (if r.names.len == 0: -1
+        else: r.names.mapIt(full.find(it)).min)
+        changes.add (r.names.len, outermost, r.style)
+    changes.sort(
+      proc(a, b: tuple[count, outermost: int, style: Style]): int =
+        cmp((a.count, a.outermost), (b.count, b.outermost))
+    )
+    for c in changes:
+      result.look.take(c.style, p)
 
 func lookOf*(theme: Theme, styles: seq[StyleName]): Look =
   ## How text in `styles` (the outermost first) looks.
@@ -574,10 +722,6 @@ func componentOf(r: var Reader, c: Colour): float {.raises: [ThemeError].} =
     r.fail("only a #rrggbb colour has components")
   c.toRgb.component(name)
 
-const largest = 1e100
-  ## (a calculation's values are kept below this, so that no step can overflow: a theme's numbers are 0 to 1, and a
-  ## few steps of them)
-
 func checked(r: Reader, x: float, what: string): float {.raises: [ThemeError].} =
   if abs(x) > largest:
     r.fail(fmt"{what} is too large")
@@ -593,7 +737,7 @@ func number(r: var Reader): float {.raises: [ThemeError].} =
   except ValueError:
     r.fail(fmt"'{text}' is not a number")
 
-func sum(r: var Reader, c: Option[Rgb]): float {.raises: [ThemeError].}
+func sum(r: var Reader, hasColour: bool): Calculation {.raises: [ThemeError].}
 
 func isVariableName(s: string): bool =
   ## An upper-case letter, then upper-case letters, digits and underscores (not hyphens: `ABC-1` is a subtraction).
@@ -621,37 +765,42 @@ func numberVariable(r: var Reader): float {.raises: [ThemeError].} =
     return r.componentOf(v.colour)
   v.number
 
-func atom(r: var Reader, c: Option[Rgb]): float {.raises: [ThemeError].} =
+func constant(x: float): Calculation =
+  @[Op(kind: opNumber, x: x)]
+
+func atom(r: var Reader, hasColour: bool): Calculation {.raises: [ThemeError].} =
+  ## A number, a variable, a reference's component (each a number by now), a component of the colour being changed
+  ## (`hasColour`), or a calculation in brackets.
   r.skipSpace
   case r.peek
   of '0' .. '9':
-    r.number
+    constant(r.number)
   of '-':
     inc r.i
-    -r.atom(c)
+    r.atom(hasColour) & Op(kind: opNeg)
   of '(':
     if r.selectorParen:
       let (p, look) = r.referred
-      r.componentOf(r.colourOf(p, look))
+      constant(r.componentOf(r.colourOf(p, look)))
     else:
       inc r.i
-      let x = r.sum(c)
+      let x = r.sum(hasColour)
       r.expect(')')
       x
   of '.':
     let (p, look) = r.referred
-    r.componentOf(r.colourOf(p, look))
+    constant(r.componentOf(r.colourOf(p, look)))
   of 'A' .. 'Z':
-    r.numberVariable
+    constant(r.numberVariable)
   of 'a' .. 'z':
     # (a name with a dot and a property after it is a reference, hyphens and all; else the letters are a component, so
     # that `h-1` is h minus 1, and `h-0.02` h minus 0.02: a dot before a digit is a number's)
     let start = r.i
-    let w = r.word
+    discard r.word
     if r.peek == '.' and r.peek(1) in {'a' .. 'z'}:
       r.i = start
       let (p, look) = r.referred
-      r.componentOf(r.colourOf(p, look))
+      constant(r.componentOf(r.colourOf(p, look)))
     else:
       r.i = start
       var letters = ""
@@ -662,65 +811,53 @@ func atom(r: var Reader, c: Option[Rgb]): float {.raises: [ThemeError].} =
         r.fail(
           fmt"'{letters}' is not a component of the colour (r g b h s v); a style's colour is {letters}.fg"
         )
-      if c.isNone:
+      if not hasColour:
         r.fail(
           fmt"'{letters}': there is no colour here to have components (a style's is NAME.fg.{letters})"
         )
-      c.get.component(letters)
+      @[Op(kind: opComponent, component: letters)]
   else:
     r.fail(
       fmt"a number, a variable, a component or a reference was expected at {r.i + 1}"
     )
 
-func power(r: var Reader, c: Option[Rgb]): float {.raises: [ThemeError].} =
-  let x = r.atom(c)
+func power(r: var Reader, hasColour: bool): Calculation {.raises: [ThemeError].} =
+  result = r.atom(hasColour)
   r.skipSpace
   if r.peek == '^':
     inc r.i
-    let y = r.power(c)
-    if x == 0 and y < 0:
-      r.fail(fmt"0^{y} is not a number")
-    if x < 0 and y != floor(y):
-      r.fail(fmt"{x}^{y} is not a number")
-    if x != 0 and y * ln(abs(x)) > ln(largest):
-      r.fail(fmt"{x}^{y} is too large")
-    return pow(x, y)
-  x
+    result.add r.power(hasColour)
+    result.add Op(kind: opPow)
 
-func product(r: var Reader, c: Option[Rgb]): float {.raises: [ThemeError].} =
-  result = r.power(c)
+func product(r: var Reader, hasColour: bool): Calculation {.raises: [ThemeError].} =
+  result = r.power(hasColour)
   r.skipSpace
   while r.peek in {'*', '/'}:
-    let op = r.peek
+    let op = (if r.peek == '*': opMul else: opDiv)
     inc r.i
-    let y = r.power(c)
-    if op == '/' and abs(y) < 1 / largest:
-      r.fail(fmt"{result}/{y} is not a number")
-    result = r.checked(
-      if op == '*':
-        result * y
-      else:
-        result / y,
-      fmt"{result}{op}{y}",
-    )
+    result.add r.power(hasColour)
+    result.add Op(kind: op)
     r.skipSpace
 
-func sum(r: var Reader, c: Option[Rgb]): float =
-  result = r.product(c)
+func sum(r: var Reader, hasColour: bool): Calculation =
+  result = r.product(hasColour)
   r.skipSpace
   while r.peek in {'+', '-'}:
-    let op = r.peek
+    let op = (if r.peek == '+': opAdd else: opSub)
     inc r.i
-    let y = r.product(c)
-    result =
-      r.checked((if op == '+': result + y else: result - y), fmt"{result}{op}{y}")
+    result.add r.product(hasColour)
+    result.add Op(kind: op)
     r.skipSpace
 
-func braces(r: var Reader, colour: Colour): Colour {.raises: [ThemeError].} =
-  ## After a colour, `{C=EXPR,...}`: the colour with its components assigned in turn.
-  if colour.kind != ckRgb:
-    r.fail("only a #rrggbb colour has components to change")
-  var c = colour.toRgb
+func calculated(r: var Reader): float {.raises: [ThemeError].} =
+  ## A calculation with no colour of its own here, worked out now.
+  let w = r.sum(hasColour = false).worked(none(Rgb))
+  if not w.ok:
+    r.fail(w.why)
+  w.value
+
+func braces(r: var Reader): Change {.raises: [ThemeError].} =
+  ## `{C=EXPR,...}` here: the change, its components assigned in turn.
   inc r.i
   while true:
     r.skipSpace
@@ -728,7 +865,7 @@ func braces(r: var Reader, colour: Colour): Colour {.raises: [ThemeError].} =
     if name notin componentNames:
       r.fail(fmt"'{name}' is not a component of a colour (r g b h s v)")
     r.expect('=')
-    c = c.withComponent(name, r.sum(some(c)))
+    result.add (name, r.sum(hasColour = true))
     r.skipSpace
     case r.peek
     of ',':
@@ -738,14 +875,24 @@ func braces(r: var Reader, colour: Colour): Colour {.raises: [ThemeError].} =
       break
     else:
       r.fail(fmt"a , or a }} was expected at {r.i + 1}")
-  c.toColour
+
+func changedNow(
+    r: Reader, colour: Colour, change: Change
+): Colour {.raises: [ThemeError].} =
+  ## `COLOUR{...}`: the colour changed as the theme is read (so that what fails is said now).
+  if colour.kind != ckRgb:
+    r.fail("only a #rrggbb colour has components to change")
+  let w = colour.toRgb.changed(change)
+  if not w.ok:
+    r.fail(w.why)
+  w.value.toColour
 
 func hsvValue(r: var Reader): Colour {.raises: [ThemeError].} =
   ## `[H,S,V]`, each a calculation (with no colour of its own): `h` wraps, the others are clipped to 0 to 1.
   inc r.i
   var hsv: array[3, float]
   for k in 0 .. 2:
-    hsv[k] = r.sum(none(Rgb))
+    hsv[k] = r.calculated
     r.expect(if k < 2: ',' else: ']')
   toColour(
     fromHsv(floorMod(hsv[0], 1.0), clamp(hsv[1], 0.0, 1.0), clamp(hsv[2], 0.0, 1.0))
@@ -763,7 +910,7 @@ func mixValue(r: var Reader): Colour {.raises: [ThemeError].} =
   r.skipSpace
   let b = r.colour
   r.expect(',')
-  let k = r.sum(none(Rgb))
+  let k = r.calculated
   r.expect(')')
   if a.kind != ckRgb or b.kind != ckRgb:
     r.fail("mix is of two #rrggbb colours (terminal and the sixteen have no hsv)")
@@ -821,13 +968,25 @@ func colour(r: var Reader): Colour =
   else:
     r.fail("this is not a colour (#rrggbb, [h,s,v], terminal, a name, or NAME.fg)")
   while r.peek == '{':
-    result = r.braces(result)
+    result = r.changedNow(result, r.braces)
 
 func colourValue(r: var Reader): Colour {.raises: [ThemeError].} =
-  ## The value of `fg=` or `bg=`: a colour, and nothing after it.
+  ## A colour, and nothing after it.
   result = r.colour
   if r.i < r.text.len:
     r.fail(fmt"what follows the colour at {r.i + 1} is not part of it")
+
+func tintValue(r: var Reader): Tint {.raises: [ThemeError].} =
+  ## The value of `fg=` or `bg=`: a colour, or a change on its own (`{v=v*0.6}`, of the colour found without the rule),
+  ## and nothing after it.
+  if r.peek != '{':
+    return fixed(r.colourValue)
+  var change: Change
+  while r.peek == '{':
+    change.add r.braces
+  if r.i < r.text.len:
+    r.fail(fmt"what follows the change at {r.i + 1} is not part of it")
+  Tint(relative: true, change: change)
 
 func referredOnly(
     r: var Reader, p: set[Property], words: string
@@ -895,9 +1054,9 @@ func parseStyle(
 
     case key
     of "fg":
-      once(fg, r.colourValue)
+      once(fg, r.tintValue)
     of "bg":
-      once(bg, r.colourValue)
+      once(bg, r.tintValue)
     of "weight":
       once(weight, r.weightValue)
     of "underline":
@@ -980,84 +1139,10 @@ func variableOf(
   if r.isColourValue:
     result = Variable(name: name, isColour: true, colour: r.colourValue)
   else:
-    result = Variable(name: name, isColour: false, number: r.sum(none(Rgb)))
+    result = Variable(name: name, isColour: false, number: r.calculated)
     r.skipSpace
     if r.i < r.text.len:
       r.fail(fmt"what follows at {r.i + 1} is not part of the value")
-
-func isScaleValue(value: string): bool =
-  ## Whether an attribute's value is a scale, `(SOURCE)` or `(SOURCE){...}` (a reference has a property after its
-  ## brackets: `(a+b).fg`).
-  let close = value.find(')')
-  value.startsWith('(') and close > 0 and
-    (close == value.high or value[close + 1] == '{') and
-    value[1 ..< close].split('+').allIt(it.strip.len == 0 or it.isStyleName)
-
-func scaled(
-    target: Rule,
-    scales: seq[tuple[p: Property, value: string]],
-    line: int,
-    above: Theme,
-): seq[Rule] {.raises: [ThemeError].} =
-  ## The stops of a rule whose colours are scales (`isScaleValue`): one for each stop of their scales, which are whole
-  ## above the line and have their stops in the same places, each colour worked out by its braces, with the rule's
-  ## other attributes (`target.style`).
-  if target.at.isSome:
-    raiseTheme(
-      fmt"{target.selector}: a colour is a scale only for a selector with no number",
-      line,
-    )
-  var stops: seq[seq[tuple[at: float, colour: Colour]]] # (of each scale)
-  for (p, value) in scales:
-    let close = value.find(')')
-    let inside = value[1 ..< close].strip
-    var source: seq[string]
-    if inside.len > 0:
-      let sel = parseSelector(inside, line)
-      if sel.at.isSome:
-        raiseTheme(fmt"{p}=({inside}): a scale is named with no number", line)
-      source = sel.names
-    let shown = (if source.len > 0: source.join("+") else: "with no name")
-    let found = scalesOf(above).filterIt(it.names == source)
-    if found.len == 0:
-      raiseTheme(fmt"{p}=({inside}): there is no scale {shown} above this line", line)
-    let scale = found[0]
-    if scale.stops[0].at != 0 or scale.stops[^1].at != 1:
-      raiseTheme(
-        fmt"{p}=({inside}): the scale {shown} is not whole above this line (its stops run from 0 to 1)",
-        line,
-      )
-    if not scale.stops[0].style.gives(p):
-      raiseTheme(fmt"{p}=({inside}): the scale {shown} gives no {p}", line)
-    let braces = value[close + 1 ..^ 1]
-    var colours: seq[tuple[at: float, colour: Colour]]
-    for (at, style) in scale.stops:
-      var c = (if p == prFg: style.fg.get else: style.bg.get)
-      if braces.len > 0:
-        var r = Reader(text: braces, line: line, above: above)
-        c = r.braces(c)
-        if r.i < r.text.len:
-          r.fail(fmt"what follows at {r.i + 1} is not part of the value")
-      colours.add (at, c)
-    if stops.len > 0 and colours.mapIt(it.at) != stops[0].mapIt(it.at):
-      raiseTheme(
-        fmt"{target.selector}: the scales of one rule have their stops in the same places",
-        line,
-      )
-    stops.add colours
-  for k, (at, _) in stops[0]:
-    var st = target.style
-    for i, (p, _) in scales:
-      if p == prFg:
-        st.fg = some(stops[i][k].colour)
-      else:
-        st.bg = some(stops[i][k].colour)
-    result.add Rule(
-      names: target.names,
-      at: some(at),
-      selector: (target.names & @[numberText(at)]).join("+"),
-      style: st,
-    )
 
 func uncommented(line: string): string =
   ## The line without its comment, stripped: a line starting with `#` is all comment, and a `#` after a space with a
@@ -1100,29 +1185,6 @@ func parseTheme*(text: string): Theme {.raises: [ThemeError].} =
     if '=' notin words[0]:
       r = parseSelector(words[0], line)
       attributes = words[1 ..^ 1]
-    var scales: seq[tuple[p: Property, value: string]]
-    var others: seq[string]
-    for w in attributeWords(attributes):
-      let kv = w.split('=', maxsplit = 1)
-      if kv.len == 2 and kv[0] in ["fg", "bg"] and kv[1].isScaleValue:
-        if scales.anyIt($it.p == kv[0]):
-          raiseTheme(fmt"{kv[0]} is given twice", line)
-        scales.add ((if kv[0] == "fg": prFg else: prBg), kv[1])
-      else:
-        others.add w
-    if scales.len > 0:
-      for (p, _) in scales:
-        if others.anyIt(it.startsWith($p & "=")):
-          raiseTheme(fmt"{p} is given twice", line)
-      r.style = parseStyle(others, line, result)
-      for made in scaled(r, scales, line, result):
-        let k = key(made.names, made.at)
-        if k in keys:
-          raiseTheme(fmt"{made.selector} is given twice", line)
-        keys.add k
-        lineOf.add line
-        result.rules.add made
-      continue
     let k = key(r.names, r.at)
     if k in keys:
       if r.selector.len == 0:
@@ -1150,7 +1212,7 @@ func parseTheme*(text: string): Theme {.raises: [ThemeError].} =
             at,
           )
       for (c, p) in [(st.fg, prFg), (st.bg, prBg)]:
-        if c.isSome and c.get.kind != ckRgb:
+        if c.isSome and (c.get.relative or c.get.colour.kind != ckRgb):
           failAt(fmt"{name}{numberText(at)}: a scale's colours are #rrggbb ({p})", at)
 
 func colourCode(c: Colour, background: bool): string =
@@ -1195,8 +1257,8 @@ func terminalCodes*(look: Look): string =
 func asStyle*(look: Look): Style =
   ## A style that gives every attribute of `look` (so that it looks the same whatever it is inside).
   Style(
-    fg: some(look.fg),
-    bg: some(look.bg),
+    fg: some(fixed(look.fg)),
+    bg: some(fixed(look.bg)),
     weight: some(look.weight),
     underline: some(look.underline),
     italic: some(look.italic),

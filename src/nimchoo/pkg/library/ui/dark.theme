@@ -25,9 +25,9 @@
 # interpolation in colour ranges is defined using a literal float
 # [0-1].  named ranges are defined and read using selectors, for 
 # example (hrzone+0.5).fg
-# a whole range can be the colour of a selector, its colours changed
-# in {} if wanted: `hrzone bg=(){v=v*0.5}` is the unnamed range,
-# darker; `(fitness)` would be the range named fitness.
+# a colour can be a change alone, {...}: the colour the text would
+# have without that line, changed.  `unit fg={v=v*0.6}` dims whatever
+# is round a unit; `hrzone bg={v=v*0.5}` darkens the range's colour.
 
 # EXIT_ON_ERROR  # (uncommented) is helpful when debugging.
 
