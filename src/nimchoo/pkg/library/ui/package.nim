@@ -33,7 +33,10 @@
 ## * a failure, `failure()`: "nch CMD: ..." all in `bad`, on stderr, and the command stops;
 ## * a warning, `g.warn()`: "warning: ..." all in `warn`, on stderr: something went wrong or the result is incomplete,
 ##   and the work went on;
-## * what was done, `g.done()`: "done: ..." plain, on stdout, what it counts in the style that says what it is.
+## * what was done, `g.done()`: "done: ..." on stdout: a verb in the past and what it acted on ("done: named 145
+##   segments"), plain but for what it made, selected or dropped, in `good`, `select` or `bad`; one thing a line, so that
+##   more of it (how it was done, why some was not) is in the log only (a step's `rkDetail`), and something wrong with the
+##   result is a warning.
 ##
 ## A warning or a failure is one colour: what is between backticks in it is not in `code` (`theme.messageStyles`).  There
 ## are no notes: what is not a problem is not said (a setting is `nch --config`'s).  A test refuses "warning: " and

@@ -1,9 +1,10 @@
 import std/[os, sequtils, unittest]
-import nimchoo/core/[extension, globals, ids]
-import nimchoo/pkg/library/ui/[style, vocabulary]
+import nimchoo/core/[extension, globals, ids, markup]
+import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/after
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/registry/upkeep/step
 import nimchoo/pkg/activity/activities/imported
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/shims
@@ -43,10 +44,10 @@ suite "selection: after an import":
     let c = s.addActivity("c")
     let ctx = quietContext(Globals(offline: true))
     let first = selectNewActivities.run(s, @[ActivityId(a)], ctx)
-    check first.len == 1 and first[0].text == "selected the new activity"
-    check first[0].style == selectedStyle
+    check first.len == 1 and first[0].line == ~"selected the <select new activity>"
+      # (what was selected in the selection's style, the rest plain)
     let second = selectNewActivities.run(s, @[ActivityId(b), ActivityId(c)], ctx)
-    check second.len == 1 and second[0].text == "selected the 2 new activities"
+    check second.len == 1 and second[0].line == ~"selected the <select 2 new activities>"
     check s.db.query(int64, "select activity_id from activity_selection order by 1") ==
       @[b, c]
 

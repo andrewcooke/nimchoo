@@ -1,4 +1,4 @@
-import std/[options, strutils, unittest]
+import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/[errors, ids, line]
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
@@ -151,7 +151,8 @@ suite "names: naming the activities":
     names.dl.offline = true
     let r = nameAll(w.st, names)
     check r.left == 1 and r.nothing == 0 and r.named == 0
-    check r.leftText.plainText.contains("1 left unnamed")
+    check r.unnamedLines.mapIt(it.plainText) ==
+      @["1 activity left unnamed (`--no-network`)"]
     check w.net.gets.len == 0
     check pending(w.st) == @[ActivityId(1)] # (not stored as "nothing")
     check nameAll(w.st, w.names).named == 1 # (a run that may use the network)
@@ -180,7 +181,8 @@ suite "names: naming the activities":
       FetchResult(ok: false, message: "cannot reach download.geonames.org")
     let failed = nameAll(st, newNames(st, newDownloads(dir, env, silent())))
     check failed.unreached.len == 1 and "cannot reach" in failed.unreached[0]
-    check "1 left unnamed: cannot get" in failed.detailText
+    check failed.unnamedLines.len == 1 and
+      "1 activity left unnamed: cannot get" in failed.unnamedLines[0].plainText
     check pending(st) == @[ActivityId(1)]
     let good = Net(chile: @[santiago, barrio].join("\n") & "\n")
     check nameAll(st, newNames(st, newDownloads(dir, envOf(good), silent()))).named == 1

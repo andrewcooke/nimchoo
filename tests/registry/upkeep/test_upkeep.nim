@@ -10,7 +10,7 @@ import ../../support/testglobals
 let dir = getTempDir() / "nch-test-upkeep"
 
 proc ran(name: string): seq[StepReport] =
-  @[StepReport(text: "ran " & name)]
+  @[StepReport(line: plain("ran " & name))]
 
 proc first(
     st: Session, ctx: StepContext
@@ -31,10 +31,11 @@ proc mixed(
     st: Session, ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
   @[
-    StepReport(text: "did it"),
-    StepReport(kind: rkWarning, text: "could not do that"),
-    StepReport(kind: rkAdvisory, text: "a sensor's fault"),
-    StepReport(kind: rkAdvisory, text: "another fault"),
+    StepReport(line: plain("did it")),
+    StepReport(kind: rkDetail, line: plain("how it was done")),
+    StepReport(kind: rkWarning, line: plain("could not do that")),
+    StepReport(kind: rkAdvisory, line: plain("a sensor's fault")),
+    StepReport(kind: rkAdvisory, line: plain("another fault")),
   ]
 
 proc failing(
@@ -136,6 +137,7 @@ suite "upkeep: the tasks":
     check ok
     let lines = text.splitLines
     check lines.anyIt("saved" in it and "did it" in it)
+    check lines.anyIt("saved" in it and "how it was done" in it)
     for warned in ["could not do that", "a sensor's fault", "another fault"]:
       check lines.anyIt("advisory" in it and warned in it)
     let d = dir / "kinds-view"

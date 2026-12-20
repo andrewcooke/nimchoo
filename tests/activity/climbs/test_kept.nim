@@ -4,7 +4,7 @@ import std/[options, os, sequtils, strutils, unittest]
 import nimchoo/core/[extension, globals, line]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/registry/upkeep/upkeep
+import nimchoo/pkg/registry/upkeep/[step, upkeep]
 import nimchoo/pkg/activity/climbs/kept
 import nimchoo/pkg/activity/sectors/efforts
 from nimchoo/registry import allAccess, allFragments, extensions
@@ -53,7 +53,7 @@ suite "climbs: kept up to date":
     discard effortsTask.run(s, ctx)
     let first = climbsTask.run(s, ctx)
     check first.len == 1 and
-      first[0].text == "climbs for 2 activities: 0 new climbs, 0 efforts"
+      first[0].text == "found 0 new climbs and 0 efforts in 2 activities"
     check s.db.scalar(int, "select count(*) from climbs_done") == 2
     check climbsTask.run(s, ctx).len == 0
 

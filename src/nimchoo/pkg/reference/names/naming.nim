@@ -56,27 +56,22 @@ func gpsErrorCount*(n: Named): int =
   for e in n.gpsErrors:
     result += e.searches
 
-func leftText*(n: Named): Line =
-  ## What to say about activities left unnamed because of `--no-network`: empty if there are none.
+func unnamedLines*(n: Named): seq[Line] =
+  ## What to say of the activities left unnamed (warnings): because of `--no-network`, and because a download failed.
   if n.left > 0:
-    ~"{n.left} left unnamed (`--no-network`)"
-  else:
-    @[]
+    let rides = counted(n.left, "activity", "activities")
+    result.add ~"{rides} left unnamed (`--no-network`)"
+  if n.unreached.len > 0:
+    let rides = counted(n.unreached.len, "activity", "activities")
+    result.add ~"{rides} left unnamed: {n.unreached[0]} (the next run tries again)"
 
 func detailText*(n: Named): string =
-  ## "3 with a name, 2 with only a start place, 1 with neither; 2 GPS errors; 4 left unnamed (`--no-network`)" (or "2 left
-  ## unnamed: cannot get ... (the next run tries again)"): what naming did,
-  ## said alike on the screen and in the log.
+  ## How the activities were named, for the log: "3 with a name, 2 with only a start place, 1 with neither; 2 GPS errors".
   result =
     fmt"{count(n.named)} with a name, {count(n.startOnly)} with only a start place, {count(n.nothing)} with neither"
   let gps = n.gpsErrorCount
   if gps > 0:
     result.add "; " & counted(gps, "GPS error", "GPS errors")
-  if n.left > 0:
-    result.add "; " & n.leftText.plainText
-  if n.unreached.len > 0:
-    result.add "; " &
-      fmt"{n.unreached.len} left unnamed: {n.unreached[0]} (the next run tries again)"
 
 func quarterHour(s: int): int =
   ## An offset to the nearest quarter of an hour: every zone is a whole number of them from UTC, and a device's clock

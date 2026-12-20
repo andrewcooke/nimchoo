@@ -34,14 +34,12 @@ func namingLines(done, total: int, named: Named): seq[Line] =
   @[~"<em naming segments {d}> / {t}", ~"<good named {n}>"]
 
 func unmadeText(unmade: array[Unmade, int]): string =
-  ## "; 4 paths not made: 2 too short once cut, 2 along a climb", or nothing.
+  ## "4 paths not made: 2 too short once cut, 2 along a climb".
   var whys: seq[string]
   for why, n in unmade:
     if n > 0:
       whys.add fmt"{n} {why}"
-  if whys.len > 0:
-    result =
-      fmt"; {counted(sum(unmade), ""path"", ""paths"")} not made: " & whys.join(", ")
+  fmt"{counted(sum(unmade), ""path"", ""paths"")} not made: " & whys.join(", ")
 
 proc workOutSegments(
     st: Session, ctx: StepContext
@@ -54,14 +52,17 @@ proc workOutSegments(
   let tried = found.made + sum(found.unmade)
   if tried > 0:
     ctx.show(segmentLines(tried, tried, found), true)
-  if tried > 0 or found.dropped > 0:
+  if tried > 0:
     let made = counted(found.made, "new segment", "new segments")
     let efforts = counted(found.efforts, "effort", "efforts")
+    let paths = counted(tried, "path", "paths")
+    result.add StepReport(line: ~"made <good {made}> and <good {efforts}> from {paths}")
+  if sum(found.unmade) > 0:
+    result.add StepReport(kind: rkDetail, line: plain(unmadeText(found.unmade)))
+  if found.dropped > 0:
     let dropped = counted(found.dropped, "segment", "segments")
     result.add StepReport(
-      text:
-        fmt"{made}, {efforts}; {dropped} dropped, no longer among the paths ridden most" &
-        unmadeText(found.unmade)
+      line: ~"dropped <bad {dropped}>, no longer among the paths ridden most"
     )
 
 const segmentsTask* = Upkeep(
@@ -80,11 +81,11 @@ proc naming(
   if r.isNone or n.isNone:
     let waiting = namelessCount(st, only)
     if waiting > 0:
+      let segments = counted(waiting, "segment", "segments")
       result.add StepReport(
-        text:
-          fmt"{counted(waiting, ""segment"", ""segments"")} left unnamed: there is no cache directory to keep the roads in",
         kind: rkWarning,
-        style: styleName"warn",
+        line:
+          ~"{segments} left unnamed: there is no cache directory to keep the roads in",
       )
     return
   let named = nameSegments(
@@ -99,32 +100,25 @@ proc naming(
   if tried > 0:
     ctx.show(namingLines(tried, tried, named), true)
   if named.named > 0 and only.isNone:
-    result.add StepReport(
-      text: fmt"named {counted(named.named, ""segment"", ""segments"")}"
-    )
+    let segments = counted(named.named, "segment", "segments")
+    result.add StepReport(line: ~"named {segments}")
   if named.damaged.len > 0:
+    let segments = counted(named.damaged.len, "segment has", "segments have")
     result.add StepReport(
-      text:
-        counted(named.damaged.len, "segment has", "segments have") &
-        " a route that cannot be read (damaged data), and not named",
       kind: rkWarning,
-      style: styleName"warn",
+      line: ~"{segments} a route that cannot be read (damaged data), and not named",
     )
   if named.unreached.len > 0:
+    let segments = counted(named.unreached.len, "segment", "segments")
     result.add StepReport(
-      text:
-        counted(named.unreached.len, "segment", "segments") & " left unnamed: " &
-        named.unreached[0] & " (the next run tries again)",
       kind: rkWarning,
-      style: styleName"warn",
+      line: ~"{segments} left unnamed: {named.unreached[0]} (the next run tries again)",
     )
   if named.left > 0:
+    let segments = counted(named.left, "segment", "segments")
     result.add StepReport(
-      text:
-        counted(named.left, "segment", "segments") &
-        " left unnamed (`--no-network`; the next run that may use the network names them)",
       kind: rkWarning,
-      style: styleName"warn",
+      line: ~"{segments} left unnamed (`--no-network`; the next run that may use the network names them)",
     )
 
 proc nameTheSegments(

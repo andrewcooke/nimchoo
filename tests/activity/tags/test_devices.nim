@@ -93,10 +93,10 @@ suite "tags: what an import says of missing sensors":
   test "the days, the latest three and how many earlier":
     let m = Missing(sensor: "bike_speed", bike: "bike:bowman", sport: "cycling")
     check reportText(m, @["2024-11-29"]) ==
-      "no bike_speed sensor on 2024-11-29, though the cycling rides on bike:bowman in the 30 days before had one"
+      "no bike_speed sensor on the cycling rides on bike:bowman of 2024-11-29, though there was one in the 30 days before"
     check reportText(
       m, @["2020-01-01", "2021-01-01", "2022-01-01", "2023-01-01", "2024-01-01"]
     ) ==
-      "no bike_speed sensor on 2022-01-01, 2023-01-01, 2024-01-01 (and 2 earlier), though the cycling rides on bike:bowman in the 30 days before had one"
+      "no bike_speed sensor on the cycling rides on bike:bowman of 2022-01-01, 2023-01-01, 2024-01-01 (and 2 earlier), though there was one in the 30 days before"
     check reportText(Missing(sensor: "heart_rate"), @["2024-11-29"]) ==
-      "no heart_rate sensor on 2024-11-29, though the rides with no bike in the 30 days before had one"
+      "no heart_rate sensor on the rides with no bike of 2024-11-29, though there was one in the 30 days before"

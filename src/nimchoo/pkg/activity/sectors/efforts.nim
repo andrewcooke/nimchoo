@@ -211,9 +211,9 @@ proc workOutEfforts(
   if matched.activities > 0:
     ctx.show(matchingLines(matched.activities, matched.activities, matched), true)
     let activities = counted(matched.activities, "activity", "activities")
+    let efforts = counted(matched.efforts, "effort", "efforts")
     result.add StepReport(
-      text:
-        fmt"matched {activities} to the climbs and segments: {counted(matched.efforts, ""effort"", ""efforts"")}"
+      line: ~"matched {activities} to the climbs and segments: <good {efforts}>"
     )
 
 const effortsTask* = Upkeep(

@@ -4,7 +4,7 @@ import std/[sequtils, unittest]
 import nimchoo/core/[extension, globals, line]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/registry/upkeep/upkeep
+import nimchoo/pkg/registry/upkeep/[step, upkeep]
 import nimchoo/pkg/activity/climbs/work
 import nimchoo/pkg/activity/sectors/efforts
 from nimchoo/registry import extensions

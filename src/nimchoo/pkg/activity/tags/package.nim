@@ -16,7 +16,7 @@
 ##   `sensor:bike_speed`.
 ## * **A sensor that seems to have stopped** (`devices.nim`): a kind that every ride before it in the 30 days before had
 ##   (at least two of them; those with the same `bike:` tags, or none, and sport) and it has not.  Worked out when
-##   shown, from the tags: in red after an import (contributed to `importer/after`) and in the ride's summary
+##   shown, from the tags: as warnings after an import (contributed to `importer/after`) and in the ride's summary
 ##   (`activities` shows it under the tags).
 ## * **The sport is the `sport:` tag**, and nothing else (the importer keeps no column of it): `sport.nim` reads it, for
 ##   every command that shows an activity's sport.  The user may change it (`sport:cycling:gravel`).

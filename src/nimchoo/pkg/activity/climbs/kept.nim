@@ -7,7 +7,7 @@
 ## in it (`climbNamesChange`, to `names/landmarks`), and `climb-names` makes them again.
 
 import std/strformat
-import ../../../core/[errors, line]
+import ../../../core/[errors, line, markup]
 import ../../library/ui/units
 import ../../resource/db/[statement, store]
 import ../../spine/user/session
@@ -29,21 +29,18 @@ proc workOutClimbs(
   )
   if worked.activities > 0:
     ctx.show(climbingLines(worked.activities, worked.activities, worked), true)
-    result.add StepReport(text: fmt"climbs for {workedText(worked)}")
+    result.add StepReport(line: workedLine(worked))
   if worked.waiting > 0:
     let rides = counted(worked.waiting, "activity", "activities")
     result.add StepReport(
-      kind: rkWarning,
-      text: fmt"the climbs of {rides} wait for the heights of the ground",
-      style: styleName"warn",
+      kind: rkWarning, line: ~"the climbs of {rides} wait for the heights of the ground"
     )
   if worked.unmatched > 0:
     let rides = counted(worked.unmatched, "activity", "activities")
     result.add StepReport(
       kind: rkWarning,
-      text:
-        fmt"the climbs of {rides} wait for them to be matched to the climbs and segments",
-      style: styleName"warn",
+      line:
+        ~"the climbs of {rides} wait for them to be matched to the climbs and segments",
     )
 
 const climbsTask* = Upkeep(
@@ -59,9 +56,8 @@ proc nameTheClimbs(
   ## Name the climbs that have no name yet (`nameClimbs`).
   let named = nameClimbs(ctx.g, st, ctx.command, ctx.say)
   if named.named > 0:
-    result.add StepReport(
-      text: fmt"named {counted(named.named, ""climb"", ""climbs"")}"
-    )
+    let climbs = counted(named.named, "climb", "climbs")
+    result.add StepReport(line: ~"named {climbs}")
 
 const climbNamesTask* = Upkeep(
   name: "climb-names",

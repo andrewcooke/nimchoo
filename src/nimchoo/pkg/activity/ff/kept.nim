@@ -4,7 +4,7 @@
 ## and nothing is done: it is not a failure (an import by a user who has not set one goes on).
 
 import std/[options, strformat]
-import ../../../core/[errors, line]
+import ../../../core/[errors, line, markup]
 import ../../spine/user/[profile, session]
 import ../../registry/upkeep/[step, upkeep]
 import ./[impulses, models]
@@ -22,13 +22,11 @@ proc workOutImpulses(
     return @[
       StepReport(
         kind: rkWarning,
-        text:
-          fmt"the impulses wait for an FTHR, which {st.userName} has not set (`nch users --edit {st.userName} --fthr BPM`)",
-        style: styleName"warn",
+        line: ~"the impulses wait for an FTHR, which {st.userName} has not set (`nch users --edit {st.userName} --fthr BPM`)",
       )
     ]
   for l in ensureImpulses(st, ms):
-    result.add StepReport(kind: rkAdvisory, text: l.text, style: styleName"warn")
+    result.add StepReport(kind: rkAdvisory, line: l)
 
 const impulsesTask* = Upkeep(
   name: "impulses", run: workOutImpulses, failed: "the impulses could not be worked out"

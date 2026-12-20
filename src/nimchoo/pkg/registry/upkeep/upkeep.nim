@@ -79,4 +79,4 @@ proc upkept*(
   let done = bringUpToDate(g, st, command, shNothing, names)
   if not done.ok:
     raiseStore(done.failures.join("; "))
-  done.said.filterIt(it.kind != rkDone).mapIt(lineOf(it))
+  done.said.filterIt(it.kind in {rkWarning, rkAdvisory}).mapIt(it.line)

@@ -1,11 +1,12 @@
 ## What `climbs` does after an import (climbs/imported.nim): the climbs of the new activities are the climbs selection.
 
 import std/[sequtils, unittest]
-import nimchoo/core/[extension, globals, ids]
-import nimchoo/pkg/library/ui/[style, vocabulary]
+import nimchoo/core/[extension, globals, ids, markup]
+import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/after
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/registry/upkeep/step
 import nimchoo/pkg/activity/climbs/[imported, sectorkind]
 import nimchoo/pkg/activity/sectors/chosen
 from nimchoo/registry import extensions
@@ -37,4 +38,4 @@ suite "climbs: after an import":
     check selectNewClimbs.run(s, @[], ctx).len == 0
     check chosenOf(s, climbKind).len == 1
       # (an import that added nothing leaves it alone)
-    check said[^1].style == selectedStyle
+    check said[^1].line == ~"selected no climbs (the new activities went up none)"

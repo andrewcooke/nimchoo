@@ -2,9 +2,9 @@
 ## them (segments/naming.nim) by roads from tiles made by hand (support/tilemake) on a made-up network.
 
 import std/[math, options, os, sequtils, strutils, tables, unittest]
-import nimchoo/core/[extension, globals, ids]
+import nimchoo/core/[extension, globals, ids, markup]
 import nimchoo/pkg/library/geo/[cells, position]
-import nimchoo/pkg/library/ui/[style, vocabulary]
+import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/resource/download/[handle, sources]
 import nimchoo/pkg/spine/importer/[after, retired]
@@ -12,6 +12,7 @@ import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/countries
 import nimchoo/pkg/reference/roads/roads
 import nimchoo/pkg/registry/subject/subjects
+import nimchoo/pkg/registry/upkeep/step
 import nimchoo/pkg/activity/climbs/sectorkind as climbsKind
 import nimchoo/pkg/activity/sectors/[chosen, edit, efforts]
 import nimchoo/pkg/activity/segments/[detect, imported, naming, sectorkind, work]
@@ -411,8 +412,8 @@ suite "segments: the selection, the subject and after an import":
     s.replaceSelection(climbKind, @[climb])
     let said = selectNewSegments.run(s, rides[0 .. 1], ctx)
     check chosenOf(s, segmentKind) == @[segment]
-    check said.len == 1 and said[0].text == "selected the segment of the new activities"
-    check said[0].style == selectedStyle
+    check said.len == 1 and
+      said[0].line == ~"selected the <select segment> of the new activities"
     check chosenOf(s, climbKind) == @[climb] # (kept)
     flat(s, 1, eastbound(5.0), first = 10, northM = 3000.0) # (along no segment)
     let away = s.db.scalar(ActivityId, "select max(id) from activity")

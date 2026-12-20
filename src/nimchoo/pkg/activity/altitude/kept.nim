@@ -29,12 +29,11 @@ proc storeTerrain(
   if all > 0:
     ctx.show(fillingLines(all, all), true)
   if e.filled.rides > 0:
-    result.add StepReport(
-      text: "terrain heights for " & counted(e.filled.rides, "activity", "activities")
-    )
+    let rides = counted(e.filled.rides, "activity", "activities")
+    result.add StepReport(line: ~"found the terrain heights of {rides}")
   let waiting = waitingText(e)
   if waiting.isSome:
-    result.add StepReport(kind: rkWarning, text: waiting.get, style: styleName"warn")
+    result.add StepReport(kind: rkWarning, line: plain(waiting.get))
 
 const terrainTask* = Upkeep(
   name: "terrain",
@@ -59,7 +58,8 @@ proc storeAscents(
   )
   if n > 0:
     ctx.show(ascentLines(n, n), true)
-    result.add StepReport(text: "ascent of " & counted(n, "activity", "activities"))
+    let rides = counted(n, "activity", "activities")
+    result.add StepReport(line: ~"worked out the ascent of {rides}")
 
 const ascentTask* = Upkeep(
   name: "ascent",

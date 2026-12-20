@@ -27,15 +27,13 @@ proc workOutBests(
   )
   if done.rides > 0:
     ctx.show(bestsLines(done.rides, done.rides), true)
-    result.add StepReport(
-      text: "best times of " & counted(done.rides, "activity", "activities")
-    )
+    let rides = counted(done.rides, "activity", "activities")
+    result.add StepReport(line: ~"found the best times of {rides}")
   if done.waiting > 0:
     let rides = counted(done.waiting, "activity", "activities")
     result.add StepReport(
       kind: rkWarning,
-      text: fmt"the best times of {rides} wait for the heights of the ground",
-      style: styleName"warn",
+      line: ~"the best times of {rides} wait for the heights of the ground",
     )
 
 const bestsTask* = Upkeep(

@@ -2,8 +2,7 @@
 ## (the point `importer/after`), so that the commands that work on the selection are ready to use on the ride just
 ## imported.
 
-import std/strformat
-import ../../../core/[errors, ids]
+import ../../../core/[errors, ids, markup]
 import ../../library/ui/[units, vocabulary]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/after
@@ -30,10 +29,10 @@ proc selectImported(
   )
   let what =
     if ids.len == 1:
-      "the new activity"
+      "new activity"
     else:
-      "the " & count(ids.len) & " new activities"
-  @[StepReport(text: fmt"selected {what}", style: selectedStyle)]
+      count(ids.len) & " new activities"
+  @[StepReport(line: ~"selected the <{selectedStyle} {what}>")]
 
 let selectNewActivities* =
   AfterImport(run: selectImported, failed: "the new activities could not be selected")

@@ -1287,7 +1287,7 @@ suite "list: --climb-time":
     climbTimes(db)
     check "climbs" notin logged(db, "--all")
     let text = logged(db, "--climb-time", "sintra₁", "..1h")
-    check "climbs for " in text or "the climbs of " in text
+    check "new climbs" in text or "the climbs of " in text
     check climbTimeNeeds(values) == @["climb-names"]
 
   test "a ride is found if any of its efforts on the climb is in the range":

@@ -2,7 +2,7 @@
 ## the new activities (none if there are none), and one that fails makes the run fail without undoing the import.
 
 import std/[os, strutils, unittest]
-import nimchoo/core/[errors, extension, globals, ids, logfile]
+import nimchoo/core/[errors, extension, globals, ids, line, logfile]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/after
 import nimchoo/pkg/spine/importer/command as importCommand
@@ -28,7 +28,7 @@ proc tiny(startAt: int): string =
 proc counting(
     st: Session, ids: seq[ActivityId], ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
-  @[StepReport(text: "called with " & $ids.len & " new")]
+  @[StepReport(line: plain("called with " & $ids.len & " new"))]
 
 proc failing(
     st: Session, ids: seq[ActivityId], ctx: StepContext

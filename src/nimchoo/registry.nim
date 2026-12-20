@@ -453,7 +453,7 @@ This package holds the table and what a tag is:
   `sensor:bike_speed`.
 * **A sensor that seems to have stopped** (`devices.nim`): a kind that every ride before it in the 30 days before had
   (at least two of them; those with the same `bike:` tags, or none, and sport) and it has not.  Worked out when
-  shown, from the tags: in red after an import (contributed to `importer/after`) and in the ride's summary
+  shown, from the tags: as warnings after an import (contributed to `importer/after`) and in the ride's summary
   (`activities` shows it under the tags).
 * **The sport is the `sport:` tag**, and nothing else (the importer keeps no column of it): `sport.nim` reads it, for
   every command that shows an activity's sport.  The user may change it (`sport:cycling:gravel`).
@@ -766,7 +766,10 @@ shows a theme.  (The web pages' colours are their own, in their templates.)
 * a failure, `failure()`: "nch CMD: ..." all in `bad`, on stderr, and the command stops;
 * a warning, `g.warn()`: "warning: ..." all in `warn`, on stderr: something went wrong or the result is incomplete,
   and the work went on;
-* what was done, `g.done()`: "done: ..." plain, on stdout, what it counts in the style that says what it is.
+* what was done, `g.done()`: "done: ..." on stdout: a verb in the past and what it acted on ("done: named 145
+  segments"), plain but for what it made, selected or dropped, in `good`, `select` or `bad`; one thing a line, so that
+  more of it (how it was done, why some was not) is in the log only (a step's `rkDetail`), and something wrong with the
+  result is a warning.
 
 A warning or a failure is one colour: what is between backticks in it is not in `code` (`theme.messageStyles`).  There
 are no notes: what is not a problem is not said (a setting is `nch --config`'s).  A test refuses "warning: " and

@@ -13,16 +13,18 @@ import ../../spine/user/session
 type
   ReportKind* = enum
     rkDone ## what it did: a line on the screen ("done: ..."), and in the log
+    rkDetail
+      ## more of what it did (why some was not done, how it was done): in the log only, so that what is on the screen
+      ## says one thing a line
     rkWarning ## what it could not do, and why: a warning on the screen, and in the log
     rkAdvisory
       ## something noticed in what it did (a sensor's fault): in the log, and on the screen only counted, with how to see it
 
   StepReport* = object
-    ## What a step says: a line for the log and (as its kind says) the screen, in the style of what it is about (the
-    ## selection has its own: `ui/vocabulary.selectedStyle`).
+    ## What a step says, as its kind says: on the screen a line of markup, plain with what it made, selected or dropped
+    ## in the style that says so (`good`, `select`, `bad`); in the log, its text.
     kind*: ReportKind
-    text*: string
-    style*: StyleName
+    line*: Line
 
   Show* = proc(lines: seq[Line], final: bool) {.closure, raises: [].}
     ## How a step shows work that takes a while: the lines that follow it, as often as it likes (`runStep` decides how
@@ -68,9 +70,9 @@ func `&`*(a, b: Done): Done =
     advisories: a.advisories + b.advisories,
   )
 
-func lineOf*(r: StepReport): Line =
-  ## What a step said, as a line in its style.
-  ~"<{r.style} {r.text}>"
+func text*(r: StepReport): string =
+  ## What a step said, as the log has it (`line.plainText`: a command in backticks).
+  r.line.plainText
 
 func advisoryLine*(command: string, n: int): Line =
   ## What the screen says of a step's advisories: how many, and how to see them.
@@ -114,11 +116,13 @@ proc runStep*(
       of rkDone:
         g.log.log(lvInfo, command, leSaved, said.text)
         if shown == shAll:
-          g.done(lineOf(said))
+          g.done(said.line)
+      of rkDetail:
+        g.log.log(lvInfo, command, leSaved, said.text)
       of rkWarning:
         g.log.log(lvWarn, command, leAdvisory, said.text)
         if shown == shAll:
-          g.warn(said.text)
+          g.warn(said.line)
       of rkAdvisory:
         g.log.log(lvWarn, command, leAdvisory, said.text)
         inc result.advisories

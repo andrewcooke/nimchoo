@@ -2,7 +2,7 @@
 ## `segments` does once an import has finished (the point `importer/after`).  The segments have been found, matched and
 ## named by then (`kept.nim`, the point `upkeep/tasks`, which the import runs first).
 
-import ../../../core/[errors, ids]
+import ../../../core/[errors, ids, line, markup]
 import ../../library/ui/[units, vocabulary]
 import ../../spine/importer/after
 import ../../spine/user/session
@@ -23,15 +23,15 @@ proc selectSegments(
   st.replaceSelection(segmentKind, chosen)
   @[
     StepReport(
-      text:
+      line:
         case chosen.len
         of 0:
-          "selected no segments (the new activities rode none)"
+          plain("selected no segments (the new activities rode none)")
         of 1:
-          "selected the segment of the new activities"
+          ~"selected the <{selectedStyle} segment> of the new activities"
         else:
-          "selected the " & count(chosen.len) & " segments of the new activities",
-      style: selectedStyle,
+          let n = count(chosen.len)
+          ~"selected the <{selectedStyle} {n} segments> of the new activities"
     )
   ]
 

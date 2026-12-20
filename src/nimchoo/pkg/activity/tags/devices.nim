@@ -97,18 +97,18 @@ func missingLine*(m: Missing): Line =
 
 func reportText*(m: Missing, starts: seq[string]): string =
   ## What an import says of the new rides that lack one kind of sensor, those of one group of rides compared (their
-  ## days, in order): "no bike_speed sensor on 2024-11-29, though the cycling rides on bike:bowman in the 30 days before
-  ## had one"; the latest `shownDays` days, and how many earlier.
+  ## days, in order), a warning: "no bike_speed sensor on the cycling rides on bike:bowman of 2024-11-29, though there
+  ## was one in the 30 days before"; the latest `shownDays` days, and how many earlier.
   let shown = starts[max(0, starts.len - shownDays) .. ^1]
   var on = shown.join(", ")
   if starts.len > shown.len:
     on &= fmt" (and {count(starts.len - shown.len)} earlier)"
-  fmt"no {m.sensor} sensor on {on}, though the {ridesText(m)} in the {days()} days before had one"
+  fmt"no {m.sensor} sensor on the {ridesText(m)} of {on}, though there was one in the {days()} days before"
 
 proc reportMissing(
     st: Session, ids: seq[ActivityId], ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
-  ## A line in red for each kind of sensor the new rides of a group lack, with their days.
+  ## A warning for each kind of sensor the new rides of a group lack, with their days.
   var gaps: OrderedTable[(string, string, string), (Missing, seq[UnixTime])]
   for id in ids:
     let missing = missingOf(st, id)
@@ -122,9 +122,9 @@ proc reportMissing(
   let zone = local()
   for (m, ts) in gaps.values:
     let starts = ts.sorted.mapIt(it.toTime.inZone(zone).format("yyyy-MM-dd"))
-    result.add StepReport(text: reportText(m, starts), style: styleName"bad")
+    result.add StepReport(kind: rkWarning, line: plain(reportText(m, starts)))
 
 let missingAfterImport* = AfterImport(
   run: reportMissing,
   failed: "the new activities could not be checked for missing sensors",
-) ## after an import: the sensors its rides lack, said in red
+) ## after an import: the sensors its rides lack, as warnings

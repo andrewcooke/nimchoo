@@ -25,30 +25,31 @@ proc zoneReports(z: Zoned, zones: Zones): seq[StepReport] =
   for c in z.clashes:
     result.add StepReport(
       kind: rkAdvisory,
-      text:
+      line: plain(
         c.where & "  the file gives " & offsetText(c.file) &
-        ", the places near its start " & c.zone & " (" & offsetText(c.places) & "): " &
-        offsetText(c.places) & " is used",
+          ", the places near its start " & c.zone & " (" & offsetText(c.places) & "): " &
+          offsetText(c.places) & " is used"
+      ),
     )
   if z.noRules.len > 0:
     result.add StepReport(
       kind: rkWarning,
-      text:
+      line: plain(
         if not zones.hasRules:
           "the rules of the time zones are not on this computer (" & zones.dir &
             "): the activities keep the zones their files give"
         else:
           "the rules of " & z.noRules.join(", ") & " are not in " & zones.dir &
-            ": their activities keep the zones their files give",
-      style: styleName"warn",
+            ": their activities keep the zones their files give"
+      ),
     )
   if z.noZone > 0:
     result.add StepReport(
       kind: rkWarning,
-      text:
+      line: plain(
         counted(z.noZone, "activity has", "activities have") &
-        " no time zone among the places near the start: they keep the zones their files give",
-      style: styleName"warn",
+          " no time zone among the places near the start: they keep the zones their files give"
+      ),
     )
 
 proc nameRides(
@@ -65,9 +66,7 @@ proc nameRides(
     return @[
       StepReport(
         kind: rkWarning,
-        text:
-          "no names yet for " & left & ": there is no cache directory to keep them in",
-        style: styleName"warn",
+        line: ~"no names yet for {left}: there is no cache directory to keep them in",
       )
     ]
   var zones = openZones()
@@ -79,16 +78,20 @@ proc nameRides(
       ctx.show(namingLines(done, total), false),
   )
   ctx.show(namingLines(named.total, named.total), true)
-  result.add StepReport(
-    text:
-      "named " & counted(named.total, "activity", "activities") & ": " & named.detailText
-  )
+  let n = named.named + named.startOnly + named.nothing
+  if n > 0:
+    let rides = counted(n, "activity", "activities")
+    result.add StepReport(line: ~"named {rides}")
+    result.add StepReport(kind: rkDetail, line: plain(named.detailText))
+  for l in named.unnamedLines:
+    result.add StepReport(kind: rkWarning, line: l)
   for e in named.gpsErrors:
     result.add StepReport(
       kind: rkAdvisory,
-      text:
+      line: plain(
         e.where & "  " & counted(e.searches, "search", "searches") &
-        " for a place not made: positions too far apart (GPS errors)",
+          " for a place not made: positions too far apart (GPS errors)"
+      ),
     )
   result.add zoneReports(named.zones, zones)
 

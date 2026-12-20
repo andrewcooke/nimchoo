@@ -2,7 +2,7 @@
 ## `climbs` does once an import has finished (the point `importer/after`).  The climbs have been worked out and named by
 ## then (`kept.nim`, the point `upkeep/tasks`, which the import runs first).
 
-import ../../../core/[errors, ids]
+import ../../../core/[errors, ids, line, markup]
 import ../../library/ui/[units, vocabulary]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/after
@@ -33,15 +33,15 @@ proc selectClimbs(
   )
   @[
     StepReport(
-      text:
+      line:
         case chosen.len
         of 0:
-          "selected no climbs (the new activities went up none)"
+          plain("selected no climbs (the new activities went up none)")
         of 1:
-          "selected the climb of the new activities"
+          ~"selected the <{selectedStyle} climb> of the new activities"
         else:
-          "selected the " & count(chosen.len) & " climbs of the new activities",
-      style: selectedStyle,
+          let n = count(chosen.len)
+          ~"selected the <{selectedStyle} {n} climbs> of the new activities"
     )
   ]
 

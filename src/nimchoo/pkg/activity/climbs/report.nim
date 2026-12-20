@@ -56,8 +56,9 @@ func climbingLines*(done, total: int, worked: Worked): seq[Line] =
     ~"<good climbs {c}><hide  · ><good efforts {e}>",
   ]
 
-func workedText*(worked: Worked): string =
-  ## What was worked out, in words: "1,986 activities: 161 new climbs, 3,635 efforts".
+func workedLine*(worked: Worked): Line =
+  ## What was worked out: "found 161 new climbs and 3,635 efforts in 1,986 activities", what was made in `good`.
   let activities = counted(worked.activities, "activity", "activities")
   let climbs = counted(worked.sectors, "new climb", "new climbs")
-  fmt"{activities}: {climbs}, {counted(worked.efforts, ""effort"", ""efforts"")}"
+  let efforts = counted(worked.efforts, "effort", "efforts")
+  ~"found <good {climbs}> and <good {efforts}> in {activities}"

@@ -1,5 +1,5 @@
 import std/[strutils, unicode, unittest]
-import nimchoo/core/columns
+import nimchoo/core/[columns, line, markup]
 import nimchoo/pkg/library/ui/[style, units]
 import nimchoo/pkg/activity/climbs/[report, work]
 import ../../support/[rooms, styles]
@@ -21,11 +21,11 @@ suite "climbs report: the display while they are worked out":
     check lines[1].text == "climbs 12 · efforts 40"
     check styleOf(lines[1][0]) == "good" and styleOf(lines[1][2]) == "good"
     check lines[1][1].text == " · " and styleOf(lines[1][1]) == "hide"
-  test "the line after the display, as the import has one":
-    check workedText(Worked(activities: 1650, sectors: 138, efforts: 2661)) ==
-      "1,650 activities: 138 new climbs, 2,661 efforts"
-    check workedText(Worked(activities: 1, sectors: 1, efforts: 1)) ==
-      "1 activity: 1 new climb, 1 effort"
+  test "the line after the display, as the import has one: what was made in `good`":
+    check workedLine(Worked(activities: 1650, sectors: 138, efforts: 2661)) ==
+      ~"found <good 138 new climbs> and <good 2,661 efforts> in 1,650 activities"
+    check workedLine(Worked(activities: 1, sectors: 1, efforts: 1)).text ==
+      "found 1 new climb and 1 effort in 1 activity"
 
 suite "climbs report: the lines":
   test "the name leads a line, lined up by columns, and a long one is cut":
