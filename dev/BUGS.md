@@ -410,13 +410,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   tests**; `ff/impulses.nim:162` (`impulseTables`) exists to fill it,
   and `SectorKind.tables` (`sectors/kinds.nim:25`) too.
   
-* **P3. The summary's sections write tables as styled markup and
-  `summary/blocks.nim:41-196` parses them back** (rows, cell breaks,
-  ranks from `em`/`hide`, number columns guessed by parsing text, used
-  by `layout.nim:49`).  Two sections write tables this way
-  (`ff/summarysection.nim:48-53`, `sectors/summarysection.nim:69-72`),
-  besides the dead climbs one.
-  
 * **P3. The plot fetches one frame of one ride per request**, each a
   full `nch` worker (exec, SpatiaLite, schema check, upkeep; four at a
   time, the rest polling every 20 ms): 10 rides by 6 frames is 60
