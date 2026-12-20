@@ -184,13 +184,14 @@ suite "summary: a section's three states, in the window":
     v = v.stepped(mvEnter, 60, 20)
     check v.header == "- a 3" and v.shownRows == @["r1"]
 
-  test "opened from a thing, the cursor is on its row, its section shown a step more if the row was not shown":
-    let rides = piece(choosing(30, 2), some(Things(subject: "rides", column: 0)))
+  test "opened from a thing, the cursor is at the start of its row, its section shown a step more if the row was not shown":
+    let rides = piece(choosing(30, 2), some(Things(subject: "rides", column: 1)))
     let laid = laidAs(@[shown("a", @[head("a", "30")] & rides)])
     let selected = openedOn(laid, Choices(), Thing(subject: "rides", id: 20), 60, 10)
     check selected.header.splitWhitespace ==
       @["r2", "2"] # (selected: shown as it was, `-`)
-    check selected.cursor.get.column == 0 # (on the cell that names it)
+    check selected.cursor.get.column == 0 and selected.at.left == 0
+      # (at the start of the row, not on the cell that names it: the window not moved sideways)
     check selected.showing.choices.folds.len == 0
     let other = openedOn(laid, Choices(), Thing(subject: "rides", id: 250), 60, 10)
     check other.header.splitWhitespace == @["r25", "25"]

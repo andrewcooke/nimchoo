@@ -898,8 +898,9 @@ func rowOf(t: Folded, thing: Thing): Option[int] =
 func openedOn*(
     laid: LaidAs, folds: Choices, thing: Thing, room: Room, height: int
 ): View =
-  ## A text in the window with the cursor on the cell that names `thing` (its first row), the window moved as little as
-  ## it can to show it: the thing a summary was opened from.  If its section does not show that row, it is shown a step
+  ## A text in the window with the cursor at the start of the row that shows `thing` (its first, in its first column:
+  ## the row is what is looked for, the left what stays in sight), the window moved as little as it can to show it: the
+  ## thing a summary was opened from.  If its section does not show that row, it is shown a step
   ## more (`more`: folded, its selected, all) until it does; with no row of it in the text, as `opened`.
   var choices = folds
   var whole = folds
@@ -915,9 +916,8 @@ func openedOn*(
     let t {.cursor.} = v.showing.folded
     let line = t.rowOf(thing)
     if line.isSome:
-      let column = t.tables[t.lines[line.get].table.get].at.things.get.column
       var on = v
-      on.cursor = some((line.get, column))
+      on.cursor = some((line.get, 0))
       return on.followed(room, height).pushed(room, height)
     choices.folds[section.name] =
       section.more(choices.foldOf(section.name, section.selectable))
