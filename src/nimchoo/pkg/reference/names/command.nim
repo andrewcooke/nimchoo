@@ -54,8 +54,8 @@ type Resolved = object ## a position as given, found
   case found: bool
   of true:
     pos: Position
-    said: Option[Line]
-      ## which place or ride it is, when it was not given as a position (a line of its own, in `hide`: bookkeeping)
+    said: Option[string]
+      ## which place or ride it is, when it was not given as a position: said with what was done there
   of false:
     why: Line ## (`return`: there is no point of return)
 
@@ -68,21 +68,25 @@ proc resolved(
   of ptGiven:
     case point.locus.kind
     of loPoint:
-      Resolved(found: true, pos: point.locus.at, said: none(Line))
+      Resolved(found: true, pos: point.locus.at, said: none(string))
     of loName:
       let p = placeNamed(st, point.locus.name)
-      Resolved(
-        found: true, pos: (lon: p.lon, lat: p.lat), said: some(~"<hide {p.said}>")
-      )
+      Resolved(found: true, pos: (lon: p.lon, lat: p.lat), said: some(p.said))
   of ptReturn:
     let r = selectedReturn(g, user.get) # (`usesUser`)
     case r.kind
     of rkFound:
-      Resolved(
-        found: true, pos: r.at, said: some(~"<hide the point of return of {r.ride}>")
-      )
+      Resolved(found: true, pos: r.at, said: some("the point of return of " & r.ride))
     of rkNone:
       Resolved(found: false, why: r.why)
+
+func whereText(r: Resolved): string =
+  ## Where a position given is, for what was done there: "the point of return of 2026-12-05 09:22-13:26 (cycling),
+  ## -33.3472,-70.3558", or the position alone if it was given as one.
+  if r.said.isSome:
+    r.said.get & ", " & positionText(r.pos)
+  else:
+    positionText(r.pos)
 
 func usesUser(p: Params): bool =
   ## Whether the command needs a user: `return` (whose selection), and a landmark made, changed or deleted (the rides
@@ -166,9 +170,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           return failure(g, "nch landmarks", at.why)
         let m = made(landmarkKind(), a, Mark(radiusM: defaultRadiusM))
         addLandmark(st, changes, m.name, at.pos.lon, at.pos.lat, m.radiusM)
-        if at.said.isSome:
-          g.show(osErr, at.said.get)
-        let said = ~"made the landmark <good {m.name.strip}> at {positionText(at.pos)} ({radiusText(m.radiusM / 1000.0)})"
+        let said = ~"made the landmark <good {m.name.strip}> at {whereText(at)} ({radiusText(m.radiusM / 1000.0)})"
         g.log.log(lvInfo, commandName, leSaved, said.text)
         g.done(said)
         return named()
@@ -181,15 +183,15 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
             ~"there is no landmark called '{a.target}' (see `nch landmarks`)",
           )
         var m = edited(landmarkKind(), a, markOf(old.get))
+        var where = positionText((lon: m.lon, lat: m.lat))
         if m.at.isSome:
           let at = resolved(g, st, user, m.at.get)
           if not at.found:
             return failure(g, "nch landmarks", at.why)
-          if at.said.isSome:
-            g.show(osErr, at.said.get)
           (m.lon, m.lat) = (at.pos.lon, at.pos.lat)
+          where = whereText(at)
         updateLandmark(st, changes, old.get, landmarkOf(m))
-        let said = ~"changed the landmark <good {m.name.strip}>: at {positionText((lon: m.lon, lat: m.lat))} ({radiusText(m.radiusM / 1000.0)})"
+        let said = ~"changed the landmark <good {m.name.strip}>: at {where} ({radiusText(m.radiusM / 1000.0)})"
         g.log.log(lvInfo, commandName, leSaved, said.text)
         g.done(said)
         return named()
@@ -225,7 +227,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         if not near.found:
           return failure(g, "nch landmarks", near.why)
         if near.said.isSome:
-          g.show(osErr, near.said.get)
+          g.show(osErr, plain(near.said.get))
         let names = openNames(
           g,
           st,

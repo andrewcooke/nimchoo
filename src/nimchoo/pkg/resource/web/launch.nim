@@ -241,7 +241,7 @@ proc stopWeb*(g: Globals, command: string, port: int, cacheDir: string): int =
     return failure(g, name, known.problem)
   let r = ask(port, known.token, stopPath)
   if r.isNone:
-    g.show(osErr, ~"no server is running on port {port}")
+    g.done(~"found no server to stop on port {port}")
     exitOk
   elif r.get.code == 404:
     failure(
@@ -256,5 +256,5 @@ proc stopWeb*(g: Globals, command: string, port: int, cacheDir: string): int =
       ~"the server on port {port} does not answer to our token (it was started before `--new-token`?): press Ctrl-C where it runs, or `fuser -k {port}/tcp`",
     )
   else:
-    g.show(osErr, ~"stopped the server on port {port}")
+    g.done(~"stopped the server on port {port}")
     exitOk

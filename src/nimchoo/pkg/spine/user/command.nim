@@ -140,13 +140,14 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         of ckSet:
           let old = fthrOf(st.db, id)
           setFthr(st, id, e.fthr.value)
-          said.add ~"{e.name}: FTHR is {e.fthr.value}" &
+          let fthr = quHeartRate.written(float(e.fthr.value))
+          said.add ~"set the FTHR of {e.name} to {fthr}" &
             (if old.isSome and old.get != e.fthr.value: recalculated()
             else: @[])
         of ckClear:
           let old = fthrOf(st.db, id)
           clearFthr(st, id)
-          said.add ~"{e.name}: FTHR forgotten" &
+          said.add ~"forgot the FTHR of {e.name}" &
             (if old.isSome: recalculated() else: @[])
         of ckKeep:
           discard
@@ -154,21 +155,21 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         of ckSet:
           let old = zonesOf(st.db, id)
           setZones(st, id, e.zones.value)
-          said.add ~"{e.name}: zones are {showZones(e.zones.value)}" &
+          said.add ~"set the zones of {e.name} to {showZones(e.zones.value)}" &
             (if old != e.zones.value: recalculated() else: @[])
         of ckClear:
           let old = zonesOf(st.db, id)
           clearZones(st, id)
-          said.add ~"{e.name}: zones are the default, {showZones(defaultZones)}" &
+          said.add ~"set the zones of {e.name} to the default, {showZones(defaultZones)}" &
             (if old != defaultZones: recalculated() else: @[])
         of ckKeep:
           discard
         if e.makeDefault:
           setDefaultUser(st, id)
-          said.add ~"{e.name} is now the default user"
+          said.add ~"made {e.name} the default user"
         if e.rename.isSome:
           renameUser(st, id, e.rename.get)
-          said.add ~"{e.name} is now called {e.rename.get}"
+          said.add ~"renamed {e.name} to {e.rename.get}"
       for line in said:
         g.log.log(lvInfo, commandName, leSaved, line.text)
         g.done(line)

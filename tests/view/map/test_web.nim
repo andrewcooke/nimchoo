@@ -282,9 +282,8 @@ suite "nch map: a real server":
     check w.process.waitForExit(10_000) == 0 # (asked to stop: not interrupted)
     w.process.close()
     let again = stopCommand()
-    check again.code == 0 and again.said.contains(
-      "no server is running on port " & port
-    )
+    check again.code == 0 and
+      again.said.contains("done: found no server to stop on port " & port)
 
   test "a page cannot ask the server what it is or stop it: those need the token in a header of their own":
     requireBuilt()
