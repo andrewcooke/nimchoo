@@ -7,7 +7,7 @@
 
 import std/[options, sequtils, sets, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
-import ../../library/ui/[interval, laidout, vocabulary]
+import ../../library/ui/[interval, laidout, units, vocabulary]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
 import ../ranks/[places, ranks]
@@ -21,6 +21,7 @@ const placeHeadings = @["time"] & Period.mapIt($it)
 
 type Table = object ## the efforts on the sectors of one kind
   kind: string ## its name, the subject of its sectors ("climbs")
+  one: string ## one of its sectors ("climb")
   headings: seq[string]
   sortedBy: seq[tuple[heading, key: string]]
   rows: seq[(Described, Standing[int64])]
@@ -34,8 +35,15 @@ func sorts(t: Table): seq[ColumnSort] =
     result.add ColumnSort(heading: SortColumn(column: column, key: some(key)))
 
 func pieces(tables: seq[Table]): seq[Piece] =
-  ## The headline, then each table, its rows the sectors, named in its first column.
-  result = @[headline("efforts", tally(tables.mapIt(it.rows.mapIt(it[1])).concat))]
+  ## The headline (how many, of each kind if there are two), then each table, its rows the sectors, named in its first
+  ## column.
+  let parts =
+    if tables.len > 1:
+      tables.mapIt(counted(it.rows.len, it.one, it.kind))
+    else:
+      @[]
+  result =
+    @[headline("efforts", tally(tables.mapIt(it.rows.mapIt(it[1])).concat, parts))]
   for t in tables:
     var g = grid(t.headings & placeHeadings)
     for (d, s) in t.rows:
@@ -60,7 +68,9 @@ proc read(
   ).toHashSet
   var tables: seq[Table]
   for kind in ext.get(sectorKindPoint):
-    var t = Table(kind: kind.name, headings: kind.headings, sortedBy: kind.sortedBy)
+    var t = Table(
+      kind: kind.name, one: kind.one, headings: kind.headings, sortedBy: kind.sortedBy
+    )
     for d in kind.describe(st, shown.toSeq):
       for s in standings:
         if s.group == d.id:

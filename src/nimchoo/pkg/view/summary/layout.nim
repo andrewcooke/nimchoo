@@ -2,7 +2,7 @@
 ## its lines widened to the window where they say, its tables unlined, at their natural width (the window scrolls
 ## sideways), their numbers to the right.  The vertical space is placed from the shape of the text, so that every
 ## section is spaced alike: a blank line before each section, and before and after each table (but none between a
-## headline and the table under it, which it is about); a blank line a section writes is kept (the ride's, before its
+## headline and the table under it, which it is about, nor between two tables side by side, which are read as one); a blank line a section writes is kept (the ride's, before its
 ## tags); blank lines side by side are one, and none ends a section.  A headline is its name in `em`, then what
 ## follows it.  Folded in the window, a section shows its headlines, the first its header, marked before its name (or
 ## its first line, if it has none).  A section whose
@@ -127,6 +127,7 @@ func document*(
     var part = textOf(@[], room)
     var spaced = true # (a blank line before each section)
     var headline = false # (the last piece a headline, with no blank after it)
+    var afterTable = false # (the last piece a table: one straight after it joins it)
     var kept: seq[int] # (its headlines, shown folded)
     var named = 0 .. -1 # (the spans of its header's name)
     let selectable = s.selectable
@@ -151,6 +152,7 @@ func document*(
       let p = k.piece
       case p.kind
       of bkHeadline:
+        afterTable = false
         if spaced:
           part = part & blankLine
         if kept.len == 0:
@@ -162,18 +164,21 @@ func document*(
       of bkBlank:
         spaced = true
         headline = false
+        afterTable = false
       of bkLine:
+        afterTable = false
         if spaced:
           part = part & blankLine
         headline = false
         part = part & textOf(@[indent & p.line], room)
         spaced = false
       of bkTable:
-        if spaced or not headline:
+        if not afterTable and (spaced or not headline):
           part = part & blankLine
         headline = false
         part = part & k.tableIn(room, s.name)
-        spaced = true # (and after it)
+        spaced = true # (and after it, but before another table)
+        afterTable = true
     if part.len > 0:
       if kept.len == 0:
         kept.add 1 # (the line after the blank before the section)
