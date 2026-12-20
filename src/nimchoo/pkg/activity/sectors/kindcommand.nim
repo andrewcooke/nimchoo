@@ -159,8 +159,12 @@ proc listed[E](
 ): int {.raises: [StoreError, DownloadError].} =
   ## The list: the selection, or what the search finds, with each one's times and ranks.
   let k = c.kind
-  # (the kind's own of the rides not looked at, and the names of those that have none, before they are read)
-  let kept = bringUpToDate(g, st, k.name, shAll, c.tasks)
+  # (what the list reads, brought up to date first: the kind's own of the rides not looked at, and the names of those
+  # that have none)
+  var read = k.tables & @["effort"]
+  for v in values:
+    read.add v.tables
+  let kept = bringUpToDate(g, st, k.name, shAll, tasksReading(g, read))
   g.sayAdvisories(k.name, kept.advisories)
   if not kept.ok:
     return exitFailure

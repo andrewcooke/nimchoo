@@ -81,8 +81,8 @@ suite "nch plot":
     let period = periodOf(parseArgs(@[]).params, 1600000000, utc())
     let activity = ActivityId(s.db.scalar(int64, "select id from activity"))
     for f in extensions.get(plotFramePoint):
+      discard upkept(testGlobals(w.db), s, "test", f.tables)
       startRecording()
-      discard upkept(testGlobals(w.db), s, "test", f.needs)
       s.reading: # (as the view makes it: a frame writes nothing)
         case f.axis
         of axDays:

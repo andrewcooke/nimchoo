@@ -169,7 +169,7 @@ proc takeContributed(
           c.values.add values
           return fine
       p.c.contributed.add Contributed(
-        option: o.doc.names[0], values: values, resolve: o.resolve
+        option: o.doc.names[0], values: values, tables: o.tables, resolve: o.resolve
       )
       return fine
   raiseAssert name & " is an option of the spec, which has just the offered ones"

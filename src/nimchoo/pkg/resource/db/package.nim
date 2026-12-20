@@ -17,8 +17,9 @@
 ##   may add one (the point `db/functions`, registered by every session: `ascent_m`, from `altitude`).
 ## * **Spatial conditions** (`distance.nim`): `withinSql`, whether a geometry comes within a distance of a point, quickly
 ##   (the distance in degrees decides first, the exact one only near the edge), for the searches by place.
-## * **Recording what is read**: `startRecording()` and `stopRecording()` (`access.nim`) note the tables the authorizer sees read,
-##   so that a test can check what a view declares it reads (`map/frames`).
+## * **Recording what is read and written**: `startRecording()`, `recordedWrites()` and `stopRecording()` (`access.nim`) note
+##   the tables the authorizer sees read and written, so that a test can check what a view declares it reads (`map/frames`)
+##   and a task of `upkeep/tasks` that it writes.
 ## * `db` makes the table `fragment` and SpatiaLite's metadata, which no package owns.  `nch db` says where the
 ##   database is and how big; `nch db --delete` deletes it.
 

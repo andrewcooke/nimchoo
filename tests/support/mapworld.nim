@@ -3,10 +3,12 @@
 ## `climbs` (tests/activity/activities/test_mapframes.nim, tests/activity/climbs/test_mapframes.nim).
 
 import std/[json, options, os, strutils]
+import nimchoo/core/extension
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/registry/upkeep/upkeep
 import nimchoo/pkg/view/map/command as mapCommand
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ./[arrays, climbrows, testglobals]
@@ -59,13 +61,28 @@ proc world*(top, name: string): tuple[db, cache: string] =
       activityId = a,
     )
 
+let unkept = block:
+  ## The real registry without the tasks of `upkeep/tasks`: the world drawn as it was made (a task would undo what it
+  ## made up: the segment of `withSegment`, a path no one rode, is dropped).
+  var e: Extensions
+  for p in extensions.points:
+    if p != upkeepPoint.name:
+      for c in extensions.contributions(p):
+        e.add c
+  e
+
 proc map*(db: string, args: varargs[string]): int =
-  ## `nch map ARGS --file`, with the real registry (without `--file` the command would serve the page until stopped).
+  ## `nch map ARGS --file`, with the real registry but its tasks (without `--file` the command would serve the page until
+  ## stopped).
+  mapCommand.run(testGlobals(db, extensions = unkept), @args & @["--file"])
+
+proc mapKept*(db: string, args: varargs[string]): int =
+  ## `nch map ARGS --file`, with the whole registry: what it draws is brought up to date first.
   mapCommand.run(testGlobals(db), @args & @["--file"])
 
 proc mapRaw*(db: string, args: varargs[string]): int =
-  ## `nch map ARGS` as given.
-  mapCommand.run(testGlobals(db), @args)
+  ## `nch map ARGS` as given, with the real registry but its tasks.
+  mapCommand.run(testGlobals(db, extensions = unkept), @args)
 
 proc files*(cache: string): seq[string] =
   if dirExists(cache):

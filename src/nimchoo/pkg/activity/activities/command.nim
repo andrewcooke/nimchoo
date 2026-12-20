@@ -597,8 +597,8 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     return failure(g, "nch activities", e.msg)
   defer:
     st.close()
-  # what the values asked about read (the climbs, for `climb-time`), brought up to date first
-  let tasks = tasksOf(values, request.valuesUsed)
+  # what the values and criteria read (the climbs, for `climb-time`), brought up to date first
+  let tasks = tasksReading(g, request.tablesRead(values))
   let kept = bringUpToDate(g, st, commandName, shAll, tasks)
   g.sayAdvisories(commandName, kept.advisories)
   if not kept.ok:

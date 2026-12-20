@@ -70,6 +70,10 @@ proc workOutSegments(
 const segmentsTask* = Upkeep(
   name: "segments",
   needs: @["efforts", "climbs"],
+  keeps: @[
+    "segment", "segment_unmade", "sector", "sector_gate_cell", "sector_name_number",
+    "effort", "climb", "climb_distinct", "sector_selection",
+  ], # (a sector it deletes takes with it what refers to it)
   run: workOutSegments,
   failed: "the segments of the roads ridden often could not be worked out",
 ) ## the segments of the paths ridden most
@@ -131,6 +135,7 @@ proc nameTheSegments(
 const segmentNamesTask* = Upkeep(
   name: "segment-names",
   needs: @["segments"],
+  keeps: @["sector", "sector_name_number"],
   run: nameTheSegments,
   failed: "the segments that have no name could not be named",
 ) ## the names of the segments that have none

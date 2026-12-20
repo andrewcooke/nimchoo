@@ -58,8 +58,6 @@ type
     defaultOrder*: Sorting ## the order of a search with no `--sort`
     riddenHelp*: Line ## of `--ridden`: what the selected rides did on them
     about*: Line ## the end of the usage's introduction: where they come from
-    tasks*: seq[string]
-      ## the tasks of `upkeep/tasks` the list asks for first, with those they need
     completeNames*: Completion ## the names of `--edit`
     ownOptions*: seq[Opt[Raw[E]]] ## its own criteria, after the place's
     ownGiven*: proc(own: E): bool {.nimcall, noSideEffect, raises: [].}

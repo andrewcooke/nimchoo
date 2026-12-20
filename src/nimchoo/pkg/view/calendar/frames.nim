@@ -36,12 +36,14 @@ type
     subject*: string ## the subject it is a frame of ("activities")
     summary*: Line ## one line, markup (`~"..."`)
     readsSelection*: bool ## whether it is made from the selection of the subject
-    tables*: seq[string] ## the tables it reads
+    tables*: seq[string]
+      ## the tables it reads, whose work (`upkeep/tasks`) is brought up to date first
     make*: MakeCalendar
 
   CalendarDays* = object ## the days drawn under every frame
     summary*: Line ## one line, markup (`~"..."`)
-    tables*: seq[string] ## the tables it reads
+    tables*: seq[string]
+      ## the tables it reads, whose work (`upkeep/tasks`) is brought up to date first
     make*: proc(st: Session): seq[UnixTime] {.nimcall, raises: [StoreError].}
       ## the instants whose days are drawn, for the user of the session
 
@@ -62,9 +64,8 @@ type
       ## what the user types after `--shade` ("fitness"), and the style its colours are of (`fitness-0` ... `fitness-1`)
     summary*: Line ## one line, markup (`~"..."`)
     kind*: ShadeKind
-    tables*: seq[string] ## the tables it reads
-    needs*: seq[string]
-      ## the tasks of `upkeep/tasks` whose work it reads ("impulses"), brought up to date first: then it only reads
+    tables*: seq[string]
+      ## the tables it reads, whose work (`upkeep/tasks`) is brought up to date first: then it only reads
     make*: proc(st: Session, intervals: seq[Interval]): ShadeData {.
       nimcall, raises: [StoreError]
     .}

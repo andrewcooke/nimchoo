@@ -46,7 +46,8 @@ type
     summary*: Line ## one line, markup (`~"..."`)
     shown*: bool ## drawn when `--frames` is not given
     readsSelection*: bool ## whether it is made from the selection of the subject
-    tables*: seq[string] ## the tables it reads
+    tables*: seq[string]
+      ## the tables it reads, whose work (`upkeep/tasks`) is brought up to date first
     make*: MakeFrame
     style*: Bundle
       ## how it looks: JSON with the groups the page reads, built in and kept in the cache's `system/templates/`, where

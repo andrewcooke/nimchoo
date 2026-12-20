@@ -8,6 +8,8 @@ import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/reference/names/landmarks
 import nimchoo/pkg/registry/subject/sort
+from nimchoo/pkg/registry/subject/values as subjectValues import tablesOf
+import nimchoo/pkg/registry/upkeep/upkeep
 import nimchoo/pkg/activity/activities/[criteria, sorting]
 import nimchoo/pkg/activity/activities/command as listCommand
 import nimchoo/pkg/activity/sectors/ordinal
@@ -21,9 +23,6 @@ func printed(l: Listing): seq[Line] =
   ## The listing as it is printed.
   l.notes & l.table.linesOf & (if l.last.isSome: @[l.last.get] else: @[])
 
-func climbTimeNeeds(values: seq[Value]): seq[string] =
-  ## What the activities' value `climb-time` reads, as the command finds it.
-  tasksOf(values, @["climb-time"])
 let dir = getTempDir() / "nch-test-select"
 
 const
@@ -1287,7 +1286,8 @@ suite "list: --climb-time":
     check "climbs" notin logged(db, "--all")
     let text = logged(db, "--climb-time", "sintra₁", "..1h")
     check "new climbs" in text or "the climbs of " in text
-    check climbTimeNeeds(values) == @["climb-names"]
+    check "climb-names" in
+      tasksReading(testGlobals(db), tablesOf(values, @["climb-time"]))
 
   test "a ride is found if any of its efforts on the climb is in the range":
     let db = world("climbtime", true)

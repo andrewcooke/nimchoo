@@ -65,13 +65,16 @@ suite "list: the command line":
   proc fs(args: varargs[string]): seq[Filter] =
     cmdline(args).params.scope.filtersOf
 
-  test "the values used: those filtered by, and the keys of --sort and of a limit's order":
-    check cmdline("--all").params.valuesUsed.len == 0
-    check cmdline("--distance", "10km..", "--sort", "ascent", "tag:bike").params.valuesUsed ==
-      @["distance", "ascent", "tag"]
-    check cmdline("--first", "2", "--sort", "elapsed").params.valuesUsed.contains(
-      "elapsed"
-    )
+  test "the tables read: those of the values filtered by, the keys of --sort and of a limit's order, and those listed":
+    proc read(args: varargs[string]): seq[string] =
+      cmdline(args).params.tablesRead(values)
+
+    check "ride_break" notin read("--all", "--delete")
+    check "ride_break" in read("--all") # (the active time: a column of the list)
+    check "ride_ascent" notin read("--all")
+    check "ride_ascent" in read("--sort", "ascent")
+    check "ride_ascent" in read("--ascent", "100m..", "--delete")
+    check "series" in read("--first", "2", "--sort", "max-speed")
 
   test "--select and --all":
     check cmdline().params.scope.kind == scSelection and

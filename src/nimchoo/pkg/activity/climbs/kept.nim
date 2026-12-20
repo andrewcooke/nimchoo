@@ -45,6 +45,7 @@ proc workOutClimbs(
 const climbsTask* = Upkeep(
   name: "climbs",
   needs: @["terrain", "efforts"],
+  keeps: @["climb", "climbs_done", "sector", "sector_gate_cell", "effort"],
   run: workOutClimbs,
   failed: "the climbs of the activities not looked at could not be worked out",
 ) ## the climbs of the activities not yet looked at
@@ -61,6 +62,7 @@ proc nameTheClimbs(
 const climbNamesTask* = Upkeep(
   name: "climb-names",
   needs: @["climbs"],
+  keeps: @["sector", "sector_name_number"],
   run: nameTheClimbs,
   failed: "the climbs that have no name could not be named",
 ) ## the names of the climbs that have none

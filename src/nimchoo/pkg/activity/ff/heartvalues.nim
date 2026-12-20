@@ -3,7 +3,7 @@
 ## ignored, `readings/believed`, and a gap longer than the default model's counting for nothing), by the SQL
 ## functions `heart_rate_bpm(activity_id)` and `max_heart_rate_bpm(activity_id)` (`db/functions`: remembered while the
 ## connection is open, not stored).  The impulse is the first selected model's (as the plot's frame and the calendar's
-## shade), from the impulses stored (`impulses.countedSql`), which the task `impulses` works out first (`needs`); none if
+## shade), from the impulses stored (`impulses.countedSql`), which the task `impulses` works out first (it writes `impulse`, which the value reads); none if
 ## no model is selected or it does not count the ride.
 
 import std/options
@@ -42,6 +42,7 @@ func heartRateValue(): Value =
   Value(
     subject: "activities",
     name: "heart-rate",
+    tables: @["activity", "series"],
     quantity: quHeartRate,
     descending: true,
     help: ~"average heart rate",
@@ -55,6 +56,7 @@ func maxHeartRateValue(): Value =
   Value(
     subject: "activities",
     name: "max-heart-rate",
+    tables: @["activity", "series"],
     quantity: quHeartRate,
     descending: true,
     help: ~"highest heart rate",
@@ -68,6 +70,10 @@ func impulseValue(): Value =
   Value(
     subject: "activities",
     name: "impulse",
+    tables: @[
+      "activity", "file", "impulse", "ff_model", "ff_model_pattern", "model_selection",
+      "tagged",
+    ],
     quantity: quCount,
     descending: true,
     help: ~"the impulse, by the first selected model (see `nch ff`)",
@@ -82,7 +88,6 @@ func impulseValue(): Value =
             " limit 1)"
         ) & " and ia.id = a.id)"
     ),
-    needs: @["impulses"],
   )
 
 proc contributions*(): seq[Contribution] =

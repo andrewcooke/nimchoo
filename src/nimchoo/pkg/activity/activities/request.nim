@@ -283,11 +283,14 @@ func withoutLatest*(f: Filter): Option[Filter] =
   of ftStarts, ftPaths, ftTags, ftContributed, ftGps, ftDuplicates:
     some(f)
 
-func valuesUsed*(r: Request): seq[string] =
-  ## The names of the keys the request filters or sorts by (those of values among them).
+func tablesRead*(r: Request, values: seq[Value]): seq[string] =
+  ## The tables that the values the request filters, sorts or lists by, and the criteria of other packages, read.
+  var used: seq[string]
   for f in r.scope.filtersOf:
     if f.kind == ftValue:
-      result.add f.ranged.value.name
+      used.add f.ranged.value.name
+    elif f.kind == ftContributed:
+      result.add f.contributed.tables
   var orders: seq[Sorting]
   if r.order.isSome:
     orders.add r.order.get
@@ -296,4 +299,9 @@ func valuesUsed*(r: Request): seq[string] =
     orders.add limit.get.order
   for order in orders:
     for k in order:
-      result.add k.key.name
+      used.add k.key.name
+  if r.action.kind == akList:
+    for v in values:
+      if v.shown:
+        used.add v.name
+  result.add tablesOf(values, used)

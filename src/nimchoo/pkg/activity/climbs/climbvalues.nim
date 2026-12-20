@@ -16,6 +16,7 @@ func gainValue(): Value =
   Value(
     subject: "climbs",
     name: "gain",
+    tables: @["climb"],
     quantity: quHeight,
     descending: true,
     help: ~"the height gained",
@@ -29,6 +30,7 @@ func lengthValue(): Value =
   Value(
     subject: "climbs",
     name: "length",
+    tables: @["sector"],
     quantity: quDistance,
     descending: true,
     help: ~"the length",
@@ -42,6 +44,7 @@ func gradientValue(): Value =
   Value(
     subject: "climbs",
     name: "gradient",
+    tables: @["climb"],
     quantity: quGradient,
     descending: true,
     help: ~"the average gradient, in per cent",
@@ -55,6 +58,7 @@ func effortsValue(): Value =
   Value(
     subject: "climbs",
     name: "efforts",
+    tables: @["effort"],
     quantity: quCount,
     descending: true,
     help: ~"how often it was ridden (by everyone)",

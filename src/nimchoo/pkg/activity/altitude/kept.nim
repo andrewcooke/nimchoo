@@ -37,6 +37,7 @@ proc storeTerrain(
 
 const terrainTask* = Upkeep(
   name: "terrain",
+  keeps: @["terrain"],
   run: storeTerrain,
   failed:
     "the terrain heights of the activities that lack them could not be stored (tried again when wanted)",
@@ -63,6 +64,7 @@ proc storeAscents(
 const ascentTask* = Upkeep(
   name: "ascent",
   needs: @["terrain"],
+  keeps: @["ride_ascent"],
   run: storeAscents,
   failed:
     "the ascent of the activities that lack it could not be stored (tried again when wanted)",

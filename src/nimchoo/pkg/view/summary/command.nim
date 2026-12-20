@@ -274,11 +274,14 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     let stop = stopIfEmpty(g, st, c.subject, not p.all)
     if stop.isSome:
       return stop.get
-    # (what the sections read, brought up to date first: then they only read)
-    var needs: seq[string]
+    # (what the sections read, and the values a ride's shows, brought up to date first: then they only read)
+    var read: seq[string]
     for s in g.extensions.get(summarySectionPoint):
-      needs.add s.needs # (every subject's: a summary may open another's)
-    let said = upkept(g, st, commandName, needs)
+      read.add s.tables # (every subject's: a summary may open another's)
+    for v in g.extensions.get(valuePoint):
+      if v.inRide:
+        read.add v.tables
+    let said = upkept(g, st, commandName, read)
     var picks: seq[Pick]
     st.reading:
       picks = pagesOf(st, c, p.all)

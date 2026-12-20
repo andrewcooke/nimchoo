@@ -28,7 +28,6 @@ let segmentCommand* = withoutOwn(
     defaultOrder: defaultSegmentOrder,
     riddenHelp: ~"the segments that the selected activities rode along (see `nch activities --select`)",
     about: ~"the segments are the stretches of road that many rides went along whole, found in the cells of 400m the rides went through: an import works them out again from all the rides, and this command works out any that are still lacking.  each is named by the road along most of it and the roads met at its ends.",
-    tasks: @["segment-names"],
     completeNames: completesFrom(completeSegmentNames),
     deleteAll: none(DeleteAll),
     nameOne: nameOne,

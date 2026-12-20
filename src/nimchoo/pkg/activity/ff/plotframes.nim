@@ -2,7 +2,7 @@
 ## model, a series a model, the first two scaled by the model's scales so that form is their difference
 ## (`fitness-scale * fitness - fatigue-scale * fatigue`).  Each counts the user's activities whose tags the model chooses,
 ## all of them (never the activity selection).  The curves are exact, drawn at the end of each day and either side of each
-## impulse (`curve.sampleTimes`).  What is lacking is worked out first (the task `impulses`: `needs`).  With
+## impulse (`curve.sampleTimes`).  What is lacking is worked out first (the task `impulses`, which writes `impulse`).  With
 ## `--file` each frame says its latest value for each model, and how it stands among the days before.
 
 import std/[options, times]
@@ -77,7 +77,6 @@ proc frame(name: string, summary: Line, make: MakePlot): PlotFrame =
     shown: true,
     readsSelection: true,
     tables: impulseTables,
-    needs: @["impulses"],
     unit: name,
     mark: mkLine,
     axis: axDays,

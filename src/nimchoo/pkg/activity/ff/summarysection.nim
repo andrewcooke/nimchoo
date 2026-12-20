@@ -3,7 +3,7 @@
 ## table with a row for every model, by name (the selected in the selection's colour): the impulse, and the
 ## curves after the ride.  A model that does not count the ride (its tags) has no impulse, but its curves still are what
 ## they were then.  Nothing for a ride with no impulse in any model (no heart rate).  What is lacking is worked out first
-## (the task `impulses`: `needs`).
+## (the task `impulses`, which writes `impulse`: `upkeep/tasks`).
 
 import std/[math, options, sequtils]
 import ../../../core/[errors, extension, line, markup, tabular]
@@ -90,8 +90,11 @@ proc contribution*(): Contribution =
     SummarySection(
       subject: "activities",
       name: "impulse",
+      tables: @[
+        "activity", "file", "tagged", "impulse", "ff_model", "ff_model_pattern",
+        "model_selection",
+      ],
       summary: ~"the ride's impulse, and the fitness, fatigue and form after it, of every model",
-      needs: @["impulses"],
       read: read,
     ),
   )

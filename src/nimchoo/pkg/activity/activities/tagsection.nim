@@ -79,6 +79,7 @@ proc contribution*(): Contribution =
     SummarySection(
       subject: "tags",
       name: "rides",
+      tables: @["tagged", "activity", "file", "ride_break", "activity_selection"],
       summary: ~"the rides with the tag, the newest first, with their distance and active time, and how far and long in all (the selected in colour)",
       read: readRides,
     ),

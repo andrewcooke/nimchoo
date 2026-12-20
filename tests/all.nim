@@ -124,7 +124,7 @@ import ./reference/names/test_rides as landmarkRides
 import ./reference/roads/[test_roads, test_routesource]
 import
   ./registry/subject/[test_sort, test_steps, test_subjects, test_values, test_views]
-import ./registry/upkeep/test_upkeep
+import ./registry/upkeep/[test_read, test_upkeep]
 import ./resource/cache/[test_cache, test_command, test_files, test_unpack]
 import
   ./resource/db/[

@@ -25,8 +25,8 @@ type
     subject*: string ## the subject it is a section of ("activities")
     name*: string ## what the user calls it, in the order of the sections ("climbs")
     summary*: Line ## one line, markup (`~"..."`): what it shows
-    needs*: seq[string]
-      ## the tasks of `upkeep/tasks` whose work it reads ("impulses"), brought up to date before the summary is shown
+    tables*: seq[string]
+      ## the tables it reads, whose work (`upkeep/tasks`) is brought up to date before the summary is shown
     read*: ReadSection
 
 const summarySectionPoint* = extensionPoint(SummarySection, "summary/sections")

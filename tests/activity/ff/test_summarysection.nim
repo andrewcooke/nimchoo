@@ -4,10 +4,11 @@ import std/[sequtils, strutils, unittest]
 import nimchoo/core/[extension, globals, line]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/registry/upkeep/upkeep
 import nimchoo/pkg/activity/ff/kept
 import nimchoo/pkg/view/summary/sections
 from nimchoo/registry import allAccess, allFragments, extensions
-import ../../support/[env, pieces, rideworld, shims]
+import ../../support/[env, pieces, rideworld, shims, testglobals]
 
 let section = extensions.get(summarySectionPoint).filterIt(it.name == "impulse")[0]
 
@@ -19,7 +20,7 @@ suite "ff: the impulse of a ride in the summary":
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
-    check section.needs == @["impulses"]
+    check "impulses" in tasksReading(testGlobals(w.db), section.tables)
     discard impulsesTask.run(s, quietContext(Globals(offline: true)))
     s.db.execute(
       "insert into ff_model(name, folded, gamma, zero, one, fitness_decay_d, fatigue_decay_d, fitness_scale, fatigue_scale) select 'another', 'another', gamma, zero, one, fitness_decay_d, fatigue_decay_d, fitness_scale, fatigue_scale from ff_model where name = 'default'"

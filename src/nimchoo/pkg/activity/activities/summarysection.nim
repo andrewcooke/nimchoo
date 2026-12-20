@@ -173,6 +173,7 @@ proc contribution*(): Contribution =
     SummarySection(
       subject: "activities",
       name: "ride",
+      tables: @["activity", "file", "ride_break", "tagged", "series"],
       summary: ~"the times and speed of the ride, when it began and ended, the places and totals of its distance, time and ascent, its temperature while active, its tags, and a sensor it lacks that the rides before had",
       read: read,
     ),

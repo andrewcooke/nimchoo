@@ -32,12 +32,10 @@ suite "activities: the ride in the summary":
         @["elapsed", "1/2", "1/2", "1/2", "-", "5h33m", "5h33m"],
         @["ascent", "2/2", "2/2", "2/2", "-", "+120m", "+120m"],
       ]
-  test "the values in a ride, in the order of the registry: of the activities, of the whole ride, needing no task":
+  test "the values in a ride, in the order of the registry: of the activities, of the whole ride":
     let inRide = extensions.get(valuePoint).filterIt(it.inRide)
     check inRide.mapIt(it.name) == @["distance", "elapsed", "ascent"]
     check inRide.allIt(it.subject == "activities" and it.item.isNone)
-    check inRide.allIt(it.needs.len == 0)
-      # (the section's tasks are its own, fixed: a value that needs one would be read before its work is done)
 
   test "each tag opens its page, among all the tags":
     let s = fresh("ride-tags")

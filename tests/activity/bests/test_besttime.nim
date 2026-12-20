@@ -3,9 +3,10 @@ import nimchoo/core/[errors, extension, ids, optdoc]
 import nimchoo/pkg/resource/db/[sqltext, statement]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/values
+import nimchoo/pkg/registry/upkeep/upkeep
 import nimchoo/pkg/activity/bests/targets
 from nimchoo/registry import allAccess, allFragments, extensions
-import ../../support/userdata
+import ../../support/[testglobals, userdata]
 
 let dir = getTempDir() / "nch-test-besttime"
 let value =
@@ -19,11 +20,11 @@ proc fresh(name: string): Session =
   )
 
 suite "bests: the value best-time of the activities":
-  test "of one item, a target, completed from the targets' labels; the faster first; it needs the task bests":
+  test "of one item, a target, completed from the targets' labels; the faster first; what it reads is kept by the task bests":
     check item.metavar == "TARGET" and not value.descending
     check item.completion.kind == ckWords and
       item.completion.words == Target.toSeq.mapIt(it.label)
-    check value.needs == @["bests"]
+    check "bests" in tasksReading(testGlobals("x.db"), value.tables)
 
   test "a target is found by its label, case ignored; any other text is an error that lists them":
     let s = fresh("find")

@@ -1,4 +1,4 @@
-## A database with one ride with heart rate (`2018-08-27-rec.fit`), selected, and an FTHR (unless told otherwise), for the
+## A database with one ride with heart rate (`2018-08-27-rec.fit`), named, selected, and an FTHR (unless told otherwise), for the
 ## tests of what is worked out from the impulses (the views of `ff`).  Each world has its own cache (`NCH_CACHE`): a test
 ## that uses one ends with `useTestCache()`.
 
@@ -38,6 +38,8 @@ proc world*(
     "insert into activity_selection(user_id, activity_id, n) select :userId, id, (select count(*) from activity_selection where user_id = :userId) + row_number() over (order by start_epoch desc, id desc) - 1 from activity",
     userId = s.userId,
   )
+  s.db.execute("update activity_all set start_place = 'Here', name = 'There'")
+    # (named, as an import with the network would: a view would otherwise try to)
   if fthr:
     s.db.execute(
       "insert into user_profile(user_id, fthr_bpm) values (:userId, 154)",

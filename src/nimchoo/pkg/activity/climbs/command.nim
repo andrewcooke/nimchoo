@@ -111,7 +111,6 @@ let climbCommand* = SectorCommand[ClimbOwn](
   riddenHelp:
     ~"the climbs that the selected activities went up (see `nch activities --select`)",
   about: ~"the climbs are found in each ride's altitude (the device's and a terrain model's blended: see `nch packages altitude`), once: an import works out those of every activity that has not been looked at (about a minute for two thousand rides), and keeps them; this command works out any that are still lacking.  a ride that goes over part of a climb but not all of it makes a climb of its own.",
-  tasks: @["climb-names"],
   completeNames: completesFrom(completeClimbNames),
   ownOptions: climbOptions(),
   ownGiven: ownGiven,

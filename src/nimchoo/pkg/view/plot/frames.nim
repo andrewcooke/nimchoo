@@ -51,8 +51,8 @@ type
 
   MakePlot* =
     proc(st: Session, period: Period): PlotData {.nimcall, raises: [StoreError].}
-    ## Make the frame from the data as they are now, for the user of the session (in a transaction that only reads: what
-    ## it needs written is brought up to date first, its `needs`).
+    ## Make the frame from the data as they are now, for the user of the session (in a transaction that only reads: the
+    ## work of the tables it reads is brought up to date first: its `tables`).
 
   MakeActivityPlot* =
     proc(st: Session, activity: ActivityId): PlotData {.nimcall, raises: [StoreError].}
@@ -87,9 +87,8 @@ type
     summary*: Line ## one line, markup (`~"..."`)
     shown*: bool ## drawn when `--frames` is not given
     readsSelection*: bool ## whether it is made from the selection of the subject
-    tables*: seq[string] ## the tables it reads
-    needs*: seq[string]
-      ## the tasks of `upkeep/tasks` whose work it reads ("impulses"), brought up to date first: then it only reads
+    tables*: seq[string]
+      ## the tables it reads, whose work (`upkeep/tasks`) is brought up to date first: then it only reads
     unit*: string ## what its values are: the label of its axis
     mark*: Mark
     styles*: seq[RuleStyle]

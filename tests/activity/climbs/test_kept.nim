@@ -42,6 +42,7 @@ suite "climbs: kept up to date":
     check names.find("climbs") in 0 ..< names.find("climb-names")
     check climbNamesTask.needs == @["climbs"] and
       climbsTask.needs == @["terrain", "efforts"]
+    check "climb" in climbsTask.keeps and "sector" in climbNamesTask.keeps
 
   test "the climbs of the activities not looked at are found, and said; a second time there is nothing":
     let s = fresh("work")

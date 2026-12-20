@@ -231,6 +231,8 @@ proc workOutEfforts(
 
 const effortsTask* = Upkeep(
   name: "efforts",
+  keeps: @["effort", "efforts_done", "sector", "sector_gate_cell"],
+    # (it may make the sectors it finds efforts on: `make.maker`)
   run: workOutEfforts,
   failed: "the activities not matched could not be matched to the climbs and segments",
 ) ## the efforts of the activities not yet matched

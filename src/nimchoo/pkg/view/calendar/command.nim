@@ -214,12 +214,14 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     let stop = stopIfEmpty(g, st, c.subject, c.frame.readsSelection)
     if stop.isSome:
       return stop.get
-    # (what the shade reads, brought up to date first; then the calendar, in a transaction that only reads)
-    let said =
-      if c.shade.isSome:
-        upkept(g, st, commandName, c.shade.get.needs)
-      else:
-        @[]
+    # (what the frame, the days and the shade read, brought up to date first; then the calendar, in a transaction that
+    # only reads)
+    var read = c.frame.tables
+    for d in g.extensions.get(calendarDaysPoint):
+      read.add d.tables
+    if c.shade.isSome:
+      read.add c.shade.get.tables
+    let said = upkept(g, st, commandName, read)
     var shown: seq[Line]
     st.reading:
       shown = lines(

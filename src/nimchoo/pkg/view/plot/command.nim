@@ -209,7 +209,7 @@ proc makeFrames(
     dir,
     frames,
     proc(st: Session, f: PlotFrame): seq[Line] {.raises: [StoreError].} =
-      upkept(g, st, commandName, f.needs),
+      upkept(g, st, commandName, f.tables),
     proc(st: Session, f: PlotFrame): Written {.raises: [StoreError].} =
       let made =
         case f.axis

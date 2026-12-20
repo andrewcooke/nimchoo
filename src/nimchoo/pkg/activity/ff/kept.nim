@@ -1,6 +1,6 @@
 ## What `ff` keeps up to date (the point `upkeep/tasks`): `impulses`, those that the user's activities lack for the
 ## selected models.  An import runs it, so that the impulses are ready for the first view; a view whose frames, shades
-## or sections read them asks for it first (their `needs`).  A user with no FTHR is told that the impulses wait for one,
+## or sections read them (`impulse`, among their `tables`) runs it first.  A user with no FTHR is told that the impulses wait for one,
 ## and nothing is done: it is not a failure (an import by a user who has not set one goes on).
 
 import std/options
@@ -29,5 +29,8 @@ proc workOutImpulses(
     result.add StepReport(kind: rkAdvisory, line: l)
 
 const impulsesTask* = Upkeep(
-  name: "impulses", run: workOutImpulses, failed: "the impulses could not be worked out"
+  name: "impulses",
+  keeps: @["impulse"],
+  run: workOutImpulses,
+  failed: "the impulses could not be worked out",
 ) ## the impulses the user's activities lack for the selected models

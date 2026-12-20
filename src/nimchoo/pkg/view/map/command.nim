@@ -20,6 +20,7 @@ import ../../resource/db/store
 import ../../resource/web/[pages, view]
 import ../../spine/user/session
 import ../../registry/subject/[subjects, views]
+import ../../registry/upkeep/upkeep
 import ./[frames, page, params]
 
 {.push raises: [].}
@@ -77,8 +78,8 @@ proc makeFrames(g: Globals, c: Chosen, frames: seq[MapFrame], dir: string): Made
     commandName,
     dir,
     frames,
-    proc(st: Session, f: MapFrame): seq[Line] =
-      @[],
+    proc(st: Session, f: MapFrame): seq[Line] {.raises: [StoreError].} =
+      upkept(g, st, commandName, f.tables),
     proc(st: Session, f: MapFrame): Written {.raises: [StoreError].} =
       let made = f.make(st)
       Written(

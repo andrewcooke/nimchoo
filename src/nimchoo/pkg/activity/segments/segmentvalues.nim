@@ -13,6 +13,7 @@ func lengthValue(): Value =
   Value(
     subject: "segments",
     name: "length",
+    tables: @["sector"],
     quantity: quDistance,
     descending: true,
     help: ~"the length",
@@ -26,6 +27,7 @@ func effortsValue(): Value =
   Value(
     subject: "segments",
     name: "efforts",
+    tables: @["effort"],
     quantity: quCount,
     descending: true,
     help: ~"how often it was ridden (by everyone; a ride along it twice counts twice)",
@@ -40,6 +42,7 @@ func ridesValue(): Value =
   Value(
     subject: "segments",
     name: "rides",
+    tables: @["effort"],
     quantity: quCount,
     descending: true,
     help: ~"how many rides went along it (by everyone)",

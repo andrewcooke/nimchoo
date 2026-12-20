@@ -121,6 +121,7 @@ func attemptSection*(k: SectorKind): SummarySection =
   SummarySection(
     subject: k.name,
     name: "efforts",
+    tables: @["activity", "activity_selection", "file", "tagged", "effort", "sector"],
     summary: ~"your efforts on the {k.one}, the fastest first, with their places and medals (those of the selected rides in colour)",
     read: readAttempts,
   )

@@ -15,7 +15,7 @@
 ##
 ## **The command of every kind** (`nch climbs`): its command line (`params.nim`) and what it does (`kindcommand.nim`),
 ## made from what the kind has of its own (`params.SectorCommand`: its own criteria, actions and deleting, its values,
-## how it names one, the tasks a list asks for first), so a kind's command module only declares it.  Its pieces:
+## how it names one; a list brings up to date first the work of what it reads), so a kind's command module only declares it.  Its pieces:
 ## finding the sectors of a kind by name, only among its own (`byname.nim`: one by the whole name, those whose names
 ## hold a text, completion), by criteria (`found.nim`: names, the selected rides, a place, the ranges of its values,
 ## retired; the kind's own criteria are conditions it adds), the keys of `--sort` (`sorting.nim`), its selection in an

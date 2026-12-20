@@ -96,6 +96,7 @@ proc nameRides(
 
 const rideNamesTask* = Upkeep(
   name: "ride-names",
+  keeps: @["activity_all"],
   run: nameRides,
   failed: "the activities could not be named (tried again when wanted)",
 ) ## the names of the activities that have none

@@ -156,30 +156,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   next import or `--unretire`.  Retiring should run the tasks as
   showing again does.
 
-* **P2. `needs` exists on `Value`, `CalendarShade`, `PlotFrame` and
-  `SummarySection` only**: map frames, calendar frames, `Criterion`
-  and the efforts section (`sectors/summarysection.nim:106-113`) have
-  none, so after an import that could not fetch a tile or a name,
-  `activities --climbs X`, `calendar climbs`, the map's climbs, gates
-  and efforts and the summary's efforts show old work, without a word,
-  until the next import or `nch climbs` (`map/command.nim:80` passes a
-  `prepare` returning `@[]`).
-  
-* **P2. A value in a ride's summary cannot have `needs`**: the ride
-  section shows the values that say `inRide`
-  (`activities/summarysection.nim`, `figuresOf`), but a section's
-  `needs` is fixed when it is declared, so a task-backed value marked
-  `inRide` would be read before its task ran (a ride just imported
-  with no place, totals without it).  None has `needs` today, and
-  `tests/activity/activities/test_summarysection.nim` refuses one.
-  Fix: a section's `needs` made from the extensions, or the summary
-  collecting the `needs` of the `inRide` values.
-
-* **P2. The tasks are worked out from what was typed**
-  (`activities/request.nim:272-285`, `valuesUsed`), not from what is
-  read: a `shown` value of another package would be missed (none has
-  `needs` today).
-  
 * **P2. One terrain tile that never comes stops climbs and efforts for
   that ride and every later one, for good**
   (`climbs/work.nim:236-266`, the stop at :252-257;
@@ -393,10 +369,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   the frames but a `Line` in `CalendarData`.  The visible parts are
   the `needs` bug (Upkeep) and the string summaries (Text that shows
   its backticks).
-  
-* **P3. The `tables` field of frames and shades is read by nothing but
-  tests**; `ff/impulses.nim:162` (`impulseTables`) exists to fill it,
-  and `SectorKind.tables` (`sectors/kinds.nim:25`) too.
   
 * **P3. The plot fetches one frame of one ride per request**, each a
   full `nch` worker (exec, SpatiaLite, schema check, upkeep; four at a

@@ -1,7 +1,7 @@
 ## The impulse of the selected activities, worked out with the first selected model (by name, as the author chose), for
 ## the views of the activities: a frame of the plot (`plot/frames`, bars a day) and a shade of the calendar
 ## (`calendar/shades`).  Of the selected activities, those the model counts (`impulses.countedSql`), as everywhere a
-## ride's impulse is shown.  The impulses that are lacking are worked out first (the task `impulses`: `needs`).
+## ride's impulse is shown.  The impulses that are lacking are worked out first (the task `impulses`, which writes `impulse`).
 
 import std/[algorithm, options, strformat, tables]
 import ../../../core/[errors, extension, line, markup]
@@ -91,7 +91,6 @@ proc contributions*(): seq[Contribution] =
         shown: true,
         readsSelection: true,
         tables: selectionImpulseTables,
-        needs: @["impulses"],
         unit: "impulse per day",
         mark: mkBar,
         axis: axDays,
@@ -105,7 +104,6 @@ proc contributions*(): seq[Contribution] =
         summary: summary,
         kind: skDaily,
         tables: selectionImpulseTables,
-        needs: @["impulses"],
         make: makeImpulseShade,
       ),
     ),

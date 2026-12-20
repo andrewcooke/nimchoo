@@ -111,6 +111,7 @@ func ascentValue(): Value =
   Value(
     subject: "activities",
     name: "ascent",
+    tables: @["activity", "ride_ascent", "ride_break", "series", "terrain"],
     quantity: quHeight,
     descending: true,
     help: ~"the height climbed (none until the ride's heights of the ground are stored)",

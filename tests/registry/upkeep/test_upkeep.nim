@@ -145,13 +145,28 @@ suite "upkeep: the tasks":
     createDir(d)
     let g = testGlobals(
       d / "x.db",
-      extensions = withTasks(Upkeep(name: "mixed", run: mixed, failed: "no")),
+      extensions =
+        withTasks(Upkeep(name: "mixed", keeps: @["kept"], run: mixed, failed: "no")),
     )
     let st = openSession(g)
     defer:
       st.close()
-    check upkept(g, st, "test", @["mixed"]).mapIt(it.text) ==
+    check upkept(g, st, "test", @["kept"]).mapIt(it.text) ==
       @["could not do that", "a sensor's fault", "another fault"]
+  test "a view runs the tasks that write what it reads, or what a view it reads reads":
+    let g = testGlobals(
+      dir / "reading.db",
+      extensions = withTasks(
+        Upkeep(name: "named", keeps: @["activity_all"], run: other, failed: "a"),
+        Upkeep(name: "tagging", keeps: @["tag", "x"], run: other, failed: "b"),
+        Upkeep(name: "idle", run: other, failed: "c"),
+      ),
+    )
+    check tasksReading(g, @["x"]) == @["tagging"]
+    check tasksReading(g, @["activity", "tagged"]) ==
+      @["named", "tagging"]
+        # (the views `activity` and `tagged` read `activity_all` and `tag`)
+    check tasksReading(g, @["series"]).len == 0
   test "the screen counts the advisories, and says how to see them":
     check advisoryLine("import", 7, true).plainText ==
       "7 advisories, more: `nch log import advisory --last`"

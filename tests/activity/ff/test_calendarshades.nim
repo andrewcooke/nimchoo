@@ -10,8 +10,8 @@ from nimchoo/registry import allFragments, extensions, newAllAccess
 import ../../support/[declared, env, rideworld, testglobals]
 
 proc prepared(sh: CalendarShade, s: Session): seq[Line] =
-  ## What the calendar does first: the tasks the shade needs.
-  upkept(testGlobals(s.path), s, "test", sh.needs)
+  ## What the calendar does first: the work of the tables the shade reads.
+  upkept(testGlobals(s.path), s, "test", sh.tables)
 
 suite "calendar shades":
   teardown:
@@ -29,8 +29,8 @@ suite "calendar shades":
     let ivs: seq[Interval] =
       @[(1535300000'i64, 1535370000'i64), (1535370000'i64, 1535400000'i64)]
     for sh in shades:
-      startRecording()
       discard prepared(sh, s)
+      startRecording()
       let got = sh.make(s, ivs)
       let read = stopRecording()
       check got.values.len == 2 and got.label.len > 0
@@ -63,4 +63,4 @@ suite "the shades and frames of one model: what they need":
         ]
   test "each shows impulses, so each works them out first: its `make` only reads":
     for sh in extensions.get(calendarShadePoint):
-      check "impulse" in sh.tables and sh.needs == @["impulses"]
+      check "impulses" in tasksReading(testGlobals("x.db"), sh.tables)

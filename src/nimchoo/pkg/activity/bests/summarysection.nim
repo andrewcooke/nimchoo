@@ -70,8 +70,8 @@ proc contribution*(): Contribution =
     SummarySection(
       subject: "activities",
       name: "bests",
+      tables: @["activity", "file", "tagged", "best"],
       summary: ~"the ride's best times over distances and heights climbed, with their places and medals",
-      needs: @["bests"],
       read: read,
     ),
   )

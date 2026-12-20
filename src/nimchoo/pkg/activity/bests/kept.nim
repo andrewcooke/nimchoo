@@ -37,6 +37,7 @@ proc workOutBests(
 const bestsTask* = Upkeep(
   name: "bests",
   needs: @["terrain"],
+  keeps: @["best", "bests_done"],
   run: workOutBests,
   failed: "the best times of the activities not looked at could not be worked out",
 ) ## the best times of the activities not yet looked at

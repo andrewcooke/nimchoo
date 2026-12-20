@@ -49,5 +49,6 @@ let climbCriterion* = Criterion(
     arity: aList,
     completion: completesFrom(completeClimbWords),
   ),
+  tables: @["climb", "sector", "sector_name_number", "effort"],
   resolve: resolveClimbs,
 ) ## the criterion `--climbs`

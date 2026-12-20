@@ -78,6 +78,7 @@ func climbTimeValue(): Value =
   Value(
     subject: "activities",
     name: "climb-time",
+    tables: @["activity", "effort", "sector", "climb", "sector_name_number"],
     quantity: quExactDuration,
     descending: false,
     help: ~"the time up a climb, gate to gate",
@@ -95,7 +96,6 @@ func climbTimeValue(): Value =
         at: sqlOf("e.start_epoch"),
       )
     ),
-    needs: @["climb-names"], # (the efforts, and the names a climb is found by)
   )
 
 proc contribution*(): Contribution =

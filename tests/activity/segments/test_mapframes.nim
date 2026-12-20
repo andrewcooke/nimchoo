@@ -30,6 +30,12 @@ suite "segments frames: the segments subject":
     check kinds(parseFile(frameFile(w.cache, "routes", "segments"))) ==
       @["route"] # (ride 1 rode it; ride 2 did not)
 
+  test "what a frame draws is brought up to date first: a segment that is no longer a path ridden most is dropped":
+    let w = world(dir, "kept")
+    withSegment(w.db) # (a path no one rode)
+    check mapKept(w.db, "segments", "--frames", "segments") == exitOk
+    check kinds(parseFile(frameFile(w.cache, "segments", "segments"))).len == 0
+
   test "a chosen climb is not drawn as a segment":
     let w = world(dir, "climb")
     withClimb(w.db)

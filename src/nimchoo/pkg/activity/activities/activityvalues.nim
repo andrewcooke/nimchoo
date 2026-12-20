@@ -27,6 +27,7 @@ func distanceValue*(): Value =
   Value(
     subject: "activities",
     name: "distance",
+    tables: @["activity"],
     quantity: quDistance,
     descending: true,
     help: ~"distance",
@@ -43,6 +44,7 @@ func activeValue*(): Value =
   Value(
     subject: "activities",
     name: "active",
+    tables: @["activity", "ride_break"],
     quantity: quDuration,
     descending: true,
     help: ~"active time (the riding, less the stops and anything carried)",
@@ -58,6 +60,7 @@ func elapsedValue(): Value =
   Value(
     subject: "activities",
     name: "elapsed",
+    tables: @["activity"],
     quantity: quDuration,
     descending: true,
     help: ~"elapsed time (from start to end)",
@@ -113,6 +116,7 @@ func speedValue(): Value =
   Value(
     subject: "activities",
     name: "speed",
+    tables: @["activity", "ride_break"],
     quantity: quSpeed,
     descending: true,
     help: ~"average speed while active",
@@ -126,6 +130,7 @@ func maxSpeedValue(): Value =
   Value(
     subject: "activities",
     name: "max-speed",
+    tables: @["activity", "series"],
     quantity: quSpeed,
     descending: true,
     help: ~"greatest speed: the best average over {speedWindowS} seconds",

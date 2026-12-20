@@ -29,6 +29,7 @@ func bestTimeValue(): Value =
   Value(
     subject: "activities",
     name: "best-time",
+    tables: @["activity", "best"],
     quantity: quExactDuration,
     descending: false,
     help: ~"the ride's best time over a distance or a height climbed, stops included (see `nch summary`)",
@@ -46,7 +47,6 @@ func bestTimeValue(): Value =
         at: sqlOf("b.start_epoch"),
       )
     ),
-    needs: @["bests"],
   )
 
 proc contribution*(): Contribution =

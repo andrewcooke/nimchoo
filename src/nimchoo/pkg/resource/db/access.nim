@@ -43,6 +43,8 @@ var
   recording {.threadvar.}: bool
     ## whether the tables read are being noted (`startRecording`)
   readTables {.threadvar.}: seq[string] ## the tables read since `startRecording`
+  writtenTables {.threadvar.}: seq[string]
+    ## the tables written since `startRecording`, by the statements and the triggers they set off
 
 const tableFunctions = ["json_each", "json_tree"]
   ## SQLite's table-valued functions appear to the authorizer as tables, and are not
@@ -65,6 +67,9 @@ proc authorize(
       not ($arg1).startsWith("sqlite_") and not ($arg1).startsWith("idx_") and
       $arg1 != "spatial_ref_sys" and $arg1 notin tableFunctions:
     readTables.add $arg1
+  if recording and action in [SQLITE_INSERT, actUpdate, actDelete] and not arg1.isNil and
+      (database.isNil or $database != "temp") and $arg1 notin writtenTables:
+    writtenTables.add $arg1
   if caller.len == 0 or not trigger.isNil:
     # (what a trigger does is the database's own business; what is read through a view, named in the same argument,
     # was allowed when the view, read by its name, was)
@@ -135,9 +140,15 @@ proc startRecording*() {.raises: [].} =
   ## geometry) and the temporary ones.
   recording = true
   readTables.setLen 0
+  writtenTables.setLen 0
+
+proc recordedWrites*(): seq[string] {.raises: [].} =
+  ## The tables written since `startRecording` (by what a trigger does too), sorted, each once; the noting goes on.
+  writtenTables.sorted
 
 proc stopRecording*(): seq[string] {.raises: [].} =
   ## The tables read since `startRecording`, sorted, each once; the noting stops.
   recording = false
   result = readTables.sorted
   readTables.setLen 0
+  writtenTables.setLen 0

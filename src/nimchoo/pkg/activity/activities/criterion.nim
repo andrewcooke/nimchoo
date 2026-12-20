@@ -25,12 +25,15 @@ type
   Criterion* = object
     doc*: OptDoc
       ## the option: `names`, `metavar`, `help`, how many words it takes (`arity`), what completes it
+    tables*: seq[string]
+      ## the tables `resolve` and its condition read, whose work (`upkeep/tasks`) is brought up to date first
     resolve*: ResolveProc
 
   Contributed* = object
     ## An option of a contribution as it was given on the command line.
     option*: string ## the first name of the option
     values*: seq[string]
+    tables*: seq[string] ## what it reads (`Criterion.tables`)
     resolve*: ResolveProc
 
 const activityCriterionPoint* = extensionPoint(Criterion, "activities/criteria")

@@ -64,8 +64,9 @@ type
     sql*: Sql
       ## the figure of a thing, in the subject's query (null: it has none); of a value of one item, of one of its rows
     item*: Option[ItemOf] ## what it is of, if it is a value of one item
-    needs*: seq[string]
-      ## the tasks of `upkeep/tasks` whose work it reads, which a command asks for before it uses the value ("climb-names")
+    tables*: seq[string]
+      ## the tables it reads: its `sql`, the functions that calls (`ascent_m`: `ride_ascent`), and its item's `rows` and
+      ## `find`; a command that uses it brings their work up to date first (`upkeep/tasks`)
 
   ValueRange* = object ## A range option of a value, as given.
     value*: Value
@@ -132,11 +133,11 @@ func synopsis*(v: Value): string =
   else:
     "[" & v.optionName & " RANGE]"
 
-func tasksOf*(values: seq[Value], names: seq[string]): seq[string] =
-  ## The tasks of `upkeep/tasks` that the values called `names` read the work of, each once.
+func tablesOf*(values: seq[Value], names: seq[string]): seq[string] =
+  ## The tables that the values called `names` read, each once.
   for v in values:
     if v.name in names:
-      for t in v.needs:
+      for t in v.tables:
         if t notin result:
           result.add t
 
