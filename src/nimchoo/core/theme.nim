@@ -464,8 +464,8 @@ func fail(r: Reader, msg: string) {.noreturn, raises: [ThemeError].} =
     raiseTheme(msg, r.line)
   raiseTheme(fmt"'{r.text}': {msg}", r.line)
 
-func peek(r: Reader): char =
-  (if r.i < r.text.len: r.text[r.i] else: '\0')
+func peek(r: Reader, ahead = 0): char =
+  (if r.i + ahead < r.text.len: r.text[r.i + ahead] else: '\0')
 
 func skipSpace(r: var Reader) =
   while r.peek in Whitespace:
@@ -639,11 +639,11 @@ func atom(r: var Reader, c: Option[Rgb]): float {.raises: [ThemeError].} =
   of 'A' .. 'Z':
     r.numberVariable
   of 'a' .. 'z':
-    # (a name with a dot after it is a reference, hyphens and all; else the letters are a component, so that `h-1` is
-    # h minus 1)
+    # (a name with a dot and a property after it is a reference, hyphens and all; else the letters are a component, so
+    # that `h-1` is h minus 1, and `h-0.02` h minus 0.02: a dot before a digit is a number's)
     let start = r.i
     let w = r.word
-    if r.peek == '.':
+    if r.peek == '.' and r.peek(1) in {'a' .. 'z'}:
       r.i = start
       let (p, look) = r.referred
       r.componentOf(r.colourOf(p, look))

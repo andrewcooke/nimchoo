@@ -200,6 +200,15 @@ suite "ui theme: references and components":
     check t.fgOf("f") == rgb(0x30, 0, 0x30)
     check t.fgOf("j") == rgb(0x80, 0x80, 0x80)
 
+  test "a component minus a number with a fraction, written close: `h-0.25` is h minus 0.25, not a name and a property":
+    let t = parseTheme(
+      "a fg=#808080{v=v-0.25}\nk fg=#ff0000{h=h-0.5,s=s*0.5}\nhue-0 fg=#00ff00\nc fg=hue-0.fg"
+    )
+    check t.fgOf("a") == rgb(0x40, 0x40, 0x40)
+    check t.fgOf("k") == rgb(0x80, 0xff, 0xff)
+    check t.fgOf("c") == rgb(0, 255, 0)
+      # (a name with a property after it is a reference)
+
   test "a component of another colour, and brackets in a calculation":
     let t = parseTheme(
       "a fg=#ff0000\nk bg=#808080\nc fg=#000000{r=k.bg.v,g=(a.fg.r+0)/2}\nd fg=#000000{r=(a+k).fg.r}"
