@@ -50,7 +50,7 @@ type
     better*, worse*: seq[int]
       ## the better first and the worse first; a row in neither (with no value) last either way
 
-const blankPiece* = Piece(kind: bkBlank) ## a blank line
+const blankPiece = Piece(kind: bkBlank) ## a blank line
 
 func piece*(line: Line): Piece =
   ## A line of text; blank if it has none, whatever its styles.
