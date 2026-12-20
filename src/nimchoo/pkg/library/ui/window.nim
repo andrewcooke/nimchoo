@@ -889,6 +889,40 @@ func less(s: Section, f: Fold): Fold =
   of fdAll: fdSelected
   of fdSelected, fdFolded: fdFolded
 
+func rowOf(t: Folded, thing: Thing): Option[int] =
+  ## The first line of the first row that shows `thing`, if one is shown.
+  for k in 0 ..< t.lines.len:
+    if t.thingOf(k) == some(thing):
+      return some(k)
+
+func openedOn*(
+    laid: LaidAs, folds: Choices, thing: Thing, room: Room, height: int
+): View =
+  ## A text in the window with the cursor on the cell that names `thing` (its first row), the window moved as little as
+  ## it can to show it: the thing a summary was opened from.  If its section does not show that row, it is shown a step
+  ## more (`more`: folded, its selected, all) until it does; with no row of it in the text, as `opened`.
+  var choices = folds
+  var whole = folds
+  whole.folds.clear
+  whole.all = true
+  let everything = showingOf(laid, whole, room).folded
+  let row = everything.rowOf(thing)
+  if row.isNone:
+    return opened(laid, folds, room, height)
+  let section = everything.sections[everything.lines[row.get].section.get]
+  for step in 0 .. 2:
+    let v = View(showing: showingOf(laid, choices, room))
+    let t {.cursor.} = v.showing.folded
+    let line = t.rowOf(thing)
+    if line.isSome:
+      let column = t.tables[t.lines[line.get].table.get].at.things.get.column
+      var on = v
+      on.cursor = some((line.get, column))
+      return on.followed(room, height).pushed(room, height)
+    choices.folds[section.name] =
+      section.more(choices.foldOf(section.name, section.selectable))
+  opened(laid, folds, room, height)
+
 func refolded(v: View, m: Move, room: Room, height: int): View =
   ## The sections' states after a move about them: `Enter` on a header steps its section on (`more`, and from all back
   ## to folded; elsewhere it does nothing), `=` shows the section the cursor is in (on its header or under it) a step

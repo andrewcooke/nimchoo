@@ -62,10 +62,16 @@ type Left* = object ## why the window left a text, and where it was on it
   opening*: Option[Opening] ## with `mvEnter`, what Enter opens
 
 proc browse*(
-    w: var Opened, laid: LaidAs, around: Around, folds: var Choices, resume = none(View)
+    w: var Opened,
+    laid: LaidAs,
+    around: Around,
+    folds: var Choices,
+    resume = none(View),
+    on = none(Thing),
 ): Left =
-  ## The text in the window from its top (or where `resume` left it), the cursor at the first place in sight, until a
-  ## key asks to leave it (`Left`).  Its sections as `folds` says, which the keys change (kept for the next text).
+  ## The text in the window from its top, the cursor at the first place in sight (or on the row of the thing `on`,
+  ## `openedOn`; or where `resume` left it), until a key asks to leave it (`Left`).  Its sections as `folds` says, which
+  ## the keys change (kept for the next text).
   var view = resume
   var keys = false
   var width = -1
@@ -75,11 +81,14 @@ proc browse*(
     w.height = size.height
     if size.width != width:
       view = some(
-        if view.isNone:
-          opened(laid, folds, room, w.height)
-        else:
+        if view.isSome:
           view.get.resized(room, w.height)
+        elif on.isSome:
+          openedOn(laid, folds, on.get, room, w.height)
+        else:
+          opened(laid, folds, room, w.height)
       )
+      folds = view.get.showing.choices
       width = size.width
     let now = view.get.stepped(mvStay, room, w.height)
       # (after a resize the window may be past the end, the cursor off its place)
