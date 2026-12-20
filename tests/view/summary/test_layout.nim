@@ -246,6 +246,17 @@ suite "summary: a section's three states, in the window":
       # (on the text: nothing folded)
     check v.stepped(mvEnter, 60, 20).header.startsWith("+ zones") # (on its name: folded)
 
+  test "every headline of a section has its title and its details as two places, not only the header":
+    let ride =
+      shown("ride", @[head("ride", "20.0km", "20.0kmh"), head("tags", "2", "a b")])
+    let v = opened(laidAs(@[ride]), Choices(), 60, 20)
+    let t {.cursor.} = v.showing.folded
+    let tags = t.linesOf.texts.find("tags 2: a b")
+    check tags > 0
+    let places = t.placesOf(room(60))[tags]
+    check places.len == 2 and places[0].first == 0 and places[0].last == "tags 2:".len and
+      places[1].first == "tags 2: ".len
+
   test "folded, a section's tables are not there: the window does not scroll to see them":
     var wide = choosing(1, 0)
     wide.rows[0].cells[0] = plain("x".repeat(100))

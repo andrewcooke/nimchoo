@@ -339,7 +339,7 @@ suite "window: folding":
           ],
           60,
         )
-        .section(name, @[1, 2], named = 0 .. 0)
+        .section(name, @[1, 2], titles = @[0 .. 0])
 
   test "Tab and Shift-Tab move the cursor from header to header; Enter folds; - and = its section a step less or more, _ and + every section":
     check moveOf(Key(kind: kkChar, c: '\t')) == mvHeaderNext
@@ -399,9 +399,10 @@ suite "window: folding":
 
   test "folding all, a cursor in a section folded away goes to its header; Enter on a cell does nothing":
     let b = (textOf(@[plain(""), ~"<em b>"], 40) & listed(2, 40)).section(
-      "b", @[1], named = 0 .. 0
+      "b", @[1], titles = @[0 .. 0]
     )
-    let t = textOf(@[plain(""), ~"<em a>"], 40).section("a", @[1], named = 0 .. 0) & b
+    let t =
+      textOf(@[plain(""), ~"<em a>"], 40).section("a", @[1], titles = @[0 .. 0]) & b
     let inRow = t.viewOf(cursor = (5, 1))
     check inRow.stepped(mvEnter, 40, 20) == inRow
     let v = inRow.stepped(mvShowLess, 40, 20)
@@ -409,9 +410,9 @@ suite "window: folding":
 
   test "- and = fold the section the cursor is in, from a row too (the cursor to its header); above every section, nothing":
     let b = (textOf(@[plain(""), ~"<em b>"], 40) & listed(2, 40)).section(
-      "b", @[1], named = 0 .. 0
+      "b", @[1], titles = @[0 .. 0]
     )
-    let a = textOf(@[plain(""), ~"<em a>"], 40).section("a", @[1], named = 0 .. 0)
+    let a = textOf(@[plain(""), ~"<em a>"], 40).section("a", @[1], titles = @[0 .. 0])
     let t = textOf(@[plain("x".repeat(60))], 40) & a & b
       # (a line wider than the window, above every section, is a place)
     var v = t.viewOf(cursor = (6, 1)).stepped(mvSectionLess, 40, 20)
@@ -482,7 +483,7 @@ suite "window: the cursor in a table":
       (
         textOf(@[plain(""), ~"<em b>"], 40) &
         tableOf(ruledRows(second, room(unbounded)), 40)
-      ).section("b", @[1], named = 0 .. 0)
+      ).section("b", @[1], titles = @[0 .. 0])
 
   test "up and down, the cursor keeps where it wants to be: past a header, back to the right in the next table":
     let t = twoTables()
@@ -542,7 +543,7 @@ suite "window: the cursor in a table":
       "<alt 2026-01-01<fill     ><cursor row 1><fill     >from some"
     ) # (cut at the edge: the markup is longer than the line)
     let t = textOf(@[plain(""), ~"<em efforts> 4: no medals"], 60).section(
-        "efforts", @[1], named = 0 .. 0
+        "efforts", @[1], titles = @[0 .. 0]
       )
     v = opened(t.fixed, Choices(), 60, 6)
     let header = window.page(v.showing, v.at, Around(), 60, 6, false, v.cursor)[1]
@@ -561,7 +562,7 @@ suite "window: the cursor in a table":
   test "without colour, a header's cursor is in brackets, with room for the `]`":
     let r = room(60, dwPlain)
     let tp = textOf(@[plain(""), ~"<em efforts> 4: no medals"], r).section(
-        "efforts", @[1], named = 0 .. 0
+        "efforts", @[1], titles = @[0 .. 0]
       )
     let v = opened(tp.fixed, Choices(), r, 6)
     check window.page(v.showing, v.at, Around(), r, 6, false, v.cursor)[1].text.strip ==
