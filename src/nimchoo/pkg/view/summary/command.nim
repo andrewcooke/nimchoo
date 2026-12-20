@@ -10,7 +10,7 @@
 ## were it as large as the thing.  The sections are in the order the packages are built, the more fundamental first
 ## (the ride, then its efforts).
 
-import std/[algorithm, options, sequtils, strutils, tables]
+import std/[algorithm, options, sequtils, sets, strutils, tables]
 import ../../../core/[errors, extension, globals, line, markup, tabular]
 import ../../library/args/[args, usage]
 import ../../library/ui/[laidout, pager, window]
@@ -97,12 +97,20 @@ proc choose*(
     )
   )
 
-proc pagesOf(st: Session, c: Chosen, all: bool): seq[Pick] {.raises: [StoreError].} =
-  ## The things a summary pages through: the selection, or `all`, in the order.
-  if all:
-    c.picking.all(st, c.order)
-  else:
+proc pagesOf(st: Session, c: Chosen, among: Among): seq[Pick] {.raises: [StoreError].} =
+  ## The things a summary pages through, in the order: the selection, all, or those listed (in the order of all).
+  case among.kind
+  of amSelection:
     c.picking.selection(st, c.order)
+  of amAll:
+    c.picking.all(st, c.order)
+  of amListed:
+    let listed = among.ids.toHashSet
+    c.picking.all(st, c.order).filterIt(it.id in listed)
+
+func amongOf(all: bool): Among =
+  ## The selection, or `all`.
+  Among(kind: (if all: amAll else: amSelection))
 
 func title*(p: Pick): Line =
   ## The first line of a thing's text: the thing as the subject says it.
@@ -171,7 +179,7 @@ type Stacked = object
   ## a summary on the stack: a subject's things (its selection, or all), which one is shown, and where the window was
   ## on it (to come back to)
   chosen: Chosen
-  all: bool
+  among: Among
   picks: seq[Pick]
   at: int
   view: Option[View]
@@ -180,7 +188,14 @@ type Stacked = object
 
 func named(s: Stacked): string =
   ## The summary as it would be typed after `nch summary`: "climbs --all --sort gain".
-  result = s.chosen.subject.name & (if s.all: " --all" else: "")
+  result = s.chosen.subject.name
+  case s.among.kind
+  of amSelection:
+    discard
+  of amAll:
+    result.add " --all"
+  of amListed:
+    result.add " " & s.among.said
   let order = s.chosen.order
   if order.isSome:
     result.add " --sort " & order.get.mapIt($it).join(" ")
@@ -191,7 +206,7 @@ proc browse(
     g: Globals, st: Session, first: Stacked, w: var Opened
 ) {.raises: [StoreError].} =
   ## The things one at a time in the window, `n` and `p` moving through them, until `q`.  Enter on a thing's name
-  ## opens its summary over this one, among the selection or all (`Opening.all`); Esc goes back.  A section's state is
+  ## opens its summary over this one, among the selection, all, or those it lists (`Opening.among`: a tag's rides); Esc goes back.  A section's state is
   ## kept from thing to thing of a summary.
   var stack = @[first]
   var folds = initTable[string, Choices]()
@@ -207,7 +222,7 @@ proc browse(
       path: (if stack.len > 1: stack.mapIt(it.named) else: @[]),
       place: some((shown.at, shown.picks.len)),
     )
-    var kept = folds.getOrDefault(name, Choices(all: shown.all))
+    var kept = folds.getOrDefault(name, Choices(all: shown.among.kind == amAll))
     let left = w.browse(laid, around, kept, shown.view, shown.source)
     folds[name] = kept
     stack[^1].view = none(View)
@@ -235,14 +250,14 @@ proc browse(
         let c = opened.params
         var picks: seq[Pick]
         st.reading:
-          picks = pagesOf(st, c, o.all)
+          picks = pagesOf(st, c, o.among)
         let at = picks.mapIt(it.id).find(o.thing.id)
         if at >= 0:
           # (otherwise it is retired: shown, but in neither list)
           let source =
             Thing(subject: shown.chosen.subject.name, id: shown.picks[shown.at].id)
           stack.add Stacked(
-            chosen: c, all: o.all, picks: picks, at: at, source: some(source)
+            chosen: c, among: o.among, picks: picks, at: at, source: some(source)
           )
     else:
       return
@@ -281,7 +296,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     let said = upkept(g, st, commandName, needs)
     var picks: seq[Pick]
     st.reading:
-      picks = pagesOf(st, c, p.all)
+      picks = pagesOf(st, c, amongOf(p.all))
     if picks.len == 0:
       g.warn(~"there are no {c.subject.name}") # (nothing to show is no failure)
       return exitOk
@@ -290,7 +305,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       g.showAll(osOut, printedLines(st, c, picks, g.room(osOut)))
     else:
       try:
-        browse(g, st, Stacked(chosen: c, all: p.all, picks: picks), w.get)
+        browse(g, st, Stacked(chosen: c, among: amongOf(p.all), picks: picks), w.get)
       finally:
         closeWindow(g, w.get, none(Line))
     for l in said:

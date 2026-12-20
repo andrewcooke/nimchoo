@@ -17,6 +17,36 @@ type
     subject*: string
     id*: int64
 
+  AmongKind* = enum
+    amSelection ## the user's selection of the subject
+    amAll ## every one of the subject (but the retired)
+    amListed ## some, listed
+
+  Among* = object
+    ## the things a summary opened by Enter pages through, the thing among them
+    case kind*: AmongKind
+    of amSelection, amAll:
+      discard
+    of amListed:
+      ids*: seq[int64] ## (in the subject's own order, as `all` has them)
+      said*: string
+        ## as typed after the subject's name, to say where the window is: "--tags bike:cotic"
+
+  Jump* = object ## what Enter on a place opens: a thing, among others
+    thing*: Thing
+    among*: Among
+
+  HeadItem* = object ## a part of a headline's details, a place of the cursor
+    spans*: Slice[int]
+    jump*: Option[Jump] ## what Enter on it opens (in `jump`); none: nothing
+
+  Headed* = object
+    ## a line a section shows folded, as a headline: where its title and its items are
+    title*: Slice[int]
+      ## the spans of its title, `NAME FIGURE:` (none: it is not a headline)
+    items*: seq[HeadItem]
+      ## the places of the cursor after the title, in order; none: the rest of the line is one
+
   Things* = object
     ## what a table's rows show: things of one subject (each row's `tabular.Row.id`), each named in one column
     subject*: string ## the subject's name ("climbs")
@@ -82,9 +112,9 @@ type
     name: string
     kept: seq[int]
       ## the lines it shows folded, from the part's first: its headline, its header first; those before it are shown too
-    titles: seq[Slice[int]]
-      ## of each of the lines `kept`, the spans of its title, if it is a headline (`NAME FIGURE:`): a place of the
-      ## cursor apart from the rest of its line; the header's mark goes before its title (none: at the header's start)
+    heads: seq[Headed]
+      ## of each of the lines `kept`, where its title and items are, if it is a headline: places of the cursor apart
+      ## from the rest of its line; the header's mark goes before its title (none: at the header's start)
     selectable: bool
 
   Part = object ## a section of a text, or text outside any
@@ -121,8 +151,9 @@ type
     name*: string
     first*: int ## its first line
     kept*: seq[int] ## its lines shown folded, its header first
-    titles: seq[Slice[int]]
-      ## of each of its lines `kept`, the spans of its title (none: it is not a headline), the header's after its mark
+    heads: seq[Headed]
+      ## of each of its lines `kept`, where its title and items are (none: it is not a headline), the header's after
+      ## its mark
     selectable*: bool
       ## its rows can be selected: it can show the selected alone (`fdSelected`), and what it opens is then the
       ## selection (`window.opening`)
@@ -214,25 +245,23 @@ func len*(t: Laid): int =
     for b in p.blocks:
       result += b.lineCount
 
+const notHeadline = Headed(title: 0 .. -1) ## a line kept that is not a headline
+
 func section*(
-    t: Laid,
-    name: string,
-    kept: seq[int],
-    titles: seq[Slice[int]] = @[],
-    selectable = false,
+    t: Laid, name: string, kept: seq[int], heads: seq[Headed] = @[], selectable = false
 ): Laid =
   ## The text as a section of its own, showing the lines `kept` (counted from its first) when folded (one at least: its
-  ## header first), each a headline whose title is the spans `titles` of it, in turn (none, or fewer: those after are
-  ## not), its header marked before its title (at its start if it has none); `selectable`, its rows can be selected.
+  ## header first), each a headline as `heads` says, in turn (none, or fewer: those after are not), its header marked
+  ## before its title (at its start if it has none); `selectable`, its rows can be selected.
   doAssert kept.len > 0, "a section shows its header when folded"
-  doAssert titles.len <= kept.len, "a title is of a line kept"
-  var titles = titles
-  while titles.len < kept.len:
-    titles.add 0 .. -1
+  doAssert heads.len <= kept.len, "a headline is a line kept"
+  var heads = heads
+  while heads.len < kept.len:
+    heads.add notHeadline
   result.title = t.title
   result.parts = @[
     Part(
-      head: some(Head(name: name, kept: kept, titles: titles, selectable: selectable)),
+      head: some(Head(name: name, kept: kept, heads: heads, selectable: selectable)),
       blocks: t.parts.mapIt(it.blocks).concat,
     )
   ]
@@ -293,11 +322,14 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
           continue
         if owner.isSome and at in p.head.get.kept:
           let h {.cursor.} = p.head.get
-          var title = h.titles[h.kept.find(at)]
-          if at == h.kept[0] and title.len > 0 and fold.isSome:
-            title = title.a + 2 .. title.b + 2 # (after the mark and its space)
+          var headed = h.heads[h.kept.find(at)]
+          if at == h.kept[0] and headed.title.len > 0 and fold.isSome:
+            # (after the mark and its space)
+            headed.title = headed.title.a + 2 .. headed.title.b + 2
+            for item in headed.items.mitems:
+              item.spans = item.spans.a + 2 .. item.spans.b + 2
           result.sections[owner.get].kept.add result.lines.len
-          result.sections[owner.get].titles.add title
+          result.sections[owner.get].heads.add headed
         var shown = ShownLine(table: table, section: owner, row: -1)
         case b.kind
         of lkText:
@@ -316,7 +348,8 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
           if l.row == -1 and result.tables[table.get].heading.isNone:
             result.tables[table.get].heading = some(result.lines.len)
         if fold.isSome and at == p.head.get.kept[0]:
-          shown.line = shown.line.withMark(p.head.get.titles[0], fold.get, room.drawing)
+          shown.line =
+            shown.line.withMark(p.head.get.heads[0].title, fold.get, room.drawing)
         result.lines.add shown
         result.widths.add max(
           shown.line.drawnWidth(room),
@@ -410,25 +443,32 @@ func wholePlace(line: Line, room: Room, start = 0): seq[Place] =
   if first < line.len:
     result.add line.placeOf(first .. line.high, room)
 
+func headedOf*(t: Folded, k: int): Headed =
+  ## The line `k` as a headline: where its title and items are (`Headed`); a line that is not one has no title.
+  let s = t.lines[k].section
+  if s.isNone:
+    return notHeadline
+  let i = t.sections[s.get].kept.find(k)
+  (if i >= 0: t.sections[s.get].heads[i] else: notHeadline)
+
 func placesOf*(t: Folded, room: Room): seq[seq[Place]] =
   ## Of each line of the text, the places of the cursor on it, from the left: a header's mark and title, then the rest
   ## of its line, whole; another headline's title, then the rest; the cells of the first line of a row; or a line of
   ## text, whole (none on a blank line).
   for k, l in t.lines:
-    let title =
-      if l.section.isSome:
-        let s {.cursor.} = t.sections[l.section.get]
-        let i = s.kept.find(k)
-        (if i >= 0: s.titles[i] else: 0 .. -1)
+    let h = t.headedOf(k)
+    let after =
+      # (the places after a headline's title)
+      if h.items.len > 0:
+        h.items.mapIt(l.line.placeOf(it.spans, room))
       else:
-        0 .. -1
+        wholePlace(l.line, room, start = (if h.title.len == 0: 1
+          else: h.title.b + 1))
     result.add(
       if t.isHeader(k):
-        @[headerPlace(l.line, title, room)] &
-          wholePlace(l.line, room, start = (if title.len == 0: 1
-            else: title.b + 1))
-      elif title.len > 0:
-        @[l.line.placeOf(title, room)] & wholePlace(l.line, room, start = title.b + 1)
+        @[headerPlace(l.line, h.title, room)] & after
+      elif h.title.len > 0:
+        @[l.line.placeOf(h.title, room)] & after
       elif l.table.isSome and l.first:
         cellPlaces(l.line, t.tables[l.table.get].at.columns, room)
       elif l.table.isNone:

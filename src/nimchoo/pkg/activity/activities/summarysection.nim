@@ -3,12 +3,14 @@
 ## activities that say they are in a ride (`Value.inRide`: its distance, elapsed time and ascent), each with the rider's
 ## places among the rider's rides (`ranks`, each the better as its value says), with their medals, and then its totals
 ## up to the ride if it adds up (all time and the twelve months before it, `ranks.totals`), in one table of a row for
-## each, named by the value; then its tags, and a warning for any kind of sensor it lacks that
+## each, named by the value; then its tags, each opening this ride among the rides with it (in the window, newest
+## first); and a warning for any kind of sensor it lacks that
 ## the rides before it had (`tags/devices`).  The title of the page already says the distance and the active time.
 
-import std/[options, sequtils, strformat, strutils, times]
+import std/[options, sequtils, strformat, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/ui/[interval, quantity, units]
+from ../../library/ui/laidout import Among, AmongKind, Jump, Thing
 import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/active
 import ../../spine/user/session
@@ -25,13 +27,18 @@ type Figure = object ## a value ranked, as the ride's table shows it
     ## the rider's totals (`ranks.totals`); none of a value that does not add up
   places: array[Period, Option[Place]] ## the ride's places; none when it has no figure
 
+type Tagged = object ## a tag of the ride, and the rides that have it (this one too)
+  tag: string
+  rides: seq[int64]
+
 type Ride = object ## what the section shows of an activity
+  id: int64 ## (a tag opens it among the others: internal, never shown)
   startT, endT: int64 ## Unix seconds
   distanceM: Option[float]
   activeS: float
   totalS: float
   maxKmh: Option[float] ## the greatest speed (`activityvalues.max_speed_kmh`)
-  tags: seq[string] ## in the order of their folded forms
+  tags: seq[Tagged] ## in the order of their folded forms
   missing: seq[Missing] ## the kinds of sensor it lacks that the rides before it had
   figures: seq[Figure]
     ## of the values in a ride (`Value.inRide`) that have a total or a place
@@ -71,11 +78,17 @@ func pieces(r: Ride): seq[Piece] =
       figures.rows.add row(cells)
     result.add piece(figures)
   if r.tags.len > 0:
-    var tags: Line
-    for k, t in r.tags:
-      if k > 0:
-        tags.add span(" ")
-      tags.add ~"<tag {t}>"
+    let tags = r.tags.mapIt(
+      Item(
+        line: ~"<tag {it.tag}>",
+        jump: some(
+          Jump(
+            thing: Thing(subject: "activities", id: r.id),
+            among: Among(kind: amListed, ids: it.rides, said: "--tags " & it.tag),
+          )
+        ),
+      )
+    )
     result.add headline("tags", plain(count(r.tags.len)), tags)
   for m in r.missing:
     result.add piece(missingLine(m))
@@ -111,6 +124,22 @@ proc figuresOf(
     if placed.isSome or totalPeriods.anyIt(f.sums[it].isSome):
       result.add f
 
+proc taggedOf(st: Session, id: int64): seq[Tagged] {.raises: [StoreError].} =
+  ## The ride's tags, each with the rides that have it (whoever's: the summary pages through the user's).
+  for (tag, folded) in st.db.query(
+    (string, string),
+    "select tag, folded from activity_tag where activity_id = :id order by folded",
+    id = id,
+  ):
+    result.add Tagged(
+      tag: tag,
+      rides: st.db.query(
+        int64,
+        "select activity_id from activity_tag where folded = :folded",
+        folded = folded,
+      ),
+    )
+
 proc read(
     st: Session, ext: Extensions, id: int64
 ): seq[Piece] {.nimcall, raises: [StoreError].} =
@@ -120,26 +149,23 @@ proc read(
       distanceM: Option[float],
       activeS: float,
       maxKmh: Option[float],
-      tags: string,
     ],
     "select a.start_epoch, a.end_epoch, a.distance_m, " & activeSql() &
-      ", max_speed_kmh(a.id)" &
-      """, coalesce((select group_concat(tag, ' ') from (select tag from activity_tag
-            where activity_id = a.id order by folded)), '')
-        from activity a where a.id = :id""",
+      ", max_speed_kmh(a.id) from activity a where a.id = :id",
     id = id,
   )
   if got.isNone:
     return @[]
   let r = got.get
   let ride = Ride(
+    id: id,
     startT: r.startT,
     endT: r.endT,
     distanceM: r.distanceM,
     activeS: r.activeS,
     totalS: float(r.endT - r.startT),
     maxKmh: r.maxKmh,
-    tags: r.tags.splitWhitespace,
+    tags: taggedOf(st, id),
     missing: missingOf(st, ActivityId(id)),
     figures: figuresOf(st, ext, id),
   )

@@ -12,6 +12,11 @@ import ../../library/ui/laidout
 {.push raises: [].}
 
 type
+  Item* = object
+    ## a part of a headline's details: a place of the cursor, which may open something
+    line*: Line
+    jump*: Option[Jump] ## what Enter on it opens (`window.opening`); none: nothing
+
   PieceKind* = enum
     bkHeadline ## a headline: a name, and what follows it
     bkLine ## a line of text
@@ -24,7 +29,8 @@ type
       name*: string ## what it is about ("efforts"), its name in the window
       figure*: Line
         ## its figure, what the name is read with ("3", "343", "108.7km @ 4h51m,5h57m"); none: the name alone
-      details*: Line ## what follows, after a colon ("1 gold"); none: nothing
+      details*: seq[Item]
+        ## what follows, after a colon ("1 gold"), each item a place of the cursor; none: nothing
     of bkLine:
       line*: Line
     of bkBlank:
@@ -53,10 +59,16 @@ func piece*(line: Line): Piece =
   else:
     Piece(kind: bkLine, line: line)
 
-func headline*(name: string, figure: Line, details: Line = @[]): Piece =
-  ## A headline: what it is about, its figure, and what follows (every headline has this shape, so that it reads alike
-  ## and its name and figure are one place for the cursor).
+func headline*(name: string, figure: Line, details: seq[Item]): Piece =
+  ## A headline: what it is about, its figure, and what follows, item by item (every headline has this shape, so that
+  ## it reads alike and its name and figure are one place for the cursor).
+  doAssert details.allIt(it.line.text.len > 0), "an item says something"
   Piece(kind: bkHeadline, name: name, figure: figure, details: details)
+
+func headline*(name: string, figure: Line, details: Line = @[]): Piece =
+  ## A headline whose details are one item (none if they say nothing).
+  headline(name, figure, (if details.text.len > 0: @[Item(line: details)]
+    else: @[]))
 
 func titleOf*(p: Piece): Line =
   ## A headline's name and figure, as they are drawn, with the colon that ends them if details follow: the name in
@@ -65,13 +77,15 @@ func titleOf*(p: Piece): Line =
   if p.figure.text.len > 0:
     result.add span(" ")
     result.add p.figure
-  if p.details.text.len > 0:
+  if p.details.len > 0:
     result.add span(":")
 
 func lineOf*(p: Piece): Line =
-  ## A headline, as it is drawn: its title (`titleOf`), then a space and the details, if there are any.
-  p.titleOf & (if p.details.text.len > 0: @[span(" ")] & p.details
-  else: @[])
+  ## A headline, as it is drawn: its title (`titleOf`), then its items, each after a space.
+  result = p.titleOf
+  for item in p.details:
+    result.add span(" ")
+    result.add item.line
 
 func piece*(g: Grid, things = none(Things), sorts: seq[ColumnSort] = @[]): Piece =
   ## A table, the things its rows show (each row with its id), and the headings that sort it.

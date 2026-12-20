@@ -1,5 +1,6 @@
-import std/[options, sequtils, unittest]
+import std/[algorithm, options, sequtils, unittest]
 import nimchoo/core/[extension, line, tabular]
+import nimchoo/pkg/library/ui/laidout
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/values
@@ -37,3 +38,24 @@ suite "activities: the ride in the summary":
     check inRide.allIt(it.subject == "activities" and it.item.isNone)
     check inRide.allIt(it.needs.len == 0)
       # (the section's tasks are its own, fixed: a value that needs one would be read before its work is done)
+
+  test "each tag opens this ride among the rides with it, as `--tags TAG` says":
+    let s = fresh("ride-tags")
+    defer:
+      s.close()
+    s.addRide("default", "a", 1000, 5.0, eastbound(5.0))
+    s.addRide("default", "b", 90000, 5.0, eastbound(5.0))
+    s.db.execute(
+      "insert into activity_tag(activity_id, tag, folded) values (1, 'bike:cotic', 'bike:cotic'), (2, 'bike:Cotic', 'bike:cotic'), (2, 'wet', 'wet')"
+    )
+    let tags = section.read(s, extensions, 2).filterIt(
+        it.kind == bkHeadline and it.name == "tags"
+      )
+    check tags.len == 1
+    let items = tags[0].details
+    check items.mapIt(it.line.text) == @["bike:Cotic", "wet"]
+    let cotic = items[0].jump.get
+    check cotic.thing == Thing(subject: "activities", id: 2)
+    check cotic.among.kind == amListed and cotic.among.said == "--tags bike:Cotic"
+    check cotic.among.ids.sorted == @[1'i64, 2] # (by the folded form: both)
+    check items[1].jump.get.among.ids == @[2'i64]

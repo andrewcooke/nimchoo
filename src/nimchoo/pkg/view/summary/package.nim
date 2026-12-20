@@ -6,7 +6,8 @@
 ## and their tables unlined, at their natural width (`layout`).  The keys scroll the window, and `n` and `p` page
 ## through the selection.  Enter on a thing a table names (a climb in a ride's efforts) shows its summary over this
 ## one, among the selection of its kind if its section shows the selected (`-`), among all if it shows all (`=`): what
-## `nch summary climbs` or `nch summary climbs --all` shows, the selection unchanged; and Esc goes back.  `--all`
+## `nch summary climbs` or `nch summary climbs --all` shows, the selection unchanged; a headline's item may open
+## one too (a ride's tag: the ride among those with it, newest first); and Esc goes back.  `--all`
 ## pages through every thing of the subject, in its own order, and `--sort` orders the things by the subject's keys
 ## (those of `nch climbs --sort`; `--reverse` the other way round).  `nch --no-window`, and output that is
 ## not a terminal, print every thing whole.

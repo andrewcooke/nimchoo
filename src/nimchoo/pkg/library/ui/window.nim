@@ -43,7 +43,8 @@
 ##
 ## A table may say what its rows show (`laidout.Things`: climbs, named in its first column); the cell that names a thing is in
 ## `jump`, and Enter on it opens that thing among the selection of its kind if its section shows the selected (`-`),
-## among all of them if it shows all (`=`): `opening`, which what shows the text acts on (`pager.browse`, the
+## among all of them if it shows all (`=`); a headline's item may also be in `jump`, opening what it says
+## (`laidout.Jump`: a thing among those it lists): `opening`, which what shows the text acts on (`pager.browse`, the
 ## summary).  A table may also say which of its headings sort it (`laidout.TableSorts`), in `sort`: Enter on one, or on a cell under it (the cursor following its row), sorts the table
 ## by it, the better first, and again the worse (`Choices.sorted`, by the table's name, kept from text to text like the
 ## sections' states; the text is laid out again in that order: `LaidAs`), and a name opened from a table sorted by a
@@ -76,8 +77,9 @@ type
     thing*: Thing
     sort*: Option[tuple[key: string, reversed: bool]]
       ## the order of its table, if it is sorted by a key of the thing's subject (`SortColumn.key`)
-    all*: bool
-      ## among all the things of its kind (its section shows all); otherwise among the selection (it shows the selected)
+    among*: Among
+      ## the others it is among: from a table, all the things of its kind if its section shows all, otherwise the
+      ## selection; from a headline's item, as the item says (a ride's tag: the rides with it)
 
   Showing* = ref object
     ## a text as the window shows it, made again only when the text or its folds change (`showingOf`), and shared by
@@ -352,9 +354,13 @@ func targeted(
     t: Folded, k: int, places: seq[Place], choices: Choices, d: Drawn
 ): Drawn =
   ## The drawn line `k` with the cells Enter acts on marked, over their whole cells (`places`), padding too: the cell
-  ## that names a thing in `jump` (on its row's first line), each heading that sorts in `sort`, and the one its table is
+  ## that names a thing in `jump` (on its row's first line), and a headline's item that opens one, each heading that sorts in `sort`, and the one its table is
   ## sorted by in `sorted` too (`<sorted <sort gain>>`).
   result = d
+  let h = t.headedOf(k)
+  for n, item in h.items:
+    if item.jump.isSome and n + 1 < places.len:
+      result = result.marked(places[n + 1], jumpStyle)
   let i = t.lines[k].table
   if i.isNone:
     return
@@ -703,11 +709,18 @@ func resized*(v: View, room: Room, height: int): View =
 
 func opening*(v: View): Option[Opening] =
   ## What Enter opens where the cursor is: on a cell naming a thing, that thing, among all of its kind if its section
-  ## shows all (or it is in none), otherwise among the selection; none elsewhere.
+  ## shows all (or it is in none), otherwise among the selection; on a headline's item that jumps, what it says; none
+  ## elsewhere.
   if v.cursor.isNone:
     return
   let t {.cursor.} = v.showing.folded
   let (line, column) = v.cursor.get
+  let h = t.headedOf(line)
+  if h.title.len > 0:
+    if column >= 1 and column - 1 < h.items.len and h.items[column - 1].jump.isSome:
+      let j = h.items[column - 1].jump.get
+      return some(Opening(thing: j.thing, among: j.among))
+    return
   let thing = t.thingOf(line)
   if thing.isNone:
     return
@@ -718,7 +731,11 @@ func opening*(v: View): Option[Opening] =
   result = some(
     Opening(
       thing: thing.get,
-      all: owner.isNone or v.showing.choices.foldOf(t.sections[owner.get]) == fdAll,
+      among:
+        if owner.isNone or v.showing.choices.foldOf(t.sections[owner.get]) == fdAll:
+          Among(kind: amAll)
+        else:
+          Among(kind: amSelection),
     )
   )
   let sorts {.cursor.} = tb.sorts

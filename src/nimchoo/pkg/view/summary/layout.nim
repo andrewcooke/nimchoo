@@ -130,7 +130,7 @@ func document*(
     var headline = false # (the last piece a headline, with no blank after it)
     var afterTable = false # (the last piece a table: one straight after it joins it)
     var kept: seq[int] # (its headlines, shown folded)
-    var titles: seq[Slice[int]] # (the spans of each headline's title)
+    var heads: seq[Headed] # (where each headline's title and items are)
     let selectable = s.selectable
     let names = s.pieces.filterIt(it.kind == bkTable and it.sorts.len > 0).mapIt(
         tableName(s.name, it)
@@ -156,7 +156,13 @@ func document*(
         afterTable = false
         if spaced:
           part = part & blankLine
-        titles.add indent.len ..< indent.len + p.titleOf.len
+        var headed = Headed(title: indent.len ..< indent.len + p.titleOf.len)
+        var at = headed.title.b + 1
+        for item in p.details:
+          inc at # (the space before it)
+          headed.items.add HeadItem(spans: at ..< at + item.line.len, jump: item.jump)
+          at += item.line.len
+        heads.add headed
         kept.add part.len
         part = part & textOf(@[indent & p.lineOf], room)
         headline = true
@@ -182,4 +188,4 @@ func document*(
     if part.len > 0:
       if kept.len == 0:
         kept.add 1 # (the line after the blank before the section)
-      result = result & part.section(s.name, kept, titles, selectable)
+      result = result & part.section(s.name, kept, heads, selectable)
