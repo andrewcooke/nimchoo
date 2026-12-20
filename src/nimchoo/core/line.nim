@@ -79,11 +79,10 @@ type Amount* = distinct string
 
 func `$`*(f: Amount): string {.borrow.}
 func `==`*(a, b: Amount): bool {.borrow.}
-func len*(f: Amount): int {.borrow.}
 
 const unitChars = Letters + {'%'} ## what is the unit of a figure, not its number
 
-func spansOf*(f: Amount, styles: seq[StyleName]): seq[Span] =
+func spansOf(f: Amount, styles: seq[StyleName]): seq[Span] =
   ## The figure in `styles`, its units inside `unit` too.
   let text = $f
   var k = 0
