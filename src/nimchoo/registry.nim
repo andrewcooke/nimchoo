@@ -154,7 +154,8 @@ searches here read `activity_all` with `--retired` saying which, and a selection
   of activities themselves: `altitude` the altitude, `ff` the impulse (a frame of the plot, a shade of the calendar).
 * **A section of the summary** (`summarysection.nim`): the ride (its times, speed, the rider's totals of the values in a
   ride, `Value.inRide`: its distance, elapsed time and ascent, up to it and their places among the rider's rides, with medals, by `ranks`, in one table,
-  and its tags), offered to `summary/sections`;
+  and its tags, each opening its page), offered to `summary/sections`; and the rides with a tag, the section of a
+  tag's page (`tagsection.nim`, the tags being a subject of the `tags` package);
   the subject's things one by one (`subject.activityPicking`: the selected in the selection's order, or all)
   serve the summary and the plot.
 * **Its values** (`activityvalues.nim`): the distance, the active time, the elapsed time, the average speed while
@@ -461,6 +462,9 @@ This package holds the tables and what a tag is:
 * **`nch tags`** (`command.nim`, `params.nim`, `found.nim`): the tags with how many activities have each; `--add`,
   `--delete` (asks), `--rename` (a merge is said, and asked).  It follows the steps of `nch activities`, with tags in place
   of activities: no criteria, the selection; `--names` a criterion over all the activities, `--within` over the selected.
+
+* **Tags are a subject** (`subject.nim`): the tags of the selection, one by one, for the summary (`nch summary tags`),
+  where a ride's tag opens its page (the rides with it: the activities package's).
 
 `activities --tags` chooses activities by them, and shows them with `-v`; an import gives them from the sport and from
 a template in its path (`importer/paths.nim`).""",
@@ -1342,7 +1346,7 @@ and their tables unlined, at their natural width (`layout`).  The keys scroll th
 through the selection.  Enter on a thing a table names (a climb in a ride's efforts) shows its summary over this
 one, among the selection of its kind if its section shows the selected (`-`), among all if it shows all (`=`): what
 `nch summary climbs` or `nch summary climbs --all` shows, the selection unchanged; a headline's item may open
-one too (a ride's tag: the ride among those with it, newest first); and Esc goes back.  `--all`
+one too (a ride's tag opens the tag's page, among all the tags: `nch summary tags --all`, its rides); and Esc goes back.  `--all`
 pages through every thing of the subject, in its own order, and `--sort` orders the things by the subject's keys
 (those of `nch climbs --sort`; `--reverse` the other way round).  `nch --no-window`, and output that is
 not a terminal, print every thing whole.

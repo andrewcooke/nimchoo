@@ -258,10 +258,7 @@ suite "summary: a section's three states, in the window":
       places[1].first == "tags 2: ".len
 
   test "a headline's items are places of their own, and one that jumps is what Enter opens":
-    let jump = Jump(
-      thing: Thing(subject: "activities", id: 7),
-      among: Among(kind: amListed, ids: @[3'i64, 7], said: "--tags x"),
-    )
+    let jump = Jump(thing: Thing(subject: "activities", id: 7), all: true)
     let ride = shown(
       "ride",
       @[
@@ -279,7 +276,7 @@ suite "summary: a section's three states, in the window":
     check t.placesOf(room(60))[k].mapIt(it.first) ==
       @[0, "tags 2: ".len, "tags 2: x ".len]
     v.cursor = some((k, 1))
-    check v.opening.get.thing == jump.thing and v.opening.get.among.ids == @[3'i64, 7]
+    check v.opening.get.thing == jump.thing and v.opening.get.all
     v.cursor = some((k, 2))
     check v.opening.isNone # (an item that opens nothing)
     v.cursor = some((k, 0))

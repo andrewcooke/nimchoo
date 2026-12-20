@@ -44,7 +44,7 @@
 ## A table may say what its rows show (`laidout.Things`: climbs, named in its first column); the cell that names a thing is in
 ## `jump`, and Enter on it opens that thing among the selection of its kind if its section shows the selected (`-`),
 ## among all of them if it shows all (`=`); a headline's item may also be in `jump`, opening what it says
-## (`laidout.Jump`: a thing among those it lists): `opening`, which what shows the text acts on (`pager.browse`, the
+## (`laidout.Jump`: a thing, among the selection or all): `opening`, which what shows the text acts on (`pager.browse`, the
 ## summary).  A table may also say which of its headings sort it (`laidout.TableSorts`), in `sort`: Enter on one, or on a cell under it (the cursor following its row), sorts the table
 ## by it, the better first, and again the worse (`Choices.sorted`, by the table's name, kept from text to text like the
 ## sections' states; the text is laid out again in that order: `LaidAs`), and a name opened from a table sorted by a
@@ -77,9 +77,9 @@ type
     thing*: Thing
     sort*: Option[tuple[key: string, reversed: bool]]
       ## the order of its table, if it is sorted by a key of the thing's subject (`SortColumn.key`)
-    among*: Among
-      ## the others it is among: from a table, all the things of its kind if its section shows all, otherwise the
-      ## selection; from a headline's item, as the item says (a ride's tag: the rides with it)
+    all*: bool
+      ## among all the things of its kind (its section shows all, or a headline's item says so); otherwise among the
+      ## selection (it shows the selected)
 
   Showing* = ref object
     ## a text as the window shows it, made again only when the text or its folds change (`showingOf`), and shared by
@@ -719,7 +719,7 @@ func opening*(v: View): Option[Opening] =
   if h.title.len > 0:
     if column >= 1 and column - 1 < h.items.len and h.items[column - 1].jump.isSome:
       let j = h.items[column - 1].jump.get
-      return some(Opening(thing: j.thing, among: j.among))
+      return some(Opening(thing: j.thing, all: j.all))
     return
   let thing = t.thingOf(line)
   if thing.isNone:
@@ -731,11 +731,7 @@ func opening*(v: View): Option[Opening] =
   result = some(
     Opening(
       thing: thing.get,
-      among:
-        if owner.isNone or v.showing.choices.foldOf(t.sections[owner.get]) == fdAll:
-          Among(kind: amAll)
-        else:
-          Among(kind: amSelection),
+      all: owner.isNone or v.showing.choices.foldOf(t.sections[owner.get]) == fdAll,
     )
   )
   let sorts {.cursor.} = tb.sorts

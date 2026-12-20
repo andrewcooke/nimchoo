@@ -25,17 +25,21 @@
 ##   `--delete` (asks), `--rename` (a merge is said, and asked).  It follows the steps of `nch activities`, with tags in place
 ##   of activities: no criteria, the selection; `--names` a criterion over all the activities, `--within` over the selected.
 ##
+## * **Tags are a subject** (`subject.nim`): the tags of the selection, one by one, for the summary (`nch summary tags`),
+##   where a ride's tag opens its page (the rides with it: the activities package's).
+##
 ## `activities --tags` chooses activities by them, and shows them with `-v`; an import gives them from the sport and from
 ## a template in its path (`importer/paths.nim`).
 
 import ../../../core/[extension, manifest]
 import ../../spine/importer/[after, steps]
-import ./[command, devices, step]
+import ./[command, devices, step, subject]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[
     contribute(importStepPoint, tagsStep),
     contribute(afterImportPoint, missingAfterImport),
+    subject.contribution(),
   ]
 
 const package* = Package(

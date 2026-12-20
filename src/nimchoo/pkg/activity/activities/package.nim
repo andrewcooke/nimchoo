@@ -30,7 +30,8 @@
 ##   of activities themselves: `altitude` the altitude, `ff` the impulse (a frame of the plot, a shade of the calendar).
 ## * **A section of the summary** (`summarysection.nim`): the ride (its times, speed, the rider's totals of the values in a
 ##   ride, `Value.inRide`: its distance, elapsed time and ascent, up to it and their places among the rider's rides, with medals, by `ranks`, in one table,
-##   and its tags), offered to `summary/sections`;
+##   and its tags, each opening its page), offered to `summary/sections`; and the rides with a tag, the section of a
+##   tag's page (`tagsection.nim`, the tags being a subject of the `tags` package);
 ##   the subject's things one by one (`subject.activityPicking`: the selected in the selection's order, or all)
 ##   serve the summary and the plot.
 ## * **Its values** (`activityvalues.nim`): the distance, the active time, the elapsed time, the average speed while
@@ -51,7 +52,7 @@ import ../../spine/importer/after
 import
   ./[
     activityframes, activityvalues, calendarframe, command, criterion, imported,
-    landmarkrides, mapframes, subject, summarysection,
+    landmarkrides, mapframes, subject, summarysection, tagsection,
   ]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
@@ -60,6 +61,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     calendarframe.contribution(),
     calendarframe.days(),
     summarysection.contribution(),
+    tagsection.contribution(),
     landmarkrides.contribution(),
     contribute(afterImportPoint, selectNewActivities),
   ] & mapframes.contributions() & activityframes.contributions() &

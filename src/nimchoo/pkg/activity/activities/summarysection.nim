@@ -3,14 +3,13 @@
 ## activities that say they are in a ride (`Value.inRide`: its distance, elapsed time and ascent), each with the rider's
 ## places among the rider's rides (`ranks`, each the better as its value says), with their medals, and then its totals
 ## up to the ride if it adds up (all time and the twelve months before it, `ranks.totals`), in one table of a row for
-## each, named by the value; then its tags, each opening this ride among the rides with it (in the window, newest
-## first); and a warning for any kind of sensor it lacks that
+## each, named by the value; then its tags, each opening its page (`nch summary tags --all`: the rides with it, `tagsection`); and a warning for any kind of sensor it lacks that
 ## the rides before it had (`tags/devices`).  The title of the page already says the distance and the active time.
 
 import std/[options, sequtils, strformat, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/ui/[interval, quantity, units]
-from ../../library/ui/laidout import Among, AmongKind, Jump, Thing
+from ../../library/ui/laidout import Jump, Thing
 import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/active
 import ../../spine/user/session
@@ -27,12 +26,11 @@ type Figure = object ## a value ranked, as the ride's table shows it
     ## the rider's totals (`ranks.totals`); none of a value that does not add up
   places: array[Period, Option[Place]] ## the ride's places; none when it has no figure
 
-type Tagged = object ## a tag of the ride, and the rides that have it (this one too)
+type Tagged = object ## a tag of the ride
   tag: string
-  rides: seq[int64]
+  id: int64 ## (it opens the tag's page: internal, never shown)
 
 type Ride = object ## what the section shows of an activity
-  id: int64 ## (a tag opens it among the others: internal, never shown)
   startT, endT: int64 ## Unix seconds
   distanceM: Option[float]
   activeS: float
@@ -81,12 +79,7 @@ func pieces(r: Ride): seq[Piece] =
     let tags = r.tags.mapIt(
       Item(
         line: ~"<tag {it.tag}>",
-        jump: some(
-          Jump(
-            thing: Thing(subject: "activities", id: r.id),
-            among: Among(kind: amListed, ids: it.rides, said: "--tags " & it.tag),
-          )
-        ),
+        jump: some(Jump(thing: Thing(subject: "tags", id: it.id), all: true)),
       )
     )
     result.add headline("tags", plain(count(r.tags.len)), tags)
@@ -125,18 +118,12 @@ proc figuresOf(
       result.add f
 
 proc taggedOf(st: Session, id: int64): seq[Tagged] {.raises: [StoreError].} =
-  ## The ride's tags, each with the rides that have it (whoever's: the summary pages through the user's).
-  for (tag, tagId) in st.db.query(
-    (string, int64),
+  ## The ride's tags, in order.
+  st.db.query(
+    Tagged,
     "select tag, tag_id from tagged where activity_id = :id order by tag",
     id = id,
-  ):
-    result.add Tagged(
-      tag: tag,
-      rides: st.db.query(
-        int64, "select activity_id from activity_tag where tag_id = :tag", tag = tagId
-      ),
-    )
+  )
 
 proc read(
     st: Session, ext: Extensions, id: int64
@@ -156,7 +143,6 @@ proc read(
     return @[]
   let r = got.get
   let ride = Ride(
-    id: id,
     startT: r.startT,
     endT: r.endT,
     distanceM: r.distanceM,

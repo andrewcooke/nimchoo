@@ -17,24 +17,9 @@ type
     subject*: string
     id*: int64
 
-  AmongKind* = enum
-    amSelection ## the user's selection of the subject
-    amAll ## every one of the subject (but the retired)
-    amListed ## some, listed
-
-  Among* = object
-    ## the things a summary opened by Enter pages through, the thing among them
-    case kind*: AmongKind
-    of amSelection, amAll:
-      discard
-    of amListed:
-      ids*: seq[int64] ## (in the subject's own order, as `all` has them)
-      said*: string
-        ## as typed after the subject's name, to say where the window is: "--tags bike:cotic"
-
   Jump* = object ## what Enter on a place opens: a thing, among others
     thing*: Thing
-    among*: Among
+    all*: bool ## among all the things of its kind; otherwise among the selection
 
   HeadItem* = object ## a part of a headline's details, a place of the cursor
     spans*: Slice[int]

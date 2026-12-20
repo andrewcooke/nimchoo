@@ -15,7 +15,7 @@ import ./sorting
 
 {.push raises: [].}
 
-proc picksWhere(st: Session, which: Sql): seq[Pick] {.raises: [StoreError].} =
+proc picksWhere*(st: Session, which: Sql): seq[Pick] {.raises: [StoreError].} =
   ## The activities `which` (what follows `where a.id in`, and the order), each said the standard way
   ## (`importer/describe`: when it started and ended, the sport, where).
   let zone = local()

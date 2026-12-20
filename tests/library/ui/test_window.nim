@@ -654,15 +654,11 @@ suite "window: opening a thing":
       v.opening.get
 
     let inSection = climbs(3, 40).section("climbs", @[0], selectable = true)
-    check inSection.on(Choices()).among.kind == amSelection
-      # (a section opens on the selected)
-    check inSection.on(Choices(all: true)).among.kind == amAll
-      # (the text of `--all`: on all)
-    check inSection.on(Choices(folds: {"climbs": fdAll}.toTable)).among.kind == amAll
-    check inSection.on(Choices(all: true, folds: {"climbs": fdSelected}.toTable)).among.kind ==
-      amSelection
-    check climbs(3, 40).on(Choices()).among.kind == amAll
-      # (no section: every row is shown)
+    check not inSection.on(Choices()).all # (a section opens on the selected)
+    check inSection.on(Choices(all: true)).all # (the text of `--all`: on all)
+    check inSection.on(Choices(folds: {"climbs": fdAll}.toTable)).all
+    check not inSection.on(Choices(all: true, folds: {"climbs": fdSelected}.toTable)).all
+    check climbs(3, 40).on(Choices()).all # (no section: every row is shown)
 
   test "a thing's name is in `jump`: in colour its cell, named as markup, without colour nothing":
     let p = page(climbs(2, 40), Position(), Around(), 40, 6, keys = false)
