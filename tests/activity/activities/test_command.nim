@@ -816,7 +816,7 @@ suite "list: what is shown":
     check r.lines.texts[0].contains("  tags  ")
     let row = r.lines.filterIt(it.text.contains("Arrayán bike:Cotic"))
     check row.len == 1
-    let t = row[0].filterIt(it.text == "bike:Cotic")
+    let t = row[0].unshaded.filterIt(it.text == "bike:Cotic")
     check t.len == 1 and
       t[0].styles ==
       @[styleName"select", styleName"tag"]

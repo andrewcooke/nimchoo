@@ -99,7 +99,7 @@ suite "listing: the lines":
     check silver ==
       @["2/3", "2/3"]
         # (all time, and the twelve months: the selected is second of three)
-    check line.filterIt(styleOf(it) == "silver").allIt(
+    check line.unshaded.filterIt(styleOf(it) == "silver").allIt(
       it.styles[0] == anyStyle("select")
     )
     let later =

@@ -125,7 +125,7 @@ suite "nch packages: the views":
     check lines.anyIt(it.startsWith("c ") and it.endsWith("Contributes to b/p ×2."))
     # (the name of a command is in the style of commands, the rest is not)
     let b = cells.filterIt(it.text.startsWith("b "))[0]
-    check b.filterIt(it.styles == @[styleName"code"]).mapIt(it.text) ==
+    check b.unshaded.filterIt(it.styles == @[styleName"code"]).mapIt(it.text) ==
       @["b", "nch bee", "b/p"]
         # (literal text: the package, its command, its extension point)
     check lines.anyIt(it.startsWith("db ") and it.endsWith("Package db is the base."))
@@ -142,15 +142,15 @@ suite "nch packages: the views":
     check "used by" in text and "tb" in text
     check "db: dbt; a: ta" in text # (it may read the tables of a, and of db: by owner)
     check "nch bee - does b things" in text
+    check cells.anyIt(span("nch bee", "code") in it.unshaded)
+      # (the command in the style of commands)
+    check cells.anyIt(span("registry", "alt", "em") in it)
+      # (the first field: its pgkind, named in em, inside alt as a table's first row is)
+    check cells.anyIt(span("src/nimchoo/pkg/b/", "file") in it)
+      # (the second field, the source: the path in the style of paths)
     check cells.anyIt(
-      span("nch bee", "code") in it or span("nch bee", "alt", "code") in it
-    ) # (the command in the style of commands)
-    check cells.anyIt(span("registry", "em") in it)
-      # (the first field: its pgkind, named in em)
-    check cells.anyIt(span("src/nimchoo/pkg/b/", "alt", "file") in it)
-      # (the second field, the source, on an alternate row: the path in the style of paths, inside alt)
-    check cells.anyIt(span("a", "code") in it and span("db", "code") in it)
-      # (depends on: the names of packages in their style)
+      span("a", "code") in it.unshaded and span("db", "code") in it.unshaded
+    ) # (depends on: the names of packages in their style)
     check "contributed to by" in text and "c ×2" in text
     let c = detailOf(world(), "c", 200).whole.texts.join("\n")
     check "contributes to" in c and fmt"b/p: (packageworld.nim:{contributedAt})" in c
@@ -170,9 +170,9 @@ suite "nch packages: the views":
   test "the points":
     let cells = pointsOf(world(), 80).whole
     let lines = cells.texts
-    check cells.anyIt(span("c", "code") in it)
-    check cells.anyIt(span("b/p", "code") in it) # (the name of the point in its style)
-    check cells.anyIt(span("b/p", "code") in it)
+    check cells.anyIt(span("c", "code") in it.unshaded)
+    check cells.anyIt(span("b/p", "code") in it.unshaded)
+      # (the name of the point in its style)
     check lines[0] == "" and lines[1] == "variant: " & ptKinds[ptkVariant].what
       # (under the name of its ptkind, and what that is)
     check cells[1][0] == span("variant", "em")

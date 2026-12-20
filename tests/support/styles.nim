@@ -19,6 +19,12 @@ func unfilled*(line: Line): Line =
     else:
       result.add Span(text: s.text, styles: styles)
 
+func unshaded*(line: Line): Line =
+  ## The line without `alt`, the shade of every other row of a table: what a test that is not about which rows are
+  ## shaded looks at, whichever row it is.
+  for s in line:
+    result.add Span(text: s.text, styles: s.styles.filterIt($it != altStyle))
+
 func texts*(lines: seq[Line]): seq[string] =
   ## Lines as they are shown without colour (a space not to be broken is a space).
   lines.mapIt(it.text.replace(noBreak, " "))

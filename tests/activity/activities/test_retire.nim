@@ -124,9 +124,9 @@ suite "activities: duplicates":
 
     let rows = shaded("--duplicates")
     # (the headings, e d, c b a, the last line)
-    check rows[1 .. 5] == @[false, false, true, true, true]
+    check rows[1 .. 5] == @[true, true, false, false, false]
     let sorted = shaded("--duplicates", "--sort", "start")
-    check sorted[1 .. 5] == @[false, true, false, true, false]
+    check sorted[1 .. 5] == @[true, false, true, false, true]
 
 suite "activities: retiring":
   test "retired, an activity leaves the searches and the selection; --retired finds it; --unretire shows it again":

@@ -751,7 +751,7 @@ exception).  A new command follows them by using the helpers; it does not make i
 * `tag`: a tag (`tags`).  Reverse video and no colour of its own, so that the style around it shows through: a tag in
   a selected row is reverse video in the selection's colour (styles stack, each giving only what it changes).
 * `gold`, `silver`, `bronze`: the first three places of a figure (`ranks`: an effort, a best time, a ride's distance).
-* `alt`: every other row of a table (`line.alternated`).
+* `alt`: every other row of a table, from its first (`line.alternated`).
 
 Plain text (what is in no style) is in the theme's base, the line with no name.
 

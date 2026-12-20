@@ -96,7 +96,7 @@ suite "tables: cells in styles":
     )
     check lines.mapIt(it.text) ==
       @["a │ b", "──┼──────", "x │ go ff"]
-    check span("ff", "code") in lines[2]
+    check span("ff", "alt", "code") in lines[2] # (the first row is in alt)
 
 suite "tables: narrow columns":
   test "with narrow, the other columns wrap too, and a row is as tall as its tallest cell":
@@ -182,7 +182,7 @@ suite "tables: fitted to a window":
       # (without colour, `plainMinGap`: a `]` and a space)
 
 suite "tables: alternate":
-  test "with alternate, every other row is inside alt, all through":
+  test "with alternate, every other row is inside alt, all through, from the first (told from the headings)":
     let ls = ruled(
       written(
         @["", ""],
@@ -193,14 +193,14 @@ suite "tables: alternate":
       lined = true,
     )
     check ls[0].unfilled ==
-      @[span("a "), span("│", "hide"), span(" "), span("one", "code")]
-    check ls[1].unfilled ==
       @[
-        span("b ", "alt"),
+        span("a ", "alt"),
         span("│", "alt", "hide"),
         span(" ", "alt"),
-        span("two", "alt", "code"),
+        span("one", "alt", "code"),
       ]
+    check ls[1].unfilled ==
+      @[span("b "), span("│", "hide"), span(" "), span("two", "code")]
   test "each band of rows alternates from its own first row: a selected row is always in the selection's colour":
     let rows = @["s1", "s2", "s3", "o1", "o2", "s4"].mapIt(@[plain(it), plain("x")])
     let sel = @[styleName"select"]
@@ -209,7 +209,10 @@ suite "tables: alternate":
       written(@["", ""], rows, @[sel, sel, sel, none, none, sel]), 80, lined = true
     )
     check ls.lines.mapIt($it.line[0].styles) ==
-      @["@[select]", "@[alt, select]", "@[select]", "@[]", "@[alt]", "@[select]"]
+      @[
+        "@[alt, select]", "@[select]", "@[alt, select]", "@[alt]", "@[]",
+        "@[alt, select]",
+      ]
   test "with groups (same), every other group is inside alt, its rows alike":
     let rows = @["a1", "a2", "a3", "b1", "c1", "c2"].mapIt(@[plain(it), plain("x")])
     let ls = ruledRows(
@@ -218,7 +221,7 @@ suite "tables: alternate":
       lined = true,
     )
     check ls.lines.mapIt($it.line[0].styles) ==
-      @["@[]", "@[]", "@[]", "@[alt]", "@[]", "@[]"]
+      @["@[alt]", "@[alt]", "@[alt]", "@[]", "@[alt]", "@[alt]"]
   test "a group's rows wrapped onto more lines are all shaded alike":
     let rows = @[
       @[plain("a"), plain("one two three four five six seven eight nine ten")],
@@ -227,7 +230,7 @@ suite "tables: alternate":
     let ls = ruledRows(written(@["", ""], rows), 8, lined = true)
     check ls.lines.len > 2
     for l in ls.lines:
-      check (styleName"alt" in l.line[0].styles) == (l.row == 1)
+      check (styleName"alt" in l.line[0].styles) == (l.row == 0)
 
 suite "tables: laid out as it is drawn":
   # (a code cell is drawn with its backticks where there is no colour, two columns wider than its text: the table is laid
@@ -281,7 +284,7 @@ suite "tables: a grid":
       @[row(@["a", "1"]), row(@[plain("a"), plain("2")], same = true), row(@["b", "3"])]
     )
     check ruled(g, room(80)).mapIt(styleName"alt" in it[0].styles) ==
-      @[false, false, true]
+      @[true, true, false]
   test "a row of another width than the headings is a bug":
     expect AssertionDefect:
       discard ruled(grid(@["a", "b"], @[row(@["x"])]), room(80))
@@ -289,7 +292,8 @@ suite "tables: a grid":
     let bar = Span(text: "   ", styles: shaded("hrzone", 0.5))
     let ls =
       ruled(grid(@["z", "", "n"], @[row(@[plain("Z1"), @[bar], plain("3")])]), room(80))
-    check bar in ls[1]
+    check Span(text: bar.text, styles: @[styleName"alt"] & bar.styles) in ls[1]
+      # (in its row's alt, the first row's)
   test "the columns of numbers are to the right, with nothing said":
     let ls = ruled(
       written(@["name", "n", "what"], @[@["x", "7", "a"], @["y", "12", "b"]]), room(80)
@@ -309,8 +313,8 @@ suite "tables: painted as markup":
     let painted = ruled(lines, room(80)).mapIt(render(it, markup))
     check painted ==
       @[
-        "<em a<fill   > b>", "x<fill   > 1", "<alt y<fill   >22>",
-        "<select z<fill   > 3>", "<alt <select w<fill   > 4>>",
+        "<em a<fill   > b>", "<alt x<fill   > 1>", "y<fill   >22",
+        "<alt <select z<fill   > 3>>", "<select w<fill   > 4>",
       ]
 
   test "every style a line is drawn in, in colour, is named when it is painted as markup":

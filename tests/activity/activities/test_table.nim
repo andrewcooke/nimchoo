@@ -306,14 +306,14 @@ suite "list table: looks":
     check lookOfText(1, "no GPS") == "hide"
     check lookOfText(2, "Santiago") != "hide"
   proc lookOf(lines: seq[Line], rowIndex: int, prefix: string): string =
-    for sp in lines[rowIndex]:
+    for sp in lines[rowIndex].unshaded: # (whichever row it is)
       if sp.text.strip.startsWith(prefix) or (" " & prefix) in sp.text:
         return styleOf(sp) # (cells of the same style side by side are one span)
     raiseAssert "no cell " & prefix
 
-  test "a plain row has no style at all":
+  test "a plain row has no style at all, but the shade of its place in the table":
     let lines = table(@[row(aug27, "cycling", "road", 5000.0, 600.0)], zone, false, 120)
-    for sp in lines[1]:
+    for sp in lines[1].unshaded:
       check styleOf(sp) == ""
   test "a transition is dim all through, even with zeros":
     let lines = table(@[row(aug27, "transition", "", 0.0, 0.0)], zone, false, 120)

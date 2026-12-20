@@ -82,7 +82,7 @@ suite "climbs: --duplicates":
       groups = groupNumbers(ids, grouped),
     ).linesOf
     check lines[1 .. 3].mapIt(it.anyIt(styleName"alt" in it.styles)) ==
-      @[false, false, true] # (the headings first)
+      @[true, true, false] # (the headings first; the first group in alt)
 
   test "near copies marked as distinct are not duplicates, nor grouped":
     let s = twoCopies("dupsdistinct")

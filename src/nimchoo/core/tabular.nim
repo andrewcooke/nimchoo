@@ -274,7 +274,7 @@ func laidOut(
     if l.row >= 0 and rowStyles.len > 0 and rowStyles[l.row].len > 0:
       for s in line.mitems:
         s.styles = rowStyles[l.row] & s.styles
-    if alternate and l.row >= 0 and inBand[l.row] mod 2 == 1:
+    if alternate and l.row >= 0 and inBand[l.row] mod 2 == 0:
       line = line.alternated
     if l.row == -1 and not lined:
       line = line.within(styleName"em")
@@ -325,8 +325,9 @@ func ruledRows*(
   ## in, so that the columns line up; the `*` in the indent, if there is one).  A table without headings shows none (a list of labels and values: `nch packages
   ## NAME`).  With `alternate` (as every table is unless it says otherwise), every other row of a band is inside `alt`
   ## (`line.alternated`): rows told apart.  A band is a run of rows side by side in the same styles (the selected rows,
-  ## the others), and each alternates from its own first row, so a selected row is always in the selection's colour
-  ## (`alt+select` on every other one) and the selection still stands out.  Rows in one group (`Row.same`) are shaded as
+  ## the others), and each alternates from its own first row, which is in `alt` (so the first row of a table is told
+  ## from the headings above it), so a selected row is always in the selection's colour (`alt+select` on every other
+  ## one) and the selection still stands out.  Rows in one group (`Row.same`) are shaded as
   ## one, and it is every other group that is in `alt` (the near copies of a climb).  Not `lined`, the headings are in
   ## `em`, two spaces are between the columns, and there are no lines and no rule (a result listed: the module's
   ## documentation).  Each gap between columns, and the rule under the headings, has its spaces (its `─`) in `fill`

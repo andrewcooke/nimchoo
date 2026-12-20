@@ -27,7 +27,7 @@ suite "nch --config: the settings":
   test "in the window the settings are a table without headings, and the environment's headings stay":
     let g = testGlobals(dir / "x.db", user = "bob")
     let laid = configOf(g, @["activities"]).laidOf(room(80))
-    check laid.linesOf.anyIt(span("--no-network", "code") in it)
+    check laid.linesOf.anyIt(span("--no-network", "code") in it.unshaded)
       # (offline, as tests are)
     check laid.heading[0].isNone and laid.heading[^1].isSome
     let first = laid.heading.find(laid.heading[^1])
