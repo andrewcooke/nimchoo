@@ -157,7 +157,7 @@ func document*(
         if spaced:
           part = part & blankLine
         if kept.len == 0:
-          named = indent.len ..< indent.len + p.nameOf.len
+          named = indent.len ..< indent.len + p.titleOf.len
         kept.add part.len
         part = part & textOf(@[indent & p.lineOf], room)
         headline = true

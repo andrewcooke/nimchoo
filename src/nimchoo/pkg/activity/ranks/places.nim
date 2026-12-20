@@ -49,25 +49,23 @@ func best*[G](s: Standing[G]): Option[Medal] =
       if m.isSome and (result.isNone or m.get < result.get):
         result = m
 
-func tally*[G](standings: openArray[Standing[G]], parts: seq[string] = @[]): Line =
-  ## "3: 1 gold, 2 bronze": how many figures, and their best medals; with `parts`, what they are, "3 (1 climb, 2
-  ## segments): ...".
+func tally*[G](
+    standings: openArray[Standing[G]], parts: seq[string] = @[]
+): tuple[figure, details: Line] =
+  ## How many figures, "3", and their best medals, "1 gold, 2 bronze" (a headline's figure and details); with
+  ## `parts`, what they are, "3 (1 climb, 2 segments)".
   var counts: array[Medal, int]
   for s in standings:
     let m = s.best
     if m.isSome:
       inc counts[m.get]
-  result = plain($standings.len)
+  result.figure = plain($standings.len)
   if parts.len > 0:
-    result.add plain(" (" & parts.join(", ") & ")")
-  var first = true
+    result.figure.add plain(" (" & parts.join(", ") & ")")
   for m in Medal:
     if counts[m] > 0:
-      result.add if first:
-        ~": "
-      else:
-        ~", "
-      result.add ~"<{m} {counts[m]} {m}>"
-      first = false
-  if first:
-    result.add ~": <hide no medals>"
+      if result.details.len > 0:
+        result.details.add ~", "
+      result.details.add ~"<{m} {counts[m]} {m}>"
+  if result.details.len == 0:
+    result.details = ~"<hide no medals>"

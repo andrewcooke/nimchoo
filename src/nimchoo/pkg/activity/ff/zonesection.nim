@@ -45,7 +45,8 @@ func shown(z: InZones): seq[int] =
 func headline(z: InZones, total: float): Piece =
   headline(
     "zones",
-    ~"{interval(total)} with heart rate, average {written(quHeartRate, z.average)}, highest {written(quHeartRate, float(z.highest))}",
+    ~"{interval(total)}",
+    ~"average {written(quHeartRate, z.average)}, highest {written(quHeartRate, float(z.highest))}",
   )
 
 const headings = @["zone", "", "time", "share", "range"]

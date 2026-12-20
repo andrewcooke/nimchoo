@@ -19,10 +19,10 @@ suite "ranks: how a place is written":
   test "a place written":
     check placeText(Place(rank: 3, total: 40)) == "3/40"
   test "the tally counts each figure's best medal":
-    check tally([standing([3, 2, 5, 6]), standing([4, 3, 9, 9])]).text ==
-      "2: 1 silver, 1 bronze"
-    check tally([standing([4, 5, 6, 7])]).text == "1: no medals"
-    check tally(
-      [standing([4, 5, 6, 7]), standing([4, 5, 6, 7])], @["1 climb", "1 segment"]
-    ).text == "2 (1 climb, 1 segment): no medals"
+    let two = tally([standing([3, 2, 5, 6]), standing([4, 3, 9, 9])])
+    check two.figure.text == "2" and two.details.text == "1 silver, 1 bronze"
+    check tally([standing([4, 5, 6, 7])]).details.text == "no medals"
+    let kinds =
+      tally([standing([4, 5, 6, 7]), standing([4, 5, 6, 7])], @["1 climb", "1 segment"])
+    check kinds.figure.text == "2 (1 climb, 1 segment)"
       # (what they are, when there are several kinds)

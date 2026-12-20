@@ -34,14 +34,14 @@ func change(x: float): string =
   (if n < 0: "-" else: "+") & count(abs(n))
 
 func headline(r: Row): Piece =
-  var rest = plain(r.impulse.map(number).get(notRecorded) & ":")
+  var details: Line
   for which in Which:
     let after = number(r.after[which])
     let changed = change(r.after[which] - r.before[which])
-    rest.add ~" {which} {after} <hide ({changed})>"
-    if which != Which.high:
-      rest.add ~","
-  headline("impulse", rest)
+    if details.len > 0:
+      details.add ~", "
+    details.add ~"{which} {after} <hide ({changed})>"
+  headline("impulse", plain(r.impulse.map(number).get(notRecorded)), details)
 
 func pieces(rows: seq[Row], first: int): seq[Piece] =
   ## The headline, the row `first`'s (the first selected model's), then the table.

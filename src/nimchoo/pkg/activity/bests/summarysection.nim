@@ -44,7 +44,8 @@ func pieces(standings: seq[Standing[Target]], rows: Table[Target, Row]): seq[Pie
         lineOf(offsetText(rows.must(s.group))),
       ] & s.places.mapIt(placeCell(it))
     )
-  @[headline("bests", tally(standings)), piece(bests)]
+  let t = tally(standings)
+  @[headline("bests", t.figure, t.details), piece(bests)]
 
 proc read(
     st: Session, ext: Extensions, id: int64

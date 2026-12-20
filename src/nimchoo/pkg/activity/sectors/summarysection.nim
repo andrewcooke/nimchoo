@@ -42,8 +42,8 @@ func pieces(tables: seq[Table]): seq[Piece] =
       tables.mapIt(counted(it.rows.len, it.one, it.kind))
     else:
       @[]
-  result =
-    @[headline("efforts", tally(tables.mapIt(it.rows.mapIt(it[1])).concat, parts))]
+  let t = tally(tables.mapIt(it.rows.mapIt(it[1])).concat, parts)
+  result = @[headline("efforts", t.figure, t.details)]
   for t in tables:
     var g = grid(t.headings & placeHeadings)
     for (d, s) in t.rows:

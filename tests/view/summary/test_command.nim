@@ -131,7 +131,7 @@ suite "nch summary: what is shown":
     check lines[6] == "" # (none after the table: this one is the page's end)
     checkpoint "line 7: " & lines[7]
     check lines[7].contains("long")
-  test "the ride's tags on a line of their own, after the word":
+  test "the ride's tags on a line of their own, after the word and how many":
     let s = world("tags")
     defer:
       s.close()
@@ -140,7 +140,7 @@ suite "nch summary: what is shown":
          select id, 'bike:cotic', 'bike:cotic' from activity"""
     )
     let lines = s.shown
-    check lines[6] == "tags bike:cotic" # (straight after the ride's table, as folded)
+    check lines[6] == "tags 1: bike:cotic" # (straight after the ride's table, as folded)
   test "the order kept with the selection is the order of the pages":
     let s = world("order")
     defer:
