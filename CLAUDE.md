@@ -60,6 +60,12 @@ functional programming), more tests, and ai for development.
   changing what exists (within the package rules) rather than working
   round it.
 
+* at a design point, look for the shape in which the whole is
+  simplest, not the smallest change to what exists: for each option,
+  say what the internals become (types, functions, special cases
+  added or removed), and prefer the one that leaves fewer concepts,
+  even if it means rewriting what exists.
+
 * when you change a function, reread all of it (and what it calls)
   against these rules, not only the lines you wrote, and say what you
   find, even when it is not yours to fix now.
