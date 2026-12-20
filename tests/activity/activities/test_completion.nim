@@ -37,10 +37,10 @@ suite "completing tags":
     let g = s.completing()
     s.close()
     check completeTags(g, "") ==
-      @["Arrayán", "bike:Cotic", "sport:cycling:road", "sport:running"]
+      @["arrayan", "bike:cotic", "sport:cycling:road", "sport:running"]
     check completeTags(g, "sport:c") == @["sport:cycling:road"]
-    check completeTags(g, "BIKE") == @["bike:Cotic"]
-    check completeTags(g, "arraya") == @["Arrayán"]
+    check completeTags(g, "BIKE") == @["bike:cotic"]
+    check completeTags(g, "arraya") == @["arrayan"]
 
   test "another user's tags are not offered, and --user says whose are":
     let s = freshDb("tags-users")

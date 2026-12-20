@@ -106,8 +106,8 @@ func countsSql(model, activity: string): string =
   ## Whether the model (an SQL expression) counts the activity `activity` (an alias): it has a tag matching each of the
   ## model's patterns.
   "not exists (select 1 from ff_model_pattern p where p.model_id = " & model &
-    " and not exists (select 1 from activity_tag t where t.activity_id = " & activity &
-    ".id and t.folded glob p.folded))"
+    " and not exists (select 1 from tagged t where t.activity_id = " & activity &
+    ".id and t.tag glob p.pattern))"
 
 func countedSql*(model: string): string =
   ## The impulses `i` in the model `model` (an SQL expression) of the activities it counts (those with a tag matching each
@@ -166,8 +166,8 @@ proc faultLines(
     result.add ~"{day}: " & faultsLine(flat, spikes)
 
 const impulseTables* = @[
-  "activity", "activity_tag", "ff_model", "ff_model_pattern", "file", "series",
-  "impulse", "model_selection", "ride_break", "user_profile", "user_zone",
+  "activity", "ff_model", "ff_model_pattern", "file", "series", "tagged", "impulse",
+  "model_selection", "ride_break", "user_profile", "user_zone",
 ]
   ## what is read to show impulses (those lacking are worked out first, by the task `impulses`): the tables of a frame
   ## or a shade

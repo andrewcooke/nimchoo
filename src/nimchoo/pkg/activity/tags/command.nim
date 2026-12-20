@@ -40,6 +40,7 @@ func intro(): seq[Line] =
       ],
       @[
         ~"if no criteria are given, steps #within# and #names# are skipped and the tags of the current selection are used (with `--add`, the selected activities).  `--all` is the criterion that keeps everything.",
+        ~"a tag is kept in lower case, without accents, however it is written: `--add Bike:Montaña` adds `bike:montana`.",
         ~"to work on chosen activities, choose them with `nch activities` first: `nch activities --names toyo --select`, then `nch tags --add hard`.  an import gives each activity its sport as a tag (`sport:cycling:road`), and the tags of a template in its path (`nch import -h`).",
       ],
     )

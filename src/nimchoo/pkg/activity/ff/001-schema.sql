@@ -20,13 +20,12 @@ create table ff_model (
   check (zero < one)) strict;
 
 -- Which activities count in a model: those with a tag matching every pattern (as `--tags` of
--- `nch activities` matches; `folded` is the pattern as it is matched).  A model with none
+-- `nch activities` matches; folded, as a tag is).  A model with none
 -- counts every activity.
 create table ff_model_pattern (
   model_id integer not null references ff_model(id) on delete cascade,
   pattern text not null,
-  folded text not null,
-  primary key (model_id, folded)) strict, without rowid;
+  primary key (model_id, pattern)) strict, without rowid;
 
 -- The models a user has chosen: the models subject (`nch ff CRITERIA --select`), as
 -- `activity_selection` is the activities'.  A user starts with `default` (`models.selectForNewUser`,

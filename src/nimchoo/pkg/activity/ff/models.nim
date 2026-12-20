@@ -32,10 +32,9 @@ proc writePatterns(
   db.execute("delete from ff_model_pattern where model_id = :id", id = id)
   for p in patterns:
     db.execute(
-      "insert or ignore into ff_model_pattern(model_id, pattern, folded) values (:id, :pattern, :folded)",
+      "insert or ignore into ff_model_pattern(model_id, pattern) values (:id, :pattern)",
       id = id,
       pattern = $p,
-      folded = foldedPattern(p),
     )
 
 proc insertModel*(db: DbConn, m: Model): ModelId {.raises: [StoreError].} =
@@ -119,7 +118,7 @@ proc modelsOf(db: DbConn, rows: seq[ModelRow]): seq[Model] {.raises: [StoreError
     )
     for p in db.query(
       string,
-      "select pattern from ff_model_pattern where model_id = :id order by folded",
+      "select pattern from ff_model_pattern where model_id = :id order by pattern",
       id = r.id,
     ):
       m.patterns.add TagPattern(p) # (checked when it was written)
@@ -182,7 +181,7 @@ proc searchModels*(
     found = sqlOf(
         "exists (select 1 from json_each(:patterns) p where m.folded glob p.value)"
       )
-      .with("patterns", $(%patterns.mapIt(foldedPattern(it))))
+      .with("patterns", $(%patterns.mapIt($it)))
   if among == amSelection:
     found = sqlOf("(") & found & sqlOf(" and " & inSelection & ")")
   if also:

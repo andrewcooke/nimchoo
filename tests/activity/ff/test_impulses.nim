@@ -289,8 +289,7 @@ suite "model: impulses, worked out when wanted":
     m.patterns = @[pattern("sport:cycling*")]
     check userLumps(s.db, s.userId, m).len == 1 # (the ride's sport is cycling)
     s.db.execute(
-      "insert into ff_model_pattern(model_id, pattern, folded) values (:id, 'x', 'x')",
-      id = m.id,
+      "insert into ff_model_pattern(model_id, pattern) values (:id, 'x')", id = m.id
     )
     check userLumps(s.db, s.userId, m).len == 0 # (no tag matches "x")
 

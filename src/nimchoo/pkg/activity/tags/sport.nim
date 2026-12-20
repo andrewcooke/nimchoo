@@ -11,19 +11,16 @@ const sportKey* = "sport:" ## what a tag that says the sport starts with
 
 func sportSql*(activity = "a.id"): string =
   ## SQL for the sport of the activity whose id is the column `activity`: its tag without `sport:` ("cycling:road"),
-  ## as given; the first, in the order of their folded forms, if it has several; '' if none.  (`activity` is a column's
-  ## name, not a value.)
+  ## the first in order if it has several; '' if none.  (`activity` is a column's name, not a value.)
   "coalesce((select substr(tag, " & $(sportKey.len + 1) &
-    ") from activity_tag where activity_id = " & activity & " and folded like '" &
-    sportKey & "%' order by folded limit 1), '')"
+    ") from tagged where activity_id = " & activity & " and tag like '" & sportKey &
+    "%' order by tag limit 1), '')"
 
 func topSportSql*(activity = "a.id"): string =
   ## SQL for the first part of the sport of the activity whose id is the column `activity` (what `sportParts` gives as
-  ## the sport), folded, so that one sport is one however it was typed: "cycling" for "cycling:road" and for
-  ## "Cycling"; '' if it has none.  For comparing sports, not for showing one.
-  "(select substr(s, 1, instr(s || ':', ':') - 1) from (select coalesce((select substr(folded, " &
-    $(sportKey.len + 1) & ") from activity_tag where activity_id = " & activity &
-    " and folded like '" & sportKey & "%' order by folded limit 1), '') as s))"
+  ## the sport): "cycling" for "cycling:road"; '' if it has none.  For comparing sports, not for showing one.
+  "(select substr(s, 1, instr(s || ':', ':') - 1) from (select " & sportSql(activity) &
+    " as s))"
 
 func sportParts*(text: string): tuple[sport, subSport: string] =
   ## What `sportSql` gives as the sport and the sub-sport: "cycling:road" is ("cycling", "road"); what follows a second

@@ -268,7 +268,7 @@ suite "delete: the command":
     defer:
       after.close()
     check after.count("activity") == 1 and
-      after.db.scalar(string, "select tag from activity_tag") == "sport:running"
+      after.db.scalar(string, "select tag from tagged") == "sport:running"
   test "--all deletes every activity of the user, and not another user's":
     let d = fresh("all")
     openSession(d, allFragments, access = allAccess, extensions = extensions).close()

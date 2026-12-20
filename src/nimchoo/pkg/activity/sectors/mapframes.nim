@@ -150,7 +150,7 @@ proc makeEfforts(st: Session): FrameData {.raises: [StoreError].} =
 const
   frameTables = @["activity", "activity_selection", "effort", "sector", "series"]
     ## what the two frames read, besides the tables of each kind (`SectorKind.tables`)
-  routesOverTables* = @["activity", "activity_tag", "effort", "file", "route"]
+  routesOverTables* = @["activity", "effort", "file", "route", "tagged"]
     ## what `routesOver` reads, besides what chose the sectors
   gatesStyle* = Bundle(
     name: "templates/activities-map-gates.json", data: staticRead("map-gates.json")

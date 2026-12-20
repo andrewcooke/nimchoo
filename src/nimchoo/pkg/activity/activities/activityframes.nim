@@ -232,7 +232,7 @@ proc contributions*(): seq[Contribution] =
         shown: ch in shownChannels,
         readsSelection: true,
         tables:
-          @["activity", "series"] & (if ch == rdCadence: @["activity_tag"]
+          @["activity", "series"] & (if ch == rdCadence: @["tagged"]
           else: @[]) & (
             # (whether it is a run: its sport)
             if isDistance: @["ride_break"] else: @[]
@@ -255,7 +255,7 @@ proc contributions*(): seq[Contribution] =
           summary: ~"the steps a minute of a run or a walk: twice the cadence its device recorded, which counts one foot, with the device's doublings undone (what it recorded faint, with one ride)",
           shown: false,
           readsSelection: true,
-          tables: @["activity", "activity_tag", "series"],
+          tables: @["activity", "series", "tagged"],
           unit: stepsUnit,
           mark: mkLine,
           lines:

@@ -37,11 +37,11 @@ func rowColumns*(
       else: "null as slat, null as slon, "
     )
   ) & (
-    # its tags, as given, in the order of their folded forms: -v; those --tags matched, for its column
+    # its tags, in order: -v; those --tags matched, for its column
     if verbose:
       sqlOf(
-        "coalesce((select group_concat(tag, ' ') from (select tag from activity_tag " &
-          "where activity_id = a.id order by folded)), '') as tags"
+        "coalesce((select group_concat(tag, ' ') from (select tag from tagged " &
+          "where activity_id = a.id order by tag)), '') as tags"
       )
     elif shown.tags:
       matchingSql(matching) & " as tags"

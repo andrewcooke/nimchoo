@@ -10,7 +10,7 @@ suite "nch tags: the command line":
     check parseArgs(@["--all"]).params.scope.kind == tsAll
     let m = parseArgs(@["--names", "bike:*", "Sport:*", "--within"]).params.scope
     check m.kind == tsMatching and m.within and
-      m.patterns.mapIt($it) == @["bike:*", "Sport:*"]
+      m.patterns.mapIt($it) == @["bike:*", "sport:*"]
     check parseArgs(@["--within"]).problem == "`--within` goes with `--names PATTERN...`"
     check parseArgs(@["--all", "--names", "x"]).problem ==
       "`--all` and `--names` cannot be used together"

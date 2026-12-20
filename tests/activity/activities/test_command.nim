@@ -306,11 +306,10 @@ suite "list: the command":
     let bikes = shown("--tags", "BIKE:*") # (matched as the filter matches: folded)
     check bikes[0].endsWith("from  tags")
     check bikes[1].endsWith("bike:bowman") # (paris, the newest)
-    check bikes[2].endsWith("bike:Cotic") # (as given)
+    check bikes[2].endsWith("bike:cotic") # (folded, as kept)
     check bikes.len == 4 # (and the last line: lisbon2 has no bike)
     let two = shown("--tags", "bike:*", "sport:*road")
-    check two[1].endsWith("bike:Cotic sport:cycling:road")
-      # (in the order of their folded forms)
+    check two[1].endsWith("bike:cotic sport:cycling:road") # (in order)
   test "by the sub-sport, in the same tag; no sub-sport, the sport alone":
     let db = world("subsport", true)
     discard save(db, "--tags", "sport:*:road")
@@ -814,9 +813,9 @@ suite "list: what is shown":
     check list(db, "--tags", "-x") == exitUsage
     let r = shown(db, "--all", "-v")
     check r.lines.texts[0].contains("  tags  ")
-    let row = r.lines.filterIt(it.text.contains("Arrayán bike:Cotic"))
+    let row = r.lines.filterIt(it.text.contains("arrayan bike:cotic"))
     check row.len == 1
-    let t = row[0].unshaded.filterIt(it.text == "bike:Cotic")
+    let t = row[0].unshaded.filterIt(it.text == "bike:cotic")
     check t.len == 1 and
       t[0].styles ==
       @[styleName"select", styleName"tag"]

@@ -112,7 +112,7 @@ proc contributions*(): seq[Contribution] =
           ~"the route of each activity (several over the same road show as a glow)",
         shown: true,
         readsSelection: true,
-        tables: @["activity", "route", "activity_selection", "activity_tag"],
+        tables: @["activity", "route", "activity_selection", "tagged"],
         make: makeRoutes,
         style: routesStyle,
         styleKeys: routesStyleKeys,

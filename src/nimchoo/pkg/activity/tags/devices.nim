@@ -35,40 +35,36 @@ const
 type Missing* = object
   ## A kind of sensor an activity lacks that every ride compared with it had.
   sensor*: string ## its kind ("bike_speed")
-  bike*: string
-    ## the `bike:` tags of the rides compared, as given, between spaces ("" if none)
-  sport*: string ## their sport (the first part of the tag, folded: "cycling")
+  bike*: string ## the `bike:` tags of the rides compared, between spaces ("" if none)
+  sport*: string ## their sport (the first part of the tag: "cycling")
 
-func bikesSql(activity: string, column: string): string =
-  ## SQL for the `bike:` tags of the activity (a column), the column (`tag` or `folded`) of each in the order of their
-  ## folded forms, between spaces ('' if none).
-  "coalesce((select group_concat(" & column &
-    ", ' ') from (select tag, folded from activity_tag where activity_id = " & activity &
-    " and folded like '" & bikeKey & "%' order by folded)), '')"
+func bikesSql(activity: string): string =
+  ## SQL for the `bike:` tags of the activity (a column), in order, between spaces ('' if none).
+  "coalesce((select group_concat(tag, ' ') from (select tag from tagged where activity_id = " &
+    activity & " and tag like '" & bikeKey & "%' order by tag)), '')"
 
 func hasUnitSql(activity: string): string =
   ## SQL: that the activity (a column) says what recorded it.
-  "exists (select 1 from activity_tag where activity_id = " & activity &
-    " and folded like '" & unitKey & "%')"
+  "exists (select 1 from tagged where activity_id = " & activity & " and tag like '" &
+    unitKey & "%')"
 
 proc missingOf*(st: Session, id: ActivityId): seq[Missing] {.raises: [StoreError].} =
   ## The kinds of sensor the activity lacks that every ride compared with it had (see above), in order of kind.
   let sql = sqlOf(
-      "with me as (select a.id, a.start_epoch as t, f.user_id as u, " &
-        bikesSql("a.id", "folded") & " as bikes, " & bikesSql("a.id", "tag") &
-        " as shown, " & topSportSql("a.id") &
+      "with me as (select a.id, a.start_epoch as t, f.user_id as u, " & bikesSql("a.id") &
+        " as bikes, " & topSportSql("a.id") &
         " as sport from activity a join file f on f.id = a.file_id where a.id = :id and " &
         hasUnitSql("a.id") & "), " &
         "compared as (select b.id from activity b join file f on f.id = b.file_id, me where f.user_id = me.u " &
         "and b.start_epoch >= me.t - :expected and b.start_epoch < me.t and " &
-        bikesSql("b.id", "folded") & " = me.bikes and " & topSportSql("b.id") &
-        " = me.sport and " & hasUnitSql("b.id") & ") " & "select min(substr(t.tag, " &
-        $(sensorKey.len + 1) & ")), me.shown, me.sport " &
-        "from activity_tag t join compared c on c.id = t.activity_id, me where t.folded like '" &
+        bikesSql("b.id") & " = me.bikes and " & topSportSql("b.id") & " = me.sport and " &
+        hasUnitSql("b.id") & ") " & "select substr(t.tag, " & $(sensorKey.len + 1) &
+        "), me.bikes, me.sport " &
+        "from tagged t join compared c on c.id = t.activity_id, me where t.tag like '" &
         sensorKey &
-        "%' and not exists (select 1 from activity_tag x where x.activity_id = me.id and x.folded = t.folded) " &
-        "group by t.folded having count(distinct t.activity_id) = (select count(*) from compared) " &
-        "and (select count(*) from compared) >= :fewest order by t.folded"
+        "%' and not exists (select 1 from activity_tag x where x.activity_id = me.id and x.tag_id = t.tag_id) " &
+        "group by t.tag_id having count(distinct t.activity_id) = (select count(*) from compared) " &
+        "and (select count(*) from compared) >= :fewest order by t.tag"
     )
     .with("id", int64(id))
     .with("expected", expectedS)

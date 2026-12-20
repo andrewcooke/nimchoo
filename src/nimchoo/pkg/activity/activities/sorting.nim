@@ -12,10 +12,10 @@ import ../../registry/subject/[sort, values]
 {.push raises: [].}
 
 func tagValue(prefix, slot: string): Sql =
-  ## What follows `PREFIX:` in the activity's tags that have it, the first alphabetically (case and accents aside).
+  ## What follows `PREFIX:` in the activity's tags that have it, the first alphabetically.
   sqlOf(
-    fmt"""(select nullif(min(substr(t.folded, length(:{slot}) + 1)), '') from activity_tag t
-            where t.activity_id = a.id and substr(t.folded, 1, length(:{slot})) = :{slot})"""
+    fmt"""(select nullif(min(substr(t.tag, length(:{slot}) + 1)), '') from tagged t
+            where t.activity_id = a.id and substr(t.tag, 1, length(:{slot})) = :{slot})"""
   )
     .with(slot, foldText(prefix) & ":")
 

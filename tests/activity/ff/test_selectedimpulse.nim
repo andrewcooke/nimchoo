@@ -48,10 +48,7 @@ suite "ff: a ride's impulse is the same wherever it is shown":
       s.close()
     discard impulsesTask.run(s, quietContext(Globals(offline: true)))
     let ride = s.db.scalar(int64, "select id from activity")
-    s.db.execute(
-      "insert into activity_tag(activity_id, tag, folded) values (:id, 'x:yes', 'x:yes')",
-      id = ride,
-    )
+    s.db.addTag(ride, "x:yes")
     let value = extensions.get(valuePoint).filterIt(it.name == "impulse")[0]
     proc shown(): seq[float] =
       ## the ride's impulse in the listing, the plot's bars and the calendar's shade, the curves and the summary
@@ -71,13 +68,11 @@ suite "ff: a ride's impulse is the same wherever it is shown":
 
     let m = selectedModels(s.db, s.userId)[0]
     s.db.execute(
-      "insert into ff_model_pattern(model_id, pattern, folded) values (:m, 'x:yes', 'x:yes')",
-      m = m.id,
+      "insert into ff_model_pattern(model_id, pattern) values (:m, 'x:yes')", m = m.id
     )
     let counted = shown()
     check counted[0] > 0 and counted.allIt(abs(it - counted[0]) < 1e-9)
     s.db.execute(
-      "update ff_model_pattern set pattern = 'x:no', folded = 'x:no' where model_id = :m",
-      m = m.id,
+      "update ff_model_pattern set pattern = 'x:no' where model_id = :m", m = m.id
     )
     check shown() == @[0.0, 0.0, 0.0, 0.0] # (the model does not count it: nowhere)

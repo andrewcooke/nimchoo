@@ -168,11 +168,9 @@ suite "list: the command line":
     check cmdline("--radius=3").fix.args == @["--radius=3km"]
     for bad in ["0", "-1", "0km", "-1km", "nan", "inf", "3mi", "x", "km"]:
       check cmdline("--radius", bad).problem.contains("radius")
-  test "--tags: patterns, several, repeated; one that cannot be a pattern is refused":
+  test "--tags: patterns, several, repeated, folded; one that cannot be a pattern is refused":
     let c = cmdline("--tags", "bike:*", "Sport:Cycling*", "--tags", "Arrayán").params.scope.filters
-    check c.find(ftTags).patterns.mapIt($it) == @[
-      "bike:*", "Sport:Cycling*", "Arrayán"
-    ]
+    check c.find(ftTags).patterns.mapIt($it) == @["bike:*", "sport:cycling*", "arrayan"]
     check cmdline("--tags").problem.contains("needs")
     check cmdline("--tags", "a b").problem.contains("pattern")
     check cmdline("--sports", "cycling").problem.len > 0 # (gone: sport:cycling is a tag)
@@ -465,10 +463,10 @@ suite "list: the box and the sql":
         )
       ],
     )
-    check m.text.count("exists (select 1 from activity_tag t") == 2
+    check m.text.count("exists (select 1 from tagged t") == 2
     check m.value("tagPattern0") == arg("bike:*") and
       m.value("tagPattern1") == arg("arrayan")
-    check not matchSql(UserId(1), @[]).text.contains("activity_tag")
+    check not matchSql(UserId(1), @[]).text.contains("tagged")
   test "ranges become inclusive comparisons, an end not given as far as a figure goes":
     let lo = rangeSql(sqlOf("a.distance_m"), "distance", NumRange(lo: some 40000.0))
     check lo.text == " and (a.distance_m) between :distanceLo and :distanceHi" and
@@ -623,7 +621,7 @@ suite "list: --invert":
     ]
     let q = matchSql(UserId(1), filters, invert = true).text
     check q.contains(" and not coalesce((1 and (instr(fold((case when")
-    check q.contains("and exists (select 1 from activity_tag t")
+    check q.contains("and exists (select 1 from tagged t")
     check q.endsWith("), 0)")
     check not matchSql(UserId(1), filters).text.contains("not coalesce((1")
   test "the limits come after the inverting, and latest is found before it":

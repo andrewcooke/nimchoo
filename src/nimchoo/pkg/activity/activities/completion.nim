@@ -12,18 +12,18 @@ import ./sorting
 {.push raises: [].}
 
 proc completeTags*(g: Globals, typed: string): seq[string] {.raises: [StoreError].} =
-  ## The tags of the user's activities that start with `typed`, in the order of their folded forms.
+  ## The tags of the user's activities that start with `typed`, in order.
   let st = openSession(g)
   defer:
     st.close()
   st.db.query(
     string,
     sqlFrom(
-      "select tag from (select distinct t.tag, t.folded from activity_tag t join activity a on a.id = t.activity_id " &
+      "select distinct t.tag from tagged t join activity a on a.id = t.activity_id " &
         "join file f on f.id = a.file_id where f.user_id = :user and ",
       "activities",
     )
-      .with("user", st.userId) & foldedPrefix("t.tag", typed) & ") order by folded, tag",
+      .with("user", st.userId) & foldedPrefix("t.tag", typed) & " order by t.tag",
   )
 
 proc completeSortKeys*(

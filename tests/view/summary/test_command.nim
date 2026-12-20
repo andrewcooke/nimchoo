@@ -6,7 +6,7 @@ import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/[sort, subjects]
 import nimchoo/pkg/view/summary/[command, params]
 from nimchoo/registry import allAccess, allFragments, extensions
-import ../../support/climbrows
+import ../../support/[climbrows, shims]
 
 let dir = getTempDir() / "nch-test-summary"
 let g = Globals(fragments: allFragments, access: allAccess, extensions: extensions)
@@ -135,10 +135,8 @@ suite "nch summary: what is shown":
     let s = world("tags")
     defer:
       s.close()
-    s.db.execute(
-      """insert into activity_tag(activity_id, tag, folded)
-         select id, 'bike:cotic', 'bike:cotic' from activity"""
-    )
+    for a in s.db.query(int64, "select id from activity"):
+      s.db.addTag(a, "bike:cotic")
     let lines = s.shown
     check lines[6] == "tags 1: bike:cotic" # (straight after the ride's table, as folded)
   test "the order kept with the selection is the order of the pages":

@@ -62,7 +62,7 @@ suite "tags: the sport as a tag":
     check sportTag(none(string), some("road")).isNone
 
   test "what a template of the path caught is a tag: key:value, or the value; what cannot be one is said":
-    check $labelTag(PathLabel(key: some("bike"), value: "Cotic")).tag.get == "bike:Cotic"
+    check $labelTag(PathLabel(key: some("bike"), value: "Cotic")).tag.get == "bike:cotic"
     check $labelTag(PathLabel(key: none(string), value: "commute")).tag.get == "commute"
     let bad = labelTag(PathLabel(key: some("bike"), value: "my bike"))
     check bad.tag.isNone and bad.problem.get.contains("' '")

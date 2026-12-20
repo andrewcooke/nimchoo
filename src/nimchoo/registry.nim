@@ -437,16 +437,16 @@ each a range option and a key of `--sort`.""",
       doc:
         """Tags: small labels on activities ("bike:cotic", "sport:cycling:road"), to choose them by.
 
-This package holds the table and what a tag is:
+This package holds the tables and what a tag is:
 
-* **A tag** (`Tag`) is letters (accents too), digits, `-`, `_` and `:`, and does not start with `-` (it would read as an
-  option).  `key:value` is a convention, read only for the sport
+* **A tag** (`Tag`) is letters, digits, `-`, `_` and `:`, and does not start with `-` (it would read as an option).  `key:value` is a convention, read only for the sport
   (`sport:`) and the devices (`unit:`, `sensor:`, and `bike:` to compare a ride with those on the same bike).  A **pattern** (`TagPattern`) may also hold `*`,
   which matches anything (`bike:*`).
-* **Matching** ignores case and accents, as `--names` does: each tag is kept with its folded form (`fold`), and a
-  pattern is compared with that.  Two tags that fold the same are one tag on an activity (the first written is kept).
-  Several patterns are "and": an activity has a tag matching each (`tagsSql`).
-* **The table** `activity_tag` belongs to this package; tags go when their activity does.
+* **A tag is folded** (lower case, no accents: `fold`) when it is read, as `--names` matches, so that one written in
+  any case or with accents is the same tag, kept and shown folded: `Bike:Montaña` is `bike:montana`.  A pattern is
+  folded as a tag is.  Several patterns are "and": an activity has a tag matching each (`tagsSql`).
+* **The tables**: `tag`, each tag once, and `activity_tag`, the tags of each activity; read by name through the view
+  `tagged`.  A tag goes when its activity does, and a tag no activity has goes too.
 * **An import gives tags** (`step.nim`, an import step contributed to `importer/steps`): the sport, as
   `sport:SPORT:SUB-SPORT` (`sport:cycling:road`), or `sport:SPORT` when the sub-sport is not recorded or "generic";
   what recorded it, as the file names them: the head unit, `unit:edge_130_plus`, and each kind of sensor outside it,

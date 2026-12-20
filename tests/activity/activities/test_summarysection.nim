@@ -6,7 +6,7 @@ import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/values
 import nimchoo/pkg/view/summary/[blocks, sections]
 from nimchoo/registry import extensions
-import ../../support/climbdata
+import ../../support/[climbdata, shims]
 
 let section = extensions.get(summarySectionPoint).filterIt(it.name == "ride")[0]
 
@@ -45,17 +45,16 @@ suite "activities: the ride in the summary":
       s.close()
     s.addRide("default", "a", 1000, 5.0, eastbound(5.0))
     s.addRide("default", "b", 90000, 5.0, eastbound(5.0))
-    s.db.execute(
-      "insert into activity_tag(activity_id, tag, folded) values (1, 'bike:cotic', 'bike:cotic'), (2, 'bike:Cotic', 'bike:cotic'), (2, 'wet', 'wet')"
-    )
+    for (a, t) in [(1'i64, "bike:cotic"), (2, "bike:Cotic"), (2, "wet")]:
+      s.db.addTag(a, t)
     let tags = section.read(s, extensions, 2).filterIt(
         it.kind == bkHeadline and it.name == "tags"
       )
     check tags.len == 1
     let items = tags[0].details
-    check items.mapIt(it.line.text) == @["bike:Cotic", "wet"]
+    check items.mapIt(it.line.text) == @["bike:cotic", "wet"]
     let cotic = items[0].jump.get
     check cotic.thing == Thing(subject: "activities", id: 2)
-    check cotic.among.kind == amListed and cotic.among.said == "--tags bike:Cotic"
-    check cotic.among.ids.sorted == @[1'i64, 2] # (by the folded form: both)
+    check cotic.among.kind == amListed and cotic.among.said == "--tags bike:cotic"
+    check cotic.among.ids.sorted == @[1'i64, 2] # (written either way: both)
     check items[1].jump.get.among.ids == @[2'i64]

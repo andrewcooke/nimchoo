@@ -38,7 +38,7 @@ type Ride = object ## what the section shows of an activity
   activeS: float
   totalS: float
   maxKmh: Option[float] ## the greatest speed (`activityvalues.max_speed_kmh`)
-  tags: seq[Tagged] ## in the order of their folded forms
+  tags: seq[Tagged] ## in order
   missing: seq[Missing] ## the kinds of sensor it lacks that the rides before it had
   figures: seq[Figure]
     ## of the values in a ride (`Value.inRide`) that have a total or a place
@@ -126,17 +126,15 @@ proc figuresOf(
 
 proc taggedOf(st: Session, id: int64): seq[Tagged] {.raises: [StoreError].} =
   ## The ride's tags, each with the rides that have it (whoever's: the summary pages through the user's).
-  for (tag, folded) in st.db.query(
-    (string, string),
-    "select tag, folded from activity_tag where activity_id = :id order by folded",
+  for (tag, tagId) in st.db.query(
+    (string, int64),
+    "select tag, tag_id from tagged where activity_id = :id order by tag",
     id = id,
   ):
     result.add Tagged(
       tag: tag,
       rides: st.db.query(
-        int64,
-        "select activity_id from activity_tag where folded = :folded",
-        folded = folded,
+        int64, "select activity_id from activity_tag where tag_id = :tag", tag = tagId
       ),
     )
 

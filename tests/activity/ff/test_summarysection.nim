@@ -25,7 +25,7 @@ suite "ff: the impulse of a ride in the summary":
       "insert into ff_model(name, folded, gamma, zero, one, fitness_decay_d, fatigue_decay_d, fitness_scale, fatigue_scale) select 'another', 'another', gamma, zero, one, fitness_decay_d, fatigue_decay_d, fitness_scale, fatigue_scale from ff_model where name = 'default'"
     )
     s.db.execute(
-      "insert into ff_model_pattern(model_id, pattern, folded) select id, 'sport:none', 'sport:none' from ff_model where name = 'another'"
+      "insert into ff_model_pattern(model_id, pattern) select id, 'sport:none' from ff_model where name = 'another'"
     )
     let ride = s.db.scalar(int64, "select min(activity_id) from impulse")
     let lines = section.read(s, extensions, ride).linesIn.mapIt(it.plainText)

@@ -10,8 +10,9 @@ import ../../resource/db/[sqltext, statement, store]
 
 type
   Tag* = distinct string
-    ## letters (accents too), digits, `-`, `_` and `:`; not starting with `-`
-  TagPattern* = distinct string ## as a tag, and `*` for anything
+    ## letters, digits, `-`, `_` and `:`, not starting with `-`; folded (lower case, no accents: `fold`), as it is
+    ## matched, kept and shown
+  TagPattern* = distinct string ## as a tag (folded too), and `*` for anything
 
 func `$`*(t: Tag): string {.borrow.}
 func `==`*(a, b: Tag): bool {.borrow.}
@@ -40,35 +41,27 @@ func problemOf(text: string, star: bool): Option[string] =
   none(string)
 
 func parseTag*(text: string): tuple[tag: Option[Tag], problem: Option[string]] =
-  ## `text` as a tag, or what is wrong with it.
+  ## `text` as a tag (folded: `Bike:Montaña` is `bike:montana`), or what is wrong with it.
   let p = problemOf(text, false)
   if p.isSome:
     (none(Tag), p)
   else:
-    (some(Tag(text)), none(string))
+    (some(Tag(foldText(text))), none(string))
 
 func parsePattern*(
     text: string
 ): tuple[pattern: Option[TagPattern], problem: Option[string]] =
-  ## `text` as a pattern of tags (`*` for anything), or what is wrong with it.
+  ## `text` as a pattern of tags (`*` for anything), folded as a tag is, or what is wrong with it.
   let p = problemOf(text, true)
   if p.isSome:
     (none(TagPattern), p)
   else:
-    (some(TagPattern(text)), none(string))
+    (some(TagPattern(foldText(text))), none(string))
 
-func folded*(t: Tag): string =
-  ## What a tag is matched as: lower case, no accents.
-  foldText($t)
-
-func foldedPattern*(p: TagPattern): string =
-  ## A pattern as it is matched: folded as the tags are (`*` stays: it is GLOB's).
-  foldText($p)
-
-func matchSql(p: TagPattern, name: string): Sql =
-  ## SQL: that the tag `t` matches the pattern (bound as `name`).  A pattern is folded as the tags are, and `*` is GLOB's:
-  ## a tag holds none of GLOB's other marks.
-  sqlOf("t.folded glob :" & name).with(name, foldText($p))
+func matchSql*(p: TagPattern, name: string, tag = "t.tag"): Sql =
+  ## SQL: that the tag `tag` (a column) matches the pattern (bound as `name`).  `*` is GLOB's: a tag holds none of GLOB's
+  ## other marks.
+  sqlOf(tag & " glob :" & name).with(name, $p)
 
 func tagsSql*(patterns: openArray[TagPattern], activity = "a.id"): Sql =
   ## Conditions, each " and exists (...)", that the activity `activity` (a column of the query) has a tag matching every
@@ -77,13 +70,12 @@ func tagsSql*(patterns: openArray[TagPattern], activity = "a.id"): Sql =
     result =
       result &
       sqlOf(
-        " and exists (select 1 from activity_tag t where t.activity_id = " & activity &
-          " and "
+        " and exists (select 1 from tagged t where t.activity_id = " & activity & " and "
       ) & matchSql(p, fmt"tagPattern{k}") & ")"
 
 func matchingSql*(patterns: openArray[TagPattern], activity = "a.id"): Sql =
-  ## SQL for the activity's tags that match any of the patterns (as `tagsSql` matches them), as given, in the order of
-  ## their folded forms, between spaces; '' if none does.
+  ## SQL for the activity's tags that match any of the patterns (as `tagsSql` matches them), in order, between spaces;
+  ## '' if none does.
   doAssert patterns.len > 0, "a tag matches some pattern"
   var any = sqlOf("(")
   for k, p in patterns:
@@ -91,20 +83,24 @@ func matchingSql*(patterns: openArray[TagPattern], activity = "a.id"): Sql =
       any = any & " or "
     any = any & matchSql(p, fmt"tagShown{k}")
   sqlOf(
-    "coalesce((select group_concat(tag, ' ') from (select t.tag from activity_tag t where t.activity_id = " &
+    "coalesce((select group_concat(tag, ' ') from (select t.tag from tagged t where t.activity_id = " &
       activity & " and "
-  ) & any & ") order by t.folded)), '')"
+  ) & any & ") order by t.tag)), '')"
+
+proc keepTag*(db: DbConn, t: Tag) {.raises: [StoreError].} =
+  ## Make the tag, if there is none of its name, so that an activity can be given it (`tag.id`).
+  db.execute("insert or ignore into tag(name) values (:tag)", tag = $t)
 
 proc addTags*(
     db: DbConn, activity: ActivityId, tags: openArray[Tag]
 ): int {.raises: [StoreError].} =
-  ## Give the activity these tags (one it has already, whatever its case or accents, stays as it was); how many were new.
-  ## On a connection, so that an import step writes inside the importer's transaction.
+  ## Give the activity these tags (one it has already stays); how many were new.  On a connection, so that an import step
+  ## writes inside the importer's transaction.
   for t in tags:
+    db.keepTag(t)
     db.execute(
-      "insert or ignore into activity_tag(activity_id, tag, folded) values (:activity, :tag, :folded)",
+      "insert or ignore into activity_tag(activity_id, tag_id) select :activity, id from tag where name = :tag",
       activity = activity,
       tag = $t,
-      folded = t.folded,
     )
     result += db.scalar(int, "select changes()")

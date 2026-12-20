@@ -79,10 +79,16 @@ func quietContext*(g: Globals): StepContext =
   StepContext(g: g, command: "test", show: noShow, say: noSay)
 
 proc tagsOf*(st: Store, activity: ActivityId): seq[Tag] {.raises: [StoreError].} =
-  ## The tags of the activity, as they were given, in order.
+  ## The tags of the activity, in order.
   for t in st.db.query(
     string,
-    "select tag from activity_tag where activity_id = :activity order by folded",
+    "select tag from tagged where activity_id = :activity order by tag",
     activity = activity,
   ):
     result.add Tag(t)
+
+proc addTag*(
+    db: DbConn, activity: ActivityId | int64, text: string
+) {.raises: [StoreError].} =
+  ## Give the activity the tag `text` (which must be one).
+  discard db.addTags(ActivityId(activity), [parseTag(text).tag.get])

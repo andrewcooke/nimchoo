@@ -60,21 +60,26 @@ suite "tags: what a tag is":
     check parsePattern("-x*").pattern.isNone
     check parsePattern("a b*").pattern.isNone
 
-  test "a tag is matched folded: lower case, no accents":
-    check tag("Arrayán").folded == "arrayan"
-    check tag("Bike:Cotic").folded == "bike:cotic"
+  test "a tag and a pattern are folded as they are read: lower case, no accents":
+    check $tag("Arrayán") == "arrayan"
+    check $tag("Bike:Cotic") == "bike:cotic"
+    check $parsePattern("Bike:*").pattern.get == "bike:*"
 
 suite "tags: kept and matched":
-  test "tags are kept as given, one to a folded form, and go with their activity":
+  test "tags are kept folded, once, and go with their activity; a tag no activity has goes":
     let s = fresh("kept")
     defer:
       s.close()
     let a = s.activity("a")
     discard s.db.addTags(a, [tag("bike:Cotic"), tag("bike:cotic"), tag("Arrayán")])
-    check s.tagsOf(a).mapIt($it) ==
-      @["Arrayán", "bike:Cotic"] # (the first of two that fold the same)
+    check s.tagsOf(a).mapIt($it) == @["arrayan", "bike:cotic"]
+    let b = s.activity("b")
+    discard s.db.addTags(b, [tag("BIKE:COTIC")])
+    check s.db.scalar(int, "select count(*) from tag") == 2
+      # (one tag, of two activities)
     s.db.execute("delete from activity_all where id = :id", id = a)
-    check s.db.scalar(int, "select count(*) from activity_tag") == 0
+    check s.db.scalar(int, "select count(*) from activity_tag") == 1
+    check s.db.query(string, "select name from tag") == @["bike:cotic"]
 
   test "a pattern matches whatever the case or accents; '*' is anything; several are \"and\"":
     let s = fresh("matched")

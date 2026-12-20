@@ -16,7 +16,7 @@ suite "tags: an activity's sport":
     check sportParts("cycling:road:fast") == ("cycling", "road:fast")
     check sportParts("") == ("", "")
 
-  test "the sport is the sport: tag, as given (and folded, to compare); the first of several; none, nothing; another tag is not one":
+  test "the sport is the sport: tag (folded, as every tag is); the first of several; none, nothing; another tag is not one":
     removeDir(dir)
     createDir(dir)
     let s = openSession(
@@ -51,7 +51,7 @@ suite "tags: an activity's sport":
         ("none", ""),
         ("one", "cycling:road"),
         ("two", "cycling"), # (the first in the order of their folded forms)
-        ("case", "Cycling:Gravel"),
+        ("case", "cycling:gravel"),
         ("other", ""),
       ]
     var top: seq[(string, string)]

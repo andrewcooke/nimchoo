@@ -4,7 +4,7 @@ import nimchoo/pkg/resource/db/[sqltext, statement]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/ranks/ranks
 from nimchoo/registry import allAccess, allFragments, extensions
-import ../../support/userdata
+import ../../support/[shims, userdata]
 
 let dir = getTempDir() / "nch-test-ranks"
 
@@ -154,11 +154,7 @@ suite "ranks: the places of a figure by period":
       (rides[1], "sport:Cycling"),
       (rides[2], "sport:running"),
     ]:
-      s.db.execute(
-        "insert into activity_tag(activity_id, tag, folded) values (:ride, :tag, lower(:tag))",
-        ride = ride,
-        tag = tag,
-      )
+      s.db.addTag(ride, tag)
     for k, ride in rides:
       s.figure(ride, at(2026, mJan, 1) + float(k), 60 - float(k))
     check standings(s, ranked(), rides[0], now)[0].places[pdAllTime] == place(2, 2)
@@ -183,10 +179,7 @@ suite "ranks: the totals up to a figure":
     let (s, rides) = fresh("totals", 4)
     defer:
       s.close()
-    s.db.execute(
-      "insert into activity_tag(activity_id, tag, folded) values (:r, 'sport:running', 'sport:running')",
-      r = rides[3],
-    )
+    s.db.addTag(rides[3], "sport:running")
     for (ride, t) in [
       (rides[0], at(2024, mMar, 1)),
       (rides[1], at(2025, mSep, 1)),

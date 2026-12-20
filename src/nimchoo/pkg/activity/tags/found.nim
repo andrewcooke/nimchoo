@@ -11,11 +11,10 @@ import ./[params, tag]
 {.push raises: [].}
 
 func patternsSql(patterns: seq[TagPattern]): Sql =
-  ## " and (t.folded glob :p0 or ...)": the tag matches any of the patterns.
+  ## " and (t.tag glob :p0 or ...)": the tag matches any of the patterns.
   var parts: seq[Sql]
   for k, p in patterns:
-    let name = fmt"namePattern{k}"
-    parts.add sqlOf("t.folded glob :" & name).with(name, foldedPattern(p))
+    parts.add matchSql(p, fmt"namePattern{k}")
   result = sqlOf(" and (") & parts[0]
   for p in parts[1 .. ^1]:
     result = result & " or " & p
@@ -24,7 +23,7 @@ func patternsSql(patterns: seq[TagPattern]): Sql =
 proc rowsSql(st: Session, scope: TagScope): Sql =
   ## " from ... where ...": the tags (`t`) of the user's activities (`a`) that the scope means.
   result = sqlOf(
-      " from activity_tag t join activity a on a.id = t.activity_id join file f on f.id = a.file_id where f.user_id = :owner"
+      " from tagged t join activity a on a.id = t.activity_id join file f on f.id = a.file_id where f.user_id = :owner"
     )
     .with("owner", st.userId)
   let selected = sqlOf(" and t.activity_id in ") & selectedSql(st.userId)
@@ -41,11 +40,11 @@ proc rowsSql(st: Session, scope: TagScope): Sql =
 proc counts*(
     st: Session, scope: TagScope
 ): seq[tuple[tag: string, n: int]] {.raises: [StoreError].} =
-  ## Each tag the scope means (as it was first given), and how many activities have it, in the order of the folded forms.
+  ## Each tag the scope means, and how many activities have it, in order.
   st.db.query(
     tuple[tag: string, n: int],
-    sqlOf("select min(t.tag), count(*)") & st.rowsSql(scope) &
-      " group by t.folded order by t.folded",
+    sqlOf("select t.tag, count(*)") & st.rowsSql(scope) &
+      " group by t.tag order by t.tag",
   )
 
 proc activitiesSql(st: Session, scope: TagScope): Sql =
@@ -68,17 +67,17 @@ proc activityCount*(st: Session, scope: TagScope): int {.raises: [StoreError].} 
 proc addTo*(
     st: Session, scope: TagScope, tags: seq[Tag]
 ): tuple[activities, added: int] {.raises: [StoreError].} =
-  ## Give the activities of the scope these tags (one that has a tag already keeps it as it was): how many activities, and how
-  ## many tags were new, all in one transaction.
+  ## Give the activities of the scope these tags (one that has a tag already keeps it): how many activities, and how many
+  ## tags were new, all in one transaction.
   let ids = st.db.query(int64, st.activitiesSql(scope))
   result.activities = ids.len
   var added = 0
   st.writing:
     for t in tags:
+      st.db.keepTag(t)
       st.db.execute(
-        "insert or ignore into activity_tag(activity_id, tag, folded) select value, :tag, :folded from json_each(:ids)",
+        "insert or ignore into activity_tag(activity_id, tag_id) select value, (select id from tag where name = :tag) from json_each(:ids)",
         tag = $t,
-        folded = t.folded,
         ids = jsonList(ids),
       )
       added += st.db.scalar(int, "select changes()")
@@ -89,7 +88,7 @@ proc remove*(st: Session, scope: TagScope): int {.raises: [StoreError].} =
   st.writing:
     st.db.execute(
       sqlOf(
-        "delete from activity_tag where (activity_id, folded) in (select t.activity_id, t.folded"
+        "delete from activity_tag where (activity_id, tag_id) in (select t.activity_id, t.tag_id"
       ) & st.rowsSql(scope) & ")"
     )
   st.db.scalar(int, "select changes()")
@@ -100,32 +99,33 @@ proc merges*(st: Session, scope: TagScope, new: Tag): int {.raises: [StoreError]
     int,
     sqlOf("select count(*)") & st.rowsSql(scope) &
       sqlOf(
-        " and exists (select 1 from activity_tag n where n.activity_id = t.activity_id and n.folded = :newFolded)"
+        " and exists (select 1 from tagged n where n.activity_id = t.activity_id and n.tag = :new)"
       )
-      .with("newFolded", new.folded),
+      .with("new", $new),
   )
 
 proc rename*(st: Session, scope: TagScope, new: Tag): int {.raises: [StoreError].} =
   ## Give the tags the scope finds (one tag) the name `new`; where an activity has `new` already the old one goes.  How many
   ## activities have `new` now from them.
   let ids = st.db.query(int64, sqlOf("select t.activity_id") & st.rowsSql(scope))
-  let old = st.db.query(string, sqlOf("select distinct t.folded") & st.rowsSql(scope))
+  let old = st.db.query(int64, sqlOf("select distinct t.tag_id") & st.rowsSql(scope))
   st.writing:
-    for f in old:
-      if f != new.folded: # (a new case or accent only: the same tag, written again)
+    st.db.keepTag(new)
+    let newId = st.db.scalar(int64, "select id from tag where name = :new", new = $new)
+    for o in old:
+      if o != newId: # (otherwise the same tag: nothing to do)
         st.db.execute(
-          """delete from activity_tag where folded = :old and activity_id in (select value from json_each(:ids))
-           and activity_id in (select activity_id from activity_tag where folded = :newFolded)""",
-          old = f,
+          """delete from activity_tag where tag_id = :old and activity_id in (select value from json_each(:ids))
+           and activity_id in (select activity_id from activity_tag where tag_id = :new)""",
+          old = o,
           ids = jsonList(ids),
-          newFolded = new.folded,
+          new = newId,
         )
-      st.db.execute(
-        """update activity_tag set tag = :tag, folded = :newFolded
-           where folded = :old and activity_id in (select value from json_each(:ids))""",
-        tag = $new,
-        newFolded = new.folded,
-        old = f,
-        ids = jsonList(ids),
-      )
+        st.db.execute(
+          """update activity_tag set tag_id = :new
+           where tag_id = :old and activity_id in (select value from json_each(:ids))""",
+          new = newId,
+          old = o,
+          ids = jsonList(ids),
+        )
   ids.len

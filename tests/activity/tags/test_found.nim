@@ -88,5 +88,7 @@ suite "nch tags: adding, removing, renaming":
     check s.rename(named(false, "bike:uk"), parseTag("bike:cotic").tag.get) == 1
     check s.counts(named(false, "bike:*")) == @[("bike:cotic", 2)]
     check s.rename(named(false, "bike:cotic"), parseTag("Bike:Cotic").tag.get) == 2
-      # (a new case only)
-    check s.counts(named(false, "bike:*")) == @[("Bike:Cotic", 2)]
+      # (a new case only: the same tag)
+    check s.counts(named(false, "bike:*")) == @[("bike:cotic", 2)]
+    check s.db.scalar(int, "select count(*) from tag where name like 'bike:%'") == 1
+      # (bike:uk went with its last activity)
