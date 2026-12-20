@@ -8,7 +8,7 @@
 ## an aside says how many), a gap longer than the default model's counting for nothing (`calc.inZones`).  Nothing for a ride with
 ## no heart rate, or a user with no FTHR.
 
-import std/[algorithm, math, options, strformat, strutils]
+import std/[algorithm, math, options, strutils]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/readings/believed
 import ../../library/ui/[interval, quantity, style, units]

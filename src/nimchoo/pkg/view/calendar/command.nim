@@ -6,7 +6,7 @@
 ## fatigue and form of the first selected model, the impulse of the selected activities), scaled from the lowest shown to
 ## the highest; `--detail N` says which months.
 
-import std/[options, sequtils, strformat, tables, times]
+import std/[options, sequtils, tables, times]
 import ../../../core/[errors, extension, globals, tabular]
 import ../../library/args/[args, usage]
 import ../../library/time/time

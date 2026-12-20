@@ -10,7 +10,7 @@
 ## were it as large as the thing.  The sections are in the order the packages are built, the more fundamental first
 ## (the ride, then its efforts).
 
-import std/[algorithm, options, sequtils, strformat, strutils, tables]
+import std/[algorithm, options, sequtils, strutils, tables]
 import ../../../core/[errors, extension, globals, line, markup, tabular]
 import ../../library/args/[args, usage]
 import ../../library/ui/[laidout, pager, window]

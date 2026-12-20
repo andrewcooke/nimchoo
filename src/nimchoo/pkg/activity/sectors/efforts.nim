@@ -13,7 +13,7 @@
 ## efforts too.  The candidates are found in SQL, by the cells a ride went through (`route_cell`) and the cells round
 ## a sector's gates (`sector_gate_cell`); `overPaths` says whether the ride really went over.
 
-import std/[strformat, tables]
+import std/tables
 import ../../../core/[errors, ids, line, markup]
 import ../../library/geo/geo
 import ../../library/lookup/lookup

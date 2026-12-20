@@ -3,7 +3,7 @@
 ## or sections read them asks for it first (their `needs`).  A user with no FTHR is told that the impulses wait for one,
 ## and nothing is done: it is not a failure (an import by a user who has not set one goes on).
 
-import std/[options, strformat]
+import std/options
 import ../../../core/[errors, line, markup]
 import ../../spine/user/[profile, session]
 import ../../registry/upkeep/[step, upkeep]

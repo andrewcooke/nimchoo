@@ -164,7 +164,9 @@ macro `~`*(literal: string{lit}): Line =
     error("~: " & e.msg, literal)
   if lines.len != 1:
     error("~: one line only (a newline is not allowed)", literal)
-  let spans = nnkBracket.newTree()
+  let spans = nnkBracket.newTree() # (each span, when no value is held)
+  let pieces = nnkBracket.newTree() # (each span's spans)
+  var anyHeld = false
   for sp in lines[0]:
     var names = nnkBracket.newTree()
     for s in sp.styles:
@@ -184,35 +186,68 @@ macro `~`*(literal: string{lit}): Line =
           literal,
         )
       names.add newCall(bindSym"anyStyle", newLit($s))
-    # the text: literal pieces and the values (as `fmt` puts them), joined; no markup is read in a value
-    var parts: seq[NimNode]
+    # the text: literal pieces and the values (as `fmt` puts them; a `Figure` with its units in `unit`: `heldSpans`),
+    # joined; no markup is read in a value
+    let styles = prefix(names, "@")
+    var parts = nnkBracket.newTree()
     var piece = ""
+    var held = false
     var i = 0
     let t = sp.text
+    template literal(text: string) =
+      parts.add newCall(
+        bindSym"@",
+        nnkBracket.newTree(
+          nnkObjConstr.newTree(
+            bindSym"Span",
+            nnkExprColonExpr.newTree(ident"text", newLit(text)),
+            nnkExprColonExpr.newTree(ident"styles", styles),
+          )
+        ),
+      )
+
     while i < t.len:
       if t[i] == holeStart:
         let close = t.find(holeEnd, i)
         if piece.len > 0:
-          parts.add newLit(piece)
+          literal(piece)
           piece = ""
         let k = parseInt(t[i + 1 ..< close])
-        parts.add newCall(bindSym"fmt", newLit("{" & exprs[k] & "}"))
+        if ':' in exprs[k]: # (a format: text)
+          parts.add newCall(
+            bindSym"heldSpans",
+            newCall(bindSym"fmt", newLit("{" & exprs[k] & "}")),
+            styles,
+          )
+        else:
+          var e: NimNode
+          try:
+            e = parseExpr(exprs[k])
+          except ValueError:
+            error("~: cannot read the value {" & exprs[k] & "}", literal)
+          parts.add newCall(bindSym"heldSpans", e, styles)
+        held = true
         i = close + 1
       else:
         piece.add t[i]
         inc i
-    if piece.len > 0 or parts.len == 0:
-      parts.add newLit(piece)
-    var joined = parts[0]
-    for p in parts[1 ..^ 1]:
-      joined = infix(joined, "&", p)
-    spans.add nnkObjConstr.newTree(
-      bindSym"Span",
-      nnkExprColonExpr.newTree(ident"text", joined),
-      nnkExprColonExpr.newTree(ident"styles", prefix(names, "@")),
-    )
-  result = newCall(bindSym"@", spans)
-  if spans.len == 0:
+    if not held:
+      spans.add nnkObjConstr.newTree(
+        bindSym"Span",
+        nnkExprColonExpr.newTree(ident"text", newLit(piece)),
+        nnkExprColonExpr.newTree(ident"styles", styles),
+      )
+      pieces.add newCall(bindSym"@", nnkBracket.newTree(spans[^1]))
+      continue
+    anyHeld = true
+    if piece.len > 0:
+      literal(piece)
+    pieces.add newCall(bindSym"joinedSpans", parts, styles)
+  if anyHeld:
+    result = newCall(bindSym"spansJoined", pieces)
+  else:
+    result = newCall(bindSym"@", spans)
+  if spans.len == 0 and not anyHeld:
     result = quote:
       newSeq[Span]()
 

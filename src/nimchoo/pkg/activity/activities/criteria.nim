@@ -1,7 +1,7 @@
 ## What `nch activities` is asked for: the command line parsed into a `Request` (`request.nim`), and the resolved filters
 ## turned into SQL.  Pure: no database, no clock, no terminal (the time zone is a parameter), so all of it is tested directly.
 
-import std/[algorithm, math, options, strformat, strutils, times]
+import std/[algorithm, math, options, strutils, times]
 import ../../../core/ids
 import ../../library/args/args
 import ../../library/fold/fold

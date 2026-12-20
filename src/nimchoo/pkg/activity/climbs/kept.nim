@@ -6,7 +6,6 @@
 ## idempotent: a second pass looks at nothing).  A landmark made or deleted forgets the names of the climbs that top out
 ## in it (`climbNamesChange`, to `names/landmarks`), and `climb-names` makes them again.
 
-import std/strformat
 import ../../../core/[errors, line, markup]
 import ../../library/ui/units
 import ../../resource/db/[statement, store]

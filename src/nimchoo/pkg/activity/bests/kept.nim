@@ -2,7 +2,6 @@
 ## at (after `terrain`: the heights climbed are worked out from the altitude).  An import runs it; the summary asks for
 ## it before it shows the bests.
 
-import std/strformat
 import ../../../core/[errors, line, markup]
 import ../../library/ui/[units, vocabulary]
 import ../../spine/user/session

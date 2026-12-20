@@ -50,6 +50,7 @@ DARK_GREY=mix(BLACK, WHITE, DARK)
 
         fg=mix(BLACK, WHITE, MID_HI)  weight=bold  underline=no  italic=no  reverse=no
 hide    fg=mix(BLACK, WHITE, MID_LO)
+unit    fg=hide.fg
 em      fg=mix(BLACK, WHITE, BRIGHT)
 select  fg=mix(BLACK, CYAN, MID_HI){s=s*0.5}
 bad     fg=mix(BLACK, RED, MID_HI)

@@ -5,7 +5,7 @@
 ## impulse (`curve.sampleTimes`).  What is lacking is worked out first (the task `impulses`: `needs`).  With
 ## `--file` each frame says its latest value for each model, and how it stands among the days before.
 
-import std/[options, strformat, times]
+import std/[options, times]
 import ../../../core/[errors, extension, line, markup]
 import ../../library/ui/style
 import ../../spine/user/session
