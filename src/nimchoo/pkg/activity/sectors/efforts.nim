@@ -40,6 +40,7 @@ type
 
   Matched* = object ## what the task did
     activities*, efforts*: int
+    sectors*: int ## the sectors there were to match against
 
 func ridePaths(track: Track): seq[Path] =
   ## The positions and times of each stretch of a ride as a path (a stretch of fewer than two positions holds no line,
@@ -172,6 +173,7 @@ proc ensureEfforts*(
     ActivityId,
     "select id from activity where id not in (select activity_id from efforts_done) order by start_epoch, id",
   )
+  result.sectors = st.db.scalar(int, "select count(*) from sector where retired = 0")
   var routes: Table[int64, Path]
   for k, id in todo:
     var worked = false
@@ -190,6 +192,13 @@ proc ensureEfforts*(
     if progress != nil:
       progress(k + 1, todo.len, result)
 
+func noSectors(matched: Matched): Line =
+  ## Why there were no efforts, when there was nothing to match against (an empty database), in `hide`.
+  if matched.sectors == 0:
+    ~"<hide  (no climbs or segments)>"
+  else:
+    @[]
+
 func matchingLines*(done, total: int, matched: Matched): seq[Line] =
   ## The two lines that follow the work (`progressLine`, `tallyLine`).
   ##
@@ -198,7 +207,7 @@ func matchingLines*(done, total: int, matched: Matched): seq[Line] =
   let e = count(matched.efforts)
   @[
     progressLine("matching", done, total, "activity", "activities"),
-    tallyLine(~"<good efforts {e}>"),
+    tallyLine(~"<good efforts {e}>" & noSectors(matched)),
   ]
 
 proc workOutEfforts(
@@ -215,7 +224,9 @@ proc workOutEfforts(
     let activities = counted(matched.activities, "activity", "activities")
     let efforts = counted(matched.efforts, "effort", "efforts")
     result.add StepReport(
-      line: ~"matched {activities} to the climbs and segments: <good {efforts}>"
+      line:
+        ~"matched {activities} to the climbs and segments: <good {efforts}>" &
+        noSectors(matched)
     )
 
 const effortsTask* = Upkeep(
