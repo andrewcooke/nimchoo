@@ -6,6 +6,7 @@ import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/sqltext
 import nimchoo/pkg/registry/subject/[sort, subjects, values]
 from nimchoo/registry import extensions
+import ../../support/amounts
 
 func value(name: string, q: Quantity, shown = false, subject = "things"): Value =
   Value(
@@ -77,16 +78,18 @@ suite "values: each quantity written and read one way":
 
 suite "values: the totals on the last line of a list":
   test "a column always shown has no name; any other has its name, with spaces":
-    check totalText(value("distance", quDistance, shown = true), 58_144_300.0, 3, 3) ==
-      "58,144.3km"
-    check totalText(value("ascent", quHeight), 718642.0, 3, 3) == "ascent +718,642m"
-    check totalText(value("max-speed", quSpeed), 62.1, 3, 3) == "max speed 62.1kmh"
+    check totalText(value("distance", quDistance, shown = true), 58_144_300.0, 3, 3).markupOf ==
+      "58,144.3<unit km>"
+    check totalText(value("ascent", quHeight), 718642.0, 3, 3).markupOf ==
+      "ascent +718,642<unit m>"
+    check totalText(value("max-speed", quSpeed), 62.1, 3, 3).markupOf ==
+      "max speed 62.1<unit kmh>"
   test "a total of only some of the rows says of how many":
-    check totalText(value("ascent", quHeight), 718642.0, 1118, 1122) ==
-      "ascent +718,642m (of 1,118)"
+    check totalText(value("ascent", quHeight), 718642.0, 1118, 1122).markupOf ==
+      "ascent +718,642<unit m> (of 1,118)"
   test "the totals follow the count after a semicolon; none, nothing":
-    check totalsTail(@["1.0km", "ascent 2m"]) == "; 1.0km, ascent 2m"
-    check totalsTail(@[]) == ""
+    check totalsTail(@[~"1.0km", ~"ascent 2m"]).plainText == "; 1.0km, ascent 2m"
+    check totalsTail(@[]).len == 0
 
 suite "values: what a subject's command makes of them":
   let values = @[

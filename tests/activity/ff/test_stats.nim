@@ -15,12 +15,14 @@ suite "ff stats: standing among the earlier days":
 
 suite "ff stats: the line":
   test "wording of the share":
-    check top(Standing(value: 1, earlier: 120, higher: 0)) == "top 0%"
-    check top(Standing(value: 1, earlier: 3, higher: 3)) == "top 100%"
-    check top(Standing(value: 1, earlier: 200, higher: 8)) == "top 4%"
-    check top(Standing(value: 1, earlier: 1000, higher: 2)) == "top <1%"
-    check top(Standing(value: 1, earlier: 1000, higher: 999)) == "top >99%"
-    check top(Standing(value: 1, earlier: 0, higher: 0)) == "top 0%"
+    check top(Standing(value: 1, earlier: 120, higher: 0)).markupOf == "top 0<unit %>"
+    check top(Standing(value: 1, earlier: 3, higher: 3)).markupOf == "top 100<unit %>"
+    check top(Standing(value: 1, earlier: 200, higher: 8)).markupOf == "top 4<unit %>"
+    check top(Standing(value: 1, earlier: 1000, higher: 2)).markupOf ==
+      "top \\<1<unit %>"
+    check top(Standing(value: 1, earlier: 1000, higher: 999)).markupOf ==
+      "top \\>99<unit %>"
+    check top(Standing(value: 1, earlier: 0, higher: 0)).markupOf == "top 0<unit %>"
   test "one curve of one model, its number emphasised in the curve's style":
     let l = noteLine(
       "2026-11-03 15:00",
@@ -34,7 +36,13 @@ suite "ff stats: the line":
     for sp in l:
       if sp.styles.len > 0:
         styled.add (sp.text, sp.styles.mapIt($it))
-    check styled == @[("71.5 (top 4%)", @["good", "em"])]
+    check styled ==
+      @[
+        ("71.5 (", @["good", "em"]),
+        ("top 4", @["good", "em"]),
+        ("%", @["good", "em", "unit"]),
+        (")", @["good", "em"]),
+      ]
   test "no earlier days: the value only; no value yet: a dash":
     let one = some(Standing(value: 1, earlier: 0, higher: 0))
     check noteLine("x", "m", "fitness", styleName"good", one).text ==

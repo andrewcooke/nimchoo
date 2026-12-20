@@ -79,7 +79,7 @@ suite "segments: found":
     check foundIn(s, segmentCommand, some3).ids == @[everyone]
     check totalsText(
       s, segmentKind, segmentsValues.filterIt(it.name == "efforts"), @[twice, everyone]
-    ) == "; efforts 6"
+    ).plainText == "; efforts 6"
 
 suite "segments: the command":
   test "--edit renames a segment and never finds a climb; --retire hides only segments; nothing deletes them":

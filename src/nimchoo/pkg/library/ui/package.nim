@@ -19,13 +19,17 @@
 ##   a selected row is reverse video in the selection's colour (styles stack, each giving only what it changes).
 ## * `gold`, `silver`, `bronze`: the first three places of a figure (`ranks`: an effort, a best time, a ride's distance).
 ## * `alt`: every other row of a table, from its first (`line.alternated`).
+## * `unit`: the units of a figure (`km` of `63.7km`, each of `4h41m`), so that the number stands out (drawn as `hide` in
+##   the built-in themes).  A writer of units gives an `Amount` (`core/line`), which holds only numbers and units, and
+##   is a line (`lineOf`), a value in markup, or text (`$`: a file, the log, a message in one colour).
 ##
 ## Plain text (what is in no style) is in the theme's base, the line with no name.
 ##
 ## What each looks like is the theme's (`dark.theme` and `light.theme` here; the author's in the cache's
 ## `system/themes/`): a rule gives only what it changes, for text in one style or in several (`alt+code`), and a value
 ## can be worked out from the rules above (`code.fg{v=v^2}`); a tie between rules is logged (`core/theme`).  Styled text in the code is `span(text,
-## "bad")` or markup, `~"<good imported> {n} files"` (`core/markup`: read when compiled; the values plain text).  `tools/look.nim`
+## "bad")` or markup, `~"<good imported> {n} files"` (`core/markup`: read when compiled; the values plain text, but an
+## `Amount`'s units in `unit`).  `tools/look.nim`
 ## shows a theme.  (The web pages' colours are their own, in their templates.)
 ##
 ## **Messages** (`core/globals.nim`).  Three kinds, each one line, wrapped to the window:

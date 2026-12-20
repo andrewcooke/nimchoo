@@ -5,7 +5,7 @@
 ## rides and the others.  (Each attempt, with its places, is in the summary of the kind: `attemptsection.nim`.)
 
 import std/[options, sequtils, tables, times]
-import ../../../core/[errors, line, tabular]
+import ../../../core/[errors, line, markup, tabular]
 import ../../library/lookup/lookup
 import ../../library/time/time
 import ../../library/ui/[interval, style, units, vocabulary]
@@ -19,7 +19,7 @@ import ./[kinds, ranks]
 {.push raises: [].}
 
 type Summary* = object
-  cells*: seq[string] ## the sector as its kind describes it (`kinds.describe`)
+  cells*: seq[Line] ## the sector as its kind describes it (`kinds.describe`)
   manual*: bool ## its name was given by a person
   attempts*: seq[Attempt] ## the user's, oldest first
   figures*: seq[Option[float]]
@@ -90,9 +90,9 @@ proc dateText(startT: int64, zone: Timezone): string =
 const shownPeriods = [pdAllTime, pdTwelveMonths, pdThen, pdThenTwelveMonths]
   ## the periods of the table, in its order: from today, then from the selected best
 
-proc whenText(a: Attempt, zone: Timezone): string =
+proc whenText(a: Attempt, zone: Timezone): Line =
   ## "9m41s 2019-11-02": the time and the day of the ride.
-  exactInterval(a.elapsed) & " " & dateText(int64(a.activity.startT), zone)
+  ~"{exactInterval(a.elapsed)} {dateText(int64(a.activity.startT), zone)}"
 
 proc summaryLines*(
     k: SectorKind,
@@ -126,38 +126,34 @@ proc summaryLines*(
     var tail: seq[Line]
     let periods = periodsOf(s.attempts, now.toUnixFloat)
     tail.add selected(
-      plain(
-        periods.chosen
-          .map(
-            proc(a: Attempt): string =
-              whenText(a, zone)
-          )
-          .get(notRecorded)
-      )
+      periods.chosen
+        .map(
+          proc(a: Attempt): Line =
+            whenText(a, zone)
+        )
+        .get(plain(notRecorded))
     )
     for p in shownPeriods:
       let b = periods.periods[p]
-      tail.add plain(
-        b.best
-          .map(
-            proc(a: Attempt): string =
-              whenText(a, zone)
-          )
-          .get(notRecorded)
-      )
+      tail.add b.best
+        .map(
+          proc(a: Attempt): Line =
+            whenText(a, zone)
+        )
+        .get(plain(notRecorded))
       tail.add selected(placeCell(b.place))
     tail.add plain($s.attempts.len)
     var figures: seq[Line]
     for k, v in extra:
-      figures.add plain(
+      figures.add lineOf(
         s.figures[k]
           .map(
-            proc(x: float): string =
+            proc(x: float): Amount =
               written(v.quantity, x)
           )
-          .get(notRecorded)
+          .get(noAmount)
       )
-    cells.add s.cells.mapIt(plain(it)) & figures & tail &
+    cells.add s.cells & figures & tail &
       @[plain(if s.manual: "manual" else: "")] # (a name given by a person)
 
   var table = grid(header)
@@ -169,9 +165,9 @@ proc summaryLines*(
 
 proc totalsText*(
     st: Store, k: SectorKind, values: seq[Value], ids: seq[int64]
-): string {.raises: [StoreError].} =
+): Line {.raises: [StoreError].} =
   ## "; efforts 1,234": the total of each value that has one (`totalText`), over the sectors `ids`, for the last line.
-  var totals: seq[string]
+  var totals: seq[Line]
   for v in values:
     let how =
       case v.total

@@ -3,7 +3,7 @@ import nimchoo/core/tabular
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/activity/activities/[activityvalues, table]
-import ../../support/[rooms, styles]
+import ../../support/[amounts, rooms, styles]
 
 let zone = utc()
 let cols = @[distanceValue(), activeValue()] ## the columns shown unless told otherwise
@@ -306,9 +306,16 @@ suite "list table: looks":
     check lookOfText(1, "no GPS") == "hide"
     check lookOfText(2, "Santiago") != "hide"
   proc lookOf(lines: seq[Line], rowIndex: int, prefix: string): string =
+    var runs: seq[Span]
+      # (cells of the same style side by side are one run; a figure's units are in its style)
     for sp in lines[rowIndex].unshaded: # (whichever row it is)
+      if runs.len > 0 and styleOf(runs[^1]) == styleOf(sp):
+        runs[^1].text.add sp.text
+      else:
+        runs.add sp
+    for sp in runs:
       if sp.text.strip.startsWith(prefix) or (" " & prefix) in sp.text:
-        return styleOf(sp) # (cells of the same style side by side are one span)
+        return styleOf(sp)
     raiseAssert "no cell " & prefix
 
   test "a plain row has no style at all, but the shade of its place in the table":

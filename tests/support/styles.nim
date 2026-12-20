@@ -3,8 +3,9 @@ import std/[sequtils, strutils]
 import nimchoo/core/line
 
 func styleOf*(s: Span): string =
-  ## The innermost style of the span ("" for plain text), but `fill`, which says where room may be added, not how it looks.
-  let looks = s.styles.filterIt($it != fillStyle)
+  ## The innermost style of the span ("" for plain text), but `fill`, which says where room may be added, not how it looks,
+  ## and `unit`, the units of a figure, which are in the figure's style (what a test of a cell asks).
+  let looks = s.styles.filterIt($it notin [fillStyle, "unit"])
   if looks.len == 0:
     ""
   else:

@@ -35,8 +35,8 @@ proc size(path: string): int64 =
     except OSError:
       discard
 
-proc freeSpace(path: string): Option[string] =
-  ## ", 12 MB free" when a deleted row's space is waiting to be reused or given back; none if there is none or it is unknown.
+proc freeSpace(path: string): Option[int64] =
+  ## The bytes of deleted rows waiting to be reused or given back; none if there are none or it is unknown.
   try:
     let db = open(path, "", "", "")
     defer:
@@ -44,7 +44,7 @@ proc freeSpace(path: string): Option[string] =
     let free =
       db.scalar(int64, "pragma freelist_count") * db.scalar(int64, "pragma page_size")
     if free > 0:
-      result = some(fmt", {humanBytes(free)} free")
+      result = some(free)
   except DbError, StoreError:
     discard
 
@@ -88,14 +88,18 @@ proc tablesListed(g: Globals, path: string): Tabled {.raises: [StoreError].} =
         ~"`{t.name}`",
         (if t.owner.isSome: ~"`{t.owner.get}`" else: ~"-"),
         plain(count(t.rows)),
-        plain(humanBytes(t.bytes)),
+        lineOf(humanBytes(t.bytes)),
         (if refers.len == 0: ~"-" else: refers),
         (if readers.len == 0: ~"-" else: readers),
       ]
     )
-  let free = freeSpace(path).get("")
+  var head = ~"<file {path}> ({humanBytes(size(path))}"
+  let free = freeSpace(path)
+  if free.isSome:
+    head.add ~", {humanBytes(free.get)} free"
+  head.add ~")"
   result = Tabled(
-    before: @[~"<file {path}> ({humanBytes(size(path))}{free})", ~""],
+    before: @[head, ~""],
     table: ruledRows(
       grid(
         @["table", "owner package", "rows", "size", "refers to", "packages with access"],

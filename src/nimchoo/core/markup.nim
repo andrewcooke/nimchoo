@@ -186,7 +186,7 @@ macro `~`*(literal: string{lit}): Line =
           literal,
         )
       names.add newCall(bindSym"anyStyle", newLit($s))
-    # the text: literal pieces and the values (as `fmt` puts them; a `Figure` with its units in `unit`: `heldSpans`),
+    # the text: literal pieces and the values (as `fmt` puts them; a `Amount` with its units in `unit`: `heldSpans`),
     # joined; no markup is read in a value
     let styles = prefix(names, "@")
     var parts = nnkBracket.newTree()

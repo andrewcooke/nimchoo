@@ -7,7 +7,7 @@
 ## the frame.
 
 import std/[options, sequtils, tables]
-import ../../../core/[errors, extension, ids, markup]
+import ../../../core/[errors, extension, ids, line, markup]
 import ../../library/ride/coord
 import ../../resource/cache/unpack
 import ../../resource/db/[sqltext, statement]
@@ -27,7 +27,8 @@ proc kinded(
   ## The sectors that are of one of the kinds, each named as shown, with its kind's names.
   for kind in kinds:
     for d in kind.describe(st, ids):
-      result[d.id] = Kinded(id: d.id, name: d.cells[0], one: kind.one, many: kind.name)
+      result[d.id] =
+        Kinded(id: d.id, name: d.cells[0].plainText, one: kind.one, many: kind.name)
 
 proc sectorsOfActivities(
     st: Session, activities: seq[ActivityId]

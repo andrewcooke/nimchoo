@@ -8,6 +8,7 @@
 ## each with its unit (as every table's cells are).  Pure.
 
 import std/options
+import ../../../core/line
 import ../../library/ui/[quantity, units]
 
 {.push raises: [].}
@@ -20,13 +21,13 @@ type ClimbInfo* = object
 const climbHeadings* = @["climb", "cat", "length", "gain", "gradient"]
   ## the headings of the columns `climbCells` gives
 
-func climbCells*(c: ClimbInfo): seq[string] =
+func climbCells*(c: ClimbInfo): seq[Line] =
   ## The parts of a climb as the cells of a table (`climbHeadings`): name, category, length, gain, gradient ("0.5km",
   ## "+89m", "17.8%").
   @[
-    c.name,
-    c.category.get(notRecorded),
-    km(c.lengthM),
-    climbed(c.gainM),
-    written(quGradient, c.gradient),
+    plain(c.name),
+    plain(c.category.get(notRecorded)),
+    lineOf(km(c.lengthM)),
+    lineOf(climbed(c.gainM)),
+    lineOf(written(quGradient, c.gradient)),
   ]

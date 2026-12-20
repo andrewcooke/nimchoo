@@ -43,10 +43,11 @@ func suggestionLines(rows: seq[Suggestion], withDistance: bool, room: Room): Rul
     header.add "from"
   var table = grid(header)
   for i, s in rows:
-    var cells =
-      @[$(i + 1), s.name, fmt"{s.cls} {s.code}", positionText((lon: s.lon, lat: s.lat))]
+    var cells = @[
+      $(i + 1), s.name, fmt"{s.cls} {s.code}", positionText((lon: s.lon, lat: s.lat))
+    ].mapIt(plain(it))
     if withDistance:
-      cells.add km(s.distanceM)
+      cells.add lineOf(km(s.distanceM))
     table.rows.add row(cells)
   ruledRows(table, room)
 

@@ -2,7 +2,7 @@ import std/[strutils, unicode, unittest]
 import nimchoo/core/[columns, line, markup]
 import nimchoo/pkg/library/ui/[style, units]
 import nimchoo/pkg/activity/climbs/[report, work]
-import ../../support/[rooms, styles]
+import ../../support/[amounts, rooms, styles]
 
 suite "climbs report: the words":
   test "kilometres to a tenth, the unit attached":

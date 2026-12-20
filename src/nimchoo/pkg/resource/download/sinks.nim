@@ -27,7 +27,7 @@ proc logSink*(l: Log, command: string): Sink =
         lvInfo,
         command,
         leDownloaded,
-        ev.url & "  " & humanBytes(ev.size) &
+        ev.url & "  " & $humanBytes(ev.size) &
           (if ev.kept.isSome: "  " & ev.kept.get else: ""),
       )
     of deFailed:

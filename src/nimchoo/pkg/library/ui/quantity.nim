@@ -5,6 +5,7 @@
 ## given (after asking).  Pure.
 
 import std/[math, options, strutils]
+import ../../../core/line
 import ./[interval, ranges, units]
 
 {.push raises: [].}
@@ -22,7 +23,7 @@ type Quantity* = enum
   quHeartRate ## beats a minute
   quCount ## a number of things (or of what has no unit: an impulse)
 
-func written*(q: Quantity, x: float): string =
+func written*(q: Quantity, x: float): Amount =
   ## The figure with its unit, as it is written everywhere: in a table's cell (the heading is the value's name) and as a
   ## total on the last line of a listing (`108.2km`, `+718m`, `7.4%`, `4h41m`, `1,122`).
   case q
@@ -35,13 +36,13 @@ func written*(q: Quantity, x: float): string =
   of quHeight:
     climbed(x)
   of quGradient:
-    formatFloat(x, ffDecimal, 1) & "%"
+    Amount(formatFloat(x, ffDecimal, 1) & "%")
   of quSpeed:
-    formatFloat(x, ffDecimal, 1) & "kmh"
+    Amount(formatFloat(x, ffDecimal, 1) & "kmh")
   of quHeartRate:
-    count(int64(round(x))) & "bpm"
+    Amount(count(int64(round(x))) & "bpm")
   of quCount:
-    count(int64(round(x)))
+    Amount(count(int64(round(x))))
 
 func unitAfter(q: Quantity): Option[string] =
   ## The unit that follows the number as `written` writes it; none where the unit is part of the number (an interval).
@@ -61,18 +62,20 @@ func unitAfter(q: Quantity): Option[string] =
   of quDuration, quExactDuration:
     none(string)
 
-func writtenRange*(q: Quantity, lo, hi: Option[float]): string =
+func writtenRange*(q: Quantity, lo, hi: Option[float]): Amount =
   ## A range, its ends written as `written` writes a figure: `..115bpm`, `164bpm..`, `115..130bpm`: the unit once, after
   ## the last number (at each end where it is part of the number: `1h00m..2h30m`).
   doAssert lo.isSome or hi.isSome, "a range has an end"
   if lo.isNone:
-    return ".." & written(q, hi.get)
+    return Amount(".." & $written(q, hi.get))
   if hi.isNone:
-    return written(q, lo.get) & ".."
-  let first = written(q, lo.get)
+    return Amount($written(q, lo.get) & "..")
+  let first = $written(q, lo.get)
   let unit = unitAfter(q)
-  (if unit.isSome: first[0 ..< first.len - unit.get.len] else: first) & ".." &
-    written(q, hi.get)
+  Amount(
+    (if unit.isSome: first[0 ..< first.len - unit.get.len] else: first) & ".." &
+      $written(q, hi.get)
+  )
 
 func endParser*(q: Quantity): EndParser =
   ## How an end of a range of the figure is read: with its unit (`40km`, `2h30m`, `500m`), or a plain number.

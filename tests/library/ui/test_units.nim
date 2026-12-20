@@ -1,6 +1,6 @@
 import std/[options, sequtils, strutils, unittest]
 import nimchoo/pkg/library/ui/[interval, units]
-import ../../support/sources
+import ../../support/[amounts, sources]
 
 suite "units: a number and its unit":
   test "distances in km, one decimal, commas from 1,000; the unit follows with no space":
@@ -85,7 +85,7 @@ suite "units: a distance and a duration read with their units":
     check parseTimeSpan("5m").get.inSeconds == 300.0
   test "what interval writes is read back":
     for secs in [45.0, 1325.0, 16860.0, 183600.0]:
-      check parseTimeSpan(interval(secs)).get.inSeconds == secs
+      check parseTimeSpan($interval(secs)).get.inSeconds == secs
   test "a duration with no unit, an unknown one, out of order or not positive is none":
     for bad in [
       "", "60", "s", "h30m", "-1s", "0s", "0d00h", "nans", "infs", "30m2h", "1s1s",

@@ -8,7 +8,7 @@
 ## is compiled (`span("failed", "bad")`, `styleName"select"`): a misspelt style is a compile error.  The built-in themes
 ## define them all (a test checks); a theme that lacks one draws its text as the text around it.
 
-import std/[sequtils, strformat, strutils]
+import std/[sequtils, strutils]
 from std/unicode import `$`, Rune, runes, toUTF8
 import ./columns
 
@@ -26,7 +26,7 @@ const
     ## the program: what is between backticks); `file` the path of a file or a directory; `tag` a tag (reverse video and
     ## no colour of its own, so that a tag in a selected row is in the selection's colour: styles stack); `gold`,
     ## `silver` and `bronze` the first three places of a figure (`ranks`; backgrounds, as on Strava's medals); `alt` every other
-    ## row of a table that asks for it (`alternated`); `cursor` the window's cursor, a cell or a header (`ui/window`: not `select`, which is the selection); `jump` a cell the window opens (a climb's name: Enter on it shows its summary); `sort` a heading that sorts its table (Enter on it); `sorted` the one it is sorted by; `fold` the mark of a section's state (`+ - =`); `source` the row of the thing a summary was opened from; `unit` the unit of a number (`km` of `63.7km`: `Figure`)
+    ## row of a table that asks for it (`alternated`); `cursor` the window's cursor, a cell or a header (`ui/window`: not `select`, which is the selection); `jump` a cell the window opens (a climb's name: Enter on it shows its summary); `sort` a heading that sorts its table (Enter on it); `sorted` the one it is sorted by; `fold` the mark of a section's state (`+ - =`); `source` the row of the thing a summary was opened from; `unit` the unit of a number (`km` of `63.7km`: `Amount`)
   lineStyle* = "hide"
     ## the style of the lines of a table or a tree (the box-drawing characters, `│ ─ ┼ └`), which what draws them puts
     ## them in (`ruled`, the tree of packages)
@@ -71,18 +71,19 @@ type
 func `==`*(a, b: StyleName): bool {.borrow.}
 func `$`*(s: StyleName): string {.borrow.}
 
-type Figure* = distinct string
+type Amount* = distinct string
   ## a number written with its unit, as `ui/units` writes it ("63.7km", "+89m", "4h41m", "7.4%", "50.8km@2h51m18s"): its
   ## units (the letters and `%`) in `unit` where it is shown (`lineOf`, and as a value in markup), its text elsewhere
-  ## (`$`: a file, the log)
+  ## (`$`: a file, the log).  It holds only numbers and units: every letter in it is drawn as a unit, so a phrase with
+  ## one in it ("top 4%") is a line
 
-func `$`*(f: Figure): string {.borrow.}
-func `==`*(a, b: Figure): bool {.borrow.}
-func len*(f: Figure): int {.borrow.}
+func `$`*(f: Amount): string {.borrow.}
+func `==`*(a, b: Amount): bool {.borrow.}
+func len*(f: Amount): int {.borrow.}
 
 const unitChars = Letters + {'%'} ## what is the unit of a figure, not its number
 
-func spansOf*(f: Figure, styles: seq[StyleName]): seq[Span] =
+func spansOf*(f: Amount, styles: seq[StyleName]): seq[Span] =
   ## The figure in `styles`, its units inside `unit` too.
   let text = $f
   var k = 0
@@ -96,18 +97,18 @@ func spansOf*(f: Figure, styles: seq[StyleName]): seq[Span] =
     )
     k = j
 
-func lineOf*(f: Figure): Line =
+func lineOf*(f: Amount): Line =
   ## The figure as shown, its units in `unit`.
   spansOf(f, @[])
 
 func heldSpans*[T](x: T, styles: seq[StyleName]): seq[Span] =
-  ## A value in markup, in `styles`: its text, as `fmt` writes it (a `Figure` has its units in `unit`: `spansOf`).
-  when T is Figure:
+  ## A value in markup, in `styles`: its text (`$`, as `fmt` writes it) (a `Amount` has its units in `unit`: `spansOf`).
+  when T is Amount:
     spansOf(x, styles)
   elif T is string:
     @[Span(text: x, styles: styles)]
   else:
-    @[Span(text: fmt"{x}", styles: styles)]
+    @[Span(text: $x, styles: styles)]
 
 func spansJoined*(parts: openArray[seq[Span]]): Line =
   ## A line of markup that holds values: the spans of each of its spans (`joinedSpans`).

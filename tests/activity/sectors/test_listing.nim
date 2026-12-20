@@ -1,7 +1,7 @@
 ## The listing of a kind of sector (src/nimchoo/pkg/activity/sectors/listing.nim), on climbs.
 
 import std/[sequtils, strutils, times, unittest]
-import nimchoo/core/[errors, tabular]
+import nimchoo/core/[errors, line, tabular]
 import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
@@ -82,8 +82,17 @@ suite "listing: the lines":
     check cells[^5].endsWith("1970-01-12") and cells[^3].endsWith("1970-01-12")
     check cells[^10].endsWith("1970-01-12") # (the best selected)
     # (the best selected and the ranks, in the selection's colour; the bests are not)
-    check lines[1].unfilled.filterIt(styleOf(it) == "select").mapIt(it.text.strip) ==
-      @[cells[^10], "2/2", "2/2", "1/1", "1/1"]
+    var selectedRuns: seq[string]
+      # (the runs of text in the selection's colour, a unit's spans and all)
+    var inRun = false
+    for sp in lines[1].unfilled:
+      let selected = styleName"select" in sp.styles
+      if selected and inRun:
+        selectedRuns[^1].add sp.text
+      elif selected:
+        selectedRuns.add sp.text
+      inRun = selected
+    check selectedRuns.mapIt(it.strip) == @[cells[^10], "2/2", "2/2", "1/1", "1/1"]
     check lines[0].unfilled.filterIt(styleOf(it) == "select").mapIt(it.text.strip) ==
       @["best selected", "rank", "rank", "rank", "rank"]
   test "a rank among three or more, of the first three, has its medal; a ride older than twelve months has no rank there":

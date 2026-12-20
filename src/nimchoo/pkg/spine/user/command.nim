@@ -51,14 +51,21 @@ proc userLines*(
       from user u left join user_profile p on p.user_id = u.id order by u.name""",
   ):
     var cells = @[
-      r.name,
-      (if r.fthr.isSome: written(quHeartRate, float(r.fthr.get))
-      else: notRecorded),
-      showZones(zonesOf(st.db, UserId(r.id))) & "%", # (the unit once, after the list)
+      plain(r.name),
+      lineOf(
+        r.fthr
+          .map(
+            proc(b: int): Amount =
+              written(quHeartRate, float(b))
+          )
+          .get(noAmount)
+      ),
+      lineOf(Amount(showZones(zonesOf(st.db, UserId(r.id))) & "%")),
+        # (the unit once, after the list)
     ]
     for h in has:
-      cells.add count(h.count(st.db, UserId(r.id)))
-    cells.add (if r.isDefault: "yes" else: "")
+      cells.add plain(count(h.count(st.db, UserId(r.id))))
+    cells.add plain(if r.isDefault: "yes" else: "")
     rows.add row(cells)
   header.add "default"
   ruledRows(grid(header, rows), room)

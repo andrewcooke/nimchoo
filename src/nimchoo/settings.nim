@@ -164,7 +164,7 @@ proc configOf*(g: Globals, commands: seq[string]): Config =
   var state = "not made yet"
   try:
     if fileExists(path):
-      state = humanBytes(getFileSize(path))
+      state = $humanBytes(getFileSize(path))
   except OSError:
     state = "cannot be read"
   rows.add row("database", ~"<file {path}>  ({source}; {state})")

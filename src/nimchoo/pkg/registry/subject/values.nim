@@ -82,22 +82,21 @@ type
 const valuePoint* = extensionPoint(Value, "subject/values")
   ## The values of the subjects' things: contributed by the packages that know them.
 
-func totalText*(v: Value, x: float, covered, rows: int): string =
+func totalText*(v: Value, x: float, covered, rows: int): Line =
   ## A total on the last line of a list: the figure with its unit, after the value's name unless it is a column always
   ## shown (`58,144.3km`, `ascent +718,642m`, `max speed 62.1kmh`), and how many of the `rows` it is of when some have no
   ## figure (`ascent +718,642m (of 1,118)`).
-  result = written(v.quantity, x)
+  result = lineOf(written(v.quantity, x))
   if not v.shown:
-    result = v.name.replace('-', ' ') & " " & result
+    result = plain(v.name.replace('-', ' ') & " ") & result
   if covered < rows:
-    result.add " (of " & count(covered) & ")"
+    result.add span(" (of " & count(covered) & ")")
 
-func totalsTail*(totals: seq[string]): string =
-  ## The totals as they follow the count on the last line of a list ("; 58,144.3km, 115d10h44m"); "" for none.
-  if totals.len == 0:
-    ""
-  else:
-    "; " & totals.join(", ")
+func totalsTail*(totals: seq[Line]): Line =
+  ## The totals as they follow the count on the last line of a list ("; 58,144.3km, 115d10h44m"); nothing for none.
+  for k, t in totals:
+    result.add span(if k == 0: "; " else: ", ")
+    result.add t
 
 func valuesOf*(all: seq[Value], subject: string): seq[Value] =
   ## The values of one subject, in the order of the registry.

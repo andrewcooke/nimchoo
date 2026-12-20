@@ -26,11 +26,13 @@ const attemptHeadings =
     ## the headings of an attempt's cells: the time, the places (`Period`, in its order), the ride
 
 func label(d: Described): string =
-  ## "Farellones₃ (HC, 14.5km, +1,052m, 7.2%)": the sector's name, then the rest of its description.
-  if d.cells.len < 2:
-    d.cells.join
+  ## "Farellones₃ (HC, 14.5km, +1,052m, 7.2%)": the sector's name, then the rest of its description (a pick's label is
+  ## text).
+  let texts = d.cells.mapIt(it.plainText)
+  if texts.len < 2:
+    texts.join
   else:
-    d.cells[0] & " (" & d.cells[1 ..^ 1].join(", ") & ")"
+    texts[0] & " (" & texts[1 ..^ 1].join(", ") & ")"
 
 proc sectorPicks(
     st: Session, k: SectorKind, ids: seq[int64]
@@ -94,7 +96,7 @@ proc readAttempts(
   for s in standings:
     let a = byEffort.must((s.ride, s.at))
     attempts.rows.add row(
-      @[plain(exactInterval(s.figure))] & s.places.mapIt(placeCell(it)) &
+      @[lineOf(exactInterval(s.figure))] & s.places.mapIt(placeCell(it)) &
         @[plain(activityLine(a.activity, zone))],
       selectedIf(a.selected),
       id = some(int64(s.ride)),

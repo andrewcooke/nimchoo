@@ -1,6 +1,6 @@
 import std/[options, os, sets, strutils, unittest]
 import nimchoo/core/[line, markup]
-import nimchoo/pkg/library/ui/[style, vocabulary]
+import nimchoo/pkg/library/ui/[style, units, vocabulary]
 import ../../support/sources
 
 suite "vocabulary: the events":
@@ -48,8 +48,8 @@ suite "vocabulary: the last line of a list":
     check listDone(3, none(int), "user", "users").plainText == "3 users"
     check listDone(1, none(int), "user", "users").plainText == "1 user"
     check listDone(0, some 30, "package", "packages").plainText == "0 of 30 packages"
-    check listDone(2, none(int), "activity", "activities", extra = ", 1.0km").plainText ==
-      "2 activities, 1.0km"
+    check listDone(2, none(int), "activity", "activities", extra = ~", {km(1000.0)}").markupOf ==
+      "2 activities, 1.0<unit km>"
   test "the count is in the selection's style when the list is the selection":
     check listDone(2, none(int), "x", "xs", selected = true)[0].styles ==
       @[selectedStyle]

@@ -48,8 +48,7 @@ func pieces(tables: seq[Table]): seq[Piece] =
     var g = grid(t.headings & placeHeadings)
     for (d, s) in t.rows:
       g.rows.add row(
-        d.cells.mapIt(plain(it)) & @[plain(exactInterval(s.figure))] &
-          s.places.mapIt(placeCell(it)),
+        d.cells & @[lineOf(exactInterval(s.figure))] & s.places.mapIt(placeCell(it)),
         selectedIf(d.selected),
         id = some(d.id),
       )

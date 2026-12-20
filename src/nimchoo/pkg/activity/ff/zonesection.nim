@@ -22,7 +22,7 @@ const
   barWidth* = 30 ## the longest bar, in characters
   scale = "hrzone" ## the theme's scale the bars are shaded from
 
-func rangeText(zone: int, h: Heart): string =
+func rangeText(zone: int, h: Heart): Amount =
   ## The zone's range, written as a range is typed: `..115bpm` for the first, `164bpm..` for the last, `115..130bpm`
   ## (the unit once, after the last number).
   let edges = h.zones.edges
@@ -64,8 +64,8 @@ func bars(z: InZones, h: Heart, total, longest: float): Grid =
         ~"Z{zone}",
         (if n > 0: @[Span(text: " ".repeat(n), styles: shaded(scale, shade))]
         else: @[]),
-        plain(interval(s)),
-        plain(share),
+        lineOf(interval(s)),
+        lineOf(share),
         ~"<hide {range}>",
       ]
     )

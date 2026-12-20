@@ -2,7 +2,7 @@
 ## first.
 
 import std/[sets, tables]
-import ../../../core/[errors, extension]
+import ../../../core/[errors, extension, line]
 import ../../library/ui/units
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
@@ -25,7 +25,7 @@ proc describeSegments(
   ):
     result.add Described(
       id: r.id,
-      cells: @[names.getOrDefault(r.id, notYetNamed), km(r.lengthM)],
+      cells: @[plain(names.getOrDefault(r.id, notYetNamed)), lineOf(km(r.lengthM))],
       selected: r.id in picked,
     )
 

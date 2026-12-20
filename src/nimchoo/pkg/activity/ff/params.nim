@@ -1,7 +1,7 @@
 ## The command line of `nch ff`, parsed, and the declaration of a model as an editable type (`editable`), from which
 ## the options, the parse and the table are made.  Pure.
 
-import std/[options, strformat, strutils]
+import std/[options, strutils]
 import ../../../core/[line, markup]
 import ../../library/args/args
 import ../../library/editable/editable

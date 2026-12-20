@@ -16,8 +16,8 @@ type Climb* = object
 
 func facts(c: Climb): string =
   ## What the popup says under the name: "category 2, 3.2km, +250m, 7.1%".
-  (if c.category.isSome: "category " & c.category.get & ", " else: "") & km(c.lengthM) &
-    ", " & climbed(c.gainM) & ", " & written(quGradient, c.gradient)
+  (if c.category.isSome: "category " & c.category.get & ", " else: "") & $km(c.lengthM) &
+    ", " & $climbed(c.gainM) & ", " & $written(quGradient, c.gradient)
 
 proc climbFeature*(c: Climb): string =
   ## One feature, on one line.  Properties: kind ("climb"), id, name, category (if it has one), length_m, gain_m, gradient

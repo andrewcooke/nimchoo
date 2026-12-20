@@ -1,5 +1,6 @@
 import std/unittest
 import nimchoo/pkg/library/ui/interval
+import ../../support/amounts
 
 suite "interval: the one rule":
   test "under a minute: seconds":

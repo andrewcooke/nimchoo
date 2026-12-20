@@ -9,7 +9,7 @@
 ##     2018-07-26 17:40  cycling     5.5km  22m05s  Providencia
 ##     done: 2 of 1,310 activities, 108.2km, 5h03m
 
-import std/[algorithm, math, options, sequtils, strformat, strutils, tables, times]
+import std/[algorithm, math, options, sequtils, strutils, tables, times]
 import ../../../core/[globals, ids, markup, tabular]
 import ../../library/geo/position
 import ../../library/time/time
@@ -105,33 +105,29 @@ proc table*(
   var table = grid(header)
   for k, r in rows:
     doAssert r.figures.len == columns.len
-    var texts = activityCells(info(r, verbose), zone, verbose)
+    var line = activityCells(info(r, verbose), zone, verbose).mapIt(plain(it))
     var warned: seq[int] # the columns of the figures that are stray
     for k, v in columns:
       let xs = r.figures[k]
-      texts.insert(
-        if xs.len == 0:
-          notRecorded
-        else:
-          xs.mapIt(written(v.quantity, it)).join(" "),
-        first + k,
-      )
+      var cell = (if xs.len == 0: plain(notRecorded) else: newSeq[Span]())
+      for i, x in xs:
+        cell.add (
+          if i == 0: lineOf(written(v.quantity, x))
+          else: ~" {written(v.quantity, x)}"
+        )
+      line.insert(cell, first + k)
       if r.stray(v, xs):
         warned.add first + k
-    var line: seq[Line]
-    for c, text in texts:
+    for c, cell in line.mpairs:
+      let text = cell.plainText
       var style = none(StyleName) # (plain; a row in a style of its own has no others)
       if not (r.isTransition or r.selected):
         if text == notRecorded or text == noGps:
           style = some(styleName"hide")
         elif c in warned:
           style = some(styleName"warn")
-      line.add(
-        if style.isSome:
-          ~"<{style.get} {text}>"
-        else:
-          plain(text)
-      )
+      if style.isSome:
+        cell = cell.mapIt(Span(text: it.text, styles: @[style.get] & it.styles))
     if withPath and not verbose: # (`activityCells` gives the path for `verbose`)
       line.add plain(r.path)
     if withTags:
@@ -174,12 +170,12 @@ func bySport*(sports: openArray[string]): seq[(string, int)] =
         result = cmp(a[0], b[0])
   )
 
-func footerDetail(rows: seq[ListRow], columns: seq[Value]): string =
+func footerDetail(rows: seq[ListRow], columns: seq[Value]): Line =
   ## "; 2,013.4km, 4d02h12m, ascent +9,120m (of 14) (13 running, 2 swimming)": the total of each value that has one
   ## (`totalText`), and how many of each sport if there are several (a sport not recorded is "none"); "" for no rows.
   if rows.len == 0:
-    return ""
-  var totals: seq[string]
+    return
+  var totals: seq[Line]
   for k, v in columns:
     doAssert v.item.isNone or v.total == toNone,
       "a value of one item, with several figures a row, has no total"
@@ -199,10 +195,8 @@ func footerDetail(rows: seq[ListRow], columns: seq[Value]): string =
     sports.add(if r.sport.len > 0: r.sport else: "none")
   let parts = bySport(sports)
   if parts.len > 1:
-    var text: seq[string]
-    for (k, v) in parts:
-      text.add fmt"{count(v)} {k}"
-    result.add fmt" ({text.join("", "")})"
+    let text = parts.mapIt(count(it[1]) & " " & it[0]).join(", ")
+    result.add ~" ({text})"
 
 func footerLine*(
     rows: seq[ListRow], columns: seq[Value], choices = none(int), isSelection = false

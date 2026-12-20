@@ -74,9 +74,9 @@ proc summaryListed*(dir: string, room: Room): Tabled =
           else:
             count(u.count)
         ),
-        plain(
+        lineOf(
           if u.count == 0:
-            "-"
+            noAmount
           else:
             humanBytes(u.bytes)
         ),
@@ -101,7 +101,7 @@ proc filesListed*(dir: string, kinds: seq[Kind], room: Room): Tabled =
   var table = grid(@["file", "size"])
   for f in files:
     table.rows.add row(
-      @[~"<file {f.path}>", plain(humanBytes(f.bytes))], emIf(f.authors)
+      @[~"<file {f.path}>", lineOf(humanBytes(f.bytes))], emIf(f.authors)
     )
   result.table = ruledRows(table, room)
   if files.anyIt(it.authors):

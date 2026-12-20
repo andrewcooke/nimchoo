@@ -12,6 +12,7 @@
 ## * a time compared with others (an effort on a sector) keeps its seconds at every size (`1h45m10s`: `exactInterval`).
 
 import std/[math, strutils]
+import ../../../core/line
 
 {.push raises: [].}
 
@@ -35,16 +36,16 @@ func written(total: int64, seconds: bool): string =
   else:
     $secs & "s"
 
-func interval*(seconds: float): string =
+func interval*(seconds: float): Amount =
   ## `seconds` as text by the rule above.  Negative or not a number counts as zero.
   let s = clean(seconds)
   if s >= 3600:
     # rounded to the minute from an hour (so 3,599.7 s rounds to the second first)
-    written(int64(round(s / 60.0)) * 60, seconds = false)
+    Amount(written(int64(round(s / 60.0)) * 60, seconds = false))
   else:
-    written(int64(round(s)), seconds = false)
+    Amount(written(int64(round(s)), seconds = false))
 
-func exactInterval*(seconds: float): string =
+func exactInterval*(seconds: float): Amount =
   ## `seconds` by the rule above, but to the second at every size (`1h45m10s`): a time compared with others (an effort),
   ## where two that differ by seconds must not look the same.
-  written(int64(round(clean(seconds))), seconds = true)
+  Amount(written(int64(round(clean(seconds))), seconds = true))

@@ -115,9 +115,9 @@ func describe*(ev: DownloadEvent): string =
   of deStarting:
     "need " & ev.wanted & ": " & shortUrl(ev.url)
   of deProgress:
-    "downloading " & shortUrl(ev.url) & " (" & humanBytes(ev.came) & ")"
+    "downloading " & shortUrl(ev.url) & " (" & $humanBytes(ev.came) & ")"
   of deDownloaded:
-    "downloaded " & shortUrl(ev.url) & " (" & humanBytes(ev.size) & ")"
+    "downloaded " & shortUrl(ev.url) & " (" & $humanBytes(ev.size) & ")"
   of deReading:
     "reading " & shortUrl(ev.url)
   of deFinished, deWorking, deWorkDone:
@@ -138,7 +138,8 @@ proc checkProgress*(progress, maxBytes: int64) {.raises: [TooBig].} =
   if progress > maxBytes:
     raise newException(
       TooBig,
-      "more than the " & humanBytes(maxBytes) & " allowed came; the download was stopped",
+      "more than the " & $humanBytes(maxBytes) &
+        " allowed came; the download was stopped",
     )
 
 proc realFetcher*(timeoutMs = 60_000): Fetcher =
@@ -299,8 +300,8 @@ proc fetchBody(
       sink,
       src,
       url,
-      "the file is " & humanBytes(announced.get) & ", more than the " &
-        humanBytes(src.maxBytes) & " allowed",
+      "the file is " & $humanBytes(announced.get) & ", more than the " &
+        $humanBytes(src.maxBytes) & " allowed",
     )
   if room:
     let size = if announced.isSome: announced.get else: src.maxBytes
@@ -311,9 +312,9 @@ proc fetchBody(
         sink,
         src,
         url,
-        "not enough room on the disk: " & humanBytes(need) &
-          " wanted (the file, what is made from it and " & humanBytes(reserveBytes) &
-          " to spare), " & humanBytes(free.get) & " free",
+        "not enough room on the disk: " & $humanBytes(need) &
+          " wanted (the file, what is made from it and " & $humanBytes(reserveBytes) &
+          " to spare), " & $humanBytes(free.get) & " free",
       )
   # the file
   let tick = proc(done, total: int64) {.closure, raises: [].} =
@@ -339,8 +340,8 @@ proc fetchBody(
       sink,
       src,
       url,
-      "the file is " & humanBytes(int64(r.body.len)) & ", more than the " &
-        humanBytes(src.maxBytes) & " allowed",
+      "the file is " & $humanBytes(int64(r.body.len)) & ", more than the " &
+        $humanBytes(src.maxBytes) & " allowed",
     )
   let problem = checkContent(src, arg, r)
   if problem.isSome:

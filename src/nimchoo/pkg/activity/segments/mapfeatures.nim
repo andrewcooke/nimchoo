@@ -18,5 +18,7 @@ proc segmentFeature*(g: Segment): string =
   ## name: its length).
   let props =
     "\"kind\":\"segment\",\"id\":" & $g.id & ",\"name\":" & escapeJson(g.name) &
-    ",\"length_m\":" & $int(g.lengthM + 0.5) & ",\"facts\":" & escapeJson(km(g.lengthM))
+    ",\"length_m\":" & $int(g.lengthM + 0.5) & ",\"facts\":" & escapeJson(
+      $km(g.lengthM)
+    )
   "{\"type\":\"Feature\",\"properties\":{" & props & "},\"geometry\":" & g.geometry & "}"

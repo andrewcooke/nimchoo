@@ -56,6 +56,6 @@ proc effortFeature*(e: EffortLine): string =
     $e.activityId & sectorProps(e.sector) & ",\"start\":" &
     escapeJson(isoUtc(UnixTime(int64(round(e.startT))))) & ",\"finish\":" &
     escapeJson(isoUtc(UnixTime(int64(round(e.finishT))))) & ",\"elapsed\":" &
-    escapeJson(exactInterval(e.elapsedS)) & ",\"started\":" & escapeJson(km(e.startM)) &
+    escapeJson($exactInterval(e.elapsedS)) & ",\"started\":" & escapeJson($km(e.startM)) &
     "},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[" & coords.join(",") &
     "]}}"

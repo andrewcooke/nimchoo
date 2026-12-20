@@ -28,10 +28,10 @@ type Row = object ## what a row shows that the standing does not
   startM: Option[float]
   startS: float ## from the start of the ride
 
-func offsetText(r: Row): string =
+func offsetText(r: Row): Amount =
   ## "12.3km@20m10s": where it began, as a distance and a time from the start (as the ride line has a distance @ a
   ## time).
-  r.startM.map(km).get(notRecorded) & "@" & exactInterval(r.startS)
+  Amount($r.startM.map(km).get(noAmount) & "@" & $exactInterval(r.startS))
 
 func pieces(standings: seq[Standing[Target]], rows: Table[Target, Row]): seq[Piece] =
   ## The headline, then the table.
@@ -40,8 +40,8 @@ func pieces(standings: seq[Standing[Target]], rows: Table[Target, Row]): seq[Pie
     bests.rows.add row(
       @[
         plain(s.group.label),
-        plain(exactInterval(s.figure)),
-        plain(offsetText(rows.must(s.group))),
+        lineOf(exactInterval(s.figure)),
+        lineOf(offsetText(rows.must(s.group))),
       ] & s.places.mapIt(placeCell(it))
     )
   @[headline("bests", tally(standings)), piece(bests)]

@@ -3,7 +3,7 @@
 ## efforts of a ride in the summary) shows each as its kind says, and needs nothing of the packages above.
 
 import std/strutils
-import ../../../core/[errors, extension]
+import ../../../core/[errors, extension, line]
 import ../../resource/db/sqltext
 import ../../spine/user/session
 
@@ -12,7 +12,7 @@ import ../../spine/user/session
 type
   Described* = object ## a sector as its kind describes it
     id*: int64
-    cells*: seq[string] ## under the kind's headings, name first
+    cells*: seq[Line] ## under the kind's headings, name first
     selected*: bool ## in the user's selection of its kind
 
   DescribeKind* =

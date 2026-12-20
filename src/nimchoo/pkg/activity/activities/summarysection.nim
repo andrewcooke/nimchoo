@@ -39,15 +39,15 @@ type Ride = object ## what the section shows of an activity
 const totalPeriods = [pdThen, pdThenTwelveMonths]
   ## the periods of the totals: those looking back from the ride (from today, they would be the same for every ride)
 
-func speedText(r: Ride, t: float): string =
+func speedText(r: Ride, t: float): Amount =
   ## "21.8kmh": the distance over the time `t`; not recorded if either is missing.
   if r.distanceM.isNone or t <= 0:
-    return notRecorded
+    return noAmount
   written(quSpeed, r.distanceM.get / t * 3.6)
 
 func pieces(r: Ride): seq[Piece] =
   ## The headline, the table of the ride's figures, its tags, and what it is missing.
-  var ride: Line = ~"{r.distanceM.map(km).get(notRecorded)} @ {interval(r.activeS)},{interval(r.totalS)}: {speedText(r, r.activeS)},{speedText(r, r.totalS)}"
+  var ride: Line = ~"{r.distanceM.map(km).get(noAmount)} @ {interval(r.activeS)},{interval(r.totalS)}: {speedText(r, r.activeS)},{speedText(r, r.totalS)}"
   if r.maxKmh.isSome:
     ride.add ~", <hide max> {written(quSpeed, r.maxKmh.get)}"
   result.add headline("ride", ride)
@@ -59,11 +59,11 @@ func pieces(r: Ride): seq[Piece] =
       for p in Period:
         cells.add placeCell(f.places[p])
       for p in totalPeriods:
-        cells.add plain(
+        cells.add lineOf(
           if f.sums[p].isSome:
             f.value.quantity.written(f.sums[p].get)
           else:
-            notRecorded
+            noAmount
         )
       figures.rows.add row(cells)
     result.add piece(figures)

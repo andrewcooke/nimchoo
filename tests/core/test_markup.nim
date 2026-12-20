@@ -194,10 +194,10 @@ suite "ui markup: lines are written as markup":
 
 suite "ui markup: figures":
   test "a figure as a value has its units in `unit`, inside the styles round it; other values are text":
-    let f = Figure("50.8km@2h51m18s")
+    let f = Amount("50.8km@2h51m18s")
     check (~"<good at {f}> then").markupOf ==
       "<good at 50.8<unit km>@2<unit h>51<unit m>18<unit s>> then"
-    check lineOf(Figure("7.4%")).markupOf == "7.4<unit %>"
+    check lineOf(Amount("7.4%")).markupOf == "7.4<unit %>"
     let n = 3
     check ~"{n} files <em {n:>3}>" ==
       @[Span(text: "3 files "), span("  3", "em")]

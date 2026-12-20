@@ -2,6 +2,8 @@
 ## `ui` package's documentation): the unit follows the number with no space ("36.7km", as in "4h41m", see interval.nim).  Pure.
 
 import std/[math, options, strutils]
+import ../../../core/line
+export line.Amount, line.`$`, line.lineOf
 
 {.push raises: [].}
 
@@ -98,6 +100,7 @@ func parseTimeSpan*(s: string): Option[TimeSpan] =
     none(TimeSpan)
 
 const notRecorded* = "-" ## said of a value that is not there
+const noAmount* = Amount(notRecorded) ## a figure that is not there (`notRecorded`)
 
 func count*(n: int64): string =
   ## "1,113": a count, with commas from 1,000 (every count the program shows is written so).
@@ -112,24 +115,24 @@ func kmNumber(metres: float): string =
   let tenths = int(round(metres / 100.0))
   count(tenths div 10) & "." & $(tenths mod 10)
 
-func km*(metres: float): string =
+func km*(metres: float): Amount =
   ## "102.7km": the unit follows the number with no space.
-  kmNumber(metres) & "km"
+  Amount(kmNumber(metres) & "km")
 
-func climbed*(metres: float): string =
+func climbed*(metres: float): Amount =
   ## "+1,125m": a height climbed (an ascent, a climb's gain), to the metre, with commas from 1,000; the "+" tells it from a
   ## distance.
-  "+" & count(int64(round(metres))) & "m"
+  Amount("+" & count(int64(round(metres))) & "m")
 
-func share*(percent: float): string =
+func share*(percent: float): Amount =
   ## "23%": a share of a whole, in whole per cent; "<1%" for one above none that rounds to none, ">99%" for one below
   ## all that rounds to all (so that only none is "0%" and only all "100%").
   if percent > 0.0 and percent < 0.5:
-    "<1%"
+    Amount("<1%")
   elif percent >= 99.5 and percent < 100.0:
-    ">99%"
+    Amount(">99%")
   else:
-    $int(round(percent)) & "%"
+    Amount($int(round(percent)) & "%")
 
 func plainNumber*(x: float): string =
   ## Without a pointless decimal part (to four places): 5.0 -> "5", 1.25 -> "1.25".
@@ -137,11 +140,11 @@ func plainNumber*(x: float): string =
     leading = false, chars = {'.'}
   )
 
-func humanBytes*(n: int64): string =
+func humanBytes*(n: int64): Amount =
   ## "1.4MB", "85kB", "12B": no space before the unit.
   if n >= 1_000_000:
-    formatFloat(float(n) / 1e6, ffDecimal, 1) & "MB"
+    Amount(formatFloat(float(n) / 1e6, ffDecimal, 1) & "MB")
   elif n >= 1_000:
-    $(n div 1_000) & "kB"
+    Amount($(n div 1_000) & "kB")
   else:
-    $n & "B"
+    Amount($n & "B")

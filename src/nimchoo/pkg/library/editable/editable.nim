@@ -186,7 +186,7 @@ template valueAttr*(
     unitText = none(string),
 ): Attr[T, X] =
   ## An attribute with one value: `parseValue(name, value, x: var F): Problem` reads it into `x` (the field's type), and
-  ## `showValue(x): string` writes it in the table.  `unitText`: what a bare number is taken to have, after asking (none:
+  ## `showValue(x)` writes it in the table (text, or a `Amount`: its units in `unit`).  `unitText`: what a bare number is taken to have, after asking (none:
   ## the value has no unit).
   Attr[T, X](
     opt: Opt[Raw[T, X]](
@@ -213,7 +213,7 @@ template valueAttr*(
       dst.field = src.field,
     heading: headingText,
     show: proc(t: T): Line {.nimcall, noSideEffect, raises: [].} =
-      plain(showValue(t.field)),
+      heldSpans(showValue(t.field), @[]),
   )
 
 template listAttr*(
