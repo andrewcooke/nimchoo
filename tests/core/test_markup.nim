@@ -198,6 +198,7 @@ suite "ui markup: figures":
     check (~"<good at {f}> then").markupOf ==
       "<good at 50.8<unit km>@2<unit h>51<unit m>18<unit s>> then"
     check lineOf(Amount("7.4%")).markupOf == "7.4<unit %>"
+    check lineOf(Amount("-3..27°C")).markupOf == "-3..27<unit °C>" # (by character)
     let n = 3
     check ~"{n} files <em {n:>3}>" ==
       @[Span(text: "3 files "), span("  3", "em")]

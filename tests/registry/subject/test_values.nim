@@ -47,6 +47,7 @@ suite "values: each quantity written and read one way":
     check writtenRange(quHeartRate, some(115.0), some(130.0)) == "115..130bpm"
     check writtenRange(quHeight, some(500.0), some(1000.0)) == "+500..+1,000m"
     check writtenRange(quDuration, some(3600.0), some(9000.0)) == "1h00m..2h30m"
+    check writtenRange(quTemperature, some(-3.0), some(27.0)) == "-3..27°C"
   test "a figure is written with its unit, in a cell and as a total; a time carries its own":
     check written(quDistance, 102650.0) == "102.7km"
     check written(quHeight, 1234.4) == "+1,234m"
@@ -58,6 +59,8 @@ suite "values: each quantity written and read one way":
     check written(quCount, 1200.0) == "1,200"
     check written(quSpeed, 70.0) == "70.0kmh"
     check written(quHeartRate, 192.0) == "192bpm"
+    check written(quTemperature, 18.4) == "18°C" # (whole degrees)
+    check written(quTemperature, -0.4) == "0°C"
   test "an end of a range has the quantity's unit, or none":
     check endParser(quDistance)("5km") == some(5000.0)
     check endParser(quHeight)("500m") == some(500.0)

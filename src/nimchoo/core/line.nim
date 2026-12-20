@@ -9,7 +9,7 @@
 ## define them all (a test checks); a theme that lacks one draws its text as the text around it.
 
 import std/[sequtils, strutils]
-from std/unicode import `$`, Rune, runes, toUTF8
+from std/unicode import `$`, `==`, isAlpha, Rune, runes, toUTF8
 import ./columns
 
 {.push raises: [].}
@@ -80,21 +80,17 @@ type Amount* = distinct string
 func `$`*(f: Amount): string {.borrow.}
 func `==`*(a, b: Amount): bool {.borrow.}
 
-const unitChars = Letters + {'%'} ## what is the unit of a figure, not its number
+func isUnit(r: Rune): bool =
+  ## Whether the character is of the unit of a figure, not its number: a letter, `%` or `°` (`18°C`).
+  r.isAlpha or r == Rune('%') or r == Rune(0xB0)
 
 func spansOf(f: Amount, styles: seq[StyleName]): seq[Span] =
   ## The figure in `styles`, its units inside `unit` too.
-  let text = $f
-  var k = 0
-  while k < text.len:
-    let unit = text[k] in unitChars
-    var j = k
-    while j < text.len and (text[j] in unitChars) == unit:
-      inc j
-    result.add Span(
-      text: text[k ..< j], styles: (if unit: styles & StyleName("unit") else: styles)
-    )
-    k = j
+  for r in ($f).runes:
+    let unit = r.isUnit
+    if result.len == 0 or (StyleName("unit") in result[^1].styles) != unit:
+      result.add Span(styles: (if unit: styles & StyleName("unit") else: styles))
+    result[^1].text.add r.toUTF8
 
 func lineOf*(f: Amount): Line =
   ## The figure as shown, its units in `unit`.

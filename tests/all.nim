@@ -8,7 +8,7 @@ import
   ./activity/activities/[
     test_activityframes, test_activityvalues, test_calendarframe, test_command,
     test_criteria, test_delete, test_landmarkrides, test_mapfeatures, test_mapframes,
-    test_retire, test_table,
+    test_retire, test_table, test_temperature,
   ]
 import ./activity/activities/test_completion as sportCompletion
 import ./activity/activities/test_imported as activitiesImported

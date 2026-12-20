@@ -1,5 +1,5 @@
-## What kind of figure a value is (`subject/values`): a distance, a time, a height, a gradient, a speed, a heart rate or a
-## count.  The kind says
+## What kind of figure a value is (`subject/values`): a distance, a time, a height, a gradient, a speed, a heart rate, a
+## temperature or a count.  The kind says
 ## everything about how the figure is written and read, once for every value of it: the figure with its unit (in a
 ## table's cell, as a total), an end of a range typed on the command line (`ranges.nim`), and the unit a bare number is
 ## given (after asking).  Pure.
@@ -21,6 +21,7 @@ type Quantity* = enum
   quGradient ## per cent
   quSpeed ## kmh
   quHeartRate ## beats a minute
+  quTemperature ## degrees Celsius, whole (`18°C`)
   quCount ## a number of things (or of what has no unit: an impulse)
 
 func written*(q: Quantity, x: float): Amount =
@@ -41,6 +42,8 @@ func written*(q: Quantity, x: float): Amount =
     Amount(formatFloat(x, ffDecimal, 1) & "kmh")
   of quHeartRate:
     Amount(count(int64(round(x))) & "bpm")
+  of quTemperature:
+    Amount($int64(round(x)) & "°C")
   of quCount:
     Amount(count(int64(round(x))))
 
@@ -57,6 +60,8 @@ func unitAfter(q: Quantity): Option[string] =
     some("kmh")
   of quHeartRate:
     some("bpm")
+  of quTemperature:
+    some("°C")
   of quCount:
     some("")
   of quDuration, quExactDuration:
@@ -82,7 +87,7 @@ func endParser*(q: Quantity): EndParser =
   case q
   of quDistance, quHeight: metresEnd
   of quDuration, quExactDuration: secondsEnd
-  of quGradient, quSpeed, quHeartRate, quCount: numberEnd
+  of quGradient, quSpeed, quHeartRate, quTemperature, quCount: numberEnd
 
 func distanceFill(v, unit: string): Option[string] =
   fillUnits(v, unit, distanceUnitsBelow)
@@ -106,7 +111,7 @@ func fill*(q: Quantity): Option[Fill] =
     some(Fill(unit: "h", add: timeFill))
   of quExactDuration:
     some(Fill(unit: "m", add: timeFill)) # (a time to the second is short: a climb's)
-  of quGradient, quSpeed, quHeartRate, quCount:
+  of quGradient, quSpeed, quHeartRate, quTemperature, quCount:
     none(Fill)
 
 func forms*(q: Quantity): string =
@@ -126,6 +131,8 @@ func forms*(q: Quantity): string =
     "25.. (25kmh or more), 20..30, ..15 (up to 15kmh), 25~2"
   of quHeartRate:
     "140.. (140bpm or more), 120..150, ..130 (up to 130bpm), 140~5"
+  of quTemperature:
+    "20.. (20°C or more), 5..15, ..0 (up to 0°C), 18~3"
   of quCount:
     "3.. (3 or more), 2..5, ..1 (up to 1), 10~2"
 
@@ -137,4 +144,5 @@ func units*(q: Quantity): string =
   of quGradient: "in per cent, no unit"
   of quSpeed: "in kmh, no unit"
   of quHeartRate: "in bpm, no unit"
+  of quTemperature: "in °C, no unit"
   of quCount: "a number, no unit"
