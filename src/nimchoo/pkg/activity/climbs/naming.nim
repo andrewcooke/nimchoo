@@ -109,8 +109,8 @@ proc nameClimbs*(
   ## (`openNames`: the cache, `--no-network`, the downloads told in the log and, through `say`, on the screen) and the climbs
   ## are named.  What could not be done (no cache directory, offline, a download that failed, a damaged route) is a
   ## warning to `say` and the log,
-  ## and the climbs wait for a later run; what was done goes to the log.  Used by `nch climbs` and by the import, and for
-  ## `only` one climb by `--edit NAME --auto`.
+  ## and the climbs wait for a later run; what was done the caller says (a step's report, an edit's line).  Used by `nch
+  ## climbs` and by the import, and for `only` one climb by `--edit NAME --auto`.
   let names = openNames(g, st, command, say)
   let r = openRoads(g, st, command, say)
   var named: Named
@@ -136,8 +136,4 @@ proc nameClimbs*(
         ~"{climbs} left unnamed (`--no-network`; the next run that may use the network names {them})"
     say warnLine(why)
     g.log.log(lvWarn, command, leAdvisory, why.plainText)
-  if named.named > 0:
-    g.log.log(
-      lvInfo, command, leDone, fmt"named {counted(named.named, ""climb"", ""climbs"")}"
-    )
   named

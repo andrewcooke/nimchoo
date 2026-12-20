@@ -90,3 +90,20 @@ suite "vocabulary: the lines that follow a step":
     check found.len == 0
     if found.len > 0:
       echo found.join("\n")
+
+suite "vocabulary: the log's words":
+  test "`done` is only a command's totals: what a step did its runner logs, once (`saved`)":
+    var found: seq[string]
+    for s in sources("src"):
+      if s.path.endsWith("core/logfile.nim") or s.path.endsWith("ui/vocabulary.nim") or
+          s.path.endsWith("importer/logsink.nim"):
+        continue
+      let lines = s.text.split('\n')
+      for k, line in lines:
+        let at = line.find("leDone")
+        if at >= 0 and (at == 0 or line[at - 1] notin IdentChars) and
+            (at + 6 >= line.len or line[at + 6] notin IdentChars):
+          found.add s.path & ":" & $(k + 1)
+    check found.len == 0
+    if found.len > 0:
+      echo found.join("\n")
