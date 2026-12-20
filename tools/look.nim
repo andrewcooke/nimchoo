@@ -138,8 +138,8 @@ proc combinations(printed: seq[Summary]): seq[Combination] =
   )
 
 proc sample(printed: seq[Summary]): seq[Line] =
-  ## Each combination as printed and under the cursor (which may be on any cell); then the window's marks, each where
-  ## the window puts it, alone and under the cursor.
+  ## The base, then each combination as printed and under the cursor (which may be on any cell); the window's marks,
+  ## each where the window puts it, alone and under the cursor; then the styles nch uses that the summaries do not.
   let found = combinations(printed)
   let width = max(found.mapIt(it.styles.join("+").runeLen)) + 2
   result.add plain(
@@ -147,6 +147,17 @@ proc sample(printed: seq[Summary]): seq[Line] =
       printed.mapIt(it.subject).join(", ") &
       ": as printed, and under the window's cursor"
   )
+  result.add @[
+    span("  " & padded("(base)", width)),
+    span("plain text"),
+    span("  "),
+    styled("plain text", @["cursor"]),
+    span("  "),
+    styled(
+      "(the rest of every row is cleared to the window's edge in the base's background: no spaces)",
+      @["hide"],
+    ),
+  ]
   for c in found:
     let text = (if c.example.len > 0: c.example else: c.styles.join("+"))
     var line = @[span("  " & padded(c.styles.join("+"), width))]
@@ -187,6 +198,24 @@ proc sample(printed: seq[Summary]): seq[Line] =
   result.add plain(
     "(the cursor is inside the styles of the cell it is on; a header's mark and name are under it together)"
   )
+  let met = found.mapIt(it.styles).concat
+  let shown = marks.mapIt(it[2]).concat.concat & @["cursor", "source"]
+  let others = baseStyles.filterIt(it notin met and it notin shown)
+  if others.len > 0:
+    result.add plain("")
+    result.add plain(
+      "the other styles nch uses (in messages, listings and the rest), alone, in a sentence, and in an alternate row:"
+    )
+    let otherWidth = max(others.mapIt(it.len)) + 2
+    for name in others:
+      result.add @[
+        span("  " & padded(name, otherWidth)),
+        styled(name, @[name]),
+        span("  some text with "),
+        styled("a few words in " & name, @[name]),
+        span(" in the middle  "),
+        styled("alt+" & name, @["alt", name]),
+      ]
 
 proc whereThemesAre(): string =
   ## Where the themes are, to say with a usage or a file that cannot be read.
