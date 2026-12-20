@@ -1,9 +1,10 @@
 ## The summary's text for a thing: its title, then each section's block (`blocks`) laid out for the window (`ui/window`):
 ## its lines widened to the window where they say, its tables unlined, at their natural width (the window scrolls
 ## sideways), their numbers to the right.  The vertical space is placed from the shape of the text, so that every
-## section is spaced alike: a blank line before each section, and before and after each table (but none between a
-## headline and the table under it, which it is about, nor between two tables side by side, which are read as one); a blank line a section writes is kept (the ride's, before its
-## tags); blank lines side by side are one, and none ends a section.  A headline is its name in `em`, then what
+## section is spaced alike: a blank line before each section, and before each table (but none between a headline and
+## the table under it, which it is about, nor between two tables side by side, which are read as one); none after a
+## table, so that what follows it in its section goes on from it, as it does folded (the ride's tags); a blank line a
+## section writes is kept; blank lines side by side are one, and none ends a section.  A headline is its name in `em`, then what
 ## follows it.  Folded in the window, a section shows its headlines, the first its header, marked before its name (or
 ## its first line, if it has none).  A section whose
 ## rows can be selected (a table of things, or one with a row selected: `window.Section.selectable`) can show its
@@ -177,7 +178,7 @@ func document*(
           part = part & blankLine
         headline = false
         part = part & k.tableIn(room, s.name)
-        spaced = true # (and after it, but before another table)
+        spaced = false # (what follows a table goes on from it, as headlines do folded)
         afterTable = true
     if part.len > 0:
       if kept.len == 0:

@@ -52,7 +52,6 @@ func pieces(r: Ride): seq[Piece] =
     ride.add ~", <hide max> {written(quSpeed, r.maxKmh.get)}"
   result.add headline("ride", ride)
   if r.figures.len > 0:
-    result.add blankPiece
     var figures = grid(@[""] & (Period.toSeq & totalPeriods.toSeq).mapIt($it))
     for f in r.figures:
       var cells = @[plain(f.value.name)]
@@ -68,7 +67,6 @@ func pieces(r: Ride): seq[Piece] =
       figures.rows.add row(cells)
     result.add piece(figures)
   if r.tags.len > 0:
-    result.add blankPiece
     var tags: Line
     for k, t in r.tags:
       if k > 0:

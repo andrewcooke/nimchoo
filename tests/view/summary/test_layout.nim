@@ -77,7 +77,7 @@ suite "summary: a thing's text":
     check d.unfolded.sections.mapIt((it.name, it.first, it.kept)) ==
       @[("a", 0, @[1]), ("b", 3, @[4])]
 
-  test "a blank line before and after each table, none between two tables; one a section writes is kept; side by side they are one; none ends a section":
+  test "a blank line before each table, none after it nor between two tables; one a section writes is kept; side by side they are one; none ends a section":
     let d = document(
       title,
       @[
@@ -92,10 +92,11 @@ suite "summary: a thing's text":
     )
     check d.linesOf.texts ==
       @[
-        "", "a", "", "name  n", "r1    1", "", "after", "", "b", "", "b2", "",
-        "name  n", "s1    1", "name  n", "t1    1", "", "name  n", "u1    1", "",
-        "name  n", "v1    1",
-      ] # (two tables side by side are one; one the section spaces is spaced)
+        "", "a", "", "name  n", "r1    1", "after", "", "b", "", "b2", "", "name  n",
+        "s1    1", "name  n", "t1    1", "", "name  n", "u1    1", "", "name  n",
+        "v1    1",
+      ]
+        # (two tables side by side are one; none after a table; one the section spaces is spaced)
 
   test "no blank line between a headline and the table under it, unless the section writes one":
     let d = document(
