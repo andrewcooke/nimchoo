@@ -189,7 +189,7 @@ suite "summary: a section's three states, in the window":
     v = v.stepped(mvEnter, 60, 20)
     check v.header == "= a 2" and v.shownRows == @["r1", "r2"]
 
-  test "none of its rows selected, a table of things shows none (-); a table of no things cannot be selected: no `-`":
+  test "none of its rows selected, a table of things shows none (-); a table of no things cannot be selected: `+` and `-`, no `=`":
     let things = shown(
       "a",
       @[head("a", "2")] &
@@ -200,10 +200,13 @@ suite "summary: a section's three states, in the window":
     check v.stepped(mvEnter, 60, 20).shownRows == @["r1", "r2"]
     let plainRows = laidAs(@[shown("a", @[head("a", "2")] & piece(choosing(2, 0)))])
     var w = opened(plainRows, Choices(), 60, 20)
-    check w.header == "= a 2" and w.shownRows == @["r1", "r2"]
+    check w.header == "- a 2" and w.shownRows == @["r1", "r2"] # (shown: all of it)
     w = w.stepped(mvEnter, 60, 20)
     check w.header == "+ a 2"
-    check w.stepped(mvEnter, 60, 20).header == "= a 2"
+    check w.stepped(mvEnter, 60, 20).header == "- a 2"
+    let all = opened(plainRows, Choices(all: true), 60, 20)
+    check all.header == "- a 2" and all.stepped(mvSectionMore, 60, 20).header == "- a 2"
+      # (in the text of `--all` too; and no step past it)
 
   test "folded, a section's tables are not there: the window does not scroll to see them":
     var wide = choosing(1, 0)

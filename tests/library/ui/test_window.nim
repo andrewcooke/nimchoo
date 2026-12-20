@@ -355,8 +355,8 @@ suite "window: folding":
     let f = t.folded(Choices(folds: {"efforts": fdFolded}.toTable), room(unbounded))
     check f.linesOf.texts ==
       @[
-        "", "= ride 12", "ride too", "ride 1", "ride 2", "", "+ efforts 12",
-        "efforts too", "", "= zones 12", "zones too", "zones 1", "zones 2",
+        "", "- ride 12", "ride too", "ride 1", "ride 2", "", "+ efforts 12",
+        "efforts too", "", "- zones 12", "zones too", "zones 1", "zones 2",
       ]
     check f.sections.mapIt(it.first) == @[0, 5, 8]
 
@@ -392,9 +392,9 @@ suite "window: folding":
     check v.showing.folded.lines.len == 9 and v.at.top == 2 and v.cursor == some((7, 0))
       # (zones' header would be on row 3, but the window goes no further than the end)
     v = v.stepped(mvShowMore, 60, 8)
-    check toSeq(v.showing.choices.folds.values) == @[fdAll, fdAll, fdAll] and
-      v.cursor == some((11, 0))
-    check v.showing.folded.linesOf[v.at.top + 5].text == "= zones 12"
+    check toSeq(v.showing.choices.folds.values) == @[fdSelected, fdSelected, fdSelected] and
+      v.cursor == some((11, 0)) # (with nothing to select, shown: `-`)
+    check v.showing.folded.linesOf[v.at.top + 5].text == "- zones 12"
       # (zones' header was on row 5)
 
   test "folding all, a cursor in a section folded away goes to its header; Enter on a cell does nothing":
@@ -419,7 +419,8 @@ suite "window: folding":
       (4, 0)
     ) # (b's header; a as it was)
     v = v.stepped(mvSectionMore, 40, 20)
-    check v.showing.choices.folds == {"b": fdAll}.toTable and v.cursor == some((4, 0))
+    check v.showing.choices.folds == {"b": fdSelected}.toTable and
+      v.cursor == some((4, 0)) # (with nothing to select, shown: `-`)
     let above = t.viewOf(cursor = (0, 0))
     check above.stepped(mvSectionLess, 40, 20) == above
 
@@ -546,7 +547,7 @@ suite "window: the cursor in a table":
     v = opened(t.fixed, Choices(), 60, 6)
     let header = window.page(v.showing, v.at, Around(), 60, 6, false, v.cursor)[1]
     check painted(@[header], markup, 60)[0] ==
-      "<cursor <fold => <em efforts>> 4: no medals"
+      "<cursor <fold -> <em efforts>> 4: no medals"
 
   test "painted as markup, a line is cut at the window's edge":
     let markup = Paint(painting: pnMarkup)
@@ -564,10 +565,10 @@ suite "window: the cursor in a table":
       )
     let v = opened(tp.fixed, Choices(), r, 6)
     check window.page(v.showing, v.at, Around(), r, 6, false, v.cursor)[1].text.strip ==
-      "[= efforts] 4: no medals"
+      "[- efforts] 4: no medals"
     check v.showing.folded.lines[1].line.filterIt(styleName"fold" in it.styles).mapIt(
       it.text
-    ) == @["="]
+    ) == @["-"]
 
 suite "pager: a result listed, in the window":
   test "what is said before and after wrapped to the room; the table at its natural width, its headings staying":

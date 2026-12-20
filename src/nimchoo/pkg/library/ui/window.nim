@@ -31,9 +31,10 @@
 ## again or its folds change, not as the cursor moves.
 ##
 ## A text in sections (the summary's) shows each in one of three states (`laidout.Fold`): folded, its headline only
-## (`laidout.Section.kept`), its header marked `+`; its selected rows, marked `-` (only a section whose rows can be selected:
-## `laidout.Section.selectable`); or all, marked `=` (the marks in `fold`: more shown as they go).  A section opens on its selected rows if it can (all, in the text of
-## `--all`: `laidout.Choices.all`), otherwise all.
+## (`laidout.Section.kept`), its header marked `+`; its selected rows, marked `-`; or all, marked `=` (the marks in `fold`:
+## more shown as they go).  A section with nothing to select (not `laidout.Section.selectable`: no table of things that
+## a selection holds) has two, folded and shown, `+` and `-`.  A section opens on its selected rows (all, in the text of
+## `--all`: `laidout.Choices.all`).
 ## `Tab` and `Shift-Tab` move the cursor from header to header; `Enter` on a header steps its section on (folded, the
 ## selected, all, folded), `=` shows the section the cursor is in a step more and `-` a step less, `+` and `_` every
 ## section; the text is laid out again (`LaidAs`: a section showing its
@@ -875,20 +876,18 @@ func headerward(v: View, next: bool, room: Room, height: int): View =
     result = result.followed(room, height)
 
 func more(s: Section, f: Fold): Fold =
-  ## A step more of the section: folded, its selected rows (if it is selectable), all.
+  ## A step more of the section: folded, its selected rows (shown, with nothing to select), all (if it is selectable).
   case f
   of fdFolded:
-    (if s.selectable: fdSelected else: fdAll)
+    fdSelected
   of fdSelected, fdAll:
-    fdAll
+    (if s.selectable: fdAll else: fdSelected)
 
 func less(s: Section, f: Fold): Fold =
-  ## A step less of the section: all, its selected rows (if it is selectable), folded.
+  ## A step less of the section: all, its selected rows (shown, with nothing to select), folded.
   case f
-  of fdAll:
-    (if s.selectable: fdSelected else: fdFolded)
-  of fdSelected, fdFolded:
-    fdFolded
+  of fdAll: fdSelected
+  of fdSelected, fdFolded: fdFolded
 
 func refolded(v: View, m: Move, room: Room, height: int): View =
   ## The sections' states after a move about them: `Enter` on a header steps its section on (`more`, and from all back
@@ -905,7 +904,8 @@ func refolded(v: View, m: Move, room: Room, height: int): View =
       return v
     let s = t.sections[owner.get]
     let now = folds.foldOf(s)
-    folds.folds[s.name] = (if now == fdAll: fdFolded else: s.more(now))
+    folds.folds[s.name] = (if s.more(now) == now: fdFolded
+    else: s.more(now)) # (from the last state back to folded)
   of mvSectionLess, mvSectionMore:
     if owner.isNone:
       return v

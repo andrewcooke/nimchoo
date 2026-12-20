@@ -36,8 +36,9 @@ type
   Fold* = enum ## what a section shows
     fdFolded ## its headline (its lines kept), its header marked `+`
     fdSelected
-      ## its selected rows (a table with none left out), marked `-`; only a selectable section
-    fdAll ## every row, marked `=`
+      ## its selected rows (a table with none left out), marked `-`; a section with nothing to select (not
+      ## `selectable`), all of it: shown, its two states `+` and `-`
+    fdAll ## every row, marked `=`; only a selectable section
 
   Sorted* = tuple[column: int, reversed: bool]
     ## how a table is sorted: by the column (a heading that sorts), the better first or (`reversed`) the worse
@@ -234,10 +235,10 @@ func `&`*(a, b: Laid): Laid =
   result.parts.add b.parts
 
 func foldOf*(f: Choices, name: string, selectable: bool): Fold =
-  ## What the section `name` shows: as chosen, or if not chosen all (`Choices.all`) or the selected; the selected only
-  ## if it is `selectable`, otherwise all.
+  ## What the section `name` shows: as chosen, or if not chosen all (`Choices.all`) or the selected; all only if it is
+  ## `selectable`, otherwise shown (`fdSelected`: with nothing to select, all of it).
   let chosen = f.folds.getOrDefault(name, (if f.all: fdAll else: fdSelected))
-  if chosen == fdSelected and not selectable: fdAll else: chosen
+  if chosen == fdAll and not selectable: fdSelected else: chosen
 
 func foldOf*(f: Choices, s: Section): Fold =
   f.foldOf(s.name, s.selectable)
