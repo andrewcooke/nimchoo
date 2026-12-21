@@ -2,8 +2,8 @@
 ## the work while the climbs are worked out.  Pure.
 
 import std/[options, strformat]
-import ../../../core/[columns, markup]
-import ../../library/ui/[style, units, vocabulary]
+import ../../../core/columns
+import ../../library/ui/vocabulary
 import ../sectors/display
 import ./[describe, work]
 
@@ -43,20 +43,14 @@ func climbOf*(
 
 # --- the display while the climbs are worked out
 
-func climbingLines*(done, total: int, worked: Worked): seq[Line] =
-  ## The two lines that follow the work (`progressLine`, `tallyLine`).  The last frame is left on the screen.
-  ##
-  ##     finding climbs in 120 / 1,986 activities
-  ##     climbs 12 · efforts 40
-  let (c, e) = (count(worked.sectors), count(worked.efforts))
-  @[
-    progressLine("finding climbs in", done, total, "activity", "activities"),
-    tallyLine(~"<good climbs {c}>", ~"<good efforts {e}>"),
-  ]
-
-func workedLine*(worked: Worked): Line =
-  ## What was worked out: "found 161 new climbs and 3,635 efforts in 1,986 activities", what was made in `good`.
-  let activities = counted(worked.activities, "activity", "activities")
-  let climbs = counted(worked.sectors, "new climb", "new climbs")
-  let efforts = counted(worked.efforts, "effort", "efforts")
-  ~"found <good {climbs}> and <good {efforts}> in {activities}"
+func climbingProgress*(n, total: int, worked: Worked): Progress =
+  ## "finding climbs in 120/1,986 activities · climbs 12 · efforts 40" (`progressLine`).
+  progress(
+    "finding climbs in",
+    "found climbs in",
+    n,
+    total,
+    "activity",
+    "activities",
+    @[tally("climbs", worked.sectors), tally("efforts", worked.efforts)],
+  )

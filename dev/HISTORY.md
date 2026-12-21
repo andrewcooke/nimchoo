@@ -4416,3 +4416,14 @@ no element left is left out (one rule in place of "all bad leaves the field out,
 array losing every element for one bad one).  The CSV still writes the type's marker for a `none`, as the SDK does
 (`FieldValue.base` keeps the type the file gave); the text shows `-`, and leaves out those at the end
 (`time=0.977 s`).  Decoding 1010 files (6.6 million fields) went from 1.11 s to 1.13 s (median of 7).
+
+One line per step (2026-12-21): the steps that follow an import (and the import and a delete themselves) showed two live
+lines, a plain progress line and a tally, then left the last frame and printed a "done:" line in words of their own;
+each step wrote its own markup, so the colours differed from step to step (the import's number alone green, the climbs'
+number and noun, six steps nothing).  Now a step gives its counts (`vocabulary.Progress`: the verbs as it works and
+once done, n of max and the noun, then `Tally`s, each with a style and an optional note), and `progressLine` writes the
+one line, live and after "done:" alike: "finding climbs in 14/40 activities · climbs 12 · efforts 122", each count in
+its style above zero and `hide` at zero, every count shown so the line keeps its shape.  The live line is removed at the
+end, as the done line replaces it.  The import's first count is the files imported, so the counts add up to the files
+("imported 0/1,125 files · … · unchanged 1,125"); its current file name is no longer shown; the hints to the log stay
+lines of text.  Tried as an experiment, to be reverted if it does not read well.

@@ -8,7 +8,7 @@
 ## as when last looked at), `known failure`, `failed`, and `advisory` (something
 ## noticed in a file that was imported anyway).
 
-import std/[strutils, tables]
+import std/[options, strutils, tables]
 import ../../../core/[globals, line, logfile, markup]
 import ../../library/ui/[units, vocabulary]
 import ../../library/warnings/warnings
@@ -127,23 +127,40 @@ func logHint(event: LogEvent, logged: bool): Line =
   else:
     @[]
 
-func importedLine*(s: Summary, logged: bool): Line =
-  ## What the import did with the files, after "done: ", on the screen and in the plain output alike: "imported 1,112 of
-  ## 1,113 files: 1 duplicate, more: ...", the imported in `good`, the others that are no problem counted after it.  The
-  ## files that failed are warnings (`failedLines`), and the advisories are counted at the end, with the steps'.
-  let (n, files) = (count(s.imported), counted(s.done, "file", "files"))
-  result = ~"imported <{leImported} {n}> of {files}"
-  var others: seq[string]
-  if s.duplicates > 0:
-    others.add counted(s.duplicates, "duplicate", "duplicates")
-  if s.unchanged > 0:
-    others.add count(s.unchanged) & " unchanged"
-  if s.monitor > 0:
-    others.add count(s.monitor) & " monitor"
-  if others.len > 0:
-    result.add plain(": " & others.join(", "))
-  if s.duplicates > 0:
-    result.add logHint(leDuplicate, logged)
+func importProgress*(s: Summary): Progress =
+  ## How far the import has got, live and after "done: " alike (`progressLine`): "importing 1,112/1,113 files ·
+  ## duplicates 1 · unchanged 0 · monitor 0 · known failures 0 · failed 0 · advisories 85".  The first count is the
+  ## files imported, so that the counts add up to the files; each is in the style of its event.
+  let kinds = failureBreakdown(s)
+  let failed =
+    if kinds.len > 0:
+      some(kinds)
+    else:
+      none(string)
+  progress(
+    "importing",
+    "imported",
+    s.imported,
+    s.total,
+    "file",
+    "files",
+    @[
+      tally("duplicates", s.duplicates, style(leDuplicate)),
+      tally("unchanged", s.unchanged, style(leUnchanged)),
+      tally("monitor", s.monitor, style(leUnchanged)),
+      tally("known failures", s.known, style(leUnchanged)),
+      tally("failed", s.failed, style(leFailed), failed),
+      tally("advisories", s.advisories, style(leAdvisory)),
+    ],
+    style(leImported),
+  )
+
+func duplicateLines*(s: Summary, logged: bool): seq[Line] =
+  ## How to see the duplicates, if there were any and there is a log, as `failedLines` says how to see the failures: "1
+  ## duplicate, more: `nch log import duplicate --last`".
+  if s.duplicates > 0 and logged:
+    let files = counted(s.duplicates, "duplicate", "duplicates")
+    result.add ~"{files}" & logHint(leDuplicate, logged)
 
 func failedLines*(s: Summary, logged: bool): seq[Line] =
   ## The warnings of the files that could not be imported: those that failed now, by kind, and those that failed
@@ -194,7 +211,8 @@ func plainLines*(ev: ImportEvent, quiet: bool, logged = false): Lines =
   of evFinish:
     for note in ev.summary.warnings:
       result.stderr.add warnLine(note)
-    result.stdout.add doneLine(importedLine(ev.summary, logged))
+    result.stdout.add doneLine(progressLine(importProgress(ev.summary), true))
+    result.stdout.add duplicateLines(ev.summary, logged)
     for l in failedLines(ev.summary, logged):
       result.stderr.add warnLine(l)
 

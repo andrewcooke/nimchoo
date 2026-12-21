@@ -5,7 +5,7 @@
 ## the sports, which are tags, and `importer` is below `tags`.)
 
 import std/[options, strformat, strutils, times]
-import ../../../core/[ask, errors, globals, logfile, markup]
+import ../../../core/[ask, errors, globals, logfile]
 import ../../library/ui/[live, style, units, vocabulary]
 import ../../resource/db/[statement, store]
 import ../../spine/importer/[describe, remove]
@@ -15,17 +15,19 @@ import ./[cmdname, table]
 
 {.push raises: [].}
 
-func deletingLines*(done, total, files: int): seq[Line] =
-  ## The two lines shown while the activities go, as every step's are (`progressLine`, `tallyLine`; the counts bad here,
-  ## not good).
-  ##
-  ##     deleting 340 / 1,381 activities
-  ##     activities 340 · files 120
-  let (d, f) = (count(done), count(files))
-  @[
-    progressLine("deleting", done, total, "activity", "activities"),
-    tallyLine(~"<bad activities {d}>", ~"<bad files {f}>"),
-  ]
+func deletingProgress*(n, total, files: int): Progress =
+  ## The line shown while the activities go, as every step's is (`progressLine`; the counts bad here, not good):
+  ## "deleting 340/1,381 activities · files 120".
+  progress(
+    "deleting",
+    "deleted",
+    n,
+    total,
+    "activity",
+    "activities",
+    @[tally("files", files, styleName"bad")],
+    styleName"bad",
+  )
 
 proc sportsOf*(
     st: Session, ids: seq[ActivityId]
@@ -80,8 +82,8 @@ proc runDelete*(
     let refused = askDelete(g, what, yOrN)
     if refused.isSome:
       return refused.get
-    # the count of what is gone so far, drawn only if the deleting takes more than a moment (as the import's)
-    var shown = false
+    # the count of what is gone so far, drawn only if the deleting takes more than a moment (as the import's), and
+    # removed when it is done, as the line that says what was deleted replaces it
     var live = Live()
     let screen = canLive()
     if screen:
@@ -90,17 +92,13 @@ proc runDelete*(
       st,
       plan,
       proc(n, total, files: int) {.closure, raises: [].} =
-        if screen and (n == total or live.due()):
-          shown = true
-          live.show(deletingLines(n, total, files))
+        if screen and live.due():
+          live.show(@[progressLine(deletingProgress(n, total, files), false)])
       ,
     )
     st.reclaim()
     if screen:
-      if shown:
-        live.keep(deletingLines(plan.ids.len, plan.ids.len, done.files))
-      else:
-        live.finish()
+      live.finish()
     var said = fmt"deleted {what}"
     if done.files > 0:
       let files = counted(done.files, "file", "files")

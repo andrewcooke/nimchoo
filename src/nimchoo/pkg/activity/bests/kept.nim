@@ -10,23 +10,25 @@ import ./work
 
 {.push raises: [].}
 
-func bestsLines(done, total: int): seq[Line] =
-  ## The line that follows the work (`progressLine`): "finding the best times of 120 / 1,114 activities".
-  @[progressLine("finding the best times of", done, total, "activity", "activities")]
+func bestsProgress(n, total: int): Progress =
+  ## "finding the best times of 120/1,114 activities" (`progressLine`).
+  progress(
+    "finding the best times of", "found the best times of", n, total, "activity",
+    "activities",
+  )
 
 proc workOutBests(
     st: Session, ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
-  ## Work out the best times of every activity not yet looked at, the line of `bestsLines` following it.
+  ## Work out the best times of every activity not yet looked at, the line of `bestsProgress` following it.
   let done = ensureBests(
     st,
     proc(done, total: int) {.closure, raises: [].} =
-      ctx.show(bestsLines(done, total), false),
+      ctx.show(bestsProgress(done, total)),
   )
   if done.rides > 0:
-    ctx.show(bestsLines(done.rides, done.rides), true)
-    let rides = counted(done.rides, "activity", "activities")
-    result.add StepReport(line: ~"found the best times of {rides}")
+    let all = done.rides + done.waiting
+    result.add StepReport(line: progressLine(bestsProgress(done.rides, all), true))
   if done.waiting > 0:
     let rides = counted(done.waiting, "activity", "activities")
     result.add StepReport(

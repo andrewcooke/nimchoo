@@ -251,10 +251,14 @@ suite "import events: sinks":
     check plainLines(done(oFailed), true).stdout.len == 1
     check plainLines(
       ImportEvent(
-        kind: evFinish, summary: Summary(done: 3, imported: 1, duplicates: 1, failed: 1)
+        kind: evFinish,
+        summary: Summary(total: 3, done: 3, imported: 1, duplicates: 1, failed: 1),
       ),
       true,
-    ).stdout.texts == @["done: imported 1 of 3 files: 1 duplicate"]
+    ).stdout.texts ==
+      @[
+        "done: imported 1/3 files · duplicates 1 · unchanged 0 · monitor 0 · known failures 0 · failed 1 · advisories 0"
+      ]
 
   test "the summary mentions known failures":
     check summaryLine(Summary(done: 5, unchanged: 3, known: 2)).plainText ==

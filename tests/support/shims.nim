@@ -6,6 +6,7 @@ import std/options
 import ./env # (first: a test program answers `--inflate` as nch does)
 import nimchoo/core/[errors, globals, ids, line]
 import nimchoo/pkg/library/hashing/hashing
+import nimchoo/pkg/library/ui/vocabulary
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/resource/download/fetch
@@ -68,7 +69,7 @@ proc importFile*(
     s, name, digest, decodeFile(readersOf(p), fmFit, data, ws), steps, labels
   )
 
-proc noShow(lines: seq[Line], final: bool) {.raises: [].} =
+proc noShow(p: Progress) {.raises: [].} =
   discard
 
 proc noSay(line: Line) {.raises: [].} =

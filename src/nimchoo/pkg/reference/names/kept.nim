@@ -14,9 +14,9 @@ import ./[changes, naming, open]
 
 {.push raises: [].}
 
-func namingLines(done, total: int): seq[Line] =
-  ## The line that follows the work (`progressLine`): "naming 120 / 1,114 activities".
-  @[progressLine("naming", done, total, "activity", "activities")]
+func namingProgress(n, total: int): Progress =
+  ## "naming 120/1,114 activities" (`progressLine`).
+  progress("naming", "named", n, total, "activity", "activities")
 
 proc zoneReports(z: Zoned, zones: Zones): seq[StepReport] =
   ## What to say of the activities' time zones: a file that disagrees with the places (advisories), and what could not
@@ -74,13 +74,11 @@ proc nameRides(
     names.get,
     zones,
     proc(done, total: int) {.closure, raises: [].} =
-      ctx.show(namingLines(done, total), false),
+      ctx.show(namingProgress(done, total)),
   )
-  ctx.show(namingLines(named.total, named.total), true)
   let n = named.named + named.startOnly + named.nothing
   if n > 0:
-    let rides = counted(n, "activity", "activities")
-    result.add StepReport(line: ~"named {rides}")
+    result.add StepReport(line: progressLine(namingProgress(n, named.total), true))
     result.add StepReport(kind: rkDetail, line: plain(named.detailText))
   for l in named.unnamedLines:
     result.add StepReport(kind: rkWarning, line: l)

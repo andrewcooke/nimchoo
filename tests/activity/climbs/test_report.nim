@@ -1,8 +1,8 @@
 import std/[strutils, unicode, unittest]
-import nimchoo/core/[columns, line, markup]
-import nimchoo/pkg/library/ui/[style, units]
+import nimchoo/core/[columns, line]
+import nimchoo/pkg/library/ui/[style, units, vocabulary]
 import nimchoo/pkg/activity/climbs/[report, work]
-import ../../support/[amounts, rooms, styles]
+import ../../support/[amounts, rooms]
 
 suite "climbs report: the words":
   test "kilometres to a tenth, the unit attached":
@@ -11,19 +11,12 @@ suite "climbs report: the words":
     check km(50) == "0.1km"
 
 suite "climbs report: the display while they are worked out":
-  test "two lines like every step's: plain, then the counts good joined by hidden dots":
-    let lines =
-      climbingLines(120, 1986, Worked(activities: 120, sectors: 12, efforts: 40))
-    check lines.len == 2
-    check lines[0] == ~"finding climbs in 120 / 1,986 activities"
-    check lines[1].text == "climbs 12 · efforts 40"
-    check styleOf(lines[1][0]) == "good" and styleOf(lines[1][2]) == "good"
-    check lines[1][1].text == " · " and styleOf(lines[1][1]) == "hide"
-  test "the line after the display, as the import has one: what was made in `good`":
-    check workedLine(Worked(activities: 1650, sectors: 138, efforts: 2661)) ==
-      ~"found <good 138 new climbs> and <good 2,661 efforts> in 1,650 activities"
-    check workedLine(Worked(activities: 1, sectors: 1, efforts: 1)).text ==
-      "found 1 new climb and 1 effort in 1 activity"
+  test "one line, as every step's: the activities looked at, then the climbs and efforts made":
+    let w = Worked(activities: 120, sectors: 12, efforts: 40)
+    check progressLine(climbingProgress(120, 1986, w), false).text ==
+      "finding climbs in 120/1,986 activities · climbs 12 · efforts 40"
+    check progressLine(climbingProgress(1650, 1650, w), true).text ==
+      "found climbs in 1,650/1,650 activities · climbs 12 · efforts 40"
 
 suite "climbs report: the lines":
   test "the name leads a line, lined up by columns, and a long one is cut":

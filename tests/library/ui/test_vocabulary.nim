@@ -68,16 +68,49 @@ suite "vocabulary: the last line of a list":
       check lister in text
       check "listDone" in text
 
-suite "vocabulary: the lines that follow a step":
-  test "how far it has got, plain, the noun agreeing with the total":
-    check progressLine("naming", 120, 1114, "activity", "activities") ==
-      plain("naming 120 / 1,114 activities")
-    check progressLine("deleting", 1, 1, "activity", "activities").text ==
-      "deleting 1 / 1 activity"
-  test "what it has made, its parts joined by dots only a drawing without colour shows":
-    let l = tallyLine(~"<good climbs 12>", ~"<good efforts 40>")
-    check l.text == "climbs 12 · efforts 40"
-    check l[1].text == " · " and $l[1].styles[0] == "hide"
+suite "vocabulary: the line of a step":
+  let climbs = progress(
+    "finding climbs in",
+    "found climbs in",
+    14,
+    40,
+    "activity",
+    "activities",
+    @[tally("climbs", 12), tally("efforts", 0, note = some("none yet"))],
+  )
+
+  test "how far it has got, the noun agreeing with the total, the count good above zero":
+    let naming = progress("naming", "named", 120, 1114, "activity", "activities")
+    check progressLine(naming, false).markupOf == "naming <good 120>/1,114 activities"
+    let one = progress("naming", "named", 1, 1, "activity", "activities")
+    check progressLine(one, false).text == "naming 1/1 activity"
+
+  test "done, the same line with the verb that says it is done":
+    check progressLine(climbs, true).text ==
+      "found climbs in 14/40 activities · climbs 12 · efforts 0 (none yet)"
+    check progressLine(climbs, false).text ==
+      "finding climbs in 14/40 activities · climbs 12 · efforts 0 (none yet)"
+
+  test "each count in its style above zero, hidden at zero; the dots and the notes hidden":
+    check progressLine(climbs, false).markupOf ==
+      "finding climbs in <good 14>/40 activities<hide  · ><good climbs 12><hide  · efforts 0 (none yet)>"
+    let nothing = progress("naming", "named", 0, 3, "activity", "activities")
+    check progressLine(nothing, false).markupOf == "naming <hide 0>/3 activities"
+
+  test "a count may have a style of its own: deleting is bad":
+    let deleting = progress(
+      "deleting",
+      "deleted",
+      2,
+      5,
+      "activity",
+      "activities",
+      @[tally("files", 1, styleName"bad")],
+      styleName"bad",
+    )
+    check progressLine(deleting, false).markupOf ==
+      "deleting <bad 2>/5 activities<hide  · ><bad files 1>"
+
   test "every progress line is made by `progressLine`: none written by hand (`N / TOTAL` in markup)":
     var found: seq[string]
     for s in sources("src"):

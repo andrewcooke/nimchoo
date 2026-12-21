@@ -7,7 +7,7 @@
 ## in it (`climbNamesChange`, to `names/landmarks`), and `climb-names` makes them again.
 
 import ../../../core/[errors, line, markup]
-import ../../library/ui/units
+import ../../library/ui/[units, vocabulary]
 import ../../resource/db/[statement, store]
 import ../../spine/user/session
 import ../../reference/names/changes
@@ -20,15 +20,15 @@ import ./[naming, report, work]
 proc workOutClimbs(
     st: Session, ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
-  ## Find the climbs of every activity not yet looked at, the two lines of `climbingLines` following it.
+  ## Find the climbs of every activity not yet looked at, the line of `climbingProgress` following it.
   let worked = ensureClimbs(
     st,
     proc(done, total: int, soFar: Worked) {.closure, raises: [].} =
-      ctx.show(climbingLines(done, total, soFar), false),
+      ctx.show(climbingProgress(done, total, soFar)),
   )
   if worked.activities > 0:
-    ctx.show(climbingLines(worked.activities, worked.activities, worked), true)
-    result.add StepReport(line: workedLine(worked))
+    let all = worked.activities
+    result.add StepReport(line: progressLine(climbingProgress(all, all, worked), true))
   if worked.waiting > 0:
     let rides = counted(worked.waiting, "activity", "activities")
     result.add StepReport(
@@ -56,8 +56,10 @@ proc nameTheClimbs(
   ## Name the climbs that have no name yet (`nameClimbs`).
   let named = nameClimbs(ctx.g, st, ctx.command, ctx.say)
   if named.named > 0:
-    let climbs = counted(named.named, "climb", "climbs")
-    result.add StepReport(line: ~"named {climbs}")
+    let n = named.named
+    result.add StepReport(
+      line: progressLine(progress("naming", "named", n, n, "climb", "climbs"), true)
+    )
 
 const climbNamesTask* = Upkeep(
   name: "climb-names",

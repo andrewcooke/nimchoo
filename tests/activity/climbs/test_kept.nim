@@ -1,7 +1,8 @@
 ## The climbs and their names kept up to date (climbs/kept.nim): the tasks `climbs` and `climb-names`.
 
-import std/[options, os, sequtils, strutils, unittest]
+import std/[options, os, sequtils, unittest]
 import nimchoo/core/[extension, globals, line]
+import nimchoo/pkg/library/ui/vocabulary
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/upkeep/[step, upkeep]
@@ -54,37 +55,24 @@ suite "climbs: kept up to date":
     discard effortsTask.run(s, ctx)
     let first = climbsTask.run(s, ctx)
     check first.len == 1 and
-      first[0].text == "found 0 new climbs and 0 efforts in 2 activities"
+      first[0].text == "found climbs in 2/2 activities · climbs 0 · efforts 0"
     check s.db.scalar(int, "select count(*) from climbs_done") == 2
     check climbsTask.run(s, ctx).len == 0
 
-  test "it shows how far it has got, and the last frame is the final one":
+  test "it shows how far it has got":
     let s = fresh("show")
     defer:
       s.close()
     discard s.addActivity("a")
     discard s.addActivity("b")
-    var frames: seq[tuple[text: string, final: bool]]
+    var frames: seq[string]
     var shown = ctx
-    shown.show = proc(lines: seq[Line], final: bool) {.closure, raises: [].} =
-      var text = ""
-      for l in lines:
-        for sp in l:
-          text.add sp.text
-        text.add "\n"
-      frames.add (text, final)
+    shown.show = proc(p: Progress) {.closure, raises: [].} =
+      frames.add progressLine(p, false).text
     discard effortsTask.run(s, ctx)
     discard climbsTask.run(s, shown)
-    check frames.len >= 2
-    check frames[^1].final and not frames[0].final
-    check frames[^1].text ==
-      "finding climbs in 2 / 2 activities\nclimbs 0 · efforts 0\n"
-    check frames[0].text.startsWith("finding climbs in ")
-    var finals = 0
-    for f in frames:
-      if f.final:
-        inc finals
-    check finals == 1
+    check frames.len >= 1
+    check frames[^1] == "finding climbs in 2/2 activities · climbs 0 · efforts 0"
   test "activities not matched to the sectors wait, and say so":
     let s = fresh("unmatched")
     defer:
@@ -106,7 +94,7 @@ suite "climbs: kept up to date":
     check climbsTask.run(s, ctx).len == 1
     var frames = 0
     var shown = ctx
-    shown.show = proc(lines: seq[Line], final: bool) {.closure, raises: [].} =
+    shown.show = proc(p: Progress) {.closure, raises: [].} =
       inc frames
     check climbsTask.run(s, shown).len == 0
     check frames == 0

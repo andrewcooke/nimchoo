@@ -13,13 +13,13 @@
 ## efforts too.  The candidates are found in SQL, by the cells a ride went through (`route_cell`) and the cells round
 ## a sector's gates (`sector_gate_cell`); `overPaths` says whether the ride really went over.
 
-import std/tables
-import ../../../core/[errors, ids, line, markup]
+import std/[options, tables]
+import ../../../core/[errors, ids]
 import ../../library/geo/geo
 import ../../library/lookup/lookup
 import ../../library/profiling/profiling
 import ../../library/ride/coord
-import ../../library/ui/[units, vocabulary]
+import ../../library/ui/vocabulary
 import ../../resource/db/[statement, store]
 import ../../spine/series/stored as series
 import ../../spine/user/session
@@ -192,42 +192,36 @@ proc ensureEfforts*(
     if progress != nil:
       progress(k + 1, todo.len, result)
 
-func noSectors(matched: Matched): Line =
-  ## Why there were no efforts, when there was nothing to match against (an empty database), in `hide`.
-  if matched.sectors == 0:
-    ~"<hide  (no climbs or segments)>"
-  else:
-    @[]
-
-func matchingLines*(done, total: int, matched: Matched): seq[Line] =
-  ## The two lines that follow the work (`progressLine`, `tallyLine`).
-  ##
-  ##     matching 120 / 1,986 activities
-  ##     efforts 40
-  let e = count(matched.efforts)
-  @[
-    progressLine("matching", done, total, "activity", "activities"),
-    tallyLine(~"<good efforts {e}>" & noSectors(matched)),
-  ]
+func matchingProgress*(n, total: int, matched: Matched): Progress =
+  ## "matching 120/1,986 activities · efforts 40" (`progressLine`); when there was nothing to match against (an empty
+  ## database), the efforts say why there are none.
+  let why =
+    if matched.sectors == 0:
+      some("no climbs or segments")
+    else:
+      none(string)
+  progress(
+    "matching",
+    "matched",
+    n,
+    total,
+    "activity",
+    "activities",
+    @[tally("efforts", matched.efforts, note = why)],
+  )
 
 proc workOutEfforts(
     st: Session, ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
-  ## Match the activities not yet matched, the two lines of `matchingLines` following it.
+  ## Match the activities not yet matched, the line of `matchingProgress` following it.
   let matched = ensureEfforts(
     st,
     proc(done, total: int, soFar: Matched) {.closure, raises: [].} =
-      ctx.show(matchingLines(done, total, soFar), false),
+      ctx.show(matchingProgress(done, total, soFar)),
   )
   if matched.activities > 0:
-    ctx.show(matchingLines(matched.activities, matched.activities, matched), true)
-    let activities = counted(matched.activities, "activity", "activities")
-    let efforts = counted(matched.efforts, "effort", "efforts")
-    result.add StepReport(
-      line:
-        ~"matched {activities} to the climbs and segments: <good {efforts}>" &
-        noSectors(matched)
-    )
+    let all = matched.activities
+    result.add StepReport(line: progressLine(matchingProgress(all, all, matched), true))
 
 const effortsTask* = Upkeep(
   name: "efforts",

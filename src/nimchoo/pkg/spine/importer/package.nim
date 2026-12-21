@@ -14,7 +14,7 @@
 ##   modification time are as when it was last seen is skipped unread (`--slow` reads everything); a file with content already
 ##   imported is a duplicate; a file that cannot be read is reported and the others carry on.  One transaction per file, files
 ##   decoded on several threads and written by one, in order.  What happened is written to the log in full, and shown on the
-##   screen as two lines that follow the run.  Then what is kept is brought up to date (`upkeep/tasks`: the terrain,
+##   screen as the one line of every step (`vocabulary.progressLine`), which follows the run.  Then what is kept is brought up to date (`upkeep/tasks`: the terrain,
 ##   the climbs, the names, through `named.nim`: the name is a column of `activity`), and the packages that asked do their
 ##   part with the new activities (`importer/after`).
 ## * **Extension points.**  `importer/steps`: what a package adds to the reading of each file (`series` writes the

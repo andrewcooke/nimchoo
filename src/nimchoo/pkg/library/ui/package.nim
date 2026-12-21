@@ -44,7 +44,10 @@
 ##
 ## Advisories (something noticed in the data: a sensor's fault) are in the log, and a command that gave any says how
 ## many, once, at its end, as a warning: "warning: 662 advisories, more: `nch log import advisory --last`"
-## (`upkeep/step.sayAdvisories`).  While a step works, two lines follow it (`vocabulary.progressLine`, `tallyLine`).
+## (`upkeep/step.sayAdvisories`).  A step that works through many things (an import, a delete, an upkeep) has one line,
+## the same while it works and, after "done: ", when it is done (`vocabulary.progressLine`): how many of how many, then
+## what it made, each count in its style above zero and `hide` at zero, joined by dots: "finding climbs in 14/40
+## activities · climbs 12 · efforts 122".  A step does not choose its own styles: it gives the counts (`Progress`).
 ##
 ## A warning or a failure is one colour: what is between backticks in it is not in `code` (`theme.messageStyles`).  There
 ## are no notes: what is not a problem is not said (a setting is `nch --config`'s).  A test refuses "warning: " and

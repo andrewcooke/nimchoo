@@ -13,27 +13,26 @@ import ./[naming, work]
 
 {.push raises: [].}
 
-func segmentLines(done, total: int, found: Found): seq[Line] =
-  ## The two lines that follow the work (`progressLine`, `tallyLine`).
-  ##
-  ##     making segments from 12 / 36 paths
-  ##     segments 9 · efforts 140
-  let (n, e) = (count(found.made), count(found.efforts))
-  @[
-    progressLine("making segments from", done, total, "path", "paths"),
-    tallyLine(~"<good segments {n}>", ~"<good efforts {e}>"),
-  ]
+func segmentingProgress(n, total: int, found: Found): Progress =
+  ## "segmenting 12/36 paths · segments 9 · efforts 140 · dropped 0" (`progressLine`): the segments dropped are those
+  ## whose paths are no longer among those ridden most.
+  progress(
+    "segmenting",
+    "segmented",
+    n,
+    total,
+    "path",
+    "paths",
+    @[
+      tally("segments", found.made),
+      tally("efforts", found.efforts),
+      tally("dropped", found.dropped, styleName"bad"),
+    ],
+  )
 
-func namingLines(done, total: int, named: Named): seq[Line] =
-  ## The two lines that follow the naming (`progressLine`, `tallyLine`).
-  ##
-  ##     naming 12 / 147 segments
-  ##     named 11
-  let n = count(named.named)
-  @[
-    progressLine("naming", done, total, "segment", "segments"),
-    tallyLine(~"<good named {n}>"),
-  ]
+func namingProgress(named, total: int): Progress =
+  ## "naming 11/147 segments" (`progressLine`): how many are named, of those to name.
+  progress("naming", "named", named, total, "segment", "segments")
 
 func unmadeText(unmade: array[Unmade, int]): string =
   ## "4 paths not made: 2 too short once cut, 2 along a climb".
@@ -49,23 +48,15 @@ proc workOutSegments(
   let found = ensureSegments(
     st,
     proc(done, total: int, soFar: Found) {.closure, raises: [].} =
-      ctx.show(segmentLines(done, total, soFar), false),
+      ctx.show(segmentingProgress(done, total, soFar)),
   )
   let tried = found.made + sum(found.unmade)
-  if tried > 0:
-    ctx.show(segmentLines(tried, tried, found), true)
-  if tried > 0:
-    let made = counted(found.made, "new segment", "new segments")
-    let efforts = counted(found.efforts, "effort", "efforts")
-    let paths = counted(tried, "path", "paths")
-    result.add StepReport(line: ~"made <good {made}> and <good {efforts}> from {paths}")
+  if tried > 0 or found.dropped > 0:
+    result.add StepReport(
+      line: progressLine(segmentingProgress(tried, tried, found), true)
+    )
   if sum(found.unmade) > 0:
     result.add StepReport(kind: rkDetail, line: plain(unmadeText(found.unmade)))
-  if found.dropped > 0:
-    let dropped = counted(found.dropped, "segment", "segments")
-    result.add StepReport(
-      line: ~"dropped <bad {dropped}>, no longer among the paths ridden most"
-    )
 
 const segmentsTask* = Upkeep(
   name: "segments",
@@ -100,14 +91,11 @@ proc naming(
     n.get,
     only,
     proc(done, total: int, soFar: Named) {.closure, raises: [].} =
-      ctx.show(namingLines(done, total, soFar), false),
+      ctx.show(namingProgress(soFar.named, total)),
   )
   let tried = named.named + named.left + named.unreached.len + named.damaged.len
-  if tried > 0:
-    ctx.show(namingLines(tried, tried, named), true)
   if named.named > 0 and only.isNone:
-    let segments = counted(named.named, "segment", "segments")
-    result.add StepReport(line: ~"named {segments}")
+    result.add StepReport(line: progressLine(namingProgress(named.named, tried), true))
   if named.damaged.len > 0:
     let segments = counted(named.damaged.len, "segment has", "segments have")
     result.add StepReport(

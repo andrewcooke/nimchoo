@@ -4,8 +4,8 @@
 ## first command that wants a ride's altitude or searches by its ascent.
 
 import std/options
-import ../../../core/[errors, line, markup]
-import ../../library/ui/[units, vocabulary]
+import ../../../core/[errors, line]
+import ../../library/ui/vocabulary
 import ../../spine/user/session
 import ../../registry/upkeep/[step, upkeep]
 import ./[ascent, ensure]
@@ -15,7 +15,7 @@ import ./[ascent, ensure]
 proc storeTerrain(
     st: Session, ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
-  ## Store the heights of every activity that lacks them, the line of `fillingLines` following it; say what was done and,
+  ## Store the heights of every activity that lacks them, the line of `fillingProgress` following it; say what was done and,
   ## in the style of a warning, what is left for want of a tile.
   let e = ensureTerrain(
     ctx.g,
@@ -23,14 +23,13 @@ proc storeTerrain(
     ctx.command,
     ctx.say,
     proc(done, total: int) {.closure, raises: [].} =
-      ctx.show(fillingLines(done, total), false),
+      ctx.show(fillingProgress(done, total)),
   )
-  let all = e.filled.rides + e.filled.waiting
-  if all > 0:
-    ctx.show(fillingLines(all, all), true)
   if e.filled.rides > 0:
-    let rides = counted(e.filled.rides, "activity", "activities")
-    result.add StepReport(line: ~"found the terrain heights of {rides}")
+    let all = e.filled.rides + e.filled.waiting
+    result.add StepReport(
+      line: progressLine(fillingProgress(e.filled.rides, all), true)
+    )
   let waiting = waitingText(e)
   if waiting.isSome:
     result.add StepReport(kind: rkWarning, line: plain(waiting.get))
@@ -43,23 +42,24 @@ const terrainTask* = Upkeep(
     "the terrain heights of the activities that lack them could not be stored (tried again when wanted)",
 ) ## the terrain heights of the activities that lack them
 
-func ascentLines(done, total: int): seq[Line] =
-  ## The line that follows the work (`progressLine`): "working out the ascent of 120 / 1,114 activities".
-  @[progressLine("working out the ascent of", done, total, "activity", "activities")]
+func ascentProgress(n, total: int): Progress =
+  ## "working out the ascent of 120/1,114 activities" (`progressLine`).
+  progress(
+    "working out the ascent of", "worked out the ascent of", n, total, "activity",
+    "activities",
+  )
 
 proc storeAscents(
     st: Session, ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
-  ## Store the ascent of every activity that has terrain heights and lacks it, the line of `ascentLines` following it.
+  ## Store the ascent of every activity that has terrain heights and lacks it, the line of `ascentProgress` following it.
   let n = fillAscents(
     st.db,
     proc(done, total: int) {.closure, raises: [].} =
-      ctx.show(ascentLines(done, total), false),
+      ctx.show(ascentProgress(done, total)),
   )
   if n > 0:
-    ctx.show(ascentLines(n, n), true)
-    let rides = counted(n, "activity", "activities")
-    result.add StepReport(line: ~"worked out the ascent of {rides}")
+    result.add StepReport(line: progressLine(ascentProgress(n, n), true))
 
 const ascentTask* = Upkeep(
   name: "ascent",

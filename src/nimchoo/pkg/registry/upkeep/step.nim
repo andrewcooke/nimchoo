@@ -1,11 +1,11 @@
-## One step of work that follows a command (an upkeep, or what is done after an import), run the one way: the lines that
-## follow it while it works (two live lines on a terminal, nothing otherwise, nothing left if it was quick), what it says
-## it did (a line each, in the log, and on the screen or back to the caller), and its failure, which does not stop the
-## steps after it.
+## One step of work that follows a command (an upkeep, or what is done after an import), run the one way: the line that
+## follows it while it works (`vocabulary.progressLine`, live on a terminal, nothing otherwise, removed when it ends, as
+## what it did replaces it), what it says it did (a line each, in the log, and on the screen or back to the caller), and
+## its failure, which does not stop the steps after it.
 
 import std/options
 import ../../../core/[errors, globals, line, logfile, markup]
-import ../../library/ui/[live, style, units]
+import ../../library/ui/[live, style, units, vocabulary]
 import ../../spine/user/session
 
 {.push raises: [].}
@@ -21,15 +21,15 @@ type
       ## something noticed in what it did (a sensor's fault): in the log, and on the screen only counted, with how to see it
 
   StepReport* = object
-    ## What a step says, as its kind says: on the screen a line of markup, plain with what it made, selected or dropped
-    ## in the style that says so (`good`, `select`, `bad`); in the log, its text.
+    ## What a step says, as its kind says: on the screen a line of markup (what it did, the same `progressLine` that
+    ## followed it, done; what it selected, in `select`); in the log, its text.
     kind*: ReportKind
     line*: Line
 
-  Show* = proc(lines: seq[Line], final: bool) {.closure, raises: [].}
-    ## How a step shows work that takes a while: the lines that follow it, as often as it likes (`runStep` decides how
-    ## often they are drawn, and whether at all: only on a terminal); `final` is the last frame, which stays on the screen.
-    ## Library code does not print, so this is how the lines are drawn for it.
+  Show* = proc(p: Progress) {.closure, raises: [].}
+    ## How a step shows work that takes a while: how far it has got, as often as it likes (`runStep` decides how often
+    ## its line is drawn, and whether at all: only on a terminal).  Library code does not print, so this is how the line
+    ## is drawn for it.
 
   Say* = proc(line: Line) {.closure, raises: [].}
     ## A line for the screen (the downloads a step makes say theirs through it).
@@ -93,27 +93,21 @@ proc runStep*(
   ## Do `work` as `command` (the name the log and a failure use), showing what `shown` says; what it said, and its
   ## failure (`failed` and the reason), come back.
   var live: Option[Live]
-  var drawn = false
-  let show = proc(lines: seq[Line], final: bool) {.closure, raises: [].} =
+  let show = proc(p: Progress) {.closure, raises: [].} =
     if shown != shAll or not canLive():
       return
     if live.isNone:
       live = some(newTerminalLive(paintOf(g, osErr)))
-    if final:
-      if drawn:
-        live.get.keep(lines)
-      else:
-        live.get.finish()
-      live = none(Live)
-    elif live.get.due():
-      drawn = true
-      live.get.show(lines)
+    if live.get.due():
+      live.get.show(@[progressLine(p, false)])
   let say = proc(line: Line) {.closure, raises: [].} =
     if shown == shAll:
       g.showAll(osErr, @[line])
   let ctx = StepContext(g: g, command: command, show: show, say: say)
   try:
     result.said = work(st, ctx)
+    if live.isSome:
+      live.get.finish()
     for said in result.said:
       case said.kind
       of rkDone:

@@ -1285,7 +1285,7 @@ suite "list: --climb-time":
     climbTimes(db)
     check "climbs" notin logged(db, "--all")
     let text = logged(db, "--climb-time", "sintra₁", "..1h")
-    check "new climbs" in text or "the climbs of " in text
+    check "found climbs in" in text or "the climbs of " in text
     check "climb-names" in
       tasksReading(testGlobals(db), tablesOf(values, @["climb-time"]))
 

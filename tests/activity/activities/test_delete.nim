@@ -1,6 +1,6 @@
 import std/[options, os, times, unittest]
-import nimchoo/core/[globals, ids, markup]
-import nimchoo/pkg/library/ui/style
+import nimchoo/core/[globals, ids, line]
+import nimchoo/pkg/library/ui/[style, vocabulary]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/remove
 import nimchoo/pkg/spine/selection/selection
@@ -9,7 +9,7 @@ import nimchoo/pkg/activity/activities/deleterun
 import nimchoo/pkg/activity/activities/command as activitiesCommand
 import nimchoo/pkg/activity/tags/[step, tag]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
-import ../../support/[climbrows, styles, testglobals, userdata]
+import ../../support/[climbrows, testglobals, userdata]
 
 let dir = getTempDir() / "nch-test-delete"
 
@@ -364,11 +364,8 @@ suite "delete: progress":
       s.db.scalar(string, "select name from file") == "keeper"
 
 suite "delete: the display":
-  test "two lines, as every step's: plain, then the counts bad joined by hidden dots":
-    let lines = deletingLines(340, 1381, 120)
-    check lines.len == 2
-    check lines[0] == ~"deleting 340 / 1,381 activities"
-    check lines[1].text == "activities 340 · files 120"
-    check styleOf(lines[1][0]) == "bad" and styleOf(lines[1][2]) == "bad"
-    check lines[1][1].text == " · " and styleOf(lines[1][1]) == "hide"
-    check deletingLines(1, 1, 1)[0].text == "deleting 1 / 1 activity"
+  test "one line, as every step's, the counts bad":
+    check progressLine(deletingProgress(340, 1381, 120), false).markupOf ==
+      "deleting <bad 340>/1,381 activities<hide  · ><bad files 120>"
+    check progressLine(deletingProgress(1, 1, 0), false).text ==
+      "deleting 1/1 activity · files 0"

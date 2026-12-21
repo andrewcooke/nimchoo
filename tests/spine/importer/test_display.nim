@@ -1,5 +1,5 @@
 import std/[os, sequtils, strutils, unittest]
-import nimchoo/core/markup
+import nimchoo/core/line
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/ui/[live, style, vocabulary]
 import nimchoo/pkg/resource/log/params as logParams
@@ -32,46 +32,56 @@ proc fresh(name: string): string =
   removeDir(result)
   createDir(result)
 
-suite "import display: the lines":
-  test "the counts of a run in progress":
+suite "import display: the line":
+  func live(s: Summary): Line =
+    progressLine(importProgress(s), false)
+
+  test "the counts of a run in progress, every one shown, so that the line keeps its shape":
     var s =
       Summary(total: 3000, imported: 3, unchanged: 1196, failed: 5, advisories: 17)
     s.failures[fkNoActivity] = 4
     s.failures[fkBadFormat] = 1
-    check renderImport(s, 1204, "ride.fit").texts ==
-      @[
-        "importing 1,204 / 3,000 files   ride.fit",
-        "imported 3 · unchanged 1,196 · failed 5 (no activity 4, bad format 1) · advisories 17",
-      ]
+    check live(s).text ==
+      "importing 3/3,000 files · duplicates 0 · unchanged 1,196 · monitor 0 · known failures 0 · " &
+      "failed 5 (no activity 4, bad format 1) · advisories 17"
 
-  test "no failures and no advisories: nothing alarming":
-    let ls = renderImport(Summary(total: 10, imported: 2, unchanged: 1), 4, "x.fit")
-    check ls[1].text == "imported 2 · unchanged 1 · failed 0"
-    check ls[1].allIt(styleOf(it) notin ["bad", "warn"])
+  test "the first count is the files imported, so that the counts add up to the files":
+    let s = Summary(total: 5, imported: 1, duplicates: 1, unchanged: 2, known: 1)
+    check live(s).text.startsWith("importing 1/5 files")
 
-  test "monitor files are counted hidden, apart from the failures":
-    let ls = renderImport(Summary(total: 5, imported: 1, monitor: 4), 5, "x")
-    check ls[1].text == "imported 1 · monitor 4 · failed 0"
-    check ls[1].anyIt(it.text == "monitor 4" and styleOf(it) == "hide")
+  test "done, the same line":
+    check progressLine(importProgress(Summary(total: 2, imported: 2)), true).text ==
+      "imported 2/2 files · duplicates 0 · unchanged 0 · monitor 0 · known failures 0 · failed 0 · advisories 0"
 
-  test "duplicates, unchanged and known failures are shown apart; zeros are left out":
-    check renderImport(Summary(total: 5, duplicates: 1, unchanged: 2, known: 3), 3, "x").texts[
-      1
-    ] == "imported 0 · duplicates 1 · unchanged 2 · known failures 3 · failed 0"
-    check renderImport(Summary(total: 5), 3, "x").texts[1] == "imported 0 · failed 0"
+  test "a count above zero has the look of the event of the same name, a zero is hidden":
+    var s = Summary(
+      total: 21,
+      imported: 1,
+      duplicates: 2,
+      unchanged: 3,
+      monitor: 4,
+      known: 5,
+      failed: 6,
+      advisories: 0,
+    )
+    s.failures[fkBadFormat] = 6
+    let line = live(s)
+    proc styleOf(prefix: string): seq[StyleName] =
+      for sp in line:
+        if sp.text.startsWith(prefix):
+          return sp.styles
+      raiseAssert "no span starting " & prefix
 
-  test "at the end there is no current file":
-    check renderImport(Summary(total: 5, done: 5), 5, "")[0] == ~"importing 5 / 5 files"
+    check line[1].text == "1" and line[1].styles == @[style(leImported)]
+    check styleOf("duplicates") == @[style(leDuplicate)]
+    check styleOf("unchanged") == @[style(leUnchanged)]
+    check styleOf("monitor") == @[style(leUnchanged)]
+    check styleOf("known failures") == @[style(leUnchanged)]
+    check styleOf("failed") == @[style(leFailed)]
+    check line.anyIt(it.text.endsWith("advisories 0") and styleOf(it) == "hide")
 
-  test "the done line says what was imported of how many files; what is no problem follows, zeros left out":
-    check importedLine(Summary(done: 3, imported: 2, failed: 1), true) ==
-      ~"imported <good 2> of 3 files"
-    check importedLine(Summary(done: 5, imported: 3, unchanged: 2), true).text ==
-      "imported 3 of 5 files: 2 unchanged"
-    check importedLine(Summary(done: 2, imported: 1, duplicates: 1), true).plainText ==
-      "imported 1 of 2 files: 1 duplicate, more: `nch log import duplicate --last`"
-    check importedLine(Summary(done: 2, imported: 1, duplicates: 1), false).plainText ==
-      "imported 1 of 2 files: 1 duplicate" # (no log, no hint)
+  test "nothing imported is hidden, not good":
+    check styleOf(live(Summary(total: 1, unchanged: 1))[1]) == "hide"
 
   test "the files that failed are warnings, with how to see them":
     var s = Summary(done: 3, imported: 2, failed: 1)
@@ -82,49 +92,22 @@ suite "import display: the lines":
       @["1 file that failed before not tried again (`--slow` tries them)"]
     check failedLines(Summary(done: 1, imported: 1), true).len == 0
 
+  test "the duplicates are counted with how to see them, when there is a log":
+    let s = Summary(done: 2, imported: 1, duplicates: 1)
+    check duplicateLines(s, true).mapIt(it.plainText) ==
+      @["1 duplicate, more: `nch log import duplicate --last`"]
+    check duplicateLines(s, false).len == 0
+    check duplicateLines(Summary(done: 1, imported: 1), true).len == 0
+
   test "what a hint says is a command line that `nch log` accepts":
     var s = Summary(done: 3, duplicates: 1, failed: 1)
     s.failures[fkBadFormat] = 1
-    for hint in [importedLine(s, true).plainText, failedLines(s, true)[0].plainText]:
+    for hint in [
+      duplicateLines(s, true)[0].plainText, failedLines(s, true)[0].plainText
+    ]:
       let command = hint[hint.find("`nch log ") + "`nch log ".len ..^ 2]
       let p = logParams.parseArgs(command.splitWhitespace, @["import", "map"])
       check p.kind == pkOk
-
-  test "imported is good even when it is 0":
-    check styleOf(renderImport(Summary(total: 1, unchanged: 1), 1, "")[1][0]) == "good"
-
-  test "the counts have the looks of the events of the same name":
-    var s = Summary(
-      total: 9,
-      imported: 1,
-      duplicates: 2,
-      unchanged: 3,
-      known: 4,
-      failed: 5,
-      advisories: 6,
-    )
-    s.failures[fkBadFormat] = 5
-    let second = renderImport(s, 5, "x")[1]
-    proc styleOf(prefix: string): seq[StyleName] =
-      for sp in second:
-        if sp.text.startsWith(prefix):
-          return sp.styles
-      raiseAssert "no span starting " & prefix
-
-    check styleOf("imported") == @[style(leImported)]
-    check styleOf("duplicates") == @[style(leDuplicate)]
-    check styleOf("unchanged") == @[style(leUnchanged)]
-    check styleOf("known failures") == @[style(leUnchanged)]
-    check styleOf("failed") == @[style(leFailed)]
-    check styleOf("advisories") == @[style(leAdvisory)]
-
-  test "styles: imported good, failed bad, advisories a warning":
-    var s = Summary(total: 5, imported: 1, failed: 1, advisories: 2)
-    s.failures[fkBadFormat] = 1
-    let second = renderImport(s, 2, "x")[1]
-    check styleOf(second[0]) == "good"
-    check second.anyIt(styleOf(it) == "bad" and it.text.startsWith("failed"))
-    check second.anyIt(styleOf(it) == "warn" and it.text.startsWith("advisories"))
 
 suite "import display: a run":
   type Fake = ref object
@@ -159,7 +142,7 @@ suite "import display: a run":
     )
     importPaths(st, @[d], ImportOptions(), fanOut(@[ticker, shown]))
 
-  test "a short run draws only the last frame, which stays, and the done line":
+  test "a short run draws nothing; the done line says it all":
     let d = fresh("short")
     bytesToFile(d / "a.fit", tiny(base + 1))
     writeFile(d / "bad.fit", "junk")
@@ -167,17 +150,16 @@ suite "import display: a run":
     let sum = f.run(d, 0) # the clock never moves
     check sum.imported == 1
     check sum.failed == 1
-    let drawn = f.live.join
-    check f.live.len == 1 # one write: the last frame
-    check drawn.contains("importing 2 / 2 files\n")
-    check drawn.contains("imported 1 · failed 1 (bad format 1)")
-    check drawn.endsWith("\e[?25h") # the cursor is back
-    check not drawn.contains("bad.fit") # no line per failure
-    check f.outs == @["done: imported 1 of 2 files\n"]
+    check not f.live.join.contains("importing")
+    check f.outs ==
+      @[
+        "done: imported 1/2 files · duplicates 0 · unchanged 0 · monitor 0 · known failures 0 · " &
+          "failed 1 (bad format 1) · advisories 0\n"
+      ]
     check f.errs ==
       @["warning: 1 file failed (bad format 1), more: `nch log import failed --last`\n"]
 
-  test "a longer run draws frames that follow it, and the last one stays":
+  test "a longer run draws frames that follow it, and the last one is removed":
     let d = fresh("long")
     for i in 1 .. 5:
       bytesToFile(d / ("r" & $i & ".fit"), tiny(base + i))
@@ -187,7 +169,6 @@ suite "import display: a run":
     let drawn = f.live.join
     check drawn.startsWith("\e[?25l")
     check drawn.contains("importing ")
-    check drawn.contains("imported 5")
     check not drawn.contains("r6-bad.fit: ") # failures are not printed
-    check drawn.endsWith("failed 1 (bad format 1)\n\e[J\e[?25h")
-    check f.outs.len == 1
+    check drawn.endsWith("\e[J\e[?25h") # the region erased, the cursor back
+    check f.outs.len == 1 and f.outs[0].startsWith("done: imported 5/6 files")

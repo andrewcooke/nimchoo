@@ -2,6 +2,7 @@
 
 import std/[sequtils, unittest]
 import nimchoo/core/[extension, globals, line]
+import nimchoo/pkg/library/ui/vocabulary
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/upkeep/[step, upkeep]
@@ -69,17 +70,16 @@ suite "sectors: matching the rides":
     addRide(s, "default", "two", 2_000_000, 5.0, eastbound(5.0))
     let first = effortsTask.run(s, ctx)
     check first.mapIt(it.text) ==
-      @[
-        "matched 2 activities to the climbs and segments: 0 efforts (no climbs or segments)"
-      ] # (there were none to match against: said why, in `hide`)
+      @["matched 2/2 activities · efforts 0 (no climbs or segments)"]
+        # (there were none to match against: said why, in `hide`)
     check styleOf(first[0].line[^1]) == "hide"
     check effortsTask.run(s, ctx).len == 0
     let names = extensions.get(upkeepPoint).mapIt(it.name)
     check names.find("efforts") in 0 ..< names.find("climbs")
 
-  test "the lines that follow the work":
-    let lines =
-      matchingLines(120, 1986, Matched(activities: 120, efforts: 40, sectors: 9))
-    check lines.mapIt(it.text) == @["matching 120 / 1,986 activities", "efforts 40"]
-    check matchingLines(1, 1, Matched(activities: 1))[1].text ==
-      "efforts 0 (no climbs or segments)"
+  test "the line that follows the work":
+    let p =
+      matchingProgress(120, 1986, Matched(activities: 120, efforts: 40, sectors: 9))
+    check progressLine(p, false).text == "matching 120/1,986 activities · efforts 40"
+    check progressLine(matchingProgress(1, 1, Matched(activities: 1)), true).text ==
+      "matched 1/1 activity · efforts 0 (no climbs or segments)"

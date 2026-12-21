@@ -781,7 +781,10 @@ shows a theme.  (The web pages' colours are their own, in their templates.)
 
 Advisories (something noticed in the data: a sensor's fault) are in the log, and a command that gave any says how
 many, once, at its end, as a warning: "warning: 662 advisories, more: `nch log import advisory --last`"
-(`upkeep/step.sayAdvisories`).  While a step works, two lines follow it (`vocabulary.progressLine`, `tallyLine`).
+(`upkeep/step.sayAdvisories`).  A step that works through many things (an import, a delete, an upkeep) has one line,
+the same while it works and, after "done: ", when it is done (`vocabulary.progressLine`): how many of how many, then
+what it made, each count in its style above zero and `hide` at zero, joined by dots: "finding climbs in 14/40
+activities · climbs 12 · efforts 122".  A step does not choose its own styles: it gives the counts (`Progress`).
 
 A warning or a failure is one colour: what is between backticks in it is not in `code` (`theme.messageStyles`).  There
 are no notes: what is not a problem is not said (a setting is `nch --config`'s).  A test refuses "warning: " and
@@ -1182,7 +1185,7 @@ makes the activities of it (`importer.decodeFile`).
   modification time are as when it was last seen is skipped unread (`--slow` reads everything); a file with content already
   imported is a duplicate; a file that cannot be read is reported and the others carry on.  One transaction per file, files
   decoded on several threads and written by one, in order.  What happened is written to the log in full, and shown on the
-  screen as two lines that follow the run.  Then what is kept is brought up to date (`upkeep/tasks`: the terrain,
+  screen as the one line of every step (`vocabulary.progressLine`), which follows the run.  Then what is kept is brought up to date (`upkeep/tasks`: the terrain,
   the climbs, the names, through `named.nim`: the name is a column of `activity`), and the packages that asked do their
   part with the new activities (`importer/after`).
 * **Extension points.**  `importer/steps`: what a package adds to the reading of each file (`series` writes the
