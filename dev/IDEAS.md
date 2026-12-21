@@ -19,8 +19,8 @@
 * **Store `max-speed`** if it is wanted often: sorting every ride by
     it takes 4.3 s.
 
-* **Compact output for `nch activities` and `nch climbs`**, as `nch
-  summary` has (`<tc ...>`: no headings, a space between columns), for
+* **Compact output for `nch activities` and `nch climbs`**, as the
+  summary has (`<tc ...>`: no headings, a space between columns), for
   a narrow window.
 
 * **`--select` with nothing found empties the selection**: (a) refuse,

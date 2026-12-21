@@ -132,7 +132,10 @@ every command follows:
   `landmarks`, `tags`): `TYPE [which ones] [action]`; a named type takes a NAME,
   activities take criteria or the selection.  **commands about things
   outside the database are singular** (`map`, `plot`, `calendar`,
-  `summary`, `fit`, `log`, `cache`, `db`, `import`).
+  `fit`, `log`, `cache`, `db`, `import`).  **`nch` alone is the
+  summary**: the selected activities one at a time in the window,
+  exploring the selection the commands set (it never changes it), with
+  the page of the subjects under it.
 
 * **the selection** is what commands that work on activities use by
   default; **`--all` means everything**, wherever the default is the
@@ -143,9 +146,10 @@ every command follows:
   no `-f`.  even with `-y` there is a pause before deleting unless two
   `-y` are provided.
   
-* **a view shows a subject** (`map`, `plot`, `calendar`, `summary
-  [SUBJECT]`) from what the packages contribute; views are live (made
-  again from the data on every request).
+* **a view shows a subject** (`map`, `plot`, `calendar`, and the
+  summary, `nch` alone, which reaches the other subjects by jumps)
+  from what the packages contribute; views are live (made again from
+  the data on every request).
 
 * **no ids anywhere**: an id is internal, never typed nor shown.
 
