@@ -562,7 +562,7 @@ func unknown(what, asked: string, names: seq[string]): Line =
     ~"no {what} is called '{asked}' (they are: {all})"
 
 proc shown(g: Globals, laid: LaidOut, last = none(Line)) =
-  ## A view on stdout: wrapped to the terminal and printed if it fits, otherwise in the window (`showText`).
+  ## A view on stdout: wrapped to the terminal and printed, or in the window if it is asked for and it does not fit (`showText`).
   g.showText(laid(g.room(osOut)).whole, laid, last)
 
 proc packagesMain(g: Globals, args: seq[string]): int {.raises: [].} =

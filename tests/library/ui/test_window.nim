@@ -1,5 +1,5 @@
 import std/[options, sequtils, strutils, sugar, tables, unittest]
-import nimchoo/core/[columns, keys, line, markup, tabular, theme]
+import nimchoo/core/[columns, globals, keys, line, markup, tabular, theme]
 import nimchoo/pkg/library/ui/[laidout, pager, screen, window]
 import ../../support/[laid, rooms]
 
@@ -831,3 +831,11 @@ suite "window: what is wider than the window":
     check v.cursor == some((line: 2, column: 0)) # (past the blank line: no place)
     check v.stepped(mvCellRight, 20, 10).at.left > 0
     check v.stepped(mvCellDown, 20, 10).cursor.get.line > 2 # (the table's)
+
+suite "window: when it is asked for":
+  test "nch alone opens it unless --no-window; every other command only with --window":
+    check asksWindow(wcDefault, byDefault = true)
+    check not asksWindow(wcDefault, byDefault = false)
+    for byDefault in [true, false]:
+      check asksWindow(wcWindow, byDefault)
+      check not asksWindow(wcNoWindow, byDefault)

@@ -15,20 +15,28 @@ type OutStream* = enum ## where a command's text goes
   osOut ## stdout: what was asked for
   osErr ## stderr: what is said about it (problems, progress, notes)
 
+type WindowChoice* = enum
+  ## whether a result that does not fit is shown in the window, as typed
+  wcDefault
+    ## neither said: as the command does by default (`nch` alone in the window, every command printed)
+  wcWindow ## `--window`, `-w`
+  wcNoWindow ## `--no-window`
+
 type Globals* = object ## Options given before the command name, for every command.
   dbPath*: Option[string]
     ## the database file (`--db`); none: the default (`store.dbPathAndSource`)
   user*: Option[string] ## whose data to work with (`--user`); none: the default user
   offline*: bool
     ## do not use the network (`--no-network`): the names service answers "nothing" everywhere
-  noWindow*: bool ## results printed whole, never in the window (`--no-window`)
+  window*: WindowChoice
+    ## whether a result that does not fit is shown in the window (`--window`, `--no-window`)
   readOnly*: bool
     ## open the database read-only: nothing is created, nothing applied, nothing written (`openStore`, `openSession`); a
     ## database that is missing, or made by another version, is a `StoreError`.  For tab completion (`nch __complete`),
     ## which must change nothing.
   fragments*: seq[Fragment] ## the schema: the fragments of all modules
   leading*: seq[string]
-    ## the arguments before the command's name (`--db PATH`, `--user NAME`, `--no-network`, `--no-window`, `--no-style`), as they were typed (`nch` fills it): what a
+    ## the arguments before the command's name (`--db PATH`, `--user NAME`, `--no-network`, `--window`, `--no-style`), as they were typed (`nch` fills it): what a
     ## corrected command line (`unitfix`) must keep, for it to run on the same database as the user
   commandNames*: seq[string]
     ## the names of all the commands (what `nch log` accepts as a filter)

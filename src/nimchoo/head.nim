@@ -28,6 +28,13 @@ type Head* = object ## The options before the command name.
   noStyle: bool ## `--no-style`
   install: Option[Shell] ## `--install-completion`
 
+func takeWindow(p: var Head, choice: WindowChoice): Problem =
+  ## `--window` or `--no-window`: one of them, as they say opposite things.
+  if p.g.window notin [wcDefault, choice]:
+    return refuse(~"`--window` and `--no-window` say opposite things")
+  p.g.window = choice
+  fine
+
 func takeShell(p: var Head, value: string): Problem =
   ## `--install-completion [SHELL]`.
   let shell = parseShell(value)
@@ -71,9 +78,15 @@ func headSpec*(): Spec[Head] =
       ),
       customFlag(
         Head,
+        ["-w", "--window"],
+        ~"show a result that does not fit the terminal in the window that the keys move, when the output and the input are terminals (`nch` alone does unless `--no-window`)",
+        body = takeWindow(p, wcWindow),
+      ),
+      customFlag(
+        Head,
         ["--no-window"],
-        ~"print a result whole, never in the window that the keys move (what is printed when the output or the input is not a terminal)",
-        body = (p.g.noWindow = true; fine),
+        ~"print a result whole, never in the window (every command but `nch` alone does unless `--window`; and so does any when the output or the input is not a terminal)",
+        body = takeWindow(p, wcNoWindow),
       ),
       customFlag(
         Head,
@@ -112,7 +125,7 @@ proc usageText*(g: Globals, room: Room): seq[Line] =
   ## The usage: the options every command takes, what `nch` alone does, and the commands.
   usageOf(
     "usage: nch " & hoDbAndUser.headText &
-      " [--no-network] [--no-window] [--no-style] [--theme NAME] [COMMAND [ARGS]]",
+      " [--no-network] [-w | --no-window] [--no-style] [--theme NAME] [COMMAND [ARGS]]",
     room,
     options = headSpec().docs,
     notes = alone.intro & @[~"for help on a specific command: `nch COMMAND --help`"],

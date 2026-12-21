@@ -1,9 +1,10 @@
-## A command's result shown on the terminal: printed as it is when it fits the window, otherwise in the window
-## (`window`), which the keys move until `q`, laid out again when the terminal is resized.  The work before the result
-## (progress, warnings) is printed before the window opens, as usual.  When the window closes, its last page stays, the
-## status line gives way to the text's last line, and the prompt comes after.  Output that is not a terminal, input that
-## is not (no keys to read), and `nch --no-window` get the text printed whole: as the window would show it were it as
-## large as the text (`window.whole`).  A command that pages through texts (the summary's
+## A command's result shown on the terminal: printed, or with `nch --window` (`-w`), when it does not fit the terminal,
+## in the window (`window`), which the keys move until `q`, laid out again when the terminal is resized; `nch` alone
+## opens the window unless `--no-window` says not (`wantsWindow`: the command's default, then what was typed).  The work
+## before the result (progress, warnings) is printed before the window opens, as usual.  When the window closes, its
+## last page stays, the status line gives way to the text's last line, and the prompt comes after.  Output that is not
+## a terminal and input that is not (no keys to read) get the text printed whole, as does a window not asked for: as
+## the window would show it were it as large as the text (`window.whole`).  A command that pages through texts (the summary's
 ## things) opens the window, shows a text until a key asks for another (`n`, `p`) or to quit, reads that text, and so on
 ## (`openWindow`, `browse`, `closeWindow`).
 
@@ -13,7 +14,7 @@ import ./[laidout, screen, window]
 
 {.push raises: [].}
 
-const windowNote* = ~"on a terminal, a list that does not fit is shown in a window, with a cursor on one cell that the arrows move, the window following it; `k` and `j` move the window a line, `h` and `l` sideways (the first column and the headings stay), space and PgUp a page, Home and End to the ends, the cursor kept in sight; `?` shows the keys, `q` or Esc leaves the last page on the screen; `nch --no-window` prints it whole."
+const windowNote* = ~"with `nch -w`, on a terminal, a list that does not fit is shown in a window, with a cursor on one cell that the arrows move, the window following it; `k` and `j` move the window a line, `h` and `l` sideways (the first column and the headings stay), space and PgUp a page, Home and End to the ends, the cursor kept in sight; `?` shows the keys, `q` or Esc leaves the last page on the screen; without it, the list is printed whole."
   ## what a listing's usage says of the window (a paragraph of its notes)
 
 type Tabled* = object
@@ -31,9 +32,21 @@ type Opened* = object ## the window, open on the terminal (the input raw)
   resizing: Resizing
   height: int
 
-proc openWindow*(g: Globals): Option[Opened] =
-  ## The window opened, if stdout and stdin are terminals and it is not refused (`nch --no-window`).
-  if g.noWindow or not g.terminal[osOut] or not isatty(stdin):
+func asksWindow*(choice: WindowChoice, byDefault: bool): bool =
+  ## Whether the command line asks for the window: `--window`, or nothing said where the command opens it `byDefault`
+  ## (`nch` alone), and not `--no-window`.
+  case choice
+  of wcDefault: byDefault
+  of wcWindow: true
+  of wcNoWindow: false
+
+proc wantsWindow(g: Globals, byDefault: bool): bool =
+  ## Whether the window may open: it is asked for (`asksWindow`), and stdout and stdin are terminals.
+  g.window.asksWindow(byDefault) and g.terminal[osOut] and isatty(stdin)
+
+proc openWindow*(g: Globals, byDefault: bool): Option[Opened] =
+  ## The window opened, if it may be (`wantsWindow`).
+  if not g.wantsWindow(byDefault):
     return
   let saved = rawInput()
   if saved.isNone:
@@ -126,11 +139,11 @@ proc browse*(
     folds = view.get.showing.choices
 
 proc showText*(g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line]) =
-  ## A result and its last line on stdout: `printed` if it fits the terminal, or if there is no window to open
-  ## (`openWindow`); otherwise in the window (`laid`), opening at its top.
-  if not g.noWindow and g.terminal[osOut] and isatty(stdin) and
+  ## A result and its last line on stdout: `printed`, unless the window is asked for (`--window`: `wantsWindow`) and
+  ## it does not fit the terminal; then in the window (`laid`), opening at its top.
+  if g.wantsWindow(byDefault = false) and
       not fits(printed, last, g.room(osOut), windowSize().height):
-    var w = openWindow(g)
+    var w = openWindow(g, byDefault = false)
     if w.isSome:
       try:
         var folds = Choices() # (a result in no sections: nothing to fold)

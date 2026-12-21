@@ -19,7 +19,7 @@ suite "nch: the options before the command, and the command":
     let names = headSpec().docs.mapIt(it.names[0])
     check names ==
       @[
-        "--db", "--user", "--no-network", "--no-window", "--no-style", "--theme",
+        "--db", "--user", "--no-network", "-w", "--no-window", "--no-style", "--theme",
         "--install-completion", "--version", "--config", "-h",
       ]
     check usageText(withRegistry(Globals()), 80).anyIt("--theme" in it.plainText)
@@ -29,6 +29,8 @@ suite "nch: the options before the command, and the command":
     check runNch(@["--db", db, "--no-network"]) == exitOk
     check runNch(@["--db", db, "nonesuch"]) == exitUsage
     check runNch(@["--nonesuch"]) == exitUsage
+    check runNch(@["-w", "--no-window", "--version"]) == exitUsage
+      # (they say opposite things)
   test "an option before the command that the command does not read is refused":
     check runNch(@["--user", "bob", "cache"]) == exitUsage
   test "a command is run with the options before it, and the run is logged":

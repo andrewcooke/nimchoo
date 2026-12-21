@@ -96,13 +96,13 @@
 ## The live display (`live`) redraws a block of lines in place on a terminal, and says how wide the output may be
 ## (`helpWidth()`, 120 when piped).
 ##
-## **The window** (`pager`, `window`, `laidout`, `screen`).  A command's result that does not fit the terminal (`nch activities`'
-## list), and the summary's things, are shown in a window over it that the keys move up, down and sideways, its tables
+## **The window** (`pager`, `window`, `laidout`, `screen`).  The summary's things (`nch` alone, unless `--no-window`), and
+## with `nch --window` (`-w`) a command's result that does not fit the terminal (`nch activities`' list), are shown in a window over it that the keys move up, down and sideways, its tables
 ## at their natural width (a title, a table's headings and its first column stay), with a status line at the bottom (the
 ## thing's place, the section at the top, the rows shown, of how many, the sections below, the result's last line; `?`
 ## the keys); `n` and `p` page through the summary's things, whose sections fold or show their selected rows alone (Tab,
 ## Enter, `-` `=` for one, `_` `+` for all), whose tables sort by a heading (Enter on it), and whose names open another's summary (Enter on
-## it, Esc back).  A result that fits, and output to a pipe, is printed as it is.  The work before the result prints
+## it, Esc back).  A result that fits, a window not asked for, and output to a pipe, are printed as they are.  The work before the result prints
 ## as usual, before the window opens.  The screen is drawn line by line from its top-left, never erased whole.
 
 import ../../../core/manifest

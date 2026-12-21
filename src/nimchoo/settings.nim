@@ -179,10 +179,13 @@ proc configOf*(g: Globals, commands: seq[string]): Config =
   )
   rows.add row(
     "window",
-    if g.noWindow:
-      ~"not used (`--no-window`)"
-    else:
-      ~"where a result does not fit",
+    case g.window
+    of wcDefault:
+      ~"for `nch` alone (`--window` for every result that does not fit, `--no-window` for none)"
+    of wcWindow:
+      ~"where a result does not fit (`--window`)"
+    of wcNoWindow:
+      ~"not used (`--no-window`)",
   )
   rows.add row(
     "style",

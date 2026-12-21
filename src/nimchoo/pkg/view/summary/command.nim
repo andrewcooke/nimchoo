@@ -293,7 +293,7 @@ proc run*(g: Globals): int {.nimcall, raises: [].} =
     var picks: seq[Pick]
     st.reading:
       picks = pagesOf(st, c, all = false)
-    var w = openWindow(g)
+    var w = openWindow(g, byDefault = true)
     if w.isNone:
       if picks.len == 0:
         g.warn emptyText(c.subject) # (nothing to show is no failure)

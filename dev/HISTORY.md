@@ -17,7 +17,9 @@ reaches it, each subject a folded section of all its things, the selected in col
 left (`openedOn`, the rule of a jump), so that Enter goes back.  The usual day stays two steps (`nch import`, then
 `nch`).  Only a `package.nim` imports a command module, so the summary package declares what `nch` alone runs
 (`Package.alone`, one package's: `collectAlone`), and the head's usage carries its paragraph and its sections.  `look`
-now reads only the activities' summary (`nch --no-window --no-style`).
+now reads only the activities' summary (`nch --no-window --no-style`).  The flip side, the same day: the other
+commands, being tools, print by default, and `--window` (`-w`) opens the window for a result that does not fit;
+`--no-window` prints `nch` alone; both at once is a usage error (`Globals.window`, three ways: neither said, and each).
 
 ## Rendering and the window: structure typed, paint last (2026-12-18)
 
