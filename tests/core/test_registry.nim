@@ -87,6 +87,23 @@ suite "the commands of the packages":
     except PackageError as e:
       check "'x'" in e.msg and "'a'" in e.msg and "'b'" in e.msg
 
+  test "what nch runs with no command is one package's: none, or two, is refused, naming them":
+    let run = proc(g: Globals): int {.nimcall, raises: [].} =
+      7
+    proc alone(name: string): Registered =
+      result = provides(name)
+      result.package.alone = some(AloneDecl(run: run))
+
+    check collectAlone(@[provides("a"), alone("b")]).run(Globals()) == 7
+    for packages in [@[provides("a")], @[alone("a"), alone("b")]]:
+      try:
+        discard collectAlone(packages)
+        fail()
+      except PackageError as e:
+        check "no command" in e.msg and
+          "(" & packages.filterIt(it.package.alone.isSome).mapIt(it.name).join(", ") &
+          ")" in e.msg
+    check generated.alone.run != nil
   test "the usage list has an entry for every command, in order, with its summary":
     let docs = commandDocs(
       collectCommands(@[provides("a", "zed", "alpha"), provides("b", "mid")])

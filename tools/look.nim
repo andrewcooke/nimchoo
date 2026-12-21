@@ -9,8 +9,8 @@
 ##     build/look dark | less -r         # in a pager: `less -r` (`-R` drops the clearing to the edge in the base's
 ##                                       # background; `more` counts colour codes as text, and breaks lines in them)
 ##
-## The combinations are those of every summary nch prints (`nch --no-window --no-style summary SUBJECT`, for each subject
-## that has one: about a minute, for the activities of the selection), kept in build/look-summary.txt and made again only
+## The combinations are those of the summary nch prints (`nch --no-window --no-style`: the activities of the selection,
+## about a minute), kept in build/look-summary.txt and made again only
 ## when nch has been built since (the `nch` beside this directory, else the one on the path).  The window draws its marks
 ## (`cursor`, `jump`, `sort`, `sorted`, `fold`) inside the styles of the cell they are on, and a row opened from (`source`)
 ## outside them: they are shown so.  A TEXT is markup as in `core/markup.nim`: `<NAME text>`, nesting, `\<` `\>` `\\`; a
@@ -72,23 +72,11 @@ proc run(nch: string, args: varargs[string]): Option[string] =
   else:
     none(string)
 
-proc subjectsOf(nch: string): seq[string] =
-  ## The subjects, as nch lists those contributed to `subject/subjects`: "  `climbs`   `climbs`   activity/...".
-  let listed = run(nch, "packages", "--point", "subject/subjects")
-  if listed.isNone:
-    quit "look: nch did not list its subjects (nch packages --point subject/subjects)",
-      1
-  for line in listed.get.splitLines:
-    let cells = line.split('`')
-    if line.startsWith("  `") and cells.len >= 5:
-      result.add cells[3]
-
 proc printed(nch: string): seq[Summary] =
-  ## The summaries of every subject that has one, as markup.
-  for subject in subjectsOf(nch):
-    let markup = run(nch, "--no-style", "summary", subject)
-    if markup.isSome: # (otherwise it has no summary)
-      result.add (subject, markup.get)
+  ## The summary nch prints (the selected activities), as markup.
+  let markup = run(nch, "--no-style")
+  if markup.isSome:
+    result.add ("activities", markup.get)
 
 proc summaries(): seq[Summary] =
   ## The summaries kept, if nch has not been built since they were printed; otherwise printed again, and kept.

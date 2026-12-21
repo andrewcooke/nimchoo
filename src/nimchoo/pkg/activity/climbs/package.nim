@@ -12,7 +12,7 @@
 ## (`command.nim`: the command of every kind of sector, `sectors/kindcommand.nim`, with what the climbs have of their
 ## own) the summary follows: the best of the selected rides, then in each period (`ranks`: all time and the last twelve months,
 ## then up to that best and the twelve months before it) the best and that one's place (`3/12`, with its medal), and the
-## attempts, worked out when asked for and never stored (each attempt is in `nch summary climbs`).  The selection
+## attempts, worked out when asked for and never stored (each attempt is in a climb's summary).  The selection
 ## chooses the climbs, never the attempts.  The climbs' own criteria are their categories and their near copies (`params.nim`, `copies.nim`:
 ## `--duplicates`, listed together, and the `ACTION` `--distinct`); `--all --delete` is theirs too.  **The climb's values** (`climbvalues.nim`, to `subject/values`): the gain, length, gradient and
 ## efforts, each a range option (`--gain 100m..`, with `previous~10%`: the one selected climb, and `latest~10%`: the climb
@@ -31,7 +31,7 @@
 ##
 ## **The climbs are a subject** (`subject.nim`): each user has a climbs selection (their rows of
 ## `sectors/chosen`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
-## `calendarframe.nim`; `nch summary climbs`: each climb and your efforts on it, `sectors/attemptsection.nim`).  The climbs are a kind of sector (`sectorkind.nim`, to `sectors/kinds`): the
+## `calendarframe.nim`; the summary: each climb and your efforts on it, `sectors/attemptsection.nim`).  The climbs are a kind of sector (`sectorkind.nim`, to `sectors/kinds`): the
 ## efforts section of the summary (`sectors`) describes them, the biggest first.
 
 import ../../../core/[extension, manifest]

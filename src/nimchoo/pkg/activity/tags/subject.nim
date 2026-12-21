@@ -1,5 +1,5 @@
 ## The tags as a subject (`subject/subjects`): the tags of the selected activities, as `nch tags` shows them, or with
-## `--all` those of all the user's activities, in order, for the summary to show one by one (`nch summary tags`; the
+## `--all` those of all the user's activities, in order, for the summary to show one by one (the
 ## activities package gives a tag's page its rides).  A tag has no keys to sort by.
 
 import std/options

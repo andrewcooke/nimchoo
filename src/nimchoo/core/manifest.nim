@@ -3,7 +3,7 @@
 ## This module imports no package: `core` is below all of them.
 
 import std/options
-import ./[extension, fragment, globals, kinds, optdoc]
+import ./[extension, fragment, globals, kinds, line, optdoc]
 export optdoc, kinds
 export fragment
 
@@ -30,6 +30,15 @@ type
       ## which of `--db` and `--user`, before its name, it reads (`headOptions` of its command module); `nch` refuses the
       ## others
 
+  AloneDecl* = object
+    ## what `nch` runs with no command: one package provides it (the summary), and it has no name, nor arguments
+    run*: proc(g: Globals): int {.nimcall, raises: [].} ## it returns the exit status
+    intro*: seq[Line]
+      ## what the usage of `nch` says of it, a paragraph a line, unwrapped
+    table*: proc(g: Globals, room: Room): seq[Line] {.nimcall, raises: [].}
+      ## a table of what it shows, for the usage of `nch` (from the registry), laid out for the room
+    tableName*: string ## the table's heading in the usage
+
   PointDecl* = object
     ## An extension point a package defines (`core/extension.nim`), so that it can be listed even with no contributor.
     kind*: PtKind
@@ -43,6 +52,8 @@ type
     fragments*: seq[Fragment] ## its DDL, in order
     commands*: seq[CommandDecl]
       ## the commands it provides (only command packages have any)
+    alone*: Option[AloneDecl]
+      ## what `nch` runs with no command, if this package provides it
     defines*: seq[PointDecl]
       ## the extension points it defines, which other packages contribute to (the registry refuses a contribution
       ## to a point nobody defines)

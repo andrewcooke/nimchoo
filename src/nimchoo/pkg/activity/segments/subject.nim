@@ -1,5 +1,5 @@
 ## The segments as a subject (`subject/subjects`): the user's segments selection, which the views show (`nch map
-## segments`, and `nch summary segments`: one by one, with the efforts on each, `sectors/attemptsection`).
+## segments`, and the summary: one by one, with the efforts on each, `sectors/attemptsection`).
 
 import std/options
 import ../../../core/[errors, extension, markup]

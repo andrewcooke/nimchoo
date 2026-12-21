@@ -32,7 +32,7 @@ func bestTimeValue(): Value =
     tables: @["activity", "best"],
     quantity: quExactDuration,
     descending: false,
-    help: ~"the ride's best time over a distance or a height climbed, stops included (see `nch summary`)",
+    help: ~"the ride's best time over a distance or a height climbed, stops included (as `nch` shows it)",
     first: ~"the fastest over the target first: `best-time:TARGET`",
     total: toNone,
     shown: false,
@@ -40,7 +40,7 @@ func bestTimeValue(): Value =
     item: some(
       ItemOf(
         metavar: "TARGET",
-        help: ~"one target: a distance ({labels()[0]}, ...) or a height climbed (+500m, ...), as `nch summary` shows it",
+        help: ~"one target: a distance ({labels()[0]}, ...) or a height climbed (+500m, ...), as `nch` shows it",
         completion: Completion(kind: ckWords, words: labels()),
         find: oneTarget,
         rows: bestOf,

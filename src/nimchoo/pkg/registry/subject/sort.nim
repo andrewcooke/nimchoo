@@ -30,8 +30,7 @@ type
       ## what follows the colon ("bike" of "tag:bike"); a key without a prefix has none
     resolved*: Option[Sql]
       ## its SQL, worked out with the database before the order is used (a value of one item: `values.resolvedKey`)
-    reversed*: bool
-      ## the worse first (`nch summary --reverse`), those with none still last
+    reversed*: bool ## the worse first (`--reverse`), those with none still last
 
   Sorting* = seq[SortBy] ## the keys, the first counts most; never empty
 

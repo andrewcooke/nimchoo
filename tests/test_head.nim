@@ -22,11 +22,11 @@ suite "nch: the options before the command, and the command":
         "--db", "--user", "--no-network", "--no-window", "--no-style", "--theme",
         "--install-completion", "--version", "--config", "-h",
       ]
-    check usageText(80).anyIt("--theme" in it.plainText)
-  test "the exit codes: help and the version succeed; no command, an unknown one or a bad option is a usage error":
+    check usageText(withRegistry(Globals()), 80).anyIt("--theme" in it.plainText)
+  test "the exit codes: help, the version and no command (the summary) succeed; an unknown command or a bad option is a usage error":
     check runNch(@["--help"]) == exitOk
     check runNch(@["--version"]) == exitOk
-    check runNch(@[]) == exitUsage
+    check runNch(@["--db", db, "--no-network"]) == exitOk
     check runNch(@["--db", db, "nonesuch"]) == exitUsage
     check runNch(@["--nonesuch"]) == exitUsage
   test "an option before the command that the command does not read is refused":

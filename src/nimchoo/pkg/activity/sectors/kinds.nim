@@ -35,7 +35,7 @@ type
     headings*: seq[string] ## of the cells (each cell with its unit: "+89m")
     sortedBy*: seq[tuple[heading, key: string]]
       ## the headings that sort a table of the sectors, each by the key of the kind's subject that orders them so
-      ## (`nch summary climbs --sort gain`)
+      ## (a climb's gain: `nch climbs --sort gain`)
     describe*: DescribeKind
 
 func naturalSql*(k: SectorKind): string =

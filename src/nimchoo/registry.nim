@@ -42,7 +42,7 @@
 ## * `selection <pkg/spine/selection/package.html>`_ - The selection: the activities that commands work on unless told otherwise.
 ## * `series <pkg/spine/series/package.html>`_ - The readings of an activity, stored: heart rate, speed, altitude, position and the rest.
 ## * `subject <pkg/registry/subject/package.html>`_ - Subjects: what the views are views of (the activities, the climbs).
-## * `summary <pkg/view/summary/package.html>`_ - A subject's selected things one at a time, in the terminal, with what the packages say of each.
+## * `summary <pkg/view/summary/package.html>`_ - A subject's things one at a time, with what the packages say of each: what `nch` alone shows.
 ## * `tags <pkg/activity/tags/package.html>`_ - Tags: small labels on activities ("bike:cotic", "sport:cycling:road"), to choose them by.
 ## * `templating <pkg/library/templating/package.html>`_ - The web pages' templates: HTML with `{{name}}` tags filled in from values.
 ## * `themes <pkg/resource/themes/package.html>`_ - The themes in the cache, and which theme is in force.
@@ -252,7 +252,7 @@ gets its name, never renumbered and never given twice: `sectors/ordinal.nim`), t
 (`command.nim`: the command of every kind of sector, `sectors/kindcommand.nim`, with what the climbs have of their
 own) the summary follows: the best of the selected rides, then in each period (`ranks`: all time and the last twelve months,
 then up to that best and the twelve months before it) the best and that one's place (`3/12`, with its medal), and the
-attempts, worked out when asked for and never stored (each attempt is in `nch summary climbs`).  The selection
+attempts, worked out when asked for and never stored (each attempt is in a climb's summary).  The selection
 chooses the climbs, never the attempts.  The climbs' own criteria are their categories and their near copies (`params.nim`, `copies.nim`:
 `--duplicates`, listed together, and the `ACTION` `--distinct`); `--all --delete` is theirs too.  **The climb's values** (`climbvalues.nim`, to `subject/values`): the gain, length, gradient and
 efforts, each a range option (`--gain 100m..`, with `previous~10%`: the one selected climb, and `latest~10%`: the climb
@@ -271,7 +271,7 @@ deleted forgets the names of the climbs that top out in it.
 
 **The climbs are a subject** (`subject.nim`): each user has a climbs selection (their rows of
 `sectors/chosen`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
-`calendarframe.nim`; `nch summary climbs`: each climb and your efforts on it, `sectors/attemptsection.nim`).  The climbs are a kind of sector (`sectorkind.nim`, to `sectors/kinds`): the
+`calendarframe.nim`; the summary: each climb and your efforts on it, `sectors/attemptsection.nim`).  The climbs are a kind of sector (`sectorkind.nim`, to `sectors/kinds`): the
 efforts section of the summary (`sectors`) describes them, the biggest first.""",
       path: "src/nimchoo/pkg/activity/climbs/",
       kind: pgkActivity,
@@ -383,7 +383,7 @@ table for each kind, each effort with its time and its places among the rider's 
 their medals (`ranks`, which ranks them).
 
 **The efforts on a sector are a section of the summary of its kind** (`attemptsection.nim`: offered by each kind's
-package to the summary of its subject, `nch summary climbs`): the selected sectors one by one, each titled as its kind
+package to the summary of its subject): the selected sectors one by one, each titled as its kind
 describes it, then the user's efforts on it, the fastest first, each with the places it has in its ride's summary
 (`ranks.standingsIn`) and its ride, those of the selected rides in the selection's colour.
 
@@ -419,8 +419,8 @@ longest first.
 
 **The segments are a subject** (`subject.nim`): each user has a segments selection (their rows of
 `sectors/chosen`), which an import makes the segments of the new activities (`imported.nim`, to `importer/after`), as the
-climbs selection is the climbs', and which the views show (`nch map segments`: `mapframes.nim`; `nch summary
-segments`: each segment and your efforts on it, `sectors/attemptsection.nim`).
+climbs selection is the climbs', and which the views show (`nch map segments`: `mapframes.nim`; the
+summary: each segment and your efforts on it, `sectors/attemptsection.nim`).
 
 **`nch segments`** (`command.nim`) is the command of every kind of sector (`sectors/kindcommand.nim`), with nothing
 of their own: the selection, or those criteria find, with each one's times and ranks; `--retire`, `--unretire`;
@@ -463,7 +463,7 @@ This package holds the tables and what a tag is:
   `--delete` (asks), `--rename` (a merge is said, and asked).  It follows the steps of `nch activities`, with tags in place
   of activities: no criteria, the selection; `--names` a criterion over all the activities, `--within` over the selected.
 
-* **Tags are a subject** (`subject.nim`): the tags of the selection, one by one, for the summary (`nch summary tags`),
+* **Tags are a subject** (`subject.nim`): the tags of the selection, one by one, for the summary,
   where a ride's tag opens its page (the rides with it: the activities package's).
 
 `activities --tags` chooses activities by them, and shows them with `-v`; an import gives them from the sport and from
@@ -1337,21 +1337,21 @@ web options are done as every view does them (`web/view`).""",
       name: "summary",
       package: pkgSummary.package,
       summary:
-        "A subject's selected things one at a time, in the terminal, with what the packages say of each.",
+        "A subject's things one at a time, with what the packages say of each: what `nch` alone shows.",
       doc:
-        """A subject's selected things one at a time, in the terminal, with what the packages say of each.
+        """A subject's things one at a time, with what the packages say of each: what `nch` alone shows.
 
-`nch summary [SUBJECT]` shows the things of the selection in its order (as it was listed when chosen: `activities
---sort ... --select`), one at a time, in the window (`ui/pager`): a title (the thing as its subject says it), then its
-sections in the order the packages are built (the more fundamental first: the ride before its efforts), spaced alike
-and their tables unlined, at their natural width (`layout`).  The keys scroll the window, and `n` and `p` page
-through the selection.  Enter on a thing a table names (a climb in a ride's efforts) shows its summary over this
-one, among the selection of its kind if its section shows the selected (`-`), among all if it shows all (`=`): what
-`nch summary climbs` or `nch summary climbs --all` shows, the selection unchanged; a headline's item may open
-one too (a ride's tag opens the tag's page, among all the tags: `nch summary tags --all`, its rides); and Esc goes back.  `--all`
-pages through every thing of the subject, in its own order, and `--sort` orders the things by the subject's keys
-(those of `nch climbs --sort`; `--reverse` the other way round).  `nch --no-window`, and output that is
-not a terminal, print every thing whole.
+`nch` shows the activities of the selection in its order (as it was listed when chosen: `activities --sort ...
+--select`), one at a time, in the window (`ui/pager`): a title (the thing as its subject says it), then its sections
+in the order the packages are built (the more fundamental first: the ride before its efforts), spaced alike and their
+tables unlined, at their natural width (`layout`).  The keys scroll the window, and `n` and `p` page through the
+selection.  Enter on a thing a table names (a climb in a ride's efforts) shows its summary over this one, among the
+selection of its kind if its section shows the selected (`-`), among all if it shows all (`=`), the selection
+unchanged; a headline's item may open one too (a ride's tag opens the tag's page, among all the tags, its rides); and
+Esc goes back.  Under the first summary is the page of the subjects: of each with a summary, a section of its things,
+folded, the selected in the selection's colour.  Esc on the first summary goes to it, opened on the row of the thing
+left (so that Enter goes back), and Esc there leaves; with nothing selected the window opens on it.  `nch
+--no-window`, and output that is not a terminal, print every selected activity whole.
 
 The summary is a view and knows no subject: it defines the point `summary/sections` (`sections.nim`), to which the
 packages that know a subject contribute what they show of one of its things (`activities`: the ride; `sectors`: its
@@ -1366,6 +1366,8 @@ how and where the view's.""",
 )
 
 const commands*: seq[CommandDecl] = collectCommands(packages)
+
+const alone*: AloneDecl = collectAlone(packages) ## what `nch` runs with no command
 
 const points*: seq[tuple[owner: string, point: PointDecl]] = collectPoints(packages)
   ## the extension points the packages define

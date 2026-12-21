@@ -1,4 +1,4 @@
-## The rides with a tag, as the section of its summary (`nch summary tags`, `summary/sections`): how many, how far and
+## The rides with a tag, as the section of its summary (`summary/sections`): how many, how far and
 ## how long in all, then a row each, the newest first, its distance and active time, the selected in the selection's
 ## colour; the window opens a ride from its name, and sorts the table by it (when it started) or by its distance.
 

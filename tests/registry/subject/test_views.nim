@@ -8,7 +8,6 @@ import nimchoo/pkg/view/map/command as mapCommand
 import nimchoo/pkg/view/map/frames as mapFrames
 import nimchoo/pkg/view/plot/command as plotCommand
 import nimchoo/pkg/view/plot/frames as plotFrames
-import nimchoo/pkg/view/summary/command as summaryCommand
 from nimchoo/registry import extensions
 import ../../support/[rooms, styles]
 
@@ -51,7 +50,6 @@ suite "views: the real ones":
       calendarCommand.usageText(g, room(120)),
       mapCommand.usageText(g, room(120)),
       plotCommand.usageText(g, room(120)),
-      summaryCommand.usageText(g, room(120)),
     ]:
       let rows = usage.texts.filterIt("│" in it)
       check rows.len > 0 and rows.allIt(it.startsWith("  "))

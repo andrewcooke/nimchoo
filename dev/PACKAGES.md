@@ -63,7 +63,8 @@ src/nimchoo/
 6. **Table names are unique across all packages**; a package writes only its own tables.  **Never edit a fragment that
    any database has had**: add a numbered file.
 7. **Commands are in their packages**: a package may provide a command, in its `command.nim`, declared in `commands:` of
-   its `package.nim` with a `commandName` constant.  Only a `package.nim` imports a package's `command.nim`.  **No
+   its `package.nim` with a `commandName` constant; one package (the summary) declares in `alone:` what `nch` runs
+   with no command.  Only a `package.nim` imports a package's `command.nim`.  **No
    command hides a cycle**: when a command would need a package above its own, that package defines an extension point
    and the higher one contributes.
 8. **Per-second data** are stored per activity, as arrays, never changed once written; other data refer to them by

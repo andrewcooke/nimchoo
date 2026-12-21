@@ -32,7 +32,7 @@
 ## their medals (`ranks`, which ranks them).
 ##
 ## **The efforts on a sector are a section of the summary of its kind** (`attemptsection.nim`: offered by each kind's
-## package to the summary of its subject, `nch summary climbs`): the selected sectors one by one, each titled as its kind
+## package to the summary of its subject): the selected sectors one by one, each titled as its kind
 ## describes it, then the user's efforts on it, the fastest first, each with the places it has in its ride's summary
 ## (`ranks.standingsIn`) and its ride, those of the selected rides in the selection's colour.
 ##

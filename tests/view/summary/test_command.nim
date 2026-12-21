@@ -1,10 +1,11 @@
 import std/[algorithm, options, os, sequtils, strutils, unittest]
 import nimchoo/core/[globals, line]
 import nimchoo/pkg/library/args/args
+import nimchoo/pkg/library/ui/vocabulary
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/[sort, subjects]
-import nimchoo/pkg/view/summary/[command, params]
+import nimchoo/pkg/view/summary/[blocks, command]
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[climbrows, shims]
 
@@ -40,36 +41,29 @@ proc world(name: string): Session =
   )
 
 proc shown(s: Session): seq[string] =
-  ## What `nch summary` prints (no terminal, `--no-window`).
-  let c = choose(g, none(string)).params
+  ## What `nch` prints (no terminal, `--no-window`).
+  let c = choose(g, defaultSubject)
   var picks: seq[Pick]
   s.reading:
     picks = c.picking.selection(s, none(Sorting))
   printedLines(s, c, picks, room(120)).mapIt(it.text)
 
-suite "nch summary: the command line":
-  test "a subject, at most; --full is gone (`nch --no-window`)":
-    check parseArgs(@[]).params.subject.isNone
-    check parseArgs(@["activities"]).params == Params(subject: some("activities"))
-    check parseArgs(@["--full"]).problem != ""
-    check parseArgs(@["a", "b"]).problem != ""
-  test "the activities one by one: the selected in the selection's order, or all (`--all`), the newest first":
+suite "nch: the subjects and their things":
+  test "the activities one by one: the selected in the selection's order, or all, the newest first":
     let s = world("picks")
     defer:
       s.close()
     s.db.execute(
       "delete from activity_selection where activity_id = (select min(id) from activity)"
     )
-    let picking = choose(g, none(string)).params.picking
+    let picking = choose(g, defaultSubject).picking
     var selected, all: seq[Pick]
     s.reading:
       selected = picking.selection(s, none(Sorting))
       all = picking.all(s, none(Sorting))
     check selected.len == 1
     check all.len == 2 and all[0].start.get > all[1].start.get
-    check parseArgs(@["climbs", "--all"]).params ==
-      Params(subject: some("climbs"), all: true)
-  test "--sort orders the things by the subject's keys, --reverse the other way round; --reverse needs --sort":
+  test "a table sorted by a key opens its things in that order, or the other way round":
     let s = world("sorted")
     defer:
       s.close()
@@ -77,8 +71,8 @@ suite "nch summary: the command line":
       picks.mapIt(it.label)
 
     var byDistance, reversed, all, selection: seq[Pick]
-    let c = choose(g, none(string), @["distance"]).params
-    let r = choose(g, none(string), @["distance"], reverse = true).params
+    let c = choose(g, defaultSubject, some(("distance", false)))
+    let r = choose(g, defaultSubject, some(("distance", true)))
     s.reading:
       selection = c.picking.selection(s, none(Sorting))
       byDistance = c.picking.selection(s, c.order)
@@ -95,19 +89,31 @@ suite "nch summary: the command line":
       worse = c.picking.rank(s, selection.mapIt(it.id), order.reversed)
     check ranked == byDistance.mapIt(it.id) and worse == ranked.reversed
       # (a table sorted by a key, in the window, in the order of the summary it opens)
-    check "'12m' is not a key to sort by" in choose(g, some("climbs"), @["12m"]).problem
-    check parseArgs(@["--reverse"]).problem != ""
-    check parseArgs(@["climbs", "--sort", "gain", "length", "--reverse"]).params ==
-      Params(subject: some("climbs"), sortWords: @["gain", "length"], reverse: true)
-  test "the subject must have sections":
-    check choose(g, none(string)).params.subject.name == "activities"
-    check choose(g, some("ff")).problem == "there is no summary of ff"
-    check choose(g, some("nope")).problem.contains("nope")
   test "the sections are in the order the packages are built: the ride before its efforts":
-    check choose(g, none(string)).params.sections.mapIt(it.name) ==
+    check choose(g, defaultSubject).sections.mapIt(it.name) ==
       @["ride", "bests", "efforts", "impulse", "zones"]
+  test "the page of the subjects: each with a summary, how many it has and how many are selected, then all its things, the selected in the selection's colour":
+    let s = world("home")
+    defer:
+      s.close()
+    s.db.execute(
+      "delete from activity_selection where activity_id = (select min(id) from activity)"
+    )
+    let home = homeSections(g, s)
+    check home.mapIt(it.name) ==
+      @["activities", "tags", "climbs", "segments"]
+        # (the one `nch` opens on first, then as they are contributed; not ff: it has no summary)
+    check home[0].pieces[0].lineOf.text == "activities 2: 1 selected"
+    let table = home[0].pieces[1]
+    check table.things.get.subject == "activities"
+    check table.grid.rows.len == 2
+    check table.grid.rows.mapIt(selectedStyle in it.styles) ==
+      @[true, false]
+        # (the newest first, its own order: "short", then "long", no longer selected)
+    check home[2].pieces[0].lineOf.text == "climbs 0: 0 selected"
+    check home[2].pieces[1].grid.rows.len == 0
 
-suite "nch summary: what is shown":
+suite "nch: what is shown":
   test "each selected activity (the newest first), its title, then its sections in full":
     let s = world("full")
     defer:
@@ -167,7 +173,7 @@ suite "nch summary: what is shown":
       "insert into sector_selection(user_id, sector_id, n) values (:userId, 1, 0)",
       userId = s.userId,
     )
-    let c = choose(g, some("climbs")).params
+    let c = choose(g, "climbs")
     var picks: seq[Pick]
     s.reading:
       picks = c.picking.selection(s, none(Sorting))

@@ -5,6 +5,20 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## `nch` alone is the summary; the summary command goes (2026-12-21)
+
+Using the window, the author found the summary becoming the program's centre: the plural commands (`activities`,
+`climbs`) set the selection, and the summary explores within it.  That division was kept (nothing in the window changes
+the selection), and the summary became `nch` with no command.  Its options went: a subject is reached by a jump, a
+table sorts in the window, and a section shown whole (`=`) opens among all.  A subject on the command line was
+considered and refused, since the subjects' names are the plural commands'.  To reach what the selected rides do not
+lead to (a climb not ridden in them, an empty selection), a page of the subjects lies under the first summary: Esc
+reaches it, each subject a folded section of all its things, the selected in colour, opened on the row of the thing
+left (`openedOn`, the rule of a jump), so that Enter goes back.  The usual day stays two steps (`nch import`, then
+`nch`).  Only a `package.nim` imports a command module, so the summary package declares what `nch` alone runs
+(`Package.alone`, one package's: `collectAlone`), and the head's usage carries its paragraph and its sections.  `look`
+now reads only the activities' summary (`nch --no-window --no-style`).
+
 ## Rendering and the window: structure typed, paint last (2026-12-18)
 
 The author asked for a critical review of the rendering and window code (dev/review-ui.md, deleted when the work was done: git has it), prompted by `<fill>`

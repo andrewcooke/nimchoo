@@ -4,7 +4,7 @@
 ## places among the rider's rides (`ranks`, each the better as its value says), with their medals, and then its totals
 ## up to the ride if it adds up (all time and the twelve months before it, `ranks.totals`), in one table of a row for
 ## each, named by the value; then its temperature while active, if recorded (the average, and the lowest and highest:
-## `temperature`); then its tags, each opening its page (`nch summary tags --all`: the rides with it, `tagsection`); and a warning for any kind of sensor it lacks that
+## `temperature`); then its tags, each opening its page (among all the tags: the rides with it, `tagsection`); and a warning for any kind of sensor it lacks that
 ## the rides before it had (`tags/devices`).  The title of the page already says the distance and the active time.
 
 import std/[options, sequtils, strformat, times]

@@ -1,5 +1,5 @@
 ## The climbs as a subject (`subject/subjects`): the user's climbs selection, which the views show with `nch map climbs`,
-## `nch calendar climbs` and `nch summary climbs` (one by one, with the efforts on each: `sectors/attemptsection`).
+## `nch calendar climbs` and the summary (one by one, with the efforts on each: `sectors/attemptsection`).
 
 import std/options
 import ../../../core/[errors, extension, markup]

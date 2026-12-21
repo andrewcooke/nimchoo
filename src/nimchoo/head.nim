@@ -1,7 +1,8 @@
 ## What `nch` does with its command line (`src/nch.nim` is only `quit runNch(...)`, so that this can be tested): a thin
 ## dispatcher.  Each command is declared by the package that provides it (in its `package.nim`: its name, a summary and
 ## `run(globals, args): int`; see core/globals.nim for the exit codes), and the generated registry lists them all.  Options
-## that every command can use (which database, which user) come before the command name and are parsed here.
+## that every command can use (which database, which user) come before the command name and are parsed here.  With no
+## command, `nch` runs what one package provides for that (`registry.alone`: the summary).
 
 import std/[algorithm, options, sequtils, sets, strformat, strutils, terminal]
 import ./[completion, introspect, registry, settings]
@@ -107,15 +108,18 @@ func headSpec*(): Spec[Head] =
     ],
   )
 
-proc usageText*(room: Room): seq[Line] =
-  ## The usage: the options every command takes, and the commands.
+proc usageText*(g: Globals, room: Room): seq[Line] =
+  ## The usage: the options every command takes, what `nch` alone does, and the commands.
   usageOf(
     "usage: nch " & hoDbAndUser.headText &
-      " [--no-network] [--no-window] [--no-style] [--theme NAME] COMMAND [ARGS]",
+      " [--no-network] [--no-window] [--no-style] [--theme NAME] [COMMAND [ARGS]]",
     room,
     options = headSpec().docs,
-    notes = @[~"for help on a specific command: `nch COMMAND --help`"],
-    sections = @[("commands", optionLines(commandDocs(allCommands), room))],
+    notes = alone.intro & @[~"for help on a specific command: `nch COMMAND --help`"],
+    sections = @[
+      ("commands", optionLines(commandDocs(allCommands), room)),
+      (alone.tableName, alone.table(g, room)),
+    ],
   )
 
 proc withRegistry*(g: Globals): Globals =
@@ -165,9 +169,9 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
       return failure(g, "nch", chosen.warning.get)
     g.warn chosen.warning.get
   if why.isSome:
-    return usageError(g, "nch", usageText(g.room(osErr)), why.get)
+    return usageError(g, "nch", usageText(g, g.room(osErr)), why.get)
   if head.help:
-    g.showAll osOut, usageText(g.room(osOut))
+    g.showAll osOut, usageText(g, g.room(osOut))
     return exitOk
   if head.version:
     g.show(osOut, plain(versionString))
@@ -182,22 +186,22 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
     return exitOk
   if head.install.isSome:
     return installMain(g, head.install.get)
-  if i >= args.len:
-    g.showAll osErr, usageText(g.room(osErr))
-    return exitUsage
-  let rest = args[i + 1 .. ^1]
-  let name = args[i]
+  let bare = i >= args.len # (no command: the summary)
+  let rest = (if bare: @[] else: args[i + 1 .. ^1])
+  let name = (if bare: "nch" else: args[i])
   let provided = allCommands.filterIt(it.name == name)
-  if provided.len == 0:
-    return usageError(g, "nch", usageText(g.room(osErr)), ~"unknown command {name}")
-  let unread = provided[0].unread(head.g.dbPath.isSome, head.g.user.isSome)
-  if unread.isSome:
-    return usageError(
-      g,
-      "nch " & name,
-      @[],
-      ~"`{unread.get}` has no part in this command (see `nch {name} -h`)",
-    )
+  if not bare:
+    if provided.len == 0:
+      return
+        usageError(g, "nch", usageText(g, g.room(osErr)), ~"unknown command {name}")
+    let unread = provided[0].unread(head.g.dbPath.isSome, head.g.user.isSome)
+    if unread.isSome:
+      return usageError(
+        g,
+        "nch " & name,
+        @[],
+        ~"`{unread.get}` has no part in this command (see `nch {name} -h`)",
+      )
   g.leading = args[0 ..< i]
   if name != "log": # (reading the log is not logged)
     let path = envLogPath()
@@ -208,7 +212,7 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
   g.log.log(lvInfo, name, leRun, fmt"[{nchCommit}] {rest.join("" "")}")
   if chosen.warning.isSome:
     g.log.log(lvWarn, name, leTheme, chosen.warning.get)
-  result = provided[0].run(g, rest)
+  result = (if bare: alone.run(g) else: provided[0].run(g, rest))
   for tie in g.ties.found:
     g.log.log(lvWarn, name, leTheme, tie)
   g.log.log(lvInfo, name, leExit, $result)

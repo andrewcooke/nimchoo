@@ -40,7 +40,7 @@ type
   SortColumn* = object ## a heading that sorts its table
     column*: int
     key*: Option[string]
-      ## the key of the subject of the table's things that orders them the same way (`nch summary --sort`), which a
+      ## the key of the subject of the table's things that orders them the same way (as `--sort` of its command), which a
       ## jump from the table keeps; none: no key does (an effort's time)
 
   TableSorts* = object ## what a table's headings sort by

@@ -1,7 +1,7 @@
 ## Putting the packages in order: the logic behind the generated `registry.nim`.  Pure, so it is tested with
 ## made-up packages; the generated file calls it at compile time, where an error stops the build.
 
-import std/[algorithm, strutils, tables]
+import std/[algorithm, options, sequtils, strutils, tables]
 import ./[access, errors, extension, fragment, line, manifest, names, ownership]
 export names
 
@@ -82,6 +82,16 @@ func collectCommands*(
       seen[c.name] = p.name
       result.add c
   result = result.sortedByIt(it.name)
+
+func collectAlone*(packages: seq[Registered]): AloneDecl {.raises: [PackageError].} =
+  ## What `nch` runs with no command.  Raises `PackageError` unless one package provides it.
+  let providers = packages.filterIt(it.package.alone.isSome)
+  if providers.len != 1:
+    raisePackage(
+      "what `nch` runs with no command is provided by " & $providers.len & " packages (" &
+        providers.mapIt(it.name).join(", ") & "), not one"
+    )
+  providers[0].package.alone.get
 
 func commandDocs*(commands: seq[CommandDecl]): seq[OptDoc] =
   ## The commands as the usage text lists them (in the order given, by name): each a name and what it is for, laid out as

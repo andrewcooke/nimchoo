@@ -103,7 +103,7 @@ suite "climbs params: --names":
       check parseArgs(@["--names", "x"] & o).problem.len > 0
     for o in [@["--retired"], @["--duplicates"], @["--retire"]]:
       check parseArgs(@["--names", "x"] & o).problem.len == 0
-  test "-v and --everyone are gone (each attempt is in `nch summary climbs`)":
+  test "-v and --everyone are gone (each attempt is in a climb's summary)":
     check parseArgs(@["-v"]).problem.len > 0
     check parseArgs(@["--everyone"]).problem.len > 0
 

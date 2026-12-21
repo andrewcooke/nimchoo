@@ -1,5 +1,5 @@
-## The sectors of a kind's selection one by one, and a sector's attempts as a section of their summary (`nch summary
-## climbs`): what a kind's subject offers the summary (`subject/subjects`, `summary/sections`), the same for every kind.
+## The sectors of a kind's selection one by one, and a sector's attempts as a section of their summary (a climb's):
+## what a kind's subject offers the summary (`subject/subjects`, `summary/sections`), the same for every kind.
 ## Each sector is titled as its kind describes it (`kinds.describe`); its section is the user's attempts on it, the
 ## fastest first, each with its places among the user's attempts (`ranks`, the same places as the efforts of a ride:
 ## `summarysection.nim`) and the ride (which the window opens), those of the selected rides in the selection's colour.

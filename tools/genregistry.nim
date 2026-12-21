@@ -158,6 +158,7 @@ func registryText*(found: seq[Found]): string =
     result.add "    ),\n"
   result.add "  ]\n)\n"
   result.add "\nconst commands*: seq[CommandDecl] = collectCommands(packages)\n"
+  result.add "\nconst alone*: AloneDecl = collectAlone(packages)\n  ## what `nch` runs with no command\n"
   result.add "\nconst points*: seq[tuple[owner: string, point: PointDecl]] = collectPoints(packages)\n  ## the extension points the packages define\n"
   result.add "\nconst allFragments*: seq[Fragment] = collectFragments(packages)\n  ## the schema: every package's fragments, in dependency order (after the database's own, `db/001-schema.sql`)\n"
   result.add "\nconst schema*: seq[Fragment] = baseFragments & allFragments\n  ## every fragment, the database's own first\n"
