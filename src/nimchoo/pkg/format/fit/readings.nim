@@ -22,16 +22,16 @@ const positionFields* = (lat: "position_lat", lon: "position_long")
   ## the fields of a position, in semicircles
 
 func firstNum(r: Record, name: string): Option[float] =
-  ## The first value of a numeric field.
+  ## The first element of a numeric field (none if the record lacks it, or the element has no value).
   let f = r.field(name)
   if f.isSome:
     case f.get.kind
     of vkInt:
-      if f.get.ints.len > 0:
-        return some(float(f.get.ints[0]))
+      if f.get.ints.len > 0 and f.get.ints[0].isSome:
+        return some(float(f.get.ints[0].get))
     of vkFloat:
       if f.get.floats.len > 0:
-        return some(f.get.floats[0])
+        return f.get.floats[0]
     of vkString:
       discard
 

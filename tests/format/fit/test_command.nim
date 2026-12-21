@@ -49,6 +49,19 @@ suite "nch fit rendering":
         "event: event=timer  event_type=start",
       ]
 
+  test "an array's unused slots: the csv writes the marker, as the SDK does; the text leaves them out at the end":
+    # hrv.time: uint16, scale 1000
+    let body =
+      defn(0, 78, @[(0, 8, uint16T)]) & b(0) & le16(977) & le16(0xffff) & le16(960) &
+      le16(0xffff)
+    var csv, text: seq[string]
+    var warnings: seq[Warning]
+    renderInto(p, fitFile(body), true, csv, warnings)
+    renderInto(p, fitFile(body), false, text, warnings)
+    check csv[1] == "Data,0,hrv,time,\"0.977|65535|0.96|65535\",s"
+    check text == @["hrv: time=0.977|-|0.96 s"]
+    check warnings.len == 0
+
   test "a time field declared wider than 32 bits shows a number that cannot be a time as the number":
     # (the class: corrupt input never reaches a Defect; this was an overflow in fromUnix)
     for (lo, hi, shown) in [

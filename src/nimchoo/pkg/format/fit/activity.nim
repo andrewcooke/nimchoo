@@ -39,11 +39,6 @@ const
   unsaid = "generic"
     ## FIT's name for a sport or a sub-sport that the device does not say
 
-func firstInt(r: Record, name: string): Option[int64] =
-  let f = r.field(name)
-  if f.isSome and f.get.kind == vkInt and f.get.ints.len > 0:
-    return some(f.get.ints[0])
-
 func nameOf(p: Profile, r: Record, field: string): string =
   ## The profile name of an enumerated field ("" if the record lacks it).
   let f = r.field(field)

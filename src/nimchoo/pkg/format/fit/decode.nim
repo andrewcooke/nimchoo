@@ -1,8 +1,10 @@
 ## Message decoding: turns data tokens into records of named, scaled values.
 ##
 ## Values stay numeric (an enum value is its integer, tagged with its profile
-## type name; use `valueName` to get the profile name).  Bad (invalid) fields
-## are left out of the record.  Composite fields are expanded into their
+## type name; use `valueName` to get the profile name).  An element that is
+## its type's "bad value" marker has no value (`none`), as has a NaN or an
+## infinity; a field none of whose elements has a value is left out of the
+## record.  Composite fields are expanded into their
 ## components, dynamic fields are resolved to the matching subfield, and
 ## accumulated fields are tracked across messages.  Developer fields are
 ## registered from `field_description` records as they are decoded, so
@@ -118,6 +120,30 @@ func scaled(x, scale, offset: float): Option[float] =
     none(float)
 {.pop.}
 
+func anyValue[T](xs: seq[Option[T]]): bool =
+  ## Whether any element holds a value.
+  for x in xs:
+    if x.isSome:
+      return true
+
+proc accumulated(d: var Decoder, sp: Spec, ctx: RecCtx, v: int64): int64 =
+  ## The running total of an accumulated field, whose latest low `sp.acc` bits are `v` (rare).
+  let mask =
+    if sp.acc >= 64:
+      high(uint64)
+    else:
+      (1'u64 shl sp.acc) - 1
+  let low = cast[uint64](v) and mask
+  let key = (ctx.msgNum, sp.meta.name)
+  var total = low
+  if key in d.accum:
+    let prev = d.accum.must(key)
+    total = (prev and not mask) or low
+    if low < (prev and mask) and sp.acc < 64:
+      total += mask + 1
+  d.accum[key] = total
+  cast[int64](total)
+
 proc interpret(
     d: var Decoder,
     sp: Spec,
@@ -126,133 +152,103 @@ proc interpret(
     ctx: RecCtx,
     into: var seq[FieldValue],
 ) =
-  ## Decode `data` as described by `sp`: bad check, accumulation and scaling.  The value, if
-  ## there is one, is added to `into`.  (The numbers are read straight into the value: this runs
-  ## for every field of every message, millions of times in a library.)
+  ## Decode `data` as described by `sp`: which elements have no value, accumulation and scaling.  The value is added to
+  ## `into` if any element has one.  An element has no value if it is the type's marker, or is (or is scaled to) a NaN
+  ## or an infinity.  (The numbers are read straight into the value: this runs for every field of every message,
+  ## millions of times in a library.)
   template mk(k: ValueKind): FieldValue =
-    FieldValue(kind: k, meta: sp.meta, number: sp.number, dev: sp.dev, bits: sp.bits)
+    FieldValue(
+      kind: k,
+      meta: sp.meta,
+      number: sp.number,
+      dev: sp.dev,
+      bits: sp.bits,
+      base: sp.base,
+    )
 
-  template leftOut() =
-    # (a value that is, or is scaled to, NaN or infinity: from the file, or from a profile's scale)
+  template oddValue() =
     d.warnings.add wkNonFiniteFloat,
-      ctx.offset, "a NaN or infinite value in " & sp.meta.name & " (field left out)"
+      ctx.offset, "a NaN or infinite value in " & sp.meta.name & " (value left out)"
 
   if sp.base == btString:
     var fv = mk(vkString)
     fv.strings = decodeString(data)
     into.add move(fv)
     return
-  if sp.check and isBad(sp.base, data, endian):
-    return
   let n = data.len div sp.base.size
-  if sp.kind == tkBool:
-    # true for any value that is not 0, except the marker, which (as for numbers, in an array) stays as it is
-    var fv = mk(vkInt)
-    fv.ints = newSeq[int64](n)
-    for i in 0 ..< n:
-      let v = readInt(sp.base, data, i, endian)
-      fv.ints[i] =
-        if elementKind(sp.base, data, i, endian) == ekBad:
-          v
-        elif v != 0:
-          1'i64
-        else:
-          0'i64
-    into.add move(fv)
-    return
   let identity = (sp.scale == 1 and sp.offset == 0) or sp.base == btEnum
   if sp.base in {btFloat32, btFloat64}:
-    # a float that is not finite is not a measurement: the field is left out
-    # (the marker silently, any other NaN or infinity with a warning)
+    # (the kind is asked before the value is read: a NaN must not meet arithmetic)
     var fv = mk(vkFloat)
-    fv.floats = newSeq[float](n)
-    var left, odd = false
+    fv.floats = newSeq[Option[float]](n)
+    var odd = false
     for i in 0 ..< n:
       case elementKind(sp.base, data, i, endian)
       of ekValue:
         let x = readFloat(sp.base, data, i, endian)
-        let y =
+        fv.floats[i] =
           if identity:
             some(x)
           else:
             scaled(x, sp.scale, sp.offset)
-        if y.isSome:
-          fv.floats[i] = y.get
-        else:
-          left = true
-          odd = true
+        odd = odd or fv.floats[i].isNone
       of ekBad:
-        left = true
+        discard
       of ekNonFinite:
-        left = true
         odd = true
     if odd:
-      leftOut()
-    if not left:
+      oddValue()
+    if fv.floats.anyValue:
       into.add move(fv)
     return
-  if sp.acc > 0:
-    # an accumulated field: its running total is kept (rare)
-    var vals = newSeq[int64](n)
-    for i in 0 ..< n:
-      vals[i] = readInt(sp.base, data, i, endian)
-    if vals.len == 1:
-      let mask =
-        if sp.acc >= 64:
-          high(uint64)
-        else:
-          (1'u64 shl sp.acc) - 1
-      let low = cast[uint64](vals[0]) and mask
-      let key = (ctx.msgNum, sp.meta.name)
-      var total = low
-      if key in d.accum:
-        let prev = d.accum.must(key)
-        total = (prev and not mask) or low
-        if low < (prev and mask) and sp.acc < 64:
-          total += mask + 1
-      d.accum[key] = total
-      vals = @[cast[int64](total)]
+  # whole numbers: an element is read unless it is the marker (a component, made from bits, has none), the running total
+  # kept if the field accumulates, then scaled
+  template element(i: int): Option[int64] =
+    if not sp.check or elementKind(sp.base, data, i, endian) != ekBad:
+      some(readInt(sp.base, data, i, endian))
     else:
-      d.warnings.add wkCannotAccumulate,
-        ctx.offset, "cannot accumulate " & $vals.len & " values of " & sp.meta.name
-    if identity:
-      var fv = mk(vkInt)
-      fv.ints = move(vals)
-      into.add move(fv)
-    else:
-      var fv = mk(vkFloat)
-      for i, v in vals:
-        if vals.len > 1 and elementKind(sp.base, data, i, endian) == ekBad:
-          fv.floats.add float(v)
-        else:
-          let y = scaled(float(v), sp.scale, sp.offset)
-          if y.isNone:
-            leftOut()
-            return
-          fv.floats.add y.get
-      into.add move(fv)
-    return
-  if identity:
+      none(int64)
+
+  if sp.acc > 0 and n > 1:
+    d.warnings.add wkCannotAccumulate,
+      ctx.offset, "cannot accumulate " & $n & " values of " & sp.meta.name
+  let accumulates = sp.acc > 0 and n == 1
+  if sp.kind == tkBool:
     var fv = mk(vkInt)
-    fv.ints = newSeq[int64](n)
+    fv.ints = newSeq[Option[int64]](n)
     for i in 0 ..< n:
-      fv.ints[i] = readInt(sp.base, data, i, endian)
-    into.add move(fv)
+      let v = element(i)
+      if v.isSome:
+        fv.ints[i] = some(int64(v.get != 0))
+    if fv.ints.anyValue:
+      into.add move(fv)
+  elif identity:
+    var fv = mk(vkInt)
+    fv.ints = newSeq[Option[int64]](n)
+    for i in 0 ..< n:
+      fv.ints[i] = element(i)
+      if accumulates and fv.ints[i].isSome:
+        fv.ints[i] = some(d.accumulated(sp, ctx, fv.ints[i].get))
+    if fv.ints.anyValue:
+      into.add move(fv)
   else:
     var fv = mk(vkFloat)
-    fv.floats = newSeq[float](n)
+    fv.floats = newSeq[Option[float]](n)
+    var odd = false
     for i in 0 ..< n:
-      let v = readInt(sp.base, data, i, endian)
-      # isolated bad values in arrays stay unscaled (as the SDK CSV does)
-      if n > 1 and elementKind(sp.base, data, i, endian) == ekBad:
-        fv.floats[i] = float(v)
-      else:
-        let y = scaled(float(v), sp.scale, sp.offset)
-        if y.isNone:
-          leftOut()
-          return
-        fv.floats[i] = y.get
-    into.add move(fv)
+      let v = element(i)
+      if v.isSome:
+        let t =
+          if accumulates:
+            d.accumulated(sp, ctx, v.get)
+          else:
+            v.get
+        fv.floats[i] = scaled(float(t), sp.scale, sp.offset)
+        odd = odd or fv.floats[i].isNone
+    if odd:
+      oddValue()
+    if fv.floats.anyValue:
+      into.add move(fv)
 
 # --- one profile field
 
@@ -519,11 +515,6 @@ proc ensurePlan(d: var Decoder, p: Profile, t: Tokenizer, idx: int) =
 
 # --- developer fields
 
-func intOf(r: Record, name: string): Option[int64] =
-  for f in r.fields:
-    if f.name == name and f.kind == vkInt and f.ints.len > 0:
-      return some(f.ints[0])
-
 func strOf(r: Record, name: string): string =
   for f in r.fields:
     if f.name == name and f.kind == vkString and f.strings.len > 0:
@@ -531,9 +522,9 @@ func strOf(r: Record, name: string): string =
 
 proc registerDev(d: var Decoder, r: Record, offset: int) =
   ## From a field_description record.
-  let idx = r.intOf("developer_data_index")
-  let num = r.intOf("field_definition_number")
-  let bid = r.intOf("fit_base_type_id")
+  let idx = r.firstInt("developer_data_index")
+  let num = r.firstInt("field_definition_number")
+  let bid = r.firstInt("fit_base_type_id")
   if idx.isNone or num.isNone or bid.isNone:
     d.warnings.add wkFieldDescription, offset, "incomplete field_description"
     return
@@ -543,10 +534,10 @@ proc registerDev(d: var Decoder, r: Record, offset: int) =
       offset, "field_description: unknown base type " & $bid.get
     return
   var scale = 1.0
-  let sc = r.intOf("scale")
+  let sc = r.firstInt("scale")
   if sc.isSome and sc.get > 0:
     scale = float(sc.get)
-  let off = r.intOf("offset")
+  let off = r.firstInt("offset")
   let name = r.strOf("field_name")
   let units = r.strOf("units")
   d.devFields[(int(idx.get), int(num.get))] = DevField(
@@ -642,7 +633,8 @@ proc decode*(
       meta: timestampMeta,
       number: some(timestampFieldNo),
       bits: 32,
-      ints: @[int64(tok.timestamp.get)],
+      base: btUint32,
+      ints: @[some(int64(tok.timestamp.get))],
     )
 
   template emitSlot(i: int, into: var seq[FieldValue]) =
@@ -676,8 +668,9 @@ proc decode*(
     var groups = newSeq[seq[FieldValue]](n)
     template noteRefs(vs: seq[FieldValue]) =
       for v in vs:
-        if v.meta.name.len > 0 and v.kind == vkInt and v.ints.len > 0:
-          ctx.refs[v.meta.name] = v.ints[0]
+        if v.meta.name.len > 0 and v.kind == vkInt and v.ints.len > 0 and
+            v.ints[0].isSome:
+          ctx.refs[v.meta.name] = v.ints[0].get
 
     for i in 0 ..< n:
       if not d.plans[idx].slots[i].known:

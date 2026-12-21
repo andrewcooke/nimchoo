@@ -23,6 +23,10 @@ func fv(r: Record, name: string): FieldValue =
   doAssert f.isSome, "no field " & name & " in " & r.fields.mapIt(it.name).join(",")
   f.get
 
+func allSome[T](xs: seq[T]): seq[Option[T]] =
+  ## The elements of a field whose every element has a value.
+  xs.mapIt(some(it))
+
 func names(r: Record): seq[string] =
   r.fields.mapIt(it.name)
 
@@ -44,17 +48,18 @@ suite "decode: a bool is checked for the bad-value marker like every other type"
     recs[0]
 
   test "0 and 1 are false and true":
-    check enabled(b(0)).fv("enabled").ints == @[0'i64]
-    check enabled(b(1)).fv("enabled").ints == @[1'i64]
-    check enabled(b(7)).fv("enabled").ints ==
-      @[1'i64] # (anything else that is not the marker)
+    check enabled(b(0)).fv("enabled").ints == allSome(@[0'i64])
+    check enabled(b(1)).fv("enabled").ints == allSome(@[1'i64])
+    check enabled(b(7)).fv("enabled").ints == allSome(@[1'i64])
+      # (anything else that is not the marker)
 
   test "the marker (255) leaves the field out; it is not true":
     check enabled(b(0xff)).field("enabled").isNone
     check enabled(b(0xff, 0xff)).field("enabled").isNone
 
-  test "an isolated marker in an array stays raw, as for numbers":
-    check enabled(b(1, 0xff, 0)).fv("enabled").ints == @[1'i64, 255, 0]
+  test "an isolated marker in an array is an element with no value, as for numbers":
+    check enabled(b(1, 0xff, 0)).fv("enabled").ints ==
+      @[some(1'i64), none(int64), some(0'i64)]
 
 suite "decode: floats that are not finite":
   # hrv.time: a float32 (base type 0x88), scale 1000
@@ -65,7 +70,7 @@ suite "decode: floats that are not finite":
 
   test "a finite value is scaled":
     let (r, rec) = hrv(b(0, 0, 0xc0, 0x3f)) # 1.5
-    check rec.fv("time").floats == @[0.0015]
+    check rec.fv("time").floats == allSome(@[0.0015])
     check r.warnings.len == 0
 
   test "the bad-value marker leaves the field out, without a warning":
@@ -81,10 +86,34 @@ suite "decode: floats that are not finite":
       check rec.field("time").isNone
       check r.warnings.mapIt(it.kind) == @[wkNonFiniteFloat]
 
-  test "one bad element leaves out the whole array":
+  test "an element that is not finite has no value; the others are kept":
     let (r, rec) = hrv(b(0, 0, 0xc0, 0x3f, 0, 0, 0x80, 0x7f))
-    check rec.field("time").isNone
+    check rec.fv("time").floats == @[some(0.0015), none(float)]
     check r.warnings.mapIt(it.kind) == @[wkNonFiniteFloat]
+
+  test "an isolated marker in an array has no value, without a warning":
+    let (r, rec) = hrv(b(0xff, 0xff, 0xff, 0xff, 0, 0, 0xc0, 0x3f))
+    check rec.fv("time").floats == @[none(float), some(0.0015)]
+    check r.warnings.len == 0
+
+suite "decode: the unused slots of an array":
+  # hrv.time as a device writes it: uint16 (base type 0x84), scale 1000, the unused slots the marker
+  test "an isolated marker has no value, and is not scaled into one":
+    let (_, recs) = decodeAll(
+      defn(0, 78, @[(0, 6, 0x84)]) & b(0) & le16(977) & le16(0xffff) & le16(960)
+    )
+    check recs[0].fv("time").floats == @[some(0.977), none(float), some(0.96)]
+
+  test "an array of markers leaves the field out":
+    let (_, recs) =
+      decodeAll(defn(0, 78, @[(0, 4, 0x84)]) & b(0) & le16(0xffff) & le16(0xffff))
+    check recs[0].field("time").isNone
+
+  test "the first element of a field with no value is not a reading":
+    # record.heart_rate (uint8) declared with two slots, the first unused
+    let (_, recs) = decodeAll(defn(0, 20, @[(3, 2, 0x02)]) & b(0, 0xff, 150))
+    check recs[0].fv("heart_rate").ints == @[none(int64), some(150'i64)]
+    check recs[0].firstInt("heart_rate").isNone
 
 suite "decode: integers made infinite by a profile's scale":
   test "a tiny scale in a profile leaves out the integer fields it makes infinite, with a warning":
@@ -131,16 +160,16 @@ suite "decode: plain fields":
     check rec.name == "record"
     check rec.number == 20
     check rec.timestamp == some(FitTime(1000))
-    check rec.fv("timestamp").ints == @[1000'i64]
+    check rec.fv("timestamp").ints == allSome(@[1000'i64])
     check rec.fv("timestamp").typeName == "date_time"
     check rec.fv("timestamp").units == "s"
     check rec.fv("heart_rate").kind == vkInt
-    check rec.fv("heart_rate").ints == @[150'i64]
+    check rec.fv("heart_rate").ints == allSome(@[150'i64])
     check rec.fv("heart_rate").units == "bpm"
     check rec.fv("heart_rate").number == some(3)
-    check rec.fv("distance").floats == @[123.45] # 12345 / 100
-    check rec.fv("enhanced_altitude").floats == @[100.0] # 3000 / 5 - 500
-    check rec.fv("position_lat").ints == @[-5'i64]
+    check rec.fv("distance").floats == allSome(@[123.45]) # 12345 / 100
+    check rec.fv("enhanced_altitude").floats == allSome(@[100.0]) # 3000 / 5 - 500
+    check rec.fv("position_lat").ints == allSome(@[-5'i64])
     check rec.names ==
       @["timestamp", "heart_rate", "distance", "enhanced_altitude", "position_lat"]
 
@@ -149,7 +178,7 @@ suite "decode: plain fields":
     let (_, recs) = decodeAll(body)
     let ev = recs[0].fv("event")
     check ev.kind == vkInt
-    check ev.ints == @[0'i64]
+    check ev.ints == allSome(@[0'i64])
     check ev.typeName == "event"
     check valueName(p, ev) == "timer"
     check valueName(p, recs[0].fv("event_type")) == "start"
@@ -171,8 +200,8 @@ suite "decode: composite fields":
       defn(0, 20, @[(2, 2, uint16T), (6, 2, uint16T)]) & b(0) & le16(3000) & le16(2500)
     let (_, recs) = decodeAll(body)
     check recs[0].names == @["enhanced_altitude", "enhanced_speed"]
-    check recs[0].fv("enhanced_altitude").floats == @[100.0]
-    check recs[0].fv("enhanced_speed").floats == @[2.5]
+    check recs[0].fv("enhanced_altitude").floats == allSome(@[100.0])
+    check recs[0].fv("enhanced_speed").floats == allSome(@[2.5])
     check recs[0].fv("enhanced_altitude").number == some(78)
 
   test "nested: outermost scale wins":
@@ -180,9 +209,9 @@ suite "decode: composite fields":
     let body = defn(0, 20, @[(8, 3, byteT)]) & b(0) & csd(1000, 160)
     let (_, recs) = decodeAll(body)
     check recs[0].names == @["enhanced_speed", "distance"]
-    check recs[0].fv("enhanced_speed").floats == @[10.0]
+    check recs[0].fv("enhanced_speed").floats == allSome(@[10.0])
     check recs[0].fv("enhanced_speed").units == "m/s"
-    check recs[0].fv("distance").floats == @[10.0] # 160 / 16
+    check recs[0].fv("distance").floats == allSome(@[10.0]) # 160 / 16
     check recs[0].fv("distance").units == "m"
 
   test "composite larger than 8 bytes (hr.event_timestamp_12)":
@@ -201,21 +230,23 @@ suite "decode: composite fields":
     check recs[0].fields.len == 1
     check recs[0].fields[0].name == "event_timestamp"
     check recs[0].fields[0].floats ==
-      @[
-        1.0 / 1024,
-        2.0 / 1024,
-        3.0 / 1024,
-        4.0 / 1024,
-        5.0 / 1024,
-        6.0 / 1024,
-        7.0 / 1024,
-        8.0 / 1024,
-      ]
+      allSome(
+        @[
+          1.0 / 1024,
+          2.0 / 1024,
+          3.0 / 1024,
+          4.0 / 1024,
+          5.0 / 1024,
+          6.0 / 1024,
+          7.0 / 1024,
+          8.0 / 1024,
+        ]
+      )
 
   test "big-endian composite":
     let body = defn(0, 20, @[(6, 2, uint16T)], big = true) & b(0) & be16(2500)
     let (_, recs) = decodeAll(body)
-    check recs[0].fv("enhanced_speed").floats == @[2.5]
+    check recs[0].fv("enhanced_speed").floats == allSome(@[2.5])
 
   test "bad composite is dropped":
     let body = defn(0, 20, @[(6, 2, uint16T)]) & b(0) & le16(0xffff)
@@ -231,7 +262,7 @@ suite "decode: composite fields":
       ) & le32(9)
     let (_, recs) = decodeAll(body)
     check recs[0].names == @["event", "timer_trigger"]
-    check recs[0].fv("timer_trigger").ints == @[9'i64]
+    check recs[0].fv("timer_trigger").ints == allSome(@[9'i64])
     check recs[0].fv("timer_trigger").bits == 32
 
   test "one entry per name: enhanced_altitude over altitude":
@@ -239,7 +270,7 @@ suite "decode: composite fields":
       defn(0, 20, @[(2, 2, uint16T), (78, 4, uint32T)]) & b(0) & le16(3000) & le32(3500)
     let (_, recs) = decodeAll(body)
     check recs[0].names == @["enhanced_altitude"]
-    check recs[0].fv("enhanced_altitude").floats == @[200.0] # 3500 / 5 - 500
+    check recs[0].fv("enhanced_altitude").floats == allSome(@[200.0]) # 3500 / 5 - 500
 
   test "one entry per name: the narrow value is kept if the wide one is bad":
     let body =
@@ -247,14 +278,15 @@ suite "decode: composite fields":
       le32(0xffffffff'i64)
     let (_, recs) = decodeAll(body)
     check recs[0].names == @["enhanced_altitude"]
-    check recs[0].fv("enhanced_altitude").floats == @[100.0]
+    check recs[0].fv("enhanced_altitude").floats == allSome(@[100.0])
 
   test "accumulated component rolls over":
     let body =
       defn(0, 20, @[(8, 3, byteT)]) & b(0) & csd(0, 160) & b(0) & csd(0, 100) & b(0) &
       csd(0, 200)
     let (_, recs) = decodeAll(body)
-    check recs.mapIt(it.fv("distance").floats[0]) == @[10.0, 4196.0 / 16, 4296.0 / 16]
+    check recs.mapIt(it.fv("distance").floats[0].get) ==
+      @[10.0, 4196.0 / 16, 4296.0 / 16]
 
   test "accumulators are per message":
     let body =
@@ -262,7 +294,7 @@ suite "decode: composite fields":
         0, 160
       ) & b(0) & csd(0, 100)
     let (_, recs) = decodeAll(body)
-    check recs[1].fv("distance").floats == @[4196.0 / 16]
+    check recs[1].fv("distance").floats == allSome(@[4196.0 / 16])
 
 suite "decode: dynamic fields":
   test "subfield chosen by the referenced field":
@@ -273,7 +305,7 @@ suite "decode: dynamic fields":
       b(0) & le16(9999) & le16(1000) # unknown manufacturer
     let (_, recs) = decodeAll(body)
     check recs[0].names == @["manufacturer", "garmin_product"]
-    check recs[0].fv("garmin_product").ints == @[1000'i64]
+    check recs[0].fv("garmin_product").ints == allSome(@[1000'i64])
     check recs[1].names == @["manufacturer", "favero_product"]
     check recs[2].names == @["manufacturer", "product"]
 
@@ -301,7 +333,7 @@ suite "decode: dynamic fields":
       b(0, 3) & le16(4) # no subfield for this event
     let (_, recs) = decodeAll(body)
     check recs[0].names == @["event", "timer_trigger"]
-    check recs[0].fv("timer_trigger").ints == @[4'i64]
+    check recs[0].fv("timer_trigger").ints == allSome(@[4'i64])
     check recs[1].names == @["event", "data"]
 
 suite "decode: timestamps":
@@ -311,7 +343,7 @@ suite "decode: timestamps":
       defn(1, 20, @[(3, 1, uint8T)]) & @[byte(0x80 or (1 shl 5) or 12)] & b(99)
     let (_, recs) = decodeAll(body)
     check recs[1].names == @["timestamp", "heart_rate"]
-    check recs[1].fv("timestamp").ints == @[1004'i64]
+    check recs[1].fv("timestamp").ints == allSome(@[1004'i64])
     check recs[1].timestamp == some(FitTime(1004))
 
   test "timestamp_16 stays raw; the record gets the expanded time":
@@ -322,7 +354,7 @@ suite "decode: timestamps":
       defn(1, msg.number, @[(n16, 2, uint16T)]) & b(1) & le16(0x5e5e)
     let (r, recs) = decodeAll(body)
     check r.warnings.len == 0
-    check recs[1].fv("timestamp_16").ints == @[0x5e5e'i64]
+    check recs[1].fv("timestamp_16").ints == allSome(@[0x5e5e'i64])
     check recs[1].fv("timestamp_16").typeName == "timestamp_16"
     check recs[1].timestamp == some(FitTime(0x15c5c + 0x202))
 
@@ -332,7 +364,7 @@ suite "decode: unknown parts":
     let (_, recs) = decodeAll(body)
     check recs[0].names == @["heart_rate", ""]
     check recs[0].fields[1].number == some(200)
-    check recs[0].fields[1].ints == @[7'i64]
+    check recs[0].fields[1].ints == allSome(@[7'i64])
     check recs[0].fields[1].typeName == "uint8"
 
   test "unknown message":
@@ -362,7 +394,7 @@ suite "decode: developer fields":
     check recs[1].names == @["heart_rate", "power"]
     let f = recs[1].fv("power")
     check f.dev
-    check f.ints == @[321'i64]
+    check f.ints == allSome(@[321'i64])
     check f.units == "W"
     check f.typeName == "uint16"
     check f.number == some(1)
@@ -387,12 +419,12 @@ suite "decode: real files":
         break
     check first.isSome
     let rec = first.get
-    check rec.fv("timestamp").ints == @[702940946'i64]
-    check rec.fv("position_lat").ints == @[495280430'i64]
-    check rec.fv("position_long").ints == @[-872696681'i64]
-    check rec.fv("distance").floats == @[0.02]
-    check abs(rec.fv("enhanced_altitude").floats[0] - 278.2) < 1e-9
-    check rec.fv("enhanced_speed").floats == @[0.0]
+    check rec.fv("timestamp").ints == allSome(@[702940946'i64])
+    check rec.fv("position_lat").ints == allSome(@[495280430'i64])
+    check rec.fv("position_long").ints == allSome(@[-872696681'i64])
+    check rec.fv("distance").floats == allSome(@[0.02])
+    check abs(rec.fv("enhanced_altitude").floats[0].get - 278.2) < 1e-9
+    check rec.fv("enhanced_speed").floats == allSome(@[0.0])
 
   test "DeveloperData.fit: developer field matches the SDK CSV":
     var r = initReader(p, readBytes(sdkDir & "DeveloperData.fit"))
@@ -403,12 +435,12 @@ suite "decode: real files":
         break
     check first.isSome
     let rec = first.get
-    check rec.fv("heart_rate").ints == @[140'i64]
-    check rec.fv("distance").floats == @[510.0]
-    check abs(rec.fv("enhanced_speed").floats[0] - 47.488) < 1e-9
+    check rec.fv("heart_rate").ints == allSome(@[140'i64])
+    check rec.fv("distance").floats == allSome(@[510.0])
+    check abs(rec.fv("enhanced_speed").floats[0].get - 47.488) < 1e-9
     let dough = rec.fv("doughnuts_earned")
     check dough.dev
-    check dough.ints == @[1'i64]
+    check dough.ints == allSome(@[1'i64])
     check dough.units == "doughnuts"
 
   test "sdk and personal files decode":

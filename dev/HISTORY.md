@@ -4405,3 +4405,14 @@ m cells; hysteresis at the cells' edges (fewer overcounted segments, the climbs 
 rides give 147 segments, 2,388 efforts (the first version: 468 segments, about 14,000 efforts), half of them
 on routes over 4 km; segments come and go as rides are added (about 11 a month, most living on in a longer one).  Still
 to come: `nch segments`.  Rebuild: `~/reboot.sh`.
+
+An array's unused slots (2026-12-21): a FIT array has a fixed number of slots and fills the unused ones with its type's
+"bad value" marker (hrv.time has five, a beat or two in each).  The decoder kept an isolated marker as a number,
+unscaled, so that our CSV matched FitCSVTool's (`0.977|65535|65535|65535|65535`); but then the decoded record could not
+tell the marker from a measurement, `nch fit` showed `time=0.977|65535.0|... s`, and a reading taken from a field's
+first element would have stored 65535.  Now each element is an `Option` (`ints: seq[Option[int64]]`, `floats:
+seq[Option[float]]`): the marker, a NaN or an infinity (from the file or a profile's scale) is `none`, a field with
+no element left is left out (one rule in place of "all bad leaves the field out, isolated stays raw", and of a float
+array losing every element for one bad one).  The CSV still writes the type's marker for a `none`, as the SDK does
+(`FieldValue.base` keeps the type the file gave); the text shows `-`, and leaves out those at the end
+(`time=0.977 s`).  Decoding 1010 files (6.6 million fields) went from 1.11 s to 1.13 s (median of 7).

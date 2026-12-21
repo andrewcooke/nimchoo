@@ -31,9 +31,13 @@ type
     number*: Option[int] ## field number (components: the target's; none if it has none)
     dev*: bool ## developer field
     bits*: int ## width in bits of the source it was decoded from
+    base*: BaseType
+      ## the binary form it was read as (the definition's, which may differ from the profile's)
     case kind*: ValueKind
-    of vkInt: ints*: seq[int64]
-    of vkFloat: floats*: seq[float]
+    of vkInt: ints*: seq[Option[int64]]
+    ## none: the element has no value
+    of vkFloat: floats*: seq[Option[float]]
+    ## none: the element has no value
     of vkString: strings*: seq[string]
 
   Record* = object
@@ -82,22 +86,28 @@ func field*(r: Record, name: string): Option[FieldValue] =
     if f.name == name:
       return some(f)
 
+func firstInt*(r: Record, name: string): Option[int64] =
+  ## The first element of the whole-number field `name` (none if the record lacks it, or the element has no value).
+  for f in r.fields:
+    if f.name == name and f.kind == vkInt and f.ints.len > 0:
+      return f.ints[0]
+
 func valueName*(p: Profile, f: FieldValue, i = 0): string {.raises: [].} =
-  ## Profile name of an enumerated value, else the value as text.
+  ## Profile name of an enumerated value, else the value as text ("" if there is no element `i`, or it has no value).
   case f.kind
   of vkInt:
-    if i >= f.ints.len:
+    if i >= f.ints.len or f.ints[i].isNone:
       return ""
-    let v = f.ints[i]
+    let v = f.ints[i].get
     if f.typeName in p.types and p.types.must(f.typeName).kind == tkMapping and
         v in p.types.must(f.typeName).toName:
       return p.types.must(f.typeName).toName.must(v)
     $v
   of vkFloat:
-    if i >= f.floats.len:
+    if i >= f.floats.len or f.floats[i].isNone:
       ""
     else:
-      $f.floats[i]
+      $f.floats[i].get
   of vkString:
     if i >= f.strings.len:
       ""
