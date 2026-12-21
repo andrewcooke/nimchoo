@@ -362,13 +362,12 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   `plot/page.nim:72`), against "no ids anywhere".
   
 * **P3. The four views' point types repeat `subject`, `name`,
-  `summary`, `shown`, `readsSelection`, `tables`, `needs`, and have
+  `summary`, `shown`, `readsSelection` and `tables`, and have
   drifted** (`map/frames.nim:42-61`, `plot/frames.nim:83-109`,
-  `calendar/frames.nim:35-72`, `summary/sections.nim:28-35`):
-  `CalendarFrame` has no `name` or `shown`, `summary` is a string on
-  the frames but a `Line` in `CalendarData`.  The visible parts are
-  the `needs` bug (Upkeep) and the string summaries (Text that shows
-  its backticks).
+  `calendar/frames.nim:35-72`, `summary/sections.nim:24-30`):
+  `CalendarFrame` has no `name` or `shown`, `SummarySection` no
+  `shown` or `readsSelection`.  Nothing visible comes of it today;
+  each field is documented four times, and a new view copies one.
   
 * **P3. The plot fetches one frame of one ride per request**, each a
   full `nch` worker (exec, SpatiaLite, schema check, upkeep; four at a
