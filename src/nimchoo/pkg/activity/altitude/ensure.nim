@@ -20,11 +20,8 @@ type Ensured* = object ## What `ensureTerrain` did.
     ## why rides were left without (the tiles, and what went wrong); none when none were
 
 func fillingProgress*(n, total: int): Progress =
-  ## "finding the terrain heights of 120/1,114 activities" (`progressLine`).
-  progress(
-    "finding the terrain heights of", "found the terrain heights of", n, total,
-    "activity", "activities",
-  )
+  ## "elevating 120/1,114 activities" (`progressLine`).
+  progress("elevating", "elevated", n, total, "activity", "activities")
 
 func waitingText*(e: Ensured): Option[string] =
   ## The warning for the rides left without heights: "no terrain yet for 3 activities: cannot get ... (tried again when

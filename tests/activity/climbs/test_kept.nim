@@ -55,7 +55,7 @@ suite "climbs: kept up to date":
     discard effortsTask.run(s, ctx)
     let first = climbsTask.run(s, ctx)
     check first.len == 1 and
-      first[0].text == "found climbs in 2/2 activities · climbs 0 · efforts 0"
+      first[0].text == "climbed 2/2 activities · climbs 0 · efforts 0"
     check s.db.scalar(int, "select count(*) from climbs_done") == 2
     check climbsTask.run(s, ctx).len == 0
 
@@ -72,7 +72,7 @@ suite "climbs: kept up to date":
     discard effortsTask.run(s, ctx)
     discard climbsTask.run(s, shown)
     check frames.len >= 1
-    check frames[^1] == "finding climbs in 2/2 activities · climbs 0 · efforts 0"
+    check frames[^1] == "climbing 2/2 activities · climbs 0 · efforts 0"
   test "activities not matched to the sectors wait, and say so":
     let s = fresh("unmatched")
     defer:

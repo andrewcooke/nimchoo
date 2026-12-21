@@ -44,10 +44,10 @@ func climbOf*(
 # --- the display while the climbs are worked out
 
 func climbingProgress*(n, total: int, worked: Worked): Progress =
-  ## "finding climbs in 120/1,986 activities · climbs 12 · efforts 40" (`progressLine`).
+  ## "climbing 120/1,986 activities · climbs 12 · efforts 40" (`progressLine`).
   progress(
-    "finding climbs in",
-    "found climbs in",
+    "climbing",
+    "climbed",
     n,
     total,
     "activity",

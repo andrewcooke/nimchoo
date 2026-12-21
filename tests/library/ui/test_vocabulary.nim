@@ -70,8 +70,8 @@ suite "vocabulary: the last line of a list":
 
 suite "vocabulary: the line of a step":
   let climbs = progress(
-    "finding climbs in",
-    "found climbs in",
+    "climbing",
+    "climbed",
     14,
     40,
     "activity",
@@ -87,13 +87,13 @@ suite "vocabulary: the line of a step":
 
   test "done, the same line with the verb that says it is done":
     check progressLine(climbs, true).text ==
-      "found climbs in 14/40 activities · climbs 12 · efforts 0 (none yet)"
+      "climbed 14/40 activities · climbs 12 · efforts 0 (none yet)"
     check progressLine(climbs, false).text ==
-      "finding climbs in 14/40 activities · climbs 12 · efforts 0 (none yet)"
+      "climbing 14/40 activities · climbs 12 · efforts 0 (none yet)"
 
   test "each count in its style above zero, hidden at zero; the dots and the notes hidden":
     check progressLine(climbs, false).markupOf ==
-      "finding climbs in <good 14>/40 activities<hide  · ><good climbs 12><hide  · efforts 0 (none yet)>"
+      "climbing <good 14>/40 activities<hide  · ><good climbs 12><hide  · efforts 0 (none yet)>"
     let nothing = progress("naming", "named", 0, 3, "activity", "activities")
     check progressLine(nothing, false).markupOf == "naming <hide 0>/3 activities"
 

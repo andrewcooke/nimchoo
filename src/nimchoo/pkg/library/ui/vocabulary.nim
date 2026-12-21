@@ -30,7 +30,7 @@ type
   Progress* = object
     ## How far a step has got, and what it has made: what `progressLine` writes, alike while it works and when it is done.
     doing*, did*: string
-      ## what it does, as it works and once done: "finding climbs in", "found climbs in"
+      ## what it does, as it works and once done: "climbing", "climbed"
     n*, max*: int ## how many it has done, of how many: the first count
     one*, many*: string ## what it counts: "activity", "activities"
     style*: StyleName ## of `n`, once above zero: `good` (made), `bad` (deleted)
@@ -71,8 +71,8 @@ func shownAs(n: int, style: StyleName): StyleName =
     styleName"hide"
 
 func progressLine*(p: Progress, done: bool): Line =
-  ## The one line of a step, as it works and (`done`, after "done: ") when it is done, one form for every step: "finding
-  ## climbs in 14/40 activities · climbs 12 · efforts 122", "imported 1,124/1,125 files · duplicates 1 · failed 0".  The
+  ## The one line of a step, as it works and (`done`, after "done: ") when it is done, one form for every step: "climbing
+  ## 14/40 activities · climbs 12 · efforts 122", "imported 1,124/1,125 files · duplicates 1 · failed 0".  The
   ## dots between the counts are in `hide`, so that a drawing without colour shows them.
   let verb = if done: p.did else: p.doing
   let total = counted(p.max, p.one, p.many)

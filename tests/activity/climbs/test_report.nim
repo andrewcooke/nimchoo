@@ -14,9 +14,9 @@ suite "climbs report: the display while they are worked out":
   test "one line, as every step's: the activities looked at, then the climbs and efforts made":
     let w = Worked(activities: 120, sectors: 12, efforts: 40)
     check progressLine(climbingProgress(120, 1986, w), false).text ==
-      "finding climbs in 120/1,986 activities · climbs 12 · efforts 40"
+      "climbing 120/1,986 activities · climbs 12 · efforts 40"
     check progressLine(climbingProgress(1650, 1650, w), true).text ==
-      "found climbs in 1,650/1,650 activities · climbs 12 · efforts 40"
+      "climbed 1,650/1,650 activities · climbs 12 · efforts 40"
 
 suite "climbs report: the lines":
   test "the name leads a line, lined up by columns, and a long one is cut":

@@ -11,11 +11,8 @@ import ./work
 {.push raises: [].}
 
 func bestsProgress(n, total: int): Progress =
-  ## "finding the best times of 120/1,114 activities" (`progressLine`).
-  progress(
-    "finding the best times of", "found the best times of", n, total, "activity",
-    "activities",
-  )
+  ## "timing 120/1,114 activities" (`progressLine`).
+  progress("timing", "timed", n, total, "activity", "activities")
 
 proc workOutBests(
     st: Session, ctx: StepContext

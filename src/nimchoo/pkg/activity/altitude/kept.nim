@@ -43,11 +43,8 @@ const terrainTask* = Upkeep(
 ) ## the terrain heights of the activities that lack them
 
 func ascentProgress(n, total: int): Progress =
-  ## "working out the ascent of 120/1,114 activities" (`progressLine`).
-  progress(
-    "working out the ascent of", "worked out the ascent of", n, total, "activity",
-    "activities",
-  )
+  ## "ascending 120/1,114 activities" (`progressLine`).
+  progress("ascending", "ascended", n, total, "activity", "activities")
 
 proc storeAscents(
     st: Session, ctx: StepContext

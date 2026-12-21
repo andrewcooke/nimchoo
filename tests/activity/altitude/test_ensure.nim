@@ -32,7 +32,7 @@ suite "terrain, as the commands ask for it":
     let text = waitingText(e).get
     check text.startsWith("no terrain yet for 1 activity: ") and "--no-network" in text
     check progressLine(fillingProgress(3, 1200), false).plainText ==
-      "finding the terrain heights of 3/1,200 activities"
+      "elevating 3/1,200 activities"
   test "no cache directory: the rides wait, as offline, and the warning says why":
     let s = fresh("ensure-nocache")
     defer:
