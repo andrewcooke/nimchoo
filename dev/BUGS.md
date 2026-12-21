@@ -171,6 +171,15 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   fails ("cannot run /home/andrew/nimchoo/nch (deleted)") and the
   terrain waits.  Seen with `~/reboot.sh` run twice at once.
 
+* **P2. A command waits silently while another `nch` writes**
+  (`db/store.nim:24`, `busyTimeoutMs`, taken at each write:
+  `store.nim:259`): a view brings its work up to date first
+  (`upkeep.upkept`), a write at a time, so beside an import (or
+  `~/reboot.sh`, the database deleted and filled again) each step
+  may wait up to 10 s for the lock, and the whole looks frozen: `nch`
+  showed its progress, then a blank line, and stayed so.  Nothing says
+  it is waiting for the database, nor for whom.
+
 * **P3. A ride's time zone is set as a side effect of naming**
   (`names/naming.nim:130-171`, `importer/named.nim:12-30`: `name is
   null` marks both), so a ride that cannot be named (offline) has no
