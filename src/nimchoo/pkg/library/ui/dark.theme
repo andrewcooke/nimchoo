@@ -19,15 +19,15 @@
 # a colour has components r, g, b, h, s, and v which can be modified
 # inside {} using simple arithmetic and mix(A,B,K) (interpolation in
 # hsv).
+# a colour can be a change alone, {...}: the colour the text would
+# have without that line, changed.  `unit fg={v=v*0.6}` dims whatever
+# is round a unit; `hrzone bg={v=v*0.5}` darkens the range's colour.
 
 # variables are named in CAPS and implicitly typed.
 
 # interpolation in colour ranges is defined using a literal float
 # [0-1].  named ranges are defined and read using selectors, for 
 # example (hrzone+0.5).fg
-# a colour can be a change alone, {...}: the colour the text would
-# have without that line, changed.  `unit fg={v=v*0.6}` dims whatever
-# is round a unit; `hrzone bg={v=v*0.5}` darkens the range's colour.
 
 # EXIT_ON_ERROR  # (uncommented) is helpful when debugging.
 
@@ -41,36 +41,39 @@ WHITE=#ffffff
 BLACK=#000000
 
 BRIGHT=1.0
-MID_HI=0.75
+MID_HI=0.85
 MID_LO=0.5
-DARK=0.15
+DARK_HI=0.3
+DARK_MED=0.2
+DARK_LO=0.1
+DARK=0.05
 
 ORANGE=mix(RED, YELLOW, 0.5)
-DARK_GREY=mix(BLACK, WHITE, DARK)
+NEAR_BLACK=mix(BLACK, WHITE, DARK)
 
-        fg=mix(BLACK, WHITE, MID_HI)  weight=bold  underline=no  italic=no  reverse=no
-hide    fg=mix(BLACK, WHITE, MID_LO)
-unit    fg=hide.fg
+        fg=mix(BLACK, WHITE, MID_HI)  bg=NEAR_BLACK  weight=bold
 em      fg=mix(BLACK, WHITE, BRIGHT)
-select  fg=mix(BLACK, CYAN, MID_HI){s=s*0.5}
-bad     fg=mix(BLACK, RED, MID_HI)
-good    fg=mix(BLACK, GREEN, MID_HI)
-warn    fg=mix(BLACK, ORANGE, MID_HI)
-code    fg=mix(BLACK, MAGENTA, MID_HI){s=s*0.3}
+select  fg=mix(BLACK, CYAN, MID_HI){s=s*0.5,v=v*0.6}
+bad     fg=RED{s=s*0.75,v=v*0.6}
+good    fg=GREEN{s=s*0.5,v=v*0.45}
+warn    fg=ORANGE{s=s*0.75,v=v*0.6}
+code    fg=MAGENTA{s=s*0.25,v=v*0.6}
 file    fg=code.fg  weight=normal
-tag     fg=code.fg  bg=DARK_GREY
+tag     fg=code.fg
 
-gold    fg=DARK_GREY bg=#d4af37
-silver  fg=DARK_GREY bg=#b0b4bc
-bronze  fg=DARK_GREY bg=#b0703a
+gold    bg=#d4af37  fg={v=v*0.4}
+silver  bg=#b0b4bc  fg={v=v*0.4}
+bronze  bg=#b0703a  fg={v=v*0.4}
 
-cursor  reverse=yes
-jump  underline=yes
-sort  underline=yes
-sorted  italic=yes
-source  bg=DARK_GREY
-fold  fg=em.fg
-alt     bg=DARK_GREY
+alt     bg=mix(BLACK, WHITE, DARK_LO)
+cursor  bg=mix(BLACK, WHITE, DARK_HI)
+jump    fg=BLUE{h=h-0.02,s=s*0.5,v=v*0.6}
+sort    bg=mix(BLACK, WHITE, DARK_MED)
+cursor+jump  fg=.fg  bg=jump.fg{v=v*0.75}
+cursor+sort  fg=.fg  bg=jump.fg{v=v*0.75}
+sorted  underline=yes
+source  bg=mix(BLACK, WHITE, DARK_MED)
+fold    fg=em.fg
 
 # "viridis" colour scale
 0    bg=#440154
@@ -78,3 +81,7 @@ alt     bg=DARK_GREY
 0.5  bg=#21918c
 0.75 bg=#5ec962
 1    bg=#fde725
+
+hrzone  bg={v=v*0.7}
+hide    fg={v=v*0.6}
+unit    fg={v=v*0.9}
