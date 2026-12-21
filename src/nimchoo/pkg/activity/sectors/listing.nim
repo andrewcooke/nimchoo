@@ -21,6 +21,7 @@ import ./[kinds, ranks]
 type Summary* = object
   cells*: seq[Line] ## the sector as its kind describes it (`kinds.describe`)
   manual*: bool ## its name was given by a person
+  selected*: bool ## in the user's selection of its kind
   attempts*: seq[Attempt] ## the user's, oldest first
   figures*: seq[Option[float]]
     ## the figures of the values listed beside the description (`summaryLines`' `extra`), in their order
@@ -52,6 +53,7 @@ proc summaries*(
     sums[id] = Summary()
   for d in k.describe(st, ids):
     sums.mustMut(d.id).cells = d.cells
+    sums.mustMut(d.id).selected = d.selected
   for (id, manual) in st.db.query(
     tuple[id: int64, manual: bool],
     "select id, manual from sector where id in (select value from json_each(:ids))",
@@ -108,31 +110,28 @@ proc summaryLines*(
   ##     climb            cat  length  gain  gradient  best selected       all                rank  12m  rank  ...  attempts
   ##     Cerro San Luis₄  4    0.5km   +89m  17.8%     9m41s 2020-08-14    8m25s 2019-03-02   3/4   -    -     ...         4
   ##
-  ## the best of the attempts on the selected rides, with its date (in the selection's colour), then for each period
-  ## (`shownPeriods`: all time and the last twelve months, then up to the selected best and the twelve months before it)
-  ## the best attempt with its date and where the selected best ranks there (`periodsOf`; in the selection's colour, with
-  ## its medal), then how many attempts there are.  The values `extra` (those used that the description lacks: the
+  ## the best of the attempts on the selected rides, with its date, then for each period (`shownPeriods`: all time and the
+  ## last twelve months, then up to the selected best and the twelve months before it) the best attempt with its date and
+  ## where the selected best ranks there (`periodsOf`, with its medal), then how many attempts there are.  A sector in
+  ## the selection of its kind is a row in the selection's colour, as everywhere (the rides' columns say they are the
+  ## selected rides' by their headings).  The values `extra` (those used that the description lacks: the
   ## efforts) follow the description, a column each (the rows' `figures`).  `groups` (each row's group: near copies)
   ## shades every other group, not every other row (`tabular.ruledRows`).  The table is unlined, as a result listed is.
-  let selected = proc(l: Line): Line =
-    l.within(selectedStyle)
   var header = (k.headings & extra.mapIt(it.name)).mapIt(plain(it))
-  header.add selected(plain("best selected"))
+  header.add plain("best selected")
   for p in shownPeriods:
-    header.add @[plain($p), selected(plain("rank"))]
+    header.add @[plain($p), plain("rank")]
   header.add @[plain("attempts"), plain("")]
   var cells: seq[seq[Line]]
   for s in rows:
     var tail: seq[Line]
     let periods = periodsOf(s.attempts, now.toUnixFloat)
-    tail.add selected(
-      periods.chosen
-        .map(
-          proc(a: Attempt): Line =
-            whenText(a, zone)
-        )
-        .get(plain(notRecorded))
-    )
+    tail.add periods.chosen
+      .map(
+        proc(a: Attempt): Line =
+          whenText(a, zone)
+      )
+      .get(plain(notRecorded))
     for p in shownPeriods:
       let b = periods.periods[p]
       tail.add b.best
@@ -141,7 +140,7 @@ proc summaryLines*(
             whenText(a, zone)
         )
         .get(plain(notRecorded))
-      tail.add selected(placeCell(b.place))
+      tail.add placeCell(b.place)
     tail.add plain($s.attempts.len)
     var figures: seq[Line]
     for k, v in extra:
@@ -159,7 +158,9 @@ proc summaryLines*(
   var table = grid(header)
   for k, cs in cells:
     table.rows.add row(
-      cs, same = k > 0 and groups.len > 0 and groups[k] == groups[k - 1]
+      cs,
+      selectedIf(rows[k].selected),
+      same = k > 0 and groups.len > 0 and groups[k] == groups[k - 1],
     )
   ruledRows(table, room)
 

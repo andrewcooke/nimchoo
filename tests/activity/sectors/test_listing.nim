@@ -57,7 +57,7 @@ let now = fromUnix(10_000_000)
   # (1970-04-26: every ride of the world is in the twelve months before it)
 
 suite "listing: the lines":
-  test "the summary of the user's attempts: the best of the selected rides in the selection's colour":
+  test "the summary of the user's attempts: the best of the selected rides, and its places":
     let s = world("lines-own")
     defer:
       s.close()
@@ -81,20 +81,22 @@ suite "listing: the lines":
     check cells[^9].endsWith("1970-02-04") and cells[^7].endsWith("1970-02-04")
     check cells[^5].endsWith("1970-01-12") and cells[^3].endsWith("1970-01-12")
     check cells[^10].endsWith("1970-01-12") # (the best selected)
-    # (the best selected and the ranks, in the selection's colour; the bests are not)
-    var selectedRuns: seq[string]
-      # (the runs of text in the selection's colour, a unit's spans and all)
-    var inRun = false
-    for sp in lines[1].unfilled:
-      let selected = styleName"select" in sp.styles
-      if selected and inRun:
-        selectedRuns[^1].add sp.text
-      elif selected:
-        selectedRuns.add sp.text
-      inRun = selected
-    check selectedRuns.mapIt(it.strip) == @[cells[^10], "2/2", "2/2", "1/1", "1/1"]
-    check lines[0].unfilled.filterIt(styleOf(it) == "select").mapIt(it.text.strip) ==
-      @["best selected", "rank", "rank", "rank", "rank"]
+    # (the climb is not in the climbs selection: nothing is in its colour, the headings neither)
+    check lines.allIt(it.unfilled.allIt(styleName"select" notin it.styles))
+
+  test "a climb in the selection of the climbs is a row in the selection's colour, as everywhere":
+    let s = world("lines-chosen")
+    defer:
+      s.close()
+    s.db.execute(
+      "insert into sector_selection(user_id, sector_id, n) select :userId, id, 0 from sector",
+      userId = s.userId,
+    )
+    let lines = summaryLines(
+      climbKind, summaries(s, climbKind, ridden(s)), zone = utc(), room = 120, now = now
+    ).linesOf
+    check lines[1].unfilled.allIt(styleName"select" in it.styles)
+    check lines[0].unfilled.allIt(styleName"select" notin it.styles)
   test "a rank among three or more, of the first three, has its medal; a ride older than twelve months has no rank there":
     let s = world("lines-medals")
     defer:
@@ -108,9 +110,6 @@ suite "listing: the lines":
     check silver ==
       @["2/3", "2/3"]
         # (all time, and the twelve months: the selected is second of three)
-    check line.unshaded.filterIt(styleOf(it) == "silver").allIt(
-      it.styles[0] == anyStyle("select")
-    )
     let later =
       summaryLines(
         climbKind, summaries(s, climbKind, ridden(s)), utc(), 120, fromUnix(34_000_000)
