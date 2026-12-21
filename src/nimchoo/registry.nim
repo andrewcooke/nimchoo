@@ -366,7 +366,7 @@ bests by period).
 
 **The command of every kind** (`nch climbs`): its command line (`params.nim`) and what it does (`kindcommand.nim`),
 made from what the kind has of its own (`params.SectorCommand`: its own criteria, actions and deleting, its values,
-how it names one, the tasks a list asks for first), so a kind's command module only declares it.  Its pieces:
+how it names one; a list brings up to date first the work of what it reads), so a kind's command module only declares it.  Its pieces:
 finding the sectors of a kind by name, only among its own (`byname.nim`: one by the whole name, those whose names
 hold a text, completion), by criteria (`found.nim`: names, the selected rides, a place, the ranges of its values,
 retired; the kind's own criteria are conditions it adds), the keys of `--sort` (`sorting.nim`), its selection in an
@@ -1022,9 +1022,10 @@ when the selection is empty).""",
 
 * **The point** (`upkeep.nim`): a package that keeps something worked out from the activities (the terrain heights,
   the ascent, the climbs and their names, the names of the rides, the impulses) contributes a task that brings it up
-  to date, named, with the tasks it needs first.  What changes the activities runs them (`nch import` all of them,
+  to date, named, with the tasks it needs first and the tables it writes.  What changes the activities runs them (`nch import` all of them,
   before `importer/after`; `nch landmarks` the names); what reads the work of a task asks for it first (`nch climbs`,
-  a value's `needs` in `nch activities`, a frame's, shade's or section's in a view: `upkept`), so that what could not
+  `nch activities` for the values and criteria it uses, a view for its frames, shades and sections: `upkept`), each
+  from the tables it reads (`tasksReading`: the tasks that write them, or what an SQL view among them reads), so that what could not
   be done at the change (a tile that could not be had) is done when it is wanted.  A task with nothing to do finds
   that out with a count, and does nothing.
 * **A step** (`step.nim`): how a piece of work that follows a command is run and seen (the lines that follow it on a
