@@ -257,7 +257,7 @@ suite "import events: sinks":
       true,
     ).stdout.texts ==
       @[
-        "done: imported 1/3 files · duplicates 1 · unchanged 0 · monitor 0 · known failures 0 · failed 1 · advisories 0"
+        "done: imported 1/3 files · duplicates 1 · unchanged 0 · monitor 0 · known failures 0 · failed 1"
       ]
 
   test "the summary mentions known failures":

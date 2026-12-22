@@ -129,8 +129,9 @@ func logHint(event: LogEvent, logged: bool): Line =
 
 func importProgress*(s: Summary): Progress =
   ## How far the import has got, live and after "done: " alike (`progressLine`): "importing 1,112/1,113 files ·
-  ## duplicates 1 · unchanged 0 · monitor 0 · known failures 0 · failed 0 · advisories 85".  The first count is the
-  ## files imported, so that the counts add up to the files; each is in the style of its event.
+  ## duplicates 1 · unchanged 0 · monitor 0 · known failures 0 · failed 0".  The first count is the files imported, so
+  ## that the counts add up to the files; each is in the style of its event.  The advisories are not counted here: the
+  ## steps after the import give some too, and the command says how many in all, once, at its end.
   let kinds = failureBreakdown(s)
   let failed =
     if kinds.len > 0:
@@ -150,7 +151,6 @@ func importProgress*(s: Summary): Progress =
       tally("monitor", s.monitor, style(leUnchanged)),
       tally("known failures", s.known, style(leUnchanged)),
       tally("failed", s.failed, style(leFailed), failed),
-      tally("advisories", s.advisories, style(leAdvisory)),
     ],
     style(leImported),
   )

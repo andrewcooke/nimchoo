@@ -39,11 +39,12 @@ suite "import display: the line":
   test "the counts of a run in progress, every one shown, so that the line keeps its shape":
     var s =
       Summary(total: 3000, imported: 3, unchanged: 1196, failed: 5, advisories: 17)
+      # (the advisories are said once, by the command, with those of the steps after)
     s.failures[fkNoActivity] = 4
     s.failures[fkBadFormat] = 1
     check live(s).text ==
       "importing 3/3,000 files · duplicates 0 · unchanged 1,196 · monitor 0 · known failures 0 · " &
-      "failed 5 (no activity 4, bad format 1) · advisories 17"
+      "failed 5 (no activity 4, bad format 1)"
 
   test "the first count is the files imported, so that the counts add up to the files":
     let s = Summary(total: 5, imported: 1, duplicates: 1, unchanged: 2, known: 1)
@@ -51,18 +52,17 @@ suite "import display: the line":
 
   test "done, the same line":
     check progressLine(importProgress(Summary(total: 2, imported: 2)), true).text ==
-      "imported 2/2 files · duplicates 0 · unchanged 0 · monitor 0 · known failures 0 · failed 0 · advisories 0"
+      "imported 2/2 files · duplicates 0 · unchanged 0 · monitor 0 · known failures 0 · failed 0"
 
   test "a count above zero has the look of the event of the same name, a zero is hidden":
     var s = Summary(
-      total: 21,
+      total: 17,
       imported: 1,
       duplicates: 2,
       unchanged: 3,
-      monitor: 4,
+      monitor: 0,
       known: 5,
       failed: 6,
-      advisories: 0,
     )
     s.failures[fkBadFormat] = 6
     let line = live(s)
@@ -75,10 +75,9 @@ suite "import display: the line":
     check line[1].text == "1" and line[1].styles == @[style(leImported)]
     check styleOf("duplicates") == @[style(leDuplicate)]
     check styleOf("unchanged") == @[style(leUnchanged)]
-    check styleOf("monitor") == @[style(leUnchanged)]
     check styleOf("known failures") == @[style(leUnchanged)]
     check styleOf("failed") == @[style(leFailed)]
-    check line.anyIt(it.text.endsWith("advisories 0") and styleOf(it) == "hide")
+    check line.anyIt(it.text.endsWith("monitor 0") and styleOf(it) == "hide")
 
   test "nothing imported is hidden, not good":
     check styleOf(live(Summary(total: 1, unchanged: 1))[1]) == "hide"
@@ -154,7 +153,7 @@ suite "import display: a run":
     check f.outs ==
       @[
         "done: imported 1/2 files · duplicates 0 · unchanged 0 · monitor 0 · known failures 0 · " &
-          "failed 1 (bad format 1) · advisories 0\n"
+          "failed 1 (bad format 1)\n"
       ]
     check f.errs ==
       @["warning: 1 file failed (bad format 1), more: `nch log import failed --last`\n"]
