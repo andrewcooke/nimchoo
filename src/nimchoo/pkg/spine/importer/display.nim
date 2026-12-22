@@ -28,7 +28,7 @@ proc liveSink*(
       l.finish()
       stdoutWrite doneLine(progressLine(importProgress(sum), true))
       for l in duplicateLines(sum, logged):
-        stdoutWrite l
+        stderrWrite warnLine(l)
       for l in failedLines(sum, logged):
         stderrWrite warnLine(l)
       for note in ev.summary.warnings:

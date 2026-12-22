@@ -157,7 +157,7 @@ func importProgress*(s: Summary): Progress =
 
 func duplicateLines*(s: Summary, logged: bool): seq[Line] =
   ## How to see the duplicates, if there were any and there is a log, as `failedLines` says how to see the failures: "1
-  ## duplicate, more: `nch log import duplicate --last`".
+  ## duplicate, more: `nch log import duplicate --last`", a warning (the same ride in two files is worth tidying).
   if s.duplicates > 0 and logged:
     let files = counted(s.duplicates, "duplicate", "duplicates")
     result.add ~"{files}" & logHint(leDuplicate, logged)
@@ -212,7 +212,8 @@ func plainLines*(ev: ImportEvent, quiet: bool, logged = false): Lines =
     for note in ev.summary.warnings:
       result.stderr.add warnLine(note)
     result.stdout.add doneLine(progressLine(importProgress(ev.summary), true))
-    result.stdout.add duplicateLines(ev.summary, logged)
+    for l in duplicateLines(ev.summary, logged):
+      result.stderr.add warnLine(l)
     for l in failedLines(ev.summary, logged):
       result.stderr.add warnLine(l)
 

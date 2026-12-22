@@ -272,3 +272,16 @@ suite "import events: sinks":
       ImportEvent(kind: evFinish, summary: Summary(warnings: @["something odd"])), false
     )
     check lines.stderr.texts == @["warning: something odd"]
+
+  test "the duplicates are a warning, all in its style, as the failures are":
+    let lines = plainLines(
+      ImportEvent(
+        kind: evFinish, summary: Summary(total: 2, done: 2, imported: 1, duplicates: 1)
+      ),
+      false,
+      logged = true,
+    )
+    check lines.stderr.texts ==
+      @["warning: 1 duplicate, more: nch log import duplicate --last"]
+    check lines.stderr[0].allIt(styleName"warn" in it.styles)
+    check lines.stdout.len == 1 # (the done line)
