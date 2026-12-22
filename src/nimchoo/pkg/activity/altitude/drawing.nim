@@ -16,11 +16,11 @@ import ./marks
 
 const
   dotM* = 200.0 ## metres along the ground for each dot across
-  dotHeightM* = 20.0 ## metres up for each dot
-  gradientLimit* = 12.0
+  dotHeightM = 20.0 ## metres up for each dot
+  gradientLimit = 12.0
     ## the gradient (per cent) at either end of the scale: steeper is drawn as this, up or down
   gradientScale* = "gradient" ## the theme's scale the dots are coloured from
-  tickM* = 5000.0 ## metres between the distances under the profile
+  tickM = 5000.0 ## metres between the distances under the profile
   sparkColumns* = 40 ## the width of the sparkline, in characters
   markLine = "⠒" ## the line of a mark: the lightest that is continuous
 
