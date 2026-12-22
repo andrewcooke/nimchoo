@@ -269,6 +269,19 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   strips from a `#` inside a string.  One tokeniser in
   `support/sources`.
   
+* **P2. The zone files the tests read are not in git**: `.gitignore`'s
+  `/tests/**/test_*` (for the test programs) also matches the
+  directory `tests/library/zoneinfo/test_zoneinfo/`, so a fresh clone
+  fails seven tests (`test_zoneinfo.nim`, and `names/test_naming.nim`
+  through `support/namesdata`).  Ignore only files, or rename the
+  directory (and commit it).
+
+* **P2. `test_unused` passes or fails by where the tree is**: run in
+  a copy under the scratch directory, "each symbol is judged as its
+  name says" failed on `inTemplate` (`tests/tools/test_unused.nim:102`)
+  with the same tools and fixture.  Not yet looked into (the path's
+  length, or characters such as `-`, are guesses).
+
 * **P2. `web/launch.nim` (260 lines) is untested**: nothing calls
   `serveWeb` or `stopWeb`, which every `map` and `plot` uses.
   
