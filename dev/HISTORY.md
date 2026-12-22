@@ -4443,3 +4443,20 @@ is for a theme to choose.
 The title then stopped staying put at the top of the window: it is the text's first line (`laidout.titled`), scrolling
 with the rest, and holds no place of the cursor (the author: it should scroll; it need not be selectable).  The window
 lost its title row, and `Laid` and `Folded` their `title`.
+
+The profile of a ride (2026-12-22): the summary of a ride listed its climbs and segments but showed nothing of its shape.
+Now it draws the altitude in braille (`ui/braille`, a cell 2 dots across and 4 down, light and finer than the
+characters; tried beside block characters and box lines, which looked heavy), at a fixed scale, 200m along and 20m up a
+dot, so rides compare by eye: a longer one scrolls wider, a hillier one takes more rows.  Each character is in the
+colour of its gradient, −12% to +12% across the theme's scale `gradient` (colour is by character, so one gradient each
+400m); a numeric scale (hex digits of the gradient) was tried and dropped, the colour read well alone.  The climbs are
+marked above as a thin line (`⠒`) over their length with a superscript number at its end, as low as each goes (the
+shortest first, so a climb within a climb, the many Farellones, stacks under it); the segments below the distances,
+with a subscript number, each on the first row it fits (in the order they start: as few rows as the most that overlap,
+which is the least possible).  The efforts tables number their rows the same way, so a mark is found in the table.
+The headline is the profile in one row of braille and the range of heights.  What is marked comes from an extension
+point of `altitude` (`altitude/marks`), to which `sectors` gives its efforts, so the profile knows nothing of climbs;
+the numbers are written by `ui/units`, where the names' subscripts moved.  A drawing is a piece of its own in the
+summary (`blocks.drawing`): its lines hold no place of the cursor and scroll sideways as one.  Writing the placement,
+`for p in xs.sortedByIt(...).mitems` gave invalid C (Nim 2.4.2, a duplicate gensym `result`), reported upstream; the
+code that met it was also wrong (it changed a copy), and is written without it.

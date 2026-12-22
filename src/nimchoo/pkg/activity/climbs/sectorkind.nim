@@ -43,6 +43,7 @@ const climbKind* = SectorKind(
   ],
     # (not `cat`: the category of a gain, which sorts climbs of one category no further)
   describe: describeClimbs,
+  marks: msAbove,
 ) ## the climbs, a kind of sector
 
 proc contribution*(): Contribution =

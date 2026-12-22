@@ -83,6 +83,14 @@ title   reverse=yes
 0.75 bg=#5ec962
 1    bg=#fde725
 
+# the gradient of a ride's profile, -12% (0) to +12% (1): the dots in the scale's colours, on the base's background
+# (so that the scale's own is not drawn behind them)
+gradient+0    fg=(0).bg  bg=.bg
+gradient+0.25 fg=(0.25).bg  bg=.bg
+gradient+0.5  fg=(0.5).bg  bg=.bg
+gradient+0.75 fg=(0.75).bg  bg=.bg
+gradient+1    fg=(1).bg  bg=.bg
+
 hrzone  bg={v=v*0.7}
 hide    fg={v=v*0.6}
 unit    fg={v=v*0.9}

@@ -38,6 +38,7 @@ const segmentKind* = SectorKind(
   tables: @["segment", "sector", "sector_name_number", "sector_selection"],
   headings: segmentHeadings,
   sortedBy: @[("segment", "name"), ("length", "length")],
+  marks: msBelow,
   describe: describeSegments,
 ) ## the segments, a kind of sector
 

@@ -203,7 +203,12 @@ device's: neither gets it in the type of the ride's.
   fragment that empties the table, is caught up by the next run), and offered as the SQL function `ascent_m(activity_id)`
   (`db/functions`: the stored figure, else worked out) and the value `ascent` of the activities (`--ascent 1000m..`,
   `--sort ascent`).  Its running total, the height climbed since the start at each step with its time (`climbing`),
-  says what a part of a ride climbed, by the same method.""",
+  says what a part of a ride climbed, by the same method.
+* **The profile of a ride** (`profilesection.nim`, a section of the summary of an activity; `drawing.nim`): its
+  altitude drawn in braille at a fixed scale (200 m along and 20 m up for each dot), each character's dots coloured by
+  the gradient there from the theme's scale `gradient` (−12 % to +12 %), with what other packages mark on it (the
+  point `altitude/marks`, `marks.nim`: a stretch with its number, the climbs above as superscripts, the segments below
+  as subscripts); its headline is a sparkline.""",
       path: "src/nimchoo/pkg/activity/altitude/",
       kind: pgkActivity,
     ),
@@ -379,8 +384,9 @@ calls `make.nim` (only this package writes its tables) and adds its own row in t
 to the point `sectors/kinds` (`kinds.nim`) how its sectors are described.
 
 **The efforts of a ride are a section of the summary of an activity** (`summarysection.nim`, to `summary/sections`): a
-table for each kind, each effort with its time and its places among the rider's efforts on the sector by period, and
-their medals (`ranks`, which ranks them).
+table for each kind, each effort numbered, with its time and its places among the rider's efforts on the sector by
+period, and their medals (`ranks`, which ranks them).  The same efforts, numbered alike, are marked on the ride's
+profile (`altitude/marks`): above it for a kind that says so (`SectorKind.marks`: the climbs), below it otherwise.
 
 **The efforts on a sector are a section of the summary of its kind** (`attemptsection.nim`: offered by each kind's
 package to the summary of its subject): the selected sectors one by one, each titled as its kind

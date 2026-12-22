@@ -23,23 +23,39 @@
 ##   (`db/functions`: the stored figure, else worked out) and the value `ascent` of the activities (`--ascent 1000m..`,
 ##   `--sort ascent`).  Its running total, the height climbed since the start at each step with its time (`climbing`),
 ##   says what a part of a ride climbed, by the same method.
+## * **The profile of a ride** (`profilesection.nim`, a section of the summary of an activity; `drawing.nim`): its
+##   altitude drawn in braille at a fixed scale (200 m along and 20 m up for each dot), each character's dots coloured by
+##   the gradient there from the theme's scale `gradient` (−12 % to +12 %), with what other packages mark on it (the
+##   point `altitude/marks`, `marks.nim`: a stretch with its number, the climbs above as superscripts, the segments below
+##   as subscripts); its headline is a sparkline.
 
-import ../../../core/[extension, manifest]
+import ../../../core/[extension, kinds, manifest]
 import ../../registry/upkeep/upkeep
-import ./[ascent, kept, plotframe]
+import ./[ascent, kept, marks, plotframe, profilesection]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(upkeepPoint, terrainTask), contribute(upkeepPoint, ascentTask)] &
-    plotframe.contributions() & ascent.contributions()
+  @[
+    contribute(upkeepPoint, terrainTask),
+    contribute(upkeepPoint, ascentTask),
+    profilesection.contribution(),
+  ] & plotframe.contributions() & ascent.contributions()
 
 const package* = Package(
   depends: @[
     "bytes", "db", "download", "geo", "importer", "plot", "readings", "ride", "series",
-    "subject", "time", "ui", "upkeep", "user", "zip",
+    "subject", "summary", "time", "ui", "upkeep", "user", "zip",
   ],
   fragments: @[
     fragment("001-schema.sql")
       # terrain: the height of the ground under each position of a track; ride_ascent: the height each activity climbed
   ],
   contributes: contributions,
+  defines: @[
+    pointDecl(
+      profileMarkPoint,
+      ptkVariant,
+      summary =
+        "what is marked on the profile of a ride: stretches of it (the climbs above, the segments below), each with its number",
+    )
+  ],
 )

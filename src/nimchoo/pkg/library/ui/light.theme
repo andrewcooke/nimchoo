@@ -50,5 +50,10 @@ alt
 # the scale of a shade, cold (0) to hot (1)
 0  bg=#d0dcf5
 1  bg=#f5d0c8
+# the gradient of a ride's profile, -12% (0) to +12% (1): the dots in these colours (dark enough to see on white), on
+# white (a background, so that the scale's own, above, is not drawn behind them)
+gradient+0    fg=#440154  bg=#ffffff
+gradient+0.5  fg=#21918c  bg=#ffffff
+gradient+1    fg=#b45309  bg=#ffffff
 # the top line of a page of the summary (it runs across the window): plain here, for a theme to style
 title
