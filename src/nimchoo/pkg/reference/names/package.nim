@@ -24,8 +24,8 @@
 ## (`activity.zoneOf`), and the offset of that zone's clock when it started, from the IANA rules the system keeps
 ## (`zoneinfo`).  It is what the ride's own clock read, which `nch activities --starts` compares with the computer's.  The
 ## zone the file gives (its device's clock less UTC) is checked against it to the quarter hour (a device can be seconds
-## out, or have been set to the wrong zone: an advisory), and is used where the other cannot be had (no zone near the
-## start, or no rules for it: a warning).
+## out, or have been set to the wrong zone: an advisory, one for the activities with the same clash), and is used where
+## the other cannot be had (no zone near the start, or no rules for it: a warning).
 
 import ../../../core/[extension, manifest]
 import ../../registry/upkeep/upkeep
@@ -40,7 +40,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 const package* = Package(
   depends: @[
     "args", "db", "download", "editable", "fold", "geo", "importer", "near",
-    "profiling", "series", "ui", "upkeep", "user", "zip", "zoneinfo",
+    "profiling", "series", "time", "ui", "upkeep", "user", "zip", "zoneinfo",
   ],
   fragments: @[
     fragment("001-schema.sql")

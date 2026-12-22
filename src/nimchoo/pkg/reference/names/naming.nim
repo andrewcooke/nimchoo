@@ -5,9 +5,10 @@
 ## `--no-network`, those whose places are not in the cache (`left`); else those whose places could not be downloaded
 ## (`unreached`).
 
-import std/[math, options, strformat, strutils]
+import std/[math, options, strformat, strutils, times]
 import ../../../core/[errors, line, markup]
 import ../../library/profiling/profiling
+import ../../library/time/time
 import ../../library/ui/units
 import ../../library/zoneinfo/zoneinfo
 import ../../resource/db/[statement, store]
@@ -40,6 +41,7 @@ type
   ZoneClash* = object
     ## An activity whose file gives a zone other than the one of the places near its start.
     where*: string ## as `GpsErrors.where`
+    start*: UnixTime ## when it started
     file*, places*: int ## the offsets (seconds east of UTC)
     zone*: string ## the places' zone
 
@@ -98,6 +100,41 @@ func offsetText*(s: int): string =
     result.add ":" & align($(a mod 3600 div 60), 2, '0')
     if a mod 60 != 0:
       result.add ":" & align($(a mod 60), 2, '0')
+
+proc clashTexts*(clashes: seq[ZoneClash], zone: Timezone): seq[string] =
+  ## What to say of the clashes, one line for those with the same offsets and zone (a device whose clock was set wrong
+  ## gives the same clash in file after file), in order of the first of each: "PATH  the file gives UTC-5:00:30, the
+  ## places near its start America/Santiago (UTC-4): UTC-4 is used" for one; "85 activities of 2020-09-01..2021-03-30:
+  ## their files give UTC-4:00:30, the places near their start America/Santiago (UTC-3): UTC-3 is used" for several
+  ## (their days in `zone`).
+  var groups: seq[seq[ZoneClash]]
+  for c in clashes:
+    var found = false
+    for g in groups.mitems:
+      if (g[0].file, g[0].places, g[0].zone) == (c.file, c.places, c.zone):
+        g.add c
+        found = true
+        break
+    if not found:
+      groups.add @[c]
+  for g in groups:
+    let c = g[0]
+    let used = offsetText(c.places)
+    if g.len == 1:
+      result.add c.where & "  the file gives " & offsetText(c.file) &
+        ", the places near its start " & c.zone & " (" & used & "): " & used & " is used"
+    else:
+      var first = c.start
+      var last = c.start
+      for x in g:
+        first = min(first, x.start)
+        last = max(last, x.start)
+      proc day(t: UnixTime): string =
+        t.toTime.inZone(zone).format("yyyy-MM-dd")
+
+      result.add fmt"{g.len} activities of {day(first)}..{day(last)}: their files give " &
+        offsetText(c.file) & ", the places near their start " & c.zone & " (" & used &
+        "): " & used & " is used"
 
 type RouteReader = object
   ## the route of one activity after another (`partsOf`), its statement made once
@@ -171,7 +208,11 @@ proc ensureActivityNames*(
             result.zones.noRules.add zone
         elif file.isSome and quarterHour(file.get) != zoneOffset.get:
           result.zones.clashes.add ZoneClash(
-            where: whereOf(st, id), file: file.get, places: zoneOffset.get, zone: zone
+            where: whereOf(st, id),
+            start: start,
+            file: file.get,
+            places: zoneOffset.get,
+            zone: zone,
           )
     timed "naming: write the name":
       st.writeName(id, got.start, got.name, got.zone, zoneOffset)

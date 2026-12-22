@@ -1,4 +1,4 @@
-import std/[options, sequtils, strutils, unittest]
+import std/[options, sequtils, strutils, times, unittest]
 import nimchoo/core/[errors, ids, line]
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
@@ -233,6 +233,32 @@ suite "names: the time zone of an activity, from the places near its start":
     check zoneOf(w.st, 1)[1] == some(-4 * 3600)
     check offsetText(c.file) == "UTC-5:00:30" and offsetText(c.places) == "UTC-4" and
       offsetText(19800) == "UTC+5:30" and offsetText(0) == "UTC"
+  test "clashes with the same offsets and zone are said in one line, with their days":
+    let utc = utc()
+    func clash(where: string, start: int64, file: int): ZoneClash =
+      ZoneClash(
+        where: where,
+        start: UnixTime(start),
+        file: file,
+        places: -3 * 3600,
+        zone: "America/Santiago",
+      )
+
+    let texts = clashTexts(
+      @[
+        clash("a.fit", 1_600_000_000, -14430), # 2020-09-13
+        clash("b.fit", 1_610_000_000, -10800 - 3600 * 2),
+        clash("c.fit", 1_605_000_000, -14430), # 2020-11-10
+        clash("d.fit", 1_590_000_000, -14430), # 2020-05-20
+      ],
+      utc,
+    )
+    check texts ==
+      @[
+        "3 activities of 2020-05-20..2020-11-10: their files give UTC-4:00:30, the places near their start America/Santiago (UTC-3): UTC-3 is used",
+        "b.fit  the file gives UTC-5, the places near its start America/Santiago (UTC-3): UTC-3 is used",
+      ]
+
   test "a zone whose rules are not had: the zone is kept, its offset is not known, and it is said once":
     let w = zoneWorld("norules", "Europe/Paris")
     defer:

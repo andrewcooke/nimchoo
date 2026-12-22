@@ -2,7 +2,7 @@
 ## new ones, those a landmark made or deleted took the names of, and what a run left unnamed, offline or failing), so that
 ## the names are decided in the run that changed them.
 
-import std/[options, strutils]
+import std/[options, strutils, times]
 import ../../../core/[errors, ids, line, markup]
 import ../../library/ui/[style, units, vocabulary]
 import ../../library/zoneinfo/zoneinfo
@@ -21,15 +21,8 @@ func namingProgress(n, total: int): Progress =
 proc zoneReports(z: Zoned, zones: Zones): seq[StepReport] =
   ## What to say of the activities' time zones: a file that disagrees with the places (advisories), and what could not
   ## be worked out (warnings: those activities keep the zones their files give).
-  for c in z.clashes:
-    result.add StepReport(
-      kind: rkAdvisory,
-      line: plain(
-        c.where & "  the file gives " & offsetText(c.file) &
-          ", the places near its start " & c.zone & " (" & offsetText(c.places) & "): " &
-          offsetText(c.places) & " is used"
-      ),
-    )
+  for text in clashTexts(z.clashes, local()):
+    result.add StepReport(kind: rkAdvisory, line: plain(text))
   if z.noRules.len > 0:
     result.add StepReport(
       kind: rkWarning,
