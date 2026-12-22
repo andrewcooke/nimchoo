@@ -86,7 +86,7 @@ proc pagesOf(st: Session, c: Chosen, all: bool): seq[Pick] {.raises: [StoreError
 
 func title*(p: Pick): Line =
   ## The first line of a thing's text: the thing as the subject says it.
-  ~"<em {p.label}>"
+  ~"<title {p.label}>"
 
 proc ranked(
     st: Session, ext: Extensions, p: blocks.Piece
@@ -220,7 +220,7 @@ proc browse(
     let (t, drawn, around) =
       case shown.kind
       of skHome:
-        (~"<em {homeName}>", homeSections(g, st), window.Around())
+        (~"<title {homeName}>", homeSections(g, st), window.Around())
       of skThings:
         (
           title(shown.picks[shown.at]),

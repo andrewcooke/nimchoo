@@ -85,3 +85,5 @@ fold    fg=em.fg
 hrzone  bg={v=v*0.7}
 hide    fg={v=v*0.6}
 unit    fg={v=v*0.9}
+# the top line of a page of the summary (it runs across the window): plain here, for a theme to style
+title

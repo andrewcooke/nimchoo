@@ -50,3 +50,5 @@ alt
 # the scale of a shade, cold (0) to hot (1)
 0  bg=#d0dcf5
 1  bg=#f5d0c8
+# the top line of a page of the summary (it runs across the window): plain here, for a theme to style
+title

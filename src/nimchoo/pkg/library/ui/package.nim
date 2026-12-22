@@ -7,6 +7,9 @@
 ## (a name in the code is checked when it is compiled; a test checks that the built-in themes define them all):
 ##
 ## * `em`: what to read first: a title, a heading.
+## * `title`: the top line of a page of the summary (a thing, or the subjects), which in a window runs to its edge in
+##   it (`laidout.titled`), so that a background makes it a band.  The built-in themes leave it plain, for a theme to
+##   style.
 ## * `hide`: the bookkeeping, what was not recorded (`-`), and the lines of a table or a tree (`│ ─ ┼ └`, wherever they
 ##   are: `line.lineStyle`, which what draws them puts them in).
 ## * `select`: the selection, and nothing else (`selectedStyle`): its rows, its days, the count of a list that is it.

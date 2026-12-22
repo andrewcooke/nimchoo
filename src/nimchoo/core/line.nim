@@ -18,10 +18,10 @@ const
   baseStyles* = [
     "em", "hide", "select", "good", "bad", "warn", "code", "file", "tag", "gold",
     "silver", "bronze", "alt", "cursor", "jump", "sort", "sorted", "fold", "source",
-    "unit",
+    "unit", "title",
   ]
     ## the styles the program uses, each for one thing (plain text is in none: the theme's base): `em` what to read first (titles,
-    ## headings); `hide` the bookkeeping, what was not recorded, the lines of tables; `select` the selection and nothing
+    ## headings); `title` the top line of a page of the summary (a band across the window); `hide` the bookkeeping, what was not recorded, the lines of tables; `select` the selection and nothing
     ## else; `good` done; `bad` failed, deleted; `warn` advisory; `code` literal text (a command, an option, a name in
     ## the program: what is between backticks); `file` the path of a file or a directory; `tag` a tag (reverse video and
     ## no colour of its own, so that a tag in a selected row is in the selection's colour: styles stack); `gold`,

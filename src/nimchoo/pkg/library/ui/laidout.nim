@@ -186,9 +186,17 @@ func textOf*(lines: seq[Line], room: Room): Laid =
   )
 
 func titled*(t: Laid, title: Line, room: Room): Laid =
-  ## The text under a title (widened to the room where it says).
+  ## The text under a title, which in a window runs to the room's edge: where it says (`fill`), else in the styles of
+  ## its end (a title in `title` is a band across the window, if the theme gives it a background).
   result = t
-  result.title = some(title.widenedTo(room))
+  let filled = title.anyIt(anyStyle(fillStyle) in it.styles)
+  let ending = (if title.len > 0: title[^1].styles else: @[])
+  result.title = some(
+    if filled or not room.widens:
+      title.widenedTo(room)
+    else:
+      (title & @[filling("", ending)]).widenedTo(room)
+  )
 
 func tableOf*(
     r: Ruled,

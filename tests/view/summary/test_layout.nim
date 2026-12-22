@@ -72,7 +72,12 @@ suite "summary: a thing's text":
       @[shown("a", @[head("a")] & lines(@[plain("a text")])), shown("b", @[head("b")])],
       40,
     )
-    check d.title.get.text == "title"
+    check d.title.get.text == "title" & " ".repeat(35)
+      # (in a window it runs to the edge, in the style of its end)
+    let titled = document(~"<title title>", @[], 40).title.get
+    check titled.text == "title" & " ".repeat(35)
+    check titled[^1].styles.mapIt(string(it)) == @["fill", "title"]
+    check document(~"<title title>", @[], unbounded).title.get.text == "title"
     check d.linesOf.texts == @["", "a", "a text", "", "b"]
     check d.unfolded.sections.mapIt((it.name, it.first, it.kept)) ==
       @[("a", 0, @[1]), ("b", 3, @[4])]

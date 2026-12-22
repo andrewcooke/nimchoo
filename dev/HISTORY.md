@@ -4435,3 +4435,8 @@ ride without it) and was last seen within the 30 days before it; missing for lon
 on purpose), and is not said again.  The month is between rides, not to today, so an old bike's last ride may still
 be warned of after a rebuild.  The warning names the day it stopped ("no heart_rate sensor on the cycling rides on
 bike:bowman since 2026-10-15").  The summary of a ride still says what that ride lacked.
+
+A title style (2026-12-22): the top line of a page of the summary (the thing shown, or the subjects) was in `em`, as
+every heading is, so it did not stand out.  It is now in `title`, a style of its own, and in a window runs to the edge in
+it (padding added after it), so that a background makes it a band.  The built-in themes leave `title` plain: the look
+is for a theme to choose.
