@@ -6,13 +6,11 @@
 
 import std/[options, strutils, tables, unicode]
 import ../../library/fold/fold
+import ../../library/ui/units
 
 {.push raises: [].}
 
-const
-  notYetNamed* = "not yet named" ## (a run that may use the network names it)
-  subscriptDigits =
-    ["₀", "₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈", "₉"]
+const notYetNamed* = "not yet named" ## (a run that may use the network names it)
 
 type Shown* = object
   id*: int64
@@ -22,11 +20,6 @@ type Shown* = object
 func groupKey(name: string): string =
   ## What climbs of one name share (case and accents folded): the key of their numbering.
   foldText(name.strip)
-
-func subscriptNumber*(n: int): string =
-  ## 12 -> "₁₂".
-  for c in $n:
-    result.add subscriptDigits[ord(c) - ord('0')]
 
 func endsWithSubscript*(s: string): bool =
   ## Whether the text ends in a subscript digit (the program adds those; a name given by a person may not).

@@ -812,6 +812,13 @@ read by `ranges`; a figure of a kind (`quantity`: a distance, a time, a height, 
 cell and as a total) and read in a range, one way for its kind.  A span of time as written (`2025-11`,
 `2025-11..2026-02`, `06:00..09:00`: `nch activities --starts`, `nch plot --days`) is read by `clockspans`.
 
+**Drawings** (`braille`).  A picture in text is drawn in braille, a character a cell of 2 dots across and 4 down, so
+that a line is finer than the characters and light (the profile of a ride: `altitude`); a cell with no dot is a space.
+Colour is by the character, so every dot of a cell is in one; a figure along a drawing is shaded from a scale of the
+theme as a foreground (`gradient`: the built-in themes give its stops a colour and the base's background, as the
+scale with no name is a background).  A small number that marks without weighing is a superscript or a subscript
+(`units.superscriptNumber`, `subscriptNumber`: a climb's among those of its name, `Farellones₃`; a mark on a profile).
+
 **Tables** (`core/tabular.nim`).  Everything a command shows as its result (`nch activities`' list, the summary's
 sections, `nch packages`, `nch db`, `nch --config`): no lines, the headings in `em`, two spaces between the columns.
 The tables of the help alone: lines between the columns, a rule under the headings, the last column wrapped to the

@@ -1,5 +1,6 @@
 ## A section's block: what a section gives, in pieces that the view lays out (`layout`): headlines (`NAME FIGURE:
-## DETAILS`, what the section shows folded, the first its header), lines of text, and tables
+## DETAILS`, what the section shows folded, the first its header), lines of text, drawings (which the cursor
+## passes over), and tables
 ## (`tabular.Grid`: a selected row in `select`), a table with the things its rows show if it says
 ## (`laidout.Things`: a climb, that the window can open; each row's id its thing's), and the headings that sort it
 ## (by a key of the things' subject, which the summary ranks them by, `ranked`; or by its own ranking, as a place).
@@ -20,6 +21,7 @@ type
   PieceKind* = enum
     bkHeadline ## a headline: a name, and what follows it
     bkLine ## a line of text
+    bkDrawing ## lines of a drawing
     bkTable ## a table
 
   Piece* = object ## what a section shows, in the order it was written
@@ -32,6 +34,9 @@ type
         ## what follows, after a colon ("1 gold"), each item a place of the cursor; none: nothing
     of bkLine:
       line*: Line
+    of bkDrawing:
+      lines*: seq[Line]
+        ## a picture (a profile): no place of the cursor, and moved sideways as one, as a table is
     of bkTable:
       grid*: Grid
       things*: Option[Things]
@@ -51,6 +56,11 @@ func piece*(line: Line): Piece =
   ## A line of text (the layout spaces the pieces: a section writes no blank line).
   doAssert line.text.len > 0, "a line says something"
   Piece(kind: bkLine, line: line)
+
+func drawing*(lines: seq[Line]): Piece =
+  ## A drawing (a profile): lines that the cursor passes over, as it does a blank line, moved sideways as one.
+  doAssert lines.len > 0, "a drawing draws something"
+  Piece(kind: bkDrawing, lines: lines)
 
 func headline*(name: string, figure: Line, details: seq[Item]): Piece =
   ## A headline: what it is about, its figure, and what follows, item by item (every headline has this shape, so that

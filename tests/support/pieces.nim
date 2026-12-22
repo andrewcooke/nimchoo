@@ -1,4 +1,4 @@
-## In tests, a section's block (`summary/blocks.Piece`) as it is printed: each line of text, each line of a table
+## In tests, a section's block (`summary/blocks.Piece`) as it is printed: each line of text and of a drawing, each line of a table
 ## laid out (at its natural width, in colour).
 
 import nimchoo/core/[line, tabular]
@@ -13,5 +13,7 @@ func linesIn*(pieces: seq[Piece]): seq[Line] =
       result.add p.lineOf
     of bkLine:
       result.add p.line
+    of bkDrawing:
+      result.add p.lines
     of bkTable:
       result.add ruled(p.grid, room(unbounded))

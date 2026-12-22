@@ -105,6 +105,24 @@ suite "summary: a thing's text":
     check d.linesOf.texts ==
       @["title", "", "a", "name  n", "r1    1", "name  n", "s1    1"]
 
+  test "the lines of a drawing hold no place of the cursor":
+    let d = document(
+      title,
+      @[shown("a", @[head("a")] & @[drawing(@[plain("⠒⠒"), plain("⠉⠉")])])],
+      40,
+    )
+    check d.linesOf.texts[1 ..^ 1] == @["", "a", "⠒⠒", "⠉⠉"]
+    let shown = d.folded(Choices(), room(40)) # (as the window shows it)
+    check shown.linesOf.texts[3 .. 4] == @["⠒⠒", "⠉⠉"]
+    check shown.placesOf(room(40)).mapIt(it.len)[3 .. 4] == @[0, 0]
+    let wide = document(
+      title,
+      @[shown("a", @[head("a"), drawing(@[plain("⠒⠒⠒⠒"), plain("⠉")])])],
+      40,
+    )
+    check wide.folded(Choices(), room(40)).widths[3 .. 4] ==
+      @[4, 4] # (a drawing moves sideways as one: each line as wide as its widest)
+
   test "a section writes no blank line":
     expect AssertionDefect:
       discard piece(plain(""))

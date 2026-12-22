@@ -106,6 +106,24 @@ func count*(n: int64): string =
   ## "1,113": a count, with commas from 1,000 (every count the program shows is written so).
   insertSep($n, ',')
 
+const
+  subscriptDigits =
+    ["₀", "₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈", "₉"]
+  superscriptDigits =
+    ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]
+
+func subscriptNumber*(n: int): string =
+  ## 12 -> "₁₂": a number that marks without weighing (a climb's among those of its name, a segment in a profile).
+  doAssert n >= 0
+  for c in $n:
+    result.add subscriptDigits[ord(c) - ord('0')]
+
+func superscriptNumber*(n: int): string =
+  ## 12 -> "¹²": as `subscriptNumber`, above the line (a climb in a profile).
+  doAssert n >= 0
+  for c in $n:
+    result.add superscriptDigits[ord(c) - ord('0')]
+
 func counted*(n: int64, one, many: string): string =
   ## "1 activity", "1,113 activities": a count and what it counts, singular for one.
   count(n) & " " & (if n == 1: one else: many)
@@ -123,6 +141,14 @@ func climbed*(metres: float): Amount =
   ## "+1,125m": a height climbed (an ascent, a climb's gain), to the metre, with commas from 1,000; the "+" tells it from a
   ## distance.
   Amount("+" & count(int64(round(metres))) & "m")
+
+func altitude*(metres: float): Amount =
+  ## "2,368m": a height above the sea, to the metre, with commas from 1,000 (no "+": not a height climbed).
+  Amount(count(int64(round(metres))) & "m")
+
+func altitudes*(lowest, highest: float): Amount =
+  ## "612..2,368m": a range of heights above the sea, the unit once, after the last.
+  Amount(count(int64(round(lowest))) & ".." & $altitude(highest))
 
 func share*(percent: float): Amount =
   ## "23%": a share of a whole, in whole per cent; "<1%" for one above none that rounds to none, ">99%" for one below

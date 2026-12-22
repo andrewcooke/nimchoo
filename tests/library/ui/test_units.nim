@@ -38,6 +38,9 @@ suite "units: a number and its unit":
             if not exempt.anyIt(s.path.endsWith(it[0]) and it[1] in code):
               offenders.add s.path & ": " & code
     check offenders == newSeq[string]()
+  test "an altitude to the metre, with no plus; a range of them with the unit once":
+    check altitude(2367.6) == "2,368m" and altitude(-3.2) == "-3m"
+    check altitudes(611.7, 2368.0) == "612..2,368m"
   test "a share of a whole in whole per cent; only none is 0% and only all 100%":
     check share(0.0) == "0%" and share(0.3) == "<1%" and share(23.4) == "23%" and
       share(99.6) == ">99%" and share(100.0) == "100%"
@@ -62,6 +65,13 @@ suite "units: counts":
     check found.len == 0
     if found.len > 0:
       echo "commas written by hand: ", found.join(", ")
+
+suite "units: small numbers that mark":
+  test "a number of several digits, below the line and above it":
+    check subscriptNumber(0) == "₀" and subscriptNumber(12) == "₁₂" and
+      subscriptNumber(907) == "₉₀₇"
+    check superscriptNumber(0) == "⁰" and superscriptNumber(12) == "¹²" and
+      superscriptNumber(907) == "⁹⁰⁷"
 
 suite "units: a distance and a duration read with their units":
   test "a distance is a number and km or m, in metres":

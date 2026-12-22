@@ -172,6 +172,12 @@ func document*(
           part = part & blankLine
         headline = false
         part = part & textOf(@[indent & p.line], room)
+      of bkDrawing:
+        afterTable = false
+        if first:
+          part = part & blankLine
+        headline = false
+        part = part & textOf(p.lines.mapIt(indent & it), room, still = true)
       of bkTable:
         if not afterTable and (first or not headline):
           part = part & blankLine

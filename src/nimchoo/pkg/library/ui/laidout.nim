@@ -89,7 +89,8 @@ type
     case kind: BlockKind
     of lkText:
       text: seq[Line]
-      still: bool ## its lines hold no place of the cursor (a title)
+      still: bool
+        ## its lines hold no place of the cursor, and move as one (a title, a drawing)
     of lkTable:
       rows: seq[RuledLine] ## its lines, each with the row it shows
       table: TableAt
@@ -126,7 +127,7 @@ type
       ## lines gives each of them its number
     first*: bool ## the first line of its row (or of its headings)
     section*: Option[int] ## the section it is in (`Folded.sections`)
-    still*: bool ## it holds no place of the cursor (a title)
+    still*: bool ## it holds no place of the cursor (a title, a drawing)
 
   ShownTable* = object ## a table as shown
     at*: TableAt
@@ -178,11 +179,16 @@ func widenedTo(line: Line, room: Room): Line =
   else:
     line
 
-func textOf*(lines: seq[Line], room: Room): Laid =
-  ## Lines of text: in no table, moving whole, each widened to the room where it says.
+func textOf*(lines: seq[Line], room: Room, still = false): Laid =
+  ## Lines of text: in no table, moving whole, each widened to the room where it says; `still`, a drawing: they hold no
+  ## place of the cursor, and move sideways as one, as a table does (each as wide as the widest).
   Laid(
-    parts:
-      @[Part(blocks: @[Block(kind: lkText, text: lines.mapIt(it.widenedTo(room)))])]
+    parts: @[
+      Part(
+        blocks:
+          @[Block(kind: lkText, text: lines.mapIt(it.widenedTo(room)), still: still)]
+      )
+    ]
   )
 
 func titled*(t: Laid, title: Line, room: Room): Laid =
@@ -302,6 +308,12 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
         none(int)
     var n = 0 # (the line in the part)
     for b in p.blocks:
+      let together =
+        # (a drawing moves sideways as one: each line as wide as its widest)
+        if b.kind == lkText and b.still:
+          b.text.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0)
+        else:
+          0
       var table = none(int)
         # (a table is shown once a line of it is: folded away, it is not)
       for k in 0 ..< b.lineCount:
@@ -343,8 +355,11 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
             shown.line.withMark(p.head.get.heads[0].title, fold.get, room.drawing)
         result.lines.add shown
         result.widths.add max(
-          shown.line.drawnWidth(room),
-          (if table.isSome: result.tables[table.get].at.width else: 0),
+          [
+            shown.line.drawnWidth(room),
+            (if table.isSome: result.tables[table.get].at.width else: 0),
+            together,
+          ]
         )
   result.widest = result.widths.foldl(max(a, b), 0)
 
@@ -445,7 +460,7 @@ func headedOf*(t: Folded, k: int): Headed =
 func placesOf*(t: Folded, room: Room): seq[seq[Place]] =
   ## Of each line of the text, the places of the cursor on it, from the left: a header's mark and title, then the rest
   ## of its line, whole; another headline's title, then the rest; the cells of the first line of a row; or a line of
-  ## text, whole (none on a blank line, nor on a title).
+  ## text, whole (none on a blank line, nor on a title or a drawing).
   for k, l in t.lines:
     let h = t.headedOf(k)
     let after =

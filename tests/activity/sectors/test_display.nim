@@ -27,9 +27,6 @@ suite "sectors display: names with a kept number as a subscript":
     check displayNames([waiting]) == @["not yet named"]
     check displayNames([waiting, Shown(id: 2, n: 0), s(3, "Not yet named", 1)]) ==
       @["not yet named", "not yet named", "Not yet named"]
-  test "a number of several digits":
-    check subscriptNumber(0) == "₀" and subscriptNumber(12) == "₁₂" and
-      subscriptNumber(907) == "₉₀₇"
 
 suite "sectors display: reading what a person types":
   test "a typed text is anywhere in a name, but a number it ends in is the whole number":
