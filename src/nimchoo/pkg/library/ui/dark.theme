@@ -74,6 +74,7 @@ cursor+sort  fg=.fg  bg=jump.fg{v=v*0.75}
 sorted  underline=yes
 source  bg=mix(BLACK, WHITE, DARK_MED)
 fold    fg=em.fg
+title   reverse=yes
 
 # "viridis" colour scale
 0    bg=#440154
@@ -85,5 +86,3 @@ fold    fg=em.fg
 hrzone  bg={v=v*0.7}
 hide    fg={v=v*0.6}
 unit    fg={v=v*0.9}
-# the top line of a page of the summary (it runs across the window): plain here, for a theme to style
-title
