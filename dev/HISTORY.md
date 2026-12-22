@@ -4440,3 +4440,6 @@ A title style (2026-12-22): the top line of a page of the summary (the thing sho
 every heading is, so it did not stand out.  It is now in `title`, a style of its own, and in a window runs to the edge in
 it (padding added after it), so that a background makes it a band.  The built-in themes leave `title` plain: the look
 is for a theme to choose.
+The title then stopped staying put at the top of the window: it is the text's first line (`laidout.titled`), scrolling
+with the rest, and holds no place of the cursor (the author: it should scroll; it need not be selectable).  The window
+lost its title row, and `Laid` and `Folded` their `title`.

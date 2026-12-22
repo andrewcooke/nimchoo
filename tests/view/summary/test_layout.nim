@@ -72,15 +72,15 @@ suite "summary: a thing's text":
       @[shown("a", @[head("a")] & lines(@[plain("a text")])), shown("b", @[head("b")])],
       40,
     )
-    check d.title.get.text == "title" & " ".repeat(35)
+    check d.linesOf[0].text == "title" & " ".repeat(35)
       # (in a window it runs to the edge, in the style of its end)
-    let titled = document(~"<title title>", @[], 40).title.get
+    let titled = document(~"<title title>", @[], 40).linesOf[0]
     check titled.text == "title" & " ".repeat(35)
     check titled[^1].styles.mapIt(string(it)) == @["fill", "title"]
-    check document(~"<title title>", @[], unbounded).title.get.text == "title"
-    check d.linesOf.texts == @["", "a", "a text", "", "b"]
+    check document(~"<title title>", @[], unbounded).linesOf[0].text == "title"
+    check d.linesOf.texts[1 ..^ 1] == @["", "a", "a text", "", "b"]
     check d.unfolded.sections.mapIt((it.name, it.first, it.kept)) ==
-      @[("a", 0, @[1]), ("b", 3, @[4])]
+      @[("a", 1, @[2]), ("b", 4, @[5])]
 
   test "a blank line before each table, none after it nor between two tables; side by side they are one; none ends a section":
     let d = document(
@@ -94,15 +94,16 @@ suite "summary: a thing's text":
     )
     check d.linesOf.texts ==
       @[
-        "", "a", "", "name  n", "r1    1", "after", "", "b", "b2", "", "name  n",
-        "s1    1", "name  n", "t1    1",
+        "title", "", "a", "", "name  n", "r1    1", "after", "", "b", "b2", "",
+        "name  n", "s1    1", "name  n", "t1    1",
       ] # (two tables side by side are one; none after a table)
 
   test "no blank line between a headline and the table under it":
     let d = document(
       title, @[shown("a", @[head("a")] & table("r", 1) & table("s", 1))], unbounded
     )
-    check d.linesOf.texts == @["", "a", "name  n", "r1    1", "name  n", "s1    1"]
+    check d.linesOf.texts ==
+      @["title", "", "a", "name  n", "r1    1", "name  n", "s1    1"]
 
   test "a section writes no blank line":
     expect AssertionDefect:
@@ -111,12 +112,12 @@ suite "summary: a thing's text":
   test "without colour, its lines of text start where its tables' rows do; folded, a header's mark is after that":
     let ss = @[shown("a", @[head("a", "12")] & lines(@[plain("text")]) & table("r", 1))]
     let d = document(title, ss, room(60, dwPlain))
-    check d.linesOf.mapIt(it.plainText) ==
+    check d.linesOf[1 ..^ 1].mapIt(it.plainText) ==
       @["", "  a 12", "  text", "", "  name    n", "  r1      1"]
-    check d
-      .folded(Choices(folds: {"a": fdFolded}.toTable), room(unbounded)).linesOf
-      .mapIt(it.plainText) == @["", "  + a 12"]
-    check document(title, ss, 60).linesOf[1].text == "a 12" # (in colour, as it is)
+    check d.folded(Choices(folds: {"a": fdFolded}.toTable), room(unbounded)).linesOf[
+      1 ..^ 1
+    ].mapIt(it.plainText) == @["", "  + a 12"]
+    check document(title, ss, 60).linesOf[2].text == "a 12" # (in colour, as it is)
 
   test "a section says its headlines: folded, they are what it shows, marked before its name, whatever is in em":
     let ss = @[
@@ -127,11 +128,11 @@ suite "summary: a thing's text":
       )
     ]
     check document(title, ss, 40)
-      .folded(Choices(folds: {"a": fdFolded}.toTable), room(40)).linesOf.texts ==
+      .folded(Choices(folds: {"a": fdFolded}.toTable), room(40)).linesOf.texts[1 ..^ 1] ==
       @["", "+ a 12 km", "b 2"]
 
   test "a section with nothing to show is left out":
-    check document(title, @[shown("a", @[])], 40).len == 0
+    check document(title, @[shown("a", @[])], 40).len == 1 # (the title alone)
 
   test "a table is unlined, its numbers to the right, its gaps a spring (`window.tableOf`); nothing wrapped":
     let ss = @[
@@ -139,29 +140,28 @@ suite "summary: a thing's text":
         "a", @[piece(grid(@["name", "km"], @[row(@["a", "5.5"]), row(@["b", "12.0"])]))]
       )
     ]
-    check document(title, ss, unbounded).linesOf.texts[1 .. 3] ==
+    check document(title, ss, unbounded).linesOf.texts[2 .. 4] ==
       @["name    km", "a      5.5", "b     12.0"] # (as printed)
-    check document(title, ss, 14).linesOf.texts[2 .. 3] ==
+    check document(title, ss, 14).linesOf.texts[3 .. 4] ==
       @["a        5.5", "b       12.0"]
-    check document(title, ss, 9).linesOf.texts[2 .. 3] == @["a     5.5", "b    12.0"]
+    check document(title, ss, 9).linesOf.texts[3 .. 4] == @["a     5.5", "b    12.0"]
     let three =
       @[shown("a", @[piece(grid(@["a", "b", "c"], @[row(@["x", "1", "2"])]))])]
-    check document(title, three, 40).linesOf.texts[1 .. 2] ==
+    check document(title, three, 40).linesOf.texts[2 .. 3] ==
       @["a    b    c", "x    1    2"]
     let xs = "x".repeat(60)
     let long = @[shown("a", @[piece(grid(@["name", "from"], @[row(@["a", xs])]))])]
-    check document(title, long, 20).linesOf[2].width == 65 # (not wrapped to the room)
+    check document(title, long, 20).linesOf[3].width == 65 # (not wrapped to the room)
 
   test "a table's headings and first column are known to the window, so that they stay":
     let d = document(title, @[shown("a", @[head("a")] & table("r", 2))], unbounded)
-    check d.heading == @[none(int), none(int), some(2), some(2), some(2)]
-    check d.frozen[3] == "name  ".len # (the first column and its gap)
+    check d.heading == @[none(int), none(int), none(int), some(3), some(3), some(3)]
+    check d.frozen[4] == "name  ".len # (the first column and its gap)
 
   test "a line is widened to the room where it says, in fill, the title too; printed (boundless), nothing is":
     let t = ~"<em title><fill><hide x>"
     let ss = @[shown("a", lines(@[~"a<fill>b"]))]
-    check document(t, ss, 12).title.get.text == "title      x"
-    check document(t, ss, 12).linesOf.texts == @["", "a          b"]
+    check document(t, ss, 12).linesOf.texts == @["title      x", "", "a          b"]
     check document(t, ss, room(12).boundless).whole.texts == @["title x", "", "a b"]
 
 suite "summary: a section's three states, in the window":
@@ -317,7 +317,9 @@ suite "summary: a section's three states, in the window":
     check v.shownRows == @["r1", "r1"]
     v = v.stepped(mvShowLess, 60, 30) # (folded)
     check v.shownRows.len == 0 and
-      v.showing.folded.linesOf.texts.filterIt(it.len > 0) == @["+ a 3", "+ b 1"]
+      v.showing.folded.linesOf.texts[1 ..^ 1].filterIt(it.len > 0) == @[
+        "+ a 3", "+ b 1"
+      ]
     check v.stepped(mvShowMore, 60, 30).shownRows == @["r1", "r1"] # (a step at a time)
 
   test "a table's rows know their things, the selected alone too":

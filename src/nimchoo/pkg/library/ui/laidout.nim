@@ -89,6 +89,7 @@ type
     case kind: BlockKind
     of lkText:
       text: seq[Line]
+      still: bool ## its lines hold no place of the cursor (a title)
     of lkTable:
       rows: seq[RuledLine] ## its lines, each with the row it shows
       table: TableAt
@@ -107,7 +108,6 @@ type
     blocks: seq[Block]
 
   Laid* = object ## a text laid out for the window
-    title*: Option[Line] ## at the top of the window, whatever is shown under it
     parts: seq[Part]
 
   LaidOut* = proc(room: Room): Laid {.closure, noSideEffect, raises: [].}
@@ -126,6 +126,7 @@ type
       ## lines gives each of them its number
     first*: bool ## the first line of its row (or of its headings)
     section*: Option[int] ## the section it is in (`Folded.sections`)
+    still*: bool ## it holds no place of the cursor (a title)
 
   ShownTable* = object ## a table as shown
     at*: TableAt
@@ -146,7 +147,6 @@ type
   Folded* = object
     ## a text as the window shows it in a room: its sections folded as chosen, its lines one after another, each knowing
     ## its table and section, and measured once
-    title*: Option[Line]
     lines*: seq[ShownLine]
     tables*: seq[ShownTable]
     sections*: seq[Section]
@@ -186,17 +186,18 @@ func textOf*(lines: seq[Line], room: Room): Laid =
   )
 
 func titled*(t: Laid, title: Line, room: Room): Laid =
-  ## The text under a title, which in a window runs to the room's edge: where it says (`fill`), else in the styles of
-  ## its end (a title in `title` is a band across the window, if the theme gives it a background).
-  result = t
+  ## The text under a title: its first line, which scrolls with it and holds no place of the cursor; in a window it runs
+  ## to the room's edge, where it says (`fill`), else in the styles of its end (a title in `title` is a band across the
+  ## window, if the theme gives it a background).
   let filled = title.anyIt(anyStyle(fillStyle) in it.styles)
   let ending = (if title.len > 0: title[^1].styles else: @[])
-  result.title = some(
+  let line =
     if filled or not room.widens:
       title.widenedTo(room)
     else:
       (title & @[filling("", ending)]).widenedTo(room)
-  )
+  result.parts =
+    @[Part(blocks: @[Block(kind: lkText, text: @[line], still: true)])] & t.parts
 
 func tableOf*(
     r: Ruled,
@@ -233,7 +234,7 @@ func lineCount(b: Block): int =
   of lkTable: b.rows.len
 
 func len*(t: Laid): int =
-  ## How many lines the text has, under its title.
+  ## How many lines the text has.
   for p in t.parts:
     for b in p.blocks:
       result += b.lineCount
@@ -251,7 +252,6 @@ func section*(
   var heads = heads
   while heads.len < kept.len:
     heads.add notHeadline
-  result.title = t.title
   result.parts = @[
     Part(
       head: some(Head(name: name, kept: kept, heads: heads, selectable: selectable)),
@@ -260,10 +260,8 @@ func section*(
   ]
 
 func `&`*(a, b: Laid): Laid =
-  ## One text after the other (the title the first's, if it has one).
+  ## One text after the other.
   result = a
-  if result.title.isNone:
-    result.title = b.title
   result.parts.add b.parts
 
 func foldOf*(f: Choices, name: string, selectable: bool): Fold =
@@ -287,7 +285,6 @@ func withMark(line: Line, named: Slice[int], fold: Fold, drawing: Drawing): Line
 func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
   ## The text as shown in the room: with `f`, each section as it says (folded, its headline only), its header marked;
   ## without, every line as it is.
-  result.title = t.title
   for p in t.parts:
     let fold =
       if p.head.isSome and f.isSome:
@@ -327,6 +324,7 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
         case b.kind
         of lkText:
           shown.line = b.text[k]
+          shown.still = b.still
         of lkTable:
           if table.isNone:
             result.tables.add ShownTable(at: b.table)
@@ -360,8 +358,8 @@ func unfolded*(t: Laid, room = room(unbounded)): Folded =
   t.shownAs(none(Choices), room)
 
 func whole*(t: Laid): seq[Line] =
-  ## The text as it is printed: its title, then its lines (laid out in a `boundless` room: nothing wrapped or widened).
-  (if t.title.isSome: @[t.title.get] else: @[]) & t.unfolded.lines.mapIt(it.line)
+  ## The text as it is printed: its lines (laid out in a `boundless` room: nothing wrapped or widened).
+  t.unfolded.lines.mapIt(it.line)
 
 func heading*(t: Folded, k: int): Option[int] =
   ## The line of the headings of the table the line `k` is in, if it has them.
@@ -447,7 +445,7 @@ func headedOf*(t: Folded, k: int): Headed =
 func placesOf*(t: Folded, room: Room): seq[seq[Place]] =
   ## Of each line of the text, the places of the cursor on it, from the left: a header's mark and title, then the rest
   ## of its line, whole; another headline's title, then the rest; the cells of the first line of a row; or a line of
-  ## text, whole (none on a blank line).
+  ## text, whole (none on a blank line, nor on a title).
   for k, l in t.lines:
     let h = t.headedOf(k)
     let after =
@@ -464,7 +462,7 @@ func placesOf*(t: Folded, room: Room): seq[seq[Place]] =
         @[l.line.placeOf(h.title, room)] & after
       elif l.table.isSome and l.first:
         cellPlaces(l.line, t.tables[l.table.get].at.columns, room)
-      elif l.table.isNone:
+      elif l.table.isNone and not l.still:
         wholePlace(l.line, room)
       else:
         @[]

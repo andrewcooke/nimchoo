@@ -128,8 +128,8 @@ suite "window: where it may be":
   test "the status line takes the last row":
     check textOf(@[], 40).unfolded.rowsOf(24) == 23
     check textOf(@[], 40).unfolded.rowsOf(1) == 1
-    check textOf(@[], 40).titled(plain("t"), 40).unfolded.rowsOf(24) == 22
-      # (and the title the first)
+    check textOf(@[], 40).titled(plain("t"), 40).unfolded.rowsOf(24) == 23
+      # (the title is a line of the text)
 
 suite "window: what fits is printed":
   test "a text fits when it, its last line and the prompt are as high as the window at most, and none is wider":
@@ -289,13 +289,16 @@ suite "window: the page":
     )
     check p.allIt(it.width <= 30)
 
-  test "the title stays at the top, widened to the window where it says, whatever is shown under it":
+  test "the title is the first line, widened to the window where it says, scrolling with the text, with no place of the cursor":
     let t = textOf(numbered(30), 40).titled(~"<em title><fill>x", 40)
+    let top = page(t, Position(), Around(), 40, 6, keys = false)
+    check top[0].text == "title" & " ".repeat(34) & "x"
+    check top[1].text == "line 1"
     let p = page(t, Position(top: 10), Around(), 40, 6, keys = false)
-    check p[0].text == "title" & " ".repeat(34) & "x"
-    check p[1].text == "line 11" and p.len == 6
+    check p[0].text == "line 10" and p.len == 6
     check moved(Position(), mvEnd, t.unfolded, 40, 6).top == 26
-      # (four lines under the title)
+    check t.unfolded.placesOf(room(40))[0].len == 0
+    check opened(t.fixed, Choices(), 40, 6).cursor.get.line == 1
 
   test "the status line of a text in sections, paged through: its place, the section at the top, those below":
     let t = (

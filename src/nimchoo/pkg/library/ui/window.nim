@@ -3,8 +3,7 @@
 ## of whose lines do: a table moves as one), with a status line at the bottom: the thing's place among those paged
 ## through (the summary's `n` and `p`), the section at the top of the window, which rows are shown, of how many, arrows
 ## where there is more, the sections below the window, and the text's last line (`done: 40 of 1,121 activities`); `?`
-## shows the keys in its place.  What stays put: the text's title at the top; a table's headings under it when they have
-## gone off the top and the table's rows are still shown; and a table's first column at the left when the window is
+## shows the keys in its place.  What stays put: a table's headings at the top when they have gone off it and the table's rows are still shown; and a table's first column at the left when the window is
 ## scrolled sideways (the start of an activity: which row it is).  A line cut at an edge is marked there (`‹`, `›`).  A
 ## table is laid out at its natural width (nothing wrapped: the window scrolls instead), its gaps between columns a
 ## spring between `tabular.minGap` (`plainMinGap` without colour) and `maxGap` spaces, fitted to the window (`laidout.tableOf`),
@@ -16,7 +15,7 @@
 ##
 ## A cursor moves over the text as over a spreadsheet (`View`, `stepped`): its places are the cells of the tables (the
 ## headings' too; a row wrapped over lines has its cells on its first), the sections' headers (their mark and name, then the rest of the line), and each line of text
-## that holds any, whole (`laidout.placesOf`), and it is always on the screen.  The arrows move it: `←` `→` a cell along the
+## that holds any, whole, but the title (which scrolls with the text) (`laidout.placesOf`), and it is always on the screen.  The arrows move it: `←` `→` a cell along the
 ## row, the window first scrolling through a cell that goes on past its edge, and at the row's end on while the line
 ## does (`along`), `↑` `↓` to the nearest place that way, the window scrolling a line at a time over lines with none (blank); the
 ## window follows it, to show the cursor's place whole with its brackets (`extent`, in `sight`), or, if the place is
@@ -234,9 +233,8 @@ func moveOf*(k: Key, paging = false): Move =
     mvStay
 
 func rowsOf*(t: Folded, height: int): int =
-  ## How many lines of the text a window `height` rows high shows (the last row is the status line, the first the title
-  ## if there is one).
-  max(1, height - 1 - (if t.title.isSome: 1 else: 0))
+  ## How many lines of the text a window `height` rows high shows (the last row is the status line).
+  max(1, height - 1)
 
 func held(t: Folded, top: int): bool =
   ## Whether, with the window's first line at `top`, a table's headings stay above it (gone off the top, the table
@@ -499,12 +497,9 @@ func page*(
     keys: bool,
     cursor = none(Cursor),
 ): seq[Drawn] =
-  ## The page of a window `height` rows high and `room` wide at `p`: the title, the lines (what stays, then what is in
-  ## sight, the cursor on its place), blank rows after the end of the text, and the status line (or, with `keys`, the
-  ## keys).
+  ## The page of a window `height` rows high and `room` wide at `p`: the lines (what stays, then what is in sight, the
+  ## cursor on its place), blank rows after the end of the text, and the status line (or, with `keys`, the keys).
   let t {.cursor.} = s.folded
-  if t.title.isSome:
-    result.add t.title.get.asDrawn(room.drawing).sliced(0, room.columns)
   let shown = t.shownLines(p.top, t.rowsOf(height))
   for k in shown:
     let place =
