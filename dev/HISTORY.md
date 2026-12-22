@@ -4427,3 +4427,11 @@ its style above zero and `hide` at zero, every count shown so the line keeps its
 end, as the done line replaces it.  The import's first count is the files imported, so the counts add up to the files
 ("imported 0/1,125 files · … · unchanged 1,125"); its current file name is no longer shown; the hints to the log stay
 lines of text.  Tried as an experiment, to be reverted if it does not read well.
+
+Sensors still missing (2026-12-22): an import warned of every ride on which a sensor stopped, so a rebuild listed nine
+years of gaps (a flat battery in 2016), most long since fixed.  Now an import warns only of a sensor still missing: for
+each bike and sport with a new ride, the latest ride lacks a kind that stopped (by the same rule as before, on the first
+ride without it) and was last seen within the 30 days before it; missing for longer, it is taken to be gone (taken off
+on purpose), and is not said again.  The month is between rides, not to today, so an old bike's last ride may still
+be warned of after a rebuild.  The warning names the day it stopped ("no heart_rate sensor on the cycling rides on
+bike:bowman since 2026-10-15").  The summary of a ride still says what that ride lacked.

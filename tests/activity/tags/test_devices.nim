@@ -1,10 +1,11 @@
-import std/[options, os, sequtils, unittest]
-import nimchoo/core/[ids, line]
+import std/[options, os, sequtils, times, unittest]
+import nimchoo/core/[globals, ids, line]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/registry/upkeep/step
 import nimchoo/pkg/activity/tags/[devices, tag]
 from nimchoo/registry import allAccess, allFragments, extensions
-import ../../support/styles
+import ../../support/[shims, styles]
 
 let dir = getTempDir() / "nch-test-tags-devices"
 
@@ -90,13 +91,60 @@ suite "tags: a sensor that every ride before had":
       # (no unit: the file says nothing of its sensors)
 
 suite "tags: what an import says of missing sensors":
-  test "the days, the latest three and how many earlier":
-    let m = Missing(sensor: "bike_speed", bike: "bike:bowman", sport: "cycling")
-    check reportText(m, @["2024-11-29"]) ==
-      "no bike_speed sensor on the cycling rides on bike:bowman of 2024-11-29, though there was one in the 30 days before"
-    check reportText(
-      m, @["2020-01-01", "2021-01-01", "2022-01-01", "2023-01-01", "2024-01-01"]
-    ) ==
-      "no bike_speed sensor on the cycling rides on bike:bowman of 2022-01-01, 2023-01-01, 2024-01-01 (and 2 earlier), though there was one in the 30 days before"
-    check reportText(Missing(sensor: "heart_rate"), @["2024-11-29"]) ==
-      "no heart_rate sensor on the rides with no bike of 2024-11-29, though there was one in the 30 days before"
+  proc said(s: Session, ids: varargs[ActivityId]): seq[string] =
+    ## The warnings after an import of these rides.
+    for r in missingAfterImport.run(s, @ids, quietContext(Globals(offline: true))):
+      check r.kind == rkWarning
+      result.add r.line.text
+
+  test "a sensor still missing from the latest ride, with the day it stopped":
+    let s = fresh("still")
+    defer:
+      s.close()
+    discard s.ride(base, @bowman & "sensor:bike_speed")
+    discard s.ride(base + day, @bowman & "sensor:bike_speed")
+    let stopped = s.ride(base + 2 * day, @bowman)
+    let later = s.ride(base + 3 * day, @bowman)
+    let since = base + 2 * day
+    let on = since.fromUnix.local.format("yyyy-MM-dd")
+    let warning = "no bike_speed sensor on the cycling rides on bike:bowman since " & on
+    check s.said(stopped, later) == @[warning]
+    check s.said(later) ==
+      @[warning] # (said while it is missing: the latest ride lacks it)
+    check s.said(s.ride(base + 30 * day, @bowman)) ==
+      @[warning] # (last seen 29 days before)
+
+  test "not once it is back, nor when missing for longer than 30 days":
+    let s = fresh("back")
+    defer:
+      s.close()
+    discard s.ride(base, @bowman & "sensor:bike_speed")
+    discard s.ride(base + day, @bowman & "sensor:bike_speed")
+    let stopped = s.ride(base + 2 * day, @bowman)
+    let back = s.ride(base + 3 * day, @bowman & "sensor:bike_speed")
+    check s.said(stopped, back).len == 0
+    let s2 = fresh("gone")
+    defer:
+      s2.close()
+    discard s2.ride(base, @bowman & "sensor:bike_speed")
+    discard s2.ride(base + day, @bowman & "sensor:bike_speed")
+    discard s2.ride(base + 2 * day, @bowman)
+    check s2.said(s2.ride(base + 32 * day, @bowman)).len == 0
+      # (last seen 31 days before)
+
+  test "the latest ride of each group with a new ride, and not one used only now and then":
+    let s = fresh("groups")
+    defer:
+      s.close()
+    let cotic = ["unit:edge", "bike:cotic", "sport:cycling"]
+    discard s.ride(base, @cotic & "sensor:heart_rate")
+    discard s.ride(base + day, @cotic & "sensor:heart_rate")
+    let old = s.ride(base + 2 * day, cotic)
+    discard s.ride(base + 10, @bowman & "sensor:power")
+    let once = s.ride(base + day + 10, @bowman)
+    check s.said(once).len == 0 # (only one ride had it)
+    check s.said(old, once) ==
+      @[
+        "no heart_rate sensor on the cycling rides on bike:cotic since " &
+          (base + 2 * day).fromUnix.local.format("yyyy-MM-dd")
+      ]
