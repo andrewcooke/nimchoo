@@ -114,11 +114,12 @@ suite "window: where it may be":
 
   test "sideways, eight columns a key, as far as the widest line goes past the window":
     let wide = textOf(@[plain("x".repeat(60)), plain("y")], 200).unfolded
-    check moved(Position(), mvRight, wide, (40, 10)).left == 8
-    check moved(Position(left: 16), mvRight, wide, (40, 10)).left == 20
-    check moved(Position(left: 4), mvLeft, wide, (40, 10)).left == 0
-    check moved(Position(), mvRight, textOf(numbered(3), 200).unfolded, (40, 10)).left ==
-      0 # (nothing wider than the window)
+    check moved(Position(), mvRight, wide, (40, 10)).leftOf(0) == 8
+    check moved(Position(lefts: @[16]), mvRight, wide, (40, 10)).leftOf(0) == 20
+    check moved(Position(lefts: @[4]), mvLeft, wide, (40, 10)).leftOf(0) == 0
+    check moved(Position(), mvRight, textOf(numbered(3), 200).unfolded, (40, 10)).leftOf(
+      0
+    ) == 0 # (nothing wider than the window)
 
   test "the status line takes the last row":
     check textRows((40, 24)) == 23
@@ -198,7 +199,7 @@ suite "window: a table":
 
   test "scrolled sideways, the first column stays, and the line is marked where it goes on past an edge":
     let t = listed(1, 20, from0 = "a long way from anywhere at all")
-    let p = page(t, Position(left: 8), Around(), (20, 4), keys = false)
+    let p = page(t, Position(lefts: @[8]), Around(), (20, 4), keys = false)
     let row = p[1]
     check row.text.startsWith("2026-01-01 ‹") # (squeezed: it does not fit)
     check row.text.endsWith("›")
@@ -213,7 +214,7 @@ suite "window: a table":
     let t =
       textOf(@[plain("a title")], 20) & wide & narrow &
       textOf(@[plain("x".repeat(30))], 20)
-    let p = page(t, Position(left: 8), Around(), (20, 8), keys = false)
+    let p = page(t, Position(lefts: @[8]), Around(), (20, 8), keys = false)
     check p[0].text == "a title" # (text that fits)
     check p[2].text.startsWith("2026-01-01 ‹") # (the wide table moves)
     check p[3].text.startsWith("a") and "‹" notin p[3].text
@@ -222,17 +223,17 @@ suite "window: a table":
   test "a table moves as one: a short row of a wide table moves with the others":
     let rows = @[@[plain("a"), plain("b")], @[plain("c"), plain("y".repeat(30))]]
     let p = page(
-      tableOf(rowsOf(rows), 20), Position(left: 8), Around(), (20, 4), keys = false
+      tableOf(rowsOf(rows), 20), Position(lefts: @[8]), Around(), (20, 4), keys = false
     )
     check p[0].text.startsWith("a ‹")
   test "a drawing moves as one: a short line of a wide drawing moves with the others":
     let t = textOf(@[plain("ab"), plain("y".repeat(30))], 20, still = true)
-    let p = page(t, Position(left: 8), Around(), (20, 4), keys = false)
+    let p = page(t, Position(lefts: @[8]), Around(), (20, 4), keys = false)
     check p[0].text.startsWith("‹") and p[1].text.startsWith("‹")
   test "a mark is in the styles of the row it is in (the selection, alt), and dim":
     let row = @[plain("2026-01-01"), plain("a long way from anywhere at all")]
     let t = tableOf(rowsOf(@[row], @[styleName"select"]), 20)
-    let marks = page(t, Position(left: 8), Around(), (20, 3), keys = false)[0].filterIt(
+    let marks = page(t, Position(lefts: @[8]), Around(), (20, 3), keys = false)[0].filterIt(
       it.text in ["‹", "›"]
     )
     check marks.len == 2
@@ -270,7 +271,7 @@ suite "window: the page":
       "1–8 of 30 ↓ ·"
     )
     let wide = listed(3, 30, from0 = "a long way from anywhere at all")
-    check page(wide, Position(left: 8), Around(), (30, 10), keys = false)[^1].text.startsWith(
+    check page(wide, Position(lefts: @[8]), Around(), (30, 10), keys = false)[^1].text.startsWith(
       "1–3 of 3 ← →"
     )
     check page(wide, Position(), Around(), (30, 10), keys = false)[^1].text.startsWith(
@@ -525,7 +526,7 @@ suite "window: the cursor in a table":
     let v = t.viewOf(cursor = (1, 0)).stepped(mvCellRight, (20, 4)).stepped(
         mvCellRight, (20, 4)
       )
-    check v.cursor == some((1, 2)) and v.at.left > 0
+    check v.cursor == some((1, 2)) and v.at.leftOf(0) > 0
     check "a long" in page(t, v.at, Around(), (20, 4), keys = false, v.cursor)[1].text
       # (wider than the window: its start)
 
@@ -787,14 +788,14 @@ suite "window: what is wider than the window":
     let t = listed(1, 30, from0 = "a long way from anywhere at all, and further")
     var v = t.viewOf(cursor = (1, 2))
     v = v.stepped(mvCellRight, (30, 6))
-    let first = v.at.left
+    let first = v.at.leftOf(0)
     check first > 0 and v.cursor == some((line: 1, column: 2))
       # (the cell scrolled, the cursor on it)
     for _ in 1 .. 20:
       v = v.stepped(mvCellRight, (30, 6))
-    let last = v.at.left
+    let last = v.at.leftOf(0)
     check last > first and v.cursor == some((line: 1, column: 2))
-    check v.stepped(mvCellRight, (30, 6)).at.left == last
+    check v.stepped(mvCellRight, (30, 6)).at.leftOf(0) == last
       # (its end in sight: no further)
     for _ in 1 .. 20:
       v = v.stepped(mvCellLeft, (30, 6))
@@ -824,10 +825,10 @@ suite "window: what is wider than the window":
     var v = t.viewOf(cursor = (1, 0))
     while v.cursor.get.column < 2:
       v = v.stepped(mvCellRight, (30, 10))
-    let left = v.at.left
+    let left = v.at.leftOf(0)
     check left > 0 # (scrolled to `z`)
     v = v.stepped(mvCellDown, (30, 10))
-    check v.cursor == some((line: 3, column: 1)) and v.at.left == left
+    check v.cursor == some((line: 3, column: 1)) and v.at.leftOf(0) == left
 
   test "every line of text is a place of the cursor, whole: ↓ stops on one that fits, → scrolls through one that does not":
     let t =
@@ -837,8 +838,22 @@ suite "window: what is wider than the window":
     check v.cursor == some((line: 0, column: 0)) # (a line that fits is a place)
     v = v.stepped(mvCellDown, (20, 10))
     check v.cursor == some((line: 2, column: 0)) # (past the blank line: no place)
-    check v.stepped(mvCellRight, (20, 10)).at.left > 0
+    check v.stepped(mvCellRight, (20, 10)).at.leftOf(0) > 0
     check v.stepped(mvCellDown, (20, 10)).cursor.get.line > 2 # (the table's)
+
+  test "each section moves sideways on its own: the cursor's; text above them with the first":
+    let long = plain("x".repeat(60))
+    let t =
+      textOf(@[long], 40, still = true) & textOf(@[long], 40).section("a", @[0]) &
+      textOf(@[long], 40).section("b", @[0])
+    let on = t.viewOf(cursor = (2, 0)).stepped(mvRight, (40, 10))
+    check on.at.lefts == @[0, sideways]
+    let p = window.page(on.showing, on.at, Around(), (40, 10), false, on.cursor)
+    check "‹" notin p[1].text and p[2].text.startsWith("‹")
+    check "← →" in p[^1].text # (the cursor's section's)
+    check t.viewOf(cursor = (1, 0)).stepped(mvRight, (40, 10)).at.lefts == @[
+      sideways, 0
+    ]
 
 suite "window: when it is asked for":
   test "nch alone opens it unless --no-window; every other command only with --window":

@@ -153,7 +153,8 @@ type
     sections*: seq[Section]
     widths*: seq[int]
       ## of each line, its width as drawn, or its table's if that is wider (as a table moves sideways as one)
-    widest*: int ## the widest of them
+    widest*: seq[int]
+      ## the widest of the lines that slide together (`slideOf`), for each slide
 
   Place* = object ## a place of the cursor on its line
     first*, last*: int ## its columns, as drawn: from `first` up to `last`
@@ -288,6 +289,11 @@ func withMark(line: Line, named: Slice[int], fold: Fold, drawing: Drawing): Line
   line[0 ..< name] & @[Span(text: foldMarks[fold], styles: @[foldStyle]), span(" ")] &
     line[name ..< ends] & room & line[ends ..^ 1]
 
+func slideOf*(t: Folded, k: int): int =
+  ## Which lines the line `k` moves sideways with: those of its section, by its number; text outside any (a title) goes
+  ## with the first.
+  t.lines[k].section.get(0)
+
 func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
   ## The text as shown in the room: with `f`, each section as it says (folded, its headline only), its header marked;
   ## without, every line as it is.
@@ -361,7 +367,10 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
             together,
           ]
         )
-  result.widest = result.widths.foldl(max(a, b), 0)
+  result.widest = newSeq[int](max(1, result.sections.len))
+  for k, w in result.widths:
+    let slide = result.slideOf(k)
+    result.widest[slide] = max(result.widest[slide], w)
 
 func folded*(t: Laid, f: Choices, room: Room): Folded =
   ## The text as the window shows it in the room: the folded sections their headlines only, each header marked as it

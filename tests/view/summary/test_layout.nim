@@ -206,7 +206,7 @@ suite "summary: a section's three states, in the window":
     let selected = openedOn(laid, Choices(), Thing(subject: "rides", id: 20), (60, 10))
     check selected.header.splitWhitespace ==
       @["r2", "2"] # (selected: shown as it was, `-`)
-    check selected.cursor.get.column == 0 and selected.at.left == 0
+    check selected.cursor.get.column == 0 and selected.at.leftOf(0) == 0
       # (at the start of the row, not on the cell that names it: the window not moved sideways)
     check selected.showing.choices.folds.len == 0
     let other = openedOn(laid, Choices(), Thing(subject: "rides", id: 250), (60, 10))
@@ -304,8 +304,8 @@ suite "summary: a section's three states, in the window":
     wide.rows[0].cells[0] = plain("x".repeat(100))
     let laid = laidAs(@[shown("a", @[head("a", "1")] & piece(wide))])
     let folded = Choices(folds: {"a": fdFolded}.toTable)
-    check opened(laid, folded, (60, 20)).stepped(mvRight, (60, 20)).at.left == 0
-    check opened(laid, Choices(), (60, 20)).stepped(mvRight, (60, 20)).at.left > 0
+    check opened(laid, folded, (60, 20)).stepped(mvRight, (60, 20)).at.leftOf(0) == 0
+    check opened(laid, Choices(), (60, 20)).stepped(mvRight, (60, 20)).at.leftOf(0) > 0
 
   test "in the summary of `--all`, a section opens on all its rows":
     let laid = laidAs(@[shown("a", @[head("a", "3")] & piece(choosing(3, 1)))])

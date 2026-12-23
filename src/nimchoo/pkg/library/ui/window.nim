@@ -1,6 +1,6 @@
 ## The window: a text larger than the terminal shown a window at a time, the keys moving it up and down and sideways
-## (`pager`), what fits in the window staying still when it is scrolled sideways (a line of text that fits, a table all
-## of whose lines do: a table moves as one), with a status line at the bottom: the thing's place among those paged
+## (`pager`), each section sideways on its own (`h` and `l` that of the cursor), what fits in the window
+## staying still (a line of text that fits, a table all of whose lines do: a table moves as one), with a status line at the bottom: the thing's place among those paged
 ## through (the summary's `n` and `p`), the section at the top of the window, which rows are shown, of how many, arrows
 ## where there is more, the sections below the window, and the text's last line (`done: 40 of 1,121 activities`); `?`
 ## shows the keys in its place.  What stays put: a table's headings at the top when they have gone off it and the table's rows are still shown; and a table's first column at the left when the window is
@@ -101,7 +101,9 @@ type
 
   Position* = object ## where the window is on the text
     top*: int ## the first line shown (under the headings that stay, if any)
-    left*: int ## the first column shown (right of the column that stays)
+    lefts*: seq[int]
+      ## the first column shown (right of the column that stays) of each of the text's slides (`laidout.slideOf`: a
+      ## section moves sideways on its own); those not given, 0
 
   Move* = enum
     mvStay ## nothing moves (an unknown key; a resized window: the page is drawn again)
@@ -247,13 +249,26 @@ func lastTop(t: Folded, rows: int): int =
   if result > 0 and t.held(result):
     result = min(result + 1, t.lines.high)
 
-func moved*(p: Position, m: Move, t: Folded, room: Room): Position =
-  ## Where the window is after the move, for a window of `room`: never before the start of the text,
-  ## nor so far down or right that the window shows less than it could.
+func leftOf*(p: Position, slide: int): int =
+  ## The first column shown of the slide.
+  if slide < p.lefts.len:
+    p.lefts[slide]
+  else:
+    0
+
+func slidTo(p: Position, slide, left: int): Position =
+  ## The window with the slide at `left`.
+  result = p
+  result.lefts.setLen(max(p.lefts.len, slide + 1))
+  result.lefts[slide] = left
+
+func moved*(p: Position, m: Move, t: Folded, room: Room, slide = 0): Position =
+  ## Where the window is after the move, for a window of `room`: never before the start of the text, nor so far down or
+  ## right that the window shows less than it could.  Sideways, only the `slide` moves.
   let rows = room.textRows
   let page = max(1, rows - 1) # (a line of the last page stays in sight)
   var top = p.top
-  var left = p.left
+  var left = p.leftOf(slide)
   case m
   of mvLineUp:
     top -= 1
@@ -275,15 +290,18 @@ func moved*(p: Position, m: Move, t: Folded, room: Room): Position =
       mvEnter, mvBack, mvSectionLess, mvSectionMore, mvShowLess, mvShowMore, mvKeys,
       mvQuit, mvCellUp, mvCellDown, mvCellLeft, mvCellRight:
     discard
+  let slid = p.slidTo(slide, left)
   Position(
     top: max(0, min(top, lastTop(t, rows))),
-    left: max(0, min(left, t.widest - room.columns)),
+    lefts: toSeq(0 .. t.widest.high).mapIt(
+        max(0, min(slid.leftOf(it), t.widest[it] - room.columns))
+      ),
   )
 
 func settled*(m: Move, p: Position, t: Folded, room: Room): Move =
   ## The move a key means where the window is: `mvPageOrNext` is a page down while there is more to see, and the next
   ## text once the end is shown.
-  if m == mvPageOrNext and moved(p, mvPageDown, t, room) == p: mvNext else: m
+  if m == mvPageOrNext and moved(p, mvPageDown, t, room).top == p.top: mvNext else: m
 
 func fits*(lines: seq[Line], last: Option[Line], room: Room, height: int): bool =
   ## Whether the text as printed, its last line and the prompt after them fit a window `height` rows high and `room`
@@ -424,10 +442,10 @@ func sectionAt(t: Folded, k: int): Option[string] =
     none(string)
 
 func statusLine(
-    t: Folded, p: Position, shown: seq[int], around: Around, room: Room
+    t: Folded, p: Position, shown: seq[int], slide: int, around: Around, room: Room
 ): Line =
   ## The status line: the text's place, the section at the top of the window, the rows shown and how many there are, an
-  ## arrow where there is more, the sections below, the text's last line, and at the right how to see the keys; as wide
+  ## arrow where there is more (sideways, of the `slide` that the keys move), the sections below, the text's last line, and at the right how to see the keys; as wide
   ## as the room.
   let body = shown.filterIt(not t.isHeadings(it))
   let all = count(t.counted(t.lines.high))
@@ -448,9 +466,9 @@ func statusLine(
     arrows.add " ↑"
   if shown.len > 0 and shown[^1] < t.lines.high:
     arrows.add " ↓"
-  if p.left > 0:
+  if p.leftOf(slide) > 0:
     arrows.add " ←"
-  if t.widest - p.left > room.columns:
+  if t.widest[slide] - p.leftOf(slide) > room.columns:
     arrows.add " →"
   var parts: seq[Line]
   if around.path.len > 0:
@@ -483,6 +501,15 @@ func statusLine(
   else:
     l
 
+func slideAt(t: Folded, cursor: Option[Cursor], shown: seq[int]): int =
+  ## The slide that the keys move sideways: the cursor's, or with none that of the first line shown.
+  if cursor.isSome:
+    t.slideOf(cursor.get.line)
+  elif shown.len > 0:
+    t.slideOf(shown[0])
+  else:
+    0
+
 func showingOf(laid: LaidAs, folds: Choices, room: Room): Showing =
   ## The text as the window shows it, laid out for the room and the folds, and the places of the cursor on it.
   let folded = laid(room, folds).folded(folds, room)
@@ -506,7 +533,7 @@ func page*(
         some(s.places[k][cursor.get.column])
       else:
         none(Place)
-    result.add t.cut(k, p.left, room, s.places[k], s.choices, place)
+    result.add t.cut(k, p.leftOf(t.slideOf(k)), room, s.places[k], s.choices, place)
   while result.len < room.textRows:
     result.add Drawn(newSeq[Span]())
   result.add (
@@ -518,7 +545,7 @@ func page*(
         around.path.len > 0,
       )
     else:
-      t.statusLine(p, shown, around, room)
+      t.statusLine(p, shown, t.slideAt(cursor, shown), around, room)
   )
     .asDrawn(room.drawing)
     .truncated(room.columns)
@@ -607,16 +634,18 @@ func followed(v: View, room: Room, point = none(int)): View =
           break
         result.at = next
   let place = v.showing.places[line][column]
+  let slide = t.slideOf(line)
+  let left = result.at.leftOf(slide)
   let keep = t.moving(line, room)
-  if keep.isSome and not t.whollyShown(line, place, result.at.left, room):
+  if keep.isSome and not t.whollyShown(line, place, left, room):
     let needs = place.extent
-    let seen = sight(keep.get, result.at.left, room)
+    let seen = sight(keep.get, left, room)
     let atLeft = proc(c: int): int = # (the window with the column `c` first in sight)
       c - 1 - keep.get
     let atRight = proc(c: int): int = # (with the column `c` last in sight)
       c + 2 - room.columns
     let p = point.get(place.first).clamp(place.first, max(place.first, place.last - 1))
-    result.at.left =
+    let to =
       if needs.len <= room.columns - keep.get - 2: # (it fits: as little as it can)
         if needs.a < seen.a:
           atLeft(needs.a)
@@ -631,8 +660,8 @@ func followed(v: View, room: Room, point = none(int)): View =
       elif p > seen.b:
         atRight(p)
       else:
-        result.at.left
-    result.at.left = max(0, result.at.left)
+        left
+    result.at = result.at.slidTo(slide, max(0, to))
   result.at = moved(result.at, mvStay, t, room)
 
 func pushed(v: View, room: Room): View =
@@ -675,10 +704,9 @@ func pushed(v: View, room: Room): View =
       here.nearest(want.get)
     else:
       min(v.cursor.get.column, here.high)
-  if not t.partlyShown(line, here[column], result.at.left, room):
-    let seen = toSeq(0 .. here.high).filterIt(
-        t.partlyShown(line, here[it], result.at.left, room)
-      )
+  let left = result.at.leftOf(t.slideOf(line))
+  if not t.partlyShown(line, here[column], left, room):
+    let seen = toSeq(0 .. here.high).filterIt(t.partlyShown(line, here[it], left, room))
     if seen.len > 0:
       column = seen[seen.mapIt(abs(it - column)).minIndex]
   result.cursor = some((line, column))
@@ -774,7 +802,8 @@ func resorted(v: View, room: Room): View =
 func scrolled(v: View, m: Move, room: Room): View =
   ## The window moved by `m` (`moved`), the cursor pushed along.
   var w = v
-  w.at = moved(v.at, m, v.showing.folded, room)
+  let t {.cursor.} = v.showing.folded
+  w.at = moved(v.at, m, t, room, t.slideAt(v.cursor, t.inSight(v.at, room)))
   w.pushed(room)
 
 func upDown(v: View, down: bool, room: Room): View =
@@ -832,7 +861,7 @@ func along(v: View, right: bool, room: Room): View =
   let keep = v.showing.folded.moving(line, room)
   let hidden =
     keep.isSome and (
-      let seen = sight(keep.get, v.at.left, room)
+      let seen = sight(keep.get, v.at.leftOf(v.showing.folded.slideOf(line)), room)
       if right:
         place.last - 1 > seen.b
       else:
