@@ -100,7 +100,8 @@ type
       ## met as nearly as each line allows (`nearest`); none: where it is (its place's start)
 
   Position* = object ## where the window is on the text
-    top*: int ## the first line shown (under the headings that stay, if any)
+    top*: int
+      ## the first line shown (the lines that stay at the top cover those of the text there: `heldAt`)
     lefts*: seq[int]
       ## the first column shown (right of the column that stays) of each of the text's slides (`laidout.slideOf`: a
       ## section moves sideways on its own); those not given, 0
@@ -238,16 +239,40 @@ func textRows*(room: Room): int =
   ## How many lines of a text a window shows (its last row is the status line).
   max(1, room.rows - 1)
 
-func held(t: Folded, top: int): bool =
-  ## Whether, with the window's first line at `top`, a table's headings stay above it (gone off the top, the table
-  ## still shown).
-  top < t.lines.len and t.heading(top).isSome and t.heading(top).get < top
+func heldAt(t: Folded, top: int, room: Room): seq[int] =
+  ## The lines that stay at the top of a window whose first line is `top`, over those of the text there: a table's
+  ## headings, once they have gone off it, while a row of the table shows under them.
+  let first = top + result.len # (the first line they leave in sight)
+  if result.len + 1 < room.textRows and first + 1 < t.lines.len:
+    let h = t.heading(first)
+    if h.isSome and h.get < first and t.heading(first + 1) == h:
+      result.add h.get
 
-func lastTop(t: Folded, rows: int): int =
-  ## The furthest the window's first line goes: the last line shown at the bottom (one line more when headings stay).
-  result = max(0, t.lines.len - rows)
-  if result > 0 and t.held(result):
-    result = min(result + 1, t.lines.high)
+func firstUnder(t: Folded, top: int, room: Room): int =
+  ## The first line of the text in sight under those that stay.
+  top + t.heldAt(top, room).len
+
+func shownLines(t: Folded, top: int, room: Room): seq[int] =
+  ## The lines a page shows, by their place in the text: those that stay, then the text's under them.
+  result = t.heldAt(top, room)
+  for k in top + result.len ..< min(top + room.textRows, t.lines.len):
+    result.add k
+
+func lastTop(t: Folded, room: Room): int =
+  ## The furthest the window's first line goes: the last line shown at the bottom.
+  max(0, t.lines.len - room.textRows)
+
+func pageDown(t: Folded, top: int, room: Room): int =
+  ## The window's first line a page down: the last line in sight becomes the first under those that stay.
+  let last = top + room.textRows - 1
+  result = min(last, t.lines.high)
+  while result > top + 1 and t.firstUnder(result, room) > last:
+    dec result
+  result = max(result, top + 1)
+
+func pageUp(t: Folded, top: int, room: Room): int =
+  ## The window's first line a page up: the first line in sight under those that stay becomes the last.
+  min(top - 1, t.firstUnder(top, room) - room.textRows + 1)
 
 func leftOf*(p: Position, slide: int): int =
   ## The first column shown of the slide.
@@ -265,8 +290,6 @@ func slidTo(p: Position, slide, left: int): Position =
 func moved*(p: Position, m: Move, t: Folded, room: Room, slide = 0): Position =
   ## Where the window is after the move, for a window of `room`: never before the start of the text, nor so far down or
   ## right that the window shows less than it could.  Sideways, only the `slide` moves.
-  let rows = room.textRows
-  let page = max(1, rows - 1) # (a line of the last page stays in sight)
   var top = p.top
   var left = p.leftOf(slide)
   case m
@@ -275,9 +298,9 @@ func moved*(p: Position, m: Move, t: Folded, room: Room, slide = 0): Position =
   of mvLineDown:
     top += 1
   of mvPageUp:
-    top -= page
+    top = t.pageUp(top, room)
   of mvPageDown, mvPageOrNext:
-    top += page
+    top = t.pageDown(top, room)
   of mvTop:
     top = 0
   of mvEnd:
@@ -292,7 +315,7 @@ func moved*(p: Position, m: Move, t: Folded, room: Room, slide = 0): Position =
     discard
   let slid = p.slidTo(slide, left)
   Position(
-    top: max(0, min(top, lastTop(t, rows))),
+    top: max(0, min(top, t.lastTop(room))),
     lefts: toSeq(0 .. t.widest.high).mapIt(
         max(0, min(slid.leftOf(it), t.widest[it] - room.columns))
       ),
@@ -310,15 +333,6 @@ func fits*(lines: seq[Line], last: Option[Line], room: Room, height: int): bool 
   if last.isSome:
     inc n
   n <= height and lines.allIt(it.drawnWidth(room) <= room.columns)
-
-func shownLines(t: Folded, top, rows: int): seq[int] =
-  ## The lines a page shows, by their place in the text: the headings that stay, then from `top`.
-  if t.held(top):
-    result.add t.heading(top).get
-  var k = top
-  while result.len < rows and k < t.lines.len:
-    result.add k
-    inc k
 
 func marked(d: Drawn, place: Place, style: StyleName): Drawn =
   ## The drawn line with the place's columns in `style`, inside the styles round them all (a row's: the selection) and
@@ -447,7 +461,7 @@ func statusLine(
   ## The status line: the text's place, the section at the top of the window, the rows shown and how many there are, an
   ## arrow where there is more (sideways, of the `slide` that the keys move), the sections below, the text's last line, and at the right how to see the keys; as wide
   ## as the room.
-  let body = shown.filterIt(not t.isHeadings(it))
+  let body = shown.filterIt(it >= t.firstUnder(p.top, room) and not t.isHeadings(it))
   let all = count(t.counted(t.lines.high))
   let first = count(
     if body.len > 0:
@@ -526,7 +540,7 @@ func page*(
   ## The page of a window of `room` at `p`: the lines (what stays, then what is in sight, the
   ## cursor on its place), blank rows after the end of the text, and the status line (or, with `keys`, the keys).
   let t {.cursor.} = s.folded
-  let shown = t.shownLines(p.top, room.textRows)
+  let shown = t.shownLines(p.top, room)
   for k in shown:
     let place =
       if cursor.isSome and cursor.get.line == k:
@@ -551,7 +565,7 @@ func page*(
     .truncated(room.columns)
 
 func inSight(t: Folded, p: Position, room: Room): seq[int] =
-  t.shownLines(p.top, room.textRows)
+  t.shownLines(p.top, room)
 
 func moving(t: Folded, k: int, room: Room): Option[int] =
   ## If the line `k` moves when the window is scrolled sideways (it does not fit), the columns at its left that stay.
@@ -625,14 +639,12 @@ func followed(v: View, room: Room, point = none(int)): View =
   let t {.cursor.} = v.showing.folded
   let (line, column) = v.cursor.get
   if line notin t.inSight(result.at, room):
-    if line < result.at.top:
+    if line < t.firstUnder(result.at.top, room):
       result.at.top = line
+      while result.at.top > 0 and line notin t.inSight(result.at, room):
+        dec result.at.top # (from under the lines that stay)
     else:
-      while line notin t.inSight(result.at, room):
-        let next = moved(result.at, mvLineDown, t, room)
-        if next == result.at:
-          break
-        result.at = next
+      result.at.top = line - room.textRows + 1
   let place = v.showing.places[line][column]
   let slide = t.slideOf(line)
   let left = result.at.leftOf(slide)
@@ -673,11 +685,12 @@ func pushed(v: View, room: Room): View =
   let t {.cursor.} = v.showing.folded
   let places {.cursor.} = v.showing.places
   result.at = moved(v.at, mvStay, t, room)
+  let under = t.firstUnder(result.at.top, room)
   let on = (if v.cursor.isSome: v.cursor.get.line else: -1)
   let lines = t.inSight(result.at, room).filterIt(
-      places[it].len > 0 and (it >= result.at.top or it == on)
+      places[it].len > 0 and (it >= under or it == on)
     )
-    # (headings held above the rows only if the cursor is on them: pushed, it goes to the first row)
+    # (a line that stays only if the cursor is on it: pushed, it goes to the first under them)
   if lines.len == 0:
     result.cursor = none(Cursor)
     result.goal = none(int)
@@ -690,7 +703,7 @@ func pushed(v: View, room: Room): View =
       lines[0]
     elif v.cursor.get.line in lines:
       v.cursor.get.line
-    elif v.cursor.get.line < result.at.top:
+    elif v.cursor.get.line < under:
       lines[0]
     else:
       lines[^1]
@@ -817,11 +830,12 @@ func upDown(v: View, down: bool, room: Room): View =
   let t {.cursor.} = v.showing.folded
   let places {.cursor.} = v.showing.places
   let line = v.cursor.get.line
+  let under = t.firstUnder(v.at.top, room)
   var target = none(int)
   if down:
     for k in line + 1 ..< t.lines.len:
-      if k >= v.at.top and places[k].len > 0:
-        # (from headings held above the rows, the first row shown, not the first of the table)
+      if k >= under and places[k].len > 0:
+        # (from a line that stays, the first in sight under it, not the next of the text)
         target = some(k)
         break
   else:
@@ -829,15 +843,10 @@ func upDown(v: View, down: bool, room: Room): View =
       if places[k].len > 0:
         target = some(k)
         break
-  let sight = t.inSight(v.at, room)
   let near =
     target.isSome and (
-      target.get in sight or (
-        if down:
-          target.get <= sight[^1] + 1
-        else:
-          target.get >= v.at.top - 1
-      )
+      target.get in t.inSight(v.at, room) or
+      target.get in t.inSight(moved(v.at, scroll, t, room), room)
     )
   if not near:
     return v.scrolled(scroll, room)
@@ -993,9 +1002,11 @@ func refolded(v: View, m: Move, room: Room): View =
   if owner.isSome:
     let name = t.sections[owner.get].name
     let header = result.showing.folded.sections.filterIt(it.name == name)[0].kept[0]
-    result.at.top = max(0, header - (v.cursor.get.line - v.at.top))
+    let row = max(0, t.inSight(v.at, room).find(v.cursor.get.line))
+    result.at.top = max(0, header - row)
     result.cursor = some((header, 0))
     result.goal = none(int)
+    result = result.followed(room)
   result = result.pushed(room)
 
 func stepped*(v: View, m: Move, room: Room): View =

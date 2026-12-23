@@ -245,9 +245,34 @@ suite "window: a table":
     let t = listed(30, 40)
     let p = page(t, Position(top: 10), Around(), (40, 6), keys = false)
     check p[0].text.startsWith("start")
-    check p[1].text.contains("row 10")
+    check p[1].text.contains("row 11") # (over row 10)
     let last = moved(Position(), mvEnd, t.unfolded, (40, 6))
     check page(t, last, Around(), (40, 6), keys = false)[4].text.contains("row 30")
+
+  test "every line down shows the next line, as the headings come to stay and as the table ends; a page misses none":
+    let t = listed(8, 40) & textOf(numbered(12), 40)
+    proc last(p: Position): string =
+      page(t, p, Around(), (40, 6), keys = false)[4].text
+
+    var p = Position()
+    for k in 5 .. t.len - 1:
+      p = moved(p, mvLineDown, t.unfolded, (40, 6))
+      check p.last == t.linesOf[k].text
+    var seen: seq[string]
+    p = Position()
+    for _ in 1 .. 10:
+      seen.add page(t, p, Around(), (40, 6), keys = false).mapIt(it.text)
+      p = moved(p, mvPageDown, t.unfolded, (40, 6))
+    check t.linesOf.allIt(it.text in seen)
+    for _ in 1 .. 10:
+      let lines = page(t, p, Around(), (40, 6), keys = false).mapIt(it.text)
+      let first = (if lines[0] == t.linesOf[0].text: lines[1]
+      else: lines[0]) # (under the headings, if they are there)
+      let q = moved(p, mvPageUp, t.unfolded, (40, 6))
+      check q.top == 0 or
+        first in page(t, q, Around(), (40, 6), keys = false).mapIt(it.text)
+      p = q
+    check p.top == 0
 
 suite "window: the page":
   test "the page is as high as the window: the lines from the window's first, blank rows after the end, the status line":
@@ -263,7 +288,7 @@ suite "window: the page":
   test "the status line: the rows shown of how many (not the headings), arrows where there is more, the last line, and ? keys at the right":
     let last = some(~"done: <select 30> of 1,121 activities")
     let t = listed(30, 70)
-    let s = page(t, Position(top: 6), Around(last: last), (70, 10), keys = false)[^1]
+    let s = page(t, Position(top: 5), Around(last: last), (70, 10), keys = false)[^1]
     check s.text.startsWith("6–13 of 30 ↑ ↓ · done: 30 of 1,121 activities")
     check s.text.endsWith("? keys")
     check s.width == 70
@@ -456,21 +481,21 @@ suite "window: the cursor in a table":
   test "down past the bottom the window follows; up from the first row under the headings, a row up":
     let t = listed(30, 40)
     var v = t.viewOf(cursor = (4, 1)).stepped(mvCellDown, (40, 6))
-    check v.cursor == some((5, 1)) and v.at.top == 2
-      # (the headings held, then rows 2 to 5)
-    v = t.viewOf(Position(top: 2), (2, 1)).stepped(mvCellUp, (40, 6))
-    check v.cursor == some((1, 1)) and v.at.top == 1
+    check v.cursor == some((5, 1)) and v.at.top == 1
+      # (the headings held over row 1, then rows 2 to 5)
+    v = t.viewOf(Position(top: 1), (2, 1)).stepped(mvCellUp, (40, 6))
+    check v.cursor == some((1, 1)) and v.at.top == 0
 
   test "down from the headings held at the top, to the first row shown":
     let t = listed(30, 40)
-    let v = t.viewOf(Position(top: 10), (0, 1)).stepped(mvCellDown, (40, 6))
-    check v.cursor == some((10, 1)) and v.at.top == 10
+    let v = t.viewOf(Position(top: 9), (0, 1)).stepped(mvCellDown, (40, 6))
+    check v.cursor == some((10, 1)) and v.at.top == 9
 
   test "the other keys scroll, and the cursor is pushed by the edge to the first row in sight, not the headings":
     let t = listed(30, 40)
     let v = t.viewOf(cursor = (1, 2)).stepped(mvPageDown, (40, 6))
-    check v.at.top == 4 and v.cursor == some((4, 2))
-    let up = t.viewOf(Position(top: 10), (13, 0)).stepped(mvLineUp, (40, 6))
+    check v.at.top == 3 and v.cursor == some((4, 2))
+    let up = t.viewOf(Position(top: 9), (13, 0)).stepped(mvLineUp, (40, 6))
     check up.cursor == some((12, 0)) # (the last row in sight)
 
   test "over lines with no place on them (blank), the arrows scroll a line at a time":
