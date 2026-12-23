@@ -232,9 +232,9 @@ func moveOf*(k: Key, paging = false): Move =
   of kkOther, kkInterrupted:
     mvStay
 
-func rowsOf*(t: Folded, height: int): int =
-  ## How many lines of the text a window `height` rows high shows (the last row is the status line).
-  max(1, height - 1)
+func textRows*(room: Room): int =
+  ## How many lines of a text a window shows (its last row is the status line).
+  max(1, room.rows - 1)
 
 func held(t: Folded, top: int): bool =
   ## Whether, with the window's first line at `top`, a table's headings stay above it (gone off the top, the table
@@ -247,10 +247,10 @@ func lastTop(t: Folded, rows: int): int =
   if result > 0 and t.held(result):
     result = min(result + 1, t.lines.high)
 
-func moved*(p: Position, m: Move, t: Folded, room: Room, height: int): Position =
-  ## Where the window is after the move, for a window `room` wide and `height` high: never before the start of the text,
+func moved*(p: Position, m: Move, t: Folded, room: Room): Position =
+  ## Where the window is after the move, for a window of `room`: never before the start of the text,
   ## nor so far down or right that the window shows less than it could.
-  let rows = t.rowsOf(height)
+  let rows = room.textRows
   let page = max(1, rows - 1) # (a line of the last page stays in sight)
   var top = p.top
   var left = p.left
@@ -280,10 +280,10 @@ func moved*(p: Position, m: Move, t: Folded, room: Room, height: int): Position 
     left: max(0, min(left, t.widest - room.columns)),
   )
 
-func settled*(m: Move, p: Position, t: Folded, room: Room, height: int): Move =
+func settled*(m: Move, p: Position, t: Folded, room: Room): Move =
   ## The move a key means where the window is: `mvPageOrNext` is a page down while there is more to see, and the next
   ## text once the end is shown.
-  if m == mvPageOrNext and moved(p, mvPageDown, t, room, height) == p: mvNext else: m
+  if m == mvPageOrNext and moved(p, mvPageDown, t, room) == p: mvNext else: m
 
 func fits*(lines: seq[Line], last: Option[Line], room: Room, height: int): bool =
   ## Whether the text as printed, its last line and the prompt after them fit a window `height` rows high and `room`
@@ -493,14 +493,13 @@ func page*(
     p: Position,
     around: Around,
     room: Room,
-    height: int,
     keys: bool,
     cursor = none(Cursor),
 ): seq[Drawn] =
-  ## The page of a window `height` rows high and `room` wide at `p`: the lines (what stays, then what is in sight, the
+  ## The page of a window of `room` at `p`: the lines (what stays, then what is in sight, the
   ## cursor on its place), blank rows after the end of the text, and the status line (or, with `keys`, the keys).
   let t {.cursor.} = s.folded
-  let shown = t.shownLines(p.top, t.rowsOf(height))
+  let shown = t.shownLines(p.top, room.textRows)
   for k in shown:
     let place =
       if cursor.isSome and cursor.get.line == k:
@@ -508,7 +507,7 @@ func page*(
       else:
         none(Place)
     result.add t.cut(k, p.left, room, s.places[k], s.choices, place)
-  while result.len < max(1, height - 1):
+  while result.len < room.textRows:
     result.add Drawn(newSeq[Span]())
   result.add (
     if keys:
@@ -524,8 +523,8 @@ func page*(
     .asDrawn(room.drawing)
     .truncated(room.columns)
 
-func inSight(t: Folded, p: Position, height: int): seq[int] =
-  t.shownLines(p.top, t.rowsOf(height))
+func inSight(t: Folded, p: Position, room: Room): seq[int] =
+  t.shownLines(p.top, room.textRows)
 
 func moving(t: Folded, k: int, room: Room): Option[int] =
   ## If the line `k` moves when the window is scrolled sideways (it does not fit), the columns at its left that stay.
@@ -589,7 +588,7 @@ func wanted(v: View): Option[int] =
   else:
     none(int)
 
-func followed(v: View, room: Room, height: int, point = none(int)): View =
+func followed(v: View, room: Room, point = none(int)): View =
   ## The view moved, as little as it can, to show the cursor: its line, then its place on it, whole (`extent`); a place
   ## wider than the window, at `point` (a column in it: where the cursor came in, as `along` and `upDown` say), from
   ## its start if that is the point or none is given, to its end if that is.
@@ -598,12 +597,12 @@ func followed(v: View, room: Room, height: int, point = none(int)): View =
     return
   let t {.cursor.} = v.showing.folded
   let (line, column) = v.cursor.get
-  if line notin t.inSight(result.at, height):
+  if line notin t.inSight(result.at, room):
     if line < result.at.top:
       result.at.top = line
     else:
-      while line notin t.inSight(result.at, height):
-        let next = moved(result.at, mvLineDown, t, room, height)
+      while line notin t.inSight(result.at, room):
+        let next = moved(result.at, mvLineDown, t, room)
         if next == result.at:
           break
         result.at = next
@@ -634,9 +633,9 @@ func followed(v: View, room: Room, height: int, point = none(int)): View =
       else:
         result.at.left
     result.at.left = max(0, result.at.left)
-  result.at = moved(result.at, mvStay, t, room, height)
+  result.at = moved(result.at, mvStay, t, room)
 
-func pushed(v: View, room: Room, height: int): View =
+func pushed(v: View, room: Room): View =
   ## The view with the window where it may be (`moved`) and the cursor in sight: pushed by the window's edge to the
   ## nearest place still in sight (a row, not the headings held above), in the same column if some of it is in sight
   ## (or the nearest in sight on its line); the first place in sight if it had none, or if the text changed under it;
@@ -644,9 +643,9 @@ func pushed(v: View, room: Room, height: int): View =
   result = v
   let t {.cursor.} = v.showing.folded
   let places {.cursor.} = v.showing.places
-  result.at = moved(v.at, mvStay, t, room, height)
+  result.at = moved(v.at, mvStay, t, room)
   let on = (if v.cursor.isSome: v.cursor.get.line else: -1)
-  let lines = t.inSight(result.at, height).filterIt(
+  let lines = t.inSight(result.at, room).filterIt(
       places[it].len > 0 and (it >= result.at.top or it == on)
     )
     # (headings held above the rows only if the cursor is on them: pushed, it goes to the first row)
@@ -691,16 +690,16 @@ func pushed(v: View, room: Room, height: int): View =
     else:
       none(int) # (pushed along its line, or put on a text that changed: where it is)
 
-func opened*(laid: LaidAs, folds: Choices, room: Room, height: int): View =
+func opened*(laid: LaidAs, folds: Choices, room: Room): View =
   ## A text in the window: at its top, its sections as `folds` says, the cursor at the first place in sight.
-  View(showing: showingOf(laid, folds, room)).pushed(room, height)
+  View(showing: showingOf(laid, folds, room)).pushed(room)
 
-func resized*(v: View, room: Room, height: int): View =
+func resized*(v: View, room: Room): View =
   ## The view on its text laid out again for a window resized: the window and the cursor where they were if they can
   ## be.
   var w = v
   w.showing = showingOf(v.showing.laid, v.showing.choices, room)
-  w.pushed(room, height)
+  w.pushed(room)
 
 func opening*(v: View): Option[Opening] =
   ## What Enter opens where the cursor is: on a cell naming a thing, that thing, among all of its kind if its section
@@ -750,7 +749,7 @@ func sortingAt(v: View): Option[tuple[name: string, column: int]] =
   if sorts.isSome and sorts.get.columns.anyIt(it.column == column):
     return some((sorts.get.name, column))
 
-func resorted(v: View, room: Room, height: int): View =
+func resorted(v: View, room: Room): View =
   ## The table under the cursor sorted by the column it is on: the better first, or if it is sorted so already, the
   ## other way round.  The text is laid out again, the window where it was, the cursor on the same row (its key in the
   ## same table: `laidout.keyOf`) or heading, the window following it.
@@ -769,23 +768,23 @@ func resorted(v: View, room: Room, height: int): View =
         t.tables[l.table.get].at.sorts.get.name == name:
       result.cursor = some((k, column))
       result.goal = none(int)
-      return result.followed(room, height)
-  result = result.pushed(room, height)
+      return result.followed(room)
+  result = result.pushed(room)
 
-func scrolled(v: View, m: Move, room: Room, height: int): View =
+func scrolled(v: View, m: Move, room: Room): View =
   ## The window moved by `m` (`moved`), the cursor pushed along.
   var w = v
-  w.at = moved(v.at, m, v.showing.folded, room, height)
-  w.pushed(room, height)
+  w.at = moved(v.at, m, v.showing.folded, room)
+  w.pushed(room)
 
-func upDown(v: View, down: bool, room: Room, height: int): View =
+func upDown(v: View, down: bool, room: Room): View =
   ## The cursor to the nearest line above or below with a place, on its place nearest to where the cursor wants to be
   ## (`wanted`, kept as its goal), the window following, if that line is in sight or one line from it; otherwise the
   ## window a line that way (lines with no place on them).
-  let v = v.pushed(room, height)
+  let v = v.pushed(room)
   let scroll = (if down: mvLineDown else: mvLineUp)
   if v.cursor.isNone:
-    return v.scrolled(scroll, room, height)
+    return v.scrolled(scroll, room)
   let t {.cursor.} = v.showing.folded
   let places {.cursor.} = v.showing.places
   let line = v.cursor.get.line
@@ -801,7 +800,7 @@ func upDown(v: View, down: bool, room: Room, height: int): View =
       if places[k].len > 0:
         target = some(k)
         break
-  let sight = t.inSight(v.at, height)
+  let sight = t.inSight(v.at, room)
   let near =
     target.isSome and (
       target.get in sight or (
@@ -812,21 +811,21 @@ func upDown(v: View, down: bool, room: Room, height: int): View =
       )
     )
   if not near:
-    return v.scrolled(scroll, room, height)
+    return v.scrolled(scroll, room)
   let want = v.wanted.get
   result = v
   result.cursor = some((target.get, places[target.get].nearest(want)))
   result.goal = some(want)
-  result = result.followed(room, height, some(want))
+  result = result.followed(room, some(want))
 
-func along(v: View, right: bool, room: Room, height: int): View =
+func along(v: View, right: bool, room: Room): View =
   ## The cursor a place along its line, the window following.  A place that goes on past the window's edge that way (a
   ## ride's name wider than the window) scrolls the window through it first; at the end of the line the window scrolls
   ## on while the line does; with no place in sight, the window scrolls.
-  let v = v.pushed(room, height)
+  let v = v.pushed(room)
   let scroll = (if right: mvRight else: mvLeft)
   if v.cursor.isNone:
-    return v.scrolled(scroll, room, height)
+    return v.scrolled(scroll, room)
   let (line, column) = v.cursor.get
   let places {.cursor.} = v.showing.places[line]
   let place = places[column]
@@ -841,7 +840,7 @@ func along(v: View, right: bool, room: Room, height: int): View =
     ) # (its end, or its start, past the edge)
   let next = column + (if right: 1 else: -1)
   if hidden or next notin 0 .. places.high:
-    let scrolledOn = v.scrolled(scroll, room, height)
+    let scrolledOn = v.scrolled(scroll, room)
     if scrolledOn.at != v.at or next notin 0 .. places.high:
       return scrolledOn
   result = v
@@ -849,7 +848,6 @@ func along(v: View, right: bool, room: Room, height: int): View =
   result.goal = none(int)
   result = result.followed(
     room,
-    height,
     some(
       if right:
         places[next].first
@@ -858,9 +856,9 @@ func along(v: View, right: bool, room: Room, height: int): View =
     ), # (in at its start going right, at its end going left)
   )
 
-func headerward(v: View, next: bool, room: Room, height: int): View =
+func headerward(v: View, next: bool, room: Room): View =
   ## The cursor to the next (or previous) section's header, the window following; at the last (first) it stays.
-  result = v.pushed(room, height)
+  result = v.pushed(room)
   let t {.cursor.} = v.showing.folded
   let headers = t.sections.mapIt(it.kept[0])
   if headers.len == 0:
@@ -881,7 +879,7 @@ func headerward(v: View, next: bool, room: Room, height: int): View =
     let header = (if next: found[0] else: found[^1])
     result.cursor = some((header, 0))
     result.goal = none(int)
-    result = result.followed(room, height)
+    result = result.followed(room)
 
 func more(s: Section, f: Fold): Fold =
   ## A step more of the section: folded, its selected rows (shown, with nothing to select), all (if it is selectable).
@@ -903,9 +901,7 @@ func rowOf(t: Folded, thing: Thing): Option[int] =
     if t.thingOf(k) == some(thing):
       return some(k)
 
-func openedOn*(
-    laid: LaidAs, folds: Choices, thing: Thing, room: Room, height: int
-): View =
+func openedOn*(laid: LaidAs, folds: Choices, thing: Thing, room: Room): View =
   ## A text in the window with the cursor at the start of the row that shows `thing` (its first, in its first column:
   ## the row is what is looked for, the left what stays in sight), the window moved as little as it can to show it: the
   ## thing a summary was opened from.  If its section does not show that row, it is shown a step
@@ -917,7 +913,7 @@ func openedOn*(
   let everything = showingOf(laid, whole, room).folded
   let row = everything.rowOf(thing)
   if row.isNone:
-    return opened(laid, folds, room, height)
+    return opened(laid, folds, room)
   let section = everything.sections[everything.lines[row.get].section.get]
   for step in 0 .. 2:
     let v = View(showing: showingOf(laid, choices, room))
@@ -926,12 +922,12 @@ func openedOn*(
     if line.isSome:
       var on = v
       on.cursor = some((line.get, 0))
-      return on.followed(room, height).pushed(room, height)
+      return on.followed(room).pushed(room)
     choices.folds[section.name] =
       section.more(choices.foldOf(section.name, section.selectable))
-  opened(laid, folds, room, height)
+  opened(laid, folds, room)
 
-func refolded(v: View, m: Move, room: Room, height: int): View =
+func refolded(v: View, m: Move, room: Room): View =
   ## The sections' states after a move about them: `Enter` on a header steps its section on (`more`, and from all back
   ## to folded; elsewhere it does nothing), `=` shows the section the cursor is in (on its header or under it) a step
   ## more and `-` a step less (with the cursor in none, nothing), `+` and `_` every section.  The text is laid
@@ -971,26 +967,26 @@ func refolded(v: View, m: Move, room: Room, height: int): View =
     result.at.top = max(0, header - (v.cursor.get.line - v.at.top))
     result.cursor = some((header, 0))
     result.goal = none(int)
-  result = result.pushed(room, height)
+  result = result.pushed(room)
 
-func stepped*(v: View, m: Move, room: Room, height: int): View =
+func stepped*(v: View, m: Move, room: Room): View =
   ## The view after a move: the cursor moved (`↑ ↓ ← →`, `Tab`) with the window following it, the folds changed (`Enter`
   ## on a header, `-` `=` `_` `+`) with the cursor staying on its row, or the window moved (the other keys) with the cursor
   ## pushed along by its edge.
   case m
   of mvCellUp, mvCellDown:
-    v.upDown(m == mvCellDown, room, height)
+    v.upDown(m == mvCellDown, room)
   of mvCellLeft, mvCellRight:
-    v.along(m == mvCellRight, room, height)
+    v.along(m == mvCellRight, room)
   of mvHeaderNext, mvHeaderPrevious:
-    v.headerward(m == mvHeaderNext, room, height)
+    v.headerward(m == mvHeaderNext, room)
   of mvEnter:
     if v.sortingAt.isSome:
-      v.resorted(room, height)
+      v.resorted(room)
     else:
-      v.refolded(m, room, height)
+      v.refolded(m, room)
   of mvSectionLess, mvSectionMore, mvShowLess, mvShowMore:
-    v.refolded(m, room, height)
+    v.refolded(m, room)
   of mvStay, mvLineUp, mvLineDown, mvPageUp, mvPageDown, mvPageOrNext, mvTop, mvEnd,
       mvLeft, mvRight, mvNext, mvPrevious, mvFirst, mvLast, mvKeys, mvQuit, mvBack:
-    v.scrolled(m, room, height)
+    v.scrolled(m, room)

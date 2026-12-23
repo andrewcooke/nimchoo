@@ -226,26 +226,29 @@ func drawing*(p: Painting): Drawing =
   of pnColour, pnMarkup: dwColour
   of pnPlain: dwPlain
 
+const unbounded* = 1_000_000
+  ## the columns of a room that wraps nothing and widens nothing (a table at its natural width), and the rows of one
+  ## that is not a window
+
 type Room* = object
   ## Where a line is to be drawn, as what lays it out (a table, wrapped text) needs to know: how wide it may be, and how
-  ## it is drawn there (without colour the stand-ins make it wider than its characters).
+  ## it is drawn there (without colour the stand-ins make it wider than its characters); and the rows of the window it
+  ## is in, for what is drawn to fit them.
   columns*: int
+  rows*: int ## the window's, its status line among them; `unbounded`, printed
   drawing*: Drawing
 
-func room*(columns: int, drawing = dwColour): Room =
-  ## Room of `columns`, in colour unless said.
-  Room(columns: columns, drawing: drawing)
-
-const unbounded* = 1_000_000
-  ## the columns of a room that wraps nothing and widens nothing: a table at its natural width
+func room*(columns: int, drawing = dwColour, rows = unbounded): Room =
+  ## Room of `columns`, in colour unless said, in a window if it has `rows`.
+  Room(columns: columns, rows: rows, drawing: drawing)
 
 func sized*(r: Room, columns: int): Room =
-  ## The room `columns` wide, drawn as it is (a column of a table, text beside a mark, the room without bounds).
-  room(columns, r.drawing)
+  ## The room `columns` wide, drawn as it is (a column of a table, text beside a mark).
+  room(columns, r.drawing, r.rows)
 
 func boundless*(r: Room): Room =
-  ## The room without its width (`unbounded`): where a text is laid out as it is printed.
-  r.sized(unbounded)
+  ## The room without bounds, drawn as it is.
+  room(unbounded, r.drawing)
 
 func widens*(r: Room): bool =
   ## Whether what is narrower than the room is widened to it where it says (`fill`): the room has a width (a window's).

@@ -87,31 +87,27 @@ proc browse*(
   ## the keys change (kept for the next text).
   var view = resume
   var keys = false
-  var width = -1
+  var laidFor = room(-1)
   while true:
     let size = windowSize()
-    let room = room(size.width, w.paint.painting.drawing)
+    let room = room(size.width, w.paint.painting.drawing, rows = size.height)
     w.height = size.height
-    if size.width != width:
+    if room != laidFor:
       view = some(
         if view.isSome:
-          view.get.resized(room, w.height)
+          view.get.resized(room)
         elif on.isSome:
-          openedOn(laid, folds, on.get, room, w.height)
+          openedOn(laid, folds, on.get, room)
         else:
-          opened(laid, folds, room, w.height)
+          opened(laid, folds, room)
       )
       folds = view.get.showing.choices
-      width = size.width
-    let now = view.get.stepped(mvStay, room, w.height)
+      laidFor = room
+    let now = view.get.stepped(mvStay, room)
       # (after a resize the window may be past the end, the cursor off its place)
     let shown = now.showing
-    drawPage(
-      page(shown, now.at, around, room, w.height, keys, now.cursor), w.paint, size.width
-    )
-    let m = settled(
-      moveOf(nextKey(), around.place.isSome), now.at, shown.folded, room, w.height
-    )
+    drawPage(page(shown, now.at, around, room, keys, now.cursor), w.paint, size.width)
+    let m = settled(moveOf(nextKey(), around.place.isSome), now.at, shown.folded, room)
     let leaving = Left(move: m, view: now)
     case m
     of mvQuit:
@@ -135,7 +131,7 @@ proc browse*(
     else:
       discard
     keys = m == mvKeys
-    view = some(now.stepped(m, room, w.height))
+    view = some(now.stepped(m, room))
     folds = view.get.showing.choices
 
 proc showText*(g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line]) =

@@ -49,4 +49,4 @@ func fixed*(t: Laid): LaidAs =
 
 func showing*(t: Laid, room: Room): Showing =
   ## The text as the window shows it, opened in the room.
-  opened(t.fixed, Choices(), room, 1000).showing
+  opened(t.fixed, Choices(), room).showing

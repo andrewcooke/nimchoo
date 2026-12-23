@@ -7,26 +7,20 @@ func texts(ls: seq[Line]): seq[string] =
   ls.mapIt(it.text)
 
 func page(
-    t: Laid,
-    p: Position,
-    around: Around,
-    room: Room,
-    height: int,
-    keys: bool,
-    cursor = none(Cursor),
+    t: Laid, p: Position, around: Around, room: Room, keys: bool, cursor = none(Cursor)
 ): seq[Line] =
   ## The page's lines as drawn, their spans looked into (a text with no sections, as there is nothing to fold).
-  window.page(t.showing(room), p, around, room, height, keys, cursor).mapIt(it.spans)
+  window.page(t.showing(room), p, around, room, keys, cursor).mapIt(it.spans)
 
 func viewOf(t: Laid, at = Position(), cursor: tuple[line, column: int]): View =
   ## A view of the text, unfolded, the window at `at` and the cursor at `cursor` (in colour).
-  result = opened(t.fixed, Choices(), 60, 1000)
+  result = opened(t.fixed, Choices(), (60, 1000))
   result.at = at
   result.cursor = some(cursor)
 
 func viewOf(t: Laid, at: Position): View =
   ## A view of the text, unfolded, the window at `at`, with no cursor.
-  result = opened(t.fixed, Choices(), 60, 1000)
+  result = opened(t.fixed, Choices(), (60, 1000))
   result.at = at
   result.cursor = none(Cursor)
 
@@ -90,8 +84,8 @@ suite "window: the keys":
 
 suite "window: where it may be":
   let text = textOf(numbered(100), 200).unfolded
-  proc at(top: int, m: Move, height = 21): int =
-    moved(Position(top: top), m, text, 40, height).top
+  proc at(top: int, m: Move): int =
+    moved(Position(top: top), m, text, (40, 21)).top
 
   test "a move is held to the text: never before its start, never so far that the window shows less than it could":
     check at(0, mvLineUp) == 0
@@ -102,34 +96,33 @@ suite "window: where it may be":
     check at(10, mvPageUp) == 0
     check at(30, mvTop) == 0
     check at(0, mvEnd) == 80
-    check moved(Position(), mvEnd, textOf(numbered(10), 200).unfolded, 40, 21).top == 0
+    check moved(Position(), mvEnd, textOf(numbered(10), 200).unfolded, (40, 21)).top == 0
       # (a text shorter than the window)
     check at(90, mvStay) == 80 # (the window made taller)
 
   test "space through texts: a page while there is more to see, the next text once the end is shown":
-    check settled(mvPageOrNext, Position(top: 0), text, 40, 21) == mvPageOrNext
+    check settled(mvPageOrNext, Position(top: 0), text, (40, 21)) == mvPageOrNext
     check at(0, mvPageOrNext) == 19 # (as a page down)
-    check settled(mvPageOrNext, Position(top: 75), text, 40, 21) == mvPageOrNext
+    check settled(mvPageOrNext, Position(top: 75), text, (40, 21)) == mvPageOrNext
       # (the last lines not yet shown)
-    check settled(mvPageOrNext, Position(top: 80), text, 40, 21) == mvNext
-    check settled(mvPageOrNext, Position(), textOf(numbered(10), 200).unfolded, 40, 21) ==
-      mvNext # (a text that fits)
-    check settled(mvPageDown, Position(top: 80), text, 40, 21) == mvPageDown
+    check settled(mvPageOrNext, Position(top: 80), text, (40, 21)) == mvNext
+    check settled(
+      mvPageOrNext, Position(), textOf(numbered(10), 200).unfolded, (40, 21)
+    ) == mvNext # (a text that fits)
+    check settled(mvPageDown, Position(top: 80), text, (40, 21)) == mvPageDown
       # (only space: PgDn stays a page)
 
   test "sideways, eight columns a key, as far as the widest line goes past the window":
     let wide = textOf(@[plain("x".repeat(60)), plain("y")], 200).unfolded
-    check moved(Position(), mvRight, wide, 40, 10).left == 8
-    check moved(Position(left: 16), mvRight, wide, 40, 10).left == 20
-    check moved(Position(left: 4), mvLeft, wide, 40, 10).left == 0
-    check moved(Position(), mvRight, textOf(numbered(3), 200).unfolded, 40, 10).left == 0
-      # (nothing wider than the window)
+    check moved(Position(), mvRight, wide, (40, 10)).left == 8
+    check moved(Position(left: 16), mvRight, wide, (40, 10)).left == 20
+    check moved(Position(left: 4), mvLeft, wide, (40, 10)).left == 0
+    check moved(Position(), mvRight, textOf(numbered(3), 200).unfolded, (40, 10)).left ==
+      0 # (nothing wider than the window)
 
   test "the status line takes the last row":
-    check textOf(@[], 40).unfolded.rowsOf(24) == 23
-    check textOf(@[], 40).unfolded.rowsOf(1) == 1
-    check textOf(@[], 40).titled(plain("t"), 40).unfolded.rowsOf(24) == 23
-      # (the title is a line of the text)
+    check textRows((40, 24)) == 23
+    check textRows((40, 1)) == 1
 
 suite "window: what fits is printed":
   test "a text fits when it, its last line and the prompt are as high as the window at most, and none is wider":
@@ -205,13 +198,13 @@ suite "window: a table":
 
   test "scrolled sideways, the first column stays, and the line is marked where it goes on past an edge":
     let t = listed(1, 20, from0 = "a long way from anywhere at all")
-    let p = page(t, Position(left: 8), Around(), 20, 4, keys = false)
+    let p = page(t, Position(left: 8), Around(), (20, 4), keys = false)
     let row = p[1]
     check row.text.startsWith("2026-01-01 ‹") # (squeezed: it does not fit)
     check row.text.endsWith("›")
     check row.width == 20
     check row.anyIt(it.text == "‹" and styleName"hide" in it.styles)
-    check page(t, Position(), Around(), 20, 4, keys = false)[1].text ==
+    check page(t, Position(), Around(), (20, 4), keys = false)[1].text ==
       "2026-01-01 row 1 a ›"
 
   test "scrolled sideways, what fits stays still: a line of text that fits, and a table all of whose lines do":
@@ -220,7 +213,7 @@ suite "window: a table":
     let t =
       textOf(@[plain("a title")], 20) & wide & narrow &
       textOf(@[plain("x".repeat(30))], 20)
-    let p = page(t, Position(left: 8), Around(), 20, 8, keys = false)
+    let p = page(t, Position(left: 8), Around(), (20, 8), keys = false)
     check p[0].text == "a title" # (text that fits)
     check p[2].text.startsWith("2026-01-01 ‹") # (the wide table moves)
     check p[3].text.startsWith("a") and "‹" notin p[3].text
@@ -228,17 +221,18 @@ suite "window: a table":
     check p[4].text.startsWith("‹") # (text wider than the window moves)
   test "a table moves as one: a short row of a wide table moves with the others":
     let rows = @[@[plain("a"), plain("b")], @[plain("c"), plain("y".repeat(30))]]
-    let p =
-      page(tableOf(rowsOf(rows), 20), Position(left: 8), Around(), 20, 4, keys = false)
+    let p = page(
+      tableOf(rowsOf(rows), 20), Position(left: 8), Around(), (20, 4), keys = false
+    )
     check p[0].text.startsWith("a ‹")
   test "a drawing moves as one: a short line of a wide drawing moves with the others":
     let t = textOf(@[plain("ab"), plain("y".repeat(30))], 20, still = true)
-    let p = page(t, Position(left: 8), Around(), 20, 4, keys = false)
+    let p = page(t, Position(left: 8), Around(), (20, 4), keys = false)
     check p[0].text.startsWith("‹") and p[1].text.startsWith("‹")
   test "a mark is in the styles of the row it is in (the selection, alt), and dim":
     let row = @[plain("2026-01-01"), plain("a long way from anywhere at all")]
     let t = tableOf(rowsOf(@[row], @[styleName"select"]), 20)
-    let marks = page(t, Position(left: 8), Around(), 20, 3, keys = false)[0].filterIt(
+    let marks = page(t, Position(left: 8), Around(), (20, 3), keys = false)[0].filterIt(
       it.text in ["‹", "›"]
     )
     check marks.len == 2
@@ -248,37 +242,38 @@ suite "window: a table":
 
   test "the headings stay at the top once they have gone off it; the last row can still be reached":
     let t = listed(30, 40)
-    let p = page(t, Position(top: 10), Around(), 40, 6, keys = false)
+    let p = page(t, Position(top: 10), Around(), (40, 6), keys = false)
     check p[0].text.startsWith("start")
     check p[1].text.contains("row 10")
-    let last = moved(Position(), mvEnd, t.unfolded, 40, 6)
-    check page(t, last, Around(), 40, 6, keys = false)[4].text.contains("row 30")
+    let last = moved(Position(), mvEnd, t.unfolded, (40, 6))
+    check page(t, last, Around(), (40, 6), keys = false)[4].text.contains("row 30")
 
 suite "window: the page":
   test "the page is as high as the window: the lines from the window's first, blank rows after the end, the status line":
-    let p =
-      page(textOf(numbered(30), 200), Position(top: 5), Around(), 40, 10, keys = false)
+    let p = page(
+      textOf(numbered(30), 200), Position(top: 5), Around(), (40, 10), keys = false
+    )
     check p.len == 10
     check p[0].text == "line 6" and p[8].text == "line 14"
     let short =
-      page(textOf(numbered(3), 200), Position(), Around(), 40, 10, keys = false)
+      page(textOf(numbered(3), 200), Position(), Around(), (40, 10), keys = false)
     check short.len == 10 and short[3].len == 0 and short[8].len == 0
 
   test "the status line: the rows shown of how many (not the headings), arrows where there is more, the last line, and ? keys at the right":
     let last = some(~"done: <select 30> of 1,121 activities")
     let t = listed(30, 70)
-    let s = page(t, Position(top: 6), Around(last: last), 70, 10, keys = false)[^1]
+    let s = page(t, Position(top: 6), Around(last: last), (70, 10), keys = false)[^1]
     check s.text.startsWith("6–13 of 30 ↑ ↓ · done: 30 of 1,121 activities")
     check s.text.endsWith("? keys")
     check s.width == 70
-    check page(t, Position(), Around(last: last), 70, 10, keys = false)[^1].text.startsWith(
+    check page(t, Position(), Around(last: last), (70, 10), keys = false)[^1].text.startsWith(
       "1–8 of 30 ↓ ·"
     )
     let wide = listed(3, 30, from0 = "a long way from anywhere at all")
-    check page(wide, Position(left: 8), Around(), 30, 10, keys = false)[^1].text.startsWith(
+    check page(wide, Position(left: 8), Around(), (30, 10), keys = false)[^1].text.startsWith(
       "1–3 of 3 ← →"
     )
-    check page(wide, Position(), Around(), 30, 10, keys = false)[^1].text.startsWith(
+    check page(wide, Position(), Around(), (30, 10), keys = false)[^1].text.startsWith(
       "1–3 of 3 → "
     )
 
@@ -287,22 +282,21 @@ suite "window: the page":
       textOf(@[plain("x".repeat(50))], 200),
       Position(),
       Around(last: some(plain("y".repeat(60)))),
-      30,
-      5,
+      (30, 5),
       false,
     )
     check p.allIt(it.width <= 30)
 
   test "the title is the first line, widened to the window where it says, scrolling with the text, with no place of the cursor":
     let t = textOf(numbered(30), 40).titled(~"<em title><fill>x", 40)
-    let top = page(t, Position(), Around(), 40, 6, keys = false)
+    let top = page(t, Position(), Around(), (40, 6), keys = false)
     check top[0].text == "title" & " ".repeat(34) & "x"
     check top[1].text == "line 1"
-    let p = page(t, Position(top: 10), Around(), 40, 6, keys = false)
+    let p = page(t, Position(top: 10), Around(), (40, 6), keys = false)
     check p[0].text == "line 10" and p.len == 6
-    check moved(Position(), mvEnd, t.unfolded, 40, 6).top == 26
+    check moved(Position(), mvEnd, t.unfolded, (40, 6)).top == 26
     check t.unfolded.placesOf(room(40))[0].len == 0
-    check opened(t.fixed, Choices(), 40, 6).cursor.get.line == 1
+    check opened(t.fixed, Choices(), (40, 6)).cursor.get.line == 1
 
   test "the status line of a text in sections, paged through: its place, the section at the top, those below":
     let t = (
@@ -310,10 +304,11 @@ suite "window: the page":
       textOf(numbered(5), 60).section("efforts", @[0]) &
       textOf(numbered(4), 60).section("zones", @[0])
     )
-    let s =
-      page(t, Position(top: 4), Around(place: some((2, 1104))), 60, 4, keys = false)[^1]
+    let s = page(
+      t, Position(top: 4), Around(place: some((2, 1104))), (60, 4), keys = false
+    )[^1]
     check s.text.startsWith("3/1,104 · efforts · 5–7 of 12 ↑ ↓ · below: zones")
-    check page(t, Position(), Around(place: some((0, 2))), 60, 13, keys = false)[^1].text.startsWith(
+    check page(t, Position(), Around(place: some((0, 2))), (60, 13), keys = false)[^1].text.startsWith(
       "1/2 · ride · 1–12 of 12  "
     ) # (all of it shown: no arrows, nothing below)
 
@@ -327,7 +322,8 @@ suite "window: the page":
     check "Tab Shift-Tab: a section" in keysLine(false, true).text
 
   test "? shows the keys in place of the status line":
-    let p = page(textOf(numbered(30), 200), Position(), Around(), 200, 10, keys = true)
+    let p =
+      page(textOf(numbered(30), 200), Position(), Around(), (200, 10), keys = true)
     check p[^1].text == keysLine(false, false).text
 
 suite "window: folding":
@@ -376,29 +372,29 @@ suite "window: folding":
 
   test "the cursor moves from header to header, the window moving to show it, and stops at the ends":
     let t = sectioned()
-    var v = opened(t.fixed, Choices(), 60, 5)
+    var v = opened(t.fixed, Choices(), (60, 5))
     check v.cursor == some((1, 0)) # (the first place in sight: the first header)
-    v = v.stepped(mvHeaderNext, 60, 5)
+    v = v.stepped(mvHeaderNext, (60, 5))
     check v.cursor == some((6, 0)) and v.at.top == 3
       # (four rows of text: its header, line 6, on the last)
-    v = v.stepped(mvHeaderNext, 60, 5)
+    v = v.stepped(mvHeaderNext, (60, 5))
     check v.cursor == some((11, 0)) and v.at.top == 8
-    v = v.stepped(mvHeaderNext, 60, 5)
+    v = v.stepped(mvHeaderNext, (60, 5))
     check v.cursor == some((11, 0))
-    v = v.stepped(mvHeaderPrevious, 60, 5).stepped(mvHeaderPrevious, 60, 5)
+    v = v.stepped(mvHeaderPrevious, (60, 5)).stepped(mvHeaderPrevious, (60, 5))
     check v.cursor == some((1, 0)) and v.at.top == 1
 
   test "Enter on a header folds its section, the cursor on its row; a step less, a step more":
     let t = sectioned()
-    var v = t.viewOf(Position(top: 4), (6, 0)).stepped(mvEnter, 60, 8)
+    var v = t.viewOf(Position(top: 4), (6, 0)).stepped(mvEnter, (60, 8))
     check v.showing.choices.folds["efforts"] == fdFolded and v.at.top == 4 and
       v.cursor == some((6, 0)) # (efforts' header: line 6, row 2, still)
-    v = t.viewOf(Position(top: 8), (11, 0)).stepped(mvShowLess, 60, 8)
+    v = t.viewOf(Position(top: 8), (11, 0)).stepped(mvShowLess, (60, 8))
       # (with no selected rows to show: all to folded)
     check toSeq(v.showing.choices.folds.values) == @[fdFolded, fdFolded, fdFolded]
     check v.showing.folded.lines.len == 9 and v.at.top == 2 and v.cursor == some((7, 0))
       # (zones' header would be on row 3, but the window goes no further than the end)
-    v = v.stepped(mvShowMore, 60, 8)
+    v = v.stepped(mvShowMore, (60, 8))
     check toSeq(v.showing.choices.folds.values) == @[fdSelected, fdSelected, fdSelected] and
       v.cursor == some((11, 0)) # (with nothing to select, shown: `-`)
     check v.showing.folded.linesOf[v.at.top + 5].text == "- zones 12"
@@ -413,8 +409,8 @@ suite "window: folding":
         "a", @[1], heads = @[Headed(title: 0 .. 0)]
       ) & b
     let inRow = t.viewOf(cursor = (5, 1))
-    check inRow.stepped(mvEnter, 40, 20) == inRow
-    let v = inRow.stepped(mvShowLess, 40, 20)
+    check inRow.stepped(mvEnter, (40, 20)) == inRow
+    let v = inRow.stepped(mvShowLess, (40, 20))
     check v.cursor == some((3, 0)) # (b's header)
 
   test "- and = fold the section the cursor is in, from a row too (the cursor to its header); above every section, nothing":
@@ -426,62 +422,63 @@ suite "window: folding":
       )
     let t = textOf(@[plain("x".repeat(60))], 40) & a & b
       # (a line wider than the window, above every section, is a place)
-    var v = t.viewOf(cursor = (6, 1)).stepped(mvSectionLess, 40, 20)
+    var v = t.viewOf(cursor = (6, 1)).stepped(mvSectionLess, (40, 20))
     check v.showing.choices.folds == {"b": fdFolded}.toTable and v.cursor == some(
       (4, 0)
     ) # (b's header; a as it was)
-    v = v.stepped(mvSectionMore, 40, 20)
+    v = v.stepped(mvSectionMore, (40, 20))
     check v.showing.choices.folds == {"b": fdSelected}.toTable and
       v.cursor == some((4, 0)) # (with nothing to select, shown: `-`)
     let above = t.viewOf(cursor = (0, 0))
-    check above.stepped(mvSectionLess, 40, 20) == above
+    check above.stepped(mvSectionLess, (40, 20)) == above
 
   test "a text with no places (blank lines) has no cursor, nothing to fold, and the arrows scroll":
     let t = textOf(blanks(20), 40)
     let v = t.viewOf(Position(top: 3))
-    check v.stepped(mvEnter, 40, 10) == v
-    check v.stepped(mvCellDown, 40, 10).at.top == 4
-    check v.stepped(mvCellDown, 40, 10).cursor.isNone
+    check v.stepped(mvEnter, (40, 10)) == v
+    check v.stepped(mvCellDown, (40, 10)).at.top == 4
+    check v.stepped(mvCellDown, (40, 10)).cursor.isNone
     check t.folded(Choices(), room(unbounded)).linesOf == t.linesOf
 
 suite "window: the cursor in a table":
   test "it opens on the first place in sight; the arrows move it a cell, stopping at the ends of a row":
     let t = listed(30, 40)
-    var v = opened(t.fixed, Choices(), 40, 6)
+    var v = opened(t.fixed, Choices(), (40, 6))
     check v.cursor == some((0, 0)) # (the headings)
-    v = v.stepped(mvCellDown, 40, 6).stepped(mvCellRight, 40, 6)
+    v = v.stepped(mvCellDown, (40, 6)).stepped(mvCellRight, (40, 6))
     check v.cursor == some((1, 1))
-    check v.stepped(mvCellRight, 40, 6).stepped(mvCellRight, 40, 6).cursor ==
+    check v.stepped(mvCellRight, (40, 6)).stepped(mvCellRight, (40, 6)).cursor ==
       some((1, 2)) # (the last column: it stops)
-    check v.stepped(mvCellLeft, 40, 6).stepped(mvCellLeft, 40, 6).cursor == some((1, 0))
+    check v.stepped(mvCellLeft, (40, 6)).stepped(mvCellLeft, (40, 6)).cursor ==
+      some((1, 0))
 
   test "down past the bottom the window follows; up from the first row under the headings, a row up":
     let t = listed(30, 40)
-    var v = t.viewOf(cursor = (4, 1)).stepped(mvCellDown, 40, 6)
+    var v = t.viewOf(cursor = (4, 1)).stepped(mvCellDown, (40, 6))
     check v.cursor == some((5, 1)) and v.at.top == 2
       # (the headings held, then rows 2 to 5)
-    v = t.viewOf(Position(top: 2), (2, 1)).stepped(mvCellUp, 40, 6)
+    v = t.viewOf(Position(top: 2), (2, 1)).stepped(mvCellUp, (40, 6))
     check v.cursor == some((1, 1)) and v.at.top == 1
 
   test "down from the headings held at the top, to the first row shown":
     let t = listed(30, 40)
-    let v = t.viewOf(Position(top: 10), (0, 1)).stepped(mvCellDown, 40, 6)
+    let v = t.viewOf(Position(top: 10), (0, 1)).stepped(mvCellDown, (40, 6))
     check v.cursor == some((10, 1)) and v.at.top == 10
 
   test "the other keys scroll, and the cursor is pushed by the edge to the first row in sight, not the headings":
     let t = listed(30, 40)
-    let v = t.viewOf(cursor = (1, 2)).stepped(mvPageDown, 40, 6)
+    let v = t.viewOf(cursor = (1, 2)).stepped(mvPageDown, (40, 6))
     check v.at.top == 4 and v.cursor == some((4, 2))
-    let up = t.viewOf(Position(top: 10), (13, 0)).stepped(mvLineUp, 40, 6)
+    let up = t.viewOf(Position(top: 10), (13, 0)).stepped(mvLineUp, (40, 6))
     check up.cursor == some((12, 0)) # (the last row in sight)
 
   test "over lines with no place on them (blank), the arrows scroll a line at a time":
     let t = listed(1, 40) & textOf(blanks(10), 40) & listed(1, 40)
     var v = t.viewOf(cursor = (1, 0))
-    v = v.stepped(mvCellDown, 40, 6)
+    v = v.stepped(mvCellDown, (40, 6))
     check v.cursor == some((1, 0)) and v.at.top == 1 # (the next place, line 12, is far)
     for k in 1 .. 7:
-      v = v.stepped(mvCellDown, 40, 6)
+      v = v.stepped(mvCellDown, (40, 6))
     check v.cursor == some((12, 0))
 
   func twoTables(): Laid =
@@ -499,72 +496,75 @@ suite "window: the cursor in a table":
   test "up and down, the cursor keeps where it wants to be: past a header, back to the right in the next table":
     let t = twoTables()
     var v = t.viewOf(cursor = (2, 2)) # (the last row's `from`)
-    v = v.stepped(mvCellDown, 40, 20)
+    v = v.stepped(mvCellDown, (40, 20))
     check v.cursor == some((4, 0)) # (the header: its one place)
-    v = v.stepped(mvCellDown, 40, 20)
+    v = v.stepped(mvCellDown, (40, 20))
     check v.cursor == some((5, 1))
       # (the heading under the first table's `from`: the wide second, not the third by number)
-    v = v.stepped(mvCellUp, 40, 20).stepped(mvCellUp, 40, 20)
+    v = v.stepped(mvCellUp, (40, 20)).stepped(mvCellUp, (40, 20))
     check v.cursor == some((2, 2)) # (and back up to where it came from)
 
   test "a move along a row, or to a header, makes where the cursor is where it wants to be":
     let t = twoTables()
-    var v = t.viewOf(cursor = (2, 2)).stepped(mvCellDown, 40, 20)
+    var v = t.viewOf(cursor = (2, 2)).stepped(mvCellDown, (40, 20))
     check v.goal.isSome
-    v = v.stepped(mvCellUp, 40, 20).stepped(mvCellLeft, 40, 20)
+    v = v.stepped(mvCellUp, (40, 20)).stepped(mvCellLeft, (40, 20))
     check v.cursor == some((2, 1)) and v.goal.isNone
-    check t.viewOf(cursor = (2, 2)).stepped(mvHeaderNext, 40, 20).goal.isNone
+    check t.viewOf(cursor = (2, 2)).stepped(mvHeaderNext, (40, 20)).goal.isNone
 
   test "pushed to another line by the window's edge, the cursor keeps where it wants to be":
     let t = listed(30, 40)
-    var v = t.viewOf(cursor = (1, 2)).stepped(mvCellDown, 40, 6)
+    var v = t.viewOf(cursor = (1, 2)).stepped(mvCellDown, (40, 6))
     check v.goal.isSome
     let want = v.goal
-    v = v.stepped(mvPageDown, 40, 6)
+    v = v.stepped(mvPageDown, (40, 6))
     check v.cursor.get.column == 2 and v.goal == want
 
   test "sideways, the window follows the cursor, its cell in sight with room for its marks":
     let t = listed(1, 20, from0 = "a long way from anywhere at all")
-    let v =
-      t.viewOf(cursor = (1, 0)).stepped(mvCellRight, 20, 4).stepped(mvCellRight, 20, 4)
+    let v = t.viewOf(cursor = (1, 0)).stepped(mvCellRight, (20, 4)).stepped(
+        mvCellRight, (20, 4)
+      )
     check v.cursor == some((1, 2)) and v.at.left > 0
-    check "a long" in page(t, v.at, Around(), 20, 4, keys = false, v.cursor)[1].text
+    check "a long" in page(t, v.at, Around(), (20, 4), keys = false, v.cursor)[1].text
       # (wider than the window: its start)
 
   test "in colour the cursor's cell is in `cursor`; without, in brackets, nothing moved":
     let coloured = listed(2, 40)
-    let p = page(coloured, Position(), Around(), 40, 6, keys = false, some((1, 1)))
+    let p = page(coloured, Position(), Around(), (40, 6), keys = false, some((1, 1)))
     check p[1].filterIt(styleName"cursor" in it.styles).mapIt(it.text).join == "row 1"
     let r = room(40, dwPlain)
     let plain = listed(2, r)
-    let marked = page(plain, Position(), Around(), r, 6, keys = false, some((1, 1)))[1]
-    let bare = page(plain, Position(), Around(), r, 6, keys = false)[1]
+    let marked =
+      page(plain, Position(), Around(), r.high(6), keys = false, some((1, 1)))[1]
+    let bare = page(plain, Position(), Around(), r.high(6), keys = false)[1]
     check "[row 1]" in marked.text and marked.width == bare.width
     check marked.text.replace("[", " ").replace("]", " ") == bare.text
-    let first = page(plain, Position(), Around(), r, 6, keys = false, some((1, 0)))[1]
+    let first =
+      page(plain, Position(), Around(), r.high(6), keys = false, some((1, 0)))[1]
     check first.text.startsWith(" [2026-01-01]")
 
   test "painted as markup, the page names the window's styles: the cursor over its cell, as in colour":
     let markup = Paint(painting: pnMarkup)
-    var v = opened(listed(2, 60).fixed, Choices(), 60, 6)
-      .stepped(mvCellDown, 60, 6)
-      .stepped(mvCellRight, 60, 6)
-    let row = window.page(v.showing, v.at, Around(), 60, 6, false, v.cursor)[1]
+    var v = opened(listed(2, 60).fixed, Choices(), (60, 6))
+      .stepped(mvCellDown, (60, 6))
+      .stepped(mvCellRight, (60, 6))
+    let row = window.page(v.showing, v.at, Around(), (60, 6), false, v.cursor)[1]
     check painted(@[row], markup, 60)[0].startsWith(
       "<alt 2026-01-01<fill     ><cursor row 1><fill     >from some"
     ) # (cut at the edge: the markup is longer than the line)
     let t = textOf(@[plain(""), ~"<em efforts> 4: no medals"], 60).section(
         "efforts", @[1], heads = @[Headed(title: 0 .. 0)]
       )
-    v = opened(t.fixed, Choices(), 60, 6)
-    let header = window.page(v.showing, v.at, Around(), 60, 6, false, v.cursor)[1]
+    v = opened(t.fixed, Choices(), (60, 6))
+    let header = window.page(v.showing, v.at, Around(), (60, 6), false, v.cursor)[1]
     check painted(@[header], markup, 60)[0] ==
       "<cursor <fold -> <em efforts>> 4: no medals"
 
   test "painted as markup, a line is cut at the window's edge":
     let markup = Paint(painting: pnMarkup)
-    let v = opened(listed(2, 30, "somewhere far").fixed, Choices(), 30, 6)
-    let lines = window.page(v.showing, v.at, Around(), 30, 6, false, v.cursor)
+    let v = opened(listed(2, 30, "somewhere far").fixed, Choices(), (30, 6))
+    let lines = window.page(v.showing, v.at, Around(), (30, 6), false, v.cursor)
     check painted(lines, markup, 30).allIt(it.columns <= 30)
     check painted(lines, Paint(painting: pnColour), 30) ==
       painted(lines, Paint(painting: pnColour), 1000)
@@ -575,8 +575,8 @@ suite "window: the cursor in a table":
     let tp = textOf(@[plain(""), ~"<em efforts> 4: no medals"], r).section(
         "efforts", @[1], heads = @[Headed(title: 0 .. 0)]
       )
-    let v = opened(tp.fixed, Choices(), r, 6)
-    check window.page(v.showing, v.at, Around(), r, 6, false, v.cursor)[1].text.strip ==
+    let v = opened(tp.fixed, Choices(), r.high(6))
+    check window.page(v.showing, v.at, Around(), r.high(6), false, v.cursor)[1].text.strip ==
       "[- efforts] 4: no medals"
     check v.showing.folded.lines[1].line.filterIt(styleName"fold" in it.styles).mapIt(
       it.text
@@ -651,12 +651,12 @@ suite "window: opening a thing":
     check named.opening.map(o => o.thing) == some(Thing(subject: "climbs", id: 20))
     check t.viewOf(cursor = (2, 0)).opening.isNone # (not its name)
     check t.viewOf(cursor = (0, 1)).opening.isNone # (the headings)
-    check named.stepped(mvEnter, 40, 10) == named
+    check named.stepped(mvEnter, (40, 10)) == named
       # (the window leaves it to what shows the text: `pager.browse`)
 
   test "among the selection if its section shows the selected (`o`), among all if it shows all (`-`) or has none":
     func on(t: Laid, folds: Choices): Opening =
-      var v = opened(t.fixed, folds, 60, 1000)
+      var v = opened(t.fixed, folds, (60, 1000))
       v.cursor = some((2, 1))
       v.opening.get
 
@@ -668,26 +668,25 @@ suite "window: opening a thing":
     check climbs(3, 40).on(Choices()).all # (no section: every row is shown)
 
   test "a thing's name is in `jump`: in colour its cell, named as markup, without colour nothing":
-    let p = page(climbs(2, 40), Position(), Around(), 40, 6, keys = false)
+    let p = page(climbs(2, 40), Position(), Around(), (40, 6), keys = false)
     check p[1].filterIt(styleName"jump" in it.styles).mapIt(it.text).join == "row 1"
     check p[0].allIt(styleName"jump" notin it.styles) # (the headings open nothing)
-    let v = opened(climbs(2, 60).fixed, Choices(), 60, 6)
+    let v = opened(climbs(2, 60).fixed, Choices(), (60, 6))
     check painted(
-      window.page(v.showing, v.at, Around(), 60, 6, false),
+      window.page(v.showing, v.at, Around(), (60, 6), false),
       Paint(painting: pnMarkup),
       60,
     )[1].startsWith("<alt 2026-01-01<fill     ><jump row 1><fill     >from some")
     let r = room(40, dwPlain)
-    check page(climbs(2, r), Position(), Around(), r, 6, keys = false)[1].text ==
-      page(listed(2, r), Position(), Around(), r, 6, keys = false)[1].text
+    check page(climbs(2, r), Position(), Around(), r.high(6), keys = false)[1].text ==
+      page(listed(2, r), Position(), Around(), r.high(6), keys = false)[1].text
 
   test "the status line starts with the path; the keys say Enter opens and Esc goes back where they do":
     let s = page(
       climbs(2, 60),
       Position(),
       Around(path: @["activities", "climbs"]),
-      60,
-      6,
+      (60, 6),
       keys = false,
     )[^1]
     check s.text.startsWith("activities › climbs · ")
@@ -697,23 +696,23 @@ suite "window: opening a thing":
     check "q Esc: quit" in keysLine(false, false).text
 
   test "a heading that sorts is in `sort`, its cell; others not":
-    let p = page(climbs(2, 40, sorting), Position(), Around(), 40, 6, keys = false)
+    let p = page(climbs(2, 40, sorting), Position(), Around(), (40, 6), keys = false)
     check p[0].filterIt(styleName"sort" in it.styles).mapIt(it.text.strip) ==
       @["start", "what"]
 
   test "Enter on a heading that sorts sorts its table by it, the better first; again, the worse; elsewhere it does not":
     let t = climbs(3, 40, sorting)
     var v = t.viewOf(cursor = (0, 1))
-    v = v.stepped(mvEnter, 40, 10)
+    v = v.stepped(mvEnter, (40, 10))
     check v.showing.choices.sorted["efforts/climbs"] == (column: 1, reversed: false)
     check v.cursor == some((line: 0, column: 1)) # (the cursor stays on it)
-    v = v.stepped(mvEnter, 40, 10)
+    v = v.stepped(mvEnter, (40, 10))
     check v.showing.choices.sorted["efforts/climbs"] == (column: 1, reversed: true)
     v.cursor = some((line: 0, column: 0))
-    check v.stepped(mvEnter, 40, 10).showing.choices.sorted["efforts/climbs"] ==
+    check v.stepped(mvEnter, (40, 10)).showing.choices.sorted["efforts/climbs"] ==
       (column: 0, reversed: false) # (another heading: the better first)
     let other = t.viewOf(cursor = (0, 2)) # (`from` does not sort)
-    check other.stepped(mvEnter, 40, 10).showing.choices.sorted.len == 0
+    check other.stepped(mvEnter, (40, 10)).showing.choices.sorted.len == 0
 
   test "a name opens with its table's order if that is by a key of its subject, not otherwise":
     let t = climbs(3, 40, sorting)
@@ -721,9 +720,10 @@ suite "window: opening a thing":
       result = v
       result.cursor = some((line, column))
 
-    var v = t.viewOf(cursor = (0, 1)).stepped(mvEnter, 40, 10).stepped(mvEnter, 40, 10)
+    var v =
+      t.viewOf(cursor = (0, 1)).stepped(mvEnter, (40, 10)).stepped(mvEnter, (40, 10))
     check v.at(1, 1).opening.get.sort == some((key: "name", reversed: true))
-    v = v.at(0, 0).stepped(mvEnter, 40, 10) # (by the start: no key)
+    v = v.at(0, 0).stepped(mvEnter, (40, 10)) # (by the start: no key)
     check v.at(1, 1).opening.get.sort.isNone
     check t.viewOf(cursor = (1, 1)).opening.get.sort.isNone # (its own order)
 
@@ -736,7 +736,7 @@ suite "window: opening a thing":
       some(TableSorts(name: "t", columns: @[SortColumn(column: 1, key: some("gain"))]))
     let t = tableOf(rows, 40, some(Things(subject: "climbs", column: 0)), sorts)
     var v = t.viewOf(cursor = (0, 1))
-    let p = page(v.showing, v.at, Around(), 40, 6, false, v.cursor)[0]
+    let p = page(v.showing, v.at, Around(), (40, 6), false, v.cursor)[0]
     let marked = p.spans.filterIt(styleName"sort" in it.styles).mapIt(it.text).join
     check marked.strip == "gain" and marked.len > "gain".len
       # (the padding before it too)
@@ -758,45 +758,46 @@ suite "window: opening a thing":
         ),
         some(order.mapIt(it - 1)), # (each row's place in its own order)
       )
-    var v = opened(laid, Choices(), 40, 10)
+    var v = opened(laid, Choices(), (40, 10))
     v.cursor = some((line: 1, column: 1)) # (row 1's `n`)
-    v = v.stepped(mvEnter, 40, 10)
+    v = v.stepped(mvEnter, (40, 10))
     check v.showing.choices.sorted["t"] == (column: 1, reversed: false)
-    v = v.stepped(mvEnter, 40, 10) # (the worse first: row 1 is last)
+    v = v.stepped(mvEnter, (40, 10)) # (the worse first: row 1 is last)
     check v.showing.choices.sorted["t"].reversed
     check v.cursor == some((line: 3, column: 1)) # (it followed its row)
     v.cursor = some((line: 3, column: 0)) # (its name)
-    check v.stepped(mvEnter, 40, 10).showing.choices.sorted["t"].reversed
+    check v.stepped(mvEnter, (40, 10)).showing.choices.sorted["t"].reversed
       # (a name opens: it does not sort)
 
   test "the heading a table is sorted by is in `sorted` as well as `sort`, either way":
     let markup = Paint(painting: pnMarkup)
-    var v = opened(climbs(2, 60, sorting).fixed, Choices(), 60, 6)
+    var v = opened(climbs(2, 60, sorting).fixed, Choices(), (60, 6))
     v.cursor = some((line: 0, column: 0))
-    v = v.stepped(mvEnter, 60, 6)
+    v = v.stepped(mvEnter, (60, 6))
     let sorted = "<em <sorted <sort start     >><fill     ><sort what ><fill  "
       # (the heading's whole cell, padding too; cut at the window's edge)
-    check painted(window.page(v.showing, v.at, Around(), 60, 6, false), markup, 60)[0] ==
+    check painted(window.page(v.showing, v.at, Around(), (60, 6), false), markup, 60)[0] ==
       sorted
-    v = v.stepped(mvEnter, 60, 6) # (the other way: the same mark)
-    check painted(window.page(v.showing, v.at, Around(), 60, 6, false), markup, 60)[0] ==
+    v = v.stepped(mvEnter, (60, 6)) # (the other way: the same mark)
+    check painted(window.page(v.showing, v.at, Around(), (60, 6), false), markup, 60)[0] ==
       sorted
 
 suite "window: what is wider than the window":
   test "→ on a cell that goes on past the window scrolls through it, then stops at the line's end; ← comes back":
     let t = listed(1, 30, from0 = "a long way from anywhere at all, and further")
     var v = t.viewOf(cursor = (1, 2))
-    v = v.stepped(mvCellRight, 30, 6)
+    v = v.stepped(mvCellRight, (30, 6))
     let first = v.at.left
     check first > 0 and v.cursor == some((line: 1, column: 2))
       # (the cell scrolled, the cursor on it)
     for _ in 1 .. 20:
-      v = v.stepped(mvCellRight, 30, 6)
+      v = v.stepped(mvCellRight, (30, 6))
     let last = v.at.left
     check last > first and v.cursor == some((line: 1, column: 2))
-    check v.stepped(mvCellRight, 30, 6).at.left == last # (its end in sight: no further)
+    check v.stepped(mvCellRight, (30, 6)).at.left == last
+      # (its end in sight: no further)
     for _ in 1 .. 20:
-      v = v.stepped(mvCellLeft, 30, 6)
+      v = v.stepped(mvCellLeft, (30, 6))
     check v.cursor.get.column < 2 # (back at its start, then the cell before)
 
   test "← into a cell wider than the window shows its end, where the cursor came in; → its start":
@@ -805,13 +806,13 @@ suite "window: what is wider than the window":
       @[row(@["1", "a long way from anywhere at all, and further", "end"])],
     )
     let t = tableOf(ruledRows(g, room(unbounded)), 30)
-    var v = t.viewOf(cursor = (1, 0)).stepped(mvCellRight, 30, 6)
-    check "a long" in page(t, v.at, Around(), 30, 6, keys = false, v.cursor)[1].text
+    var v = t.viewOf(cursor = (1, 0)).stepped(mvCellRight, (30, 6))
+    check "a long" in page(t, v.at, Around(), (30, 6), keys = false, v.cursor)[1].text
     while v.cursor.get.column < 2:
-      v = v.stepped(mvCellRight, 30, 6)
-    v = v.stepped(mvCellLeft, 30, 6)
+      v = v.stepped(mvCellRight, (30, 6))
+    v = v.stepped(mvCellLeft, (30, 6))
     check v.cursor == some((line: 1, column: 1))
-    let shown = page(t, v.at, Around(), 30, 6, keys = false, v.cursor)[1].text
+    let shown = page(t, v.at, Around(), (30, 6), keys = false, v.cursor)[1].text
     check "further" in shown and "a long" notin shown
 
   test "↓ into a cell wider than the window keeps where the cursor wants to be in sight, not the cell's start":
@@ -822,22 +823,22 @@ suite "window: what is wider than the window":
       tableOf(ruledRows(wide, room(unbounded)), 30)
     var v = t.viewOf(cursor = (1, 0))
     while v.cursor.get.column < 2:
-      v = v.stepped(mvCellRight, 30, 10)
+      v = v.stepped(mvCellRight, (30, 10))
     let left = v.at.left
     check left > 0 # (scrolled to `z`)
-    v = v.stepped(mvCellDown, 30, 10)
+    v = v.stepped(mvCellDown, (30, 10))
     check v.cursor == some((line: 3, column: 1)) and v.at.left == left
 
   test "every line of text is a place of the cursor, whole: ↓ stops on one that fits, → scrolls through one that does not":
     let t =
       textOf(@[plain("a line that fits"), plain(""), plain("x".repeat(60))], 20) &
       listed(1, 20)
-    var v = opened(t.fixed, Choices(), 20, 10)
+    var v = opened(t.fixed, Choices(), (20, 10))
     check v.cursor == some((line: 0, column: 0)) # (a line that fits is a place)
-    v = v.stepped(mvCellDown, 20, 10)
+    v = v.stepped(mvCellDown, (20, 10))
     check v.cursor == some((line: 2, column: 0)) # (past the blank line: no place)
-    check v.stepped(mvCellRight, 20, 10).at.left > 0
-    check v.stepped(mvCellDown, 20, 10).cursor.get.line > 2 # (the table's)
+    check v.stepped(mvCellRight, (20, 10)).at.left > 0
+    check v.stepped(mvCellDown, (20, 10)).cursor.get.line > 2 # (the table's)
 
 suite "window: when it is asked for":
   test "nch alone opens it unless --no-window; every other command only with --window":

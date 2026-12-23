@@ -55,7 +55,9 @@ suite "summary: printed or in the window, in colour, plain or as markup":
       let d = document(title, @[shown("a", @[head("a", "text")] & table("r", 2))], room)
       let printed = d.linesOf.mapIt(render(it, paint))
       let windowed = painted(
-        page(d.showing(room), Position(), Around(), room, 20, keys = false), paint, 1000
+        page(d.showing(room), Position(), Around(), room.high(20), keys = false),
+        paint,
+        1000,
       )
       let row = printed.filterIt("r1" in it)
       check row.len == 1 and row[0] in windowed
@@ -189,41 +191,41 @@ suite "summary: a section's three states, in the window":
 
   test "some of its rows selected, a section opens on them (-); Enter shows all (=), folds it (+), and so on":
     let laid = laidAs(@[shown("a", @[head("a", "3")] & piece(choosing(3, 1)))])
-    var v = opened(laid, Choices(), 60, 20)
+    var v = opened(laid, Choices(), (60, 20))
     check v.header == "- a 3" and v.shownRows == @["r1"]
-    v = v.stepped(mvEnter, 60, 20)
+    v = v.stepped(mvEnter, (60, 20))
     check v.header == "= a 3" and v.shownRows == @["r1", "r2", "r3"]
-    v = v.stepped(mvEnter, 60, 20)
+    v = v.stepped(mvEnter, (60, 20))
     check v.header == "+ a 3" and v.shownRows.len == 0
-    v = v.stepped(mvEnter, 60, 20)
+    v = v.stepped(mvEnter, (60, 20))
     check v.header == "- a 3" and v.shownRows == @["r1"]
 
   test "opened from a thing, the cursor is at the start of its row, its section shown a step more if the row was not shown":
     let rides = piece(choosing(30, 2), some(Things(subject: "rides", column: 1)))
     let laid = laidAs(@[shown("a", @[head("a", "30")] & rides)])
-    let selected = openedOn(laid, Choices(), Thing(subject: "rides", id: 20), 60, 10)
+    let selected = openedOn(laid, Choices(), Thing(subject: "rides", id: 20), (60, 10))
     check selected.header.splitWhitespace ==
       @["r2", "2"] # (selected: shown as it was, `-`)
     check selected.cursor.get.column == 0 and selected.at.left == 0
       # (at the start of the row, not on the cell that names it: the window not moved sideways)
     check selected.showing.choices.folds.len == 0
-    let other = openedOn(laid, Choices(), Thing(subject: "rides", id: 250), 60, 10)
+    let other = openedOn(laid, Choices(), Thing(subject: "rides", id: 250), (60, 10))
     check other.header.splitWhitespace == @["r25", "25"]
     check other.showing.choices.folds["a"] == fdAll # (not selected: all, `=`)
     check other.at.top > 0 # (the window moved to show it)
     var folded = Choices()
     folded.folds["a"] = fdFolded
-    check openedOn(laid, folded, Thing(subject: "rides", id: 10), 60, 10).showing.choices.folds[
+    check openedOn(laid, folded, Thing(subject: "rides", id: 10), (60, 10)).showing.choices.folds[
       "a"
     ] == fdSelected # (folded: a step more is enough)
-    check openedOn(laid, Choices(), Thing(subject: "climbs", id: 10), 60, 10).cursor ==
-      opened(laid, Choices(), 60, 10).cursor # (no row of it: as opened)
+    check openedOn(laid, Choices(), Thing(subject: "climbs", id: 10), (60, 10)).cursor ==
+      opened(laid, Choices(), (60, 10)).cursor # (no row of it: as opened)
 
   test "all its rows selected, a section still has `-`: it says what Enter on a name there opens":
     let laid = laidAs(@[shown("a", @[head("a", "2")] & piece(choosing(2, 2)))])
-    var v = opened(laid, Choices(), 60, 20)
+    var v = opened(laid, Choices(), (60, 20))
     check v.header == "- a 2" and v.shownRows == @["r1", "r2"]
-    v = v.stepped(mvEnter, 60, 20)
+    v = v.stepped(mvEnter, (60, 20))
     check v.header == "= a 2" and v.shownRows == @["r1", "r2"]
 
   test "none of its rows selected, a table of things shows none (-); a table of no things cannot be selected: `+` and `-`, no `=`":
@@ -232,37 +234,39 @@ suite "summary: a section's three states, in the window":
       @[head("a", "2")] &
         piece(choosing(2, 0), some(Things(subject: "climbs", column: 0))),
     )
-    let v = opened(laidAs(@[things]), Choices(), 60, 20)
+    let v = opened(laidAs(@[things]), Choices(), (60, 20))
     check v.header == "- a 2" and v.shownRows.len == 0
-    check v.stepped(mvEnter, 60, 20).shownRows == @["r1", "r2"]
+    check v.stepped(mvEnter, (60, 20)).shownRows == @["r1", "r2"]
     let plainRows = laidAs(@[shown("a", @[head("a", "2")] & piece(choosing(2, 0)))])
-    var w = opened(plainRows, Choices(), 60, 20)
+    var w = opened(plainRows, Choices(), (60, 20))
     check w.header == "- a 2" and w.shownRows == @["r1", "r2"] # (shown: all of it)
-    w = w.stepped(mvEnter, 60, 20)
+    w = w.stepped(mvEnter, (60, 20))
     check w.header == "+ a 2"
-    check w.stepped(mvEnter, 60, 20).header == "- a 2"
-    let all = opened(plainRows, Choices(all: true), 60, 20)
-    check all.header == "- a 2" and all.stepped(mvSectionMore, 60, 20).header == "- a 2"
+    check w.stepped(mvEnter, (60, 20)).header == "- a 2"
+    let all = opened(plainRows, Choices(all: true), (60, 20))
+    check all.header == "- a 2" and
+      all.stepped(mvSectionMore, (60, 20)).header == "- a 2"
       # (in the text of `--all` too; and no step past it)
 
   test "the rest of a header's line is a place of the cursor, after its mark, name, figure and colon; Enter there folds nothing":
     let zones = shown("zones", @[head("zones", "1h15m", "highest 158bpm")])
-    let v = opened(laidAs(@[zones]), Choices(), 60, 20)
+    let v = opened(laidAs(@[zones]), Choices(), (60, 20))
     check v.header == "- zones 1h15m: highest 158bpm"
     let places = v.showing.folded.placesOf(room(60))[v.cursor.get.line]
     check places.len == 2 and places[0].first == 0 and
       places[1].first == "- zones 1h15m: ".len
       # (the name, its figure and the colon one place; the details the other)
-    let along = v.stepped(mvCellRight, 60, 20)
+    let along = v.stepped(mvCellRight, (60, 20))
     check along.cursor.get.column == 1
-    check along.stepped(mvEnter, 60, 20).showing.choices.folds.len == 0
+    check along.stepped(mvEnter, (60, 20)).showing.choices.folds.len == 0
       # (on the text: nothing folded)
-    check v.stepped(mvEnter, 60, 20).header.startsWith("+ zones") # (on its name: folded)
+    check v.stepped(mvEnter, (60, 20)).header.startsWith("+ zones")
+      # (on its name: folded)
 
   test "every headline of a section has its title and its details as two places, not only the header":
     let ride =
       shown("ride", @[head("ride", "20.0km", "20.0kmh"), head("tags", "2", "a b")])
-    let v = opened(laidAs(@[ride]), Choices(), 60, 20)
+    let v = opened(laidAs(@[ride]), Choices(), (60, 20))
     let t {.cursor.} = v.showing.folded
     let tags = t.linesOf.texts.find("tags 2: a b")
     check tags > 0
@@ -283,7 +287,7 @@ suite "summary: a section's three states, in the window":
         ),
       ],
     )
-    var v = opened(laidAs(@[ride]), Choices(), 60, 20)
+    var v = opened(laidAs(@[ride]), Choices(), (60, 20))
     let t {.cursor.} = v.showing.folded
     let k = t.linesOf.texts.find("tags 2: x y")
     check t.placesOf(room(60))[k].mapIt(it.first) ==
@@ -300,14 +304,14 @@ suite "summary: a section's three states, in the window":
     wide.rows[0].cells[0] = plain("x".repeat(100))
     let laid = laidAs(@[shown("a", @[head("a", "1")] & piece(wide))])
     let folded = Choices(folds: {"a": fdFolded}.toTable)
-    check opened(laid, folded, 60, 20).stepped(mvRight, 60, 20).at.left == 0
-    check opened(laid, Choices(), 60, 20).stepped(mvRight, 60, 20).at.left > 0
+    check opened(laid, folded, (60, 20)).stepped(mvRight, (60, 20)).at.left == 0
+    check opened(laid, Choices(), (60, 20)).stepped(mvRight, (60, 20)).at.left > 0
 
   test "in the summary of `--all`, a section opens on all its rows":
     let laid = laidAs(@[shown("a", @[head("a", "3")] & piece(choosing(3, 1)))])
-    let v = opened(laid, Choices(all: true), 60, 20)
+    let v = opened(laid, Choices(all: true), (60, 20))
     check v.header == "= a 3" and v.shownRows == @["r1", "r2", "r3"]
-    check v.stepped(mvEnter, 60, 20).stepped(mvEnter, 60, 20).header == "- a 3"
+    check v.stepped(mvEnter, (60, 20)).stepped(mvEnter, (60, 20)).header == "- a 3"
 
   test "showing the selected, a table with none of them is left out, headings and all":
     let laid = laidAs(
@@ -317,28 +321,28 @@ suite "summary: a section's three states, in the window":
         )
       ]
     )
-    let v = opened(laid, Choices(), 60, 20)
+    let v = opened(laid, Choices(), (60, 20))
     check v.shownRows == @["r1"]
     check v.showing.folded.linesOf.texts.countIt(it.strip.startsWith("name")) == 1
-    check v.stepped(mvEnter, 60, 20).shownRows == @["r1", "r2", "q1", "q2"]
+    check v.stepped(mvEnter, (60, 20)).shownRows == @["r1", "r2", "q1", "q2"]
 
   test "+ shows every section a step more, - a step less; the states are kept by name for the next text":
     let ss = @[
       shown("a", @[head("a", "3")] & piece(choosing(3, 1))),
       shown("b", @[head("b", "1")] & piece(choosing(1, 1))),
     ]
-    var v = opened(laidAs(ss), Choices(), 60, 30).stepped(mvShowMore, 60, 30)
+    var v = opened(laidAs(ss), Choices(), (60, 30)).stepped(mvShowMore, (60, 30))
     check v.shownRows == @["r1", "r2", "r3", "r1"]
-    check opened(laidAs(ss), v.showing.choices, 60, 30).shownRows == v.shownRows
-    check v.stepped(mvShowMore, 60, 30).shownRows == v.shownRows # (all: no more)
-    v = v.stepped(mvShowLess, 60, 30) # (the selected)
+    check opened(laidAs(ss), v.showing.choices, (60, 30)).shownRows == v.shownRows
+    check v.stepped(mvShowMore, (60, 30)).shownRows == v.shownRows # (all: no more)
+    v = v.stepped(mvShowLess, (60, 30)) # (the selected)
     check v.shownRows == @["r1", "r1"]
-    v = v.stepped(mvShowLess, 60, 30) # (folded)
+    v = v.stepped(mvShowLess, (60, 30)) # (folded)
     check v.shownRows.len == 0 and
       v.showing.folded.linesOf.texts[1 ..^ 1].filterIt(it.len > 0) == @[
         "+ a 3", "+ b 1"
       ]
-    check v.stepped(mvShowMore, 60, 30).shownRows == @["r1", "r1"] # (a step at a time)
+    check v.stepped(mvShowMore, (60, 30)).shownRows == @["r1", "r1"] # (a step at a time)
 
   test "a table's rows know their things, the selected alone too":
     var picked = choosing(3, 1)
@@ -348,9 +352,9 @@ suite "summary: a section's three states, in the window":
     func things(v: View): seq[int64] =
       v.showing.folded.things.filterIt(it.isSome).mapIt(it.get.id)
 
-    var v = opened(laidAs(@[Shown(name: "a", pieces: pieces)]), Choices(), 60, 20)
+    var v = opened(laidAs(@[Shown(name: "a", pieces: pieces)]), Choices(), (60, 20))
     check v.shownRows == @["r1", "r3"] and v.things == @[10'i64, 30]
-    check v.stepped(mvEnter, 60, 20).things == @[10'i64, 20, 30]
+    check v.stepped(mvEnter, (60, 20)).things == @[10'i64, 20, 30]
 
 suite "summary: a table sorted in the window":
   func sortable(selected: int): Shown =
@@ -422,12 +426,12 @@ suite "summary: a table sorted in the window":
       result = proc(room: Room, choices: Choices): Laid =
         layout.document(plain("title"), @[s], room, choices)
 
-    var v = opened(laidAs(s), Choices(all: true), 40, 20)
+    var v = opened(laidAs(s), Choices(all: true), (40, 20))
     let rows = toSeq(0 ..< v.showing.folded.lines.len).filterIt(
         v.showing.folded.lines[it].row >= 0
       )
     v.cursor = some((rows[1], 1)) # (the second `x 1`)
-    v = v.stepped(mvEnter, 40, 20) # (y, then the first x, then the second)
+    v = v.stepped(mvEnter, (40, 20)) # (y, then the first x, then the second)
     check v.showing.folded.lines[v.cursor.get.line].row == 2
     check v.showing.folded.keyOf(v.cursor.get.line) == some(1)
 
