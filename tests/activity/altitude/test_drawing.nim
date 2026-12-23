@@ -18,7 +18,7 @@ func times(n: int): seq[float] =
 
 func bare(p: Picture): seq[Line] =
   ## The profile with no extent chosen.
-  p.lines(none(Extent))
+  p(none(Extent), unbounded).lines
 
 let elev = climb()
 let picture = sketch(elev, times(elev.len), dotM)
@@ -60,22 +60,53 @@ suite "altitude: the profile of a ride, drawn":
     check plain[6].filterIt("─" in it.text).allIt(it.styles == @[styleName"hide"])
     let climbing = Extent(start: 10, finish: 30)
       # (from the 10th dot, the 5th character, to the 30th)
-    let chosen = picture.lines(some(climbing))
+    let drawn = picture(some(climbing), 80)
+    let chosen = drawn.lines
     check chosen[6].text ==
       " ".repeat(7) & "─".repeat(5) & "━".repeat(10) & "─".repeat(6)
     check chosen[6].filterIt("━" in it.text).allIt(it.styles.len == 0)
-    check picture.columns(climbing) == 12 .. 21
+    check drawn.chosen == some(12 .. 21)
     for k in [0, 1, 2, 3, 4, 5, 7]:
       check chosen[k] == plain[k]
 
   test "the shortest extent is a character; one past the end stops at it":
     func thick(e: Extent): int =
       let p = sketch(climb(), times(41), dotM)
-      p.lines(some(e))[6].text.toRunes.countIt($it == "━")
+      p(some(e), 80).lines[6].text.toRunes.countIt($it == "━")
 
     check thick(Extent(start: 10, finish: 10)) == 1
     check thick(Extent(start: 40, finish: 99)) == 1
     check thick(Extent(start: 30, finish: 99)) == 5
+
+  test "an extent wider than the window: smaller by the square root of 2 both ways, until it fits; as many lines":
+    let ride = climb().mapIt(@[it, it, it, it]).concat # (164 dots: 41km)
+    let p = sketch(ride, times(ride.len), dotM)
+    func peak(ls: seq[Line]): int =
+      ## The rows of the profile that are drawn on.
+      ls[0 ..^ 3].countIt(it.text.strip.len > 0)
+
+    let whole = p.bare
+    for (columns, dots, km) in [(90, 164, "40km"), (80, 116, "40km"), (50, 82, "40km")]:
+      let d = p(some(Extent(start: 0, finish: 163)), columns)
+      check d.lines.len == whole.len
+      check d.chosen.get.len <= columns - 2
+      check d.lines[^2].text.strip.runeLen == dots div 2
+      check d.lines[^1].text.strip.endsWith(km)
+      check abs(d.lines.peak - whole.peak * dots div 164) <= 1
+      # (every tick a character of its own, with a space after it)
+      check d.lines[^1].text.strip.split(" ").countIt(it.len > 0) ==
+        (if columns == 50: 5 else: 9)
+    check p(some(Extent(start: 0, finish: 20)), 50).lines[0 ..^ 3] == whole[0 ..^ 3]
+      # (what fits is to the usual scale)
+    check p(some(Extent(start: 0, finish: 163)), 1).chosen.get.len == 1
+      # (however narrow the window, it ends)
+
+  test "a profile of a row or two, however small it is drawn, takes no more lines":
+    for up in 0 .. 60:
+      let low = toSeq(0 .. 400).mapIt(610.0 + float(up * (it mod 2)))
+      let p = sketch(low, times(low.len), dotM)
+      for columns in [10, 20, 40, 80, 160]:
+        check p(some(Extent(start: 0, finish: 400)), columns).lines.len == p.bare.len
 
   test "too high for its rows, it is drawn with the fewest metres a dot that fit; the colours do not change":
     for rows in 3 .. 12:

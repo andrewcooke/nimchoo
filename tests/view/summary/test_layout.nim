@@ -133,16 +133,13 @@ suite "summary: a thing's text":
     ## A section with a picture 80 wide and `rowsUp` high (or as high as it may be), two whose rows are about parts of
     ## it, and one that has nothing to do with it.
     func draw(rows: int): Picture =
-      func drawn(chosen: Option[Extent]): seq[Line] =
-        for k in 1 .. min(rows, rowsUp) - 1:
-          result.add plain("up " & $k & " " & "x".repeat(75))
-        let e = chosen.get(Extent(start: 0, finish: -1))
-        result.add plain("on " & $int(e.start) & ".." & $int(e.finish))
-
-      func columnsOf(e: Extent): Slice[int] =
-        int(e.start) .. int(e.finish)
-
-      Picture(lines: drawn, columns: columnsOf)
+      result =
+        func (chosen: Option[Extent], columns: int): Pictured =
+          for k in 1 .. min(rows, rowsUp) - 1:
+            result.lines.add plain("up " & $k & " " & "x".repeat(75))
+          let e = chosen.get(Extent(start: 0, finish: -1))
+          result.lines.add plain("on " & $int(e.start) & ".." & $int(e.finish))
+          result.chosen = chosen.map(columnsOf)
 
     func about(prefix: string, n: int): Piece =
       piece(
@@ -213,6 +210,43 @@ suite "summary: a thing's text":
     while v.cursor.get.line != on("b1 "):
       v = v.stepped(mvCellUp, room)
     check v.slid == 0 # (no further than its start)
+
+  test "a picture drawn smaller for what is chosen is moved by its new width; with nothing chosen, its middle stays":
+    ## 200 wide, and half that for the second row's extent.
+    func draw(rows: int): Picture =
+      result =
+        func (chosen: Option[Extent], columns: int): Pictured =
+          let half = chosen.isSome and chosen.get.start == 100
+          result.lines = @[plain("x".repeat(if half: 100 else: 200))]
+          if chosen.isSome:
+            let c = columnsOf(chosen.get)
+            result.chosen = some(
+              if half:
+                c.a div 2 .. c.b div 2
+              else:
+                c
+            )
+
+    let room = room(40, rows = 21)
+    let extents =
+      @[some(Extent(start: 100, finish: 109)), some(Extent(start: 100.5, finish: 109))]
+    let ss = @[
+      shown("profile", @[head("profile"), blocks.drawing(draw)]),
+      shown("bests", @[head("bests"), piece(choosing(2, 0, "b"), extents = extents)]),
+    ]
+    var v = opened(laidAs(ss), Choices(), room)
+    func widest(v: View): int =
+      v.showing.folded.widest[0]
+
+    while v.showing.folded.chosen.isNone:
+      v = v.stepped(mvCellDown, room)
+    check v.widest == 100 and v.at.leftOf(0) == (50 + 54 + 1 - 40) div 2
+    let header = v.stepped(mvHeaderPrevious, room)
+    check header.showing.folded.chosen.isNone and header.widest == 200
+    check abs(header.at.leftOf(0) + 20 - 2 * (v.at.leftOf(0) + 20)) <= 1
+      # (its middle, column 52 of 100, now 104 of 200)
+    v = v.stepped(mvCellDown, room)
+    check v.widest == 200 and v.at.leftOf(0) == (100 + 109 + 1 - 40) div 2
 
   test "the picture is drawn to take half the window with its header; where it cannot be, it does not stay":
     for rows in 5 .. 60:

@@ -42,13 +42,16 @@ type
     ## (a climb's effort: when it was ridden)
     start*, finish*: float
 
-  Picture* = object
+  Pictured* = object ## a picture, drawn
+    lines*: seq[Line]
+    chosen*: Option[Slice[int]] ## the columns of the extent chosen, if one is
+
+  Picture* = proc(chosen: Option[Extent], columns: int): Pictured {.
+    closure, noSideEffect, raises: []
+  .}
     ## a drawing of a thing from end to end (a ride's profile), on which the extent of the row that the cursor is on is
-    ## shown: its lines are as many and as wide whatever the extent, so that nothing moves as the cursor does
-    lines*:
-      proc(chosen: Option[Extent]): seq[Line] {.closure, noSideEffect, raises: [].}
-    columns*: proc(e: Extent): Slice[int] {.closure, noSideEffect, raises: [].}
-      ## the columns an extent takes, as drawn
+    ## shown, drawn small enough for that to fit in `columns`; as many lines whatever the extent, so that what is under
+    ## it does not move as the cursor does
 
   SortColumn* = object ## a heading that sorts its table
     column*: int
@@ -108,6 +111,7 @@ type
       still: bool ## its lines hold no place of the cursor (a title)
     of lkPicture:
       picture: Picture
+      plain: Pictured ## as it is with nothing chosen
     of lkTable:
       rows: seq[RuledLine] ## its lines, each with the row it shows
       table: TableAt
@@ -148,6 +152,7 @@ type
     still*: bool ## it holds no place of the cursor (a title, a picture)
     picture*: Option[tuple[at, line: int]]
       ## the picture it is of (`Folded.pictures`), and which of its lines
+    chosen*: Option[Slice[int]] ## the columns of what is chosen on its picture
 
   ShownTable* = object ## a table as shown
     at*: TableAt
@@ -176,7 +181,8 @@ type
     ## its table and section, and measured once
     lines*: seq[ShownLine]
     tables*: seq[ShownTable]
-    pictures*: seq[Picture]
+    pictures: seq[Picture]
+    chosen*: Option[Extent] ## what is shown on the pictures (`choosing`)
     sections*: seq[Section]
     hold*: Option[Hold]
       ## none: no section has a picture that the next points into, or it is too high (`heldRows`)
@@ -230,7 +236,13 @@ func textOf*(lines: seq[Line], room: Room): Laid =
 func pictureOf*(p: Picture): Laid =
   ## A picture: its lines hold no place of the cursor, and move sideways as one, as a table does (each as wide as the
   ## widest).
-  Laid(parts: @[Part(blocks: @[Block(kind: lkPicture, picture: p)])])
+  Laid(
+    parts: @[
+      Part(
+        blocks: @[Block(kind: lkPicture, picture: p, plain: p(none(Extent), unbounded))]
+      )
+    ]
+  )
 
 func titled*(t: Laid, title: Line, room: Room): Laid =
   ## The text under a title: its first line, which scrolls with it and holds no place of the cursor; in a window it runs
@@ -280,12 +292,9 @@ func tableOf*(
 
 func lineCount(b: Block): int =
   case b.kind
-  of lkText:
-    b.text.len
-  of lkPicture:
-    b.picture.lines(none(Extent)).len
-  of lkTable:
-    b.rows.len
+  of lkText: b.text.len
+  of lkPicture: b.plain.lines.len
+  of lkTable: b.rows.len
 
 func len*(t: Laid): int =
   ## How many lines the text has.
@@ -371,6 +380,17 @@ func holdOf(t: Laid, shown: Folded, room: Room): Option[Hold] =
         return some(Hold(lines: lines, last: shown.lastLine(last)))
       return
 
+func widthOf(picture: seq[Line], room: Room): int =
+  ## The width of a picture's every line: its widest's, as it moves sideways as one.
+  picture.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0)
+
+func widestOf(t: Folded): seq[int] =
+  ## Of each slide, its widest line (`Folded.widest`).
+  result = newSeq[int](max(1, t.sections.len))
+  for k, w in t.widths:
+    let slide = t.slideOf(k)
+    result[slide] = max(result[slide], w)
+
 func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
   ## The text as shown in the room: with `f`, each section as it says (folded, its headline only), its header marked;
   ## without, every line as it is.
@@ -394,11 +414,10 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
       let drawn =
         case b.kind
         of lkPicture:
-          b.picture.lines(none(Extent))
+          b.plain.lines
         of lkText, lkTable:
           @[]
-      let together = drawn.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0)
-        # (a picture moves sideways as one: each line as wide as its widest)
+      let together = drawn.widthOf(room)
       if b.kind == lkPicture:
         result.pictures.add b.picture
       var table = none(int)
@@ -453,10 +472,21 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
           ]
         )
   result.hold = t.holdOf(result, room)
-  result.widest = newSeq[int](max(1, result.sections.len))
-  for k, w in result.widths:
-    let slide = result.slideOf(k)
-    result.widest[slide] = max(result.widest[slide], w)
+  result.widest = result.widestOf
+
+func choosing*(t: Folded, chosen: Option[Extent], room: Room): Folded =
+  ## The text with `chosen` shown on its pictures (none: nothing).
+  result = t
+  result.chosen = chosen
+  let pictured = t.pictures.mapIt(it(chosen, room.columns))
+  let widths = pictured.mapIt(it.lines.widthOf(room))
+  for k, l in result.lines.mpairs:
+    if l.picture.isSome:
+      let (at, line) = l.picture.get
+      l.line = pictured[at].lines[line]
+      l.chosen = pictured[at].chosen
+      result.widths[k] = widths[at]
+  result.widest = result.widestOf
 
 func folded*(t: Laid, f: Choices, room: Room): Folded =
   ## The text as the window shows it in the room: the folded sections their headlines only, each header marked as it

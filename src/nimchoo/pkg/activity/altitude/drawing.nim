@@ -1,6 +1,7 @@
 ## The profile of a ride drawn in braille (`ui/braille`): its altitude as a line at a fixed scale (`dotM` along the
 ## ground and `dotHeightM` up for each dot, so a longer ride is wider and a hillier one higher; in a window that would be
-## too low for it, more metres up a dot, as few as fit), each character's dots in the colour of the gradient there, from
+## too low for it, more metres up a dot, as few as fit; and where the extent chosen would be wider than the window, smaller
+## both ways, the shape the same, on the same axis), each character's dots in the colour of the gradient there, from
 ## the theme's scale `gradient` (−`gradientLimit` at 0, +`gradientLimit` at 1), whatever the scale; the heights of its
 ## top and its bottom at the left; under it its axis, a thin line in `hide`, thicker and plain over the extent chosen (a
 ## climb, a best time: `laidout.Picture`), then the distance every `tickM`.  A sparkline, the profile scaled into one row,
@@ -14,42 +15,59 @@ import ../../library/ui/[braille, laidout, units]
 
 const
   dotM* = 250.0
-    ## metres along the ground for each dot across: 500m a character, 5km (between the distances) in ten
+    ## metres along the ground for each dot across: 500m a character, 5km (between the distances) in ten; more if the
+    ## extent chosen would not fit (`Scale`)
   dotHeightM = 20 ## metres up for each dot, if it fits
   gradientLimit = 12.0
     ## the gradient (per cent) at either end of the scale: steeper is drawn as this, up or down
   gradientScale* = "gradient" ## the theme's scale the dots are coloured from
-  tickM = 5000.0 ## metres between the distances under the profile
+  tickM = 5000.0
+    ## metres between the distances under the profile, doubled each time the scale is (so ten characters or seven)
   sparkColumns* = 40 ## the width of the sparkline, in characters
   axisRows = 2 ## the rows under the profile: its axis and the distances
+  edges = 2 ## the columns that the window's marks may cover, one at each edge
   axis = "─" ## the axis, in `axisStyle`
   axisChosen = "━" ## over the extent chosen
   axisStyle = "hide"
 
-func dotsOf(elev: openArray[float], step: float): seq[float] =
-  ## The altitude at each dot across (`dotM` apart, from the start), NaN where there is none.
-  let length = step * float(elev.len - 1)
-  let n = int(floor(length / dotM)) + 1
-  for x in 0 ..< n:
-    result.add elev[min(elev.high, int(round(float(x) * dotM / step)))]
+type Scale = object ## how large the profile is drawn
+  along: float ## metres along the ground for each dot across
+  up: int ## metres up for each dot
+  tick: float ## metres between the distances
 
-func gradientAt(dots: openArray[float], cell: int): Option[float] =
+func zoomedOut(up, times: int): Scale =
+  ## The scale smaller `times` over, by √2 each, than `dotM` along and `up` up.
+  let by = pow(2.0, float(times) / 2)
+  Scale(
+    along: dotM * by,
+    up: int(round(float(up) * by)),
+    tick: tickM * float(1 shl (times div 2)),
+  )
+
+func dotsOf(elev: openArray[float], step, along: float): seq[float] =
+  ## The altitude at each dot across (`along` metres apart, from the start), NaN where there is none.
+  let length = step * float(elev.len - 1)
+  let n = int(floor(length / along)) + 1
+  for x in 0 ..< n:
+    result.add elev[min(elev.high, int(round(float(x) * along / step)))]
+
+func gradientAt(dots: openArray[float], along: float, cell: int): Option[float] =
   ## The gradient (per cent) along a character's dots: from its first to the next character's first (or the last dot).
   let a = cell * cellDots.across
   let b = min(dots.high, a + cellDots.across)
   if b <= a or dots[a].isNaN or dots[b].isNaN:
     return none(float)
-  some(100.0 * (dots[b] - dots[a]) / (float(b - a) * dotM))
+  some(100.0 * (dots[b] - dots[a]) / (float(b - a) * along))
 
-func dotAt(t: openArray[float], step: float, epoch: float): int =
+func dotAt(t: openArray[float], step, along, epoch: float): int =
   ## The dot across at the time `epoch`: the first step reached then (the last if it is later).
   let k = t.lowerBound(epoch)
-  int(floor(float(min(k, t.high)) * step / dotM))
+  int(floor(float(min(k, t.high)) * step / along))
 
-func cellsOf(t: openArray[float], step: float, e: Extent): Slice[int] =
+func cellsOf(t: openArray[float], step, along: float, e: Extent): Slice[int] =
   ## The characters across that the extent takes (one at least).
-  let first = dotAt(t, step, e.start) div cellDots.across
-  first .. max(first, dotAt(t, step, e.finish) div cellDots.across - 1)
+  let first = dotAt(t, step, along, e.start) div cellDots.across
+  first .. max(first, dotAt(t, step, along, e.finish) div cellDots.across - 1)
 
 func heightLabel(metres: float): Line =
   lineOf(altitude(metres))
@@ -97,9 +115,9 @@ func rowsOf(heights: Slice[float], dotHeight: int): int =
   (levelOf(heights.b, dotHeight) - bottomOf(levelOf(heights.a, dotHeight))) div
     cellDots.down + 1
 
-func fitting(heights: Slice[float], rows: int): int =
-  ## The metres up for each dot: `dotHeightM`, or the fewest that draw the profile in `rows` rows.
-  result = dotHeightM
+func fitting(heights: Slice[float], rows, least: int): int =
+  ## The metres up for each dot: `least`, or the fewest above it that draw the profile in `rows` rows.
+  result = least
   while rowsOf(heights, result) > max(1, rows):
     inc result
 
@@ -118,12 +136,14 @@ func drawn(levels: openArray[Option[int]], width, rows, top: int): Braille =
       result.dot(x, top - dy)
     prev = some(y)
 
-func profileRow(canvas: Braille, r: int, dots: seq[float], lead: Line): Line =
+func profileRow(
+    canvas: Braille, r: int, dots: seq[float], along: float, lead: Line
+): Line =
   ## A row of the profile after `lead` (its height, or spaces): each character in the colour of its gradient.
   result = lead
   for c in 0 ..< canvas.columns:
     if not canvas.isEmpty(r, c):
-      let g = gradientAt(dots, c)
+      let g = gradientAt(dots, along, c)
       let styles =
         if g.isSome:
           shaded(gradientScale, (g.get + gradientLimit) / (2 * gradientLimit))
@@ -134,14 +154,14 @@ func profileRow(canvas: Braille, r: int, dots: seq[float], lead: Line): Line =
       result.add span(" ")
   result = result.stripped
 
-func distances(length: float, gutter: int): Line =
-  ## The distances under the profile, every `tickM`, the last with its unit.
+func distances(length: float, scale: Scale, gutter: int): Line =
+  ## The distances under the profile, every `tick`, the last with its unit.
   result = @[span(" ".repeat(gutter))]
   var at = 0 ## the next cell free
-  let ticks = int(floor(length / tickM))
+  let ticks = int(floor(length / scale.tick))
   for k in 0 .. ticks:
-    let c = int(float(k) * tickM / dotM) div cellDots.across
-    let figure = count(int64(round(float(k) * tickM / 1000)))
+    let c = int(float(k) * scale.tick / scale.along) div cellDots.across
+    let figure = count(int64(round(float(k) * scale.tick / 1000)))
     let label = (if k == ticks: lineOf(Amount(figure & "km"))
     else: @[span(figure)])
     if c < at:
@@ -165,31 +185,33 @@ func axisLine(columns, gutter: int, chosen: Option[Slice[int]]): Line =
     thin(columns - 1 - last),
   ]
 
-func sketch*(elev, t: seq[float], step: float, rows = unbounded): Picture =
-  ## The profile of altitudes `elev` (metres, NaN where there is none, but one at least) at even steps of `step` metres,
-  ## reached at the times `t`, in `rows` lines at most (three at least: the profile, its axis and the distances); an
-  ## extent of it is from a time to a time.
-  doAssert elev.len == t.len
+func drawnAt(
+    elev, t: openArray[float],
+    step: float,
+    scale: Scale,
+    rows: int,
+    chosen: Option[Extent],
+): Pictured =
+  ## The profile at a scale that fits in `rows` rows, standing on its axis (blank rows above it if it is lower).
   let heights = elev.heights.get
-  let dotHeight = heights.fitting(rows - axisRows)
-  let dots = dotsOf(elev, step)
+  let dots = dotsOf(elev, step, scale.along)
   let levels = dots.mapIt(
     if it.isNaN:
       none(int)
     else:
-      some(levelOf(it, dotHeight))
+      some(levelOf(it, scale.up))
   )
-  let bottom = bottomOf(levelOf(heights.a, dotHeight))
-    ## the lowest dot of the bottom row
-  let profileRows = rowsOf(heights, dotHeight)
+  let bottom = bottomOf(levelOf(heights.a, scale.up)) ## the lowest dot of the bottom row
+  let profileRows = rowsOf(heights, scale.up)
   let columns = (dots.len + cellDots.across - 1) div cellDots.across
   let top = bottom + profileRows * cellDots.down - 1 ## the highest dot of the top row
   let canvas = drawn(levels, columns * cellDots.across, profileRows, top)
-  let highest = heightLabel(float(top * dotHeight))
-  let lowest = heightLabel(float(bottom * dotHeight))
+  let highest = heightLabel(float(top * scale.up))
+  let lowest = heightLabel(float(bottom * scale.up))
   let gutter = max(highest.text.runeLen, lowest.text.runeLen) + 1
     ## the heights, right-aligned, and a space
-  var profile: seq[Line]
+  for _ in profileRows ..< rows:
+    result.lines.add @[]
   for r in 0 ..< profileRows:
     let label =
       if r == 0:
@@ -200,17 +222,30 @@ func sketch*(elev, t: seq[float], step: float, rows = unbounded): Picture =
         @[]
     let lead =
       @[span(" ".repeat(gutter - 1 - label.text.runeLen))] & label & @[span(" ")]
-    profile.add profileRow(canvas, r, dots, lead)
-  let under = distances(step * float(elev.len - 1), gutter)
-  Picture(
-    lines: proc(chosen: Option[Extent]): seq[Line] =
-      let cells =
-        if chosen.isSome:
-          some(cellsOf(t, step, chosen.get))
-        else:
-          none(Slice[int])
-      profile & @[axisLine(columns, gutter, cells), under],
-    columns: proc(e: Extent): Slice[int] =
-      let cells = cellsOf(t, step, e)
-      cells.a + gutter .. cells.b + gutter,
-  )
+    result.lines.add profileRow(canvas, r, dots, scale.along, lead)
+  var cells = none(Slice[int])
+  if chosen.isSome:
+    let c = cellsOf(t, step, scale.along, chosen.get)
+    cells = some(c)
+    result.chosen = some(c.a + gutter .. c.b + gutter)
+  result.lines.add axisLine(columns, gutter, cells)
+  result.lines.add distances(step * float(elev.len - 1), scale, gutter)
+
+func sketch*(elev, t: seq[float], step: float, rows = unbounded): Picture =
+  ## The profile of altitudes `elev` (metres, NaN where there is none, but one at least) at even steps of `step` metres,
+  ## reached at the times `t`, in `rows` lines at most (three at least: the profile, its axis and the distances); an
+  ## extent of it is from a time to a time.
+  doAssert elev.len == t.len
+  let heights = elev.heights.get
+  let up = heights.fitting(rows - axisRows, dotHeightM)
+  let profileRows = rowsOf(heights, up)
+  result = proc(chosen: Option[Extent], columns: int): Pictured =
+    var times = 0
+    while true:
+      var scale = zoomedOut(up, times)
+      scale.up = heights.fitting(profileRows, scale.up)
+        # (a low profile can lie across one row more when it is smaller)
+      result = drawnAt(elev, t, step, scale, profileRows, chosen)
+      if result.chosen.isNone or result.chosen.get.len <= max(1, columns - edges):
+        return
+      inc times

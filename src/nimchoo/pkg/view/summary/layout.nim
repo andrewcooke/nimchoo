@@ -127,13 +127,15 @@ func pictureIn(p: Piece, s: Shown, room: Room, indent: Line): Laid =
   )
   let by = indent.drawnWidth(room)
   pictureOf(
-    Picture(
-      lines: proc(chosen: Option[Extent]): seq[Line] =
-        picture.lines(chosen).mapIt(indent & it),
-      columns: proc(e: Extent): Slice[int] =
-        let columns = picture.columns(e)
-        columns.a + by .. columns.b + by,
-    )
+    proc(chosen: Option[Extent], columns: int): Pictured =
+      let p = picture(chosen, columns - by)
+      Pictured(
+        lines: p.lines.mapIt(indent & it),
+        chosen: p.chosen.map(
+          func (c: Slice[int]): Slice[int] =
+            c.a + by .. c.b + by
+        ),
+      )
   )
 
 func document*(

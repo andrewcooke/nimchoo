@@ -4478,3 +4478,11 @@ State goes down from the window to what is drawn, as in Elm or React.  An HTML e
 give layout, which we have, not this.  Gone: the extension point `altitude/marks`, the numbers in the efforts, the
 placing of the marks.  What stays at the top now covers the text under it (as `position: sticky` does), so that a key
 always shows the next line, whatever the height of what stays.
+
+The profile is drawn smaller for a long stretch (2026-12-23): a best of 50km or more was wider than a window of 100
+columns, so its row showed an axis thick from edge to edge.  Now the scale goes down by √2, as often as it takes, until
+the stretch is all in sight, and back when the cursor leaves.  Along the ground only (tried in a mock-up), the ride
+changed its shape from row to row, and the hills steepened; so it is both ways, the ride only further off, and it stands
+on its axis with blank rows above, so that nothing under it moves.  A picture is now one function, of what is chosen and
+the width there is, giving its lines and where the chosen is; the text shown keeps it drawn (`laidout.choosing`), made
+again only when the cursor comes to a row about something else.

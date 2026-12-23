@@ -83,8 +83,8 @@ type
       ## selection (it shows the selected)
 
   Showing* = ref object
-    ## a text as the window shows it, made again only when the text or its folds change (`showingOf`), and shared by
-    ## every view of it, never changed: the cursor and the window's position are in its lines; the cursor is drawn on a
+    ## a text as the window shows it, made again only when the text or its folds change (`showingOf`) or what is shown on
+    ## its picture does (`pointed`), and shared by every view of it, never changed: the cursor and the window's position are in its lines; the cursor is drawn on a
     ## page as it is drawn (`page`), never kept in it
     laid: LaidAs ## how it is laid out
     choices*: Choices
@@ -417,16 +417,15 @@ func targeted(
 func cut(
     t: Folded,
     k: int,
-    line: Line,
     left: int,
     room: Room,
     places: seq[Place],
     choices: Choices,
     cursor = none(Place),
 ): Drawn =
-  ## The line `k` (now `line`) as the window shows it, `left` columns along: its columns that stay, then those in sight; its cells
+  ## The line `k` as the window shows it, `left` columns along: its columns that stay, then those in sight; its cells
   ## that Enter acts on marked (`targeted`), and the cursor, if it is on it; marked where it goes on past an edge.
-  let targets = t.targeted(k, places, choices, line.asDrawn(room.drawing))
+  let targets = t.targeted(k, places, choices, t.lines[k].line.asDrawn(room.drawing))
   let l =
     if cursor.isSome:
       targets.withCursor(cursor.get, room.drawing)
@@ -544,27 +543,16 @@ func page*(
     cursor = none(Cursor),
 ): seq[Drawn] =
   ## The page of a window of `room` at `p`: the lines (what stays, then what is in sight, the
-  ## cursor on its place, and what its row is about shown on the text's picture), blank rows after the end of the text, and the status line (or, with `keys`, the keys).
+  ## cursor on its place), blank rows after the end of the text, and the status line (or, with `keys`, the keys).
   let t {.cursor.} = s.folded
   let shown = t.shownLines(p.top, room)
-  let about = (if cursor.isSome: t.extentOf(cursor.get.line)
-  else: none(Extent))
-  let pictures = t.pictures.mapIt(it.lines(about))
   for k in shown:
     let place =
       if cursor.isSome and cursor.get.line == k:
         some(s.places[k][cursor.get.column])
       else:
         none(Place)
-    let drawn = t.lines[k].picture
-    let line =
-      if drawn.isSome:
-        pictures[drawn.get.at][drawn.get.line]
-      else:
-        t.lines[k].line
-    result.add t.cut(
-      k, line, p.leftOf(t.slideOf(k)), room, s.places[k], s.choices, place
-    )
+    result.add t.cut(k, p.leftOf(t.slideOf(k)), room, s.places[k], s.choices, place)
   while result.len < room.textRows:
     result.add Drawn(newSeq[Span]())
   result.add (
@@ -755,31 +743,46 @@ func about(v: View): Option[Extent] =
   else:
     none(Extent)
 
-func centred(v: View, room: Room): View =
-  ## The view with the picture moved sideways so that what the cursor's row is about is in the middle (or as near as the
-  ## ends of the picture allow; one wider than the window goes off both edges).
+func pointed(v: View, room: Room): View =
+  ## The view with what the cursor's row is about shown on the text's picture, if that is not what is there: the picture
+  ## drawn again, and moved sideways so that it is in the middle (or as near as the ends of the picture allow); with
+  ## nothing to show, what was in the middle stays there, whatever the picture's scale.
+  let about = v.about
+  let was {.cursor.} = v.showing.folded
+  if about == was.chosen:
+    return v
   result = v
-  let t {.cursor.} = v.showing.folded
-  let e = v.about
-  if e.isNone:
-    return
+  result.showing = Showing(
+    laid: v.showing.laid,
+    choices: v.showing.choices,
+    folded: was.choosing(about, room),
+    places: v.showing.places, # (a picture holds none)
+  )
+  let t {.cursor.} = result.showing.folded
   for k, l in t.lines:
     if l.picture.isSome:
-      let columns = t.pictures[l.picture.get.at].columns(e.get)
-      let left = (columns.a + columns.b + 1 - room.columns) div 2
-      result.at = moved(v.at.slidTo(t.slideOf(k), left), mvStay, t, room)
+      let slide = t.slideOf(k)
+      let left =
+        if l.chosen.isSome:
+          (l.chosen.get.a + l.chosen.get.b + 1 - room.columns) div 2
+        elif t.widths[k] == was.widths[k]:
+          v.at.leftOf(slide)
+        else:
+          (2 * v.at.leftOf(slide) + room.columns) * t.widths[k] div (2 * was.widths[k]) -
+            room.columns div 2
+      result.at = moved(v.at.slidTo(slide, left), mvStay, t, room)
       return
 
 func opened*(laid: LaidAs, folds: Choices, room: Room): View =
   ## A text in the window: at its top, its sections as `folds` says, the cursor at the first place in sight.
-  View(showing: showingOf(laid, folds, room)).pushed(room)
+  View(showing: showingOf(laid, folds, room)).pushed(room).pointed(room)
 
 func resized*(v: View, room: Room): View =
   ## The view on its text laid out again for a window resized: the window and the cursor where they were if they can
   ## be.
   var w = v
   w.showing = showingOf(v.showing.laid, v.showing.choices, room)
-  w.pushed(room).centred(room)
+  w.pushed(room).pointed(room)
 
 func opening*(v: View): Option[Opening] =
   ## What Enter opens where the cursor is: on a cell naming a thing, that thing, among all of its kind if its section
@@ -999,7 +1002,7 @@ func openedOn*(laid: LaidAs, folds: Choices, thing: Thing, room: Room): View =
     if line.isSome:
       var on = v
       on.cursor = some((line.get, 0))
-      return on.followed(room).pushed(room).centred(room)
+      return on.followed(room).pushed(room).pointed(room)
     choices.folds[section.name] =
       section.more(choices.foldOf(section.name, section.selectable))
   opened(laid, folds, room)
@@ -1059,7 +1062,7 @@ func stepped*(v: View, m: Move, room: Room): View =
   ## The view after a move: the cursor moved (`↑ ↓ ← →`, `Tab`) with the window following it, the folds changed (`Enter`
   ## on a header, `-` `=` `_` `+`) with the cursor staying on its row, or the window moved (the other keys) with the cursor
   ## pushed along by its edge.  When the cursor comes to a row that is about another part of the text's picture, the
-  ## picture is moved to show it (`centred`).
+  ## picture is drawn and moved to show it (`pointed`).
   let after =
     case m
     of mvCellUp, mvCellDown:
@@ -1078,7 +1081,4 @@ func stepped*(v: View, m: Move, room: Room): View =
     of mvStay, mvLineUp, mvLineDown, mvPageUp, mvPageDown, mvPageOrNext, mvTop, mvEnd,
         mvLeft, mvRight, mvNext, mvPrevious, mvFirst, mvLast, mvKeys, mvQuit, mvBack:
       v.scrolled(m, room)
-  if after.about != v.about:
-    after.centred(room)
-  else:
-    after
+  after.pointed(room)
