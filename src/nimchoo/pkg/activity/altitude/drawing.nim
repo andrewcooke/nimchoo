@@ -2,7 +2,7 @@
 ## ground and `dotHeightM` up for each dot, so a longer ride is wider and a hillier one higher), each character's dots in
 ## the colour of the gradient there, from the theme's scale `gradient` (−`gradientLimit` at 0, +`gradientLimit` at 1);
 ## the heights of its top and its bottom at the left, the distance under it every `tickM`; and the marks
-## (`marks.nim`): those above as a thin line over the stretch with the number at its end, each as low as it goes
+## (`marks.nim`, in `hide`): those above as a thin line over the stretch with the number at its end, each as low as it goes
 ## without meeting the profile or another (the shortest first, so a climb within a climb is under it), and those below on
 ## rows under the distances, each on the first it fits (in the order they start: as few rows as the most that overlap).
 ## A sparkline, the profile scaled into one row, is its headline.  Pure.
@@ -15,7 +15,8 @@ import ./marks
 {.push raises: [].}
 
 const
-  dotM* = 200.0 ## metres along the ground for each dot across
+  dotM* = 250.0
+    ## metres along the ground for each dot across: 500m a character, 5km (between the distances) in ten
   dotHeightM = 20.0 ## metres up for each dot
   gradientLimit = 12.0
     ## the gradient (per cent) at either end of the scale: steeper is drawn as this, up or down
@@ -23,6 +24,7 @@ const
   tickM = 5000.0 ## metres between the distances under the profile
   sparkColumns* = 40 ## the width of the sparkline, in characters
   markLine = "⠒" ## the line of a mark: the lightest that is continuous
+  markStyle = "hide" ## of a mark, its line and number: behind the profile
 
 type
   Sketch* = object ## the profile, drawn
@@ -182,7 +184,7 @@ func profileRow(
           @[]
       result.add Span(text: canvas.cell(r, c), styles: styles)
     elif c < marked.len and marked[c].isSome:
-      result.add span(marked[c].get)
+      result.add Span(text: marked[c].get, styles: @[styleName markStyle])
     else:
       result.add span(" ")
   result = result.stripped
@@ -255,5 +257,10 @@ func sketch*(elev, t: openArray[float], step: float, marks: seq[Mark]): Sketch =
   for lane in 0 ..< lanes:
     var l = @[span(" ".repeat(gutter))]
     for m in markCells(below, lane, columns):
-      l.add span(m.get(" "))
+      l.add(
+        if m.isSome:
+          Span(text: m.get, styles: @[styleName markStyle])
+        else:
+          span(" ")
+      )
     result.lines.add l.stripped

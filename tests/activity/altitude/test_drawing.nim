@@ -3,7 +3,7 @@ import nimchoo/core/line
 import nimchoo/pkg/activity/altitude/[drawing, marks]
 
 func climb(): seq[float] =
-  ## 2km flat at 600m, 4km up at 10% to 1,000m, 2km flat: a dot every 200m.
+  ## a dot a step: at `dotM` (250m), 2.5km flat at 600m, 5km up at 8% to 1,000m, 2.5km flat.
   for i in 0 .. 10:
     result.add 600.0
   for i in 1 .. 20:
@@ -27,7 +27,8 @@ suite "altitude: the profile of a ride, drawn":
       # (600m to 1,000m: dots 30 to 50, in 6 rows of 4 from dot 28, 560m; then the distances)
     check plain.lines[0].text.startsWith("1,020m ")
     check plain.lines[5].text.startsWith("  560m ")
-    check plain.lines[6].text.strip == "0           5km"
+    check plain.lines[6].text.strip == "0         5         10km"
+      # (5km in ten characters)
     check plain.lowest == 600.0 and plain.highest == 1000.0
     let km = plain.lines[6].filterIt(it.text == "km")
     check km.len == 1 and km[0].styles == @[styleName"unit"]
@@ -46,9 +47,9 @@ suite "altitude: the profile of a ride, drawn":
           result.add $s.styles[1]
 
     check "0.50" in shades(plain.lines[5]) # (flat)
-    check "0.92" in shades(plain.lines[3]) # (10% up)
+    check "0.83" in shades(plain.lines[3]) # (8% up)
     let down = sketch(elev.reversed, times(elev.len), dotM, @[])
-    check "0.08" in shades(down.lines[3]) # (10% down)
+    check "0.17" in shades(down.lines[3]) # (8% down)
     let steep = sketch(@[0.0, 100.0, 200.0], times(3), dotM, @[])
     check "1.00" in shades(steep.lines[^2]) # (50%: as steep as the scale goes)
 
@@ -57,6 +58,9 @@ suite "altitude: the profile of a ride, drawn":
     check s.lines[0].text == "1,100m      ⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒¹"
       # (from the 10th dot, the 5th character, to the 30th, a row above the climb's top)
     check s.lines.len == plain.lines.len + 1 # (a row of its own, over the climb's top)
+    check s.lines[0].filterIt(it.text in ["⠒", "¹"]).allIt(
+      it.styles == @[styleName"hide"]
+    ) # (behind the profile)
 
   test "a mark within another goes under it: the shortest first":
     let s = sketch(

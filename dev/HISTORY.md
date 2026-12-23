@@ -4460,3 +4460,5 @@ the numbers are written by `ui/units`, where the names' subscripts moved.  A dra
 summary (`blocks.drawing`): its lines hold no place of the cursor and scroll sideways as one.  Writing the placement,
 `for p in xs.sortedByIt(...).mitems` gave invalid C (Nim 2.4.2, a duplicate gensym `result`), reported upstream; the
 code that met it was also wrong (it changed a copy), and is written without it.
+Then narrowed to 250m a dot (5km, between the distances, in ten characters), and the marks put in `hide`, behind the
+profile (the author: the plot was too long, the marks too heavy).

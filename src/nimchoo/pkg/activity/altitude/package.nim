@@ -24,7 +24,7 @@
 ##   `--sort ascent`).  Its running total, the height climbed since the start at each step with its time (`climbing`),
 ##   says what a part of a ride climbed, by the same method.
 ## * **The profile of a ride** (`profilesection.nim`, a section of the summary of an activity; `drawing.nim`): its
-##   altitude drawn in braille at a fixed scale (200 m along and 20 m up for each dot), each character's dots coloured by
+##   altitude drawn in braille at a fixed scale (250 m along and 20 m up for each dot), each character's dots coloured by
 ##   the gradient there from the theme's scale `gradient` (−12 % to +12 %), with what other packages mark on it (the
 ##   point `altitude/marks`, `marks.nim`: a stretch with its number, the climbs above as superscripts, the segments below
 ##   as subscripts); its headline is a sparkline.
