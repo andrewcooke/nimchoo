@@ -188,7 +188,7 @@ type
   Place* = object ## a place of the cursor on its line
     first*, last*: int ## its columns, as drawn: from `first` up to `last`
 
-const heldShare* = 0.5
+const heldShare = 0.5
   ## the part of the window that a section staying at the top may take: a picture is drawn to fit it
 
 func textRows*(room: Room): int =
