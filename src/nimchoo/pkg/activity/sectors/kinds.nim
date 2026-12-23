@@ -6,8 +6,6 @@ import std/strutils
 import ../../../core/[errors, extension, line]
 import ../../resource/db/sqltext
 import ../../spine/user/session
-import ../altitude/marks
-export marks.MarkSide
 
 {.push raises: [].}
 
@@ -39,9 +37,6 @@ type
       ## the headings that sort a table of the sectors, each by the key of the kind's subject that orders them so
       ## (a climb's gain: `nch climbs --sort gain`)
     describe*: DescribeKind
-    marks*: MarkSide
-      ## where its efforts are marked on the profile of a ride (`altitude/marks`: a climb above, a segment below), the
-      ## number of each as its row in the efforts' table shows it
 
 func naturalSql*(k: SectorKind): string =
   ## Its own order, as what follows `order by`, then the number (so the order is always the same).

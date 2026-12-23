@@ -4462,3 +4462,19 @@ summary (`blocks.drawing`): its lines hold no place of the cursor and scroll sid
 code that met it was also wrong (it changed a copy), and is written without it.
 Then narrowed to 250m a dot (5km, between the distances, in ten characters), and the marks put in `hide`, behind the
 profile (the author: the plot was too long, the marks too heavy).
+
+The profile stays, and shows what the cursor is on (2026-12-23): the numbers joining the profile's marks to the efforts'
+rows had to be looked for, all the climbs of a hilly ride at once took more rows than the ride, and the bests were not
+marked at all.  Now the profile stays at the top of the window over the bests and the efforts, and shows only the row
+the cursor is on: its axis is a thin line, thicker over that stretch (tried on paper as a line of its own: under the
+sparkline it seemed to belong to that, over the distances to the profile; and it left an empty row).  The profile moves
+sideways to have the stretch in the middle, so each section now has its own sideways position.  It takes at most half
+the window (`laidout.heldShare`), by more metres a dot if it must: comparing hills between rides is lost then, but the
+gradient's colours and the heights at the left stay true, and it is rare (of 1,121 rides, 18% in a window of 24 rows,
+7% in one of 30, under 2% in one of 40).
+In the code, a table's rows say what stretch they are about (`blocks.Piece.extents`, in the ride's own time) and a
+drawing is a function of the stretch chosen (`laidout.Picture`); the window joins the two, knowing nothing of rides.
+State goes down from the window to what is drawn, as in Elm or React.  An HTML engine (Chawan) was considered: it would
+give layout, which we have, not this.  Gone: the extension point `altitude/marks`, the numbers in the efforts, the
+placing of the marks.  What stays at the top now covers the text under it (as `position: sticky` does), so that a key
+always shows the next line, whatever the height of what stays.

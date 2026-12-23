@@ -1,6 +1,7 @@
-import std/[algorithm, math, sequtils, strutils, unicode, unittest]
+import std/[algorithm, math, options, sequtils, strutils, unicode, unittest]
 import nimchoo/core/line
-import nimchoo/pkg/activity/altitude/[drawing, marks]
+import nimchoo/pkg/library/ui/laidout
+import nimchoo/pkg/activity/altitude/drawing
 
 func climb(): seq[float] =
   ## a dot a step: at `dotM` (250m), 2.5km flat at 600m, 5km up at 8% to 1,000m, 2.5km flat.
@@ -15,30 +16,31 @@ func times(n: int): seq[float] =
   ## A second for each step.
   toSeq(0 ..< n).mapIt(float(it))
 
-func mark(side: MarkSide, start, finish: float, n: int): Mark =
-  Mark(side: side, startEpoch: start, finishEpoch: finish, number: n)
+func bare(p: Picture): seq[Line] =
+  ## The profile with no extent chosen.
+  p.lines(none(Extent))
 
 let elev = climb()
-let plain = sketch(elev, times(elev.len), dotM, @[])
+let picture = sketch(elev, times(elev.len), dotM)
+let plain = picture.bare
 
 suite "altitude: the profile of a ride, drawn":
   test "to scale: a row for every four dots of 20m, the heights at the top and bottom, the distances under it":
-    check plain.lines.len == 7
-      # (600m to 1,000m: dots 30 to 50, in 6 rows of 4 from dot 28, 560m; then the distances)
-    check plain.lines[0].text.startsWith("1,020m ")
-    check plain.lines[5].text.startsWith("  560m ")
-    check plain.lines[6].text.strip == "0         5         10km"
-      # (5km in ten characters)
-    check plain.lowest == 600.0 and plain.highest == 1000.0
-    let km = plain.lines[6].filterIt(it.text == "km")
+    check plain.len == 8
+      # (600m to 1,000m: dots 30 to 50, in 6 rows of 4 from dot 28, 560m; then the axis and the distances)
+    check plain[0].text.startsWith("1,020m ")
+    check plain[5].text.startsWith("  560m ")
+    check plain[7].text.strip == "0         5         10km" # (5km in ten characters)
+    check elev.heights == some(600.0 .. 1000.0)
+    let km = plain[7].filterIt(it.text == "km")
     check km.len == 1 and km[0].styles == @[styleName"unit"]
-    let metres = plain.lines[0].filterIt(it.text == "m")
+    let metres = plain[0].filterIt(it.text == "m")
     check metres.len == 1 and metres[0].styles == @[styleName"unit"]
 
   test "a line of braille joined from dot to dot, however steep":
-    for l in plain.lines[0 .. 5]:
+    for l in plain[0 .. 5]:
       check l.text.runeLen > 7 # (every row of the profile has some of the line)
-    check plain.lines[4].text.contains("⡠⠊")
+    check plain[4].text.contains("⡠⠊")
 
   test "each character in the colour of its gradient, -12% at 0 of the scale, +12% at 1":
     func shades(l: Line): seq[string] =
@@ -46,49 +48,62 @@ suite "altitude: the profile of a ride, drawn":
         if s.styles.len == 2 and s.styles[0] == anyStyle(gradientScale):
           result.add $s.styles[1]
 
-    check "0.50" in shades(plain.lines[5]) # (flat)
-    check "0.83" in shades(plain.lines[3]) # (8% up)
-    let down = sketch(elev.reversed, times(elev.len), dotM, @[])
-    check "0.17" in shades(down.lines[3]) # (8% down)
-    let steep = sketch(@[0.0, 100.0, 200.0], times(3), dotM, @[])
-    check "1.00" in shades(steep.lines[^2]) # (50%: as steep as the scale goes)
+    check "0.50" in shades(plain[5]) # (flat)
+    check "0.83" in shades(plain[3]) # (8% up)
+    let down = sketch(elev.reversed, times(elev.len), dotM).bare
+    check "0.17" in shades(down[3]) # (8% down)
+    let steep = sketch(@[0.0, 100.0, 200.0], times(3), dotM).bare
+    check "1.00" in shades(steep[^3]) # (50%: as steep as the scale goes)
 
-  test "a mark above is a line over its stretch with its number at the end, as low as it goes over the profile":
-    let s = sketch(elev, times(elev.len), dotM, @[mark(msAbove, 10, 30, 1)])
-    check s.lines[0].text == "1,100m      ⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒¹"
-      # (from the 10th dot, the 5th character, to the 30th, a row above the climb's top)
-    check s.lines.len == plain.lines.len + 1 # (a row of its own, over the climb's top)
-    check s.lines[0].filterIt(it.text in ["⠒", "¹"]).allIt(
-      it.styles == @[styleName"hide"]
-    ) # (behind the profile)
+  test "the axis, thin in `hide`, is thicker over the extent chosen, nothing else moving; its columns are where it is":
+    check plain[6].text == " ".repeat(7) & "─".repeat(21)
+    check plain[6].filterIt("─" in it.text).allIt(it.styles == @[styleName"hide"])
+    let climbing = Extent(start: 10, finish: 30)
+      # (from the 10th dot, the 5th character, to the 30th)
+    let chosen = picture.lines(some(climbing))
+    check chosen[6].text ==
+      " ".repeat(7) & "─".repeat(5) & "━".repeat(10) & "─".repeat(6)
+    check chosen[6].filterIt("━" in it.text).allIt(it.styles.len == 0)
+    check picture.columns(climbing) == 12 .. 21
+    for k in [0, 1, 2, 3, 4, 5, 7]:
+      check chosen[k] == plain[k]
 
-  test "a mark within another goes under it: the shortest first":
-    let s = sketch(
-      elev, times(elev.len), dotM, @[mark(msAbove, 10, 30, 1), mark(msAbove, 20, 30, 2)]
-    )
-    check s.lines[0].text.endsWith("⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒¹")
-    check s.lines[1].text.endsWith("⠒⠒⠒⠒⠒²")
+  test "the shortest extent is a character; one past the end stops at it":
+    func thick(e: Extent): int =
+      let p = sketch(climb(), times(41), dotM)
+      p.lines(some(e))[6].text.toRunes.countIt($it == "━")
 
-  test "marks below share a row where they do not overlap, with a character between":
-    let s = sketch(
-      elev,
-      times(elev.len),
-      dotM,
-      @[mark(msBelow, 0, 10, 1), mark(msBelow, 5, 15, 2), mark(msBelow, 20, 25, 3)],
-    )
-    check s.lines[^2].text.strip == "⠒⠒⠒⠒⠒₁    ⠒⠒₃"
-    check s.lines[^1].text.strip == "⠒⠒⠒⠒⠒₂"
+    check thick(Extent(start: 10, finish: 10)) == 1
+    check thick(Extent(start: 40, finish: 99)) == 1
+    check thick(Extent(start: 30, finish: 99)) == 5
+
+  test "too high for its rows, it is drawn with the fewest metres a dot that fit; the colours do not change":
+    for rows in 3 .. 12:
+      let p = sketch(elev, times(elev.len), dotM, rows).bare
+      check p.len <= max(3, rows)
+      if rows >= 8:
+        check p == plain # (no lower than it needs, no higher than to scale)
+    let low = sketch(elev, times(elev.len), dotM, 5).bare
+    check low.len in 4 .. 5 and low[^1].text.strip == plain[^1].text.strip
+    func shades(ls: seq[Line]): seq[string] =
+      for l in ls:
+        for s in l:
+          if s.styles.len == 2:
+            result.add $s.styles[1]
+      result = result.deduplicate.sorted
+
+    check shades(low) == shades(plain)
 
   test "the sparkline is the profile in one row, scaled to it":
-    check plain.sparkline.text.runeLen == sparkColumns
-    check plain.sparkline.text.startsWith("⣀") and plain.sparkline.text.endsWith(
+    check sparkline(elev).text.runeLen == sparkColumns
+    check sparkline(elev).text.startsWith("⣀") and sparkline(elev).text.endsWith(
       "⠉"
     )
     check sparkline(@[5.0, 5.0], 2).text == "⣀⣀" # (flat: along the bottom)
 
   test "nothing without an altitude; a gap where there is none":
-    check sketch(@[NaN, NaN], times(2), dotM, @[]).lines.len == 0
+    check heights(@[NaN, NaN]).isNone
     var holed = elev
     for i in 14 .. 16:
       holed[i] = NaN
-    check sketch(holed, times(holed.len), dotM, @[]).lines.len == plain.lines.len
+    check sketch(holed, times(holed.len), dotM).bare.len == plain.len

@@ -1,7 +1,7 @@
 import std/[options, sequtils, strutils, sugar, tables, unittest]
 import nimchoo/core/[columns, globals, keys, line, markup, tabular, theme]
 import nimchoo/pkg/library/ui/[laidout, pager, screen, window]
-import ../../support/[laid, rooms]
+import ../../support/[laid, pieces, rooms]
 
 func texts(ls: seq[Line]): seq[string] =
   ls.mapIt(it.text)
@@ -226,8 +226,8 @@ suite "window: a table":
       tableOf(rowsOf(rows), 20), Position(lefts: @[8]), Around(), (20, 4), keys = false
     )
     check p[0].text.startsWith("a ‹")
-  test "a drawing moves as one: a short line of a wide drawing moves with the others":
-    let t = textOf(@[plain("ab"), plain("y".repeat(30))], 20, still = true)
+  test "a picture moves as one: a short line of a wide picture moves with the others":
+    let t = pictureOf(picturing(@[plain("ab"), plain("y".repeat(30))]))
     let p = page(t, Position(lefts: @[8]), Around(), (20, 4), keys = false)
     check p[0].text.startsWith("‹") and p[1].text.startsWith("‹")
   test "a mark is in the styles of the row it is in (the selection, alt), and dim":
@@ -869,7 +869,7 @@ suite "window: what is wider than the window":
   test "each section moves sideways on its own: the cursor's; text above them with the first":
     let long = plain("x".repeat(60))
     let t =
-      textOf(@[long], 40, still = true) & textOf(@[long], 40).section("a", @[0]) &
+      textOf(@[], 40).titled(long, 40) & textOf(@[long], 40).section("a", @[0]) &
       textOf(@[long], 40).section("b", @[0])
     let on = t.viewOf(cursor = (2, 0)).stepped(mvRight, (40, 10))
     check on.at.lefts == @[0, sideways]

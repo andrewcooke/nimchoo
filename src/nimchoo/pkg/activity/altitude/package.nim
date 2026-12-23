@@ -24,14 +24,14 @@
 ##   `--sort ascent`).  Its running total, the height climbed since the start at each step with its time (`climbing`),
 ##   says what a part of a ride climbed, by the same method.
 ## * **The profile of a ride** (`profilesection.nim`, a section of the summary of an activity; `drawing.nim`): its
-##   altitude drawn in braille at a fixed scale (250 m along and 20 m up for each dot), each character's dots coloured by
-##   the gradient there from the theme's scale `gradient` (−12 % to +12 %), with what other packages mark on it (the
-##   point `altitude/marks`, `marks.nim`: a stretch with its number, the climbs above as superscripts, the segments below
-##   as subscripts); its headline is a sparkline.
+##   altitude drawn in braille at a fixed scale (250 m along and 20 m up for each dot, or in a low window as few metres
+##   up as let it fit half of it), each character's dots coloured by the gradient there from the theme's scale `gradient`
+##   (−12 % to +12 %); when the cursor is on a row about a part of the ride (a best time, an effort) its axis is thicker
+##   there; its headline is a sparkline.
 
-import ../../../core/[extension, kinds, manifest]
+import ../../../core/[extension, manifest]
 import ../../registry/upkeep/upkeep
-import ./[ascent, kept, marks, plotframe, profilesection]
+import ./[ascent, kept, plotframe, profilesection]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[
@@ -50,12 +50,4 @@ const package* = Package(
       # terrain: the height of the ground under each position of a track; ride_ascent: the height each activity climbed
   ],
   contributes: contributions,
-  defines: @[
-    pointDecl(
-      profileMarkPoint,
-      ptkVariant,
-      summary =
-        "what is marked on the profile of a ride: stretches of it (the climbs above, the segments below), each with its number",
-    )
-  ],
 )

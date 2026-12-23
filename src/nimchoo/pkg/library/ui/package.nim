@@ -78,8 +78,8 @@
 ## that a line is finer than the characters and light (the profile of a ride: `altitude`); a cell with no dot is a space.
 ## Colour is by the character, so every dot of a cell is in one; a figure along a drawing is shaded from a scale of the
 ## theme as a foreground (`gradient`: the built-in themes give its stops a colour and the base's background, as the
-## scale with no name is a background).  A small number that marks without weighing is a superscript or a subscript
-## (`units.superscriptNumber`, `subscriptNumber`: a climb's among those of its name, `Farellones₃`; a mark on a profile).
+## scale with no name is a background).  A small number that marks without weighing is a subscript
+## (`units.subscriptNumber`: a climb's among those of its name, `Farellones₃`).
 ##
 ## **Tables** (`core/tabular.nim`).  Everything a command shows as its result (`nch activities`' list, the summary's
 ## sections, `nch packages`, `nch db`, `nch --config`): no lines, the headings in `em`, two spaces between the columns.

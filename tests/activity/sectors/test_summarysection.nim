@@ -1,9 +1,8 @@
-import std/[options, os, sequtils, strutils, times, unittest]
+import std/[options, os, sequtils, times, unittest]
 import nimchoo/core/[extension, ids, line, tabular]
 import nimchoo/pkg/library/ui/laidout
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/altitude/marks
 import nimchoo/pkg/view/summary/[blocks, sections]
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[climbrows, pieces, userdata]
@@ -63,8 +62,7 @@ suite "sectors: the efforts of a ride in the summary":
       ]
     let row = ps[1].grid.rows[0].cells
     check row.mapIt(it.text) ==
-      @["¹ Cuesta", "3", "1.5km", "+120m", "8.0%", "1m20s", "1/3", "1/3", "1/3", "1/3"]
-        # (a climb is numbered as the profile marks it: above, a superscript, before its name)
+      @["Cuesta", "3", "1.5km", "+120m", "8.0%", "1m20s", "1/3", "1/3", "1/3", "1/3"]
     check row[6].styles == @["gold"] and row[9].styles == @["gold"]
     let slowest = section.read(s, extensions, int64(rides[0]))[1].grid.rows[0].cells
     check slowest.mapIt(it.text)[6 .. 9] == @["1/1", "1/1", "3/3", "3/3"]
@@ -81,13 +79,13 @@ suite "sectors: the efforts of a ride in the summary":
         # compare efforts on different climbs)
     check sorts.mapIt(it.heading.key) ==
       @[some("name"), some("length"), some("gain"), some("gradient")]
-  test "each pass is marked on the ride's profile, numbered as its row, climbs above":
+  test "each row says when it was ridden, from its start to its finish, for the ride's profile":
     let s = fresh("marks")
     defer:
       s.close()
     fill(s, "a")
     let ride = s.db.scalar(ActivityId, "select id from activity")
-    for k in 1 .. 10:
+    for k in 1 .. 3:
       let (gain, start) = (10.0 * float(k), 1000.0 * float(k))
       s.db.execute("insert into sector(length_m, name) values (1500, 'Cuesta')")
       s.db.climbOfLast(gain, 8.0)
@@ -97,17 +95,11 @@ suite "sectors: the efforts of a ride in the summary":
         ride = ride,
         start = start,
       )
-    let marking = extensions.get(profileMarkPoint).filterIt(it.name == "efforts")[0]
-    let marks = marking.read(s, extensions, ride)
-    check marks.mapIt((it.side, it.startEpoch, it.finishEpoch, it.number)) ==
-      (1 .. 10).mapIt(
-        (msAbove, 11000.0 - 1000.0 * float(it), 11100.0 - 1000.0 * float(it), it)
-      ) # (the biggest climb first, as the table has it)
-    let rows = section.read(s, extensions, int64(ride))[1].grid.rows
-    check rows[0].cells[0].text.startsWith("¹  Cuesta") and
-      rows[9].cells[0].text.startsWith("¹⁰ Cuesta")
-      # (the numbers padded alike, so the names line up)
-    check rows[0].cells[3].text == "+100m" and rows[9].cells[3].text == "+10m"
+    let table = section.read(s, extensions, int64(ride))[1]
+    check table.grid.rows.mapIt(it.cells[3].text) ==
+      @["+30m", "+20m", "+10m"] # (the biggest climb first)
+    check table.extents ==
+      @[3000.0, 2000.0, 1000.0].mapIt(some(Extent(start: it, finish: it + 100)))
 
   test "a retired sector is not shown; a ride with no efforts has no section":
     let s = fresh("retired")

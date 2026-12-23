@@ -24,6 +24,10 @@ type
     bkDrawing ## lines of a drawing
     bkTable ## a table
 
+  Draw* = proc(rows: int): Picture {.closure, noSideEffect, raises: [].}
+    ## a picture (a profile) in `rows` lines at most (as many as it likes if `unbounded`): no place of the cursor, and
+    ## moved sideways as one, as a table is; the window shows on it what the cursor's row is about (`extents`)
+
   Piece* = object ## what a section shows, in the order it was written
     case kind*: PieceKind
     of bkHeadline:
@@ -35,13 +39,15 @@ type
     of bkLine:
       line*: Line
     of bkDrawing:
-      lines*: seq[Line]
-        ## a picture (a profile): no place of the cursor, and moved sideways as one, as a table is
+      draw*: Draw
     of bkTable:
       grid*: Grid
       things*: Option[Things]
         ## what its rows show, if they are things the window can open (each row's id its thing's)
       sorts*: seq[ColumnSort] ## the headings that sort it
+      extents*: seq[Option[Extent]]
+        ## what each row is about on the picture of the thing (when an effort was ridden), in the table's own order,
+        ## whichever rows the grid still has; empty: nothing
 
   ColumnSort* = object ## a heading that sorts a table, and the orders of its rows by it
     heading*: SortColumn
@@ -57,10 +63,9 @@ func piece*(line: Line): Piece =
   doAssert line.text.len > 0, "a line says something"
   Piece(kind: bkLine, line: line)
 
-func drawing*(lines: seq[Line]): Piece =
-  ## A drawing (a profile): lines that the cursor passes over, as it does a blank line, moved sideways as one.
-  doAssert lines.len > 0, "a drawing draws something"
-  Piece(kind: bkDrawing, lines: lines)
+func drawing*(draw: Draw): Piece =
+  ## A picture (a profile): lines that the cursor passes over, as it does a blank line, moved sideways as one.
+  Piece(kind: bkDrawing, draw: draw)
 
 func headline*(name: string, figure: Line, details: seq[Item]): Piece =
   ## A headline: what it is about, its figure, and what follows, item by item (every headline has this shape, so that
@@ -90,7 +95,13 @@ func lineOf*(p: Piece): Line =
     result.add span(" ")
     result.add item.line
 
-func piece*(g: Grid, things = none(Things), sorts: seq[ColumnSort] = @[]): Piece =
-  ## A table, the things its rows show (each row with its id), and the headings that sort it.
+func piece*(
+    g: Grid,
+    things = none(Things),
+    sorts: seq[ColumnSort] = @[],
+    extents: seq[Option[Extent]] = @[],
+): Piece =
+  ## A table, the things its rows show (each row with its id), the headings that sort it, and what its rows are about on
+  ## the picture of the thing.
   doAssert things.isNone or g.rows.allIt(it.id.isSome), "a thing for each row"
-  Piece(kind: bkTable, grid: g, things: things, sorts: sorts)
+  Piece(kind: bkTable, grid: g, things: things, sorts: sorts, extents: extents)

@@ -57,7 +57,7 @@ func tableIn(k: Keyed, room: Room, section: string): Laid =
       some(TableSorts(name: tableName(section, p), columns: p.sorts.mapIt(it.heading)))
     else:
       none(TableSorts)
-  tableOf(tableRows(p, room.drawing), room, p.things, sorts, some(k.keys))
+  tableOf(tableRows(p, room.drawing), room, p.things, sorts, some(k.keys), p.extents)
 
 func isSelected(r: Row): bool =
   selectedStyle in r.styles
@@ -97,7 +97,7 @@ func selectedOnly(k: Keyed): seq[Keyed] =
     var g = k.piece.grid
     g.rows = kept.mapIt(g.rows[it])
     result.add Keyed(
-      piece: piece(g, k.piece.things, k.piece.sorts),
+      piece: piece(g, k.piece.things, k.piece.sorts, k.piece.extents),
         # (the headings that sort it; it is in its order already)
       keys: kept.mapIt(k.keys[it]),
     )
@@ -111,6 +111,30 @@ func fromSource(p: Piece, source: Option[Thing]): Piece =
   for r in result.grid.rows.mitems:
     if r.id == some(source.get.id):
       r.styles = @[sourceStyle] & r.styles
+
+func points(s: Shown): bool =
+  ## Whether its rows are about parts of the thing's picture (which stays above them: `laidout.Hold`).
+  s.pieces.anyIt(it.kind == bkTable and it.extents.len > 0)
+
+func pictureIn(p: Piece, s: Shown, room: Room, indent: Line): Laid =
+  ## The picture, `indent` in, drawn so that its section is no higher than what stays at the top of a window may be.
+  let others = s.pieces.countIt(it.kind in {bkHeadline, bkLine})
+  let picture = p.draw(
+    if room.rows < unbounded:
+      room.heldRows - others
+    else:
+      unbounded
+  )
+  let by = indent.drawnWidth(room)
+  pictureOf(
+    Picture(
+      lines: proc(chosen: Option[Extent]): seq[Line] =
+        picture.lines(chosen).mapIt(indent & it),
+      columns: proc(e: Extent): Slice[int] =
+        let columns = picture.columns(e)
+        columns.a + by .. columns.b + by,
+    )
+  )
 
 func document*(
     title: Line,
@@ -177,7 +201,7 @@ func document*(
         if first:
           part = part & blankLine
         headline = false
-        part = part & textOf(p.lines.mapIt(indent & it), room, still = true)
+        part = part & p.pictureIn(s, room, indent)
       of bkTable:
         if not afterTable and (first or not headline):
           part = part & blankLine
@@ -189,4 +213,4 @@ func document*(
     if part.len > 0:
       if kept.len == 0:
         kept.add 1 # (the line after the blank before the section)
-      result = result & part.section(s.name, kept, heads, selectable)
+      result = result & part.section(s.name, kept, heads, selectable, s.points)

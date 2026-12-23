@@ -1,15 +1,16 @@
 ## The profile of a ride, as a section of the summary of an activity (`summary/sections`): its altitude (`blend`, the
-## stretches of riding one after another) drawn in braille with what other packages mark on it (`marks.nim`: the climbs
-## above, the segments below), as `drawing.nim` lays it out.  The headline is a sparkline and the range of heights;
-## folded, that is all it shows.  Nothing for a ride without the heights of the ground (yet: `fill.nim`).
+## stretches of riding one after another) drawn in braille as `drawing.nim` lays it out, a picture on which the window
+## shows when the cursor's row happened (a best time, an effort on a climb: `blocks.Piece.extents`, Unix seconds).  The
+## headline is a sparkline and the range of heights; folded, that is all it shows.  Nothing for a ride without the heights
+## of the ground (yet: `fill.nim`).
 
 import std/options
 import ../../../core/[errors, extension, ids, line, markup]
-import ../../library/ui/units
+import ../../library/ui/[laidout, units]
 import ../../spine/series/stored
 import ../../spine/user/session
 import ../../view/summary/[blocks, sections]
-import ./[blend, drawing, marks, profile]
+import ./[blend, drawing, profile]
 
 {.push raises: [].}
 
@@ -23,17 +24,16 @@ proc read(
   for p in profiles.get:
     elev.add p.elev
     t.add p.t
-  if elev.len < 2:
+  let heights = elev.heights
+  if elev.len < 2 or heights.isNone:
     return @[]
-  var marked: seq[Mark]
-  for m in ext.get(profileMarkPoint):
-    marked.add m.read(st, ext, ActivityId(id))
-  let s = sketch(elev, t, stepM, marked)
-  if s.lines.len == 0:
-    return @[]
+  let picture = proc(rows: int): Picture =
+    sketch(elev, t, stepM, rows)
   @[
-    headline("profile", s.sparkline, lineOf(altitudes(s.lowest, s.highest))),
-    drawing(s.lines),
+    headline(
+      "profile", sparkline(elev), lineOf(altitudes(heights.get.a, heights.get.b))
+    ),
+    blocks.drawing(picture),
   ]
 
 proc contribution*(): Contribution =
@@ -44,7 +44,7 @@ proc contribution*(): Contribution =
       subject: "activities",
       name: "profile",
       tables: @["activity", "ride_break", "series", "terrain"],
-      summary: ~"the ride's altitude drawn to scale, coloured by gradient, its climbs above and segments below",
+      summary: ~"the ride's altitude drawn to scale, coloured by gradient",
       read: read,
     ),
   )

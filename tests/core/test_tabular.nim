@@ -113,8 +113,7 @@ suite "tables: the only tables":
   test "no other code lines up columns (with align, alignLeft or a run of spaces): every table is ruled":
     # (the exceptions: the two that make the tables, the log file's own format, a developer's timings, the diagram of
     # the layers, the calendar's grid and the profile of a ride (a margin as wide as their labels: pictures, not
-    # tables), the numbers before the names of a ride's efforts (padded alike in their cell, so the names line up),
-    # and a wide character cut at an edge
+    # tables), and a wide character cut at an edge
     # of the window, a space for each of its columns (`line.sliced`); the heart-rate zones' bars, spaces shaded (a
     # background); and padding a number with zeros, `align($m, 2,
     # '0')`, which is not a column)
@@ -122,7 +121,6 @@ suite "tables: the only tables":
       "core/tabular.nim", "library/args/usage.nim", "core/logfile.nim",
       "profiling/profiling.nim", "core/inventory.nim", "calendar/calendar.nim",
       "core/line.nim", "ff/zonesection.nim", "altitude/drawing.nim",
-      "sectors/summarysection.nim",
     ]
     var found: seq[string]
     for s in sources("src"):

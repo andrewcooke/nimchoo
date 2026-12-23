@@ -2,7 +2,7 @@ import std/[options, sequtils, strutils, tables, unittest]
 import nimchoo/core/[line, markup, tabular, theme]
 import nimchoo/pkg/library/ui/[laidout, screen, window]
 import nimchoo/pkg/view/summary/[blocks, layout]
-import ../../support/[laid, rooms]
+import ../../support/[laid, pieces, rooms]
 
 func shown(name: string, pieces: seq[Piece]): Shown =
   Shown(name: name, pieces: pieces)
@@ -46,6 +46,10 @@ func header(v: View): string =
 func table(prefix: string, n: int): seq[Piece] =
   ## A table of `n` rows ("p1" ...), with headings.
   @[piece(choosing(n, 0, prefix))]
+
+func laidAs(ss: seq[Shown]): LaidAs =
+  result = proc(room: Room, folds: Choices): Laid =
+    layout.document(plain("title"), ss, room, folds)
 
 suite "summary: printed or in the window, in colour, plain or as markup":
   for painting in [pnColour, pnPlain, pnMarkup]:
@@ -125,6 +129,117 @@ suite "summary: a thing's text":
     check wide.folded(Choices(), room(40)).widths[3 .. 4] ==
       @[4, 4] # (a drawing moves sideways as one: each line as wide as its widest)
 
+  func profiled(rowsUp: int): seq[Shown] =
+    ## A section with a picture 80 wide and `rowsUp` high (or as high as it may be), two whose rows are about parts of
+    ## it, and one that has nothing to do with it.
+    func draw(rows: int): Picture =
+      func drawn(chosen: Option[Extent]): seq[Line] =
+        for k in 1 .. min(rows, rowsUp) - 1:
+          result.add plain("up " & $k & " " & "x".repeat(75))
+        let e = chosen.get(Extent(start: 0, finish: -1))
+        result.add plain("on " & $int(e.start) & ".." & $int(e.finish))
+
+      func columnsOf(e: Extent): Slice[int] =
+        int(e.start) .. int(e.finish)
+
+      Picture(lines: drawn, columns: columnsOf)
+
+    func about(prefix: string, n: int): Piece =
+      piece(
+        choosing(n, 0, prefix),
+        extents = toSeq(1 .. n).mapIt(
+            some(Extent(start: float(5 * it), finish: float(5 * it + 4)))
+          ),
+      )
+    @[
+      shown("ride", @[head("ride")] & lines(@[plain("a ride")])),
+      shown("profile", @[head("profile"), blocks.drawing(draw)]),
+      shown("bests", @[head("bests"), about("b", 12)]),
+      shown("efforts", @[head("efforts"), about("c", 12)]),
+      shown("zones", @[head("zones"), piece(choosing(12, 0, "z"))]),
+    ]
+
+  func seen(v: View, room: Room): seq[string] =
+    page(v.showing, v.at, Around(), room, false, v.cursor)[0 ..^ 2].mapIt(it.text.strip)
+
+  test "a section with a picture stays at the top over those whose rows are about it, then is pushed off by their end":
+    let room = room(40, rows = 21)
+    var v = opened(laidAs(profiled(4)), Choices(), room)
+    let all = v.showing.folded.linesOf.texts
+    let (header, next) = (all.find("- profile"), all.find("- zones"))
+    for top in 0 .. all.len - 21:
+      v.at.top = top
+      let rows = v.seen(room)
+      let under = rows[1 .. ^1].filterIt(it.startsWith("- "))
+      if top in header .. next - 6:
+        check rows[0] == "- profile" and rows[1].startsWith("up 1") and
+          rows[4].startsWith("on ")
+      elif top < header:
+        check rows[header - top] == "- profile"
+      elif top >= next:
+        check "- profile" notin rows
+      check under.deduplicate == under
+      check rows[^1].len == 0 or all[top + 19].startsWith(
+        rows[^1].split("›")[0].strip
+      ) # (the bottom of the window goes on a line at a time)
+
+  test "the picture shows what the cursor's row is about, in the middle of the window; elsewhere it stays where it was":
+    let room = room(40, rows = 21)
+    var v = opened(laidAs(profiled(4)), Choices(), room)
+    let all = v.showing.folded.linesOf.texts
+    proc on(line: string): int =
+      for k, l in all:
+        if l.startsWith(line):
+          return k
+
+    func slid(v: View): int =
+      v.at.leftOf(1) # (the profile's section: the second)
+
+    check v.seen(room).anyIt(it == "on 0..-1") and v.slid == 0
+    while v.cursor.get.line != on("b10 "):
+      v = v.stepped(mvCellDown, room)
+    check "- profile" in v.seen(room)
+    check v.slid == (50 + 54 + 1 - 40) div 2 # (32: columns 50 to 54 in the middle)
+    v = v.stepped(mvCellUp, room)
+    check v.slid == (45 + 49 + 1 - 40) div 2
+    let was = v.slid
+    check v.stepped(mvCellRight, room).slid == was
+    let header = v.stepped(mvHeaderPrevious, room)
+    check header.slid == was # (on a header: nothing chosen, and nothing moved)
+    let onProfile = header.stepped(mvHeaderPrevious, room)
+    check onProfile.cursor.get.line == on("- profile")
+    check onProfile.stepped(mvRight, room).slid == was + sideways
+      # (and its own section is moved by hand)
+    while v.cursor.get.line != on("b1 "):
+      v = v.stepped(mvCellUp, room)
+    check v.slid == 0 # (no further than its start)
+
+  test "the picture is drawn to take half the window with its header; where it cannot be, it does not stay":
+    for rows in 5 .. 60:
+      let room = room(40, rows = rows)
+      let v = opened(laidAs(profiled(1000)), Choices(), room)
+      let t {.cursor.} = v.showing.folded
+      check t.hold.isNone or t.hold.get.lines.len == heldRows(room)
+      check t.hold.isSome == (heldRows(room) >= 2)
+    check document(title, profiled(50), unbounded).linesOf.texts
+      .filterIt(it.startsWith("up ")).len == 49 # (printed: as high as it likes)
+
+  test "folding the profile while it stays leaves the rows under it where they are":
+    let room = room(40, rows = 21)
+    var v = opened(laidAs(profiled(4)), Choices(), room)
+    while v.header != "- profile":
+      v = v.stepped(mvHeaderNext, room)
+    for _ in 1 .. 12:
+      v = v.stepped(mvLineDown, room) # (the cursor stays on it, as it does)
+    check v.header == "- profile"
+    let last = v.seen(room)[^1]
+    check v.seen(room)[0] == "- profile" and last.len > 0
+    let folded = v.stepped(mvEnter, room)
+    check folded.header == "+ profile" and folded.seen(room)[0] == "+ profile"
+    check folded.seen(room)[^1] == last
+    let again = folded.stepped(mvEnter, room)
+    check again.header == "- profile" and again.seen(room)[^1] == last
+
   test "a section writes no blank line":
     expect AssertionDefect:
       discard piece(plain(""))
@@ -185,10 +300,6 @@ suite "summary: a thing's text":
     check document(t, ss, room(12).boundless).whole.texts == @["title x", "", "a b"]
 
 suite "summary: a section's three states, in the window":
-  func laidAs(ss: seq[Shown]): LaidAs =
-    result = proc(room: Room, folds: Choices): Laid =
-      layout.document(plain("title"), ss, room, folds)
-
   test "some of its rows selected, a section opens on them (-); Enter shows all (=), folds it (+), and so on":
     let laid = laidAs(@[shown("a", @[head("a", "3")] & piece(choosing(3, 1)))])
     var v = opened(laid, Choices(), (60, 20))

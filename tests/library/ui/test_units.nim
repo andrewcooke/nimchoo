@@ -70,8 +70,6 @@ suite "units: small numbers that mark":
   test "a number of several digits, below the line and above it":
     check subscriptNumber(0) == "₀" and subscriptNumber(12) == "₁₂" and
       subscriptNumber(907) == "₉₀₇"
-    check superscriptNumber(0) == "⁰" and superscriptNumber(12) == "¹²" and
-      superscriptNumber(907) == "⁹⁰⁷"
 
 suite "units: a distance and a duration read with their units":
   test "a distance is a number and km or m, in metres":

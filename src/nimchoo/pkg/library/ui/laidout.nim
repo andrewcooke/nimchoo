@@ -1,7 +1,7 @@
 ## A text laid out for the window (`window`), as deep as the document is: its title, then its parts, each a section (a
-## name, the lines it shows folded, whether its rows can be selected) or text outside any, of blocks, each lines of text
-## or a table (one record: its lines, each with the row it shows, where its columns are, the things its rows show and
-## what its headings sort by).  Made by `textOf`, `tableOf`, `section`, `titled` and `&`, which put parts side by side
+## name, the lines it shows folded, whether its rows can be selected) or text outside any, of blocks, each lines of text,
+## a picture (`Picture`: the profile of a ride, which shows what the cursor's row is about) or a table (one record: its lines, each with the row it shows, where its columns are, the things its rows show and
+## what its headings sort by).  Made by `textOf`, `pictureOf`, `tableOf`, `section`, `titled` and `&`, which put parts side by side
 ## and never number one part's lines from another's.  What the window moves over is the text as shown (`Folded`: its
 ## sections folded as chosen, each header marked, its lines one after another), made from the tree when it is shown, and
 ## the places of the cursor on each of its lines (`placesOf`).  Pure.
@@ -36,6 +36,19 @@ type
     ## what a table's rows show: things of one subject (each row's `tabular.Row.id`), each named in one column
     subject*: string ## the subject's name ("climbs")
     column*: int ## the column that names them, from 0
+
+  Extent* = object
+    ## a stretch of what a picture shows from end to end (of a ride: Unix seconds), which a row of a table may be about
+    ## (a climb's effort: when it was ridden)
+    start*, finish*: float
+
+  Picture* = object
+    ## a drawing of a thing from end to end (a ride's profile), on which the extent of the row that the cursor is on is
+    ## shown: its lines are as many and as wide whatever the extent, so that nothing moves as the cursor does
+    lines*:
+      proc(chosen: Option[Extent]): seq[Line] {.closure, noSideEffect, raises: [].}
+    columns*: proc(e: Extent): Slice[int] {.closure, noSideEffect, raises: [].}
+      ## the columns an extent takes, as drawn
 
   SortColumn* = object ## a heading that sorts its table
     column*: int
@@ -79,18 +92,22 @@ type
     ids: seq[int64] ## each row's thing's id, if it shows things
     keys: seq[int]
       ## each row's place in the table's own order: what the row is, wherever it is sorted to (`rowAt`)
+    extents: seq[Option[Extent]]
+      ## what each row is about on the text's picture, by its place in the table's own order (`keys`); empty: nothing
     sorts*: Option[TableSorts] ## what its headings sort by, if any do
 
   BlockKind = enum
     lkText ## lines of text, each moving whole
+    lkPicture ## a drawing, moving as one
     lkTable ## a table
 
   Block = object
     case kind: BlockKind
     of lkText:
       text: seq[Line]
-      still: bool
-        ## its lines hold no place of the cursor, and move as one (a title, a drawing)
+      still: bool ## its lines hold no place of the cursor (a title)
+    of lkPicture:
+      picture: Picture
     of lkTable:
       rows: seq[RuledLine] ## its lines, each with the row it shows
       table: TableAt
@@ -103,6 +120,7 @@ type
       ## of each of the lines `kept`, where its title and items are, if it is a headline: places of the cursor apart
       ## from the rest of its line; the header's mark goes before its title (none: at the header's start)
     selectable: bool
+    points: bool ## its rows are about extents of the text's picture
 
   Part = object ## a section of a text, or text outside any
     head: Option[Head]
@@ -127,7 +145,9 @@ type
       ## lines gives each of them its number
     first*: bool ## the first line of its row (or of its headings)
     section*: Option[int] ## the section it is in (`Folded.sections`)
-    still*: bool ## it holds no place of the cursor (a title, a drawing)
+    still*: bool ## it holds no place of the cursor (a title, a picture)
+    picture*: Option[tuple[at, line: int]]
+      ## the picture it is of (`Folded.pictures`), and which of its lines
 
   ShownTable* = object ## a table as shown
     at*: TableAt
@@ -145,19 +165,39 @@ type
       ## its rows can be selected: it can show the selected alone (`fdSelected`), and what it opens is then the
       ## selection (`window.opening`)
 
+  Hold* = object
+    ## a section that stays at the top of the window while the sections after it that point into its picture are in
+    ## sight (`Folded.hold`)
+    lines*: Slice[int] ## its lines, from its header
+    last*: int ## the last line of the sections it stays over
+
   Folded* = object
     ## a text as the window shows it in a room: its sections folded as chosen, its lines one after another, each knowing
     ## its table and section, and measured once
     lines*: seq[ShownLine]
     tables*: seq[ShownTable]
+    pictures*: seq[Picture]
     sections*: seq[Section]
+    hold*: Option[Hold]
+      ## none: no section has a picture that the next points into, or it is too high (`heldRows`)
     widths*: seq[int]
-      ## of each line, its width as drawn, or its table's if that is wider (as a table moves sideways as one)
+      ## of each line, its width as drawn, or its table's or picture's if that is wider (as those move sideways as one)
     widest*: seq[int]
       ## the widest of the lines that slide together (`slideOf`), for each slide
 
   Place* = object ## a place of the cursor on its line
     first*, last*: int ## its columns, as drawn: from `first` up to `last`
+
+const heldShare* = 0.5
+  ## the part of the window that a section staying at the top may take: a picture is drawn to fit it
+
+func textRows*(room: Room): int =
+  ## How many lines of a text a window shows (its last row is the status line).
+  max(1, room.rows - 1)
+
+func heldRows*(room: Room): int =
+  ## The most lines that a section staying at the top may have.
+  int(heldShare * float(room.textRows))
 
 const foldStyle = styleName"fold"
 
@@ -180,17 +220,17 @@ func widenedTo(line: Line, room: Room): Line =
   else:
     line
 
-func textOf*(lines: seq[Line], room: Room, still = false): Laid =
-  ## Lines of text: in no table, moving whole, each widened to the room where it says; `still`, a drawing: they hold no
-  ## place of the cursor, and move sideways as one, as a table does (each as wide as the widest).
+func textOf*(lines: seq[Line], room: Room): Laid =
+  ## Lines of text: in no table, moving whole, each widened to the room where it says.
   Laid(
-    parts: @[
-      Part(
-        blocks:
-          @[Block(kind: lkText, text: lines.mapIt(it.widenedTo(room)), still: still)]
-      )
-    ]
+    parts:
+      @[Part(blocks: @[Block(kind: lkText, text: lines.mapIt(it.widenedTo(room)))])]
   )
+
+func pictureOf*(p: Picture): Laid =
+  ## A picture: its lines hold no place of the cursor, and move sideways as one, as a table does (each as wide as the
+  ## widest).
+  Laid(parts: @[Part(blocks: @[Block(kind: lkPicture, picture: p)])])
 
 func titled*(t: Laid, title: Line, room: Room): Laid =
   ## The text under a title: its first line, which scrolls with it and holds no place of the cursor; in a window it runs
@@ -212,12 +252,14 @@ func tableOf*(
     things = none(Things),
     sorts = none(TableSorts),
     keys = none(seq[int]),
+    extents: seq[Option[Extent]] = @[],
 ): Laid =
   ## A table (`tabular.ruledRows`, laid out as it is printed, at its natural width: `unbounded`), its headings staying
   ## above its rows, its first column at the left.  In a window, its gaps are fitted to the room (`tabular.fitted`); its
   ## width allows for the cursor (`cursorRoom`).  Printed, it is as it is.  With `things`, each row shows the thing of
   ## its id; with `sorts`, its headings sort it; with `keys`, each row's place in the table's own order (otherwise
-  ## where it is), so that a row is known wherever it is sorted to.
+  ## where it is), so that a row is known wherever it is sorted to; with `extents`, what each row is about on the
+  ## text's picture, in the table's own order.
   let shown = (if room.widens: r.fitted(room) else: r)
   doAssert things.isNone or shown.grid.rows.allIt(it.id.isSome), "a thing for each row"
   doAssert keys.isNone or keys.get.len == shown.grid.rows.len, "a key for each row"
@@ -231,14 +273,19 @@ func tableOf*(
     things: things,
     ids: (if things.isSome: shown.grid.rows.mapIt(it.id.get) else: @[]),
     keys: keys.get(toSeq(0 ..< shown.grid.rows.len)),
+    extents: extents,
     sorts: sorts,
   )
   Laid(parts: @[Part(blocks: @[Block(kind: lkTable, rows: shown.lines, table: table)])])
 
 func lineCount(b: Block): int =
   case b.kind
-  of lkText: b.text.len
-  of lkTable: b.rows.len
+  of lkText:
+    b.text.len
+  of lkPicture:
+    b.picture.lines(none(Extent)).len
+  of lkTable:
+    b.rows.len
 
 func len*(t: Laid): int =
   ## How many lines the text has.
@@ -249,11 +296,17 @@ func len*(t: Laid): int =
 const notHeadline = Headed(title: 0 .. -1) ## a line kept that is not a headline
 
 func section*(
-    t: Laid, name: string, kept: seq[int], heads: seq[Headed] = @[], selectable = false
+    t: Laid,
+    name: string,
+    kept: seq[int],
+    heads: seq[Headed] = @[],
+    selectable = false,
+    points = false,
 ): Laid =
   ## The text as a section of its own, showing the lines `kept` (counted from its first) when folded (one at least: its
   ## header first), each a headline as `heads` says, in turn (none, or fewer: those after are not), its header marked
-  ## before its title (at its start if it has none); `selectable`, its rows can be selected.
+  ## before its title (at its start if it has none); `selectable`, its rows can be selected; `points`, its rows are about
+  ## extents of the text's picture, which stays above them (`Hold`).
   doAssert kept.len > 0, "a section shows its header when folded"
   doAssert heads.len <= kept.len, "a headline is a line kept"
   var heads = heads
@@ -261,7 +314,11 @@ func section*(
     heads.add notHeadline
   result.parts = @[
     Part(
-      head: some(Head(name: name, kept: kept, heads: heads, selectable: selectable)),
+      head: some(
+        Head(
+          name: name, kept: kept, heads: heads, selectable: selectable, points: points
+        )
+      ),
       blocks: t.parts.mapIt(it.blocks).concat,
     )
   ]
@@ -294,6 +351,25 @@ func slideOf*(t: Folded, k: int): int =
   ## with the first.
   t.lines[k].section.get(0)
 
+func holdOf(t: Laid, shown: Folded, room: Room): Option[Hold] =
+  ## The first section with a picture, if the next points into it and it is not too high.
+  if shown.sections.len == 0:
+    return
+  let heads = t.parts.filterIt(it.head.isSome)
+  func lastOf(s: int): int =
+    (if s < shown.sections.high: shown.sections[s + 1].first
+    else: shown.lines.len) - 1
+
+  for s, p in heads:
+    if p.blocks.anyIt(it.kind == lkPicture):
+      var last = s
+      while last < heads.high and heads[last + 1].head.get.points:
+        inc last
+      let lines = shown.sections[s].kept[0] .. s.lastOf
+      if last > s and lines.len <= room.heldRows:
+        return some(Hold(lines: lines, last: last.lastOf))
+      return
+
 func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
   ## The text as shown in the room: with `f`, each section as it says (folded, its headline only), its header marked;
   ## without, every line as it is.
@@ -314,12 +390,16 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
         none(int)
     var n = 0 # (the line in the part)
     for b in p.blocks:
-      let together =
-        # (a drawing moves sideways as one: each line as wide as its widest)
-        if b.kind == lkText and b.still:
-          b.text.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0)
-        else:
-          0
+      let drawn =
+        case b.kind
+        of lkPicture:
+          b.picture.lines(none(Extent))
+        of lkText, lkTable:
+          @[]
+      let together = drawn.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0)
+        # (a picture moves sideways as one: each line as wide as its widest)
+      if b.kind == lkPicture:
+        result.pictures.add b.picture
       var table = none(int)
         # (a table is shown once a line of it is: folded away, it is not)
       for k in 0 ..< b.lineCount:
@@ -343,6 +423,10 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
         of lkText:
           shown.line = b.text[k]
           shown.still = b.still
+        of lkPicture:
+          shown.line = drawn[k]
+          shown.still = true
+          shown.picture = some((result.pictures.high, k))
         of lkTable:
           if table.isNone:
             result.tables.add ShownTable(at: b.table)
@@ -367,6 +451,7 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
             together,
           ]
         )
+  result.hold = t.holdOf(result, room)
   result.widest = newSeq[int](max(1, result.sections.len))
   for k, w in result.widths:
     let slide = result.slideOf(k)
@@ -417,6 +502,14 @@ func keyOf*(t: Folded, k: int): Option[int] =
     some(t.tables[i.get].at.keys[t.lines[k].row])
   else:
     none(int)
+
+func extentOf*(t: Folded, k: int): Option[Extent] =
+  ## What the row the line `k` shows is about on the text's picture, if its table says.
+  let key = t.keyOf(k)
+  if key.isSome:
+    let extents {.cursor.} = t.tables[t.lines[k].table.get].at.extents
+    if key.get < extents.len:
+      return extents[key.get]
 
 func isHeader(t: Folded, k: int): bool =
   t.sections.anyIt(it.kept[0] == k)
@@ -469,7 +562,7 @@ func headedOf*(t: Folded, k: int): Headed =
 func placesOf*(t: Folded, room: Room): seq[seq[Place]] =
   ## Of each line of the text, the places of the cursor on it, from the left: a header's mark and title, then the rest
   ## of its line, whole; another headline's title, then the rest; the cells of the first line of a row; or a line of
-  ## text, whole (none on a blank line, nor on a title or a drawing).
+  ## text, whole (none on a blank line, nor on a title or a picture).
   for k, l in t.lines:
     let h = t.headedOf(k)
     let after =

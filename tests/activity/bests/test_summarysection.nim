@@ -1,5 +1,6 @@
-import std/[sequtils, times, unittest]
+import std/[options, sequtils, times, unittest]
 import nimchoo/core/[extension, ids, line, tabular]
+import nimchoo/pkg/library/ui/laidout
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/bests/[targets, work]
@@ -49,6 +50,11 @@ suite "bests: the summary":
         target = int64(ord(target)),
         elapsed = elapsed,
       )
-    let rows = section.read(s, extensions, int64(r))[1].grid.rows.mapIt(it.cells)
+    let table = section.read(s, extensions, int64(r))[1]
+    let rows = table.grid.rows.mapIt(it.cells)
+    check table.extents ==
+      @[1500.0, 4000.0, 3000.0].mapIt(
+        some(Extent(start: 1_000_000, finish: 1_000_000 + it))
+      ) # (when each was ridden, for the profile)
     check rows.mapIt(it[0].text) == @["10km", "25km", "+500m"]
     check rows[0][2].text == "-@0s" # (no distance where it began)

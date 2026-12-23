@@ -1,42 +1,30 @@
 ## The profile of a ride drawn in braille (`ui/braille`): its altitude as a line at a fixed scale (`dotM` along the
-## ground and `dotHeightM` up for each dot, so a longer ride is wider and a hillier one higher), each character's dots in
-## the colour of the gradient there, from the theme's scale `gradient` (−`gradientLimit` at 0, +`gradientLimit` at 1);
-## the heights of its top and its bottom at the left, the distance under it every `tickM`; and the marks
-## (`marks.nim`, in `hide`): those above as a thin line over the stretch with the number at its end, each as low as it goes
-## without meeting the profile or another (the shortest first, so a climb within a climb is under it), and those below on
-## rows under the distances, each on the first it fits (in the order they start: as few rows as the most that overlap).
-## A sparkline, the profile scaled into one row, is its headline.  Pure.
+## ground and `dotHeightM` up for each dot, so a longer ride is wider and a hillier one higher; in a window that would be
+## too low for it, more metres up a dot, as few as fit), each character's dots in the colour of the gradient there, from
+## the theme's scale `gradient` (−`gradientLimit` at 0, +`gradientLimit` at 1), whatever the scale; the heights of its
+## top and its bottom at the left; under it its axis, a thin line in `hide`, thicker and plain over the extent chosen (a
+## climb, a best time: `laidout.Picture`), then the distance every `tickM`.  A sparkline, the profile scaled into one row,
+## is its headline.  Pure.
 
 import std/[algorithm, math, options, sequtils, strutils, unicode]
 import ../../../core/line
-import ../../library/ui/[braille, units]
-import ./marks
+import ../../library/ui/[braille, laidout, units]
 
 {.push raises: [].}
 
 const
   dotM* = 250.0
     ## metres along the ground for each dot across: 500m a character, 5km (between the distances) in ten
-  dotHeightM = 20.0 ## metres up for each dot
+  dotHeightM = 20 ## metres up for each dot, if it fits
   gradientLimit = 12.0
     ## the gradient (per cent) at either end of the scale: steeper is drawn as this, up or down
   gradientScale* = "gradient" ## the theme's scale the dots are coloured from
   tickM = 5000.0 ## metres between the distances under the profile
   sparkColumns* = 40 ## the width of the sparkline, in characters
-  markLine = "⠒" ## the line of a mark: the lightest that is continuous
-  markStyle = "hide" ## of a mark, its line and number: behind the profile
-
-type
-  Sketch* = object ## the profile, drawn
-    lines*: seq[Line]
-    sparkline*: Line
-    lowest*, highest*: float ## metres
-
-  Placed = object ## a mark on its row: the cells of its line, then of its number
-    first, last: int ## its cells, the number's included
-    row: int
-      ## from the bottom of the profile (above) or the top of the rows under the distances (below)
-    number: string
+  axisRows = 2 ## the rows under the profile: its axis and the distances
+  axis = "─" ## the axis, in `axisStyle`
+  axisChosen = "━" ## over the extent chosen
+  axisStyle = "hide"
 
 func dotsOf(elev: openArray[float], step: float): seq[float] =
   ## The altitude at each dot across (`dotM` apart, from the start), NaN where there is none.
@@ -58,18 +46,19 @@ func dotAt(t: openArray[float], step: float, epoch: float): int =
   let k = t.lowerBound(epoch)
   int(floor(float(min(k, t.high)) * step / dotM))
 
-func cellsOf(t: openArray[float], step: float, m: Mark): Placed =
-  ## The cells a mark takes, its number's after its line (one at least).
-  let first = dotAt(t, step, m.startEpoch) div cellDots.across
-  let ends = max(first + 1, dotAt(t, step, m.finishEpoch) div cellDots.across)
-  let number = markNumber(m.side, m.number)
-  Placed(first: first, last: ends - 1 + number.runeLen, number: number)
-
-func overlaps(a, b: Placed): bool =
-  a.row == b.row and a.first <= b.last and b.first <= a.last
+func cellsOf(t: openArray[float], step: float, e: Extent): Slice[int] =
+  ## The characters across that the extent takes (one at least).
+  let first = dotAt(t, step, e.start) div cellDots.across
+  first .. max(first, dotAt(t, step, e.finish) div cellDots.across - 1)
 
 func heightLabel(metres: float): Line =
   lineOf(altitude(metres))
+
+func heights*(elev: openArray[float]): Option[Slice[float]] =
+  ## The lowest and the highest altitude; none if there is none.
+  let known = elev.filterIt(not it.isNaN)
+  if known.len > 0:
+    result = some(known.min .. known.max)
 
 func sparkline*(elev: openArray[float], columns = sparkColumns): Line =
   ## The profile scaled into one row `columns` wide (lowest to highest), as a line.
@@ -95,63 +84,24 @@ func sparkline*(elev: openArray[float], columns = sparkColumns): Line =
     prev = some(y)
   @[span(b.text[0])]
 
-func levelsOf(dots: openArray[float]): seq[Option[int]] =
-  ## Each dot's height, in dots (none where there is no altitude).
-  for e in dots:
-    result.add(
-      if e.isNaN:
-        none(int)
-      else:
-        some(int(round(e / dotHeightM)))
-    )
+func levelOf(metres: float, dotHeight: int): int =
+  ## A height, in dots.
+  int(round(metres / float(dotHeight)))
 
-func lineTops(levels: openArray[Option[int]], bottom, columns: int): seq[int] =
-  ## Of each character, the highest row of the profile in it, from the bottom (-1: none).
-  result = newSeq[int](columns)
-  for c in 0 ..< columns:
-    result[c] = -1
-    for x in c * cellDots.across ..< min(levels.len, (c + 1) * cellDots.across):
-      if levels[x].isSome:
-        result[c] = max(result[c], (levels[x].get - bottom) div cellDots.down)
+func bottomOf(level: int): int =
+  ## The lowest dot of the row that the height (in dots) is in.
+  floorDiv(level, cellDots.down) * cellDots.down
 
-func placedAbove(ps: seq[Placed], lineTop: seq[int]): seq[Placed] =
-  ## The marks above, the shortest first, each on the lowest row over the profile where it meets no other.
-  for q in ps.sortedByIt(it.last - it.first):
-    var p = q
-    p.row = 0
-    for c in p.first .. min(p.last, lineTop.high):
-      p.row = max(p.row, lineTop[c] + 1)
-    while result.anyIt(it.overlaps(p)):
-      inc p.row
-    result.add p
+func rowsOf(heights: Slice[float], dotHeight: int): int =
+  ## The rows of the profile between the heights, a dot `dotHeight` metres.
+  (levelOf(heights.b, dotHeight) - bottomOf(levelOf(heights.a, dotHeight))) div
+    cellDots.down + 1
 
-func placedBelow(ps: seq[Placed]): seq[Placed] =
-  ## The marks below, in the order they start, each on the first row where it fits with a cell to spare.
-  var lanes: seq[int] ## of each row, the last cell taken
-  for q in ps.sortedByIt((it.first, it.last)):
-    var p = q
-    p.row = lanes.len
-    for k, last in lanes:
-      if p.first > last + 1:
-        p.row = k
-        break
-    if p.row == lanes.len:
-      lanes.add -1
-    lanes[p.row] = p.last
-    result.add p
-
-func markCells(ps: seq[Placed], row, columns: int): seq[Option[string]] =
-  ## The characters of the marks on a row, by cell.
-  result = newSeq[Option[string]](columns)
-  for p in ps:
-    if p.row == row:
-      let ends = p.last - p.number.runeLen
-      for c in p.first .. ends:
-        result[c] = some(markLine)
-      var c = ends + 1
-      for r in p.number.runes:
-        result[c] = some($r)
-        inc c
+func fitting(heights: Slice[float], rows: int): int =
+  ## The metres up for each dot: `dotHeightM`, or the fewest that draw the profile in `rows` rows.
+  result = dotHeightM
+  while rowsOf(heights, result) > max(1, rows):
+    inc result
 
 func drawn(levels: openArray[Option[int]], width, rows, top: int): Braille =
   ## The profile as a line of dots, joined from each dot to the next however steep; `top` the height of the top row's
@@ -168,11 +118,8 @@ func drawn(levels: openArray[Option[int]], width, rows, top: int): Braille =
       result.dot(x, top - dy)
     prev = some(y)
 
-func profileRow(
-    canvas: Braille, r: int, dots: seq[float], marked: seq[Option[string]], lead: Line
-): Line =
-  ## A row of the profile after `lead` (its height, or spaces): each character in the colour of its gradient, a mark
-  ## where the profile leaves room.
+func profileRow(canvas: Braille, r: int, dots: seq[float], lead: Line): Line =
+  ## A row of the profile after `lead` (its height, or spaces): each character in the colour of its gradient.
   result = lead
   for c in 0 ..< canvas.columns:
     if not canvas.isEmpty(r, c):
@@ -183,13 +130,11 @@ func profileRow(
         else:
           @[]
       result.add Span(text: canvas.cell(r, c), styles: styles)
-    elif c < marked.len and marked[c].isSome:
-      result.add Span(text: marked[c].get, styles: @[styleName markStyle])
     else:
       result.add span(" ")
   result = result.stripped
 
-func axisLine(length: float, gutter: int): Line =
+func distances(length: float, gutter: int): Line =
   ## The distances under the profile, every `tickM`, the last with its unit.
   result = @[span(" ".repeat(gutter))]
   var at = 0 ## the next cell free
@@ -206,61 +151,66 @@ func axisLine(length: float, gutter: int): Line =
     at = c + label.text.runeLen
   result = result.stripped
 
-func sketch*(elev, t: openArray[float], step: float, marks: seq[Mark]): Sketch =
-  ## The profile of altitudes `elev` (metres, NaN where there is none) at even steps of `step` metres, reached at the
-  ## times `t`, with its marks.  Empty with no altitude.
+func axisLine(columns, gutter: int, chosen: Option[Slice[int]]): Line =
+  ## The axis under the profile, thicker over the characters `chosen`.
+  let on = chosen.get(columns .. columns - 1)
+  let last = min(on.b, columns - 1)
+  func thin(n: int): Span =
+    Span(text: axis.repeat(n), styles: @[styleName axisStyle])
+
+  @[
+    span(" ".repeat(gutter)),
+    thin(on.a),
+    span(axisChosen.repeat(last - on.a + 1)),
+    thin(columns - 1 - last),
+  ]
+
+func sketch*(elev, t: seq[float], step: float, rows = unbounded): Picture =
+  ## The profile of altitudes `elev` (metres, NaN where there is none, but one at least) at even steps of `step` metres,
+  ## reached at the times `t`, in `rows` lines at most (three at least: the profile, its axis and the distances); an
+  ## extent of it is from a time to a time.
   doAssert elev.len == t.len
+  let heights = elev.heights.get
+  let dotHeight = heights.fitting(rows - axisRows)
   let dots = dotsOf(elev, step)
-  let levels = levelsOf(dots)
-  let known = levels.filterIt(it.isSome).mapIt(it.get)
-  if known.len == 0:
-    return
-  let heights = elev.filterIt(not it.isNaN)
-  result.lowest = heights.min
-  result.highest = heights.max
-  result.sparkline = sparkline(elev)
-  let bottom = floorDiv(known.min, cellDots.down) * cellDots.down
+  let levels = dots.mapIt(
+    if it.isNaN:
+      none(int)
+    else:
+      some(levelOf(it, dotHeight))
+  )
+  let bottom = bottomOf(levelOf(heights.a, dotHeight))
     ## the lowest dot of the bottom row
-  let profileRows = (known.max - bottom) div cellDots.down + 1
-  var columns = (dots.len + cellDots.across - 1) div cellDots.across
-  var ups, downs: seq[Placed]
-  for m in marks:
-    let p = cellsOf(t, step, m)
-    columns = max(columns, p.last + 1)
-    case m.side
-    of msAbove:
-      ups.add p
-    of msBelow:
-      downs.add p
-  let above = placedAbove(ups, lineTops(levels, bottom, columns))
-  let below = placedBelow(downs)
-  var rows = profileRows
-  for p in above:
-    rows = max(rows, p.row + 1)
-  let top = bottom + rows * cellDots.down - 1 ## the highest dot of the top row
-  let canvas = drawn(levels, columns * cellDots.across, rows, top)
-  let highest = heightLabel(float(top) * dotHeightM)
-  let lowest = heightLabel(float(bottom) * dotHeightM)
+  let profileRows = rowsOf(heights, dotHeight)
+  let columns = (dots.len + cellDots.across - 1) div cellDots.across
+  let top = bottom + profileRows * cellDots.down - 1 ## the highest dot of the top row
+  let canvas = drawn(levels, columns * cellDots.across, profileRows, top)
+  let highest = heightLabel(float(top * dotHeight))
+  let lowest = heightLabel(float(bottom * dotHeight))
   let gutter = max(highest.text.runeLen, lowest.text.runeLen) + 1
     ## the heights, right-aligned, and a space
-  for r in 0 ..< rows:
-    let label = (if r == 0: highest elif r == rows - 1: lowest else: @[])
+  var profile: seq[Line]
+  for r in 0 ..< profileRows:
+    let label =
+      if r == 0:
+        highest
+      elif r == profileRows - 1:
+        lowest
+      else:
+        @[]
     let lead =
       @[span(" ".repeat(gutter - 1 - label.text.runeLen))] & label & @[span(" ")]
-    result.lines.add profileRow(
-      canvas, r, dots, markCells(above, rows - 1 - r, columns), lead
-    )
-  result.lines.add axisLine(step * float(elev.len - 1), gutter)
-  var lanes = 0
-  for p in below:
-    lanes = max(lanes, p.row + 1)
-  for lane in 0 ..< lanes:
-    var l = @[span(" ".repeat(gutter))]
-    for m in markCells(below, lane, columns):
-      l.add(
-        if m.isSome:
-          Span(text: m.get, styles: @[styleName markStyle])
+    profile.add profileRow(canvas, r, dots, lead)
+  let under = distances(step * float(elev.len - 1), gutter)
+  Picture(
+    lines: proc(chosen: Option[Extent]): seq[Line] =
+      let cells =
+        if chosen.isSome:
+          some(cellsOf(t, step, chosen.get))
         else:
-          span(" ")
-      )
-    result.lines.add l.stripped
+          none(Slice[int])
+      profile & @[axisLine(columns, gutter, cells), under],
+    columns: proc(e: Extent): Slice[int] =
+      let cells = cellsOf(t, step, e)
+      cells.a + gutter .. cells.b + gutter,
+  )

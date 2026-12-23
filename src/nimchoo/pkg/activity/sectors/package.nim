@@ -28,9 +28,9 @@
 ## to the point `sectors/kinds` (`kinds.nim`) how its sectors are described.
 ##
 ## **The efforts of a ride are a section of the summary of an activity** (`summarysection.nim`, to `summary/sections`): a
-## table for each kind, each effort numbered, with its time and its places among the rider's efforts on the sector by
-## period, and their medals (`ranks`, which ranks them).  The same efforts, numbered alike, are marked on the ride's
-## profile (`altitude/marks`): above it for a kind that says so (`SectorKind.marks`: the climbs), below it otherwise.
+## table for each kind, each effort with its time and its places among the rider's efforts on the sector by
+## period, and their medals (`ranks`, which ranks them), and when it was ridden, which the window shows on the ride's
+## profile.
 ##
 ## **The efforts on a sector are a section of the summary of its kind** (`attemptsection.nim`: offered by each kind's
 ## package to the summary of its subject): the selected sectors one by one, each titled as its kind
@@ -46,18 +46,14 @@ import ../../registry/upkeep/upkeep
 import ./[efforts, kinds, mapframes, summarysection]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[
-    contribute(upkeepPoint, effortsTask),
-    summarysection.contribution(),
-    summarysection.profileMarks(),
-  ] & mapframes.contributions()
+  @[contribute(upkeepPoint, effortsTask), summarysection.contribution()] &
+    mapframes.contributions()
 
 const package* = Package(
   depends: @[
     "activities", "db", "time", "fold", "geo", "importer", "ranks", "selection",
     "summary", "tags", "ui", "user", "cache", "map", "ride", "series", "upkeep",
     "profiling", "lookup", "names", "roads", "subject", "near", "args", "groups",
-    "altitude",
   ],
   fragments: @[
     fragment("001-schema.sql")

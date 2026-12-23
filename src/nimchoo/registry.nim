@@ -205,10 +205,10 @@ device's: neither gets it in the type of the ride's.
   `--sort ascent`).  Its running total, the height climbed since the start at each step with its time (`climbing`),
   says what a part of a ride climbed, by the same method.
 * **The profile of a ride** (`profilesection.nim`, a section of the summary of an activity; `drawing.nim`): its
-  altitude drawn in braille at a fixed scale (250 m along and 20 m up for each dot), each character's dots coloured by
-  the gradient there from the theme's scale `gradient` (−12 % to +12 %), with what other packages mark on it (the
-  point `altitude/marks`, `marks.nim`: a stretch with its number, the climbs above as superscripts, the segments below
-  as subscripts); its headline is a sparkline.""",
+  altitude drawn in braille at a fixed scale (250 m along and 20 m up for each dot, or in a low window as few metres
+  up as let it fit half of it), each character's dots coloured by the gradient there from the theme's scale `gradient`
+  (−12 % to +12 %); when the cursor is on a row about a part of the ride (a best time, an effort) its axis is thicker
+  there; its headline is a sparkline.""",
       path: "src/nimchoo/pkg/activity/altitude/",
       kind: pgkActivity,
     ),
@@ -384,9 +384,9 @@ calls `make.nim` (only this package writes its tables) and adds its own row in t
 to the point `sectors/kinds` (`kinds.nim`) how its sectors are described.
 
 **The efforts of a ride are a section of the summary of an activity** (`summarysection.nim`, to `summary/sections`): a
-table for each kind, each effort numbered, with its time and its places among the rider's efforts on the sector by
-period, and their medals (`ranks`, which ranks them).  The same efforts, numbered alike, are marked on the ride's
-profile (`altitude/marks`): above it for a kind that says so (`SectorKind.marks`: the climbs), below it otherwise.
+table for each kind, each effort with its time and its places among the rider's efforts on the sector by
+period, and their medals (`ranks`, which ranks them), and when it was ridden, which the window shows on the ride's
+profile.
 
 **The efforts on a sector are a section of the summary of its kind** (`attemptsection.nim`: offered by each kind's
 package to the summary of its subject): the selected sectors one by one, each titled as its kind
@@ -822,8 +822,8 @@ cell and as a total) and read in a range, one way for its kind.  A span of time 
 that a line is finer than the characters and light (the profile of a ride: `altitude`); a cell with no dot is a space.
 Colour is by the character, so every dot of a cell is in one; a figure along a drawing is shaded from a scale of the
 theme as a foreground (`gradient`: the built-in themes give its stops a colour and the base's background, as the
-scale with no name is a background).  A small number that marks without weighing is a superscript or a subscript
-(`units.superscriptNumber`, `subscriptNumber`: a climb's among those of its name, `Farellones₃`; a mark on a profile).
+scale with no name is a background).  A small number that marks without weighing is a subscript
+(`units.subscriptNumber`: a climb's among those of its name, `Farellones₃`).
 
 **Tables** (`core/tabular.nim`).  Everything a command shows as its result (`nch activities`' list, the summary's
 sections, `nch packages`, `nch db`, `nch --config`): no lines, the headings in `em`, two spaces between the columns.
