@@ -149,6 +149,96 @@ func notStandingAlone(line: string): seq[string] =
     if dated in line:
       result.add dated
 
+const largeTypes = ["Profile", "Folded"]
+  ## types too large to copy at every call of a routine: a whole FIT profile, a whole text laid out
+
+func copiedByNesting(text: string): seq[string] =
+  ## The nested procs that use a large parameter of the routine they are in, as `routine/nested: parameter`: a closure
+  ## keeps a copy of each parameter it uses, made at every call of the routine.
+  func words(s: string): seq[string] =
+    s.split(AllChars - IdentChars)
+
+  func indent(s: string): int =
+    s.len - s.strip(trailing = false).len
+
+  func routine(s: string): string =
+    ## The name of the proc or func that starts on the line ("": none does).
+    let w = s.strip.words
+    if w.len > 1 and w[0] in ["proc", "func"]:
+      w[1]
+    else:
+      ""
+
+  let lines = text.splitLines
+  var
+    outer = ""
+    large: seq[string] # its large parameters
+    nested = ""
+    depth = 0 # the indent of the nested proc
+    signature = false # still in the outer one's
+  for line in lines:
+    if line.strip.len == 0:
+      continue
+    if line.indent == 0 and not line.startsWith(")"):
+      outer = line.routine
+      large = @[]
+      nested = ""
+      signature = outer.len > 0
+    if signature:
+      for t in largeTypes:
+        for part in line.split({',', ';', '(', ')'}):
+          let named = part.split(':')
+          if named.len == 2 and named[1].strip == t:
+            large.add named[0].strip
+      signature = not line.endsWith("=")
+      continue
+    if nested.len > 0 and line.indent <= depth:
+      nested = ""
+    if nested.len == 0 and line.routine.len > 0:
+      nested = line.routine
+      depth = line.indent
+    if nested.len > 0:
+      for p in large:
+        let found = outer & "/" & nested & ": " & p
+        if p in line.words and found notin result:
+          result.add found
+
+suite "large parameters are not copied":
+  test "no nested proc uses a large parameter of the routine it is in":
+    check copiedByNesting(
+      """
+proc textValue(p: Profile, r: Record): string =
+  func shown(n: int): int =
+    n
+
+  proc element(i: int): string =
+    valueName(p, i)
+
+  element(shown(1)) & name(p)
+"""
+    ) == @["textValue/element: p"]
+    check copiedByNesting(
+      """
+func holdOf(
+    t: Laid, shown: Folded
+): int =
+  func last(s: int): int =
+    shown.lines.len - s
+
+  last(1)
+
+func other(shown: int): int =
+  func last(s: int): int =
+    shown - s
+
+  last(1)
+"""
+    ) == @["holdOf/last: shown"]
+    for s in sources("src"):
+      for found in copiedByNesting(s.text):
+        checkpoint s.path & ": " & found
+        check false
+
 suite "comments stand alone":
   test "no line of the source refers to a note, a review or a dated decision":
     check notStandingAlone(

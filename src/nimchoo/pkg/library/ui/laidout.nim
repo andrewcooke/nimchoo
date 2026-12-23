@@ -351,23 +351,24 @@ func slideOf*(t: Folded, k: int): int =
   ## with the first.
   t.lines[k].section.get(0)
 
+func lastLine(t: Folded, section: int): int =
+  ## The last line of a section, as shown.
+  (if section < t.sections.high: t.sections[section + 1].first
+  else: t.lines.len) - 1
+
 func holdOf(t: Laid, shown: Folded, room: Room): Option[Hold] =
   ## The first section with a picture, if the next points into it and it is not too high.
   if shown.sections.len == 0:
     return
   let heads = t.parts.filterIt(it.head.isSome)
-  func lastOf(s: int): int =
-    (if s < shown.sections.high: shown.sections[s + 1].first
-    else: shown.lines.len) - 1
-
   for s, p in heads:
     if p.blocks.anyIt(it.kind == lkPicture):
       var last = s
       while last < heads.high and heads[last + 1].head.get.points:
         inc last
-      let lines = shown.sections[s].kept[0] .. s.lastOf
+      let lines = shown.sections[s].kept[0] .. shown.lastLine(s)
       if last > s and lines.len <= room.heldRows:
-        return some(Hold(lines: lines, last: last.lastOf))
+        return some(Hold(lines: lines, last: shown.lastLine(last)))
       return
 
 func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =

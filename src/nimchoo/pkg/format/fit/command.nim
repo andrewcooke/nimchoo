@@ -35,6 +35,34 @@ proc fitText(v: int64, zulu: bool): string =
 const noValue = "-"
   ## an element of an array that has no value (one at the end is not shown)
 
+proc elementText(p: Profile, r: Record, f: FieldValue, i: int): string =
+  ## An element of a field.  (Not nested in `textValue`: a nested proc keeps a copy of the parameters it uses, and the
+  ## profile is large.)
+  case f.kind
+  of vkInt:
+    if f.ints[i].isNone:
+      return noValue
+    let v = f.ints[i].get
+    case f.typeName
+    of "date_time":
+      fitText(v, true)
+    of "local_date_time":
+      fitText(v, false)
+    of "timestamp_16":
+      if r.timestamp.isSome: # the record's expanded time, not the raw bits
+        fitText(int64(r.timestamp.get), true)
+      else:
+        $v
+    else:
+      valueName(p, f, i)
+  of vkFloat:
+    if f.floats[i].isNone:
+      noValue
+    else:
+      $f.floats[i].get
+  of vkString:
+    f.strings[i]
+
 proc textValue(p: Profile, r: Record, f: FieldValue): string =
   ## The elements of a field joined with `|`; those with no value as `noValue`, except at the end, where they are left
   ## out (an array's unused slots).
@@ -42,32 +70,6 @@ proc textValue(p: Profile, r: Record, f: FieldValue): string =
     result = xs.len
     while result > 0 and xs[result - 1].isNone:
       dec result
-
-  proc element(i: int): string =
-    case f.kind
-    of vkInt:
-      if f.ints[i].isNone:
-        return noValue
-      let v = f.ints[i].get
-      case f.typeName
-      of "date_time":
-        fitText(v, true)
-      of "local_date_time":
-        fitText(v, false)
-      of "timestamp_16":
-        if r.timestamp.isSome: # the record's expanded time, not the raw bits
-          fitText(int64(r.timestamp.get), true)
-        else:
-          $v
-      else:
-        valueName(p, f, i)
-    of vkFloat:
-      if f.floats[i].isNone:
-        noValue
-      else:
-        $f.floats[i].get
-    of vkString:
-      f.strings[i]
 
   let n =
     case f.kind
@@ -80,7 +82,7 @@ proc textValue(p: Profile, r: Record, f: FieldValue): string =
   for i in 0 ..< n:
     if i > 0:
       result.add '|'
-    result.add element(i)
+    result.add elementText(p, r, f, i)
 
 proc textLine(p: Profile, r: Record): string =
   ## `name: field=value units  field=value units ...`
