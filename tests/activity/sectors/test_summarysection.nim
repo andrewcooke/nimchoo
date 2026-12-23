@@ -1,4 +1,4 @@
-import std/[options, os, sequtils, times, unittest]
+import std/[options, os, sequtils, strutils, times, unittest]
 import nimchoo/core/[extension, ids, line, tabular]
 import nimchoo/pkg/library/ui/laidout
 import nimchoo/pkg/resource/db/statement
@@ -58,27 +58,25 @@ suite "sectors: the efforts of a ride in the summary":
     let ps = section.read(s, extensions, int64(rides[2]))
     check ps[1].grid.headings.mapIt(it.text) ==
       @[
-        "", "climb", "cat", "length", "gain", "gradient", "time", "..all", "..12m",
-        "all", "12m",
+        "climb", "cat", "length", "gain", "gradient", "time", "..all", "..12m", "all",
+        "12m",
       ]
     let row = ps[1].grid.rows[0].cells
     check row.mapIt(it.text) ==
-      @[
-        "¹", "Cuesta", "3", "1.5km", "+120m", "8.0%", "1m20s", "1/3", "1/3", "1/3",
-        "1/3",
-      ] # (a climb is numbered as the profile marks it: above, a superscript)
-    check row[7].styles == @["gold"] and row[10].styles == @["gold"]
+      @["¹ Cuesta", "3", "1.5km", "+120m", "8.0%", "1m20s", "1/3", "1/3", "1/3", "1/3"]
+        # (a climb is numbered as the profile marks it: above, a superscript, before its name)
+    check row[6].styles == @["gold"] and row[9].styles == @["gold"]
     let slowest = section.read(s, extensions, int64(rides[0]))[1].grid.rows[0].cells
-    check slowest.mapIt(it.text)[7 .. 10] == @["1/1", "1/1", "3/3", "3/3"]
-    check slowest[9].styles == @["bronze"] and slowest[7].styles.len == 0
+    check slowest.mapIt(it.text)[6 .. 9] == @["1/1", "1/1", "3/3", "3/3"]
+    check slowest[8].styles == @["bronze"] and slowest[6].styles.len == 0
       # (alone then: no medal)
     check s.drawn(rides[0]).get[0].text == "efforts 1: 1 bronze"
-    check ps[1].things == some(Things(subject: "climbs", column: 1))
+    check ps[1].things == some(Things(subject: "climbs", column: 0))
     check ps[1].grid.rows.mapIt(it.id) ==
       @[some(1'i64)] # (the window opens the climb from its name)
     let sorts = section.read(s, extensions, int64(rides[2]))[1].sorts
     check sorts.mapIt(it.heading.column) ==
-      @[1, 3, 4, 5]
+      @[0, 2, 3, 4]
         # (the name, length, gain and gradient, by the kind's keys; not `cat`, nor the time and the places, which
         # compare efforts on different climbs)
     check sorts.mapIt(it.heading.key) ==
@@ -89,7 +87,8 @@ suite "sectors: the efforts of a ride in the summary":
       s.close()
     fill(s, "a")
     let ride = s.db.scalar(ActivityId, "select id from activity")
-    for (gain, start) in [(50.0, 1000.0), (120.0, 2000.0)]:
+    for k in 1 .. 10:
+      let (gain, start) = (10.0 * float(k), 1000.0 * float(k))
       s.db.execute("insert into sector(length_m, name) values (1500, 'Cuesta')")
       s.db.climbOfLast(gain, 8.0)
       s.db.execute(
@@ -101,11 +100,14 @@ suite "sectors: the efforts of a ride in the summary":
     let marking = extensions.get(profileMarkPoint).filterIt(it.name == "efforts")[0]
     let marks = marking.read(s, extensions, ride)
     check marks.mapIt((it.side, it.startEpoch, it.finishEpoch, it.number)) ==
-      @[(msAbove, 2000.0, 2100.0, 1), (msAbove, 1000.0, 1100.0, 2)]
-        # (the biggest climb first, as the table has it)
+      (1 .. 10).mapIt(
+        (msAbove, 11000.0 - 1000.0 * float(it), 11100.0 - 1000.0 * float(it), it)
+      ) # (the biggest climb first, as the table has it)
     let rows = section.read(s, extensions, int64(ride))[1].grid.rows
-    check rows.mapIt(it.cells[0].text) == @["¹", "²"]
-    check rows.mapIt(it.cells[4].text) == @["+120m", "+50m"]
+    check rows[0].cells[0].text.startsWith("¹  Cuesta") and
+      rows[9].cells[0].text.startsWith("¹⁰ Cuesta")
+      # (the numbers padded alike, so the names line up)
+    check rows[0].cells[3].text == "+100m" and rows[9].cells[3].text == "+10m"
 
   test "a retired sector is not shown; a ride with no efforts has no section":
     let s = fresh("retired")
