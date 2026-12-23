@@ -57,7 +57,7 @@ func pieces(r: Ride): seq[Piece] =
   ## The headline, the table of the ride's figures, its temperature, its tags, and what it is missing.
   var speeds = ~"{speedText(r, r.activeS)},{speedText(r, r.totalS)}"
   if r.maxKmh.isSome:
-    speeds.add ~", <hide max> {written(quSpeed, r.maxKmh.get)}"
+    speeds.add ~",{written(quSpeed, r.maxKmh.get)} <hide max>"
   result.add headline(
     "ride",
     ~"{r.distanceM.map(km).get(noAmount)} @ {interval(r.activeS)},{interval(r.totalS)}",
