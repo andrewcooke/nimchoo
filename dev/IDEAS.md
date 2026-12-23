@@ -209,3 +209,14 @@
 * nch cache downloads (for example) takes a -l flag that sorts by file
   size (largest first)
 
+
+* **The profile's sparkline shows what is in view**: with the profile
+  open and wider than the window, mark on the headline's sparkline
+  the stretch that is on screen.  The scroll position is known only
+  to the window, after the sections, the layout and the folding, so
+  whatever shows it is drawn by the window or is the same at every
+  scroll.  Tried and set aside (2026-12-22): the window restyling the
+  sparkline through a link from the drawing to the headline (info
+  flowing back up the stack); a row under the sparkline, drawn by the
+  window like a scrollbar (ugly); copies of the sparkline along a row
+  of the drawing, each lit over the stretch beneath it (too busy).
