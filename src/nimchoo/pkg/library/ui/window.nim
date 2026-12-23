@@ -395,8 +395,8 @@ func cut(
     else:
       targets
   let n = l.width
-  if (if t.lines[k].table.isSome: t.widths[k] else: n) <= room.columns:
-    # (it fits, as its table does: it stays, whatever the others do)
+  if max(n, t.widths[k]) <= room.columns:
+    # (it fits, as its table or drawing does: it stays, whatever the others do)
     return l
   let frozen = t.frozen(k)
   let keep = (if frozen < room.columns: frozen else: 0)

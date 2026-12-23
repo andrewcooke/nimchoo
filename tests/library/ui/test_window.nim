@@ -231,6 +231,10 @@ suite "window: a table":
     let p =
       page(tableOf(rowsOf(rows), 20), Position(left: 8), Around(), 20, 4, keys = false)
     check p[0].text.startsWith("a ‹")
+  test "a drawing moves as one: a short line of a wide drawing moves with the others":
+    let t = textOf(@[plain("ab"), plain("y".repeat(30))], 20, still = true)
+    let p = page(t, Position(left: 8), Around(), 20, 4, keys = false)
+    check p[0].text.startsWith("‹") and p[1].text.startsWith("‹")
   test "a mark is in the styles of the row it is in (the selection, alt), and dim":
     let row = @[plain("2026-01-01"), plain("a long way from anywhere at all")]
     let t = tableOf(rowsOf(@[row], @[styleName"select"]), 20)
