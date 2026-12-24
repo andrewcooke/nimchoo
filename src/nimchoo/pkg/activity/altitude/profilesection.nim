@@ -27,8 +27,8 @@ proc read(
   let heights = elev.heights
   if elev.len < 2 or heights.isNone:
     return @[]
-  let picture = proc(rows: int, source: Option[Thing]): Picture =
-    sketch(elev, t, stepM, rows)
+  let picture = proc(columns, rows: int, source: Option[Thing]): Picture =
+    sketch(elev, t, stepM, columns, rows)
   @[
     headline(
       "profile", sparkline(elev), lineOf(altitudes(heights.get.a, heights.get.b))

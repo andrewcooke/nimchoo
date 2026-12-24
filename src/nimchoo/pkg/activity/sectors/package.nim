@@ -39,7 +39,7 @@
 ##
 ## **The profile of a sector is a section above them** (`profilesection.nim`, `effortpicture.nim`), offered likewise: there is
 ## none of the road itself (one calculated from the rides would be smoother than any), so it is that of the effort the
-## cursor is on, every effort drawn in the same frame, so that where the rides differ is seen.  Under it are two rows with
+## cursor is on, every effort drawn in the same frame, as wide as the window, so that where the rides differ is seen.  Under it are two rows with
 ## how far ahead or behind it was at each place (`gap.nim`: matched by position, in the theme's scale `effort`), beside the
 ## effort of the ride the summary was opened from, or the fastest.
 ##

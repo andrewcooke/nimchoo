@@ -68,7 +68,7 @@ suite "sectors: the profile of a sector, above the efforts on it":
           some(Extent(start: at, finish: at + 1))
         else:
           none(Extent)
-      ps[1].draw(unbounded, source)(chosen, 80).lines
+      ps[1].draw(80, unbounded, source)(chosen).lines
 
     proc ride(k: int): Option[Thing] =
       some(Thing(subject: "activities", id: int64(rides[k])))

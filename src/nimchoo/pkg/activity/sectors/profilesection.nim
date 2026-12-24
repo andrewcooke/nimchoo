@@ -38,11 +38,11 @@ proc read(
   let passes = ridden.mapIt(it.pass)
   let rides = ridden.mapIt(int64(it.ride))
   let heights = passes.frameOf.heights
-  let draw = proc(rows: int, source: Option[Thing]): Picture =
+  let draw = proc(columns, rows: int, source: Option[Thing]): Picture =
     var reference = 0
     if source.isSome and source.get.subject == "activities":
       reference = max(0, rides.find(source.get.id)) # (the fastest of that ride)
-    effortPicture(passes, reference, rows)
+    effortPicture(passes, reference, columns, rows)
   @[
     headline(
       "profile", sparkline(passes[0].elev), lineOf(altitudes(heights.a, heights.b))

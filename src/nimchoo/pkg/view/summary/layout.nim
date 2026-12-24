@@ -125,17 +125,21 @@ func pictureIn(
   doAssert heads.len > 0, "a picture is under a headline"
   let head = heads[0]
   let others = s.pieces.countIt(it.kind in {bkHeadline, bkLine})
+  let by = indent.drawnWidth(room)
   let picture = p.draw(
+    if room.columns < unbounded:
+      room.columns - by
+    else:
+      unbounded,
     if room.rows < unbounded:
       room.heldRows - others
     else:
       unbounded,
     source,
   )
-  let by = indent.drawnWidth(room)
   pictureOf(
-    proc(chosen: Option[Extent], columns: int): Pictured =
-      let p = picture(chosen, columns - by)
+    proc(chosen: Option[Extent]): Pictured =
+      let p = picture(chosen)
       Pictured(
         lines: p.lines.mapIt(indent & it),
         chosen: p.chosen.map(

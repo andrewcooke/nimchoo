@@ -39,6 +39,12 @@ suite "sectors: how far one effort is ahead of another":
       check abs(gap - 100 * float(j) / 40) <= 2
     check abs(gapTo(slow, fast, 5)[^1] + 100) < 1 # (behind)
 
+  test "places far apart, the last of them before the end, are matched as close ones are":
+    let (slow, fast) = (way(straight(1000), 5), way(straight(1000), 10))
+    for every in [1, 7, 30, 90]:
+      for j, gap in gapTo(fast, slow, every):
+        check abs(gap - float(j * every) / 2) <= 1
+
   test "a stop is a cliff where it was, and no slope elsewhere":
     let ridden = way(straight(1000))
     let stopped = way(straight(1000), stops = @[(100, 60.0)]) # (500m along)

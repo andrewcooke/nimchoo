@@ -132,9 +132,9 @@ suite "summary: a thing's text":
   func profiled(rowsUp: int): seq[Shown] =
     ## A section with a picture 80 wide and `rowsUp` high (or as high as it may be), two whose rows are about parts of
     ## it, and one that has nothing to do with it.
-    func draw(rows: int, source: Option[Thing]): Picture =
+    func draw(columns, rows: int, source: Option[Thing]): Picture =
       result =
-        func (chosen: Option[Extent], columns: int): Pictured =
+        func (chosen: Option[Extent]): Pictured =
           for k in 1 .. min(rows, rowsUp) - 1:
             result.lines.add plain("up " & $k & " " & "x".repeat(75))
           let e = chosen.get(Extent(start: 0, finish: -1))
@@ -214,9 +214,9 @@ suite "summary: a thing's text":
 
   test "a picture drawn smaller for what is chosen is moved by its new width; with nothing chosen, its middle stays":
     ## 200 wide, and half that for the second row's extent.
-    func draw(rows: int, source: Option[Thing]): Picture =
+    func draw(columns, rows: int, source: Option[Thing]): Picture =
       result =
-        func (chosen: Option[Extent], columns: int): Pictured =
+        func (chosen: Option[Extent]): Pictured =
           let half = chosen.isSome and chosen.get.start == 100
           result.lines = @[plain("x".repeat(if half: 100 else: 200))]
           result.headline =

@@ -50,11 +50,10 @@ type
       ## which part of it they are, as wide whatever they are: as a piece's drawing the figure alone, in a text laid out
       ## the whole line
 
-  Picture* = proc(chosen: Option[Extent], columns: int): Pictured {.
-    closure, noSideEffect, raises: []
-  .}
+  Picture* =
+    proc(chosen: Option[Extent]): Pictured {.closure, noSideEffect, raises: [].}
     ## a drawing of a thing from end to end (a ride's profile), on which the extent of the row that the cursor is on is
-    ## shown, drawn small enough for that to fit in `columns`; as many lines whatever the extent, so that what is under
+    ## shown, made for the width of the room it is laid out for; as many lines whatever the extent, so that what is under
     ## it does not move as the cursor does
 
   SortColumn* = object ## a heading that sorts its table
@@ -246,11 +245,8 @@ func pictureOf*(p: Picture): Laid =
   ## A picture: its lines hold no place of the cursor, and move sideways as one, as a table does (each as wide as the
   ## widest).
   Laid(
-    parts: @[
-      Part(
-        blocks: @[Block(kind: lkPicture, picture: p, plain: p(none(Extent), unbounded))]
-      )
-    ]
+    parts:
+      @[Part(blocks: @[Block(kind: lkPicture, picture: p, plain: p(none(Extent)))])]
   )
 
 func titled*(t: Laid, title: Line, room: Room): Laid =
@@ -492,7 +488,7 @@ func choosing*(t: Folded, chosen: Option[Extent], room: Room): Folded =
   result = t
   result.chosen = chosen
   for p in result.pictures.mitems:
-    p.drawn = p.picture(chosen, room.columns)
+    p.drawn = p.picture(chosen)
   let widths = result.pictures.mapIt(it.drawn.lines.widthOf(room))
   for k, l in result.lines.mpairs:
     if l.picture.isSome:

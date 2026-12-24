@@ -16,7 +16,7 @@ func linesIn*(pieces: seq[Piece]): seq[Line] =
     of bkLine:
       result.add p.line
     of bkDrawing:
-      result.add p.draw(unbounded, none(Thing))(none(Extent), unbounded).lines
+      result.add p.draw(unbounded, unbounded, none(Thing))(none(Extent)).lines
     of bkTable:
       result.add ruled(p.grid, room(unbounded))
 
@@ -31,12 +31,12 @@ func noFigure*(seen: Slice[int]): Line =
 func picturing*(lines: seq[Line]): Picture =
   ## A picture of the lines, whatever is chosen, an extent its columns.
   result =
-    func (chosen: Option[Extent], columns: int): Pictured =
+    func (chosen: Option[Extent]): Pictured =
       Pictured(lines: lines, chosen: chosen.map(columnsOf), headline: noFigure)
 
 func drawing*(lines: seq[Line]): Piece =
   ## The picture as a piece, however many rows it may have.
-  func draw(rows: int, source: Option[Thing]): Picture =
+  func draw(columns, rows: int, source: Option[Thing]): Picture =
     picturing(lines)
 
   blocks.drawing(draw)

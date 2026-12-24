@@ -23,49 +23,56 @@ func texts(p: Pictured): seq[string] =
 
 suite "sectors: the profile of the effort the cursor is on":
   let (a, b) = (pass(1000, 50), pass(2000, 80, 1200))
-  let picture = effortPicture(@[a, b], 0, unbounded)
+  let picture = effortPicture(@[a, b], 0, 80, unbounded)
 
   test "the effort of the row; with none, the one the others are compared with":
-    check picture(a.on, 80).texts != picture(b.on, 80).texts
-    check picture(none(Extent), 80).texts == picture(a.on, 80).texts
+    check picture(a.on).texts != picture(b.on).texts
+    check picture(none(Extent)).texts == picture(a.on).texts
     # (the profile, above the gap, which is beside another)
-    check effortPicture(@[a, b], 1, unbounded)(none(Extent), 80).texts[0 .. ^3] ==
-      picture(b.on, 80).texts[0 .. ^3]
+    check effortPicture(@[a, b], 1, 80, unbounded)(none(Extent)).texts[0 .. ^3] ==
+      picture(b.on).texts[0 .. ^3]
 
   test "every effort is in one frame, at one scale: the same lines, heights, axis and distances, none moved sideways":
-    let (one, other) = (picture(a.on, 80), picture(b.on, 80))
+    let (one, other) = (picture(a.on), picture(b.on))
     check one.lines.len == other.lines.len
     check one.lines[^4 .. ^3] == other.lines[^4 .. ^3]
     check one.texts[0][0 ..< 4] == other.texts[0][0 ..< 4]
     check one.chosen.isNone and other.chosen.isNone
-    check one.texts[^4].strip.runeLen == 1200 div 50 + 1
-      # (50m a character, as long as the longest)
 
   test "under it, how far ahead or behind of the one compared with; not if there is no other":
-    check picture(a.on, 80).lines.len ==
-      rowsOf(@[a, b].frameOf.heights, sectorScale.up) + 4
-    let alone = effortPicture(@[b], 0, unbounded)
-    check alone(none(Extent), 80).lines.len ==
-      rowsOf(@[b].frameOf.heights, sectorScale.up) + 2
-    let gap = picture(b.on, 80).lines[^2 .. ^1]
-    check gap != picture(a.on, 80).lines[^2 .. ^1]
+    let alone = effortPicture(@[b], 0, 80, unbounded)
+    check alone(b.on).lines.len ==
+      effortPicture(@[b, b], 0, 80, unbounded)(b.on).lines.len - 2
+    let gap = picture(b.on).lines[^2 .. ^1]
+    check gap != picture(a.on).lines[^2 .. ^1]
     # (level with itself: one colour, that of no gap)
-    check effortPicture(@[a, b], 1, unbounded)(b.on, 80).lines[^2 .. ^1].concat
+    check effortPicture(@[a, b], 1, 80, unbounded)(b.on).lines[^2 .. ^1].concat
       .filterIt(it.styles.len == 2)
       .allIt($it.styles[1] == "0.50")
 
-  test "the same however wide the window: it is scrolled, never scaled":
-    check picture(b.on, 10).texts == picture(b.on, 200).texts
+  test "as wide as the window, printed as wide as a small one":
+    for columns in [40, 80, 173]:
+      let drawn = effortPicture(@[a, b], 0, columns, unbounded)(b.on)
+      check drawn.texts[^4].runeLen in columns - 1 .. columns
+      check drawn.texts.allIt(it.runeLen <= columns)
+    check effortPicture(@[a, b], 0, unbounded, unbounded)(b.on).texts ==
+      picture(b.on).texts
 
-  test "in the rows there are, and never more than `mostRows` however high the window":
-    let high = effortPicture(@[pass(0, 1000, 15_000)], 0, unbounded)
-    check high(none(Extent), 80).lines.len in 20 .. 24
+  test "the gap goes as far as the profile, closer than the steps it is matched at too":
+    for metres in [300, 1200, 20_000]:
+      let (one, two) = (pass(1000, 50, metres), pass(2000, 50, metres))
+      let drawn = effortPicture(@[one, two], 0, 80, unbounded)(two.on).lines
+      let gap = drawn[^2 .. ^1].filterIt(it.anyIt(it.styles.len == 2))
+      check gap.len == 1 and gap[0].text.runeLen in 79 .. 80
+      check gap[0].countIt(it.styles == @[styleName"hide"]) <= 1
+
+  test "in the rows there are":
     for rows in 5 .. 12:
-      check effortPicture(@[a, b], 0, rows)(none(Extent), 80).lines.len <= rows
+      check effortPicture(@[a, b], 0, 80, rows)(none(Extent)).lines.len <= rows
 
   test "an effort whose ride has no heights is blank, in as many lines":
-    let missing = picture(some(Extent(start: 5, finish: 6)), 80)
-    check missing.lines.len == picture(a.on, 80).lines.len
+    let missing = picture(some(Extent(start: 5, finish: 6)))
+    check missing.lines.len == picture(a.on).lines.len
     check missing.headline(0 .. 79).text.strip == ""
     check missing.headline(0 .. 79).text.runeLen == sparkColumns
     check missing.texts[1 ..^ 6].allIt(it.strip == "")

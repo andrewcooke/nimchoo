@@ -1,18 +1,18 @@
 ## The profile of an effort on a sector, as a picture over the efforts on it: of the effort whose row the cursor is on, and
 ## with none of the one the others are compared with (that of the ride the summary was opened from, else the fastest).
-## Every effort is drawn in the same frame, to the same scale (`drawing.sectorScale`), so that where one differs is seen
+## Every effort is drawn in the same frame, to the same scale (`drawing.filling`: as wide as the window), so that where one differs is seen
 ## as the cursor goes from row to row: the road is the same, so it is the ride's heights or its way that do.  Under it, if
 ## there is another to compare, how far ahead of that one it was, or behind, at each place (`gap.nim`).  Pure.
 
 import std/[options, sequtils]
+import ../../../core/line
 import ../../library/ui/laidout
 import ../altitude/[drawing, profile]
 import ./gap
 
 {.push raises: [].}
 
-const mostRows = 24
-  ## the most rows a profile takes, however high the window (or printed): a climb of 1,000m would take fifty
+const printed = 80 ## the columns it fills where there is no window
 
 type Pass* = object ## an effort, as it was ridden
   at*: float ## when it began (Unix seconds), as its row says (`laidout.Extent`)
@@ -41,21 +41,27 @@ func frameOf*(passes: seq[Pass]): Frame =
     length: stepM * float(passes.mapIt(it.elev.len).max - 1),
   )
 
-func effortPicture*(passes: seq[Pass], reference: int, rows: int): Picture =
-  ## The efforts (one at least) in `rows` lines at most, the one chosen by the time of its row, `reference` with none.  An
+func effortPicture*(passes: seq[Pass], reference, columns, rows: int): Picture =
+  ## The efforts (one at least) across `columns`, in `rows` lines at most, the one chosen by the time of its row, `reference` with none.  An
   ## effort chosen that is not among them (its ride has no heights) is blank lines.
   let frame = passes.frameOf
   let under = (if passes.len > 1: gapRows else: 0)
-  let scale = sectorScale.fitted(frame.heights, min(rows, mostRows) - axisRows - under)
+  let scale = frame.filling(
+    if columns < unbounded: columns else: printed, rows - axisRows - under
+  )
   let profileRows = rowsOf(frame.heights, scale.up)
-  let (columns, gutter) = (frame.columns(scale), frame.gutter(scale))
+  let (across, gutter) = (frame.columns(scale), frame.gutter(scale))
   var gaps: seq[seq[float]]
   var seconds: GapScale
   if passes.len > 1:
-    let every = int(scale.along / stepM)
-    gaps = passes.mapIt(it.way.gapTo(passes[reference].way, every))
+    let every = max(1, int(scale.along / stepM)) # (no closer than the steps are)
+    gaps = passes.mapIt(
+      it.way.gapTo(passes[reference].way, every).spread(
+        float(every) * stepM, scale.along
+      )
+    )
     seconds = gapScale(toSeq(0 .. gaps.high).filterIt(it != reference).mapIt(gaps[it]))
-  result = proc(chosen: Option[Extent], room: int): Pictured =
+  result = proc(chosen: Option[Extent]): Pictured =
     let at = (if chosen.isSome: chosen.get.start else: passes[reference].at)
     var (elev, gap) = (@[NaN], newSeq[float]())
     for k, p in passes:
@@ -63,6 +69,6 @@ func effortPicture*(passes: seq[Pass], reference: int, rows: int): Picture =
         elev = p.elev
         if gaps.len > 0:
           gap = gaps[k]
-    result = drawnIn(elev, stepM, frame, scale, profileRows)
+    result = drawnIn(elev, stepM, frame, scale, profileRows, within = across)
     if gaps.len > 0:
-      result.lines.add gapLines(gap, seconds, columns, gutter)
+      result.lines.add gapLines(gap, seconds, across, gutter)

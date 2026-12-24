@@ -18,7 +18,7 @@ func times(n: int): seq[float] =
 
 func bare(p: Picture): seq[Line] =
   ## The profile with no extent chosen.
-  p(none(Extent), unbounded).lines
+  p(none(Extent)).lines
 
 let elev = climb()
 let picture = sketch(elev, times(elev.len), rideScale.along)
@@ -60,7 +60,7 @@ suite "altitude: the profile of a ride, drawn":
     check plain[6].filterIt("─" in it.text).allIt(it.styles == @[styleName"hide"])
     let climbing = Extent(start: 10, finish: 30)
       # (from the 10th dot, the 5th character, to the 30th)
-    let drawn = picture(some(climbing), 80)
+    let drawn = picture(some(climbing))
     let chosen = drawn.lines
     check chosen[6].text ==
       " ".repeat(7) & "─".repeat(5) & "━".repeat(10) & "─".repeat(6)
@@ -72,7 +72,7 @@ suite "altitude: the profile of a ride, drawn":
   test "the shortest extent is a character; one past the end stops at it":
     func thick(e: Extent): int =
       let p = sketch(climb(), times(41), rideScale.along)
-      p(some(e), 80).lines[6].text.toRunes.countIt($it == "━")
+      p(some(e)).lines[6].text.toRunes.countIt($it == "━")
 
     check thick(Extent(start: 10, finish: 10)) == 1
     check thick(Extent(start: 40, finish: 99)) == 1
@@ -80,14 +80,16 @@ suite "altitude: the profile of a ride, drawn":
 
   test "an extent wider than the window: smaller by the square root of 2 both ways, until it fits; as many lines":
     let ride = climb().mapIt(@[it, it, it, it]).concat # (164 dots: 41km)
-    let p = sketch(ride, times(ride.len), rideScale.along)
+    proc p(e: Extent, columns: int): Pictured =
+      sketch(ride, times(ride.len), rideScale.along, columns)(some(e))
+
     func peak(ls: seq[Line]): int =
       ## The rows of the profile that are drawn on.
       ls[0 ..^ 3].countIt(it.text.strip.len > 0)
 
-    let whole = p.bare
+    let whole = sketch(ride, times(ride.len), rideScale.along).bare
     for (columns, dots, km) in [(90, 164, "40km"), (80, 116, "40km"), (50, 82, "40km")]:
-      let d = p(some(Extent(start: 0, finish: 163)), columns)
+      let d = p(Extent(start: 0, finish: 163), columns)
       check d.lines.len == whole.len
       check d.chosen.get.len <= columns - 2
       check d.lines[^2].text.strip.runeLen == dots div 2
@@ -96,9 +98,9 @@ suite "altitude: the profile of a ride, drawn":
       # (every tick a character of its own, with a space after it)
       check d.lines[^1].text.strip.split(" ").countIt(it.len > 0) ==
         (if columns == 50: 5 else: 9)
-    check p(some(Extent(start: 0, finish: 20)), 50).lines[0 ..^ 3] == whole[0 ..^ 3]
+    check p(Extent(start: 0, finish: 20), 50).lines[0 ..^ 3] == whole[0 ..^ 3]
       # (what fits is to the usual scale)
-    check p(some(Extent(start: 0, finish: 163)), 1).chosen.get.len == 1
+    check p(Extent(start: 0, finish: 163), 1).chosen.get.len == 1
       # (however narrow the window, it ends)
 
   test "a profile of a row or two, however small it is drawn, takes no more lines":
@@ -106,15 +108,16 @@ suite "altitude: the profile of a ride, drawn":
       let low = toSeq(0 .. 400).mapIt(610.0 + float(up * (it mod 2)))
       let p = sketch(low, times(low.len), rideScale.along)
       for columns in [10, 20, 40, 80, 160]:
-        check p(some(Extent(start: 0, finish: 400)), columns).lines.len == p.bare.len
+        let fit = sketch(low, times(low.len), rideScale.along, columns)
+        check fit(some(Extent(start: 0, finish: 400))).lines.len == p.bare.len
 
   test "too high for its rows, it is drawn with the fewest metres a dot that fit; the colours do not change":
     for rows in 3 .. 12:
-      let p = sketch(elev, times(elev.len), rideScale.along, rows).bare
+      let p = sketch(elev, times(elev.len), rideScale.along, rows = rows).bare
       check p.len <= max(3, rows)
       if rows >= 8:
         check p == plain # (no lower than it needs, no higher than to scale)
-    let low = sketch(elev, times(elev.len), rideScale.along, 5).bare
+    let low = sketch(elev, times(elev.len), rideScale.along, rows = 5).bare
     check low.len in 4 .. 5 and low[^1].text.strip == plain[^1].text.strip
     func shades(ls: seq[Line]): seq[string] =
       for l in ls:
@@ -125,6 +128,41 @@ suite "altitude: the profile of a ride, drawn":
 
     check shades(low) == shades(plain)
 
+  test "one to fill the width does, its heights in proportion: a slope takes as many rows however long it is":
+    for columns in [40, 80, 100, 173]:
+      var rows: seq[int]
+      for metres in [400.0, 1000, 1875, 14_500, 48_000]:
+        let frame = Frame(heights: 990.0 .. 990.0 + 0.07 * metres, length: metres)
+        let scale = frame.filling(columns, unbounded)
+        check frame.columns(scale) + frame.gutter(scale) in columns - 1 .. columns
+          # (one spare where the scale that leaves room for the labels needs less)
+        let up = toSeq(0 .. 100).mapIt(990.0 + 0.07 * metres * float(it) / 100)
+        let drawn = drawnIn(up, metres / 100, frame, scale, 0)
+        check drawn.lines[^2].text.runeLen == frame.columns(scale) + frame.gutter(scale)
+        check drawn.lines[0].text.runeLen == drawn.lines[^2].text.runeLen
+          # (the line goes to the end)
+        check scale.tick >= 10 * 2 * scale.along * 0.999
+        rows.add rowsOf(frame.heights, scale.up)
+      check rows.max - rows.min <= 1
+      if columns == 100:
+        check rows.max in 16 .. 18
+
+  test "one to fill the width that would be too high is lower, as wide; a narrow window does not end it":
+    let frame = Frame(heights: 0.0 .. 700.0, length: 5000)
+    for rows in 1 .. 12:
+      let scale = frame.filling(80, rows)
+      check rowsOf(frame.heights, scale.up) in max(1, rows - 1) .. rows
+      check frame.columns(scale) + frame.gutter(scale) in 79 .. 80
+    for columns in -3 .. 20:
+      check frame.columns(frame.filling(columns, 5)) >= 10
+
+  test "values spread over the dots: closer than their steps on straight lines between them, a gap as it was":
+    check spread(@[0.0, 10, 20], 5, 2.5) == @[0.0, 5, 10, 15, 20]
+    check spread(@[0.0, 10, 20, 30, 40], 5, 10) == @[0.0, 20, 40]
+    let holed = spread(@[0.0, NaN, 20], 5, 2.5)
+    check holed.mapIt(it.isNaN) == @[false, true, true, true, false]
+    check spread(@[7.0], 5, 2.5) == @[7.0]
+
   test "the sparkline is the profile in one row, scaled to it":
     check sparkline(elev).text.runeLen == sparkColumns
     check sparkline(elev).text.startsWith("⣀") and sparkline(elev).text.endsWith(
@@ -133,7 +171,7 @@ suite "altitude: the profile of a ride, drawn":
     check sparkline(@[5.0, 5.0], 2).text == "⣀⣀" # (flat: along the bottom)
 
   test "the part of the sparkline out of sight is in `hide`":
-    let p = picture(none(Extent), 80) # (7 columns of heights, 21 of profile)
+    let p = picture(none(Extent)) # (7 columns of heights, 21 of profile)
     proc hidden(seen: Slice[int]): seq[int] =
       ## The characters hidden at the left, those shown, those hidden at the right.
       let line = p.headline(seen)

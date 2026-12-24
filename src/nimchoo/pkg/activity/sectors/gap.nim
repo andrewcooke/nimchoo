@@ -51,7 +51,7 @@ func matched(a, b: Way, places: seq[int]): seq[int] =
   let band = int(bandPart * float(b.t.len)) + bandSteps
   func within(j: int): Slice[int] =
     ## The steps of `b` looked at for the place `j`.
-    let middle = j * (b.t.len - 1) div (places.len - 1)
+    let middle = places[j] * b.t.high div a.t.high
     max(0, middle - band) .. min(b.t.high, middle + band)
 
   var sums: seq[float]
@@ -91,7 +91,13 @@ func matched(a, b: Way, places: seq[int]): seq[int] =
 func gapTo*(a, b: Way, every: int): seq[float] =
   ## How far `a` is ahead of `b`, in seconds (behind: below 0), at each place it was, `every` so many of its steps.
   let places = toSeq(countup(0, a.t.high, every))
-  let at = matched(a, b, places)
+  let ends =
+    if places[^1] < a.t.high:
+      @[a.t.high]
+    else:
+      @[]
+  let at = matched(a, b, places & ends)
+    # (their ends together, not the last place and an end)
   for j, place in places:
     result.add b.t[at[j]] - a.t[place]
 

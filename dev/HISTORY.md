@@ -4510,3 +4510,9 @@ square root (someone a little slower everywhere should be a straight line).  A d
 so that they can be compared as the cursor moves; the line of no gap moves instead, to where the effort fits.  The scale
 fits four efforts in five, or one ride with a long stop would flatten the rest.  The places are matched by position:
 by the part of the length ridden, the gap was wrong by up to 60s on a climb where a dot is 44s.
+
+A climb's or a segment's profile fills the width (2026-12-24, the author's idea, after a day of the fixed scale above):
+the gap is seen from end to end, and there is nothing to scroll.  The heights are in proportion (five times the ground),
+so a slope looks as steep on any climb; what is lost is comparing lengths by eye.  Filling the height as well was not
+taken: a drag would look like a wall.  The width is told to a drawing when the page is laid out, which is when the
+window is resized, and no longer to the picture each time the cursor moves.
