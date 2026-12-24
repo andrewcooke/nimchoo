@@ -5,7 +5,7 @@ import std/options
 import ../../../core/[errors, extension, markup]
 import ../../spine/user/session
 import ../../registry/subject/[sort, subjects, values]
-import ../sectors/[attemptsection, chosen, sorting]
+import ../sectors/[attemptsection, chosen, profilesection, sorting]
 import ../../view/summary/sections
 import ./[climbvalues, sectorkind]
 
@@ -44,5 +44,6 @@ proc contributions*(): seq[Contribution] =
   ## The climbs, offered to the subjects, and their efforts to the summary of them.
   @[
     contribute(subjectPoint, climbsSubject),
+    contribute(summarySectionPoint, sectorProfileSection(climbKind)),
     contribute(summarySectionPoint, attemptSection(climbKind)),
   ]

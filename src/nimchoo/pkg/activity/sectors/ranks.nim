@@ -8,6 +8,7 @@ import std/[options, tables]
 import ../../../core/errors
 import ../../library/fold/fold
 import ../../library/time/time
+from ../../library/ui/laidout import Extent
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/importer/describe
 import ../../spine/selection/selection
@@ -41,6 +42,10 @@ type
       elapsed, at: float,
       selected: bool,
     ]
+
+func extent*(a: Attempt): Extent =
+  ## When it was ridden, as its row says it to the window.
+  Extent(start: a.at, finish: a.at + a.elapsed)
 
 proc attemptsOn*(
     st: Session, ids: seq[int64]

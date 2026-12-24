@@ -27,7 +27,7 @@ proc read(
   let heights = elev.heights
   if elev.len < 2 or heights.isNone:
     return @[]
-  let picture = proc(rows: int): Picture =
+  let picture = proc(rows: int, source: Option[Thing]): Picture =
     sketch(elev, t, stepM, rows)
   @[
     headline(

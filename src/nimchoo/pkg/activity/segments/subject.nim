@@ -5,7 +5,7 @@ import std/options
 import ../../../core/[errors, extension, markup]
 import ../../spine/user/session
 import ../../registry/subject/[sort, subjects, values]
-import ../sectors/[attemptsection, chosen, sorting]
+import ../sectors/[attemptsection, chosen, profilesection, sorting]
 import ../../view/summary/sections
 import ./[sectorkind, segmentvalues]
 
@@ -44,5 +44,6 @@ proc contributions*(): seq[Contribution] =
   ## The segments, offered to the subjects, and their efforts to the summary of them.
   @[
     contribute(subjectPoint, segmentsSubject),
+    contribute(summarySectionPoint, sectorProfileSection(segmentKind)),
     contribute(summarySectionPoint, attemptSection(segmentKind)),
   ]

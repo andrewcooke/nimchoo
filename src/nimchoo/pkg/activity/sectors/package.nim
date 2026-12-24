@@ -37,6 +37,10 @@
 ## describes it, then the user's efforts on it, the fastest first, each with the places it has in its ride's summary
 ## (`ranks.standingsIn`) and its ride, those of the selected rides in the selection's colour.
 ##
+## **The profile of a sector is a section above them** (`profilesection.nim`, `effortpicture.nim`), offered likewise: there is
+## none of the road itself (one calculated from the rides would be smoother than any), so it is that of the effort the
+## cursor is on, every effort drawn in the same frame, so that where the rides differ is seen.
+##
 ## **The gates of the sectors and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
 ## `gates`, `efforts`), each sector named as its kind says (`SectorKind.one`, `name`); the climbs subject draws its
 ## gates with them (`gatesOf`).
@@ -51,9 +55,10 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 
 const package* = Package(
   depends: @[
-    "activities", "db", "time", "fold", "geo", "importer", "ranks", "selection",
-    "summary", "tags", "ui", "user", "cache", "map", "ride", "series", "upkeep",
-    "profiling", "lookup", "names", "roads", "subject", "near", "args", "groups",
+    "activities", "altitude", "db", "time", "fold", "geo", "importer", "ranks",
+    "selection", "summary", "tags", "ui", "user", "cache", "map", "ride", "series",
+    "upkeep", "profiling", "lookup", "names", "roads", "subject", "near", "args",
+    "groups",
   ],
   fragments: @[
     fragment("001-schema.sql")

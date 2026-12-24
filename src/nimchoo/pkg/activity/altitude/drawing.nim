@@ -1,11 +1,12 @@
-## The profile of a ride drawn in braille (`ui/braille`): its altitude as a line at a fixed scale (`dotM` along the
-## ground and `dotHeightM` up for each dot, so a longer ride is wider and a hillier one higher; in a window that would be
-## too low for it, more metres up a dot, as few as fit; and where the extent chosen would be wider than the window, smaller
-## both ways, the shape the same, on the same axis), each character's dots in the colour of the gradient there, from
-## the theme's scale `gradient` (−`gradientLimit` at 0, +`gradientLimit` at 1), whatever the scale; the heights of its
-## top and its bottom at the left; under it its axis, a thin line in `hide`, thicker and plain over the extent chosen (a
-## climb, a best time: `laidout.Picture`), then the distance every `tickM`.  A sparkline, the profile scaled into one row,
-## is its headline, the part of the ride out of sight in `hide`.  Pure.
+## The profile of a ride, or of a part of one, drawn in braille (`ui/braille`): its altitude as a line at a fixed scale
+## (`Scale`: so a longer ride is wider and a hillier one higher; in a window that would be too low for it, more metres up a
+## dot, as few as fit; and where the extent chosen would be wider than the window, smaller both ways, the shape the same,
+## on the same axis), each character's dots in the colour of the gradient there, from the theme's scale `gradient`
+## (−`gradientLimit` at 0, +`gradientLimit` at 1), whatever the scale; the heights of its top and its bottom at the left;
+## under it its axis, a thin line in `hide`, thicker and plain over the extent chosen (a climb, a best time:
+## `laidout.Picture`), then the distance every `Scale.tick`.  A sparkline, the profile scaled into one row, is its
+## headline, the part out of sight in `hide`.  Several profiles to be compared are drawn in one `Frame`, so that each is
+## where the others are.  Pure.
 
 import std/[algorithm, math, options, sequtils, strutils, unicode]
 import ../../../core/line
@@ -14,35 +15,43 @@ import ../../library/ui/[braille, laidout, units]
 {.push raises: [].}
 
 const
-  dotM* = 250.0
-    ## metres along the ground for each dot across: 500m a character, 5km (between the distances) in ten; more if the
-    ## extent chosen would not fit (`Scale`)
-  dotHeightM = 20 ## metres up for each dot, if it fits
   gradientLimit = 12.0
     ## the gradient (per cent) at either end of the scale: steeper is drawn as this, up or down
   gradientScale* = "gradient" ## the theme's scale the dots are coloured from
-  tickM = 5000.0
-    ## metres between the distances under the profile, doubled each time the scale is (so ten characters or seven)
   sparkColumns* = 40 ## the width of the sparkline, in characters
-  axisRows = 2 ## the rows under the profile: its axis and the distances
+  axisRows* = 2 ## the rows under the profile: its axis and the distances
   edges = 2 ## the columns that the window's marks may cover, one at each edge
   axis = "─" ## the axis, in `axisStyle`
   axisChosen = "━" ## over the extent chosen
   axisStyle = "hide"
   unseenStyle = "hide" ## the part of the sparkline that is not in sight
 
-type Scale = object ## how large the profile is drawn
-  along: float ## metres along the ground for each dot across
-  up: int ## metres up for each dot
-  tick: float ## metres between the distances
+type
+  Scale* = object ## how large a profile is drawn
+    along*: float ## metres along the ground for each dot across
+    up*: int ## metres up for each dot
+    tick*: float ## metres between the distances under it
 
-func zoomedOut(up, times: int): Scale =
-  ## The scale smaller `times` over, by √2 each, than `dotM` along and `up` up.
+  Frame* = object
+    ## what a profile is drawn in, of several drawn alike: the heights and the length of all of them
+    heights*: Slice[float]
+    length*: float ## metres
+
+const
+  rideScale* = Scale(along: 250.0, up: 20, tick: 5000.0)
+    ## a ride's: 500m a character, 5km (between the distances) in ten; smaller if the extent chosen would not fit
+    ## (`zoomedOut`), and lower if the ride would not (`fitted`)
+  sectorScale* = Scale(along: 25.0, up: 5, tick: 1000.0)
+    ## a climb's or a segment's (a climb is a kilometre or two): 50m a character, 1km in twenty
+
+func zoomedOut(s: Scale, times: int): Scale =
+  ## The scale smaller `times` over, by √2 each, both ways; the distances twice as far apart each time it is half (so ten
+  ## characters or seven, a ride's).
   let by = pow(2.0, float(times) / 2)
   Scale(
-    along: dotM * by,
-    up: int(round(float(up) * by)),
-    tick: tickM * float(1 shl (times div 2)),
+    along: s.along * by,
+    up: int(round(float(s.up) * by)),
+    tick: s.tick * float(1 shl (times div 2)),
   )
 
 func dotsOf(elev: openArray[float], step, along: float): seq[float] =
@@ -104,7 +113,10 @@ func sparkline*(elev: openArray[float], columns = sparkColumns): Line =
   @[span(b.text[0])]
 
 func sparkSeen(spark: Line, seen: Slice[int], columns: int): Line =
-  ## The sparkline of a profile `columns` wide, the part outside the columns `seen` of it in `unseenStyle`.
+  ## The sparkline of a profile `columns` wide, the part outside the columns `seen` of it in `unseenStyle`; as wide a blank
+  ## for one with no heights.
+  if spark.text.len == 0:
+    return @[span(" ".repeat(sparkColumns))]
   let text = spark.text
   let n = text.runeLen
   func at(column: int): int =
@@ -125,16 +137,16 @@ func bottomOf(level: int): int =
   ## The lowest dot of the row that the height (in dots) is in.
   floorDiv(level, cellDots.down) * cellDots.down
 
-func rowsOf(heights: Slice[float], dotHeight: int): int =
+func rowsOf*(heights: Slice[float], dotHeight: int): int =
   ## The rows of the profile between the heights, a dot `dotHeight` metres.
   (levelOf(heights.b, dotHeight) - bottomOf(levelOf(heights.a, dotHeight))) div
     cellDots.down + 1
 
-func fitting(heights: Slice[float], rows, least: int): int =
-  ## The metres up for each dot: `least`, or the fewest above it that draw the profile in `rows` rows.
-  result = least
-  while rowsOf(heights, result) > max(1, rows):
-    inc result
+func fitted*(s: Scale, heights: Slice[float], rows: int): Scale =
+  ## The scale with as few more metres up a dot as draw the heights in `rows` rows (one at least).
+  result = s
+  while rowsOf(heights, result.up) > max(1, rows):
+    inc result.up
 
 func drawn(levels: openArray[Option[int]], width, rows, top: int): Braille =
   ## The profile as a line of dots, joined from each dot to the next however steep; `top` the height of the top row's
@@ -200,16 +212,31 @@ func axisLine(columns, gutter: int, chosen: Option[Slice[int]]): Line =
     thin(columns - 1 - last),
   ]
 
-func drawnAt(
-    elev, t: openArray[float],
-    spark: Line,
+func topOf(heights: Slice[float], up: int): int =
+  ## The highest dot of the top row.
+  bottomOf(levelOf(heights.a, up)) + rowsOf(heights, up) * cellDots.down - 1
+
+func gutter*(frame: Frame, scale: Scale): int =
+  ## The columns before a profile: its heights, right-aligned, and a space.
+  let highest = heightLabel(float(topOf(frame.heights, scale.up) * scale.up))
+  let lowest =
+    heightLabel(float(bottomOf(levelOf(frame.heights.a, scale.up)) * scale.up))
+  max(highest.text.runeLen, lowest.text.runeLen) + 1
+
+func columns*(frame: Frame, scale: Scale): int =
+  ## The characters across that a profile as long as the frame takes.
+  (int(floor(frame.length / scale.along)) + cellDots.across) div cellDots.across
+
+func drawnIn*(
+    elev: openArray[float],
     step: float,
+    frame: Frame,
     scale: Scale,
     rows: int,
-    chosen: Option[Extent],
+    chosen = none(Slice[int]),
 ): Pictured =
-  ## The profile at a scale that fits in `rows` rows, standing on its axis (blank rows above it if it is lower).
-  let heights = elev.heights.get
+  ## The profile (`sketch`) in a frame, which it is in, at a scale that fits in `rows` rows, standing on its axis (blank
+  ## rows above it if it is lower), the axis thicker over the characters `chosen`; its headline a sparkline.
   let dots = dotsOf(elev, step, scale.along)
   let levels = dots.mapIt(
     if it.isNaN:
@@ -217,54 +244,48 @@ func drawnAt(
     else:
       some(levelOf(it, scale.up))
   )
-  let bottom = bottomOf(levelOf(heights.a, scale.up)) ## the lowest dot of the bottom row
-  let profileRows = rowsOf(heights, scale.up)
-  let columns = (dots.len + cellDots.across - 1) div cellDots.across
-  let top = bottom + profileRows * cellDots.down - 1 ## the highest dot of the top row
+  let profileRows = rowsOf(frame.heights, scale.up)
+  let columns = frame.columns(scale)
+  let top = topOf(frame.heights, scale.up)
   let canvas = drawn(levels, columns * cellDots.across, profileRows, top)
-  let highest = heightLabel(float(top * scale.up))
-  let lowest = heightLabel(float(bottom * scale.up))
-  let gutter = max(highest.text.runeLen, lowest.text.runeLen) + 1
-    ## the heights, right-aligned, and a space
+  let gutter = frame.gutter(scale)
   for _ in profileRows ..< rows:
     result.lines.add @[]
   for r in 0 ..< profileRows:
     let label =
-      if r == 0:
-        highest
-      elif r == profileRows - 1:
-        lowest
+      if r == 0 or r == profileRows - 1:
+        let dot = (if r == 0: top else: top - profileRows * cellDots.down + 1)
+        heightLabel(float(dot * scale.up))
       else:
         @[]
     let lead =
       @[span(" ".repeat(gutter - 1 - label.text.runeLen))] & label & @[span(" ")]
     result.lines.add profileRow(canvas, r, dots, scale.along, lead)
-  var cells = none(Slice[int])
   if chosen.isSome:
-    let c = cellsOf(t, step, scale.along, chosen.get)
-    cells = some(c)
-    result.chosen = some(c.a + gutter .. c.b + gutter)
+    result.chosen = some(chosen.get.a + gutter .. chosen.get.b + gutter)
+  let spark = sparkline(elev)
   result.headline = proc(seen: Slice[int]): Line =
     sparkSeen(spark, seen.a - gutter .. seen.b - gutter, columns)
-  result.lines.add axisLine(columns, gutter, cells)
-  result.lines.add distances(step * float(elev.len - 1), scale, gutter)
+  result.lines.add axisLine(columns, gutter, chosen)
+  result.lines.add distances(frame.length, scale, gutter)
 
 func sketch*(elev, t: seq[float], step: float, rows = unbounded): Picture =
   ## The profile of altitudes `elev` (metres, NaN where there is none, but one at least) at even steps of `step` metres,
-  ## reached at the times `t`, in `rows` lines at most (three at least: the profile, its axis and the distances); an
-  ## extent of it is from a time to a time.
+  ## reached at the times `t`, in `rows` lines at most (three at least: the profile, its axis and the distances), to
+  ## `rideScale`; an extent of it is from a time to a time.
   doAssert elev.len == t.len
-  let heights = elev.heights.get
-  let up = heights.fitting(rows - axisRows, dotHeightM)
-  let profileRows = rowsOf(heights, up)
-  let spark = sparkline(elev)
+  let frame = Frame(heights: elev.heights.get, length: step * float(elev.len - 1))
+  let usual = rideScale.fitted(frame.heights, rows - axisRows)
+  let profileRows = rowsOf(frame.heights, usual.up)
   result = proc(chosen: Option[Extent], columns: int): Pictured =
     var times = 0
     while true:
-      var scale = zoomedOut(up, times)
-      scale.up = heights.fitting(profileRows, scale.up)
+      let scale = usual.zoomedOut(times).fitted(frame.heights, profileRows)
         # (a low profile can lie across one row more when it is smaller)
-      result = drawnAt(elev, t, spark, step, scale, profileRows, chosen)
-      if result.chosen.isNone or result.chosen.get.len <= max(1, columns - edges):
-        return
+      let cells = chosen.map(
+        func (e: Extent): Slice[int] =
+          cellsOf(t, step, scale.along, e)
+      )
+      if cells.isNone or cells.get.len <= max(1, columns - edges):
+        return drawnIn(elev, step, frame, scale, profileRows, cells)
       inc times

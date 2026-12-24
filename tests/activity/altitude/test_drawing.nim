@@ -4,7 +4,7 @@ import nimchoo/pkg/library/ui/laidout
 import nimchoo/pkg/activity/altitude/drawing
 
 func climb(): seq[float] =
-  ## a dot a step: at `dotM` (250m), 2.5km flat at 600m, 5km up at 8% to 1,000m, 2.5km flat.
+  ## a dot a step: at `rideScale.along` (250m), 2.5km flat at 600m, 5km up at 8% to 1,000m, 2.5km flat.
   for i in 0 .. 10:
     result.add 600.0
   for i in 1 .. 20:
@@ -21,7 +21,7 @@ func bare(p: Picture): seq[Line] =
   p(none(Extent), unbounded).lines
 
 let elev = climb()
-let picture = sketch(elev, times(elev.len), dotM)
+let picture = sketch(elev, times(elev.len), rideScale.along)
 let plain = picture.bare
 
 suite "altitude: the profile of a ride, drawn":
@@ -50,9 +50,9 @@ suite "altitude: the profile of a ride, drawn":
 
     check "0.50" in shades(plain[5]) # (flat)
     check "0.83" in shades(plain[3]) # (8% up)
-    let down = sketch(elev.reversed, times(elev.len), dotM).bare
+    let down = sketch(elev.reversed, times(elev.len), rideScale.along).bare
     check "0.17" in shades(down[3]) # (8% down)
-    let steep = sketch(@[0.0, 100.0, 200.0], times(3), dotM).bare
+    let steep = sketch(@[0.0, 100.0, 200.0], times(3), rideScale.along).bare
     check "1.00" in shades(steep[^3]) # (50%: as steep as the scale goes)
 
   test "the axis, thin in `hide`, is thicker over the extent chosen, nothing else moving; its columns are where it is":
@@ -71,7 +71,7 @@ suite "altitude: the profile of a ride, drawn":
 
   test "the shortest extent is a character; one past the end stops at it":
     func thick(e: Extent): int =
-      let p = sketch(climb(), times(41), dotM)
+      let p = sketch(climb(), times(41), rideScale.along)
       p(some(e), 80).lines[6].text.toRunes.countIt($it == "━")
 
     check thick(Extent(start: 10, finish: 10)) == 1
@@ -80,7 +80,7 @@ suite "altitude: the profile of a ride, drawn":
 
   test "an extent wider than the window: smaller by the square root of 2 both ways, until it fits; as many lines":
     let ride = climb().mapIt(@[it, it, it, it]).concat # (164 dots: 41km)
-    let p = sketch(ride, times(ride.len), dotM)
+    let p = sketch(ride, times(ride.len), rideScale.along)
     func peak(ls: seq[Line]): int =
       ## The rows of the profile that are drawn on.
       ls[0 ..^ 3].countIt(it.text.strip.len > 0)
@@ -104,17 +104,17 @@ suite "altitude: the profile of a ride, drawn":
   test "a profile of a row or two, however small it is drawn, takes no more lines":
     for up in 0 .. 60:
       let low = toSeq(0 .. 400).mapIt(610.0 + float(up * (it mod 2)))
-      let p = sketch(low, times(low.len), dotM)
+      let p = sketch(low, times(low.len), rideScale.along)
       for columns in [10, 20, 40, 80, 160]:
         check p(some(Extent(start: 0, finish: 400)), columns).lines.len == p.bare.len
 
   test "too high for its rows, it is drawn with the fewest metres a dot that fit; the colours do not change":
     for rows in 3 .. 12:
-      let p = sketch(elev, times(elev.len), dotM, rows).bare
+      let p = sketch(elev, times(elev.len), rideScale.along, rows).bare
       check p.len <= max(3, rows)
       if rows >= 8:
         check p == plain # (no lower than it needs, no higher than to scale)
-    let low = sketch(elev, times(elev.len), dotM, 5).bare
+    let low = sketch(elev, times(elev.len), rideScale.along, 5).bare
     check low.len in 4 .. 5 and low[^1].text.strip == plain[^1].text.strip
     func shades(ls: seq[Line]): seq[string] =
       for l in ls:
@@ -154,4 +154,4 @@ suite "altitude: the profile of a ride, drawn":
     var holed = elev
     for i in 14 .. 16:
       holed[i] = NaN
-    check sketch(holed, times(holed.len), dotM).bare.len == plain.len
+    check sketch(holed, times(holed.len), rideScale.along).bare.len == plain.len

@@ -24,9 +24,11 @@ type
     bkDrawing ## lines of a drawing
     bkTable ## a table
 
-  Draw* = proc(rows: int): Picture {.closure, noSideEffect, raises: [].}
+  Draw* = proc(rows: int, source: Option[Thing]): Picture {.
+    closure, noSideEffect, raises: []
+  .}
     ## a picture (a profile) in `rows` lines at most (as many as it likes if `unbounded`): no place of the cursor, and
-    ## moved sideways as one, as a table is; the window shows on it what the cursor's row is about (`extents`)
+    ## moved sideways as one, as a table is; `source` the thing the summary was opened from; the window shows on it what the cursor's row is about (`extents`)
 
   Piece* = object ## what a section shows, in the order it was written
     case kind*: PieceKind

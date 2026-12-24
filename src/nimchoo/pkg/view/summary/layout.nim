@@ -116,7 +116,9 @@ func points(s: Shown): bool =
   ## Whether its rows are about parts of the thing's picture (which stays above them: `laidout.Hold`).
   s.pieces.anyIt(it.kind == bkTable and it.extents.len > 0)
 
-func pictureIn(p: Piece, s: Shown, room: Room, indent: Line): Laid =
+func pictureIn(
+    p: Piece, s: Shown, room: Room, indent: Line, source: Option[Thing]
+): Laid =
   ## The picture, `indent` in, drawn so that its section is no higher than what stays at the top of a window may be; the
   ## figure of the section's headline is its overview.
   let heads = s.pieces.filterIt(it.kind == bkHeadline)
@@ -127,7 +129,8 @@ func pictureIn(p: Piece, s: Shown, room: Room, indent: Line): Laid =
     if room.rows < unbounded:
       room.heldRows - others
     else:
-      unbounded
+      unbounded,
+    source,
   )
   let by = indent.drawnWidth(room)
   pictureOf(
@@ -211,7 +214,7 @@ func document*(
         if first:
           part = part & blankLine
         headline = false
-        part = part & p.pictureIn(s, room, indent)
+        part = part & p.pictureIn(s, room, indent, source)
       of bkTable:
         if not afterTable and (first or not headline):
           part = part & blankLine

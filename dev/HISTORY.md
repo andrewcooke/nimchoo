@@ -4492,3 +4492,12 @@ is marked when all of it is seen, or it is printed, or folded, or without colour
 section's headline for the columns in the window (`laidout.Pictured.headline`), so the window says where it is and the
 picture draws it: what was set aside the day before (the window restyling the sparkline, a line under it, copies along
 the drawing) had the window know of sparklines, or was ugly.
+
+A climb and a segment have a profile (2026-12-24): there is none of the road itself, and one worked out from the rides
+over it would be smoother than any of them and mean nothing, so it is that of the effort the cursor is on (the author's
+idea: it shows where the data differ; measured on four climbs, the efforts' heights at a point are 1 to 4m apart, 10m at
+most).  With the cursor on none, it is that of the ride the climb was opened from, or the fastest.  All are drawn in one
+frame, at a scale of their own (50m a character: a ride's 500m would make a climb of 2km four characters), scrolled and
+never rescaled, so that climbs too can be compared.  To the window an effort is a stretch of time, as on a ride's
+profile; the picture finds the effort by it.  They are all read when the page opens: 5ms an effort, 0.65s for the most
+ridden climb (157 efforts).
