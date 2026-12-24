@@ -208,3 +208,33 @@
 
 * nch cache downloads (for example) takes a -l flag that sorts by file
   size (largest first)
+
+* **A tiny picture of the route on a ride's page**, in braille, north
+  up, 5 rows by up to 25 columns (tried on 13 rides, 2026-12-24: the
+  shape is still recognisable, and the same route looks the same):
+
+                  ⡏⠉<⠳⢤⣀⣠⣖⡆
+                  ⢧   ⢠⣴⠞⠉
+                 ⣠⠏ ⣰⠋⠉
+        ⣤⡀   ⡼⠙⠒⠒⠓⠒⠚⠁
+        ⠁⠙⠲⢤⠴⠛
+
+  * the start: its character's dots in red (a style of the theme); an
+    `x` or a disc hides some of the route.
+
+  * the direction: one of `< > ^ v` in place of a character of the
+    route, in another colour.  Tried: the first character after the
+    start (and not beside it) that was only ridden one way, where the
+    road goes straight through, level or upright, with no other part of
+    the route next to it.  An out-and-back ride then has none, rightly;
+    without "straight through" it was put at the turning point.  Still
+    to do: choose the best place rather than demand a perfect one (the
+    loop of 2025-04-17 has none), and nearer the start.
+
+  * where (to design): beside the figures at the top of the page
+    (preferred; left out in a narrow window; but nothing on a page can
+    be beside anything else yet), or a section of its own, at 10 rows,
+    with the climb or segment the cursor is on shown on it.
+
+  * nothing for a ride with no positions.  A real map is not worth
+    trying (2x4 dots a character: no room for roads or names).
