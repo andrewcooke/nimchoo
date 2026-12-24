@@ -4530,3 +4530,8 @@ Cristóbal, where GeoNames has 38); the reserve a ride turned round in (Yerba Lo
 Farellones); the words paso, puerto, portezuelo and alto (streets, in Santiago: 75 roads begin with "Puerto").  Still
 landmarks: Yerba Loca (its gate, not a summit or a pass), and Cerro San Cristóbal for the 92 loops over it, which are
 named from what is along them.
+
+A climb can stop short of its pass, and stays so (2026-12-24): Cuesta Barriga is found 600 m short of the top on all three
+rides, as the last stretch is gentler (about 3%) and the score, gain / distance ** 0.7, is under 1% less with it.  The
+author looked for another value in the old choochoo and found none, and does not want a step that extends a climb to its
+top: the detector stays as it was ported.
