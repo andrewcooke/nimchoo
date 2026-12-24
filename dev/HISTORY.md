@@ -4516,3 +4516,17 @@ the gap is seen from end to end, and there is nothing to scroll.  The heights ar
 so a slope looks as steep on any climb; what is lost is comparing lengths by eye.  Filling the height as well was not
 taken: a drag would look like a wall.  The width is told to a drawing when the page is laid out, which is when the
 window is resized, and no longer to the picture each time the cursor moves.
+
+Passes and summits name rides (2026-12-24).  The author had to make landmarks of three of the four climbs most ridden, and
+asked for something more general.  "Cuesta Barriga" was missed three times over: no rule let a pass name a ride, GeoNames
+has it under a code we did not know (`CUET`, now a pass), and 2.6 km from the road's top.  The map we already read has the
+road itself by that name.  So a road named after a pass names a ride that turned round on it, and a climb along it; and a
+pass, peak or hill within 700 m of the turning point comes before a town.  Of 494 rides with a destination 16 changed
+("Lo Barnechea and back" to "Cerro Los Pirques and back", 5; "Peñaflor and back" to "Cuesta Barriga and back", 3), and
+6 climbs of 168.  This is not what was dropped on 2026-11-17 (any summit passed within 250 m): only the turning point
+counts, and none of the English rides changed.  Tried and not taken: summits and passes from further off (at 3 km, 355 of
+the 494 changed, "Corral Quemado and back" to "Alto El Olivillo and back"); the map's own summits (5 of the rides to San
+Cristóbal, where GeoNames has 38); the reserve a ride turned round in (Yerba Loca's also holds Corral Quemado and
+Farellones); the words paso, puerto, portezuelo and alto (streets, in Santiago: 75 roads begin with "Puerto").  Still
+landmarks: Yerba Loca (its gate, not a summit or a pass), and Cerro San Cristóbal for the 92 loops over it, which are
+named from what is along them.

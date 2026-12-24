@@ -1,5 +1,6 @@
-## Naming the climbs: for each that has no name yet, ask the names module for a name from the places near its route;
-## failing that, the road along half of it or more ("Camino Al Alfalfal"), and failing that what it is in or near
+## Naming the climbs: for each that has no name yet, the landmark that holds its top; else the road along half of it or
+## more, if that is named after a pass ("Cuesta Barriga"); else a name from the places near its route; failing that, that
+## road whatever it is called ("Camino Al Alfalfal"), and failing that what it is in or near
 ## (`sectors/lastresort`); and keep it on the sector (as text).  Done after `ensureClimbs`, when a command wants the
 ## names.  A climb whose places or roads cannot be had (`--no-network`, or a download that failed) is left without a name,
 ## for a later run, and the others are named all the same.
@@ -9,7 +10,7 @@ import ../../../core/[errors, globals, line, logfile, markup]
 import ../../library/geo/[box, geo]
 import ../../library/ui/units
 import ../../resource/db/[statement, store]
-import ../../reference/names/[climb, countries, open]
+import ../../reference/names/[climb, countries, landmarks, open, passroad]
 import ../../reference/roads/roads
 import ../sectors/[edit, lastresort, match, routes]
 
@@ -62,10 +63,15 @@ proc nameOne(
     st: Store, names: Names, r: Roads, route: Path
 ): string {.raises: [StoreError, DownloadError].} =
   ## The climb's name.
+  let own = landmarkAt(st, route.lon[^1], route.lat[^1])
+  if own.isSome: # (even offline: it is not a download)
+    return own.get.landmark.name
+  let road = roadAlong(st, r, route)
+  if road.isSome and road.get.isPassRoad:
+    return road.get
   let pick = nameClimb(names, route.lon, route.lat)
   if pick.isSome:
     return pick.get.name
-  let road = roadAlong(st, r, route)
   if road.isSome:
     return road.get
   lastResortName(st, r, names, route)

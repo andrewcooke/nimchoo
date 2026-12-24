@@ -14,6 +14,7 @@ import ../../library/zoneinfo/zoneinfo
 import ../../resource/db/[statement, store]
 import ../../spine/importer/[named, route]
 import ../../spine/series/stored
+import ../roads/roads
 import ./[activity, countries, lookup]
 
 {.push raises: [].}
@@ -168,6 +169,7 @@ proc routeOf*(st: Store, id: ActivityId): seq[Part] {.raises: [StoreError].} =
 proc ensureActivityNames*(
     st: Store,
     names: Names,
+    roads: Roads,
     zones: var Zones,
     progress: proc(done, total: int) {.closure, raises: [].} = nil,
 ): Named {.raises: [StoreError].} =
@@ -182,7 +184,7 @@ proc ensureActivityNames*(
       parts = routes.partsOf(id)
     var got: ActivityNames
     try:
-      got = nameActivity(names, parts)
+      got = nameActivity(names, roads, parts)
     except OfflineError:
       inc result.left
       if progress != nil:

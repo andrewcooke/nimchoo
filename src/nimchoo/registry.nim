@@ -967,6 +967,10 @@ leaves what needs it unnamed (null: "not yet named"), and the rest is named all 
 left and warn, with the reason, and the next run that names them fetches again (null is "not named yet": never a
 stored "").  No other source is tried in its place.  This package owns `country`, `country_cell`, `country_cell_done`, `coverage`, `feature` and `landmark`.
 
+**A road named after a pass** ("Cuesta Barriga": `passroad.nim`; the roads are `roads`', from the map) comes before the
+features of GeoNames, for a ride that turned round on it and a climb along it: GeoNames has few passes, some kilometres
+from the road.  A ride that turned round within 700 m of a pass, a peak or a hill is named after that before any town.
+
 **Landmarks** (`nch landmarks`) are the author's own names for places, shared by all users, and come before every other
 name: a ride that turns round inside a landmark's circle is "<landmark> and back", a climb that tops out in it is called by
 it.  Suggestions are found from the features and the rides.  `return`, given for a position (`--near return`, `--add

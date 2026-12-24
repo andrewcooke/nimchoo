@@ -262,6 +262,17 @@ suite "roads: along and across a line":
       [at(500, 5), at(1000, 5)], at(500, 5), 400.0, 20.0, ["Avenida Holanda"]
     ).isNone # (the line does not reach it)
 
+  test "the roads at a point, the nearest first; none beyond the limit":
+    let s = fresh("near")
+    defer:
+      s.close()
+    newRoads(s, newDownloads(top / "near" / "data", envOf(newNet()), silent()))
+      .ensureRoads(inTile())
+    # (Avenida Holanda along the top of the tile, Avenida Los Leones down it at 100; 1 unit is 0.5 m)
+    check s.roadsNear(at(110, 60), 60.0) == @["Avenida Los Leones", "Avenida Holanda"]
+    check s.roadsNear(at(110, 60), 10.0) == @["Avenida Los Leones"]
+    check s.roadsNear(at(2000, 2000), 60.0).len == 0
+
   test "of the roads the line meets, crossing or turning off, the most important wins, then the nearest; those left out, and motorways, are not asked":
     let net = newNet()
     let values = @[

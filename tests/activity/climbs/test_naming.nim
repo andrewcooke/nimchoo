@@ -5,7 +5,7 @@ import nimchoo/pkg/library/vectortile/vectortile
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/resource/download/[fetch, handle, sources]
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/reference/names/countries
+import nimchoo/pkg/reference/names/[countries, landmarks]
 import nimchoo/pkg/reference/roads/roads
 import nimchoo/pkg/activity/climbs/naming
 import nimchoo/pkg/activity/sectors/[match, routes]
@@ -99,7 +99,7 @@ suite "climbs: naming the sectors":
     sectorAt(w.st, [-70.14, -70.135, -70.13, -70.125, -70.12], -32.83)
     var names = w.names
     names.dl.offline = true
-    let roads = w.roads
+    let roads = newRoads(w.st, names.dl)
     let before = ensureSectorNames(w.st, names, roads)
     check before.left == 1 and before.named == 0
     check w.net.gets.len == 0
@@ -177,6 +177,23 @@ suite "climbs: naming the sectors":
     check said.len == 1 and "no cache directory" in said[0].plainText
     check w.st.db.scalar(int, "select count(*) from sector where name is null") == 1
 
+  test "a landmark of your own holding the top comes before the pass, and works offline":
+    let w = world("landmark")
+    defer:
+      w.st.close()
+    addLandmark(w.st, @[], "Mi paso", -70.12, -32.83, 1000.0)
+    var names = w.names
+    names.dl.offline = true
+    sectorAt(w.st, [-70.14, -70.135, -70.13, -70.125, -70.12], -32.83)
+    check ensureSectorNames(w.st, names, newRoads(w.st, names.dl)).named == 1
+    check w.st.db.scalar(string, "select name from sector where id = 1") == "Mi paso"
+    check w.net.gets.len == 0
+    # a climb that tops out outside the circle is named as before
+    sectorAt(w.st, [-70.54, -70.53, -70.52], -33.35)
+    discard ensureSectorNames(w.st, w.names, w.roads)
+    check w.st.db.scalar(string, "select name from sector where id = 2") ==
+      "Lo Barnechea"
+
 suite "climbs: named when no place is near":
   # a tile of the map far from the places of the names (-71.0, -36.0), the climb across its middle, west to east
   let (tx, ty) = tileOf(14, -71.0, -36.0)
@@ -230,6 +247,33 @@ suite "climbs: named when no place is near":
     climbAcross(w.st)
     check ensureSectorNames(w.st, w.names, w.roads) == Named(named: 1)
     check w.st.db.scalar(string, "select name from sector") == "Camino Al Alfalfal"
+
+  test "by a road named after a pass, before the places at its top; by another road, after them":
+    for (road, name) in [
+      ("Cuesta Barriga", "Cuesta Barriga"), ("Ruta 68", "Morro del Fraile")
+    ]:
+      let w = world("pass-road")
+      defer:
+        w.st.close()
+      w.net.bodies[urlFor(mapTile, mapBuild & "/14/" & $tx & "/" & $ty)] = tileBytes(
+        @[
+          layerBytes(
+            "transportation_name",
+            @["name", "class"],
+            @[textValue(road), textValue("primary")],
+            @[
+              TileFeature(
+                kind: 2, tags: @[0, 0, 1, 1], geometry: line(@[(0, 2048), (4096, 2048)])
+              )
+            ],
+          )
+        ]
+      )
+      let top = at(3500, 2048)
+      w.net.chile &= gn(7, "Morro del Fraile", top[1], top[0], "T", "MT") & "\n"
+      climbAcross(w.st)
+      discard ensureSectorNames(w.st, w.names, w.roads)
+      check w.st.db.scalar(string, "select name from sector") == name
 
   test "not by a road along less than half of it":
     let w = world("short-road")

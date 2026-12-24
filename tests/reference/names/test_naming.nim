@@ -7,6 +7,7 @@ import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/resource/download/[fetch, handle]
 import nimchoo/pkg/spine/importer/named
 import nimchoo/pkg/reference/names/[countries, naming]
+import nimchoo/pkg/reference/roads/roads
 import ../../support/[arrays, namesdata, shims]
 
 const home = (-70.65, -33.46) # Santiago
@@ -58,7 +59,7 @@ proc nameAll(
 ): Named =
   ## Name what is to be named, with the tests' rules of the time zones.
   var zones = openZones(testZones)
-  ensureActivityNames(st, names, zones, progress)
+  ensureActivityNames(st, names, newRoads(st, names.dl), zones, progress)
 
 suite "names: naming the activities":
   test "activities with no name get a start and a name, once; the order is the order they began":

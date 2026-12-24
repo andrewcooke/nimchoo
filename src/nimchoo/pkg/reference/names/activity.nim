@@ -11,21 +11,25 @@
 ## to 20 km, none beyond.  Both are text, "" when there is nothing to say.
 ##
 ## Destination and feature are found the same way: a landmark of the author's own (`landmarks.nim`) comes first; else, for a
-## destination, anything within 700 m of the turning point; else within half the distance out (at least 1.5 km).  Among
+## destination, the road it turned round on if that is named after a pass (`passroad.nim`); then a pass, a peak or a hill
+## within 700 m of the turning point (only there: one that is merely passed says little of a ride, and one further off
+## nothing); then anything else as near; else within half the distance out (at least 1.5 km).  Among
 ## the features found the kinds go in a fixed order (town, section of a town, park or reserve, lake, range / valley / ...,
 ## farm or bridge) and the first kind that has anything wins; within a kind the closest.  A feature along a route is one
 ## within 2 km of it and at least a third of the way out from the start.
 
-import std/[algorithm, math, options, strutils]
+import std/[algorithm, math, options, sequtils, strutils]
 import ../../../core/errors
-import ../../library/geo/geo
+import ../../library/geo/[box, geo]
 import ../../library/profiling/profiling
-import ./[codes, countries, landmarks, lookup, shape]
+import ../roads/roads
+import ./[climbpick, codes, countries, landmarks, lookup, passroad, shape]
 
 {.push raises: [].}
 
 const
   closeM = 700.0 ## a destination this close to the turning point wins whatever its kind
+  turnedOnM = 60.0 ## a ride turned round on a road this near its turning point
   minReachM = 1500.0
     ## the least distance a destination is looked for round the turning point
   viaRouteM = 2000.0 ## a feature along the route is within this of it
@@ -183,8 +187,49 @@ func pointOfReturn*(parts: openArray[Part]): Option[tuple[lon, lat: float]] =
     return
   some(projection(lons[0], lats[0]).unproject(sh.points[sh.turn]))
 
+func terrainOf(found: openArray[(Found, float)]): Option[string] =
+  ## The pass, else the peak, else the hill among the features (with their distances), by the climbs' rule.
+  var candidates: seq[Candidate]
+  for (f, d) in found:
+    candidates.add Candidate(
+      name: f.name, code: f.code, isPlace: f.isPlace, fromTopM: d, fromMiddleM: d
+    )
+  pickTerrain(candidates, closeM).map(
+    func (c: Candidate): string =
+      c.name
+  )
+
+proc passRoadAt(
+    n: Names, r: Roads, at: LonLat
+): Option[string] {.raises: [StoreError, DownloadError].} =
+  ## The road at the position that is named after a pass, if one is.
+  r.ensureRoads(widened([at.lon], [at.lat], turnedOnM))
+  for name in n.st.roadsNear(at, turnedOnM):
+    if name.isPassRoad:
+      return some(name)
+
+proc destinationOf(
+    n: Names, r: Roads, turn: LonLat, farM: float, gpsErrors: var int
+): string {.raises: [StoreError, DownloadError].} =
+  ## What a ride that turned round (or ended) there, `farM` from its start, went to; "" if there is nothing to say.
+  let own = landmarkAt(n.st, turn.lon, turn.lat)
+  if own.isSome:
+    return own.get.landmark.name
+  let road = n.passRoadAt(r, turn)
+  if road.isSome:
+    return road.get
+  let found = n.around(turn.lon, turn.lat, max(farM / 2.0, minReachM), gpsErrors)
+  let close = found.filterIt(it[1] <= closeM)
+  let terrain = close.terrainOf
+  if terrain.isSome:
+    return terrain.get
+  for among in [close, found]:
+    let pick = choose(among)
+    if pick.isSome:
+      return pick.get.name
+
 proc nameActivity*(
-    n: Names, parts: openArray[Part]
+    n: Names, r: Roads, parts: openArray[Part]
 ): ActivityNames {.raises: [StoreError, DownloadError].} =
   ## The start place and the name of an activity with this route (its stretches of riding, in order).  The names
   ## along the route are looked for one stretch at a time, so that a stretch with a bad fix is left out (and counted)
@@ -211,23 +256,9 @@ proc nameActivity*(
   case sh.kind
   of skOutAndBack, skOneWay:
     let turn = pr.unproject(sh.points[sh.turn])
-    var destination = ""
+    var destination: string
     timed "naming: destination":
-      let own = landmarkAt(n.st, turn.lon, turn.lat)
-      if own.isSome:
-        destination = own.get.landmark.name
-      else:
-        let radius = max(sh.farM / 2.0, minReachM)
-        let found = n.around(turn.lon, turn.lat, radius, result.gpsErrors)
-        var close: seq[(Found, float)]
-        for (f, d) in found:
-          if d <= closeM:
-            close.add (f, d)
-        var pick = choose(close)
-        if pick.isNone:
-          pick = choose(found)
-        if pick.isSome:
-          destination = pick.get.name
+      destination = n.destinationOf(r, (turn.lon, turn.lat), sh.farM, result.gpsErrors)
     result.name = nameFor(sh.kind, result.start, destination, "")
   of skLoop, skMixed:
     # a landmark along the route, well away from the start, else a feature there.  (The features are measured to the

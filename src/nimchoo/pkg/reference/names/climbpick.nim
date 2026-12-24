@@ -28,7 +28,6 @@ type
     fromMiddleM*: float ## distance from the middle of the climb (half way along it)
 
   PickKind* = enum
-    pkLandmark = "landmark"
     pkPass = "pass"
     pkPeak = "peak"
     pkHill = "hill"
@@ -38,7 +37,7 @@ type
   Pick* = object
     name*: string ## what to show: the feature's name, or "near <name>"
     kind*: PickKind
-    tier*: int ## 1, 2 or 3; 0 for a landmark of the author's own
+    tier*: int ## 1, 2 or 3
     distanceM*: float
       ## the distance that decided (from the end in tier 1, from the middle otherwise)
 

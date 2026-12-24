@@ -9,6 +9,7 @@ import ../../library/zoneinfo/zoneinfo
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/importer/[named, passes]
 import ../../spine/user/session
+import ../roads/roads
 import ../../registry/upkeep/[step, upkeep]
 import ./[changes, naming, open]
 
@@ -53,7 +54,8 @@ proc nameRides(
   if todo == 0:
     return
   let names = openNames(ctx.g, st.store, ctx.command, ctx.say)
-  if names.isNone:
+  let roads = openRoads(ctx.g, st.store, ctx.command, ctx.say)
+  if names.isNone or roads.isNone:
     let left = counted(todo, "activity", "activities")
     return @[
       StepReport(
@@ -65,6 +67,7 @@ proc nameRides(
   let named = ensureActivityNames(
     st.store,
     names.get,
+    roads.get,
     zones,
     proc(done, total: int) {.closure, raises: [].} =
       ctx.show(namingProgress(done, total)),

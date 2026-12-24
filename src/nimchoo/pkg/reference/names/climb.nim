@@ -1,13 +1,13 @@
 ## Naming a climb: from its route (positions in order, the last being the top) it finds
 ## the country of the top, makes sure the names of that country are in the table (names/lookup.nim), looks at the features
-## near the route and picks a name by the rules of climbpick.nim; a landmark (`landmarks.nim`) holding the top comes first.  A name, or none; or a DownloadError if the names
+## near the route and picks a name by the rules of climbpick.nim.  A name, or none; or a DownloadError if the names
 ## were needed and could not be had.  `nearestTerrain` and `nearestTown` are last resorts of a sector's naming (climbs
 ## and segments), when nothing nearer names it.
 
 import std/options
 import ../../../core/errors
 import ../../library/geo/geo
-import ./[climbpick, codes, countries, landmarks, lookup]
+import ./[climbpick, codes, countries, lookup]
 
 {.push raises: [].}
 
@@ -55,17 +55,6 @@ proc nameClimb*(
   ## and cannot be had (an OfflineError with `--no-network`: the climb is left to be named later).
   if lons.len == 0:
     return none(Pick)
-  # a landmark of the author's own comes before everything (even offline: it is not a download)
-  let own = landmarkAt(n.st, lons[^1], lats[^1])
-  if own.isSome:
-    return some(
-      Pick(
-        name: own.get.landmark.name,
-        kind: pkLandmark,
-        tier: 0,
-        distanceM: own.get.distanceM,
-      )
-    )
   if n.prepare(lons, lats).status != rdReady:
     return none(Pick)
   pickClimbName(n.candidatesNear(lons, lats))

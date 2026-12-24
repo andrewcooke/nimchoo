@@ -13,7 +13,8 @@ const
   inactivePlaceCodes = ["PPLQ", "PPLW", "PPLH"]
     ## populated places that are abandoned, destroyed or historical: labels, not places, so never used
   neighbourhoodCode* = "PPLX" ## a section of a populated place
-  passCodes* = ["PASS", "SDL"] ## a pass or saddle
+  passCodes* = ["PASS", "SDL", "CUET"]
+    ## a pass or saddle, or the climb over one (a "cuesta": Cuesta Barriga)
   peakCodes* = ["PK", "PKS", "MT", mountains] ## a peak or mountain (one or several)
   hillCodes* = ["HLL", hills] ## a hill (one or several)
   ridgeCodes* = ["RDGE", "SPUR", valley, canyon]

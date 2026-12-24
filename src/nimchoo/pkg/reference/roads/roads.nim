@@ -2,7 +2,7 @@
 ## downloads told in the log and on the screen); `ensureRoads` puts the roads of a box in the database (from the cache,
 ## or fetched: `source.nim`), `ensureRoutes` the cycle routes (`routesource.nim`) and `ensureParks` the parks, each kept
 ## in the cache in the same form; `roadsAlong`, `routesAlong` and `roadMeeting` say what lies along a line and what
-## meets it, and `nearestPark` what park is near a point.
+## meets it, `roadsNear` what is at a point, and `nearestPark` what park is near a point.
 ##
 ## Lengths and distances are in metres, in the UTM zone of the line (`db/sqltext.utmSrid`).  A road cut at the edge of a
 ## tile is in both tiles (the tiles overlap a little): what lies along a line is measured on the union of a name's
@@ -255,6 +255,11 @@ const
     " group by r.name having d <= :radius order by d, r.name limit 1"
     ## (a ring cut at the edge of a tile is still closed, so it is a polygon too)
 
+  nearSql =
+    "select r.name, min(ST_Distance(q.nm, ST_Transform(r.line, q.srid))) d from road r, " &
+    inMetres & " q where " & inBox("r.id", "road", "line", cornerMarks) &
+    " group by r.name having d <= :radius order by d, r.name"
+
   meetingSql =
     "select r.name, " & classRank &
     " rank, min(ST_Distance(q.nm, ST_Transform(r.line, q.srid))) d " & "from road r, " &
@@ -320,6 +325,27 @@ proc nearestPark*(
   )
   if found.len > 0:
     return some(found[0])
+
+proc roadsNear*(
+    st: Store, at: LonLat, withinM: float
+): seq[string] {.raises: [StoreError].} =
+  ## The roads within `withinM` of the point, the nearest first.  The roads round it must be in the database
+  ## (`ensureRoads`).
+  let b = boxOf([at], withinM)
+  st.db
+    .query(
+      tuple[name: string, metres: float],
+      nearSql,
+      line = lineText([at, at]),
+      lon = at.lon,
+      lat = at.lat,
+      radius = withinM,
+      west = b.minX,
+      south = b.minY,
+      east = b.maxX,
+      north = b.maxY,
+    )
+    .mapIt(it.name)
 
 proc roadMeeting*(
     st: Store,

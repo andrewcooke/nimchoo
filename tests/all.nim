@@ -116,8 +116,8 @@ import ./library/zoneinfo/test_zoneinfo
 import
   ./reference/names/[
     test_activity, test_climb, test_climbpick, test_codes, test_countries,
-    test_countryinfo, test_features, test_landmarks, test_lookup, test_places,
-    test_shape,
+    test_countryinfo, test_features, test_landmarks, test_lookup, test_passroad,
+    test_places, test_shape,
   ]
 import ./reference/names/test_command as landmarkCommand
 import ./reference/names/test_completion as landmarkCompletion
