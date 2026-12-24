@@ -39,7 +39,7 @@
 ## `Tab` and `Shift-Tab` move the cursor from header to header; `Enter` on a header's name steps its section on (folded, the
 ## selected, all, folded), `=` shows the section the cursor is in a step more and `-` a step less, `+` and `_` every
 ## section; the text is laid out again (`LaidAs`: a section showing its
-## selected has only those laid out) and the cursor goes to its section's header.  The states chosen are kept by the
+## selected has only those laid out) and the cursor stays on its row, or goes to its section's header if that is not shown now.  The states chosen are kept by the
 ## sections' names from one text to the next (`Choices`); the cursor starts at the first place in sight of each text.
 ##
 ## A table may say what its rows show (`laidout.Things`: climbs, named in its first column); the cell that names a thing is in
@@ -836,6 +836,28 @@ func sortingAt(v: View): Option[tuple[name: string, column: int]] =
   if sorts.isSome and sorts.get.columns.anyIt(it.column == column):
     return some((sorts.get.name, column))
 
+func tableAt(t: Folded, k: int): tuple[section, things: Option[string]] =
+  ## Which table the line `k` is in, however the text is laid out: its section's, of its things.
+  let table {.cursor.} = t.tables[t.lines[k].table.get].at
+  (
+    t.sectionAt(k),
+    table.things.map(
+      func (x: Things): string =
+        x.subject
+    ),
+  )
+
+func sameRow(t: Folded, was: Folded, line: int): Option[int] =
+  ## The first line in `t` of the row (or the headings) that the line `line` of `was` shows, the same text laid out
+  ## another way (sorted, or folded): its key in the table of the same things of the same section; none if it is not
+  ## shown, or the line is in no table.
+  if was.lines[line].table.isNone:
+    return
+  let (table, key) = (was.tableAt(line), was.keyOf(line))
+  for k, l in t.lines:
+    if l.table.isSome and l.first and t.keyOf(k) == key and t.tableAt(k) == table:
+      return some(k)
+
 func resorted(v: View, room: Room): View =
   ## The table under the cursor sorted by the column it is on: the better first, or if it is sorted so already, the
   ## other way round.  The text is laid out again, the window where it was, the cursor on the same row (its key in the
@@ -845,17 +867,13 @@ func resorted(v: View, room: Room): View =
   let was = choices.sorted.getOrDefault(name, (column: -1, reversed: false))
   choices.sorted[name] =
     (column: column, reversed: was.column == column and not was.reversed)
-  let key = v.showing.folded.keyOf(v.cursor.get.line)
   result = v
   result.showing = showingOf(v.showing.laid, choices, room)
-  let t {.cursor.} = result.showing.folded
-  for k, l in t.lines:
-    if l.table.isSome and l.first and t.keyOf(k) == key and
-        t.tables[l.table.get].at.sorts.isSome and
-        t.tables[l.table.get].at.sorts.get.name == name:
-      result.cursor = some((k, column))
-      result.goal = none(int)
-      return result.followed(room)
+  let line = result.showing.folded.sameRow(v.showing.folded, v.cursor.get.line)
+  if line.isSome:
+    result.cursor = some((line.get, column))
+    result.goal = none(int)
+    return result.followed(room)
   result = result.pushed(room)
 
 func scrolled(v: View, m: Move, room: Room): View =
@@ -1015,7 +1033,8 @@ func refolded(v: View, m: Move, room: Room): View =
   ## The sections' states after a move about them: `Enter` on a header steps its section on (`more`, and from all back
   ## to folded; elsewhere it does nothing), `=` shows the section the cursor is in (on its header or under it) a step
   ## more and `-` a step less (with the cursor in none, nothing), `+` and `_` every section.  The text is laid
-  ## out again; a cursor in a section goes to its header, where it was in the window (if the section is staying at the
+  ## out again; the cursor stays on its row, where it was in the window, if that is still shown (`sameRow`); otherwise a
+  ## cursor in a section goes to its header, where it was in the window (if the section is staying at the
   ## top, those under it are where they were).
   let t {.cursor.} = v.showing.folded
   let owner = (if v.cursor.isSome: t.lines[v.cursor.get.line].section
@@ -1046,7 +1065,17 @@ func refolded(v: View, m: Move, room: Room): View =
     raiseAssert "not a move about folds: " & $m
   result = v
   result.showing = showingOf(v.showing.laid, folds, room)
-  if owner.isSome:
+  let row =
+    if v.cursor.isSome:
+      result.showing.folded.sameRow(t, v.cursor.get.line)
+    else:
+      none(int)
+  if row.isSome:
+    result.at.top =
+      max(0, row.get - max(0, t.inSight(v.at, room).find(v.cursor.get.line)))
+    result.cursor = some((row.get, v.cursor.get.column))
+    result = result.followed(room)
+  elif owner.isSome:
     let name = t.sections[owner.get].name
     let header = result.showing.folded.sections.filterIt(it.name == name)[0].kept[0]
     let line = v.cursor.get.line

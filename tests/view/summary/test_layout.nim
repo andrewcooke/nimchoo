@@ -280,6 +280,43 @@ suite "summary: a thing's text":
     let again = folded.stepped(mvEnter, room)
     check again.header == "- profile" and again.seen(room)[^1] == last
 
+  test "a step more or less, the cursor stays on its row, where it was in the window; one no longer shown, to the header":
+    let rides = some(Things(subject: "rides", column: 0))
+    let walks = some(Things(subject: "walks", column: 0))
+    var some3 = choosing(40, 0)
+    for k in [10, 20, 30]:
+      some3.rows[k - 1].styles = @[styleName"select"]
+    let ss = @[
+      shown("top", @[head("top")] & lines(@[plain("text")])),
+      shown("a", @[head("a"), piece(choosing(30, 0, "q"), walks), piece(some3, rides)]),
+    ]
+    let room = room(60, rows = 15)
+    proc name(v: View): string =
+      v.showing.folded.linesOf[v.cursor.get.line].text.strip.split(" ")[0]
+
+    proc row(v: View): int =
+      ## Where the cursor is in the window.
+      for k, l in page(v.showing, v.at, Around(), room, false, v.cursor):
+        if l.text.strip.startsWith(v.name & " "):
+          return k
+
+    var v = opened(laidAs(ss), Choices(), room)
+    while v.name != "r20":
+      v = v.stepped(mvCellDown, room)
+    v = v.stepped(mvCellRight, room)
+    let was = v.row
+    let more = v.stepped(mvSectionMore, room)
+      # (the rows not selected, and the table before)
+    check more.name == "r20" and more.cursor.get.column == 1 and more.row == was
+    check more.showing.folded.lines.len > v.showing.folded.lines.len + 60
+    let less = more.stepped(mvSectionLess, room)
+    check less.name == "r20" and less.cursor.get.column == 1
+    check v.stepped(mvShowMore, room).name == "r20" # (every section)
+    let other = more.stepped(mvCellDown, room)
+    check other.name == "r21"
+    check other.stepped(mvSectionLess, room).header == "- a" # (not selected)
+    check v.stepped(mvSectionLess, room).header == "+ a" # (folded)
+
   test "a section writes no blank line":
     expect AssertionDefect:
       discard piece(plain(""))
