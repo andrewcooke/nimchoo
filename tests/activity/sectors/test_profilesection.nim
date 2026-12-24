@@ -76,7 +76,10 @@ suite "sectors: the profile of a sector, above the efforts on it":
     let (slow, fast) = (shown(none(Thing), 1_000_150), shown(none(Thing), 2_000_100))
     check slow != fast
     check shown(none(Thing), 0) == fast
-    check shown(ride(0), 0) == slow and shown(ride(1), 0) == fast
+    check shown(ride(1), 0) == fast
+    # (the profile of the ride it was opened from; the gap is then beside it, so it is level)
+    check shown(ride(0), 0)[0 .. ^3] == slow[0 .. ^3] and shown(ride(0), 0) != slow
+    check shown(ride(0), 0) == shown(ride(0), 1_000_150)
     check shown(ride(2), 0) == fast # (without heights: as with none)
     check shown(some(Thing(subject: "tags", id: int64(rides[0]))), 0) == fast
 

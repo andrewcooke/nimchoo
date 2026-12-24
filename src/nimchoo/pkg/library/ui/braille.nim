@@ -2,7 +2,7 @@
 ## drawn in it is finer than the characters, and light (`altitude`'s profile of a ride).  A cell with no dot is a space,
 ## so that the text copies and wraps as text.  Pure.
 
-import std/[sequtils, unicode]
+import std/[options, sequtils, unicode]
 
 {.push raises: [].}
 
@@ -61,3 +61,18 @@ func text*(b: Braille): seq[string] =
     for column in 0 ..< b.columns:
       s.add b.cell(row, column)
     result.add s
+
+func lineThrough*(levels: openArray[Option[int]], width, rows, top: int): Braille =
+  ## A line of dots through a level for each dot across (none: a gap), joined from each to the next however steep, on a
+  ## canvas `rows` characters high; `top` the level of its highest dot.
+  result = braille(width, rows * cellDots.down)
+  var prev = none(int)
+  for x, level in levels:
+    if level.isNone:
+      prev = none(int)
+      continue
+    let y = level.get
+    let p = prev.get(y)
+    for dy in min(p + 1, y) .. max(p - 1, y): # (from beside the last dot to this one)
+      result.dot(x, top - dy)
+    prev = some(y)

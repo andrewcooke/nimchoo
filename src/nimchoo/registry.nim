@@ -395,7 +395,9 @@ describes it, then the user's efforts on it, the fastest first, each with the pl
 
 **The profile of a sector is a section above them** (`profilesection.nim`, `effortpicture.nim`), offered likewise: there is
 none of the road itself (one calculated from the rides would be smoother than any), so it is that of the effort the
-cursor is on, every effort drawn in the same frame, so that where the rides differ is seen.
+cursor is on, every effort drawn in the same frame, so that where the rides differ is seen.  Under it are two rows with
+how far ahead or behind it was at each place (`gap.nim`: matched by position, in the theme's scale `effort`), beside the
+effort of the ride the summary was opened from, or the fastest.
 
 **The gates of the sectors and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
 `gates`, `efforts`), each sector named as its kind says (`SectorKind.one`, `name`); the climbs subject draws its
@@ -825,7 +827,7 @@ cell and as a total) and read in a range, one way for its kind.  A span of time 
 **Drawings** (`braille`).  A picture in text is drawn in braille, a character a cell of 2 dots across and 4 down, so
 that a line is finer than the characters and light (the profile of a ride: `altitude`); a cell with no dot is a space.
 Colour is by the character, so every dot of a cell is in one; a figure along a drawing is shaded from a scale of the
-theme as a foreground (`gradient`: the built-in themes give its stops a colour and the base's background, as the
+theme as a foreground (`gradient`, `effort`: the built-in themes give its stops a colour and the base's background, as the
 scale with no name is a background).  A small number that marks without weighing is a subscript
 (`units.subscriptNumber`: a climb's among those of its name, `Farellones₃`).
 

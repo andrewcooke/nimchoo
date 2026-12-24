@@ -55,5 +55,11 @@ alt
 gradient+0    fg=#440154  bg=#ffffff
 gradient+0.5  fg=#21918c  bg=#ffffff
 gradient+1    fg=#b45309  bg=#ffffff
+# an effort beside another on the same climb: behind it (0), level (0.5), ahead (1)
+effort+0    fg=#c81e1e  bg=#ffffff
+effort+0.25 fg=#b45309  bg=#ffffff
+effort+0.5  fg=#6b7280  bg=#ffffff
+effort+0.75 fg=#3f7d4a  bg=#ffffff
+effort+1    fg=#15803d  bg=#ffffff
 # the top line of a page of the summary (it runs across the window): plain here, for a theme to style
 title

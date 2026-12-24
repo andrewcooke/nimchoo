@@ -4501,3 +4501,12 @@ frame, at a scale of their own (50m a character: a ride's 500m would make a clim
 never rescaled, so that climbs too can be compared.  To the window an effort is a stretch of time, as on a ride's
 profile; the picture finds the effort by it.  They are all read when the page opens: 5ms an effort, 0.65s for the most
 ridden climb (157 efforts).
+
+Under the profile of a climb's effort is how far ahead or behind it was (2026-12-24), beside the effort of the ride the
+climb was opened from, or the fastest.  Time against distance, one over the other, is one line at this resolution: the
+efforts differ by a few parts in a hundred.  So the difference alone is drawn, in two rows of braille, coloured by its
+size (the theme's `effort`).  Tried on the way: bars of eighths (heavy beside the profile), four rows (too high), a
+square root (someone a little slower everywhere should be a straight line).  A dot is as many seconds for every effort,
+so that they can be compared as the cursor moves; the line of no gap moves instead, to where the effort fits.  The scale
+fits four efforts in five, or one ride with a long stop would flatten the rest.  The places are matched by position:
+by the part of the length ridden, the gap was wrong by up to 60s on a climb where a dot is 44s.

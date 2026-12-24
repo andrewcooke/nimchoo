@@ -52,6 +52,7 @@ import ./activity/sectors/test_attemptsection as sectorsAttempts
 import ./activity/sectors/test_byname as sectorsByName
 import ./activity/sectors/test_display as sectorsDisplay
 import ./activity/sectors/test_effortpicture as sectorsEffortPicture
+import ./activity/sectors/test_gap as sectorsGap
 import ./activity/sectors/test_listing as sectorsListing
 import ./activity/sectors/test_mapfeatures as sectorsMapFeatures
 import ./activity/sectors/test_mapframes as sectorsMapFrames

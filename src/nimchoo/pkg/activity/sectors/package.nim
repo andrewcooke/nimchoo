@@ -39,7 +39,9 @@
 ##
 ## **The profile of a sector is a section above them** (`profilesection.nim`, `effortpicture.nim`), offered likewise: there is
 ## none of the road itself (one calculated from the rides would be smoother than any), so it is that of the effort the
-## cursor is on, every effort drawn in the same frame, so that where the rides differ is seen.
+## cursor is on, every effort drawn in the same frame, so that where the rides differ is seen.  Under it are two rows with
+## how far ahead or behind it was at each place (`gap.nim`: matched by position, in the theme's scale `effort`), beside the
+## effort of the ride the summary was opened from, or the fastest.
 ##
 ## **The gates of the sectors and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
 ## `gates`, `efforts`), each sector named as its kind says (`SectorKind.one`, `name`); the climbs subject draws its

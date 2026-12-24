@@ -148,21 +148,6 @@ func fitted*(s: Scale, heights: Slice[float], rows: int): Scale =
   while rowsOf(heights, result.up) > max(1, rows):
     inc result.up
 
-func drawn(levels: openArray[Option[int]], width, rows, top: int): Braille =
-  ## The profile as a line of dots, joined from each dot to the next however steep; `top` the height of the top row's
-  ## highest dot.
-  result = braille(width, rows * cellDots.down)
-  var prev = none(int)
-  for x, level in levels:
-    if level.isNone:
-      prev = none(int)
-      continue
-    let y = level.get
-    let p = prev.get(y)
-    for dy in min(p + 1, y) .. max(p - 1, y): # (from beside the last dot to this one)
-      result.dot(x, top - dy)
-    prev = some(y)
-
 func profileRow(
     canvas: Braille, r: int, dots: seq[float], along: float, lead: Line
 ): Line =
@@ -181,9 +166,16 @@ func profileRow(
       result.add span(" ")
   result = result.stripped
 
+func margin*(gutter: int, label: Line = @[]): Line =
+  ## What is left of a drawing: `gutter` columns, with a label at their right, if it has one, and a space after it.
+  if label.len == 0:
+    @[span(" ".repeat(gutter))]
+  else:
+    @[span(" ".repeat(gutter - 1 - label.text.runeLen))] & label & @[span(" ")]
+
 func distances(length: float, scale: Scale, gutter: int): Line =
   ## The distances under the profile, every `tick`, the last with its unit.
-  result = @[span(" ".repeat(gutter))]
+  result = margin(gutter)
   var at = 0 ## the next cell free
   let ticks = int(floor(length / scale.tick))
   for k in 0 .. ticks:
@@ -205,12 +197,8 @@ func axisLine(columns, gutter: int, chosen: Option[Slice[int]]): Line =
   func thin(n: int): Span =
     Span(text: axis.repeat(n), styles: @[styleName axisStyle])
 
-  @[
-    span(" ".repeat(gutter)),
-    thin(on.a),
-    span(axisChosen.repeat(last - on.a + 1)),
-    thin(columns - 1 - last),
-  ]
+  margin(gutter) &
+    @[thin(on.a), span(axisChosen.repeat(last - on.a + 1)), thin(columns - 1 - last)]
 
 func topOf(heights: Slice[float], up: int): int =
   ## The highest dot of the top row.
@@ -247,7 +235,7 @@ func drawnIn*(
   let profileRows = rowsOf(frame.heights, scale.up)
   let columns = frame.columns(scale)
   let top = topOf(frame.heights, scale.up)
-  let canvas = drawn(levels, columns * cellDots.across, profileRows, top)
+  let canvas = lineThrough(levels, columns * cellDots.across, profileRows, top)
   let gutter = frame.gutter(scale)
   for _ in profileRows ..< rows:
     result.lines.add @[]
@@ -258,8 +246,7 @@ func drawnIn*(
         heightLabel(float(dot * scale.up))
       else:
         @[]
-    let lead =
-      @[span(" ".repeat(gutter - 1 - label.text.runeLen))] & label & @[span(" ")]
+    let lead = margin(gutter, label)
     result.lines.add profileRow(canvas, r, dots, scale.along, lead)
   if chosen.isSome:
     result.chosen = some(chosen.get.a + gutter .. chosen.get.b + gutter)
