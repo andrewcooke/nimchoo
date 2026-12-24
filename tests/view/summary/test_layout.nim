@@ -140,6 +140,7 @@ suite "summary: a thing's text":
           let e = chosen.get(Extent(start: 0, finish: -1))
           result.lines.add plain("on " & $int(e.start) & ".." & $int(e.finish))
           result.chosen = chosen.map(columnsOf)
+          result.headline = noFigure
 
     func about(prefix: string, n: int): Piece =
       piece(
@@ -218,6 +219,9 @@ suite "summary: a thing's text":
         func (chosen: Option[Extent], columns: int): Pictured =
           let half = chosen.isSome and chosen.get.start == 100
           result.lines = @[plain("x".repeat(if half: 100 else: 200))]
+          result.headline =
+            func (seen: Slice[int]): Line =
+              plain($seen.a & "-" & $seen.b)
           if chosen.isSome:
             let c = columnsOf(chosen.get)
             result.chosen = some(
@@ -241,6 +245,8 @@ suite "summary: a thing's text":
     while v.showing.folded.chosen.isNone:
       v = v.stepped(mvCellDown, room)
     check v.widest == 100 and v.at.leftOf(0) == (50 + 54 + 1 - 40) div 2
+    check v.seen(room).anyIt(it == "- profile 32-71")
+      # (its headline says what is in sight)
     let header = v.stepped(mvHeaderPrevious, room)
     check header.showing.folded.chosen.isNone and header.widest == 200
     check abs(header.at.leftOf(0) + 20 - 2 * (v.at.leftOf(0) + 20)) <= 1

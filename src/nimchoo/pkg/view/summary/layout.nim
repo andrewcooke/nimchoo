@@ -117,7 +117,11 @@ func points(s: Shown): bool =
   s.pieces.anyIt(it.kind == bkTable and it.extents.len > 0)
 
 func pictureIn(p: Piece, s: Shown, room: Room, indent: Line): Laid =
-  ## The picture, `indent` in, drawn so that its section is no higher than what stays at the top of a window may be.
+  ## The picture, `indent` in, drawn so that its section is no higher than what stays at the top of a window may be; the
+  ## figure of the section's headline is its overview.
+  let heads = s.pieces.filterIt(it.kind == bkHeadline)
+  doAssert heads.len > 0, "a picture is under a headline"
+  let head = heads[0]
   let others = s.pieces.countIt(it.kind in {bkHeadline, bkLine})
   let picture = p.draw(
     if room.rows < unbounded:
@@ -135,6 +139,10 @@ func pictureIn(p: Piece, s: Shown, room: Room, indent: Line): Laid =
           func (c: Slice[int]): Slice[int] =
             c.a + by .. c.b + by
         ),
+        headline: proc(seen: Slice[int]): Line =
+          var h = head
+          h.figure = p.headline(seen.a - by .. seen.b - by)
+          indent & h.lineOf,
       )
   )
 

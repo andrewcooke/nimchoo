@@ -4486,3 +4486,9 @@ changed its shape from row to row, and the hills steepened; so it is both ways, 
 on its axis with blank rows above, so that nothing under it moves.  A picture is now one function, of what is chosen and
 the width there is, giving its lines and where the chosen is; the text shown keeps it drawn (`laidout.choosing`), made
 again only when the cursor comes to a row about something else.
+
+The sparkline shows what is in sight (2026-12-23): the part of the ride outside the window is in `hide`, so nothing
+is marked when all of it is seen, or it is printed, or folded, or without colour.  The profile's picture gives its
+section's headline for the columns in the window (`laidout.Pictured.headline`), so the window says where it is and the
+picture draws it: what was set aside the day before (the window restyling the sparkline, a line under it, copies along
+the drawing) had the window know of sparklines, or was ugly.

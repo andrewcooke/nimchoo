@@ -132,6 +132,23 @@ suite "altitude: the profile of a ride, drawn":
     )
     check sparkline(@[5.0, 5.0], 2).text == "⣀⣀" # (flat: along the bottom)
 
+  test "the part of the sparkline out of sight is in `hide`":
+    let p = picture(none(Extent), 80) # (7 columns of heights, 21 of profile)
+    proc hidden(seen: Slice[int]): seq[int] =
+      ## The characters hidden at the left, those shown, those hidden at the right.
+      let line = p.headline(seen)
+      check line.text == sparkline(elev).text
+      check line.mapIt(it.styles.len) == @[1, 0, 1]
+      check line[0].styles == @[styleName"hide"] and line[2].styles == line[0].styles
+      line.mapIt(it.text.runeLen)
+
+    check hidden(0 .. 79) == @[0, 40, 0]
+    check hidden(7 .. 27) == @[0, 40, 0]
+    check hidden(0 .. 13) == @[0, 13, 27] # (the first 7 of 21)
+    check hidden(14 .. 20) == @[13, 14, 13]
+    check hidden(27 .. 60) == @[38, 2, 0]
+    check hidden(0 .. 2) == @[0, 1, 39] # (some of it always shown)
+
   test "nothing without an altitude; a gap where there is none":
     check heights(@[NaN, NaN]).isNone
     var holed = elev

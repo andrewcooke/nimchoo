@@ -45,6 +45,10 @@ type
   Pictured* = object ## a picture, drawn
     lines*: seq[Line]
     chosen*: Option[Slice[int]] ## the columns of the extent chosen, if one is
+    headline*: proc(seen: Slice[int]): Line {.closure, noSideEffect, raises: [].}
+      ## what its section's headline shows (a sparkline of the whole) when the columns `seen` are in the window, saying
+      ## which part of it they are, as wide whatever they are: as a piece's drawing the figure alone, in a text laid out
+      ## the whole line
 
   Picture* = proc(chosen: Option[Extent], columns: int): Pictured {.
     closure, noSideEffect, raises: []
@@ -176,12 +180,17 @@ type
     lines*: Slice[int] ## its lines, from its header
     last*: int ## the last line of the sections it stays over
 
+  ShownPicture = object ## a picture as shown
+    picture: Picture
+    drawn: Pictured
+    section: Option[int]
+
   Folded* = object
     ## a text as the window shows it in a room: its sections folded as chosen, its lines one after another, each knowing
     ## its table and section, and measured once
     lines*: seq[ShownLine]
     tables*: seq[ShownTable]
-    pictures: seq[Picture]
+    pictures: seq[ShownPicture] ## those with a line shown
     chosen*: Option[Extent] ## what is shown on the pictures (`choosing`)
     sections*: seq[Section]
     hold*: Option[Hold]
@@ -418,8 +427,7 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
         of lkText, lkTable:
           @[]
       let together = drawn.widthOf(room)
-      if b.kind == lkPicture:
-        result.pictures.add b.picture
+      var picture = none(int) # (as a table, below)
       var table = none(int)
         # (a table is shown once a line of it is: folded away, it is not)
       for k in 0 ..< b.lineCount:
@@ -444,9 +452,14 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
           shown.line = b.text[k]
           shown.still = b.still
         of lkPicture:
+          if picture.isNone:
+            result.pictures.add ShownPicture(
+              picture: b.picture, drawn: b.plain, section: owner
+            )
+            picture = some(result.pictures.high)
           shown.line = drawn[k]
           shown.still = true
-          shown.picture = some((result.pictures.high, k))
+          shown.picture = some((picture.get, k))
         of lkTable:
           if table.isNone:
             result.tables.add ShownTable(at: b.table)
@@ -478,13 +491,14 @@ func choosing*(t: Folded, chosen: Option[Extent], room: Room): Folded =
   ## The text with `chosen` shown on its pictures (none: nothing).
   result = t
   result.chosen = chosen
-  let pictured = t.pictures.mapIt(it(chosen, room.columns))
-  let widths = pictured.mapIt(it.lines.widthOf(room))
+  for p in result.pictures.mitems:
+    p.drawn = p.picture(chosen, room.columns)
+  let widths = result.pictures.mapIt(it.drawn.lines.widthOf(room))
   for k, l in result.lines.mpairs:
     if l.picture.isSome:
       let (at, line) = l.picture.get
-      l.line = pictured[at].lines[line]
-      l.chosen = pictured[at].chosen
+      l.line = result.pictures[at].drawn.lines[line]
+      l.chosen = result.pictures[at].drawn.chosen
       result.widths[k] = widths[at]
   result.widest = result.widestOf
 
@@ -492,6 +506,20 @@ func folded*(t: Laid, f: Choices, room: Room): Folded =
   ## The text as the window shows it in the room: the folded sections their headlines only, each header marked as it
   ## shows (`foldMarks`).
   t.shownAs(some(f), room)
+
+func lineSeen*(t: Folded, k, left: int, choices: Choices, room: Room): Line =
+  ## The line `k` when its slide is at `left` in the window: itself, but for the header of a picture's section, which
+  ## says what part of the picture is in sight.
+  let s = t.lines[k].section
+  if s.isSome and t.sections[s.get].kept[0] == k:
+    let section {.cursor.} = t.sections[s.get]
+    for p in t.pictures:
+      if p.section == s:
+        let title = section.heads[0].title # (after the mark and its space)
+        return p.drawn.headline(left ..< left + room.columns).withMark(
+            title.a - 2 .. title.b - 2, choices.foldOf(section), room.drawing
+          )
+  t.lines[k].line
 
 func unfolded*(t: Laid, room = room(unbounded)): Folded =
   ## The text as it is laid out: every line, no header marked.

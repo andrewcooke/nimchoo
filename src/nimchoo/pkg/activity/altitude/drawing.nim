@@ -5,7 +5,7 @@
 ## the theme's scale `gradient` (−`gradientLimit` at 0, +`gradientLimit` at 1), whatever the scale; the heights of its
 ## top and its bottom at the left; under it its axis, a thin line in `hide`, thicker and plain over the extent chosen (a
 ## climb, a best time: `laidout.Picture`), then the distance every `tickM`.  A sparkline, the profile scaled into one row,
-## is its headline.  Pure.
+## is its headline, the part of the ride out of sight in `hide`.  Pure.
 
 import std/[algorithm, math, options, sequtils, strutils, unicode]
 import ../../../core/line
@@ -29,6 +29,7 @@ const
   axis = "─" ## the axis, in `axisStyle`
   axisChosen = "━" ## over the extent chosen
   axisStyle = "hide"
+  unseenStyle = "hide" ## the part of the sparkline that is not in sight
 
 type Scale = object ## how large the profile is drawn
   along: float ## metres along the ground for each dot across
@@ -101,6 +102,20 @@ func sparkline*(elev: openArray[float], columns = sparkColumns): Line =
       b.dot(x, cellDots.down - 1 - level)
     prev = some(y)
   @[span(b.text[0])]
+
+func sparkSeen(spark: Line, seen: Slice[int], columns: int): Line =
+  ## The sparkline of a profile `columns` wide, the part outside the columns `seen` of it in `unseenStyle`.
+  let text = spark.text
+  let n = text.runeLen
+  func at(column: int): int =
+    int(round(float(n * column.clamp(0, columns)) / float(columns)))
+
+  let first = min(at(seen.a), n - 1)
+  let last = max(first + 1, at(seen.b + 1))
+  func unseen(a, b: int): Span =
+    Span(text: text.runeSubStr(a, b - a), styles: @[styleName unseenStyle])
+
+  @[unseen(0, first), span(text.runeSubStr(first, last - first)), unseen(last, n)]
 
 func levelOf(metres: float, dotHeight: int): int =
   ## A height, in dots.
@@ -187,6 +202,7 @@ func axisLine(columns, gutter: int, chosen: Option[Slice[int]]): Line =
 
 func drawnAt(
     elev, t: openArray[float],
+    spark: Line,
     step: float,
     scale: Scale,
     rows: int,
@@ -228,6 +244,8 @@ func drawnAt(
     let c = cellsOf(t, step, scale.along, chosen.get)
     cells = some(c)
     result.chosen = some(c.a + gutter .. c.b + gutter)
+  result.headline = proc(seen: Slice[int]): Line =
+    sparkSeen(spark, seen.a - gutter .. seen.b - gutter, columns)
   result.lines.add axisLine(columns, gutter, cells)
   result.lines.add distances(step * float(elev.len - 1), scale, gutter)
 
@@ -239,13 +257,14 @@ func sketch*(elev, t: seq[float], step: float, rows = unbounded): Picture =
   let heights = elev.heights.get
   let up = heights.fitting(rows - axisRows, dotHeightM)
   let profileRows = rowsOf(heights, up)
+  let spark = sparkline(elev)
   result = proc(chosen: Option[Extent], columns: int): Pictured =
     var times = 0
     while true:
       var scale = zoomedOut(up, times)
       scale.up = heights.fitting(profileRows, scale.up)
         # (a low profile can lie across one row more when it is smaller)
-      result = drawnAt(elev, t, step, scale, profileRows, chosen)
+      result = drawnAt(elev, t, spark, step, scale, profileRows, chosen)
       if result.chosen.isNone or result.chosen.get.len <= max(1, columns - edges):
         return
       inc times

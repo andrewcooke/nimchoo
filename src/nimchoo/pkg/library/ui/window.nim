@@ -417,15 +417,16 @@ func targeted(
 func cut(
     t: Folded,
     k: int,
+    line: Line,
     left: int,
     room: Room,
     places: seq[Place],
     choices: Choices,
     cursor = none(Place),
 ): Drawn =
-  ## The line `k` as the window shows it, `left` columns along: its columns that stay, then those in sight; its cells
+  ## The line `k` (its text now `line`) as the window shows it, `left` columns along: its columns that stay, then those in sight; its cells
   ## that Enter acts on marked (`targeted`), and the cursor, if it is on it; marked where it goes on past an edge.
-  let targets = t.targeted(k, places, choices, t.lines[k].line.asDrawn(room.drawing))
+  let targets = t.targeted(k, places, choices, line.asDrawn(room.drawing))
   let l =
     if cursor.isSome:
       targets.withCursor(cursor.get, room.drawing)
@@ -552,7 +553,10 @@ func page*(
         some(s.places[k][cursor.get.column])
       else:
         none(Place)
-    result.add t.cut(k, p.leftOf(t.slideOf(k)), room, s.places[k], s.choices, place)
+    let left = p.leftOf(t.slideOf(k))
+    result.add t.cut(
+      k, t.lineSeen(k, left, s.choices, room), left, room, s.places[k], s.choices, place
+    )
   while result.len < room.textRows:
     result.add Drawn(newSeq[Span]())
   result.add (

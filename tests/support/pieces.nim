@@ -24,11 +24,15 @@ func columnsOf*(e: Extent): Slice[int] =
   ## An extent that is its columns.
   int(e.start) .. int(e.finish)
 
+func noFigure*(seen: Slice[int]): Line =
+  ## The headline of a picture that says nothing of what is in sight.
+  @[]
+
 func picturing*(lines: seq[Line]): Picture =
   ## A picture of the lines, whatever is chosen, an extent its columns.
   result =
     func (chosen: Option[Extent], columns: int): Pictured =
-      Pictured(lines: lines, chosen: chosen.map(columnsOf))
+      Pictured(lines: lines, chosen: chosen.map(columnsOf), headline: noFigure)
 
 func drawing*(lines: seq[Line]): Piece =
   ## The picture as a piece, however many rows it may have.
