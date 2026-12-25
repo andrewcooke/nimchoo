@@ -74,28 +74,31 @@ suite "altitude: the profile of a ride, drawn":
     let steep = sketch(@[0.0, 100.0, 200.0], times(3), rideScale.along).bare
     check "1.00" in shades(steep[^3]) # (50%: as steep as the scale goes)
 
-  test "the axis, dots in `hide`, is a thick line over the extent chosen, nothing else moving; its columns are where it is":
+  test "the axis, dots in `hide`, is plain over the extent chosen, nothing else moving; its columns are where it is":
     check plain[6].text == " ".repeat(7) & "⠤".repeat(21)
     check plain[6].filterIt("⠤" in it.text).allIt(it.styles == @[styleName"hide"])
     let climbing = Extent(start: 10, finish: 30)
       # (from the 10th dot, the 5th character, to the 30th)
     let drawn = picture(some(climbing))
     let chosen = drawn.lines[1 .. ^1]
-    check chosen[6].text ==
-      " ".repeat(7) & "⠤".repeat(5) & "━".repeat(10) & "⠤".repeat(6)
-    check chosen[6].filterIt("━" in it.text).allIt(it.styles.len == 0)
+    check chosen[6].text == plain[6].text
+    check chosen[6].filterIt("⠤" in it.text).mapIt(
+      (it.text.runeLen, it.styles == @[styleName"hide"])
+    ) == @[(5, true), (10, false), (6, true)]
     check drawn.chosen == some(12 .. 21)
     for k in [0, 1, 2, 3, 4, 5, 7]:
       check chosen[k] == plain[k]
 
   test "the shortest extent is a character; one past the end stops at it":
-    func thick(e: Extent): int =
+    func bright(e: Extent): int =
       let p = sketch(climb(), times(41), rideScale.along)
-      p(some(e)).lines[7].text.toRunes.countIt($it == "━")
+      p(some(e)).lines[7]
+        .filterIt("⠤" in it.text and it.styles.len == 0)
+        .mapIt(it.text.runeLen).sum
 
-    check thick(Extent(start: 10, finish: 10)) == 1
-    check thick(Extent(start: 40, finish: 99)) == 1
-    check thick(Extent(start: 30, finish: 99)) == 5
+    check bright(Extent(start: 10, finish: 10)) == 1
+    check bright(Extent(start: 40, finish: 99)) == 1
+    check bright(Extent(start: 30, finish: 99)) == 5
 
   test "an extent wider than the window: smaller by the square root of 2 both ways, until it fits; as many lines":
     let ride = climb().mapIt(@[it, it, it, it]).concat # (164 dots: 41km)

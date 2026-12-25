@@ -4,7 +4,7 @@
 ## heights in proportion, so that a slope looks as steep on any (`filling`).  Either, if it would be too high for the
 ## window, has more metres up a dot, as few as fit.  Each character's dots in the colour of the gradient there, from the theme's scale `gradient`
 ## (−`gradientLimit` at 0, +`gradientLimit` at 1), whatever the scale; the heights of its top and its bottom at the left;
-## under it its axis, dots of braille in `hide`, a thick line, plain, over the extent chosen (a climb, a best time:
+## under it its axis, dots of braille in `hide`, plain (brighter) over the extent chosen (a climb, a best time:
 ## `laidout.Picture`), then the distance every `Scale.tick`.  Over a ride's is its
 ## overview, a sparkline: the profile in one row, its length to a fixed scale of its own (`sparkAlong`), the part out of
 ## sight in `hide`, in a window between arrows (`arrowed`).  Several profiles to be compared are drawn in one `Frame`, so that each is where the others are.  Pure.
@@ -24,8 +24,8 @@ const
   sparkRows = 1 ## the rows over the profile: its sparkline
   axisRows* = 2 ## the rows under the profile: its axis and the distances
   edges = 2 ## the columns that the window's marks may cover, one at each edge
-  axis = "⠤" ## the axis, in `axisStyle`: dots in the columns of the profile's
-  axisChosen = "━" ## over the extent chosen
+  axis = "⠤"
+    ## the axis: dots in the columns of the profile's, in `axisStyle` but over the extent chosen
   axisStyle = "hide"
   unseenStyle = "hide" ## the part of the sparkline that is not in sight
 
@@ -257,14 +257,14 @@ func distances(length: float, scale: Scale, gutter, columns: int): Line =
   result = result.stripped
 
 func axisLine(columns, gutter: int, chosen: Option[Slice[int]]): Line =
-  ## The axis under the profile, thicker over the characters `chosen`.
+  ## The axis under the profile, plain over the characters `chosen`.
   let on = chosen.get(columns .. columns - 1)
   let last = min(on.b, columns - 1)
-  func thin(n: int): Span =
+  func unchosen(n: int): Span =
     Span(text: axis.repeat(n), styles: @[styleName axisStyle])
 
   margin(gutter) &
-    @[thin(on.a), span(axisChosen.repeat(last - on.a + 1)), thin(columns - 1 - last)]
+    @[unchosen(on.a), span(axis.repeat(last - on.a + 1)), unchosen(columns - 1 - last)]
 
 func topOf(heights: Slice[float], up: float): int =
   ## The highest dot of the top row.
@@ -316,7 +316,7 @@ func drawnIn*(
     within = unbounded,
 ): Pictured =
   ## The profile (`sketch`) in a frame, which it is in, at a scale that fits in `rows` rows, standing on its axis (blank
-  ## rows above it if it is lower), the axis thicker over the characters `chosen`, the distances `within` so
+  ## rows above it if it is lower), the axis plain over the characters `chosen`, the distances `within` so
   ## many.
   let dots = elev.spread(step, scale.along)
   let levels = dots.mapIt(

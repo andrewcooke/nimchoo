@@ -208,7 +208,7 @@ device's: neither gets it in the type of the ride's.
 * **The profile of a ride** (`profilesection.nim`, a section of the summary of an activity; `drawing.nim`): its
   altitude drawn in braille at a fixed scale (250 m along and 20 m up for each dot, or in a low window as few metres
   up as let it fit half of it), each character's dots coloured by the gradient there from the theme's scale `gradient`
-  (−12 % to +12 %); when the cursor is on a row about a part of the ride (a best time, an effort) its axis is thicker
+  (−12 % to +12 %); when the cursor is on a row about a part of the ride (a best time, an effort) its axis is brighter
   there, and it is drawn smaller, by √2 both ways as often as it takes, if that part would be wider than the window; over it is a sparkline of the whole ride, 2.5km a character (more only to fit the window), the part out of sight in `hide`; with the cursor on it, `←` and `→` move the profile.""",
       path: "src/nimchoo/pkg/activity/altitude/",
       kind: pgkActivity,
