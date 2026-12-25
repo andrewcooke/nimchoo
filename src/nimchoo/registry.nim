@@ -9,7 +9,7 @@
 ## * `altitude <pkg/activity/altitude/package.html>`_ - A ride's altitude: the device's and a terrain model's, blended.  Used by everything that needs one.
 ## * `args <pkg/library/args/package.html>`_ - One command-line parser for all the commands, and the usage text made from the same descriptions.
 ## * `atomic <pkg/library/atomic/package.html>`_ - Writing a file so that nobody ever sees half of it.
-## * `bests <pkg/activity/bests/package.html>`_ - Bests: each ride's fastest stretch over set distances and heights climbed, ranked by period.
+## * `bests <pkg/activity/bests/package.html>`_ - Bests: each ride's fastest stretch over set distances and up each category of climb, ranked.
 ## * `bytes <pkg/library/bytes/package.html>`_ - Numbers in bytes: reading them out, writing them in few (LEB128, `leb128.nim`), and reading a file.
 ## * `cache <pkg/resource/cache/package.html>`_ - The cache directory: the files commands make, the files built into the program, and their names.
 ## * `calendar <pkg/view/calendar/package.html>`_ - A subject on a calendar: by default the days the selected activities started on.
@@ -207,8 +207,8 @@ device's: neither gets it in the type of the ride's.
   `ride_ascent` by the task `ascent` (for every ride with terrain heights and no ascent: so a change of method, a
   fragment that empties the table, is caught up by the next run), and offered as the SQL function `ascent_m(activity_id)`
   (`db/functions`: the stored figure, else worked out) and the value `ascent` of the activities (`--ascent 1000m..`,
-  `--sort ascent`).  Its running total, the height climbed since the start at each step with its time (`climbing`),
-  says what a part of a ride climbed, by the same method.
+  `--sort ascent`).
+* **What counts as a climb** (`rules.nim`): the limits and the categories that `climbs` and `bests` share.
 * **The profile of a ride** (`profilesection.nim`, a section of the summary of an activity; `drawing.nim`): its
   altitude drawn in braille at a fixed scale (250 m along and 20 m up for each dot, or in a low window as few metres
   up as let it fit half of it), each character's dots coloured by the gradient there from the theme's scale `gradient`
@@ -221,15 +221,18 @@ device's: neither gets it in the type of the ride's.
       name: "bests",
       package: pkgBests.package,
       summary:
-        "Bests: each ride's fastest stretch over set distances and heights climbed, ranked by period.",
+        "Bests: each ride's fastest stretch over set distances and up each category of climb, ranked.",
       doc:
-        """Bests: each ride's fastest stretch over set distances and heights climbed, ranked by period.
+        """Bests: each ride's fastest stretch over set distances and up each category of climb, ranked.
 
-**The targets** (`targets.nim`, written once): 10, 25, 50, 75, 100 and 150 km of the ride's distance, and +500,
-+750, +1000, +1250 and +1500 m climbed.  **A ride's best over a target** is the stretch of it that covers the target
-in the least time, stops included (`windows.nim`: two pointers over the running total, the end interpolated so that it
-covers the target exactly).  The distance is the ride's running distance, as the import stored it (`ride/finish.runningDistance`); the height
-climbed is `altitude`'s running total (`climbing`), by the same method as the ride's ascent.
+**The targets** (`targets.nim`, written once): 10, 25, 50, 75, 100 and 150 km of the ride's distance, and the gains from
+which a climb is of each category (`altitude/rules`: +80, +160, +320, +640 and +800 m, for 4, 3, 2, 1 and HC).  **A ride's
+best over a distance** is the stretch of it that covers it in the least time, stops included (`windows.nim`: two pointers
+over the running total, the end interpolated so that it covers the target exactly).  The distance is the ride's running
+distance, as the import stored it (`ride/finish.runningDistance`).  **Its best over a gain** is its fastest climb of that
+height (`gains.nim`), by the rules and in the altitude that the climbs are found by: the height from its start to its end
+(not the ascent, which adds up every rise), no descent on the way of more than a tenth of it, and no less steep than a
+climb.  It need not be a climb that is in the catalogue, nor all of one.
 
 **Kept** in `best` (a row for each target a ride reaches) and `bests_done` (the rides looked at), the tables this
 package owns, by the task `bests` (`kept.nim`, the point `upkeep/tasks`: after `terrain`; an import runs it, and the
@@ -240,7 +243,7 @@ for each target the ride reached, its time, where in the ride it began (the dist
 and its places among the rider's bests over the target, with their medals (`ranks`).
 
 **A value of the activities** (`besttime.nim`, to `subject/values`), of one item, the target: `nch activities
---best-time 50km ..1h40m`, `--sort best-time:+1000m` (the fastest first), and a column of each ride's best.""",
+--best-time 50km ..1h40m`, `--sort best-time:+640m` (the fastest first), and a column of each ride's best.""",
       path: "src/nimchoo/pkg/activity/bests/",
       kind: pgkActivity,
     ),

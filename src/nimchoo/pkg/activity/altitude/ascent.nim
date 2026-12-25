@@ -1,7 +1,6 @@
 ## A ride's ascent: the height it climbed, worked out from its altitude (`blend`).  The altitude keeps the device's detail
 ## below `sigmaM`, its noise too, so it is smoothed once more, by a Gaussian of `ascentSigmaM` over the steps, before its
-## rises are added up (within each stretch of riding, never across a break).  The running total, at each step with its
-## time (`climbing`), is how much a part of the ride climbed (the best times over a height climbed).
+## rises are added up (within each stretch of riding, never across a break).
 ##
 ## There is no right amount: the ascent falls steadily as the smoothing grows (a road climbs at every scale), and a terrain
 ## model alone, unsmoothed, gives about three times the device's.  10 m is where, on short rides, the steep fall from the
@@ -10,14 +9,13 @@
 ##
 ## Stored (`ride_ascent`), because working it out takes about 3.4 ms a ride and a search by it looks at every ride (3.9 s
 ## for 1,121: too slow to wait for at every `--ascent 2000m..`): `fillAscents`, after an import, works out every ride that
-## has terrain heights and no ascent.  It is worked out once, as are the climbed best times (`bests`) from the same
-## `climbing`, so after changing how, the database is rebuilt.
+## has terrain heights and no ascent.  It is worked out once, so after changing how, the database is rebuilt.
 ##
 ## Offered as the SQL function `ascent_m(activity_id)` (`db/functions`): the stored figure, else worked out (a ride whose
 ## terrain heights came after the last import's step), null for a ride whose heights of the ground have not been stored;
 ## and as the value `ascent` of the activities (`subject/values`), the SQL over the activity `a`.
 
-import std/options
+import std/[math, options, sequtils]
 import ../../../core/[errors, extension, ids, markup]
 import ../../resource/db/[functions, sqltext, statement, store]
 import ../../spine/series/stored as series
@@ -32,49 +30,21 @@ const ascentSigmaM = 10.0
 func isNaN(x: float): bool =
   x != x
 
-type Climbed* = object ## the height climbed since the start of a ride, at an instant
-  t*: float ## Unix seconds
-  climbedM*: float
-
-func runningRises*(elev: openArray[float]): seq[float] =
-  ## After each step, the rises added up so far, from one step to the next that has an altitude (NaN: none, skipped).
+func rises*(elev: openArray[float]): float =
+  ## The rises added up, from one step to the next that has an altitude (NaN: none, skipped).
   var last = NaN
-  var total = 0.0
   for x in elev:
     if not x.isNaN:
       if not last.isNaN and x > last:
-        total += x - last
+        result += x - last
       last = x
-    result.add total
-
-proc climbing*(
-    db: DbConn, id: ActivityId
-): Option[seq[Climbed]] {.raises: [StoreError].} =
-  ## The height the activity has climbed since its start, at each step of its profile (`profile.stepM`), in time order:
-  ## the stretches of riding one after another, nothing climbed across a break; the last is its ascent.  None until the
-  ## heights of the ground are stored for it.
-  let profiles = rideProfiles(db, id, readTrack(db, id))
-  if profiles.isNone:
-    return none(seq[Climbed])
-  var climbed: seq[Climbed]
-  var before = 0.0
-  for p in profiles.get:
-    let running = runningRises(smoothed(p.elev, ascentSigmaM))
-    for i, r in running:
-      climbed.add Climbed(t: p.t[i], climbedM: before + r)
-    if running.len > 0:
-      before += running[^1]
-  some(climbed)
 
 proc ascentOf(db: DbConn, id: ActivityId): Option[float] {.raises: [StoreError].} =
-  ## The height the activity climbed, in metres; none until the heights of the ground are stored for it.
-  let climbed = climbing(db, id)
-  if climbed.isNone:
-    none(float)
-  elif climbed.get.len == 0:
-    some(0.0)
-  else:
-    some(climbed.get[^1].climbedM)
+  ## The height the activity climbed, in metres, in its stretches of riding, nothing climbed across a break; none until
+  ## the heights of the ground are stored for it.
+  let profiles = rideProfiles(db, id, readTrack(db, id))
+  if profiles.isSome:
+    result = some(profiles.get.mapIt(rises(smoothed(it.elev, ascentSigmaM))).sum)
 
 proc ascentFigure(
     db: DbConn, id: int64

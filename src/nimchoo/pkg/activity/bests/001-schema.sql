@@ -1,5 +1,5 @@
--- The best times of the rides: for each ride and target (bests/targets.nim: a distance, or a height climbed), the
--- fastest stretch of the ride that covers it (bests/windows.nim).  A ride that does not reach a target has no row for it.
+-- The best times of the rides: for each ride and target (bests/targets.nim: a distance, or the gain of a climb), the
+-- fastest stretch of the ride that covers it (bests/windows.nim, bests/gains.nim).  A ride that does not reach a target has no row for it.
 create table best (
   activity_id integer not null references activity_all(id) on delete cascade,
   target integer not null,        -- bests/targets.nim's Target by its number, in the order shown

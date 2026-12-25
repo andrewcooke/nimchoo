@@ -22,8 +22,8 @@
 ##   `ride_ascent` by the task `ascent` (for every ride with terrain heights and no ascent: so a change of method, a
 ##   fragment that empties the table, is caught up by the next run), and offered as the SQL function `ascent_m(activity_id)`
 ##   (`db/functions`: the stored figure, else worked out) and the value `ascent` of the activities (`--ascent 1000m..`,
-##   `--sort ascent`).  Its running total, the height climbed since the start at each step with its time (`climbing`),
-##   says what a part of a ride climbed, by the same method.
+##   `--sort ascent`).
+## * **What counts as a climb** (`rules.nim`): the limits and the categories that `climbs` and `bests` share.
 ## * **The profile of a ride** (`profilesection.nim`, a section of the summary of an activity; `drawing.nim`): its
 ##   altitude drawn in braille at a fixed scale (250 m along and 20 m up for each dot, or in a low window as few metres
 ##   up as let it fit half of it), each character's dots coloured by the gradient there from the theme's scale `gradient`

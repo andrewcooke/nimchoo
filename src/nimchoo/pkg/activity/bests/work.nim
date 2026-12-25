@@ -1,5 +1,5 @@
 ## Working out the best times of the rides, and keeping them (`best`, `bests_done`): each ride not yet looked at, once,
-## from the ride's running distance (`series`) and the height climbed (`altitude.climbing`).  A ride with positions but not
+## from the ride's running distance (`series`) and its altitude (`altitude`, as the climbs are).  A ride with positions but not
 ## yet the heights of the ground under them waits (as for the climbs); one without positions has only the distances.
 
 import std/options
@@ -7,8 +7,8 @@ import ../../../core/[errors, ids]
 import ../../library/readings/readings
 import ../../resource/db/[statement, store]
 import ../../spine/series/stored
-import ../altitude/ascent
-import ./[targets, windows]
+import ../altitude/[blend, profile]
+import ./[gains, targets, windows]
 
 {.push raises: [].}
 
@@ -23,22 +23,22 @@ type
     rides*: int ## looked at
     waiting*: int ## left for want of the heights of the ground
 
-func bestsOf*(distance, climbed: Running): seq[Best] =
+func bestsOf*(distance: Running, profiles: openArray[Profile]): seq[Best] =
   ## The fastest stretch over each target that the ride reaches, in the order of the targets.
   for t in Target:
-    let r =
+    let w =
       case t.measure
-      of msDistance: distance
-      of msClimbed: climbed
-    if r.t.len > 0:
-      let w = fastest(r, t.amountM)
-      if w.isSome:
-        let startM =
-          if distance.t.len > 0:
-            some(distance.atTime(w.get.startT))
-          else:
-            none(float)
-        result.add Best(target: t, window: w.get, startM: startM)
+      of msDistance:
+        fastest(distance, t.amountM)
+      of msGain:
+        fastestGain(profiles, t.amountM)
+    if w.isSome:
+      let startM =
+        if distance.t.len > 0:
+          some(distance.atTime(w.get.startT))
+        else:
+          none(float)
+      result.add Best(target: t, window: w.get, startM: startM)
 
 proc distanceOf(db: DbConn, id: ActivityId): Running {.raises: [StoreError].} =
   ## The ride's running distance, as the import stored it (`ride/finish.runningDistance`): its last value is the ride's
@@ -47,11 +47,9 @@ proc distanceOf(db: DbConn, id: ActivityId): Running {.raises: [StoreError].} =
     result.t.add float(int64(t))
     result.total.add d
 
-proc climbedOf(db: DbConn, id: ActivityId): Running {.raises: [StoreError].} =
-  ## The height climbed since the start (none without the heights of the ground: those rides wait).
-  for c in climbing(db, id).get(@[]):
-    result.t.add c.t
-    result.total.add c.climbedM
+proc profilesOf(db: DbConn, id: ActivityId): seq[Profile] {.raises: [StoreError].} =
+  ## The ride's altitude, as the climbs are found in it (none without the heights of the ground: those rides wait).
+  rideProfiles(db, id, readTrack(db, id)).get(@[])
 
 proc ensureBests*(
     st: Store, progress: proc(done, total: int) {.closure, raises: [].} = nil
@@ -73,7 +71,7 @@ proc ensureBests*(
     else:
       inc result.waiting
   for k, id in ready:
-    let bests = bestsOf(distanceOf(st.db, id), climbedOf(st.db, id))
+    let bests = bestsOf(distanceOf(st.db, id), profilesOf(st.db, id))
     st.writing:
       let done = st.db.scalar(
         int, "select count(*) from bests_done where activity_id = :id", id = id

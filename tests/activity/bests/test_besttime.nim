@@ -31,7 +31,7 @@ suite "bests: the value best-time of the activities":
     defer:
       s.close()
     check item.find(s, "10KM") == int64(ord(tg10km))
-    check item.find(s, "+1500m") == int64(ord(tgUp1500m))
+    check item.find(s, "+640m") == int64(ord(tgCat1))
     try:
       discard item.find(s, "12km")
       check false

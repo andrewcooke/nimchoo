@@ -3,8 +3,8 @@
 
 import std/[math, strutils]
 import ../../library/args/args
+import ../altitude/rules
 import ../sectors/[match, overlap, params]
-import ./detect
 
 {.push raises: [].}
 

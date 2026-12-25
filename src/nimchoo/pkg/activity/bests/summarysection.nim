@@ -40,7 +40,7 @@ func pieces(standings: seq[Standing[Target]], rows: Table[Target, Row]): seq[Pie
   for s in standings:
     bests.rows.add row(
       @[
-        plain(s.group.label),
+        plain(s.group.shown),
         lineOf(exactInterval(s.figure)),
         lineOf(offsetText(rows.must(s.group))),
       ] & s.places.mapIt(placeCell(it))
@@ -73,7 +73,7 @@ proc contribution*(): Contribution =
       subject: "activities",
       name: "bests",
       tables: @["activity", "file", "tagged", "best"],
-      summary: ~"the ride's best times over distances and heights climbed, with their places and medals",
+      summary: ~"the ride's best times over distances, and up climbs of each category, with their places and medals",
       read: read,
     ),
   )

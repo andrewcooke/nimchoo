@@ -16,9 +16,10 @@ import ./activity/activities/test_summarysection as activitiesSection
 import
   ./activity/altitude/[
     test_ascent, test_blend, test_drawing, test_ensure, test_fill, test_plotframe,
-    test_profile, test_stored, test_terraintiles,
+    test_profile, test_rules, test_stored, test_terraintiles,
   ]
 import ./activity/bests/test_besttime as bestsBestTime
+import ./activity/bests/test_gains as bestsGains
 import ./activity/bests/test_summarysection as bestsSummarySection
 import ./activity/bests/test_targets as bestsTargets
 import ./activity/bests/test_windows as bestsWindows

@@ -10,22 +10,18 @@
 ## on every 10th sample, then round the hit on every sample), and the stretch before it and the
 ## stretch after it are searched in the same way.  A climb that has a big descent inside it (more
 ## than 10 % of its gain) is cut at the descent and the parts are searched again.  Climbs steeper
-## than 40 % are errors in the data and are dropped.  Pure.
+## than 40 % are errors in the data and are dropped.  (These limits are `altitude/rules`.)  Pure.
 
 import std/[math, options]
-import ../altitude/profile
+import ../altitude/[profile, rules]
 
 {.push raises: [].}
 
 const
   phi = 0.7 ## between pure gain (0) and pure gradient (1)
-  minGain = 80.0 ## metres: roughly a strava score of 8000
-  minGradient = 3.0 ## percent
-  maxGradient = 40.0 ## percent: steeper is an error in the data
-  maxReversal = 0.1 ## the descent allowed in a climb, as a fraction of its gain
+  minGain = categories[0][0] ## metres: the least of any category
   grid = 10 ## the coarse search looks at every 10th sample
   coarseAbove = 100 * grid ## ... for a stretch of more than this many samples
-  categories = [(80.0, "4"), (160.0, "3"), (320.0, "2"), (640.0, "1"), (800.0, "HC")]
 
 type Climb* = object
   first*, last*: int ## the samples it starts and ends on (indexes in the profile)
@@ -34,19 +30,6 @@ type Climb* = object
   gradient*: float ## percent
   category*: Option[string]
     ## "4" (the smallest), "3", "2", "1" or "HC"; none if too small
-
-const categoryNames* = block:
-  ## The categories as the database has them, the biggest first (made from `categories`: one list).
-  var names: array[categories.len, string]
-  for i, (_, name) in categories:
-    names[categories.high - i] = name
-  names
-
-func categoryFor*(gain: float): Option[string] =
-  ## By the gain, as strava does: 80 m is a 4, 160 a 3, 320 a 2, 640 a 1 and 800 hors catégorie.
-  for (height, name) in categories:
-    if gain >= height:
-      result = some(name)
 
 type Found = tuple[score: float, lo, hi: int] # lo = -1 if nothing
 

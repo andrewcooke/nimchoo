@@ -43,7 +43,7 @@ suite "bests: the summary":
     defer:
       s.close()
     let r = s.ride("a", 1_000_000, 1.0)
-    for (target, elapsed) in [(tgUp500m, 3000.0), (tg25km, 4000.0), (tg10km, 1500.0)]:
+    for (target, elapsed) in [(tgCat3, 3000.0), (tg25km, 4000.0), (tg10km, 1500.0)]:
       s.db.execute(
         "insert into best(activity_id, target, start_epoch, elapsed_s) values (:r, :target, 1000000, :elapsed)",
         r = r,
@@ -56,5 +56,5 @@ suite "bests: the summary":
       @[1500.0, 4000.0, 3000.0].mapIt(
         some(Extent(start: 1_000_000, finish: 1_000_000 + it))
       ) # (when each was ridden, for the profile)
-    check rows.mapIt(it[0].text) == @["10km", "25km", "+500m"]
+    check rows.mapIt(it[0].text) == @["10km", "25km", "+160m (3)"]
     check rows[0][2].text == "-@0s" # (no distance where it began)

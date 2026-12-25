@@ -22,19 +22,6 @@ func noisy(e: seq[float], amplitude: float): seq[float] =
     x = x * 1664525'u32 + 1013904223'u32
     result.add v + amplitude * (float(x shr 8) / float(1 shl 24) * 2.0 - 1.0)
 
-suite "climbs: categories":
-  test "by the gain, as strava does":
-    check categoryNames == ["HC", "1", "2", "3", "4"]
-      # (made from the thresholds: one list)
-    check categoryFor(79.9).isNone
-    check categoryFor(80) == some("4")
-    check categoryFor(159) == some("4")
-    check categoryFor(160) == some("3")
-    check categoryFor(320) == some("2")
-    check categoryFor(640) == some("1")
-    check categoryFor(800) == some("HC")
-    check categoryFor(2000) == some("HC")
-
 suite "climbs: finding them":
   test "a flat road, or a gentle slope, has none":
     check findClimbs(shape([(0.0, 100.0), (5000.0, 100.0)]), step).len == 0

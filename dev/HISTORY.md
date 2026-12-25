@@ -4648,3 +4648,13 @@ Tried and taken out the same day: blue discs where the user lives, worked out fr
 as a device may record a start late) and then from where they end too.  It worked, but it was looking into the user's life
 a little for no real gain (the author): the ends of the ride say as much, and only 9 of 299 climbs and segments pass a
 home.  Do not infer where the user lives.
+
+The best times over a height climbed are the fastest climbs (2026-12-25).  They were the fastest +500, +750 ... +1500 m of
+*ascent*, every rise added up and the descents left out: on the map the author saw climbs and descents (2h for +500 m on
+repeats of Cuesta Barriga, ending 25 m above where it began; of 600 rides with a +500 m, 235 lost over half of what they
+climbed).  Now each is the fastest stretch that would be a climb of a category (+80, +160, +320, +640, +800 m, for 4 to HC),
+by the rules the climbs are found by, shared (`altitude/rules`): the *gain*, end less start, with no drop over a tenth of
+it, 3% at least, within one stretch of riding.  It need not be a climb that is found, as it may be a part of one (the author).
+Of 1,122 rides 635, 456, 186, 78 and 69 have one; working them all out takes 3.4 s, one pass a ride, and gives what trying
+every start does (187 rides).  The rules are in `altitude`, not `climbs`: were `bests` to depend on `climbs`, its section
+would come after the efforts.

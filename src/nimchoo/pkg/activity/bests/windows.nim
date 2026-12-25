@@ -1,5 +1,4 @@
-## The fastest stretch of a ride that covers an amount of something that only grows along it (the distance, the height
-## climbed): two pointers over the running total, so one pass whatever the amount.  The stretch starts at a sample and
+## The fastest stretch of a ride that covers an amount of something that only grows along it (the distance): two pointers over the running total, so one pass whatever the amount.  The stretch starts at a sample and
 ## ends where the total, between two samples, reaches the amount (interpolated, so that every stretch covers the amount
 ## exactly).  Pure.
 
