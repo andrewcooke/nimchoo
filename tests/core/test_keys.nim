@@ -68,5 +68,23 @@ suite "keys: from bytes":
       check ks.len == 3
       check ks[0].kind == kkOther
       check ks[1].kind == kkChar and ks[1].c == 'q'
+  test "the mouse's wheel, in both forms terminals send, with any modifier; a click is a key that does nothing; all read whole":
+    for (text, kind) in [
+      ("\e[<64;10;5M", kkWheelUp),
+      ("\e[<65;210;50M", kkWheelDown),
+      ("\e[<66;1;1M", kkWheelLeft),
+      ("\e[<67;1;1M", kkWheelRight),
+      ("\e[<69;1;1M", kkWheelDown), # (with Shift)
+      ("\e[<0;10;5M", kkOther),
+      ("\e[<0;10;5m", kkOther), # (let go)
+      ("\e[<;M", kkOther),
+      ("\e[M`!!", kkWheelUp),
+      ("\e[Maqq", kkWheelDown),
+      ("\e[M qq", kkOther),
+    ]:
+      let ks = keysOf(text & "q")
+      check ks.len == 3 and ks[0].kind == kind
+      check ks[1].kind == kkChar and ks[1].c == 'q'
+    check keysOf("\e[M`")[^1].kind == kkEnded # (cut short)
   test "an interrupted wait is a key of its own":
     check keysOf("", interrupted = true)[0].kind == kkInterrupted

@@ -22,7 +22,7 @@
 ## does (`along`), `↑` `↓` to the nearest place that way, the window scrolling a line at a time over lines with none (blank); the
 ## window follows it, to show the cursor's place whole with its brackets (`extent`, in `sight`), or, if the place is
 ## wider than the window, the point where the cursor came in: its start going right, its end going left, where it wants
-## to be going up and down.  The other keys scroll the window, and the cursor is pushed along by its edge.  Going up and down
+## to be going up and down.  The other keys, and the mouse's wheel, scroll the window, and the cursor is pushed along by its edge.  Going up and down
 ## (and pushed to another line), the cursor keeps where it wants to be across the lines, as an editor's does
 ## (`View.goal`): on each line it is on the place nearest to that column, so that it goes back to the right in a table
 ## after a header or a narrower table took it left; any other move of the cursor makes where it is where it wants to
@@ -127,6 +127,8 @@ type
     mvStay ## nothing moves (an unknown key; a resized window: the page is drawn again)
     mvLineUp ## the window a line (`k`); the cursor pushed along by its edge
     mvLineDown
+    mvWheelUp ## the window `notch` lines (the mouse's wheel); the cursor as with a line
+    mvWheelDown
     mvCellUp ## the cursor to the row above (`↑`), the window following it
     mvCellDown
     mvCellLeft ## the cursor a cell along the row (`←`)
@@ -176,6 +178,8 @@ type
 
 const sideways* = 8
   ## the columns a key moves the window sideways (one at a time is too slow to be of use)
+
+const notch* = 3 ## the lines that a notch of the mouse's wheel moves the window
 
 const cursorStyle = styleName"cursor"
 const matchStyle = styleName"match"
@@ -251,6 +255,14 @@ func moveOf*(k: Key, paging = false, searching = false): Move =
     mvQuit
   of kkBackTab:
     mvHeaderPrevious
+  of kkWheelUp:
+    mvWheelUp
+  of kkWheelDown:
+    mvWheelDown
+  of kkWheelLeft:
+    mvLeft
+  of kkWheelRight:
+    mvRight
   of kkOther, kkInterrupted:
     mvStay
 
@@ -318,6 +330,10 @@ func moved*(p: Position, m: Move, t: Folded, room: Room, slide = 0): Position =
     top -= 1
   of mvLineDown:
     top += 1
+  of mvWheelUp:
+    top -= notch
+  of mvWheelDown:
+    top += notch
   of mvPageUp:
     top = t.pageUp(top, room)
   of mvPageDown, mvPageOrNext:
@@ -651,6 +667,10 @@ func linesDown*(m: Move, room: Room): int =
     -1
   of mvLineDown, mvCellDown:
     1
+  of mvWheelUp:
+    -notch
+  of mvWheelDown:
+    notch
   of mvPageUp:
     -room.textRows
   of mvPageDown, mvPageOrNext:
@@ -1342,8 +1362,8 @@ func stepped*(v: View, m: Move, room: Room): View =
         v.refolded(m, room)
     of mvSectionLess, mvSectionMore, mvShowLess, mvShowMore:
       v.refolded(m, room)
-    of mvStay, mvLineUp, mvLineDown, mvPageUp, mvPageDown, mvPageOrNext, mvTop, mvEnd,
-        mvLeft, mvRight, mvNext, mvPrevious, mvFirst, mvLast, mvKeys, mvQuit, mvBack,
-        mvSearch, mvMatchNext, mvMatchPrevious:
+    of mvStay, mvLineUp, mvLineDown, mvWheelUp, mvWheelDown, mvPageUp, mvPageDown,
+        mvPageOrNext, mvTop, mvEnd, mvLeft, mvRight, mvNext, mvPrevious, mvFirst,
+        mvLast, mvKeys, mvQuit, mvBack, mvSearch, mvMatchNext, mvMatchPrevious:
       v.scrolled(m, room)
   after.pointed(room)

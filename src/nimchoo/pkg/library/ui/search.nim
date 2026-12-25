@@ -39,7 +39,7 @@ func edited*(text: string, k: Key): tuple[what: Typing, text: string] =
   of kkOther, kkInterrupted:
     (tyStay, text)
   of kkLeft, kkRight, kkUp, kkDown, kkPageUp, kkPageDown, kkHome, kkEnd, kkBackTab,
-      kkEnded:
+      kkWheelUp, kkWheelDown, kkWheelLeft, kkWheelRight, kkEnded:
     (tyOther, text)
 
 func searchable*(text: string): string =

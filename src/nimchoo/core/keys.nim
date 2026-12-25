@@ -2,7 +2,8 @@
 ## window (`ui/window`) move by.  The input is put in raw mode (`rawInput`) for as long as keys are wanted, and given back
 ## as it was (`restoreInput`).  The keys that are not characters (the arrows, PgUp, Home ...) come as escape sequences,
 ## each read whole (`keyOf`), in the forms terminals send (ESC [ 5 ~, ESC [ H, ESC O H, ESC [ 1 ; 2 C with a modifier:
-## of the modifiers only Shift is kept, Ctrl and Alt are dropped);
+## of the modifiers only Shift is kept, Ctrl and Alt are dropped; ESC [ < 64 ; column ; row M for the mouse, or in old terminals
+## ESC [ M and three bytes);
 ## one that is not known is a key that does nothing (`kkOther`), never characters left to be read as keys.  Ctrl-C comes
 ## as a key (the signal is off while the input is
 ## raw), so that it is an answer, not the end of the program with the terminal left raw.  A signal that interrupts the wait
@@ -26,7 +27,12 @@ type
     kkHome
     kkEnd
     kkBackTab ## Shift-Tab
-    kkOther ## a sequence not known here (a function key, Insert ...)
+    kkWheelUp
+      ## the mouse's wheel, a notch (only while the mouse is reported: `ui/screen`)
+    kkWheelDown
+    kkWheelLeft
+    kkWheelRight
+    kkOther ## a sequence not known here (a function key, Insert ...), or a click
     kkInterrupted ## a signal interrupted the wait (the window resized)
     kkEnded ## the input ended
 
@@ -36,7 +42,8 @@ type
       c*: char
     of kkLeft, kkRight, kkUp, kkDown, kkPageUp, kkPageDown, kkHome, kkEnd:
       shift*: bool ## held with Shift
-    of kkBackTab, kkOther, kkInterrupted, kkEnded:
+    of kkBackTab, kkWheelUp, kkWheelDown, kkWheelLeft, kkWheelRight, kkOther,
+        kkInterrupted, kkEnded:
       discard
 
   Saved* = Termios ## the terminal as it was, to give back
@@ -112,6 +119,35 @@ func finalKey(final: char, number: string): Key =
   else:
     Key(kind: kkOther)
 
+func mouseKey(button: int): Key =
+  ## The key of a mouse's button as terminals number them (4, 8 and 16 added for Shift, Alt and Ctrl, which are dropped): the
+  ## wheel's are 64 to 67.  A click is a key that does nothing.
+  case button and not (4 or 8 or 16)
+  of 64:
+    Key(kind: kkWheelUp)
+  of 65:
+    Key(kind: kkWheelDown)
+  of 66:
+    Key(kind: kkWheelLeft)
+  of 67:
+    Key(kind: kkWheelRight)
+  else:
+    Key(kind: kkOther)
+
+proc oldMouseKey(b: Bytes): Key =
+  ## The key of ESC [ M and three bytes, the button (and 32), the column and the row, read whole.
+  result = Key(kind: kkOther)
+  var n = 0
+  while n < 3:
+    let next = b.read()
+    if next.interrupted:
+      continue
+    if not next.got:
+      return
+    if n == 0:
+      result = mouseKey(ord(next.c) - 32)
+    inc n
+
 proc keyOf*(b: Bytes): Key =
   ## The next key from the bytes: a character, or an escape sequence read whole (CSI: ESC [, parameters 0x30-0x3F,
   ## intermediates 0x20-0x2F, a final byte 0x40-0x7E; SS3: ESC O and one byte).  Escape alone is Escape.
@@ -146,7 +182,14 @@ proc keyOf*(b: Bytes): Key =
       of '\x30' .. '\x3F', '\x20' .. '\x2F':
         params.add next.c
       of '\x40' .. '\x7E':
+        if next.c == 'M' and params.len == 0:
+          return b.oldMouseKey
         let parts = params.split(';')
+        if next.c in {'M', 'm'} and params.startsWith('<'):
+          try:
+            return mouseKey(parseInt(parts[0][1 ..^ 1]))
+          except ValueError:
+            return Key(kind: kkOther)
         return finalKey(next.c, parts[0]).shifted(
             if parts.len > 1:
               parts[1]
@@ -172,6 +215,16 @@ proc terminalReady(): bool =
   var fd = TPollfd(fd: 0, events: POLLIN)
   poll(addr fd, 1, 30) > 0
 
+proc keyWaiting*(): bool =
+  ## Whether a key has come that is not yet read.
+  var fd = TPollfd(fd: 0, events: POLLIN)
+  poll(addr fd, 1, 0) > 0
+
+proc dropKeys*() =
+  ## Forget the keys that have come and are not yet read (the last of a wheel still turning, which would be typed at the
+  ## prompt).
+  discard tcFlush(0, TCIFLUSH)
+
 proc nextKey*(): Key =
   ## The next key from the terminal, the input being raw (`rawInput`).
   keyOf(Bytes(read: terminalByte, ready: terminalReady))
@@ -188,7 +241,7 @@ proc readKey*(): Option[char] =
     of kkChar:
       some(k.c)
     of kkLeft, kkRight, kkUp, kkDown, kkPageUp, kkPageDown, kkHome, kkEnd, kkBackTab,
-        kkOther:
+        kkWheelUp, kkWheelDown, kkWheelLeft, kkWheelRight, kkOther:
       some('\e')
     of kkInterrupted, kkEnded:
       none(char)

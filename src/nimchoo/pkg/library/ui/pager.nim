@@ -14,7 +14,7 @@ import ./[inset, keyhelp, laidout, screen, window]
 
 {.push raises: [].}
 
-const windowNote* = ~"with `nch -w`, on a terminal, a list that does not fit is shown in a window, with a cursor on one cell that the arrows move, the window following it; `k` and `j` move the window a line, `h` and `l` sideways (the first column and the headings stay), space and PgUp a page, Home and End to the ends, the cursor kept in sight; `/` looks for a text (`n` and `p`: the next match, the one before; Esc ends it); `?` shows the keys, `q` or Esc leaves the last page on the screen; without it, the list is printed whole."
+const windowNote* = ~"with `nch -w`, on a terminal, a list that does not fit is shown in a window, with a cursor on one cell that the arrows move, the window following it; `k` and `j` move the window a line, the mouse's wheel three (so text is selected with Shift held), `h` and `l` sideways (the first column and the headings stay), space and PgUp a page, Home and End to the ends, the cursor kept in sight; `/` looks for a text (`n` and `p`: the next match, the one before; Esc ends it); `?` shows the keys, `q` or Esc leaves the last page on the screen; without it, the list is printed whole."
   ## what a listing's usage says of the window (a paragraph of its notes)
 
 type Tabled* = object
@@ -66,6 +66,7 @@ proc openWindow*(g: Globals, byDefault: bool): Option[Opened] =
 proc closeWindow*(g: Globals, w: Opened, last: Option[Line]) =
   ## The window closed: its last page stays, `last` in place of the status line, the prompt after.
   endScreen(w.resizing, w.height)
+  dropKeys()
   restoreInput(w.saved)
   if last.isSome:
     g.show(osOut, last.get)
@@ -95,6 +96,7 @@ proc browse*(
     # (what a key of the text's own did, in the status line's place until the next key)
   var picture = none(Picture) # (the inset shown, drawn for `laidFor`)
   var laidFor = room(-1)
+  var wheeled = false # (the last key was the mouse's wheel)
   while true:
     let size = windowSize()
     let room = room(size.width, w.paint.painting.drawing, rows = size.height)
@@ -115,24 +117,27 @@ proc browse*(
         search = some(search.get.fitted(view.get, room))
     var now = view.get.stepped(mvStay, room)
       # (after a resize the window may be past the end, the cursor off its place)
-    var shown = page(now.showing, now.at, around, room, now.cursor, search)
-    for i in around.insets.filterIt(w.inset == some(it.key)):
-      let size = room.insetSize
-      if size.isSome:
-        if picture.isNone:
-          picture = some(i.draw(size.get.columns, size.get.rows))
-        shown = shown.insetOver(
-          now.titleOf(room), picture.get, now.pointing(room), i.name, room
-        )
-    if said.isSome:
-      shown[^1] = said.get.asDrawn(room.drawing).truncated(room.columns)
     let help = now.showing.helpOf(around, search.isSome)
-    drawPage(
-      (if keys.isSome: shown.helped(help, keys.get, room) else: shown),
-      w.paint,
-      size.width,
-    )
+    if not (wheeled and keyWaiting()):
+      # (a wheel turned fast sends notches faster than pages are drawn: only where it comes to is)
+      var shown = page(now.showing, now.at, around, room, now.cursor, search)
+      for i in around.insets.filterIt(w.inset == some(it.key)):
+        let size = room.insetSize
+        if size.isSome:
+          if picture.isNone:
+            picture = some(i.draw(size.get.columns, size.get.rows))
+          shown = shown.insetOver(
+            now.titleOf(room), picture.get, now.pointing(room), i.name, room
+          )
+      if said.isSome:
+        shown[^1] = said.get.asDrawn(room.drawing).truncated(room.columns)
+      drawPage(
+        (if keys.isSome: shown.helped(help, keys.get, room) else: shown),
+        w.paint,
+        size.width,
+      )
     let key = nextKey()
+    wheeled = key.kind in {kkWheelUp, kkWheelDown, kkWheelLeft, kkWheelRight}
     if key.kind != kkInterrupted:
       said = none(Line)
     if keys.isSome:

@@ -8,7 +8,9 @@
 ## written is longer than the line laid out, and is cut at the window's edge: to see it all, widen the terminal.
 ##
 ## Escape sequences used: cursor home (ESC [ H), to a row (ESC [ n ; 1 H), erase to the end of the line (ESC [ K) and of
-## the screen (ESC [ J), hide / show the cursor (ESC [ ? 25 l / h).
+## the screen (ESC [ J), hide / show the cursor (ESC [ ? 25 l / h), report the mouse or not (ESC [ ?
+## 1000 h / l, in the form with numbers, ESC [ ? 1006 h / l).  The mouse is reported for its wheel: terminals do not tell of
+## that without the clicks, so that text is selected with Shift held meanwhile.
 
 import std/[sequtils, strutils, terminal]
 when defined(posix):
@@ -25,6 +27,8 @@ const
   toScreenEnd = "\e[J"
   hideCursor = "\e[?25l"
   showCursor = "\e[?25h"
+  reportMouse = "\e[?1000h\e[?1006h"
+  leaveMouse = "\e[?1006l\e[?1000l"
 
 proc write(s: string) =
   try:
@@ -47,20 +51,20 @@ proc windowSize*(): tuple[width, height: int] =
 
 proc startScreen*(): Resizing =
   ## Take the screen (as many new lines as it is high, so that what was on it goes up into the scrollback once, not
-  ## under the pages), hide the cursor, and make a resize of the window interrupt the wait for a key (no `SA_RESTART`).
+  ## under the pages), hide the cursor, ask for the mouse, and make a resize of the window interrupt the wait for a key (no `SA_RESTART`).
   var act: Sigaction
   act.sa_handler = noop
   discard sigemptyset(act.sa_mask)
   act.sa_flags = 0
   discard sigaction(SIGWINCH, act, result.old)
-  write "\n".repeat(max(0, windowSize().height - 1)) & hideCursor
+  write "\n".repeat(max(0, windowSize().height - 1)) & hideCursor & reportMouse
 
 proc endScreen*(r: Resizing, below: int) =
   ## Leave the last page, the cursor shown at the start of the row `below` (from 1) with what is under it cleared, for
-  ## the prompt or what is said after; `SIGWINCH` as it was.
+  ## the prompt or what is said after; the mouse and `SIGWINCH` as they were.
   var old = r.old
   discard sigaction(SIGWINCH, old, nil)
-  write "\e[" & $below & ";1H" & toScreenEnd & showCursor
+  write "\e[" & $below & ";1H" & toScreenEnd & leaveMouse & showCursor
 
 func frameOf*(shown: seq[string], background = ""): string =
   ## What draws a page of lines (as they are drawn, in colour or not) over the screen: from the top-left, each line

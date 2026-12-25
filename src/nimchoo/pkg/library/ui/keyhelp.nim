@@ -33,6 +33,7 @@ func helpTable(h: Help): Grid =
     add "← →", "on the sparkline: the profile left, right"
   add "k j", "the page up, down a line"
   add "h l", (if h.folding: "the section left, right" else: "the page left, right")
+  add "wheel", "the page up, down"
   add "space PgDn",
     "a page down" & (if h.paging: "; space at the end: the next one" else: "")
   add "b PgUp", "a page up"

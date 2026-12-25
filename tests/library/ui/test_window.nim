@@ -70,6 +70,10 @@ suite "window: the keys":
     check moveOf(Key(kind: kkHome, shift: true)) == mvFirst
     check moveOf(Key(kind: kkEnd, shift: true)) == mvLast
     check moveOf(Key(kind: kkUp, shift: true)) == mvCellUp
+    check moveOf(Key(kind: kkWheelUp)) == mvWheelUp
+    check moveOf(Key(kind: kkWheelDown)) == mvWheelDown
+    check moveOf(Key(kind: kkWheelLeft)) == mvLeft
+    check moveOf(Key(kind: kkWheelRight)) == mvRight
 
   test "q, Ctrl-C and the end of the input quit; Esc and Backspace go back; ? shows the keys; anything else stays":
     check moveOf(Key(kind: kkChar, c: 'q')) == mvQuit
@@ -90,6 +94,10 @@ suite "window: where it may be":
   test "a move is held to the text: never before its start, never so far that the window shows less than it could":
     check at(0, mvLineUp) == 0
     check at(0, mvLineDown) == 1
+    check at(0, mvWheelUp) == 0
+    check at(0, mvWheelDown) == 3
+    check at(10, mvWheelUp) == 7
+    check at(79, mvWheelDown) == 80
     check at(0, mvPageDown) == 19
       # (a page is the window less a line, which stays in sight)
     check at(75, mvPageDown) == 80
@@ -469,6 +477,8 @@ suite "window: the cursor in a table":
 
   test "the other keys scroll, and the cursor is pushed by the edge to the first row in sight, not the headings":
     let t = listed(30, 40)
+    let w = t.viewOf(cursor = (1, 2)).stepped(mvWheelDown, (40, 6))
+    check w.at.top == 3 and w.cursor.get.line > 3 # (the wheel pushes it too)
     let v = t.viewOf(cursor = (1, 2)).stepped(mvPageDown, (40, 6))
     check v.at.top == 3 and v.cursor == some((4, 2))
     let up = t.viewOf(Position(top: 9), (13, 0)).stepped(mvLineUp, (40, 6))
