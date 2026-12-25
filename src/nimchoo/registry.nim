@@ -1037,6 +1037,7 @@ only open-source, non-commercial use: a commercial use of the program would repl
 
 Also the steps of a search that involve a subject's selection (`steps.nim`): the options `--all`, `--select`, `--also` and
 `--within`, the rules between them and the usage's numbered list of them, written once for every subject's command;
+the keys that show one thing in another view (`subject/keys`: the summary's window offers them, a view contributes its own);
 `--sort KEY...` (`sort.nim`: the keys each subject offers, the better first, and the order as SQL); the values of a
 subject's things (`values.nim`: a figure declared once by the package that knows it, from which the
 command that lists makes a range option, a key of `--sort`, a column and a total);
@@ -1344,7 +1345,8 @@ frame: it fetches each frame's file, calls the frame's drawing, fits the view an
 drawing shipped by its provider (`activities-map-routes.json`, `activities-map-routes.js` ...; a frame with no drawing is
 drawn generically from its style: `frames.nim` has the contract).  The css and the styles have their own colours, and are
 put into the page.  `geojson.nim` writes a file of features, for the providers.
-Offers its page to the server (`web/pages`).""",
+Offers its page to the server (`web/pages`), and the summary's window a key (`subject/keys`): `M`, the map of the ride,
+climb or segment in it, whatever is selected (`?thing=N`).""",
       path: "src/nimchoo/pkg/view/map/",
       kind: pgkView,
     ),

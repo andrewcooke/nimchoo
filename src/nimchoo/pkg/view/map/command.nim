@@ -18,7 +18,7 @@ import ../../library/atomic/atomic
 import ../../library/ui/style
 import ../../resource/cache/cache
 import ../../resource/db/store
-import ../../resource/web/[pages, view]
+import ../../resource/web/[launch, pages, view]
 import ../../spine/user/session
 import ../../registry/subject/[sort, subjects, views]
 import ../../registry/upkeep/upkeep
@@ -138,6 +138,27 @@ proc makePage(g: Globals, c: Chosen, thing: Option[int64], dir: string): Made =
     result = Made(status: templateFailure(g, "nch map", e.msg))
   except StoreError as e:
     result = Made(status: failure(g, "nch map", e.msg))
+
+proc subjectsShown(ext: Extensions): seq[string] {.nimcall, raises: [].} =
+  ## The subjects a map can show one thing of.
+  let frames = ext.get(mapFramePoint)
+  for s in ext.get(subjectPoint):
+    if s.pick.isSome and framesOf(frames, s.name).len > 0:
+      result.add s.name
+
+proc openThing(
+    g: Globals, subject: string, id: int64
+): Option[Line] {.nimcall, raises: [].} =
+  ## The map of one thing, in the browser.
+  openPage(g, commandName, fmt"{commandName}/{subject}", "thing=" & $id)
+    # (an address, not text to read)
+
+const thingKey* = ThingKey(
+  key: 'M',
+  does: "a map of it, in the browser",
+  subjects: subjectsShown,
+  open: openThing,
+) ## from the window that shows a thing
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch map ARGS`; returns the exit status.

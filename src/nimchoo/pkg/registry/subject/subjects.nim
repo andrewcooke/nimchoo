@@ -5,7 +5,7 @@
 ## activity, a map and a calendar of the activities).
 
 import std/[options, sequtils, strutils]
-import ../../../core/[errors, extension, line, markup]
+import ../../../core/[errors, extension, globals, line, markup]
 import ../../library/args/args
 import ../../spine/user/session
 import ./[sort, values]
@@ -69,6 +69,20 @@ func emptyText*(s: Subject): Line =
 
 const subjectPoint* = extensionPoint(Subject, "subject/subjects")
   ## The subjects: contributed by the package that manages the selection of each.
+
+type ThingKey* = object
+  ## A key that shows one thing of a subject in another view, from the window that shows it (the summary's): `M`, a map
+  ## of the ride.  Contributed by the view.
+  key*: char ## none of the window's own keys
+  does*: string ## what it does, for the list of keys: "a map of it, in the browser"
+  subjects*: proc(ext: Extensions): seq[string] {.nimcall, raises: [].}
+    ## those whose things it shows
+  open*:
+    proc(g: Globals, subject: string, id: int64): Option[Line] {.nimcall, raises: [].}
+    ## show the thing (printing nothing: the window is open); why not, if it cannot be
+
+const thingKeyPoint* = extensionPoint(ThingKey, "subject/keys")
+  ## The keys that show a thing in another view.
 
 func isWord*(value: string): bool =
   ## A name of a subject or of a frame: lower case letters and digits.

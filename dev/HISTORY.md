@@ -4577,3 +4577,15 @@ The keys in a box (2026-12-25): `?` put them all in the status line, one line lo
 are now a table of those that work where the window is, in a box over the page (`ui/keyhelp`), closed by any key.  Chosen
 over a page of its own (as mutt's), which would scroll and be searched with no new code, but hides what was being looked
 at.  The keys themselves were reviewed and stay as they are: the author likes them.
+
+`M` in the window of `nch` (2026-12-25): the map of the ride, climb or segment on the screen, in the browser, whatever is
+selected.  A map was always of the selection, which each of its frames looked up; now the map finds what it is of and
+hands it to them, so one thing is as easy as many.  **The command line is as it was** (the author: the "current thing"
+exists only inside `nch`): `--names` and `--starts` for `nch map` were offered and not wanted.  The page's address says
+which by its number (`?thing=N`, as the plot's page asks for an activity), which is internal: never typed, and after a
+rebuild it may be another's, which the page's title shows.  Selecting the ride and opening the ordinary map was turned
+down, as the window never changes the selection.
+
+The window cannot serve, as it goes on; so `M` starts a server apart from the terminal (`nch __serve`), which stays when
+`nch` ends, until `nch map --stop` (it could have ended with `nch`, but then an open page could load no other frame).  The
+key is contributed by the map (`subject/keys`), so the summary knows nothing of maps, and another view may add its own.

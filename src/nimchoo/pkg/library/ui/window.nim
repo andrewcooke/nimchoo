@@ -68,6 +68,13 @@ import ./[keyhelp, laidout, search, units]
 {.push raises: [].}
 
 type
+  OwnKey* = object
+    ## a key that does something of the text's own, the window staying as it is (`M` in a summary: a map of the thing)
+    key*: char ## none of the window's (`moveOf`)
+    does*: string ## what, for `?`: "a map of it, in the browser"
+    act*: proc(): Line {.closure, raises: [].}
+      ## do it; what to say of it, in the status line until the next key
+
   Around* = object ## what the status line says beside where the window is
     path*: seq[string]
       ## the texts the window came through to this one (the subjects of the summaries opened: `activities › climbs`);
@@ -75,6 +82,7 @@ type
     place*: Option[tuple[at, count: int]]
       ## the text's place (from 0) among those the window pages through (the summary's things)
     last*: Option[Line] ## the text's last line (`done: 40 of 1,121 activities`)
+    own*: seq[OwnKey] ## the keys of the text's own
 
   Cursor* = tuple[line, column: int]
     ## where the cursor is, in the text as shown (folded): the line of a place (a header's, or a row's first) and which
@@ -636,6 +644,7 @@ func helpOf*(s: Showing, around: Around, searching: bool): Help =
     sorting: s.folded.tables.anyIt(it.at.sorts.isSome),
     back: around.path.len > 0,
     searching: searching,
+    own: around.own.mapIt((it.key, it.does)),
   )
 
 func linesDown*(m: Move, room: Room): int =

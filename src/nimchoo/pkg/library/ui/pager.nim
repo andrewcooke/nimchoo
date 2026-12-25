@@ -89,6 +89,8 @@ proc browse*(
   var view = resume
   var search = none(Search)
   var keys = none(int) # (the first line of the keys shown, over the page: `keyhelp`)
+  var said = none(Line)
+    # (what a key of the text's own did, in the status line's place until the next key)
   var laidFor = room(-1)
   while true:
     let size = windowSize()
@@ -109,7 +111,9 @@ proc browse*(
         search = some(search.get.fitted(view.get, room))
     var now = view.get.stepped(mvStay, room)
       # (after a resize the window may be past the end, the cursor off its place)
-    let shown = page(now.showing, now.at, around, room, now.cursor, search)
+    var shown = page(now.showing, now.at, around, room, now.cursor, search)
+    if said.isSome:
+      shown[^1] = said.get.asDrawn(room.drawing).truncated(room.columns)
     let help = now.showing.helpOf(around, search.isSome)
     drawPage(
       (if keys.isSome: shown.helped(help, keys.get, room) else: shown),
@@ -117,6 +121,8 @@ proc browse*(
       size.width,
     )
     let key = nextKey()
+    if key.kind != kkInterrupted:
+      said = none(Line)
     if keys.isSome:
       if key.kind == kkInterrupted:
         continue
@@ -134,6 +140,10 @@ proc browse*(
         w.sought = search.get.text
       if after.done:
         continue
+    let own = around.own.filterIt(key.kind == kkChar and it.key == key.c)
+    if own.len > 0:
+      said = some(own[0].act())
+      continue
     let m = settled(
       moveOf(key, around.place.isSome, search.isSome), now.at, now.showing.folded, room
     )

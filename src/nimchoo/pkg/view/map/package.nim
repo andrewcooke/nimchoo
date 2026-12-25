@@ -17,7 +17,8 @@
 ## drawing shipped by its provider (`activities-map-routes.json`, `activities-map-routes.js` ...; a frame with no drawing is
 ## drawn generically from its style: `frames.nim` has the contract).  The css and the styles have their own colours, and are
 ## put into the page.  `geojson.nim` writes a file of features, for the providers.
-## Offers its page to the server (`web/pages`).
+## Offers its page to the server (`web/pages`), and the summary's window a key (`subject/keys`): `M`, the map of the ride,
+## climb or segment in it, whatever is selected (`?thing=N`).
 
 import ../../../core/[extension, manifest]
 import ../../resource/web/request
@@ -25,7 +26,10 @@ import ../../registry/subject/subjects
 import ./[command, frames, params]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(webPagePoint, pageOf(command.commandName, mapSpec(), isWord))]
+  @[
+    contribute(webPagePoint, pageOf(command.commandName, mapSpec(), isWord)),
+    contribute(thingKeyPoint, thingKey),
+  ]
 
 const package* = Package(
   depends: @[

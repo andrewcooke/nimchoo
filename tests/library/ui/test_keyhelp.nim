@@ -27,6 +27,11 @@ suite "keyhelp: the keys that ? shows":
     check "Esc ⌫" in every.textOf
     check "sort" notin Help(folding: true, opening: true).textOf
 
+  test "the keys of the text's own are there too":
+    var h = every
+    h.own = @[('M', "a map of it")]
+    check h.textOf.splitLines.anyIt("M " in it and "a map of it" in it)
+
   test "with a search, n and p are the matches'":
     var h = every
     h.searching = true

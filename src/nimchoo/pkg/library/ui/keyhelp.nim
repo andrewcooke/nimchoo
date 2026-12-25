@@ -15,6 +15,8 @@ type Help* = object ## what the window shows, which says what its keys do
   sorting*: bool ## headings to sort a table by
   back*: bool ## opened from another text
   searching*: bool ## with a search
+  own*: seq[tuple[key: char, does: string]]
+    ## the keys of the text's own (the summary's: `M`, a map of the thing)
 
 const
   padding = 2 ## the box's border and the space inside it, each side
@@ -52,6 +54,8 @@ func helpTable(h: Help): Grid =
     add (if h.searching: "Shift ← →" else: "n p, Shift ← →"),
       "the next one, the previous"
     add "Shift Home End", "the first one, the last"
+  for o in h.own:
+    add $o.key, o.does
   if h.searching:
     add "n p", "the next match, the previous"
     add "/", "search for another text"
