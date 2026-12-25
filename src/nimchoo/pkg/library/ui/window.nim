@@ -179,7 +179,7 @@ type
 const sideways* = 8
   ## the columns a key moves the window sideways (one at a time is too slow to be of use)
 
-const notch* = 3 ## the lines that a notch of the mouse's wheel moves the window
+const notch = 3 ## the lines that a notch of the mouse's wheel moves the window
 
 const cursorStyle = styleName"cursor"
 const matchStyle = styleName"match"
