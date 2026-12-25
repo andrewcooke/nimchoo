@@ -66,6 +66,27 @@ suite "smallmap: over the pages":
     check picture(some(Extent(start: 5, finish: 6))).lines == whole.lines
       # (nowhere on the ride)
 
+  test "where ten of the user's rides start is marked":
+    let s = world("inset-home")
+    defer:
+      s.close()
+    let user = s.db.scalar(string, "select name from user")
+    let id = s.db.scalar(int64, "select min(id) from activity")
+    proc homes(): int =
+      s.db.execute(
+        "update activity_all set start_point = MakePoint(cast(:lon as real), 0.0, 4326)",
+        lon = 2000 * metre,
+      )
+      inset("activities").draw(s, id, columns, rows)(none(Extent)).inStyle("home").count(
+        "●"
+      )
+
+    for k in 3 .. 9:
+      s.addRide(user, "ride" & $k, k * 1_000_000, 10, @[0.0, 10.0])
+    check homes() == 0
+    s.addRide(user, "ride10", 10_000_000, 10, @[0.0, 10.0])
+    check homes() == 1
+
   test "a ride with no positions says so":
     let s = world("inset-none")
     defer:
@@ -91,6 +112,7 @@ suite "smallmap: over the pages":
     let both = drawn()
     check both.inStyle("em").len > 0 and both.inStyle("place") == "Town"
     check both.chosen.isNone
+    check both.inStyle("start") == "●" and both.inStyle("finish") == "●"
     check inset("climbs").draw(s, 1, columns, rows)(
       some(Extent(start: 1_000_000, finish: 1_000_250))
     ) == both

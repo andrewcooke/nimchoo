@@ -11,6 +11,10 @@
 ## would take more than 30% of the map (a city), only the most ridden, as many as take no more.  How full the map is
 ## decides, not how many rides there are.
 ##
+## **The discs** are where a climb or a segment starts (`start`, green) and finishes (`finish`, red), also on the map of a
+## ride for the part that the cursor's row is about, and where the user often starts from (`home`, blue: home, a partner's, a
+## parent's): ten rides or more that start within 250m of each other.
+##
 ## The places are GeoNames' (`names`: those loaded to name the rides), and nothing is downloaded (`reading.nim`).
 
 import ../../../core/manifest

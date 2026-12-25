@@ -56,7 +56,7 @@ suite "smallmap: the drawing":
     let part = area.mapOf(@[across], @[], part = @[@[at(0, 0), at(5, 0)]])
     let (bright, dim) = (part.styled("em").used, part.styled("hide").used)
     check abs(bright - dim) <= 1
-    check part.chosen.get.len == bright
+    check part.chosen.get.len == bright + 2 # (a disc at each end)
     let whole = area.mapOf(@[across], @[])
     check whole.chosen.isNone and whole.styled("hide").used == 0
     check area.mapOf(@[across], @[], part = @[@[at(500, 0)]]).chosen.isNone
@@ -125,3 +125,44 @@ suite "smallmap: the roads behind":
 
   test "roads that are all as ridden as each other are all there, if there are too many":
     check behind(@[grid(40)]) > 3 * columns * rows div 10
+
+suite "smallmap: the discs":
+  test "the start and the finish of a climb, or of the part of a ride; the start on top in one place; none of a whole ride":
+    func ends(p: Pictured): seq[int] =
+      ## The column of the start and of the finish.
+      for style in ["start", "finish"]:
+        for l in p.styled(style):
+          if "●" in l:
+            result.add l.split("●")[0].len
+
+    let climb = area.mapOf(@[across], @[], ended = true)
+    check climb.ends.len == 2 and climb.ends[0] < climb.ends[1]
+    let back = area.mapOf(@[@[at(10, 0), at(0, 0)]], @[], ended = true)
+    check back.ends == @[climb.ends[1], climb.ends[0]]
+    let ways = @[@[at(2, 0), at(3, 0)], @[at(4, 0), at(6, 0)]] # (a break between)
+    let part = area.mapOf(@[across], @[], part = ways).ends
+    check part.len == 2
+    check part[0] > climb.ends[0] and part[1] < climb.ends[1]
+    check part[1] - part[0] in 7 .. 9
+    check area.mapOf(@[across], @[]).ends.len == 0
+    let round = area.mapOf(@[@[at(0, 0), at(5, 3), at(0, 0)]], @[], ended = true)
+    check round.styled("start").join.count("●") == 1
+    check round.styled("finish").join.count("●") == 0
+
+  test "a home where it is on the map, over the roads, no name over it; one off the map is not there":
+    let homes = @[at(5, 2), at(500, 2)]
+    let p = area.mapOf(@[across], @[Name(name: "Town", at: at(5, 2))], homes = homes)
+    check p.styled("home").join.count("●") == 1
+    check "Town" in p.styled("place").join
+    check p.lines.allIt(it.width == columns)
+
+  test "homes are where ten rides start within 250m, the most used first, in the middle of them":
+    func starts(x: float, n: int): seq[Point] =
+      ## `n` starts within some 100m.
+      toSeq(0 ..< n).mapIt(at(x + 0.1 * float(it mod 2), 0))
+
+    let homes = homesOf(starts(0, 10) & starts(5, 20) & starts(9, 9))
+    check homes.len == 2
+    check abs(homes[0].lon - 0.0505) < 1e-6 and abs(homes[1].lon - 0.0005) < 1e-6
+    check homesOf(starts(0, 9)).len == 0 and homesOf(@[]).len == 0
+    check homesOf(toSeq(0 ..< 20).mapIt(at(float(it), 0))).len == 0

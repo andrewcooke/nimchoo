@@ -4640,3 +4640,8 @@ ridden left out until they take 30% of the map: how full it is, not the number o
 climbs and segments tried, 15 keep every road.  A road near the limit may be in pieces.  Nothing is kept between maps: one
 takes 87ms on average and 255ms at most over the 299 climbs and segments, 1,122 rides.  Without colour the climb is not
 told from the roads.
+
+The discs on it (2026-12-25, the author's): green and red where a climb or a segment starts and finishes, so that its
+direction is seen, and blue where the rides often start (home, a partner's, a parent's).  Ten rides that start within 250m
+of each other make one: of 1,122 rides, 489, 371, 108, 32, 14, 12 and 10 start at seven places, and the rest are odd ones.
+A whole ride has no green and red (it often ends where it started); the part that the cursor is on has.

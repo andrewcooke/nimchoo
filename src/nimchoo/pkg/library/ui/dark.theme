@@ -98,6 +98,10 @@ gradient+key  fg={v=v*0.7}
 
 # the names of the places on the small map (`m`)
 place   fg=#78a0c8
+# the discs on it: where a climb or a segment starts and finishes, and where many rides start
+start   fg=#28dc5a
+finish  fg=#ff463c
+home    fg=#3c8cff
 
 # an effort beside another on the same climb: behind it (0), level (0.5), ahead (1)
 effort+0    fg=#ff463c  bg=.bg

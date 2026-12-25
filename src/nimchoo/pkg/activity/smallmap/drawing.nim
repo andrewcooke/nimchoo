@@ -1,9 +1,10 @@
 ## A small map drawn in braille (`ui/braille`), north up, a dot as many metres up as across: a route, others behind it, and
-## the names of places.  A character shows one thing: the route in `em`, else a name in `place`, else what is behind in
+## the names of places.  A character shows one thing: a disc (where a climb starts and
+## finishes, and where many rides start), the route in `em`, else a name in `place`, else what is behind in
 ## `hide`.  What is behind is the roads ridden, thinned (`Ridden.thinned`): the least ridden left out until they take no
 ## more than `fullest` of the map, so that a city is not a tangle and nothing is missing elsewhere.  Pure.
 
-import std/[algorithm, math, options, sequtils]
+import std/[algorithm, math, options, sequtils, stats, tables]
 import ../../../core/[line, markup]
 import ../../library/geo/[box, geo]
 import ../../library/ui/[braille, laidout]
@@ -15,6 +16,9 @@ const
   leastDotM = 1.0
     ## metres for each dot, at least (a ride that went nowhere has no size of its own)
   mostNames = 7 ## the names on a map
+  disc = "●"
+  homeM = 250.0 ## rides that start so near each other (metres) start at one place
+  homeRides = 10 ## the rides that start at a place for it to be marked, at least
 
 type
   Point* = tuple[lon, lat: float] ## degrees
@@ -149,20 +153,50 @@ func drawn(a: Area, ways: seq[Way]): Braille =
     for d in a.dots(w):
       result.dot(d.x, d.y)
 
-func written(a: Area, names: seq[Name], route: Braille): seq[Written] =
+func homesOf*(starts: seq[Point]): seq[Point] =
+  ## The places that many rides start at (where the rider lives, or stays), from where each ride did: the middle of those
+  ## within `homeM` of the start with the most round it, then the same of the rest, while there are `homeRides`.
+  if starts.len == 0:
+    return
+  let flat = projection(starts[0].lon, starts[0].lat)
+  var left = starts.mapIt(flat.project(it.lon, it.lat))
+  while left.len >= homeRides:
+    var most: seq[XY]
+    for s in left:
+      let near = left.filterIt(dist(it, s) <= homeM)
+      if near.len > most.len:
+        most = near
+    if most.len < homeRides:
+      return
+    left = left.filterIt(it notin most)
+    result.add flat.unproject(XY(x: most.mapIt(it.x).mean, y: most.mapIt(it.y).mean))
+
+func cellOf(a: Area, p: Point): Option[tuple[row, column: int]] =
+  ## The character the point is in; none: it is off the map.
+  let at = a.dotOf(p)
+  let row = int(floor(at.y / float(cellDots.down)))
+  let column = int(floor(at.x / float(cellDots.across)))
+  if row in 0 ..< a.rows and column in 0 ..< a.columns:
+    result = some((row, column))
+
+func written(
+    a: Area, names: seq[Name], route: Braille, homes: seq[Point]
+): seq[Written] =
   ## The names that have room on the map, those first given first, each once: centred on its place, else after it or
-  ## before it, on its row, or the one under it or over it; a space round it, and none over the route or another.
+  ## before it, on its row, or the one under it or over it; a space round it, and none over the route, a home or another.
   var taken = newSeqWith(a.rows, newSeq[bool](a.columns))
+  for h in homes:
+    let cell = a.cellOf(h)
+    if cell.isSome:
+      taken[cell.get.row][cell.get.column] = true
   for n in names:
     if result.len == mostNames:
       return
     let wide = plain(n.name).width
-    let at = a.dotOf(n.at)
-    let row = int(floor(at.y)) div cellDots.down
-    let column = int(floor(at.x)) div cellDots.across
-    if at.x < 0 or at.y < 0 or row >= a.rows or column >= a.columns or wide > a.columns or
-        result.anyIt(it.name == n.name):
+    let cell = a.cellOf(n.at)
+    if cell.isNone or wide > a.columns or result.anyIt(it.name == n.name):
       continue
+    let (row, column) = cell.get
     block placed:
       for start in [column - wide div 2, column + 2, column - wide - 1]:
         let first = clamp(start, 0, a.columns - wide)
@@ -187,9 +221,12 @@ func mapOf*(
     names: seq[Name],
     behind = none(Ridden),
     part: seq[Way] = @[],
+    homes: seq[Point] = @[],
+    ended = false,
 ): Pictured =
   ## The map, each line as wide as it: the route over the roads `behind` it, and the names; with a `part` of the route (on
-  ## the map), that is what is in `em`, and the rest is as what is behind.
+  ## the map), that is what is in `em`, and the rest is as what is behind.  Over them are discs: the `homes`, and the start
+  ## and the finish of the part, or if it is `ended` of the route (the start on top, if they are in one place).
   let whole = a.drawn(route)
   let chosen = a.drawn(part)
   result.chosen = chosen.drawnColumns
@@ -201,7 +238,25 @@ func mapOf*(
       behind.get.thinned
     else:
       a.canvas
-  let names = a.written(names, whole)
+  let names = a.written(names, whole, homes)
+  var discs: Table[tuple[row, column: int], Line]
+  func mark(p: Point, l: Line) =
+    let cell = a.cellOf(p)
+    if cell.isSome:
+      discs[cell.get] = l
+
+  for h in homes:
+    mark(h, ~"<home {disc}>")
+  let marked =
+    if result.chosen.isSome:
+      part
+    elif ended:
+      route
+    else:
+      @[]
+  if marked.len > 0:
+    mark(marked[^1][^1], ~"<finish {disc}>")
+    mark(marked[0][0], ~"<start {disc}>")
   for r in 0 ..< a.rows:
     var line: Line
     var c = 0
@@ -212,7 +267,9 @@ func mapOf*(
         c += plain(here[0].name).width
         continue
       line.add(
-        if not bright.isEmpty(r, c):
+        if (r, c) in discs:
+          discs.getOrDefault((r, c))
+        elif not bright.isEmpty(r, c):
           ~"<em {bright.cell(r, c)}>"
         elif not dim.isEmpty(r, c):
           ~"<hide {dim.cell(r, c)}>"
