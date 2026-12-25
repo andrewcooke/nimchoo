@@ -107,6 +107,7 @@ suite "nch: the subjects and their things":
     let table = home[0].pieces[1]
     check table.things.get.subject == "activities"
     check table.grid.rows.len == 2
+    check table.grid.headings.allIt(it.text.len == 0) # (the headline names it)
     check table.grid.rows.mapIt(selectedStyle in it.styles) ==
       @[true, false]
         # (the newest first, its own order: "short", then "long", no longer selected)

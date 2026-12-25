@@ -138,13 +138,13 @@ proc readSections(
 
 proc homeSections*(g: Globals, st: Session): seq[Shown] {.raises: [StoreError].} =
   ## The page of the subjects: of each that has a summary, a section named for it, its headline how many things it
-  ## has and how many are selected, then a table of them all in its own order, the selected in `select`, each row
+  ## has and how many are selected, then a table of them all (with no heading: the headline says it) in its own order, the selected in `select`, each row
   ## the thing, which the window opens.  Read in one transaction.
   st.reading:
     for s in g.summarised:
       let all = s.pick.get.all(st, none(Sorting))
       let selected = s.pick.get.selection(st, none(Sorting)).mapIt(it.id).toHashSet
-      var table = grid(@[s.name])
+      var table = grid(@[""])
       for p in all:
         table.rows.add row(
           @[plain(p.label)], selectedIf(p.id in selected), id = some(p.id)
