@@ -8,8 +8,8 @@
 ## point (no averaging: what is under the cap is kept exactly), because a device also glitches by hundreds of metres over
 ## hundreds of metres (settling at switch-on, swings in mid-ride where the GPS is poor: among the tall buildings of
 ## Providencia and Las Condes), which σ alone lets through; a clip and not a cut, so that the line never jumps.  Where the
-## device has no altitude (a ride without one) it is the terrain smoothed by σ, so every ride's altitude is of the same
-## kind above σ; where the terrain has none (a void: rare, the tiles' voids are filled) it is the device's.
+## device has no altitude (a ride without one) it is the terrain, smoothed only as much as its noise needs
+## (`bareSigmaM`); where the terrain has none (a void: rare, the tiles' voids are filled) it is the device's.
 ##
 ## Worked out within each stretch of riding (never across a break: series/stored.readTrack), over the distance along the ground
 ## (from the positions): the values are put on even steps of `stepM` (straight lines between the positions that have one),
@@ -19,7 +19,7 @@
 ## gets the device's altitude in the same type as the ride's.  Pure, but for `rideLayers` and `rideProfiles`, which read
 ## the database.
 
-import std/[math, options]
+import std/[math, options, sequtils]
 import ../../../core/[errors, ids]
 import ../../library/geo/geo
 import ../../library/readings/readings
@@ -32,14 +32,19 @@ import ./[profile, stored]
 {.push raises: [].}
 
 const
-  sigmaM* = 100.0
-    ## the scale (metres along the ground) above which the terrain is followed and below which the device is
+  sigmaM* = 400.0
+    ## the scale (metres along the ground) above which the terrain is followed and below which the device is.  The
+    ## terrain's heights are out by some metres for hundreds of metres where a road is cut into a hillside, the same on
+    ## every ride, which a smaller σ takes for the road's (a climb then stops short of its top); a larger one lets
+    ## through more of the device's drift
+  bareSigmaM = 100.0
+    ## the scale the terrain is smoothed by in a stretch with no device's altitude: enough for the terrain's noise, as
+    ## nothing gives back the shape that `sigmaM` would take from the road (the tops rounded off, by up to 17 m)
   reach = 3.0 ## the smoothing looks this many σ either side
-  detailCapM* = 15.0
-    ## the most the device's detail may add to the terrain, up or down (metres): above a real road's (a corner where the
-    ## gradient changes by Δg gives about 0.4 σ Δg: 8 m for 20 %), below a glitch's (tens to hundreds).  On the author's
-    ## rides whose device keeps within 30 m of the terrain's level, 99.99 % of the detail is under 9.7 m and 48 points of
-    ## 3.9 million are over 15 m
+  detailCapM* = 20.0
+    ## the most the device's detail may add to the terrain, up or down (metres).  A corner where the gradient changes by
+    ## Δg gives about 0.4 σ Δg (16 m for 10 %), so a smaller cap cuts the tops off real climbs; a larger one lets a
+    ## glitch (tens to hundreds of metres) make a climb
 
 func isNaN(x: float): bool =
   x != x
@@ -114,9 +119,15 @@ func smoothedSteps(
     device, ground: openArray[Option[float]], d: seq[float], sigma: float
 ): tuple[terrain, level, device: seq[float]] =
   ## On the steps of a stretch (`d`: the distance to each position): the terrain smoothed, the device smoothed (its
-  ## level), and the device as it is.
+  ## level), and the device as it is.  Where the device has none the terrain is smoothed less (`bareSigmaM`).
   let n = int(floor(d[^1] / stepM)) + 1
+  let bare = device.allIt(it.isNone)
   let device = onSteps(d, device, n)
+  let sigma =
+    if bare:
+      min(sigma, bareSigmaM)
+    else:
+      sigma
   (smoothed(onSteps(d, ground, n), sigma), smoothed(device, sigma), device)
 
 func blendStretch*(

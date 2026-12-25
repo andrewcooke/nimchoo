@@ -4531,7 +4531,32 @@ Farellones); the words paso, puerto, portezuelo and alto (streets, in Santiago: 
 landmarks: Yerba Loca (its gate, not a summit or a pass), and Cerro San Cristóbal for the 92 loops over it, which are
 named from what is along them.
 
-A climb can stop short of its pass, and stays so (2026-12-24): Cuesta Barriga is found 600 m short of the top on all three
-rides, as the last stretch is gentler (about 3%) and the score, gain / distance ** 0.7, is under 1% less with it.  The
-author looked for another value in the old choochoo and found none, and does not want a step that extends a climb to its
-top: the detector stays as it was ported.
+The blend follows the device up to 400 m, and climbs reach their tops (2026-12-24).  Cuesta Barriga was found 600 m short
+of its top on all three rides.  First put down to the score's 0.7 and a gentle last stretch (3%), which was wrong: the
+author remembered 4%, and the device has 4.5% there on each ride.  The terrain, some metres out over hundreds of metres
+where a road is cut into a hillside, made it 3%, and σ = 100 m followed it.  The detector is unchanged (0.7, and no step
+that extends a climb: the author does not want one).
+
+σ had been chosen by how well a climb's gain agrees between rides, which cannot see an error the terrain repeats on every
+ride.  Measured now on the climbs with five efforts or more, against the median of the *other* rides' device altitudes
+(the error of the slope over 300 m), and on every climb found: "false" if the terrain has under 60% of its gain, "short" if
+by the device the road goes on up for 300 m or more at over 0.8 of its gradient.  This leans to the device, and "false" to
+the terrain.
+
+| filter, clip | slope error | found | false | short |
+|---|---|---|---|---|
+| Gaussian σ 100 m, 15 m (before) | 1.22% | 1258 | 0 | 330 |
+| Gaussian 300 m, 20 m | 0.77% | 1237 | 0 | 103 |
+| Gaussian 400 m, 15 m | 0.79% | 1203 | 0 | 99 |
+| **Gaussian 400 m, 20 m** | 0.79% | 1241 | 0 | 90 |
+| Gaussian 400 m, 30 m | 0.79% | 1263 | 3 | 90 |
+| top hat 350 m, 15 m | 1.17% | 1253 | 0 | 289 |
+| two-sided exponential 280 m, 20 m | 0.78% | 1237 | 0 | 102 |
+| median of 1 km, no clip | 0.86% | 1285 | 3 | 120 |
+| median of 2 km, no clip | 0.80% | 1308 | 17 | 80 |
+| the device alone | 0.83% | 1231 | 39 | 48 |
+
+So the width matters and the filter's shape hardly does (the author's question).  The costs: a gain agrees a little less
+between rides (1.1 m, was 0.8; the worst climb 3.6, was 2.4), and a glitch some hundred metres long is only clipped, where
+it was removed.  The ascent falls by 3% (median), to 1% over the device's from 4%.  The 139 rides with no device's altitude
+keep σ = 100 m (`bareSigmaM`): 400 m would round their tops off by up to 17 m, and lose 17 climbs.

@@ -182,7 +182,8 @@ searches here read `activity_all` with `--retired` saying which, and a selection
         """A ride's altitude: the device's and a terrain model's, blended.  Used by everything that needs one.
 
 A bike computer's altitude glitches (settling at switch-on, swings in mid-ride, a level that drifts between rides), and
-those made false climbs; a terrain model is right over hundreds of metres but noisy over tens.  So a ride's altitude is the
+those made false climbs; a terrain model keeps its level but is noisy over tens of metres, and where a
+road is cut into a hillside some metres out over hundreds.  So a ride's altitude is the
 device's plus the terrain's difference from it smoothed over `sigmaM` of distance (`blend.nim`).  This is the only
 place altitude is worked out: a package that needs a ride's altitude asks `blend` (the climbs `rideProfiles`, on its own steps; the plot of an activity `rideLayers`), and never reads the
 device's: neither gets it in the type of the ride's.
@@ -194,8 +195,8 @@ device's: neither gets it in the type of the ride's.
   import, and before the climbs are worked out; `ensure.nim`, `fill.nim`).  A ride whose tile cannot be had is left without, never a failure stored.
   The blend is done when the altitude is read, so σ can change without rewriting anything.
 * **What is done to the heights** (the GMTED2010 terms ask that modifications be described): they are interpolated
-  bilinearly to each position, put on even steps of distance, smoothed by a Gaussian of σ = 100 m and added to the
-  device's altitude (a ride without one takes the smoothed heights).  NOTICE has the tiles' attribution.
+  bilinearly to each position, put on even steps of distance, smoothed by a Gaussian of σ = 400 m and added to the
+  device's altitude (a ride without one takes the heights smoothed by σ = 100 m).  NOTICE has the tiles' attribution.
 * **The plot of an activity** (`plotframe.nim`): the altitude, a frame of the subject `activity` (`plot/frames`), with
   the device's and the terrain's faint beside it.
 * **The ascent** (`ascent.nim`): the height a ride climbed, from its altitude smoothed by 10 m more, stored in the table

@@ -46,18 +46,18 @@ suite "the blend":
       check abs(v.get - 620.0) < 1e-6
 
   test "a swing of the device in mid-ride is gone, and short detail is kept":
-    # the ground climbs steadily; the device has a 3 m hump over 20 m (a bridge) and a swing of -87 m over 800 m (a real
-    # one lasted about two minutes)
+    # the ground climbs steadily; the device has a 3 m hump over 20 m (a bridge) and a swing of -87 m, much longer than σ
+    let (first, last) = (3000.0, 3000.0 + 8.0 * sigmaM)
     let ground = proc(x: float): Option[float] =
       some(600.0 + 0.01 * x)
     let device = proc(x: float): Option[float] =
       var v = 600.0 + 0.01 * x
       if x in 1000.0 .. 1020.0:
         v += 3.0
-      if x in 3000.0 .. 3800.0:
+      if x in first .. last:
         v -= 87.0
       some(v)
-    let cs = stretch(6000, 5, device)
+    let cs = stretch(last + 3000.0, 5, device)
     let a = blendStretch(cs, cs.groundAt(ground))
     var hump = 0.0
     var worst = 0.0
@@ -65,7 +65,7 @@ suite "the blend":
       let error = a[i].get - ground(c.xOf).get
       if c.xOf in 1000.0 .. 1020.0:
         hump = max(hump, error)
-      if c.xOf in 3300.0 .. 3500.0:
+      if c.xOf in first + 3.0 * sigmaM .. last - 3.0 * sigmaM:
         worst = max(worst, abs(error))
     check hump > 2.5 # (most of the 3 m kept)
     check worst < 1.0 # (gone, but at its ends, each a step: the next test)
@@ -81,25 +81,25 @@ suite "the blend":
     check a.allIt(abs(it.get - 500.0) <= detailCapM + 1e-9) # (the clip)
 
   test "a device settling at switch-on, or swinging in mid-ride, is clipped to the cap; the road's shape is kept exactly":
-    # the road: flat, then 8 % from 2 km to 3 km (a climb's start and end), then flat; the terrain is the road
+    # the road: flat, then 8 % from 3 km to 4 km (a climb's start and end), then flat; the terrain is the road
     let road = proc(x: float): float =
-      600.0 + 0.08 * clamp(x - 2000.0, 0.0, 1000.0)
+      600.0 + 0.08 * clamp(x - 3000.0, 0.0, 1000.0)
     let device = proc(x: float): Option[float] =
       var v = road(x) + 40.0 # (its level is off, as it always is)
       if x < 800.0:
         v += 780.0 * (1.0 - x / 800.0) # settling: 780 m too high at the start
-      if x in 5000.0 .. 5100.0:
+      if x in 6000.0 .. 6100.0:
         v -= 87.0 # a swing narrower than σ
       some(v)
     let ground = proc(x: float): Option[float] =
       some(road(x))
-    let cs = stretch(7000, 5, device)
+    let cs = stretch(8000, 5, device)
     let a = blendStretch(cs, cs.groundAt(ground))
     for i, c in cs:
       let x = c.xOf
       check abs(a[i].get - road(x)) <= detailCapM + 1e-6
-      if x in 1300.0 .. 4400.0:
-        # (away from the glitches: the corners at 2 and 3 km are the device's, exactly)
+      if x in 800.0 + 3.2 * sigmaM .. 6000.0 - 3.2 * sigmaM:
+        # (away from the glitches: the corners at 3 and 4 km are the device's, exactly)
         check abs(a[i].get - road(x)) < 0.5
 
   test "a ride without the device's altitude takes the terrain, smoothed":
@@ -114,6 +114,33 @@ suite "the blend":
       check abs(a[i].get - (700.0 + 0.04 * c.xOf)) <
         (if c.xOf in 300.0 .. 4700.0: 0.5 else: 2.5)
         # (near the ends the window is narrower, so less of the zig-zag is smoothed away: at the end, none of it)
+
+  test "a ride without the device's altitude keeps the tops of its hills":
+    let nothing = proc(x: float): Option[float] =
+      none(float)
+    let hill = proc(x: float): Option[float] =
+      some(700.0 + 0.08 * (1500.0 - abs(x - 1500.0))) # (8 % up, then 8 % down)
+    let cs = stretch(3000, 5, nothing)
+    let a = blendStretch(cs, cs.groundAt(hill))
+    for i, c in cs:
+      check abs(a[i].get - hill(c.xOf).get) < 7.0 # (25 m, smoothed by `sigmaM`)
+
+  test "a road the terrain has too high for some hundred metres, as where it is cut into a hillside, keeps the device's slope":
+    # 4.5 % to the top at 5 km; the terrain is 8 m out half way up its last 600 m, as at the top of Cuesta Barriga
+    let road = proc(x: float): float =
+      600.0 + 0.045 * min(x, 5000.0)
+    let device = proc(x: float): Option[float] =
+      some(road(x) - 20.0)
+    let ground = proc(x: float): Option[float] =
+      some(road(x) + 8.0 * exp(-(((x - 4400.0) / 150.0) ^ 2)))
+    let cs = stretch(8000, 5, device)
+    let a = blendStretch(cs, cs.groundAt(ground))
+    proc at(x: float): float =
+      for i, c in cs:
+        if c.xOf >= x:
+          return a[i].get
+
+    check (at(5000.0) - at(4400.0)) / 600.0 > 0.040
 
   test "a stretch that starts and ends on a slope keeps its height at the ends (the window shrinks there)":
     let nothing = proc(x: float): Option[float] =
