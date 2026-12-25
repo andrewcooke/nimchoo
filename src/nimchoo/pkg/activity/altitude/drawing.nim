@@ -7,7 +7,7 @@
 ## under it its axis, a thin line in `hide`, thicker and plain over the extent chosen (a climb, a best time:
 ## `laidout.Picture`), then the distance every `Scale.tick`.  Over a ride's is its
 ## overview, a sparkline: the profile in one row, its length to a fixed scale of its own (`sparkAlong`), the part out of
-## sight in `hide`.  Several profiles to be compared are drawn in one `Frame`, so that each is where the others are.  Pure.
+## sight in `hide`, in a window between arrows (`arrowed`).  Several profiles to be compared are drawn in one `Frame`, so that each is where the others are.  Pure.
 
 import std/[algorithm, math, options, sequtils, strutils, unicode]
 import ../../../core/line
@@ -162,6 +162,17 @@ func sparkSeen(spark: Line, seen: Slice[int], columns: int, scale: float): Line 
 
   @[unseen(0, first), span(text.runeSubStr(first, last - first)), unseen(last, n)]
 
+const (before, after) = ("< ", " >") ## the arrows either side of a sparkline in a window
+const arrowsWidth = before.len + after.len
+
+func arrowed(spark: Line, seen: Slice[int], columns: int): Line =
+  ## The sparkline of a profile `columns` wide between arrows, saying that it moves the profile: one in `unseenStyle` when
+  ## none of the profile is out of sight that way, the columns `seen` being in the window.
+  func arrow(text: string, more: bool): Span =
+    Span(text: text, styles: (if more: @[] else: @[styleName unseenStyle]))
+
+  @[arrow(before, seen.a > 0)] & spark & @[arrow(after, seen.b + 1 < columns)]
+
 func profileRow(
     canvas: Braille, r: int, dots: seq[float], along: float, lead: Line
 ): Line =
@@ -312,7 +323,8 @@ func sketch*(
   let frame = Frame(heights: elev.heights.get, length: step * float(elev.len - 1))
   let usual = rideScale.fitted(frame.heights, rows - axisRows - sparkRows)
   let profileRows = rowsOf(frame.heights, usual.up)
-  let sparkScale = sparkAlongFor(frame.length, columns - edges)
+  let sparkScale = sparkAlongFor(frame.length, columns - edges - arrowsWidth)
+  let inWindow = columns < unbounded
   let spark = sparkline(elev, step, sparkScale)
   result = proc(chosen: Option[Extent]): Pictured =
     var times = 0
@@ -325,17 +337,23 @@ func sketch*(
       )
       if cells.isNone or cells.get.len <= max(1, columns - edges):
         result = drawnIn(elev, step, frame, scale, profileRows, cells)
-        result.lines.insert(spark, 0)
         let (gutter, across) = (frame.gutter(scale), frame.columns(scale))
+        result.lines.insert(
+          if inWindow:
+            spark.arrowed(0 ..< across, across)
+          else:
+            spark,
+          0,
+        )
         result.overview = some(
           Overview(
             proc(seen: Slice[int]): Line =
-              sparkSeen(
-                spark,
-                seen.a - gutter .. seen.b - gutter,
-                across,
-                scale.along / sparkScale,
-              )
+              let within = seen.a - gutter .. seen.b - gutter
+              let line = sparkSeen(spark, within, across, scale.along / sparkScale)
+              if inWindow:
+                line.arrowed(within, across)
+              else:
+                line
           )
         )
         return

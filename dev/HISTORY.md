@@ -4602,3 +4602,5 @@ give two (they are within 1% on most rides, 6% at most of 182 looked at).
 In the code, a picture may have an overview (`laidout.Overview`): its first line, which stays as the rest moves and is the
 one place of the cursor on it.  It took the place of `Pictured.headline`, by which a picture wrote its section's header:
 the header is a line like any other again.
+In a window the sparkline is between arrows, `< ⠒⠒⠤⠤ >` (the author: nothing said that it could be moved), part of its one
+place of the cursor, each in `hide` when there is no more of the profile that way.

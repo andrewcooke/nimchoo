@@ -179,7 +179,8 @@ suite "altitude: the profile of a ride, drawn":
     let ride = elev.cycle(20) # (205km: 82 characters)
     for columns in [10, 40, 80, 84, 200]:
       let p = sketch(ride, times(ride.len), rideScale.along, columns)(none(Extent))
-      check p.lines[0].text.runeLen in min(82, columns - 2) - 1 .. min(82, columns - 2)
+      check p.lines[0].text.runeLen in min(86, columns - 2) - 1 .. min(86, columns - 2)
+        # (4 of them its arrows)
       check p.overview.get()(0 .. columns - 1).text == p.lines[0].text
     for columns in [-1, 0, 1, 3]: # (however narrow, there is one)
       check sketch(ride, times(ride.len), rideScale.along, columns)(none(Extent)).lines[
@@ -203,6 +204,22 @@ suite "altitude: the profile of a ride, drawn":
     check hidden(57 .. 106) == @[10, 10, 21]
     check hidden(180 .. 211) == @[35, 6, 0]
     check hidden(0 .. 2) == @[0, 1, 40] # (some of it always shown)
+
+  test "in a window the sparkline is between arrows, in `hide` where there is no more; printed, it has none":
+    let ride = elev.cycle(10) # (7 columns of heights, 205 of profile)
+    let p = sketch(ride, times(ride.len), rideScale.along, 80)(none(Extent))
+    proc arrows(left: int): (bool, bool) =
+      ## Whether each arrow says that there is more.
+      let line = p.overview.get()(left ..< left + 80)
+      check line.text == p.lines[0].text
+      check line[0].text == "< " and line[^1].text == " >"
+      (line[0].styles.len == 0, line[^1].styles.len == 0)
+
+    check arrows(0) == (false, true)
+    check arrows(50) == (true, true)
+    check arrows(212 - 80) == (true, false)
+    let printed = sketch(ride, times(ride.len), rideScale.along)(none(Extent))
+    check p.lines[0].text == "< " & printed.lines[0].text & " >"
 
   test "nothing without an altitude; a gap where there is none":
     check heights(@[NaN, NaN]).isNone
