@@ -226,11 +226,3 @@
     without "straight through" it was put at the turning point.  Still
     to do: choose the best place rather than demand a perfect one (the
     loop of 2025-04-17 has none), and nearer the start.
-
-  * where (to design): beside the figures at the top of the page
-    (preferred; left out in a narrow window; but nothing on a page can
-    be beside anything else yet), or a section of its own, at 10 rows,
-    with the climb or segment the cursor is on shown on it.
-
-  * nothing for a ride with no positions.  A real map is not worth
-    trying (2x4 dots a character: no room for roads or names).
