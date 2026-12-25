@@ -75,14 +75,14 @@ suite "altitude: the profile of a ride, drawn":
     check "1.00" in shades(steep[^3]) # (50%: as steep as the scale goes)
 
   test "the axis, dots in `hide`, is a thick line over the extent chosen, nothing else moving; its columns are where it is":
-    check plain[6].text == " ".repeat(7) & "·".repeat(21)
-    check plain[6].filterIt("·" in it.text).allIt(it.styles == @[styleName"hide"])
+    check plain[6].text == " ".repeat(7) & "⠤".repeat(21)
+    check plain[6].filterIt("⠤" in it.text).allIt(it.styles == @[styleName"hide"])
     let climbing = Extent(start: 10, finish: 30)
       # (from the 10th dot, the 5th character, to the 30th)
     let drawn = picture(some(climbing))
     let chosen = drawn.lines[1 .. ^1]
     check chosen[6].text ==
-      " ".repeat(7) & "·".repeat(5) & "━".repeat(10) & "·".repeat(6)
+      " ".repeat(7) & "⠤".repeat(5) & "━".repeat(10) & "⠤".repeat(6)
     check chosen[6].filterIt("━" in it.text).allIt(it.styles.len == 0)
     check drawn.chosen == some(12 .. 21)
     for k in [0, 1, 2, 3, 4, 5, 7]:
