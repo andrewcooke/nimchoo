@@ -35,7 +35,7 @@ type
     of bkHeadline:
       name*: string ## what it is about ("efforts"), its name in the window
       figure*: Line
-        ## its figure, what the name is read with ("3", "343", "108.7km @ 4h51m,5h57m"); none: the name alone
+        ## its figure, what the name is read with ("3", "343", "108.7km@4h51m,5h57m"); none: the name alone
       details*: seq[Item]
         ## what follows, after a colon ("1 gold"), each item a place of the cursor; none: nothing
     of bkLine:

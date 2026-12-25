@@ -60,7 +60,7 @@ func pieces(r: Ride): seq[Piece] =
     speeds.add ~",{written(quSpeed, r.maxKmh.get)} <hide max>"
   result.add headline(
     "ride",
-    ~"{r.distanceM.map(km).get(noAmount)} @ {interval(r.activeS)},{interval(r.totalS)}",
+    ~"{r.distanceM.map(km).get(noAmount)}@{interval(r.activeS)},{interval(r.totalS)}",
     speeds,
   )
   if r.figures.len > 0:
