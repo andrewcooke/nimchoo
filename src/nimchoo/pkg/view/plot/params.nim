@@ -45,10 +45,6 @@ func isDays(value: string): bool =
   ## What `--days` reads, and may be in an address (`isOptionValue`).
   isOptionValue(value) and parseDays(value).isSome
 
-func isNumber(value: string): bool =
-  ## A whole number, as the number of an activity is written.
-  value.len in 1 .. 18 and value.allCharsInSet(Digits)
-
 const someDays =
   check(isDays, "a day, a month or a year, or a range of them, like 2025-11..2026-02")
   ## the values of `--days`
@@ -89,14 +85,7 @@ func plotSpec*(): Spec[Raw] =
           "N",
           ~"for the page, with `--frame`: make it for this activity (when the frames are of one activity)",
           valid = check(isNumber, "the number of an activity"),
-          body = (
-            block:
-              try:
-                p.activity = some(int64(parseBiggestInt(value)))
-              except ValueError:
-                raiseAssert "`isNumber` has a value of 18 digits at most: " & value
-              fine
-          ),
+          body = (p.activity = takeNumber(value); fine),
         )
       ] & webOptions(Raw, web, "the plot", "a CSV file for each frame") &
       @[helpFlag(Raw)],

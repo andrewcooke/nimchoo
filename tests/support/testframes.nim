@@ -10,17 +10,17 @@ import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/view/map/frames
 
-proc selectedCount(st: Session): int {.raises: [StoreError].} =
-  st.db.scalar(
-    int,
-    "select count(*) from activity_selection where user_id = :userId",
+proc selectedThings(st: Session): seq[int64] {.raises: [StoreError].} =
+  st.db.query(
+    int64,
+    "select activity_id from activity_selection where user_id = :userId order by n",
     userId = st.userId,
   )
 
-proc makeAlpha(st: Session): FrameData {.raises: [StoreError].} =
-  ## One point for each activity in the selection.
+proc makeAlpha(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
+  ## One point for each thing the map is of.
   var fs: seq[string]
-  for i in 0 ..< selectedCount(st):
+  for i in things:
     fs.add "{\"type\":\"Feature\",\"properties\":{\"kind\":\"alpha\",\"n\":" & $i &
       "},\"geometry\":{\"type\":\"Point\",\"coordinates\":[" & $i & ",0]}}"
   FrameData(
@@ -28,14 +28,14 @@ proc makeAlpha(st: Session): FrameData {.raises: [StoreError].} =
     warnings: @[~"a warning from alpha"],
   )
 
-proc makeBeta(st: Session): FrameData {.raises: [StoreError].} =
+proc makeBeta(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
   FrameData(geojson: "{\"type\":\"FeatureCollection\",\"features\":[]}\n")
 
-proc makeGlobal(st: Session): FrameData {.raises: [StoreError].} =
+proc makeGlobal(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
   ## A frame that reads no selection.
   FrameData(geojson: "{\"type\":\"FeatureCollection\",\"features\":[]}\n")
 
-proc makeBroken(st: Session): FrameData {.raises: [StoreError].} =
+proc makeBroken(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
   raiseStore("the broken frame cannot be made")
 
 proc frame(name: string, shown: bool, make: MakeFrame): MapFrame =
@@ -44,7 +44,6 @@ proc frame(name: string, shown: bool, make: MakeFrame): MapFrame =
     name: name,
     summary: ~"the {name} frame",
     shown: shown,
-    readsSelection: true,
     tables: @["activity_selection"],
     make: make,
     style: Bundle(
@@ -65,7 +64,6 @@ proc frame(name: string, shown: bool, make: MakeFrame): MapFrame =
 
 proc globalFrame(): MapFrame =
   result = frame("global", false, makeGlobal)
-  result.readsSelection = false
   result.tables = @[]
 
 proc testExtensions*(): Extensions =
@@ -76,7 +74,7 @@ proc testExtensions*(): Extensions =
     Subject(
       name: "things",
       summary: ~"the things",
-      selected: selectedCount,
+      selected: selectedThings,
       emptyHint: ~"select some things",
     ),
   )

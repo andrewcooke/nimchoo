@@ -63,8 +63,9 @@ suite "segments frames: the segments subject":
       )
       defer:
         s.close()
+      let things = f.selectedOf(s)
       startRecording()
-      let made = f.make(s)
+      let made = f.make(s, things)
       let read = stopRecording()
       check read.len > 0
       check undeclared(read, f.tables).len == 0

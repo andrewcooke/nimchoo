@@ -195,7 +195,7 @@ proc stopIfEmpty*(
 ): Option[int] {.raises: [StoreError].} =
   ## Whether to stop, and with what status, before a view is made: an empty selection (if what is shown reads it) is said
   ## as a warning and stops with success, since nothing to show is no failure; none: go on.
-  if reads and subject.selected(st) == 0:
+  if reads and subject.selected(st).len == 0:
     g.warn emptyText(subject)
     return some(exitOk)
 

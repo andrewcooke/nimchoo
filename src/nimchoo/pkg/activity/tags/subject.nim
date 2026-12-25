@@ -2,7 +2,7 @@
 ## `--all` those of all the user's activities, in order, for the summary to show one by one (the
 ## activities package gives a tag's page its rides).  A tag has no keys to sort by.
 
-import std/options
+import std/[options, sequtils]
 import ../../../core/[errors, extension, markup]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/selection/selection
@@ -48,8 +48,8 @@ proc rank(
 func keys(all: seq[Value]): seq[SortKey] =
   @[]
 
-proc selected(st: Session): int {.raises: [StoreError].} =
-  selectedTags(st, none(Sorting)).len
+proc selected(st: Session): seq[int64] {.raises: [StoreError].} =
+  selectedTags(st, none(Sorting)).mapIt(it.id)
 
 const tagsSubject = Subject(
   name: "tags",

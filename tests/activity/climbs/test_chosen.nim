@@ -85,6 +85,6 @@ suite "climbs subject":
     let s = world("chosen-subject")
     defer:
       s.close()
-    check climbs[0].selected(s) == 0
+    check climbs[0].selected(s).len == 0
     s.replaceSelection(climbKind, s.db.query(int64, "select id from sector"))
-    check climbs[0].selected(s) > 0
+    check climbs[0].selected(s).len > 0

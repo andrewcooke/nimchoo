@@ -1,7 +1,7 @@
-## The frames of the climbs on a map (`map/frames`).  For the activities: the climbs the selected activities went up;
-## `climbs` supports that subject, it does not manage it (the selection is the activities'), and a note says when some
+## The frames of the climbs on a map (`map/frames`).  For the activities: the climbs the activities went up;
+## `climbs` supports that subject, it does not manage it, and a note says when some
 ## activities have no climbs worked out (the import and `nch climbs` do that).  (Their gates and efforts are frames of
-## `sectors`.)  For the climbs, the subject it manages: the climbs of the climbs selection, their gates (drawn as
+## `sectors`.)  For the climbs, the subject it manages: the climbs, their gates (drawn as
 ## `sectors` draws gates), and the routes of your rides that went up them (`sectors.routesOver`).  The
 ## frames only read.  The style of each is shipped here, next to the frame.
 
@@ -10,7 +10,6 @@ import ../../../core/[errors, extension, ids, line, markup]
 import ../../library/ui/units
 import ../../resource/cache/unpack
 import ../../resource/db/statement
-import ../../spine/selection/selection
 import ../../spine/user/session
 import ../activities/mapframes as activityFrames
 import ../sectors/[display, mapfeatures, shown]
@@ -56,35 +55,38 @@ proc unworked(st: Session, ids: seq[ActivityId]): seq[Line] {.raises: [StoreErro
     let what = count(n) & (if n == 1: " activity has" else: " activities have")
     result.add ~"{what} no climbs worked out (run `nch climbs` to work them out)"
 
-proc makeClimbs(st: Session): FrameData {.raises: [StoreError].} =
-  let ids = selectedIds(st)
+proc makeClimbs(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
+  let ids = things.mapIt(ActivityId(it))
   result.warnings = unworked(st, ids)
   result.geojson = featureCollection(
     climbsOf(st, ofActivities(st, climbKind, ids)).mapIt(climbFeature(it))
   )
 
-# --- the climbs subject: the climbs selection
+# --- the climbs subject
 
-proc makeChosenClimbs(st: Session): FrameData {.raises: [StoreError].} =
-  result.geojson =
-    featureCollection(climbsOf(st, chosenOf(st, climbKind)).mapIt(climbFeature(it)))
+proc makeSubjectClimbs(
+    st: Session, things: seq[int64]
+): FrameData {.raises: [StoreError].} =
+  result.geojson = featureCollection(climbsOf(st, things).mapIt(climbFeature(it)))
 
-proc makeChosenGates(st: Session): FrameData {.raises: [StoreError].} =
+proc makeSubjectGates(
+    st: Session, things: seq[int64]
+): FrameData {.raises: [StoreError].} =
   result.geojson = featureCollection(
-    sectorFrames.gatesOf(st, chosenOf(st, climbKind), @[climbKind]).mapIt(
-      gateFeature(it)
-    )
+    sectorFrames.gatesOf(st, things, @[climbKind]).mapIt(gateFeature(it))
   )
 
-proc makeChosenRoutes(st: Session): FrameData {.raises: [StoreError].} =
-  routesOver(st, chosenOf(st, climbKind), climbKind)
+proc makeSubjectRoutes(
+    st: Session, things: seq[int64]
+): FrameData {.raises: [StoreError].} =
+  routesOver(st, things, climbKind)
 
 const
-  climbTables = @[
-    "activity", "climb", "climbs_done", "effort", "sector", "activity_selection"
-  ] ## what the climbs frame of the activities reads (it works nothing out)
-  chosenTables = @["climb", "sector_selection", "sector"]
-    ## what the climbs subject's climbs and gates read
+  climbTables = @["activity", "climb", "climbs_done", "effort", "sector"]
+    ## what the climbs frame of the activities reads (it works nothing out)
+  subjectTables = @["climb", "sector", "sector_selection"]
+    ## what the climbs subject's climbs and gates read (the last by the kind's description of them, which says which are
+    ## selected)
   climbsStyle = Bundle(
     name: "templates/activities-map-climbs.json", data: staticRead("map-climbs.json")
   )
@@ -99,7 +101,6 @@ proc contributions*(): seq[Contribution] =
         name: "climbs",
         summary: ~"the climbs the activities went up",
         shown: true,
-        readsSelection: true,
         tables: climbTables,
         make: makeClimbs,
         style: climbsStyle,
@@ -115,9 +116,8 @@ proc contributions*(): seq[Contribution] =
         name: "routes",
         summary: ~"the routes of your rides that went up them",
         shown: false,
-        readsSelection: true,
-        tables: routesOverTables & chosenTables,
-        make: makeChosenRoutes,
+        tables: routesOverTables & subjectTables,
+        make: makeSubjectRoutes,
         style: routesStyle,
         styleKeys: routesStyleKeys,
         script: some(routesScript),
@@ -130,9 +130,8 @@ proc contributions*(): seq[Contribution] =
         name: "climbs",
         summary: ~"the climbs of the selection",
         shown: true,
-        readsSelection: true,
-        tables: chosenTables,
-        make: makeChosenClimbs,
+        tables: subjectTables,
+        make: makeSubjectClimbs,
         style: climbsStyle,
         styleKeys: sectorsStyleKeys,
         script: some(sectorsScript),
@@ -145,9 +144,8 @@ proc contributions*(): seq[Contribution] =
         name: "gates",
         summary: ~"the start and finish line of each of them",
         shown: false,
-        readsSelection: true,
-        tables: chosenTables,
-        make: makeChosenGates,
+        tables: subjectTables,
+        make: makeSubjectGates,
         style: gatesStyle,
         styleKeys: gatesStyleKeys,
         script: some(gatesScript),

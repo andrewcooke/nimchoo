@@ -106,8 +106,9 @@ suite "sectors frames: they only read, and declare it":
       )
       defer:
         s.close()
+      let things = f.selectedOf(s)
       startRecording()
-      discard f.make(s)
+      discard f.make(s, things)
       let read = stopRecording()
       check read.len > 0
       check undeclared(read, f.tables & kindTables).len == 0
@@ -119,7 +120,7 @@ suite "sectors frames: they only read, and declare it":
     defer:
       s.close()
     for name in ["gates", "efforts"]:
-      check frameOf(name).make(s).warnings.len == 0
+      check frameOf(name).makeSelected(s).warnings.len == 0
     check s.db.scalar(int, "select count(*) from sector") == 0
 
 suite "sectors frames: the routes over a kind's sectors":

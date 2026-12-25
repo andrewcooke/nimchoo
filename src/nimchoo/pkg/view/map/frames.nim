@@ -3,7 +3,7 @@
 ## packages above it.  This is an extension point of this package (`mapFramePoint`).
 ##
 ## A frame says which subject it is a frame of, its name, what it is, whether a map of that subject shows it unless told otherwise,
-## whether it reads the selection of the subject, which tables it reads (what it depends on, for a reader and for
+## which tables it reads (what it depends on, for a reader and for
 ## a cache if one is ever wanted; a test checks that the declaration holds every table the frame reads), how to make it (the GeoJSON of the whole
 ## file, with the notes it has for the user), how it looks (a template of its own, which the user can edit: `style`) and, if it
 ## needs more than the map's generic drawing, how it is drawn (`script`).  A frame that fails raises `StoreError` with what to say.
@@ -36,8 +36,10 @@ type
     warnings*: seq[Line]
       ## said to the user, a line each ("3 activities have no climbs worked out")
 
-  MakeFrame* = proc(st: Session): FrameData {.nimcall, raises: [StoreError].}
-    ## Make the frame from the data as they are now, for the user of the session (in a transaction that only reads).
+  MakeFrame* =
+    proc(st: Session, things: seq[int64]): FrameData {.nimcall, raises: [StoreError].}
+    ## Make the frame of these things of the subject (their numbers: those the map is of, the user's selection or one
+    ## alone, which the map finds) from the data as they are now, in a transaction that only reads.
 
   MapFrame* = object
     subject*: string ## the subject it is a frame of ("activities")
@@ -45,7 +47,6 @@ type
       ## what the user types after `--frames` ("routes"); unique within the subject
     summary*: Line ## one line, markup (`~"..."`)
     shown*: bool ## drawn when `--frames` is not given
-    readsSelection*: bool ## whether it is made from the selection of the subject
     tables*: seq[string]
       ## the tables it reads, whose work (`upkeep/tasks`) is brought up to date first
     make*: MakeFrame

@@ -29,8 +29,8 @@ proc rank(
 func keys(all: seq[Value]): seq[SortKey] =
   keysOf(climbValues(all))
 
-proc selected(st: Session): int {.raises: [StoreError].} =
-  chosenOf(st, climbKind).len
+proc selected(st: Session): seq[int64] {.raises: [StoreError].} =
+  chosenOf(st, climbKind)
 
 const climbsSubject = Subject(
   name: "climbs",

@@ -21,7 +21,7 @@ proc pageHtml(title: string): string =
   heat.shown = false
   var routes = real("routes")
   routes.shown = true
-  pageHtml(@[routes, heat], "activities", title)
+  pageHtml(@[routes, heat], title)
 
 suite "map page: the text":
   test "it loads Leaflet with the integrity hashes, and the data from the server":
@@ -32,8 +32,7 @@ suite "map page: the text":
     check h.contains("integrity=\"" & libs["leaflet-js-hash"] & "\"")
     check h.contains("integrity=\"" & libs["leaflet-css-hash"] & "\"")
     check h.contains("\"name\":\"routes\"") # the frames, in the list the page fetches
-    check h.contains(fetchFrameJs) and
-      h.contains("fetchFrame(location.pathname + '?frame='")
+    check h.contains(fetchFrameJs) and h.contains("fetchFrame(addressOf(f), f.name)")
     check h.contains("https://tile.openstreetmap.org/{z}/{x}/{y}.png")
     check h.contains("OpenStreetMap") # (the attribution the tile policy asks for)
   test "the hashes are the ones of the files that were checked":
@@ -66,7 +65,7 @@ suite "map page: the text":
     let h = pageHtml("t")
     check h.contains("\"name\":\"routes\"") and h.contains("\"name\":\"heat\"")
     check h.contains("\"shown\":true") and h.contains("\"shown\":false")
-    check h.contains("'?frame='")
+    check h.contains("q.set('frame', f.name)")
     check h.contains("localStorage") # (the browser remembers which are ticked)
   test "the libraries a frame's drawing uses are loaded, with their hashes (the heat: Leaflet.heat)":
     let h = pageHtml("t")
@@ -90,7 +89,7 @@ suite "map page: the template and the libraries are files":
       "<h1>{{title}}</h1> <a href=\"{{leaflet-js}}\">{{{frames}}}</a>\n",
     )
     check pageHtml("My <map>").startsWith(
-      "<h1>My &lt;map&gt; of activities</h1> <a href=\"" & libs["leaflet-js"] &
+      "<h1>My &lt;map&gt;</h1> <a href=\"" & libs["leaflet-js"] &
         "\">[{\"name\":\"routes\",\"summary\":\""
     )
   test "other versions of the libraries: change the file":
@@ -243,6 +242,6 @@ suite "map page: the drawings of the frames are files too":
     let routes = real("routes")
     var again = routes
     again.name = "again"
-    let h = pageHtml(@[routes, again], "activities", "t")
+    let h = pageHtml(@[routes, again], "t")
     check h.count("drawers[\"activities-map-routes\"] = (") == 1
     check h.contains("\"name\":\"again\"")

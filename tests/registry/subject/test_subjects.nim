@@ -59,10 +59,10 @@ suite "subjects: the activities' selection":
     defer:
       s.close()
     let activities = extensions.get(subjectPoint).filterIt(it.name == "activities")[0]
-    check activities.selected(s) == 0
+    check activities.selected(s).len == 0
     s.addSelected("a")
     s.addSelected("b")
-    check activities.selected(s) == 2
+    check activities.selected(s).len == 2
     s.db.execute("insert into user(name) values ('bob')")
     let bob = openSession(
       dir / "sel.db",
@@ -73,7 +73,7 @@ suite "subjects: the activities' selection":
     )
     defer:
       bob.close()
-    check activities.selected(bob) == 0
+    check activities.selected(bob).len == 0
 
 suite "subjects: choosing one by name, for every view":
   let all = @[Subject(name: "activities"), Subject(name: "climbs")]

@@ -22,7 +22,6 @@ import ../../library/ride/[sport, stretch]
 import ../../library/time/time
 import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/riding
-import ../../spine/selection/selection
 import ../../spine/series/stored
 import ../../spine/user/session
 import ../../registry/subject/subjects
@@ -31,9 +30,6 @@ import ../../view/plot/frames
 import ./subject
 
 {.push raises: [].}
-
-proc selected(st: Session): int {.raises: [StoreError].} =
-  selectedCount(st)
 
 proc timeGaps(st: Session, id: int64): seq[TimeGap] {.nimcall, raises: [StoreError].} =
   ## The breaks of the activity over time (`timeBreaks`): a line breaks at a pause, not at a blink (noise) nor at a GPS
@@ -45,7 +41,7 @@ proc timeGaps(st: Session, id: int64): seq[TimeGap] {.nimcall, raises: [StoreErr
 const activitySubject = Subject(
   name: "activity",
   summary: ~"the inside of each selected activity, over its own time (tick them on the page; see `nch activities --select`)",
-  selected: selected,
+  selected: selectedThings,
   emptyHint: ~"see `nch activities --select`",
   pick: some(activityPicking),
   gaps: some[GapList](timeGaps),

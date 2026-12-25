@@ -2,7 +2,7 @@
 ## and the activities one by one (`activityPicking`: the selected, or all), for the views that show them so
 ## (`activity` of the plot is the same list).
 
-import std/[options, times]
+import std/[options, sequtils, times]
 import ../../../core/[errors, extension, markup]
 import ../../library/time/time
 import ../../resource/db/[sqltext, statement]
@@ -88,13 +88,14 @@ const activityPicking* =
   Picking(selection: selectedActivities, all: allActivities, keys: keys, rank: rank)
   ## the activities one by one: the selected, or all, in an order
 
-proc selected(st: Session): int {.raises: [StoreError].} =
-  selectedCount(st)
+proc selectedThings*(st: Session): seq[int64] {.nimcall, raises: [StoreError].} =
+  ## The numbers of the selected activities, in the selection's order.
+  selectedIds(st).mapIt(int64(it))
 
 const activitiesSubject = Subject(
   name: "activities",
   summary: ~"the activities of the selection (see `nch activities --select`)",
-  selected: selected,
+  selected: selectedThings,
   emptyHint: ~"see `nch activities --select`",
   pick: some(activityPicking),
 )

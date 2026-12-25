@@ -4,7 +4,7 @@
 ## the packages above it.  Each view names the subject it shows when it is not told (a plot is of one
 ## activity, a map and a calendar of the activities).
 
-import std/[options, sequtils]
+import std/[options, sequtils, strutils]
 import ../../../core/[errors, extension, line, markup]
 import ../../library/args/args
 import ../../spine/user/session
@@ -13,8 +13,8 @@ import ./[sort, values]
 {.push raises: [].}
 
 type
-  SelectedCount* = proc(st: Session): int {.nimcall, raises: [StoreError].}
-    ## How many things the user's selection of the subject holds.
+  SelectedThings* = proc(st: Session): seq[int64] {.nimcall, raises: [StoreError].}
+    ## The things (their numbers) that the user's selection of the subject holds, in its order.
 
   Pick* = object
     ## One thing of a selection, for a view that shows them one by one (the plot of an activity).
@@ -54,7 +54,8 @@ type
   Subject* = object
     name*: string ## what the user types: `nch map activities`
     summary*: Line ## one line, for the list of subjects
-    selected*: SelectedCount ## a view says "the selection is empty" when this is 0
+    selected*: SelectedThings
+      ## what a view shows; it says "the selection is empty" when there are none
     emptyHint*: Line ## what to do about it: "see `nch activities --select`"
     pick*: Option[Picking]
       ## its things one by one, for a view that shows them so; none: the subject is not shown so
@@ -75,6 +76,17 @@ func isWord*(value: string): bool =
 
 const frameName* = check(isWord, "the name of a frame")
   ## the values of `--frames` and `--frame` of a view
+
+func isNumber*(value: string): bool =
+  ## A whole number, as the number of a thing is written in a page's address.
+  value.len in 1 .. 18 and value.allCharsInSet(Digits)
+
+func takeNumber*(value: string): Option[int64] =
+  ## The number of a thing, of a text that `isNumber`.
+  try:
+    some(int64(parseBiggestInt(value)))
+  except ValueError:
+    raiseAssert "`isNumber` has a value of 18 digits at most: " & value
 
 func takeSubject*(subjects: var seq[string], arg: string): Problem =
   ## The positional `SUBJECT` of a view: a name (`isWord`); the modes allow one.

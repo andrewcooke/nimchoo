@@ -53,8 +53,8 @@ suite "activities frames: the routes":
     )
     defer:
       s2.close()
-    check frameOf("routes").make(s2).warnings.mapIt(it.plainText) ==
-      @["none of the 1 activities has a route (no positions in the files)"]
+    check frameOf("routes").makeSelected(s2).warnings.mapIt(it.plainText) ==
+      @["the activity has no route (no positions in the file)"]
   test "only the user's own selection is drawn":
     let w = world(dir, "others")
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
@@ -178,8 +178,9 @@ suite "activities frames: each declares the tables it reads":
       )
       defer:
         s.close()
+      let things = f.selectedOf(s)
       startRecording()
-      discard f.make(s)
+      discard f.make(s, things)
       let read = stopRecording()
       check read.len > 0
       check undeclared(read, f.tables).len == 0

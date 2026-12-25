@@ -8,7 +8,9 @@ import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/registry/upkeep/upkeep
+import nimchoo/pkg/view/map/frames
 import nimchoo/pkg/view/map/command as mapCommand
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ./[arrays, climbrows, testglobals]
@@ -156,3 +158,14 @@ proc withCells*(db: string) =
       (1, cell(-9.14, 38.72), 1000, 1002), (1, cell(-9.13, 38.72), 1003, 1005),
       (1, cell(-9.14, 38.72), 1006, 1008), (2, cell(2.35, 48.85), 2000, 2004)"""
   )
+
+proc selectedOf*(f: MapFrame, st: Session): seq[int64] =
+  ## The user's selection of the frame's subject.
+  for s in extensions.get(subjectPoint):
+    if s.name == f.subject:
+      return s.selected(st)
+  raiseAssert "no such subject: " & f.subject
+
+proc makeSelected*(f: MapFrame, st: Session): FrameData =
+  ## The frame of the user's selection of its subject, as the map makes it.
+  f.make(st, f.selectedOf(st))
