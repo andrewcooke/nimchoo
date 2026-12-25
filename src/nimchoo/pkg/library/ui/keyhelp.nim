@@ -15,6 +15,7 @@ type Help* = object ## what the window shows, which says what its keys do
   sorting*: bool ## headings to sort a table by
   back*: bool ## opened from another text
   searching*: bool ## with a search
+  overview*: bool ## with a picture that is moved from its overview
   own*: seq[tuple[key: char, does: string]]
     ## the keys of the text's own (the summary's: `M`, a map of the thing)
 
@@ -32,6 +33,8 @@ func helpTable(h: Help): Grid =
     rows.add row(@[plain(""), plain("")])
 
   add "↑ ↓ ← →", "move the cursor"
+  if h.overview:
+    add "← →", "on the sparkline: the profile left, right"
   add "k j", "the page up, down a line"
   add "h l", (if h.folding: "the section left, right" else: "the page left, right")
   add "space PgDn",

@@ -5,7 +5,7 @@
 ## where there is more, the sections below the window, and the text's last line (`done: 40 of 1,121 activities`); `?`
 ## shows the keys in a box over the page (`keyhelp`).  What stays put: a section with a picture (a ride's profile) at the top, over
 ## the sections after it whose rows are about parts of the picture, unless it is too high (`laidout.Hold`), the part that
-## the cursor's row is about marked on it, and in the middle; a table's headings at the top when they have gone off it and the table's rows are still shown; and a table's first column at the left when the window is
+## the cursor's row is about marked on it, and in the middle, and moved by `←` and `→` from its overview (its sparkline: `laidout.Overview`); a table's headings at the top when they have gone off it and the table's rows are still shown; and a table's first column at the left when the window is
 ## scrolled sideways (the start of an activity: which row it is).  A line cut at an edge is marked there (`‹`, `›`).  A
 ## table is laid out at its natural width (nothing wrapped: the window scrolls instead), its gaps between columns a
 ## spring between `tabular.minGap` (`plainMinGap` without colour) and `maxGap` spaces, fitted to the window (`laidout.tableOf`),
@@ -612,14 +612,7 @@ func page*(
         none(Place)
     let left = p.leftOf(t.slideOf(k))
     result.add t.cut(
-      k,
-      t.lineSeen(k, left, s.choices, room),
-      left,
-      room,
-      s.places[k],
-      s.choices,
-      place,
-      wanted,
+      k, t.lineSeen(k, left, room), left, room, s.places[k], s.choices, place, wanted
     )
   while result.len < room.textRows:
     result.add Drawn(newSeq[Span]())
@@ -645,6 +638,7 @@ func helpOf*(s: Showing, around: Around, searching: bool): Help =
     back: around.path.len > 0,
     searching: searching,
     own: around.own.mapIt((it.key, it.does)),
+    overview: s.folded.hasOverview,
   )
 
 func linesDown*(m: Move, room: Room): int =
@@ -851,11 +845,12 @@ func pointed(v: View, room: Room): View =
     laid: v.showing.laid,
     choices: v.showing.choices,
     folded: was.choosing(about, room),
-    places: v.showing.places, # (a picture holds none)
+    places: v.showing.places,
+      # (a picture holds none but its overview, which stays as it is)
   )
   let t {.cursor.} = result.showing.folded
   for k, l in t.lines:
-    if l.picture.isSome:
+    if l.picture.isSome and l.still: # (not its overview, which does not move)
       let slide = t.slideOf(k)
       let left =
         if l.chosen.isSome:

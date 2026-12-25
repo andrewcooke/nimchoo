@@ -32,6 +32,12 @@ suite "keyhelp: the keys that ? shows":
     h.own = @[('M', "a map of it")]
     check h.textOf.splitLines.anyIt("M " in it and "a map of it" in it)
 
+  test "how to move a picture from its overview is there only with one":
+    var h = every
+    check "sparkline" notin h.textOf
+    h.overview = true
+    check "sparkline" in h.textOf
+
   test "with a search, n and p are the matches'":
     var h = every
     h.searching = true

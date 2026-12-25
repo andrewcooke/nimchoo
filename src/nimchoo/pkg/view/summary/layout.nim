@@ -132,11 +132,7 @@ func points(s: Shown): bool =
 func pictureIn(
     p: Piece, s: Shown, room: Room, indent: Line, source: Option[Thing]
 ): Laid =
-  ## The picture, `indent` in, drawn so that its section is no higher than what stays at the top of a window may be; the
-  ## figure of the section's headline is its overview.
-  let heads = s.pieces.filterIt(it.kind == bkHeadline)
-  doAssert heads.len > 0, "a picture is under a headline"
-  let head = heads[0]
+  ## The picture, `indent` in, drawn so that its section is no higher than what stays at the top of a window may be.
   let others = s.pieces.countIt(it.kind in {bkHeadline, bkLine})
   let by = indent.drawnWidth(room)
   let picture = p.draw(
@@ -159,10 +155,11 @@ func pictureIn(
           func (c: Slice[int]): Slice[int] =
             c.a + by .. c.b + by
         ),
-        headline: proc(seen: Slice[int]): Line =
-          var h = head
-          h.figure = p.headline(seen.a - by .. seen.b - by)
-          indent & h.lineOf,
+        overview: p.overview.map(
+          func (o: Overview): Overview =
+            result = proc(seen: Slice[int]): Line =
+              indent & o(seen.a - by .. seen.b - by)
+        ),
       )
   )
 

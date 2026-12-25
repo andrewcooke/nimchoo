@@ -17,8 +17,8 @@ func times(n: int): seq[float] =
   toSeq(0 ..< n).mapIt(float(it))
 
 func bare(p: Picture): seq[Line] =
-  ## The profile with no extent chosen.
-  p(none(Extent)).lines
+  ## The profile with no extent chosen, under its sparkline.
+  p(none(Extent)).lines[1 .. ^1]
 
 let elev = climb()
 let picture = sketch(elev, times(elev.len), rideScale.along)
@@ -61,7 +61,7 @@ suite "altitude: the profile of a ride, drawn":
     let climbing = Extent(start: 10, finish: 30)
       # (from the 10th dot, the 5th character, to the 30th)
     let drawn = picture(some(climbing))
-    let chosen = drawn.lines
+    let chosen = drawn.lines[1 .. ^1]
     check chosen[6].text ==
       " ".repeat(7) & "─".repeat(5) & "━".repeat(10) & "─".repeat(6)
     check chosen[6].filterIt("━" in it.text).allIt(it.styles.len == 0)
@@ -72,7 +72,7 @@ suite "altitude: the profile of a ride, drawn":
   test "the shortest extent is a character; one past the end stops at it":
     func thick(e: Extent): int =
       let p = sketch(climb(), times(41), rideScale.along)
-      p(some(e)).lines[6].text.toRunes.countIt($it == "━")
+      p(some(e)).lines[7].text.toRunes.countIt($it == "━")
 
     check thick(Extent(start: 10, finish: 10)) == 1
     check thick(Extent(start: 40, finish: 99)) == 1
@@ -90,15 +90,15 @@ suite "altitude: the profile of a ride, drawn":
     let whole = sketch(ride, times(ride.len), rideScale.along).bare
     for (columns, dots, km) in [(90, 164, "40km"), (80, 116, "40km"), (50, 82, "40km")]:
       let d = p(Extent(start: 0, finish: 163), columns)
-      check d.lines.len == whole.len
+      check d.lines.len == whole.len + 1
       check d.chosen.get.len <= columns - 2
       check d.lines[^2].text.strip.runeLen == dots div 2
       check d.lines[^1].text.strip.endsWith(km)
-      check abs(d.lines.peak - whole.peak * dots div 164) <= 1
+      check abs(d.lines[1 .. ^1].peak - whole.peak * dots div 164) <= 1
       # (every tick a character of its own, with a space after it)
       check d.lines[^1].text.strip.split(" ").countIt(it.len > 0) ==
         (if columns == 50: 5 else: 9)
-    check p(Extent(start: 0, finish: 20), 50).lines[0 ..^ 3] == whole[0 ..^ 3]
+    check p(Extent(start: 0, finish: 20), 50).lines[1 ..^ 3] == whole[0 ..^ 3]
       # (what fits is to the usual scale)
     check p(Extent(start: 0, finish: 163), 1).chosen.get.len == 1
       # (however narrow the window, it ends)
@@ -109,15 +109,15 @@ suite "altitude: the profile of a ride, drawn":
       let p = sketch(low, times(low.len), rideScale.along)
       for columns in [10, 20, 40, 80, 160]:
         let fit = sketch(low, times(low.len), rideScale.along, columns)
-        check fit(some(Extent(start: 0, finish: 400))).lines.len == p.bare.len
+        check fit(some(Extent(start: 0, finish: 400))).lines.len == p.bare.len + 1
 
   test "too high for its rows, it is drawn with the fewest metres a dot that fit; the colours do not change":
-    for rows in 3 .. 12:
+    for rows in 4 .. 13:
       let p = sketch(elev, times(elev.len), rideScale.along, rows = rows).bare
-      check p.len <= max(3, rows)
-      if rows >= 8:
+      check p.len + 1 <= rows
+      if rows >= 9:
         check p == plain # (no lower than it needs, no higher than to scale)
-    let low = sketch(elev, times(elev.len), rideScale.along, rows = 5).bare
+    let low = sketch(elev, times(elev.len), rideScale.along, rows = 6).bare
     check low.len in 4 .. 5 and low[^1].text.strip == plain[^1].text.strip
     func shades(ls: seq[Line]): seq[string] =
       for l in ls:
@@ -163,29 +163,46 @@ suite "altitude: the profile of a ride, drawn":
     check holed.mapIt(it.isNaN) == @[false, true, true, true, false]
     check spread(@[7.0], 5, 2.5) == @[7.0]
 
-  test "the sparkline is the profile in one row, scaled to it":
-    check sparkline(elev).text.runeLen == sparkColumns
-    check sparkline(elev).text.startsWith("⣀") and sparkline(elev).text.endsWith(
-      "⠉"
-    )
-    check sparkline(@[5.0, 5.0], 2).text == "⣀⣀" # (flat: along the bottom)
+  test "the sparkline is the profile in one row, 2.5km a character however long the ride":
+    for (times, characters) in [(1, 5), (2, 9), (10, 41)]:
+      let ride = elev.cycle(times) # (41 steps of 250m each)
+      let line = sketch(ride, toSeq(0 ..< ride.len).mapIt(float(it)), rideScale.along)(
+        none(Extent)
+      ).lines[0]
+      check line.text.runeLen == characters
+      check line == sparkline(ride, rideScale.along)
+    let line = sparkline(elev, rideScale.along).text
+    check line.startsWith("⣀") and line.endsWith("⠁") # (10km: 9 dots)
+    check sparkline(@[5.0, 5.0], 1250).text == "⣀" # (flat: along the bottom)
+
+  test "a sparkline too long for the window is shrunk to fit it":
+    let ride = elev.cycle(20) # (205km: 82 characters)
+    for columns in [10, 40, 80, 84, 200]:
+      let p = sketch(ride, times(ride.len), rideScale.along, columns)(none(Extent))
+      check p.lines[0].text.runeLen in min(82, columns - 2) - 1 .. min(82, columns - 2)
+      check p.overview.get()(0 .. columns - 1).text == p.lines[0].text
+    for columns in [-1, 0, 1, 3]: # (however narrow, there is one)
+      check sketch(ride, times(ride.len), rideScale.along, columns)(none(Extent)).lines[
+        0
+      ].text.runeLen >= 1
 
   test "the part of the sparkline out of sight is in `hide`":
-    let p = picture(none(Extent)) # (7 columns of heights, 21 of profile)
+    let ride = elev.cycle(10) # (7 columns of heights, 205 of profile; 41 of sparkline)
+    let p = sketch(ride, times(ride.len), rideScale.along)(none(Extent))
     proc hidden(seen: Slice[int]): seq[int] =
       ## The characters hidden at the left, those shown, those hidden at the right.
-      let line = p.headline(seen)
-      check line.text == sparkline(elev).text
+      let line = p.overview.get()(seen)
+      check line.text == p.lines[0].text
       check line.mapIt(it.styles.len) == @[1, 0, 1]
       check line[0].styles == @[styleName"hide"] and line[2].styles == line[0].styles
       line.mapIt(it.text.runeLen)
 
-    check hidden(0 .. 79) == @[0, 40, 0]
-    check hidden(7 .. 27) == @[0, 40, 0]
-    check hidden(0 .. 13) == @[0, 13, 27] # (the first 7 of 21)
-    check hidden(14 .. 20) == @[13, 14, 13]
-    check hidden(27 .. 60) == @[38, 2, 0]
-    check hidden(0 .. 2) == @[0, 1, 39] # (some of it always shown)
+    check hidden(0 .. 300) == @[0, 41, 0]
+    check hidden(7 .. 211) == @[0, 41, 0]
+    check hidden(0 .. 56) == @[0, 10, 31] # (the first 50 of 205: 25km)
+    check hidden(57 .. 106) == @[10, 10, 21]
+    check hidden(180 .. 211) == @[35, 6, 0]
+    check hidden(0 .. 2) == @[0, 1, 40] # (some of it always shown)
 
   test "nothing without an altitude; a gap where there is none":
     check heights(@[NaN, NaN]).isNone

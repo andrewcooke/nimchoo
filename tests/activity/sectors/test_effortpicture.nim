@@ -1,7 +1,7 @@
 import std/[options, sequtils, unicode, unittest]
 import nimchoo/core/line
 import nimchoo/pkg/library/ui/laidout
-import nimchoo/pkg/activity/altitude/[drawing, profile]
+import nimchoo/pkg/activity/altitude/profile
 import nimchoo/pkg/activity/sectors/[effortpicture, gap]
 
 func pass(at: float, up: float, metres = 1000): Pass =
@@ -73,8 +73,7 @@ suite "sectors: the profile of the effort the cursor is on":
   test "an effort whose ride has no heights is blank, in as many lines":
     let missing = picture(some(Extent(start: 5, finish: 6)))
     check missing.lines.len == picture(a.on).lines.len
-    check missing.headline(0 .. 79).text.strip == ""
-    check missing.headline(0 .. 79).text.runeLen == sparkColumns
+    check missing.overview.isNone # (it is all in sight)
     check missing.texts[1 ..^ 6].allIt(it.strip == "")
 
   test "what a ride has of an effort: from its start to its finish, over a break too; none without a height":

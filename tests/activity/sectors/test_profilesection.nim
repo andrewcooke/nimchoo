@@ -1,4 +1,4 @@
-import std/[options, sequtils, strutils, unittest]
+import std/[options, sequtils, unittest]
 import nimchoo/core/[extension, ids, line]
 import nimchoo/pkg/library/ui/laidout
 import nimchoo/pkg/resource/db/statement
@@ -55,13 +55,13 @@ suite "sectors: the profile of a sector, above the efforts on it":
         .mapIt(it.name)
       check names == @["profile", "efforts"]
 
-  test "a sparkline and the heights, then the picture: of the fastest, or of the ride the summary was opened from":
+  test "the heights and the length, then the picture: of the fastest, or of the ride the summary was opened from":
     let (s, rides) = world("sector-profile")
     defer:
       s.close()
     let ps = section.read(s, extensions, 1)
     check ps.mapIt(it.kind) == @[bkHeadline, bkDrawing]
-    check ps[0].lineOf.text.endsWith(": 100..220m")
+    check ps[0].lineOf.text == "profile: 100..220m@3.0km"
     proc shown(source: Option[Thing], at: float): seq[Line] =
       let chosen =
         if at > 0:

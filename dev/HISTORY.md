@@ -4592,3 +4592,13 @@ down, as the window never changes the selection.
 The window cannot serve, as it goes on; so `M` starts a server apart from the terminal (`nch __serve`), which stays when
 `nch` ends, until `nch map --stop` (it could have ended with `nch`, but then an open page could load no other frame).  The
 key is contributed by the map (`subject/keys`), so the summary knows nothing of maps, and another view may add its own.
+
+The profile's sparkline has a line of its own (2026-12-25), under a heading of the heights and the distance, and the arrows
+move the profile from it (the author: moving the cursor to scroll the profile was confusing).  It was 40 characters for
+every ride; now it is 2.5km a character, so that a longer ride has a longer one (101.5km: 41 characters; 176km, the
+longest: 70), and shrunk only where the window is narrower.  A climb or a segment has none, as its profile fills the
+width.  The distance in the heading is the ride's own, not the profile's length along the ground, so that the page does not
+give two (they are within 1% on most rides, 6% at most of 182 looked at).
+In the code, a picture may have an overview (`laidout.Overview`): its first line, which stays as the rest moves and is the
+one place of the cursor on it.  It took the place of `Pictured.headline`, by which a picture wrote its section's header:
+the header is a line like any other again.

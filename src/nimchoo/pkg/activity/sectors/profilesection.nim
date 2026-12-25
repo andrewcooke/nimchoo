@@ -6,6 +6,7 @@
 import std/[algorithm, options, sequtils, tables]
 import ../../../core/[errors, extension, ids, line, markup]
 import ../../library/ui/[laidout, units]
+import ../../resource/db/statement
 import ../../spine/series/stored
 import ../../spine/user/session
 import ../altitude/[blend, drawing, profile]
@@ -38,15 +39,15 @@ proc read(
   let passes = ridden.mapIt(it.pass)
   let rides = ridden.mapIt(int64(it.ride))
   let heights = passes.frameOf.heights
+  let length =
+    st.db.scalar(float, "select length_m from sector where id = :id", id = id)
   let draw = proc(columns, rows: int, source: Option[Thing]): Picture =
     var reference = 0
     if source.isSome and source.get.subject == "activities":
       reference = max(0, rides.find(source.get.id)) # (the fastest of that ride)
     effortPicture(passes, reference, columns, rows)
   @[
-    headline(
-      "profile", sparkline(passes[0].elev), lineOf(altitudes(heights.a, heights.b))
-    ),
+    headline("profile", @[], ~"{altitudes(heights.a, heights.b)}@{km(length)}"),
     blocks.drawing(draw),
   ]
 
@@ -57,7 +58,7 @@ func sectorProfileSection*(k: SectorKind): SummarySection =
     name: "profile",
     tables: @[
       "activity", "activity_selection", "file", "tagged", "effort", "ride_break",
-      "series", "terrain",
+      "sector", "series", "terrain",
     ],
     summary: ~"the profile of the {k.one} as you rode it in the effort the cursor is on",
     read: read,

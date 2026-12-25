@@ -137,7 +137,6 @@ suite "summary: a thing's text":
           let e = chosen.get(Extent(start: 0, finish: -1))
           result.lines.add plain("on " & $int(e.start) & ".." & $int(e.finish))
           result.chosen = chosen.map(columnsOf)
-          result.headline = noFigure
 
     func about(prefix: string, n: int): Piece =
       piece(
@@ -215,10 +214,14 @@ suite "summary: a thing's text":
       result =
         func (chosen: Option[Extent]): Pictured =
           let half = chosen.isSome and chosen.get.start == 100
-          result.lines = @[plain("x".repeat(if half: 100 else: 200))]
-          result.headline =
-            func (seen: Slice[int]): Line =
-              plain($seen.a & "-" & $seen.b)
+          result.lines =
+            @[plain("all of it"), plain("x".repeat(if half: 100 else: 200))]
+          result.overview = some(
+            Overview(
+              func (seen: Slice[int]): Line =
+                plain($seen.a & "-" & $seen.b)
+            )
+          )
           if chosen.isSome:
             let c = columnsOf(chosen.get)
             result.chosen = some(
@@ -242,14 +245,53 @@ suite "summary: a thing's text":
     while v.showing.folded.chosen.isNone:
       v = v.stepped(mvCellDown, room)
     check v.widest == 100 and v.at.leftOf(0) == (50 + 54 + 1 - 40) div 2
-    check v.seen(room).anyIt(it == "- profile 32-71")
-      # (its headline says what is in sight)
+    check "32-71" in v.seen(room) # (its overview says what is in sight)
     let header = v.stepped(mvHeaderPrevious, room)
     check header.showing.folded.chosen.isNone and header.widest == 200
     check abs(header.at.leftOf(0) + 20 - 2 * (v.at.leftOf(0) + 20)) <= 1
       # (its middle, column 52 of 100, now 104 of 200)
-    v = v.stepped(mvCellDown, room)
+    v = v.stepped(mvHeaderNext, room)
+    while v.showing.folded.chosen.isNone or v.showing.folded.chosen.get.start == 100:
+      v = v.stepped(mvCellDown, room)
     check v.widest == 200 and v.at.leftOf(0) == (100 + 109 + 1 - 40) div 2
+
+  test "an overview is a place of the cursor, from which left and right move the picture under it, to its ends":
+    func draw(columns, rows: int, source: Option[Thing]): Picture =
+      result =
+        func (chosen: Option[Extent]): Pictured =
+          Pictured(
+            lines: @[plain("all of it"), plain("x".repeat(100)), plain("y")],
+            overview: some(
+              Overview(
+                func (seen: Slice[int]): Line =
+                  plain("seen " & $seen.a)
+              )
+            ),
+          )
+
+    let room = room(40, rows = 21)
+    let ss = @[
+      shown("profile", @[head("profile"), blocks.drawing(draw)]),
+      shown("bests", @[head("bests"), piece(choosing(2, 0, "b"))]),
+    ]
+    var v = opened(laidAs(ss), Choices(), room)
+    while v.header != "- profile":
+      v = v.stepped(mvHeaderNext, room)
+    let header = v.cursor.get.line
+    v = v.stepped(mvCellDown, room)
+    check v.cursor.get == (header + 1, 0) and "seen 0" in v.seen(room).join
+    for k in 1 .. 12:
+      v = v.stepped(mvCellRight, room)
+      check v.cursor.get == (header + 1, 0)
+      let left = min(k * sideways, v.showing.folded.widest[0] - 40)
+      check v.at.leftOf(0) == left
+      check ("seen " & $left) in v.seen(room).join
+    v = v.stepped(mvCellLeft, room)
+    check v.at.leftOf(0) == v.showing.folded.widest[0] - 40 - sideways
+    let under = v.stepped(mvCellDown, room)
+    check under.cursor.get.line > header + 3 # (over the picture, to the next section)
+    check under.stepped(mvCellUp, room).cursor.get.line == header + 1
+    check "all of it" in document(title, ss, unbounded).linesOf.texts.join
 
   test "the picture is drawn to take half the window with its header; where it cannot be, it does not stay":
     for rows in 5 .. 60:

@@ -45,10 +45,13 @@ type
   Pictured* = object ## a picture, drawn
     lines*: seq[Line]
     chosen*: Option[Slice[int]] ## the columns of the extent chosen, if one is
-    headline*: proc(seen: Slice[int]): Line {.closure, noSideEffect, raises: [].}
-      ## what its section's headline shows (a sparkline of the whole) when the columns `seen` are in the window, saying
-      ## which part of it they are, as wide whatever they are: as a piece's drawing the figure alone, in a text laid out
-      ## the whole line
+    overview*: Option[Overview]
+      ## its first line is an overview of the whole (a sparkline), which stays as the rest moves sideways and is a place
+      ## of the cursor, from which `←` and `→` move the rest; none: every line is of the picture, and none a place
+
+  Overview* = proc(seen: Slice[int]): Line {.closure, noSideEffect, raises: [].}
+    ## the overview of a picture when the columns `seen` of it are in the window, saying which part they are; as wide
+    ## whatever they are
 
   Picture* =
     proc(chosen: Option[Extent]): Pictured {.closure, noSideEffect, raises: [].}
@@ -154,10 +157,10 @@ type
       ## lines gives each of them its number
     first*: bool ## the first line of its row (or of its headings)
     section*: Option[int] ## the section it is in (`Folded.sections`)
-    still*: bool ## it holds no place of the cursor (a title, a picture)
+    still*: bool ## it holds no place of the cursor (a title, a drawing)
     said*: Option[int]
-      ## which of the text's lines of text it is, those folded away counted too, so that it is known however the text is
-      ## folded; none: blank, or of a table or a picture
+      ## which of the text's lines of text (or overviews of a picture) it is, those folded away counted too, so that it
+      ## is known however the text is folded; none: blank, or of a table or a drawing
     picture*: Option[tuple[at, line: int]]
       ## the picture it is of (`Folded.pictures`), and which of its lines
     chosen*: Option[Slice[int]] ## the columns of what is chosen on its picture
@@ -189,7 +192,6 @@ type
   ShownPicture = object ## a picture as shown
     picture: Picture
     drawn: Pictured
-    section: Option[int]
 
   Folded* = object
     ## a text as the window shows it in a room: its sections folded as chosen, its lines one after another, each knowing
@@ -249,8 +251,8 @@ func textOf*(lines: seq[Line], room: Room): Laid =
   )
 
 func pictureOf*(p: Picture): Laid =
-  ## A picture: its lines hold no place of the cursor, and move sideways as one, as a table does (each as wide as the
-  ## widest).
+  ## A picture: its lines (but its overview) hold no place of the cursor, and move sideways as one, as a table does
+  ## (each as wide as the widest).
   Laid(
     parts:
       @[Part(blocks: @[Block(kind: lkPicture, picture: p, plain: p(none(Extent)))])]
@@ -395,6 +397,10 @@ func holdOf(t: Laid, shown: Folded, room: Room): Option[Hold] =
         return some(Hold(lines: lines, last: shown.lastLine(last)))
       return
 
+func isOverview(p: Pictured, line: int): bool =
+  ## Whether the line of the picture is its overview.
+  p.overview.isSome and line == 0
+
 func widthOf(picture: seq[Line], room: Room): int =
   ## The width of a picture's every line: its widest's, as it moves sideways as one.
   picture.mapIt(it.drawnWidth(room)).foldl(max(a, b), 0)
@@ -428,13 +434,12 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
         none(int)
     var n = 0 # (the line in the part)
     for b in p.blocks:
-      let drawn =
+      let together =
         case b.kind
         of lkPicture:
-          b.plain.lines
+          b.plain.lines.widthOf(room)
         of lkText, lkTable:
-          @[]
-      let together = drawn.widthOf(room)
+          0
       var picture = none(int) # (as a table, below)
       var table = none(int)
         # (a table is shown once a line of it is: folded away, it is not)
@@ -442,7 +447,8 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
         let at = n
         inc n
         var text = none(int)
-        if b.kind == lkText and b.text[k].anyIt(it.text.strip.len > 0):
+        let overview = b.kind == lkPicture and b.plain.isOverview(k)
+        if overview or b.kind == lkText and b.text[k].anyIt(it.text.strip.len > 0):
           text = some(said)
           inc said
         if fold == some(fdFolded) and at > p.head.get.kept[0] and
@@ -465,12 +471,10 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
           shown.still = b.still
         of lkPicture:
           if picture.isNone:
-            result.pictures.add ShownPicture(
-              picture: b.picture, drawn: b.plain, section: owner
-            )
+            result.pictures.add ShownPicture(picture: b.picture, drawn: b.plain)
             picture = some(result.pictures.high)
-          shown.line = drawn[k]
-          shown.still = true
+          shown.line = b.plain.lines[k]
+          shown.still = not overview
           shown.picture = some((picture.get, k))
         of lkTable:
           if table.isNone:
@@ -495,7 +499,7 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
           [
             shown.line.drawnWidth(room),
             (if table.isSome: result.tables[table.get].at.width else: 0),
-            together,
+            (if overview: 0 else: together),
           ]
         )
       if b.kind == lkTable:
@@ -515,7 +519,11 @@ func choosing*(t: Folded, chosen: Option[Extent], room: Room): Folded =
       let (at, line) = l.picture.get
       l.line = result.pictures[at].drawn.lines[line]
       l.chosen = result.pictures[at].drawn.chosen
-      result.widths[k] = widths[at]
+      result.widths[k] =
+        if result.pictures[at].drawn.isOverview(line):
+          l.line.drawnWidth(room)
+        else:
+          widths[at]
   result.widest = result.widestOf
 
 func folded*(t: Laid, f: Choices, room: Room): Folded =
@@ -523,19 +531,19 @@ func folded*(t: Laid, f: Choices, room: Room): Folded =
   ## shows (`foldMarks`).
   t.shownAs(some(f), room)
 
-func lineSeen*(t: Folded, k, left: int, choices: Choices, room: Room): Line =
-  ## The line `k` when its slide is at `left` in the window: itself, but for the header of a picture's section, which
-  ## says what part of the picture is in sight.
-  let s = t.lines[k].section
-  if s.isSome and t.sections[s.get].kept[0] == k:
-    let section {.cursor.} = t.sections[s.get]
-    for p in t.pictures:
-      if p.section == s:
-        let title = section.heads[0].title # (after the mark and its space)
-        return p.drawn.headline(left ..< left + room.columns).withMark(
-            title.a - 2 .. title.b - 2, choices.foldOf(section), room.drawing
-          )
+func lineSeen*(t: Folded, k, left: int, room: Room): Line =
+  ## The line `k` when its slide is at `left` in the window: itself, but for a picture's overview, which says what part
+  ## of the picture is in sight.
+  if t.lines[k].picture.isSome:
+    let (at, line) = t.lines[k].picture.get
+    let drawn {.cursor.} = t.pictures[at].drawn
+    if drawn.isOverview(line):
+      return drawn.overview.get()(left ..< left + room.columns)
   t.lines[k].line
+
+func hasOverview*(t: Folded): bool =
+  ## Whether a picture shown has an overview, from which the cursor moves it.
+  t.pictures.anyIt(it.drawn.overview.isSome)
 
 func unfolded*(t: Laid, room = room(unbounded)): Folded =
   ## The text as it is laid out: every line, no header marked.
@@ -637,7 +645,7 @@ func headedOf*(t: Folded, k: int): Headed =
 func placesOf*(t: Folded, room: Room): seq[seq[Place]] =
   ## Of each line of the text, the places of the cursor on it, from the left: a header's mark and title, then the rest
   ## of its line, whole; another headline's title, then the rest; the cells of the first line of a row; or a line of
-  ## text, whole (none on a blank line, nor on a title or a picture).
+  ## text or a picture's overview, whole (none on a blank line, nor on a title or the rest of a picture).
   for k, l in t.lines:
     let h = t.headedOf(k)
     let after =
