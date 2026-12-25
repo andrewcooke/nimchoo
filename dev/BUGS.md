@@ -285,6 +285,13 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 * **P2. `web/launch.nim` (260 lines) is untested**: nothing calls
   `serveWeb` or `stopWeb`, which every `map` and `plot` uses.
   
+* **P3. `nimble unused --jobs N` only prints the tool's usage**
+  (`nimchoo.nimble`, task `unused`), though the task's description
+  offers it: nimble hands an option on after the plain arguments, so
+  the tool gets `N --jobs` (seen 2026-12-25 with `--jobs 2`).
+  `build/unused --jobs 2` works.  A plain number (`nimble unused 2`)
+  would not be reordered.  The tasks `fuzz` and `invariants` read
+  their arguments by the same loop, but take no options.
 * **P3. `nimble unused` spends most of its time idle**
   (`tools/unused.nim`): on 2026-12-13 it took several minutes, its
   `nimsuggest` processes at about 12% CPU each (15 s of CPU in 2
