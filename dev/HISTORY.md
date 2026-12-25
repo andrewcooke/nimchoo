@@ -4604,3 +4604,7 @@ one place of the cursor on it.  It took the place of `Pictured.headline`, by whi
 the header is a line like any other again.
 In a window the sparkline is between arrows, `< ⠒⠒⠤⠤ >` (the author: nothing said that it could be moved), part of its one
 place of the cursor, each in `hide` when there is no more of the profile that way.
+The heading then gives the least and the greatest gradient, in their colours (the author).  A ride's are over 500m, a
+character of its drawing, so that they are what its colours show; those of a climb or a segment over 100m, in the fastest
+effort: over 50m they reached up to 8 points more on the climbs looked at (28% for 20%), where a few metres of error in the
+heights is many per cent, and over 500m a short climb has only one.

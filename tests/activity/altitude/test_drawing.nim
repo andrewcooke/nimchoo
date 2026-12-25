@@ -25,6 +25,24 @@ let picture = sketch(elev, times(elev.len), rideScale.along)
 let plain = picture.bare
 
 suite "altitude: the profile of a ride, drawn":
+  test "its gradients: the least and the greatest of its stretches, whole ones, that have their heights":
+    let g = elev.gradientsOver(rideScale.along, 500).get
+    check g.a == 0.0 and abs(g.b - 8.0) < 1e-9
+    check elev.reversed.gradientsOver(rideScale.along, 500).get.a < -7.9
+    check gradientsOver(@[0.0, 10, 20, 99], 50, 100) == some(20.0 .. 20.0)
+      # (not the last 50m, of 158%)
+    check gradientsOver(@[NaN, 10.0, 20, 30, 40], 50, 100) == some(20.0 .. 20.0)
+    check gradientsOver(@[0.0, 10], 50, 100).isNone # (shorter than one)
+
+  test "its heading: the heights, the distance and the gradients, each in its colour of the drawing":
+    let line = profileFigures(401.0 .. 694.0, 101_480, some(-6.0 .. 24.0))
+    check line.text == "401..694m@101.5km, -6.0%..24.0%"
+    let colours = line.filterIt(anyStyle(gradientScale) in it.styles)
+    check colours.mapIt(it.text).join.replace("%", "") == "-6.024.0"
+    check colours[0].styles[1] == anyStyle("0.25") and
+      colours[^1].styles[1] == anyStyle("1.00")
+    check profileFigures(1.0 .. 2.0, 1000, none(Slice[float])).text == "1..2m@1.0km"
+
   test "to scale: a row for every four dots of 20m, the heights at the top and bottom, the distances under it":
     check plain.len == 8
       # (600m to 1,000m: dots 30 to 50, in 6 rows of 4 from dot 28, 560m; then the axis and the distances)

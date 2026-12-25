@@ -1,13 +1,13 @@
 ## The profile of a ride, as a section of the summary of an activity (`summary/sections`): its altitude (`blend`, the
 ## stretches of riding one after another) drawn in braille as `drawing.nim` lays it out, a picture on which the window
 ## shows when the cursor's row happened (a best time, an effort on a climb: `blocks.Piece.extents`, Unix seconds).  The
-## headline is the range of heights and the distance; folded, that is all it shows.  Under it is a sparkline of the whole,
+## headline is the range of heights, the distance and the range of gradients; folded, that is all it shows.  Under it is a sparkline of the whole,
 ## with the cursor on which `←` and `→` move the profile (`laidout.Overview`).  Nothing for a ride without the heights
 ## of the ground (yet: `fill.nim`).
 
 import std/options
-import ../../../core/[errors, extension, ids, line, markup]
-import ../../library/ui/[laidout, units]
+import ../../../core/[errors, extension, ids, markup]
+import ../../library/ui/[braille, laidout]
 import ../../resource/db/statement
 import ../../spine/series/stored
 import ../../spine/user/session
@@ -33,10 +33,12 @@ proc read(
     .scalar(Option[float], "select distance_m from activity where id = :id", id = id)
     .get(stepM * float(elev.len - 1))
     # (the ride's, as its headline says, not the profile's own: they differ a little)
+  let gradients = elev.gradientsOver(stepM, rideScale.along * float(cellDots.across))
+    # (over a character of the drawing: what its colours show)
   let picture = proc(columns, rows: int, source: Option[Thing]): Picture =
     sketch(elev, t, stepM, columns, rows)
   @[
-    headline("profile", @[], ~"{altitudes(heights.get.a, heights.get.b)}@{km(length)}"),
+    headline("profile", @[], profileFigures(heights.get, length, gradients)),
     blocks.drawing(picture),
   ]
 

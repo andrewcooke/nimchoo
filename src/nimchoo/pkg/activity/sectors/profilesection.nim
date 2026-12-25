@@ -5,7 +5,7 @@
 
 import std/[algorithm, options, sequtils, tables]
 import ../../../core/[errors, extension, ids, line, markup]
-import ../../library/ui/[laidout, units]
+import ../../library/ui/laidout
 import ../../resource/db/statement
 import ../../spine/series/stored
 import ../../spine/user/session
@@ -14,6 +14,10 @@ import ../../view/summary/[blocks, sections]
 import ./[effortpicture, kinds, ranks]
 
 {.push raises: [].}
+
+const gradientLengthM = 100.0
+  ## the stretches the gradients in the heading are of (over shorter ones, an error of a few metres in the heights is many
+  ## per cent)
 
 type Ridden = object ## an effort, and the ride it was on
   ride: ActivityId
@@ -47,7 +51,13 @@ proc read(
       reference = max(0, rides.find(source.get.id)) # (the fastest of that ride)
     effortPicture(passes, reference, columns, rows)
   @[
-    headline("profile", @[], ~"{altitudes(heights.a, heights.b)}@{km(length)}"),
+    headline(
+      "profile",
+      @[],
+      profileFigures(
+        heights, length, passes[0].elev.gradientsOver(stepM, gradientLengthM)
+      ),
+    ),
     blocks.drawing(draw),
   ]
 

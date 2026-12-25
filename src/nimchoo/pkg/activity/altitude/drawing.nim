@@ -11,7 +11,7 @@
 
 import std/[algorithm, math, options, sequtils, strutils, unicode]
 import ../../../core/line
-import ../../library/ui/[braille, laidout, units]
+import ../../library/ui/[braille, laidout, quantity, units]
 
 {.push raises: [].}
 
@@ -82,6 +82,38 @@ func gradientAt(dots: openArray[float], along: float, cell: int): Option[float] 
   if b <= a or dots[a].isNaN or dots[b].isNaN:
     return none(float)
   some(100.0 * (dots[b] - dots[a]) / (float(b - a) * along))
+
+func gradientStyles(gradient: float): seq[StyleName] =
+  ## The colour of a gradient (per cent).
+  shaded(gradientScale, (gradient + gradientLimit) / (2 * gradientLimit))
+
+func gradientsOver*(elev: openArray[float], step, length: float): Option[Slice[float]] =
+  ## The least and the greatest gradient (per cent) of the profile's stretches of `length` metres, one after another from
+  ## its start (a shorter one at its end is left out); none if none has its heights.
+  let along = length / float(cellDots.across)
+  let dots = elev.spread(step, along)
+  let known = toSeq(0 ..< dots.high div cellDots.across)
+    .mapIt(dots.gradientAt(along, it))
+    .filterIt(it.isSome)
+    .mapIt(it.get)
+  if known.len > 0:
+    result = some(known.min .. known.max)
+
+func profileFigures*(
+    heights: Slice[float], length: float, gradients: Option[Slice[float]]
+): Line =
+  ## What the heading of a profile says: "401..694m@101.5km, -5.9%..5.6%", each gradient in its colour on the drawing.
+  result = lineOf(altitudes(heights.a, heights.b)) & @[span("@")] & lineOf(km(length))
+  if gradients.isSome:
+    func coloured(g: float): Line =
+      lineOf(written(quGradient, g)).mapIt(
+        Span(text: it.text, styles: gradientStyles(g) & it.styles)
+      )
+
+    result.add span(", ")
+    result.add coloured(gradients.get.a)
+    result.add span("..")
+    result.add coloured(gradients.get.b)
 
 func dotAt(t: openArray[float], step, along, epoch: float): int =
   ## The dot across at the time `epoch`: the first step reached then (the last if it is later).
@@ -183,7 +215,7 @@ func profileRow(
       let g = gradientAt(dots, along, c)
       let styles =
         if g.isSome:
-          shaded(gradientScale, (g.get + gradientLimit) / (2 * gradientLimit))
+          gradientStyles(g.get)
         else:
           @[]
       result.add Span(text: canvas.cell(r, c), styles: styles)
