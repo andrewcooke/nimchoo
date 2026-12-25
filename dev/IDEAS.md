@@ -205,6 +205,28 @@
 * nch cache downloads (for example) takes a -l flag that sorts by file
   size (largest first)
 
+* **The profile's heading and sparkline on a ride's page** (the author,
+  2026-12-25):
+
+        profile: 401..694m@101.5km
+        ⠒⠒⠒⠲⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⣤⣤⣄⣀⣀⡤⠞⠙⠲⣄⣀⣀⣠⣄⡤⠤⠤⠤⠤⠤⠤⠤⠴⠒⠒⠒
+        700m ⣀⣀
+               ⠉⠉⠉⠑⠒⠒⠒⠢⠤⠤⠤⣀⣀⣀
+
+  * the sparkline has a line of its own, under the heading, at a fixed
+    scale (km a character, so that a longer ride has a longer one: now
+    every ride's is 40 characters), smaller only if the window is too
+    narrow for it.  2.5km a character makes 101.5km 41 characters, and
+    the longest ride (176km) 70.
+
+  * with the cursor on the sparkline, left and right scroll the profile
+    under it, which the cursor no longer enters (scrolling it by moving
+    the cursor in it is confusing).
+
+  * climbs and segments: no sparkline (their profile fills the width).
+
+  * `ride 101.5km @ 4h55m` without the spaces round `@`, as elsewhere.
+
 * **A tiny picture of the route on a ride's page**, in braille, north
   up, 5 rows by up to 25 columns (tried on 13 rides, 2026-12-24: the
   shape is still recognisable, and the same route looks the same):
