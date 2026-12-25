@@ -91,6 +91,10 @@ gradient+0.25 fg=(0.25).bg  bg=.bg
 gradient+0.5  fg=(0.5).bg  bg=.bg
 gradient+0.75 fg=(0.75).bg  bg=.bg
 gradient+1    fg=(1).bg  bg=.bg
+# `key` is a number in the colour of the dots it explains (the gradients in a profile's heading).  text is more solid
+# than dots, so it is darkened to look the same: change the 0.7 to taste
+key
+gradient+key  fg={v=v*0.7}
 
 # an effort beside another on the same climb: behind it (0), level (0.5), ahead (1)
 effort+0    fg=#ff463c  bg=.bg

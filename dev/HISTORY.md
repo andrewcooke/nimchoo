@@ -4618,3 +4618,7 @@ command, also those that do not read the database.  Known by a lock of the syste
 
 The profile's axis is dots, `····━━━━····`, where it was a thin line (2026-12-25, the author): only the stretch the cursor
 is on is a line.
+
+The gradients in the profile's heading are in a style of their own, `key` (2026-12-25, the author): in the dots' very
+colours they looked brighter, as text covers more of its cell than a dot.  A theme says how much fainter (`gradient+key
+fg={v=v*0.7}`): one change of whatever colour the scale gives, not a second scale; the 0.7 is by eye.

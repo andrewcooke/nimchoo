@@ -57,6 +57,11 @@ alt
 gradient+0    fg=#440154  bg=#ffffff
 gradient+0.5  fg=#21918c  bg=#ffffff
 gradient+1    fg=#b45309  bg=#ffffff
+# a number in the colour of the dots it explains (the gradients in a profile's heading): text is more solid than dots, so
+# it is made paler to look the same, PALER of the way to white
+key
+PALER=0.3
+gradient+key  fg={s=s*v*(1-PALER)/(v+(1-v)*PALER),v=v+(1-v)*PALER}
 # an effort beside another on the same climb: behind it (0), level (0.5), ahead (1)
 effort+0    fg=#c81e1e  bg=#ffffff
 effort+0.25 fg=#b45309  bg=#ffffff

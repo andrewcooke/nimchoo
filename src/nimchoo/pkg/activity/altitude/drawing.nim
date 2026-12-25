@@ -102,12 +102,13 @@ func gradientsOver*(elev: openArray[float], step, length: float): Option[Slice[f
 func profileFigures*(
     heights: Slice[float], length: float, gradients: Option[Slice[float]]
 ): Line =
-  ## What the heading of a profile says: "401..694m@101.5km, -5.9%..5.6%", each gradient in its colour on the drawing.
+  ## What the heading of a profile says: "401..694m@101.5km, -5.9%..5.6%", each gradient in its colour on the drawing
+  ## (in `key`).
   result = lineOf(altitudes(heights.a, heights.b)) & @[span("@")] & lineOf(km(length))
   if gradients.isSome:
     func coloured(g: float): Line =
       lineOf(written(quGradient, g)).mapIt(
-        Span(text: it.text, styles: gradientStyles(g) & it.styles)
+        Span(text: it.text, styles: gradientStyles(g) & styleName"key" & it.styles)
       )
 
     result.add span(", ")

@@ -39,6 +39,7 @@ suite "altitude: the profile of a ride, drawn":
     check line.text == "401..694m@101.5km, -6.0%..24.0%"
     let colours = line.filterIt(anyStyle(gradientScale) in it.styles)
     check colours.mapIt(it.text).join.replace("%", "") == "-6.024.0"
+    check colours.allIt(it.styles[2] == styleName"key")
     check colours[0].styles[1] == anyStyle("0.25") and
       colours[^1].styles[1] == anyStyle("1.00")
     check profileFigures(1.0 .. 2.0, 1000, none(Slice[float])).text == "1..2m@1.0km"

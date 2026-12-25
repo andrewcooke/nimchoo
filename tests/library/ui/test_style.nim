@@ -46,6 +46,23 @@ suite "ui style: rendering":
           check lookOf(theme, r.names.mapIt(anyStyle(it))) !=
             lookOf(theme, others.mapIt(anyStyle(it)))
 
+  test "in the built-in themes a number in the colour of a gradient's dots is fainter than they are, its unit too":
+    for t in builtInThemes:
+      let theme = parseTheme(t.text)
+      func contrast(c, bg: Colour): int =
+        abs(int(c.r) - int(bg.r)) + abs(int(c.g) - int(bg.g)) + abs(
+          int(c.b) - int(bg.b)
+        )
+
+      for k in ["0.00", "0.25", "0.50", "0.60", "1.00"]:
+        let dots = lookOf(theme, @[anyStyle("gradient"), anyStyle(k)])
+        for unit in [newSeq[StyleName](), @[styleName"unit"]]:
+          let number =
+            lookOf(theme, @[anyStyle("gradient"), anyStyle(k), styleName"key"] & unit)
+          checkpoint t.name & " " & k
+          check number.bg == dots.bg
+          check contrast(number.fg, dots.bg) < contrast(dots.fg, dots.bg)
+
 suite "ui style: rendering looks that run on":
   test "spans side by side that look the same share their codes":
     let p = Paint(theme: parseTheme("select fg=blue"), painting: pnColour)
