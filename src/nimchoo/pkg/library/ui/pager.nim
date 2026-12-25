@@ -10,7 +10,7 @@
 
 import std/[options, sequtils, terminal]
 import ../../../core/[globals, keys, line, markup, tabular, theme]
-import ./[keyhelp, laidout, screen, window]
+import ./[inset, keyhelp, laidout, screen, window]
 
 {.push raises: [].}
 
@@ -32,6 +32,8 @@ type Opened* = object ## the window, open on the terminal (the input raw)
   resizing: Resizing
   height: int
   sought: string ## the last text searched for, which `/` and Enter looks for again
+  inset: Option[char]
+    ## the key of the picture shown over every text that has it, until it is pressed again (`inset`)
 
 func asksWindow*(choice: WindowChoice, byDefault: bool): bool =
   ## Whether the command line asks for the window: `--window`, or nothing said where the command opens it `byDefault`
@@ -91,6 +93,7 @@ proc browse*(
   var keys = none(int) # (the first line of the keys shown, over the page: `keyhelp`)
   var said = none(Line)
     # (what a key of the text's own did, in the status line's place until the next key)
+  var picture = none(Picture) # (the inset shown, drawn for `laidFor`)
   var laidFor = room(-1)
   while true:
     let size = windowSize()
@@ -107,11 +110,20 @@ proc browse*(
       )
       folds = view.get.showing.choices
       laidFor = room
+      picture = none(Picture)
       if search.isSome:
         search = some(search.get.fitted(view.get, room))
     var now = view.get.stepped(mvStay, room)
       # (after a resize the window may be past the end, the cursor off its place)
     var shown = page(now.showing, now.at, around, room, now.cursor, search)
+    for i in around.insets.filterIt(w.inset == some(it.key)):
+      let size = room.insetSize
+      if size.isSome:
+        if picture.isNone:
+          picture = some(i.draw(size.get.columns, size.get.rows))
+        shown = shown.insetOver(
+          now.titleOf(room), picture.get, now.pointing(room), i.name, room
+        )
     if said.isSome:
       shown[^1] = said.get.asDrawn(room.drawing).truncated(room.columns)
     let help = now.showing.helpOf(around, search.isSome)
@@ -143,6 +155,14 @@ proc browse*(
     let own = around.own.filterIt(key.kind == kkChar and it.key == key.c)
     if own.len > 0:
       said = some(own[0].act())
+      continue
+    if key.kind == kkChar and around.insets.anyIt(it.key == key.c):
+      if room.insetSize.isNone:
+        said = some(~"<warn the window is too small for it>")
+      else:
+        w.inset = (if w.inset == some(key.c): none(char)
+        else: some(key.c))
+        picture = none(Picture)
       continue
     let m = settled(
       moveOf(key, around.place.isSome, search.isSome), now.at, now.showing.folded, room

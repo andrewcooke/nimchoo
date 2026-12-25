@@ -8,6 +8,7 @@
 ## What is shown is the section's; how and where is the view's.
 
 import ../../../core/[errors, extension, line]
+import ../../library/ui/laidout
 import ../../spine/user/session
 import ./blocks
 
@@ -28,6 +29,22 @@ type
     tables*: seq[string]
       ## the tables it reads, whose work (`upkeep/tasks`) is brought up to date before the summary is shown
     read*: ReadSection
+
+type SummaryInset* = object
+  ## a picture of a thing (a small map), shown over its page while its key says so (`ui/inset`)
+  subject*: string ## the subject it is of ("activities")
+  name*: string ## "map": the heading of its box
+  key*: char ## none of the window's own keys
+  does*: string ## what it is, for the list of keys: "a small map of it"
+  tables*: seq[string] ## the tables it reads (as a section's)
+  draw*: proc(st: Session, id: int64, columns, rows: int): Picture {.
+    nimcall, raises: [StoreError]
+  .}
+    ## read what it shows of the thing `id`, and draw it in so many columns and rows, or say why it cannot be
+    ## (`inset.saying`)
+
+const summaryInsetPoint* = extensionPoint(SummaryInset, "summary/insets")
+  ## The pictures the packages that know a subject offer to show over a thing's page.
 
 const summarySectionPoint* = extensionPoint(SummarySection, "summary/sections")
   ## The sections the packages that know a subject offer the summary.

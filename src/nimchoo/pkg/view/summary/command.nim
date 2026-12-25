@@ -15,7 +15,7 @@
 import std/[algorithm, options, sequtils, sets, strutils, tables]
 import ../../../core/[errors, extension, globals, line, markup, tabular]
 import ../../library/args/usage
-import ../../library/ui/[laidout, pager, units, vocabulary, window]
+import ../../library/ui/[inset, laidout, pager, units, vocabulary, window]
 import ../../resource/db/store
 import ../../spine/user/session
 import ../../registry/subject/[sort, subjects, values]
@@ -222,6 +222,25 @@ proc ownKeys(g: Globals, thing: Thing): seq[OwnKey] =
     if thing.subject in k.subjects(g.extensions):
       result.add own(k)
 
+proc insetsOf(g: Globals, st: Session, thing: Thing): seq[Inset] =
+  ## The pictures of the thing to show over its page (`summary/insets`).
+  proc inset(i: SummaryInset): Inset =
+    Inset(
+      name: i.name,
+      key: i.key,
+      does: i.does,
+      draw: proc(columns, rows: int): Picture =
+        try:
+          st.reading:
+            result = i.draw(st, thing.id, columns, rows)
+        except StoreError as e:
+          result = saying(~"<bad could not draw {i.does}>: {e.msg}"),
+    )
+
+  for i in g.extensions.get(summaryInsetPoint):
+    if i.subject == thing.subject:
+      result.add inset(i)
+
 proc browse(
     g: Globals, st: Session, stack: var seq[Stacked], w: var Opened
 ) {.raises: [StoreError].} =
@@ -247,6 +266,7 @@ proc browse(
             path: stack.mapIt(it.named),
             place: some((shown.at, shown.picks.len)),
             own: ownKeys(g, shown.thingOf),
+            insets: insetsOf(g, st, shown.thingOf),
           ),
         )
     let laid = proc(room: Room, folds: Choices): Laid =
@@ -306,6 +326,8 @@ proc run*(g: Globals): int {.nimcall, raises: [].} =
     var read: seq[string]
     for s in g.extensions.get(summarySectionPoint):
       read.add s.tables # (every subject's: a summary may open another's)
+    for i in g.extensions.get(summaryInsetPoint):
+      read.add i.tables
     for v in g.extensions.get(valuePoint):
       if v.inRide:
         read.add v.tables

@@ -4,7 +4,7 @@
 
 import std/[options, sequtils, strutils]
 import ../../../core/[line, markup, tabular]
-import ./laidout
+import ./[laidout, overlay]
 
 {.push raises: [].}
 
@@ -18,10 +18,6 @@ type Help* = object ## what the window shows, which says what its keys do
   overview*: bool ## with a picture that is moved from its overview
   own*: seq[tuple[key: char, does: string]]
     ## the keys of the text's own (the summary's: `M`, a map of the thing)
-
-const
-  padding = 2 ## the box's border and the space inside it, each side
-  borders = 2 ## the box's lines above and below the keys
 
 func helpTable(h: Help): Grid =
   ## The keys and what each does, in groups with a blank row between.
@@ -98,34 +94,6 @@ func helped*(page: seq[Drawn], h: Help, top: int, room: Room): seq[Drawn] =
   let first = clamp(top, 0, keys.len - rows)
   let arrows =
     (if first > 0: " ↑" else: "") & (if first + rows < keys.len: " ↓" else: "")
-  let title = (~"<em keys>{arrows}").asDrawn(room.drawing)
-  let inside = max(
-    1,
-    min(
-      room.columns - 2 * padding,
-      max(keys.mapIt(it.width).foldl(max(a, b)), title.width),
-    ),
+  page.boxed(
+    (~"<em keys>{arrows}").asDrawn(room.drawing), keys[first ..< first + rows], room
   )
-  func ruled(text: string): Drawn =
-    Drawn(@[Span(text: text, styles: @[styleName(lineStyle)])])
-
-  var box = @[
-    ruled("┌ ") & title &
-      ruled(" " & "─".repeat(max(0, inside - title.width)) & "┐")
-  ]
-  for k in keys[first ..< first + rows]:
-    box.add ruled("│ ") & k.truncated(inside).padded(inside) & ruled(" │")
-  box.add ruled("└" & "─".repeat(inside + 2) & "┘")
-  let width = inside + 2 * padding
-  let left = max(0, (room.columns - width) div 2)
-  let above = max(0, (room.textRows - box.len) div 2)
-  result = page
-  for n, l in box:
-    let k = above + n
-    if k < min(room.textRows, page.len):
-      let before = page[k].sliced(0, left).padded(left)
-      let after = page[k].sliced(left + width, room.columns)
-      let beyond = max(0, page[k].width - left - width)
-      result[k] =
-        before & l & Drawn(newSeq[Span]()).padded(beyond - after.width) & after
-        # (a wide character cut at the box's right edge leaves a column to fill)

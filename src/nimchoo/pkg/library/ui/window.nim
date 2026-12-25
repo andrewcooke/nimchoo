@@ -63,7 +63,7 @@
 
 import std/[options, sequtils, strutils, tables]
 import ../../../core/[keys, line, markup]
-import ./[keyhelp, laidout, search, units]
+import ./[inset, keyhelp, laidout, search, units]
 
 {.push raises: [].}
 
@@ -83,6 +83,7 @@ type
       ## the text's place (from 0) among those the window pages through (the summary's things)
     last*: Option[Line] ## the text's last line (`done: 40 of 1,121 activities`)
     own*: seq[OwnKey] ## the keys of the text's own
+    insets*: seq[Inset] ## the pictures of its thing, each shown and hidden by its key
 
   Cursor* = tuple[line, column: int]
     ## where the cursor is, in the text as shown (folded): the line of a place (a header's, or a row's first) and which
@@ -637,7 +638,9 @@ func helpOf*(s: Showing, around: Around, searching: bool): Help =
     sorting: s.folded.tables.anyIt(it.at.sorts.isSome),
     back: around.path.len > 0,
     searching: searching,
-    own: around.own.mapIt((it.key, it.does)),
+    own:
+      around.insets.mapIt((it.key, it.does & ": show it, hide it")) &
+      around.own.mapIt((it.key, it.does)),
     overview: s.folded.hasOverview,
   )
 
@@ -831,6 +834,23 @@ func about(v: View): Option[Extent] =
     v.showing.folded.extentOf(v.cursor.get.line)
   else:
     none(Extent)
+
+func pointing*(v: View, room: Room): Pointed =
+  ## What the cursor's row says to a picture of the text's thing (`inset`).
+  result.about = v.about
+  if result.about.isSome:
+    let t {.cursor.} = v.showing.folded
+    let line = v.cursor.get.line
+    let things {.cursor.} = t.tables[t.lines[line].table.get].at.things
+    let column = (if things.isSome: things.get.column else: 0)
+    let place = v.showing.places[line][column]
+    result.name = t.lines[line].line
+      .asDrawn(room.drawing)
+      .sliced(place.first, place.last).spans.stripped.Drawn
+
+func titleOf*(v: View, room: Room): Drawn =
+  ## The text's first line, which is its title if it has one.
+  v.showing.folded.lines[0].line.asDrawn(room.drawing)
 
 func pointed(v: View, room: Room): View =
   ## The view with what the cursor's row is about shown on the text's picture, if that is not what is there: the picture

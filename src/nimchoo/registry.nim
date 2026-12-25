@@ -1396,7 +1396,8 @@ packages that know a subject contribute what they show of one of its things (`ac
 efforts; `climbs` and `segments`: the efforts on one), and reads the subjects from `subject/subjects` (a subject
 gives its things one by one: its selection, or all).  A section reads once a thing and gives its block
 (`blocks`: text, and tables, a `tabular.Grid`, a table with the things its rows show); what is shown is the section's,
-how and where the view's.""",
+how and where the view's.  A package may also offer a picture of a thing (`summary/insets`: a small map), which a key
+shows in a box over the page and hides again, on or off for every page.""",
       path: "src/nimchoo/pkg/view/summary/",
       kind: pgkView,
     ),
