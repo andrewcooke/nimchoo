@@ -4530,6 +4530,9 @@ Cristóbal, where GeoNames has 38); the reserve a ride turned round in (Yerba Lo
 Farellones); the words paso, puerto, portezuelo and alto (streets, in Santiago: 75 roads begin with "Puerto").  Still
 landmarks: Yerba Loca (its gate, not a summit or a pass), and Cerro San Cristóbal for the 92 loops over it, which are
 named from what is along them.
+Looked at by the author (2026-12-25): "Cerro Los Pirques" and "Morro La Cabra" stay, though neither is a name they use.
+The first is hardly a climb, with no name but where it is ("the climb along Las Condes": which part?), and the second might
+be called the climb to Colina, for a sign at its top, which is not where Colina is: so no other name is better.
 
 The blend follows the device up to 400 m, and climbs reach their tops (2026-12-24).  Cuesta Barriga was found 600 m short
 of its top on all three rides.  First put down to the score's 0.7 and a gentle last stretch (3%), which was wrong: the
