@@ -1,0 +1,223 @@
+## A small map drawn in braille (`ui/braille`), north up, a dot as many metres up as across: a route, others behind it, and
+## the names of places.  A character shows one thing: the route in `em`, else a name in `place`, else what is behind in
+## `hide`.  What is behind is the roads ridden, thinned (`Ridden.thinned`): the least ridden left out until they take no
+## more than `fullest` of the map, so that a city is not a tangle and nothing is missing elsewhere.  Pure.
+
+import std/[algorithm, math, options, sequtils]
+import ../../../core/[line, markup]
+import ../../library/geo/[box, geo]
+import ../../library/ui/[braille, laidout]
+
+{.push raises: [].}
+
+const
+  fullest = 0.3 ## the most of a map's characters that the roads behind may take
+  leastDotM = 1.0
+    ## metres for each dot, at least (a ride that went nowhere has no size of its own)
+  mostNames = 7 ## the names on a map
+
+type
+  Point* = tuple[lon, lat: float] ## degrees
+
+  Way* = seq[Point] ## a line on the ground
+
+  Area* = object ## what a map shows, and how large
+    columns*, rows*: int ## characters
+    flat: Projection ## round its centre
+    dotM: float ## metres for each dot
+
+  Ridden* = object ## how many rides went through each dot of a map
+    area: Area
+    rides: int
+    counts: seq[int] ## by dot, a row after another
+    last: seq[int] ## the last ride that went through each (from 1)
+
+  Name* = object ## a place to name
+    name*: string
+    at*: Point
+
+  Written = object ## a name on the map
+    name: string
+    row, column: int ## where it starts
+
+func areaRound*(ways: seq[Way], times: float, columns, rows: int): Area =
+  ## A map of `columns` by `rows` characters with the ways in the middle, `times` as large as they are.
+  doAssert columns > 0 and rows > 0
+  var b = Box(minX: Inf, minY: Inf, maxX: -Inf, maxY: -Inf)
+  for w in ways:
+    for p in w:
+      b.minX = min(b.minX, p.lon)
+      b.maxX = max(b.maxX, p.lon)
+      b.minY = min(b.minY, p.lat)
+      b.maxY = max(b.maxY, p.lat)
+  doAssert b.minX <= b.maxX, "a map of something"
+  let flat = projection((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2)
+  let corner = flat.project(b.maxX, b.maxY) # (half the size, from the centre)
+  func dotM(half: float, dots: int): float =
+    2 * half * times / float(dots)
+
+  Area(
+    columns: columns,
+    rows: rows,
+    flat: flat,
+    dotM: max(
+      leastDotM,
+      max(
+        dotM(corner.x, columns * cellDots.across), dotM(corner.y, rows * cellDots.down)
+      ),
+    ),
+  )
+
+func box*(a: Area): Box =
+  ## What the map shows, in degrees.
+  let x = float(a.columns * cellDots.across) / 2 * a.dotM
+  let y = float(a.rows * cellDots.down) / 2 * a.dotM
+  let (west, south) = a.flat.unproject(XY(x: -x, y: -y))
+  let (east, north) = a.flat.unproject(XY(x: x, y: y))
+  Box(minX: west, minY: south, maxX: east, maxY: north)
+
+func canvas(a: Area): Braille =
+  braille(a.columns * cellDots.across, a.rows * cellDots.down)
+
+func dotOf(a: Area, p: Point): XY =
+  ## Where the point is on the map, in dots from its top left.
+  let at = a.flat.project(p.lon, p.lat)
+  XY(
+    x: at.x / a.dotM + float(a.columns * cellDots.across) / 2,
+    y: float(a.rows * cellDots.down) / 2 - at.y / a.dotM,
+  )
+
+iterator dots(a: Area, w: Way): tuple[x, y: int] =
+  ## The dots of the map that the way goes through, in its order (one may come again).
+  let (width, height) =
+    (float(a.columns * cellDots.across), float(a.rows * cellDots.down))
+  var p: XY
+  for i, point in w:
+    let q = a.dotOf(point)
+    if i == 0:
+      p = q
+    let outside =
+      max(p.x, q.x) < 0 or min(p.x, q.x) >= width or max(p.y, q.y) < 0 or
+      min(p.y, q.y) >= height
+    if not outside:
+      let steps = max(1, int(ceil(max(abs(q.x - p.x), abs(q.y - p.y)))))
+      for k in (if i == 0: 0 else: 1) .. steps:
+        let part = float(k) / float(steps)
+        let x = p.x + (q.x - p.x) * part
+        let y = p.y + (q.y - p.y) * part
+        if x >= 0 and x < width and y >= 0 and y < height:
+          yield (int(x), int(y))
+    p = q
+
+func ridden*(a: Area): Ridden =
+  ## The map with no ride yet.
+  let dots = a.columns * cellDots.across * a.rows * cellDots.down
+  Ridden(area: a, counts: newSeq[int](dots), last: newSeq[int](dots))
+
+func add*(r: var Ridden, ways: seq[Way]) =
+  ## A ride (its stretches), counted once in each dot it went through.
+  inc r.rides
+  for w in ways:
+    for d in r.area.dots(w):
+      let k = d.y * r.area.columns * cellDots.across + d.x
+      if r.last[k] != r.rides:
+        r.last[k] = r.rides
+        inc r.counts[k]
+
+func thinned(r: Ridden): Braille =
+  ## The roads that at least so many rides went along: the fewest rides (one, if they fit) with which they take no more
+  ## than `fullest` of the map's characters.
+  let across = r.area.columns * cellDots.across
+  var most = newSeq[int](r.area.columns * r.area.rows)
+    # (of each character, the rides through its most ridden dot)
+  for k, n in r.counts:
+    let cell =
+      (k div across) div cellDots.down * r.area.columns +
+      (k mod across) div cellDots.across
+    most[cell] = max(most[cell], n)
+  most.sort(Descending)
+  let least = min(most[0], most[int(fullest * float(most.len))] + 1)
+    # (the most ridden always, even if they alone take more)
+  result = r.area.canvas
+  for k, n in r.counts:
+    if n >= least:
+      result.dot(k mod across, k div across)
+
+func drawn(a: Area, ways: seq[Way]): Braille =
+  result = a.canvas
+  for w in ways:
+    for d in a.dots(w):
+      result.dot(d.x, d.y)
+
+func written(a: Area, names: seq[Name], route: Braille): seq[Written] =
+  ## The names that have room on the map, those first given first, each once: centred on its place, else after it or
+  ## before it, on its row, or the one under it or over it; a space round it, and none over the route or another.
+  var taken = newSeqWith(a.rows, newSeq[bool](a.columns))
+  for n in names:
+    if result.len == mostNames:
+      return
+    let wide = plain(n.name).width
+    let at = a.dotOf(n.at)
+    let row = int(floor(at.y)) div cellDots.down
+    let column = int(floor(at.x)) div cellDots.across
+    if at.x < 0 or at.y < 0 or row >= a.rows or column >= a.columns or wide > a.columns or
+        result.anyIt(it.name == n.name):
+      continue
+    block placed:
+      for start in [column - wide div 2, column + 2, column - wide - 1]:
+        let first = clamp(start, 0, a.columns - wide)
+        let around = max(0, first - 1) .. min(a.columns - 1, first + wide)
+        for r in [row, row + 1, row - 1]:
+          if r in 0 ..< a.rows and
+              around.allIt(not taken[r][it] and route.isEmpty(r, it)):
+            for c in around:
+              taken[r][c] = true
+            result.add Written(name: n.name, row: r, column: first)
+            break placed
+
+func drawnColumns(b: Braille): Option[Slice[int]] =
+  ## The columns, from the first to the last, with a dot.
+  for c in 0 ..< b.columns:
+    if toSeq(0 ..< b.rows).anyIt(not b.isEmpty(it, c)):
+      result = some(result.get(c .. c).a .. c)
+
+func mapOf*(
+    a: Area,
+    route: seq[Way],
+    names: seq[Name],
+    behind = none(Ridden),
+    part: seq[Way] = @[],
+): Pictured =
+  ## The map, each line as wide as it: the route over the roads `behind` it, and the names; with a `part` of the route (on
+  ## the map), that is what is in `em`, and the rest is as what is behind.
+  let whole = a.drawn(route)
+  let chosen = a.drawn(part)
+  result.chosen = chosen.drawnColumns
+  let bright = (if result.chosen.isSome: chosen else: whole)
+  let dim =
+    if result.chosen.isSome:
+      whole
+    elif behind.isSome:
+      behind.get.thinned
+    else:
+      a.canvas
+  let names = a.written(names, whole)
+  for r in 0 ..< a.rows:
+    var line: Line
+    var c = 0
+    while c < a.columns:
+      let here = names.filterIt(it.row == r and it.column == c)
+      if here.len > 0:
+        line.add ~"<place {here[0].name}>"
+        c += plain(here[0].name).width
+        continue
+      line.add(
+        if not bright.isEmpty(r, c):
+          ~"<em {bright.cell(r, c)}>"
+        elif not dim.isEmpty(r, c):
+          ~"<hide {dim.cell(r, c)}>"
+        else:
+          ~" "
+      )
+      inc c
+    result.lines.add line.joined

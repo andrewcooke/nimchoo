@@ -46,13 +46,15 @@
 ##   place in it (`selection`), not as the keys: nothing is worked out again when it is read.  Plain `nch activities`
 ##   lists it in that order with the columns always shown.  Contributes to `importer/after` (`imported.nim`): after an
 ##   import the new activities become the selection, the newest first (if there are none, it stays).
+## * **The small map of a ride** (`mapinset.nim`, to `summary/insets`; drawn by `smallmap`): its route over its page, the
+##   part that the cursor's row is about bright.
 
 import ../../../core/[extension, manifest]
 import ../../spine/importer/after
 import
   ./[
     activityframes, activityvalues, calendarframe, command, criterion, imported,
-    landmarkrides, mapframes, subject, summarysection, tagsection,
+    landmarkrides, mapframes, mapinset, subject, summarysection, tagsection,
   ]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
@@ -63,6 +65,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     summarysection.contribution(),
     tagsection.contribution(),
     landmarkrides.contribution(),
+    mapinset.contribution(),
     contribute(afterImportPoint, selectNewActivities),
   ] & mapframes.contributions() & activityframes.contributions() &
     activityvalues.contributions()
@@ -71,7 +74,7 @@ const package* = Package(
   depends: @[
     "args", "cache", "calendar", "db", "fold", "geo", "groups", "importer", "lookup",
     "map", "names", "near", "plot", "ranks", "readings", "ride", "selection", "series",
-    "subject", "summary", "tags", "time", "ui", "upkeep", "user",
+    "smallmap", "subject", "summary", "tags", "time", "ui", "upkeep", "user",
   ],
   commands: @[
     CommandDecl(

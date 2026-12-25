@@ -4624,3 +4624,19 @@ meant something.
 The gradients in the profile's heading are in a style of their own, `key` (2026-12-25, the author): in the dots' very
 colours they looked brighter, as text covers more of its cell than a dot.  A theme says how much fainter (`gradient+key
 fg={v=v*0.7}`): one change of whatever colour the scale gives, not a second scale; the 0.7 is by eye.
+
+A small map over a page (2026-12-25): `m` shows the ride, climb or segment in braille in a box over its page, and hides it;
+it stays on or off from page to page.  It was first to be five rows beside the figures at the top of a ride, but nothing on
+a page can be beside anything else.  The author proposed a pop-up like that of `?`, shown while the cursor was on the
+title; a key was preferred, as the map would have covered the figures each time a page was opened, and been gone when the
+cursor was on a climb.  The box is large and in the middle (the author), under the title, which stays; as it covers the row
+the cursor is on, its edge names it.
+
+A climb alone is only a squiggle (the author), so its map is three times its size (rather than the climb and 3km, or 10km:
+one rule from 1km to 48km), with the names of the places, without which even a long segment by Santiago could not be
+recognised, and the roads ridden.  Those of the rides over the climb alone were confusing, as the roads end where those
+rides did; those of every ride hid the climb in the city (60% of the map for San Cristóbal).  So every ride's, the least
+ridden left out until they take 30% of the map: how full it is, not the number of rides, decides (the author).  Of 25
+climbs and segments tried, 15 keep every road.  A road near the limit may be in pieces.  Nothing is kept between maps: one
+takes 87ms on average and 255ms at most over the 299 climbs and segments, 1,122 rides.  Without colour the climb is not
+told from the roads.

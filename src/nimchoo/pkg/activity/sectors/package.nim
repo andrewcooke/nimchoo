@@ -43,6 +43,9 @@
 ## how far ahead or behind it was at each place (`gap.nim`: matched by position, in the theme's scale `effort`), beside the
 ## effort of the ride the summary was opened from, or the fastest.
 ##
+## **The small map of a sector** (`mapinset.nim`, offered likewise, to `summary/insets`; drawn by `smallmap`) is three
+## times as large as it, over the roads that the user has ridden there.
+##
 ## **The gates of the sectors and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
 ## `gates`, `efforts`), each sector named as its kind says (`SectorKind.one`, `name`); the climbs subject draws its
 ## gates with them (`gatesOf`).
@@ -60,7 +63,7 @@ const package* = Package(
     "activities", "altitude", "db", "time", "fold", "geo", "importer", "ranks",
     "selection", "summary", "tags", "ui", "user", "cache", "map", "ride", "series",
     "upkeep", "profiling", "lookup", "names", "roads", "subject", "near", "args",
-    "groups",
+    "groups", "smallmap",
   ],
   fragments: @[
     fragment("001-schema.sql")

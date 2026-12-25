@@ -41,6 +41,7 @@
 ## * `segments <pkg/activity/segments/package.html>`_ - Segments: the stretches of road ridden often, found in the rides and named by their roads.
 ## * `selection <pkg/spine/selection/package.html>`_ - The selection: the activities that commands work on unless told otherwise.
 ## * `series <pkg/spine/series/package.html>`_ - The readings of an activity, stored: heart rate, speed, altitude, position and the rest.
+## * `smallmap <pkg/activity/smallmap/package.html>`_ - Small maps: a ride, a climb or a segment drawn in braille over its page, with the places round it.
 ## * `subject <pkg/registry/subject/package.html>`_ - Subjects: what the views are views of (the activities, the climbs).
 ## * `summary <pkg/view/summary/package.html>`_ - A subject's things one at a time, with what the packages say of each: what `nch` alone shows.
 ## * `tags <pkg/activity/tags/package.html>`_ - Tags: small labels on activities ("bike:cotic", "sport:cycling:road"), to choose them by.
@@ -69,6 +70,7 @@ import ./pkg/activity/ff/package as pkgFf
 import ./pkg/activity/ranks/package as pkgRanks
 import ./pkg/activity/sectors/package as pkgSectors
 import ./pkg/activity/segments/package as pkgSegments
+import ./pkg/activity/smallmap/package as pkgSmallmap
 import ./pkg/activity/tags/package as pkgTags
 import ./pkg/format/fit/package as pkgFit
 import ./pkg/library/args/package as pkgArgs
@@ -169,7 +171,9 @@ searches here read `activity_all` with `--retired` saying which, and a selection
 * **The selection's order** is what was listed when it was chosen (`--sort KEY... --select`), kept as each activity's
   place in it (`selection`), not as the keys: nothing is worked out again when it is read.  Plain `nch activities`
   lists it in that order with the columns always shown.  Contributes to `importer/after` (`imported.nim`): after an
-  import the new activities become the selection, the newest first (if there are none, it stays).""",
+  import the new activities become the selection, the newest first (if there are none, it stays).
+* **The small map of a ride** (`mapinset.nim`, to `summary/insets`; drawn by `smallmap`): its route over its page, the
+  part that the cursor's row is about bright.""",
       path: "src/nimchoo/pkg/activity/activities/",
       kind: pgkActivity,
     ),
@@ -400,6 +404,9 @@ cursor is on, every effort drawn in the same frame, as wide as the window, so th
 how far ahead or behind it was at each place (`gap.nim`: matched by position, in the theme's scale `effort`), beside the
 effort of the ride the summary was opened from, or the fastest.
 
+**The small map of a sector** (`mapinset.nim`, offered likewise, to `summary/insets`; drawn by `smallmap`) is three
+times as large as it, over the roads that the user has ridden there.
+
 **The gates of the sectors and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
 `gates`, `efforts`), each sector named as its kind says (`SectorKind.one`, `name`); the climbs subject draws its
 gates with them (`gatesOf`).""",
@@ -441,6 +448,29 @@ of their own: the selection, or those criteria find, with each one's times and r
 its length, efforts and rides (how many rides went along it, by everyone: the default order, the most ridden first),
 each a range option and a key of `--sort`.""",
       path: "src/nimchoo/pkg/activity/segments/",
+      kind: pgkActivity,
+    ),
+    Registered(
+      name: "smallmap",
+      package: pkgSmallmap.package,
+      summary:
+        "Small maps: a ride, a climb or a segment drawn in braille over its page, with the places round it.",
+      doc:
+        """Small maps: a ride, a climb or a segment drawn in braille over its page, with the places round it.
+
+Code the activity packages share, so that every small map is drawn alike and by the same key, `m`: a package that
+manages a subject says what its map is of and offers it to the summary (`offered.mapInset`, to `summary/insets`).
+`activities`: the route of the ride; `sectors`: a climb or a segment, on a map three times its size.
+
+**The map** (`drawing.nim`) is north up, a dot as many metres each way, in as many characters as the window gives it.  It
+has the route in the theme's `em`; the names of up to seven places (`place`), the most populous, never over the route; and
+behind them, for what is too small to know by its shape, the roads that the user has ridden, in `hide`.  **Those are every
+ride's**, not only those over the climb, as those of some rides look like a road that ends for no reason; but where they
+would take more than 30% of the map (a city), only the most ridden, as many as take no more.  How full the map is
+decides, not how many rides there are.
+
+The places are GeoNames' (`names`: those loaded to name the rides), and nothing is downloaded (`reading.nim`).""",
+      path: "src/nimchoo/pkg/activity/smallmap/",
       kind: pgkActivity,
     ),
     Registered(

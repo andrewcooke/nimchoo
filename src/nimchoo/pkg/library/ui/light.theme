@@ -62,6 +62,8 @@ gradient+1    fg=#b45309  bg=#ffffff
 key
 PALER=0.3
 gradient+key  fg={s=s*v*(1-PALER)/(v+(1-v)*PALER),v=v+(1-v)*PALER}
+# the names of the places on the small map (`m`)
+place   fg=#2f6496
 # an effort beside another on the same climb: behind it (0), level (0.5), ahead (1)
 effort+0    fg=#c81e1e  bg=#ffffff
 effort+0.25 fg=#b45309  bg=#ffffff

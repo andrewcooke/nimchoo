@@ -9,6 +9,7 @@
 
 import std/[options, sequtils, strformat, strutils]
 import ../../../core/errors
+import ../../library/geo/box
 import ../../resource/db/[sqltext, statement, store]
 import ./codes
 
@@ -87,6 +88,26 @@ proc placesMatching*(
   for p in placesWhere(st, m, t):
     if closer.allIt(it.name != p.name or it.lon != p.lon or it.lat != p.lat):
       result.add p
+
+proc townsIn*(st: Store, b: Box): seq[NamedPlace] {.raises: [StoreError].} =
+  ## The populated places in a box, the biggest first, of the features already loaded (round the rides).
+  for r in st.db.query(
+    tuple[name, code, country: string, lon, lat: float],
+    "select name, code, country, X(geom), Y(geom) from feature where class = 'P' and " &
+      inBox("id", "feature", "geom", cornerMarks) &
+      " order by coalesce(population, 0) desc, id",
+    west = b.minX,
+    south = b.minY,
+    east = b.maxX,
+    north = b.maxY,
+  ):
+    if not r.code.isInactivePlace:
+      result.add NamedPlace(
+        name: r.name,
+        lon: r.lon,
+        lat: r.lat,
+        what: fmt"a populated place ({r.code}, {r.country})",
+      )
 
 func describe*(p: NamedPlace): string =
   ## "El Toyo, a feature (FRM, CL)".

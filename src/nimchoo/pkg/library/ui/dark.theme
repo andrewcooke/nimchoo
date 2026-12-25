@@ -96,6 +96,9 @@ gradient+1    fg=(1).bg  bg=.bg
 key
 gradient+key  fg={v=v*0.7}
 
+# the names of the places on the small map (`m`)
+place   fg=#78a0c8
+
 # an effort beside another on the same climb: behind it (0), level (0.5), ahead (1)
 effort+0    fg=#ff463c  bg=.bg
 effort+0.25 fg=#eb9646  bg=.bg

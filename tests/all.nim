@@ -64,6 +64,7 @@ import ./activity/segments/[test_automaton, test_detect]
 import ./activity/segments/test_command as segmentsCommand
 import ./activity/segments/test_mapframes as segmentsMapframes
 import ./activity/segments/test_work as segmentsWork
+import ./activity/smallmap/[test_mapdrawing, test_mapinsets]
 import
   ./activity/tags/
     [test_devices, test_found, test_params, test_sport, test_step, test_tag]

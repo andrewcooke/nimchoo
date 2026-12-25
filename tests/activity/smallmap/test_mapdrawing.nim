@@ -1,0 +1,127 @@
+import std/[options, sequtils, strutils, unittest]
+import nimchoo/core/line
+import nimchoo/pkg/library/ui/laidout
+import nimchoo/pkg/activity/smallmap/drawing
+
+const (columns, rows) = (40, 10)
+
+func at(x, y: float): Point =
+  ## A position near the equator, `x` and `y` in hundredths of a degree (about 1.1km).
+  (lon: x / 100, lat: y / 100)
+
+func styled(p: Pictured, style: string): seq[string] =
+  ## Each row of the map, only what is in the style (spaces elsewhere).
+  p.lines.mapIt(
+    it.mapIt(
+      if it.styles == @[anyStyle(style)]:
+        it.text
+      else:
+        " ".repeat(@[it].width)
+    ).join
+  )
+
+func used(rows: seq[string]): int =
+  rows.join.replace(" ", "").len div "⠁".len
+
+let across: Way = @[at(0, 0), at(10, 0)] ## a road going east
+let area = areaRound(@[across], 2.0, columns, rows)
+
+suite "smallmap: the drawing":
+  test "every line is as wide as the map, whatever is on it":
+    let p = area.mapOf(@[across], @[Name(name: "漢字", at: at(5, 2))])
+    check p.lines.len == rows
+    check p.lines.allIt(it.width == columns)
+    check "漢字" in p.lines.mapIt(it.text).join
+
+  test "the route is in the middle, so many times smaller than the map; north is up":
+    let route = area.mapOf(@[across], @[]).styled("em")
+    check route.countIt(it.strip.len > 0) == 1
+    let line = route.filterIt(it.strip.len > 0)[0]
+    check @[line].used in columns div 2 .. columns div 2 + 1
+    check abs(
+      (line.len - line.strip(trailing = false).len) -
+        (line.len - line.strip(leading = false).len)
+    ) <= 2
+    let up: Way = @[at(0, 0), at(0, 4), at(10, 4)]
+    let bent = areaRound(@[up], 1.0, columns, rows).mapOf(@[up], @[]).styled("em")
+    let drawn = bent.filterIt(it.strip.len > 0)
+    check drawn[0 .. 0].used > drawn[^1 .. ^1].used # (the road east is the northern one)
+
+  test "a ride that went nowhere, or of one position, is still a map":
+    for way in [@[at(0, 0)], @[at(0, 0), at(0, 0)]]:
+      let p = areaRound(@[way], 1.1, columns, rows).mapOf(@[way], @[])
+      check p.styled("em").used == 1
+
+  test "with a part, that is bright and the rest is not, and its columns are said; off the map or with none, all is bright":
+    let part = area.mapOf(@[across], @[], part = @[@[at(0, 0), at(5, 0)]])
+    let (bright, dim) = (part.styled("em").used, part.styled("hide").used)
+    check abs(bright - dim) <= 1
+    check part.chosen.get.len == bright
+    let whole = area.mapOf(@[across], @[])
+    check whole.chosen.isNone and whole.styled("hide").used == 0
+    check area.mapOf(@[across], @[], part = @[@[at(500, 0)]]).chosen.isNone
+
+suite "smallmap: the names":
+  func names(p: Pictured): string =
+    p.styled("place").mapIt(it.strip).filterIt(it.len > 0).join("|")
+
+  test "those first come first, each once, up to seven, none over the route":
+    let p = area.mapOf(
+      @[across],
+      @[
+        Name(name: "On The Road", at: at(5, 0)),
+        Name(name: "North", at: at(5, 4)),
+        Name(name: "North", at: at(5, -4)),
+        Name(name: "Far", at: at(500, 0)),
+      ],
+    )
+    check p.names == "North|On The Road"
+    check p.styled("em").used == area.mapOf(@[across], @[]).styled("em").used
+    let many = toSeq(0 .. 8).mapIt(
+        Name(name: "n" & $it, at: at(float(it mod 3) * 5, float(it div 3) * 2 + 1))
+      )
+    check area.mapOf(@[across], many).names.count("n") == 7
+
+  test "beside its place, if the route goes up through it":
+    let up: Way = @[at(5, -5), at(5, 5)]
+    let a = areaRound(@[up], 1.0, columns, rows)
+    let row = a.mapOf(@[up], @[Name(name: "Town", at: at(5, 0))]).lines.filterIt(
+        "Town" in it.text
+      )
+    check row.len == 1
+    check row[0].text.find("Town") > columns div 2
+
+  test "one that is wider than the map is left out":
+    check area.mapOf(@[across], @[Name(name: "x".repeat(41), at: at(5, 2))]).names == ""
+
+suite "smallmap: the roads behind":
+  func grid(n: int): seq[Way] =
+    ## Roads up the map, `n` of them, all over it.
+    toSeq(0 ..< n).mapIt(
+      @[at(-5 + 20 * float(it) / float(n), -5), at(-5 + 20 * float(it) / float(n), 5)]
+    )
+
+  proc behind(rides: seq[seq[Way]]): int =
+    var r = area.ridden
+    for ways in rides:
+      r.add ways
+    area.mapOf(@[across], @[], some(r)).styled("hide").used
+
+  test "where they leave room, every one is there, ridden once or often":
+    let few = grid(4)
+    check behind(@[few]) == behind(@[few, @[few[0]], @[few[0]]])
+    check behind(@[few]) in 4 * (rows - 1) .. 4 * rows
+
+  test "where they would fill the map, the most ridden, up to three tenths of it":
+    let (all, main) = (grid(40), grid(4))
+    let n = behind(@[all, main, main])
+    check n in 1 .. 3 * columns * rows div 10
+    check n <= 4 * rows
+
+  test "a ride counts once in a place, however often it went there":
+    let (all, main) = (grid(40), grid(4))
+    let round = all & all & all # (three times over every road, in one ride)
+    check behind(@[round, main]) == behind(@[all, main])
+
+  test "roads that are all as ridden as each other are all there, if there are too many":
+    check behind(@[grid(40)]) > 3 * columns * rows div 10

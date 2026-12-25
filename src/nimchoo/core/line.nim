@@ -18,7 +18,7 @@ const
   baseStyles* = [
     "em", "hide", "select", "good", "bad", "warn", "code", "file", "tag", "gold",
     "silver", "bronze", "alt", "cursor", "jump", "sort", "sorted", "fold", "source",
-    "unit", "title", "match", "key",
+    "unit", "title", "match", "key", "place",
   ]
     ## the styles the program uses, each for one thing (plain text is in none: the theme's base): `em` what to read first (titles,
     ## headings); `title` the top line of a page of the summary (a band across the window); `hide` the bookkeeping, what was not recorded, the lines of tables; `select` the selection and nothing
@@ -26,7 +26,7 @@ const
     ## the program: what is between backticks); `file` the path of a file or a directory; `tag` a tag (reverse video and
     ## no colour of its own, so that a tag in a selected row is in the selection's colour: styles stack); `gold`,
     ## `silver` and `bronze` the first three places of a figure (`ranks`; backgrounds, as on Strava's medals); `alt` every other
-    ## row of a table that asks for it (`alternated`); `cursor` the window's cursor, a cell or a header (`ui/window`: not `select`, which is the selection); `jump` a cell the window opens (a climb's name: Enter on it shows its summary); `sort` a heading that sorts its table (Enter on it); `sorted` the one it is sorted by; `fold` the mark of a section's state (`+ - =`); `source` the row of the thing a summary was opened from; `unit` the unit of a number (`km` of `63.7km`: `Amount`); `match` what the window searched for, where it is; `key` a number written in the colour of a drawing's dots, which it explains (it is more solid than they are, so a theme may make it fainter to look the same: `gradient+key`)
+    ## row of a table that asks for it (`alternated`); `cursor` the window's cursor, a cell or a header (`ui/window`: not `select`, which is the selection); `jump` a cell the window opens (a climb's name: Enter on it shows its summary); `sort` a heading that sorts its table (Enter on it); `sorted` the one it is sorted by; `fold` the mark of a section's state (`+ - =`); `source` the row of the thing a summary was opened from; `unit` the unit of a number (`km` of `63.7km`: `Amount`); `match` what the window searched for, where it is; `key` a number written in the colour of a drawing's dots, which it explains (it is more solid than they are, so a theme may make it fainter to look the same: `gradient+key`); `place` the name of a place on a map
   lineStyle* = "hide"
     ## the style of the lines of a table or a tree (the box-drawing characters, `│ ─ ┼ └`), which what draws them puts
     ## them in (`ruled`, the tree of packages)
