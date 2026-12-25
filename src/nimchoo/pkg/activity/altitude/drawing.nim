@@ -19,7 +19,7 @@ const
   gradientLimit = 12.0
     ## the gradient (per cent) at either end of the scale: steeper is drawn as this, up or down
   gradientScale* = "gradient" ## the theme's scale the dots are coloured from
-  sparkAlong* = 1250.0
+  sparkAlong = 1250.0
     ## metres along the ground for each dot across of a sparkline (2.5km a character), more if it would not fit
   sparkRows = 1 ## the rows over the profile: its sparkline
   axisRows* = 2 ## the rows under the profile: its axis and the distances
