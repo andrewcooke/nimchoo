@@ -13,6 +13,7 @@ import ./pkg/library/ui/[laidout, live, pager]
 import ./pkg/library/version/version
 import ./pkg/library/zip/zipchild
 import ./pkg/resource/cache/cache
+import ./pkg/resource/db/[importing, store]
 import ./pkg/resource/themes/choose
 import ./pkg/resource/web/launch
 import ./pkg/spine/user/completion as userCompletion
@@ -217,6 +218,10 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
         @[],
         ~"`{unread.get}` has no part in this command (see `nch {name} -h`)",
       )
+  if not rest.anyIt(it in ["-h", "--help"]) and
+      importRunning(resolveDbPath(head.g.dbPath)):
+    # (every command, whether or not it reads the database, but not the usage of one)
+    return failure(g, "nch", importRunningText)
   g.leading = args[0 ..< i]
   if name != "log": # (reading the log is not logged)
     let path = envLogPath()

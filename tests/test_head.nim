@@ -4,8 +4,9 @@
 import std/[os, sequtils, strutils, unittest]
 import nimchoo/core/[globals, line, optdoc]
 import nimchoo/pkg/library/args/args
+import nimchoo/pkg/resource/db/importing
 import nimchoo/head
-import ./support/[env, rooms]
+import ./support/[env, forked, rooms]
 
 let dir = getTempDir() / "nch-test-head"
 removeDir(dir)
@@ -38,6 +39,29 @@ suite "nch: the options before the command, and the command":
     check runNch(@["--db", db, "--no-network", "users"]) == exitOk
     let text = readFile(log)[before .. ^1] # (what this run added)
     check "users     run" in text and "users     exit       0" in text
+  test "while an import runs on the database, every command says so and ends; the usage does not":
+    let (alone, importing) = startImport(db)
+    check alone
+    proc status(args: seq[string]): int =
+      forked(
+        proc(): int {.raises: [].} =
+          runNch(args)
+      )
+
+    let was = getEnv("NCH_DB")
+    putEnv("NCH_DB", db) # (not `--db`: some commands refuse it)
+    defer:
+      putEnv("NCH_DB", was)
+    let on = @["--no-network"]
+    for c in allCommands:
+      check status(on & c.name) == exitFailure
+    check status(on) == exitFailure # (`nch` alone)
+    check status(on & @["import", "nonesuch.fit"]) == exitFailure
+    check status(on & @["users", "--help"]) == exitOk
+    check status(@["--db", dir / "y.db", "--no-network", "users"]) == exitOk
+      # (another database)
+    importing.finish()
+    check status(on & "users") == exitOk
   test "the globals of a command know the whole registry":
     let g = withRegistry(Globals())
     check "users" in g.commandNames and g.commandNames == allCommands.mapIt(it.name)

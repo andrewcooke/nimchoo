@@ -133,8 +133,8 @@ import ./resource/cache/[test_cache, test_command, test_files, test_unpack]
 import
   ./resource/db/[
     test_access, test_checkpointer, test_command, test_distance, test_functions,
-    test_holding, test_invariants, test_multirow, test_orders, test_plans, test_schema,
-    test_statement, test_store,
+    test_holding, test_importing, test_invariants, test_multirow, test_orders,
+    test_plans, test_schema, test_statement, test_store,
   ]
 import ./resource/download/[test_fetch, test_handle]
 import ./resource/log/[test_command, test_lines]

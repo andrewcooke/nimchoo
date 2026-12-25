@@ -4608,3 +4608,10 @@ The heading then gives the least and the greatest gradient, in their colours (th
 character of its drawing, so that they are what its colours show; those of a climb or a segment over 100m, in the fastest
 effort: over 50m they reached up to 8 points more on the climbs looked at (28% for 20%), where a few metres of error in the
 heights is many per cent, and over 500m a short climb has only one.
+
+While an import runs, any other `nch` says "an import is running" and ends (2026-12-25).  The author started `nch` during a
+rebuild and it seemed to hang: before it shows a page it works out what is lacking (climbs, bests, efforts), and there it
+waited for the import's writes, one after another, up to 10 s each, silently, and would have done the same work beside it.
+Showing the page without that work, or showing the wait, were the alternatives; the author chose to refuse, for every
+command, also those that do not read the database.  Known by a lock of the system's on a file beside the database
+(`db/importing`), which goes with the import however it ends, so that one killed blocks nothing.

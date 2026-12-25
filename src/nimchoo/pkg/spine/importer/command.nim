@@ -7,7 +7,7 @@ import std/[cpuinfo, options]
 import ../../../core/[errors, extension, globals, logfile, markup]
 import ../../library/args/[args, usage]
 import ../../library/ui/[live, style, units]
-import ../../resource/db/[statement, store]
+import ../../resource/db/[importing, statement, store]
 import ../user/session
 import ../../registry/upkeep/[step, upkeep]
 import
@@ -71,6 +71,11 @@ proc runImport(
     st = openSession(g)
   except StoreError as e:
     return failure(g, "nch import", e.msg)
+  let (alone, importing) = startImport(st.path)
+  if not alone: # (another started since the command did: `head`)
+    return failure(g, "nch import", importRunningText)
+  defer:
+    importing.finish()
   let logged = g.log.enabled
   let screen =
     if not opts.quiet and canLive():
