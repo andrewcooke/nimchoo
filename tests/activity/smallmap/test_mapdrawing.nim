@@ -160,13 +160,22 @@ suite "smallmap: the discs":
     check home(at(5, 2)).join.count("●") == 0 # (on the map)
     check home(at(500, 0)).join.count("●") == 0
 
-  test "homes are where ten rides start within 250m, the most used first, in the middle of them":
-    func starts(x: float, n: int): seq[Point] =
-      ## `n` starts within some 100m.
-      toSeq(0 ..< n).mapIt(at(x + 0.1 * float(it mod 2), 0))
+  test "homes are where more than one ride starts and ends, the most used first, in the middle of the ends":
+    func rides(start, finish: float, n: int): seq[Ends] =
+      ## `n` rides that end within some 100m.
+      toSeq(0 ..< n).mapIt(
+        (start: at(start, 0), finish: at(finish + 0.1 * float(it mod 2), 0))
+      )
 
-    let homes = homesOf(starts(0, 10) & starts(5, 20) & starts(9, 9))
+    let homes = homesOf(rides(0, 0, 2) & rides(5, 5, 4))
     check homes.len == 2
     check abs(homes[0].lon - 0.0505) < 1e-6 and abs(homes[1].lon - 0.0005) < 1e-6
-    check homesOf(starts(0, 9)).len == 0 and homesOf(@[]).len == 0
-    check homesOf(toSeq(0 ..< 20).mapIt(at(float(it), 0))).len == 0
+    check homesOf(rides(0, 0, 1)).len == 0 and homesOf(@[]).len == 0
+    check homesOf(rides(9, 0, 20)).len == 0 # (none starts where they end)
+
+  test "however many rides start late in one place, it is no home":
+    let late = toSeq(0 ..< 30).mapIt((start: at(0.4, 0), finish: at(0, 0)))
+    let homes = homesOf(@[(start: at(0, 0), finish: at(0, 0))] & late & late[0 .. 0])
+    check homes.len == 0 # (one start at the home itself)
+    let known = homesOf(late & newSeqWith(2, (start: at(0, 0), finish: at(0, 0))))
+    check known.len == 1 and abs(known[0].lon) < 1e-9

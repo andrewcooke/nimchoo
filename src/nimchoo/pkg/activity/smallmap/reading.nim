@@ -1,5 +1,5 @@
-## What a small map shows besides its route, read from the database: the user's rides through it, where many of
-## them start, and the places in it.
+## What a small map shows besides its route, read from the database: the user's rides through it, where they
+## live, and the places in it.
 
 import std/sequtils
 import ../../../core/[errors, ids]
@@ -15,13 +15,20 @@ proc namesIn*(st: Session, a: Area): seq[Name] {.raises: [StoreError].} =
   townsIn(st, a.box).mapIt(Name(name: it.name, at: (it.lon, it.lat)))
 
 proc homesFor*(st: Session): seq[Point] {.raises: [StoreError].} =
-  ## Where many of the user's rides start.
+  ## Where the user rides from and back to.
+  let rides = st.db.query(
+    tuple[startLon, startLat, endLon, endLat: float],
+    """select X(a.start_point), Y(a.start_point), X(a.end_point), Y(a.end_point)
+         from activity a join file f on f.id = a.file_id
+        where f.user_id = :userId and a.start_point is not null order by a.start_epoch, a.id""",
+    userId = st.userId,
+  )
   homesOf(
-    st.db.query(
-      Point,
-      """select X(a.start_point), Y(a.start_point) from activity a join file f on f.id = a.file_id
-          where f.user_id = :userId and a.start_point is not null order by a.start_epoch, a.id""",
-      userId = st.userId,
+    rides.mapIt(
+      (
+        start: (lon: it.startLon, lat: it.startLat),
+        finish: (lon: it.endLon, lat: it.endLat),
+      )
     )
   )
 

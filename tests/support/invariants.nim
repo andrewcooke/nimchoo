@@ -69,9 +69,10 @@ const allInvariants* = [
       "where t.activity_id = a.id and (t.start_epoch < a.start_epoch or t.start_epoch > a.end_epoch))",
   ),
   Invariant(
-    name: "an activity has a start point exactly when it has positions",
+    name: "an activity has a start point and an end point exactly when it has positions",
     offenders:
-      "select cast(a.id as text) from activity a where (a.start_point is null) = " &
+      "select cast(a.id as text) from activity a where (a.start_point is null) <> (a.end_point is null) or " &
+      "(a.start_point is null) = " &
       "exists (select 1 from series t where t.activity_id = a.id and t.reading = 'position')",
   ),
   Invariant(

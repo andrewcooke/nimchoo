@@ -1,6 +1,6 @@
 ## A small map drawn in braille (`ui/braille`), north up, a dot as many metres up as across: a route, others behind it, and
 ## the names of places.  A character shows one thing: a disc (where a climb starts and
-## finishes, and where many rides start), the route in `em`, else a name in `place`, else what is behind in
+## finishes, and where the user lives), the route in `em`, else a name in `place`, else what is behind in
 ## `hide`.  What is behind is the roads ridden, thinned (`Ridden.thinned`): the least ridden left out until they take no
 ## more than `fullest` of the map, so that a city is not a tangle and nothing is missing elsewhere.  Pure.
 
@@ -17,13 +17,14 @@ const
     ## metres for each dot, at least (a ride that went nowhere has no size of its own)
   mostNames = 7 ## the names on a map
   disc = "●"
-  homeM = 250.0 ## rides that start so near each other (metres) start at one place
-  homeRides = 10 ## the rides that start at a place for it to be marked, at least
+  homeM = 250.0 ## rides that end so near each other (metres) end at one place
 
 type
   Point* = tuple[lon, lat: float] ## degrees
 
   Way* = seq[Point] ## a line on the ground
+
+  Ends* = tuple[start, finish: Point] ## of a ride
 
   Area* = object ## what a map shows, and how large
     columns*, rows*: int ## characters
@@ -153,23 +154,28 @@ func drawn(a: Area, ways: seq[Way]): Braille =
     for d in a.dots(w):
       result.dot(d.x, d.y)
 
-func homesOf*(starts: seq[Point]): seq[Point] =
-  ## The places that many rides start at (where the rider lives, or stays), from where each ride did: the middle of those
-  ## within `homeM` of the start with the most round it, then the same of the rest, while there are `homeRides`.
-  if starts.len == 0:
+func homesOf*(rides: seq[Ends]): seq[Point] =
+  ## The places the user rides from and back to (where they live, or stay): the middle of the ends of rides within `homeM`
+  ## of the end with the most round it, then the same of the rest, while there is more than one; and more than one ride
+  ## starts there too.  The ends say where, as a ride may start late, some way down the road, while the device looks for its
+  ## satellites: the more rides, the more such starts together, and no ride ends there.
+  if rides.len == 0:
     return
-  let flat = projection(starts[0].lon, starts[0].lat)
-  var left = starts.mapIt(flat.project(it.lon, it.lat))
-  while left.len >= homeRides:
+  let flat = projection(rides[0].finish.lon, rides[0].finish.lat)
+  let starts = rides.mapIt(flat.project(it.start.lon, it.start.lat))
+  var left = rides.mapIt(flat.project(it.finish.lon, it.finish.lat))
+  while true:
     var most: seq[XY]
-    for s in left:
-      let near = left.filterIt(dist(it, s) <= homeM)
+    for e in left:
+      let near = left.filterIt(dist(it, e) <= homeM)
       if near.len > most.len:
         most = near
-    if most.len < homeRides:
+    if most.len < 2:
       return
     left = left.filterIt(it notin most)
-    result.add flat.unproject(XY(x: most.mapIt(it.x).mean, y: most.mapIt(it.y).mean))
+    let middle = XY(x: most.mapIt(it.x).mean, y: most.mapIt(it.y).mean)
+    if starts.countIt(dist(it, middle) <= homeM) >= 2:
+      result.add flat.unproject(middle)
 
 func cellOf(a: Area, p: Point): Option[tuple[row, column: int]] =
   ## The character the point is in; none: it is off the map.

@@ -64,7 +64,7 @@ PALER=0.3
 gradient+key  fg={s=s*v*(1-PALER)/(v+(1-v)*PALER),v=v+(1-v)*PALER}
 # the names of the places on the small map (`m`)
 place   fg=#2f6496
-# the discs on it: where a climb or a segment starts and finishes, and where many rides start
+# the discs on it: where a climb or a segment starts and finishes, and where you live
 start   fg=#0f8a35
 finish  fg=#c81e1e
 home    fg=#1450dc

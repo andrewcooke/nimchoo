@@ -31,6 +31,7 @@ create table activity_all (
   start_place text,
   name text,
   start_point blob,          -- see below
+  end_point blob,
   -- The riding: from the first start of the timer to its last stop, without the empty bits at either end (importer/
   -- extract.nim).  The stretches of riding are the riding cut at its breaks (`ride_break`).
   riding_start_epoch integer not null,
@@ -50,6 +51,9 @@ create table activity_all (
 -- has no positions.  Written when the activity is imported.
 select RecoverGeometryColumn('activity_all', 'start_point', 4326, 'POINT', 'XY');
 select CreateSpatialIndex('activity_all', 'start_point');
+-- Where it ended (its last position), written with the start: with it, what says where the rider lives (no index: nothing
+-- looks for the activities that ended near a place).
+select RecoverGeometryColumn('activity_all', 'end_point', 4326, 'POINT', 'XY');
 
 -- The activities not retired: what every package reads.  (Only what must see the retired reads `activity_all`.)
 create view activity as select * from activity_all where retired = 0;

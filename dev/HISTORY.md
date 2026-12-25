@@ -4642,8 +4642,14 @@ takes 87ms on average and 255ms at most over the 299 climbs and segments, 1,122 
 told from the roads.
 
 The discs on it (2026-12-25, the author's): green and red where a climb or a segment starts and finishes, so that its
-direction is seen, and blue where the rides often start (home, a partner's, a parent's).  Ten rides that start within 250m
-of each other make one: of 1,122 rides, 489, 371, 108, 32, 14, 12 and 10 start at seven places, and the rest are odd ones.
+direction is seen, and blue where the rides often start (home, a partner's, a parent's).
 A whole ride has no green and red (it often ends where it started); the part that the cursor is on has.
 A blue disc is only where the route passes the place, and on the route (the author): those elsewhere on the map said
 nothing about the ride.
+
+A blue disc is where more than one ride ends, and more than one starts, within 250m.  It was first where ten start: of
+1,122 rides seven places, but five of them were strays, starts that the device recorded late, some way down the road
+(108 rides started at the largest, and none ended there).  No fixed number would do, as strays grow with the rides (the
+author), and no circle round a home either: two homes are 800m apart, and strays are over 1km away.  A ride's end is not
+late: 674, 406, 10 and 4 rides ended at the four places that are left, and one at each of the other 28.  So the end is
+now stored with the start (`end_point`), as reading it from every route took 211ms.

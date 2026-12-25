@@ -134,8 +134,9 @@ proc writeDecoded*(
     let routeStmt = prepareStmt(
       s.db, "insert into route(activity_id, geom) values (?, GeomFromWKB(?, 4326))"
     )
-    let startStmt = prepareStmt(
-      s.db, "update activity_all set start_point = MakePoint(?, ?, 4326) where id = ?"
+    let endsStmt = prepareStmt(
+      s.db,
+      "update activity_all set start_point = MakePoint(?, ?, 4326), end_point = MakePoint(?, ?, 4326) where id = ?",
     )
     result.outcome = ioImported
     for step in steps:
@@ -150,12 +151,14 @@ proc writeDecoded*(
           insertBreak(breakStmt, activityId, b)
       timed "insert cells":
         insertVisits(visitInsert, activityId, visitsOf(a.coords))
-      if a.coords.len > 0: # where it started: the first position
-        startStmt.bindReal(1, a.coords[0].lon)
-        startStmt.bindReal(2, a.coords[0].lat)
-        timed "update start":
-          startStmt.bindInt(3, activityId)
-          startStmt.run()
+      if a.coords.len > 0: # where it started and ended: the first position and the last
+        endsStmt.bindReal(1, a.coords[0].lon)
+        endsStmt.bindReal(2, a.coords[0].lat)
+        endsStmt.bindReal(3, a.coords[^1].lon)
+        endsStmt.bindReal(4, a.coords[^1].lat)
+        timed "update start and end":
+          endsStmt.bindInt(5, activityId)
+          endsStmt.run()
       timed "route: insert":
         if d.routes[i].isSome:
           routeStmt.bindInt(1, activityId)
