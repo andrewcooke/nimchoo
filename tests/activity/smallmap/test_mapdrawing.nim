@@ -23,7 +23,7 @@ func styled(p: Pictured, style: string): seq[string] =
 func used(rows: seq[string]): int =
   rows.join.replace(" ", "").len div "⠁".len
 
-let across: Way = @[at(0, 0), at(10, 0)] ## a road going east
+let across: Way = toSeq(0 .. 100).mapIt(at(float(it) / 10, 0)) ## a road going east
 let area = areaRound(@[across], 2.0, columns, rows)
 
 suite "smallmap: the drawing":
@@ -149,12 +149,16 @@ suite "smallmap: the discs":
     check round.styled("start").join.count("●") == 1
     check round.styled("finish").join.count("●") == 0
 
-  test "a home where it is on the map, over the roads, no name over it; one off the map is not there":
-    let homes = @[at(5, 2), at(500, 2)]
-    let p = area.mapOf(@[across], @[Name(name: "Town", at: at(5, 2))], homes = homes)
-    check p.styled("home").join.count("●") == 1
-    check "Town" in p.styled("place").join
-    check p.lines.allIt(it.width == columns)
+  test "a home is marked where the route passes it, on the route; one that it does not pass is not there":
+    proc home(at: Point): seq[string] =
+      area.mapOf(@[across], @[], homes = @[at]).styled("home")
+
+    let on = home(at(5, 0))
+    check on.join.count("●") == 1
+    check home(at(5, 0.2)) == on # (some 220m from the road)
+    check home(at(5, 0.3)).join.count("●") == 0
+    check home(at(5, 2)).join.count("●") == 0 # (on the map)
+    check home(at(500, 0)).join.count("●") == 0
 
   test "homes are where ten rides start within 250m, the most used first, in the middle of them":
     func starts(x: float, n: int): seq[Point] =

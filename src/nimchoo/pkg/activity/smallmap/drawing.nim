@@ -179,16 +179,20 @@ func cellOf(a: Area, p: Point): Option[tuple[row, column: int]] =
   if row in 0 ..< a.rows and column in 0 ..< a.columns:
     result = some((row, column))
 
-func written(
-    a: Area, names: seq[Name], route: Braille, homes: seq[Point]
-): seq[Written] =
-  ## The names that have room on the map, those first given first, each once: centred on its place, else after it or
-  ## before it, on its row, or the one under it or over it; a space round it, and none over the route, a home or another.
-  var taken = newSeqWith(a.rows, newSeq[bool](a.columns))
+func onRoute(homes: seq[Point], route: seq[Way]): seq[Point] =
+  ## Of the homes that the route comes within `homeM` of, where on it: its point nearest to each.
+  let points = route.concat
   for h in homes:
-    let cell = a.cellOf(h)
-    if cell.isSome:
-      taken[cell.get.row][cell.get.column] = true
+    let flat = projection(h.lon, h.lat)
+    let far = points.mapIt(dist(flat.project(it.lon, it.lat), XY(x: 0, y: 0)))
+    let nearest = far.minIndex
+    if far[nearest] <= homeM:
+      result.add points[nearest]
+
+func written(a: Area, names: seq[Name], route: Braille): seq[Written] =
+  ## The names that have room on the map, those first given first, each once: centred on its place, else after it or
+  ## before it, on its row, or the one under it or over it; a space round it, and none over the route or another.
+  var taken = newSeqWith(a.rows, newSeq[bool](a.columns))
   for n in names:
     if result.len == mostNames:
       return
@@ -225,7 +229,7 @@ func mapOf*(
     ended = false,
 ): Pictured =
   ## The map, each line as wide as it: the route over the roads `behind` it, and the names; with a `part` of the route (on
-  ## the map), that is what is in `em`, and the rest is as what is behind.  Over them are discs: the `homes`, and the start
+  ## the map), that is what is in `em`, and the rest is as what is behind.  Over them are discs: the `homes` that are on the route, and the start
   ## and the finish of the part, or if it is `ended` of the route (the start on top, if they are in one place).
   let whole = a.drawn(route)
   let chosen = a.drawn(part)
@@ -238,14 +242,14 @@ func mapOf*(
       behind.get.thinned
     else:
       a.canvas
-  let names = a.written(names, whole, homes)
+  let names = a.written(names, whole)
   var discs: Table[tuple[row, column: int], Line]
   func mark(p: Point, l: Line) =
     let cell = a.cellOf(p)
     if cell.isSome:
       discs[cell.get] = l
 
-  for h in homes:
+  for h in homes.onRoute(route):
     mark(h, ~"<home {disc}>")
   let marked =
     if result.chosen.isSome:
