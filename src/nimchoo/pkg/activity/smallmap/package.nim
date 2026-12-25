@@ -11,10 +11,8 @@
 ## would take more than 30% of the map (a city), only the most ridden, as many as take no more.  How full the map is
 ## decides, not how many rides there are.
 ##
-## **The discs** are where a climb or a segment starts (`start`, green) and finishes (`finish`, red), also on the map of a
-## ride for the part that the cursor's row is about, and where the user lives, or stays (`home`, blue):
-## where more than one ride ends and more than one starts, within 250m.  A home is shown only where the route comes within
-## 250m of it, on the route.
+## **The discs** are where the route starts (`start`, green) and finishes (`finish`, red), or the part of a ride that the
+## cursor's row is about; the green alone, if they are in one place.
 ##
 ## The places are GeoNames' (`names`: those loaded to name the rides), and nothing is downloaded (`reading.nim`).
 

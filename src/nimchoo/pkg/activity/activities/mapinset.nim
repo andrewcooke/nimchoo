@@ -32,18 +32,15 @@ proc draw(
     return saying(~"no positions in the file")
   let route = track.mapIt(it.wayOf)
   let area = areaRound(route, times, columns, rows)
-  let (names, homes) = (st.namesIn(area), st.homesFor)
+  let names = st.namesIn(area)
   result = proc(chosen: Option[Extent]): Pictured =
     let part =
       if chosen.isSome:
         track.within(chosen.get)
       else:
         @[]
-    area.mapOf(route, names, part = part, homes = homes)
+    area.mapOf(route, names, part = part)
 
 proc contribution*(): Contribution =
   ## The small map of an activity, offered to its summary.
-  contribute(
-    summaryInsetPoint,
-    mapInset("activities", @["activity", "file", "ride_break", "series"], draw),
-  )
+  contribute(summaryInsetPoint, mapInset("activities", @["ride_break", "series"], draw))

@@ -21,9 +21,7 @@ proc draw(
   let route: seq[Way] =
     @[toSeq(0 ..< path.len).mapIt((lon: path.lon[it], lat: path.lat[it]))]
   let area = areaRound(route, times, columns, rows)
-  let drawn = area.mapOf(
-    route, st.namesIn(area), some(st.riddenIn(area)), homes = st.homesFor, ended = true
-  )
+  let drawn = area.mapOf(route, st.namesIn(area), some(st.riddenIn(area)))
   result = proc(chosen: Option[Extent]): Pictured =
     drawn
 

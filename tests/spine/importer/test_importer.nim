@@ -246,7 +246,7 @@ suite "import: files that cannot be imported":
     check s.db.scalar(string, "select lat || ' ' || lon from coords limit 1") ==
       "45.0 -90.0"
 
-  test "the start of an activity is its first position and the end its last, as points":
+  test "the start of an activity is its first position, as a point":
     let s = openAll(tempDb("start"))
     defer:
       s.close()
@@ -264,9 +264,7 @@ suite "import: files that cannot be imported":
       int,
       """select count(*) from activity a where a.start_point is not null and
       ST_X(a.start_point) = (select lon from coords where activity_id = a.id order by t limit 1) and
-      ST_Y(a.start_point) = (select lat from coords where activity_id = a.id order by t limit 1) and
-      ST_X(a.end_point) = (select lon from coords where activity_id = a.id order by t desc limit 1) and
-      ST_Y(a.end_point) = (select lat from coords where activity_id = a.id order by t desc limit 1)""",
+      ST_Y(a.start_point) = (select lat from coords where activity_id = a.id order by t limit 1)""",
     ) == 2
 
   test "the start is the first position; the start place and the name are not made at import (they are null until named)":

@@ -59,33 +59,13 @@ suite "smallmap: over the pages":
     check whole.lines.len == rows and whole.lines.allIt(it.width == columns)
     check whole.inStyle("em").len > 0 and whole.inStyle("hide").len == 0
     check whole.inStyle("place") == "Town"
+    check whole.inStyle("start") == "●" and whole.inStyle("finish") == "●"
     let part = picture(some(Extent(start: 1_000_000, finish: 1_000_250)))
     check part.chosen.isSome
     check part.inStyle("em").len < whole.inStyle("em").len
     check part.inStyle("hide").len > 0
     check picture(some(Extent(start: 5, finish: 6))).lines == whole.lines
       # (nowhere on the ride)
-
-  test "where the user's rides start and end is marked, from the second":
-    let s = world("inset-home")
-    defer:
-      s.close()
-    let user = s.db.scalar(string, "select name from user")
-    let id = s.db.scalar(int64, "select min(id) from activity")
-    proc homes(): int =
-      s.db.execute(
-        """update activity_all set start_point = MakePoint(cast(:lon as real), 0.0, 4326),
-             end_point = MakePoint(cast(:lon as real), 0.0, 4326) where start_epoch > 2000000""",
-        lon = 2000 * metre,
-      )
-      inset("activities").draw(s, id, columns, rows)(none(Extent)).inStyle("home").count(
-        "●"
-      )
-
-    s.addRide(user, "ride3", 3_000_000, 10, @[0.0, 10.0])
-    check homes() == 0
-    s.addRide(user, "ride4", 4_000_000, 10, @[0.0, 10.0])
-    check homes() == 1
 
   test "a ride with no positions says so":
     let s = world("inset-none")

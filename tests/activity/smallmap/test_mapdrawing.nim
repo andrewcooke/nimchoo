@@ -37,7 +37,7 @@ suite "smallmap: the drawing":
     let route = area.mapOf(@[across], @[]).styled("em")
     check route.countIt(it.strip.len > 0) == 1
     let line = route.filterIt(it.strip.len > 0)[0]
-    check @[line].used in columns div 2 .. columns div 2 + 1
+    check @[line].used + 2 in columns div 2 .. columns div 2 + 1 # (a disc at each end)
     check abs(
       (line.len - line.strip(trailing = false).len) -
         (line.len - line.strip(leading = false).len)
@@ -50,7 +50,7 @@ suite "smallmap: the drawing":
   test "a ride that went nowhere, or of one position, is still a map":
     for way in [@[at(0, 0)], @[at(0, 0), at(0, 0)]]:
       let p = areaRound(@[way], 1.1, columns, rows).mapOf(@[way], @[])
-      check p.styled("em").used == 1
+      check p.styled("start").used == 1 and p.styled("em").used == 0 # (under the disc)
 
   test "with a part, that is bright and the rest is not, and its columns are said; off the map or with none, all is bright":
     let part = area.mapOf(@[across], @[], part = @[@[at(0, 0), at(5, 0)]])
@@ -127,7 +127,7 @@ suite "smallmap: the roads behind":
     check behind(@[grid(40)]) > 3 * columns * rows div 10
 
 suite "smallmap: the discs":
-  test "the start and the finish of a climb, or of the part of a ride; the start on top in one place; none of a whole ride":
+  test "the start and the finish of the route, or of the part if there is one; the start alone if they are in one place":
     func ends(p: Pictured): seq[int] =
       ## The column of the start and of the finish.
       for style in ["start", "finish"]:
@@ -135,47 +135,15 @@ suite "smallmap: the discs":
           if "●" in l:
             result.add l.split("●")[0].len
 
-    let climb = area.mapOf(@[across], @[], ended = true)
+    let climb = area.mapOf(@[across], @[])
     check climb.ends.len == 2 and climb.ends[0] < climb.ends[1]
-    let back = area.mapOf(@[@[at(10, 0), at(0, 0)]], @[], ended = true)
+    let back = area.mapOf(@[@[at(10, 0), at(0, 0)]], @[])
     check back.ends == @[climb.ends[1], climb.ends[0]]
     let ways = @[@[at(2, 0), at(3, 0)], @[at(4, 0), at(6, 0)]] # (a break between)
     let part = area.mapOf(@[across], @[], part = ways).ends
     check part.len == 2
     check part[0] > climb.ends[0] and part[1] < climb.ends[1]
     check part[1] - part[0] in 7 .. 9
-    check area.mapOf(@[across], @[]).ends.len == 0
-    let round = area.mapOf(@[@[at(0, 0), at(5, 3), at(0, 0)]], @[], ended = true)
+    let round = area.mapOf(@[@[at(0, 0), at(5, 3), at(0, 0)]], @[])
     check round.styled("start").join.count("●") == 1
     check round.styled("finish").join.count("●") == 0
-
-  test "a home is marked where the route passes it, on the route; one that it does not pass is not there":
-    proc home(at: Point): seq[string] =
-      area.mapOf(@[across], @[], homes = @[at]).styled("home")
-
-    let on = home(at(5, 0))
-    check on.join.count("●") == 1
-    check home(at(5, 0.2)) == on # (some 220m from the road)
-    check home(at(5, 0.3)).join.count("●") == 0
-    check home(at(5, 2)).join.count("●") == 0 # (on the map)
-    check home(at(500, 0)).join.count("●") == 0
-
-  test "homes are where more than one ride starts and ends, the most used first, in the middle of the ends":
-    func rides(start, finish: float, n: int): seq[Ends] =
-      ## `n` rides that end within some 100m.
-      toSeq(0 ..< n).mapIt(
-        (start: at(start, 0), finish: at(finish + 0.1 * float(it mod 2), 0))
-      )
-
-    let homes = homesOf(rides(0, 0, 2) & rides(5, 5, 4))
-    check homes.len == 2
-    check abs(homes[0].lon - 0.0505) < 1e-6 and abs(homes[1].lon - 0.0005) < 1e-6
-    check homesOf(rides(0, 0, 1)).len == 0 and homesOf(@[]).len == 0
-    check homesOf(rides(9, 0, 20)).len == 0 # (none starts where they end)
-
-  test "however many rides start late in one place, it is no home":
-    let late = toSeq(0 ..< 30).mapIt((start: at(0.4, 0), finish: at(0, 0)))
-    let homes = homesOf(@[(start: at(0, 0), finish: at(0, 0))] & late & late[0 .. 0])
-    check homes.len == 0 # (one start at the home itself)
-    let known = homesOf(late & newSeqWith(2, (start: at(0, 0), finish: at(0, 0))))
-    check known.len == 1 and abs(known[0].lon) < 1e-9

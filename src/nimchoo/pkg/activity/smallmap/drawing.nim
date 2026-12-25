@@ -1,10 +1,10 @@
 ## A small map drawn in braille (`ui/braille`), north up, a dot as many metres up as across: a route, others behind it, and
-## the names of places.  A character shows one thing: a disc (where a climb starts and
-## finishes, and where the user lives), the route in `em`, else a name in `place`, else what is behind in
+## the names of places.  A character shows one thing: a disc (where the route starts and
+## finishes), the route in `em`, else a name in `place`, else what is behind in
 ## `hide`.  What is behind is the roads ridden, thinned (`Ridden.thinned`): the least ridden left out until they take no
 ## more than `fullest` of the map, so that a city is not a tangle and nothing is missing elsewhere.  Pure.
 
-import std/[algorithm, math, options, sequtils, stats, tables]
+import std/[algorithm, math, options, sequtils, tables]
 import ../../../core/[line, markup]
 import ../../library/geo/[box, geo]
 import ../../library/ui/[braille, laidout]
@@ -17,14 +17,11 @@ const
     ## metres for each dot, at least (a ride that went nowhere has no size of its own)
   mostNames = 7 ## the names on a map
   disc = "●"
-  homeM = 250.0 ## rides that end so near each other (metres) end at one place
 
 type
   Point* = tuple[lon, lat: float] ## degrees
 
   Way* = seq[Point] ## a line on the ground
-
-  Ends* = tuple[start, finish: Point] ## of a ride
 
   Area* = object ## what a map shows, and how large
     columns*, rows*: int ## characters
@@ -154,29 +151,6 @@ func drawn(a: Area, ways: seq[Way]): Braille =
     for d in a.dots(w):
       result.dot(d.x, d.y)
 
-func homesOf*(rides: seq[Ends]): seq[Point] =
-  ## The places the user rides from and back to (where they live, or stay): the middle of the ends of rides within `homeM`
-  ## of the end with the most round it, then the same of the rest, while there is more than one; and more than one ride
-  ## starts there too.  The ends say where, as a ride may start late, some way down the road, while the device looks for its
-  ## satellites: the more rides, the more such starts together, and no ride ends there.
-  if rides.len == 0:
-    return
-  let flat = projection(rides[0].finish.lon, rides[0].finish.lat)
-  let starts = rides.mapIt(flat.project(it.start.lon, it.start.lat))
-  var left = rides.mapIt(flat.project(it.finish.lon, it.finish.lat))
-  while true:
-    var most: seq[XY]
-    for e in left:
-      let near = left.filterIt(dist(it, e) <= homeM)
-      if near.len > most.len:
-        most = near
-    if most.len < 2:
-      return
-    left = left.filterIt(it notin most)
-    let middle = XY(x: most.mapIt(it.x).mean, y: most.mapIt(it.y).mean)
-    if starts.countIt(dist(it, middle) <= homeM) >= 2:
-      result.add flat.unproject(middle)
-
 func cellOf(a: Area, p: Point): Option[tuple[row, column: int]] =
   ## The character the point is in; none: it is off the map.
   let at = a.dotOf(p)
@@ -184,16 +158,6 @@ func cellOf(a: Area, p: Point): Option[tuple[row, column: int]] =
   let column = int(floor(at.x / float(cellDots.across)))
   if row in 0 ..< a.rows and column in 0 ..< a.columns:
     result = some((row, column))
-
-func onRoute(homes: seq[Point], route: seq[Way]): seq[Point] =
-  ## Of the homes that the route comes within `homeM` of, where on it: its point nearest to each.
-  let points = route.concat
-  for h in homes:
-    let flat = projection(h.lon, h.lat)
-    let far = points.mapIt(dist(flat.project(it.lon, it.lat), XY(x: 0, y: 0)))
-    let nearest = far.minIndex
-    if far[nearest] <= homeM:
-      result.add points[nearest]
 
 func written(a: Area, names: seq[Name], route: Braille): seq[Written] =
   ## The names that have room on the map, those first given first, each once: centred on its place, else after it or
@@ -231,12 +195,10 @@ func mapOf*(
     names: seq[Name],
     behind = none(Ridden),
     part: seq[Way] = @[],
-    homes: seq[Point] = @[],
-    ended = false,
 ): Pictured =
   ## The map, each line as wide as it: the route over the roads `behind` it, and the names; with a `part` of the route (on
-  ## the map), that is what is in `em`, and the rest is as what is behind.  Over them are discs: the `homes` that are on the route, and the start
-  ## and the finish of the part, or if it is `ended` of the route (the start on top, if they are in one place).
+  ## the map), that is what is in `em`, and the rest is as what is behind.  Over them are discs, the start
+  ## and the finish of the part, or of the route if there is none (the start on top, if they are in one place).
   let whole = a.drawn(route)
   let chosen = a.drawn(part)
   result.chosen = chosen.drawnColumns
@@ -255,18 +217,9 @@ func mapOf*(
     if cell.isSome:
       discs[cell.get] = l
 
-  for h in homes.onRoute(route):
-    mark(h, ~"<home {disc}>")
-  let marked =
-    if result.chosen.isSome:
-      part
-    elif ended:
-      route
-    else:
-      @[]
-  if marked.len > 0:
-    mark(marked[^1][^1], ~"<finish {disc}>")
-    mark(marked[0][0], ~"<start {disc}>")
+  let marked = (if result.chosen.isSome: part else: route)
+  mark(marked[^1][^1], ~"<finish {disc}>")
+  mark(marked[0][0], ~"<start {disc}>")
   for r in 0 ..< a.rows:
     var line: Line
     var c = 0

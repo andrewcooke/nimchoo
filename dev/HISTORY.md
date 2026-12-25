@@ -4641,15 +4641,10 @@ climbs and segments tried, 15 keep every road.  A road near the limit may be in 
 takes 87ms on average and 255ms at most over the 299 climbs and segments, 1,122 rides.  Without colour the climb is not
 told from the roads.
 
-The discs on it (2026-12-25, the author's): green and red where a climb or a segment starts and finishes, so that its
-direction is seen, and blue where the rides often start (home, a partner's, a parent's).
-A whole ride has no green and red (it often ends where it started); the part that the cursor is on has.
-A blue disc is only where the route passes the place, and on the route (the author): those elsewhere on the map said
-nothing about the ride.
+The discs on it (2026-12-25, the author's): green where the route starts and red where it finishes, so that its direction
+is seen: of the part of a ride that the cursor is on, or all of the ride; the green alone if they are in one place.
 
-A blue disc is where more than one ride ends, and more than one starts, within 250m.  It was first where ten start: of
-1,122 rides seven places, but five of them were strays, starts that the device recorded late, some way down the road
-(108 rides started at the largest, and none ended there).  No fixed number would do, as strays grow with the rides (the
-author), and no circle round a home either: two homes are 800m apart, and strays are over 1km away.  A ride's end is not
-late: 674, 406, 10 and 4 rides ended at the four places that are left, and one at each of the other 28.  So the end is
-now stored with the start (`end_point`), as reading it from every route took 211ms.
+Tried and taken out the same day: blue discs where the user lives, worked out from where rides start (which finds strays,
+as a device may record a start late) and then from where they end too.  It worked, but it was looking into the user's life
+a little for no real gain (the author): the ends of the ride say as much, and only 9 of 299 climbs and segments pass a
+home.  Do not infer where the user lives.

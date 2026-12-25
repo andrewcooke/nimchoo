@@ -80,7 +80,7 @@ suite "invariants":
     let c = int64(cell(111974, 57907))
     s.db.putTrack(1, @[Coord(t: UnixTime(1000), lon: -70.65, lat: -33.45)])
     s.db.execute(
-      "update activity_all set start_point = MakePoint(-70.65, -33.45, 4326), end_point = MakePoint(-70.65, -33.45, 4326) where id = 1"
+      "update activity_all set start_point = MakePoint(-70.65, -33.45, 4326) where id = 1"
     )
     check violations(s.db).join("\n").contains("exactly when it has positions")
     s.db.execute("insert into route_cell values (1, :c, 1000, 1000)", c = c)
