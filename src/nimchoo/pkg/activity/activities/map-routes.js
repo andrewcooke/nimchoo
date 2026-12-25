@@ -39,6 +39,6 @@
   const n = routes.length;
   return {
     bounds: layer.getBounds(), rank: 1,
-    caption: n ? n + ' routes' + (n > 1 && spreadM ? ' (spread ' + spreadM + 'm)' : '') : ''
+    caption: n ? ctx.helpers.counted(n, 'routes') + (n > 1 && spreadM ? ' (spread ' + spreadM + 'm)' : '') : ''
   };
 }

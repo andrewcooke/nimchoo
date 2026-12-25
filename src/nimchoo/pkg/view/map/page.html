@@ -114,7 +114,8 @@
     return points.filter((p, i) => keep[i]);
   }
 
-  const helpers = { metresPerDegree, text, metresPerPixel, rgb, mix, offsetPath, smoothPath, simplifyPath, densifyPath };
+  const counted = (n, things) => n + ' ' + (n === 1 ? things.replace(/s$/, '') : things);   // "1 route", "2 routes"
+  const helpers = { counted, metresPerDegree, text, metresPerPixel, rgb, mix, offsetPath, smoothPath, simplifyPath, densifyPath };
 
   // --- the frames: what is common to them (map-style.json), and each with its file, its own style and the name of its drawing
   const common = {{{style}}};
@@ -134,7 +135,7 @@
       }
     });
     ctx.add(layer, 50);
-    return { bounds: layer.getBounds(), rank: 2, caption: features.length ? features.length + ' ' + ctx.name : '' };
+    return { bounds: layer.getBounds(), rank: 2, caption: features.length ? counted(features.length, ctx.name) : '' };
   }
 
   // --- the frames: each fetched from this page's own address (?frame=NAME, which makes its data from the data as they are) the

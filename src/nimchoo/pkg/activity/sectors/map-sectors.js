@@ -102,6 +102,6 @@
     placed.forEach(([f, original, l]) => l.setStyle({ weight }));
   };
   const m = features.length;
-  const caption = m ? m + ' ' + ctx.name + ' (' + s.color_name + ', beside the road, to either side)' : '';
+  const caption = m ? h.counted(m, ctx.name) + ' (' + s.color_name + ', beside the road, to either side)' : '';
   return { bounds: layer.getBounds(), rank: 2, update, caption };
 }

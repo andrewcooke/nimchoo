@@ -12,7 +12,7 @@
 ## the first time the frame is shown, with the features of its data (which the page fetches from its own address with
 ## `?frame=NAME`).  `ctx` has `map` and `L` (Leaflet), `name` (the frame's), `style` (its own, filled in), `common`
 ## (`map-style.json`), `shared` (an object every drawing of the page sees: the routes put their `routesSpreadM` there, for the
-## climbs beside them), `helpers` (`text`, `offsetPath`, `smoothPath`, `simplifyPath`, `metresPerDegree`, `metresPerPixel`,
+## climbs beside them), `helpers` (`text`, `counted`, `offsetPath`, `smoothPath`, `simplifyPath`, `metresPerDegree`, `metresPerPixel`,
 ## `rgb`, `mix`: see `page.html`) and `add(layer, z)`.  **Every layer of the frame goes through `add`**, never onto the map
 ## directly: the page shows and hides a frame (its box in the list of frames) by putting its layers on the map or taking them
 ## off, in order of `z` (so what is underneath does not depend on the order frames are shown in: the heat 0, climbs 10, routes
