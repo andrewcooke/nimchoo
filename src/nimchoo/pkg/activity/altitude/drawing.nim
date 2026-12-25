@@ -4,7 +4,7 @@
 ## heights in proportion, so that a slope looks as steep on any (`filling`).  Either, if it would be too high for the
 ## window, has more metres up a dot, as few as fit.  Each character's dots in the colour of the gradient there, from the theme's scale `gradient`
 ## (−`gradientLimit` at 0, +`gradientLimit` at 1), whatever the scale; the heights of its top and its bottom at the left;
-## under it its axis, a thin line in `hide`, thicker and plain over the extent chosen (a climb, a best time:
+## under it its axis, dots in `hide`, a thick line, plain, over the extent chosen (a climb, a best time:
 ## `laidout.Picture`), then the distance every `Scale.tick`.  Over a ride's is its
 ## overview, a sparkline: the profile in one row, its length to a fixed scale of its own (`sparkAlong`), the part out of
 ## sight in `hide`, in a window between arrows (`arrowed`).  Several profiles to be compared are drawn in one `Frame`, so that each is where the others are.  Pure.
@@ -24,7 +24,7 @@ const
   sparkRows = 1 ## the rows over the profile: its sparkline
   axisRows* = 2 ## the rows under the profile: its axis and the distances
   edges = 2 ## the columns that the window's marks may cover, one at each edge
-  axis = "─" ## the axis, in `axisStyle`
+  axis = "·" ## the axis, in `axisStyle`
   axisChosen = "━" ## over the extent chosen
   axisStyle = "hide"
   unseenStyle = "hide" ## the part of the sparkline that is not in sight

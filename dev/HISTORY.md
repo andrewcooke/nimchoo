@@ -4615,3 +4615,6 @@ waited for the import's writes, one after another, up to 10 s each, silently, an
 Showing the page without that work, or showing the wait, were the alternatives; the author chose to refuse, for every
 command, also those that do not read the database.  Known by a lock of the system's on a file beside the database
 (`db/importing`), which goes with the import however it ends, so that one killed blocks nothing.
+
+The profile's axis is dots, `····━━━━····`, where it was a thin line (2026-12-25, the author): only the stretch the cursor
+is on is a line.
