@@ -14,6 +14,7 @@ import ./pkg/library/version/version
 import ./pkg/library/zip/zipchild
 import ./pkg/resource/cache/cache
 import ./pkg/resource/themes/choose
+import ./pkg/resource/web/launch
 import ./pkg/spine/user/completion as userCompletion
 
 {.push raises: [].}
@@ -203,7 +204,8 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
   let rest = (if bare: @[] else: args[i + 1 .. ^1])
   let name = (if bare: "nch" else: args[i])
   let provided = allCommands.filterIt(it.name == name)
-  if not bare:
+  let serves = name == serveFlag # (a child of the window: see web/launch.nim)
+  if not bare and not serves:
     if provided.len == 0:
       return
         usageError(g, "nch", usageText(g, g.room(osErr)), ~"unknown command {name}")
@@ -225,7 +227,13 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
   g.log.log(lvInfo, name, leRun, fmt"[{nchCommit}] {rest.join("" "")}")
   if chosen.warning.isSome:
     g.log.log(lvWarn, name, leTheme, chosen.warning.get)
-  result = (if bare: alone.run(g) else: provided[0].run(g, rest))
+  result =
+    if bare:
+      alone.run(g)
+    elif serves:
+      serveAlone(g, rest)
+    else:
+      provided[0].run(g, rest)
   for tie in g.ties.found:
     g.log.log(lvWarn, name, leTheme, tie)
   g.log.log(lvInfo, name, leExit, $result)

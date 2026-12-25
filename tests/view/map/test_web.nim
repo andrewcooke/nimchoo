@@ -2,10 +2,14 @@
 ## on any free port, and asked for things over plain HTTP.  Needs a built ./build/nch-test (the
 ## `test` task builds it); without one these tests are skipped.
 
-import std/[httpclient, json, net, os, osproc, streams, strtabs, strutils, unittest]
+import
+  std/[httpclient, json, net, options, os, osproc, streams, strtabs, strutils, unittest]
+import nimchoo/core/[globals, line]
 import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/resource/web/launch
 import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
+import ../../support/[env, testglobals]
 when defined(posix):
   import std/posix
 
@@ -284,6 +288,63 @@ suite "nch map: a real server":
     let again = stopCommand()
     check again.code == 0 and
       again.said.contains("done: found no server to stop on port " & port)
+
+  test "from the window: a server is started apart, which stays and serves the later pages, until --stop":
+    requireBuilt()
+    let f = fixture("apart")
+    # (a browser that writes down what it is asked to open)
+    let opened = dir / "apart" / "opened"
+    let bin = dir / "apart" / "bin"
+    createDir bin
+    writeFile(bin / "xdg-open", "#!/bin/sh\necho \"$1\" >> '" & opened & "'\n")
+    setFilePermissions(bin / "xdg-open", {fpUserRead, fpUserWrite, fpUserExec})
+    let path = getEnv("PATH")
+    putEnv("PATH", bin & ":" & path)
+    putEnv("NCH_CACHE", f.cache)
+    defer:
+      putEnv("PATH", path)
+      useTestCache()
+    let free = newSocket()
+    free.bindAddr(Port(0), "127.0.0.1")
+    let port = int(free.getLocalAddr()[1])
+    free.close()
+    proc urls(n: int): seq[string] =
+      for _ in 0 ..< 100:
+        if fileExists(opened):
+          result = readFile(opened).splitLines
+          if result.len > n: # (with the empty one after the last)
+            return result[0 ..^ 2]
+        sleep(50)
+
+    let g = testGlobals(f.db)
+    let why = openPage(g, "map", "map/activities", "thing=2", port = port, exe = exe)
+    check why.isNone
+    let first = urls(1)
+    check first.len == 1
+    check first[0].startsWith(
+      "http://localhost:" & $port & "/map/activities?thing=2&token="
+    )
+    let token = first[0].split("token=")[1]
+    let base = "http://localhost:" & $port
+    let data = client(token).request(base & "/map/activities?thing=2&frame=routes")
+    check data.code == Http200
+    check parseJson(data.body)["features"].len == 1
+    # (the second finds it)
+    check openPage(
+      g, "map", "map/activities", "thing=1", port = port, exe = "/nonexistent"
+    ).isNone
+    check urls(2).len == 2
+    # (one looking at other data is not used)
+    var other = g
+    other.dbPath = some(dir / "apart" / "other.db")
+    let refused = openPage(
+      other, "map", "map/activities", "thing=1", port = port, exe = "/nonexistent"
+    )
+    check refused.isSome and "other options" in refused.get.plainText
+    check stopWeb(g, "map", port, f.cache) == 0
+    let failed =
+      openPage(g, "map", "map/activities", "thing=1", port = port, exe = "/nonexistent")
+    check failed.isSome and "built again" in failed.get.plainText
 
   test "a page cannot ask the server what it is or stop it: those need the token in a header of their own":
     requireBuilt()

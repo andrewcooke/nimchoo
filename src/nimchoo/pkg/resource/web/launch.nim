@@ -7,16 +7,25 @@
 ## `nch plot`) stays running, in a terminal of its own or with `&`, and every later one returns at once.  A server from another
 ## build of nch (after `nimble prod`) is stopped, and the command serves in its place (the old one would serve
 ## the old pages); one for another database or user, or offline where this is not (or the other way), is refused.  `--stop` stops the server, from anywhere (`/stop`).
+##
+## **From the window** (`openPage`: a key of the summary's), which cannot serve as it goes on: a server is started apart
+## from the terminal (`nch __serve PORT`, `serveAlone`), which stays for the later pages until `--stop`.
 
 import std/[net, options, os, osproc, strformat, strutils]
 import ../../../core/[extension, globals, line, logfile, markup]
+import ../../library/args/args
 import ../../library/ui/[interrupt, vocabulary]
 import ../../library/version/version
 import ../cache/cache
 import ../db/store
-import ./[handler, libraries, request, server, token]
+import ./[handler, libraries, pages, request, server, token]
+when defined(posix):
+  import std/posix
 
 {.push raises: [].}
+
+const serveFlag* = "__serve"
+  ## the word after `nch` that serves apart from the terminal (`serveAlone`)
 
 type WebOptions* = object
   port*: int ## the port (0: any free one)
@@ -84,18 +93,24 @@ proc ask(
     except OSError, IOError, TimeoutError, ValueError:
       none(tuple[code: int, body: string])
 
-proc openBrowser(url: string): bool =
-  ## Ask the desktop to open `url`, without waiting for it and without its chatter.  (The
-  ## address is handed to the shell as an argument, not made part of a command line.)
+proc runApart(command: seq[string]): bool =
+  ## Start a program without waiting for it, and with nothing of ours: no input, its output dropped.  (The words are
+  ## handed to the shell as arguments, not made part of a command line.)
   try:
-    discard startProcess(
+    let p = startProcess(
       "/bin/sh",
-      args = @["-c", "xdg-open \"$1\" >/dev/null 2>&1 &", "sh", url],
+      args = @["-c", "\"$@\" </dev/null >/dev/null 2>&1 &", "sh"] & command,
       options = {poParentStreams},
     )
+    discard p.waitForExit # (the shell's, at once: what it started goes on)
+    p.close()
     true
-  except OSError, IOError:
+  except OSError, IOError, ValueError:
     false
+
+proc openBrowser(url: string): bool =
+  ## Ask the desktop to open `url`, without waiting for it and without its chatter.
+  runApart(@["xdg-open", url])
 
 func pageUrl(port: int, path, query, token: string): string =
   ## The address that opens a page (with the token once, which the server turns into a cookie).
@@ -133,6 +148,69 @@ proc stopAndWait(port: int, token: string): Option[Line] =
     ~"the server on port {port} was asked to stop and still answers after 5 s: `fuser -k {port}/tcp`, then try again"
   )
 
+type
+  FoundKind = enum
+    fkNone ## nothing answers on the port
+    fkOurs ## a server of this build, looking at the same data
+    fkOlder
+      ## ... of another build (after `nimble prod`), which serves the pages of that one
+    fkOther ## something else, or a server of ours looking at other data
+
+  Found = object ## What is on a port.
+    case kind: FoundKind
+    of fkNone, fkOurs:
+      discard
+    of fkOlder:
+      build: string
+    of fkOther:
+      why: Line ## why it cannot be used, and what to do
+
+proc findServer(port: int, token, identity, name: string): Found =
+  ## What is on the port, for a command `name` whose server would be `identity`.
+  let running = ask(port, token, statusPath)
+  if running.isNone:
+    return Found(kind: fkNone)
+  if running.get.code == 404:
+    return Found(
+      kind: fkOther,
+      why: ~"a server from an older nch (before `--stop`) is running on port {port}: press Ctrl-C where it runs, or `fuser -k {port}/tcp`, then try again",
+    )
+  if running.get.code != 200:
+    return Found(
+      kind: fkOther,
+      why: ~"something on port {port} answers but not to our token (a server started before `--new-token`?): press Ctrl-C where it runs, or `fuser -k {port}/tcp`, or use `--port N`",
+    )
+  let theirs = running.get.body.split('\n', maxsplit = 1)
+  let mine = identity.split('\n', maxsplit = 1)
+  if theirs.len < 2 or theirs[1] != mine[1]:
+    let what =
+      if theirs.len < 2:
+        running.get.body
+      else:
+        theirs[1]
+    return Found(
+      kind: fkOther,
+      why: ~"a server with other options ({what}: another database or user, or `--no-network`) is running on port {port}: `{name} --stop` it first, or use `--port N`",
+    )
+  if theirs[0] == mine[0]:
+    Found(kind: fkOurs)
+  else:
+    Found(kind: fkOlder, build: theirs[0])
+
+proc configOf(g: Globals, token, cacheDir, command: string): ServerConfig =
+  ## What a server of ours serves, and how, as `command` started it.
+  let args = workerOptions(g)
+  ServerConfig(
+    token: token,
+    cacheDir: userDir(cacheDir),
+    pages: g.extensions.get(webPagePoint),
+    baseArgs: args,
+    log: g.log,
+    logCommand: command,
+    identity: serverIdentity(args),
+    policy: contentPolicy(libraries()),
+  )
+
 proc serveWeb*(
     g: Globals, command: string, o: WebOptions, cacheDir, path, query: string
 ): int =
@@ -141,71 +219,40 @@ proc serveWeb*(
   ## the process with status 130).  `path` is the address without its first slash ("map/climbs") and `query` what it says
   ## about the look of the page, e.g. "hourly=1" (empty: the defaults).
   let name = "nch " & command
-  let args = workerOptions(g)
-  let identity = serverIdentity(args)
   if o.port != 0:
     let known = loadToken(cacheDir, false)
     if not known.ok:
       return failure(g, name, known.problem)
-    let running = ask(o.port, known.token, statusPath)
-    if running.isSome:
-      if running.get.code == 404:
-        return failure(
-          g,
-          name,
-          ~"a server from an older nch (before `--stop`) is running on port {o.port}: press Ctrl-C where it runs, or `fuser -k {o.port}/tcp`, then try again",
-        )
-      if running.get.code != 200:
-        return failure(
-          g,
-          name,
-          ~"something on port {o.port} answers but not to our token (a server started before `--new-token`?): press Ctrl-C where it runs, or `fuser -k {o.port}/tcp`, or use `--port N`",
-        )
-      let theirs = running.get.body.split('\n', maxsplit = 1)
-      let mine = identity.split('\n', maxsplit = 1)
-      if theirs.len < 2 or theirs[1] != mine[1]:
-        let what =
-          if theirs.len < 2:
-            running.get.body
-          else:
-            theirs[1]
-        return failure(
-          g,
-          name,
-          ~"a server with other options ({what}: another database or user, or `--no-network`) is running on port {o.port}: `{name} --stop` it first, or use `--port N`",
-        )
-      if o.newToken:
-        return failure(
-          g,
-          name,
-          ~"a server is running on port {o.port}: `{name} --stop` it before making a new token",
-        )
-      if theirs[0] == mine[0]:
-        showPage(g, pageUrl(o.port, path, query, known.token), o.start)
-        if o.start:
-          g.show(osErr, ~"(the server was already running, on port {o.port})")
-        return exitOk
-      # a server of another build (after `nimble prod`) serves pages of that build: it is stopped, and this one serves
+    let found = findServer(o.port, known.token, serverIdentity(workerOptions(g)), name)
+    if found.kind == fkOther:
+      return failure(g, name, found.why)
+    if found.kind != fkNone and o.newToken:
+      return failure(
+        g,
+        name,
+        ~"a server is running on port {o.port}: `{name} --stop` it before making a new token",
+      )
+    case found.kind
+    of fkOurs:
+      showPage(g, pageUrl(o.port, path, query, known.token), o.start)
+      if o.start:
+        g.show(osErr, ~"(the server was already running, on port {o.port})")
+      return exitOk
+    of fkOlder:
+      # (it is stopped, and this one serves)
       let stopped = stopAndWait(o.port, known.token)
       if stopped.isSome:
         return failure(g, name, stopped.get)
       g.show(
         osErr,
-        ~"stopped the server on port {o.port}, which was from another build ({theirs[0]}): this one serves from now on",
+        ~"stopped the server on port {o.port}, which was from another build ({found.build}): this one serves from now on",
       )
+    of fkNone, fkOther:
+      discard
   let t = loadToken(cacheDir, o.newToken)
   if not t.ok:
     return failure(g, name, t.problem)
-  let cfg = ServerConfig(
-    token: t.token,
-    cacheDir: userDir(cacheDir),
-    pages: g.extensions.get(webPagePoint),
-    baseArgs: args,
-    log: g.log,
-    logCommand: command,
-    identity: identity,
-    policy: contentPolicy(libraries()),
-  )
+  let cfg = configOf(g, t.token, cacheDir, command)
   exitOnInterrupt()
   let ended = serveForever(
     cfg,
@@ -234,6 +281,88 @@ proc serveWeb*(
     )
   of seFailed:
     failure(g, name, ~"the server stopped: {ended.why}")
+
+proc serveAlone*(g: Globals, args: seq[string]): int =
+  ## Entry point for `nch __serve PORT` (`serveFlag`: run by `openPage`, never typed): serve every page until asked to
+  ## stop, in a session of its own, so that neither Ctrl-C nor the end of the terminal it was started from stops it.
+  ## What goes wrong is in the log: nobody reads what it says.
+  proc problem(why: string): int =
+    g.log.log(lvError, serveFlag, leFailed, why)
+    exitFailure
+
+  var port = 0
+  if args.len != 1 or not parseIntIn(args[0], 1, 65535, port):
+    return problem("a port is needed")
+  let dir = cacheDir()
+  if dir.isNone:
+    return problem(noCacheDir)
+  let t = loadToken(dir.get, false)
+  if not t.ok:
+    return problem(t.problem)
+  when defined(posix):
+    discard setsid()
+  let ended = serveForever(
+    configOf(g, t.token, dir.get, serveFlag),
+    getAppFilename(),
+    port,
+    proc(port: int) {.closure, raises: [].} =
+      g.log.log(lvInfo, serveFlag, leServed, fmt"listening on 127.0.0.1:{port}"),
+  )
+  case ended.kind
+  of seAsked:
+    g.log.log(lvInfo, serveFlag, leServed, "stopped (asked to)")
+    exitOk
+  of seCannotListen:
+    problem(fmt"cannot listen on 127.0.0.1:{port}: {ended.why}")
+  of seFailed:
+    problem("the server stopped: " & ended.why)
+
+proc openPage*(
+    g: Globals, command, path, query: string, port = defaultPort, exe = getAppFilename()
+): Option[Line] =
+  ## Open the browser at a page of `nch command`, from a program that goes on (the window): nothing is printed, and if no
+  ## server of ours is on the port one is started (`exe`, this program: `serveAlone`), which stays when this program
+  ## ends, until `--stop`.  Why not, if it cannot be.
+  let name = "nch " & command
+  let dir = cacheDir()
+  if dir.isNone:
+    return some(plain(noCacheDir))
+  try:
+    makeCacheDirs(dir.get)
+  except IOError, OSError:
+    return some(~"cannot write to {dir.get}")
+  let t = loadToken(dir.get, false)
+  if not t.ok:
+    return some(plain(t.problem))
+  let options = workerOptions(g)
+  let identity = serverIdentity(options)
+  var found = findServer(port, t.token, identity, name)
+  if found.kind == fkOlder:
+    let stopped = stopAndWait(port, t.token)
+    if stopped.isSome:
+      return stopped
+    found = Found(kind: fkNone)
+  if found.kind == fkNone:
+    if not fileExists(exe):
+      return
+        some(~"`nch` was built again since this one started: quit, and start it again")
+    if not runApart(@[exe] & options & @[serveFlag, $port]):
+      return some(~"the server could not be started")
+    for _ in 0 ..< 100:
+      found = findServer(port, t.token, identity, name)
+      if found.kind != fkNone:
+        break
+      sleep(50)
+  case found.kind
+  of fkOurs:
+    if openBrowser(pageUrl(port, path, query, t.token)):
+      none(Line)
+    else:
+      some(~"could not open a browser")
+  of fkOther:
+    some(found.why)
+  of fkNone, fkOlder:
+    some(~"the server did not start (see `nch log`)")
 
 proc stopWeb*(g: Globals, command: string, port: int, cacheDir: string): int =
   ## `--stop`: ask the server of ours on the port to stop.
