@@ -58,11 +58,8 @@ suite "summary: printed or in the window, in colour, plain or as markup":
       let room = room(60, painting.drawing)
       let d = document(title, @[shown("a", @[head("a", "text")] & table("r", 2))], room)
       let printed = d.linesOf.mapIt(render(it, paint))
-      let windowed = painted(
-        page(d.showing(room), Position(), Around(), room.high(20), keys = false),
-        paint,
-        1000,
-      )
+      let windowed =
+        painted(page(d.showing(room), Position(), Around(), room.high(20)), paint, 1000)
       let row = printed.filterIt("r1" in it)
       check row.len == 1 and row[0] in windowed
       check printed.anyIt(it.strip == "<em a> text") == (painting == pnMarkup)
@@ -158,7 +155,7 @@ suite "summary: a thing's text":
     ]
 
   func seen(v: View, room: Room): seq[string] =
-    page(v.showing, v.at, Around(), room, false, v.cursor)[0 ..^ 2].mapIt(it.text.strip)
+    page(v.showing, v.at, Around(), room, v.cursor)[0 ..^ 2].mapIt(it.text.strip)
 
   test "a section with a picture stays at the top over those whose rows are about it, then is pushed off by their end":
     let room = room(40, rows = 21)
@@ -296,7 +293,7 @@ suite "summary: a thing's text":
 
     proc row(v: View): int =
       ## Where the cursor is in the window.
-      for k, l in page(v.showing, v.at, Around(), room, false, v.cursor):
+      for k, l in page(v.showing, v.at, Around(), room, v.cursor):
         if l.text.strip.startsWith(v.name & " "):
           return k
 

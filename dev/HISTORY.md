@@ -4572,3 +4572,8 @@ rides a key takes 80 ms at most.
 
 A line of the text is now known however the text is laid out: a line of text by its number, a row by its table's number in
 the section and its place in it.  A table was known by what its rows show, so two of a section that show nothing were one.
+
+The keys in a box (2026-12-25): `?` put them all in the status line, one line longer than any window and not scrolled.  They
+are now a table of those that work where the window is, in a box over the page (`ui/keyhelp`), closed by any key.  Chosen
+over a page of its own (as mutt's), which would scroll and be searched with no new code, but hides what was being looked
+at.  The keys themselves were reviewed and stay as they are: the author likes them.

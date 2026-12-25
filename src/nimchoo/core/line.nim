@@ -535,6 +535,10 @@ func sliced*(d: Drawn, first, last: int): Drawn =
   ## The columns `first ..< last` of the drawn line (`sliced`).
   Drawn(d.spans.sliced(first, last))
 
+func padded*(d: Drawn, columns: int): Drawn =
+  ## The drawn line with spaces after it up to `columns`, so that it covers what is under it (a box over a page).
+  Drawn(d.spans & @[span(" ".repeat(max(0, columns - d.width)))])
+
 func truncated*(d: Drawn, maxWidth: int): Drawn =
   ## The drawn line cut to `maxWidth` columns, ending in an ellipsis if it was cut (`truncated`).
   Drawn(d.spans.truncated(maxWidth))

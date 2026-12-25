@@ -124,14 +124,13 @@ suite "search: in the window":
 
   test "the match is in `match`, and the status line says which it is of how many":
     let (s, v) = folded.typing("pen")
-    let p = page(v.showing, v.at, Around(), r, false, v.cursor, s)
+    let p = page(v.showing, v.at, Around(), r, v.cursor, s)
     check p.mapIt(it.spans).concat.filterIt(styleName"match" in it.styles).mapIt(
       it.text
     ) == @["Peñ", "Peñ"]
     check p[^1].text == "/pen_ 1 of 3 · Enter: keep it · Esc: back"
     let (z, w) = folded.typing("zzz")
-    check "/zzz_ not found" in
-      page(w.showing, w.at, Around(), r, false, w.cursor, z)[^1].text
+    check "/zzz_ not found" in page(w.showing, w.at, Around(), r, w.cursor, z)[^1].text
 
   test "n and p are the search's only while there is one; / begins one":
     check moveOf(key('n'), paging = true, searching = true) == mvMatchNext

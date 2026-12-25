@@ -10,7 +10,7 @@
 
 import std/[options, sequtils, terminal]
 import ../../../core/[globals, keys, line, markup, tabular, theme]
-import ./[laidout, screen, window]
+import ./[keyhelp, laidout, screen, window]
 
 {.push raises: [].}
 
@@ -88,7 +88,7 @@ proc browse*(
   ## the keys change (kept for the next text).
   var view = resume
   var search = none(Search)
-  var keys = false
+  var keys = none(int) # (the first line of the keys shown, over the page: `keyhelp`)
   var laidFor = room(-1)
   while true:
     let size = windowSize()
@@ -109,12 +109,21 @@ proc browse*(
         search = some(search.get.fitted(view.get, room))
     var now = view.get.stepped(mvStay, room)
       # (after a resize the window may be past the end, the cursor off its place)
+    let shown = page(now.showing, now.at, around, room, now.cursor, search)
+    let help = now.showing.helpOf(around, search.isSome)
     drawPage(
-      page(now.showing, now.at, around, room, keys, now.cursor, search),
+      (if keys.isSome: shown.helped(help, keys.get, room) else: shown),
       w.paint,
       size.width,
     )
     let key = nextKey()
+    if keys.isSome:
+      if key.kind == kkInterrupted:
+        continue
+      let quits = key.kind == kkEnded or (key.kind == kkChar and key.c == '\x03')
+      if not quits: # (any other key is the box's, `q` too)
+        keys = keys.get.helpMoved(moveOf(key).linesDown(room), help, room)
+        continue
     if search.isSome and search.get.typing:
       let after = search.get.keyed(now, key, w.sought, room)
       search = after.search
@@ -128,11 +137,12 @@ proc browse*(
     let m = settled(
       moveOf(key, around.place.isSome, search.isSome), now.at, now.showing.folded, room
     )
-    keys = m == mvKeys
     let leaving = Left(move: m, view: now)
     case m
     of mvQuit:
       return leaving
+    of mvKeys:
+      keys = some(0)
     of mvSearch:
       search = some(now.searching(room))
     of mvMatchNext, mvMatchPrevious:
