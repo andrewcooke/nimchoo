@@ -185,10 +185,6 @@
 
 * Change nch --config to nch config?  And allow setting a theme?
 
-* search inside the window display.  probably needs a new style.  does
-  the display move to the match?  maybe only works after return?  then
-  n+p.  esc to exit?  do n+p continue to work?
-
 * think this may already be mentioned, but just in case - a unified
   interface to process output (is this used by anything other than
   import now? - i suspect it might be triggered by deleting data and

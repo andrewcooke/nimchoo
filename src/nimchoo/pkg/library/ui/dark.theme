@@ -72,6 +72,7 @@ sort    bg=mix(BLACK, WHITE, DARK_MED)
 cursor+jump  fg=.fg  bg=jump.fg{v=v*0.75}
 cursor+sort  fg=.fg  bg=jump.fg{v=v*0.75}
 sorted  underline=yes
+match   fg=BLACK  bg=YELLOW
 source  bg=mix(BLACK, WHITE, DARK_MED)
 fold    fg=em.fg
 title   reverse=yes

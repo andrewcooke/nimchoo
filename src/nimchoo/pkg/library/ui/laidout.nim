@@ -101,6 +101,8 @@ type
     extents: seq[Option[Extent]]
       ## what each row is about on the text's picture, by its place in the table's own order (`keys`); empty: nothing
     sorts*: Option[TableSorts] ## what its headings sort by, if any do
+    number: Option[int]
+      ## which of its section's tables it is, whichever are laid out; none: all of the text's always are
 
   BlockKind = enum
     lkText ## lines of text, each moving whole
@@ -153,12 +155,17 @@ type
     first*: bool ## the first line of its row (or of its headings)
     section*: Option[int] ## the section it is in (`Folded.sections`)
     still*: bool ## it holds no place of the cursor (a title, a picture)
+    said*: Option[int]
+      ## which of the text's lines of text it is, those folded away counted too, so that it is known however the text is
+      ## folded; none: blank, or of a table or a picture
     picture*: Option[tuple[at, line: int]]
       ## the picture it is of (`Folded.pictures`), and which of its lines
     chosen*: Option[Slice[int]] ## the columns of what is chosen on its picture
 
   ShownTable* = object ## a table as shown
     at*: TableAt
+    number*: int
+      ## which table it is of its section (or if it does not say, of the text), however the text is laid out
     heading*: Option[int]
       ## the line of its headings, in the text as shown; none: it has none (or they are folded away)
 
@@ -270,13 +277,15 @@ func tableOf*(
     sorts = none(TableSorts),
     keys = none(seq[int]),
     extents: seq[Option[Extent]] = @[],
+    number = none(int),
 ): Laid =
   ## A table (`tabular.ruledRows`, laid out as it is printed, at its natural width: `unbounded`), its headings staying
   ## above its rows, its first column at the left.  In a window, its gaps are fitted to the room (`tabular.fitted`); its
   ## width allows for the cursor (`cursorRoom`).  Printed, it is as it is.  With `things`, each row shows the thing of
   ## its id; with `sorts`, its headings sort it; with `keys`, each row's place in the table's own order (otherwise
   ## where it is), so that a row is known wherever it is sorted to; with `extents`, what each row is about on the
-  ## text's picture, in the table's own order.
+  ## text's picture, in the table's own order; with `number`, which of its section's tables it is, if some may be left
+  ## out.
   let shown = (if room.widens: r.fitted(room) else: r)
   doAssert things.isNone or shown.grid.rows.allIt(it.id.isSome), "a thing for each row"
   doAssert keys.isNone or keys.get.len == shown.grid.rows.len, "a key for each row"
@@ -292,6 +301,7 @@ func tableOf*(
     keys: keys.get(toSeq(0 ..< shown.grid.rows.len)),
     extents: extents,
     sorts: sorts,
+    number: number,
   )
   Laid(parts: @[Part(blocks: @[Block(kind: lkTable, rows: shown.lines, table: table)])])
 
@@ -399,6 +409,8 @@ func widestOf(t: Folded): seq[int] =
 func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
   ## The text as shown in the room: with `f`, each section as it says (folded, its headline only), its header marked;
   ## without, every line as it is.
+  var said = 0 # (the lines of text so far, shown or not)
+  var tables = 0 # (and the tables)
   for p in t.parts:
     let fold =
       if p.head.isSome and f.isSome:
@@ -429,6 +441,10 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
       for k in 0 ..< b.lineCount:
         let at = n
         inc n
+        var text = none(int)
+        if b.kind == lkText and b.text[k].anyIt(it.text.strip.len > 0):
+          text = some(said)
+          inc said
         if fold == some(fdFolded) and at > p.head.get.kept[0] and
             at notin p.head.get.kept:
           continue
@@ -442,7 +458,7 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
               item.spans = item.spans.a + 2 .. item.spans.b + 2
           result.sections[owner.get].kept.add result.lines.len
           result.sections[owner.get].heads.add headed
-        var shown = ShownLine(table: table, section: owner, row: -1)
+        var shown = ShownLine(table: table, section: owner, row: -1, said: text)
         case b.kind
         of lkText:
           shown.line = b.text[k]
@@ -458,7 +474,9 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
           shown.picture = some((picture.get, k))
         of lkTable:
           if table.isNone:
-            result.tables.add ShownTable(at: b.table)
+            result.tables.add ShownTable(
+              at: b.table, number: b.table.number.get(tables)
+            )
             table = some(result.tables.high)
           shown.table = table
           let l = b.rows[k]
@@ -480,6 +498,8 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
             together,
           ]
         )
+      if b.kind == lkTable:
+        inc tables
   result.hold = t.holdOf(result, room)
   result.widest = result.widestOf
 

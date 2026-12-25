@@ -21,6 +21,7 @@
 ## * `tag`: a tag (`tags`).  Reverse video and no colour of its own, so that the style around it shows through: a tag in
 ##   a selected row is reverse video in the selection's colour (styles stack, each giving only what it changes).
 ## * `gold`, `silver`, `bronze`: the first three places of a figure (`ranks`: an effort, a best time, a ride's distance).
+## * `match`: what the window searched for, wherever it is in sight.
 ## * `alt`: every other row of a table, from its first (`line.alternated`).
 ## * `unit`: the units of a figure (`km` of `63.7km`, each of `4h41m`), so that the number stands out (drawn as `hide` in
 ##   the built-in themes).  A writer of units gives an `Amount` (`core/line`), which holds only numbers and units, and
@@ -115,9 +116,10 @@
 ## thing's place, the section at the top, the rows shown, of how many, the sections below, the result's last line; `?`
 ## the keys); `n` and `p` page through the summary's things, whose sections fold or show their selected rows alone (Tab,
 ## Enter, `-` `=` for one, `_` `+` for all), whose tables sort by a heading (Enter on it), and whose names open another's summary (Enter on
-## it, Esc back).  A result that fits, a window not asked for, and output to a pipe, are printed as they are.  The work before the result prints
+## it, Esc back).  `/` looks for a text in all of it, what is folded away too (`window.Search`): the cursor goes to the first
+## match as it is typed, then `n` and `p` to the next and the one before, until Esc.  A result that fits, a window not asked for, and output to a pipe, are printed as they are.  The work before the result prints
 ## as usual, before the window opens.  The screen is drawn line by line from its top-left, never erased whole.
 
 import ../../../core/manifest
 
-const package* = Package(depends: @[], fragments: @[])
+const package* = Package(depends: @["fold"], fragments: @[])

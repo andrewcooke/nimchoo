@@ -52,12 +52,18 @@
 ## key of its subject opens in that order (`Opening.sort`).  Esc and Backspace go back to the text before (`Around.path`, shown at the
 ## start of the status line), and quit at the first.
 ##
+## `/` looks for a text (`Search`) in all that the text would show with every section open: as it is typed the cursor goes to
+## the first place that holds it, from where it was on, its section opened as far as it takes; `Enter` keeps it, and
+## then `n` and `p` go to the next and the one before (round the ends) and Esc ends it; Esc while typing goes back to
+## where it began.  The matches in sight are in `match`.  `/` and Enter with nothing typed looks for the last text
+## again, in any text.  The status line says how many there are, and which the cursor is on.
+##
 ## The text it moves over is laid out by `laidout` (a tree of sections, text and tables), and shown as `laidout.Folded`:
 ## this module is what the keys do to the window and the cursor, and what a page draws.
 
 import std/[options, sequtils, strutils, tables]
 import ../../../core/[keys, line, markup]
-import ./[laidout, units]
+import ./[laidout, search, units]
 
 {.push raises: [].}
 
@@ -137,22 +143,46 @@ type
     mvSectionMore ## the cursor's section a step more (`=`): folded, the selected, all
     mvShowLess ## every section a step less (`_`)
     mvShowMore ## every section a step more (`+`)
+    mvSearch ## look for a text (`/`): what is typed next is it (`Search`)
+    mvMatchNext
+      ## the cursor to the next place the text searched for is in (`n`, while there is a search)
+    mvMatchPrevious
     mvKeys ## the keys in place of the status line, until the next key
     mvQuit
+
+  Search* = object
+    ## a text looked for in all of the text, the folded sections and the rows not selected too: a section that does not
+    ## show a match is shown a step more until it does (`toMatch`).  Case and accents do not count.
+    text*: string ## as typed
+    typing*: bool ## it is being typed: each key of a character adds to it (`keyed`)
+    start: View
+      ## where the window was when it began: where it looks from as it is typed, and goes back to
+    whole: Showing ## the text with every section showing all
+    hits: seq[Cursor] ## the places in it that hold the text, in order
+
+  Seek = enum ## which match, from where the cursor is
+    skHere ## the first from the cursor's place on
+    skNext
+    skPrevious
 
 const sideways* = 8
   ## the columns a key moves the window sideways (one at a time is too slow to be of use)
 
 const cursorStyle = styleName"cursor"
+const matchStyle = styleName"match"
 const jumpStyle = styleName"jump"
 const sortStyle = styleName"sort"
 const sortedStyle = styleName"sorted"
 
-func keysLine*(paging, folding: bool, opening = false, back = false): Line =
-  ## What `?` shows in place of the status line (`paging`: through texts, with `n` and `p`; `folding`: a text in
+func keysLine*(
+    paging, folding: bool, opening = false, back = false, searching = false
+): Line =
+  ## What `?` shows in place of the status line (`searching`: with a search, whose matches `n` and `p` go to; `paging`: through texts, with `n` and `p`; `folding`: a text in
   ## sections; `opening`: with things to open, and tables to sort; `back`: a text opened from another).
   let pages =
-    if paging:
+    if paging and searching:
+      " · Shift ← →, space at the end: the next, the previous · Shift Home End: the first, the last"
+    elif paging:
       " · n p (Shift ← →), space at the end: the next, the previous · Shift Home End: the first, the last"
     else:
       ""
@@ -166,11 +196,21 @@ func keysLine*(paging, folding: bool, opening = false, back = false): Line =
       " · Enter on a name: open it, on a heading or under it: sort by it (again: the other way)"
     else:
       ""
-  let quits = (if back: " · Esc ⌫: back · q: quit" else: " · q Esc: quit")
-  ~"<hide ↑ ↓ ← →: the cursor · k j: a line · h l: sideways · space PgDn, PgUp b: a page · Home End (g G): the ends{pages}{folds}{opens}{quits}>"
+  let finds =
+    if searching:
+      " · n p: the next match, the previous · Esc: end the search · /: another"
+    else:
+      " · /: search"
+  let quits = (
+    if searching: " · q: quit"
+    elif back: " · Esc ⌫: back · q: quit"
+    else: " · q Esc: quit"
+  )
+  ~"<hide ↑ ↓ ← →: the cursor · k j: a line · h l: sideways · space PgDn, PgUp b: a page · Home End (g G): the ends{pages}{finds}{folds}{opens}{quits}>"
 
-func moveOf*(k: Key, paging = false): Move =
-  ## What a key does (`paging`: through texts, where space goes on to the next once the end of one is shown).
+func moveOf*(k: Key, paging = false, searching = false): Move =
+  ## What a key does (`paging`: through texts, where space goes on to the next once the end of one is shown;
+  ## `searching`: with a search, whose matches `n` and `p` go to).
   case k.kind
   of kkUp:
     mvCellUp
@@ -207,9 +247,11 @@ func moveOf*(k: Key, paging = false): Move =
     of 'G':
       mvEnd
     of 'n':
-      mvNext
+      (if searching: mvMatchNext else: mvNext)
     of 'p':
-      mvPrevious
+      (if searching: mvMatchPrevious else: mvPrevious)
+    of '/':
+      mvSearch
     of '\t':
       mvHeaderNext
     of '\r', '\n':
@@ -315,7 +357,8 @@ func moved*(p: Position, m: Move, t: Folded, room: Room, slide = 0): Position =
     left += sideways
   of mvStay, mvNext, mvPrevious, mvFirst, mvLast, mvHeaderNext, mvHeaderPrevious,
       mvEnter, mvBack, mvSectionLess, mvSectionMore, mvShowLess, mvShowMore, mvKeys,
-      mvQuit, mvCellUp, mvCellDown, mvCellLeft, mvCellRight:
+      mvSearch, mvMatchNext, mvMatchPrevious, mvQuit, mvCellUp, mvCellDown, mvCellLeft,
+      mvCellRight:
     discard
   let slid = p.slidTo(slide, left)
   Position(
@@ -423,10 +466,15 @@ func cut(
     places: seq[Place],
     choices: Choices,
     cursor = none(Place),
+    wanted = "",
 ): Drawn =
   ## The line `k` (its text now `line`) as the window shows it, `left` columns along: its columns that stay, then those in sight; its cells
-  ## that Enter acts on marked (`targeted`), and the cursor, if it is on it; marked where it goes on past an edge.
-  let targets = t.targeted(k, places, choices, line.asDrawn(room.drawing))
+  ## that Enter acts on marked (`targeted`), what is searched for (`wanted`) in `match`, and the cursor, if it is on it; marked where it goes on past an edge.
+  let drawn = line.asDrawn(room.drawing)
+  var targets = t.targeted(k, places, choices, drawn)
+  for p in places:
+    for m in drawn.matchesIn(p, wanted):
+      targets = targets.marked(m, matchStyle)
   let l =
     if cursor.isSome:
       targets.withCursor(cursor.get, room.drawing)
@@ -462,9 +510,15 @@ func sectionAt(t: Folded, k: int): Option[string] =
     none(string)
 
 func statusLine(
-    t: Folded, p: Position, shown: seq[int], slide: int, around: Around, room: Room
+    t: Folded,
+    p: Position,
+    shown: seq[int],
+    slide: int,
+    around: Around,
+    room: Room,
+    found: Option[Line],
 ): Line =
-  ## The status line: the text's place, the section at the top of the window, the rows shown and how many there are, an
+  ## The status line: what is searched for (`found`), the text's place, the section at the top of the window, the rows shown and how many there are, an
   ## arrow where there is more (sideways, of the `slide` that the keys move), the sections below, the text's last line, and at the right how to see the keys; as wide
   ## as the room.
   let body = shown.filterIt(it >= t.firstUnder(p.top, room) and not t.isHeadings(it))
@@ -491,6 +545,8 @@ func statusLine(
   if t.widest[slide] - p.leftOf(slide) > room.columns:
     arrows.add " →"
   var parts: seq[Line]
+  if found.isSome:
+    parts.add found.get
   if around.path.len > 0:
     let path = around.path.join(" › ")
     parts.add ~"<hide {path}>"
@@ -535,6 +591,32 @@ func showingOf(laid: LaidAs, folds: Choices, room: Room): Showing =
   let folded = laid(room, folds).folded(folds, room)
   Showing(laid: laid, choices: folds, folded: folded, places: folded.placesOf(room))
 
+func sameLine(t: Folded, was: Folded, line: int): Option[int]
+
+func placeIn(s: Search, t: Folded, cursor: Option[Cursor]): Cursor =
+  ## Where the cursor is in the text searched, every section open (its start: there is no cursor).
+  if cursor.isSome:
+    let line = s.whole.folded.sameLine(t, cursor.get.line)
+    if line.isSome:
+      return (line.get, cursor.get.column)
+
+func foundLine(s: Search, t: Folded, cursor: Option[Cursor]): Line =
+  ## What the status line says of a search: the text (the end of it marked while it is typed), how many matches there
+  ## are, and which the cursor is on.
+  let ending = (if s.typing: "_" else: "")
+  let asked = "/" & s.text & ending
+  let at = s.hits.find(s.placeIn(t, cursor))
+  let n = count(s.hits.len)
+  if s.text.searchable.len == 0:
+    ~"{asked}"
+  elif s.hits.len == 0:
+    ~"{asked} <hide not found>"
+  elif at >= 0:
+    let k = count(at + 1)
+    ~"{asked} <hide {k} of {n}>"
+  else:
+    ~"{asked} <hide {n} found>"
+
 func page*(
     s: Showing,
     p: Position,
@@ -542,11 +624,13 @@ func page*(
     room: Room,
     keys: bool,
     cursor = none(Cursor),
+    search = none(Search),
 ): seq[Drawn] =
   ## The page of a window of `room` at `p`: the lines (what stays, then what is in sight, the
-  ## cursor on its place), blank rows after the end of the text, and the status line (or, with `keys`, the keys).
+  ## cursor on its place, what `search` looks for in `match`), blank rows after the end of the text, and the status line (or, with `keys`, the keys).
   let t {.cursor.} = s.folded
   let shown = t.shownLines(p.top, room)
+  let wanted = (if search.isSome: search.get.text.searchable else: "")
   for k in shown:
     let place =
       if cursor.isSome and cursor.get.line == k:
@@ -555,7 +639,14 @@ func page*(
         none(Place)
     let left = p.leftOf(t.slideOf(k))
     result.add t.cut(
-      k, t.lineSeen(k, left, s.choices, room), left, room, s.places[k], s.choices, place
+      k,
+      t.lineSeen(k, left, s.choices, room),
+      left,
+      room,
+      s.places[k],
+      s.choices,
+      place,
+      wanted,
     )
   while result.len < room.textRows:
     result.add Drawn(newSeq[Span]())
@@ -566,9 +657,18 @@ func page*(
         t.sections.len > 0,
         t.tables.anyIt(it.at.things.isSome),
         around.path.len > 0,
+        search.isSome,
       )
     else:
-      t.statusLine(p, shown, t.slideAt(cursor, shown), around, room)
+      let found =
+        if search.isSome:
+          some(search.get.foundLine(t, cursor))
+        else:
+          none(Line)
+      if search.isSome and search.get.typing:
+        found.get & ~"<hide  · Enter: keep it · Esc: back>"
+      else:
+        t.statusLine(p, shown, t.slideAt(cursor, shown), around, room, found)
   )
     .asDrawn(room.drawing)
     .truncated(room.columns)
@@ -836,26 +936,29 @@ func sortingAt(v: View): Option[tuple[name: string, column: int]] =
   if sorts.isSome and sorts.get.columns.anyIt(it.column == column):
     return some((sorts.get.name, column))
 
-func tableAt(t: Folded, k: int): tuple[section, things: Option[string]] =
-  ## Which table the line `k` is in, however the text is laid out: its section's, of its things.
-  let table {.cursor.} = t.tables[t.lines[k].table.get].at
-  (
-    t.sectionAt(k),
-    table.things.map(
-      func (x: Things): string =
-        x.subject
-    ),
-  )
+func tableAt(t: Folded, k: int): tuple[section: Option[string], number: int] =
+  ## Which table the line `k` is in, however the text is laid out.
+  (t.sectionAt(k), t.tables[t.lines[k].table.get].number)
 
 func sameRow(t: Folded, was: Folded, line: int): Option[int] =
   ## The first line in `t` of the row (or the headings) that the line `line` of `was` shows, the same text laid out
-  ## another way (sorted, or folded): its key in the table of the same things of the same section; none if it is not
+  ## another way (sorted, or folded): its key in the same table; none if it is not
   ## shown, or the line is in no table.
   if was.lines[line].table.isNone:
     return
   let (table, key) = (was.tableAt(line), was.keyOf(line))
   for k, l in t.lines:
     if l.table.isSome and l.first and t.keyOf(k) == key and t.tableAt(k) == table:
+      return some(k)
+
+func sameLine(t: Folded, was: Folded, line: int): Option[int] =
+  ## The line in `t` that the line `line` of `was` is, the same text laid out another way: its row (`sameRow`), or the
+  ## same line of text; none if it is not shown.
+  let said = was.lines[line].said
+  if said.isNone:
+    return t.sameRow(was, line)
+  for k, l in t.lines:
+    if l.said == said:
       return some(k)
 
 func resorted(v: View, room: Room): View =
@@ -1003,31 +1106,153 @@ func rowOf(t: Folded, thing: Thing): Option[int] =
     if t.thingOf(k) == some(thing):
       return some(k)
 
+func openedUntil(
+    laid: LaidAs,
+    folds: Choices,
+    whole: Folded,
+    line: int,
+    room: Room,
+    find: proc(t: Folded): Option[int] {.noSideEffect, raises: [].},
+): Option[tuple[showing: Showing, line: int]] =
+  ## The text with the section that the line `line` of `whole` (it all) is in shown a step more (`more`: folded, its
+  ## selected, all) until `find` gives the line looked for, and that line.
+  var choices = folds
+  for step in Fold:
+    let s = showingOf(laid, choices, room)
+    let found = s.folded.find
+    if found.isSome:
+      return some((s, found.get))
+    let owner = whole.lines[line].section
+    if owner.isNone:
+      return
+    let section {.cursor.} = whole.sections[owner.get]
+    choices.folds[section.name] = section.more(choices.foldOf(section))
+
+func wholeOf(laid: LaidAs, folds: Choices, room: Room): Showing =
+  ## The text with every section showing all, its tables in the order they are in.
+  showingOf(laid, Choices(all: true, sorted: folds.sorted), room)
+
 func openedOn*(laid: LaidAs, folds: Choices, thing: Thing, room: Room): View =
   ## A text in the window with the cursor at the start of the row that shows `thing` (its first, in its first column:
   ## the row is what is looked for, the left what stays in sight), the window moved as little as it can to show it: the
   ## thing a summary was opened from.  If its section does not show that row, it is shown a step
   ## more (`more`: folded, its selected, all) until it does; with no row of it in the text, as `opened`.
-  var choices = folds
-  var whole = folds
-  whole.folds.clear
-  whole.all = true
-  let everything = showingOf(laid, whole, room).folded
-  let row = everything.rowOf(thing)
+  let whole = wholeOf(laid, folds, room).folded
+  let row = whole.rowOf(thing)
   if row.isNone:
     return opened(laid, folds, room)
-  let section = everything.sections[everything.lines[row.get].section.get]
-  for step in 0 .. 2:
-    let v = View(showing: showingOf(laid, choices, room))
-    let t {.cursor.} = v.showing.folded
-    let line = t.rowOf(thing)
-    if line.isSome:
-      var on = v
-      on.cursor = some((line.get, 0))
-      return on.followed(room).pushed(room).pointed(room)
-    choices.folds[section.name] =
-      section.more(choices.foldOf(section.name, section.selectable))
-  opened(laid, folds, room)
+  let shown = openedUntil(
+    laid,
+    folds,
+    whole,
+    row.get,
+    room,
+    proc(t: Folded): Option[int] =
+      t.rowOf(thing),
+  )
+  if shown.isNone:
+    return opened(laid, folds, room)
+  let (showing, line) = shown.get
+  View(showing: showing, cursor: some((line, 0))).followed(room).pushed(room).pointed(
+    room
+  )
+
+func lookedFor(s: Search, text: string, room: Room): Search =
+  ## The search for `text`, its places found.
+  result = s
+  result.text = text
+  result.hits = @[]
+  let wanted = text.searchable
+  if wanted.len == 0:
+    return
+  for k, places in s.whole.places:
+    let line = s.whole.folded.lines[k].line.asDrawn(room.drawing)
+    for column, place in places:
+      if line.matchesIn(place, wanted).len > 0:
+        result.hits.add (k, column)
+
+func searching*(v: View, room: Room): Search =
+  ## A search begun where the view is, its text to be typed.
+  Search(
+    typing: true, start: v, whole: wholeOf(v.showing.laid, v.showing.choices, room)
+  )
+
+func fitted*(s: Search, v: View, room: Room): Search =
+  ## The search of the text laid out again: for a window resized, and as the view's tables are sorted now.
+  result = s
+  result.start = s.start.resized(room)
+  result.whole = wholeOf(v.showing.laid, v.showing.choices, room)
+  result = result.lookedFor(s.text, room)
+
+func toMatch(v: View, s: Search, seek: Seek, room: Room): View =
+  ## The cursor on a match, the window following: the first from its place on, the next or the one before, going round
+  ## at the ends; its section shown a step more until it is there.  With no match, as it was.
+  if s.hits.len == 0:
+    return v
+  let at = s.placeIn(v.showing.folded, v.cursor)
+  let after = s.hits.filterIt(
+    if seek == skNext:
+      it > at
+    else:
+      it >= at
+  )
+  let before = s.hits.filterIt(it < at)
+  let hit =
+    case seek
+    of skHere, skNext:
+      (if after.len > 0: after[0] else: s.hits[0])
+    of skPrevious:
+      (if before.len > 0: before[^1] else: s.hits[^1])
+  let whole {.cursor.} = s.whole.folded
+  let shown = openedUntil(
+    v.showing.laid,
+    v.showing.choices,
+    whole,
+    hit.line,
+    room,
+    proc(t: Folded): Option[int] =
+      t.sameLine(whole, hit.line),
+  )
+  doAssert shown.isSome, "a section showing all shows every line"
+  result = v
+  if shown.get.showing.choices != v.showing.choices:
+    result.showing = shown.get.showing
+  result.cursor = some((shown.get.line, hit.column))
+  result.goal = none(int)
+  result = result.followed(room).pushed(room).pointed(room)
+
+func keyed*(
+    s: Search, v: View, k: Key, last: string, room: Room
+): tuple[search: Option[Search], view: View, done: bool] =
+  ## The search being typed and the view after a key: the cursor on the first match from where the search began, as the
+  ## text changes; Enter ends the typing, the cursor staying (with nothing typed, the text searched for `last` is looked
+  ## for again, from the next place on); Esc goes back to where it began, as does Enter with no match.  `done`: the key
+  ## did what it does; otherwise it ended the typing, and is one of the window's.
+  let (what, text) = s.text.edited(k)
+  case what
+  of tyText:
+    let now = s.lookedFor(text, room)
+    (some(now), s.start.toMatch(now, skHere, room), true)
+  of tyStay:
+    (some(s), v, true)
+  of tyCancel:
+    (none(Search), s.start, true)
+  of tyKeep, tyOther:
+    let again = what == tyKeep and s.text.len == 0
+    var now = (if again: s.lookedFor(last, room) else: s)
+    now.typing = false
+    if now.hits.len == 0:
+      (none(Search), s.start, what == tyKeep)
+    else:
+      (
+        some(now),
+        (if again: s.start.toMatch(now, skNext, room) else: v),
+        what == tyKeep,
+      )
+
+func matched*(v: View, s: Search, m: Move, room: Room): View =
+  ## The cursor on the next match (`mvMatchNext`) or the one before.
+  v.toMatch(s, (if m == mvMatchNext: skNext else: skPrevious), room)
 
 func refolded(v: View, m: Move, room: Room): View =
   ## The sections' states after a move about them: `Enter` on a header steps its section on (`more`, and from all back
@@ -1112,6 +1337,7 @@ func stepped*(v: View, m: Move, room: Room): View =
     of mvSectionLess, mvSectionMore, mvShowLess, mvShowMore:
       v.refolded(m, room)
     of mvStay, mvLineUp, mvLineDown, mvPageUp, mvPageDown, mvPageOrNext, mvTop, mvEnd,
-        mvLeft, mvRight, mvNext, mvPrevious, mvFirst, mvLast, mvKeys, mvQuit, mvBack:
+        mvLeft, mvRight, mvNext, mvPrevious, mvFirst, mvLast, mvKeys, mvQuit, mvBack,
+        mvSearch, mvMatchNext, mvMatchPrevious:
       v.scrolled(m, room)
   after.pointed(room)

@@ -32,11 +32,15 @@ type Keyed = object
   ## a section's piece, and if it is a table each row's place in the table's own order (`laidout.keyOf`), wherever it
   ## is sorted to
   piece: Piece
+  number: int ## which of the section's pieces it is, whichever are shown
   keys: seq[int]
 
-func keyed(p: Piece): Keyed =
-  Keyed(piece: p, keys: (if p.kind == bkTable: toSeq(0 ..< p.grid.rows.len)
-    else: @[]))
+func keyed(p: Piece, number: int): Keyed =
+  Keyed(
+    piece: p,
+    number: number,
+    keys: (if p.kind == bkTable: toSeq(0 ..< p.grid.rows.len) else: @[]),
+  )
 
 func tableRows(p: Piece, drawing: Drawing): Ruled =
   ## The table, unlined, at its natural width.
@@ -57,7 +61,15 @@ func tableIn(k: Keyed, room: Room, section: string): Laid =
       some(TableSorts(name: tableName(section, p), columns: p.sorts.mapIt(it.heading)))
     else:
       none(TableSorts)
-  tableOf(tableRows(p, room.drawing), room, p.things, sorts, some(k.keys), p.extents)
+  tableOf(
+    tableRows(p, room.drawing),
+    room,
+    p.things,
+    sorts,
+    some(k.keys),
+    p.extents,
+    some(k.number),
+  )
 
 func isSelected(r: Row): bool =
   selectedStyle in r.styles
@@ -99,6 +111,7 @@ func selectedOnly(k: Keyed): seq[Keyed] =
     result.add Keyed(
       piece: piece(g, k.piece.things, k.piece.sorts, k.piece.extents),
         # (the headings that sort it; it is in its order already)
+      number: k.number,
       keys: kept.mapIt(k.keys[it]),
     )
 
@@ -179,7 +192,9 @@ func document*(
     doAssert names.deduplicate.len == names.len,
       "two tables that sort in " & s.name &
         " show one subject: they would share an order"
-    let sorted = s.pieces.mapIt(it.fromSource(source).keyed.sortedBy(s.name, choices))
+    var sorted: seq[Keyed]
+    for number, p in s.pieces:
+      sorted.add p.fromSource(source).keyed(number).sortedBy(s.name, choices)
     let pieces =
       if selectable and choices.foldOf(s.name, selectable) == fdSelected:
         sorted.mapIt(

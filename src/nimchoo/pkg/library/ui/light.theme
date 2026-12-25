@@ -40,6 +40,8 @@ jump  underline=yes
 sort  underline=yes
 # the heading a table is sorted by (in `sort` too)
 sorted  italic=yes
+# what the window searched for
+match  fg=#000000  bg=#fde047
 # the row of the thing a summary was opened from (Enter on its name, in another)
 source  bg=#e4e4e4
 # the mark of what a section shows, before its name (`+ - =`)

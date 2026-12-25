@@ -14,7 +14,7 @@ import ./[laidout, screen, window]
 
 {.push raises: [].}
 
-const windowNote* = ~"with `nch -w`, on a terminal, a list that does not fit is shown in a window, with a cursor on one cell that the arrows move, the window following it; `k` and `j` move the window a line, `h` and `l` sideways (the first column and the headings stay), space and PgUp a page, Home and End to the ends, the cursor kept in sight; `?` shows the keys, `q` or Esc leaves the last page on the screen; without it, the list is printed whole."
+const windowNote* = ~"with `nch -w`, on a terminal, a list that does not fit is shown in a window, with a cursor on one cell that the arrows move, the window following it; `k` and `j` move the window a line, `h` and `l` sideways (the first column and the headings stay), space and PgUp a page, Home and End to the ends, the cursor kept in sight; `/` looks for a text (`n` and `p`: the next match, the one before; Esc ends it); `?` shows the keys, `q` or Esc leaves the last page on the screen; without it, the list is printed whole."
   ## what a listing's usage says of the window (a paragraph of its notes)
 
 type Tabled* = object
@@ -31,6 +31,7 @@ type Opened* = object ## the window, open on the terminal (the input raw)
   saved: Saved
   resizing: Resizing
   height: int
+  sought: string ## the last text searched for, which `/` and Enter looks for again
 
 func asksWindow*(choice: WindowChoice, byDefault: bool): bool =
   ## Whether the command line asks for the window: `--window`, or nothing said where the command opens it `byDefault`
@@ -86,6 +87,7 @@ proc browse*(
   ## `openedOn`; or where `resume` left it), until a key asks to leave it (`Left`).  Its sections as `folds` says, which
   ## the keys change (kept for the next text).
   var view = resume
+  var search = none(Search)
   var keys = false
   var laidFor = room(-1)
   while true:
@@ -103,16 +105,44 @@ proc browse*(
       )
       folds = view.get.showing.choices
       laidFor = room
-    let now = view.get.stepped(mvStay, room)
+      if search.isSome:
+        search = some(search.get.fitted(view.get, room))
+    var now = view.get.stepped(mvStay, room)
       # (after a resize the window may be past the end, the cursor off its place)
-    let shown = now.showing
-    drawPage(page(shown, now.at, around, room, keys, now.cursor), w.paint, size.width)
-    let m = settled(moveOf(nextKey(), around.place.isSome), now.at, shown.folded, room)
+    drawPage(
+      page(now.showing, now.at, around, room, keys, now.cursor, search),
+      w.paint,
+      size.width,
+    )
+    let key = nextKey()
+    if search.isSome and search.get.typing:
+      let after = search.get.keyed(now, key, w.sought, room)
+      search = after.search
+      now = after.view
+      view = some(now)
+      folds = now.showing.choices
+      if search.isSome and not search.get.typing:
+        w.sought = search.get.text
+      if after.done:
+        continue
+    let m = settled(
+      moveOf(key, around.place.isSome, search.isSome), now.at, now.showing.folded, room
+    )
+    keys = m == mvKeys
     let leaving = Left(move: m, view: now)
     case m
     of mvQuit:
       return leaving
+    of mvSearch:
+      search = some(now.searching(room))
+    of mvMatchNext, mvMatchPrevious:
+      view = some(now.matched(search.get, m, room))
+      folds = view.get.showing.choices
+      continue
     of mvBack:
+      if search.isSome:
+        search = none(Search)
+        continue
       return (if around.path.len > 0: leaving
       else: Left(move: mvQuit, view: now))
     of mvEnter:
@@ -130,9 +160,10 @@ proc browse*(
         return leaving
     else:
       discard
-    keys = m == mvKeys
     view = some(now.stepped(m, room))
     folds = view.get.showing.choices
+    if search.isSome and m == mvEnter:
+      search = some(search.get.fitted(view.get, room)) # (a table sorted)
 
 proc showText*(g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line]) =
   ## A result and its last line on stdout: `printed`, unless the window is asked for (`--window`: `wantsWindow`) and

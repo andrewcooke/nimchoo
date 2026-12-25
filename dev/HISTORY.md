@@ -4560,3 +4560,15 @@ So the width matters and the filter's shape hardly does (the author's question).
 between rides (1.1 m, was 0.8; the worst climb 3.6, was 2.4), and a glitch some hundred metres long is only clipped, where
 it was removed.  The ascent falls by 3% (median), to 1% over the device's from 4%.  The 139 rides with no device's altitude
 keep σ = 100 m (`bareSigmaM`): 400 m would round their tops off by up to 17 m, and lose 17 climbs.
+
+Search in the window (2026-12-25): `/` and a text, in the summary and in any list shown with `-w`.  The author asked for it
+(typing "/Pirq" for Cerro Los Pirques before it existed).  The cursor jumps to the first match as the text is typed;
+chosen over showing only the rows that match, which would be a fourth state of a section beside folded, selected and all.
+A match in a section folded, or in a row not selected, opens the section as far as it takes; what is opened while typing
+is put back as the text changes, what is opened by `n` and `p` stays.  `n` and `p` are the matches' while there is a
+search, and the rides' again after Esc (Shift with the arrows pages throughout).  The search ends when another page is
+opened, but `/` and Enter looks for the last text again, so that the next match is two keys away on coming back.  On 1,126
+rides a key takes 80 ms at most.
+
+A line of the text is now known however the text is laid out: a line of text by its number, a row by its table's number in
+the section and its place in it.  A table was known by what its rows show, so two of a section that show nothing were one.
