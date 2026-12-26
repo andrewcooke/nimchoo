@@ -730,6 +730,9 @@ suite "list: what is shown":
       @[
         "--starts reads times on this computer's clock: on the clocks of the zones they were ridden in, 1 activity would be chosen differently"
       ]
+    check shown(db, "--starts", "12:00", "--first", "1").warned.len == 0
+      # (paris either way: lisbon1 is not listed)
+    check shown(db, "--starts", "12:00", "--last", "1").warned.len == 1
     check shown(db, "--starts", "13:00").warned.len == 1 # (none found; lisbon1 would be)
     check shown(db, "--starts", "2018").warned.len == 0
     check shown(db, "--starts", "11:00..").warned.len == 0 # (12:00 and 13:00 alike)

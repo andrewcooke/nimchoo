@@ -346,7 +346,8 @@ func askedOf(filters: seq[Resolved]): seq[Asked] =
       result.add f.asked
 
 proc zoneNote(st: Session, s: Search): seq[Line] {.raises: [StoreError].} =
-  ## A warning if `--starts`, read in the zone each activity was ridden in, would find others (`starts.nim`).
+  ## A warning if `--starts`, read in the zone each activity was ridden in, would find others (`starts.nim`), of those
+  ## the limit leaves.
   if not s.filters.anyIt(it.kind == rtStarts):
     return
   var own = s.filters
@@ -360,16 +361,10 @@ proc zoneNote(st: Session, s: Search): seq[Line] {.raises: [StoreError].} =
     )
       .with("owner", int64(st.userId)) & " and (a.id in (" &
       matchSql(
-        st.userId,
-        s.filters,
-        sqlOf("a.id"),
-        s.invert,
-        among = s.among,
-        retired = s.retired,
+        st.userId, s.filters, sqlOf("a.id"), s.invert, s.limit, s.among, s.retired
       ) & ")) != (a.id in (" &
-      matchSql(
-        st.userId, own, sqlOf("a.id"), s.invert, among = s.among, retired = s.retired
-      ) & "))",
+      matchSql(st.userId, own, sqlOf("a.id"), s.invert, s.limit, s.among, s.retired) &
+      "))",
   )
   if differ > 0:
     let n = counted(differ, "activity", "activities")
@@ -433,11 +428,11 @@ proc resolveScope(
   result.invert = scope.inverts
   result.retired = scope.searchesRetired
   result.limit = scope.limitOf
-  result.notes.add zoneNote(st, result)
   if result.limit.isSome:
     var limit = result.limit.get
     limit.order = resolvedOrder(st, limit.order, askedOf(result.filters)).order
     result.limit = some(limit)
+  result.notes.add zoneNote(st, result)
 
 proc matchingIds(
     st: Session, scope: Scope, zone: Timezone

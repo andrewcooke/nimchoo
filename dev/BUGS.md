@@ -35,11 +35,8 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## One meaning for each value
 
-* **P2. `zoneNote` counts before `--first`/`--last`**
-  (`activities/command.nim:316`, its `matchSql` at :330-332 has no
-  limit), so its warning can count activities the limit drops.
-  `readRows` (`activities/rows.nim:83-87`) runs the ordered query once
-  per column (cheap only because the functions remember; not
+* **P3. `readRows` (`activities/rows.nim`) runs the ordered query once
+  per column** (cheap only because the functions remember; not
   measured).
   
 * **P2. The values speed, max-speed, heart-rate, max-heart-rate and
