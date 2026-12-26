@@ -1,13 +1,14 @@
 ## The small map of a climb or a segment, over its page (`summary/insets`): its route, with room round it to say where it is,
-## over the roads that you have ridden there, and the names of places.
+## over the roads that you have ridden there, and the names of places; and with the cursor on an effort, between them, the
+## ride it was on: how it came there and where it went.
 
-import std/[options, sequtils]
+import std/[options, sequtils, tables]
 import ../../../core/errors
-import ../../library/ui/laidout
+import ../../library/ui/[about, laidout]
 import ../../spine/user/session
 import ../smallmap/[drawing, offered, reading]
 import ../../view/summary/sections
-import ./[kinds, match, routes]
+import ./[kinds, match, ranks, routes]
 
 {.push raises: [].}
 
@@ -21,10 +22,20 @@ proc draw(
   let route: seq[Way] =
     @[toSeq(0 ..< path.len).mapIt((lon: path.lon[it], lat: path.lat[it]))]
   let area = areaRound(route, times, columns, rows)
-  let drawn = area.mapOf(route, st.namesIn(area), some(st.riddenIn(area)))
+  let rides = st.ridesIn(area)
+  let back = area.backdrop(st.namesIn(area), route, rides.values.toSeq)
+  let sector = area.brightOf(route)
+  let efforts = attemptsOn(st, @[id]).getOrDefault(id).mapIt(
+      (row: it.extent.stretch, ride: rides.getOrDefault(it.activityId))
+    )
   result = proc(chosen: Option[About]): Pictured =
-    drawn
+    let on = efforts.filterIt(chosen == some(it.row))
+    back.mapOf(sector, (if on.len > 0: on[0].ride else: @[]))
 
 func sectorMapInset*(k: SectorKind): SummaryInset =
   ## The small map of a sector of the kind, offered to the summary of the kind's subject.
-  mapInset(k.name, @["activity", "file", "route", "sector"], draw)
+  mapInset(
+    k.name,
+    @["activity", "activity_selection", "effort", "file", "route", "sector", "tagged"],
+    draw,
+  )

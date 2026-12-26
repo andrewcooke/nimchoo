@@ -46,7 +46,7 @@
 ##   place in it (`selection`), not as the keys: nothing is worked out again when it is read.  Plain `nch activities`
 ##   lists it in that order with the columns always shown.  Contributes to `importer/after` (`imported.nim`): after an
 ##   import the new activities become the selection, the newest first (if there are none, it stays).
-## * **The small map of a ride** (`mapinset.nim`, to `summary/insets`; drawn by `smallmap`): its route over its page, the
+## * **The small map of a ride** (`mapinset.nim`, to `summary/insets`; drawn by `smallmap`): its route over its page, on the roads ridden there, the
 ##   part that the cursor's row is about bright.
 
 import ../../../core/[extension, manifest]

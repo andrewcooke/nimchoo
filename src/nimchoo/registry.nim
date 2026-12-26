@@ -172,7 +172,7 @@ searches here read `activity_all` with `--retired` saying which, and a selection
   place in it (`selection`), not as the keys: nothing is worked out again when it is read.  Plain `nch activities`
   lists it in that order with the columns always shown.  Contributes to `importer/after` (`imported.nim`): after an
   import the new activities become the selection, the newest first (if there are none, it stays).
-* **The small map of a ride** (`mapinset.nim`, to `summary/insets`; drawn by `smallmap`): its route over its page, the
+* **The small map of a ride** (`mapinset.nim`, to `summary/insets`; drawn by `smallmap`): its route over its page, on the roads ridden there, the
   part that the cursor's row is about bright.""",
       path: "src/nimchoo/pkg/activity/activities/",
       kind: pgkActivity,
@@ -411,7 +411,7 @@ how far ahead or behind it was at each place (`gap.nim`: matched by position, in
 effort of the ride the summary was opened from, or the fastest.
 
 **The small map of a sector** (`mapinset.nim`, offered likewise, to `summary/insets`; drawn by `smallmap`) is three
-times as large as it, over the roads that the user has ridden there.
+times as large as it, over the roads that the user has ridden there, and the ride of the effort that the cursor is on.
 
 **The gates of the sectors and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
 `gates`, `efforts`), each sector named as its kind says (`SectorKind.one`, `name`); the climbs subject draws its
@@ -470,7 +470,9 @@ manages a subject says what its map is of and offers it to the summary (`offered
 
 **The map** (`drawing.nim`) is north up, a dot as many metres each way, in as many characters as the window gives it.  It
 has the route in the theme's `em`; the names of up to seven places (`place`), the most populous, never over the route; and
-behind them, for what is too small to know by its shape, the roads that the user has ridden, in `hide`.  **Those are every
+behind them the roads that the user has ridden, in `hide`.  **With the cursor on a row that is about a part of a ride**, the
+part is in `em`, the ride in `hide` and the roads in `ctxt`, only just there: on the map of a ride its own part (an effort,
+a best time); on that of a sector the sector, and the ride of the effort.  **The roads are every
 ride's**, not only those over the climb, as those of some rides look like a road that ends for no reason; but where they
 would take more than 30% of the map (a city), only the most ridden, as many as take no more.  How full the map is
 decides, not how many rides there are.

@@ -64,6 +64,8 @@ PALER=0.3
 gradient+key  fg={s=s*v*(1-PALER)/(v+(1-v)*PALER),v=v+(1-v)*PALER}
 # the names of the places on the small map (`m`)
 place   fg=#2f6496
+# the roads on it under a ride, which is in `hide`: only just there (without a ride they are in `hide`)
+ctxt    fg=#dcdcdc
 # the discs on it: where the route starts and finishes
 start   fg=#0f8a35
 finish  fg=#c81e1e

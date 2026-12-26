@@ -26,15 +26,29 @@ func used(rows: seq[string]): int =
 let across: Way = toSeq(0 .. 100).mapIt(at(float(it) / 10, 0)) ## a road going east
 let area = areaRound(@[across], 2.0, columns, rows)
 
+func drawn(
+    a: Area,
+    route: seq[Way],
+    names: seq[Name] = @[],
+    rides: seq[seq[Way]] = @[],
+    bright = none(Bright),
+): Pictured =
+  ## The map of a ride over the roads of the rides: all of it bright, or a part.
+  let back = a.backdrop(names, route, rides)
+  if bright.isSome:
+    back.mapOf(bright.get, route)
+  else:
+    back.mapOf(a.brightOf(route))
+
 suite "smallmap: the drawing":
   test "every line is as wide as the map, whatever is on it":
-    let p = area.mapOf(@[across], @[Name(name: "漢字", at: at(5, 2))])
+    let p = area.drawn(@[across], @[Name(name: "漢字", at: at(5, 2))])
     check p.lines.len == rows
     check p.lines.allIt(it.width == columns)
     check "漢字" in p.lines.mapIt(it.text).join
 
   test "the route is in the middle, so many times smaller than the map; north is up":
-    let route = area.mapOf(@[across], @[]).styled("em")
+    let route = area.drawn(@[across], @[]).styled("em")
     check route.countIt(it.strip.len > 0) == 1
     let line = route.filterIt(it.strip.len > 0)[0]
     check @[line].used + 2 in columns div 2 .. columns div 2 + 1 # (a disc at each end)
@@ -43,22 +57,22 @@ suite "smallmap: the drawing":
         (line.len - line.strip(leading = false).len)
     ) <= 2
     let up: Way = @[at(0, 0), at(0, 4), at(10, 4)]
-    let bent = areaRound(@[up], 1.0, columns, rows).mapOf(@[up], @[]).styled("em")
+    let bent = areaRound(@[up], 1.0, columns, rows).drawn(@[up], @[]).styled("em")
     let drawn = bent.filterIt(it.strip.len > 0)
     check drawn[0 .. 0].used > drawn[^1 .. ^1].used # (the road east is the northern one)
 
   test "a ride that went nowhere, or of one position, is still a map":
     for way in [@[at(0, 0)], @[at(0, 0), at(0, 0)]]:
-      let p = areaRound(@[way], 1.1, columns, rows).mapOf(@[way], @[])
+      let p = areaRound(@[way], 1.1, columns, rows).drawn(@[way], @[])
       check p.styled("start").used == 1 and p.styled("em").used == 0 # (under the disc)
 
   test "with a part, that is bright and the rest is not, and its columns are said; off the map or with none, all is bright":
     let part =
-      area.mapOf(@[across], @[], bright = area.partOf(@[@[at(0, 0), at(5, 0)]]))
+      area.drawn(@[across], @[], bright = area.partOf(@[@[at(0, 0), at(5, 0)]]))
     let (bright, dim) = (part.styled("em").used, part.styled("hide").used)
     check abs(bright - dim) <= 1
     check part.chosen.get.len == bright + 2 # (a disc at each end)
-    let whole = area.mapOf(@[across], @[])
+    let whole = area.drawn(@[across], @[])
     check whole.chosen.isNone and whole.styled("hide").used == 0
     check area.partOf(@[@[at(500, 0)]]).isNone
 
@@ -80,7 +94,7 @@ suite "smallmap: the drawing":
     proc shown(bands: Bands): Pictured =
       let chosen =
         About(kind: abBand, bands: bands, band: 2, styles: @[styleName"code"])
-      area.mapOf(@[across], @[], bright = some(area.bandOf(ride, chosen)))
+      area.drawn(@[across], @[], bright = some(area.bandOf(ride, chosen)))
 
     func band(start, finish: float, n: int): tuple[extent: Extent, band: int] =
       (Extent(start: start, finish: finish), n)
@@ -101,7 +115,7 @@ suite "smallmap: the drawing":
       band: 1,
       styles: @[styleName"code"],
     )
-    let p = area.mapOf(@[across], @[], bright = some(area.bandOf(ride, chosen)))
+    let p = area.drawn(@[across], @[], bright = some(area.bandOf(ride, chosen)))
     check p.styled("code").used > 0 and p.styled("hide").used == 0
 
 suite "smallmap: the names":
@@ -109,7 +123,7 @@ suite "smallmap: the names":
     p.styled("place").mapIt(it.strip).filterIt(it.len > 0).join("|")
 
   test "those first come first, each once, up to seven, none over the route":
-    let p = area.mapOf(
+    let p = area.drawn(
       @[across],
       @[
         Name(name: "On The Road", at: at(5, 0)),
@@ -119,23 +133,23 @@ suite "smallmap: the names":
       ],
     )
     check p.names == "North|On The Road"
-    check p.styled("em").used == area.mapOf(@[across], @[]).styled("em").used
+    check p.styled("em").used == area.drawn(@[across], @[]).styled("em").used
     let many = toSeq(0 .. 8).mapIt(
         Name(name: "n" & $it, at: at(float(it mod 3) * 5, float(it div 3) * 2 + 1))
       )
-    check area.mapOf(@[across], many).names.count("n") == 7
+    check area.drawn(@[across], many).names.count("n") == 7
 
   test "beside its place, if the route goes up through it":
     let up: Way = @[at(5, -5), at(5, 5)]
     let a = areaRound(@[up], 1.0, columns, rows)
-    let row = a.mapOf(@[up], @[Name(name: "Town", at: at(5, 0))]).lines.filterIt(
+    let row = a.drawn(@[up], @[Name(name: "Town", at: at(5, 0))]).lines.filterIt(
         "Town" in it.text
       )
     check row.len == 1
     check row[0].text.find("Town") > columns div 2
 
   test "one that is wider than the map is left out":
-    check area.mapOf(@[across], @[Name(name: "x".repeat(41), at: at(5, 2))]).names == ""
+    check area.drawn(@[across], @[Name(name: "x".repeat(41), at: at(5, 2))]).names == ""
 
 suite "smallmap: the roads behind":
   func grid(n: int): seq[Way] =
@@ -145,10 +159,7 @@ suite "smallmap: the roads behind":
     )
 
   proc behind(rides: seq[seq[Way]]): int =
-    var r = area.ridden
-    for ways in rides:
-      r.add ways
-    area.mapOf(@[across], @[], some(r)).styled("hide").used
+    area.drawn(@[across], rides = rides).styled("hide").used
 
   test "where they leave room, every one is there, ridden once or often":
     let few = grid(4)
@@ -169,6 +180,19 @@ suite "smallmap: the roads behind":
   test "roads that are all as ridden as each other are all there, if there are too many":
     check behind(@[grid(40)]) > 3 * columns * rows div 10
 
+  test "under a ride they are in a style of their own, the same roads, and the ride is over them":
+    let (roads, ride) = (grid(4), @[@[at(-4, 3), at(14, 3)]])
+    let back = area.backdrop(@[], @[across], @[roads])
+    let (alone, under) =
+      (back.mapOf(area.brightOf(@[across])), back.mapOf(area.brightOf(@[across]), ride))
+    check alone.styled("ctxt").used == 0 and alone.chosen.isNone
+    check under.chosen.isSome
+    check under.styled("em") == alone.styled("em")
+    check under.styled("hide").countIt(it.strip.len > 0) == 1 # (the ride, a line across)
+    let covered = under.styled("hide").join
+    let (before, after) = (alone.styled("hide").used, under.styled("ctxt").used)
+    check covered.strip.len > 0 and before - after in 1 .. 4 # (where they cross)
+
 suite "smallmap: the discs":
   test "the start and the finish of the route, or of the part if there is one; the start alone if they are in one place":
     func ends(p: Pictured): seq[int] =
@@ -178,15 +202,15 @@ suite "smallmap: the discs":
           if "●" in l:
             result.add l.split("●")[0].len
 
-    let climb = area.mapOf(@[across], @[])
+    let climb = area.drawn(@[across], @[])
     check climb.ends.len == 2 and climb.ends[0] < climb.ends[1]
-    let back = area.mapOf(@[@[at(10, 0), at(0, 0)]], @[])
+    let back = area.drawn(@[@[at(10, 0), at(0, 0)]], @[])
     check back.ends == @[climb.ends[1], climb.ends[0]]
     let ways = @[@[at(2, 0), at(3, 0)], @[at(4, 0), at(6, 0)]] # (a break between)
-    let part = area.mapOf(@[across], @[], bright = area.partOf(ways)).ends
+    let part = area.drawn(@[across], @[], bright = area.partOf(ways)).ends
     check part.len == 2
     check part[0] > climb.ends[0] and part[1] < climb.ends[1]
     check part[1] - part[0] in 7 .. 9
-    let round = area.mapOf(@[@[at(0, 0), at(5, 3), at(0, 0)]], @[])
+    let round = area.drawn(@[@[at(0, 0), at(5, 3), at(0, 0)]], @[])
     check round.styled("start").join.count("●") == 1
     check round.styled("finish").join.count("●") == 0

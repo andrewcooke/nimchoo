@@ -49,7 +49,7 @@ suite "smallmap: over the pages":
     check all.mapIt(it.subject) == @["activities", "climbs", "segments"]
     check all.allIt(it.key == 'm' and it.name == "map")
 
-  test "a ride: its route and the places by it, no other ride; what the cursor's row is about bright":
+  test "a ride: its route and the places by it, over the roads ridden; what the cursor's row is about bright":
     let s = world("inset-ride")
     defer:
       s.close()
@@ -57,13 +57,13 @@ suite "smallmap: over the pages":
     let picture = inset("activities").draw(s, id, columns, rows)
     let whole = picture(none(About))
     check whole.lines.len == rows and whole.lines.allIt(it.width == columns)
-    check whole.inStyle("em").len > 0 and whole.inStyle("hide").len == 0
+    check whole.inStyle("em").len > 0 and whole.inStyle("hide").len > 0
     check whole.inStyle("place") == "Town"
     check whole.inStyle("start") == "●" and whole.inStyle("finish") == "●"
     let part = picture(some(stretch(1_000_000, 1_000_250)))
     check part.chosen.isSome
     check part.inStyle("em").len < whole.inStyle("em").len
-    check part.inStyle("hide").len > 0
+    check part.inStyle("hide").len > 0 and part.inStyle("ctxt").len > 0
     check picture(some(stretch(5, 6))).lines == whole.lines # (nowhere on the ride)
     let zone = picture(
       some(
@@ -87,7 +87,7 @@ suite "smallmap: over the pages":
     let p = inset("activities").draw(s, id, columns, rows)(none(About))
     check p.lines.mapIt(it.text) == @["no positions in the file"]
 
-  test "a climb: itself, whatever the cursor's row, over every ride of the user there, not another's":
+  test "a climb: itself, over every ride of the user there, not another's; on an effort, over its ride too":
     let s = world("inset-climb")
     defer:
       s.close()
@@ -104,8 +104,18 @@ suite "smallmap: over the pages":
     check both.inStyle("em").len > 0 and both.inStyle("place") == "Town"
     check both.chosen.isNone
     check both.inStyle("start") == "●" and both.inStyle("finish") == "●"
-    check inset("climbs").draw(s, 1, columns, rows)(some(stretch(1_000_000, 1_000_250))) ==
-      both
+    s.db.execute(
+      """insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
+         select 1, min(id), 1000100, 1000400, 300, 1000 from activity"""
+    )
+    let picture = inset("climbs").draw(s, 1, columns, rows)
+    check picture(some(stretch(5, 6))) == both # (no effort then)
+    let effort = picture(some(stretch(1_000_100, 1_000_400)))
+    check effort.chosen.isSome # (named in the box's edge)
+    for style in ["em", "place", "start", "finish"]:
+      check effort.inStyle(style) == both.inStyle(style)
+    let (ride, others) = (effort.inStyle("hide").len, effort.inStyle("ctxt").len)
+    check ride > 0 and others > 0 and ride + others == both.inStyle("hide").len
     s.db.execute("insert into user(name, is_default) values ('other', 0)")
     s.db.execute(
       "update file set user_id = (select id from user where name = 'other') where name = 'north'"

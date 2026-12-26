@@ -4720,3 +4720,12 @@ remark.  A type for a value was the other choice: more in every section, and tex
 An effort's time says its speed, `29m53s@25.0kmh` (2026-12-26, the author), on the page of a ride and of a climb or segment.
 The distance is the length of the sector, not what the ride measured, so that on one sector the faster time always has the
 greater speed.
+
+Every small map is drawn in the same three layers (2026-12-26, the author): with the cursor on an effort, what the row is
+about in `em`, the ride in `hide`, and the roads ridden in a new style, `ctxt` (15% of white; the background is 5%).  On
+the page of a climb or segment that is the sector and the ride of the effort, which before could not be seen; a ride's map
+has the roads too, which it did not.  The two differ only in what they show: all of the ride, or the sector and round it.
+Tried in the theme's colours: the ride in place of the roads (clear, but no context), and the ride in the plain style over
+roads in `hide` (too close to `em`, and lost in the city).  With no such row the roads stay in `hide`, as there is no ride
+for them to be told from.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
+0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.

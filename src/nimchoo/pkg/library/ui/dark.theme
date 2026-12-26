@@ -98,6 +98,8 @@ gradient+key  fg={v=v*0.85}
 
 # the names of the places on the small map (`m`)
 place   fg=#78a0c8
+# the roads on it under a ride, which is in `hide`: only just there (without a ride they are in `hide`)
+ctxt    fg=mix(BLACK, WHITE, 0.15)
 # the discs on it: where the route starts and finishes
 start   fg=#28dc5a
 finish  fg=#ff463c

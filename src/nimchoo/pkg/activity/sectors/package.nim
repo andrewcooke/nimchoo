@@ -44,7 +44,7 @@
 ## effort of the ride the summary was opened from, or the fastest.
 ##
 ## **The small map of a sector** (`mapinset.nim`, offered likewise, to `summary/insets`; drawn by `smallmap`) is three
-## times as large as it, over the roads that the user has ridden there.
+## times as large as it, over the roads that the user has ridden there, and the ride of the effort that the cursor is on.
 ##
 ## **The gates of the sectors and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
 ## `gates`, `efforts`), each sector named as its kind says (`SectorKind.one`, `name`); the climbs subject draws its

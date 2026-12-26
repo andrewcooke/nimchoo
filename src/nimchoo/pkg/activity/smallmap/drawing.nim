@@ -1,8 +1,10 @@
-## A small map drawn in braille (`ui/braille`), north up, a dot as many metres up as across: a route, others behind it, and
-## the names of places.  A character shows one thing: a disc (where the route starts and
-## finishes), the route in `em`, else a name in `place`, else what is behind in
-## `hide`.  What is behind is the roads ridden, thinned (`Ridden.thinned`): the least ridden left out until they take no
-## more than `fullest` of the map, so that a city is not a tangle and nothing is missing elsewhere.  Pure.
+## A small map drawn in braille (`ui/braille`), north up, a dot as many metres up as across, in layers: the names of places
+## (`place`) and the roads ridden, which are the same whatever the cursor is on (`Backdrop`); over the roads a ride, in
+## `hide`; and over that what the map is of, or the part of it that the cursor's row is about, in `em` (`Bright`), with a
+## disc where it starts and where it finishes.  A character shows one thing: a disc, what is bright, else a name, the ride,
+## or the roads.  The roads are in `hide`, but in `ctxt`, fainter, under a ride.  They are thinned (`Ridden.thinned`): the
+## least ridden left out until they take no more than `fullest` of the map, so that a city is not a tangle and nothing is
+## missing elsewhere.  Pure.
 
 import std/[algorithm, math, options, sequtils, tables]
 import ../../../core/[line, markup]
@@ -28,7 +30,7 @@ type
     flat: Projection ## round its centre
     dotM: float ## metres for each dot
 
-  Ridden* = object ## how many rides went through each dot of a map
+  Ridden = object ## how many rides went through each dot of a map
     area: Area
     rides: int
     counts: seq[int] ## by dot, a row after another
@@ -41,7 +43,7 @@ type
   Timed* = seq[tuple[at: Point, t: float]]
     ## a stretch of a ride: where it was, and when (Unix seconds), in order
 
-  Bright* = object ## what stands out of the route
+  Bright* = object ## what stands out
     dots: Braille
     styles: seq[StyleName]
     ends: seq[Way] ## what the discs are at the two ends of
@@ -49,6 +51,11 @@ type
   Written = object ## a name on the map
     name: string
     row, column: int ## where it starts
+
+  Backdrop* = object ## what is on a map whatever the cursor is on
+    area: Area
+    names: seq[Written]
+    roads: Braille
 
 func areaRound*(ways: seq[Way], times: float, columns, rows: int): Area =
   ## A map of `columns` by `rows` characters with the ways in the middle, `times` as large as they are.
@@ -119,12 +126,12 @@ iterator dots(a: Area, w: Way): tuple[x, y: int] =
           yield (int(x), int(y))
     p = q
 
-func ridden*(a: Area): Ridden =
+func ridden(a: Area): Ridden =
   ## The map with no ride yet.
   let dots = a.columns * cellDots.across * a.rows * cellDots.down
   Ridden(area: a, counts: newSeq[int](dots), last: newSeq[int](dots))
 
-func add*(r: var Ridden, ways: seq[Way]) =
+func add(r: var Ridden, ways: seq[Way]) =
   ## A ride (its stretches), counted once in each dot it went through.
   inc r.rides
   for w in ways:
@@ -146,8 +153,8 @@ func thinned(r: Ridden): Braille =
       (k mod across) div cellDots.across
     most[cell] = max(most[cell], n)
   most.sort(Descending)
-  let least = min(most[0], most[int(fullest * float(most.len))] + 1)
-    # (the most ridden always, even if they alone take more)
+  let least = max(1, min(most[0], most[int(fullest * float(most.len))] + 1))
+    # (the most ridden always, even if they alone take more; none, if there are none)
   result = r.area.canvas
   for k, n in r.counts:
     if n >= least:
@@ -197,11 +204,15 @@ func drawnColumns(b: Braille): Option[Slice[int]] =
     if toSeq(0 ..< b.rows).anyIt(not b.isEmpty(it, c)):
       result = some(result.get(c .. c).a .. c)
 
+func brightOf*(a: Area, ways: seq[Way]): Bright =
+  ## The ways in `em`, with the discs at their ends.
+  Bright(dots: a.drawn(ways), styles: @[styleName"em"], ends: ways)
+
 func partOf*(a: Area, part: seq[Way]): Option[Bright] =
-  ## A part of the route, in `em`, with the discs at its ends; none: it is not on the map.
-  let dots = a.drawn(part)
-  if dots.drawnColumns.isSome:
-    result = some(Bright(dots: dots, styles: @[styleName"em"], ends: part))
+  ## A part of a ride, bright; none: it is not on the map.
+  let b = a.brightOf(part)
+  if b.dots.drawnColumns.isSome:
+    result = some(b)
 
 func bandOf*(a: Area, ride: seq[Timed], chosen: About): Bright =
   ## The characters of the route in which the ride was mostly in the band chosen (`about.mostIn`; there may be none), in
@@ -227,28 +238,23 @@ func bandOf*(a: Area, ride: seq[Timed], chosen: About): Bright =
       if most.getOrDefault(d.cellAt, -1) == chosen.band:
         result.dots.dot(d.x, d.y)
 
-func mapOf*(
-    a: Area,
-    route: seq[Way],
-    names: seq[Name],
-    behind = none(Ridden),
-    bright = none(Bright),
-): Pictured =
-  ## The map, each line as wide as it: the route over the roads `behind` it, and the names; with something of the route
-  ## `bright`, only that stands out, and the rest is as what is behind.  Over them are discs, the start
-  ## and the finish of the route, or of the part of it (the start on top, if they are in one place).
-  let whole = a.drawn(route)
-  let shown = bright.get(Bright(dots: whole, styles: @[styleName"em"], ends: route))
-  if bright.isSome:
+func backdrop*(
+    a: Area, names: seq[Name], clear: seq[Way], rides: seq[seq[Way]]
+): Backdrop =
+  ## The names that there is room for, none over the ways `clear`, and the roads of the rides (each its stretches).
+  var ridden = a.ridden
+  for ways in rides:
+    ridden.add ways
+  Backdrop(area: a, names: a.written(names, a.drawn(clear)), roads: ridden.thinned)
+
+func mapOf*(b: Backdrop, shown: Bright, ride: seq[Way] = @[]): Pictured =
+  ## The map, each line as wide as it: over the backdrop what is `shown`, and between them the `ride` it is of, if it is
+  ## the cursor's row that chose it.  Where the start and the finish are in one place, the start is on top.
+  let a = b.area
+  if ride.len > 0:
     result.chosen = some(shown.dots.drawnColumns.get(0 .. a.columns - 1))
-  let dim =
-    if bright.isSome:
-      whole
-    elif behind.isSome:
-      behind.get.thinned
-    else:
-      a.canvas
-  let names = a.written(names, whole)
+  let whole = a.drawn(ride)
+  let roads = (if ride.len > 0: styleName"ctxt" else: styleName"hide")
   var discs: Table[tuple[row, column: int], Line]
   func mark(p: Point, l: Line) =
     let cell = a.cellOf(p)
@@ -261,7 +267,7 @@ func mapOf*(
     var line: Line
     var c = 0
     while c < a.columns:
-      let here = names.filterIt(it.row == r and it.column == c)
+      let here = b.names.filterIt(it.row == r and it.column == c)
       if here.len > 0:
         line.add ~"<place {here[0].name}>"
         c += plain(here[0].name).width
@@ -271,8 +277,10 @@ func mapOf*(
           discs.getOrDefault((r, c))
         elif not shown.dots.isEmpty(r, c):
           @[Span(text: shown.dots.cell(r, c), styles: shown.styles)]
-        elif not dim.isEmpty(r, c):
-          ~"<hide {dim.cell(r, c)}>"
+        elif not whole.isEmpty(r, c):
+          ~"<hide {whole.cell(r, c)}>"
+        elif not b.roads.isEmpty(r, c):
+          @[Span(text: b.roads.cell(r, c), styles: @[roads])]
         else:
           ~" "
       )

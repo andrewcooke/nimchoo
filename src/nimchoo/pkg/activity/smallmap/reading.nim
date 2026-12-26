@@ -1,6 +1,6 @@
 ## What a small map shows besides its route, read from the database: the user's rides through it, and the places in it.
 
-import std/sequtils
+import std/[sequtils, tables]
 import ../../../core/[errors, ids]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
@@ -13,9 +13,10 @@ proc namesIn*(st: Session, a: Area): seq[Name] {.raises: [StoreError].} =
   ## The places to name on the map, the biggest first.
   townsIn(st, a.box).mapIt(Name(name: it.name, at: (it.lon, it.lat)))
 
-proc riddenIn*(st: Session, a: Area): Ridden {.raises: [StoreError].} =
-  ## Where the user's rides went on the map, every one of them.
-  result = a.ridden
+proc ridesIn*(
+    st: Session, a: Area
+): OrderedTable[ActivityId, seq[Way]] {.raises: [StoreError].} =
+  ## The user's rides that went through the map, every one of them: the stretches of each.
   let b = a.box
   for id in st.db.query(
     ActivityId,
@@ -27,7 +28,8 @@ proc riddenIn*(st: Session, a: Area): Ridden {.raises: [StoreError].} =
     east = b.maxX,
     north = b.maxY,
   ):
-    var ways: seq[Way]
-    for (lons, lats) in routeOf(st, id):
-      ways.add toSeq(0 .. lons.high).mapIt((lon: lons[it], lat: lats[it]))
-    result.add ways
+    result[id] = routeOf(st, id).mapIt(
+        block:
+          let (lons, lats) = it
+          toSeq(0 .. lons.high).mapIt((lon: lons[it], lat: lats[it]))
+      )

@@ -1,8 +1,8 @@
-## The small map of a ride, over its page (`summary/insets`): all of its route and the names of places, the part that the
-## cursor's row is about (an effort on a climb, a best time, a heart-rate zone: `about.About`, Unix seconds) bright and the
-## rest not.
+## The small map of a ride, over its page (`summary/insets`): all of its route, over the roads that you have ridden
+## there and the names of places; the part that the cursor's row is about (an effort on a climb, a best time, a heart-rate
+## zone: `about.About`, Unix seconds) bright and the rest not.
 
-import std/[options, sequtils]
+import std/[options, sequtils, tables]
 import ../../../core/[errors, extension, ids, markup]
 import ../../library/ride/coord
 import ../../library/ui/[inset, laidout]
@@ -36,7 +36,8 @@ proc draw(
     return saying(~"no positions in the file")
   let route = track.mapIt(it.wayOf)
   let area = areaRound(route, times, columns, rows)
-  let names = st.namesIn(area)
+  let back = area.backdrop(st.namesIn(area), route, st.ridesIn(area).values.toSeq)
+  let whole = area.brightOf(route)
   result = proc(chosen: Option[About]): Pictured =
     let bright =
       if chosen.isNone:
@@ -47,8 +48,14 @@ proc draw(
           area.partOf(track.within(chosen.get.extent))
         of abBand:
           some(area.bandOf(track.mapIt(it.timed), chosen.get))
-    area.mapOf(route, names, bright = bright)
+    if bright.isSome:
+      back.mapOf(bright.get, route)
+    else:
+      back.mapOf(whole)
 
 proc contribution*(): Contribution =
   ## The small map of an activity, offered to its summary.
-  contribute(summaryInsetPoint, mapInset("activities", @["ride_break", "series"], draw))
+  contribute(
+    summaryInsetPoint,
+    mapInset("activities", @["activity", "file", "ride_break", "route", "series"], draw),
+  )
