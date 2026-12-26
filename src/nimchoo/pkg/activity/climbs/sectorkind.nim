@@ -12,6 +12,8 @@ import ./[describe, report]
 
 type ClimbRow = tuple[id: int64, lengthM, gainM, gradient: float]
 
+const climbOrder: OwnOrder = @[("c.gain_m", true)] ## the biggest first
+
 proc describeClimbs(
     st: Session, ids: seq[int64]
 ): seq[Described] {.nimcall, raises: [StoreError].} =
@@ -21,7 +23,8 @@ proc describeClimbs(
     ClimbRow,
     """select s.id, s.length_m, c.gain_m, c.gradient_pct
          from sector s join climb c on c.sector_id = s.id
-        where s.id in (select value from json_each(:ids)) order by c.gain_m desc, s.id""",
+        where s.id in (select value from json_each(:ids)) order by """ &
+      naturalSql(climbOrder),
     ids = jsonList(ids),
   ):
     let climb =
@@ -33,7 +36,7 @@ const climbKind* = SectorKind(
   one: "climb",
   source: sqlOf("sector s join climb c on c.sector_id = s.id"),
   members: sqlOf("select sector_id from climb"),
-  natural: @[("c.gain_m", true)],
+  natural: climbOrder,
   tables: @["climb", "sector_selection", "sector", "sector_name_number"],
   headings: climbHeadings,
   sortedBy: @[

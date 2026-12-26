@@ -52,7 +52,7 @@ proc sectorsNamed*(
     sqlOf("select s.id from ") & k.source &
       sqlOf(
         " where " & (if retiredToo: "1" else: "s.retired = 0") & " order by " &
-          k.naturalSql
+          k.natural.naturalSql
       ),
   )
   for t in texts:
@@ -87,7 +87,7 @@ proc named*(
   for id in st.db.query(
     int64,
     sqlOf("select s.id from ") & k.source &
-      sqlOf(" where s.retired = :retired order by " & k.naturalSql).with(
+      sqlOf(" where s.retired = :retired order by " & k.natural.naturalSql).with(
         "retired", ord(retired)
       ),
   ):

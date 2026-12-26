@@ -303,14 +303,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   Small (one query a ride); the alternative, `ranks` handing back SQL
   for each caller to join, would make every caller parse the places.
 
-* **P3. A kind of sector gives its order twice**: in its `natural`
-  field (`("c.gain_m", true)`, which `kinds.naturalSql` makes the
-  `order by` of the listings) and again in the SQL of its `describe`
-  (`order by c.gain_m desc, s.id`, `climbs/sectorkind.nim`; the same
-  in `segments/sectorkind.nim`).  Change one and the efforts in the
-  summary are no longer in the listing's order.  `describe` ordered by
-  `naturalSql` of its kind.
-
 * **P3. The split of `sectors` from `climbs` is mostly in name**:
   now that there are two kinds (`climbs`, `segments`),
   sectors' docs talk about climbs (`sectors/display.nim:1`,

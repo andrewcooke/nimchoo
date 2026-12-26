@@ -85,7 +85,7 @@ proc ofActivities*(
       sqlOf(
         " where s.retired = 0 and exists (select 1 from effort e " &
           "where e.sector_id = s.id and e.activity_id in (select value from json_each(:ids))) order by " &
-          k.naturalSql
+          k.natural.naturalSql
       )
       .with("ids", jsonList(activities)),
   )

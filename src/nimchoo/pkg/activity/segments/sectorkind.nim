@@ -12,6 +12,8 @@ import ../sectors/[chosen, display, kinds, shown]
 
 const segmentHeadings = @["segment", "length"] ## the headings of a segment's cells
 
+const segmentOrder: OwnOrder = @[("s.length_m", true)] ## the longest first
+
 proc describeSegments(
     st: Session, ids: seq[int64]
 ): seq[Described] {.nimcall, raises: [StoreError].} =
@@ -20,7 +22,8 @@ proc describeSegments(
   for r in st.db.query(
     tuple[id: int64, lengthM: float],
     """select s.id, s.length_m from sector s join segment c on c.sector_id = s.id
-        where s.id in (select value from json_each(:ids)) order by s.length_m desc, s.id""",
+        where s.id in (select value from json_each(:ids)) order by """ &
+      naturalSql(segmentOrder),
     ids = jsonList(ids),
   ):
     result.add Described(
@@ -34,7 +37,7 @@ const segmentKind* = SectorKind(
   one: "segment",
   source: sqlOf("sector s join segment c on c.sector_id = s.id"),
   members: sqlOf("select sector_id from segment"),
-  natural: @[("s.length_m", true)],
+  natural: segmentOrder,
   tables: @["segment", "sector", "sector_name_number", "sector_selection"],
   headings: segmentHeadings,
   sortedBy: @[("segment", "name"), ("length", "length")],

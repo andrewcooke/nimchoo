@@ -47,7 +47,7 @@ proc liveOf(st: Session, k: SectorKind): seq[int64] {.raises: [StoreError].} =
   st.db.query(
     int64,
     sqlOf("select s.id from ") & k.source &
-      sqlOf(" where s.retired = 0 order by " & k.naturalSql),
+      sqlOf(" where s.retired = 0 order by " & k.natural.naturalSql),
   )
 
 proc allSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].} =

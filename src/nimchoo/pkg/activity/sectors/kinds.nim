@@ -20,6 +20,10 @@ type
     ## those of the sectors `ids` that are of the kind, described, in the order the kind shows them (its own:
     ## `natural`), each saying whether it is selected
 
+  OwnOrder* = seq[tuple[column: string, descending: bool]]
+    ## the own order of a kind, the first of them first, columns of `s` and `c` (`("c.gain_m", true)`: the biggest
+    ## climb)
+
   SectorKind* = object
     name*: string ## what the user calls them ("climbs")
     one*: string ## one of them ("climb")
@@ -29,8 +33,7 @@ type
       ## its table)
     members*: Sql
       ## the ids of the sectors of the kind, as a query ("select sector_id from climb")
-    natural*: seq[tuple[column: string, descending: bool]]
-      ## its own order, the first of them first, columns of `s` and `c` (`("c.gain_m", true)`: the biggest climb)
+    natural*: OwnOrder
     tables*: seq[string]
       ## the tables `describe` reads (which the frames that ask it read: `mapframes.nim`)
     headings*: seq[string] ## of the cells (each cell with its unit: "+89m")
@@ -39,10 +42,11 @@ type
       ## (a climb's gain: `nch climbs --sort gain`)
     describe*: DescribeKind
 
-func naturalSql*(k: SectorKind): string =
-  ## Its own order, as what follows `order by`, then the number (so the order is always the same).
+func naturalSql*(natural: OwnOrder): string =
+  ## A kind's own order, as what follows `order by`, then the number (so the order is always the same): of its listings
+  ## and of its `describe`.
   var parts: seq[string]
-  for (column, descending) in k.natural:
+  for (column, descending) in natural:
     parts.add column & (if descending: " desc" else: "")
   parts.add "s.id"
   parts.join(", ")
