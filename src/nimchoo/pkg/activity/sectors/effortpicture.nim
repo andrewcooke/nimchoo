@@ -20,7 +20,7 @@ type Pass* = object ## an effort, as it was ridden
   at*: float
   elev*: seq[float]
     ## the altitude at each step of `profile.stepM` from its start, NaN where there is none
-  way*: Way ## where it was at each of them, and when
+  trace*: Trace ## where it was at each of them, and when
 
 func passIn*(profiles: seq[Profile], ride: int64, e: Extent): Option[Pass] =
   ## The part of a ride ridden in the extent; none without a height, or shorter than two steps.
@@ -29,9 +29,9 @@ func passIn*(profiles: seq[Profile], ride: int64, e: Extent): Option[Pass] =
     for i, t in p.t:
       if t >= e.start and t <= e.finish:
         pass.elev.add p.elev[i]
-        pass.way.lon.add p.lon[i]
-        pass.way.lat.add p.lat[i]
-        pass.way.t.add t - e.start
+        pass.trace.lon.add p.lon[i]
+        pass.trace.lat.add p.lat[i]
+        pass.trace.t.add t - e.start
   if pass.elev.len >= 2 and pass.elev.heights.isSome:
     result = some(pass)
 
@@ -58,7 +58,7 @@ func effortPicture*(passes: seq[Pass], reference, columns, rows: int): Picture =
   if passes.len > 1:
     let every = max(1, int(scale.along / stepM)) # (no closer than the steps are)
     gaps = passes.mapIt(
-      it.way.gapTo(passes[reference].way, every).spread(
+      it.trace.gapTo(passes[reference].trace, every).spread(
         float(every) * stepM, scale.along
       )
     )

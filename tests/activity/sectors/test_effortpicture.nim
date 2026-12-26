@@ -12,8 +12,8 @@ func pass(at: float, up: float, metres = 1000): Pass =
     ride: 1,
     at: at,
     elev: steps.mapIt(500.0 + up * it / float(n)),
-    way:
-      Way(lon: newSeq[float](n + 1), lat: steps.mapIt(it * stepM / 111_195), t: steps),
+    trace:
+      Trace(lon: newSeq[float](n + 1), lat: steps.mapIt(it * stepM / 111_195), t: steps),
   )
 
 func on(p: Pass): Option[About] =

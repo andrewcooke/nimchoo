@@ -32,7 +32,8 @@ const
     ## more than any sum of squares (not `Inf`, which a checked build refuses to add to)
 
 type
-  Way* = object ## an effort's way: at each step along the ground, where it was and when
+  Trace* = object
+    ## an effort's trace: at each step along the ground, where it was and when
     lon*, lat*: seq[float]
     t*: seq[float] ## seconds from its start
 
@@ -40,7 +41,7 @@ type
     dot*: float ## seconds up for each dot
     full*: float ## the gap, ahead or behind, at either end of the colours
 
-func matched(a, b: Way, places: seq[int]): seq[int] =
+func matched(a, b: Trace, places: seq[int]): seq[int] =
   ## For each of the steps `places` of `a` (in order), the step of `b` that was there: those that together are nearest
   ## and never go back, from its first to its last (dynamic programming: of all the ways to match them, the least sum of
   ## the squares of the distances).
@@ -88,7 +89,7 @@ func matched(a, b: Way, places: seq[int]): seq[int] =
     result[j] = i
     i = int(froms[j][i - within(j).a])
 
-func gapTo*(a, b: Way, every: int): seq[float] =
+func gapTo*(a, b: Trace, every: int): seq[float] =
   ## How far `a` is ahead of `b`, in seconds (behind: below 0), at each place it was, `every` so many of its steps.
   let places = toSeq(countup(0, a.t.high, every))
   let ends =

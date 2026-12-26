@@ -6,7 +6,7 @@ const metre = 360.0 / (2.0 * PI * 6_371_008.8) ## degrees of longitude, on the e
 
 func way(
     xs: seq[float], speed = 5.0, stops: seq[(int, float)] = @[], north = 0.0
-): Way =
+): Trace =
   ## A way through places `xs` metres east (and `north` metres north), at a speed; at each step of `stops` a wait of so
   ## many seconds.
   var t = 0.0
