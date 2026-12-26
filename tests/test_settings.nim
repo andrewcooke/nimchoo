@@ -7,7 +7,7 @@ import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/settings
 from nimchoo/registry import allAccess, allFragments, extensions, schema
-import ./support/[laid, rooms, styles, testglobals]
+import ./support/[laid, rooms, sources, styles, testglobals]
 
 suite "nch --config: the settings":
   let dir = getTempDir() / "nch-test-introspect"
@@ -23,6 +23,19 @@ suite "nch --config: the settings":
     check "there is no database yet" in text
     check "NO_COLOR" in text and "not set (default)" in text
       # (the environment, with its defaults)
+
+  test "every variable of the environment that the program reads by its name is there":
+    let text =
+      configOf(testGlobals(dir / "x.db"), @[]).laidOf(room(120)).whole.plainText
+    var found = 0
+    for s in sources("src"):
+      for call in ["getEnv(\"", "existsEnv(\"", "envOpt(\""]:
+        for part in s.text.split(call)[1 .. ^1]:
+          let name = part[0 ..< part.find('"')]
+          inc found
+          checkpoint s.path & " reads " & name
+          check name in text
+    check found > 10
 
   test "in the window the settings are a table without headings, and the environment's headings stay":
     let g = testGlobals(dir / "x.db", user = "bob")

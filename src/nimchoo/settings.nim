@@ -8,6 +8,7 @@ import ./core/[access, errors, globals, logfile, markup, tabular]
 import ./pkg/format/fit/default
 import ./pkg/library/ui/[laidout, style, units]
 import ./pkg/library/version/version
+import ./pkg/library/zoneinfo/zoneinfo
 import ./pkg/resource/cache/cache
 import ./pkg/resource/db/store
 import ./pkg/spine/user/session
@@ -107,12 +108,37 @@ proc environment(): seq[EnvVar] =
       under(".cache"),
       true,
     ),
+    (
+      "HOME",
+      ~"your directory, in which the directories above are when they are not set",
+      none(string),
+      true,
+    ),
     ("NO_COLOR", ~"if set, disable terminal colour output", none(string), false),
+    (
+      "TERM",
+      ~"the kind of terminal; if `dumb`, no colour, window or progress line",
+      none(string),
+      false,
+    ),
     ("NCH_USER", ~"the user (`--user` takes precedence)", none(string), false),
     ("NCH_THEME", ~"the theme (`--theme` takes precedence)", none(string), false),
     (
       "COLORFGBG",
       ~"if set, used to choose the theme when no other setting gives one",
+      none(string),
+      false,
+    ),
+    ("TZDIR", ~"the directory of the rules of the time zones", some(systemZones), true),
+    (
+      "BASH_COMPLETION_USER_DIR",
+      ~"where `nch --install-completion` puts its script (in `completions/`)",
+      some(getDataDir() / "bash-completion"),
+      true,
+    ),
+    (
+      "NCH_PROFILE",
+      ~"if set, an import says how long each of its steps took",
       none(string),
       false,
     ),

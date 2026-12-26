@@ -22,7 +22,8 @@ type
     read: Table[string, Option[Rules]]
 
 const
-  defaultDir = "/usr/share/zoneinfo"
+  systemZones* = "/usr/share/zoneinfo"
+    ## the directory of the rules, if `$TZDIR` does not say
   headerSize = 44 ## "TZif", the version, 15 reserved bytes, six counts
   maxOffsetS = 26 * 3600 ## RFC 8536: an offset is within -25:59:59 .. 25:59:59
 
@@ -32,7 +33,7 @@ proc openZones*(dir = ""): Zones =
     if dir.len > 0:
       dir
     else:
-      getEnv("TZDIR", defaultDir)
+      getEnv("TZDIR", systemZones)
   Zones(dir: d)
 
 proc hasRules*(z: Zones): bool =
