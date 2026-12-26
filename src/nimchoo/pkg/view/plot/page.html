@@ -50,15 +50,17 @@
   let full = null;              // [from, to] of everything drawn
   const overActivity = axis === 'activity';
   for (const [i, p] of picks.entries()) p.shown = i === 0;
+  // a ride's lines and colour are known by its label: two alike (one ride recorded by two devices) are numbered
+  for (const alike of d3.group(picks, (p) => p.label).values()) alike.slice(1).forEach((p, i) => { p.label += ' (' + (i + 2) + ')'; });
   // each activity ticked keeps its colour while it is ticked: the first free one when it is ticked (so the ones shown are
   // the most distinct, and ticking another changes no colour already there)
   // (without the colours of the breaks, orange, red, green and grey, so that no ride looks like one: interim, 2026-11-25)
   const palette = ['#4e79a7', '#76b7b2', '#edc949', '#af7aa1', '#ff9da7', '#9c755f'];
   const colourOf = new Map();   // the label of a ticked activity -> its place in the palette
   function takeColour(p) {
-    let i = 0;
-    while ([...colourOf.values()].includes(i)) i++;
-    colourOf.set(p.label, i % palette.length);
+    // (the least used, so that they repeat only when there are more rides than colours)
+    const used = palette.map((_, i) => [...colourOf.values()].filter((c) => c === i).length);
+    colourOf.set(p.label, used.indexOf(Math.min(...used)));
   }
   for (const p of picks) if (p.shown) takeColour(p);
   // over activities, x is the time from each one's start, or the values of a frame that grows along it (the distance)
