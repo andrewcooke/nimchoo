@@ -53,6 +53,10 @@ NEAR_BLACK=mix(BLACK, WHITE, DARK)
 
         fg=mix(BLACK, WHITE, MID_HI)  bg=NEAR_BLACK  weight=bold
 em      fg=mix(BLACK, WHITE, BRIGHT)
+# the roads ridden on a small map, only just there: fainter than a ride, which is in `hide`
+ctxt    fg=mix(BLACK, WHITE, DARK_MED)
+hide    fg={v=v*0.6}
+unit    fg={v=v*0.9}
 select  fg=mix(BLACK, CYAN, MID_HI){s=s*0.5,v=v*0.6}
 bad     fg=RED{s=s*0.75,v=v*0.6}
 good    fg=GREEN{s=s*0.5,v=v*0.45}
@@ -60,22 +64,26 @@ warn    fg=ORANGE{s=s*0.75,v=v*0.6}
 code    fg=MAGENTA{s=s*0.25,v=v*0.6}
 file    fg=code.fg  weight=normal
 tag     fg=code.fg
-
-gold    bg=#d4af37  fg={v=v*0.4}
-silver  bg=#b0b4bc  fg={v=v*0.4}
-bronze  bg=#b0703a  fg={v=v*0.4}
-
 alt     bg=mix(BLACK, WHITE, DARK_LO)
 cursor  bg=mix(BLACK, WHITE, DARK_HI)
-jump    fg=BLUE{h=h-0.02,s=s*0.5,v=v*0.6}
+jump    fg=BLUE{h=h-0.02,s=s*0.5,v=v*0.7}
 sort    bg=mix(BLACK, WHITE, DARK_MED)
 cursor+jump  fg=.fg  bg=jump.fg{v=v*0.75}
 cursor+sort  fg=.fg  bg=jump.fg{v=v*0.75}
 sorted  underline=yes
-match   fg=BLACK  bg=YELLOW
+match   fg=.bg  bg=mix(YELLOW, GREEN, 0.5){v=v*0.8}
 source  bg=mix(BLACK, WHITE, DARK_MED)
 fold    fg=em.fg
 title   reverse=yes
+# the names of the places on a small map, and the discs where the route starts and finishes
+place   fg=YELLOW{s=s*0.75,v=v*0.4}
+start   fg=good.fg
+finish  fg=bad.fg
+hrzone  bg={v=v*0.7}
+
+gold    bg=#d4af37  fg={v=v*0.4}
+silver  bg=#b0b4bc  fg={v=v*0.4}
+bronze  bg=#b0703a  fg={v=v*0.4}
 
 # "viridis" colour scale
 0    bg=#440154
@@ -86,39 +94,33 @@ title   reverse=yes
 
 # the gradient of a ride's profile, -12% (0) to +12% (1): the dots in the scale's colours, on the base's background
 # (so that the scale's own is not drawn behind them)
-gradient+0    fg=(0).bg  bg=.bg
-gradient+0.25 fg=(0.25).bg  bg=.bg
-gradient+0.5  fg=(0.5).bg  bg=.bg
-gradient+0.75 fg=(0.75).bg  bg=.bg
-gradient+1    fg=(1).bg  bg=.bg
+gradient+0     fg=(0).bg     bg=.bg
+gradient+0.25  fg=(0.25).bg  bg=.bg
+gradient+0.5   fg=(0.5).bg   bg=.bg
+gradient+0.75  fg=(0.75).bg  bg=.bg
+gradient+1     fg=(1).bg     bg=.bg
 # `key` is a number in the colour of the dots it explains (the gradients in a profile's heading).  text is more solid
 # than dots, so it is darkened to look the same: change the 0.85 to taste
 key
-gradient+key  fg={v=v*0.85}
+gradient+key   fg={v=v*0.85}
 
-# the names of the places on the small map (`m`)
-place   fg=#78a0c8
-# the roads ridden on it, only just there: fainter than a ride, which is in `hide`
-ctxt    fg=mix(BLACK, WHITE, 0.15)
-# the discs on it: where the route starts and finishes
-start   fg=#28dc5a
-finish  fg=#ff463c
+# the scale again, brighter, as dots are thin
+BRIGHT0=(0).bg{v=v^0.5}
+BRIGHT025=(0.25).bg{v=v^0.5}
+BRIGHT05=(0.5).bg{v=v^0.5}
+BRIGHT075=(0.75).bg{v=v^0.5}
+BRIGHT1=(1).bg{v=v^0.5}
 
-# where a ride was in a heart-rate zone, the first (0) to the last (1), on its map and the axis of its profile: the hues of
-# the zones' bars, brighter as dots are thin
-inzone+0    fg=#a566d9  bg=.bg
-inzone+0.25 fg=#6f93f5  bg=.bg
-inzone+0.5  fg=#2fc4bb  bg=.bg
-inzone+0.75 fg=#72e07c  bg=.bg
-inzone+1    fg=#fde725  bg=.bg
+# where a ride was in a heart-rate zone, the first (0) to the last (1), on its map and the axis of its profile
+inzone+0     fg=BRIGHT0    bg=.bg
+inzone+0.25  fg=BRIGHT025  bg=.bg
+inzone+0.5   fg=BRIGHT05   bg=.bg
+inzone+0.75  fg=BRIGHT075  bg=.bg
+inzone+1     fg=BRIGHT1    bg=.bg
 
 # an effort beside another on the same climb: behind it (0), level (0.5), ahead (1)
-effort+0    fg=#ff463c  bg=.bg
-effort+0.25 fg=#eb9646  bg=.bg
-effort+0.5  fg=#c8c8c8  bg=.bg
-effort+0.75 fg=#6ecd78  bg=.bg
-effort+1    fg=#28dc5a  bg=.bg
-
-hrzone  bg={v=v*0.7}
-hide    fg={v=v*0.6}
-unit    fg={v=v*0.9}
+effort+0     fg=BRIGHT0    bg=.bg
+effort+0.25  fg=BRIGHT025  bg=.bg
+effort+0.5   fg=BRIGHT05   bg=.bg
+effort+0.75  fg=BRIGHT075  bg=.bg
+effort+1     fg=BRIGHT1    bg=.bg

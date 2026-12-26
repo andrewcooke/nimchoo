@@ -23,6 +23,13 @@ Refused:
 * **One ranking rule, in SQL**, for the list of climbs too: ranking every effort takes 0.13 s where the whole list takes
   0.26 s, and does not give the best times that the list shows.  A test holds the two together (`ranks/test_ranks`).
 
+## The dark theme is the author's (2026-12-26)
+
+The built-in `dark` has the values of the theme the author had been adjusting in the cache (`dark-ac`): the scales of the
+heart-rate zones and of one effort beside another are both the one scale, brighter (`v^0.5`), in place of colours of
+their own; the discs are `good` and `bad`; the roads are 20% of white, not 15%.  It is most of why the themes have
+arithmetic, which stays.
+
 ## What was given by hand is kept as commands (2026-12-26)
 
 The author's idea: `nch` keeps a script of the `nch` commands that repeat the configuration, run before and after every
