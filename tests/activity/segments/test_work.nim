@@ -2,7 +2,7 @@
 ## them (segments/naming.nim) by roads from tiles made by hand (support/tilemake) on a made-up network.
 
 import std/[math, options, os, sequtils, strutils, tables, unittest]
-import nimchoo/core/[extension, globals, ids, markup]
+import nimchoo/core/[errors, extension, globals, ids, markup]
 import nimchoo/pkg/library/geo/[cells, position]
 import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/db/statement
@@ -166,12 +166,12 @@ suite "segments: finding them":
     discard workOut(s)
     check s.count("climb") == 1
     let found = ensureSegments(s)
-    check found.unmade == [unNotWhole: 0, unShort: 0, unAlongClimb: 1, unFewRides: 0] and
+    check found.unmade == [unNotWhole: 0, unShort: 0, unAlong: 1, unFewRides: 0] and
       found.made == 0
     check s.db.scalar(int, "select n_rides from segment_unmade") == 10
     check ensureSegments(s) == Found()
     flat(s, 10, eastbound(5.0, 500.0, 4500.0), first = 10)
-    check findAll(s).unmade[unAlongClimb] == 1
+    check findAll(s).unmade[unAlong] == 1
     check s.db.scalar(int, "select n_rides from segment_unmade") == 20
 
   test "a path whose rides all stop on it is no segment":
@@ -180,7 +180,7 @@ suite "segments: finding them":
       s.close()
     flat(s, 10, eastbound(5.0), breaksAfter = @[600])
     let found = findAll(s)
-    check found.unmade == [unNotWhole: 1, unShort: 0, unAlongClimb: 0, unFewRides: 0] and
+    check found.unmade == [unNotWhole: 1, unShort: 0, unAlong: 0, unFewRides: 0] and
       found.made == 0
 
   test "a segment whose path is no longer chosen is deleted, and made again when it is":
@@ -229,6 +229,23 @@ suite "segments: finding them":
     let found = findAll(s)
     check found.made == 1 and found.dropped == 0
     check s.count("segment") == 2
+
+  test "a segment named by hand is kept when its path is no longer chosen, and none is made along it":
+    let s = fresh("segments-named")
+    defer:
+      s.close()
+    flat(s, 3, eastbound(5.0))
+    check findAll(s).made == 1
+    let segment = s.db.scalar(int64, "select sector_id from segment")
+    s.rename(segment, "My commute")
+    flat(s, 5, eastbound(5.0, -500.0, 9500.0), first = 3)
+    let found = findAll(s)
+    check found.dropped == 0 and found.made == 0 and found.unmade[unAlong] == 1
+    check s.db.query(string, "select name from sector") == @["My commute"]
+    check s.count("effort") == 8
+    # with a name of the program's again, it goes as any does
+    s.setAuto(segment)
+    check findAll(s).dropped == 1 and s.count("segment") == 0
 
 const
   northM = 1000.0

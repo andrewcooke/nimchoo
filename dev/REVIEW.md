@@ -9,14 +9,10 @@ confirmed first.  Paths are under `src/nimchoo/`, or `src/nimchoo/pkg/` for thos
 
 1. Done: active time.
 2. Done: two rides at the same second.
-3. **An import deletes a renamed segment whose path is no longer chosen** [checked, by reading].  `ensureSegments`,
-   `activity/segments/work.nim` (`retired` is respected, `manual` is not).
-4. **A sector can miss the ride it was cut from**: segment 191 lacks an effort of 1h00m23s.  `crossings`,
-   `activity/sectors/match.nim`: a gate exactly on a vertex falls between two steps.
-5. **A retired ride keeps its impulses when the FTHR or zones change** [checked, by reading].  The four triggers of
-   `activity/ff/001-schema.sql` read the view `activity`, not `activity_all`.
-6. **Several `nch` at once: the segments task fails** (`UNIQUE`, `database is locked`) [the first checked, by reading].
-   Whether the path is stored must be asked inside the transaction.
+3. Done: renamed segments kept.
+4. Done: the ride a sector was cut from.
+5. Done: the impulses of retired rides.
+6. Done: the same segment made by two processes.  Not looked into: `database is locked`, when several work for over 10 s.
 7. To look into: roads of a tile stored twice by two processes (`reference/roads/roads.nim`); an orphan tag from an empty
    scope (`activity/tags/found.nim`); "none" remembered for an ascent asked for before its terrain
    (`resource/db/functions.nim`); a developer field taken by its name, whatever its unit (`format/fit/records.nim`).

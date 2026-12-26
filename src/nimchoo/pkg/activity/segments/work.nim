@@ -1,6 +1,6 @@
 ## Bringing the segments up to date: the paths of cells chosen from all the rides (`detect.chosenOf`, the same whatever
 ## the order of the rides), and the stored segments made to match.  A segment whose path is no longer chosen is deleted
-## (with its efforts; a retired one is kept, and its path is not made again); a chosen path with no segment is made one,
+## (with its efforts), but one retired, or named by hand, is kept; a chosen path with no segment is made one,
 ## and one that cannot be made is remembered (`segment_unmade`) and tried again only when the number of rides along it
 ## changes.  A ride added changes the choice only near where it went (and where what it changed was in the way of
 ## another), so an import changes a few segments, and finding them again from all the rides takes a fraction of a second.
@@ -9,8 +9,8 @@
 ## a detour is not taken), and the segment is matched
 ## against every ride already matched as it is made (`sectors/efforts.addMatched`).  It is kept only if at least the
 ## least of the `ladder` of rides have an effort on it (else the ride it was cut from is not like the others, and the
-## next pass is tried), if it is `minLengthM` or more once cut, and unless half of it lies along a stored sector that is
-## not a segment (`overlap.alongShare`: a climb; the choice has dealt with the other segments).  Each path is one
+## next pass is tried), if it is `minLengthM` or more once cut, and unless half of it lies along a climb, or along a
+## segment kept for its name (`overlap.alongShare`; the choice has dealt with the other segments).  Each path is one
 ## transaction.
 ##
 ## The cells are coarse (400 m), so a path's ends are known only to within a cell.  The route starts where the rides
@@ -33,7 +33,7 @@ import ./detect
 
 const
   alongLimit = 0.5
-    ## a path is not made a segment if this share of it, or more, lies along stored sectors that are not segments
+    ## a path is not made a segment if this share of it, or more, lies along climbs and segments kept for their names
   triedPasses = 5 ## the passes tried for one that can be cut (no break between its ends)
   agreeM = 25.0 ## a ride went through a point if it passed this near
   marginM = 50.0
@@ -45,7 +45,7 @@ type
   Unmade* = enum ## why a chosen path could not be made a segment
     unNotWhole = "no ride along it whole" ## every ride stops or breaks on it
     unShort = "too short once cut"
-    unAlongClimb = "along a climb"
+    unAlong = "along a climb or a segment you named"
     unFewRides = "too few rides on the route cut"
       ## each ride tried was not like the others
 
@@ -165,9 +165,15 @@ proc readRidden(st: Store): Ridden {.raises: [StoreError].} =
     result = blocksOf(visits)
 
 proc makeSegment(
-    st: Store, chosen: Candidate, passes: seq[Pass], rides: var Rides, found: var Found
+    st: Store,
+    chosen: Candidate,
+    keys: string,
+    passes: seq[Pass],
+    rides: var Rides,
+    found: var Found,
 ): Option[Unmade] {.raises: [StoreError].} =
-  ## The chosen path made a segment (inside the caller's transaction), or why it could not be.
+  ## The chosen path, one of `keys` (all of them, as JSON), made a segment (inside the caller's transaction), or why it
+  ## could not be.
   var tried = 0
   result = some(unNotWhole)
   var ins, outs: End
@@ -197,18 +203,17 @@ proc makeSegment(
     var share: float
     timed "segments: along stored sectors":
       let near = st.sameWayNear(route)
-      let segments = st.db.query(
+      let others = st.db.query(
         int64,
-        "select sector_id from segment where sector_id in (select value from json_each(:near))",
+        """select s.id from sector s left join segment g on g.sector_id = s.id
+            where s.id in (select value from json_each(:near)) and (g.path is null
+              or s.manual and g.path not in (select value from json_each(:keys)))""",
         near = jsonList(near),
-      ).toHashSet
-      var others: seq[int64]
-      for id in near:
-        if id notin segments:
-          others.add id
+        keys = keys,
+      )
       share = st.alongShare(route, others)
     if share >= alongLimit:
-      return some(unAlongClimb)
+      return some(unAlong)
     let foundAt = st.db.scalar(
       int64, "select start_epoch from activity_all where id = :id", id = p.activity
     )
@@ -250,7 +255,7 @@ proc ensureSegments*(
   let stale = st.db.query(
     int64,
     """select g.sector_id from segment g join sector s on s.id = g.sector_id
-        where not s.retired and g.path not in (select value from json_each(:keys))""",
+        where not s.retired and not s.manual and g.path not in (select value from json_each(:keys))""",
     keys = keys,
   )
   st.writing:
@@ -276,18 +281,18 @@ proc ensureSegments*(
   let starts = startsOf(ridden)
   var rides: Rides
   for k, c in todo:
+    let path = keyOf(c.cells)
     st.writing:
-      let why = makeSegment(st, c, passesOf(c.cells, ridden, starts), rides, result)
+      let why =
+        makeSegment(st, c, keys, passesOf(c.cells, ridden, starts), rides, result)
       if why.isNone:
         inc result.made
-        st.db.execute(
-          "delete from segment_unmade where path = :path", path = keyOf(c.cells)
-        )
+        st.db.execute("delete from segment_unmade where path = :path", path = path)
       else:
         inc result.unmade[why.get]
         st.db.execute(
           "insert or replace into segment_unmade(path, n_rides) values (:path, :n)",
-          path = keyOf(c.cells),
+          path = path,
           n = c.rides,
         )
     if progress != nil:

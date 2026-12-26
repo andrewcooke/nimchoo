@@ -5,8 +5,9 @@
 ## rides went along whole (maximal at 20, 10, 5 or 3 rides: no path one cell longer is ridden by as many), and they are
 ## chosen best first (rides × length), whole, each unless much of it was chosen already.  The choice is made again from
 ## all the rides at each import, and the same rides give the same choice, whatever their order; the stored segments
-## are made to match it (those of paths no longer chosen deleted, those newly chosen made, their routes cut from the
-## ride along them of median length, unless half of it lies along a climb).  The rides of every user find them together,
+## are made to match it (those of paths no longer chosen deleted, unless retired or named by hand; those newly chosen
+## made, their routes cut from the ride along them of median length, unless half of it lies along a climb or a segment
+## kept for its name).  The rides of every user find them together,
 ## as the climbs.  A segment is a sector (`sectors`, which has its route, name and efforts) with a row in `segment`;
 ## `segment` and `segment_unmade` are the tables this package owns.
 ##

@@ -15,6 +15,19 @@ it (`isEmpty`, ride/finish.nim).  Against the devices' own totals of the timer, 
 changed by over 1% on 101 rides, the most from 21.0 to 19.2kmh.  The distances, climbs, segments, efforts and best times
 are the same.  Rebuild: yes.
 
+## Segments named by hand, and gates at a position (2026-12-26, the review)
+
+A segment whose path is no longer chosen was deleted at an import, its name with it, though the name was given by hand and
+"the program never changes it".  Now it is kept, as a retired one is.  A path chosen in its place would be nearly the same
+road beside it, under another name, so none is made if half of it or more lies along a segment kept for its name (as
+along a climb).  Carrying the name over to the new segment was the other choice: but it is another road, by a little or by a
+lot, and the efforts would change under the name.  With `--auto` it goes as any does.
+
+A gate lies on a position of the ride its sector was cut from, and a rounding could put the crossing after the end of one
+step and before the start of the next: one ride of 5,697 efforts was missing, that from which segment "Camino a
+Farellones" was cut.  A position within a millimetre of a gate is on it (`onGateM`).  Over the author's rides that effort is
+the only change.
+
 ## The mouse's wheel is the up and down arrows (2026-12-25)
 
 The wheel first scrolled the window, three lines a notch, the cursor staying until the edge pushed it.  The author expected
