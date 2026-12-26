@@ -1,10 +1,10 @@
 ## Completing the tags of `nch activities --tags` (src/nimchoo/pkg/activity/activities/completion.nim).
 
-import std/[options, unittest]
+import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/[made, session]
-import nimchoo/pkg/activity/activities/completion
+import nimchoo/pkg/activity/activities/[completion, sorting]
 import nimchoo/pkg/activity/tags/tag
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/completiondb
@@ -41,6 +41,20 @@ suite "completing tags":
     check completeTags(g, "sport:c") == @["sport:cycling:road"]
     check completeTags(g, "BIKE") == @["bike:cotic"]
     check completeTags(g, "arraya") == @["arrayan"]
+
+  test "the words of --sort: every key; and after a colon the prefixes of the tags, the targets, the climbs":
+    let s = freshDb("sort-keys")
+    s.addActivity("a", "sport:cycling:road", "bike:Cotic")
+    s.addActivity("b", "sport:running", "plain")
+    let g = s.completing()
+    s.close()
+    let every = completeSortKeys(g, "")
+    for key in ["start", "distance", "tag:", "best-time:", "climb-time:"]:
+      check key in every
+    check completeSortKeys(g, "tag:") == @["tag:bike", "tag:sport"]
+    check completeSortKeys(g, "best-time:10k") == @["best-time:10km"]
+    check completeSortKeys(g, "best-time:").allIt(it.startsWith("best-time:"))
+    check completeSortKeys(g, "climb-time:").len == 0 # (there is no climb)
 
   test "another user's tags are not offered, and --user says whose are":
     let s = freshDb("tags-users")

@@ -3,11 +3,12 @@
 ## tags, each a value of the activity's row `a`.
 
 import std/[options, sequtils, strformat]
-import ../../../core/[errors, extension, line, markup]
+import ../../../core/[errors, extension, globals, line, markup, optdoc]
 import ../../library/fold/fold
 import ../../resource/db/sqltext
 import ../../spine/user/session
 import ../../registry/subject/[sort, values]
+import ./completion
 
 {.push raises: [].}
 
@@ -31,6 +32,8 @@ const
     name: "tag",
     help: ~"what follows `PREFIX:` in its tag, alphabetically, as `tag:bike`",
     prefixed: true,
+    takes: "PREFIX",
+    offers: completesFrom(completeTagPrefixes),
     valueOf: tagValue,
   )
   defaultActivityOrder* = @[SortBy(key: startKey)] ## the newest first
@@ -46,6 +49,12 @@ proc activityValues*(st: Session): seq[Value] =
 func activityKeys*(values: seq[Value]): seq[SortKey] =
   ## The keys of `--sort`: the start, each value, the tags.
   @[startKey] & values.mapIt(it.key) & @[tagKey]
+
+proc completeSortKeys*(
+    g: Globals, typed: string
+): seq[string] {.raises: [StoreError].} =
+  ## What the shell offers for a word of `--sort`.
+  completeSort(activityKeys(activityValues(g.extensions.get(valuePoint))), g, typed)
 
 func activityOrderSql*(order: Sorting, backwards = false): Sql =
   ## What follows `order by` in a query of the activities (`a`): the order, then the newest, then the number.

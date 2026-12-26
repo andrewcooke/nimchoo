@@ -4,7 +4,7 @@
 ## the keys: nothing is worked out again when it is read.
 
 import std/[options, sequtils, strformat, strutils]
-import ../../../core/[line, markup]
+import ../../../core/[complete, globals, line, markup, optdoc]
 import ../../library/args/args
 import ../../resource/db/sqltext
 import ./steps
@@ -14,13 +14,15 @@ import ./steps
 type
   SortKey* = object
     name*: string
-      ## as typed: "distance"; a key with a prefix is typed `name:PREFIX` ("tag:bike")
+      ## as typed: "distance"; a prefixed key has something after a colon ("tag:bike")
     help*: Line ## what it orders by: `~"the longest first"`
     descending*: bool ## the larger value is the better
     case prefixed*: bool
     of false:
       sql*: Sql ## the value of a row of the subject's query (null: none)
     of true:
+      takes*: string ## what follows the colon, as the usage shows it: "PREFIX"
+      offers*: Completion ## what the shell offers for it
       valueOf*: proc(prefix, slot: string): Sql {.nimcall, noSideEffect, raises: [].}
         ## the value for the prefix; `slot` names its values uniquely in the query
 
@@ -55,7 +57,7 @@ func `$`*(s: SortBy): string =
 
 func typed(key: SortKey): string =
   if key.prefixed:
-    fmt"{key.name}:PREFIX"
+    fmt"{key.name}:{key.takes}"
   else:
     key.name
 
@@ -105,6 +107,18 @@ func orderSql*(order: Sorting, tieBreak: TieBreak, backwards = false): Sql =
     result =
       result & valueSql(s, fmt"sort{k}") & way(s.key.descending != s.reversed) & nulls
   result = result & tieBreak.mapIt(it.column & way(it.descending)).join(", ")
+
+proc completeSort*(keys: seq[SortKey], g: Globals, typed: string): seq[string] =
+  ## What the shell offers for a word of `--sort`: the keys that start with it, a prefixed one with its colon; and after
+  ## the colon, what the key offers there.
+  for k in keys:
+    let start = k.name & (if k.prefixed: ":" else: "")
+    if k.prefixed and typed.toLowerAscii.startsWith(start):
+      let offer = k.offers.offerOf(g, typed[start.len .. ^1])
+      doAssert offer.kind == okWords, "a key of `--sort` takes no file"
+      result.add offer.words.mapIt(start & it)
+    elif start.startsWith(typed.toLowerAscii):
+      result.add start
 
 func sortHelp(w: Words, keys: seq[SortKey], default: string): Line =
   var each: Line

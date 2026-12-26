@@ -1,7 +1,8 @@
 import std/[options, sequtils, strutils, unittest]
-import nimchoo/core/[line, markup]
+import nimchoo/core/[line, markup, optdoc]
 import nimchoo/pkg/resource/db/sqltext
 import nimchoo/pkg/registry/subject/sort
+import ../../support/testglobals
 
 func prefixValue(prefix, slot: string): Sql =
   sqlFrom("x.t", "").with(slot, prefix)
@@ -14,7 +15,14 @@ const keys = @[
     prefixed: false,
     sql: sqlFrom("x.n", ""),
   ),
-  SortKey(name: "tag", help: ~"alphabetically", prefixed: true, valueOf: prefixValue),
+  SortKey(
+    name: "tag",
+    help: ~"alphabetically",
+    prefixed: true,
+    takes: "KIND",
+    offers: Completion(kind: ckWords, words: @["bike", "sport"]),
+    valueOf: prefixValue,
+  ),
 ]
 
 suite "sort: the keys of --sort":
@@ -28,7 +36,15 @@ suite "sort: the keys of --sort":
     for bad in [@["speed"], @["tag"], @["tag:"], @["size:x"], @["size", "speed"]]:
       check sortingOf(keys, bad).isNone
     let why = sortProblem(keys, @["size", "speed"]).plainText
-    check "'speed' is not a key" in why and "size tag:PREFIX" in why
+    check "'speed' is not a key" in why and "size tag:KIND" in why
+
+  test "completing: the keys, a prefixed one with its colon, and after the colon what it offers":
+    let g = testGlobals("")
+    check completeSort(keys, g, "") == @["size", "tag:"]
+    check completeSort(keys, g, "T") == @["tag:"]
+    check completeSort(keys, g, "tag:") == @["tag:bike", "tag:sport"]
+    check completeSort(keys, g, "tag:s") == @["tag:sport"]
+    check completeSort(keys, g, "size:").len == 0
 
   test "the order: each key the better first and none last, then the tie-break; each value its own slot":
     let order = sortingOf(keys, @["size", "tag:a", "tag:b"]).get

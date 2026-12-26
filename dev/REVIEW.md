@@ -20,8 +20,8 @@ confirmed first.  Paths are under `src/nimchoo/`, or `src/nimchoo/pkg/` for thos
 
 1. Done: completion after a colon, ranges, units typed as printed, the log, the plot's colours, `m` in a small window, the
    cursor in a window made smaller, the calendar's day.
-2. Completion offers no `best-time:TARGET` or `climb-time:CLIMB` for `--sort`, and its help calls both `PREFIX`.
-3. To decide: a target's title is over all sports, its places within one.  `activity/bests/subject.nim`.
+2. Done: completion of what follows the colon of a key of `--sort`.
+3. Left, in BUGS: a target's title is over all sports, its places within one.
 
 ## 3. What is given by hand, and a rebuild
 

@@ -81,6 +81,8 @@ _nch_complete() {
     elif [ "$rc" -eq 0 ] && [ -n "$out" ]; then
         while IFS= read -r line; do
             for ((j = 0; j < colons; j++)); do line=${line#*:}; done
+            # (more is to come after a colon, so no space is put there)
+            if [[ $line == *: ]]; then compopt -o nospace 2>/dev/null; fi
             printf -v q '%q' "$line"
             COMPREPLY+=("$q")
         done <<<"$out"

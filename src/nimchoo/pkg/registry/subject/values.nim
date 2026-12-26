@@ -115,6 +115,8 @@ func key*(v: Value): SortKey =
       help: v.first,
       descending: v.descending,
       prefixed: true,
+      takes: v.item.get.metavar,
+      offers: v.item.get.completion,
       valueOf: unresolvedItem,
     )
   else:

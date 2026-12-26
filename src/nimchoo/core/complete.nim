@@ -39,7 +39,7 @@ func withPrefix(words: openArray[string], prefix: string): Offer =
   ## The words that start with `prefix`, each once, in order.
   Offer(kind: okWords, words: words.filterIt(it.startsWith(prefix)).deduplicate)
 
-proc offerOf(c: Completion, g: Globals, typed: string): Offer =
+proc offerOf*(c: Completion, g: Globals, typed: string): Offer =
   ## What a completion offers for the word typed.  A provider that cannot say (no database, a database of another version,
   ## a lock) offers nothing: that is the one place the tab key turns an error into silence.
   case c.kind

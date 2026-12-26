@@ -77,7 +77,7 @@ func climbTimeValue(): Value =
     quantity: quExactDuration,
     descending: false,
     help: ~"the time up a climb, gate to gate",
-    first: ~"the fastest up the climb first: `climb-time:CLIMB`",
+    first: ~"the fastest up the climb first",
     total: toNone,
     shown: false,
     sql: sqlOf("e.elapsed_s"),

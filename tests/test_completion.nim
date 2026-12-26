@@ -173,6 +173,27 @@ try "$stub tags a:\ b:" tags a : '\ b' :
         "",
       ]
 
+  test "after a candidate that ends in a colon there is no space, as more is to come; after another there is":
+    let top = getTempDir() / "nch-test-bash-nospace"
+    removeDir top
+    createDir top
+    writeFile(top / "fn.sh", bashFunction)
+    for (offered, nospace) in [("best-time:", true), ("distance", false)]:
+      writeFile(top / "stub", "#!/bin/bash\necho " & offered & "\n")
+      setFilePermissions(top / "stub", {fpUserRead, fpUserWrite, fpUserExec})
+      writeFile(
+        top / "run.sh",
+        "source " & top / "fn.sh" & "\ncompopt() { echo \"$*\"; }\nstub=" & top / "stub" &
+          """
+
+COMP_WORDS=("$stub" x); COMP_CWORD=1; COMP_LINE="$stub x"
+_nch_complete
+""",
+      )
+      let (output, code) = execCmdEx("bash " & top / "run.sh")
+      check code == 0
+      check output.strip == (if nospace: "-o nospace" else: "")
+
   test "each candidate is one word that reads back as itself, and as typed it is read as itself":
     let top = getTempDir() / "nch-test-bash"
     removeDir top

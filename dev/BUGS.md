@@ -25,9 +25,7 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   creation, wasted once they are named, so their subscripts grow.
   
 * **P2. Small**: a second `--climb-time` silently replaces the first
-  (`activities/criteria.nim:188`, `takeRange`; the help does not say
-  so); `completeSortKeys` (`activities/completion.nim:29`) never
-  offers `climb-time:`.
+  (`activities/criteria.nim`, `takeRange`; the help does not say so).
   
 * **P3. `ItemOf`** (values of one item: `subject/values.nim:35-46,
   207-293`, `sort.nim:23-32`) is a large mechanism with one user,
@@ -175,6 +173,15 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   null` marks both), so a ride that cannot be named (offline) has no
   zone from its place either; `naming.nim:3` names `imported.nim` and
   `importer/after`, which it no longer is.
+
+## The bests
+
+* **P2. A target's title is over all sports, its places within one**
+  (`activity/bests/subject.nim`): the page of `10km` says how many
+  rides reached it whatever their sport, but the places in it, and
+  "278th" on a ride's page, are among the rides of the same sport.
+  Seen only once there are bests in a second sport.  Left until then
+  (the author).
 
 ## The selection's steps, written twice
 

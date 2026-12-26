@@ -32,7 +32,7 @@ func bestTimeValue(): Value =
     quantity: quExactDuration,
     descending: false,
     help: ~"the ride's best time over a distance, or up a climb of a category, stops included (as `nch` shows it)",
-    first: ~"the fastest over the target first: `best-time:TARGET`",
+    first: ~"the fastest over the target first",
     total: toNone,
     shown: false,
     sql: sqlOf("b.elapsed_s"),
