@@ -14,7 +14,7 @@ import ./[inset, keyhelp, laidout, screen, window]
 
 {.push raises: [].}
 
-const windowNote* = ~"with `nch -w`, on a terminal, a list that does not fit is shown in a window, with a cursor on one cell that the arrows move, the window following it; `k` and `j` move the window a line, the mouse's wheel three (so text is selected with Shift held), `h` and `l` sideways (the first column and the headings stay), space and PgUp a page, Home and End to the ends, the cursor kept in sight; `/` looks for a text (`n` and `p`: the next match, the one before; Esc ends it); `?` shows the keys, `q` or Esc leaves the last page on the screen; without it, the list is printed whole."
+const windowNote* = ~"with `nch -w`, on a terminal, a list that does not fit is shown in a window, with a cursor on one cell that the arrows and the mouse's wheel move, the window following it (text is selected with Shift held); `k` and `j` move the window a line, `h` and `l` sideways (the first column and the headings stay), space and PgUp a page, Home and End to the ends, the cursor kept in sight; `/` looks for a text (`n` and `p`: the next match, the one before; Esc ends it); `?` shows the keys, `q` or Esc leaves the last page on the screen; without it, the list is printed whole."
   ## what a listing's usage says of the window (a paragraph of its notes)
 
 type Tabled* = object

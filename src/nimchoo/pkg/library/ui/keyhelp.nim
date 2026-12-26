@@ -28,12 +28,11 @@ func helpTable(h: Help): Grid =
   proc gap() =
     rows.add row(@[plain(""), plain("")])
 
-  add "↑ ↓ ← →", "move the cursor"
+  add "↑ ↓ ← →", "move the cursor (the mouse's wheel: up, down)"
   if h.overview:
     add "← →", "on the sparkline: the profile left, right"
   add "k j", "the page up, down a line"
   add "h l", (if h.folding: "the section left, right" else: "the page left, right")
-  add "wheel", "the page up, down"
   add "space PgDn",
     "a page down" & (if h.paging: "; space at the end: the next one" else: "")
   add "b PgUp", "a page up"

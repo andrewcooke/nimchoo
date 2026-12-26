@@ -5,6 +5,12 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## The mouse's wheel is the up and down arrows (2026-12-25)
+
+The wheel first scrolled the window, three lines a notch, the cursor staying until the edge pushed it.  The author expected
+the arrows: what is shown (the map, the profile's axis) follows the cursor, and did not change as the wheel turned.  So a
+notch is a press of `↑` or `↓`, and the moves of its own are gone.
+
 ## A heart-rate zone on the map and the profile (2026-12-25)
 
 With the cursor on a zone, where the ride was in it is in the zone's colour, on the small map and on the axis of the
