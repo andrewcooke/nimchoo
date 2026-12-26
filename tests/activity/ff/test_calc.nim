@@ -1,4 +1,5 @@
 import std/[math, options, unittest]
+import nimchoo/pkg/library/ride/stretch
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/spine/user/zones
 import nimchoo/pkg/activity/ff/calc
@@ -30,10 +31,18 @@ suite "model: the zone":
       (150.0, 6.0),
     ]:
       check near(zoneOf(bpm, heart(100)), z)
-  test "the edges are percentages of the threshold":
+  test "the limits are percentages of the threshold, in whole beats, as a Garmin's":
+    check heart(154).limits ==
+      @[104, 127, 144, 161, 186]
+        # (an Edge 130's file, its zones set from the same threshold)
+    check heart(100).limits == @[68, 83, 94, 105, 121]
+  test "the impulse's zone has the exact percentages":
     check near(zoneOf(154 * 0.83, heart(154)), 3.0)
     check near(zoneOf(154 * 1.21, heart(154)), 6.0)
     check near(zoneOf(154 * 1.21 + 1, heart(154)), 6.0)
+  test "limits that round to the same beat leave the zone between them empty":
+    let h = heart(100, parseZones("70.1,70.9,90").get)
+    check bandOf(69, h) == 1 and bandOf(70, h) == 3
   test "any number of zones: three, the last above the second edge":
     let three = heart(100, parseZones("70,90").get)
     for (bpm, z) in [(60.0, 1.0), (80.0, 2.5), (90.0, 3.0), (150.0, 3.0)]:
@@ -89,7 +98,8 @@ proc steady(t0, t1, bpm: int): seq[(UnixTime, int)] =
 
 proc whole(readings: openArray[(UnixTime, int)], fthr: int, model = m): Lump =
   ## the impulse of readings that are all one stretch
-  let ls = stretchImpulse(readings, @[(-1000'i64, 100000'i64)], heart(fthr), model)
+  let ls =
+    stretchImpulse(readings.runsOf([]), @[(-1000'i64, 100000'i64)], heart(fthr), model)
   doAssert ls.len == 1
   ls[0]
 
@@ -107,8 +117,9 @@ suite "model: the impulse of the readings":
     let l = whole(rs([(0, 121), (30, 121), (31, 88), (61, 88)]), 100)
     check l.t > 15 and l.t < 31
   test "below the first edge there is no impulse, but the stretch has a lump, at its middle":
-    check stretchImpulse(rs([(0, 60), (30, 60)]), @[(0'i64, 40'i64)], heart(100), m) ==
-      @[(20'i64, 0.0)]
+    check stretchImpulse(
+      rs([(0, 60), (30, 60)]).runsOf([]), @[(0'i64, 40'i64)], heart(100), m
+    ) == @[(20'i64, 0.0)]
   test "a gap longer than maxGapS counts for nothing; one of exactly maxGapS counts":
     check whole(rs([(0, 121), (61, 121)]), 100).value == 0
     check near(whole(rs([(0, 121), (60, 121)]), 100).value, 6.0)
@@ -122,14 +133,17 @@ suite "model: the impulse of the readings":
   test "one lump a stretch; what is between two stretches goes to the nearer":
     # stretches 0-100 and 200-300, heart rate all the way through: the cut is at 150
     let ls = stretchImpulse(
-      steady(0, 300, 121), @[(0'i64, 100'i64), (200'i64, 300'i64)], heart(100), m
+      steady(0, 300, 121).runsOf([]),
+      @[(0'i64, 100'i64), (200'i64, 300'i64)],
+      heart(100),
+      m,
     )
     check ls.len == 2
     check near(ls[0].value, 15.0) and ls[0].t == 75
     check near(ls[1].value, 15.0) and ls[1].t == 225
   test "an interval across the cut is divided between the stretches":
     let ls = stretchImpulse(
-      rs([(145, 121), (155, 121)]),
+      rs([(145, 121), (155, 121)]).runsOf([]),
       @[(0'i64, 100'i64), (200'i64, 300'i64)],
       heart(100),
       m,
@@ -137,7 +151,7 @@ suite "model: the impulse of the readings":
     check near(ls[0].value, 0.5) and near(ls[1].value, 0.5)
   test "before the first stretch and after the last go to them; a stretch with nothing has 0":
     let ls = stretchImpulse(
-      rs([(0, 121), (10, 121), (990, 121), (1000, 121)]),
+      rs([(0, 121), (10, 121), (990, 121), (1000, 121)]).runsOf([]),
       @[(100'i64, 200'i64), (400'i64, 500'i64), (800'i64, 900'i64)],
       heart(100),
       m,
@@ -156,11 +170,13 @@ suite "model: the impulse of the readings":
     # with the last edge at 110%, 110 bpm (threshold 100) is the top zone: 1 per 10 s
     let z = heart(100, parseZones("60,70,80,90,110").get)
     check near(
-      stretchImpulse(rs([(0, 110), (60, 110)]), @[(0'i64, 60'i64)], z, m)[0].value, 6.0
+      stretchImpulse(rs([(0, 110), (60, 110)]).runsOf([]), @[(0'i64, 60'i64)], z, m)[0].value,
+      6.0,
     )
     check whole(rs([(0, 110), (60, 110)]), 100).value < 6.0
   test "no stretches, no lumps":
-    check stretchImpulse(rs([(0, 121), (60, 121)]), @[], heart(100), m).len == 0
+    check stretchImpulse(rs([(0, 121), (60, 121)]).runsOf([]), @[], heart(100), m).len ==
+      0
 
 suite "model: variables":
   test "the defaults are the original's and are acceptable":
@@ -188,10 +204,10 @@ suite "model: variables":
     check not sameImpulse(defaultModel(), x)
 
 suite "model: the time in each zone":
-  test "a reading's band is a whole number: up to an edge is the zone below it, above the last is 6":
+  test "a reading's band is a whole number: a limit is in the zone above it, from the last is 6":
     let h = heart(100) # (edges 68 83 94 105 121 bpm)
     for (bpm, band) in [
-      (50.0, 1), (68.0, 1), (68.5, 2), (94.0, 3), (110.0, 5), (121.0, 5), (122.0, 6)
+      (50.0, 1), (67.0, 1), (68.0, 2), (93.0, 3), (94.0, 4), (120.0, 5), (121.0, 6)
     ]:
       check bandOf(bpm, h) == band
   test "each piece counts in the zone of its first reading; a gap counts for nothing":
@@ -204,16 +220,33 @@ suite "model: the time in each zone":
       (UnixTime(200), 70),
       (UnixTime(205), 70),
     ]
-    let z = inZones(rs, h)
+    let z = inZones(rs.runsOf([]), h)
     check z.seconds == @[10.0, 5, 20, 0, 0, 10] # (40 to 200 is a gap)
     check near(z.average, (60.0 * 10 + 90 * 20 + 130 * 10 + 70 * 5) / 45)
     check z.highest == 130 # (of the readings of the pieces counted)
-    check inZones(@[(UnixTime(0), 100)], h).seconds.sum == 0
+    check inZones(@[@[(UnixTime(0), 100)]], h).seconds.sum == 0
   test "the average and highest heart rate: over the same pieces; none when none counts":
     let rs = @[
       (UnixTime(0), 100), (UnixTime(10), 150), (UnixTime(20), 120), (UnixTime(200), 190)
     ]
-    let f = heartFigures(rs)
+    let f = heartFigures(rs.runsOf([]))
     check f.isSome and near(f.get.average, 125) and f.get.highest == 150
       # (190 is after a gap: not counted)
-    check heartFigures(@[(UnixTime(0), 100)]).isNone
+    check heartFigures(@[@[(UnixTime(0), 100)]]).isNone
+  test "the time the timer was stopped counts for nothing, however short; a blink's and a sparse recording's do":
+    let rs = rs([(0, 90), (10, 90), (30, 90), (38, 90), (50, 90)])
+    func at(a, b: int, kind: BreakKind): Break =
+      Break(startT: UnixTime(a), endT: UnixTime(b), kind: kind)
+
+    for kind in BreakKind:
+      let runs = rs.runsOf([at(10, 30, kind)])
+      check inZones(runs, heart(100)).seconds.sum ==
+        (if kind in timeBreaks: 30.0 else: 50.0)
+    # (one between two readings and not reaching either, one with readings inside it, and an error before one)
+    check rs.runsOf([at(12, 14, bkPause)]).len == 2
+    check rs.runsOf([at(5, 35, bkPause)]) ==
+      @[@[rs[0]], @[rs[1]], @[rs[2]], @[rs[3], rs[4]]]
+    check rs.runsOf([at(10, 10, bkError), at(31, 37, bkManual)]).len == 2
+    # (a stop that touches a piece at its end only)
+    check rs.runsOf([at(50, 60, bkPause)]).len == 1
+    check runsOf([], [at(0, 5, bkPause)]).len == 0

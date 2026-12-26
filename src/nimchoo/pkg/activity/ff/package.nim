@@ -26,8 +26,11 @@
 ##   (`impulses.userLumps`), so changing them changes no impulse.
 ##   The faults of the sensor are ignored (`readings/believed`: a stretch of half an hour that does not change, a spike far from
 ##   the median of the readings near it; a correction of faulty
-##   data, so not a setting; the heart rate stored is never changed); and so are readings more than `calc.maxGapS` apart
-##   (a gap in the recording, which counts for nothing).
+##   data, so not a setting; the heart rate stored is never changed); and so is the time the ride
+##   was not active (the importer's breaks, as `stretch.timeBreaks`) and any between readings more than `calc.maxGapS`
+##   apart (`calc.runsOf`).
+## * **The time in each zone is counted as the device does**: the limits are whole beats, rounded down, and a heart rate at a limit is in the
+##   zone above it (`zones.limits`), so that with the same FTHR and zones the time in each is a Garmin's to a minute or so.
 ##
 ## The tables (`ff_model`, `ff_model_pattern`, `model_selection`, `impulse`) are this package's.
 
@@ -52,7 +55,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 
 const package* = Package(
   depends: @[
-    "args", "calendar", "db", "readings", "series", "editable", "time", "fold",
+    "args", "calendar", "db", "readings", "ride", "series", "editable", "time", "fold",
     "hashing", "importer", "plot", "selection", "subject", "summary", "tags", "ui",
     "upkeep", "user",
   ],

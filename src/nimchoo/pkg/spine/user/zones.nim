@@ -33,6 +33,12 @@ func count*(z: Zones): int =
   ## How many zones there are: one more than the edges (the last above the last edge).
   z.edges.len + 1
 
+func limits*(h: Heart): seq[int] =
+  ## Where each zone but the first starts, in whole beats per minute, rounded down as a Garmin has them (so that the
+  ## time in each zone is what the device says): a heart rate at a limit is in the zone above it.
+  for edge in h.zones.edges:
+    result.add int(edge * float(h.fthr) / 100)
+
 func zonesOf*(edges: seq[float]): Option[Zones] =
   ## The zones with these upper limits, if there are `minEdges` to `maxEdges` of them, above 0 and increasing.
   if edges.len < minEdges or edges.len > maxEdges or edges[0] <= 0:

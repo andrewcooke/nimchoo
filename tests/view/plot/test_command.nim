@@ -49,7 +49,7 @@ suite "nch plot":
     check run(w.db, "activities", "--file") == exitOk
     let impulse = rows(w.cache / "plot-activities-impulse.csv")
     check impulse.len == 2 and impulse[1].startsWith("2018-08-27T00:00:00")
-    check abs(impulse[1].split(',')[2].parseFloat - 72.44) < 0.1
+    check abs(impulse[1].split(',')[2].parseFloat - 63.79) < 0.1
   test "the page lists every frame; the worker makes one frame for it; with no FTHR the impulses wait (a warning, not a failure)":
     let w = world("plot-page")
     check run(w.db, "ff", "--worker") == exitOk

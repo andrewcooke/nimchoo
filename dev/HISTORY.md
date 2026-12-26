@@ -5,6 +5,20 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## The time in each zone is the device's (2026-12-25)
+
+The author doubted so much time in zone 2, so it was compared with what an Edge 130 Plus records of its own (message 216,
+not in the profile; its limits, 104, 127, 144 and 161 bpm, are the percentages of the same FTHR, 154, rounded down).  Ours
+gave 2h59m in zone 2, the device 2h18m, for two reasons.  A stop of up to a minute counted as riding (41 minutes of
+that ride), as only a longer gap was left out: now nothing is counted across a break of the timer
+(`stretch.timeBreaks`, as the active time), in the zones, the average and the impulse.  A shorter gap would not do, as older
+devices record every 4 to 15 seconds (830 hours of the author's riding).  And a heart rate at a limit was in the zone
+below; now it is in the one above, the limits whole beats (`zones.limits`): the strap favours some values, and 21 minutes
+were at exactly 127.  On six rides each zone is now within a minute of the device's.
+
+The impulse keeps the exact percentages: its zone is a continuous number, which rounded edges move everywhere (4% more
+over all rides).  Without the stops it is 4% less over all rides, and 12% on the test ride, which has many.  Rebuild: yes.
+
 ## `nch` alone is the summary; the summary command goes (2026-12-21)
 
 Using the window, the author found the summary becoming the program's centre: the plural commands (`activities`,

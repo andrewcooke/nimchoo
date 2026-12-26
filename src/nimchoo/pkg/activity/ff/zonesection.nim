@@ -4,13 +4,12 @@
 ## (or its default scale), the first zone at 0 and the last at 1, evenly between (`line.shaded`: a background, so the
 ## bar is spaces, and without colour it is not seen); the last zone, above the last edge, only if the ride was there, then the time, the share and its
 ## range in bpm.  Worked
-## out when shown, from the heart rate as `ff` reads it for the impulse: the faults of the sensor ignored (`readings/believed`:
-## an aside says how many), a gap longer than the default model's counting for nothing (`calc.inZones`).  Nothing for a ride with
+## out when shown, from the heart rate as `ff` reads it for the impulse (`impulses.heartRuns`): while the ride was active, the
+## faults of the sensor ignored (an aside says how many).  Nothing for a ride with
 ## no heart rate, or a user with no FTHR.
 
 import std/[algorithm, math, options, strutils]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
-import ../../library/readings/believed
 import ../../library/ui/[interval, quantity, style, units]
 import ../../spine/user/[profile, session, zones]
 import ../../view/summary/[blocks, sections]
@@ -25,13 +24,13 @@ const
 func rangeText(zone: int, h: Heart): Amount =
   ## The zone's range, written as a range is typed: `..115bpm` for the first, `164bpm..` for the last, `115..130bpm`
   ## (the unit once, after the last number).
-  let edges = h.zones.edges
+  let limits = h.limits
   let edge = proc(i: int): Option[float] =
-    some(round(edges[i] * float(h.fthr) / 100))
+    some(float(limits[i]))
   if zone == 1:
     writtenRange(quHeartRate, none(float), edge(0))
   elif zone == h.zones.count:
-    writtenRange(quHeartRate, edge(edges.high), none(float))
+    writtenRange(quHeartRate, edge(limits.high), none(float))
   else:
     writtenRange(quHeartRate, edge(zone - 2), edge(zone - 1))
 
@@ -77,8 +76,8 @@ proc read(
   let h = heartOf(st.db, st.userId)
   if h.isNone:
     return @[]
-  let heart = believedHeart(readings(st.db, ActivityId(id)))
-  let z = inZones(heart.kept, h.get)
+  let heart = heartRuns(st.db, ActivityId(id))
+  let z = inZones(heart.runs, h.get)
   var total, longest = 0.0
   for s in z.seconds:
     total += s
@@ -96,7 +95,7 @@ proc contribution*(): Contribution =
     SummarySection(
       subject: "activities",
       name: "zones",
-      tables: @["activity", "series", "user_zone", "user_profile"],
+      tables: @["activity", "ride_break", "series", "user_zone", "user_profile"],
       summary: ~"the time the ride's heart rate spent in each of your zones",
       read: read,
     ),

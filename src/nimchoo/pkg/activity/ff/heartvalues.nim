@@ -1,6 +1,6 @@
 ## The heart rate and the impulse of a ride, as values of the subject `activities` (`subject/values`).  The average heart
-## rate and the highest are worked out from the readings as the zones are (`calc.heartFigures`: the faults of the sensor
-## ignored, `readings/believed`, and a gap longer than the default model's counting for nothing), by the SQL
+## rate and the highest are worked out from the readings as the zones are (`impulses.heartRuns`: while the ride was active, the
+## faults of the sensor ignored), by the SQL
 ## functions `heart_rate_bpm(activity_id)` and `max_heart_rate_bpm(activity_id)` (`db/functions`: remembered while the
 ## connection is open, not stored).  The impulse is the first selected model's (as the plot's frame and the calendar's
 ## shade), from the impulses stored (`impulses.countedSql`), which the task `impulses` works out first (it writes `impulse`, which the value reads); none if
@@ -8,7 +8,6 @@
 
 import std/options
 import ../../../core/[errors, extension, ids, markup]
-import ../../library/readings/believed
 import ../../resource/db/[functions, sqltext, statement]
 import ../../registry/subject/values
 import ./[calc, impulses, models]
@@ -18,7 +17,7 @@ import ./[calc, impulses, models]
 proc figures(
     db: DbConn, id: int64
 ): Option[tuple[average: float, highest: int]] {.raises: [StoreError].} =
-  heartFigures(believedHeart(readings(db, ActivityId(id))).kept)
+  heartFigures(heartRuns(db, ActivityId(id)).runs)
 
 proc averageFigure(
     db: DbConn, id: int64
@@ -42,7 +41,7 @@ func heartRateValue(): Value =
   Value(
     subject: "activities",
     name: "heart-rate",
-    tables: @["activity", "series"],
+    tables: @["activity", "ride_break", "series"],
     quantity: quHeartRate,
     descending: true,
     help: ~"average heart rate",
@@ -56,7 +55,7 @@ func maxHeartRateValue(): Value =
   Value(
     subject: "activities",
     name: "max-heart-rate",
-    tables: @["activity", "series"],
+    tables: @["activity", "ride_break", "series"],
     quantity: quHeartRate,
     descending: true,
     help: ~"highest heart rate",

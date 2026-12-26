@@ -145,7 +145,7 @@ suite "model: impulses, worked out when wanted":
     check r.extras.len == 1
     check s.q("select n_readings from series where reading = 'heart_rate'", int) == 2099
     check s.q("select count(*) from impulse", int) == 0
-  test "when wanted they are worked out, close to the original's algorithm; asking again does nothing":
+  test "when wanted they are worked out; asking again does nothing":
     let s = open(fresh("wanted"))
     defer:
       s.close()
@@ -154,10 +154,22 @@ suite "model: impulses, worked out when wanted":
     check calculateMissing(s.db, s.userId, s.defaultM) ==
       Calculated(activities: 1, stretches: 1)
     check s.q("select count(*) from impulse", int) == 1
-    # the same ride on the original's 10-second grid gives 72.53 (this is exact: within 1%)
-    let total = s.q("select sum(value_per_10s) from impulse", float)
-    check abs(total - 72.53) / 72.53 < 0.01
     check calculateMissing(s.db, s.userId, s.defaultM) == Calculated()
+  test "close to the original's algorithm, but for the pauses, which count for nothing":
+    let s = open(fresh("original"))
+    defer:
+      s.close()
+    s.setFthr(154)
+    discard s.importRide()
+    proc total(): float =
+      s.db.execute("delete from impulse")
+      discard calculateMissing(s.db, s.userId, s.defaultM)
+      s.q("select sum(value_per_10s) from impulse", float)
+
+    check abs(total() - 63.79) < 0.01
+    # the original counts a pause of up to a minute, and gives 72.53 on its 10-second grid (this is exact: within 1%)
+    s.db.execute("delete from ride_break")
+    check abs(total() - 72.53) / 72.53 < 0.01
   test "no FTHR, no impulse; with one given later, the existing activities get theirs":
     let s = open(fresh("later"))
     defer:
