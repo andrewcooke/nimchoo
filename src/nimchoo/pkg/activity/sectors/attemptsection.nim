@@ -1,7 +1,7 @@
 ## The sectors of a kind's selection one by one, and a sector's attempts as a section of their summary (a climb's):
 ## what a kind's subject offers the summary (`subject/subjects`, `summary/sections`), the same for every kind.
 ## Each sector is titled as its kind describes it (`kinds.describe`); its section is the user's attempts on it, the
-## fastest first, each with its places among the user's attempts (`ranks`, the same places as the efforts of a ride:
+## fastest first, each with its speed (over the length of the sector, so that the faster always has the greater), its places among the user's attempts (`ranks`, the same places as the efforts of a ride:
 ## `summarysection.nim`) and the ride (which the window opens), those of the selected rides in the selection's colour.
 ## In the window each place (`all`, the best first, is the table's own order) and the ride (by its start) sort the
 ## table; the time does not, `all` giving the same order.
@@ -9,7 +9,7 @@
 import std/[algorithm, options, sequtils, strutils, tables, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/lookup/lookup
-import ../../library/ui/[interval, laidout, units, vocabulary]
+import ../../library/ui/[laidout, quantity, units, vocabulary]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/describe
 import ../../spine/user/session
@@ -92,11 +92,13 @@ proc readAttempts(
   for a in attemptsOn(st, @[id]).getOrDefault(id):
     byEffort[(a.activityId, a.at)] = a
   let zone = local()
+  let length =
+    st.db.scalar(float, "select length_m from sector where id = :id", id = id)
   var attempts = grid(attemptHeadings)
   for s in standings:
     let a = byEffort.must((s.ride, s.at))
     attempts.rows.add row(
-      @[lineOf(exactInterval(s.figure))] & s.places.mapIt(placeCell(it)) &
+      @[timeOver(length, s.figure)] & s.places.mapIt(placeCell(it)) &
         @[plain(activityLine(a.activity, zone))],
       selectedIf(a.selected),
       id = some(int64(s.ride)),

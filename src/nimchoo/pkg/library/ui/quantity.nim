@@ -5,7 +5,7 @@
 ## given (after asking).  Pure.
 
 import std/[math, options, strutils]
-import ../../../core/line
+import ../../../core/[line, markup]
 import ./[interval, ranges, units]
 
 {.push raises: [].}
@@ -46,6 +46,17 @@ func written*(q: Quantity, x: float): Amount =
     Amount($int64(round(x)) & "°C")
   of quCount:
     Amount(count(int64(round(x))))
+
+func speedOver*(distanceM, seconds: float): Amount =
+  ## "21.8kmh": the average over the distance; not recorded if it took no time.
+  if seconds > 0:
+    written(quSpeed, distanceM / seconds * 3.6)
+  else:
+    noAmount
+
+func timeOver*(distanceM, seconds: float): Line =
+  ## "29m53s@25.0kmh": the time that the distance took, to the second, and the average speed.
+  ~"{exactInterval(seconds)}@{speedOver(distanceM, seconds)}"
 
 func unitAfter(q: Quantity): Option[string] =
   ## The unit that follows the number as `written` writes it; none where the unit is part of the number (an interval).

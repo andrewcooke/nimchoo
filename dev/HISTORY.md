@@ -4716,3 +4716,7 @@ none (of 501 rides, about 1 in 20).  The section `impulse` is `ff`, as the comma
 The profile and `ff` still had commas, as each joined its values before giving them to `headline`, which could not see
 that they were several.  They now give them apart, and `headline` refuses a value with a comma and a space, unless it is a
 remark.  A type for a value was the other choice: more in every section, and text joined by hand could still be put in it.
+
+An effort's time says its speed, `29m53s@25.0kmh` (2026-12-26, the author), on the page of a ride and of a climb or segment.
+The distance is the length of the sector, not what the ride measured, so that on one sector the faster time always has the
+greater speed.

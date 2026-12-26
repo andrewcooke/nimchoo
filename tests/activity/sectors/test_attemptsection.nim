@@ -104,10 +104,10 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
       @["time", "..all", "..12m", "all", "12m", "ride"]
     check table.rows.mapIt(it.cells[0 .. 4].mapIt(it.text)) ==
       @[
-        @["1m20s", "1/4", "1/4", "1/4", "1/4"],
-        @["1m30s", "1/2", "1/2", "2/4", "2/4"],
-        @["1m35s", "2/3", "2/3", "3/4", "3/4"],
-        @["1m40s", "1/1", "1/1", "4/4", "4/4"],
+        @["1m20s@67.5kmh", "1/4", "1/4", "1/4", "1/4"],
+        @["1m30s@60.0kmh", "1/2", "1/2", "2/4", "2/4"],
+        @["1m35s@56.8kmh", "2/3", "2/3", "3/4", "3/4"],
+        @["1m40s@54.0kmh", "1/1", "1/1", "4/4", "4/4"],
       ]
         # (the places are those the ride's efforts have in its own summary: back then, the lap after the first and
         # the ride after had not happened)

@@ -153,3 +153,8 @@ suite "values: the real registry":
     let names = valuesOf(extensions.get(valuePoint), "activities").mapIt(it.name)
     for name in ["speed", "max-speed", "heart-rate", "max-heart-rate", "impulse"]:
       check name in names
+
+suite "quantity: a time and the speed it makes":
+  test "the time to the second and the average speed; no time, no speed":
+    check timeOver(12_450, 1793).text == "29m53s@25.0kmh"
+    check timeOver(100, 0).text == "0s@-"

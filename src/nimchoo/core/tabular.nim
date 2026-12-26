@@ -149,12 +149,13 @@ func isNumber*(text: string): bool =
 func numberColumns*(rows: seq[seq[Line]]): seq[int] =
   ## The columns whose cells are all numbers (an empty cell or a dash, nothing recorded, aside; one at least), to be
   ## aligned to the right.  (A column with nothing recorded in it says nothing of what it holds: text or numbers.)  A
-  ## number may be followed by what qualifies it (`line.dotted`: "+160m·3cat") if every one is: the numbers then line up.
+  ## number may be followed by what qualifies it (`line.dotted`, "+160m·3cat"; "29m53s@25.0kmh") if every one is: the
+  ## numbers then line up.
   if rows.len == 0:
     return
   for c in 0 ..< rows[0].len:
     let given = rows.mapIt(it[c].text.strip).filterIt(it notin ["", "-"])
-    let figures = given.mapIt(it.split(dot))
+    let figures = given.mapIt(it.replace("@", dot).split(dot))
     if figures.len > 0 and figures.allIt(it.len == figures[0].len and it[0].isNumber):
       result.add c
 

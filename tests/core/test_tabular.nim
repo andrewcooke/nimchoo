@@ -359,6 +359,9 @@ suite "tables: columns of numbers":
       @[plain("+80m·4cat"), plain("10km"), plain("c·d")],
     ]
     check numberColumns(rows) == @[0]
+    check numberColumns(
+      @[@[plain("1h39m26s@8.7kmh")], @[plain("54m10s@10.2kmh")], @[plain("-")]]
+    ) == @[0]
   test "any column of numbers is right-aligned, however many columns come before it":
     let cells = toSeq(1 .. 40).mapIt(plain("w" & $it)) & @[plain("12.5")]
     check numberColumns(@[cells]) == @[40]

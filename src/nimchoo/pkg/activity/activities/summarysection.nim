@@ -50,9 +50,9 @@ const totalPeriods = [pdThen, pdThenTwelveMonths]
 
 func speedText(r: Ride, t: float): Amount =
   ## "21.8kmh": the distance over the time `t`; not recorded if either is missing.
-  if r.distanceM.isNone or t <= 0:
+  if r.distanceM.isNone:
     return noAmount
-  written(quSpeed, r.distanceM.get / t * 3.6)
+  speedOver(r.distanceM.get, t)
 
 func pieces(r: Ride): seq[Piece] =
   ## The headline, the table of the ride's figures, its temperature, its tags, and what it is missing.

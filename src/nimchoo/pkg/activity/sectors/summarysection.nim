@@ -1,14 +1,15 @@
 ## The efforts of a ride, as a section of the summary of an activity (`summary/sections`): every pass over a sector that
 ## is not retired, a table for each kind (`sectors/kinds`: the climbs ...), each row the sector as its kind describes it,
-## its name first (which opens it in the window; the selected in the selection's colour), then the time and its places
+## its name first (which opens it in the window; the selected in the selection's colour), then the time, with the speed over its length, and its places
 ## among the rider's efforts on the sector (`ranks`, which says the periods); a
 ## place among the first three carries its medal.  In the window the kind's headings that sort (`SectorKind.sortedBy`)
 ## sort the table (its own order is one of them: a climb's gain).  The headline says how many, and the medals.  Each row
 ## says when it was ridden, which the window shows on the profile of the ride (`blocks.Piece.about`).
 
-import std/[options, sequtils, sets, strutils, times]
+import std/[options, sequtils, strutils, tables, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
-import ../../library/ui/[interval, laidout, units, vocabulary]
+import ../../library/lookup/lookup
+import ../../library/ui/[laidout, quantity, units, vocabulary]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
 import ../ranks/[places, ranks]
@@ -25,7 +26,8 @@ type Table = object ## the efforts on the sectors of one kind
   one: string ## one of its sectors ("climb")
   headings: seq[string]
   sortedBy: seq[tuple[heading, key: string]]
-  rows: seq[(Described, Standing[int64])] ## in the kind's own order
+  rows: seq[tuple[sector: Described, lengthM: float, standing: Standing[int64]]]
+    ## in the kind's own order
 
 func sorts(t: Table): seq[ColumnSort] =
   ## The headings that sort the table: the kind's, by their keys (not the time, nor the places: they compare efforts
@@ -38,7 +40,7 @@ func sorts(t: Table): seq[ColumnSort] =
 func pieces(tables: seq[Table]): seq[Piece] =
   ## The headline (how many, of each kind if there are two), then each table, its rows the sectors, named in its first
   ## column.
-  let standings = tables.mapIt(it.rows.mapIt(it[1])).concat
+  let standings = tables.mapIt(it.rows.mapIt(it.standing)).concat
   let (n, won) = (plain(count(standings.len)), medals(standings))
   let kinds = tables.mapIt(counted(it.rows.len, it.one, it.kind)).join(", ")
   result = @[
@@ -49,13 +51,14 @@ func pieces(tables: seq[Table]): seq[Piece] =
   ]
   for t in tables:
     var g = grid(t.headings & placeHeadings)
-    for (d, s) in t.rows:
+    for (d, length, s) in t.rows:
       g.rows.add row(
-        d.cells & @[lineOf(exactInterval(s.figure))] & s.places.mapIt(placeCell(it)),
+        d.cells & @[timeOver(length, s.figure)] & s.places.mapIt(placeCell(it)),
         selectedIf(d.selected),
         id = some(d.id),
       )
-    let ridden = t.rows.mapIt(some(stretch(it[1].at, it[1].at + it[1].figure)))
+    let ridden =
+      t.rows.mapIt(some(stretch(it.standing.at, it.standing.at + it.standing.figure)))
     result.add piece(g, some(Things(subject: t.kind, column: 0)), t.sorts, ridden)
 
 proc tablesOf(
@@ -65,20 +68,20 @@ proc tablesOf(
   let standings = standings(st, effortTimes, ActivityId(id), getTime())
   if standings.len == 0:
     return @[]
-  let shown = st.db.query(
-    int64,
-    "select id from sector where retired = 0 and id in (select value from json_each(:ids))",
+  let lengths = st.db.query(
+    (int64, float),
+    "select id, length_m from sector where retired = 0 and id in (select value from json_each(:ids))",
     ids = jsonList(standings.mapIt(it.group)),
-  ).toHashSet
+  ).toTable
   var tables: seq[Table]
   for kind in ext.get(sectorKindPoint):
     var t = Table(
       kind: kind.name, one: kind.one, headings: kind.headings, sortedBy: kind.sortedBy
     )
-    for d in kind.describe(st, shown.toSeq):
+    for d in kind.describe(st, lengths.keys.toSeq):
       for s in standings:
         if s.group == d.id:
-          t.rows.add (d, s)
+          t.rows.add (d, lengths.must(d.id), s)
     if t.rows.len > 0:
       result.add t
 

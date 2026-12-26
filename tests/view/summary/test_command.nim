@@ -181,4 +181,5 @@ suite "nch: what is shown":
     let lines = printedLines(s, c, picks, room(120)).mapIt(it.text)
     check lines[0] == "Cuesta (1.5km, +120m·4cat, 8.0%)"
     check lines[2] == "efforts: 1 (no medals)"
-    check lines[4].splitWhitespace[0 .. 4] == @["1m40s", "1/1", "1/1", "1/1", "-"]
+    check lines[4].splitWhitespace[0 .. 4] ==
+      @["1m40s@54.0kmh", "1/1", "1/1", "1/1", "-"]

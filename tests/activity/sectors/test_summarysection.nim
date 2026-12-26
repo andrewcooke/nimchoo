@@ -59,7 +59,10 @@ suite "sectors: the efforts of a ride in the summary":
       @["climb", "length", "gain", "gradient", "time", "..all", "..12m", "all", "12m"]
     let row = ps[1].grid.rows[0].cells
     check row.mapIt(it.text) ==
-      @["Cuesta", "1.5km", "+120m·4cat", "8.0%", "1m20s", "1/3", "1/3", "1/3", "1/3"]
+      @[
+        "Cuesta", "1.5km", "+120m·4cat", "8.0%", "1m20s@67.5kmh", "1/3", "1/3", "1/3",
+        "1/3",
+      ]
     check row[5].styles == @["gold"] and row[8].styles == @["gold"]
     let slowest = section.read(s, extensions, int64(rides[0]))[1].grid.rows[0].cells
     check slowest.mapIt(it.text)[5 .. 8] == @["1/1", "1/1", "3/3", "3/3"]
