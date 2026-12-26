@@ -1,29 +1,22 @@
 ## The sectors of a kind's selection one by one, and a sector's attempts as a section of their summary (a climb's):
 ## what a kind's subject offers the summary (`subject/subjects`, `summary/sections`), the same for every kind.
-## Each sector is titled as its kind describes it (`kinds.describe`); its section is the user's attempts on it, the
-## fastest first, each with its speed (over the length of the sector, so that the faster always has the greater), its places among the user's attempts (`ranks`, the same places as the efforts of a ride:
-## `summarysection.nim`) and the ride (which the window opens), those of the selected rides in the selection's colour.
-## In the window each place (`all`, the best first, is the table's own order) and the ride (by its start) sort the
-## table; the time does not, `all` giving the same order.
+## Each sector is titled as its kind describes it (`kinds.describe`); its section is the user's attempts on it, ranked
+## (`activities/rankedrides`, the same places as the efforts of a ride: `summarysection.nim`), each with its speed over
+## the length of the sector, so that the faster always has the greater.
 
-import std/[algorithm, options, sequtils, strutils, tables, times]
-import ../../../core/[errors, extension, ids, line, markup, tabular]
+import std/[options, sequtils, strutils, tables, times]
+import ../../../core/[errors, extension, line, markup]
 import ../../library/lookup/lookup
-import ../../library/ui/[laidout, quantity, units, vocabulary]
+import ../../library/ui/[quantity, units]
 import ../../resource/db/[sqltext, statement]
-import ../../spine/importer/describe
 import ../../spine/user/session
 import ../../registry/subject/[sort, subjects]
+import ../activities/rankedrides
 import ../ranks/[places, ranks]
 import ../../view/summary/[blocks, sections]
 import ./[chosen, kinds, ranks, sorting]
 
 {.push raises: [].}
-
-const attemptHeadings =
-  @["time"] & Period.mapIt($it) &
-  @["ride"]
-    ## the headings of an attempt's cells: the time, the places (`Period`, in its order), the ride
 
 func label(d: Described): string =
   ## "Farellones₃ (HC, 14.5km, +1,052m, 7.2%)": the sector's name, then the rest of its description (a pick's label is
@@ -88,37 +81,14 @@ proc readAttempts(
   let standings = standingsIn(st, effortTimes, id, st.userId, getTime())
   if standings.len == 0:
     return @[]
-  var byEffort = initTable[(ActivityId, float), Attempt]()
-  for a in attemptsOn(st, @[id]).getOrDefault(id):
-    byEffort[(a.activityId, a.at)] = a
-  let zone = local()
   let length =
     st.db.scalar(float, "select length_m from sector where id = :id", id = id)
-  var attempts = grid(attemptHeadings)
-  for s in standings:
-    let a = byEffort.must((s.ride, s.at))
-    attempts.rows.add row(
-      @[timeOver(length, s.figure)] & s.places.mapIt(placeCell(it)) &
-        @[plain(activityLine(a.activity, zone))],
-      selectedIf(a.selected),
-      id = some(int64(s.ride)),
-    )
-  let rides = Things(subject: "activities", column: attemptHeadings.high)
-  var sorts: seq[ColumnSort] # (each place, the best first; the ride by when it started)
-  for p in Period:
-    let placed = toSeq(0 ..< standings.len).filterIt(standings[it].places[p].isSome)
-    let best = placed.sortedByIt(standings[it].places[p].get.rank)
-    sorts.add ColumnSort(
-      heading: SortColumn(column: 1 + ord(p), key: none(string)),
-      orders: some(Orders(better: best, worse: best.reversed)),
-    )
-  sorts.add ColumnSort(
-    heading: SortColumn(column: attemptHeadings.high, key: some("start"))
-  )
-  let ridden = standings.mapIt(some(byEffort.must((it.ride, it.at)).extent.stretch))
+  func shown(elapsed: float): Line =
+    timeOver(length, elapsed)
+
   @[
     headline("efforts", plain(count(standings.len)), note(medals(standings))),
-    piece(attempts, some(rides), sorts, ridden),
+    rankedRides(st, standings, shown),
   ]
 
 func attemptSection*(k: SectorKind): SummarySection =
