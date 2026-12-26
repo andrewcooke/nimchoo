@@ -4726,6 +4726,6 @@ about in `em`, the ride in `hide`, and the roads ridden in a new style, `ctxt` (
 the page of a climb or segment that is the sector and the ride of the effort, which before could not be seen; a ride's map
 has the roads too, which it did not.  The two differ only in what they show: all of the ride, or the sector and round it.
 Tried in the theme's colours: the ride in place of the roads (clear, but no context), and the ride in the plain style over
-roads in `hide` (too close to `em`, and lost in the city).  With no such row the roads stay in `hide`, as there is no ride
-for them to be told from.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
+roads in `hide` (too close to `em`, and lost in the city).  With no such row the roads were first in `hide`, as there is no ride
+for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.

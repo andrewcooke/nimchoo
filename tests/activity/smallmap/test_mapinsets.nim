@@ -57,7 +57,8 @@ suite "smallmap: over the pages":
     let picture = inset("activities").draw(s, id, columns, rows)
     let whole = picture(none(About))
     check whole.lines.len == rows and whole.lines.allIt(it.width == columns)
-    check whole.inStyle("em").len > 0 and whole.inStyle("hide").len > 0
+    check whole.inStyle("em").len > 0 and whole.inStyle("hide").len == 0
+    check whole.inStyle("ctxt").len > 0
     check whole.inStyle("place") == "Town"
     check whole.inStyle("start") == "●" and whole.inStyle("finish") == "●"
     let part = picture(some(stretch(1_000_000, 1_000_250)))
@@ -115,9 +116,9 @@ suite "smallmap: over the pages":
     for style in ["em", "place", "start", "finish"]:
       check effort.inStyle(style) == both.inStyle(style)
     let (ride, others) = (effort.inStyle("hide").len, effort.inStyle("ctxt").len)
-    check ride > 0 and others > 0 and ride + others == both.inStyle("hide").len
+    check ride > 0 and others > 0 and ride + others == both.inStyle("ctxt").len
     s.db.execute("insert into user(name, is_default) values ('other', 0)")
     s.db.execute(
       "update file set user_id = (select id from user where name = 'other') where name = 'north'"
     )
-    check drawn().inStyle("hide").len in 1 ..< both.inStyle("hide").len
+    check drawn().inStyle("ctxt").len in 1 ..< both.inStyle("ctxt").len

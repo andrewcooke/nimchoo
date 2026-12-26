@@ -159,7 +159,7 @@ suite "smallmap: the roads behind":
     )
 
   proc behind(rides: seq[seq[Way]]): int =
-    area.drawn(@[across], rides = rides).styled("hide").used
+    area.drawn(@[across], rides = rides).styled("ctxt").used
 
   test "where they leave room, every one is there, ridden once or often":
     let few = grid(4)
@@ -180,17 +180,17 @@ suite "smallmap: the roads behind":
   test "roads that are all as ridden as each other are all there, if there are too many":
     check behind(@[grid(40)]) > 3 * columns * rows div 10
 
-  test "under a ride they are in a style of their own, the same roads, and the ride is over them":
+  test "a ride is over them, in a style of its own, and they are the same roads":
     let (roads, ride) = (grid(4), @[@[at(-4, 3), at(14, 3)]])
     let back = area.backdrop(@[], @[across], @[roads])
     let (alone, under) =
       (back.mapOf(area.brightOf(@[across])), back.mapOf(area.brightOf(@[across]), ride))
-    check alone.styled("ctxt").used == 0 and alone.chosen.isNone
+    check alone.styled("hide").used == 0 and alone.chosen.isNone
     check under.chosen.isSome
     check under.styled("em") == alone.styled("em")
     check under.styled("hide").countIt(it.strip.len > 0) == 1 # (the ride, a line across)
     let covered = under.styled("hide").join
-    let (before, after) = (alone.styled("hide").used, under.styled("ctxt").used)
+    let (before, after) = (alone.styled("ctxt").used, under.styled("ctxt").used)
     check covered.strip.len > 0 and before - after in 1 .. 4 # (where they cross)
 
 suite "smallmap: the discs":

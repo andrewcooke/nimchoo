@@ -2,7 +2,7 @@
 ## (`place`) and the roads ridden, which are the same whatever the cursor is on (`Backdrop`); over the roads a ride, in
 ## `hide`; and over that what the map is of, or the part of it that the cursor's row is about, in `em` (`Bright`), with a
 ## disc where it starts and where it finishes.  A character shows one thing: a disc, what is bright, else a name, the ride,
-## or the roads.  The roads are in `hide`, but in `ctxt`, fainter, under a ride.  They are thinned (`Ridden.thinned`): the
+## or the roads.  The roads are in `ctxt`, only just there, and thinned (`Ridden.thinned`): the
 ## least ridden left out until they take no more than `fullest` of the map, so that a city is not a tangle and nothing is
 ## missing elsewhere.  Pure.
 
@@ -254,7 +254,6 @@ func mapOf*(b: Backdrop, shown: Bright, ride: seq[Way] = @[]): Pictured =
   if ride.len > 0:
     result.chosen = some(shown.dots.drawnColumns.get(0 .. a.columns - 1))
   let whole = a.drawn(ride)
-  let roads = (if ride.len > 0: styleName"ctxt" else: styleName"hide")
   var discs: Table[tuple[row, column: int], Line]
   func mark(p: Point, l: Line) =
     let cell = a.cellOf(p)
@@ -280,7 +279,7 @@ func mapOf*(b: Backdrop, shown: Bright, ride: seq[Way] = @[]): Pictured =
         elif not whole.isEmpty(r, c):
           ~"<hide {whole.cell(r, c)}>"
         elif not b.roads.isEmpty(r, c):
-          @[Span(text: b.roads.cell(r, c), styles: @[roads])]
+          ~"<ctxt {b.roads.cell(r, c)}>"
         else:
           ~" "
       )

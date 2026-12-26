@@ -6,8 +6,8 @@
 ##
 ## **The map** (`drawing.nim`) is north up, a dot as many metres each way, in as many characters as the window gives it.  It
 ## has the route in the theme's `em`; the names of up to seven places (`place`), the most populous, never over the route; and
-## behind them the roads that the user has ridden, in `hide`.  **With the cursor on a row that is about a part of a ride**, the
-## part is in `em`, the ride in `hide` and the roads in `ctxt`, only just there: on the map of a ride its own part (an effort,
+## behind them the roads that the user has ridden, in `ctxt`, only just there.  **With the cursor on a row that is about a part of a ride**, the
+## part is in `em` and the ride in `hide`: on the map of a ride its own part (an effort,
 ## a best time); on that of a sector the sector, and the ride of the effort.  **The roads are every
 ## ride's**, not only those over the climb, as those of some rides look like a road that ends for no reason; but where they
 ## would take more than 30% of the map (a city), only the most ridden, as many as take no more.  How full the map is
