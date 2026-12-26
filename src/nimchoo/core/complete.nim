@@ -103,12 +103,12 @@ func optionNames(docs: seq[OptDoc], typed: string, offered: seq[bool] = @[]): Of
   names.withPrefix(typed)
 
 func normalise(words: seq[string]): seq[string] =
-  ## Bash gives `--tags=spo` as three words, `--tags`, `=` and `spo` (it breaks words at `=`).  The `=` is not a word of
-  ## ours: it goes, and one at the very end (the cursor is just after it) leaves an empty word being typed.
-  for k, w in words:
-    if w == "=" and k > 0 and words[k - 1].isOption:
-      if k == words.high:
-        result.add ""
+  ## `--tags=spo` as the two words it says, `--tags` and `spo`.
+  for w in words:
+    let at = (if w.startsWith("--"): w.find('=') else: -1)
+    if at > 0:
+      result.add w[0 ..< at]
+      result.add w[at + 1 .. ^1]
     else:
       result.add w
 

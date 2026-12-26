@@ -47,21 +47,40 @@ _nch_unquote() {
     done
 }
 _nch_complete() {
-    local out rc line q i cur=${COMP_WORDS[COMP_CWORD]}
-    local -a words=()
+    local out rc line q i j w trimmed rest=$COMP_LINE cur= colons=0
+    local -a words=() raw=()
     COMPREPLY=()
-    for ((i = 1; i <= COMP_CWORD; i++)); do
-        _nch_unquote "${COMP_WORDS[i]}"
+    # the words as typed: bash breaks them at = and : too, with no space between (COMP_WORDBREAKS)
+    for ((i = 0; i <= COMP_CWORD; i++)); do
+        w=${COMP_WORDS[i]}
+        trimmed=${rest#"${rest%%[![:space:]]*}"}
+        if [ "$i" -gt 0 ] && [ -n "$w" ] && [ "$trimmed" = "$rest" ]; then
+            raw[${#raw[@]}-1]+=$w
+        else
+            raw+=("$w")
+            colons=0
+        fi
+        rest=${trimmed#"$w"}
+        cur=$w
+        # (what is before a break stays on the line, so a candidate is given without it)
+        if [[ $w == +([:=]) ]]; then
+            cur=
+            q=${w//[!:]/}
+            colons=$((colons + ${#q}))
+        fi
+    done
+    for w in "${raw[@]:1}"; do
+        _nch_unquote "$w"
         words+=("$REPLY")
     done
     out=$(command "${COMP_WORDS[0]}" COMPLETE_FLAG "${words[@]}" 2>/dev/null)
     rc=$?
     if [ "$rc" -eq EXIT_FILES ]; then
-        [ "$cur" = "=" ] && cur=
         compopt -o filenames 2>/dev/null
         while IFS= read -r line; do COMPREPLY+=("$line"); done < <(compgen -f -- "$cur")
     elif [ "$rc" -eq 0 ] && [ -n "$out" ]; then
         while IFS= read -r line; do
+            for ((j = 0; j < colons; j++)); do line=${line#*:}; done
             printf -v q '%q' "$line"
             COMPREPLY+=("$q")
         done <<<"$out"
@@ -71,7 +90,8 @@ complete -F _nch_complete nch
 """
     ## the function, with the two facts it shares with this module written as words (`bashFunction` fills them in).  It
     ## runs the program as it was typed (`./nch` completes against that build, not whichever `nch` is on the path).
-    ## Bash gives `--tags=spo` as three words (`=` is a word break); `complete.nim` knows.  stderr is thrown away: a
+    ## Bash gives `--tags=bike:c` as five words (`=` and `:` are word breaks), and puts a candidate in place of the last:
+    ## the function joins them again, and gives a candidate without what is before its last break.  stderr is thrown away: a
     ## message there garbles the line being typed (the prompt is not redrawn).  The words typed are unquoted (a leading quote
     ## goes, and backslashes) before `__complete` sees them, and each candidate is quoted (`%q`), so a name with spaces is one
     ## word on the command line.  `nch` offers what starts with the word whatever the case and

@@ -182,10 +182,10 @@ suite "tab completion: the options of a command":
     check offered("size", "--delete", "all", "--force", "") ==
       @["--newest", "--kind", "--delete", "--profile", "--force"]
 
-  test "bash breaks words at '=': `--kind=b` is `--kind`, `=`, `b`, and the `=` is not a word":
-    check offered("size", "--kind", "=", "b") == @["big", "bigger"]
-    check offered("size", "--kind", "=") == @["big", "small", "bigger"]
-    check filesOffered("size", "--profile", "=")
+  test "`--kind=b` is `--kind` and `b`":
+    check offered("size", "--kind=b") == @["big", "bigger"]
+    check offered("size", "--kind=") == @["big", "small", "bigger"]
+    check filesOffered("size", "--profile=")
 
   test "a command that declares no options offers nothing":
     check offered("undeclared", "--") == newSeq[string]()

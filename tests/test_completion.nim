@@ -123,6 +123,56 @@ suite "nch __complete: the bash function with awkward names":
     "*", "?x", "[a]", "{a,b}", "#c", "!h", "~u", "a|b", "<a>", "é", "a  b", "x=y",
     "`ls`", "$(ls)", "back\\", "'", "\"",
   ]
+  test "a word that bash breaks at = and : is asked about whole, and a candidate is what follows the last break":
+    let top = getTempDir() / "nch-test-bash-breaks"
+    removeDir top
+    createDir top
+    writeFile(
+      top / "stub",
+      "#!/bin/bash\nprintf '%s|' \"$@\" > " & top / "last" &
+        "\nprintf '%s\\n' bike:cotic 'bike:kona x' 'a: b: c'\n",
+    )
+    setFilePermissions(top / "stub", {fpUserRead, fpUserWrite, fpUserExec})
+    writeFile(top / "fn.sh", bashFunction)
+    writeFile(
+      top / "run.sh",
+      "source " & top / "fn.sh" & "\nstub=" & top / "stub" &
+        """
+
+# (the line, then its words as bash breaks them)
+try() {
+  COMP_LINE=$1; shift
+  COMP_WORDS=("$stub" "$@"); COMP_CWORD=$#
+  _nch_complete
+  echo "$(cat LAST) ${COMPREPLY[*]@Q}"
+}
+try "$stub tags --tags bi" tags --tags bi
+try "$stub tags --tags bike:" tags --tags bike :
+try "$stub tags --tags bike:c" tags --tags bike : c
+try "$stub tags --tags=bike:c" tags --tags = bike : c
+try "$stub tags --tags=" tags --tags =
+try "$stub tags  x:y  " tags x : y ""
+try "$stub tags a:\ b:" tags a : '\ b' :
+""".replace(
+          "LAST", top / "last"
+        ),
+    )
+    let (output, code) = execCmdEx("bash " & top / "run.sh")
+    check code == 0
+    let whole = """'bike:cotic' 'bike:kona\ x' 'a:\ b:\ c'"""
+    let after = """'cotic' 'kona\ x' '\ b:\ c'"""
+    check output.splitLines ==
+      @[
+        "__complete|tags|--tags|bi| " & whole,
+        "__complete|tags|--tags|bike:| " & after,
+        "__complete|tags|--tags|bike:c| " & after,
+        "__complete|tags|--tags=bike:c| " & after,
+        "__complete|tags|--tags=| " & whole,
+        "__complete|tags|x:y|| " & whole,
+        "__complete|tags|a: b:| 'cotic' 'kona\\ x' '\\ c'",
+        "",
+      ]
+
   test "each candidate is one word that reads back as itself, and as typed it is read as itself":
     let top = getTempDir() / "nch-test-bash"
     removeDir top
@@ -141,7 +191,7 @@ suite "nch __complete: the bash function with awkward names":
         """
 mapfile -t names < NAMES
 stub=STUB
-COMP_WORDS=("$stub" ""); COMP_CWORD=1
+COMP_WORDS=("$stub" ""); COMP_CWORD=1; COMP_LINE="$stub "
 _nch_complete
 [ ${#COMPREPLY[@]} -eq ${#names[@]} ] || echo "count ${#COMPREPLY[@]}"
 for i in "${!names[@]}"; do
@@ -150,14 +200,14 @@ for i in "${!names[@]}"; do
 done
 for n in "${names[@]}"; do
   printf -v q '%q' "$n"
-  COMP_WORDS=("$stub" "$q"); COMP_CWORD=1
+  COMP_WORDS=("$stub" "$q"); COMP_CWORD=1; COMP_LINE="$stub $q"
   _nch_complete
   [ "$(cat LAST)" = "$n" ] || echo "typed ${n}: got $(cat LAST)"
 done
 typed=("'a b'" '"a b"' '"a\"b"' 'a\ b' '"a\\b"' '"a\xb"' "a'b c'd")
 want=("a b" "a b" 'a"b' "a b" 'a\b' 'a\xb' "ab cd")
 for i in "${!typed[@]}"; do
-  COMP_WORDS=("$stub" "${typed[i]}"); COMP_CWORD=1
+  COMP_WORDS=("$stub" "${typed[i]}"); COMP_CWORD=1; COMP_LINE="$stub ${typed[i]}"
   _nch_complete
   [ "$(cat LAST)" = "${want[i]}" ] || echo "typed ${typed[i]}: got $(cat LAST), wanted ${want[i]}"
 done
