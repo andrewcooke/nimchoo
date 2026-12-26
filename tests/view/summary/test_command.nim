@@ -101,7 +101,7 @@ suite "nch: the subjects and their things":
     )
     let home = homeSections(g, s)
     check home.mapIt(it.name) ==
-      @["activities", "tags", "climbs", "segments"]
+      @["activities", "tags", "bests", "climbs", "segments"]
         # (the one `nch` opens on first, then as they are contributed; not ff: it has no summary)
     check home[0].pieces[0].lineOf.text == "activities: 2 (1 selected)"
     let table = home[0].pieces[1]
@@ -111,8 +111,8 @@ suite "nch: the subjects and their things":
     check table.grid.rows.mapIt(selectedStyle in it.styles) ==
       @[true, false]
         # (the newest first, its own order: "short", then "long", no longer selected)
-    check home[2].pieces[0].lineOf.text == "climbs: 0 (0 selected)"
-    check home[2].pieces[1].grid.rows.len == 0
+    check home[3].pieces[0].lineOf.text == "climbs: 0 (0 selected)"
+    check home[3].pieces[1].grid.rows.len == 0
 
   test "a small map: of the page's thing if it has one, whatever the row; otherwise of what the row names":
     let s = world("insets")

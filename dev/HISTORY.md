@@ -4729,3 +4729,16 @@ Tried in the theme's colours: the ride in place of the roads (clear, but no cont
 roads in `hide` (too close to `em`, and lost in the city).  With no such row the roads were first in `hide`, as there is no ride
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
+
+The bests are a subject (2026-12-26): the page of the subjects lists the targets, each with its best time and how many
+rides, and each has a page, the rides ranked, which a ride's bests open.  Before, a best was seen only on its ride: that it
+was 278th, not what was first.  The other choices were a table of records on the page of the subjects (all time and the last
+twelve months together, but a row there is one name, so every subject would need columns; it may follow) and one page for
+all the bests, the only one that would be of no thing.  Those selected are what the selected rides reached, as the tags
+are; it is the first subject on that page with no command, as the targets are fixed (the author agreed to both).  On the
+page of a ride its targets are not coloured as selected (`Things.all`): the ride being selected, all of them would be.
+
+Its map is that of the ride on the cursor's row.  That is a rule of the window, not of the bests: a page whose own thing has
+no map shows the row's, so the pages of the tags and the subjects have it too.  Each takes some 0.3 s to draw, as nearly
+every ride is read for the roads.  The ranking took 5.7 s for the 1,047 rides over 10km, as the sport of both rides was
+worked out for each pair; once for each ride, 0.76 s.

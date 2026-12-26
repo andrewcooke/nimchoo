@@ -1,7 +1,7 @@
 ## The best times of a ride, as a section of the summary of an activity (`summary/sections`): a row for each target it
 ## reached (`targets`), the time, where in the ride it began (the distance and the time from the start: "12.3km@20m10s")
 ## and its places among the rider's best times over the target (`ranks`, which says the periods); a place among the
-## first three carries its medal.  The headline says the medals.  Each row says when it was ridden, which the
+## first three carries its medal.  The name of a target opens its page (`ridesection.nim`).  The headline says the medals.  Each row says when it was ridden, which the
 ## window shows on the profile of the ride (`blocks.Piece.about`).
 
 import std/[options, sequtils, tables, times]
@@ -12,18 +12,11 @@ import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
 import ../ranks/[places, ranks]
 import ../../view/summary/[blocks, sections]
-import ./targets
+import ./[ranking, subject, targets]
 
 {.push raises: [].}
 
 const headings = @["target", "time", "offset"] & Period.mapIt($it)
-
-const bests = Ranked[Target](
-  rows: sqlOf(
-    "select target as grp, activity_id, start_epoch as at_epoch, elapsed_s as figure from best"
-  ),
-  better: btLower,
-) ## the best times, ranked among those over the same target
 
 type Row = object ## what a row shows that the standing does not
   startM: Option[float]
@@ -43,15 +36,17 @@ func pieces(standings: seq[Standing[Target]], rows: Table[Target, Row]): seq[Pie
         s.group.shown,
         lineOf(exactInterval(s.figure)),
         lineOf(offsetText(rows.must(s.group))),
-      ] & s.places.mapIt(placeCell(it))
+      ] & s.places.mapIt(placeCell(it)),
+      id = some(s.group.thingId),
     )
+  let targets = Things(subject: bestsName, column: 0, all: true)
   let ridden = standings.mapIt(some(stretch(it.at, it.at + it.figure)))
-  @[headline("bests", medals(standings)), piece(bests, about = ridden)]
+  @[headline("bests", medals(standings)), piece(bests, some(targets), about = ridden)]
 
 proc read(
     st: Session, ext: Extensions, id: int64
 ): seq[Piece] {.nimcall, raises: [StoreError].} =
-  let standings = standings(st, bests, ActivityId(id), getTime())
+  let standings = standings(st, bestTimes, ActivityId(id), getTime())
   if standings.len == 0:
     return @[]
   var rows: Table[Target, Row]

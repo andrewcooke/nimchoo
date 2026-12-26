@@ -930,7 +930,9 @@ func opening*(v: View): Option[Opening] =
   result = some(
     Opening(
       thing: thing.get,
-      all: owner.isNone or v.showing.choices.foldOf(t.sections[owner.get]) == fdAll,
+      all:
+        tb.things.get.all or owner.isNone or
+        v.showing.choices.foldOf(t.sections[owner.get]) == fdAll,
     )
   )
   let sorts {.cursor.} = tb.sorts

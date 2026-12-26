@@ -38,6 +38,8 @@ type
     ## what a table's rows show: things of one subject (each row's `tabular.Row.id`), each named in one column
     subject*: string ## the subject's name ("climbs")
     column*: int ## the column that names them, from 0
+    all*: bool
+      ## each opens among all of its kind, and the section does not tell the selected from the others (as `Jump.all`)
 
   Pictured* = object ## a picture, drawn
     lines*: seq[Line]

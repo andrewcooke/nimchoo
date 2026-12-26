@@ -20,6 +20,7 @@ import
   ]
 import ./activity/bests/test_besttime as bestsBestTime
 import ./activity/bests/test_gains as bestsGains
+import ./activity/bests/test_subject as bestsSubject
 import ./activity/bests/test_summarysection as bestsSummarySection
 import ./activity/bests/test_targets as bestsTargets
 import ./activity/bests/test_windows as bestsWindows

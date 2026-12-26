@@ -455,6 +455,25 @@ suite "summary: a section's three states, in the window":
     v = v.stepped(mvEnter, (60, 20))
     check v.header == "= a: 2" and v.shownRows == @["r1", "r2"]
 
+  test "a table of things that a selection does not hold is shown whole, and each opens among them all":
+    let it = shown(
+      "bests",
+      @[
+        piece(
+          grid(@["target"], @[row(@[plain("10km")], id = some(7'i64))]),
+          some(Things(subject: "bests", column: 0, all: true)),
+        )
+      ],
+    )
+    var v = opened(laidAs(@[it]), Choices(), (60, 20))
+    check v.showing.folded.sections.allIt(not it.selectable)
+    let line = toSeq(0 ..< v.showing.folded.lines.len).filterIt(
+        v.showing.folded.thingOf(it).isSome
+      )
+    check line.len == 1
+    v.cursor = some((line[0], 0))
+    check v.opening == some(Opening(thing: Thing(subject: "bests", id: 7), all: true))
+
   test "none of its rows selected, a table of things shows none (-); a table of no things cannot be selected: `+` and `-`, no `=`":
     let things = shown(
       "a",

@@ -61,6 +61,10 @@ func arg*(v: string): Arg =
   ## (An empty string is empty text, not NULL: NULL is an absent `Option`.)
   Arg(kind: akText, s: v)
 
+func arg*[E: enum](v: E): Arg =
+  ## An enum is its number (`ord`), as it is read (`statement.readCol`).
+  Arg(kind: akInt, i: int64(ord(v)))
+
 func arg*[T](v: Option[T]): Arg =
   if v.isSome:
     arg(v.get)

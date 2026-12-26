@@ -17,24 +17,31 @@
 ## for each target the ride reached, its time, where in the ride it began (the distance and the time from the start)
 ## and its places among the rider's bests over the target, with their medals (`ranks`).
 ##
+## **The targets are a subject** (`subject.nim`, to `subject/subjects`), so that the page of the subjects lists them, each with
+## its best time, and each has a page, which a ride's bests open too: **the rides ranked by their best time over it**
+## (`ridesection.nim`, to `summary/sections`; the table is that of the attempts on a climb, `activities/rankedrides`).  They
+## have no command, as they are fixed, and no map of their own: that of the ride on the cursor's row shows where it was.
+##
 ## **A value of the activities** (`besttime.nim`, to `subject/values`), of one item, the target: `nch activities
 ## --best-time 50km ..1h40m`, `--sort best-time:+640m` or `best-time:1cat` (the fastest first), and a column of each ride's best.
 
 import ../../../core/[extension, manifest]
 import ../../registry/upkeep/upkeep
-import ./[besttime, kept, summarysection]
+import ./[besttime, kept, ridesection, subject, summarysection]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[
     contribute(upkeepPoint, bestsTask),
     summarysection.contribution(),
+    subject.contribution(),
+    ridesection.contribution(),
     besttime.contribution(),
   ]
 
 const package* = Package(
   depends: @[
-    "altitude", "db", "importer", "lookup", "ranks", "readings", "series", "subject",
-    "summary", "ui", "upkeep", "user",
+    "activities", "altitude", "db", "importer", "lookup", "ranks", "readings",
+    "selection", "series", "subject", "summary", "ui", "upkeep", "user",
   ],
   fragments: @[
     fragment("001-schema.sql")

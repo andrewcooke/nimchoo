@@ -75,10 +75,11 @@ func isSelected(r: Row): bool =
   selectedStyle in r.styles
 
 func selectable(s: Shown): bool =
-  ## Whether the section's rows can be selected: a table of things (which a selection holds), or one with a row
+  ## Whether the section's rows can be selected: a table of things that a selection holds (`Things.all`: it does not), or one with a row
   ## selected.
   let tables = s.pieces.filterIt(it.kind == bkTable)
-  tables.anyIt(it.things.isSome) or tables.anyIt(it.grid.rows.anyIt(it.isSelected))
+  tables.anyIt(it.things.isSome and not it.things.get.all) or
+    tables.anyIt(it.grid.rows.anyIt(it.isSelected))
 
 func sortedBy(k: Keyed, section: string, choices: Choices): Keyed =
   ## The table in the order chosen for it (`Choices.sorted`), its rows with their things and keys (the window marks the
