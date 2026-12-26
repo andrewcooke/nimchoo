@@ -106,8 +106,9 @@ compiled.
 ### The registry
 
 `nimble registry` (`tools/genregistry.nim`, run first by the other nimble tasks) reads the package directories and
-writes `src/nimchoo/registry.nim`: every package with its documentation, in dependency order, and what is made from
-them (`allFragments`, `schema`, `allAccess`, `extensions`, the commands `nch` dispatches on).  It fails on a cycle, a
+writes `src/nimchoo/registry.nim`: every package, in dependency order, and what is made from them (`allFragments`,
+`schema`, `allAccess`, `extensions`, the commands `nch` dispatches on).  The documentation of each is read from its
+`package.nim` when the registry is compiled (`core/packagedoc`).  It fails on a cycle, a
 missing dependency, a name used twice (package or command), a contribution to a point nobody defines, and a package in
 the wrong place.  A compile-time scan of directories would not notice a *new* directory (Nim does not recompile a
 module whose files have not changed), hence the generator.  The generated file is **checked in**, so plain `nim c` works

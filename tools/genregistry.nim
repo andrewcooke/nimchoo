@@ -8,12 +8,13 @@
 ## package at the top of its package.nim); the dependencies are checked by `core/registry.nim` when the registry
 ## is compiled.
 ##
-## The `##` comment is the documentation of the package, written once: `nim doc` makes its page, this generator puts
-## its text in the registry (`nch packages` shows it) and writes the front page of the documentation, which lists the
-## packages with the first line of each.
+## The `##` comment is the documentation of the package (`core/packagedoc`), which the registry reads when it is
+## compiled.  This generator writes the front page of the documentation, which lists the packages with the first line of
+## each: only when that line changes, or a package is added, does the registry change.
 
 import std/[algorithm, options, os, osproc, sequtils, strutils]
-import ../src/nimchoo/core/kinds
+import ../src/nimchoo/core/[kinds, packagedoc]
+export packagedoc
 
 const maxSummary* = 100 ## the longest first line of a package's documentation
 
@@ -22,24 +23,6 @@ type Found* = object ## a package directory, found on disk
   kind*: PgKind ## the directory it is in
   importPath*: string ## from `src/nimchoo`, without `.nim`: "pkg/library/fold/package"
   doc*: string ## the `##` comment at the top of package.nim, without the marks
-
-func docOf*(text: string): string =
-  ## The `##` comment at the top of a source file, without the marks (and the one space after them): "" if there is
-  ## none.  Blank lines before it are skipped; it ends at the first line that does not start with `##`.
-  var started = false
-  var lines: seq[string]
-  for line in text.splitLines:
-    if line.startsWith("##"):
-      started = true
-      let rest = line[2 .. ^1]
-      lines.add (if rest.startsWith(" "): rest[1 .. ^1] else: rest)
-    elif started or line.strip.len > 0:
-      break
-  result = lines.join("\n").strip(chars = {'\n', ' '})
-
-func summaryOf*(doc: string): string =
-  ## The first line of the documentation.
-  doc.splitLines[0].strip
 
 func undocumented*(name, path: string): string =
   ## The message for a package.nim without documentation: what to do, with an example, so that adding a package is easy.
@@ -106,30 +89,9 @@ proc findPackages*(
       raise newException(ValueError, undocumented(name, path))
     if summaryOf(doc).len > maxSummary:
       raise newException(ValueError, summaryTooLong(name, path, summaryOf(doc)))
-    if "\"\"\"" in doc:
-      raise newException(
-        ValueError,
-        "the documentation in " & path &
-          " holds three double quotes in a row, which the registry cannot carry",
-      )
     result.add Found(
       name: name, kind: kind.get, importPath: "pkg" / d / "package", doc: doc
     )
-
-func nimString(s: string): string =
-  ## `s` as a Nim string literal on one line.
-  "\"" & s.replace("\\", "\\\\").replace("\"", "\\\"") & "\""
-
-const maxLine = 88 ## nph breaks a line that is longer
-
-func field(name, value: string): string =
-  ## `      name: value,` as nph writes it: on the next line when the first line is too long (so that `nimble fmtcheck`
-  ## has nothing to say about the registry, which is checked in).
-  let first = value.splitLines[0]
-  if ("      " & name & ": " & first & ",").len > maxLine:
-    "      " & name & ":\n        " & value & ",\n"
-  else:
-    "      " & name & ": " & value & ",\n"
 
 func registryText*(found: seq[Found]): string =
   ## The text of `registry.nim` for these packages: the front page of the documentation (the `##` comment that
@@ -144,18 +106,14 @@ func registryText*(found: seq[Found]): string =
     result.add "## * `" & f.name & " <" & f.importPath & ".html>`_ - " & summaryOf(
       f.doc
     ) & "\n"
-  result.add "\nimport ./core/[access, errors, extension, fragment, manifest]\nimport ./core/registry as coreRegistry\nimport ./pkg/resource/db/store as dbStore\n"
+  result.add "\nimport ./core/[access, errors, extension, fragment, kinds, manifest, packagedoc]\nimport ./core/registry as coreRegistry\nimport ./pkg/resource/db/store as dbStore\n"
   for f in found:
     result.add "import ./" & f.importPath & " as pkg" & f.name.capitalizeAscii & "\n"
   result.add "\nconst packages*: seq[Registered] = inDependencyOrder(\n  @[\n"
   for f in found:
-    result.add "    Registered(\n      name: \"" & f.name & "\",\n      package: pkg" &
-      f.name.capitalizeAscii & ".package,\n"
-    result.add field("summary", nimString(summaryOf(f.doc)))
-    result.add field("doc", "\"\"\"" & f.doc & "\"\"\"")
-    result.add field("path", nimString("src/nimchoo/" & f.importPath.parentDir & "/"))
-    result.add field("kind", $f.kind)
-    result.add "    ),\n"
+    result.add "    registered(\"" & f.name & "\", pkg" & f.name.capitalizeAscii &
+      ".package, " & $f.kind & ", \"src/nimchoo/" & f.importPath.parentDir &
+      "/\", staticRead(\"" & f.importPath & ".nim\")),\n"
   result.add "  ]\n)\n"
   result.add "\nconst commands*: seq[CommandDecl] = collectCommands(packages)\n"
   result.add "\nconst alone*: AloneDecl = collectAlone(packages)\n  ## what `nch` runs with no command\n"

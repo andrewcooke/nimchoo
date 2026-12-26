@@ -228,7 +228,7 @@ suite "the generated registry":
       check "package 'wordy'" in e.msg and "at most 100" in e.msg
       check "blank `##` line" in e.msg
 
-  test "the registry text has the front page and carries each package's documentation":
+  test "the registry text has the front page, and reads each package's documentation from its file":
     let text = registryText(
       @[
         Found(
@@ -241,7 +241,14 @@ suite "the generated registry":
     )
     check "## * `ant <packages/util/ant/package.html>`_ - Ants." in text
     check text.find("`ant ") < text.find("`bee ") # (the front page is by name)
-    check "summary: \"Bees.\"" in text and "More about bees." in text
+    check "staticRead(\"packages/bee/package.nim\")" in text
+    check "More about bees." notin text
+
+  test "a package in the registry: its summary and documentation from the text of its package.nim":
+    let source = "## Bees.\n##\n## More \"\"\" about bees.\n\nimport x\n## not this\n"
+    let p = registered("bee", Package(), pgkLibrary, "src/bee/", source)
+    check p.name == "bee" and p.path == "src/bee/" and p.kind == pgkLibrary
+    check p.summary == "Bees." and p.doc == "Bees.\n\nMore \"\"\" about bees."
 
   test "every package of the real registry has a summary and documentation":
     for p in generated.packages:
