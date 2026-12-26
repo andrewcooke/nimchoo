@@ -19,7 +19,7 @@ const
 type
   Inset* = object
     name*: string ## "map": the box's heading, with no row to name
-    key*: char ## none of the window's (`window.moveOf`)
+    key*: char ## none of the window's (`bindings.moveOf`)
     does*: string ## what it shows, for `?`: "a small map of it"
     page*: Option[Thing]
       ## the thing it is of, whatever the row; none: it is of what the cursor's row names

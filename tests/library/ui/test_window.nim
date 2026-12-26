@@ -1,6 +1,6 @@
 import std/[options, sequtils, strutils, sugar, tables, unittest]
 import nimchoo/core/[columns, globals, keys, line, markup, tabular, theme]
-import nimchoo/pkg/library/ui/[bindings, keyhelp, laidout, pager, screen, window]
+import nimchoo/pkg/library/ui/[bindings, keyhelp, laidout, pager, pages, screen, window]
 import ../../support/[laid, pieces, rooms]
 
 func texts(ls: seq[Line]): seq[string] =
@@ -10,7 +10,7 @@ func page(
     t: Laid, p: Position, around: Around, room: Room, cursor = none(Cursor)
 ): seq[Line] =
   ## The page's lines as drawn, their spans looked into (a text with no sections, as there is nothing to fold).
-  window.page(t.showing(room), p, around, room, cursor).mapIt(it.spans)
+  pages.page(t.showing(room), p, around, room, cursor).mapIt(it.spans)
 
 func viewOf(t: Laid, at = Position(), cursor: tuple[line, column: int]): View =
   ## A view of the text, unfolded, the window at `at` and the cursor at `cursor` (in colour).
@@ -564,7 +564,7 @@ suite "window: the cursor in a table":
     var v = opened(listed(2, 60).fixed, Choices(), (60, 6))
       .stepped(mvCellDown, (60, 6))
       .stepped(mvCellRight, (60, 6))
-    let row = window.page(v.showing, v.at, Around(), (60, 6), v.cursor)[1]
+    let row = pages.page(v.showing, v.at, Around(), (60, 6), v.cursor)[1]
     check painted(@[row], markup, 60)[0].startsWith(
       "<alt 2026-01-01<fill     ><cursor row 1><fill     >from some"
     ) # (cut at the edge: the markup is longer than the line)
@@ -572,14 +572,14 @@ suite "window: the cursor in a table":
         "efforts", @[1], heads = @[Headed(title: 0 .. 0)]
       )
     v = opened(t.fixed, Choices(), (60, 6))
-    let header = window.page(v.showing, v.at, Around(), (60, 6), v.cursor)[1]
+    let header = pages.page(v.showing, v.at, Around(), (60, 6), v.cursor)[1]
     check painted(@[header], markup, 60)[0] ==
       "<cursor <fold -> <em efforts>> 4: no medals"
 
   test "painted as markup, a line is cut at the window's edge":
     let markup = Paint(painting: pnMarkup)
     let v = opened(listed(2, 30, "somewhere far").fixed, Choices(), (30, 6))
-    let lines = window.page(v.showing, v.at, Around(), (30, 6), v.cursor)
+    let lines = pages.page(v.showing, v.at, Around(), (30, 6), v.cursor)
     check painted(lines, markup, 30).allIt(it.columns <= 30)
     check painted(lines, Paint(painting: pnColour), 30) ==
       painted(lines, Paint(painting: pnColour), 1000)
@@ -591,7 +591,7 @@ suite "window: the cursor in a table":
         "efforts", @[1], heads = @[Headed(title: 0 .. 0)]
       )
     let v = opened(tp.fixed, Choices(), r.high(6))
-    check window.page(v.showing, v.at, Around(), r.high(6), v.cursor)[1].text.strip ==
+    check pages.page(v.showing, v.at, Around(), r.high(6), v.cursor)[1].text.strip ==
       "[- efforts] 4: no medals"
     check v.showing.folded.lines[1].line.filterIt(styleName"fold" in it.styles).mapIt(
       it.text
@@ -688,7 +688,7 @@ suite "window: opening a thing":
     check p[0].allIt(styleName"jump" notin it.styles) # (the headings open nothing)
     let v = opened(climbs(2, 60).fixed, Choices(), (60, 6))
     check painted(
-      window.page(v.showing, v.at, Around(), (60, 6)), Paint(painting: pnMarkup), 60
+      pages.page(v.showing, v.at, Around(), (60, 6)), Paint(painting: pnMarkup), 60
     )[1].startsWith("<alt 2026-01-01<fill     ><jump row 1><fill     >from some")
     let r = room(40, dwPlain)
     check page(climbs(2, r), Position(), Around(), r.high(6))[1].text ==
@@ -789,10 +789,10 @@ suite "window: opening a thing":
     v = v.stepped(mvEnter, (60, 6))
     let sorted = "<em <sorted <sort start     >><fill     ><sort what ><fill  "
       # (the heading's whole cell, padding too; cut at the window's edge)
-    check painted(window.page(v.showing, v.at, Around(), (60, 6)), markup, 60)[0] ==
+    check painted(pages.page(v.showing, v.at, Around(), (60, 6)), markup, 60)[0] ==
       sorted
     v = v.stepped(mvEnter, (60, 6)) # (the other way: the same mark)
-    check painted(window.page(v.showing, v.at, Around(), (60, 6)), markup, 60)[0] ==
+    check painted(pages.page(v.showing, v.at, Around(), (60, 6)), markup, 60)[0] ==
       sorted
 
 suite "window: what is wider than the window":
@@ -860,7 +860,7 @@ suite "window: what is wider than the window":
       textOf(@[long], 40).section("b", @[0])
     let on = t.viewOf(cursor = (2, 0)).stepped(mvRight, (40, 10))
     check on.at.lefts == @[0, sideways]
-    let p = window.page(on.showing, on.at, Around(), (40, 10), on.cursor)
+    let p = pages.page(on.showing, on.at, Around(), (40, 10), on.cursor)
     check "‹" notin p[1].text and p[2].text.startsWith("‹")
     check "← →" in p[^1].text # (the cursor's section's)
     check t.viewOf(cursor = (1, 0)).stepped(mvRight, (40, 10)).at.lefts == @[

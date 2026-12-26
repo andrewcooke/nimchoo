@@ -29,19 +29,7 @@ Done (`dev/HISTORY.md`, "What was given by hand is kept as commands").
 
 ## 4. Design
 
-1. **The keys of the window are described in five places**, one a paragraph of 3,400 characters in `nch --help`.  One table
-   of keys, from which the `?` box, the usage and the notes are made.
-2. **The window's loop** (`browse`, 146 lines, no test): a pure step from a key to a new state, and a thin loop round it.
-   Then `window.nim` (1,363 lines): the search and the status line apart.
-3. **`Pictured.chosen` says two things**: whether what the row is about is shown, and in which columns.
-4. **The tables a small map reads** are typed by each caller and no test checks them (`test_read.nim` does for sections).
-5. **The rides ranked in a group** are put together twice (`attemptsection.nim`, `ridesection.nim`).
-6. **A subject that cannot be sorted pretends** (`bests/subject.nim`, `tags/subject.nim`): an `Option` of the sorting.
-7. **A target goes from category to metres and back** (`bests/targets.nim`): a variant.
-8. **"@" and "·" are written in five places and read back from text** (`core/tabular.nim`), with a second list of units.
-9. **The ranking rule is in SQL and in Nim** (`counts`, for the list of climbs): measure one query for them all.
-10. The variables of the environment that are read, and the list of them (`settings.nim`); `shade: ""` for none in the
-    calendar; the two types called `Way`; an effort found by comparing floats.
+Done, or refused (`dev/HISTORY.md`, "The design points of the review").
 
 ## 5. Documents and the repository
 

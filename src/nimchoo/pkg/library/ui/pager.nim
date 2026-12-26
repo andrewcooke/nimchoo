@@ -10,7 +10,7 @@
 
 import std/[options, sequtils, terminal]
 import ../../../core/[globals, keys, line, markup, tabular, theme]
-import ./[bindings, inset, keyhelp, laidout, screen, window]
+import ./[browsing, laidout, pages, screen, window]
 
 {.push raises: [].}
 
@@ -31,9 +31,7 @@ type Opened* = object ## the window, open on the terminal (the input raw)
   saved: Saved
   resizing: Resizing
   height: int
-  sought: string ## the last text searched for, which `/` and Enter looks for again
-  inset: Option[char]
-    ## the key of the picture shown over every text that has it, until it is pressed again (`inset`)
+  kept: Kept
 
 func asksWindow*(choice: WindowChoice, byDefault: bool): bool =
   ## Whether the command line asks for the window: `--window`, or nothing said where the command opens it `byDefault`
@@ -71,13 +69,6 @@ proc closeWindow*(g: Globals, w: Opened, last: Option[Line]) =
   if last.isSome:
     g.show(osOut, last.get)
 
-type Left* = object ## why the window left a text, and where it was on it
-  move*: Move
-    ## `mvQuit`; `mvBack` (a text opened from another: `Around.path`); `mvNext`, `mvPrevious`, `mvFirst` or `mvLast`
-    ## (when paging, `Around.place`); `mvEnter`, a thing to open (`opening`)
-  view*: View ## where the window was, to come back to (`browse`'s `resume`)
-  opening*: Option[Opening] ## with `mvEnter`, what Enter opens
-
 proc browse*(
     w: var Opened,
     laid: LaidAs,
@@ -86,141 +77,46 @@ proc browse*(
     resume = none(View),
     on = none(Thing),
 ): Left =
-  ## The text in the window from its top, the cursor at the first place in sight (or on the row of the thing `on`,
-  ## `openedOn`; or where `resume` left it), until a key asks to leave it (`Left`).  Its sections as `folds` says, which
-  ## the keys change (kept for the next text).
-  var view = resume
-  var search = none(Search)
-  var keys = none(int) # (the first line of the keys shown, over the page: `keyhelp`)
-  var said = none(Line)
-    # (what a key of the text's own did, in the status line's place until the next key)
-  var picture = none((Option[Thing], Option[Picture]))
-    # (the inset shown, drawn for `laidFor`, and what it is of)
-  var laidFor = room(-1)
+  ## The text in the window, as `browsing` says, until a key asks to leave it: drawn, and a key waited for, again and
+  ## again.  Its sections are as `folds` says, which the keys change (kept for the next text).
+  var size = windowSize()
+  func roomOf(w: Opened, size: tuple[width, height: int]): Room =
+    room(size.width, w.paint.painting.drawing, rows = size.height)
+
+  var room = w.roomOf(size)
+  var b = begun(laid, folds, around, w.kept, room, resume, on)
+  var picture = none(Shown) # (the picture shown, drawn for the room)
   var wheeled = false # (the last key was the mouse's wheel)
   while true:
-    let size = windowSize()
-    let room = room(size.width, w.paint.painting.drawing, rows = size.height)
+    size = windowSize()
     w.height = size.height
-    if room != laidFor:
-      view = some(
-        if view.isSome:
-          view.get.resized(room)
-        elif on.isSome:
-          openedOn(laid, folds, on.get, room)
-        else:
-          opened(laid, folds, room)
-      )
-      folds = view.get.showing.choices
-      laidFor = room
-      picture = none((Option[Thing], Option[Picture]))
-      if search.isSome:
-        search = some(search.get.fitted(view.get, room))
-    var now = view.get.stepped(mvStay, room)
-      # (after a resize the window may be past the end, the cursor off its place)
-    let help = now.showing.helpOf(around, search.isSome)
-    let shownInset = around.insets.filterIt(w.inset == some(it.key))
-    let at = now.pointing(room)
-    let pictured = (if shownInset.len > 0: shownInset[0].thingOf(at)
-    else: none(Thing))
-    let old = picture.isNone or picture.get[0] != pictured
-    let slow = pictured.isSome and old
+    if w.roomOf(size) != room:
+      room = w.roomOf(size)
+      b = b.resized(room)
+      picture = none(Shown)
+    let wanted = b.pictured(room)
+    let old =
+      wanted.isSome and (picture.isNone or not picture.get.wanted.isSame(wanted.get))
+    let slow = old and wanted.get.thing.isSome
     if not ((wheeled or slow) and keyWaiting()):
       # (a wheel turned fast sends notches faster than pages are drawn, as does a key held down where each row has a
       # picture to be drawn: only where it comes to is)
-      var shown = page(now.showing, now.at, around, room, now.cursor, search)
-      let box = room.insetSize
-      if shownInset.len > 0 and box.isSome:
-        let i = shownInset[0]
-        if old:
-          let drawn = pictured.map(
-            proc(t: Thing): Picture =
-              i.draw(t, box.get.columns, box.get.rows)
-          )
-          picture = some((pictured, drawn))
-        shown = shown.insetOver(now.titleOf(room), i, picture.get[1], at, room)
-      if said.isSome:
-        shown[^1] = said.get.asDrawn(room.drawing).truncated(room.columns)
-      drawPage(
-        (if keys.isSome: shown.helped(help, keys.get, room) else: shown),
-        w.paint,
-        size.width,
-      )
+      if old:
+        picture = some(wanted.get.drawnIn(room))
+      drawPage(b.page(picture, room), w.paint, size.width)
     let key = nextKey()
     wheeled = key.kind in {kkWheelUp, kkWheelDown, kkWheelLeft, kkWheelRight}
-    if key.kind != kkInterrupted:
-      said = none(Line)
-    if keys.isSome:
-      if key.kind == kkInterrupted:
-        continue
-      let quits = key.kind == kkEnded or (key.kind == kkChar and key.c == '\x03')
-      if not quits: # (any other key is the box's, `q` too)
-        keys = keys.get.helpMoved(moveOf(key).linesDown(room), help, room)
-        continue
-    if search.isSome and search.get.typing:
-      let after = search.get.keyed(now, key, w.sought, room)
-      search = after.search
-      now = after.view
-      view = some(now)
-      folds = now.showing.choices
-      if search.isSome and not search.get.typing:
-        w.sought = search.get.text
-      if after.done:
-        continue
-    let own = around.own.filterIt(key.kind == kkChar and it.key == key.c)
-    if own.len > 0:
-      said = some(own[0].act())
-      continue
-    let pressed = around.insets.filterIt(key.kind == kkChar and it.key == key.c)
-    if pressed.len > 0:
-      if w.inset == some(key.c):
-        w.inset = none(char)
-      elif room.insetSize.isNone:
-        said = some(~"<warn the window is too small for it>")
-      else:
-        w.inset = some(key.c)
-      picture = none((Option[Thing], Option[Picture]))
-      continue
-    let m = settled(
-      moveOf(key, around.place.isSome, search.isSome), now.at, now.showing.folded, room
-    )
-    let leaving = Left(move: m, view: now)
-    case m
-    of mvQuit:
-      return leaving
-    of mvKeys:
-      keys = some(0)
-    of mvSearch:
-      search = some(now.searching(room))
-    of mvMatchNext, mvMatchPrevious:
-      view = some(now.matched(search.get, m, room))
-      folds = view.get.showing.choices
-      continue
-    of mvBack:
-      if search.isSome:
-        search = none(Search)
-        continue
-      return (if around.path.len > 0: leaving
-      else: Left(move: mvQuit, view: now))
-    of mvEnter:
-      let opening = now.opening
-      if opening.isSome:
-        return Left(move: mvEnter, view: now, opening: opening)
-    of mvNext:
-      if around.place.isSome and around.place.get.at + 1 < around.place.get.count:
-        return leaving
-    of mvPrevious, mvFirst:
-      if around.place.isSome and around.place.get.at > 0:
-        return leaving
-    of mvLast:
-      if around.place.isSome and around.place.get.at + 1 < around.place.get.count:
-        return leaving
-    else:
+    let next = b.pressed(key, room)
+    b = next.state
+    case next.kind
+    of nxStay:
       discard
-    view = some(now.stepped(m, room))
-    folds = view.get.showing.choices
-    if search.isSome and m == mvEnter:
-      search = some(search.get.fitted(view.get, room)) # (a table sorted)
+    of nxAct:
+      b = b.saying(next.act())
+    of nxLeave:
+      w.kept = b.kept
+      folds = b.view.showing.choices
+      return next.left
 
 proc showText*(g: Globals, printed: seq[Line], laid: LaidOut, last: Option[Line]) =
   ## A result and its last line on stdout: `printed`, unless the window is asked for (`--window`: `wantsWindow`) and

@@ -20,7 +20,7 @@ type
     mvPageUp
     mvPageDown
     mvPageOrNext
-      ## a page down; the end already shown, the next text (`browse` decides which)
+      ## a page down; the end already shown, the next text (`browsing` decides which)
     mvTop
     mvEnd
     mvLeft

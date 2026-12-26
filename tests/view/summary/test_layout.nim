@@ -1,6 +1,6 @@
 import std/[options, sequtils, strutils, tables, unittest]
 import nimchoo/core/[line, markup, tabular, theme]
-import nimchoo/pkg/library/ui/[bindings, laidout, screen, window]
+import nimchoo/pkg/library/ui/[bindings, laidout, pages, screen, window]
 import nimchoo/pkg/view/summary/[blocks, layout]
 import ../../support/[laid, pieces, rooms]
 
@@ -517,7 +517,7 @@ suite "summary: a section's three states, in the window":
     check t.frozen(k) == "tags: ".len and t.frozen(k - 1) == "- ride: ".len
     for _ in 1 .. 10:
       v = v.stepped(mvRight, (30, 20))
-    let seen = window
+    let seen = pages
       .page(v.showing, v.at, Around(), (30, 20))
       .mapIt(it.spans.text)
       .filterIt(it.startsWith("tags: "))

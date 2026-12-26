@@ -1,6 +1,7 @@
 import std/[options, sequtils, strutils, tables, unittest]
 import nimchoo/core/[keys, line, markup, tabular]
-import nimchoo/pkg/library/ui/[bindings, laidout, search, vocabulary, window]
+import
+  nimchoo/pkg/library/ui/[bindings, laidout, matches, pages, search, vocabulary, window]
 import ../../support/rooms
 
 const r: Room = (60, 12)

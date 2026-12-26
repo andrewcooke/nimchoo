@@ -1,7 +1,7 @@
 ## `nch` alone: the selected activities one at a time, in the window (`ui/pager`), over the page of the subjects: a
 ## title (the thing as the subject says it: `subject.Pick`), then the sections the packages that know it contribute
 ## (`summary/sections`, laid out by `layout`).  The keys scroll the window, and `n` and `p` page through the selection
-## in its order.  Enter on a thing a table names (a climb in a ride's efforts: `window.Things`) shows its summary over
+## in its order.  Enter on a thing a table names (a climb in a ride's efforts: `laidout.Things`) shows its summary over
 ## this one (a stack, `Stacked`), among the selection of its kind if its section shows the selected (`-`), among all
 ## if it shows all (`=`), sorted as its table is if that is by a key of the subject (`ranked`), and Esc goes back to
 ## where the window was.  Under the first summary is the page of the subjects (`homeSections`: each that has a
@@ -17,7 +17,8 @@ import ../../../core/[errors, extension, globals, line, markup, tabular]
 import ../../library/args/usage
 import ../../library/lookup/lookup
 import
-  ../../library/ui/[bindings, inset, keyhelp, laidout, pager, units, vocabulary, window]
+  ../../library/ui/
+    [bindings, inset, keyhelp, laidout, pager, pages, units, vocabulary, window]
 import ../../resource/db/store
 import ../../spine/user/session
 import ../../registry/subject/[sort, subjects, values]
@@ -294,13 +295,13 @@ proc browse(
         (
           ~"<title {homeName}>",
           homeSections(g, st),
-          window.Around(insets: insetsOf(g, st, none(Thing))),
+          pages.Around(insets: insetsOf(g, st, none(Thing))),
         )
       of skThings:
         (
           title(shown.picks[shown.at]),
           readSections(st, shown.chosen, shown.picks[shown.at].id),
-          window.Around(
+          pages.Around(
             path: stack.mapIt(it.named),
             place: some((shown.at, shown.picks.len)),
             own: ownKeys(g, shown.thingOf),

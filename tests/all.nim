@@ -108,9 +108,9 @@ import ./library/templating/test_templating
 import ./library/time/test_time as timeTest
 import
   ./library/ui/[
-    test_about, test_braille, test_clockspans, test_inset, test_interval, test_keyhelp,
-    test_live, test_ranges, test_search, test_style, test_units, test_vocabulary,
-    test_window,
+    test_about, test_braille, test_browsing, test_clockspans, test_inset, test_interval,
+    test_keyhelp, test_live, test_ranges, test_search, test_style, test_units,
+    test_vocabulary, test_window,
   ]
 import ./library/vectortile/test_vectortile
 import ./library/vectortile/test_fuzz as vectortileFuzz

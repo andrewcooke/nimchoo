@@ -5,6 +5,24 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## The design points of the review (2026-12-26)
+
+* **The window's keys are one table** (`ui/bindings`): the key, where it does something, what it does, its move.  What a key
+  does, the box of `?` and a table in `nch --help` are made from it; the usage of the listings points at `?`.  They were
+  written in five places, and had come to disagree.
+* **The window is a pure step and a thin loop** (`ui/browsing`, `pager.browse`), so that what the keys do can be tested without
+  a terminal.  `window` is where the window and the cursor are, `matches` the search, `pages` what is drawn.  The old and the
+  new, driven through a terminal with the same 96 keys and resizes, drew the same 1.4MB.
+* **How a subject's things are sorted is optional** (`Picking.sorts`): the tags and the bests have none.
+* **A picture says two things apart**: whether the cursor's row is marked on it, and which columns to have in sight.
+
+Refused:
+
+* **Cells that say they are numbers**, in place of recognising them from their text (`tabular.isNumber`): it touches every
+  table, and no table was found wrong.
+* **One ranking rule, in SQL**, for the list of climbs too: ranking every effort takes 0.13 s where the whole list takes
+  0.26 s, and does not give the best times that the list shows.  A test holds the two together (`ranks/test_ranks`).
+
 ## What was given by hand is kept as commands (2026-12-26)
 
 The author's idea: `nch` keeps a script of the `nch` commands that repeat the configuration, run before and after every

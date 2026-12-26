@@ -918,7 +918,7 @@ thing's place, the section at the top, the rows shown, of how many, the sections
 the keys).  The keys are written once, in `bindings`, from which come what each does, the box of `?` and the table in the
 usage of `nch`: they page through the summary's things, whose sections fold or show their selected rows alone, whose
 tables sort by a heading, and whose names open another's summary, and look for a text in all of it, what is folded
-away too (`window.Search`).  A result that fits, a window not asked for, and output to a pipe, are printed as they are.  The work before the result prints
+away too (`matches.Search`).  A result that fits, a window not asked for, and output to a pipe, are printed as they are.  The work before the result prints
 as usual, before the window opens.  The screen is drawn line by line from its top-left, never erased whole.""",
       path: "src/nimchoo/pkg/library/ui/",
       kind: pgkLibrary,
