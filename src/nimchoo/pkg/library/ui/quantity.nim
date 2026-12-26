@@ -5,7 +5,7 @@
 ## given (after asking).  Pure.
 
 import std/[math, options, strutils]
-import ../../../core/[line, markup]
+import ../../../core/line
 import ./[interval, ranges, units]
 
 {.push raises: [].}
@@ -56,7 +56,7 @@ func speedOver*(distanceM, seconds: float): Amount =
 
 func timeOver*(distanceM, seconds: float): Line =
   ## "29m53s@25.0kmh": the time that the distance took, to the second, and the average speed.
-  ~"{exactInterval(seconds)}@{speedOver(distanceM, seconds)}"
+  figureAt(lineOf(exactInterval(seconds)), lineOf(speedOver(distanceM, seconds)))
 
 func unitAfter(q: Quantity): Option[string] =
   ## The unit that follows the number as `written` writes it; none where the unit is part of the number (an interval).

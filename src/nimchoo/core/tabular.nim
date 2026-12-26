@@ -155,7 +155,7 @@ func numberColumns*(rows: seq[seq[Line]]): seq[int] =
     return
   for c in 0 ..< rows[0].len:
     let given = rows.mapIt(it[c].text.strip).filterIt(it notin ["", "-"])
-    let figures = given.mapIt(it.replace("@", dot).split(dot))
+    let figures = given.mapIt(it.replace(at, dot).split(dot))
     if figures.len > 0 and figures.allIt(it.len == figures[0].len and it[0].isNumber):
       result.add c
 

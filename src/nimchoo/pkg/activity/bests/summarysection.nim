@@ -22,21 +22,18 @@ type Row = object ## what a row shows that the standing does not
   startM: Option[float]
   startS: float ## from the start of the ride
 
-func offsetText(r: Row): Amount =
+func offset(r: Row): Line =
   ## "12.3km@20m10s": where it began, as a distance and a time from the start (as the ride line has a distance @ a
   ## time).
-  Amount($r.startM.map(km).get(noAmount) & "@" & $exactInterval(r.startS))
+  figureAt(lineOf(r.startM.map(km).get(noAmount)), lineOf(exactInterval(r.startS)))
 
 func pieces(standings: seq[Standing[Target]], rows: Table[Target, Row]): seq[Piece] =
   ## The headline, then the table.
   var bests = grid(headings)
   for s in standings:
     bests.rows.add row(
-      @[
-        s.group.shown,
-        lineOf(exactInterval(s.figure)),
-        lineOf(offsetText(rows.must(s.group))),
-      ] & s.places.mapIt(placeCell(it)),
+      @[s.group.shown, lineOf(exactInterval(s.figure)), offset(rows.must(s.group))] &
+        s.places.mapIt(placeCell(it)),
       id = some(s.group.thingId),
     )
   let targets = Things(subject: bestsName, column: 0, all: true)

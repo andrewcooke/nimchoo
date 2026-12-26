@@ -130,6 +130,7 @@ func joinedSpans*(parts: openArray[seq[Span]], styles: seq[StyleName]): seq[Span
 const
   ellipsis = "…"
   dot* = "·" ## between figures written as one (`dotted`)
+  at* = "@" ## between a figure and the one it was at (`figureAt`)
 
 template styleName*(name: static string): StyleName =
   ## The style `name`, which must be one the program uses (`programStyles`, checked when compiled).
@@ -553,6 +554,10 @@ func truncated*(d: Drawn, maxWidth: int): Drawn =
 func text*(d: Drawn): string =
   ## The drawn line's text: what is drawn.
   d.spans.text
+
+func figureAt*(figure, where: Line): Line =
+  ## A figure and what it was at, written as one: a time and its speed, "29m53s@25.0kmh"; a distance and its time.
+  figure & @[span(at)] & where
 
 func dotted*(parts: varargs[Line]): Line =
   ## Figures written as one, with no spaces: "4h55m·5h57m", "+160m·3cat", the dots in `hide`.  (Not a comma, which is in the

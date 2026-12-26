@@ -104,8 +104,7 @@ func profileFigures*(
 ): seq[Line] =
   ## The values of a profile's headline: "401..694m@101.5km", and "-5.9%..5.6%", each gradient in its colour on the
   ## drawing (in `key`).
-  result =
-    @[lineOf(altitudes(heights.a, heights.b)) & @[span("@")] & lineOf(km(length))]
+  result = @[figureAt(lineOf(altitudes(heights.a, heights.b)), lineOf(km(length)))]
   if gradients.isSome:
     func coloured(g: float): Line =
       lineOf(written(quGradient, g)).mapIt(

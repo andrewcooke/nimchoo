@@ -63,7 +63,7 @@ func pieces(r: Ride): seq[Piece] =
   result.add headline(
     "ride",
     dotted(
-      ~"{r.distanceM.map(km).get(noAmount)}@{interval(r.activeS)}",
+      figureAt(lineOf(r.distanceM.map(km).get(noAmount)), lineOf(interval(r.activeS))),
       lineOf(interval(r.totalS)),
     ),
     dotted(speeds),

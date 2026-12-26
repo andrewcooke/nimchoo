@@ -64,7 +64,11 @@ proc readRides(
     ColumnSort(heading: SortColumn(column: 1, key: some("distance"))),
   ]
   @[
-    headline("rides", plain(count(rides.len)), ~"{km(distanceM)}@{interval(activeS)}"),
+    headline(
+      "rides",
+      plain(count(rides.len)),
+      figureAt(lineOf(km(distanceM)), lineOf(interval(activeS))),
+    ),
     piece(g, some(Things(subject: "activities", column: 0)), sorts),
   ]
 
