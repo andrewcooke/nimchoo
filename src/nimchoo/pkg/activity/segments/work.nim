@@ -11,7 +11,7 @@
 ## least of the `ladder` of rides have an effort on it (else the ride it was cut from is not like the others, and the
 ## next pass is tried), if it is `minLengthM` or more once cut, and unless half of it lies along a climb, or along a
 ## segment kept for its name (`overlap.alongShare`; the choice has dealt with the other segments).  Each path is one
-## transaction.
+## transaction, which looks first whether another process has made it.
 ##
 ## The cells are coarse (400 m), so a path's ends are known only to within a cell.  The route starts where the rides
 ## along the path come together in its first cell, and finishes where they part in its last: the ride it is cut from is
@@ -283,6 +283,10 @@ proc ensureSegments*(
   for k, c in todo:
     let path = keyOf(c.cells)
     st.writing:
+      if st.db.scalar(
+        int, "select count(*) from segment where path = :path", path = path
+      ) > 0:
+        continue # (another process made it meanwhile)
       let why =
         makeSegment(st, c, keys, passesOf(c.cells, ridden, starts), rides, result)
       if why.isNone:

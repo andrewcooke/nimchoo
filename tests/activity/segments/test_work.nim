@@ -247,6 +247,24 @@ suite "segments: finding them":
     s.setAuto(segment)
     check findAll(s).dropped == 1 and s.count("segment") == 0
 
+  test "a path that another process makes meanwhile is not made twice":
+    let s = fresh("segments-two")
+    defer:
+      s.close()
+    flat(s, 10, eastbound(5.0))
+    flat(s, 10, westbound(5.0), first = 10)
+    discard ensureEfforts(s)
+    var other: Found
+    proc meanwhile(done, total: int, soFar: Found) {.raises: [].} =
+      if done == 1: # (between two of its transactions)
+        try:
+          other = ensureSegments(s)
+        except StoreError:
+          discard # (`other` says so)
+
+    let found = ensureSegments(s, meanwhile)
+    check found.made == 1 and other.made == 1 and s.count("segment") == 2
+
 const
   northM = 1000.0
     # (the rides are inside one tile: 14/8192/8191, from the equator and the meridian)
