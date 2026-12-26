@@ -123,15 +123,17 @@ suite "nch: the subjects and their things":
       (Thing(subject: "climbs", id: 7), Thing(subject: "activities", id: ride))
     let own = insetsOf(g, s, some(page))
     check own.len == 1 and own[0].does == "a small map of it"
-    check own[0].shows(some(row)) == some(page) and
-      own[0].shows(none(Thing)) == some(page)
+    func on(t: Option[Thing]): Pointed =
+      Pointed(thing: t)
+    check own[0].thingOf(on(some(row))) == some(page) and
+      own[0].thingOf(on(none(Thing))) == some(page)
     for p in [none(Thing), some(Thing(subject: "tags", id: 1))]:
       # (the subjects', a tag's)
       let rows = insetsOf(g, s, p)
       check rows.len == 1 and rows[0].does == "a small map of what the row names"
-      check rows[0].shows(some(row)) == some(row)
-      check rows[0].shows(some(Thing(subject: "tags", id: 1))).isNone
-      check rows[0].shows(none(Thing)).isNone
+      check rows[0].thingOf(on(some(row))) == some(row)
+      check rows[0].thingOf(on(some(Thing(subject: "tags", id: 1)))).isNone
+      check rows[0].thingOf(on(none(Thing))).isNone
       check rows[0].draw(row, 60, 12)(none(About)).lines.len > 0
 
 suite "nch: what is shown":

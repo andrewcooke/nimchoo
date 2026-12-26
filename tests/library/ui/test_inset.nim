@@ -34,9 +34,13 @@ func text(n: int, room: Room): Laid =
 
 suite "inset: a picture over the page":
   let room: Room = (80, 24)
-  func shown(v: View, room: Room, name = some("map")): seq[string] =
+  let
+    ofPage =
+      Inset(name: "map", key: 'm', page: some(Thing(subject: "activities", id: 9)))
+    ofRow = Inset(name: "map", key: 'm', subjects: @["climbs"])
+  func shown(v: View, room: Room, i = ofPage, p = some(Picture(picture))): seq[string] =
     page(v.showing, v.at, Around(), room, v.cursor)
-      .insetOver(v.titleOf(room), picture, v.pointing(room), name, room)
+      .insetOver(v.titleOf(room), i, p, v.pointing(room), room)
       .mapIt(it.text)
 
   test "it leaves the title, the status line and the page round it in sight":
@@ -69,9 +73,23 @@ suite "inset: a picture over the page":
     var v = opened(text(4, room).fixed, Choices(), room)
     v.cursor = some((3, 0))
     check v.pointing(room).thing == some(Thing(subject: "climbs", id: 2))
-    check v.shown(room, none(string)).anyIt("┌ climb 2 ─" in it)
+    check v.shown(room, ofRow).anyIt("┌ climb 2 ─" in it)
     v.cursor = some((1, 0)) # (the headings)
     check v.pointing(room).thing.isNone
+
+  test "with the cursor on a row that names nothing it can draw the box is there, as large, and empty":
+    var v = opened(text(4, room).fixed, Choices(), room)
+    let size = insetSize(room).get
+    v.cursor = some((1, 0)) # (the headings)
+    check ofRow.thingOf(v.pointing(room)).isNone
+    let p = v.shown(room, ofRow, none(Picture))
+    check p.anyIt("┌ map ─" in it)
+    check p.countIt("│ " & " ".repeat(size.columns) & " │" in it) == size.rows
+    v.cursor = some((3, 0))
+    check ofRow.thingOf(v.pointing(room)) == some(Thing(subject: "climbs", id: 2))
+    let tags = Inset(name: "map", key: 'm', subjects: @["tags"])
+    check tags.thingOf(v.pointing(room)).isNone
+    check ofPage.thingOf(v.pointing(room)) == ofPage.page
 
   test "the size is most of the window, no wider than twice as wide as high; none in a small one":
     for (columns, rows) in [(80, 24), (110, 34), (200, 50), (40, 60)]:
@@ -89,7 +107,7 @@ suite "inset: a picture over the page":
   test "what cannot be drawn is said in the box":
     let v = opened(text(4, room).fixed, Choices(), room)
     let p = page(v.showing, v.at, Around(), room).insetOver(
-        v.titleOf(room), saying(~"no positions"), v.pointing(room), some("map"), room
+        v.titleOf(room), ofPage, some(saying(~"no positions")), v.pointing(room), room
       )
     check p.anyIt("│ no positions │" in it.text)
 

@@ -27,7 +27,7 @@ confirmed first.  Paths are under `src/nimchoo/`, or `src/nimchoo/pkg/` for thos
    [checked, by reading].  One open, write and close for each line would fix both.  `core/logfile.nim`.
 4. **Plot: from the seventh activity all have the first colour** [checked, by reading]; two with one label may be one line.
    `view/plot/page.html`.
-5. **`m` cannot hide the map in a window too small for it** [checked, by reading].  `library/ui/pager.nim`.
+5. Done: `m` in a small window.
 6. **Making the window smaller moves the cursor off its row.**  `resized`, `library/ui/window.nim`.
 7. **The calendar's day** ends an hour late where the clocks change at midnight.  `view/calendar/command.nim`.
 8. To decide: a target's title is over all sports, its places within one.  `activity/bests/subject.nim`.
@@ -50,8 +50,7 @@ load.  Now `users --edit` can be repeated; `landmarks --add` fails the second ti
    of keys, from which the `?` box, the usage and the notes are made.
 2. **The window's loop** (`browse`, 146 lines, no test): a pure step from a key to a new state, and a thin loop round it.
    Then `window.nim` (1,363 lines): the search and the status line apart.
-3. **An inset is of the page or of its row**: a type that says so, for a closure, an `Option[string]` and a comparison.
-   `Pictured.chosen` says two things: `shows` apart from the columns.
+3. **`Pictured.chosen` says two things**: whether what the row is about is shown, and in which columns.
 4. **The tables a small map reads** are typed by each caller and no test checks them (`test_read.nim` does for sections).
 5. **The rides ranked in a group** are put together twice (`attemptsection.nim`, `ridesection.nim`).
 6. **A subject that cannot be sorted pretends** (`bests/subject.nim`, `tags/subject.nim`): an `Option` of the sorting.

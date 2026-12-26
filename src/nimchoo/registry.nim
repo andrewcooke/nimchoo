@@ -1448,7 +1448,8 @@ gives its things one by one: its selection, or all).  A section reads once a thi
 (`blocks`: text, and tables, a `tabular.Grid`, a table with the things its rows show); what is shown is the section's,
 how and where the view's.  A package may also offer a picture of a thing (`summary/insets`: a small map), which a key
 shows in a box over the page and hides again, on or off for every page.  A page whose own thing has none (a tag's, the
-subjects') shows that of the thing the cursor's row names: the map of the ride.""",
+subjects') shows that of the thing the cursor's row names: the map of the ride; the box is empty
+with the cursor on a row that names none.""",
       path: "src/nimchoo/pkg/view/summary/",
       kind: pgkView,
     ),

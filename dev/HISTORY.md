@@ -4762,6 +4762,8 @@ are; it is the first subject on that page with no command, as the targets are fi
 page of a ride its targets are not coloured as selected (`Things.all`): the ride being selected, all of them would be.
 
 Its map is that of the ride on the cursor's row.  That is a rule of the window, not of the bests: a page whose own thing has
-no map shows the row's, so the pages of the tags and the subjects have it too.  Each takes some 0.3 s to draw, as nearly
+no map shows the row's, so the pages of the tags and the subjects have it too.  (With
+the cursor on a row that names nothing with a map the box went, which was confusing, the author said: it could not be seen
+whether the map was on.  Now it stays, empty.)  Each takes some 0.3 s to draw, as nearly
 every ride is read for the roads.  The ranking took 5.7 s for the 1,047 rides over 10km, as the sport of both rides was
 worked out for each pair; once for each ride, 0.76 s.

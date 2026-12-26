@@ -228,39 +228,27 @@ proc insetsOf*(g: Globals, st: Session, page: Option[Thing]): seq[Inset] =
   ## The pictures to show over a page (`summary/insets`): of its own thing, or if it has none (a tag's, the subjects'),
   ## of the thing that the cursor's row names, where that has one (a ride).
   let all = g.extensions.get(summaryInsetPoint)
-  func kindOf(t: Thing, key: char): seq[SummaryInset] =
-    all.filterIt(it.subject == t.subject and it.key == key)
-
-  proc inset(i: SummaryInset, own: bool): Inset =
-    let does = i.does & (if own: " of it" else: " of what the row names")
+  let own = all.filterIt(page.isSome and it.subject == page.get.subject).mapIt(it.key)
+  proc insetOf(kinds: seq[SummaryInset]): Inset =
+    # (the same picture, of each subject that has it)
+    let does = kinds[0].does & (if own.len > 0: " of it" else: " of what the row names")
     Inset(
-      name: i.name,
-      key: i.key,
+      name: kinds[0].name,
+      key: kinds[0].key,
       does: does,
-      shows:
-        func (row: Option[Thing]): Option[Thing] =
-          if own:
-            page
-          else:
-            row.filter(
-              func (t: Thing): bool =
-                kindOf(t, i.key).len > 0
-            ),
+      page: (if own.len > 0: page else: none(Thing)),
+      subjects: kinds.mapIt(it.subject),
       draw: proc(t: Thing, columns, rows: int): Picture =
         try:
           st.reading:
-            result = kindOf(t, i.key)[0].draw(st, t.id, columns, rows)
+            result =
+              kinds.filterIt(it.subject == t.subject)[0].draw(st, t.id, columns, rows)
         except StoreError as e:
           result = saying(~"<bad could not draw {does}>: {e.msg}"),
     )
 
-  for i in all:
-    if page.isSome and i.subject == page.get.subject:
-      result.add inset(i, own = true)
-  if result.len == 0:
-    for i in all:
-      if result.allIt(it.key != i.key):
-        result.add inset(i, own = false)
+  for key in (if own.len > 0: own else: all.mapIt(it.key).deduplicate):
+    result.add insetOf(all.filterIt(it.key == key))
 
 proc browse(
     g: Globals, st: Session, stack: var seq[Stacked], w: var Opened
