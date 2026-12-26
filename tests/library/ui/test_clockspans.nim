@@ -35,6 +35,12 @@ suite "clock spans: a time is the whole of what it says":
     check parseClockSpan("2025..") == span(skDate, "2025-01-01 00:00:00", "")
     check parseClockSpan("..2025-11-03") == span(skDate, "", "2025-11-04 00:00:00")
     check parseClockSpan("2025..2025") == parseClockSpan("2025")
+  test "the last year there is ends after every time in it":
+    for last in ["9999", "9999-12", "9999-12-31", "9999-12-31T23:59:59"]:
+      let s = parseClockSpan("2025.." & last)
+      check s.isSome and s.get.hi.get > "9999-12-31 23:59:59" and
+        s.get.lo.get < s.get.hi.get
+      check not isBackwards("2025.." & last)
     check parseClockSpan("06:00..09:00") == span(skTimeOfDay, "06:00:00", "09:01:00")
     check parseClockSpan("14:00..") == span(skTimeOfDay, "14:00:00", "")
   test "times of day may pass midnight; dates may not go backwards":

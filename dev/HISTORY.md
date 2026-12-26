@@ -5,6 +5,16 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## A unit may be typed where there is only one (2026-12-26)
+
+`140bpm`, `25kmh`, `5%`, `18°C` were printed and refused when typed ("in bpm, no unit").  Now a figure is read as it is
+written, `+200m` too, and the unit may be left out where it can be no other (the author: optional).  Nothing is asked then,
+as there is nothing to confuse: the rule that a unit filled in is confirmed is for distances and times.  In a spread `%`
+is still a share of the centre, for a gradient too: `6%~1` is 5 to 7%, `6%~10%` is 5.4 to 6.6%.
+
+A unit filled in is now the likelier one for the centre of a spread too: `42~200m` is `42km~200m` (it was `42m~200m`), as
+`42km~200` always was, and `2~15m` is `2h~15m`.
+
 ## Active time: riding with no position (2026-12-26, the review)
 
 The bits of the timer at either end of a ride with no position were all taken for empty and dropped (2026-11-25, below).

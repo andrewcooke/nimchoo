@@ -2,6 +2,7 @@
 
 import std/[options, sequtils, strutils]
 import ../../library/args/args
+import ../../library/ui/units
 import ./[completion, zones]
 
 {.push raises: [].}
@@ -74,9 +75,9 @@ func validUserName*(s: string): bool =
   true
 
 func parseFthr*(s: string): Option[int] =
-  ## A whole number of bpm, 80 to 230.
+  ## A whole number of bpm, 80 to 230 (`154bpm`, `154`).
   try:
-    let n = parseInt(s)
+    let n = parseInt(s.withoutUnit("bpm"))
     if n >= minFthr and n <= maxFthr:
       return some(n)
   except ValueError:

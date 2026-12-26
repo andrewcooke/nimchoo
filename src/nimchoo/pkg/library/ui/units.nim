@@ -1,7 +1,7 @@
 ## How numbers are written with their units, for the descriptions every module makes of its own things (the rules are in the
 ## `ui` package's documentation): the unit follows the number with no space ("36.7km", as in "4h41m", see interval.nim).  Pure.
 
-import std/[math, options, strutils]
+import std/[math, options, strutils, sugar]
 import ../../../core/line
 export line.Amount, line.`$`, line.lineOf
 
@@ -47,13 +47,18 @@ func unitNumber*(s: string, number: var float, unit: var string): bool =
   unit = s[n .. ^1]
   classify(number) in {fcNormal, fcSubnormal, fcZero}
 
-func parseDistance*(s: string): Option[Distance] =
-  ## A distance with its unit, `1.5km` or `100m`, as the program writes them (`km`): more than zero and finite; none for
-  ## anything else, a missing or unknown unit included.  (In a distance `m` is metres; in a duration, minutes.)
+func withoutUnit*(s, unit: string): string =
+  ## A number typed with the only unit it can have, `140bpm`, without it; `140` as it is.  (Where there is one unit there
+  ## is nothing to ask about: it may be typed, as it is printed, or left out.)
+  s.dup(removeSuffix(unit))
+
+func metresOf*(s: string): Option[float] =
+  ## The metres of a distance with its unit, `1.5km` or `100m`, as the program writes them (`km`): zero or more and finite;
+  ## none for anything else, a missing or unknown unit included.  (In a distance `m` is metres; in a duration, minutes.)
   var x: float
   var unit: string
   if not unitNumber(s, x, unit):
-    return none(Distance)
+    return none(float)
   let metres =
     case unit
     of "km":
@@ -61,16 +66,24 @@ func parseDistance*(s: string): Option[Distance] =
     of "m":
       x
     else:
-      return none(Distance)
-  if metres > 0.0 and classify(metres) in {fcNormal, fcSubnormal}:
-    some(Distance(metres))
+      return none(float)
+  if classify(metres) in {fcNormal, fcSubnormal, fcZero}:
+    some(metres)
+  else:
+    none(float)
+
+func parseDistance*(s: string): Option[Distance] =
+  ## A distance as `metresOf` reads it, more than zero.
+  let metres = metresOf(s)
+  if metres.isSome and metres.get > 0.0:
+    some(Distance(metres.get))
   else:
     none(Distance)
 
-func parseTimeSpan*(s: string): Option[TimeSpan] =
-  ## A length of time with its units, as `interval` writes them: `60s`, `42d`, `2h30m`, `2d03h07m` (units `d`, `h`, `m`
-  ## and `s`, the largest first, each at most once; in a duration `m` is minutes): more than zero and finite; none for
-  ## anything else, a missing or unknown unit included.
+func secondsOf*(s: string): Option[float] =
+  ## The seconds of a length of time with its units, as `interval` writes them: `60s`, `42d`, `2h30m`, `2d03h07m` (units
+  ## `d`, `h`, `m` and `s`, the largest first, each at most once; in a duration `m` is minutes): zero or more and finite;
+  ## none for anything else, a missing or unknown unit included.
   const unitSeconds = [('d', 86400.0), ('h', 3600.0), ('m', 60.0), ('s', 1.0)]
   var rest = s
   var total = 0.0
@@ -80,22 +93,30 @@ func parseTimeSpan*(s: string): Option[TimeSpan] =
     while n < rest.len and rest[n] in {'0' .. '9', '.'}:
       inc n
     if n == rest.len:
-      return none(TimeSpan) # a number with no unit
+      return none(float) # a number with no unit
     var x: float
     var ignore: string
     if not unitNumber(rest[0 .. n], x, ignore) or ignore.len != 1:
-      return none(TimeSpan)
+      return none(float)
     var found = -1
     for k in at ..< unitSeconds.len:
       if unitSeconds[k][0] == rest[n]:
         found = k
     if found < 0:
-      return none(TimeSpan)
+      return none(float)
     at = found + 1
     total += x * unitSeconds[found][1]
     rest = rest[n + 1 .. ^1]
-  if s.len > 0 and total > 0.0 and classify(total) in {fcNormal, fcSubnormal}:
-    some(TimeSpan(total))
+  if s.len > 0 and classify(total) in {fcNormal, fcSubnormal, fcZero}:
+    some(total)
+  else:
+    none(float)
+
+func parseTimeSpan*(s: string): Option[TimeSpan] =
+  ## A length of time as `secondsOf` reads it, more than zero.
+  let seconds = secondsOf(s)
+  if seconds.isSome and seconds.get > 0.0:
+    some(TimeSpan(seconds.get))
   else:
     none(TimeSpan)
 

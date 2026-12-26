@@ -19,18 +19,10 @@ confirmed first.  Paths are under `src/nimchoo/`, or `src/nimchoo/pkg/` for thos
 
 ## 2. Commands and views
 
-1. **Completion stops at a colon** (`--tags bike:<Tab>`, `--sort best-time:1<Tab>`) [checked].  Bash breaks words at `:`
-   too.  `completion.nim`, `normalise` in `core/complete.nim`; test with bash's own splitting.
-2. **Ranges** [checked]: `0km..5km` refused; `..9999` finds nothing and `2025..9999` "is backwards"; `40~10%` refused, not
-   asked about; `42~200m` read as 42m.  To decide: is `140bpm..`, as printed, accepted?
-3. **The log**: lines lost or torn when a server and its workers write; after a rotation a server writes to the old file
-   [checked, by reading].  One open, write and close for each line would fix both.  `core/logfile.nim`.
-4. **Plot: from the seventh activity all have the first colour** [checked, by reading]; two with one label may be one line.
-   `view/plot/page.html`.
-5. Done: `m` in a small window.
-6. **Making the window smaller moves the cursor off its row.**  `resized`, `library/ui/window.nim`.
-7. **The calendar's day** ends an hour late where the clocks change at midnight.  `view/calendar/command.nim`.
-8. To decide: a target's title is over all sports, its places within one.  `activity/bests/subject.nim`.
+1. Done: completion after a colon, ranges, units typed as printed, the log, the plot's colours, `m` in a small window, the
+   cursor in a window made smaller, the calendar's day.
+2. Completion offers no `best-time:TARGET` or `climb-time:CLIMB` for `--sort`, and its help calls both `PREFIX`.
+3. To decide: a target's title is over all sports, its places within one.  `activity/bests/subject.nim`.
 
 ## 3. What is given by hand, and a rebuild
 

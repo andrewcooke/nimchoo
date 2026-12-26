@@ -11,7 +11,7 @@ suite "user: names and FTHR":
     ]:
       check not validUserName(bad)
   test "FTHR: a whole number of bpm, 80 to 230":
-    check parseFthr("154") == some(154)
+    check parseFthr("154") == some(154) and parseFthr("154bpm") == some(154)
     check parseFthr("80") == some(80) and parseFthr("230") == some(230)
     for bad in ["", "79", "231", "x", "1.5", "154 ", "-5", "1e2", "0"]:
       check parseFthr(bad).isNone

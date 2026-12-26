@@ -8,7 +8,7 @@
 ## Both ends of a range are inclusive, and either may be left out (not both).  The ends are joined by `..`, not `-`, which
 ## is in a date (`--starts 2026-11-01..2026-11-30`), and so in every range: one syntax.
 
-import std/[math, options, sequtils, strutils]
+import std/[math, options, sequtils, strutils, sugar]
 import ./units
 
 {.push raises: [].}
@@ -53,20 +53,16 @@ func isOpen*(r: NumRange): bool =
   r.lo.isNone and r.hi.isNone
 
 func metresEnd*(s: string): Option[float] =
-  ## An end of a distance range (`40km`, `500m`) in metres: the shared reader (`ui/units`).
-  let d = units.parseDistance(s.strip)
-  if d.isSome:
-    some(d.get.inMetres)
-  else:
-    none(float)
+  ## An end of a distance range (`40km`, `500m`, `0km`) in metres: the shared reader (`ui/units`).
+  metresOf(s.strip)
+
+func heightEnd*(s: string): Option[float] =
+  ## An end of a range of heights climbed in metres, with the "+" that it is written with (`+200m`) or without.
+  metresEnd(s.strip.dup(removePrefix('+')))
 
 func secondsEnd*(s: string): Option[float] =
   ## An end of a time range (`1h30m`, `45s`, as the program prints them) in seconds: the shared reader (`ui/units`).
-  let t = parseTimeSpan(s.strip)
-  if t.isSome:
-    some(t.get.inSeconds)
-  else:
-    none(float)
+  secondsOf(s.strip)
 
 func numberEnd*(s: string): Option[float] =
   ## An end that is a plain number, 0 or more, with no unit (`5.5`, `12`).
@@ -78,17 +74,22 @@ func numberEnd*(s: string): Option[float] =
   except ValueError:
     none(float)
 
+func numberOf*[unit: static string](s: string): Option[float] =
+  ## An end that is a number with the only unit it can have, or without it (`140bpm`, `140`).
+  numberEnd(s.strip.withoutUnit(unit))
+
 type Side = object
   ## One side of a range or of an `around`: `42km`, `15m`, `10%`, `latest`, `2h30m`, or nothing.
   text: string
   number: string
-    ## the digits (and point) it starts with; "" if it does not start with a number
+    ## the digits (and point) it starts with, after a "+" if there is one (a height's); "" if it does not start with a
+    ## number
   unit: string ## what follows the number
 
 func side(s: string): Side =
   var x: float
   var rest: string
-  if unitNumber(s, x, rest):
+  if unitNumber(s.dup(removePrefix('+')), x, rest):
     let u = rest.len
     Side(text: s, number: s[0 ..< s.len - u], unit: rest)
   else:
@@ -112,9 +113,12 @@ func sides(s: string): Option[tuple[sep: string, parts: seq[Side]]] =
     return none(tuple[sep: string, parts: seq[Side]])
   some((sep: sep, parts: parts.mapIt(side(it))))
 
+func isPercentage(x: Side): bool =
+  x.number.len > 0 and x.unit == "%"
+
 func isAmount(x: Side): bool =
   ## Whether the side is a number that may carry a unit (not `latest`, a percentage or nothing).
-  x.number.len > 0 and x.unit != "%"
+  x.number.len > 0 and not x.isPercentage
 
 func isSingleUnit(x: Side): bool =
   x.isAmount and x.unit.len > 0 and x.unit.allIt(it notin {'0' .. '9', '.'})
@@ -132,14 +136,21 @@ func below(units: UnitsBelow, unit: string): string =
       return b
   unit
 
+func above(units: UnitsBelow, unit: string): string =
+  for (u, b) in units:
+    if b == unit and u != unit:
+      return u
+  unit
+
 func fillUnits*(s: string, default: string, units: UnitsBelow): Option[string] =
   ## Where a range or an `around` lacks a unit, the text with it filled in; none if every unit is there or nothing can be
   ## filled (the reader then accepts or refuses the text).  The program asks about every unit it fills in (`pkUnit`); this is
   ## what it suggests:
   ##
   ## * `a~b`: a spread with no unit takes the centre's if its number is not larger than the centre's (`42km~2` -> `42km~2km`),
-  ##   else the unit below it (`42km~200` -> `42km~200m`); a centre with no unit takes the spread's (`42~2km` -> `42km~2km`);
-  ##   neither has one: the default on both (`40~2` -> `40km~2km`); a centre `latest` or `previous` has a spread alone
+  ##   else the unit below it (`42km~200` -> `42km~200m`); a centre with no unit takes the spread's (`42~2km` -> `42km~2km`),
+  ##   or the unit above it if the spread's number is larger (`42~200m` -> `42km~200m`); neither has one: the default on
+  ##   both (`40~2` -> `40km~2km`), and on a centre with a percentage (`40~10%` -> `40km~10%`); a centre `latest` or `previous` has a spread alone
   ##   (`latest~5` -> `latest~5km`; a percentage needs no unit);
   ## * `a..b`: a side with no unit takes the other's (`10..50km` -> `10km..50km`); neither: the default on both; an open
   ##   range (`40..`, `..5`) has the default.
@@ -167,17 +178,22 @@ func fillUnits*(s: string, default: string, units: UnitsBelow): Option[string] =
         continue
       if p[1 - k].isSingleUnit:
         let u = p[1 - k].unit
-        if sd.get.sep == "~" and k == 1:
-          # a spread: the centre's unit, or the one below it if the spread's number is larger
-          var big = false
+        var big = false
+          # (a spread larger than its centre, as numbers, is in a smaller unit)
+        if sd.get.sep == "~":
           try:
             big = parseFloat(p[1].number) > parseFloat(p[0].number)
           except ValueError:
             discard
-          parts.put(k, (if big: below(units, u) else: u), filled)
-        else:
-          parts.put(k, u, filled)
-      elif bare[1 - k] or p[1 - k].text.len == 0:
+        let unit =
+          if not big:
+            u
+          elif k == 1:
+            units.below(u)
+          else:
+            units.above(u)
+        parts.put(k, unit, filled)
+      elif bare[1 - k] or p[1 - k].text.len == 0 or p[1 - k].isPercentage:
         parts.put(k, default, filled)
   if filled:
     some(parts.join(sd.get.sep))

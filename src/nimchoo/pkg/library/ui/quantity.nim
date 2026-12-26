@@ -94,11 +94,25 @@ func writtenRange*(q: Quantity, lo, hi: Option[float]): Amount =
   )
 
 func endParser*(q: Quantity): EndParser =
-  ## How an end of a range of the figure is read: with its unit (`40km`, `2h30m`, `500m`), or a plain number.
+  ## How an end of a range of the figure is read: with its unit (`40km`, `2h30m`, `500m`), which may be left out where it
+  ## can have no other (`140bpm`, `140`).
   case q
-  of quDistance, quHeight: metresEnd
-  of quDuration, quExactDuration: secondsEnd
-  of quGradient, quSpeed, quHeartRate, quTemperature, quCount: numberEnd
+  of quDistance:
+    metresEnd
+  of quHeight:
+    heightEnd
+  of quDuration, quExactDuration:
+    secondsEnd
+  of quGradient:
+    numberOf["%"]
+  of quSpeed:
+    numberOf["kmh"]
+  of quHeartRate:
+    numberOf["bpm"]
+  of quTemperature:
+    numberOf["°C"]
+  of quCount:
+    numberEnd
 
 func distanceFill(v, unit: string): Option[string] =
   fillUnits(v, unit, distanceUnitsBelow)
@@ -112,7 +126,8 @@ type Fill* = object ## How a bare number of a range is given its unit (after ask
     ## the range with its units filled in (`ranges.fillUnits`)
 
 func fill*(q: Quantity): Option[Fill] =
-  ## The unit a bare number is given in a range of the figure; none: it has no unit (a number is just that).
+  ## The unit a bare number is given in a range of the figure; none: there is nothing to
+  ## ask, as it has no unit, or can have no other.
   case q
   of quDistance:
     some(Fill(unit: "km", add: distanceFill))
@@ -137,13 +152,13 @@ func forms*(q: Quantity): string =
   of quHeight:
     "1000m.. (1000 or more), 200m..500m, ..100m (up to 100), 1km~100m"
   of quGradient:
-    "5.. (5% or more), 3..8, ..2 (up to 2%), 6~1"
+    "5%.. (5% or more), 3..8%, ..2% (up to 2%), 6%~1 (5 to 7%)"
   of quSpeed:
-    "25.. (25kmh or more), 20..30, ..15 (up to 15kmh), 25~2"
+    "25kmh.. (25 or more), 20..30kmh, ..15kmh (up to 15), 25~2kmh"
   of quHeartRate:
-    "140.. (140bpm or more), 120..150, ..130 (up to 130bpm), 140~5"
+    "140bpm.. (140 or more), 120..150bpm, ..130bpm (up to 130), 140~5bpm"
   of quTemperature:
-    "20.. (20°C or more), 5..15, ..0 (up to 0°C), 18~3"
+    "20°C.. (20 or more), 5..15°C, ..0°C (up to 0), 18~3°C"
   of quCount:
     "3.. (3 or more), 2..5, ..1 (up to 1), 10~2"
 
@@ -152,8 +167,8 @@ func units*(q: Quantity): string =
   case q
   of quDistance, quHeight: "units km and m"
   of quDuration, quExactDuration: "units d h m s, as printed"
-  of quGradient: "in per cent, no unit"
-  of quSpeed: "in kmh, no unit"
-  of quHeartRate: "in bpm, no unit"
-  of quTemperature: "in °C, no unit"
+  of quGradient: "in %, which may be left out"
+  of quSpeed: "in kmh, which may be left out"
+  of quHeartRate: "in bpm, which may be left out"
+  of quTemperature: "in °C, which may be left out"
   of quCount: "a number, no unit"

@@ -284,7 +284,7 @@ suite "list: the command line":
     )
     check cmdline("--distance", "1..2..3").problem.contains("cannot read")
     check cmdline("--distance", "50..10km").problem.contains("backwards")
-    check cmdline("--distance", "0km..").problem.contains("cannot read")
+    check cmdline("--distance", "0km..5km").problem.len == 0
     check cmdline("--distance", "5mi..").problem.contains("cannot read")
     check cmdline("--distance", "latest~5mi").problem.contains("cannot read")
     check cmdline("--active", "2h30m..3").problem.contains(

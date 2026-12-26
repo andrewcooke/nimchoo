@@ -47,6 +47,9 @@ const
   endOfDay = "24:00:00" ## the end of the last minute of a day, as a time of day
 
 func clockText(t: DateTime): string =
+  if t.year > 9999:
+    # (what follows the last year that is written: five digits would come before four as text)
+    return "9999-12-31 " & endOfDay
   {.cast(noSideEffect).}:
     try:
       t.format(clockFormat)

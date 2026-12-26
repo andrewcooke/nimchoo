@@ -49,11 +49,11 @@ func zonesOf*(edges: seq[float]): Option[Zones] =
   some(Zones(edges: edges))
 
 func parseZones*(text: string): Option[Zones] =
-  ## Percentages separated by commas (`zonesOf`).
+  ## Percentages separated by commas (`zonesOf`): `68,83` or `68%,83%`.
   var edges: seq[float]
   for part in text.split(','):
     var x: float
-    if not parseFloatIn(part, 0.0, 1000.0, x):
+    if not parseFloatIn(part.withoutUnit("%"), 0.0, 1000.0, x):
       return none(Zones)
     edges.add x
   zonesOf(edges)

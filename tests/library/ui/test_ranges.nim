@@ -1,22 +1,23 @@
 ## The ranges typed on the command line (library/ui/ranges.nim).
 
 import std/[options, unittest]
-import nimchoo/pkg/library/ui/ranges
+import nimchoo/pkg/library/ui/[quantity, ranges, units]
 
 suite "ranges: the ends are read by the shared readers":
   test "a distance end has its unit, in metres":
     check metresEnd("5km") == some(5000.0)
     check metresEnd("500m") == some(500.0)
     check metresEnd("0.5km") == some(500.0)
-    for bad in ["", "5", "km", "m", "abc", "-5km", "1h", "5KM", "5 km", "0km"]:
+    check metresEnd("0km") == some(0.0) and metresEnd("0m") == some(0.0)
+    for bad in ["", "5", "km", "m", "abc", "-5km", "1h", "5KM", "5 km"]:
       check metresEnd(bad).isNone
   test "a time end is the notation that is printed, in seconds":
     check secondsEnd("45s") == some(45.0)
     check secondsEnd("22m05s") == some(1325.0)
     check secondsEnd("4h41m") == some(16860.0)
     check secondsEnd("2d03h07m") == some(2.0 * 86400 + 3 * 3600 + 7 * 60)
-    check secondsEnd("34h") == some(122400.0)
-    for bad in ["", "90", "1h30", "h", "1x", "30m1h", "1h1h", "-1h", "1h 30m", "0s"]:
+    check secondsEnd("34h") == some(122400.0) and secondsEnd("0s") == some(0.0)
+    for bad in ["", "90", "1h30", "h", "1x", "30m1h", "1h1h", "-1h", "1h 30m"]:
       check secondsEnd(bad).isNone
 
 suite "ranges: units that are left out are filled in (and the program asks)":
@@ -41,9 +42,16 @@ suite "ranges: units that are left out are filled in (and the program asks)":
     check fillUnits("30s~90", "h", t) == some("30s~90s")
   test "a centre with no unit takes the spread's; with neither the default is on both":
     check fillUnits("42~2km", "km", km) == some("42km~2km")
-    check fillUnits("2~15m", "h", t) == some("2m~15m")
+    check fillUnits("15~2m", "h", t) == some("15m~2m")
+    # (or the unit above it, if the spread's number is larger)
+    check fillUnits("42~200m", "km", km) == some("42km~200m")
+    check fillUnits("2~15m", "h", t) == some("2h~15m")
+    check fillUnits("1~2d", "h", t) == some("1d~2d") # (nothing above days)
     check fillUnits("40~2", "km", km) == some("40km~2km")
     check fillUnits("2~1", "h", t) == some("2h~1h")
+  test "a centre with no unit and a percentage takes the default":
+    check fillUnits("40~10%", "km", km) == some("40km~10%")
+    check fillUnits("2~10%", "h", t) == some("2h~10%")
   test "latest and previous have a spread alone, with the default":
     check fillUnits("latest~5", "km", km) == some("latest~5km")
     check fillUnits("previous~15", "h", t) == some("previous~15h")
@@ -65,6 +73,44 @@ suite "ranges: units that are left out are filled in (and the program asks)":
     check fillUnits("2h30m..3", "h", t).isNone
     for other in ["5", "", "..", "latest", "1..2..3", "x..y"]:
       check fillUnits(other, "km", km).isNone
+
+suite "ranges: a figure as it is written can be typed":
+  test "every kind of figure, in a range as one is written; the unit may be left out where there is no other":
+    const ends: array[Quantity, (float, float)] = [
+      quDistance: (10_000.0, 50_000.0),
+      quDuration: (3600.0, 9000.0),
+      quExactDuration: (1200.0, 1510.0),
+      quHeight: (200.0, 500.0),
+      quGradient: (3.0, 8.5),
+      quSpeed: (20.0, 30.5),
+      quHeartRate: (120.0, 150.0),
+      quTemperature: (5.0, 15.0),
+      quCount: (2.0, 5.0),
+    ]
+    for q, (lo, hi) in ends:
+      for (a, b) in [
+        (some(lo), some(hi)), (some(lo), none(float)), (none(float), some(hi))
+      ]:
+        let typed = $writtenRange(q, a, b)
+        checkpoint typed
+        var full = typed
+        if fill(q).isSome:
+          # (`10.0..50.0km` has its unit once: the other is filled in, after asking)
+          let f = fill(q).get
+          full = f.add(typed, f.unit).get(typed)
+        check parseRange(full, endParser(q)) == some(NumRange(lo: a, hi: b))
+      if fill(q).isNone:
+        check parseRange("5..7", endParser(q)) ==
+          some(NumRange(lo: some(5.0), hi: some(7.0)))
+  test "another unit is refused":
+    check endParser(quHeartRate)("140km").isNone and endParser(quSpeed)("25km").isNone
+    check endParser(quGradient)("5m").isNone and endParser(quCount)("5bpm").isNone
+    check endParser(quHeartRate)("bpm").isNone and
+      endParser(quHeartRate)("140bpmbpm").isNone
+  test "a tolerance in per cent is of the centre, for a gradient too":
+    let a = parseAround("6%~1", endParser(quGradient)).get
+    check a.centre == 6.0 and a.tol == Tol(amount: 1.0)
+    check parseAround("6%~10%", endParser(quGradient)).get.tol.percent
 
 suite "ranges: a..b, a.., ..b":
   test "both ends, inclusive":
