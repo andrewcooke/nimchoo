@@ -1,6 +1,6 @@
 import std/[options, sequtils, strutils, tables, unittest]
 import nimchoo/core/[keys, line, markup, tabular]
-import nimchoo/pkg/library/ui/[laidout, search, vocabulary, window]
+import nimchoo/pkg/library/ui/[bindings, laidout, search, vocabulary, window]
 import ../../support/rooms
 
 const r: Room = (60, 12)
@@ -137,4 +137,5 @@ suite "search: in the window":
     check moveOf(key('p'), searching = true) == mvMatchPrevious
     check moveOf(key('n'), paging = true) == mvNext
     check moveOf(key('/')) == mvSearch
-    check moveOf(Key(kind: kkRight, shift: true), searching = true) == mvNext
+    check moveOf(Key(kind: kkRight, shift: true), paging = true, searching = true) ==
+      mvNext

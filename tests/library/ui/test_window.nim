@@ -1,6 +1,6 @@
 import std/[options, sequtils, strutils, sugar, tables, unittest]
 import nimchoo/core/[columns, globals, keys, line, markup, tabular, theme]
-import nimchoo/pkg/library/ui/[keyhelp, laidout, pager, screen, window]
+import nimchoo/pkg/library/ui/[bindings, keyhelp, laidout, pager, screen, window]
 import ../../support/[laid, pieces, rooms]
 
 func texts(ls: seq[Line]): seq[string] =
@@ -63,12 +63,12 @@ suite "window: the keys":
     check moveOf(Key(kind: kkChar, c: 'b')) == mvPageUp
     check moveOf(Key(kind: kkHome)) == mvTop
     check moveOf(Key(kind: kkChar, c: 'G')) == mvEnd
-    check moveOf(Key(kind: kkChar, c: 'n')) == mvNext
-    check moveOf(Key(kind: kkChar, c: 'p')) == mvPrevious
-    check moveOf(Key(kind: kkRight, shift: true)) == mvNext
-    check moveOf(Key(kind: kkLeft, shift: true)) == mvPrevious
-    check moveOf(Key(kind: kkHome, shift: true)) == mvFirst
-    check moveOf(Key(kind: kkEnd, shift: true)) == mvLast
+    check moveOf(Key(kind: kkChar, c: 'n'), paging = true) == mvNext
+    check moveOf(Key(kind: kkChar, c: 'p'), paging = true) == mvPrevious
+    check moveOf(Key(kind: kkRight, shift: true), paging = true) == mvNext
+    check moveOf(Key(kind: kkLeft, shift: true), paging = true) == mvPrevious
+    check moveOf(Key(kind: kkHome, shift: true), paging = true) == mvFirst
+    check moveOf(Key(kind: kkEnd, shift: true), paging = true) == mvLast
     check moveOf(Key(kind: kkUp, shift: true)) == mvCellUp
     check moveOf(Key(kind: kkWheelUp)) == mvCellUp
     check moveOf(Key(kind: kkWheelDown)) == mvCellDown
@@ -701,12 +701,12 @@ suite "window: opening a thing":
     check s.text.startsWith("activities › climbs · ")
     let on = Around(path: @["activities", "climbs"], place: some((0, 2)))
     check climbs(2, 60).showing((60, 6)).helpOf(on, searching = true) ==
-      Help(paging: true, opening: true, back: true, searching: true)
+      Help(here: {hrPages, hrNames, hrBack, hrSearch})
     check climbs(2, 60, sorting).showing((60, 6)).helpOf(Around(), searching = false) ==
-      Help(opening: true, sorting: true)
+      Help(here: {hrNames, hrSorts})
     let sectioned = textOf(numbered(3), 60).section("ride", @[0])
     check sectioned.showing((60, 6)).helpOf(Around(), searching = false) ==
-      Help(folding: true)
+      Help(here: {hrSections})
 
   test "a heading that sorts is in `sort`, its cell; others not":
     let p = page(climbs(2, 40, sorting), Position(), Around(), (40, 6))

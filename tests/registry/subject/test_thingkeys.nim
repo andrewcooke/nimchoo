@@ -2,7 +2,7 @@
 
 import std/[sequtils, unittest]
 import nimchoo/core/[extension, keys]
-import nimchoo/pkg/library/ui/window
+import nimchoo/pkg/library/ui/bindings
 import nimchoo/pkg/registry/subject/subjects
 from nimchoo/registry import extensions
 

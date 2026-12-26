@@ -32,8 +32,10 @@ const package* = Package(
     AloneDecl(
       run: command.run,
       intro: command.intro,
-      table: command.sectionTable,
-      tableName: "the sections of the summary",
+      tables: @[
+        ("the keys of the window", command.keyTable),
+        ("the sections of the summary", command.sectionTable),
+      ],
     )
   ),
   defines: @[

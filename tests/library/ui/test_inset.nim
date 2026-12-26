@@ -1,6 +1,6 @@
 import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/[line, markup, tabular]
-import nimchoo/pkg/library/ui/[inset, laidout, window]
+import nimchoo/pkg/library/ui/[bindings, inset, laidout, window]
 import ../../support/[laid, rooms]
 
 func picture(chosen: Option[About]): Pictured =

@@ -131,10 +131,9 @@ proc usageText*(g: Globals, room: Room): seq[Line] =
     room,
     options = headSpec().docs,
     notes = alone.intro & @[~"for help on a specific command: `nch COMMAND --help`"],
-    sections = @[
-      ("commands", optionLines(commandDocs(allCommands), room)),
-      (alone.tableName, alone.table(g, room)),
-    ],
+    sections =
+      @[("commands", optionLines(commandDocs(allCommands), room))] &
+      alone.tables.mapIt((it.name, it.lines(g, room))),
   )
 
 proc withRegistry*(g: Globals): Globals =

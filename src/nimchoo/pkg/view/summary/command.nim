@@ -16,7 +16,8 @@ import std/[algorithm, options, sequtils, sets, strutils, tables]
 import ../../../core/[errors, extension, globals, line, markup, tabular]
 import ../../library/args/usage
 import ../../library/lookup/lookup
-import ../../library/ui/[inset, laidout, pager, units, vocabulary, window]
+import
+  ../../library/ui/[bindings, inset, keyhelp, laidout, pager, units, vocabulary, window]
 import ../../resource/db/store
 import ../../spine/user/session
 import ../../registry/subject/[sort, subjects, values]
@@ -30,8 +31,22 @@ const defaultSubject* = "activities" ## the subject `nch` opens on
 const homeName = "subjects" ## the page of the subjects, in the status line's path
 
 const intro* = @[
-  ~"With no command, the activities of the selection (see `nch activities --select`), one at a time, in the selection's order: the thing on its first line, then its sections.  On a terminal, in a window with a cursor on a cell or a section's header, that the arrows and the mouse's wheel move, the window following it (text is selected with Shift held); `k` and `j` move the window a line, `h` and `l` sideways, space, PgDn and PgUp a page, Home and End to the ends, the cursor kept in sight; on the sparkline over a ride's profile, the left and right arrows move the profile; `/` looks for a text in all of the page, opening the section it is in (then `n` and `p` go to the next match and the one before, until Esc); space at the end of a thing, or `n`, the next thing, `p` the one before (Shift-Right and Shift-Left too), Shift-Home the first and Shift-End the last; Tab and Shift-Tab move the cursor from header to header, Enter on a header steps its section from folded (its headline only, marked `+`) to its selected rows (`-`, if its rows can be selected; where a section opens) to all its rows (`=`) and back to folded, `=` shows the section the cursor is in a step more and `-` a step less (`+` and `_` every section), and a section stays as it was left from thing to thing; Enter on a heading that sorts (in the theme's `sort`), or on a cell under it, sorts its table by it, the better first, and again the other way (the heading in `sorted`; a ride's efforts by the climb's name, length, gain or gradient, a climb's by each place or the ride); Enter on a name that opens (in `jump`: a climb in a ride's efforts, a ride in a climb's or a tag's, a ride's tag, which opens among all the tags) shows its summary over this one, among the selection of its kind if its section shows the selected (`-`), among all of them if it shows all (`=`), in the order of its table if that is sorted by a key of the kind, the row of the thing you came from in `source` with the cursor at its start (its section shown a step more if it did not show it), the selection unchanged, and Esc or Backspace goes back to where you were.  Under the first is the page of the subjects (with nothing selected, the window opens on it): each subject a section of its things, folded, the selected in the selection's colour, opened on the row of the thing you came from, so that Enter goes back to it; Esc there leaves.  `m` shows a small map of the ride, climb or segment over the page, with the names of the places round it, on every page until `m` hides it (on a page of another kind, of the ride, climb or segment that the cursor's row names): a ride's whole route, the part that the cursor's row is about bright (a heart-rate zone in its colour, where the ride was mostly in it); a climb or a segment with the roads you have ridden round it (where they would fill the map, the most ridden); a green disc where it starts and a red one where it finishes (of a ride, those of the part if there is one), the green alone if they are in one place.  `M` opens a map of the ride, climb or segment in the browser, whatever is selected (the server it needs is started if none is running, and stays until `nch map --stop`).  `?` shows the keys, `q` leaves the last page on the screen.  Elsewhere (`nch --no-window`, a pipe), every selected activity printed whole, one after another."
+  ~"With no command, the activities of the selection (see `nch activities --select`), one at a time, in the selection's order: the thing on its first line, then its sections.  On a terminal they are in a window with a cursor, whose keys are below; elsewhere (`nch --no-window`, a pipe), every one is printed whole, one after another.",
+  ~"A section's mark says what it shows: `+` its headline only, `-` its selected rows, `=` all its rows.  It stays as you left it from thing to thing.",
+  ~"A heading in the theme's `sort` sorts its table, the better first, and again the other way.  A name in `jump` opens the page of that thing over this one, in the order of its table: among the selection of its kind from a section that shows the selected (`-`), among all of them from one that shows all (`=`).  The selection is not changed.  Under the first page is that of the subjects, with all there is to open; with nothing selected, the window starts there.",
+  ~"The small map shows a whole ride, the part that the cursor's row is about bright; or a climb or a segment, with the roads you have ridden round it.  A green disc is the start, a red one the finish.  It stays, from page to page, until its key hides it.  The map in the browser needs a server, started if there is none, which runs until `nch map --stop`.",
+  ~"To select text with the mouse, hold Shift.",
 ] ## what the usage of `nch` says of it
+
+proc keyTable*(g: Globals, room: Room): seq[Line] {.nimcall, raises: [].} =
+  ## The keys of the window, as `?` shows them in a summary, those that the packages bring too (from the registry).
+  var help = Help(here: {Here.low .. Here.high} - {hrSearch})
+  for i in g.extensions.get(summaryInsetPoint):
+    help.own.add (i.key, i.does & ": show it, hide it")
+  for k in g.extensions.get(thingKeyPoint):
+    help.own.add (k.key, k.does)
+  help.own = help.own.deduplicate
+  ruledRows(help.helpTable, room, indent = 2, alternate = false).lines.mapIt(it.line)
 
 proc sectionTable*(g: Globals, room: Room): seq[Line] {.nimcall, raises: [].} =
   ## The sections, as a table for the usage of `nch` (from the registry), those of a subject together, in their order.

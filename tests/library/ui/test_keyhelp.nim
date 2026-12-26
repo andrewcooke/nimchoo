@@ -1,10 +1,10 @@
 import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/[columns, keys, line]
-import nimchoo/pkg/library/ui/[keyhelp, window]
+import nimchoo/pkg/library/ui/[bindings, keyhelp]
 import ../../support/rooms
 
 const
-  every = Help(paging: true, folding: true, opening: true, sorting: true, back: true)
+  every = Help(here: {hrPages, hrSections, hrNames, hrSorts, hrBack})
   bare = Help()
 
 func textOf(h: Help): string =
@@ -17,7 +17,7 @@ func pageOf(columns, rows: int, text = "x"): seq[Drawn] =
 suite "keyhelp: the keys that ? shows":
   test "every key that does something is there, and those that do nothing here are not":
     for c in ' ' .. '~':
-      if moveOf(Key(kind: kkChar, c: c)) notin {mvStay, mvKeys} and c != 'Q':
+      if moveOf(Key(kind: kkChar, c: c)) != mvStay and c != 'Q':
         let name = (if c == ' ': "space" else: $c)
         check name in every.textOf.replace(",", " ").splitWhitespace
     check "Shift" notin bare.textOf
@@ -25,7 +25,21 @@ suite "keyhelp: the keys that ? shows":
     check "Enter" notin bare.textOf
     check "q Esc" in bare.textOf # (the first text: Esc quits)
     check "Esc ⌫" in every.textOf
-    check "sort" notin Help(folding: true, opening: true).textOf
+    check "sort" notin Help(here: {hrSections, hrNames}).textOf
+
+  test "every key listed does something, with what it is listed for":
+    for b in windowKeys:
+      if hrOverview in b.needs: # (the cursor's own arrows, on a place of its own)
+        continue
+      let (paging, searching) = (hrPages in b.needs, hrSearch in b.needs)
+      check b.presses.len > 0
+      for p in b.presses:
+        checkpoint b.keys
+        check moveOf(p.key, paging, searching) == p.move
+
+  test "a key for several things is listed once, with those it does here":
+    check "open a name, sort by a heading, fold a section" in every.textOf
+    check "open a name, fold a section" in Help(here: {hrSections, hrNames}).textOf
 
   test "the keys of the text's own are there too":
     var h = every
@@ -35,12 +49,12 @@ suite "keyhelp: the keys that ? shows":
   test "how to move a picture from its overview is there only with one":
     var h = every
     check "sparkline" notin h.textOf
-    h.overview = true
+    h.here.incl hrOverview
     check "sparkline" in h.textOf
 
   test "with a search, n and p are the matches'":
     var h = every
-    h.searching = true
+    h.here.incl hrSearch
     check "n p, Shift" in every.textOf
     check "n p, Shift" notin h.textOf
     check h.textOf.splitLines.anyIt("n p" in it and "match" in it)

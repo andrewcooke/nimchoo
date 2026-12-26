@@ -63,7 +63,7 @@
 
 import std/[options, sequtils, strutils, tables]
 import ../../../core/[keys, line, markup]
-import ./[inset, keyhelp, laidout, search, units]
+import ./[bindings, inset, keyhelp, laidout, search, units]
 
 {.push raises: [].}
 
@@ -124,43 +124,6 @@ type
       ## the first column shown (right of the column that stays) of each of the text's slides (`laidout.slideOf`: a
       ## section moves sideways on its own); those not given, 0
 
-  Move* = enum
-    mvStay ## nothing moves (an unknown key; a resized window: the page is drawn again)
-    mvLineUp ## the window a line (`k`); the cursor pushed along by its edge
-    mvLineDown
-    mvCellUp
-      ## the cursor to the row above (`↑`, a notch of the mouse's wheel), the window following it
-    mvCellDown
-    mvCellLeft ## the cursor a cell along the row (`←`)
-    mvCellRight
-    mvPageUp
-    mvPageDown
-    mvPageOrNext
-      ## a page down; the end already shown, the next text (`browse` decides which)
-    mvTop
-    mvEnd
-    mvLeft
-    mvRight
-    mvNext ## the next text (the summary's next thing)
-    mvPrevious
-    mvFirst ## the first text
-    mvLast
-    mvHeaderNext ## the cursor to the next section's header
-    mvHeaderPrevious
-    mvEnter
-      ## what the cursor's place does: a header, its section's next state (`Fold`); a thing's name, open it
-    mvBack ## back to the text before (Esc, Backspace); at the first, quit
-    mvSectionLess ## the cursor's section a step less (`-`): all, the selected, folded
-    mvSectionMore ## the cursor's section a step more (`=`): folded, the selected, all
-    mvShowLess ## every section a step less (`_`)
-    mvShowMore ## every section a step more (`+`)
-    mvSearch ## look for a text (`/`): what is typed next is it (`Search`)
-    mvMatchNext
-      ## the cursor to the next place the text searched for is in (`n`, while there is a search)
-    mvMatchPrevious
-    mvKeys ## the keys, in a box over the page (`keyhelp`), until another closes it
-    mvQuit
-
   Search* = object
     ## a text looked for in all of the text, the folded sections and the rows not selected too: a section that does not
     ## show a match is shown a step more until it does (`toMatch`).  Case and accents do not count.
@@ -184,85 +147,6 @@ const matchStyle = styleName"match"
 const jumpStyle = styleName"jump"
 const sortStyle = styleName"sort"
 const sortedStyle = styleName"sorted"
-
-func moveOf*(k: Key, paging = false, searching = false): Move =
-  ## What a key does (`paging`: through texts, where space goes on to the next once the end of one is shown;
-  ## `searching`: with a search, whose matches `n` and `p` go to).
-  case k.kind
-  of kkUp:
-    mvCellUp
-  of kkDown:
-    mvCellDown
-  of kkLeft:
-    (if k.shift: mvPrevious else: mvCellLeft)
-  of kkRight:
-    (if k.shift: mvNext else: mvCellRight)
-  of kkPageUp:
-    mvPageUp
-  of kkPageDown:
-    mvPageDown
-  of kkHome:
-    (if k.shift: mvFirst else: mvTop)
-  of kkEnd:
-    (if k.shift: mvLast else: mvEnd)
-  of kkChar:
-    case k.c
-    of 'k':
-      mvLineUp
-    of 'j':
-      mvLineDown
-    of 'h':
-      mvLeft
-    of 'l':
-      mvRight
-    of ' ':
-      (if paging: mvPageOrNext else: mvPageDown)
-    of 'b':
-      mvPageUp
-    of 'g':
-      mvTop
-    of 'G':
-      mvEnd
-    of 'n':
-      (if searching: mvMatchNext else: mvNext)
-    of 'p':
-      (if searching: mvMatchPrevious else: mvPrevious)
-    of '/':
-      mvSearch
-    of '\t':
-      mvHeaderNext
-    of '\r', '\n':
-      mvEnter
-    of '-':
-      mvSectionLess
-    of '=':
-      mvSectionMore
-    of '_':
-      mvShowLess
-    of '+':
-      mvShowMore
-    of '?':
-      mvKeys
-    of 'q', 'Q', '\x03':
-      mvQuit
-    of '\e', '\x7f', '\b':
-      mvBack
-    else:
-      mvStay
-  of kkEnded:
-    mvQuit
-  of kkBackTab:
-    mvHeaderPrevious
-  of kkWheelUp:
-    mvCellUp
-  of kkWheelDown:
-    mvCellDown
-  of kkWheelLeft:
-    mvLeft
-  of kkWheelRight:
-    mvRight
-  of kkOther, kkInterrupted:
-    mvStay
 
 func heldAt(t: Folded, top: int, room: Room): seq[int] =
   ## The lines that stay at the top of a window whose first line is `top`, over those of the text there: the section that
@@ -641,18 +525,23 @@ func page*(
 
 func helpOf*(s: Showing, around: Around, searching: bool): Help =
   ## What the keys do on the text (`keyhelp`).
-  Help(
-    paging: around.place.isSome,
-    folding: s.folded.sections.len > 0,
-    opening: s.folded.tables.anyIt(it.at.things.isSome),
-    sorting: s.folded.tables.anyIt(it.at.sorts.isSome),
-    back: around.path.len > 0,
-    searching: searching,
-    own:
-      around.insets.mapIt((it.key, it.does & ": show it, hide it")) &
-      around.own.mapIt((it.key, it.does)),
-    overview: s.folded.hasOverview,
-  )
+  if around.place.isSome:
+    result.here.incl hrPages
+  if s.folded.sections.len > 0:
+    result.here.incl hrSections
+  if s.folded.tables.anyIt(it.at.things.isSome):
+    result.here.incl hrNames
+  if s.folded.tables.anyIt(it.at.sorts.isSome):
+    result.here.incl hrSorts
+  if around.path.len > 0:
+    result.here.incl hrBack
+  if searching:
+    result.here.incl hrSearch
+  if s.folded.hasOverview:
+    result.here.incl hrOverview
+  result.own =
+    around.insets.mapIt((it.key, it.does & ": show it, hide it")) &
+    around.own.mapIt((it.key, it.does))
 
 func linesDown*(m: Move, room: Room): int =
   ## How many lines down (or up, below 0) a move takes a text that has no cursor; 0: it is not such a move.

@@ -1,6 +1,6 @@
 import std/[options, sequtils, strutils, tables, unittest]
 import nimchoo/core/[line, markup, tabular, theme]
-import nimchoo/pkg/library/ui/[laidout, screen, window]
+import nimchoo/pkg/library/ui/[bindings, laidout, screen, window]
 import nimchoo/pkg/view/summary/[blocks, layout]
 import ../../support/[laid, pieces, rooms]
 

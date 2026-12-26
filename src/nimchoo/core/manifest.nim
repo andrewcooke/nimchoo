@@ -37,9 +37,14 @@ type
     run*: proc(g: Globals): int {.nimcall, raises: [].} ## it returns the exit status
     intro*: seq[Line]
       ## what the usage of `nch` says of it, a paragraph a line, unwrapped
-    table*: proc(g: Globals, room: Room): seq[Line] {.nimcall, raises: [].}
-      ## a table of what it shows, for the usage of `nch` (from the registry), laid out for the room
-    tableName*: string ## the table's heading in the usage
+    tables*: seq[
+      tuple[
+        name: string,
+        lines: proc(g: Globals, room: Room): seq[Line] {.nimcall, raises: [].},
+      ]
+    ]
+      ## the tables of the usage of `nch` (its keys, and from the registry what it shows), each with its heading, laid out
+      ## for the room
 
   PointDecl* = object
     ## An extension point a package defines (`core/extension.nim`), so that it can be listed even with no contributor.
