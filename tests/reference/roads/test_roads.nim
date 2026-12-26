@@ -168,6 +168,28 @@ suite "roads: put in the database":
     check net.gets.len == 2 # (from the cache, with no network)
     check again.db.scalar(int, "select count(*) from road") == 2
 
+  test "a tile that another process puts there while it is fetched is there once":
+    let net = newNet()
+    let s = fresh("meanwhile")
+    defer:
+      s.close()
+    let other =
+      newRoads(s, newDownloads(top / "meanwhile" / "other", envOf(net), silent()))
+    var env = envOf(net)
+    let get = env.fetcher.get
+    env.fetcher.get = proc(url: string): FetchResult {.closure, raises: [].} =
+      if url == tileUrl(tx, ty):
+        try:
+          other.ensureRoads(inTile())
+        except StoreError, DownloadError:
+          discard # (the count of the roads says so)
+      get(url)
+    newRoads(s, newDownloads(top / "meanwhile" / "data", env, silent())).ensureRoads(
+      inTile()
+    )
+    check s.db.scalar(int, "select count(*) from road") == 2
+    check s.db.scalar(int, "select count(*) from road_tile") == 1
+
   test "a tile not in the cache cannot be had offline; one that cannot be had is a DownloadError, and nothing is kept":
     let net = newNet()
     let s = fresh("offline")

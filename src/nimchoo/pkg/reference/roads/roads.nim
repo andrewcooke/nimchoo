@@ -145,6 +145,8 @@ proc loadTile(r: Roads, w: Ways, x, y: int) {.raises: [StoreError, DownloadError
     r.st.db.execute(
       "insert or ignore into " & t.tiles & "(tile) values (:name)", name = name
     )
+    if r.st.db.scalar(int, "select changes()") == 0:
+      return # (another process has put it there meanwhile)
     for road in roads.get:
       r.st.db.execute(
         "insert into " & t.ways & "(tile, name, " & t.kind &
