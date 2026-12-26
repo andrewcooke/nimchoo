@@ -80,6 +80,13 @@
   (perhaps a `BroadcastChannel` and a frame with the full track and
   its times), or a slider of progress on the map.
   
+* **An animated route on the map**: a mark that moves along it, so
+  that the direction, and a road ridden twice, can be seen.  The
+  example is the segment "Autopista Vespucio Oriente₁" (48km): it is
+  two laps of a loop of 25km, one drawn over the other, so it looks
+  wrong.  The slider of progress (above) would be the same thing moved
+  by hand.
+
 * **The map: a box for each ride, as on the plot**, only the ticked
   rides drawn.  First tidy the plot's page (the author: it is ugly;
   its controls should float over the plot and hide or expand), so the
