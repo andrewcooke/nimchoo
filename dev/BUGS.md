@@ -283,16 +283,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   `build/unused --jobs 2` works.  A plain number (`nimble unused 2`)
   would not be reordered.  The tasks `fuzz` and `invariants` read
   their arguments by the same loop, but take no options.
-* **P3. `nimble unused` spends most of its time idle**
-  (`tools/unused.nim`): on 2026-12-13 it took several minutes, its
-  `nimsuggest` processes at about 12% CPU each (15 s of CPU in 2
-  minutes) while their output still grew, so each query waits on
-  something (`nimsuggest` itself, or how `build/unused` feeds it on
-  stdin) rather than computing.  Not yet looked into.
-  
-* **P3. No CI runs the tests** (`.github/workflows/` has only
-  `docs.yml`), and they need `../choochoo/data`.
-  
 * **P3. Stale**: comments in schema fragments, frozen until the next
   squash: `importer/001-schema.sql` (names `importer/extract.nim` and
   `importer/stretch.nim`), `series/001-schema.sql:5`,
@@ -385,12 +375,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   `shown` or `readsSelection`.  Nothing visible comes of it today;
   each field is documented four times, and a new view copies one.
   
-* **P3. The plot fetches one frame of one ride per request**, each a
-  full `nch` worker (exec, SpatiaLite, schema check, upkeep; four at a
-  time, the rest polling every 20 ms): 10 rides by 6 frames is 60
-  processes (`plot/page.html:68-83`, `web/workers.nim:11, 26-43`;
-  identical requests are merged).  Not measured.
-  
 * **P3. The worker answers through its human-readable output** (first
   line a path, as markup, the rest warnings: `web/view.nim:120-137`)
   and a file in the cache, which the server reads with a blocking
@@ -438,11 +422,9 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   `unitNumber`, :69 `parseTimeSpan`, `ui/ranges.nim:71` `numberEnd`,
   :217 `parseTol`); the last two lack `unitNumber`'s finite check.
   
-* **P3. Packages too small to be packages**: `childasync` (18 lines,
-  one user), `hashing`, `lookup`, `atomic`, `version`, `fold`.
-  `editable`'s `NoSteps` (`editable.nim:14`) is used by tests only, and
-  its doc names `users`, which does not use it.
-  
+* **P3. `editable`'s `NoSteps`** (`editable.nim:14`) is used by tests
+  only, and its doc names `users`, which does not use it.
+
 * **P3. Names checked as strings, then parsed again with `.get`**:
   `editable.Action.names` (`editable.nim:63`) should hold parsed
   values; `ff/command.nim:55`, `tags/params.nim:163`,
@@ -458,14 +440,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## Themes
 
-* **P3. `core/theme.nim` (991 lines) carries an expression language**
-  (references, HSV, `{...}`, arithmetic, overflow guards, about
-  :444-820) used by four lines of `dark.theme` (16, 37-39); its one
-  caller is `themes/choose.nim`.  The drawing rebuilds the scales on
-  every span (`scalesOf`, :332, from `looked`) and copies the theme on
-  every `show` (`core/globals.nim:102`, `paintOf`).  Not measured.
-  
-
 ## Drawing a line
 
 * **P2. The live display cuts a line before it is drawn**
@@ -480,18 +454,11 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   `merged`), so every stripped line goes through the joining of spans
   that was there for a table's gaps.  Laid out from grids, tables may
   no longer need it at all: see what still does before keeping it.
-* **P3. `core/line.baseStyles` holds the window's and the summary's
-  styles** (`cursor`, `jump`, `sort`, `sorted`, `fold`, `source`):
-  core names what packages draw.  A package declaring its styles
-  (and the theme checking them) would keep them with their users.
 * **P3. The calendar's day is wider without colour** (3 columns, 5
   without: `calendar/calendar.nim`, `cellWidth`), a layout decided by
   how it will be drawn: the pattern that hid `<fill>` from
   `--no-style`, smaller.  Without colour the marks need the room; is
   one width with room for them better?
-* **P3. Laid-out text after a section belongs to no section**
-  (`ui/laidout.nim`, `&`): before the tree, it was the section
-  above's.  Nothing makes such text; a check, or leave it.
 * **P3. `line.markupOf` writes a newline in a span's text as it is**,
   and markup reads a newline as the start of the next line: such a line
   does not read back as itself (a line from `~"..."` never holds one;
