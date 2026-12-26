@@ -55,5 +55,5 @@ suite "bests: the summary":
     check table.about ==
       @[1500.0, 4000.0, 3000.0].mapIt(some(stretch(1_000_000, 1_000_000 + it)))
       # (when each was ridden, for the profile)
-    check rows.mapIt(it[0].text) == @["10km", "25km", "+160m (3)"]
+    check rows.mapIt(it[0].text) == @["10km", "25km", "+160m,3"]
     check rows[0][2].text == "-@0s" # (no distance where it began)

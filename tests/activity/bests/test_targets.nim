@@ -18,7 +18,7 @@ suite "bests: the targets":
         check t.shown == t.label
       of msGain:
         check categoryFor(t.amountM) == some(categories[k][1])
-        check t.shown == t.label & " (" & categories[k][1] & ")"
+        check t.shown == t.label & "," & categories[k][1]
         inc k
     check k == categories.len
-    check tgCatHC.shown == "+800m (HC)"
+    check tgCatHC.shown == "+800m,HC"

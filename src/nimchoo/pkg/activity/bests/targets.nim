@@ -67,10 +67,10 @@ func label*(t: Target): string =
     "+" & $int(t.amountM) & "m"
 
 func shown*(t: Target): string =
-  ## As shown: the label, and for a gain the category of a climb of that height, "+160m (3)".
+  ## As shown: the label, and for a gain the category of a climb of that height, "+160m,3".
   let category = targets[t].category
   if category.isSome:
-    t.label & " (" & category.get & ")"
+    t.label & "," & category.get
   else:
     t.label
 
