@@ -221,7 +221,7 @@ func slideAt*(t: Folded, cursor: Option[Cursor], shown: seq[int]): int =
   else:
     0
 
-func showingOf*(laid: LaidAs, folds: Choices, room: Room): Showing =
+func showingOf(laid: LaidAs, folds: Choices, room: Room): Showing =
   ## The text as the window shows it, laid out for the room and the folds, and the places of the cursor on it.
   let folded = laid(room, folds).folded(folds, room)
   Showing(laid: laid, choices: folds, folded: folded, places: folded.placesOf(room))

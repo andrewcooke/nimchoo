@@ -1,5 +1,5 @@
 ## The ride, as a section of the summary of an activity (`summary/sections`): its times, its speeds (while active, from
-## start to end, and the greatest: `activityvalues`), and when it began and ended (the headline); the values of the
+## start to end, and the greatest: `activityvalues`), in the headline; the values of the
 ## activities that say they are in a ride (`Value.inRide`: its distance, elapsed time and ascent), each with the rider's
 ## places among the rider's rides (`ranks`, each the better as its value says), with their medals, and then its totals
 ## up to the ride if it adds up (all time and the twelve months before it, `ranks.totals`), in one table of a row for
@@ -34,7 +34,6 @@ type Tagged = object ## a tag of the ride
   id: int64 ## (it opens the tag's page: internal, never shown)
 
 type Ride = object ## what the section shows of an activity
-  startT, endT: int64 ## Unix seconds
   distanceM: Option[float]
   activeS: float
   totalS: float
@@ -146,25 +145,18 @@ proc read(
     st: Session, ext: Extensions, id: int64
 ): seq[Piece] {.nimcall, raises: [StoreError].} =
   let got = st.db.queryOne(
-    tuple[
-      startT, endT: int64,
-      distanceM: Option[float],
-      activeS: float,
-      maxKmh: Option[float],
-    ],
-    "select a.start_epoch, a.end_epoch, a.distance_m, " & activeSql() &
-      ", max_speed_kmh(a.id) from activity a where a.id = :id",
+    tuple[distanceM: Option[float], activeS, totalS: float, maxKmh: Option[float]],
+    "select a.distance_m, " & activeSql() &
+      ", a.end_epoch - a.start_epoch, max_speed_kmh(a.id) from activity a where a.id = :id",
     id = id,
   )
   if got.isNone:
     return @[]
   let r = got.get
   let ride = Ride(
-    startT: r.startT,
-    endT: r.endT,
     distanceM: r.distanceM,
     activeS: r.activeS,
-    totalS: float(r.endT - r.startT),
+    totalS: r.totalS,
     maxKmh: r.maxKmh,
     temperature: readTemperature(st.db, ActivityId(id)),
     tags: taggedOf(st, id),
@@ -181,7 +173,7 @@ proc contribution*(): Contribution =
       subject: "activities",
       name: "ride",
       tables: @["activity", "file", "ride_break", "tagged", "series"],
-      summary: ~"the times and speed of the ride, when it began and ended, the places and totals of its distance, time and ascent, its temperature while active, its tags, and a sensor it lacks that the rides before had",
+      summary: ~"the times and speed of the ride, the places and totals of its distance, time and ascent, its temperature while active, its tags, and a sensor it lacks that the rides before had",
       read: read,
     ),
   )

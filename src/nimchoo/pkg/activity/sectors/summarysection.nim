@@ -72,7 +72,6 @@ proc tablesOf(
     "select id, length_m from sector where retired = 0 and id in (select value from json_each(:ids))",
     ids = jsonList(standings.mapIt(it.group)),
   ).toTable
-  var tables: seq[Table]
   for kind in ext.get(sectorKindPoint):
     var t = Table(
       kind: kind.name, one: kind.one, headings: kind.headings, sortedBy: kind.sortedBy
