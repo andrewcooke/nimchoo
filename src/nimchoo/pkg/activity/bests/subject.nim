@@ -56,6 +56,7 @@ const bestsSubject = Subject(
   name: bestsName,
   summary: ~"the distances and the categories of climb that the activities of the selection have a best time over",
   selected: selected,
+  via: some("activity"),
   emptyHint: ~"see `nch activities --select`",
   pick: some(Picking(selection: selectedTargets, all: allTargets, sorts: none(Sorts))),
 )

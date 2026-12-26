@@ -8,6 +8,7 @@
 import std/[options, sequtils, strutils]
 import ../../../core/[errors, extension, globals, line, markup]
 import ../../library/args/args
+import ../../library/ui/units
 import ../../spine/user/session
 import ./[sort, values]
 
@@ -56,6 +57,9 @@ type
     summary*: Line ## one line, for the list of subjects
     selected*: SelectedThings
       ## what a view shows; it says "the selection is empty" when there are none
+    via*: Option[string]
+      ## whose selection it is, when the user does not select these things themselves but has those of the things
+      ## selected: "activity" (the tags of the selected activities); none: they are selected themselves
     emptyHint*: Line ## what to do about it: "see `nch activities --select`"
     pick*: Option[Picking]
       ## its things one by one, for a view that shows them so; none: the subject is not shown so
@@ -66,6 +70,14 @@ type
 func emptyText*(s: Subject): Line =
   ## What a view says, as a warning, when the selection it would show is empty: nothing to show is no failure.
   ~"the selection of {s.name} is empty (" & s.emptyHint & ~")"
+
+func selectedText*(s: Subject, n: int): Line =
+  ## How many of the things the selection holds, and whose selection that is: "159 selected", "5 via activity
+  ## selection".
+  if s.via.isSome:
+    ~"{count(n)} via {s.via.get} selection"
+  else:
+    ~"{count(n)} selected"
 
 const subjectPoint* = extensionPoint(Subject, "subject/subjects")
   ## The subjects: contributed by the package that manages the selection of each.

@@ -112,6 +112,10 @@ suite "nch: the subjects and their things":
       @[true, false]
         # (the newest first, its own order: "short", then "long", no longer selected)
     check home[3].pieces[0].lineOf.text == "climbs: 0 (0 selected)"
+    for k in [1, 2]:
+      # (the tags and the bests are not selected themselves: they are those of the selected activities)
+      check home[k].pieces[0].lineOf.text ==
+        home[k].name & ": 0 (0 via activity selection)"
     check home[3].pieces[1].grid.rows.len == 0
 
   test "a small map: of the page's thing if it has one, whatever the row; otherwise of what the row names":

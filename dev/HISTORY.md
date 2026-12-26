@@ -38,6 +38,12 @@ through: git has it.
 * **`--select` that finds nothing fails and keeps the selection** (`subject/steps.nothingToSelect`, for every command with a
   selection), where it left an empty one: the selection is a choice, and a mistyped name should not lose it.
 
+## Whose selection it is (2026-12-26)
+
+The page of the subjects said "7 selected" of the bests, which nobody selects: they are those that the selected activities
+reached, as the tags are.  It says "7 via activity selection" of both (`Subject.via`; the words are the author's).  Bests
+that were only open or closed were considered, and would have made them unlike the tags for no gain.
+
 ## The dark theme is the author's (2026-12-26)
 
 The built-in `dark` has the values of the theme the author had been adjusting in the cache (`dark-ac`): the scales of the

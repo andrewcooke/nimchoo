@@ -21,8 +21,9 @@
 ## **The targets are a subject** (`subject.nim`, to `subject/subjects`), so that the page of the subjects lists them,
 ## each with its best time, and each has a page, which a ride's bests open too: **the rides ranked by their best time
 ## over it** (`ridesection.nim`, to `summary/sections`; the table is that of the attempts on a climb,
-## `activities/rankedrides`).  They have no command, as they are fixed, and no map of their own: that of the ride on the
-## cursor's row shows where it was.
+## `activities/rankedrides`).  Those selected are those that the selected activities reached, as the tags are, and the
+## page says so ("7 via activity selection"); the time and the rides beside each are of all the user's.  They have no
+## command, as they are fixed, and no map of their own: that of the ride on the cursor's row shows where it was.
 ##
 ## **A value of the activities** (`besttime.nim`, to `subject/values`), of one item, the target: `nch activities
 ## --best-time 50km ..1h40m`, `--sort best-time:+640m` or `best-time:1cat` (the fastest first), and a column of each

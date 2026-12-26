@@ -41,6 +41,7 @@ const tagsSubject = Subject(
   name: "tags",
   summary: ~"the tags of the activities of the selection (see `nch tags`)",
   selected: selected,
+  via: some("activity"),
   emptyHint: ~"see `nch activities --select`",
   pick: some(Picking(selection: selectedTags, all: allTags, sorts: none(Sorts))),
 )
