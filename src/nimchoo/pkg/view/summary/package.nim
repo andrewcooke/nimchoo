@@ -27,7 +27,7 @@ import ../../../core/[extension, manifest]
 import ./[command, sections]
 
 const package* = Package(
-  depends: @["args", "db", "subject", "ui", "upkeep", "user"],
+  depends: @["args", "db", "lookup", "subject", "ui", "upkeep", "user"],
   alone: some(
     AloneDecl(
       run: command.run,

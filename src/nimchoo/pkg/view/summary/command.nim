@@ -15,6 +15,7 @@
 import std/[algorithm, options, sequtils, sets, strutils, tables]
 import ../../../core/[errors, extension, globals, line, markup, tabular]
 import ../../library/args/usage
+import ../../library/lookup/lookup
 import ../../library/ui/[inset, laidout, pager, units, vocabulary, window]
 import ../../resource/db/store
 import ../../spine/user/session
@@ -65,7 +66,11 @@ proc choose*(
   let s = subject[0]
   var order = none(Sorting)
   if sort.isSome:
-    order = sortingOf(s.pick.get.keys(g.extensions.get(valuePoint)), @[sort.get.key])
+    doAssert s.pick.get.sorts.isSome,
+      "a table is sorted by a key of its things' subject"
+    order = sortingOf(
+      s.pick.get.sorts.get.keys(g.extensions.get(valuePoint)), @[sort.get.key]
+    )
     doAssert order.isSome, "a table is sorted by a key of its things' subject"
     if sort.get.reversed:
       order = some(order.get.reversed)
@@ -77,12 +82,15 @@ proc choose*(
     extensions: g.extensions,
   )
 
-proc pagesOf(st: Session, c: Chosen, all: bool): seq[Pick] {.raises: [StoreError].} =
+proc pagesOf*(st: Session, c: Chosen, all: bool): seq[Pick] {.raises: [StoreError].} =
   ## The things a summary pages through: the selection, or `all`, in the order.
-  if all:
-    c.picking.all(st, c.order)
-  else:
-    c.picking.selection(st, c.order)
+  let picks = (if all: c.picking.all(st) else: c.picking.selection(st))
+  if c.order.isNone:
+    return picks
+  let place = c.picking.sorts.get
+    .rank(st, picks.mapIt(it.id), c.order.get).pairs.toSeq
+    .mapIt((it[1], it[0])).toTable
+  picks.sortedByIt(place.must(it.id))
 
 func title*(p: Pick): Line =
   ## The first line of a thing's text: the thing as the subject says it.
@@ -104,8 +112,10 @@ proc ranked(
     let subject = ext.get(subjectPoint).filterIt(it.name == things.subject)
     doAssert subject.len == 1 and subject[0].pick.isSome,
       "a table's things are of a subject with a summary"
-    let picking = subject[0].pick.get
-    let order = sortingOf(picking.keys(ext.get(valuePoint)), @[c.heading.key.get])
+    doAssert subject[0].pick.get.sorts.isSome,
+      "a heading sorts by a key of its things' subject"
+    let sorts = subject[0].pick.get.sorts.get
+    let order = sortingOf(sorts.keys(ext.get(valuePoint)), @[c.heading.key.get])
     doAssert order.isSome, "a heading sorts by a key of its things' subject"
     let shows = p.grid.rows.mapIt(it.id.get)
     let ids = shows.deduplicate
@@ -117,8 +127,8 @@ proc ranked(
 
     c.orders = some(
       Orders(
-        better: rows(picking.rank(st, ids, order.get)),
-        worse: rows(picking.rank(st, ids, order.get.reversed)),
+        better: rows(sorts.rank(st, ids, order.get)),
+        worse: rows(sorts.rank(st, ids, order.get.reversed)),
       )
     )
 
@@ -142,8 +152,8 @@ proc homeSections*(g: Globals, st: Session): seq[Shown] {.raises: [StoreError].}
   ## the thing, which the window opens.  Read in one transaction.
   st.reading:
     for s in g.summarised:
-      let all = s.pick.get.all(st, none(Sorting))
-      let selected = s.pick.get.selection(st, none(Sorting)).mapIt(it.id).toHashSet
+      let all = s.pick.get.all(st)
+      let selected = s.pick.get.selection(st).mapIt(it.id).toHashSet
       var table = grid(@[""])
       for p in all:
         table.rows.add row(

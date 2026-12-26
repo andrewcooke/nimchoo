@@ -20,7 +20,7 @@ import ../../resource/cache/cache
 import ../../resource/db/store
 import ../../resource/web/[launch, pages, view]
 import ../../spine/user/session
-import ../../registry/subject/[sort, subjects, views]
+import ../../registry/subject/[subjects, views]
 import ../../registry/upkeep/upkeep
 import ./[frames, page, params]
 
@@ -70,7 +70,7 @@ type Chosen = ViewChoice[MapFrame] ## the subject, and the frames drawn
 
 proc thingOf(st: Session, s: Subject, id: int64): Pick {.raises: [StoreError].} =
   ## The thing `id` of the subject, which the page's address asks for: one of the user's (not retired).
-  let found = s.pick.get.all(st, none(Sorting)).filterIt(it.id == id)
+  let found = s.pick.get.all(st).filterIt(it.id == id)
   if found.len == 0:
     raiseStore(fmt"what this map was of is no longer among the {s.name}")
   found[0]

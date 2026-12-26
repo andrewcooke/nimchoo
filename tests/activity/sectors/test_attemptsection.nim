@@ -86,9 +86,9 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
       let subject = subjects.filterIt(it.name == k.name)[0]
       for (heading, key) in k.sortedBy:
         check heading in k.headings
-        check sortingOf(subject.pick.get.keys(values), @[key]).isSome
+        check sortingOf(subject.pick.get.sorts.get.keys(values), @[key]).isSome
     let activities = subjects.filterIt(it.name == "activities")[0]
-    check sortingOf(activities.pick.get.keys(values), @["start"]).isSome
+    check sortingOf(activities.pick.get.sorts.get.keys(values), @["start"]).isSome
   test "each kind offers the section to the summary of its subject":
     let efforts = extensions.get(summarySectionPoint).filterIt(it.name == "efforts")
     check efforts.mapIt(it.subject) == @["activities", "climbs", "segments"]

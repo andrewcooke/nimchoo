@@ -6,7 +6,7 @@ import nimchoo/pkg/library/ui/[laidout, vocabulary]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/selection/selection
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/registry/subject/[sort, subjects]
+import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/activity/bests/[subject, targets, work]
 import nimchoo/pkg/view/summary/[blocks, sections]
 from nimchoo/registry import extensions
@@ -37,11 +37,11 @@ suite "bests: the targets as a subject":
     let (s, _) = world("subject")
     defer:
       s.close()
-    let all = picking.all(s, none(Sorting))
+    let all = picking.all(s)
     check all.mapIt(it.label) ==
       @["10km (13m53s@43.2kmh, 3 rides)", "+160m·3cat (50m00s, 1 ride)"]
     check all.allIt(it.start.isNone)
-    check picking.selection(s, none(Sorting)).mapIt(it.id) == @[tg10km.thingId]
+    check picking.selection(s).mapIt(it.id) == @[tg10km.thingId]
 
   test "another user's rides are not among them":
     let (s, _) = world("others")
@@ -49,7 +49,7 @@ suite "bests: the targets as a subject":
       s.close()
     s.db.execute("insert into user(name, is_default) values ('other', 0)")
     s.db.execute("update file set user_id = (select id from user where name = 'other')")
-    check picking.all(s, none(Sorting)).len == 0
+    check picking.all(s).len == 0
     check page.read(s, extensions, tg10km.thingId).len == 0
 
   test "its page: the rides that reached it, the fastest first, with their speed and places; each about its part of the ride":

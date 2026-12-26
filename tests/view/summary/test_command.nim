@@ -45,7 +45,7 @@ proc shown(s: Session): seq[string] =
   let c = choose(g, defaultSubject)
   var picks: seq[Pick]
   s.reading:
-    picks = c.picking.selection(s, none(Sorting))
+    picks = c.picking.selection(s)
   printedLines(s, c, picks, room(120)).mapIt(it.text)
 
 suite "nch: the subjects and their things":
@@ -59,8 +59,8 @@ suite "nch: the subjects and their things":
     let picking = choose(g, defaultSubject).picking
     var selected, all: seq[Pick]
     s.reading:
-      selected = picking.selection(s, none(Sorting))
-      all = picking.all(s, none(Sorting))
+      selected = picking.selection(s)
+      all = picking.all(s)
     check selected.len == 1
     check all.len == 2 and all[0].start.get > all[1].start.get
   test "a table sorted by a key opens its things in that order, or the other way round":
@@ -74,10 +74,10 @@ suite "nch: the subjects and their things":
     let c = choose(g, defaultSubject, some(("distance", false)))
     let r = choose(g, defaultSubject, some(("distance", true)))
     s.reading:
-      selection = c.picking.selection(s, none(Sorting))
-      byDistance = c.picking.selection(s, c.order)
-      reversed = r.picking.selection(s, r.order)
-      all = c.picking.all(s, c.order)
+      selection = c.picking.selection(s)
+      byDistance = pagesOf(s, c, all = false)
+      reversed = pagesOf(s, r, all = false)
+      all = pagesOf(s, c, all = true)
     check byDistance.labels == reversed.labels.reversed
     check all.labels == byDistance.labels
     check byDistance.labels.anyIt("long" in it) and "long" in byDistance[0].label
@@ -85,8 +85,8 @@ suite "nch: the subjects and their things":
     var ranked, worse: seq[int64]
     let order = c.order.get
     s.reading:
-      ranked = c.picking.rank(s, selection.mapIt(it.id), order)
-      worse = c.picking.rank(s, selection.mapIt(it.id), order.reversed)
+      ranked = c.picking.sorts.get.rank(s, selection.mapIt(it.id), order)
+      worse = c.picking.sorts.get.rank(s, selection.mapIt(it.id), order.reversed)
     check ranked == byDistance.mapIt(it.id) and worse == ranked.reversed
       # (a table sorted by a key, in the window, in the order of the summary it opens)
   test "the sections are in the order the packages are built: the ride before its efforts":
@@ -199,7 +199,7 @@ suite "nch: what is shown":
     let c = choose(g, "climbs")
     var picks: seq[Pick]
     s.reading:
-      picks = c.picking.selection(s, none(Sorting))
+      picks = c.picking.selection(s)
     let lines = printedLines(s, c, picks, room(120)).mapIt(it.text)
     check lines[0] == "Cuesta (1.5km, +120m·4cat, 8.0%)"
     check lines[2] == "efforts: 1 (no medals)"

@@ -9,7 +9,7 @@ import ../../library/ui/units
 import ../../resource/db/[sqltext, statement]
 import ../../spine/selection/selection
 import ../../spine/user/session
-import ../../registry/subject/[sort, subjects, values]
+import ../../registry/subject/subjects
 import ./targets
 
 {.push raises: [].}
@@ -37,42 +37,27 @@ proc targetsOf(st: Session, which: Sql): seq[Pick] {.raises: [StoreError].} =
       plain(", " & counted(rides, "ride", "rides") & ")")
     result.add Pick(id: target.thingId, start: none(int64), label: label.text)
 
-proc selectedTargets(
-    st: Session, order: Option[Sorting]
-): seq[Pick] {.nimcall, raises: [StoreError].} =
+proc selectedTargets(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
   ## The targets that the selected activities reached.
-  doAssert order.isNone, "a target has no keys to sort by"
   targetsOf(
     st,
     sqlOf("b.target in (select target from best where activity_id in ") &
       selectedSql(st.userId) & ")",
   )
 
-proc allTargets(
-    st: Session, order: Option[Sorting]
-): seq[Pick] {.nimcall, raises: [StoreError].} =
+proc allTargets(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
   ## The targets that any of the user's activities reached.
-  doAssert order.isNone, "a target has no keys to sort by"
   targetsOf(st, sqlOf("1"))
 
-proc rank(
-    st: Session, ids: seq[int64], order: Sorting
-): seq[int64] {.nimcall, raises: [StoreError].} =
-  raiseAssert "a target has no keys to sort by"
-
-func keys(all: seq[Value]): seq[SortKey] =
-  @[]
-
 proc selected(st: Session): seq[int64] {.raises: [StoreError].} =
-  selectedTargets(st, none(Sorting)).mapIt(it.id)
+  selectedTargets(st).mapIt(it.id)
 
 const bestsSubject = Subject(
   name: bestsName,
   summary: ~"the distances and the categories of climb that the activities of the selection have a best time over",
   selected: selected,
   emptyHint: ~"see `nch activities --select`",
-  pick:
-    some(Picking(selection: selectedTargets, all: allTargets, keys: keys, rank: rank)),
+  pick: some(Picking(selection: selectedTargets, all: allTargets, sorts: none(Sorts))),
 )
 
 proc contribution*(): Contribution =

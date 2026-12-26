@@ -11,15 +11,11 @@ import ./[sectorkind, segmentvalues]
 
 {.push raises: [].}
 
-proc pick(
-    st: Session, order: Option[Sorting]
-): seq[Pick] {.nimcall, raises: [StoreError].} =
-  pickSectors(st, segmentKind, order)
+proc pick(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
+  pickSectors(st, segmentKind)
 
-proc all(
-    st: Session, order: Option[Sorting]
-): seq[Pick] {.nimcall, raises: [StoreError].} =
-  allSectors(st, segmentKind, order)
+proc all(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
+  allSectors(st, segmentKind)
 
 proc rank(
     st: Session, ids: seq[int64], order: Sorting
@@ -36,7 +32,8 @@ const segmentsSubject = Subject(
   name: "segments",
   summary: ~"the segments of the segments selection (an import selects those of the new activities)",
   selected: selected,
-  pick: some(Picking(selection: pick, all: all, keys: keys, rank: rank)),
+  pick:
+    some(Picking(selection: pick, all: all, sorts: some(Sorts(keys: keys, rank: rank)))),
   emptyHint: ~"an import selects the segments of the new activities",
 )
 

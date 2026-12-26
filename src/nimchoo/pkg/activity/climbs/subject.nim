@@ -11,15 +11,11 @@ import ./[climbvalues, sectorkind]
 
 {.push raises: [].}
 
-proc pick(
-    st: Session, order: Option[Sorting]
-): seq[Pick] {.nimcall, raises: [StoreError].} =
-  pickSectors(st, climbKind, order)
+proc pick(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
+  pickSectors(st, climbKind)
 
-proc all(
-    st: Session, order: Option[Sorting]
-): seq[Pick] {.nimcall, raises: [StoreError].} =
-  allSectors(st, climbKind, order)
+proc all(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
+  allSectors(st, climbKind)
 
 proc rank(
     st: Session, ids: seq[int64], order: Sorting
@@ -36,7 +32,8 @@ const climbsSubject = Subject(
   name: "climbs",
   summary: ~"the climbs of the climbs selection (see `nch climbs --select`)",
   selected: selected,
-  pick: some(Picking(selection: pick, all: all, keys: keys, rank: rank)),
+  pick:
+    some(Picking(selection: pick, all: all, sorts: some(Sorts(keys: keys, rank: rank)))),
   emptyHint: ~"see `nch climbs CRITERIA --select`",
 )
 

@@ -47,26 +47,14 @@ proc orderedBy(st: Session, order: Sorting): Sql {.raises: [StoreError].} =
   ## What follows `order by`, the keys resolved (a best time's target found).
   activityOrderSql(resolvedOrder(st, order).order)
 
-proc selectedActivities(
-    st: Session, order: Option[Sorting]
-): seq[Pick] {.nimcall, raises: [StoreError].} =
-  ## The selected activities, in the order (none: the selection's).
-  if order.isNone:
-    pickActivities(st)
-  else:
-    picksWhere(st, selectedSql(st.userId) & " order by " & orderedBy(st, order.get))
-
-proc allActivities(
-    st: Session, order: Option[Sorting]
-): seq[Pick] {.nimcall, raises: [StoreError].} =
-  ## The user's activities (but the retired), in the order (none: the newest first, as `nch activities --all` lists
-  ## them).
+proc allActivities(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
+  ## The user's activities (but the retired), the newest first, as `nch activities --all` lists them.
   picksWhere(
     st,
     sqlOf(
       "(select a.id from activity a join file f on f.id = a.file_id where f.user_id = :allUser) order by "
     )
-      .with("allUser", st.userId) & orderedBy(st, order.get(defaultActivityOrder)),
+      .with("allUser", st.userId) & orderedBy(st, defaultActivityOrder),
   )
 
 proc rank(
@@ -84,9 +72,11 @@ proc rank(
 func keys(all: seq[Value]): seq[SortKey] =
   activityKeys(activityValues(all))
 
-const activityPicking* =
-  Picking(selection: selectedActivities, all: allActivities, keys: keys, rank: rank)
-  ## the activities one by one: the selected, or all, in an order
+const activityPicking* = Picking(
+  selection: pickActivities,
+  all: allActivities,
+  sorts: some(Sorts(keys: keys, rank: rank)),
+) ## the activities one by one: the selected, or all
 
 proc selectedThings*(st: Session): seq[int64] {.nimcall, raises: [StoreError].} =
   ## The numbers of the selected activities, in the selection's order.

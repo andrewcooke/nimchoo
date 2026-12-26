@@ -38,26 +38,19 @@ proc sectorPicks(
   for id in ids:
     result.add Pick(id: id, start: none(int64), label: label(described.must(id)))
 
-proc pickSectors*(
-    st: Session, k: SectorKind, order = none(Sorting)
-): seq[Pick] {.raises: [StoreError].} =
-  ## The sectors of the kind in the user's selection, in the order (none: the selection's).
-  sectorPicks(st, k, chosenOf(st, k, order))
+proc pickSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].} =
+  ## The sectors of the kind in the user's selection, in its order.
+  sectorPicks(st, k, chosenOf(st, k))
 
-proc allSectors*(
-    st: Session, k: SectorKind, order = none(Sorting)
-): seq[Pick] {.raises: [StoreError].} =
-  ## The sectors of the kind (but the retired), in the order (none: the kind's own, `kinds.naturalSql`, as its command
-  ## lists them).
-  let orderBy = (if order.isSome: orderSql(k, order.get)
-  else: sqlOf(k.naturalSql))
+proc allSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].} =
+  ## The sectors of the kind (but the retired), in the kind's own order (`kinds.naturalSql`), as its command lists them.
   sectorPicks(
     st,
     k,
     st.db.query(
       int64,
-      sqlOf("select s.id from ") & k.source & sqlOf(" where s.retired = 0 order by ") &
-        orderBy,
+      sqlOf("select s.id from ") & k.source &
+        sqlOf(" where s.retired = 0 order by " & k.naturalSql),
     ),
   )
 
