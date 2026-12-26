@@ -1,5 +1,5 @@
-## What is kept up to date (upkeep.nim, step.nim): the tasks asked for run with those they need, in the registry's order;
-## one that fails is said, makes the run fail, and does not stop the others.
+## What is kept up to date (upkeep.nim, step.nim): the tasks asked for run with those they need, in the registry's
+## order; one that fails is said, makes the run fail, and does not stop the others.
 
 import std/[os, sequtils, strutils, unittest]
 import nimchoo/core/[errors, extension, globals, line, logfile]

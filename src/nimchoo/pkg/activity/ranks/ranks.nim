@@ -1,9 +1,10 @@
-## The places of a ride's figures among its rider's own, by period: all time and the last twelve months, looking back from
-## today and from the figure.  The figures are a package's, handed over as a query, of one of two kinds: figures in
-## groups (`Ranked`: an effort's time, grouped by sector; a best time, by target), each with its places
-## (`standings`: a ride's; `standingsIn`: a rider's in one group), and a figure of the whole ride (`RideFigure`: its distance), with its places (`places`) and the
-## rider's total up to it (`totals`: a total of figures of different groups would mean nothing).  Worked out when they are wanted; nothing is stored, so a ride imported later changes them to what the
-## data say.
+## The places of a ride's figures among its rider's own, by period: all time and the last twelve months, looking back
+## from today and from the figure.  The figures are a package's, handed over as a query, of one of two kinds: figures in
+## groups (`Ranked`: an effort's time, grouped by sector; a best time, by target), each with its places (`standings`: a
+## ride's; `standingsIn`: a rider's in one group), and a figure of the whole ride (`RideFigure`: its distance), with its
+## places (`places`) and the rider's total up to it (`totals`: a total of figures of different groups would mean
+## nothing).  Worked out when they are wanted; nothing is stored, so a ride imported later changes them to what the data
+## say.
 
 import std/[options, times]
 import ../../../core/[errors, ids]
@@ -21,7 +22,8 @@ type
     rows*: Sql
       ## every user's figures, as a query whose columns are `grp` (what a figure is ranked among: those of its group, a
       ## `G`), `activity_id`, `at_epoch` (Unix seconds: when it happened) and `figure`.  Let `grp` be a column with an
-      ## index (a figure is compared with its group's), not worked out: the query then looks up the group, not every row.
+      ## index (a figure is compared with its group's), not worked out: the query then looks up the group, not every
+      ## row.
     better*: Better
 
   RideFigure* = object
@@ -140,9 +142,9 @@ proc standingsWhere[G](
   ## among the figures of its rider in its group, of rides of the same sport (the same first part of the `sport:` tag:
   ## road and mountain are both cycling).  One query for them all; a place is one more than the number of better
   ## figures.  `groups` (SQL) says which figures `r` are in the groups wanted.  Each figure is compared with all of its
-  ## group, so the group is gathered first (`g`), the rider and the sport of each worked out once, not for each pair; and
-  ## the comparisons are made once for all the periods (`placed`).  `bound` carries the values that `which` and `groups`
-  ## name.
+  ## group, so the group is gathered first (`g`), the rider and the sport of each worked out once, not for each pair;
+  ## and the comparisons are made once for all the periods (`placed`).  `bound` carries the values that `which` and
+  ## `groups` name.
   var counted: string
   for p in Period:
     counted.add ", sum((" & among(p) & ") and " & beats(ranked.better) & ") as " &

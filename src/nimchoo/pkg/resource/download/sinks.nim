@@ -51,9 +51,9 @@ proc liveSink*(
     paint: Paint,
     maker: proc(paint: Paint): Live {.nimcall, raises: [].} = newTerminalLive,
 ): Sink =
-  ## Say a download on one line that turns a spinner (see spinner.nim) while the file comes and while it is read, and that
-  ## stays on the screen at the end.  A file that is already in the cache and is only read gets the line and the spinner
-  ## too, if the reading takes a moment, and the line goes at the end.
+  ## Say a download on one line that turns a spinner (see spinner.nim) while the file comes and while it is read, and
+  ## that stays on the screen at the end.  A file that is already in the cache and is only read gets the line and the
+  ## spinner too, if the reading takes a moment, and the line goes at the end.
   var sp: Spinner
   var downloaded = false # this line is of a file that came now: it stays
   var label, url = ""

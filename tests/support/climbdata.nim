@@ -1,6 +1,6 @@
-## Made-up rides for tests of the climbs: along one road on the equator (1 km flat, 3 km up at 4 %,
-## then flat), a point a second, put into a database as an import would (the coordinates, the stretches, the route and the cells
-## the ride went through: a ride without its cells is not found by the climbs, as with the importer).
+## Made-up rides for tests of the climbs: along one road on the equator (1 km flat, 3 km up at 4 %, then flat), a point
+## a second, put into a database as an import would (the coordinates, the stretches, the route and the cells the ride
+## went through: a ride without its cells is not found by the climbs, as with the importer).
 
 import std/[math, options, os, strutils]
 import nimchoo/core/[errors, ids]
@@ -51,10 +51,11 @@ proc addRide*(
     withTerrain = true,
     ys: seq[float] = @[],
 ) =
-  ## A ride along the road: the places it passes in turn (metres east), a point a second, in one
-  ## stretch of riding; `northM` north of the equator, or each `ys` (metres) north, to leave the road.  After the points whose index is in `breaksAfter` the timer is stopped
-  ## for a minute (the rider is carried on to the next place): a new stretch.  With `withTerrain` the heights of the
-  ## ground are stored too (the road's own: so the ride's altitude is the road's), as an import would.
+  ## A ride along the road: the places it passes in turn (metres east), a point a second, in one stretch of riding;
+  ## `northM` north of the equator, or each `ys` (metres) north, to leave the road.  After the points whose index is in
+  ## `breaksAfter` the timer is stopped for a minute (the rider is carried on to the next place): a new stretch.  With
+  ## `withTerrain` the heights of the ground are stored too (the road's own: so the ride's altitude is the road's), as
+  ## an import would.
   let u = s.db.scalar(int64, "select id from user where name = :name", name = user)
   s.db.execute(
     "insert into file(user_id, name, sha256, imported_epoch) values (:userId, :name, :sha256, 0)",

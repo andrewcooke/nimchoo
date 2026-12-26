@@ -1,5 +1,5 @@
-## What a module needs to add its own data to what `nch import` reads from a file, without the importer knowing about it:
-## the importer is older than such modules, so they hand it an `ImportStep`.  The importer reads every reading (the
+## What a module needs to add its own data to what `nch import` reads from a file, without the importer knowing about
+## it: the importer is older than such modules, so they hand it an `ImportStep`.  The importer reads every reading (the
 ## `readings` package) in the one pass over the file and, for each activity, calls each step's `write` with them in time
 ## order.
 

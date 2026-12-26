@@ -3,21 +3,22 @@
 ##
 ##     altitude = smooth_σ(terrain) + clip(device − smooth_σ(device), ±detailCapM)
 ##
-## so that above σ it follows the terrain (the level, the drift between rides) and below σ it keeps the barometer's detail
-## (short ramps, the corner where a climb starts, a bridge rather than the river under it).  The detail is clipped, point by
-## point (no averaging: what is under the cap is kept exactly), because a device also glitches by hundreds of metres over
-## hundreds of metres (settling at switch-on, swings in mid-ride where the GPS is poor: among the tall buildings of
-## Providencia and Las Condes), which σ alone lets through; a clip and not a cut, so that the line never jumps.  Where the
-## device has no altitude (a ride without one) it is the terrain, smoothed only as much as its noise needs
-## (`bareSigmaM`); where the terrain has none (a void: rare, the tiles' voids are filled) it is the device's.
+## so that above σ it follows the terrain (the level, the drift between rides) and below σ it keeps the barometer's
+## detail (short ramps, the corner where a climb starts, a bridge rather than the river under it).  The detail is
+## clipped, point by point (no averaging: what is under the cap is kept exactly), because a device also glitches by
+## hundreds of metres over hundreds of metres (settling at switch-on, swings in mid-ride where the GPS is poor: among
+## the tall buildings of Providencia and Las Condes), which σ alone lets through; a clip and not a cut, so that the line
+## never jumps.  Where the device has no altitude (a ride without one) it is the terrain, smoothed only as much as its
+## noise needs (`bareSigmaM`); where the terrain has none (a void: rare, the tiles' voids are filled) it is the
+## device's.
 ##
-## Worked out within each stretch of riding (never across a break: series/stored.readTrack), over the distance along the ground
-## (from the positions): the values are put on even steps of `stepM` (straight lines between the positions that have one),
-## and smoothed by a Gaussian of `sigmaM` that ignores the steps with none (each sum divided by the weights of the values it
-## had).  The climbs take the result on those steps (`profileOf`, `rideProfiles`: a `Profile`); the plot takes it read back
-## at each position (`blendStretch`, `rideLayers`, which also gives the two it is made from, to show beside it).  Neither
-## gets the device's altitude in the same type as the ride's.  Pure, but for `rideLayers` and `rideProfiles`, which read
-## the database.
+## Worked out within each stretch of riding (never across a break: series/stored.readTrack), over the distance along the
+## ground (from the positions): the values are put on even steps of `stepM` (straight lines between the positions that
+## have one), and smoothed by a Gaussian of `sigmaM` that ignores the steps with none (each sum divided by the weights
+## of the values it had).  The climbs take the result on those steps (`profileOf`, `rideProfiles`: a `Profile`); the
+## plot takes it read back at each position (`blendStretch`, `rideLayers`, which also gives the two it is made from, to
+## show beside it).  Neither gets the device's altitude in the same type as the ride's.  Pure, but for `rideLayers` and
+## `rideProfiles`, which read the database.
 
 import std/[math, options, sequtils]
 import ../../../core/[errors, ids]
@@ -57,8 +58,8 @@ func distances(coords: openArray[Coord]): seq[float] =
     result[i] = result[i - 1] + haversine(a.lon, a.lat, b.lon, b.lat)
 
 func onSteps(d: openArray[float], v: openArray[Option[float]], n: int): seq[float] =
-  ## The values at the `n` steps 0, `stepM`, 2 `stepM` ...: a straight line between two positions in a row that have one,
-  ## NaN where either has none and beyond the ends.
+  ## The values at the `n` steps 0, `stepM`, 2 `stepM` ...: a straight line between two positions in a row that have
+  ## one, NaN where either has none and beyond the ends.
   result = newSeq[float](n)
   var i = 0
   for k in 0 ..< n:
@@ -77,10 +78,10 @@ func onSteps(d: openArray[float], v: openArray[Option[float]], n: int): seq[floa
         v[i].get + u * (v[i + 1].get - v[i].get)
 
 func smoothed*(x: openArray[float], sigma: float): seq[float] =
-  ## The Gaussian of σ = `sigma` metres over the steps, leaving out the NaNs (the weights of those used make the sum); NaN where
-  ## there is nothing within reach.  Near an end of the stretch the window shrinks to stay even about the step (the last
-  ## step is not averaged at all): a window cut off on one side would average only the higher (or lower) side of a slope,
-  ## and lose about 0.8 σ × the gradient where a climb starts or ends at a break (reflecting the ends or
+  ## The Gaussian of σ = `sigma` metres over the steps, leaving out the NaNs (the weights of those used make the sum);
+  ## NaN where there is nothing within reach.  Near an end of the stretch the window shrinks to stay even about the step
+  ## (the last step is not averaged at all): a window cut off on one side would average only the higher (or lower) side
+  ## of a slope, and lose about 0.8 σ × the gradient where a climb starts or ends at a break (reflecting the ends or
   ## fitting a line found nearly the same climbs).
   let s = sigma / stepM
   let r = int(ceil(reach * s))
@@ -152,8 +153,8 @@ func blendStretch*(
     if alt.isSome and t.isNaN:
       result[i] = alt # (a void in the terrain: the device's, as it is)
     elif alt.isSome:
-      # (no level where the device's readings are isolated, each without a neighbour that has one: `onSteps` puts them on
-      # no step, so the terrain alone)
+      # (no level where the device's readings are isolated, each without a neighbour that has one: `onSteps` puts them
+      # on no step, so the terrain alone)
       let l = level.at(d[i])
       let detail =
         if l.isNaN:
@@ -172,7 +173,8 @@ func profileOf*(
 ): Profile =
   ## The stretch on the blend's own steps, as the climbs want it: at each, the position and the time (straight lines
   ## between the positions) and the altitude, the terrain smoothed and the device's detail there clipped to ±`cap` (the
-  ## device's as it is in a void of the terrain); NaN where neither has one.  Empty if the stretch is shorter than a step.
+  ## device's as it is in a void of the terrain); NaN where neither has one.  Empty if the stretch is shorter than a
+  ## step.
   doAssert coords.len == device.len and coords.len == ground.len,
     "an altitude of the device and a height of the ground (or none) for each position"
   result.step = stepM

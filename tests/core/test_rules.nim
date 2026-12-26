@@ -1,8 +1,9 @@
-## Rules of CLAUDE.md that a scan of the source can check: every module opens with its `##`
-## documentation and pushes `raises: []` after its imports, and no module has mutable state of its own outside the places
-## the rules name.  A new exception is added here, with the reason.
+## Rules of CLAUDE.md that a scan of the source can check: every module opens with its `##` documentation and pushes
+## `raises: []` after its imports, and no module has mutable state of its own outside the places the rules name.  A new
+## exception is added here, with the reason.
 
 import std/[os, strutils, unittest]
+from std/unicode import runeLen
 import ../support/sources
 
 const
@@ -28,6 +29,15 @@ suite "the rules every module keeps":
       if s.path notin generated:
         checkpoint s.path
         check s.text.startsWith("##")
+  test "a comment is wrapped at 120 columns (nph leaves it as it is), but for a table or a command, which is indented":
+    for dir in ["src", "tests", "tools"]:
+      for s in sources(dir):
+        if s.path notin generated:
+          for line in s.text.splitLines:
+            let indented = "#     " in line
+            if line.strip.startsWith("#") and line.runeLen > 120 and not indented:
+              checkpoint s.path & ": " & line
+              check false
   test "the source has no program among it: every file has an extension (a module compiled where it stands has none)":
     for path in walkDirRec(repository / "src", relative = true):
       checkpoint path

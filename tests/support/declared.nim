@@ -1,5 +1,5 @@
-## Whether what a frame read (`startRecording`) is in the tables it declares.  SQLite tells of a `count(*)` through a view
-## as a read of the table under it (core/ownership.nim), so a view declared covers the tables it reads.
+## Whether what a frame read (`startRecording`) is in the tables it declares.  SQLite tells of a `count(*)` through a
+## view as a read of the table under it (core/ownership.nim), so a view declared covers the tables it reads.
 
 import std/tables
 import nimchoo/core/ownership

@@ -1,6 +1,6 @@
 ## The small map of a ride, over its page (`summary/insets`): all of its route, over the roads that you have ridden
-## there and the names of places; the part that the cursor's row is about (an effort on a climb, a best time, a heart-rate
-## zone: `about.About`, Unix seconds) bright and the rest not.
+## there and the names of places; the part that the cursor's row is about (an effort on a climb, a best time, a
+## heart-rate zone: `about.About`, Unix seconds) bright and the rest not.
 
 import std/[options, sequtils, tables]
 import ../../../core/[errors, extension, ids, markup]

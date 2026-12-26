@@ -1,5 +1,5 @@
-## `ensureTerrain`, the entry the climbs command and the import use: nothing to do, or the heights the rides lack,
-## with the rides that wait for a tile said.  (Through the real downloads, offline: the tiles are not in the test cache.)
+## `ensureTerrain`, the entry the climbs command and the import use: nothing to do, or the heights the rides lack, with
+## the rides that wait for a tile said.  (Through the real downloads, offline: the tiles are not in the test cache.)
 
 import std/[options, strutils, unittest]
 import nimchoo/core/line

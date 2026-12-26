@@ -1,9 +1,9 @@
 ## The window's search.
 ##
-## `/` looks for a text (`Search`) in all that the text would show with every section open: as it is typed the cursor goes to
-## the first place that holds it, from where it was on, its section opened as far as it takes; `Enter` keeps it, and
-## then `n` and `p` go to the next and the one before (round the ends) and Esc ends it; Esc while typing goes back to
-## where it began.  The matches in sight are in `match`.  `/` and Enter with nothing typed looks for the last text
+## `/` looks for a text (`Search`) in all that the text would show with every section open: as it is typed the cursor
+## goes to the first place that holds it, from where it was on, its section opened as far as it takes; `Enter` keeps it,
+## and then `n` and `p` go to the next and the one before (round the ends) and Esc ends it; Esc while typing goes back
+## to where it began.  The matches in sight are in `match`.  `/` and Enter with nothing typed looks for the last text
 ## again, in any text.  The status line says how many there are, and which the cursor is on.
 ##
 ## Pure.  What it needs of text and keys is in `search`.

@@ -2,11 +2,11 @@
 ## and is not a format's.
 ##
 ## Rules:
-## * a recording with no session has no activity, and is refused; a session lasting more than `maxSessionS` refuses it (its
-##   times are damaged), an activity's times are damaged no further;
+## * a recording with no session has no activity, and is refused; a session lasting more than `maxSessionS` refuses it
+##   (its times are damaged), an activity's times are damaged no further;
 ## * a record goes to the last session starting at or before it (records before the first session go to the first), and
-##   is dropped, with a warning, if it is more than `sessionSlackS` outside that session's time (a damaged timestamp: real
-##   rides have none outside);
+##   is dropped, with a warning, if it is more than `sessionSlackS` outside that session's time (a damaged timestamp:
+##   real rides have none outside);
 ## * a position off the Earth is dropped with a warning;
 ## * records are put in time order, records in the same second keep the last;
 ## * the positions are cleaned (`clean.nim`);
@@ -15,8 +15,8 @@
 ## * the stretches during which the timer ran (between a timer start and the next stop; the reader gives a stop by the
 ##   device, as when it is switched off, as a stop: a crash logs no stop of its own) are the activity's timer segments;
 ##   the riding is from the first to the last (without those at the ends in which nothing was ridden), and what lies
-##   between two is a break of a kind (stretch.nim: manual, carried, pause) or none (a blink), with a GPS jump that did not return as a break of
-##   its own (error).  Every position lies in the riding.
+##   between two is a break of a kind (stretch.nim: manual, carried, pause) or none (a blink), with a GPS jump that did
+##   not return as a break of its own (error).  Every position lies in the riding.
 ## * a session is cut at each break longer than `splitS` (the device off for a day and more): each part is an activity
 ##   (`parts`), with the session's number and its own.
 
@@ -150,13 +150,13 @@ func breaksOf*(
     splits: seq[UnixTime],
     session: Span,
 ): tuple[riding: Span, breaks: seq[Break]] =
-  ## The riding and its breaks, from the timer's segments (in time order and disjoint, each coordinate in one, as `cover`
-  ## leaves them), the coordinates (in time order) and the times where a GPS jump that did not return split the line
-  ## (clean.nim: a coordinate at `t` is the first after it).  The segments at either end in which nothing was ridden
-  ## (`isEmpty`: the device started the timer before it had a fix, or stopped it after) are dropped, when the activity has
-  ## positions; one with no position in which the device's distance increases is riding, as its ground is in the
-  ## activity's distance.  A gap is measured from the last position before it to the first after it; without one on each
-  ## side, it cannot be (`unmeasuredKind`).  No segment at all: the session is the riding.
+  ## The riding and its breaks, from the timer's segments (in time order and disjoint, each coordinate in one, as
+  ## `cover` leaves them), the coordinates (in time order) and the times where a GPS jump that did not return split the
+  ## line (clean.nim: a coordinate at `t` is the first after it).  The segments at either end in which nothing was
+  ## ridden (`isEmpty`: the device started the timer before it had a fix, or stopped it after) are dropped, when the
+  ## activity has positions; one with no position in which the device's distance increases is riding, as its ground is
+  ## in the activity's distance.  A gap is measured from the last position before it to the first after it; without one
+  ## on each side, it cannot be (`unmeasuredKind`).  No segment at all: the session is the riding.
   var segs = segs
   if coords.len > 0:
     let ground = believable(distance)
@@ -225,7 +225,8 @@ func splitAt(a: ActivityData, b: Break): (ActivityData, ActivityData) =
   (first, second)
 
 func parts*(a: ActivityData): seq[ActivityData] =
-  ## The activity cut at each of its breaks longer than `splitS` (of any kind), each part numbered; itself if it has none.
+  ## The activity cut at each of its breaks longer than `splitS` (of any kind), each part numbered; itself if it has
+  ## none.
   var rest = a
   for b in a.breaks:
     if int64(b.endT) - int64(b.startT) > splitS:
@@ -259,8 +260,8 @@ func stretchStart(stretches: seq[Span], t: UnixTime): UnixTime =
   t
 
 func spreadBack(running: var seq[Sample], up: float, since, at: UnixTime) =
-  ## Spread `up` metres, added at `at`, evenly over the time the running distance stood still before it (back to its last
-  ## increase, and not before `since`): those samples rise to it, in proportion to their time.
+  ## Spread `up` metres, added at `at`, evenly over the time the running distance stood still before it (back to its
+  ## last increase, and not before `since`): those samples rise to it, in proportion to their time.
   var j = running.high
   while j > 0 and running[j - 1].v == running[j].v and running[j - 1].t >= since:
     dec j
@@ -276,19 +277,19 @@ func runningDistance*(
     ws: var seq[Warning],
 ): seq[Sample] =
   ## The ground an activity covered from its start, in metres, at each second it is known: what is stored as its
-  ## `distance`, and its last value the activity's distance (`distanceOf`), so that every reader counts it one way.  From
-  ## the device's own `distance` (a wheel sensor's, or its smoothed GPS: better than the length of straight lines between
-  ## positions), as the sum of its increases: a crash may start it again from zero, and a fall is no ground covered; a
-  ## value that is not a reading (`validValues`) is left out.  An increase faster than any ride goes (`clean.tuning`) is
-  ## checked against the positions: after the GPS is lost the device adds the ground it missed at once when the fix comes
-  ## back, and that is real, so it is kept if the positions either side bear it out (up to `windingFactor` times the
-  ## straight line between them, and each position's error); a damaged reading is not, and is replaced by that straight
-  ## line; with no position on one side it is capped at the fastest speed.  A warning says how many.  Either way the
-  ## ground was covered while the distance stood still before the jump (the device repeats its last value until the fix
-  ## comes back: 330 s in a tunnel), so the jump is spread over that time, evenly, from the last increase to the jump
-  ## (within the stretch of riding the jump is in: not into a break); a jump with no such time before it stays.  A file without the
-  ## device's distance: the length of the positions along each stretch (not across a break: a car is not riding), at each
-  ## position.  Neither: none.
+  ## `distance`, and its last value the activity's distance (`distanceOf`), so that every reader counts it one way.
+  ## From the device's own `distance` (a wheel sensor's, or its smoothed GPS: better than the length of straight lines
+  ## between positions), as the sum of its increases: a crash may start it again from zero, and a fall is no ground
+  ## covered; a value that is not a reading (`validValues`) is left out.  An increase faster than any ride goes
+  ## (`clean.tuning`) is checked against the positions: after the GPS is lost the device adds the ground it missed at
+  ## once when the fix comes back, and that is real, so it is kept if the positions either side bear it out (up to
+  ## `windingFactor` times the straight line between them, and each position's error); a damaged reading is not, and is
+  ## replaced by that straight line; with no position on one side it is capped at the fastest speed.  A warning says how
+  ## many.  Either way the ground was covered while the distance stood still before the jump (the device repeats its
+  ## last value until the fix comes back: 330 s in a tunnel), so the jump is spread over that time, evenly, from the
+  ## last increase to the jump (within the stretch of riding the jump is in: not into a break); a jump with no such time
+  ## before it stays.  A file without the device's distance: the length of the positions along each stretch (not across
+  ## a break: a car is not riding), at each position.  Neither: none.
   let device = believable(distance)
   if device.len > 0:
     let tune = tuning()

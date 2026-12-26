@@ -1,7 +1,7 @@
-## An activity's sport is its `sport:` tag: an import gives it from what the file says (`sport:cycling:road`, `step.nim`),
-## and the user may change it (`sport:cycling:gravel`).  The one place that reads it, for every command that shows the
-## sport (the list, the map, the climbs' attempts, the plot's runs, the question before a delete, the rides a ride is
-## ranked among).  Pure.
+## An activity's sport is its `sport:` tag: an import gives it from what the file says (`sport:cycling:road`,
+## `step.nim`), and the user may change it (`sport:cycling:gravel`).  The one place that reads it, for every command
+## that shows the sport (the list, the map, the climbs' attempts, the plot's runs, the question before a delete, the
+## rides a ride is ranked among).  Pure.
 
 import std/strutils
 

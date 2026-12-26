@@ -1,5 +1,5 @@
-## `nch tags`: the tags of the activities, and adding, removing and renaming them.  What it works on follows the steps in its
-## usage (`params.nim`); the work is in `found.nim`.
+## `nch tags`: the tags of the activities, and adding, removing and renaming them.  What it works on follows the steps
+## in its usage (`params.nim`); the work is in `found.nim`.
 
 import std/[options, sequtils, strformat, strutils, times]
 import ../../../core/[ask, errors, globals, ids, line, logfile, tabular, unitfix]
@@ -82,8 +82,8 @@ func listed(rows: seq[tuple[tag: string, n: int]], total: int, room: Room): Tabl
 proc keepTagged(
     g: Globals, st: Session, tag: string, given, taken: seq[ActivityId]
 ) {.raises: [StoreError].} =
-  ## The lines of the script of settings (`db/given`) for a tag given to some activities or taken from some.  An import gives
-  ## tags too, so there are two: whom it is given to and whom it is taken from, by hand; what undoes the one is
+  ## The lines of the script of settings (`db/given`) for a tag given to some activities or taken from some.  An import
+  ## gives tags too, so there are two: whom it is given to and whom it is taken from, by hand; what undoes the one is
   ## not written in the other.
   proc move(ids: seq[ActivityId], into, outOf: Setting) {.raises: [StoreError].} =
     let starts = startsOf(st, ids)

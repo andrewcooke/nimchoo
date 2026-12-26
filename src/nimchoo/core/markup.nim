@@ -1,19 +1,19 @@
-## Styled text written as markup, the way all output is written: `~"<good imported> {n} files <hide ({t:.1f}s)>"`.  A `<`
-## opens a style, named by the word after it and ended by one space; the matching `>` closes it.  (Angle brackets, as they
-## are rare in the program's text; `[` is in every synopsis.)  Text between backticks is literal text: `` `nch climbs` `` is
-## exactly `<code nch climbs>`.  Styles nest, and what text in several looks like is the theme's to say (`core/theme.nim`).
-## A number from 0 to 1 is a style too, drawn from a scale of the theme (`<fitness <0.37 ...>>`); two at once are refused.
-## A backslash before `<`, `>`, a backtick or a backslash is that character.  A line written back as markup is
-## `line.markupOf` (what `nch --no-style` shows).
+## Styled text written as markup, the way all output is written: `~"<good imported> {n} files <hide ({t:.1f}s)>"`.  A
+## `<` opens a style, named by the word after it and ended by one space; the matching `>` closes it.  (Angle brackets,
+## as they are rare in the program's text; `[` is in every synopsis.)  Text between backticks is literal text: `` `nch
+## climbs` `` is exactly `<code nch climbs>`.  Styles nest, and what text in several looks like is the theme's to say
+## (`core/theme.nim`).  A number from 0 to 1 is a style too, drawn from a scale of the theme (`<fitness <0.37 ...>>`);
+## two at once are refused.  A backslash before `<`, `>`, a backtick or a backslash is that character.  A line written
+## back as markup is `line.markupOf` (what `nch --no-style` shows).
 ##
 ## A style with nothing in it (`<em >`, or `<em>`) is an empty span in it.  `<fill>` is a space where a
 ## view that fills its window may add more (`line.fillStyle`): `<hide 1–40 of 112><fill><hide ? keys>`.
 ##
-## A style may run over a newline: the text is read into lines (`style.Line`), and each span carries its styles, so a line
-## is drawn on its own (it starts from nothing and ends with a reset), and can be cut or printed without the next.
+## A style may run over a newline: the text is read into lines (`style.Line`), and each span carries its styles, so a
+## line is drawn on its own (it starts from nothing and ends with a reset), and can be cut or printed without the next.
 ##
-## Reading the markup needs no theme, and every style name is checked against `programStyles` when the program is compiled
-## (a name no theme defines changes nothing when drawn).
+## Reading the markup needs no theme, and every style name is checked against `programStyles` when the program is
+## compiled (a name no theme defines changes nothing when drawn).
 
 import std/[macros, options, sequtils, strformat, strutils, sugar]
 import ./[errors, line, theme]
@@ -149,10 +149,11 @@ func holes(
 
 macro `~`*(literal: string{lit}): Line =
   ## A line written as markup, with values as `fmt` puts them (`~"<good imported> {n} files <hide ({t:.1f}s)>"`).  The
-  ## markup is read when the program is compiled: a bracket or a backtick not closed, or a style the program does not use
-  ## (`programStyles`), is a compile error.  A style can also be a value, `<{e} ...>`: whatever has a `style` function,
-  ## checked when compiled (a log event, whose style the vocabulary says: `~"<{leImported} imported {n}>"`; a `StyleName`).  A value is text, whatever it holds: no markup is read in it (an activity called
-  ## `<bad>` or with a backtick in its name is not markup).  One line: a newline is an error (one `~` per line).
+  ## markup is read when the program is compiled: a bracket or a backtick not closed, or a style the program does not
+  ## use (`programStyles`), is a compile error.  A style can also be a value, `<{e} ...>`: whatever has a `style`
+  ## function, checked when compiled (a log event, whose style the vocabulary says: `~"<{leImported} imported {n}>"`; a
+  ## `StyleName`).  A value is text, whatever it holds: no markup is read in it (an activity called `<bad>` or with a
+  ## backtick in its name is not markup).  One line: a newline is an error (one `~` per line).
   let text = literal.strVal
   var lines: seq[Line]
   var exprs: seq[string]

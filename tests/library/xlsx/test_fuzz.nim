@@ -1,6 +1,6 @@
 ## Fuzzing of the xlsx reader (`openWorkbook`, `rows`), which reads Profile.xlsx (a file the user can name with
-## `--profile`): a workbook that uses all it understands (shared strings, rich text, inline strings, both ways of naming a
-## sheet's file) is damaged, in its zip container and in the xml of each part.  The result must be success or an
+## `--profile`): a workbook that uses all it understands (shared strings, rich text, inline strings, both ways of naming
+## a sheet's file) is damaged, in its zip container and in the xml of each part.  The result must be success or an
 ## `XlsxError`, never a Defect or a long wait.  Fixed seed; a failing input is saved.
 ##
 ## NCH_FUZZ_ROUNDS (default 60) scales the length: 40 files per round.

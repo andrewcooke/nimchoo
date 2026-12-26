@@ -1,5 +1,6 @@
-## How numbers are written with their units, for the descriptions every module makes of its own things (the rules are in the
-## `ui` package's documentation): the unit follows the number with no space ("36.7km", as in "4h41m", see interval.nim).  Pure.
+## How numbers are written with their units, for the descriptions every module makes of its own things (the rules are in
+## the `ui` package's documentation): the unit follows the number with no space ("36.7km", as in "4h41m", see
+## interval.nim).  Pure.
 
 import std/[math, options, strutils, sugar]
 import ../../../core/line
@@ -30,8 +31,9 @@ func inDays*(t: TimeSpan): float =
 func `==`*(a, b: Distance): bool {.borrow.}
 
 func unitNumber*(s: string, number: var float, unit: var string): bool =
-  ## Split "1.5km" into 1.5 and "km": the number is digits with at most one point (no sign, no exponent, no `nan` or `inf`:
-  ## a value the user types is a plain quantity) and finite; the unit is what follows (it may be empty, and is then not checked).
+  ## Split "1.5km" into 1.5 and "km": the number is digits with at most one point (no sign, no exponent, no `nan` or
+  ## `inf`: a value the user types is a plain quantity) and finite; the unit is what follows (it may be empty, and is
+  ## then not checked).
   var n = 0
   var points = 0
   while n < s.len and (s[n] in {'0' .. '9'} or (s[n] == '.' and points == 0)):
@@ -48,13 +50,14 @@ func unitNumber*(s: string, number: var float, unit: var string): bool =
   classify(number) in {fcNormal, fcSubnormal, fcZero}
 
 func withoutUnit*(s, unit: string): string =
-  ## A number typed with the only unit it can have, `140bpm`, without it; `140` as it is.  (Where there is one unit there
-  ## is nothing to ask about: it may be typed, as it is printed, or left out.)
+  ## A number typed with the only unit it can have, `140bpm`, without it; `140` as it is.  (Where there is one unit
+  ## there is nothing to ask about: it may be typed, as it is printed, or left out.)
   s.dup(removeSuffix(unit))
 
 func metresOf*(s: string): Option[float] =
-  ## The metres of a distance with its unit, `1.5km` or `100m`, as the program writes them (`km`): zero or more and finite;
-  ## none for anything else, a missing or unknown unit included.  (In a distance `m` is metres; in a duration, minutes.)
+  ## The metres of a distance with its unit, `1.5km` or `100m`, as the program writes them (`km`): zero or more and
+  ## finite; none for anything else, a missing or unknown unit included.  (In a distance `m` is metres; in a duration,
+  ## minutes.)
   var x: float
   var unit: string
   if not unitNumber(s, x, unit):
@@ -82,8 +85,8 @@ func parseDistance*(s: string): Option[Distance] =
 
 func secondsOf*(s: string): Option[float] =
   ## The seconds of a length of time with its units, as `interval` writes them: `60s`, `42d`, `2h30m`, `2d03h07m` (units
-  ## `d`, `h`, `m` and `s`, the largest first, each at most once; in a duration `m` is minutes): zero or more and finite;
-  ## none for anything else, a missing or unknown unit included.
+  ## `d`, `h`, `m` and `s`, the largest first, each at most once; in a duration `m` is minutes): zero or more and
+  ## finite; none for anything else, a missing or unknown unit included.
   const unitSeconds = [('d', 86400.0), ('h', 3600.0), ('m', 60.0), ('s', 1.0)]
   var rest = s
   var total = 0.0
@@ -150,8 +153,8 @@ func km*(metres: float): Amount =
   Amount(kmNumber(metres) & "km")
 
 func climbed*(metres: float): Amount =
-  ## "+1,125m": a height climbed (an ascent, a climb's gain), to the metre, with commas from 1,000; the "+" tells it from a
-  ## distance.
+  ## "+1,125m": a height climbed (an ascent, a climb's gain), to the metre, with commas from 1,000; the "+" tells it
+  ## from a distance.
   Amount("+" & count(int64(round(metres))) & "m")
 
 func altitude*(metres: float): Amount =

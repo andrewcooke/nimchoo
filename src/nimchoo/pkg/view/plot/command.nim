@@ -1,20 +1,20 @@
-## `nch plot [SUBJECT]`: a subject over time.  The plot is a view (it knows no subject): the packages that manage a subject
-## contribute its frames (`plot/frames`: the fitness, fatigue and form of the selected models, the impulse of the selected
-## activities each day ...), each made as a CSV file of its own in the cache directory (`time,series,value`, a row a point),
-## and a page draws them in the browser, a panel each.
+## `nch plot [SUBJECT]`: a subject over time.  The plot is a view (it knows no subject): the packages that manage a
+## subject contribute its frames (`plot/frames`: the fitness, fatigue and form of the selected models, the impulse of
+## the selected activities each day ...), each made as a CSV file of its own in the cache directory
+## (`time,series,value`, a row a point), and a page draws them in the browser, a panel each.
 ##
 ## A subject's frames are over days (made for the period asked for) or over the time of one activity (the `activity`
 ## subject: made for each of the subject's things that the page ticks, `&activity=ID`, or for every one with `--file`, a
 ## series each; `--days` means nothing there and is refused).
 ##
 ## A plot is a live view: each frame is made again from the data as they are whenever it is shown.  The page is the
-## subject's (`/plot/ff`, `plot-ff.html`, with `--days` in its address and its name) and lists every frame of
-## it; the frames ticked are fetched from the same address with `frame=NAME` (the worker with `--frame`), and the browser
+## subject's (`/plot/ff`, `plot-ff.html`, with `--days` in its address and its name) and lists every frame of it; the
+## frames ticked are fetched from the same address with `frame=NAME` (the worker with `--frame`), and the browser
 ## remembers which are ticked.  The files are named by the subject, the frame and the period (`plot-ff-fitness.csv`);
 ## `--file` makes those of `--frames`, and says what the frames have to say after them (the latest values).
 ##
-## This module is above `subject`: it reads the registry of subjects and of frames, and nothing of the packages that provide
-## them.  Days are the user's timezone's (this computer's).
+## This module is above `subject`: it reads the registry of subjects and of frames, and nothing of the packages that
+## provide them.  Days are the user's timezone's (this computer's).
 
 import std/[options, sequtils, strformat, strutils, times]
 import ../../../core/[errors, extension, globals, ids]
@@ -129,8 +129,8 @@ proc periodParts(p: Params): seq[string] =
     result.add "to-" & dayText(p.lastDay.get)
 
 proc fileStem(subject: string, frame: Option[string], p: Params): string =
-  ## What a file is named: `plot-ff` (the page), `plot-ff-fitness-from-2026-01-01` (a frame), `plot-activity-altitude-123`
-  ## (a frame of one activity, for the page).
+  ## What a file is named: `plot-ff` (the page), `plot-ff-fitness-from-2026-01-01` (a frame),
+  ## `plot-activity-altitude-123` (a frame of one activity, for the page).
   var parts = @[commandName, subject]
   if frame.isSome:
     parts.add frame.get
@@ -139,8 +139,8 @@ proc fileStem(subject: string, frame: Option[string], p: Params): string =
   (parts & periodParts(p)).join("-")
 
 proc webQuery*(p: Params): string =
-  ## What the address of the page says besides the subject: the days asked for (before the defaults are filled in, so that a
-  ## page asked for tomorrow is tomorrow's), as `--days` reads them.
+  ## What the address of the page says besides the subject: the days asked for (before the defaults are filled in, so
+  ## that a page asked for tomorrow is tomorrow's), as `--days` reads them.
   if p.firstDay.isNone and p.lastDay.isNone:
     return ""
   let first =
@@ -167,9 +167,9 @@ proc csvOf(made: PlotData, tz: Timezone): string =
 proc ofActivities(
     st: Session, c: Chosen, f: PlotFrame, p: Params
 ): PlotData {.raises: [StoreError].} =
-  ## A frame of one activity, made for the one the page asks for (its series as the frame names them: the page knows which
-  ## activity it asked for), or for every one of the subject's (`--file`: each series named by its activity, and by its
-  ## own name too unless that is "default").  Its lines break at the thing's gaps (`Subject.gaps`).
+  ## A frame of one activity, made for the one the page asks for (its series as the frame names them: the page knows
+  ## which activity it asked for), or for every one of the subject's (`--file`: each series named by its activity, and
+  ## by its own name too unless that is "default").  Its lines break at the thing's gaps (`Subject.gaps`).
   let picks = c.subject.pick.get.selection(st)
   var wanted = picks
   if p.activity.isSome:
@@ -227,8 +227,8 @@ proc makeFrames(
   )
 
 proc makePage(g: Globals, c: Chosen, p: Params, dir: string): Made =
-  ## Make the page: every frame of the subject, those shown by default ticked (it fetches the data of each frame it shows),
-  ## and, when the frames are of one activity, the subject's things to tick.
+  ## Make the page: every frame of the subject, those shown by default ticked (it fetches the data of each frame it
+  ## shows), and, when the frames are of one activity, the subject's things to tick.
   var picks: seq[Pick]
   if c.axis == axActivity:
     var st: Session

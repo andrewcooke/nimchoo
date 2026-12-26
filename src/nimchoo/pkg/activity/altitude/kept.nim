@@ -1,7 +1,7 @@
 ## What `altitude` keeps up to date (the point `upkeep/tasks`): `terrain`, the terrain heights of every activity that
-## lacks them (not only the new ones: what could not fetch a tile is caught up by the next run), and `ascent`, the ascent
-## of every activity that has them and lacks it, so that the wait, and the downloads, are at the import and not at the
-## first command that wants a ride's altitude or searches by its ascent.
+## lacks them (not only the new ones: what could not fetch a tile is caught up by the next run), and `ascent`, the
+## ascent of every activity that has them and lacks it, so that the wait, and the downloads, are at the import and not
+## at the first command that wants a ride's altitude or searches by its ascent.
 
 import std/options
 import ../../../core/[errors, line]
@@ -15,8 +15,8 @@ import ./[ascent, ensure]
 proc storeTerrain(
     st: Session, ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
-  ## Store the heights of every activity that lacks them, the line of `fillingProgress` following it; say what was done and,
-  ## in the style of a warning, what is left for want of a tile.
+  ## Store the heights of every activity that lacks them, the line of `fillingProgress` following it; say what was done
+  ## and, in the style of a warning, what is left for want of a tile.
   let e = ensureTerrain(
     ctx.g,
     st.store,
@@ -49,7 +49,8 @@ func ascentProgress(n, total: int): Progress =
 proc storeAscents(
     st: Session, ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
-  ## Store the ascent of every activity that has terrain heights and lacks it, the line of `ascentProgress` following it.
+  ## Store the ascent of every activity that has terrain heights and lacks it, the line of `ascentProgress` following
+  ## it.
   let n = fillAscents(
     st.db,
     proc(done, total: int) {.closure, raises: [].} =

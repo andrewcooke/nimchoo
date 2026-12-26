@@ -108,10 +108,11 @@ const
         join sector_gate_cell g on g.cell = v.cell and g.which = 1
         where v.activity_id = :ride group by g.sector_id) fi
       on fi.sector_id = st.sector_id where st.t < fi.t order by st.sector_id"""
-    ## The sectors a ride may have gone over: it has a visit to the cells round the sector's first point and, after it (the
-    ## first visit to the start block begins before the last visit to the finish block ends), one to the cells round its
-    ## last.  The gates are across the route at those two points, so a ride that crosses both has been through the cells round
-    ## them (`sector_gate_cell`, made by a trigger when a sector is); the exact test (`overPaths`) says whether it really did.
+    ## The sectors a ride may have gone over: it has a visit to the cells round the sector's first point and, after it
+    ## (the first visit to the start block begins before the last visit to the finish block ends), one to the cells
+    ## round its last.  The gates are across the route at those two points, so a ride that crosses both has been through
+    ## the cells round them (`sector_gate_cell`, made by a trigger when a sector is); the exact test (`overPaths`) says
+    ## whether it really did.
   ridesThroughSql* = """select st.activity_id from
       (select v.activity_id, min(v.in_epoch) as t from sector_gate_cell g
         join route_cell v on v.cell = g.cell

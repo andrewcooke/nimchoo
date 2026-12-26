@@ -12,8 +12,8 @@
 ## (`problem` says why, for the caller to mention once), and a write that
 ## fails is ignored.  A nil `Log` is a disabled log.
 ##
-## Several processes write to it at once (a server, its workers, a command), so nothing is held: each line is one write at
-## the end of the file that has the log's name then (another process may have rotated it).
+## Several processes write to it at once (a server, its workers, a command), so nothing is held: each line is one write
+## at the end of the file that has the log's name then (another process may have rotated it).
 
 import std/[options, os, strutils, times]
 
@@ -117,8 +117,8 @@ func parseLevel(word: string): Option[Level] =
   none(Level)
 
 func parseLogLine*(raw: string): Option[LogFields] =
-  ## The fields of a line as `logLine` writes it (time, level, command, event, then the text); none for a line of any other
-  ## shape (from an older version).  The reader of what the writer writes, beside it, so that they cannot drift.
+  ## The fields of a line as `logLine` writes it (time, level, command, event, then the text); none for a line of any
+  ## other shape (from an older version).  The reader of what the writer writes, beside it, so that they cannot drift.
   var tokens: seq[tuple[word: string, start, stop: int]]
   var i = 0
   while i < raw.len and tokens.len < 4:

@@ -1,6 +1,6 @@
 import ./testglobals
-## A database in a temporary directory and the `Globals` that tab completion uses to read it (read-only, offline), for the
-## tests of the providers.
+## A database in a temporary directory and the `Globals` that tab completion uses to read it (read-only, offline), for
+## the tests of the providers.
 
 import std/os
 import nimchoo/core/globals

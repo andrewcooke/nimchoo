@@ -1,6 +1,6 @@
-## The window's keys, as `?` shows them: a table of those that do something where the window is (`Help`), in a box over the
-## page (`helped`), which stays in sight round it.  Any key closes the box (`helpMoved`); in a window too low for all of
-## it, the keys that move up and down scroll it first.  Pure.
+## The window's keys, as `?` shows them: a table of those that do something where the window is (`Help`), in a box over
+## the page (`helped`), which stays in sight round it.  Any key closes the box (`helpMoved`); in a window too low for
+## all of it, the keys that move up and down scroll it first.  Pure.
 
 import std/[options, sequtils]
 import ../../../core/[line, markup, tabular]

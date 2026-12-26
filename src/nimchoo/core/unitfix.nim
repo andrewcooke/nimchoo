@@ -1,12 +1,13 @@
-## A number typed without its unit, and the question that follows (`nch activities: --radius 3 has no unit; did you mean`).
+## A number typed without its unit, and the question that follows (`nch activities: --radius 3 has no unit; did you
+## mean`).
 ##
-## Units are required in input (`3km`, `90s`: `ui/units`), but a bare number is not a mistake to be lost in a message: the
-## parser (`args`) reads it as if the option's default unit were there and says so, as the fourth outcome of a
+## Units are required in input (`3km`, `90s`: `ui/units`), but a bare number is not a mistake to be lost in a message:
+## the parser (`args`) reads it as if the option's default unit were there and says so, as the fourth outcome of a
 ## command's `parseArgs` (`pkUnit`, beside valid, help and a problem), carrying the **corrected arguments**.  What to do
 ## about it is the same for every command, so it is written once, here: `unitRetry` is what a command's `run` calls for
-## that outcome (as it calls `usageError` for a problem).  It asks (`core/ask`: default yes, `-y` and `--no` answer at once), and on yes the command runs
-## again with the corrected arguments; on no (`--no`, or no terminal and no `-y`), it gives the usage exit code, the corrected line
-## having been shown.
+## that outcome (as it calls `usageError` for a problem).  It asks (`core/ask`: default yes, `-y` and `--no` answer at
+## once), and on yes the command runs again with the corrected arguments; on no (`--no`, or no terminal and no `-y`), it
+## gives the usage exit code, the corrected line having been shown.
 ##
 ## `askUnit` takes whether there is a terminal and where an answer comes from, so that a test can drive it.
 
@@ -22,14 +23,16 @@ type
     unit*: string ## what the option's default unit is, `km`
 
   UnitFix* = object
-    ## What a command line needs: the options that were given bare numbers, and the arguments with each default unit added.
+    ## What a command line needs: the options that were given bare numbers, and the arguments with each default unit
+    ## added.
     missing*: seq[Unitless]
     original*: seq[string] ## the arguments as they were typed
     args*: seq[string] ## the same, with the unit added where it was missing
     yOrN*: YesOrNo ## what `-y` or `--no` says to the question
 
 func insertedIn(typed, corrected: string): seq[bool] =
-  ## For each character of `corrected`, whether it was added to `typed` (which is a subsequence of it: only text was inserted).
+  ## For each character of `corrected`, whether it was added to `typed` (which is a subsequence of it: only text was
+  ## inserted).
   var at = 0
   for c in corrected:
     if at < typed.len and typed[at] == c:
@@ -65,9 +68,9 @@ func argument(typed, corrected: string): Line =
   parts
 
 func commandLine*(leading: seq[string], command: string, fix: UnitFix): Line =
-  ## `nch --no-network activities --radius 3km`: the program, the arguments before the command (`leading`), the command (`nch
-  ## activities`: the program's name and the command's) and its arguments, each quoted again as a shell wants them.  What was
-  ## added to an argument (the unit) is in `em`, so that a person sees what was changed.
+  ## `nch --no-network activities --radius 3km`: the program, the arguments before the command (`leading`), the command
+  ## (`nch activities`: the program's name and the command's) and its arguments, each quoted again as a shell wants
+  ## them.  What was added to an argument (the unit) is in `em`, so that a person sees what was changed.
   let words = command.splitWhitespace
   var text = words[0 .. 0]
   for a in leading:
@@ -101,8 +104,9 @@ func questionLines*(leading: seq[string], command: string, fix: UnitFix): seq[Li
 proc askUnit*(
     g: Globals, command: string, fix: UnitFix, terminal: bool, key: KeyReader
 ): Option[seq[string]] =
-  ## Say what is missing and what was meant (`questionLines`) and `ask` (default yes, `[Yn]` after the command line): the
-  ## corrected arguments if the answer is yes (with `-y` at once), none otherwise (`--no`: at once).  `terminal` and `key` are for tests.
+  ## Say what is missing and what was meant (`questionLines`) and `ask` (default yes, `[Yn]` after the command line):
+  ## the corrected arguments if the answer is yes (with `-y` at once), none otherwise (`--no`: at once).  `terminal` and
+  ## `key` are for tests.
   if ask(g, questionLines(g.leading, command, fix), true, fix.yOrN, terminal, key):
     some(fix.args)
   else:

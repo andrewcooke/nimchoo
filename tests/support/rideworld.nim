@@ -1,6 +1,6 @@
-## A database with one ride with heart rate (`2018-08-27-rec.fit`), named, selected, and an FTHR (unless told otherwise), for the
-## tests of what is worked out from the impulses (the views of `ff`).  Each world has its own cache (`NCH_CACHE`): a test
-## that uses one ends with `useTestCache()`.
+## A database with one ride with heart rate (`2018-08-27-rec.fit`), named, selected, and an FTHR (unless told
+## otherwise), for the tests of what is worked out from the impulses (the views of `ff`).  Each world has its own cache
+## (`NCH_CACHE`): a test that uses one ends with `useTestCache()`.
 
 import std/os
 import nimchoo/pkg/library/bytes/bytes

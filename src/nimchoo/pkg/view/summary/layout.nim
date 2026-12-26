@@ -1,19 +1,17 @@
-## The summary's text for a thing: its title, then each section's block (`blocks`) laid out for the window (`ui/window`):
-## its lines widened to the window where they say, its tables unlined, at their natural width (the window scrolls
-## sideways), their numbers to the right.  The vertical space is placed from the shape of the text, so that every
-## section is spaced alike: a blank line before each section, and before each table (but none between a headline and
-## the table under it, which it is about, nor between two tables side by side, which are read as one); none after a
+## The summary's text for a thing: its title, then each section's block (`blocks`) laid out for the window
+## (`ui/window`): its lines widened to the window where they say, its tables unlined, at their natural width (the window
+## scrolls sideways), their numbers to the right.  The vertical space is placed from the shape of the text, so that
+## every section is spaced alike: a blank line before each section, and before each table (but none between a headline
+## and the table under it, which it is about, nor between two tables side by side, which are read as one); none after a
 ## table, so that what follows it in its section goes on from it, as it does folded (the ride's tags); a section writes
-## none of its own.  A headline is its name in `em` and a colon, then what
-## follows (`blocks.headline`).  Folded in the window, a section shows its headlines, the first its header, marked before its name (or
-## its first line, if it has none).  A section whose
-## rows can be selected (a table of things, or one with a row selected: `window.Section.selectable`) can show its
-## selected rows alone, even when that is all of them or none, as it says what Enter opens: its tables laid out with
-## those only, a table with none left out (`window.foldOf`); any other section is shown or folded, `-` or `+`.
-## Without colour,
-## its lines of text are `tabular.plainLead` columns in, as its tables' rows are, so that they line up (and a header has
-## room for the window's cursor).  Printed, it is the same text in a room without a width (`boundless`: nothing
-## widened).  Pure.
+## none of its own.  A headline is its name in `em` and a colon, then what follows (`blocks.headline`).  Folded in the
+## window, a section shows its headlines, the first its header, marked before its name (or its first line, if it has
+## none).  A section whose rows can be selected (a table of things, or one with a row selected:
+## `window.Section.selectable`) can show its selected rows alone, even when that is all of them or none, as it says what
+## Enter opens: its tables laid out with those only, a table with none left out (`window.foldOf`); any other section is
+## shown or folded, `-` or `+`.  Without colour, its lines of text are `tabular.plainLead` columns in, as its tables'
+## rows are, so that they line up (and a header has room for the window's cursor).  Printed, it is the same text in a
+## room without a width (`boundless`: nothing widened).  Pure.
 
 import std/[options, sequtils, tables]
 import ../../../core/[line, tabular]
@@ -75,8 +73,8 @@ func isSelected(r: Row): bool =
   selectedStyle in r.styles
 
 func selectable(s: Shown): bool =
-  ## Whether the section's rows can be selected: a table of things that a selection holds (`Things.all`: it does not), or one with a row
-  ## selected.
+  ## Whether the section's rows can be selected: a table of things that a selection holds (`Things.all`: it does not),
+  ## or one with a row selected.
   let tables = s.pieces.filterIt(it.kind == bkTable)
   tables.anyIt(it.things.isSome and not it.things.get.all) or
     tables.anyIt(it.grid.rows.anyIt(it.isSelected))

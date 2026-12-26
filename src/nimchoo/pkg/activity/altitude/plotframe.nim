@@ -27,8 +27,8 @@ func flatPoints(stretches: seq[seq[Height]]): seq[Point] =
 proc makeAltitude(
     st: Session, id: ActivityId
 ): PlotData {.nimcall, raises: [StoreError].} =
-  ## The ride's altitude and the two it is made from, as they are; nothing for a ride whose heights of the ground are not
-  ## stored yet (never the device's alone: that would be a second altitude).
+  ## The ride's altitude and the two it is made from, as they are; nothing for a ride whose heights of the ground are
+  ## not stored yet (never the device's alone: that would be a second altitude).
   let layers = rideLayers(st.db, id)
   if layers.isNone:
     return

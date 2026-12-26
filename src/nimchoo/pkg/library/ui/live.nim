@@ -165,8 +165,8 @@ proc restoreCursor() {.noconv.} =
     quit(130)
 
 proc newTerminalLive*(paint: Paint): Live =
-  ## A live region on stderr drawn as `paint` says (the theme, and whether in colour: `g.paintOf(osErr)`), using the real
-  ## clock and terminal size.
+  ## A live region on stderr drawn as `paint` says (the theme, and whether in colour: `g.paintOf(osErr)`), using the
+  ## real clock and terminal size.
   setControlCHook(restoreCursor)
   newLive(
     write = proc(s: string) {.closure, raises: [].} =

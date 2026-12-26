@@ -15,7 +15,8 @@ type
 
   Raw*[T, X] = object
     ## What the options fill in.  `steps` is the command's own (`X`): a type that is also a subject has the steps of its
-    ## selection there (its command adds `subject/stepOptions`, which fill a field of that name); another, an empty object.
+    ## selection there (its command adds `subject/stepOptions`, which fill a field of that name); another, an empty
+    ## object.
     help*: bool
     kind*: Kind[T, X]
       ## the declaration (the parse is made of plain procs: they read it here)
@@ -186,8 +187,8 @@ template valueAttr*(
     unitText = none(string),
 ): Attr[T, X] =
   ## An attribute with one value: `parseValue(name, value, x: var F): Problem` reads it into `x` (the field's type), and
-  ## `showValue(x)` writes it in the table (text, or a `Amount`: its units in `unit`).  `unitText`: what a bare number is taken to have, after asking (none:
-  ## the value has no unit).
+  ## `showValue(x)` writes it in the table (text, or a `Amount`: its units in `unit`).  `unitText`: what a bare number
+  ## is taken to have, after asking (none: the value has no unit).
   Attr[T, X](
     opt: Opt[Raw[T, X]](
       names: @[optName],
@@ -343,8 +344,8 @@ func edited*[T, X](kind: Kind[T, X], a: Action[T], old: T): T =
 func table*[T, X](
     kind: Kind[T, X], things: seq[T], selected: seq[bool], room: Room
 ): Ruled =
-  ## The things as a table (`core/tabular`, unlined: a result listed): the name, then each attribute.  A selected one is a band in the selection's
-  ## style.  No lines if there are none.
+  ## The things as a table (`core/tabular`, unlined: a result listed): the name, then each attribute.  A selected one is
+  ## a band in the selection's style.  No lines if there are none.
   if things.len == 0:
     return
   var table = grid(@[kind.one] & kind.attrs.mapIt(it.heading))

@@ -1,10 +1,10 @@
 ## What a row of a table is about on the pictures of the thing (a ride's profile, its map): one stretch of it (a climb's
 ## effort, when it was ridden), or a band of what it varies in (a heart-rate zone), which it goes in and out of.
 ##
-## A picture shows a band by its characters, each of which has a while of the ride: **a character is of the band that most
-## of its time was in** (`mostIn`), so that each is of one band at most, and the bands take about as much of a picture as
-## they did of the time.  (With every character that a band touches, one with half of the time took four fifths of a
-## map.)  Pure.
+## A picture shows a band by its characters, each of which has a while of the ride: **a character is of the band that
+## most of its time was in** (`mostIn`), so that each is of one band at most, and the bands take about as much of a
+## picture as they did of the time.  (With every character that a band touches, one with half of the time took four
+## fifths of a map.)  Pure.
 
 import std/[algorithm, sequtils, tables]
 import ../../../core/line

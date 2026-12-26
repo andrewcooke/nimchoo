@@ -6,13 +6,14 @@
 ##  * `alongShare`: how much of a route lies along stored sectors (those of `sameWayNear` the caller keeps), for a new
 ##    segment, which is not made where half of it is a climb already;
 ##  * `nearCopies`: for the duplicates report, pairs of stored climbs of which less than `nearCopyLimit` of each lies
-##    outside the other (a short climb inside a long one is not, and a chain of climbs that each overlap the next is not).
+##    outside the other (a short climb inside a long one is not, and a chain of climbs that each overlap the next is
+##    not).
 ##
-## The metres: a pair is projected to the UTM zone of the first (`ST_Transform`), where a buffer of 25 m is 25 m.  Routes
-## are simplified to `simplifyM` first (the test is about 25 m, and a route has a point for every 5 m of climbing): that
-## halves the time and changed no answer on 183 real climbs.  The buffer has round ends (SpatiaLite has no flat ones): the
-## ground just beyond an end counts, which made no difference on the same climbs.  Measured and compared with the code
-## these replace.
+## The metres: a pair is projected to the UTM zone of the first (`ST_Transform`), where a buffer of 25 m is 25 m.
+## Routes are simplified to `simplifyM` first (the test is about 25 m, and a route has a point for every 5 m of
+## climbing): that halves the time and changed no answer on 183 real climbs.  The buffer has round ends (SpatiaLite has
+## no flat ones): the ground just beyond an end counts, which made no difference on the same climbs.  Measured and
+## compared with the code these replace.
 
 import std/[math, options]
 import ../../../core/errors
@@ -132,8 +133,8 @@ proc alongShare*(
     .get(0.0)
 
 proc nearCopies*(st: Store): seq[tuple[a, b: int64]] {.raises: [StoreError].} =
-  ## The pairs of stored climbs (retired ones too) that are near copies of each other, the lower id first.  A climb whose
-  ## route cannot be read is damaged data and an error: it must not be taken for one that overlaps nothing.
+  ## The pairs of stored climbs (retired ones too) that are near copies of each other, the lower id first.  A climb
+  ## whose route cannot be read is damaged data and an error: it must not be taken for one that overlaps nothing.
   let damaged = st.db.scalar(
     int,
     "select count(*) from sector where route is null or ST_NumPoints(route) is null",

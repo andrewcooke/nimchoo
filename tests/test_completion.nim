@@ -1,4 +1,5 @@
-## `nch --install-completion` and `nch __complete` (src/nimchoo/completion.nim): the shells, the script and where it goes.
+## `nch --install-completion` and `nch __complete` (src/nimchoo/completion.nim): the shells, the script and where it
+## goes.
 
 import std/[options, os, osproc, strutils, unittest]
 import nimchoo/core/[globals, manifest, optdoc]

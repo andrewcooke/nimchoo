@@ -3,8 +3,8 @@ import std/[sequtils, strutils]
 import nimchoo/core/line
 
 func styleOf*(s: Span): string =
-  ## The innermost style of the span ("" for plain text), but `fill`, which says where room may be added, not how it looks,
-  ## and `unit`, the units of a figure, which are in the figure's style (what a test of a cell asks).
+  ## The innermost style of the span ("" for plain text), but `fill`, which says where room may be added, not how it
+  ## looks, and `unit`, the units of a figure, which are in the figure's style (what a test of a cell asks).
   let looks = s.styles.filterIt($it notin [fillStyle, "unit"])
   if looks.len == 0:
     ""
@@ -35,8 +35,8 @@ func cellsOf*(line: string): seq[string] =
   line.split("│").mapIt(it.strip)
 
 func unlinedCells*(line: string): seq[string] =
-  ## The cells of a line of an unlined table (`tabular.ruledRows(lined = false)`: two spaces at least between columns), the
-  ## empty ones left out.
+  ## The cells of a line of an unlined table (`tabular.ruledRows(lined = false)`: two spaces at least between columns),
+  ## the empty ones left out.
   var cell = ""
   var spaces = 0
   for c in line & "  ":

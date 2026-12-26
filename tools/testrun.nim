@@ -1,19 +1,20 @@
 ## Runs the tests (`nimble test`) in parallel: builds the program the tests run (`build/nch-test`) and the tests
-## (`build/nch-tests`) at the same time, then runs the tests in shards, each a process of the same binary given the names
-## of its suites (std/unittest runs only those) and a temporary directory of its own (`TMPDIR`: the tests' files and their
-## cache are under it, so the shards cannot meet).  Measured 2026-11-30 on 4 cores: the builds from 28 s to 16 s (each is
-## mostly Nim's front end, which uses one core and reads the whole program however little changed), the run from 54 s to
-## 19 s.
+## (`build/nch-tests`) at the same time, then runs the tests in shards, each a process of the same binary given the
+## names of its suites (std/unittest runs only those) and a temporary directory of its own (`TMPDIR`: the tests' files
+## and their cache are under it, so the shards cannot meet).  Measured 2026-11-30 on 4 cores: the builds from 28 s to 16
+## s (each is mostly Nim's front end, which uses one core and reads the whole program however little changed), the run
+## from 54 s to 19 s.
 ##
 ## A build that warns fails the run, its warnings shown (the output of a build that succeeds is not, so a warning would
 ## go unseen).  `nimble prod`, the build the author runs, is not stopped by one.
 ##
-## Every suite is run in exactly one shard.  The names are read from the test files (`suite "NAME":`); a `suite` whose name
-## cannot be run by name stops the run, as it would never run, and a suite that its shard ran no test of fails it (a file
-## not imported by `tests/all.nim` has suites the binary does not hold).  Of a shard that fails only
-## the failures are shown (`failures`: what the tests print otherwise, the usages and the passing tests, hid them); the
+## Every suite is run in exactly one shard.  The names are read from the test files (`suite "NAME":`); a `suite` whose
+## name cannot be run by name stops the run, as it would never run, and a suite that its shard ran no test of fails it
+## (a file not imported by `tests/all.nim` has suites the binary does not hold).  Of a shard that fails only the
+## failures are shown (`failures`: what the tests print otherwise, the usages and the passing tests, hid them); the
 ## whole output of each shard is kept, `$TMPDIR/nch-test-shard-N/output.txt`, and nothing else of it (a test process
-## removes its own folder when it ends, `tests/support/env.nim`; what one ended by a Defect left is removed here).  `nimble testdebug` still runs everything in one process (a debug build, for tracking a failure down).
+## removes its own folder when it ends, `tests/support/env.nim`; what one ended by a Defect left is removed here).
+## `nimble testdebug` still runs everything in one process (a debug build, for tracking a failure down).
 
 import std/[os, osproc, sequtils, streams, strformat, strutils, times]
 
@@ -38,8 +39,8 @@ type Shard = object
   unrun: seq[string] ## the suites it was given that ran no test
 
 func suitesOf*(path, text: string): tuple[names, problems: seq[string]] =
-  ## The names of the suites in a test file's text, and what is wrong with any that cannot be run by its name: one that is
-  ## not a plain string literal (it would never run), or that holds `::` or `*` (std/unittest's filters read them).
+  ## The names of the suites in a test file's text, and what is wrong with any that cannot be run by its name: one that
+  ## is not a plain string literal (it would never run), or that holds `::` or `*` (std/unittest's filters read them).
   for n, line in text.splitLines.toSeq:
     let s = line.strip
     if not s.startsWith("suite "):
@@ -58,7 +59,8 @@ func suitesOf*(path, text: string): tuple[names, problems: seq[string]] =
 
 func unrun*(output: string, assigned: seq[string]): seq[string] =
   ## The suites of `assigned` that ran no test in a shard's `output`.  std/unittest prints every suite's heading
-  ## (`[Suite] NAME`), whether or not the filters chose it, and a line for each test it ran under the heading of its suite.
+  ## (`[Suite] NAME`), whether or not the filters chose it, and a line for each test it ran under the heading of its
+  ## suite.
   var ran: seq[string]
   var current = ""
   for line in output.splitLines:
@@ -75,7 +77,8 @@ func unrun*(output: string, assigned: seq[string]): seq[string] =
 func failures*(output: string, exitCode: int): seq[string] =
   ## What to show of a shard's `output`: each failed test (its suite and name), with what std/unittest said of it (from
   ## its first failed check or exception, and the checkpoints just before it: what the test printed before those is
-  ## noise; all it printed, if neither is found); and if the shard stopped with no test failed (a Defect ends the process), the end of its output.
+  ## noise; all it printed, if neither is found); and if the shard stopped with no test failed (a Defect ends the
+  ## process), the end of its output.
   const starts = ["Check failed", "Unhandled exception", "Expect Failed"]
   const tail = 40
   var suite = ""
@@ -114,7 +117,8 @@ func failures*(output: string, exitCode: int): seq[string] =
     result.add lines[max(0, lines.len - tail) ..^ 1]
 
 proc suiteNames(dir: string): seq[string] =
-  ## The names of every suite in the test files under `dir`, each once; stops (quits) at a suite that cannot be run by name.
+  ## The names of every suite in the test files under `dir`, each once; stops (quits) at a suite that cannot be run by
+  ## name.
   for path in walkDirRec(dir):
     if path.endsWith(".nim"):
       let (names, problems) = suitesOf(path, readFile(path))
@@ -129,8 +133,8 @@ func warnings(output: string): seq[string] =
   output.splitLines.filterIt(" Warning: " in it)
 
 proc build(): bool =
-  ## Both builds at once; false (said) if either fails or warns (a build that succeeds prints nothing, so a warning would
-  ## go unseen; Nim has no switch that makes every warning an error).
+  ## Both builds at once; false (said) if either fails or warns (a build that succeeds prints nothing, so a warning
+  ## would go unseen; Nim has no switch that makes every warning an error).
   let started = now()
   createDir("build")
   let ps = [

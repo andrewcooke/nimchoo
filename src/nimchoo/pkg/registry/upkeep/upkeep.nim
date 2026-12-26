@@ -1,11 +1,12 @@
-## What is kept up to date in the database, whoever changed it: an extension point of this package.  Each contribution is a
-## task that brings one thing up to date (the terrain heights of the rides that lack them, their ascent ...), named, with
-## the tasks it needs done first and the tables it writes.  A change runs them (the import runs them all, before
-## `importer/after`), and so does a command that reads a table one writes (`tasksReading`: what reads `climb` runs
-## `climbs`), so that what a change could not do (a tile that could not be had) is done when it is wanted.  A task does nothing when there is nothing to do, and
-## finds that out quickly (a count in sql).  Two `nch` may run a task at once (an import and a `landmarks --add`): a
-## task that reads what is to do and then does it a piece at a time finds, as it writes each piece, that another may
-## have done it (a write that keeps the row there, or a look in the transaction that writes), and is not stopped by it.
+## What is kept up to date in the database, whoever changed it: an extension point of this package.  Each contribution
+## is a task that brings one thing up to date (the terrain heights of the rides that lack them, their ascent ...),
+## named, with the tasks it needs done first and the tables it writes.  A change runs them (the import runs them all,
+## before `importer/after`), and so does a command that reads a table one writes (`tasksReading`: what reads `climb`
+## runs `climbs`), so that what a change could not do (a tile that could not be had) is done when it is wanted.  A task
+## does nothing when there is nothing to do, and finds that out quickly (a count in sql).  Two `nch` may run a task at
+## once (an import and a `landmarks --add`): a task that reads what is to do and then does it a piece at a time finds,
+## as it writes each piece, that another may have done it (a write that keeps the row there, or a look in the
+## transaction that writes), and is not stopped by it.
 
 import std/[sequtils, sets, strutils, tables]
 import ../../../core/[errors, extension, globals, line, ownership]
@@ -91,9 +92,9 @@ proc bringUpToDate*(
 proc upkept*(
     g: Globals, st: Session, command: string, tables: seq[string]
 ): seq[Line] {.raises: [StoreError].} =
-  ## For a view, as `command`: the tasks whose work `tables` hold (`tasksReading`), shown by the view (`shNothing`): their
-  ## warnings and advisories, as lines (what they did is in the log); a `StoreError` if one could not be done (the view
-  ## fails, saying why).
+  ## For a view, as `command`: the tasks whose work `tables` hold (`tasksReading`), shown by the view (`shNothing`):
+  ## their warnings and advisories, as lines (what they did is in the log); a `StoreError` if one could not be done (the
+  ## view fails, saying why).
   let done = bringUpToDate(g, st, command, shNothing, tasksReading(g, tables))
   if not done.ok:
     raiseStore(done.failures.join("; "))

@@ -1,7 +1,7 @@
 ## Deleting the selected activities of the current user, with everything made from them (readings, route, breaks,
-## impulses, efforts, the record that the climbs were looked for): they all go with the activity through
-## `on delete cascade`.  The climbs themselves (sectors) and the names on them stay: they are copies.  A file that has no
-## activity left is forgotten too (its record and the paths it was seen at), so that importing the folder again brings its
+## impulses, efforts, the record that the climbs were looked for): they all go with the activity through `on delete
+## cascade`.  The climbs themselves (sectors) and the names on them stay: they are copies.  A file that has no activity
+## left is forgotten too (its record and the paths it was seen at), so that importing the folder again brings its
 ## activities back; a file that still holds other activities (a file can hold several) stays, and so does its memory.
 ## Retired activities are activities here like any other: they may be deleted, and they keep their file.
 
@@ -62,8 +62,8 @@ proc deleteActivities*(
     progress: proc(done, total, files: int) {.closure, raises: [].} = nil,
 ): Done {.raises: [StoreError].} =
   ## Delete the activities of the plan, and each file when it is left with none (so the count of files forgotten grows
-  ## with the activities).  One transaction: all or nothing.  `progress` is told, after each few activities, how many are
-  ## gone and how many files are forgotten.
+  ## with the activities).  One transaction: all or nothing.  `progress` is told, after each few activities, how many
+  ## are gone and how many files are forgotten.
   st.writing:
     var at = 0
     while at < p.ids.len:
@@ -72,7 +72,8 @@ proc deleteActivities*(
         "delete from activity_all where id in (select value from json_each(:ids))",
         ids = jsonList(p.ids[at ..< stop]),
       )
-      # the files of these activities that have none left (one that still has an activity in a later chunk is met again then)
+      # the files of these activities that have none left (one that still has an activity in a later chunk is met again
+      # then)
       var files: seq[FileId]
       for k in at ..< stop:
         if p.fileOf[k] notin files:

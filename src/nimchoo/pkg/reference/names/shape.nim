@@ -1,4 +1,5 @@
-## The shape of an activity, from its route alone (pure): the first step of naming activities.  Three shapes are told apart, and a fourth for rides too small to name:
+## The shape of an activity, from its route alone (pure): the first step of naming activities.  Three shapes are told
+## apart, and a fourth for rides too small to name:
 ##
 ##   A  out and back: ends near where it began, and the way back starts over the way out (what comes later may differ: a
 ##      different road for the last stretch home is still "<destination> and back");
@@ -7,18 +8,19 @@
 ##   mixed: ends near where it began, and the way back is partly over the way out but does not start so;
 ##   local: never gets far from the start.
 ##
-## The route is taken every 50 m along the way (so a ride is a few thousand points however it was recorded).  The turning
-## point is the point furthest from the start.  "Near where it began" is within a quarter of that distance.  The way back is
-## the part of the route after the turning point; a point of it is "over the way out" if some point of the way out is within
-## 50 m.  Two shares are measured: of the whole way back (`retraced`) and of its first third (`retracedNear`, the part nearest
-## the destination).  Out and back is 0.9 of either; a loop is under 0.1 of the whole; the rest is mixed.  Every number is a
-## constant here, settled by looking at real rides: of 1,028 closed rides of the author, `retracedNear` is under 0.1 for 394
-## and 0.9 or more for 462, with few between, and it finds the "El Toyo and back" rides that come home another way.
+## The route is taken every 50 m along the way (so a ride is a few thousand points however it was recorded).  The
+## turning point is the point furthest from the start.  "Near where it began" is within a quarter of that distance.  The
+## way back is the part of the route after the turning point; a point of it is "over the way out" if some point of the
+## way out is within 50 m.  Two shares are measured: of the whole way back (`retraced`) and of its first third
+## (`retracedNear`, the part nearest the destination).  Out and back is 0.9 of either; a loop is under 0.1 of the whole;
+## the rest is mixed.  Every number is a constant here, settled by looking at real rides: of 1,028 closed rides of the
+## author, `retracedNear` is under 0.1 for 394 and 0.9 or more for 462, with few between, and it finds the "El Toyo and
+## back" rides that come home another way.
 
-## **Why this is Nim and not SpatiaLite**: the rule is about the
-## order of points (the turning point's index, the first third of the way back), which SQL cannot index; a route in several
-## parts cannot be resampled there; and on a joined single-part route the SQL took 3.2 s for the author's 1,108 routes
-## against 0.27 s here, with 32 of them getting another kind.  Do not move it without measuring again.
+## **Why this is Nim and not SpatiaLite**: the rule is about the order of points (the turning point's index, the first
+## third of the way back), which SQL cannot index; a route in several parts cannot be resampled there; and on a joined
+## single-part route the SQL took 3.2 s for the author's 1,108 routes against 0.27 s here, with 32 of them getting
+## another kind.  Do not move it without measuring again.
 
 import std/[math, tables]
 import ../../library/geo/geo

@@ -1,9 +1,9 @@
 ## Working out and storing the impulses of activities (calc.nim does the arithmetic).
 ##
-## An activity has impulses for a model if it has heart rate and its user has a threshold
-## heart rate.  They are worked out by the task `impulses` (`kept.nim`), after an import and before a view that reads them:
-## `calculateMissing` finds what is lacking.  (A change of the threshold heart rate or the zones deletes the user's
-## impulses: see the trigger in 001-schema.sql.)
+## An activity has impulses for a model if it has heart rate and its user has a threshold heart rate.  They are worked
+## out by the task `impulses` (`kept.nim`), after an import and before a view that reads them: `calculateMissing` finds
+## what is lacking.  (A change of the threshold heart rate or the zones deletes the user's impulses: see the trigger in
+## 001-schema.sql.)
 
 import std/[math, options, strformat, tables, times]
 import ../../../core/[errors, line, markup]
@@ -114,9 +114,10 @@ func countsSql(model, activity: string): string =
     ".id and t.tag glob p.pattern))"
 
 func countedSql*(model: string): string =
-  ## The impulses `i` in the model `model` (an SQL expression) of the activities it counts (those with a tag matching each
-  ## of its patterns), each with its activity `ia`, as what follows `from`, ending in a `where` that more may follow with
-  ## `and`.  The one way a ride's impulse is read, so that the listing, the plot, the calendar and the summary agree.
+  ## The impulses `i` in the model `model` (an SQL expression) of the activities it counts (those with a tag matching
+  ## each of its patterns), each with its activity `ia`, as what follows `from`, ending in a `where` that more may
+  ## follow with `and`.  The one way a ride's impulse is read, so that the listing, the plot, the calendar and the
+  ## summary agree.
   "impulse i join activity ia on ia.id = i.activity_id where i.model_id = " & model &
     " and " & countsSql(model, "ia")
 
@@ -148,8 +149,8 @@ proc rideImpulse*(
   )
 
 func faultsLine*(flat, spikes: int): Line =
-  ## The faults of the sensor ignored in a ride's heart rate: "11,179 heart-rate readings that do not change and 3 spikes
-  ## ignored: a fault of the sensor?" (each part only if there are some).
+  ## The faults of the sensor ignored in a ride's heart rate: "11,179 heart-rate readings that do not change and 3
+  ## spikes ignored: a fault of the sensor?" (each part only if there are some).
   if flat > 0:
     result.add ~"{count(flat)} heart-rate readings that do not change"
     if spikes > 0:
@@ -178,8 +179,8 @@ const impulseTables* = @[
 
 proc ensureImpulses*(st: Session, ms: seq[Model]): seq[Line] {.raises: [StoreError].} =
   ## Work out the impulses the user's activities lack for the models, in one transaction; what to say of the faults of
-  ## the sensor in their heart rates (once an activity, whatever the models: when its impulses are worked out).  A user with no FTHR is the one
-  ## error: the impulses need it.
+  ## the sensor in their heart rates (once an activity, whatever the models: when its impulses are worked out).  A user
+  ## with no FTHR is the one error: the impulses need it.
   let fthr = fthrOf(st.db, st.userId)
   if fthr.isNone:
     raiseStore(

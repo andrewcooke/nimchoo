@@ -1,8 +1,8 @@
-## The formats `nch import` reads, and their readers: the one place in the importer that names a format.  A file's format
-## is its extension (`formatOf`); each format's reader gives a ride's recording (`ride/recording.nim`).  What a reader needs
-## before it can read (FIT's profile, a spreadsheet that takes a moment to load) is made when a file of its format is
-## first read, on the thread that reads it: a worker makes its own from `Shared`, plain data.  A `case` over the formats
-## rather than an extension point, while there are two or fewer.
+## The formats `nch import` reads, and their readers: the one place in the importer that names a format.  A file's
+## format is its extension (`formatOf`); each format's reader gives a ride's recording (`ride/recording.nim`).  What a
+## reader needs before it can read (FIT's profile, a spreadsheet that takes a moment to load) is made when a file of its
+## format is first read, on the thread that reads it: a worker makes its own from `Shared`, plain data.  A `case` over
+## the formats rather than an extension point, while there are two or fewer.
 
 import std/[options, os, strutils]
 import ../../../core/errors
@@ -88,8 +88,9 @@ proc shared*(r: Readers): Shared {.raises: [ProfileError, XlsxError].} =
 proc read*(
     r: Readers, f: Format, data: sink seq[byte], ws: var seq[Warning]
 ): Recording {.raises: [FitError, ImportError, ProfileError, XlsxError].} =
-  ## The recording in a file of the format.  Warnings are added to `ws`.  Raises the reader's error if the file cannot be
-  ## read (`FitError`), ImportError if it holds no activity, and ProfileError or XlsxError if the reader cannot be made.
+  ## The recording in a file of the format.  Warnings are added to `ws`.  Raises the reader's error if the file cannot
+  ## be read (`FitError`), ImportError if it holds no activity, and ProfileError or XlsxError if the reader cannot be
+  ## made.
   case f
   of fmFit:
     readRecording(r.profile(), data, ws)

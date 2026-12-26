@@ -1,7 +1,7 @@
 ## Retiring activities, and finding the ones to retire (the same ride twice: `overlapSql`).  A retired activity is kept
-## (so that its file is not imported again) but out of sight: the view `activity`, which every other package reads, leaves
-## it out; what spans rides (the efforts on the climbs, the record that the climbs were looked for, the selection) is
-## forgotten by the triggers of the packages that keep it, and worked out again when it is shown again
+## (so that its file is not imported again) but out of sight: the view `activity`, which every other package reads,
+## leaves it out; what spans rides (the efforts on the climbs, the record that the climbs were looked for, the
+## selection) is forgotten by the triggers of the packages that keep it, and worked out again when it is shown again
 ## (`nch activities --unretire` runs the upkeep).
 
 import ../../../core/errors

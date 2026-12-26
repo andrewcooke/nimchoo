@@ -12,7 +12,8 @@ const embedded = staticRead("Profile.xlsx")
 const profileBundle = Bundle(name: "Profile.xlsx", data: embedded)
 
 proc profileInUse*(): string =
-  ## Which profile is used when none is asked for, as `nch --config` says it: the system standard, or the author's (its path).
+  ## Which profile is used when none is asked for, as `nch --config` says it: the system standard, or the author's (its
+  ## path).
   let r = resolve(profileBundle)
   if r.source == soCustom:
     r.path.get & " (not system standard)"
@@ -20,9 +21,9 @@ proc profileInUse*(): string =
     "system standard"
 
 proc defaultProfile*(): tuple[profile: Profile, problem: Option[string], bytes: string] =
-  ## The profile to use when none is asked for: the file in the cache's `system/` part (the system standard, unpacked, or
-  ## the author's); if the author's cannot be used the system standard is, and `problem` says why (none
-  ## otherwise: which one is in use is `nch --config`'s to say, `profileInUse`).
+  ## The profile to use when none is asked for: the file in the cache's `system/` part (the system standard, unpacked,
+  ## or the author's); if the author's cannot be used the system standard is, and `problem` says why (none otherwise:
+  ## which one is in use is `nch --config`'s to say, `profileInUse`).
   let r = resolve(profileBundle)
   result.bytes = r.data # (the spreadsheet in use: another thread can load its own copy)
   try:

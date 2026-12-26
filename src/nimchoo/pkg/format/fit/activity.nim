@@ -1,5 +1,5 @@
-## A FIT file as a ride's recording (`ride.Recording`): its sessions, positions, readings and timer events, in FIT's terms
-## read and in the program's given.  Only what is FIT's is here (the messages and their fields, times that are not
+## A FIT file as a ride's recording (`ride.Recording`): its sessions, positions, readings and timer events, in FIT's
+## terms read and in the program's given.  Only what is FIT's is here (the messages and their fields, times that are not
 ## calendar times, positions in semicircles, the names of the timer's events and of the sports); what is done with a
 ## recording is the same for every format (`ride/finish.nim`).
 ##
@@ -10,8 +10,8 @@
 ## * the head unit is the product of `file_id` (`garmin_product` and the like, by its maker), or its maker and number
 ##   when the profile does not name it; a sensor is a `device_info` of an ANT+ device type (those of the unit itself
 ##   are `local`, and have none), each kind once though the file lists it at the start and the end;
-## * the `activity` message's `local_timestamp`, less its `timestamp`, is the zone the ride was in (at its end), if it is
-##   within `maxUtcOffsetS` (the zones of the Earth): else the file does not say.
+## * the `activity` message's `local_timestamp`, less its `timestamp`, is the zone the ride was in (at its end), if it
+##   is within `maxUtcOffsetS` (the zones of the Earth): else the file does not say.
 
 import std/[algorithm, options, strformat, strutils]
 import ../../../core/errors

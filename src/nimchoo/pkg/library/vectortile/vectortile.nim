@@ -1,10 +1,10 @@
 ## A vector tile read from its bytes (`readTile`), and the place on the earth of a point in a tile (`lonLat`, `tileOf`).
 ##
-## The format is protobuf: a tile is layers; a layer has a name, an extent (the units across the tile), the keys and values
-## its features share, and the features; a feature has a kind of geometry, its values (pairs of indexes into the layer's
-## keys and values) and its geometry, a list of commands (move to, line to, close) whose points are given as zigzagged steps
-## from the one before, in the units of the extent, y down.  A point may lie outside the tile (the buffer round it).
-## Pure.
+## The format is protobuf: a tile is layers; a layer has a name, an extent (the units across the tile), the keys and
+## values its features share, and the features; a feature has a kind of geometry, its values (pairs of indexes into the
+## layer's keys and values) and its geometry, a list of commands (move to, line to, close) whose points are given as
+## zigzagged steps from the one before, in the units of the extent, y down.  A point may lie outside the tile (the
+## buffer round it).  Pure.
 
 import std/[math, options, sequtils]
 import ../../../core/errors

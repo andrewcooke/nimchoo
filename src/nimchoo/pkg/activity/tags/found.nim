@@ -1,5 +1,5 @@
-## The tags a scope of `nch tags` means (`params.nim`), counted, added, removed and renamed: each one statement in SQL over
-## the tags of the user's activities.
+## The tags a scope of `nch tags` means (`params.nim`), counted, added, removed and renamed: each one statement in SQL
+## over the tags of the user's activities.
 
 import std/[options, strformat]
 import ../../../core/errors
@@ -100,8 +100,9 @@ proc without*(
 proc addTo*(
     st: Session, scope: TagScope, tags: seq[Tag]
 ): tuple[activities, added: int] {.raises: [StoreError].} =
-  ## Give the activities of the scope these tags (one that has a tag already keeps it): how many activities, and how many
-  ## tags were new, all in one transaction.  With no activity nothing is written: a tag is one that an activity has.
+  ## Give the activities of the scope these tags (one that has a tag already keeps it): how many activities, and how
+  ## many tags were new, all in one transaction.  With no activity nothing is written: a tag is one that an activity
+  ## has.
   let ids = st.db.query(int64, st.activitiesSql(scope))
   result.activities = ids.len
   if ids.len == 0:
@@ -140,8 +141,8 @@ proc merges*(st: Session, scope: TagScope, new: Tag): int {.raises: [StoreError]
   )
 
 proc rename*(st: Session, scope: TagScope, new: Tag): int {.raises: [StoreError].} =
-  ## Give the tags the scope finds (one tag) the name `new`; where an activity has `new` already the old one goes.  How many
-  ## activities have `new` now from them.
+  ## Give the tags the scope finds (one tag) the name `new`; where an activity has `new` already the old one goes.  How
+  ## many activities have `new` now from them.
   let ids = st.db.query(int64, sqlOf("select t.activity_id") & st.rowsSql(scope))
   let old = st.db.query(int64, sqlOf("select distinct t.tag_id") & st.rowsSql(scope))
   st.writing:

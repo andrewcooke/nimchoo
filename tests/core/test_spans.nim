@@ -1,7 +1,7 @@
-## Styled text is written with `~"..."` (`<good imported>`), not built from `span(text, "good")`: a literal style name in a
-## `span(...)` is refused outside `core/` and `ui/`, which are the builders.  A style chosen by a value (`span(text, style)`),
-## a line that is a join of data (the cells of a table) and `span(text)` with no style are fine.  A test over the whole source
-## for the class of mistake: a new line of output built the old way.
+## Styled text is written with `~"..."` (`<good imported>`), not built from `span(text, "good")`: a literal style name
+## in a `span(...)` is refused outside `core/` and `ui/`, which are the builders.  A style chosen by a value
+## (`span(text, style)`), a line that is a join of data (the cells of a table) and `span(text)` with no style are fine.
+## A test over the whole source for the class of mistake: a new line of output built the old way.
 
 import std/[strutils, unittest]
 import ../support/sources

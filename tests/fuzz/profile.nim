@@ -1,5 +1,5 @@
-## libFuzzer target: the profile loader (the xlsx reader, and then the Types and Messages sheets), and a file decoded with
-## each profile that loads.
+## libFuzzer target: the profile loader (the xlsx reader, and then the Types and Messages sheets), and a file decoded
+## with each profile that loads.
 
 import nimchoo/core/errors
 import ./harness

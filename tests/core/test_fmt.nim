@@ -1,4 +1,5 @@
-## `fmt"..."` is a raw string: `\n` in it is a backslash and an n, not a newline.  A test over the whole source for the class of bug.
+## `fmt"..."` is a raw string: `\n` in it is a backslash and an n, not a newline.  A test over the whole source for the
+## class of bug.
 
 import std/[strutils, unittest]
 import ../support/sources

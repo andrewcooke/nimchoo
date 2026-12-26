@@ -5,8 +5,8 @@
 ##
 ## A point takes any number of contributions, none included, and gives them in **dependency order**: a package's after
 ## those of the packages it depends on (on the same level, in the order the registry lists them).  That is the one order
-## of every point; a point whose readers rely on it says so in its summary, and `depends` is what makes it hold.  A reader
-## that wants another order sorts (a view; `upkeep/tasks`, whose tasks each run after those they need).
+## of every point; a point whose readers rely on it says so in its summary, and `depends` is what makes it hold.  A
+## reader that wants another order sorts (a view; `upkeep/tasks`, whose tasks each run after those they need).
 ##
 ## All in memory: the registry collects the contributions when `nch` starts and `nch` puts them in `Globals`.
 ## Nothing here touches the database or the disk.

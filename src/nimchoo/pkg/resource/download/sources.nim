@@ -40,10 +40,10 @@ type
     label*: string
       ## a few words for the screen ("locations in CL"); `why` is for the log
     emptyMark*: Option[tuple[header, value: string]]
-      ## how the server marks an empty answer that is a valid one (nothing there): an answer with no body is taken when it
-      ## is a 204 (No Content) or carries this header with this value (the name in lower case); none: an empty answer is
-      ## never taken (a server in trouble may answer with nothing, and a cache keep it).  Only for a source not kept: a
-      ## kept file has something in it
+      ## how the server marks an empty answer that is a valid one (nothing there): an answer with no body is taken when
+      ## it is a 204 (No Content) or carries this header with this value (the name in lower case); none: an empty answer
+      ## is never taken (a server in trouble may answer with nothing, and a cache keep it).  Only for a source not kept:
+      ## a kept file has something in it
     case keeping*: Keeping
     of skKept:
       file*: string ## the name of the file kept
@@ -110,9 +110,9 @@ const
     why: "the height of the ground in {arg}, for the altitude of rides",
     label: "terrain {arg}",
   )
-    ## The height of the ground over one degree square, by its directory and name (`S34/S34W071`): SRTM at one arc-second
-    ## as 3601 × 3601 big-endian 16-bit metres, gzipped (about 13 MB).  Kept in a directory of the same
-    ## name, as on the server.
+    ## The height of the ground over one degree square, by its directory and name (`S34/S34W071`): SRTM at one
+    ## arc-second as 3601 × 3601 big-endian 16-bit metres, gzipped (about 13 MB).  Kept in a directory of the same name,
+    ## as on the server.
 
   mapTiles* = Source(
     name: "roads",
@@ -139,8 +139,8 @@ const
     keeping: skNotKept,
   )
     ## A vector tile of the map (OpenMapTiles' layers), by the build of the map and the tile (`20261214_190122_pt/14/
-    ## 8297/5635`): 726 kB in central Paris; the free service allows bulk downloads of up to 3,000 tiles, 4 at a time.  A
-    ## build has no file for a tile with nothing in it, and the server answers such a tile with nothing, marked (its
+    ## 8297/5635`): 726 kB in central Paris; the free service allows bulk downloads of up to 3,000 tiles, 4 at a time.
+    ## A build has no file for a tile with nothing in it, and the server answers such a tile with nothing, marked (its
     ## nginx configuration, `@empty_tile`): no bytes are a valid tile, of no layers.
 
   routeTile* = Source(
@@ -153,9 +153,9 @@ const
     label: "cycle routes {arg}",
     keeping: skNotKept,
   )
-    ## The pieces of the cycle routes in a tile of zoom 12 (`x/y`), as GeoJSON in web mercator, each with the routes it is
-    ## part of (their ids, not their names): 240 kB in central Paris, 15 kB at most in Santiago.  The service's policy:
-    ## open-source, non-commercial use at a moderate rate, tiles cached, a correct referrer.
+    ## The pieces of the cycle routes in a tile of zoom 12 (`x/y`), as GeoJSON in web mercator, each with the routes it
+    ## is part of (their ids, not their names): 240 kB in central Paris, 15 kB at most in Santiago.  The service's
+    ## policy: open-source, non-commercial use at a moderate rate, tiles cached, a correct referrer.
 
   routeNames* = Source(
     name: "routes",

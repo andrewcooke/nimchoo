@@ -3,9 +3,9 @@
 ##
 ##     Cerro San Luis₄  0.5km +89m·4cat 17.8%
 ##
-## Its name (as shown, with the number among those that share it), its length, its gain with its category, and its gradient.
-## No space between a number and its unit.  `climbCells` gives the parts as the cells of a table, under `climbHeadings`,
-## each with its unit (as every table's cells are).  Pure.
+## Its name (as shown, with the number among those that share it), its length, its gain with its category, and its
+## gradient.  No space between a number and its unit.  `climbCells` gives the parts as the cells of a table, under
+## `climbHeadings`, each with its unit (as every table's cells are).  Pure.
 
 import ../../../core/line
 import ../../library/ui/[quantity, units]

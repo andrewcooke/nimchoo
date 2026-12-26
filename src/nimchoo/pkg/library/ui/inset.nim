@@ -1,9 +1,9 @@
 ## A picture of the thing in the window, or of the one that the cursor's row names, that a key shows in a box over the
 ## page, and hides again (`m` in the summary: a small map of the ride): on or off for every text the window shows until
-## the key is pressed again (`pager`).  While it is on the box is there, empty with the cursor on a row that names nothing
-## it can draw, so that what is seen says whether it is on.  The text's title stays in sight over it, and the keys move the
-## text as without it; what the cursor's row is about is shown on the picture (`about.About`), the row named in the box's
-## edge, as the row itself may be under the box.  Pure.
+## the key is pressed again (`pager`).  While it is on the box is there, empty with the cursor on a row that names
+## nothing it can draw, so that what is seen says whether it is on.  The text's title stays in sight over it, and the
+## keys move the text as without it; what the cursor's row is about is shown on the picture (`about.About`), the row
+## named in the box's edge, as the row itself may be under the box.  Pure.
 
 import std/[options, sequtils]
 import ../../../core/[line, markup]
@@ -61,9 +61,9 @@ func insetOver*(
     at: Pointed,
     room: Room,
 ): seq[Drawn] =
-  ## The page with the inset's picture in a box over it, under the text's title, wherever the page is on the text; with no
-  ## picture (the row names nothing it can draw) the box is as large, and empty.  Its heading is the cursor's row, if the
-  ## picture is of that or shows what it is about; else the inset's name.  The page as it is, in a window too small.
+  ## The page with the inset's picture in a box over it, under the text's title, wherever the page is on the text; with
+  ## no picture (the row names nothing it can draw) the box is as large, and empty.  Its heading is the cursor's row, if
+  ## the picture is of that or shows what it is about; else the inset's name.  The page as it is, in a window too small.
   let size = room.insetSize
   if size.isNone:
     return page

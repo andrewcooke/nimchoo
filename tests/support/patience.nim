@@ -5,8 +5,8 @@
 ##   that waits until all its partners have started, so run one after another the first would wait for ever (and hit its
 ##   time limit), and run together they all go on (a stopwatch fails under load);
 ## * **that a thread has done something by now** (a spinner has turned) is asked of a whole run, stopped before it is
-##   read, and the run is made again with a longer wait until it has (`withLongerWaits`), as reading what a thread is still
-##   writing is not safe.
+##   read, and the run is made again with a longer wait until it has (`withLongerWaits`), as reading what a thread is
+##   still writing is not safe.
 
 import std/os
 

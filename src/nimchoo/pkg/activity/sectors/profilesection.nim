@@ -1,7 +1,7 @@
 ## The profile of a sector, as a section of the summary of its kind's subject (`summary/sections`), above the efforts on
-## it: there is no profile of the road itself, only those of the rides over it, so it is that of the effort the cursor is
-## on (`effortpicture.nim`), which the window keeps in sight over their table.  Nothing with no heights of the ground (yet:
-## `altitude/fill`) for any ride.
+## it: there is no profile of the road itself, only those of the rides over it, so it is that of the effort the cursor
+## is on (`effortpicture.nim`), which the window keeps in sight over their table.  Nothing with no heights of the ground
+## (yet: `altitude/fill`) for any ride.
 
 import std/[algorithm, options, sequtils, tables]
 import ../../../core/[errors, extension, ids, line, markup]
@@ -16,8 +16,8 @@ import ./[effortpicture, kinds, ranks]
 {.push raises: [].}
 
 const gradientLengthM = 100.0
-  ## the stretches the gradients in the heading are of (over shorter ones, an error of a few metres in the heights is many
-  ## per cent)
+  ## the stretches the gradients in the heading are of (over shorter ones, an error of a few metres in the heights is
+  ## many per cent)
 
 proc passesOn(st: Session, id: int64): seq[Pass] {.raises: [StoreError].} =
   ## The user's efforts on the sector whose rides have heights, the fastest first (of equal ones, the earlier).

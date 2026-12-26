@@ -66,9 +66,10 @@ type
     deFailed
     deWorking
     deWorkDone
-      ## deWorking / deWorkDone: a command's own long job (naming the activities) begins and ends, said with a spinner that
-      ## steps aside for the downloads inside it.  The first four: a file is wanted, some of it came, all of it came; then the consumer reads it (deReading, also
-      ## for a file that was already in the cache) and is done with it (deFinished)
+      ## deWorking / deWorkDone: a command's own long job (naming the activities) begins and ends, said with a spinner
+      ## that steps aside for the downloads inside it.  The first four: a file is wanted, some of it came, all of it
+      ## came; then the consumer reads it (deReading, also for a file that was already in the cache) and is done with it
+      ## (deFinished)
 
   DownloadEvent* = object ## What happened, with what each kind has to say.
     source*: string ## the source's name ("" for a command's own job)
@@ -106,7 +107,8 @@ func shortUrl*(url: string): string =
     url
 
 func failedLine*(url, message: string): Line =
-  ## "cannot download example.com/x.zip: timed out", in `bad`: the one line for a download that failed, wherever it is shown.
+  ## "cannot download example.com/x.zip: timed out", in `bad`: the one line for a download that failed, wherever it is
+  ## shown.
   ~"<bad cannot download {shortUrl(url)}: {message}>"
 
 func describe*(ev: DownloadEvent): string =

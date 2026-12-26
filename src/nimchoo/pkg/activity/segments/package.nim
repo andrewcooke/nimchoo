@@ -17,16 +17,16 @@
 ## sector (`sectorkind.nim`, to `sectors/kinds`): the efforts section of the summary (`sectors`) describes them, the
 ## longest first.
 ##
-## **The segments are a subject** (`subject.nim`): each user has a segments selection (their rows of
-## `sectors/chosen`), which an import makes the segments of the new activities (`imported.nim`, to `importer/after`), as the
-## climbs selection is the climbs', and which the views show (`nch map segments`: `mapframes.nim`; the
-## summary: each segment and your efforts on it, `sectors/attemptsection.nim`).
+## **The segments are a subject** (`subject.nim`): each user has a segments selection (their rows of `sectors/chosen`),
+## which an import makes the segments of the new activities (`imported.nim`, to `importer/after`), as the climbs
+## selection is the climbs', and which the views show (`nch map segments`: `mapframes.nim`; the summary: each segment
+## and your efforts on it, `sectors/attemptsection.nim`).
 ##
 ## **`nch segments`** (`command.nim`) is the command of every kind of sector (`sectors/kindcommand.nim`), with nothing
 ## of their own: the selection, or those criteria find, with each one's times and ranks; `--retire`, `--unretire`;
-## `--rename NEW` to name the one found, `--auto` to name them again.  **The segment's values** (`segmentvalues.nim`, to `subject/values`):
-## its length, efforts and rides (how many rides went along it, by everyone: the default order, the most ridden first),
-## each a range option and a key of `--sort`.
+## `--rename NEW` to name the one found, `--auto` to name them again.  **The segment's values** (`segmentvalues.nim`, to
+## `subject/values`): its length, efforts and rides (how many rides went along it, by everyone: the default order, the
+## most ridden first), each a range option and a key of `--sort`.
 
 import ../../../core/[extension, manifest]
 import ../../spine/importer/after

@@ -35,10 +35,10 @@ type
 
   Piece = object
     ## How the bytes of one field are read, besides the bytes (an `openArray` cannot be in an object) and the record's
-    ## `RecCtx`: what `emitPlain` and `decodeField` would otherwise each take as eight parameters.  `meta` is the field's
-    ## shared description; `scale`, `offset` and `accumulate` are the plain field's own (`decodeField` fills them in from
-    ## the profile's field); `defBase` is the base type the definition gave (none: the field's own); `fromBits` means the
-    ## bytes are the little-endian image of a component's bits.
+    ## `RecCtx`: what `emitPlain` and `decodeField` would otherwise each take as eight parameters.  `meta` is the
+    ## field's shared description; `scale`, `offset` and `accumulate` are the plain field's own (`decodeField` fills
+    ## them in from the profile's field); `defBase` is the base type the definition gave (none: the field's own);
+    ## `fromBits` means the bytes are the little-endian image of a component's bits.
     meta: Meta
     scale, offset: float
     accumulate: bool
@@ -54,8 +54,8 @@ type
     fieldName: string
     kind: FieldKind ## plain, composite or dynamic (plain if not known)
     piece: Piece
-      ## how its bytes are read, made once with the plan: what its values have in common (`meta`, shared), its scale, offset
-      ## and accumulation, its number and base type in the definition, the definition's byte order
+      ## how its bytes are read, made once with the plan: what its values have in common (`meta`, shared), its scale,
+      ## offset and accumulation, its number and base type in the definition, the definition's byte order
 
   DefPlan = object
     ready: bool
@@ -284,8 +284,8 @@ proc emitPlain(
     data: openArray[byte],
     into: var seq[FieldValue],
 ) =
-  ## Decode `data` as a plain field with the piece's scale and offset (an enclosing component's win), adding the value to
-  ## `into`.
+  ## Decode `data` as a plain field with the piece's scale and offset (an enclosing component's win), adding the value
+  ## to `into`.
   let base = if pc.defBase.isSome: pc.defBase.get else: pc.meta.base
   let sp = Spec(
     meta: pc.meta,

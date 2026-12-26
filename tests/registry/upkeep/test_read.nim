@@ -187,8 +187,8 @@ suite "what reads the work of the tasks says what it reads":
         echo c.doc.names[0], ": ", undeclared
 
 proc writtenBy(st: Session): seq[tuple[task: string, unkept: seq[string]]] =
-  ## Each task run in turn: the tables it wrote and does not keep (SpatiaLite's own, which it writes with a geometry, left
-  ## out).
+  ## Each task run in turn: the tables it wrote and does not keep (SpatiaLite's own, which it writes with a geometry,
+  ## left out).
   let ctx = quietContext(testGlobals(st.path))
   for t in inOrder(extensions.get(upkeepPoint)):
     startRecording()

@@ -1,10 +1,10 @@
-## `nch calendar [SUBJECT]`: a subject on a calendar, a row for each month and the days in columns by weekday (weeks start on
-## Monday).  The calendar is a view (it knows no subject): the package that manages a subject contributes its frame
-## (`calendar/frames`: for the activities, the days a selected activity started on), and the calendar marks those days.  It
-## takes no criteria, like `climbs` and `map`: to see a calendar of some activities, select them first (see
+## `nch calendar [SUBJECT]`: a subject on a calendar, a row for each month and the days in columns by weekday (weeks
+## start on Monday).  The calendar is a view (it knows no subject): the package that manages a subject contributes its
+## frame (`calendar/frames`: for the activities, the days a selected activity started on), and the calendar marks those
+## days.  It takes no criteria, like `climbs` and `map`: to see a calendar of some activities, select them first (see
 ## `nch activities --select`).  `--shade NAME` colours the background by a value over time (`calendar/shades`: fitness,
-## fatigue and form of the first selected model, the impulse of the selected activities), scaled from the lowest shown to
-## the highest; `--detail N` says which months.
+## fatigue and form of the first selected model, the impulse of the selected activities), scaled from the lowest shown
+## to the highest; `--detail N` says which months.
 
 import std/[options, sequtils, tables, times]
 import ../../../core/[errors, extension, globals, tabular]
@@ -104,8 +104,8 @@ proc skippedWarning(marks: seq[UnixTime], zone: Timezone): seq[Line] =
 proc intervalsOf(
     shade: CalendarShade, months: seq[int], zone: Timezone, now: UnixTime
 ): tuple[intervals: seq[Interval], keys: seq[seq[int]]] =
-  ## What a shade is asked for, for the months shown, and the thirds of days each value colours: a third of each day for a
-  ## curve (its value at the end of the third), a day for a total; only what has ended by `now`.
+  ## What a shade is asked for, for the months shown, and the thirds of days each value colours: a third of each day for
+  ## a curve (its value at the end of the third), a day for a total; only what has ended by `now`.
   for m in months:
     let (year, month) = (m div 12, Month(m mod 12 + 1))
     for day in 1 .. getDaysInMonth(month, year):

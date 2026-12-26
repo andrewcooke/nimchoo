@@ -1,6 +1,6 @@
-## What counts as a climb, written once: how steep, how much of a descent there may be in one, and its category by the height
-## gained.  The climbs are found by these (`climbs/detect`), and a ride's fastest climb of each category (`bests/gains`).
-## A category is worked out from the gain wherever it is wanted, and kept nowhere.  Pure.
+## What counts as a climb, written once: how steep, how much of a descent there may be in one, and its category by the
+## height gained.  The climbs are found by these (`climbs/detect`), and a ride's fastest climb of each category
+## (`bests/gains`).  A category is worked out from the gain wherever it is wanted, and kept nowhere.  Pure.
 
 import std/[options, strutils]
 import ../../../core/[line, markup]

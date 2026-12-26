@@ -1,6 +1,6 @@
 ## The readings (the `readings` package) in FIT's words: the fields of a `record` that hold each, the first a record has
-## winning (`enhanced_speed`, which holds more, before `speed`).  The only place that names them; the profile has already
-## scaled each to the reading's unit.
+## winning (`enhanced_speed`, which holds more, before `speed`).  The only place that names them; the profile has
+## already scaled each to the reading's unit.
 
 import std/options
 import ../../library/readings/readings

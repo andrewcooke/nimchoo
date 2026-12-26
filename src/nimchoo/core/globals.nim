@@ -41,8 +41,9 @@ type Globals* = object ## Options given before the command name, for every comma
     ## which must change nothing.
   fragments*: seq[Fragment] ## the schema: the fragments of all modules
   leading*: seq[string]
-    ## the arguments before the command's name (`--db PATH`, `--user NAME`, `--no-network`, `--window`, `--no-style`), as they were typed (`nch` fills it): what a
-    ## corrected command line (`unitfix`) must keep, for it to run on the same database as the user
+    ## the arguments before the command's name (`--db PATH`, `--user NAME`, `--no-network`, `--window`, `--no-style`),
+    ## as they were typed (`nch` fills it): what a corrected command line (`unitfix`) must keep, for it to run on the
+    ## same database as the user
   commandNames*: seq[string]
     ## the names of all the commands (what `nch log` accepts as a filter)
   log*: Log ## the log file; nil (disabled) unless `nch` opened it
@@ -52,13 +53,13 @@ type Globals* = object ## Options given before the command name, for every comma
   theme*: Theme
     ## what the styles of text look like (`nch` chooses it: the `themes` package; empty: the terminal's own text)
   ties*: TieLog
-    ## the ties of the theme met while drawing (`theme.Tie`), kept once each for `nch` to log when the command ends; nil:
-    ## not kept.  Shared, and written by what draws (`show`, the live views): the one mutable thing in `Globals`
+    ## the ties of the theme met while drawing (`theme.Tie`), kept once each for `nch` to log when the command ends;
+    ## nil: not kept.  Shared, and written by what draws (`show`, the live views): the one mutable thing in `Globals`
   repeating*: Repeating
     ## what a command of the script of settings says is kept here, not written; nil: this is no such command
   width*: array[OutStream, Option[int]]
-    ## how wide text may be on each stream (`nch` fills it: `ui/live.helpWidth()`); none: not measured (a test), as a pipe
-    ## (`textWidth`)
+    ## how wide text may be on each stream (`nch` fills it: `ui/live.helpWidth()`); none: not measured (a test), as a
+    ## pipe (`textWidth`)
   terminal*: array[OutStream, bool]
     ## whether each stream is a terminal (`nch` fills it; in tests, neither is): what a width is measured against
   painting*: array[OutStream, Painting]
@@ -140,8 +141,8 @@ func oneLine*(text: string): string =
   parts.join("; ")
 
 func oneLine*(line: Line): Line =
-  ## A message on one line, as for a string: where a span's text has newlines (a value, a path), its lines are joined with
-  ## "; ", blank ones left out.
+  ## A message on one line, as for a string: where a span's text has newlines (a value, a path), its lines are joined
+  ## with "; ", blank ones left out.
   for sp in line:
     if '\n' in sp.text:
       result.add Span(text: oneLine(sp.text), styles: sp.styles)
@@ -171,8 +172,8 @@ func warnLine*(text: string): Line =
   warnLine(plain(text))
 
 func doneLine*(what: Line): Line =
-  ## The line that says what was done ("done: 11 of 1,113 activities"): plain, with what it counts in the style that says
-  ## what it is (`select`, `good`, `bad`).
+  ## The line that says what was done ("done: 11 of 1,113 activities"): plain, with what it counts in the style that
+  ## says what it is (`select`, `good`, `bad`).
   ~"done: " & what
 
 proc warn*(g: Globals, problem: Line) =

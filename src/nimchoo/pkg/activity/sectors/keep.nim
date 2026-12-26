@@ -1,6 +1,6 @@
 ## The lines of the script of settings (`db/given`) about the sectors of a kind: each says which by where it starts and
-## finishes (`--ends`), as names change with the rides and the landmarks.  A sector whose ends moved a little since (it was
-## worked out another way) is still the one its line finds (`found.withEnds`), so a line is known by the sector, not
+## finishes (`--ends`), as names change with the rides and the landmarks.  A sector whose ends moved a little since (it
+## was worked out another way) is still the one its line finds (`found.withEnds`), so a line is known by the sector, not
 ## by its text.
 
 import std/[options, strformat]

@@ -1,6 +1,6 @@
-## The one way a test makes the `Globals` of a run on a database: offline (no test uses the network: CLAUDE.md), with the
-## registry's fragments, access model and extensions.  A guard (`tests/core/test_rules.nim`) refuses a `Globals` with a
-## database made any other way, so a new test cannot reach the network or the author's cache by leaving it out.
+## The one way a test makes the `Globals` of a run on a database: offline (no test uses the network: CLAUDE.md), with
+## the registry's fragments, access model and extensions.  A guard (`tests/core/test_rules.nim`) refuses a `Globals`
+## with a database made any other way, so a new test cannot reach the network or the author's cache by leaving it out.
 
 import std/options
 import nimchoo/core/[extension, globals, logfile]

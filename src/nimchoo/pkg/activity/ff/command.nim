@@ -1,7 +1,8 @@
-## `nch ff`: the models, the named sets of variables of the training impulse and of the fitness and fatigue curves
-## (see calc.nim), and the models selection.  A model is an editable type (`editable`: listed by name, added, edited,
-## deleted) and a subject (its selection follows the steps of `subject/steps`).  The program's model, `default`, is made at a
-## rebuild and selected for a new user (made again then if it was deleted); otherwise it is like the others.  The impulses of a model are worked out when they are wanted (see `nch ff`).
+## `nch ff`: the models, the named sets of variables of the training impulse and of the fitness and fatigue curves (see
+## calc.nim), and the models selection.  A model is an editable type (`editable`: listed by name, added, edited,
+## deleted) and a subject (its selection follows the steps of `subject/steps`).  The program's model, `default`, is made
+## at a rebuild and selected for a new user (made again then if it was deleted); otherwise it is like the others.  The
+## impulses of a model are worked out when they are wanted (see `nch ff`).
 
 import std/[options, sequtils, strformat, strutils]
 import ../../../core/[ask, errors, globals, logfile]

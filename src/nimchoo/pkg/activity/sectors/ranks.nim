@@ -1,8 +1,8 @@
 ## The rides over sectors and their ranks, for the climbs' listing: a user's attempts on each sector, and the bests and
 ## places of the selected best by period (`periodsOf`).  (The places of each effort by period are `ranks`', from the
-## efforts' times, `effortTimes`: `summarysection.nim`, `attemptsection.nim`.)  Worked out when they are wanted, from the efforts; nothing is stored, so a ride imported later changes them to what the
-## data say.  All the attempts count, those of the selected rides and the others (which sectors are wanted is the
-## caller's choice).
+## efforts' times, `effortTimes`: `summarysection.nim`, `attemptsection.nim`.)  Worked out when they are wanted, from
+## the efforts; nothing is stored, so a ride imported later changes them to what the data say.  All the attempts count,
+## those of the selected rides and the others (which sectors are wanted is the caller's choice).
 
 import std/[options, tables]
 import ../../../core/errors
@@ -101,8 +101,8 @@ func faster(a, b: Attempt): bool =
 
 func periodsOf*(attempts: seq[Attempt], now: float): Periods =
   ## The best of the selected attempts, and in each period the best attempt and the place of the selected best, as
-  ## `ranks` places a ride's efforts: among the attempts of the same sport as the selected best (with none selected, every
-  ## attempt), a place one more than the number of faster ones.  The periods that look back from the selected best
+  ## `ranks` places a ride's efforts: among the attempts of the same sport as the selected best (with none selected,
+  ## every attempt), a place one more than the number of faster ones.  The periods that look back from the selected best
   ## (`..all`, `..12m`) are empty with none selected; a place is none where the selected best is not in the period.
   for a in attempts:
     if a.selected and (result.chosen.isNone or faster(a, result.chosen.get)):

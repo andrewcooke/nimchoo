@@ -1,8 +1,9 @@
 ## A text laid out for the window (`window`), as deep as the document is: its title, then its parts, each a section (a
-## name, the lines it shows folded, whether its rows can be selected) or text outside any, of blocks, each lines of text,
-## a picture (`Picture`: the profile of a ride, which shows what the cursor's row is about) or a table (one record: its lines, each with the row it shows, where its columns are, the things its rows show and
-## what its headings sort by).  Made by `textOf`, `pictureOf`, `tableOf`, `section`, `titled` and `&`, which put parts side by side
-## and never number one part's lines from another's.  What the window moves over is the text as shown (`Folded`: its
+## name, the lines it shows folded, whether its rows can be selected) or text outside any, of blocks, each lines of
+## text, a picture (`Picture`: the profile of a ride, which shows what the cursor's row is about) or a table (one
+## record: its lines, each with the row it shows, where its columns are, the things its rows show and what its headings
+## sort by).  Made by `textOf`, `pictureOf`, `tableOf`, `section`, `titled` and `&`, which put parts side by side and
+## never number one part's lines from another's.  What the window moves over is the text as shown (`Folded`: its
 ## sections folded as chosen, each header marked, its lines one after another), made from the tree when it is shown, and
 ## the places of the cursor on each of its lines (`placesOf`).  Pure.
 
@@ -55,15 +56,15 @@ type
     ## whatever they are
 
   Picture* = proc(chosen: Option[About]): Pictured {.closure, noSideEffect, raises: [].}
-    ## a drawing of a thing from end to end (a ride's profile), on which what the cursor's row is about is
-    ## shown (`about`), made for the width of the room it is laid out for; as many lines whatever it is, so that what is under
+    ## a drawing of a thing from end to end (a ride's profile), on which what the cursor's row is about is shown
+    ## (`about`), made for the width of the room it is laid out for; as many lines whatever it is, so that what is under
     ## it does not move as the cursor does
 
   SortColumn* = object ## a heading that sorts its table
     column*: int
     key*: Option[string]
-      ## the key of the subject of the table's things that orders them the same way (as `--sort` of its command), which a
-      ## jump from the table keeps; none: no key does (an effort's time)
+      ## the key of the subject of the table's things that orders them the same way (as `--sort` of its command), which
+      ## a jump from the table keeps; none: no key does (an effort's time)
 
   TableSorts* = object ## what a table's headings sort by
     name*: string
@@ -333,8 +334,8 @@ func section*(
 ): Laid =
   ## The text as a section of its own, showing the lines `kept` (counted from its first) when folded (one at least: its
   ## header first), each a headline as `heads` says, in turn (none, or fewer: those after are not), its header marked
-  ## before its title (at its start if it has none); `selectable`, its rows can be selected; `points`, its rows are about
-  ## parts of the text's picture, which stays above them (`Hold`).
+  ## before its title (at its start if it has none); `selectable`, its rows can be selected; `points`, its rows are
+  ## about parts of the text's picture, which stays above them (`Hold`).
   doAssert kept.len > 0, "a section shows its header when folded"
   doAssert heads.len <= kept.len, "a headline is a line kept"
   var heads = heads

@@ -3,9 +3,9 @@
 ## (`map-activities-routes.geojson`), and is made again on every request: a view shows
 ## the data as they are now, so a name says what the file is for and nothing about the data.
 ##
-## A name is always a plain file name that can be put in a URL.  The cache directory has two parts, `user/` (made by commands) and `system/` (unpacked
-## from the program), and keeps the server's token at its top.  Pure functions: no files are
-## touched here.
+## A name is always a plain file name that can be put in a URL.  The cache directory has two parts, `user/` (made by
+## commands) and `system/` (unpacked from the program), and keeps the server's token at its top.  Pure functions: no
+## files are touched here.
 
 import std/[options, os, sequtils, strutils]
 import ../../../core/logfile

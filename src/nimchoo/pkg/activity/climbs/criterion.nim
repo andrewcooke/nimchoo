@@ -1,6 +1,6 @@
-## What `climbs` offers `nch activities`: the criterion `--climbs TEXT...`, the activities that have an effort on a climb
-## whose name holds the text.  It is contributed to the point `activities/criteria` (see package.nim); the condition reads
-## `effort`, a table of this package, which `activities` could not read by itself.
+## What `climbs` offers `nch activities`: the criterion `--climbs TEXT...`, the activities that have an effort on a
+## climb whose name holds the text.  It is contributed to the point `activities/criteria` (see package.nim); the
+## condition reads `effort`, a table of this package, which `activities` could not read by itself.
 
 import std/[options, strutils]
 import ../../../core/errors

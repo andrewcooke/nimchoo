@@ -1,5 +1,5 @@
-## In tests, a section's block (`summary/blocks.Piece`) as it is printed: each line of text and of a drawing, each line of a table
-## laid out (at its natural width, in colour).
+## In tests, a section's block (`summary/blocks.Piece`) as it is printed: each line of text and of a drawing, each line
+## of a table laid out (at its natural width, in colour).
 
 import std/options
 import nimchoo/core/[line, tabular]

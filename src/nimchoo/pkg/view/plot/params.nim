@@ -1,7 +1,8 @@
-## The command line of `nch plot`, parsed.  Pure.  `nch plot [SUBJECT]`: the subject is what the plot is of (the view's default, `defaultSubject` of its command,
-## if it is left out); `--days` says the span of time, and may be in the page's address
-## (`/plot/ff?days=2026-01..`); `--frames` says which frames `--file` makes, and `--frame` which one the worker makes for
-## the page (with `--activity`, for which activity, when the subject's frames are over the time of one).  Which subjects and frames exist is the registry's to say (`subject/subjects`, `plot/frames`), so the command
+## The command line of `nch plot`, parsed.  Pure.  `nch plot [SUBJECT]`: the subject is what the plot is of (the view's
+## default, `defaultSubject` of its command, if it is left out); `--days` says the span of time, and may be in the
+## page's address (`/plot/ff?days=2026-01..`); `--frames` says which frames `--file` makes, and `--frame` which one the
+## worker makes for the page (with `--activity`, for which activity, when the subject's frames are over the time of
+## one).  Which subjects and frames exist is the registry's to say (`subject/subjects`, `plot/frames`), so the command
 ## checks the names, not the parser.
 
 import std/[options, strutils, times]
@@ -21,8 +22,8 @@ type
   Params* = object
     web*: WebMode ## `--file`, `--worker` and the options of serving
     firstDay*, lastDay*: Option[int64]
-      ## the first and the last day shown (`--days`), each a calendar date, as Unix seconds at its start in UTC (a day of
-      ## the user's timezone)
+      ## the first and the last day shown (`--days`), each a calendar date, as Unix seconds at its start in UTC (a day
+      ## of the user's timezone)
     asked*: Asked ## the subject and frames
     activity*: Option[int64]
       ## for the page, with `--frame`: the activity it is made for (`&activity=123`), when the frames are of one

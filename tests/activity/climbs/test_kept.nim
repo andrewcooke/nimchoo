@@ -109,6 +109,6 @@ suite "climbs: kept up to date":
     s.db.climbOfLast(90.0, 9.0)
     check s.db.scalar(int, "select count(*) from sector where name is null") == 1
     check climbNamesTask.run(s, ctx).len == 0
-    # (offline, with nothing in the test cache: not named, and not marked as having no name near; the names are tested in
-    # test_naming.nim)
+    # (offline, with nothing in the test cache: not named, and not marked as having no name near; the names are tested
+    # in test_naming.nim)
     check s.db.scalar(int, "select count(*) from sector where name is null") == 1

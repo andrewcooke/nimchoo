@@ -1,15 +1,15 @@
-## A command's modes: the lines of its synopsis, read as the declaration of what may be given together.
-## Each mode is a line (`--edit NAME (--rename NEW | --auto)`): options, the positional, named pieces (`CRITERIA`, a line
-## of its own, written once), `[...]` (optional: nothing, or one alternative) and `(...)` (exactly one alternative), with
-## `|` between alternatives, nesting meaning "goes with".  A required part is never empty.
+## A command's modes: the lines of its synopsis, read as the declaration of what may be given together.  Each mode is a
+## line (`--edit NAME (--rename NEW | --auto)`): options, the positional, named pieces (`CRITERIA`, a line of its own,
+## written once), `[...]` (optional: nothing, or one alternative) and `(...)` (exactly one alternative), with `|`
+## between alternatives, nesting meaning "goes with".  A required part is never empty.
 ##
-## The lines are read against the options' descriptions (`grammarOf`: a name or a placeholder that is not the option's is
-## a bug, and so a `Defect`) into **forms**: each `|` makes one alternative a form of its own, so a form is only the options
-## allowed, the sets of which at least one is needed, the sets of which at most one may be given, and how many positionals.
-## One search (`additions`: how many options must be added for what is typed to fit a form) says what fits (`match`), what
-## can still fit (`stillOpen`, for completion), whether two modes overlap (`overlaps`, for a test), and what to say when
-## nothing fits (the messages, made here, so the same in every command).  In `core` because completion (`core/complete`)
-## needs it as much as the parser does.  Pure.
+## The lines are read against the options' descriptions (`grammarOf`: a name or a placeholder that is not the option's
+## is a bug, and so a `Defect`) into **forms**: each `|` makes one alternative a form of its own, so a form is only the
+## options allowed, the sets of which at least one is needed, the sets of which at most one may be given, and how many
+## positionals.  One search (`additions`: how many options must be added for what is typed to fit a form) says what fits
+## (`match`), what can still fit (`stillOpen`, for completion), whether two modes overlap (`overlaps`, for a test), and
+## what to say when nothing fits (the messages, made here, so the same in every command).  In `core` because completion
+## (`core/complete`) needs it as much as the parser does.  Pure.
 
 import std/[options, sequtils, strutils]
 import ./[line, markup, optdoc]
@@ -41,7 +41,8 @@ type
     key: OptSet
       ## what every form requires (`--edit`); empty for a mode that requires no one option
     choices: seq[OptSet]
-      ## the choices every form requires one of (`--delete | --retire`): in a mode with no `key`, the one typed is its key
+      ## the choices every form requires one of (`--delete | --retire`): in a mode with no `key`, the one typed is its
+      ## key
     hidden: bool
 
   Grammar* = object ## a command's modes, read against its options
@@ -492,9 +493,9 @@ func unmetWords(f: Form, have: OptSet, within = none(OptSet)): Line =
 func goesWith(
     g: Grammar, o: OptId, given: OptSet, among: seq[CompiledMode] = @[]
 ): Option[Line] =
-  ## What the option goes with: the shown modes (and those `among`) that allow it, those that need the fewest added, each
-  ## what it lacks: of a mode whose key is not given, only the key ("`--size` goes with `--add NAME`", not with each way
-  ## of adding; the next message says what else the mode needs).
+  ## What the option goes with: the shown modes (and those `among`) that allow it, those that need the fewest added,
+  ## each what it lacks: of a mode whose key is not given, only the key ("`--size` goes with `--add NAME`", not with
+  ## each way of adding; the next message says what else the mode needs).
   var best = -1
   var found: seq[Line]
   for m in g.modes.filterIt(not it.hidden) & among:
@@ -557,7 +558,8 @@ func positionalProblem(g: Grammar, m: CompiledMode, who: string, n: int): Option
       some(~"`{who}` needs {article(name)}{name}")
 
 func pairProblem(g: Grammar, m: CompiledMode, t: Typed, given: OptSet): Option[Line] =
-  ## In a mode where each option alone may go: the first that cannot go with those before it, and the one it clashes with.
+  ## In a mode where each option alone may go: the first that cannot go with those before it, and the one it clashes
+  ## with.
   var before: OptSet = m.key
   for (k, spelling) in t.options:
     let o = OptId(k)
@@ -816,10 +818,11 @@ type
 
 func readWords*(docs: seq[OptDoc], words: seq[string], leading = false): Read =
   ## What each word is: an option and its values (`--name=value` is `--name value`; an option with one value takes the
-  ## next word whatever it is, one with two the next two; an optional value or a list takes the words that are not written as options, up to the
-  ## next that is), a word that looks like an option but is not one of `docs`, or a positional.  `leading`: stop at the
-  ## first positional (the options before the command).  The parser applies this, the server matches an address with it
-  ## and completion reads the words done with it, so the three cannot read a line differently.
+  ## next word whatever it is, one with two the next two; an optional value or a list takes the words that are not
+  ## written as options, up to the next that is), a word that looks like an option but is not one of `docs`, or a
+  ## positional.  `leading`: stop at the first positional (the options before the command).  The parser applies this,
+  ## the server matches an address with it and completion reads the words done with it, so the three cannot read a line
+  ## differently.
   result.rest = words.len
   var i = 0
   while i < words.len:

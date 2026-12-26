@@ -7,14 +7,14 @@
 ##   mixed                    "around <feature>"            (the same)
 ##   local                    "at <start place>"            (just the start place if that is "near ...")
 ##
-## and a START place of its own, for finding rides from somewhere: the nearest populated place within 5 km, "near ..." out
-## to 20 km, none beyond.  Both are text, "" when there is nothing to say.
+## and a START place of its own, for finding rides from somewhere: the nearest populated place within 5 km, "near ..."
+## out to 20 km, none beyond.  Both are text, "" when there is nothing to say.
 ##
-## Destination and feature are found the same way: a landmark of the author's own (`landmarks.nim`) comes first; else, for a
-## destination, the road it turned round on if that is named after a pass (`passroad.nim`); then a pass, a peak or a hill
-## within 700 m of the turning point (only there: one that is merely passed says little of a ride, and one further off
-## nothing); then anything else as near; else within half the distance out (at least 1.5 km).  Among
-## the features found the kinds go in a fixed order (town, section of a town, park or reserve, lake, range / valley / ...,
+## Destination and feature are found the same way: a landmark of the author's own (`landmarks.nim`) comes first; else,
+## for a destination, the road it turned round on if that is named after a pass (`passroad.nim`); then a pass, a peak or
+## a hill within 700 m of the turning point (only there: one that is merely passed says little of a ride, and one
+## further off nothing); then anything else as near; else within half the distance out (at least 1.5 km).  Among the
+## features found the kinds go in a fixed order (town, section of a town, park or reserve, lake, range / valley / ...,
 ## farm or bridge) and the first kind that has anything wins; within a kind the closest.  A feature along a route is one
 ## within 2 km of it and at least a third of the way out from the start.
 
@@ -176,8 +176,8 @@ proc around(
       result.add (f, d)
 
 func pointOfReturn*(parts: openArray[Part]): Option[tuple[lon, lat: float]] =
-  ## Where a ride with this route turned round: the point furthest from its start (`shape`), whatever its shape; none for
-  ## one that never got far from its start (local), or has no positions.
+  ## Where a ride with this route turned round: the point furthest from its start (`shape`), whatever its shape; none
+  ## for one that never got far from its start (local), or has no positions.
   var lons, lats: seq[float]
   for part in parts:
     lons.add part.lons
@@ -262,9 +262,9 @@ proc nameActivity*(
     result.name = nameFor(sh.kind, result.start, destination, "")
   of skLoop, skMixed:
     # a landmark along the route, well away from the start, else a feature there.  (The features are measured to the
-    # route in Nim, with a grid: the same in SQL, `ST_Distance` of each feature in the route's box to the line, named the
-    # same places for 553 of 560 rides but took 16 to 60 s against a few seconds for all of naming.
-    # Do not move it without measuring again.)
+    # route in Nim, with a grid: the same in SQL, `ST_Distance` of each feature in the route's box to the line, named
+    # the same places for 553 of 560 rides but took 16 to 60 s against a few seconds for all of naming.  Do not move it
+    # without measuring again.)
     var via = ""
     var bestD = viaRouteM + 1.0
     timed "naming: via (landmarks)":

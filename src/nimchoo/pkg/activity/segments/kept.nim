@@ -1,6 +1,7 @@
-## What `segments` keeps up to date (the point `upkeep/tasks`): `segments`, the segments of the paths ridden most (after `efforts`, which a new segment is matched with, and `climbs`, which a segment must not lie along), and
-## `segment-names`, the names of the segments that have none (after `segments`).  Two tasks, as for the climbs: naming may
-## wait for a download (the roads) when finding them need not.
+## What `segments` keeps up to date (the point `upkeep/tasks`): `segments`, the segments of the paths ridden most (after
+## `efforts`, which a new segment is matched with, and `climbs`, which a segment must not lie along), and
+## `segment-names`, the names of the segments that have none (after `segments`).  Two tasks, as for the climbs: naming
+## may wait for a download (the roads) when finding them need not.
 
 import std/[math, options, strformat, strutils]
 import ../../../core/[errors, globals, line, markup]

@@ -3,9 +3,9 @@
 ## selectors) and the control characters none.  What every layout measures (`line.width`, `line.drawnWidth`), so that
 ## a table with a Chinese or Korean place name in it still lines up, and a line is cut at a column.
 ##
-## The ranges are an abridgement of Unicode's East Asian Width (W and F) and of the general categories Mn, Me and Cf (the
-## standard library has neither), enough for the names the program shows.  An emoji drawn from several (a flag, a family
-## joined by ZWJ) is counted as its parts, which a terminal may draw narrower; the characters of ambiguous width
+## The ranges are an abridgement of Unicode's East Asian Width (W and F) and of the general categories Mn, Me and Cf
+## (the standard library has neither), enough for the names the program shows.  An emoji drawn from several (a flag, a
+## family joined by ZWJ) is counted as its parts, which a terminal may draw narrower; the characters of ambiguous width
 ## (`·`, `…`, `│`, `█`) are one, as a terminal of a western locale draws them.  Pure.
 
 from std/unicode import Rune, runes, toUTF8

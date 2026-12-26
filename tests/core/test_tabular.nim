@@ -234,8 +234,8 @@ suite "tables: alternate":
       check (styleName"alt" in l.line[0].styles) == (l.row == 0)
 
 suite "tables: laid out as it is drawn":
-  # (a code cell is drawn with its backticks where there is no colour, two columns wider than its text: the table is laid
-  # out for that, and the columns line up in what is drawn, both ways)
+  # (a code cell is drawn with its backticks where there is no colour, two columns wider than its text: the table is
+  # laid out for that, and the columns line up in what is drawn, both ways)
   let rows = @[
     @[@[span("nch climbs", "code")], plain("x"), plain("one")],
     @[plain("ab"), @[span("--all", "code")], plain("two")],

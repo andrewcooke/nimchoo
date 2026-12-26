@@ -36,8 +36,8 @@ proc startsOf*(
 proc twinsOf*(
     st: Session, ids: seq[ActivityId]
 ): seq[tuple[id: ActivityId, path: string]] {.raises: [StoreError].} =
-  ## Those of the activities that another of the user's started at the same second as (the same ride imported twice), each
-  ## with a path its file was imported from, which tells the two apart.
+  ## Those of the activities that another of the user's started at the same second as (the same ride imported twice),
+  ## each with a path its file was imported from, which tells the two apart.
   st.db.query(
     tuple[id: ActivityId, path: string],
     """select a.id, coalesce((select min(s.path) from seen_file s where s.file_id = f.id), f.name)

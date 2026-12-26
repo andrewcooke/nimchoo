@@ -8,7 +8,8 @@ import nimchoo/pkg/activity/altitude/rules
 import ../../support/climbdata
 
 proc world(name: string): Session =
-  ## A climb on the road of the test rides (on the equator, starting about 1 km east of 0,0), ridden twice, once selected.
+  ## A climb on the road of the test rides (on the equator, starting about 1 km east of 0,0), ridden twice, once
+  ## selected.
   let s = fresh(name)
   addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
   addRide(s, "default", "two", 2_000_000, 6.0, eastbound(6.0))

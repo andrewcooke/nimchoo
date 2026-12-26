@@ -111,10 +111,9 @@ proc ensureCountries*(n: Names) {.raises: [StoreError, DownloadError].} =
   defer:
     n.dropOutlines()
   n.st.writing:
-    # a country is matched by its ISO code: Natural Earth's main field is -99 for a few (France, Norway), the real
-    # one is in the second field
-    # (all the shapes with the code, joined: a country in several parts has a row for each)
-    # (an upsert and not a replace: a replace would delete the row, and with it the places and cells read for the country)
+    # a country is matched by its ISO code: Natural Earth's main field is -99 for a few (France, Norway), the real one
+    # is in the second field (all the shapes with the code, joined: a country in several parts has a row for each) (an
+    # upsert and not a replace: a replace would delete the row, and with it the places and cells read for the country)
     let insert = prepareStmt(
       n.st.db,
       "insert into country(iso, name, geoname_id, geom) " &

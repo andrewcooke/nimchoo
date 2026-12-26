@@ -2,7 +2,8 @@
 ## sheets), which reads Profile.xlsx, a file the user can name with `--profile`.  A small profile that uses the sheets'
 ## columns, and the real Profile.xlsx (fewer rounds: it is 190 KB and takes 30 ms to load), are damaged in their zip
 ## container and in the xml of each part, and a file is decoded with each that loads (its scales and types are used only
-## then).  The result must be a profile, a `ProfileError`, an `XlsxError` or a `FitError`, never a Defect or a long wait.  Fixed seed; a failing input is saved.
+## then).  The result must be a profile, a `ProfileError`, an `XlsxError` or a `FitError`, never a Defect or a long
+## wait.  Fixed seed; a failing input is saved.
 ##
 ## NCH_FUZZ_ROUNDS (default 60) scales the length: 20 small profiles per round, one real one per 30 rounds.
 
@@ -12,8 +13,8 @@ import nimchoo/pkg/format/fit/load
 import ../../support/[choochoo, fuzzcheck, fuzzfiles, fuzzsamples, xlsxmutate]
 
 let slowMs = parseInt(getEnv("NCH_FUZZ_SLOW_MS", "10000"))
-  ## a profile that takes longer than this to load is a failure (a loop that does not end, say): generous, for the shards run
-  ## at once on a loaded machine
+  ## a profile that takes longer than this to load is a failure (a loop that does not end, say): generous, for the
+  ## shards run at once on a loaded machine
 
 proc fuzz(
     originals: seq[(string, string)], count: int, seed: int64, target: string

@@ -1,5 +1,5 @@
-## The built-in themes (`dark.theme`, `light.theme`, beside this file), which define every style the program uses (a test
-## checks); and, for the modules that draw, what draws a styled line (`core/line.nim`, `core/theme.render`,
+## The built-in themes (`dark.theme`, `light.theme`, beside this file), which define every style the program uses (a
+## test checks); and, for the modules that draw, what draws a styled line (`core/line.nim`, `core/theme.render`,
 ## `core/globals.show`), all in one import.
 
 import ../../../core/[globals, line, theme]

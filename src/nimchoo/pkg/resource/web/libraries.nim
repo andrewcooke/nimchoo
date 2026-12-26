@@ -44,9 +44,9 @@ func origin(url: string): string =
 
 func contentPolicy*(libs: seq[(string, string)]): string =
   ## The Content-Security-Policy of the pages, made from the libraries file in use: scripts only from the origins of the
-  ## `-js` entries, styles from those of the `-css` entries, images from `'self'`, data and the origin of every address (the
-  ## tiles, and what the styles load).  So that pointing a library or the tiles at another server works, and nothing else is
-  ## allowed.
+  ## `-js` entries, styles from those of the `-css` entries, images from `'self'`, data and the origin of every address
+  ## (the tiles, and what the styles load).  So that pointing a library or the tiles at another server works, and
+  ## nothing else is allowed.
   var scripts, styles, images: seq[string]
   for (name, value) in libs:
     let o = origin(value)

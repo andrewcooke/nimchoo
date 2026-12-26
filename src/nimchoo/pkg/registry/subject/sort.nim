@@ -1,7 +1,7 @@
-## The order of a subject's things (`--sort KEY...`): the keys a subject offers, read from the
-## command line, and the order they make as SQL.  Each key has one direction, the better first; a thing with no value for
-## a key is last.  A selection keeps the order it was listed in when it was chosen, as each thing's place in it, not as
-## the keys: nothing is worked out again when it is read.
+## The order of a subject's things (`--sort KEY...`): the keys a subject offers, read from the command line, and the
+## order they make as SQL.  Each key has one direction, the better first; a thing with no value for a key is last.  A
+## selection keeps the order it was listed in when it was chosen, as each thing's place in it, not as the keys: nothing
+## is worked out again when it is read.
 
 import std/[options, sequtils, strformat, strutils]
 import ../../../core/[complete, globals, line, markup, optdoc]

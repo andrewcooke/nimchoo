@@ -1,5 +1,5 @@
-## The listing `nch activities` prints: a row for each activity and a last line with the totals.  Pure (the time zone is a
-## parameter, the rows are styled lines), so tests need no database or terminal.  An activity is said the standard way
+## The listing `nch activities` prints: a row for each activity and a last line with the totals.  Pure (the time zone is
+## a parameter, the rows are styled lines), so tests need no database or terminal.  An activity is said the standard way
 ## (describe.nim); its figures are those of the values listed (`subject/values`: those shown unless told otherwise, the
 ## distance and the active time, and those the command line used), each written as its quantity says; the tags that
 ## `--tags` matched and the path that `--paths` found have columns too (`Searched`).
@@ -41,8 +41,8 @@ type Searched* = object
   paths*: bool ## `--paths`: the path of the file
 
 func startText*(lat, lon: Option[float]): string =
-  ## Where an activity started, as every position is written (`geo/position`: "-33.4362,-70.6090", which Google Maps takes
-  ## too); "no GPS" if there is no start.
+  ## Where an activity started, as every position is written (`geo/position`: "-33.4362,-70.6090", which Google Maps
+  ## takes too); "no GPS" if there is no start.
   if lat.isNone or lon.isNone:
     return noGps
   positionText((lon: lon.get, lat: lat.get))
@@ -50,7 +50,8 @@ func startText*(lat, lon: Option[float]): string =
 const transition = "transition" ## the sport of the gaps between the legs of a triathlon
 
 func info*(r: ListRow, verbose = false): ActivityInfo =
-  ## The row as the standard description takes it.  ("no GPS" is said only if verbose: otherwise the positions are not read.)
+  ## The row as the standard description takes it.  ("no GPS" is said only if verbose: otherwise the positions are not
+  ## read.)
   ActivityInfo(
     startT: r.startT,
     endT: r.endT,
@@ -83,15 +84,16 @@ proc table*(
     groups: seq[int] = @[],
     shown = Searched(),
 ): Ruled =
-  ## The header and a line for each row, as an unlined table (`core/tabular.nim`, the last column wrapped to the room; the figures to
-  ## the right): the start, the sport, the figure of each value of `columns` (the rows' `figures`), and "from" (the place and the name) of
-  ## each activity (describe.nim), and if `verbose` the sub-sport after the sport, the tags (each in `tag`), and the path
-  ## of the file last.  Without `verbose`, a column of `shown` is there too: the tags that matched, the path.  No lines at
-  ## all if there are no rows.
+  ## The header and a line for each row, as an unlined table (`core/tabular.nim`, the last column wrapped to the room;
+  ## the figures to the right): the start, the sport, the figure of each value of `columns` (the rows' `figures`), and
+  ## "from" (the place and the name) of each activity (describe.nim), and if `verbose` the sub-sport after the sport,
+  ## the tags (each in `tag`), and the path of the file last.  Without `verbose`, a column of `shown` is there too: the
+  ## tags that matched, the path.  No lines at all if there are no rows.
   ##
-  ## Styles: a row in the selection is `select` all through (a band, the lines between the columns too); a transition row
-  ## is `hide` all through; "-" (not recorded) is `hide`; a figure under its value's `strayBelow` is `warn`.  `groups` (each row's group: rides that overlap) shades every other
-  ## group, not every other row (`tabular.ruledRows`).
+  ## Styles: a row in the selection is `select` all through (a band, the lines between the columns too); a transition
+  ## row is `hide` all through; "-" (not recorded) is `hide`; a figure under its value's `strayBelow` is `warn`.
+  ## `groups` (each row's group: rides that overlap) shades every other group, not every other row
+  ## (`tabular.ruledRows`).
   if rows.len == 0:
     return
   const first = 2 # the first column of the figures (after the start and the sport)

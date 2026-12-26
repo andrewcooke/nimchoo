@@ -1,24 +1,25 @@
 ## Cleaning the positions of an activity before they are stored.  Pure: the series in, the series out
 ## with what was dropped and where a stretch must be split.
 ##
-## What it aims at is what matters downstream: errors of tens of metres and more (cells are about 100 m, names look 700 m
-## and more away, a climb's gates are 25 m each side).  A wobble of 10 to 20 m is left alone on purpose.  The constants of
-## `Tuning` are chosen by that consequence, and the tests show that the removals do not change over a wide range of them.
+## What it aims at is what matters downstream: errors of tens of metres and more (cells are about 100 m, names look 700
+## m and more away, a climb's gates are 25 m each side).  A wobble of 10 to 20 m is left alone on purpose.  The
+## constants of `Tuning` are chosen by that consequence, and the tests show that the removals do not change over a wide
+## range of them.
 ##
-## 1. **Stale positions**: the device had no new fix and wrote the last one again.  A run of identical positions with a long
-##    step on each side (the ride is moving) is one position, the first; no threshold but "long" (`movingStepM`).
+## 1. **Stale positions**: the device had no new fix and wrote the last one again.  A run of identical positions with a
+##    long step on each side (the ride is moving) is one position, the first; no threshold but "long" (`movingStepM`).
 ##    An identical position while standing still (no long step either side) is kept.
-## 2. **Spikes and bursts**: a position the ride cannot have reached from the last good one in the time (`leewayM` plus the
-##    fastest a bicycle goes, or, when the device measured its speed, twice that speed and a little more), while a later
-##    position within `burstS` seconds is again reachable: those between are dropped.
-## 3. **A jump that does not return**: no later position is reachable from the last good one.  Within `firstFixS` (5 minutes)
-##    of the start of the recording, and if what came before is shorter than what follows, the positions before the jump
-##    were a poor first fix: they are dropped.  Later, the
-##    stretch is split there if the jump is `splitM` (100 m) or more (a shorter one is a position corrected: kept) (nothing measures distance, a climb or an effort across it: there is no telling which side is
-##    wrong).
+## 2. **Spikes and bursts**: a position the ride cannot have reached from the last good one in the time (`leewayM` plus
+##    the fastest a bicycle goes, or, when the device measured its speed, twice that speed and a little more), while a
+##    later position within `burstS` seconds is again reachable: those between are dropped.
+## 3. **A jump that does not return**: no later position is reachable from the last good one.  Within `firstFixS` (5
+##    minutes) of the start of the recording, and if what came before is shorter than what follows, the positions before
+##    the jump were a poor first fix: they are dropped.  Later, the stretch is split there if the jump is `splitM` (100
+##    m) or more (a shorter one is a position corrected: kept) (nothing measures distance, a climb or an effort across
+##    it: there is no telling which side is wrong).
 ##
-## A dropped position leaves that second without one; the other readings of the second are untouched.  Nothing here looks
-## at other rides: a ride's cleaned data must not depend on what was imported before it.
+## A dropped position leaves that second without one; the other readings of the second are untouched.  Nothing here
+## looks at other rides: a ride's cleaned data must not depend on what was imported before it.
 
 import std/[algorithm, math, options]
 import ../geo/geo
@@ -55,7 +56,8 @@ type
       ## a jump that does not return splits the stretch only if it is this long; a shorter one is the position being
       ## corrected (a fix found again after a pause), and a split there would break a climb that crosses it
     speedWithinS*: int
-      ## the device's speed says how far a step may be only for steps this short (it is the speed now, not over a long gap)
+      ## the device's speed says how far a step may be only for steps this short (it is the speed now, not over a long
+      ## gap)
 
 func tuning*(): Tuning =
   ## The defaults (shown not to matter: tests/spine/importer/test_clean.nim).

@@ -1,7 +1,7 @@
 ## `--from`, `--near` and `--radius`: the reading of a point, the radius and the options that give them.  Pure.
 ##
-## The commands that search by place keep a `Where` while the options are read (`nearOptions` makes the three options, working
-## on a field of the command's builder), and turn it into their criteria in `finish`.
+## The commands that search by place keep a `Where` while the options are read (`nearOptions` makes the three options,
+## working on a field of the command's builder), and turn it into their criteria in `finish`.
 
 import std/[options, strformat, strutils]
 import ../args/args
@@ -37,7 +37,8 @@ type
       discard
 
   Where*[S] = object
-    ## What `--from`, `--near` and `--radius` said: `S` is `Spot` where `latest` and `previous` may be given, else `Locus`.
+    ## What `--from`, `--near` and `--radius` said: `S` is `Spot` where `latest` and `previous` may be given, else
+    ## `Locus`.
     start*: Option[S] ## `--from`
     passes*: Option[S] ## `--near`
     radius*: Option[Distance] ## `--radius` (none: each its default)
@@ -71,8 +72,8 @@ func passKm*(radius: Option[Distance]): float =
   radius.get(defaultPassRadius).inKm
 
 func parseLocus*(v: string): Option[Locus] =
-  ## `LAT,LON` or a place's name.  What is only numbers (digits, signs, points, commas and spaces), or starts as a number
-  ## and has a comma, is a position written wrongly, not a name: none.  ("25 de Mayo" is a name; "1x,2" is not.)
+  ## `LAT,LON` or a place's name.  What is only numbers (digits, signs, points, commas and spaces), or starts as a
+  ## number and has a comma, is a position written wrongly, not a name: none.  ("25 de Mayo" is a name; "1x,2" is not.)
   let pos = parsePosition(v)
   if pos.isSome:
     return some(Locus(kind: loPoint, at: pos.get))
@@ -188,8 +189,8 @@ func pointMetavar(references: bool): string =
   if references: "LAT,LON|PLACE|latest" else: "LAT,LON|PLACE"
 
 func placesStep*(): Line =
-  ## The step of a search's usage that lists the places a name in `--from` or `--near` may mean (`names/places.nim` finds
-  ## them).
+  ## The step of a search's usage that lists the places a name in `--from` or `--near` may mean (`names/places.nim`
+  ## finds them).
   ~"if `--from` or `--near` gives a place's name, list the places it may mean: those with that name, then those with it as a word of their name, then those with it anywhere in their name; each group the likeliest first (your landmarks, then towns, the biggest first)."
 
 func eachPlaceStep*(things, leave: string): Line =
@@ -204,8 +205,8 @@ func placePiece*(references: bool): Piece =
   piece("PLACE", "[--from " & m & "] [--near " & m & "]", ~"`--from` or `--near`")
 
 template nearOptions*(P: typedesc, field: untyped, thing: string): seq[Opt[P]] =
-  ## The three options on the field `field` (a `Where`) of the builder `P`; `latest` and `previous` are offered when it is a
-  ## `Where[Spot]`.
+  ## The three options on the field `field` (a `Where`) of the builder `P`; `latest` and `previous` are offered when it
+  ## is a `Where[Spot]`.
   block:
     const references = typeof(default(P).field) is Where[Spot]
     let texts = nearHelp(thing, references)

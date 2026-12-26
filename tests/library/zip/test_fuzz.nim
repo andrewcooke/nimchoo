@@ -1,6 +1,6 @@
 ## Fuzzing of the zip reader (`listEntries`, `extractEntry`, `readEntry`) and the gzip reader (`readGzip`), which read
-## files from outside (the GeoNames downloads, the profile, terrain tiles): damaged zip and gzip files must end in success
-## or a `ZipError`, never in a Defect or in a long wait.  Fixed seed; a failing input is saved.
+## files from outside (the GeoNames downloads, the profile, terrain tiles): damaged zip and gzip files must end in
+## success or a `ZipError`, never in a Defect or in a long wait.  Fixed seed; a failing input is saved.
 ##
 ## NCH_FUZZ_ROUNDS (default 60) scales the length: 40 files per round.
 

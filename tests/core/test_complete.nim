@@ -13,7 +13,8 @@ func opt(names: openArray[string], arity = aFlag, completion = Completion()): Op
 proc userProvider(
     g: Globals, typed: string
 ): seq[string] {.nimcall, raises: [StoreError].} =
-  ## Offers the users `bob` and `alice` that start with what is typed, and the database `g` points at, to see it is passed.
+  ## Offers the users `bob` and `alice` that start with what is typed, and the database `g` points at, to see it is
+  ## passed.
   for u in ["bob", "alice", g.user.get(""), "bob"]:
     if u.len > 0 and u.startsWith(typed):
       result.add u

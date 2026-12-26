@@ -1,13 +1,13 @@
-## Things joined in pairs, as groups: two things are in one group when a chain of pairs links them (a joins b, b joins c:
-## a, b and c are one group).  Pure.
+## Things joined in pairs, as groups: two things are in one group when a chain of pairs links them (a joins b, b joins
+## c: a, b and c are one group).  Pure.
 
 import std/tables
 
 {.push raises: [].}
 
 func groupsOf*[T](things: seq[T], pairs: seq[tuple[a, b: T]]): seq[seq[T]] =
-  ## The things in groups, a group for each set linked by `pairs` (a pair with a thing not in `things` links nothing); the
-  ## groups in the order of their first thing, each in the order of `things`.
+  ## The things in groups, a group for each set linked by `pairs` (a pair with a thing not in `things` links nothing);
+  ## the groups in the order of their first thing, each in the order of `things`.
   var parent = initTable[T, T]() # a thing's group, named by one of its things
   for t in things:
     parent[t] = t
@@ -32,8 +32,8 @@ func groupsOf*[T](things: seq[T], pairs: seq[tuple[a, b: T]]): seq[seq[T]] =
     result.add members.getOrDefault(r)
 
 func groupNumbers*[T](things: seq[T], groups: seq[seq[T]]): seq[int] =
-  ## The number of each thing's group (its place in `groups`, where every thing is), in the order of `things`: for a table
-  ## that shades each group as one (a row in the group of the row above says so: `tabular.Row.same`).
+  ## The number of each thing's group (its place in `groups`, where every thing is), in the order of `things`: for a
+  ## table that shades each group as one (a row in the group of the row above says so: `tabular.Row.same`).
   var number = initTable[T, int]()
   for k, g in groups:
     for t in g:

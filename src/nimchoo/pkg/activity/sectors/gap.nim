@@ -1,11 +1,12 @@
 ## An effort beside another on the same sector: how far ahead of it, or behind, in seconds, at each place along the way
-## (`gapTo`), drawn as a line in two rows of braille (`gapLines`).  Two efforts drawn as time against distance are one line,
-## as they differ by a few parts in a hundred; the difference alone fills the rows: a slope is time won or lost little by
-## little, a cliff a stop.
+## (`gapTo`), drawn as a line in two rows of braille (`gapLines`).  Two efforts drawn as time against distance are one
+## line, as they differ by a few parts in a hundred; the difference alone fills the rows: a slope is time won or lost
+## little by little, a cliff a stop.
 ##
-## The efforts drawn are to be compared as the cursor goes from one to the next, so a dot is as many seconds and a colour
-## as great a gap for them all (`gapScale`); what moves is the line of no gap (marked, in `hide`), to where the effort's
-## own line fits.  Eight dots are few: the scale fits `fitted` of the efforts, and the slowest go along the edge.
+## The efforts drawn are to be compared as the cursor goes from one to the next, so a dot is as many seconds and a
+## colour as great a gap for them all (`gapScale`); what moves is the line of no gap (marked, in `hide`), to where the
+## effort's own line fits.  Eight dots are few: the scale fits `fitted` of the efforts, and the slowest go along the
+## edge.
 ##
 ## The two are matched by where they were, not by the distance each had ridden: those differ by up to 5%, which over a
 ## long climb is minutes.  Pure.

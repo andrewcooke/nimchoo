@@ -45,7 +45,7 @@ func curve(name: string, style: StyleName, standing: Option[Standing]): Line =
 func noteLine*(
     label, model, what: string, style: StyleName, standing: Option[Standing]
 ): Line =
-  ## One curve of one model, as `nch plot ff --file` says it: "2026-11-23 15:33  default  fitness: 1254.1 (top 78%)" (the
-  ## values already scaled).
+  ## One curve of one model, as `nch plot ff --file` says it: "2026-11-23 15:33  default  fitness: 1254.1 (top 78%)"
+  ## (the values already scaled).
   result = plain(label & "  " & model & "  ")
   result.add curve(what, style, standing)

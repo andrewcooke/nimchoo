@@ -18,9 +18,9 @@ const
   multiLineString = 5'u64
 
 func routeWkb*(a: ActivityData): Option[string] =
-  ## The WKB of the route (as bytes in a string), a part for each stretch of riding, or none if no stretch has two points
-  ## (a line needs two).  Each coordinate is in the stretch whose interval holds its time (`ride/finish.nim` makes sure there is
-  ## exactly one).  Points are longitude, latitude.
+  ## The WKB of the route (as bytes in a string), a part for each stretch of riding, or none if no stretch has two
+  ## points (a line needs two).  Each coordinate is in the stretch whose interval holds its time (`ride/finish.nim`
+  ## makes sure there is exactly one).  Points are longitude, latitude.
   var parts: seq[(int, int)] # (index of the first coordinate, how many) of each stretch
   var k = 0 # coords are in time order, stretches too
   for g in a.stretches:
@@ -58,8 +58,8 @@ func getDouble(buf: string, pos: var int): float =
   pos += 8
 
 func routeParts*(wkb: string): seq[tuple[lons, lats: seq[float]]] =
-  ## The parts of a route in WKB, one for each stretch, in order (the inverse of `routeWkb`, little-endian, as SpatiaLite
-  ## gives it).  Nothing for anything else; the parts read before bytes that are too short.
+  ## The parts of a route in WKB, one for each stretch, in order (the inverse of `routeWkb`, little-endian, as
+  ## SpatiaLite gives it).  Nothing for anything else; the parts read before bytes that are too short.
   if wkb.len < 9 or ord(wkb[0]) != int(littleEndianFlag):
     return
   var pos = 1

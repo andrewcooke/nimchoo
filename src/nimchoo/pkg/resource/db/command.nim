@@ -1,6 +1,7 @@
-## `nch db`: the database file.  With no arguments it says where it is, how big, and what it holds,
-## table by table (`holding.nim`); `--delete` deletes it, and
-## with it the data of every user (the cache, which can be made again, is `nch cache`).  It asks first (`core/ask`: `[yN]`; `-y` answers yes, `--no` no; with no terminal and neither, nothing is deleted, and a refusal fails).
+## `nch db`: the database file.  With no arguments it says where it is, how big, and what it holds, table by table
+## (`holding.nim`); `--delete` deletes it, and with it the data of every user (the cache, which can be made again, is
+## `nch cache`).  It asks first (`core/ask`: `[yN]`; `-y` answers yes, `--no` no; with no terminal and neither, nothing
+## is deleted, and a refusal fails).
 
 import std/[options, os, strformat]
 import db_connector/db_sqlite

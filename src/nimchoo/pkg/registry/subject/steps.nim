@@ -1,8 +1,8 @@
 ## The steps of a search of a subject's things that involve its selection, written once for every subject (activities,
-## climbs): the options `--all`, `--select`, `--also` and `--within`, the rules between them, where the search looks, and
-## the usage's list of the steps.  Each command gives its list as
-## `Step`s, its criteria between the shared ones (and `near`'s place-name steps), and `stepLines` numbers them and fills in
-## the references between them (`#key#`), so a step is added without counting again.
+## climbs): the options `--all`, `--select`, `--also` and `--within`, the rules between them, where the search looks,
+## and the usage's list of the steps.  Each command gives its list as `Step`s, its criteria between the shared ones (and
+## `near`'s place-name steps), and `stepLines` numbers them and fills in the references between them (`#key#`), so a
+## step is added without counting again.
 
 import std/[sequtils, strformat, strutils]
 import ../../../core/[line, markup]
@@ -110,7 +110,8 @@ template stepOptions*(P: typedesc, w: Words): seq[Opt[P]] =
 type Step* = object
   ## A step of a usage's list (`stepLines`): its text, and the steps done inside it (numbered on, indented under it).
   key*: string
-    ## how other lines refer to it: `#key#` in a text is the step's number ("steps #filters# to #latest# leave"); "" if none
+    ## how other lines refer to it: `#key#` in a text is the step's number ("steps #filters# to #latest# leave"); "" if
+    ## none
   line*: Line
   inner*: seq[Step]
 
@@ -138,8 +139,8 @@ func referred(line: Line, refs: seq[(string, int)]): Line =
       "a step referred to that is not in the list: " & span.text
 
 func stepLines*(steps: seq[Step], after: seq[Line] = @[]): seq[Line] =
-  ## The lines of the usage that say the steps: each numbered (those inside one indented under it), then `after`; in both,
-  ## `#key#` is the number of the step of that key.  So a step can be added without counting again.
+  ## The lines of the usage that say the steps: each numbered (those inside one indented under it), then `after`; in
+  ## both, `#key#` is the number of the step of that key.  So a step can be added without counting again.
   var n = 0
   var refs: seq[(string, int)]
   var lines: seq[Line]
@@ -148,8 +149,8 @@ func stepLines*(steps: seq[Step], after: seq[Line] = @[]): seq[Line] =
     result.add l.referred(refs)
 
 func leave*(inner: seq[Step]): string =
-  ## "steps #a# to #b# leave", or "step #a# leaves": what the steps `inner` (the first and last with a key) are said to do
-  ## together.
+  ## "steps #a# to #b# leave", or "step #a# leaves": what the steps `inner` (the first and last with a key) are said to
+  ## do together.
   doAssert inner.len > 0 and inner[0].key.len > 0 and inner[^1].key.len > 0
   if inner.len == 1:
     fmt"step #{inner[0].key}# leaves"

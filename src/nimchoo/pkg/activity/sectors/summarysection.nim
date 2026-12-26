@@ -1,7 +1,7 @@
 ## The efforts of a ride, as a section of the summary of an activity (`summary/sections`): every pass over a sector that
-## is not retired, a table for each kind (`sectors/kinds`: the climbs ...), each row the sector as its kind describes it,
-## its name first (which opens it in the window; the selected in the selection's colour), then the time, with the speed over its length, and its places
-## among the rider's efforts on the sector (`ranks`, which says the periods); a
+## is not retired, a table for each kind (`sectors/kinds`: the climbs ...), each row the sector as its kind describes
+## it, its name first (which opens it in the window; the selected in the selection's colour), then the time, with the
+## speed over its length, and its places among the rider's efforts on the sector (`ranks`, which says the periods); a
 ## place among the first three carries its medal.  In the window the kind's headings that sort (`SectorKind.sortedBy`)
 ## sort the table (its own order is one of them: a climb's gain).  The headline says how many, and the medals.  Each row
 ## says when it was ridden, which the window shows on the profile of the ride (`blocks.Piece.about`).

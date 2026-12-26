@@ -1,6 +1,6 @@
-## A position as the user writes it: `LAT,LON` in degrees, latitude first (the order of every position the program takes or
-## shows: `--near`, `--at`).  One reader and one writer for every command, and a type with named fields, so that the order of latitude and
-## longitude cannot be mixed up after it is read.  Pure.
+## A position as the user writes it: `LAT,LON` in degrees, latitude first (the order of every position the program takes
+## or shows: `--near`, `--at`).  One reader and one writer for every command, and a type with named fields, so that the
+## order of latitude and longitude cannot be mixed up after it is read.  Pure.
 
 import std/[math, options, strformat, strutils]
 
@@ -9,7 +9,8 @@ import std/[math, options, strformat, strutils]
 type Position* = tuple[lon, lat: float] ## in degrees
 
 func parsePosition*(s: string): Option[Position] =
-  ## "38.72,-9.14": latitude, then longitude, each in range and finite (`nan` and `inf` are refused; spaces around them do not matter); none otherwise.
+  ## "38.72,-9.14": latitude, then longitude, each in range and finite (`nan` and `inf` are refused; spaces around them
+  ## do not matter); none otherwise.
   let parts = s.split(',')
   if parts.len != 2:
     return none(Position)

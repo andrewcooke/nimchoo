@@ -1,12 +1,13 @@
-## Ranges typed on the command line: `40..` (40 or more), `10..50`, `..5` (up to 5), and "around" ranges `42~2` (40 to 44),
-## `2h~15m`, `latest~10%`, for any value with a quantity (`quantity.nim`: a distance, a time, a height, a number).  Pure.
+## Ranges typed on the command line: `40..` (40 or more), `10..50`, `..5` (up to 5), and "around" ranges `42~2` (40 to
+## 44), `2h~15m`, `latest~10%`, for any value with a quantity (`quantity.nim`: a distance, a time, a height, a number).
+## Pure.
 ##
-## An end has its unit, read by the shared readers (`ui/units`): a distance `40km` or `500m`, a time as the program prints it
-## (see pkg/library/ui/interval.nim): `45s`, `22m`, `1h30m`, `2d`.  A unit may be left out of a range, but **whenever the program
-## fills one in it asks** (`fillUnits`: `42~2km` is suggested as `42km~2km`, `10..50` as `10km..50km`): only a range with
-## every unit written goes through.
-## Both ends of a range are inclusive, and either may be left out (not both).  The ends are joined by `..`, not `-`, which
-## is in a date (`--starts 2026-11-01..2026-11-30`), and so in every range: one syntax.
+## An end has its unit, read by the shared readers (`ui/units`): a distance `40km` or `500m`, a time as the program
+## prints it (see pkg/library/ui/interval.nim): `45s`, `22m`, `1h30m`, `2d`.  A unit may be left out of a range, but
+## **whenever the program fills one in it asks** (`fillUnits`: `42~2km` is suggested as `42km~2km`, `10..50` as
+## `10km..50km`): only a range with every unit written goes through.  Both ends of a range are inclusive, and either may
+## be left out (not both).  The ends are joined by `..`, not `-`, which is in a date (`--starts
+## 2026-11-01..2026-11-30`), and so in every range: one syntax.
 
 import std/[math, options, sequtils, strutils, sugar]
 import ./units
@@ -143,15 +144,16 @@ func above(units: UnitsBelow, unit: string): string =
   unit
 
 func fillUnits*(s: string, default: string, units: UnitsBelow): Option[string] =
-  ## Where a range or an `around` lacks a unit, the text with it filled in; none if every unit is there or nothing can be
-  ## filled (the reader then accepts or refuses the text).  The program asks about every unit it fills in (`pkUnit`); this is
-  ## what it suggests:
+  ## Where a range or an `around` lacks a unit, the text with it filled in; none if every unit is there or nothing can
+  ## be filled (the reader then accepts or refuses the text).  The program asks about every unit it fills in (`pkUnit`);
+  ## this is what it suggests:
   ##
-  ## * `a~b`: a spread with no unit takes the centre's if its number is not larger than the centre's (`42km~2` -> `42km~2km`),
-  ##   else the unit below it (`42km~200` -> `42km~200m`); a centre with no unit takes the spread's (`42~2km` -> `42km~2km`),
-  ##   or the unit above it if the spread's number is larger (`42~200m` -> `42km~200m`); neither has one: the default on
-  ##   both (`40~2` -> `40km~2km`), and on a centre with a percentage (`40~10%` -> `40km~10%`); a centre `latest` or `previous` has a spread alone
-  ##   (`latest~5` -> `latest~5km`; a percentage needs no unit);
+  ## * `a~b`: a spread with no unit takes the centre's if its number is not larger than the centre's (`42km~2` ->
+  ##   `42km~2km`), else the unit below it (`42km~200` -> `42km~200m`); a centre with no unit takes the spread's
+  ##   (`42~2km` -> `42km~2km`), or the unit above it if the spread's number is larger (`42~200m` -> `42km~200m`);
+  ##   neither has one: the default on both (`40~2` -> `40km~2km`), and on a centre with a percentage (`40~10%` ->
+  ##   `40km~10%`); a centre `latest` or `previous` has a spread alone (`latest~5` -> `latest~5km`; a percentage needs
+  ##   no unit);
   ## * `a..b`: a side with no unit takes the other's (`10..50km` -> `10km..50km`); neither: the default on both; an open
   ##   range (`40..`, `..5`) has the default.
   ##

@@ -1,10 +1,10 @@
-## What a person would type (an option, a command) is between backticks in every text the program shows, so that it is drawn
-## in the style of what is typed (`line.codeStyle`; without colour, the backticks mark it).  This test reads the string
-## literals of the source and fails on any option (`-v`, `--names`) in the prose outside backticks, so that a new text
-## cannot forget them.  Synopses (a literal starting `usage: `, or made only of what a mode's line is made of: options,
-## placeholders in capitals, brackets and `|`) are drawn in `code` another way (`usage.synopsisLines()`,
-## `usage.modeSynopsis()`), and two files
-## hold literals that are not prose: the completion script (shell) and the git command lines of `version.nim`.
+## What a person would type (an option, a command) is between backticks in every text the program shows, so that it is
+## drawn in the style of what is typed (`line.codeStyle`; without colour, the backticks mark it).  This test reads the
+## string literals of the source and fails on any option (`-v`, `--names`) in the prose outside backticks, so that a new
+## text cannot forget them.  Synopses (a literal starting `usage: `, or made only of what a mode's line is made of:
+## options, placeholders in capitals, brackets and `|`) are drawn in `code` another way (`usage.synopsisLines()`,
+## `usage.modeSynopsis()`), and two files hold literals that are not prose: the completion script (shell) and the git
+## command lines of `version.nim`.
 
 import std/[sequtils, strutils, unittest]
 import ../support/sources
@@ -15,7 +15,8 @@ const notProse = ["completion.nim", "version.nim"]
 type Literal = tuple[text: string, line: int]
 
 func literals(src: string): seq[Literal] =
-  ## The string literals of Nim source: "...", r"..." and fmt"..." (raw: "" is a quote), """...""".  Comments are skipped.
+  ## The string literals of Nim source: "...", r"..." and fmt"..." (raw: "" is a quote), """...""".  Comments are
+  ## skipped.
   var i = 0
   var line = 1
   while i < src.len:
@@ -62,8 +63,8 @@ func literals(src: string): seq[Literal] =
       inc i
 
 func untyped(text: string, inside: var bool): seq[string] =
-  ## The options (`-v`, `--names`) in `text` that are not between backticks; `inside` says whether it starts between them,
-  ## and is left saying whether it ends between them (a phrase can be split over pieces joined with `&`).
+  ## The options (`-v`, `--names`) in `text` that are not between backticks; `inside` says whether it starts between
+  ## them, and is left saying whether it ends between them (a phrase can be split over pieces joined with `&`).
   var outside = ""
   for c in text:
     if c == '`':
@@ -87,8 +88,8 @@ func untyped(text: string, inside: var bool): seq[string] =
     inc i
 
 func isModeLine(text: string): bool =
-  ## Whether the literal is (a part of) a line of a command's modes: every word an option, a placeholder (starting with a
-  ## capital), or `|`, once the brackets are taken off.
+  ## Whether the literal is (a part of) a line of a command's modes: every word an option, a placeholder (starting with
+  ## a capital), or `|`, once the brackets are taken off.
   for w in text.splitWhitespace:
     let t = w.strip(chars = {'[', ']', '(', ')'})
     if t.len == 0 or t == "|" or t.startsWith("-") or t[0] in {'A' .. 'Z'}:

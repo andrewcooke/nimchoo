@@ -1,7 +1,7 @@
-## A page of the window as it is drawn (`page`): the lines in sight, the cursor on its place, what Enter acts on and what is
-## searched for marked, a mark where a line goes on past an edge, and under them the status line: the text's place among
-## those paged through, the section at the top of the window, which rows are shown, of how many, an arrow each way there
-## is more, the sections below, and the text's last line.  Pure.
+## A page of the window as it is drawn (`page`): the lines in sight, the cursor on its place, what Enter acts on and
+## what is searched for marked, a mark where a line goes on past an edge, and under them the status line: the text's
+## place among those paged through, the section at the top of the window, which rows are shown, of how many, an arrow
+## each way there is more, the sections below, and the text's last line.  Pure.
 
 import std/[options, sequtils, strutils, tables]
 import ../../../core/[line, markup]
@@ -84,8 +84,8 @@ func targeted(
     t: Folded, k: int, places: seq[Place], choices: Choices, d: Drawn
 ): Drawn =
   ## The drawn line `k` with the cells Enter acts on marked, over their whole cells (`places`), padding too: the cell
-  ## that names a thing in `jump` (on its row's first line), and a headline's item that opens one, each heading that sorts in `sort`, and the one its table is
-  ## sorted by in `sorted` too (`<sorted <sort gain>>`).
+  ## that names a thing in `jump` (on its row's first line), and a headline's item that opens one, each heading that
+  ## sorts in `sort`, and the one its table is sorted by in `sorted` too (`<sorted <sort gain>>`).
   result = d
   let h = t.headedOf(k)
   for n, item in h.items:
@@ -121,8 +121,9 @@ func cut(
     cursor = none(Place),
     wanted = "",
 ): Drawn =
-  ## The line `k` (its text now `line`) as the window shows it, `left` columns along: its columns that stay, then those in sight; its cells
-  ## that Enter acts on marked (`targeted`), what is searched for (`wanted`) in `match`, and the cursor, if it is on it; marked where it goes on past an edge.
+  ## The line `k` (its text now `line`) as the window shows it, `left` columns along: its columns that stay, then those
+  ## in sight; its cells that Enter acts on marked (`targeted`), what is searched for (`wanted`) in `match`, and the
+  ## cursor, if it is on it; marked where it goes on past an edge.
   let drawn = line.asDrawn(room.drawing)
   var targets = t.targeted(k, places, choices, drawn)
   for p in places:
@@ -164,9 +165,9 @@ func statusLine(
     room: Room,
     found: Option[Line],
 ): Line =
-  ## The status line: what is searched for (`found`), the text's place, the section at the top of the window, the rows shown and how many there are, an
-  ## arrow where there is more (sideways, of the `slide` that the keys move), the sections below, the text's last line, and at the right how to see the keys; as wide
-  ## as the room.
+  ## The status line: what is searched for (`found`), the text's place, the section at the top of the window, the rows
+  ## shown and how many there are, an arrow where there is more (sideways, of the `slide` that the keys move), the
+  ## sections below, the text's last line, and at the right how to see the keys; as wide as the room.
   let body = shown.filterIt(it >= t.firstUnder(p.top, room) and not t.isHeadings(it))
   let all = count(t.counted(t.lines.high))
   let first = count(
@@ -248,8 +249,8 @@ func page*(
     cursor = none(Cursor),
     search = none(Search),
 ): seq[Drawn] =
-  ## The page of a window of `room` at `p`: the lines (what stays, then what is in sight, the
-  ## cursor on its place, what `search` looks for in `match`), blank rows after the end of the text, and the status line.
+  ## The page of a window of `room` at `p`: the lines (what stays, then what is in sight, the cursor on its place, what
+  ## `search` looks for in `match`), blank rows after the end of the text, and the status line.
   let t {.cursor.} = s.folded
   let shown = t.shownLines(p.top, room)
   let wanted = (if search.isSome: search.get.text.searchable else: "")

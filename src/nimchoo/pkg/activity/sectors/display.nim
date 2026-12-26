@@ -1,8 +1,8 @@
 ## How a climb is shown by name.  Names need not be unique: climbs that share a name (without regard to case) are shown
 ## with their number as a subscript, "Farellones₃", and only when the name is shared.  The number is kept with the climb
 ## (`sector.name_n`, given when the climb gets its name: the next one among those with that name) and never changes, so
-## "Farellones₃" is always the same climb.  A climb not yet named (offline, say) is "not yet named", with no number.  What a person types is "Farellones₃" or
-## "Farellones 3" or "Farellones3" (`ordinalForms`).
+## "Farellones₃" is always the same climb.  A climb not yet named (offline, say) is "not yet named", with no number.
+## What a person types is "Farellones₃" or "Farellones 3" or "Farellones3" (`ordinalForms`).
 
 import std/[options, strutils, tables, unicode]
 import ../../library/fold/fold
@@ -68,8 +68,8 @@ func digitKind(r: Rune): int =
 
 func holdsTyped*(shown, typed: string): bool =
   ## Whether a name as shown holds a typed text (both folded): anywhere in it, except that a number the text ends in is
-  ## the whole of a number there ("farellones₁" is not in "farellones₁₂", "ruta 6" is not in "ruta 60", but "curva 14" is
-  ## in "curva 14₅").
+  ## the whole of a number there ("farellones₁" is not in "farellones₁₂", "ruta 6" is not in "ruta 60", but "curva 14"
+  ## is in "curva 14₅").
   let ending =
     if typed.len > 0:
       typed.lastRune(typed.high)[0].digitKind

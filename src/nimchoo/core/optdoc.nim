@@ -1,6 +1,6 @@
 ## What an option is, for people (the usage) and for the shell (tab completion).  It is in `core` so that a command's
-## declaration (`CommandDecl.args`) can carry the descriptions of its options and `nch __complete` can read them from the
-## registry; the parser that makes them (`args`) re-exports these types.
+## declaration (`CommandDecl.args`) can carry the descriptions of its options and `nch __complete` can read them from
+## the registry; the parser that makes them (`args`) re-exports these types.
 
 import std/options
 import ./[errors, globals, line]
@@ -10,8 +10,8 @@ import ./[errors, globals, line]
 type
   Provider* =
     proc(g: Globals, typed: string): seq[string] {.nimcall, raises: [StoreError].}
-    ## The values an option may have, from the program's data: the ones that start with what is typed (whatever the case and
-    ## accents, if the option is; each provider says).  It opens the database as `g` says (`openStore(g)`), which is
+    ## The values an option may have, from the program's data: the ones that start with what is typed (whatever the case
+    ## and accents, if the option is; each provider says).  It opens the database as `g` says (`openStore(g)`), which is
     ## read-only when completing; if it raises `StoreError` (no database, another version) nothing is offered.
 
   CompletionKind* = enum

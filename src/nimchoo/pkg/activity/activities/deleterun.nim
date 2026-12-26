@@ -1,8 +1,8 @@
 ## `nch activities --delete`: delete activities of the current user (the selection, or those the criteria find), with
 ## everything made from them.  It asks first, saying what would go (`core/ask`), and on a terminal shows how far it has
 ## got.  The file of an activity is forgotten too, so importing its folder again brings the activity back.  (The command
-## line is `activities`'s; the planning and the deleting are in `importer/remove.nim`; the question is here, as it counts
-## the sports, which are tags, and `importer` is below `tags`.)
+## line is `activities`'s; the planning and the deleting are in `importer/remove.nim`; the question is here, as it
+## counts the sports, which are tags, and `importer` is below `tags`.)
 
 import std/[options, strformat, strutils, times]
 import ../../../core/[ask, errors, globals, logfile]

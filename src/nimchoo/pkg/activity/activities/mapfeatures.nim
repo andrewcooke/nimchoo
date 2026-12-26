@@ -1,7 +1,7 @@
 ## The routes of activities and how often each place was visited (the heat), as GeoJSON features for the map's frames
-## (`mapframes.nim`).  Every feature says what it is in a property `kind` ("route", "heat") and carries only facts, never
-## colours or widths: the frame's drawing decides how things look.  Pure: the geometry arrives as GeoJSON text from the
-## database (or as numbers), the rest is put round it here.
+## (`mapframes.nim`).  Every feature says what it is in a property `kind` ("route", "heat") and carries only facts,
+## never colours or widths: the frame's drawing decides how things look.  Pure: the geometry arrives as GeoJSON text
+## from the database (or as numbers), the rest is put round it here.
 
 import std/[json, math, options, strutils]
 import ../../../core/ids
@@ -39,8 +39,8 @@ proc routeFeature*(r: Route): string =
   "{\"type\":\"Feature\",\"properties\":{" & props & "},\"geometry\":" & r.geometry & "}"
 
 proc heatFeature*(h: HeatCell): string =
-  ## One feature, on one line: the cell as a square (a Polygon).  Properties: kind ("heat"), level (the `bits` of its cells: 0 is
-  ## the finest, each more is twice as wide), visits, rides.
+  ## One feature, on one line: the cell as a square (a Polygon).  Properties: kind ("heat"), level (the `bits` of its
+  ## cells: 0 is the finest, each more is twice as wide), visits, rides.
   let b = bounds(h.cell, h.bits)
   proc pt(lon, lat: float): string =
     "[" & formatFloat(lon, ffDecimal, 6) & "," & formatFloat(lat, ffDecimal, 6) & "]"

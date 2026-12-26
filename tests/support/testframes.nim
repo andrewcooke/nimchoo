@@ -1,6 +1,6 @@
-## A subject and some map frames that belong to no package: what the map is tested with, to show that it needs nothing of the
-## packages above it (the real ones are tested with their providers: tests/activity/activities/test_mapframes.nim and
-## tests/activity/climbs/test_mapframes.nim).
+## A subject and some map frames that belong to no package: what the map is tested with, to show that it needs nothing
+## of the packages above it (the real ones are tested with their providers: tests/activity/activities/test_mapframes.nim
+## and tests/activity/climbs/test_mapframes.nim).
 
 import std/[options, strutils]
 import nimchoo/core/[errors, extension, line, markup]
@@ -67,8 +67,8 @@ proc globalFrame(): MapFrame =
   result.tables = @[]
 
 proc testExtensions*(): Extensions =
-  ## The subject `things` (the default) with the frames `alpha` (shown; drawn generically), `beta` (with a drawing of its own)
-  ## and `broken`.
+  ## The subject `things` (the default) with the frames `alpha` (shown; drawn generically), `beta` (with a drawing of
+  ## its own) and `broken`.
   result.add contribute(
     subjectPoint,
     Subject(

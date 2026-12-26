@@ -1,8 +1,8 @@
-## The one question every confirmation is: `ask`.  What would be deleted, a unit filled in: each says what it will do and waits
-## for one key (no Enter), `[Yn]` or `[yN]` (the upper case letter is what Enter means).  With `-y` the answer is yes at once,
-## with `--no` no at once; the question is still printed, followed by `y` or `n`, so the screen and the log show what was
-## answered.  Not on a terminal and with neither it is no, with the question and "use `-y` to accept": a script never deletes
-## by accident.  A `--delete` that is refused fails (`askDelete`): nothing was done.
+## The one question every confirmation is: `ask`.  What would be deleted, a unit filled in: each says what it will do
+## and waits for one key (no Enter), `[Yn]` or `[yN]` (the upper case letter is what Enter means).  With `-y` the answer
+## is yes at once, with `--no` no at once; the question is still printed, followed by `y` or `n`, so the screen and the
+## log show what was answered.  Not on a terminal and with neither it is no, with the question and "use `-y` to accept":
+## a script never deletes by accident.  A `--delete` that is refused fails (`askDelete`): nothing was done.
 ##
 ## The terminal and the key are parameters, so that a test can drive it.
 
@@ -28,8 +28,8 @@ proc ask*(
     key: KeyReader,
 ): bool =
   ## Say the `question` (its lines, on stderr) and take the answer: `yOrN` if it is `ynYes` or `ynNo`; otherwise on a
-  ## `terminal` one key: `y` or `Y` yes, `n` or `N` no, Enter the `default`, Ctrl-C, Ctrl-D and the end of the input no, any
-  ## other key waits; otherwise no.
+  ## `terminal` one key: `y` or `Y` yes, `n` or `N` no, Enter the `default`, Ctrl-C, Ctrl-D and the end of the input no,
+  ## any other key waits; otherwise no.
   doAssert question.len > 0
   for l in question[0 ..< question.high]:
     g.show(osErr, l)
@@ -83,9 +83,9 @@ proc refused*(g: Globals, nothing: Line): int =
   exitFailure
 
 proc askDelete*(g: Globals, what: string, yOrN: YesOrNo): Option[int] =
-  ## The one confirmation of every `--delete`: ask whether to delete `what` (default no, `[yN]`; `-y` yes and `--no` no at
-  ## once; with no terminal no).  None: go ahead.  Otherwise the exit code to stop with (the work was not done), "nothing
-  ## deleted" having been said, so that every command fails the same way on a refusal.
+  ## The one confirmation of every `--delete`: ask whether to delete `what` (default no, `[yN]`; `-y` yes and `--no` no
+  ## at once; with no terminal no).  None: go ahead.  Otherwise the exit code to stop with (the work was not done),
+  ## "nothing deleted" having been said, so that every command fails the same way on a refusal.
   if ask(g, deleteQuestion(what), false, yOrN):
     none(int)
   else:

@@ -1,4 +1,5 @@
-## What one file comes to before it is written: decoded, known, or failed, as a value that cannot hold what does not belong.
+## What one file comes to before it is written: decoded, known, or failed, as a value that cannot hold what does not
+## belong.
 
 import std/[options, os, unittest]
 import nimchoo/core/errors

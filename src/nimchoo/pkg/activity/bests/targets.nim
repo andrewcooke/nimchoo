@@ -87,8 +87,8 @@ func shown*(t: Target): Line =
     climbedAs(t.amountM)
 
 func timeShown*(t: Target, elapsed: float): Line =
-  ## A time over the target (seconds): with the average speed over a distance, "12m51s@46.7kmh"; up a climb alone, "10m47s",
-  ## as how long the climb was is not known.
+  ## A time over the target (seconds): with the average speed over a distance, "12m51s@46.7kmh"; up a climb alone,
+  ## "10m47s", as how long the climb was is not known.
   case t.measure
   of msDistance:
     timeOver(t.amountM, elapsed)

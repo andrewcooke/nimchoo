@@ -1,16 +1,16 @@
-## A query that is built from pieces: its text, with `:name` marks where the values go, and the values by name.
-## The values are never put into the text (`statement.nim` binds them), and the pieces can be joined in any order
-## with `&`: each carries its own values, so nothing can fall out of step.  A name may stand more than
-## once in the text; it is one value.  (A name with no value, a value no name uses, or one name given two different values
-## is a `StoreError` when the query is run; a piece used twice gives its name the same value twice, which is fine.)
+## A query that is built from pieces: its text, with `:name` marks where the values go, and the values by name.  The
+## values are never put into the text (`statement.nim` binds them), and the pieces can be joined in any order with `&`:
+## each carries its own values, so nothing can fall out of step.  A name may stand more than once in the text; it is one
+## value.  (A name with no value, a value no name uses, or one name given two different values is a `StoreError` when
+## the query is run; a piece used twice gives its name the same value twice, which is fine.)
 ##
 ## Each piece also records the package whose file wrote it (`sqlOf`, and `&` with a plain string, take it from the file
 ## they are written in, worked out when the program is compiled).  The access rules use it: a statement is run by one
 ## package, but when another package contributed a piece (a criterion that `climbs` offers `activities`) a read of
 ## that package's tables is allowed too; a write is the runner's alone (`core/access.nim`, `refusal`).
 ##
-## Short queries with fixed text need no `Sql`: `query(db, T, "... where id = :id", id = 3)` takes the same `:names` and the
-## values by name (`statement.nim`); a `?` in the text is an error.
+## Short queries with fixed text need no `Sql`: `query(db, T, "... where id = :id", id = 3)` takes the same `:names` and
+## the values by name (`statement.nim`); a `?` in the text is an error.
 
 import std/[json, options, sequtils]
 import ../../../core/ids
@@ -157,8 +157,8 @@ const cornerMarks* = ":west, :south, :east, :north"
   ## the corners of a box as names, for `inBox`; give `west = ..., south = ..., east = ..., north = ...`
 
 func inBox*(idColumn, table, geomColumn, corners: string): string =
-  ## "a.id in (select ROWID from SpatialIndex ...)": the rows of `table` whose `geomColumn` box meets the box with
-  ## these four corners (west, south, east, north: `cornerMarks`, or four other `:names`).  The one way a spatial index is
+  ## "a.id in (select ROWID from SpatialIndex ...)": the rows of `table` whose `geomColumn` box meets the box with these
+  ## four corners (west, south, east, north: `cornerMarks`, or four other `:names`).  The one way a spatial index is
   ## asked, so that it is always the index and never a scan (tests/resource/db/test_plans.nim looks).
   idColumn & " in (select ROWID from SpatialIndex where f_table_name = '" & table &
     "' and f_geometry_column = '" & geomColumn & "' and search_frame = BuildMbr(" &
@@ -166,8 +166,8 @@ func inBox*(idColumn, table, geomColumn, corners: string): string =
 
 func inBoxes*(idColumn, table, geomColumn, boxes: string): string =
   ## `inBox` for several boxes at once: `boxes` names a JSON list of boxes, each `[west, south, east, north]` (bound as
-  ## one value, `:boxes`); the rows whose box meets any of them.  A long line is searched a piece at a time this way: the
-  ## one box round it would hold all that lies between its ends.
+  ## one value, `:boxes`); the rows whose box meets any of them.  A long line is searched a piece at a time this way:
+  ## the one box round it would hold all that lies between its ends.
   idColumn & " in (select s.ROWID from json_each(" & boxes &
     ") b, SpatialIndex s where s.f_table_name = '" & table &
     "' and s.f_geometry_column = '" & geomColumn &
@@ -198,7 +198,7 @@ func jsonList*(texts: openArray[string]): string =
   result.add ']'
 
 func utmSrid*(geom: string): string =
-  ## The SRID of the UTM zone of a geometry's first point (`geom` is a column or a name in the query), where SpatiaLite's
-  ## lengths and buffers are in metres (`ST_Transform`).
+  ## The SRID of the UTM zone of a geometry's first point (`geom` is a column or a name in the query), where
+  ## SpatiaLite's lengths and buffers are in metres (`ST_Transform`).
   "case when ST_Y(StartPoint(" & geom & ")) < 0 then 32700 else 32600 end + " &
     "cast((ST_X(StartPoint(" & geom & ")) + 180) / 6 as integer) + 1"

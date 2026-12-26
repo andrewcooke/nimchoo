@@ -1,19 +1,19 @@
-## The values of a subject's things: a figure each thing has (an activity's distance, a climb's gain),
-## declared once by the package that knows it (`valuePoint`, naming the subject by its name), from which the commands that
-## list the subject make everything about it: a range option (`--distance 40km..`, with `latest~10%` and `previous~10%`),
-## a key of `--sort`, a column of the listing and a total on its last line.  So a package adds a figure to a listing
-## without editing the command that lists.
+## The values of a subject's things: a figure each thing has (an activity's distance, a climb's gain), declared once by
+## the package that knows it (`valuePoint`, naming the subject by its name), from which the commands that list the
+## subject make everything about it: a range option (`--distance 40km..`, with `latest~10%` and `previous~10%`), a key
+## of `--sort`, a column of the listing and a total on its last line.  So a package adds a figure to a listing without
+## editing the command that lists.
 ##
 ## A value is SQL over the subject's query (each subject says what its rows are called: `a` the activity, `f` its file);
 ## its pieces carry the package that wrote them (`db/sqltext`), so the command may run it though it could not read the
 ## tables it reads.  How a figure is written and read is its quantity's (`ui/quantity`).
 ##
-## A value may be **of one item** (`item`): a ride's time up a climb, which is a figure only once the climb is said.  Its
-## option takes the item before the range (`--climb-time farellones₂ ..1h50m`), its key of `--sort` takes it after a
+## A value may be **of one item** (`item`): a ride's time up a climb, which is a figure only once the climb is said.
+## Its option takes the item before the range (`--climb-time farellones₂ ..1h50m`), its key of `--sort` takes it after a
 ## colon (`climb-time:farellones₂`), and the package that knows the items finds the one named (an error if the text
-## means none, or more than one).  A thing may have several figures of the item (a climb ridden twice): it is in the range
-## if any is, it is sorted by the best of those in the range, and its cell shows those, oldest first.  A command uses a
-## value as `Asked`: with its item found and its range, if it was given one.
+## means none, or more than one).  A thing may have several figures of the item (a climb ridden twice): it is in the
+## range if any is, it is sorted by the best of those in the range, and its cell shows those, oldest first.  A command
+## uses a value as `Asked`: with its item found and its range, if it was given one.
 
 import std/[options, sequtils, strutils]
 import ../../../core/[errors, extension, line, markup, optdoc]
@@ -74,8 +74,8 @@ type
     spread*: Spread
 
   Asked* = object
-    ## A value as a command uses it (a range filter, a key of the order, a column): with its item found, if it is of one,
-    ## and the range it was given, if it was.
+    ## A value as a command uses it (a range filter, a key of the order, a column): with its item found, if it is of
+    ## one, and the range it was given, if it was.
     value*: Value
     item*: Option[int64]
     range*: Option[NumRange]
@@ -85,8 +85,8 @@ const valuePoint* = extensionPoint(Value, "subject/values")
 
 func totalText*(v: Value, x: float, covered, rows: int): Line =
   ## A total on the last line of a list: the figure with its unit, after the value's name unless it is a column always
-  ## shown (`58,144.3km`, `ascent +718,642m`, `max speed 62.1kmh`), and how many of the `rows` it is of when some have no
-  ## figure (`ascent +718,642m (of 1,118)`).
+  ## shown (`58,144.3km`, `ascent +718,642m`, `max speed 62.1kmh`), and how many of the `rows` it is of when some have
+  ## no figure (`ascent +718,642m (of 1,118)`).
   result = lineOf(written(v.quantity, x))
   if not v.shown:
     result = plain(v.name.replace('-', ' ') & " ") & result
@@ -107,8 +107,8 @@ func unresolvedItem(prefix, slot: string): Sql =
   raiseAssert "a key of a value of one item is resolved before it is used (`resolvedKey`)"
 
 func key*(v: Value): SortKey =
-  ## The value as a key of `--sort`; of a value of one item, typed with the item after a colon (`climb-time:farellones₂`),
-  ## which is found (`resolvedKey`) before the order is used.
+  ## The value as a key of `--sort`; of a value of one item, typed with the item after a colon
+  ## (`climb-time:farellones₂`), which is found (`resolvedKey`) before the order is used.
   if v.item.isSome:
     SortKey(
       name: v.name,
@@ -219,8 +219,8 @@ func itemRangeOption*[P](v: Value, take: ApplyPair[P]): Opt[P] =
     result = result.withUnit(f.get.unit, f.get.add)
 
 func rangeSql*(figure: Sql, slot: string, r: NumRange): Sql =
-  ## " and (FIGURE) between :SLOTLo and :SLOTHi": both ends inclusive, an end not given as far as a figure can go.  (A thing
-  ## that has no figure, null, is never in a range.)
+  ## " and (FIGURE) between :SLOTLo and :SLOTHi": both ends inclusive, an end not given as far as a figure can go.  (A
+  ## thing that has no figure, null, is never in a range.)
   " and (" & figure &
     sqlOf(") between :" & slot & "Lo and :" & slot & "Hi")
     .with(slot & "Lo", r.lo.get(-1e300))

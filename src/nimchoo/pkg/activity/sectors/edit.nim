@@ -19,11 +19,13 @@ proc rename*(st: Store, id: int64, name: string) {.raises: [StoreError].} =
   assignNumber(st, id)
 
 proc setAuto*(st: Store, id: int64) {.raises: [StoreError].} =
-  ## Forget the name (null): the command then names the sector again (a climb: `climbs/naming`) from the places near it (`ensureSectorNames`).
+  ## Forget the name (null): the command then names the sector again (a climb: `climbs/naming`) from the places near it
+  ## (`ensureSectorNames`).
   st.db.execute("update sector set name = null, manual = 0 where id = :id", id = id)
 
 proc setFoundName*(st: Store, id: int64, name: string) {.raises: [StoreError].} =
-  ## The name the program found for the sector (never blank).  A name found again the same as the one a change forgot (`forgetFoundNames`) keeps its number.
+  ## The name the program found for the sector (never blank).  A name found again the same as the one a change forgot
+  ## (`forgetFoundNames`) keeps its number.
   st.db.execute("update sector set name = :name where id = :id", name = name, id = id)
   let same = st.db.scalar(
     int,

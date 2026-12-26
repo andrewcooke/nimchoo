@@ -28,7 +28,8 @@ type
     note*: Option[string] ## never empty
 
   Progress* = object
-    ## How far a step has got, and what it has made: what `progressLine` writes, alike while it works and when it is done.
+    ## How far a step has got, and what it has made: what `progressLine` writes, alike while it works and when it is
+    ## done.
     doing*, did*: string
       ## what it does, as it works and once done: "climbing", "climbed"
     n*, max*: int ## how many it has done, of how many: the first count
@@ -71,8 +72,8 @@ func shownAs(n: int, style: StyleName): StyleName =
     styleName"hide"
 
 func progressLine*(p: Progress, done: bool): Line =
-  ## The one line of a step, as it works and (`done`, after "done: ") when it is done, one form for every step: "climbing
-  ## 14/40 activities · climbs 12 · efforts 122", "imported 1,124/1,125 files · duplicates 1 · failed 0".  The
+  ## The one line of a step, as it works and (`done`, after "done: ") when it is done, one form for every step:
+  ## "climbing 14/40 activities · climbs 12 · efforts 122", "imported 1,124/1,125 files · duplicates 1 · failed 0".  The
   ## dots between the counts are in `hide`, so that a drawing without colour shows them.
   let verb = if done: p.did else: p.doing
   let total = counted(p.max, p.one, p.many)
@@ -98,8 +99,8 @@ func listDone*(
     n: int, total: Option[int], one, many: string, selected = false, extra: Line = @[]
 ): Line =
   ## The last line of a list, after "done: " (`g.done`): "11 of 1,113 activities" (how many, of how many there are to
-  ## choose from, if known), or "3 users"; the noun agrees with the last number said.  `extra` follows as it is (", 1,057.9km").
-  ## One helper for every list, so that every list ends alike.
+  ## choose from, if known), or "3 users"; the noun agrees with the last number said.  `extra` follows as it is (",
+  ## 1,057.9km").  One helper for every list, so that every list ends alike.
   let last = if total.isSome: total.get else: n
   let tail =
     if total.isSome:
@@ -109,8 +110,8 @@ func listDone*(
   @[countSpan(n, selected), span(tail)] & extra
 
 func style*(e: LogEvent): StyleName =
-  ## How an event is shown: imported good, failed and deleted bad, advisory and theme a warning, duplicate, unchanged and the
-  ## bookkeeping words hidden.
+  ## How an event is shown: imported good, failed and deleted bad, advisory and theme a warning, duplicate, unchanged
+  ## and the bookkeeping words hidden.
   case e
   of leImported, leSaved, leDownloaded:
     styleName"good"

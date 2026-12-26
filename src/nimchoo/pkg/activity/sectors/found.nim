@@ -153,8 +153,8 @@ func searchOf(
     retired: Option[bool],
     invert: bool,
 ): Sql =
-  ## The sectors of the kind (retired, or not; none: either) among those `among` says that meet every condition (or, `invert`, do
-  ## not).
+  ## The sectors of the kind (retired, or not; none: either) among those `among` says that meet every condition (or,
+  ## `invert`, do not).
   result = sqlOf("select s.id from ") & k.source & sqlOf(" where 1")
   if retired.isSome:
     result =

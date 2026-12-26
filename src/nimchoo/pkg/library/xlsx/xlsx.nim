@@ -56,10 +56,11 @@ func digitValue(c: char): int =
     ord(c) - ord('A') + 10
 
 proc checkCharRefs(xml, path: string) {.raises: [XlsxError].} =
-  ## Refuses a character reference (`&#123;`, `&#x7B;`) whose number is not a Unicode code point.  `std/parsexml` makes a
-  ## character of the number without looking at it, and a huge one is a Defect there (RangeDefect past 32 bits,
-  ## OverflowDefect at about 19 digits), not an error; found by the fuzzer (tests/library/xlsx/test_fuzz.nim).  Remove this
-  ## when Nim does the check (https://github.com/nim-lang/Nim/issues/26681).  It also refuses such a text in a comment or CDATA, which Excel never writes.
+  ## Refuses a character reference (`&#123;`, `&#x7B;`) whose number is not a Unicode code point.  `std/parsexml` makes
+  ## a character of the number without looking at it, and a huge one is a Defect there (RangeDefect past 32 bits,
+  ## OverflowDefect at about 19 digits), not an error; found by the fuzzer (tests/library/xlsx/test_fuzz.nim).  Remove
+  ## this when Nim does the check (https://github.com/nim-lang/Nim/issues/26681).  It also refuses such a text in a
+  ## comment or CDATA, which Excel never writes.
   var i = xml.find("&#")
   while i >= 0:
     var p = i + 2

@@ -1,9 +1,9 @@
 ## Naming the activities: each that has no name yet (null) gets its start place and its name from the places near its
-## route (see activity.nim), kept on the activity as text (the importer's `named.nim` writes it).  Done after every
-## `nch import` (a contribution to `importer/after`, `imported.nim`), so the names are decided in the run that imports; the first time (or after a migration) it names every activity.  An activity whose
-## places cannot be had is left null, for a later run, and counted, and the others are named all the same: with
-## `--no-network`, those whose places are not in the cache (`left`); else those whose places could not be downloaded
-## (`unreached`).
+## route (see activity.nim), kept on the activity as text (the importer's `named.nim` writes it).  Done after every `nch
+## import` (a contribution to `importer/after`, `imported.nim`), so the names are decided in the run that imports; the
+## first time (or after a migration) it names every activity.  An activity whose places cannot be had is left null, for
+## a later run, and counted, and the others are named all the same: with `--no-network`, those whose places are not in
+## the cache (`left`); else those whose places could not be downloaded (`unreached`).
 
 import std/[math, options, strformat, strutils, times]
 import ../../../core/[errors, line, markup]
@@ -31,10 +31,11 @@ type
     startOnly*: int ## ... and only a start place
     nothing*: int ## ... and nothing to say
     left*: int
-      ## ... and left without a name because `--no-network` and the places round them are not in the cache (null: the next run
-      ## that may use the network names them)
+      ## ... and left without a name because `--no-network` and the places round them are not in the cache (null: the
+      ## next run that may use the network names them)
     unreached*: seq[string]
-      ## ... and left without a name because their places could not be had: why, for each (null: the next run tries again)
+      ## ... and left without a name because their places could not be had: why, for each (null: the next run tries
+      ## again)
     gpsErrors*: seq[GpsErrors]
       ## activities with stretches left out of the search for a place along the route (bad GPS fixes)
     zones*: Zoned ## their time zones
@@ -52,7 +53,8 @@ type
     noZone*: int
       ## activities with positions but no zone near their start: they keep their files'
     noRules*: seq[string]
-      ## zones whose rules this computer does not have (none at all: `Zones.hasRules`): their activities keep their files'
+      ## zones whose rules this computer does not have (none at all: `Zones.hasRules`): their activities keep their
+      ## files'
 
 func gpsErrorCount*(n: Named): int =
   ## The searches not made, in all.
@@ -69,7 +71,8 @@ func unnamedLines*(n: Named): seq[Line] =
     result.add ~"{rides} left unnamed: {n.unreached[0]} (the next run tries again)"
 
 func detailText*(n: Named): string =
-  ## How the activities were named, for the log: "3 with a name, 2 with only a start place, 1 with neither; 2 GPS errors".
+  ## How the activities were named, for the log: "3 with a name, 2 with only a start place, 1 with neither; 2 GPS
+  ## errors".
   result =
     fmt"{count(n.named)} with a name, {count(n.startOnly)} with only a start place, {count(n.nothing)} with neither"
   let gps = n.gpsErrorCount

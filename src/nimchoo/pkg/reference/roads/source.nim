@@ -6,8 +6,8 @@
 ## The address of the tiles has the build of the map in it (`planet/20261214_190122_pt/14/x/y.pbf`), which changes each
 ## week while the old builds go: it is read from the map's TileJSON, once a run.  A road is kept if it has a name and is
 ## of a class a bike rides: the roads (motorways too, ridden on the shoulder outside the cities), service roads, tracks,
-## bus lanes and cycleways (a `path` whose subclass is `cycleway`); a footway, steps, a cable car, a race track or a road
-## still being built is not.
+## bus lanes and cycleways (a `path` whose subclass is `cycleway`); a footway, steps, a cable car, a race track or a
+## road still being built is not.
 
 import std/[json, options, strutils]
 import ../../../core/errors

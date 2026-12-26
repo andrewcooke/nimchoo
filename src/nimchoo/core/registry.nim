@@ -94,8 +94,8 @@ func collectAlone*(packages: seq[Registered]): AloneDecl {.raises: [PackageError
   providers[0].package.alone.get
 
 func commandDocs*(commands: seq[CommandDecl]): seq[OptDoc] =
-  ## The commands as the usage text lists them (in the order given, by name): each a name and what it is for, laid out as
-  ## the options are (`usage.optionLines`), so nothing is lined up by hand.
+  ## The commands as the usage text lists them (in the order given, by name): each a name and what it is for, laid out
+  ## as the options are (`usage.optionLines`), so nothing is lined up by hand.
   for c in commands:
     result.add OptDoc(names: @[c.name], help: plain(c.summary), arity: aFlag)
 

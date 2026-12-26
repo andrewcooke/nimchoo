@@ -1,12 +1,12 @@
-## How an activity is said, wherever one is shown (the list, the climbs ...): like `__str__`.  The importer owns activities,
-## so it says them; a command that shows one uses this and makes no format of its own.
+## How an activity is said, wherever one is shown (the list, the climbs ...): like `__str__`.  The importer owns
+## activities, so it says them; a command that shows one uses this and makes no format of its own.
 ##
 ##     2020-08-14 06:01-07:42 (cycling) Providencia / Lo Barnechea and back
 ##     2020-08-14 22:10-01:30+1 (cycling) Providencia / around Recoleta
 ##
 ## `activityLine` says which activity: when it started and ended (the days after the start's day, as in a timetable, if
-## it ended on a later one), the sport (none if not recorded), then where it started and what it is called, joined by
-## " / ".  `activityCells` gives more, as the cells of a table (under `activityHeadings`): the start, the sport (with the
+## it ended on a later one), the sport (none if not recorded), then where it started and what it is called, joined by "
+## / ".  `activityCells` gives more, as the cells of a table (under `activityHeadings`): the start, the sport (with the
 ## sub-sport if verbose), where, and if verbose the path (a listing puts its figures between the sport and where).
 ## Pure.
 
@@ -70,8 +70,8 @@ const activityHeadings* = @["start", "sport", "from"]
   ## the headings of the columns `activityCells` gives (and "path" if verbose)
 
 proc activityCells*(a: ActivityInfo, zone: Timezone, verbose: bool): seq[string] =
-  ## The parts of an activity as the cells of a table (`activityHeadings`): start, sport, from (the place and the name); with the path last
-  ## if verbose.
+  ## The parts of an activity as the cells of a table (`activityHeadings`): start, sport, from (the place and the name);
+  ## with the path last if verbose.
   result = @[
     dateTimeText(a.startT, zone),
     sportText(a.sport, a.subSport, verbose),

@@ -1,16 +1,17 @@
-## `nimble fuzz TARGET [SECONDS]`: build the libFuzzer harness tests/fuzz/TARGET.nim with clang and run it (default 60 s).
+## `nimble fuzz TARGET [SECONDS]`: build the libFuzzer harness tests/fuzz/TARGET.nim with clang and run it (default 60
+## s).
 ##
 ## Level 2 of the fuzzing: coverage-guided, so it reaches code that the random damage of the level-1 tests
 ## (tests/*/test_fuzz.nim, which are part of nimble test) does not.  Not run by the tests.  What it needs is clang with
 ## its libFuzzer and address sanitizer runtimes.
 ##
 ## * the corpus is `.fuzz/corpus/TARGET/` (git-ignored; started from valid examples if empty);
-## * an input that makes the harness fail is written to `tests/data/fuzz/TARGET/` (crash-HASH, oom-HASH, timeout-HASH), where
-##   the level-1 test of the target replays it: fix the bug (a test first), and keep the file;
-## * the harness is built to `.fuzz/bin/` (git-ignored) with `--panics:on` (a Defect aborts, which is a crash to libFuzzer).
-##   The address sanitizer (with `-d:useMalloc`, so that it sees Nim's memory) is on only for the targets that go through
-##   zippy, whose inflate code is unsafe (zip, xlsx, profile): the other readers are Nim without pointers, and it makes
-##   them 4 times slower (fit: 120 runs a second with it, 500 without).
+## * an input that makes the harness fail is written to `tests/data/fuzz/TARGET/` (crash-HASH, oom-HASH, timeout-HASH),
+##   where the level-1 test of the target replays it: fix the bug (a test first), and keep the file;
+## * the harness is built to `.fuzz/bin/` (git-ignored) with `--panics:on` (a Defect aborts, which is a crash to
+##   libFuzzer).  The address sanitizer (with `-d:useMalloc`, so that it sees Nim's memory) is on only for the targets
+##   that go through zippy, whose inflate code is unsafe (zip, xlsx, profile): the other readers are Nim without
+##   pointers, and it makes them 4 times slower (fit: 120 runs a second with it, 500 without).
 
 import std/[algorithm, os, osproc, parseutils, sequtils, strformat, strutils]
 import ../tests/support/[fuzzfiles, fuzzsamples, xlsxbuilder, zips]
@@ -30,7 +31,8 @@ func maxLen(target: string): int =
 
 proc gccInstallDir(): string =
   ## The newest GCC installation that has `libstdc++.so`.  clang chooses the newest GCC it finds, which may be one that
-  ## lacks it (GCC 16 on openSUSE, with only 15's `libstdc++-devel`), and then linking fails with `cannot find -lstdc++`.
+  ## lacks it (GCC 16 on openSUSE, with only 15's `libstdc++-devel`), and then linking fails with `cannot find
+  ## -lstdc++`.
   var found: seq[(int, string)] # (major version, directory)
   for lib in walkPattern("/usr/lib*/gcc/*/*/libstdc++.so"):
     let dir = parentDir(lib)

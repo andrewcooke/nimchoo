@@ -23,8 +23,8 @@ proc plan(db: DbConn, text: string): seq[string] =
     result.add r.detail
 
 func scans(plan: seq[string]): seq[string] =
-  ## The lines of the plan that read a table through, which are not the spatial index, a list of ids, or the rows of a subquery
-  ## that the plan has made (a `CO-ROUTINE` or `MATERIALIZE` of the same name).
+  ## The lines of the plan that read a table through, which are not the spatial index, a list of ids, or the rows of a
+  ## subquery that the plan has made (a `CO-ROUTINE` or `MATERIALIZE` of the same name).
   var made: seq[string]
   for line in plan:
     for head in ["CO-ROUTINE ", "MATERIALIZE "]:

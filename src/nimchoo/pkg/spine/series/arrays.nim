@@ -1,7 +1,7 @@
-## A series of an activity as arrays, for storage.  The times: each the gap in seconds from the reading before (the first
-## from the start, so 0), as unsigned LEB128 (`bytes/leb128.putGaps`): a byte a reading, as long as the gaps are under two
-## minutes, whether the device records every second or only when something changes ("smart recording": gaps of 2 to 10
-## s).  The values: little-endian float64s, `width` a time (a position is two).  Pure.
+## A series of an activity as arrays, for storage.  The times: each the gap in seconds from the reading before (the
+## first from the start, so 0), as unsigned LEB128 (`bytes/leb128.putGaps`): a byte a reading, as long as the gaps are
+## under two minutes, whether the device records every second or only when something changes ("smart recording": gaps of
+## 2 to 10 s).  The values: little-endian float64s, `width` a time (a position is two).  Pure.
 
 import std/[options, strformat]
 import ../../../core/errors

@@ -1,6 +1,6 @@
-## The small map of a climb or a segment, over its page (`summary/insets`): its route, with room round it to say where it is,
-## over the roads that you have ridden there, and the names of places; and with the cursor on an effort, between them, the
-## ride it was on: how it came there and where it went.
+## The small map of a climb or a segment, over its page (`summary/insets`): its route, with room round it to say where
+## it is, over the roads that you have ridden there, and the names of places; and with the cursor on an effort, between
+## them, the ride it was on: how it came there and where it went.
 
 import std/[options, sequtils, tables]
 import ../../../core/errors

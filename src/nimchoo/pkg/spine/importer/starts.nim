@@ -1,5 +1,5 @@
-## The activities that started at a time typed (`--starts TIME...`, of `nch activities` and `nch tags`): reading the times,
-## and the condition in SQL.
+## The activities that started at a time typed (`--starts TIME...`, of `nch activities` and `nch tags`): reading the
+## times, and the condition in SQL.
 
 import std/[options, strutils, times]
 import ../../../core/[errors, markup]
@@ -11,7 +11,8 @@ import ../user/session
 {.push raises: [].}
 
 type Clock* = enum
-  ## The zone `--starts` reads times in: the computer's, as SQLite reads it (`'localtime'`, the same as `times.local()`).
+  ## The zone `--starts` reads times in: the computer's, as SQLite reads it (`'localtime'`, the same as
+  ## `times.local()`).
   ckUtc ## the computer's zone is UTC (as the tests say)
   ckLocal
 
@@ -68,8 +69,8 @@ func ofTimeOfDay(clock: string): string =
 
 func startsSql*(spans: seq[ClockSpan], clock: Clock, own = false): Sql =
   ## " and ((<clock> >= :startL0 and <clock> < :startH0) or ...) and (...)": the activity started in one of the spans of
-  ## dates, and in one of those of times of day.  `a` is an activity (`activity`, `activity_all`); `own`: each on the clock
-  ## it was ridden by, where that is known.
+  ## dates, and in one of those of times of day.  `a` is an activity (`activity`, `activity_all`); `own`: each on the
+  ## clock it was ridden by, where that is known.
   var kinds: array[SpanKind, seq[string]]
   for i, s in spans:
     let started = clockSql((if s.utc: ckUtc else: clock), own and not s.utc)

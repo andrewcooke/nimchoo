@@ -8,24 +8,24 @@
 ## **Speed**: a reading more than `speedSpikeKmh` above the median of those within `speedSpikeHalfS` (one far below is a
 ## stop, which is real).
 ##
-## **Cadence**: the device's doublings undone.  A watch that counts steps at the wrist sometimes records twice the cadence:
-## in bursts of a few seconds, and on a slow steep climb flipping back and forth (the author's walk of 2024-04-07: 55 to 57
-## strides a minute with bursts of 112 to 118; on climbs about 40 and about 79 in turn).
-## Each reading is compared with a baseline, the `baselineQuantile` of the `reachN` readings either side that are not zero
+## **Cadence**: the device's doublings undone.  A watch that counts steps at the wrist sometimes records twice the
+## cadence: in bursts of a few seconds, and on a slow steep climb flipping back and forth (the author's walk of
+## 2024-04-07: 55 to 57 strides a minute with bursts of 112 to 118; on climbs about 40 and about 79 in turn).  Each
+## reading is compared with a baseline, the `baselineQuantile` of the `reachN` readings either side that are not zero
 ## and not taken as doubled (by count, however far away: after a stop the baseline is the level from before it; by time,
-## just after a stop the few readings near were often doubled, and were the baseline): a low quantile, because on a climb
-## nearly half the readings may be doubled, and the median is pulled up by them.  A reading within `tolerance` of twice the
-## baseline is taken as doubled, and halved.  The baseline is then made again without those, until nothing changes: the
-## first pass finds most, the later ones those the first baseline hid (never made from halved readings, which would pull it
-## down at each pass: on a bike's it then halved steady readings).  On the walk (measured 2026-11-30): 428 readings halved;
-## 42 left at 70 or more strides a minute, against 71 with a baseline of 30 s either side by time (20 and 12 of them
-## between 1:35 and 2:05, where the walk keeps stopping); those left are the watch settling after a stop (60, then 71 to
-## 73, then 40 to 44: about 1.5 to 1.75 times, not twice), which is not a doubling and is left.  The median as the baseline
-## left 98 at 75 or more where the 25th percentile left 32.
-## A reading beside one taken as doubled, and near it, is doubled too, so that a long doubled stretch is corrected as a whole
-## (in its middle even the low quantile is a doubled reading).  Zeros (standing, coasting) are left as they are.  For
-## activities on foot only: a pedal sensor does not double, and on the author's rides the rule halved 0.5 % of steady
-## readings (where pulling away makes the baseline half the cadence).
+## just after a stop the few readings near were often doubled, and were the baseline): a low quantile, because on a
+## climb nearly half the readings may be doubled, and the median is pulled up by them.  A reading within `tolerance` of
+## twice the baseline is taken as doubled, and halved.  The baseline is then made again without those, until nothing
+## changes: the first pass finds most, the later ones those the first baseline hid (never made from halved readings,
+## which would pull it down at each pass: on a bike's it then halved steady readings).  On the walk (measured
+## 2026-11-30): 428 readings halved; 42 left at 70 or more strides a minute, against 71 with a baseline of 30 s either
+## side by time (20 and 12 of them between 1:35 and 2:05, where the walk keeps stopping); those left are the watch
+## settling after a stop (60, then 71 to 73, then 40 to 44: about 1.5 to 1.75 times, not twice), which is not a doubling
+## and is left.  The median as the baseline left 98 at 75 or more where the 25th percentile left 32.  A reading beside
+## one taken as doubled, and near it, is doubled too, so that a long doubled stretch is corrected as a whole (in its
+## middle even the low quantile is a doubled reading).  Zeros (standing, coasting) are left as they are.  For activities
+## on foot only: a pedal sensor does not double, and on the author's rides the rule halved 0.5 % of steady readings
+## (where pulling away makes the baseline half the cadence).
 
 import std/[algorithm, deques, math, sequtils]
 import ../time/time
@@ -36,9 +36,9 @@ import ./[medians, readings]
 const
   flatWindowS* = 1800
   flatRangeBpm* = 5.0
-    ## readings that stay within this for `flatWindowS` are not a heart (a strap that read 242 to 245 bpm for three hours):
-    ## of the author's 1,006 rides with a heart rate, that one ranges 2 bpm over 30 minutes, and the steadiest real one 9
-    ## (measured 2026-12-09)
+    ## readings that stay within this for `flatWindowS` are not a heart (a strap that read 242 to 245 bpm for three
+    ## hours): of the author's 1,006 rides with a heart rate, that one ranges 2 bpm over 30 minutes, and the steadiest
+    ## real one 9 (measured 2026-12-09)
   heartSpikeHalfS = 15
     ## a reading is compared with the median of those this near it, either side
   heartSpikeBpm = 30.0
@@ -46,8 +46,8 @@ const
   speedSpikeHalfS = 15
     ## a speed is compared with the median of those this near it, either side
   speedSpikeKmh* = 40.0
-    ## further above that median than this is a spike (71 readings of the author's 6.3 million are this far from it either
-    ## way, and those above it 100, 97, 77, 68 and 67 kmh)
+    ## further above that median than this is a spike (71 readings of the author's 6.3 million are this far from it
+    ## either way, and those above it 100, 97, 77, 68 and 67 kmh)
 
 type BelievedHeart* = object
   ## the heart rate that counts, and what was ignored as a fault of the sensor
@@ -124,7 +124,8 @@ func believedSpeed(readings: openArray[(UnixTime, float)]): seq[(UnixTime, float
 
 const
   reachN = 30
-    ## the baseline is made of this many readings either side (those not zero and not taken as doubled), however far away
+    ## the baseline is made of this many readings either side (those not zero and not taken as doubled), however far
+    ## away
   baselineQuantile = 0.25
   tolerance = 0.15
     ## how near twice the baseline a reading must be to be taken as doubled, as a share of the baseline
@@ -156,8 +157,8 @@ func undoubled(readings: openArray[(UnixTime, float)]): seq[(UnixTime, float)] =
       near.sort()
       let base = near[int(baselineQuantile * float(near.high))]
       next[i] = abs(v / 2 - base) <= tolerance * base
-    # a stretch is doubled as a whole: a reading beside one taken as doubled, and near it, is doubled too (in the middle of
-    # a long stretch even the low quantile is a doubled reading, so the baseline finds only its ends)
+    # a stretch is doubled as a whole: a reading beside one taken as doubled, and near it, is doubled too (in the middle
+    # of a long stretch even the low quantile is a doubled reading, so the baseline finds only its ends)
     for k in 0 ..< 2:
       let order =
         if k == 0:

@@ -1,9 +1,10 @@
-## The activity's own figures, as values of the subject `activities` (`subject/values`): its distance, its active time and
-## its elapsed time, read from the importer's columns of the activity (`a`); its average speed while active; and its
+## The activity's own figures, as values of the subject `activities` (`subject/values`): its distance, its active time
+## and its elapsed time, read from the importer's columns of the activity (`a`); its average speed while active; and its
 ## greatest speed, the best average over `speedWindowS` of the speed readings (one reading, a spike or the jitter of a
-## GPS, would decide the highest) as believed (`readings/believed`: without a sensor's spikes), worked out from them by the SQL function `max_speed_kmh(activity_id)` (`db/functions`:
-## remembered while the connection is open, not stored).  Each gives a range option, a key of `--sort`, a column and a
-## total of `nch activities`, as a value from any other package does.
+## GPS, would decide the highest) as believed (`readings/believed`: without a sensor's spikes), worked out from them by
+## the SQL function `max_speed_kmh(activity_id)` (`db/functions`: remembered while the connection is open, not stored).
+## Each gives a range option, a key of `--sort`, a column and a total of `nch activities`, as a value from any other
+## package does.
 
 import std/options
 import ../../../core/[errors, extension, ids, markup]

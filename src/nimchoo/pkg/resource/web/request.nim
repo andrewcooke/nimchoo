@@ -43,13 +43,14 @@ type
     options*: seq[PageOption]
     flags*: seq[string] ## `?name=1` becomes `--name`
     args*: ArgsDoc
-      ## the command's arguments and modes: what an address comes to must fit the worker's mode, as the command parses it
+      ## the command's arguments and modes: what an address comes to must fit the worker's mode, as the command parses
+      ## it
 
 func pageOf*[P](command: string, spec: Spec[P], word: Validator = nil): WebPage =
   ## The page a command offers the server, made from its modes: the options of the hidden one (the worker's) but
-  ## `--worker`, each a flag or a value with its check.  What the server will pass on is then what the command parses, and
-  ## nothing else.  `word`: the check of the word after the command in the address, for a command that has one
-  ## (`map SUBJECT`).
+  ## `--worker`, each a flag or a value with its check.  What the server will pass on is then what the command parses,
+  ## and nothing else.  `word`: the check of the word after the command in the address, for a command that has one (`map
+  ## SUBJECT`).
   let args = spec.argsDoc
   let grammar = grammarOf(args)
   let worker = grammar.hiddenMode
@@ -82,7 +83,8 @@ const
     ## seconds: a bookmark works for a year, not only until the browser is closed
   tokenParam* = "token"
   tokenHeader* = "X-Nch-Token"
-    ## where `nch` itself sends the token, to ask the server what it is or to stop it (never a page: a browser does not send it)
+    ## where `nch` itself sends the token, to ask the server what it is or to stop it (never a page: a browser does not
+    ## send it)
   statusPath* = "/status"
     ## what the server is: its build and the database and user its workers look at
   stopPath* = "/stop" ## stop the server
@@ -182,9 +184,8 @@ func plainNumber*(value: string): bool =
     value.count('.') <= 1 and value[0] != '.' and value[^1] != '.'
 
 func route*(t: Target, pages: seq[WebPage]): Option[Route] =
-  ## What a request is for: a file of the cache directory (`/files/NAME`), or a command
-  ## (`/COMMAND?option=value...`, or `/COMMAND/WORD?...` if the page takes a word) that a page offers, with only its options,
-  ## each once.
+  ## What a request is for: a file of the cache directory (`/files/NAME`), or a command (`/COMMAND?option=value...`, or
+  ## `/COMMAND/WORD?...` if the page takes a word) that a page offers, with only its options, each once.
   let segments = t.path.split('/') # "/a/b" -> ["", "a", "b"]
   if segments.len == 3 and segments[0] == "" and segments[1] == "files":
     if t.query.len == 0 and isCacheFileName(segments[2]):

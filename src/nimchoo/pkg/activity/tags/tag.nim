@@ -59,8 +59,8 @@ func parsePattern*(
     (some(TagPattern(foldText(text))), none(string))
 
 func matchSql*(p: TagPattern, name: string, tag = "t.tag"): Sql =
-  ## SQL: that the tag `tag` (a column) matches the pattern (bound as `name`).  `*` is GLOB's: a tag holds none of GLOB's
-  ## other marks.
+  ## SQL: that the tag `tag` (a column) matches the pattern (bound as `name`).  `*` is GLOB's: a tag holds none of
+  ## GLOB's other marks.
   sqlOf(tag & " glob :" & name).with(name, $p)
 
 func tagsSql*(patterns: openArray[TagPattern], activity = "a.id"): Sql =
@@ -94,8 +94,8 @@ proc keepTag*(db: DbConn, t: Tag) {.raises: [StoreError].} =
 proc addTags*(
     db: DbConn, activity: ActivityId, tags: openArray[Tag]
 ): int {.raises: [StoreError].} =
-  ## Give the activity these tags (one it has already stays); how many were new.  On a connection, so that an import step
-  ## writes inside the importer's transaction.
+  ## Give the activity these tags (one it has already stays); how many were new.  On a connection, so that an import
+  ## step writes inside the importer's transaction.
   for t in tags:
     db.keepTag(t)
     db.execute(

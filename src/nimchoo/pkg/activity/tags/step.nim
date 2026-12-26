@@ -1,11 +1,10 @@
 ## The tags an import gives an activity: its sport, from what its file says, `sport:SPORT:SUB-SPORT`
-## (`sport:cycling:road`), or `sport:SPORT` when the sub-sport is not said (no sport, no tag; the words are the reader's, `ride/sport.nim`);
-## what recorded it, as its file names them (`ride/recording.Devices`): the head unit, `unit:edge_130_plus`, and each kind
-## of sensor outside it, `sensor:bike_speed`; and what
-## the template of the import path caught (`importer/paths.nim`): `{bike}` that caught "cotic" is `bike:cotic`, `{}` that
-## caught "foo" is `foo`.  What cannot be a tag (a space, a dot) is a warning, and no tag.  An import step
-## (`importer/steps`): the importer calls `write` for each activity, inside the transaction that imports it, after the
-## activity's row is written.
+## (`sport:cycling:road`), or `sport:SPORT` when the sub-sport is not said (no sport, no tag; the words are the
+## reader's, `ride/sport.nim`); what recorded it, as its file names them (`ride/recording.Devices`): the head unit,
+## `unit:edge_130_plus`, and each kind of sensor outside it, `sensor:bike_speed`; and what the template of the import
+## path caught (`importer/paths.nim`): `{bike}` that caught "cotic" is `bike:cotic`, `{}` that caught "foo" is `foo`.
+## What cannot be a tag (a space, a dot) is a warning, and no tag.  An import step (`importer/steps`): the importer
+## calls `write` for each activity, inside the transaction that imports it, after the activity's row is written.
 
 import std/[options, sequtils, strformat]
 import ../../../core/[errors, ids]
@@ -18,8 +17,8 @@ import ./[devices, sport, tag]
 {.push raises: [].}
 
 func sportTag*(sport, subSport: Option[string]): Option[Tag] =
-  ## The sport as a tag, `sport:SPORT:SUB-SPORT` or `sport:SPORT`, or none if there is no sport.  A name that cannot be a
-  ## tag gives none too.
+  ## The sport as a tag, `sport:SPORT:SUB-SPORT` or `sport:SPORT`, or none if there is no sport.  A name that cannot be
+  ## a tag gives none too.
   if sport.isNone:
     return none(Tag)
   let text =

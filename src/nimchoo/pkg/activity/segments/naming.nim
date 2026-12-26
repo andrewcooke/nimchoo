@@ -3,12 +3,12 @@
 ## roads at the segment's two junctions: those the ride meets (crosses, or turns off or onto) within `junctionM` of each
 ## gate, on either side of it (the gates are just inside where the rides come together and part), the most important
 ## there (by the class of road; not one that lies along the segment, as its own cycleway): "Avenida Holanda: Luis Thayer
-## Ojeda → Avenida Los Leones", "Camino al Volcán: from Camino al Toyo", or "Camino a Farellones" with no road met at either end (its
-## number tells it from the others of that name: `sectors/ordinal.nim`).  No route nor road along it: what it is in
-## or near, or where it is (`sectors/lastresort`).  The roads and routes are fetched when they are not kept (`roads.ensureRoads`,
-## `ensureRoutes`); with `--no-network` the segment waits, unnamed (null), for a run that may use the network, as does
-## one whose route cannot be read (damaged data), and one whose ways cannot be had (a tile that failed): the others are
-## named all the same.
+## Ojeda → Avenida Los Leones", "Camino al Volcán: from Camino al Toyo", or "Camino a Farellones" with no road met at
+## either end (its number tells it from the others of that name: `sectors/ordinal.nim`).  No route nor road along it:
+## what it is in or near, or where it is (`sectors/lastresort`).  The roads and routes are fetched when they are not
+## kept (`roads.ensureRoads`, `ensureRoutes`); with `--no-network` the segment waits, unnamed (null), for a run that may
+## use the network, as does one whose route cannot be read (damaged data), and one whose ways cannot be had (a tile that
+## failed): the others are named all the same.
 import std/[algorithm, options, sequtils, strformat]
 import ../../../core/errors
 import ../../library/geo/[box, geo]

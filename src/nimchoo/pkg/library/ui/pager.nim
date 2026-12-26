@@ -2,11 +2,11 @@
 ## in the window (`window`), which the keys move until `q`, laid out again when the terminal is resized; `nch` alone
 ## opens the window unless `--no-window` says not (`wantsWindow`: the command's default, then what was typed).  The work
 ## before the result (progress, warnings) is printed before the window opens, as usual.  When the window closes, its
-## last page stays, the status line gives way to the text's last line, and the prompt comes after.  Output that is not
-## a terminal and input that is not (no keys to read) get the text printed whole, as does a window not asked for: as
-## the window would show it were it as large as the text (`window.whole`).  A command that pages through texts (the summary's
-## things) opens the window, shows a text until a key asks for another (`n`, `p`) or to quit, reads that text, and so on
-## (`openWindow`, `browse`, `closeWindow`).
+## last page stays, the status line gives way to the text's last line, and the prompt comes after.  Output that is not a
+## terminal and input that is not (no keys to read) get the text printed whole, as does a window not asked for: as the
+## window would show it were it as large as the text (`window.whole`).  A command that pages through texts (the
+## summary's things) opens the window, shows a text until a key asks for another (`n`, `p`) or to quit, reads that text,
+## and so on (`openWindow`, `browse`, `closeWindow`).
 
 import std/[options, sequtils, terminal]
 import ../../../core/[globals, keys, line, markup, tabular, theme]

@@ -1,8 +1,8 @@
-## The parser and the builders of options.  What it does, and what every option is spared, is the package's documentation
-## (`package.nim`).  `parseModes` is the parser; `parseOptions` is the walk alone, without modes (its tests use it).  An
-## option's problem is a sentence that does not name the option: the parser adds `--name is ...` where it can (`valueIs`).
-## A bare number given to an option with a default unit (`withUnit`) is `pkUnit`, with the arguments corrected
-## (`core/unitfix.nim` says what a command does about it).  Pure.
+## The parser and the builders of options.  What it does, and what every option is spared, is the package's
+## documentation (`package.nim`).  `parseModes` is the parser; `parseOptions` is the walk alone, without modes (its
+## tests use it).  An option's problem is a sentence that does not name the option: the parser adds `--name is ...`
+## where it can (`valueIs`).  A bare number given to an option with a default unit (`withUnit`) is `pkUnit`, with the
+## arguments corrected (`core/unitfix.nim` says what a command does about it).  Pure.
 
 import std/[math, options, sequtils, strutils]
 import ../../../core/[ask, line, markup, modes, optdoc, unitfix]
@@ -50,8 +50,8 @@ type
       why*: Line ## what is wrong, as a sentence (`~"..."`)
     of pkUnit:
       fix*: UnitFix
-        ## valid once the default unit is added to the numbers that had none: what they were, and the corrected arguments
-        ## (`core/unitfix.unitRetry` asks, and runs the command again with them)
+        ## valid once the default unit is added to the numbers that had none: what they were, and the corrected
+        ## arguments (`core/unitfix.unitRetry` asks, and runs the command again with them)
 
   Apply*[P] = proc(p: var P, name, value: string): Problem {.nimcall, raises: [].}
     ## Take an option (`name` is the way it was spelt); `value` is "" for a flag.
@@ -68,9 +68,10 @@ type
   Opt*[P] = object
     names*: seq[string] ## "-h", "--help"
     arity*: Arity
-      ## no value, one, one that may be left out (the next word is it unless that is an option: `apply` is then given "", as
-      ## `nch --install-completion [SHELL]`), two (`applyPair` is used: `--climb-time CLIMB RANGE`, a bare number in the
-      ## second given its unit after asking), or a list (`applyList` is used, not `apply`; each bare number given its unit likewise): the one fact, which `doc` hands on
+      ## no value, one, one that may be left out (the next word is it unless that is an option: `apply` is then given
+      ## "", as `nch --install-completion [SHELL]`), two (`applyPair` is used: `--climb-time CLIMB RANGE`, a bare number
+      ## in the second given its unit after asking), or a list (`applyList` is used, not `apply`; each bare number given
+      ## its unit likewise): the one fact, which `doc` hands on
     apply*: Apply[P]
     applyList*: ApplyList[P]
     applyPair*: ApplyPair[P]
@@ -79,8 +80,8 @@ type
     help*: Line
     completion*: Completion
     unit*: Option[WantsUnit]
-      ## what a bare number is taken to have, if the option wants a unit (`withUnit`).  The command line is then a `pkUnit`
-      ## (`UnitFix`), not an error: a person is asked whether that was meant
+      ## what a bare number is taken to have, if the option wants a unit (`withUnit`).  The command line is then a
+      ## `pkUnit` (`UnitFix`), not an error: a person is asked whether that was meant
     valid*: Check
       ## what the value may be (each value of a list): needed by an option of a command's page (its worker's mode)
 
@@ -121,8 +122,8 @@ func plainAddUnit*(value, unit: string): Option[string] =
     none(string)
 
 func withUnit*[P](o: Opt[P], unit: string, addUnit: AddUnit = plainAddUnit): Opt[P] =
-  ## The option reads a bare number as a number of `unit` (and the parse comes out as `pkUnit`, so that the person is asked).
-  ## For a value that is more than a number (a range), `addUnit` says how the unit is added.
+  ## The option reads a bare number as a number of `unit` (and the parse comes out as `pkUnit`, so that the person is
+  ## asked).  For a value that is more than a number (a range), `addUnit` says how the unit is added.
   result = o
   result.unit = some(WantsUnit(unit: unit, add: addUnit))
 
@@ -150,7 +151,8 @@ type Bare = object ## where a number without its unit was given
   item: Unitless
 
 type Walked = object
-  ## What the walk noticed besides the options: numbers with no unit, `-y` or `--no`, and what was given (for the modes).
+  ## What the walk noticed besides the options: numbers with no unit, `-y` or `--no`, and what was given (for the
+  ## modes).
   bare: seq[Bare]
   yOrN: YesOrNo
   typed: Typed
@@ -429,9 +431,9 @@ func described*[P](
     completion: Completion = Completion(),
     valid: Check = Check(),
 ): Opt[P] =
-  ## The option with its description: how the usage shows its value (`metavar`), what it does (`help`), what completes it, and what its value may be in a page's address (`valid`).
-  ## (The templates below make options through this, because a template parameter called `help` would replace the
-  ## field of that name.)
+  ## The option with its description: how the usage shows its value (`metavar`), what it does (`help`), what completes
+  ## it, and what its value may be in a page's address (`valid`).  (The templates below make options through this,
+  ## because a template parameter called `help` would replace the field of that name.)
   result = o
   result.metavar = metavar
   result.help = help
@@ -588,8 +590,8 @@ template optionalValue*(
     completion: Completion = Completion(),
     body: untyped,
 ): Opt[P] =
-  ## A described option whose value may be left out (`nch --install-completion [SHELL]`): `body` sees `p`, `name` and `value`
-  ## ("" if it was left out) and gives the `Problem`, as for `custom`.
+  ## A described option whose value may be left out (`nch --install-completion [SHELL]`): `body` sees `p`, `name` and
+  ## `value` ("" if it was left out) and gives the `Problem`, as for `custom`.
   described(
     Opt[P](
       names: @nameList,
@@ -616,12 +618,12 @@ proc parseModes*[B, M, T](
     finish: proc(mode: M, raw: B): Parsed[T] {.nimcall, raises: [].},
     present: seq[M],
 ): Parsed[T] =
-  ## Read the arguments into a builder `B` (with a `help` field, set by `helpFlag`), find the mode they fit (`spec.modes`,
-  ## one for each of the modes `present`, in their order), then `finish` it: the command's own step that turns what was
-  ## read into valid parameters, knowing the mode (what is left to check is relations between values).  The order:
-  ## the walk (a value refused, an option given twice), help, the mode, `finish`, then a number given
-  ## without its unit (asked about only when the rest is valid).  `present` is for commands made from one pattern, some
-  ## without one of its modes (a kind of sector that cannot be deleted); the others have every mode of their enum.
+  ## Read the arguments into a builder `B` (with a `help` field, set by `helpFlag`), find the mode they fit
+  ## (`spec.modes`, one for each of the modes `present`, in their order), then `finish` it: the command's own step that
+  ## turns what was read into valid parameters, knowing the mode (what is left to check is relations between values).
+  ## The order: the walk (a value refused, an option given twice), help, the mode, `finish`, then a number given without
+  ## its unit (asked about only when the rest is valid).  `present` is for commands made from one pattern, some without
+  ## one of its modes (a kind of sector that cannot be deleted); the others have every mode of their enum.
   doAssert spec.modes.len == present.len, "a mode line for each mode"
   var raw = start
   var fix: UnitFix

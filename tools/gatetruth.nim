@@ -7,10 +7,10 @@
 ##     /tmp/gatetruth truth DB              for every stored effort, how far along the climb it really starts and ends, and how each
 ##                                          candidate rule (direction, closest to the length, both) would choose
 ##
-## The truth is geometric, not the gates' own: the ride is followed along the climb's line, and an effort is right if it starts
-## within 40 m of the start of the line and ends within 40 m of its end, moving the way the line goes.  The gates come from
-## `sectors/match.gateLines`; the pairing rule of `overPaths` (the pairs that cover the climb's length within 5%, shortest first) is
-## copied here, so keep the two in step.
+## The truth is geometric, not the gates' own: the ride is followed along the climb's line, and an effort is right if it
+## starts within 40 m of the start of the line and ends within 40 m of its end, moving the way the line goes.  The gates
+## come from `sectors/match.gateLines`; the pairing rule of `overPaths` (the pairs that cover the climb's length within
+## 5%, shortest first) is copied here, so keep the two in step.
 
 import std/[algorithm, math, options, os, sequtils, strutils, tables, times]
 import nimchoo/pkg/library/geo/geo
@@ -125,8 +125,8 @@ proc crossingsOf(
       )
 
 proc pairsFor(ss, ff: seq[Crossing], length: float, rule: Rule): seq[Pair] =
-  ## The pairs `overPaths` would take (the rule now), or what the other rules would: valid pairs, ordered, those that overlap
-  ## one taken dropped.
+  ## The pairs `overPaths` would take (the rule now), or what the other rules would: valid pairs, ordered, those that
+  ## overlap one taken dropped.
   var pairs: seq[Pair]
   for s in ss:
     for f in ff:
@@ -160,8 +160,9 @@ proc pairsFor(ss, ff: seq[Crossing], length: float, rule: Rule): seq[Pair] =
 proc judge(
     g: Geometry, ride: seq[XY], t: seq[float], ts, tf: float, trace = false
 ): tuple[verdict: Verdict, startM, endM, share: float] =
-  ## Follow the ride along the climb's line between the two times: at each position the nearest part of the line that goes the
-  ## way the ride goes (within 30 m); where it starts and ends along the line, and for how much of the time it was on it.
+  ## Follow the ride along the climb's line between the two times: at each position the nearest part of the line that
+  ## goes the way the ride goes (within 30 m); where it starts and ends along the line, and for how much of the time it
+  ## was on it.
   var i0 = -1
   var i1 = -1
   for i in 0 ..< t.len:

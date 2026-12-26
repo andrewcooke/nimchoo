@@ -1,6 +1,7 @@
 ## Working out the best times of the rides, and keeping them (`best`, `bests_done`): each ride not yet looked at, once,
-## from the ride's running distance (`series`) and its altitude (`altitude`, as the climbs are).  A ride with positions but not
-## yet the heights of the ground under them waits (as for the climbs); one without positions has only the distances.
+## from the ride's running distance (`series`) and its altitude (`altitude`, as the climbs are).  A ride with positions
+## but not yet the heights of the ground under them waits (as for the climbs); one without positions has only the
+## distances.
 
 import std/options
 import ../../../core/[errors, ids]

@@ -1,6 +1,7 @@
-## The options every command with web pages takes (`--file`, `--worker`, `--stop`, and `--port`, `--start` and `--new-token`
-## for serving, which is what the command does when it is not told otherwise: one server for every page, see launch.nim): parsed and described in one place, with
-## the modes they make (`webModes`: serve, `--file`, the worker, `--stop`), so that the commands cannot differ.  Pure.
+## The options every command with web pages takes (`--file`, `--worker`, `--stop`, and `--port`, `--start` and
+## `--new-token` for serving, which is what the command does when it is not told otherwise: one server for every page,
+## see launch.nim): parsed and described in one place, with the modes they make (`webModes`: serve, `--file`, the
+## worker, `--stop`), so that the commands cannot differ.  Pure.
 
 import std/options
 import ../../library/args/args
@@ -17,8 +18,8 @@ type
     stop*: bool ## `--stop`: stop the server
     newToken*: bool ## serving, with a new secret token (the old bookmarks stop working)
     port*: Option[int]
-      ## `--port`: serving on this port (0: any free one); none: it was not given, which is not the default port, so that
-      ## `--file --port 8000` is refused whatever the number
+      ## `--port`: serving on this port (0: any free one); none: it was not given, which is not the default port, so
+      ## that `--file --port 8000` is refused whatever the number
 
   WebKind* = enum
     wkServe ## the default: show the page in the browser, served on localhost
@@ -87,10 +88,10 @@ template webOptions*(P: typedesc, field: untyped, page, data: string): seq[Opt[P
   ]
 
 func webModes*(view, file, worker: string): seq[Mode] =
-  ## The modes of a view, one for each `WebKind`: `view` is the part every mode but `--stop` takes (the subject and
-  ## what the page is of: `[SUBJECT] [--days DAYS]`), `file` what `--file` takes besides, `worker` what the
-  ## worker takes besides (the options of the page's address: `[--frame FRAME]`).  A line a page's address makes fits the
-  ## worker's mode, as `view` is the same.
+  ## The modes of a view, one for each `WebKind`: `view` is the part every mode but `--stop` takes (the subject and what
+  ## the page is of: `[SUBJECT] [--days DAYS]`), `file` what `--file` takes besides, `worker` what the worker takes
+  ## besides (the options of the page's address: `[--frame FRAME]`).  A line a page's address makes fits the worker's
+  ## mode, as `view` is the same.
   @[
     wkServe:
       mode(view & " [--start] [--port N] [--new-token]", ~"show it in the browser"),

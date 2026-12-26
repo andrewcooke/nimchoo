@@ -1,7 +1,9 @@
 ## The option list of a command's usage text, made from the descriptions of its options (`OptDoc`), so that it cannot
-## differ from what the parser accepts; and the tables a usage shows of what the registry holds (`tableLines`: the subjects
-## and frames of `map`).  A command's usage is styled lines (`core/line.nim`): its synopsis (made from its modes and
-## pieces, `modeSynopsis`; written by hand only for `nch` itself) and introduction, written by hand, then this list, then any closing prose and sections, put together by `usageOf` in one order.  Pure: the room to lay out in is given (`line.Room`).
+## differ from what the parser accepts; and the tables a usage shows of what the registry holds (`tableLines`: the
+## subjects and frames of `map`).  A command's usage is styled lines (`core/line.nim`): its synopsis (made from its
+## modes and pieces, `modeSynopsis`; written by hand only for `nch` itself) and introduction, written by hand, then this
+## list, then any closing prose and sections, put together by `usageOf` in one order.  Pure: the room to lay out in is
+## given (`line.Room`).
 
 import std/[options, sequtils, strutils, unicode]
 import ../../../core/[columns, line, modes, tabular, wrap]
@@ -104,10 +106,10 @@ func modeSynopsis*(
     room: Room,
     pieces: seq[Piece] = @[],
 ): seq[Line] =
-  ## The synopsis made from a command's modes (`core/modes`): "usage:", then a line for each shown mode, `nch COMMAND` and
-  ## the line as declared, its summary beside it in a column (under it, for a line too long for the column); the options
-  ## before the command that it reads (`head`) on the first line only.  Then, after "where:", what each
-  ## piece named stands for (`whereLines`).
+  ## The synopsis made from a command's modes (`core/modes`): "usage:", then a line for each shown mode, `nch COMMAND`
+  ## and the line as declared, its summary beside it in a column (under it, for a line too long for the column); the
+  ## options before the command that it reads (`head`) on the first line only.  Then, after "where:", what each piece
+  ## named stands for (`whereLines`).
   var lines: seq[(string, Line)]
   for m in modes:
     if m.hidden:
@@ -151,8 +153,8 @@ func modeSynopsis*(
   result.add whereLines(modes, pieces, room)
 
 func stepMark(p: Line): int =
-  ## The width of the mark of a step of a numbered list ("3. ", or "   6. " for a step repeated by the one before it), or
-  ## 0 if the paragraph is not one.
+  ## The width of the mark of a step of a numbered list ("3. ", or "   6. " for a step repeated by the one before it),
+  ## or 0 if the paragraph is not one.
   let t = p.text
   var i = 0
   while i < t.len and t[i] == ' ':
@@ -166,9 +168,9 @@ func stepMark(p: Line): int =
     0
 
 func proseLines*(paragraphs: seq[Line], room: Room): seq[Line] =
-  ## Paragraphs (each a `~"..."` line) wrapped to the room by words, each word keeping its style, a blank line between two.
-  ## A paragraph that starts "1. ", "2. " ... is a step of a numbered list (indented, a step inside the one before): no
-  ## blank line between two steps, and a step that is wrapped goes on under its text, not under its number.
+  ## Paragraphs (each a `~"..."` line) wrapped to the room by words, each word keeping its style, a blank line between
+  ## two.  A paragraph that starts "1. ", "2. " ... is a step of a numbered list (indented, a step inside the one
+  ## before): no blank line between two steps, and a step that is wrapped goes on under its text, not under its number.
   for k, p in paragraphs:
     let mark = stepMark(p)
     if k > 0 and not (mark > 0 and stepMark(paragraphs[k - 1]) > 0):
@@ -224,8 +226,8 @@ func listed*(
   ## The options in the order the synopsis gives them: each where it is first written in the mode lines (those shown,
   ## then the hidden), a piece's options together where the piece is first named (in the order of its own line, a piece
   ## inside it in its place, all under the outermost: an option of a piece the lines name is listed with it, even when a
-  ## mode line writes it before); then those no line writes (`-h`), in the order declared.  So the list reads as the synopsis does, and
-  ## nothing orders it by hand.
+  ## mode line writes it before); then those no line writes (`-h`), in the order declared.  So the list reads as the
+  ## synopsis does, and nothing orders it by hand.
   var done = newSeq[bool](docs.len)
   var expanded = newSeq[bool](pieces.len)
   var reached = newSeq[bool](pieces.len)
@@ -255,9 +257,9 @@ func listed*(
       result.add ListedOption(doc: d, under: none(string))
 
 func optionLines*(options: seq[ListedOption], room: Room): seq[Line] =
-  ## The lines for the options: two spaces, the names and the value (in `code`), the help in a column, wrapped to the room;
-  ## the names measured as they are drawn (with backticks where there is no colour), so that the help lines up.  The
-  ## options under a piece are under its name, indented two more.
+  ## The lines for the options: two spaces, the names and the value (in `code`), the help in a column, wrapped to the
+  ## room; the names measured as they are drawn (with backticks where there is no colour), so that the help lines up.
+  ## The options under a piece are under its name, indented two more.
   func shown(d: OptDoc): Line =
     ~"`{label(d)}`"
 
@@ -343,8 +345,8 @@ func usageOf*(
     sections: seq[Section] = @[],
 ): seq[Line] =
   ## The usage of a command with modes, made from its arguments (`Spec.argsDoc`): the synopsis from its modes and pieces
-  ## (`modeSynopsis`, `head` the options before the command), the introduction, the options in the synopsis's order under
-  ## the pieces' headings (`listed`), the notes and the sections (as `assembled` lays them out).
+  ## (`modeSynopsis`, `head` the options before the command), the introduction, the options in the synopsis's order
+  ## under the pieces' headings (`listed`), the notes and the sections (as `assembled` lays them out).
   assembled(
     modeSynopsis(command, head, args.modes, room, args.pieces),
     room,
@@ -362,8 +364,8 @@ func usageOf*(
     notes: seq[Line] = @[],
     sections: seq[Section] = @[],
 ): seq[Line] =
-  ## A usage with a synopsis written by hand (`synopsisLines`), and no pieces: for `nch` itself, whose options before the
-  ## command are not modes.
+  ## A usage with a synopsis written by hand (`synopsisLines`), and no pieces: for `nch` itself, whose options before
+  ## the command are not modes.
   assembled(
     synopsisLines(synopsis),
     room,

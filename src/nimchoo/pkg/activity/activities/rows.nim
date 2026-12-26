@@ -141,8 +141,9 @@ func orderedRows*(
     shown = Searched(),
     matching: seq[TagPattern] = @[],
 ): Sql =
-  ## The query of the rows (`rowFields`) of the activities `where` says (of `a`, `f`), in the order `orderBy` (what follows
-  ## `order by`: `activityOrderSql`, or `selectionPlaceSql`), the first first; `shown` and `matching` as `rowColumns`.
+  ## The query of the rows (`rowFields`) of the activities `where` says (of `a`, `f`), in the order `orderBy` (what
+  ## follows `order by`: `activityOrderSql`, or `selectionPlaceSql`), the first first; `shown` and `matching` as
+  ## `rowColumns`.
   sqlOf("select " & rowFields & " from (select ") &
     rowColumns(verbose, userId, shown, matching) & ", row_number() over (order by " &
     orderBy & ") as place from activity_all a join file f on f.id = a.file_id where " &

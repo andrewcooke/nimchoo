@@ -1,7 +1,8 @@
-## Who may touch which table (dev/DATABASE.md, "Who may touch a table").  A package may read the tables it owns,
-## those of the packages it `depends` on, and those of `db`; a table nobody owns is open to all.  It may write, and change the definition of, only the tables it owns.  This module is the
-## rule and nothing else: it is pure.  `pkg/resource/db/access.nim` asks it while a statement is prepared, with the
-## package the statement was written in, and refuses what it forbids.
+## Who may touch which table (dev/DATABASE.md, "Who may touch a table").  A package may read the tables it owns, those
+## of the packages it `depends` on, and those of `db`; a table nobody owns is open to all.  It may write, and change the
+## definition of, only the tables it owns.  This module is the rule and nothing else: it is pure.
+## `pkg/resource/db/access.nim` asks it while a statement is prepared, with the package the statement was written in,
+## and refuses what it forbids.
 ##
 ## A mistake-catcher, not a security boundary: a package is source that is compiled in.
 

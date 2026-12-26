@@ -1,5 +1,5 @@
-## An activity as `finish` makes it of a recording: one session of a file, or one part of it, with its positions cleaned,
-## its riding and its breaks.
+## An activity as `finish` makes it of a recording: one session of a file, or one part of it, with its positions
+## cleaned, its riding and its breaks.
 
 import std/options
 import ../time/time

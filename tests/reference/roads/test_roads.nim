@@ -362,8 +362,8 @@ proc routeTileOf(pieces: seq[tuple[routes: seq[int], points: seq[LonLat]]]): str
   """{"type":"FeatureCollection","features":[""" & features.join(",") & "]}"
 
 suite "roads: cycle routes":
-  # the tile of routes (zoom 12) that holds the map's tile; three routes along the line (500, 5) to (3000, 5): a regional
-  # one and a local one all along it, an international one along a third of it
+  # the tile of routes (zoom 12) that holds the map's tile; three routes along the line (500, 5) to (3000, 5): a
+  # regional one and a local one all along it, an international one along a third of it
   let (rx, ry) = (tx div 4, ty div 4)
   let routesUrl = urlFor(routeTile, $rx & "/" & $ry)
   let namesUrl = urlFor(routeNames, "1,2,3")

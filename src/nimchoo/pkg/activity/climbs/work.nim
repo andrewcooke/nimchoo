@@ -7,9 +7,9 @@
 ## against every ride already matched (`addMatched`: the ride it came from too, so that a later lap over the same climb
 ## is that sector again).
 ##
-## A ride's altitude is `altitude`'s (the device's and the terrain's blended): a ride whose heights of the ground are not
-## stored yet waits, and so do the rides after it (see `ensureClimbs`).  The climbs are found in each stretch of riding
-## (importer/riding.nim), never across a break, so a climb cannot include road the rider did not ride.
+## A ride's altitude is `altitude`'s (the device's and the terrain's blended): a ride whose heights of the ground are
+## not stored yet waits, and so do the rides after it (see `ensureClimbs`).  The climbs are found in each stretch of
+## riding (importer/riding.nim), never across a break, so a climb cannot include road the rider did not ride.
 ##
 ## Each activity is one transaction, and is then recorded in `climbs_done` (also when nothing was found), so that it is
 ## not looked at again; the transaction first looks there, as another `nch` may have done the activity since the list of
@@ -53,8 +53,8 @@ proc workOn(
   )
   var profiles: seq[Profile]
   timed "climbs: read the ride":
-    # (the positions, and the ride's altitude on even steps, the device's and the terrain's blended: `ensureClimbs` looks
-    # only at a ride that has its heights, or no positions, which is no track)
+    # (the positions, and the ride's altitude on even steps, the device's and the terrain's blended: `ensureClimbs`
+    # looks only at a ride that has its heights, or no positions, which is no track)
     let track = readTrack(st.db, id)
     let stepped = rideProfiles(st.db, id, track)
     if stepped.isSome:
@@ -62,7 +62,8 @@ proc workOn(
       rides.remember(id, track)
   if profiles.len == 0:
     return
-  # the climbs this ride has an effort on (a climb is the same again only as a climb: a segment on the same road is not it)
+  # the climbs this ride has an effort on (a climb is the same again only as a climb: a segment on the same road is not
+  # it)
   var matched = st.db.query(
     int64,
     "select distinct e.sector_id from effort e join climb c on c.sector_id = e.sector_id where e.activity_id = :id",
@@ -105,8 +106,8 @@ proc ensureClimbs*(
 ): Worked {.raises: [StoreError].} =
   ## Look at the activities that have not been looked at, and bring the climbs up to date.  It stops at the first (in
   ## time) that has positions but not the heights of the ground under them (`altitude`), or is not matched to the
-  ## sectors yet (`efforts`): it and those after it wait (`waiting`, `unmatched`), so that the catalogue is what it would
-  ## have been had every tile been there.
+  ## sectors yet (`efforts`): it and those after it wait (`waiting`, `unmatched`), so that the catalogue is what it
+  ## would have been had every tile been there.
   let todo = st.db.query(
     tuple[id: ActivityId, matched, heights: bool],
     "select a.id, m.activity_id is not null, t.activity_id is null or h.activity_id is not null " &

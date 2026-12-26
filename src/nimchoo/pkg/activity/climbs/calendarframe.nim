@@ -1,5 +1,5 @@
-## The frame of the climbs on a calendar (`calendar/frames`): the days you went up a climb of the climbs selection, and a line
-## that sums them up.
+## The frame of the climbs on a calendar (`calendar/frames`): the days you went up a climb of the climbs selection, and
+## a line that sums them up.
 
 import ../../../core/[errors, extension, globals, markup]
 import ../../library/time/time

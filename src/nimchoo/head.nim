@@ -1,8 +1,8 @@
 ## What `nch` does with its command line (`src/nch.nim` is only `quit runNch(...)`, so that this can be tested): a thin
 ## dispatcher.  Each command is declared by the package that provides it (in its `package.nim`: its name, a summary and
-## `run(globals, args): int`; see core/globals.nim for the exit codes), and the generated registry lists them all.  Options
-## that every command can use (which database, which user) come before the command name and are parsed here.  With no
-## command, `nch` runs what one package provides for that (`registry.alone`: the summary).
+## `run(globals, args): int`; see core/globals.nim for the exit codes), and the generated registry lists them all.
+## Options that every command can use (which database, which user) come before the command name and are parsed here.
+## With no command, `nch` runs what one package provides for that (`registry.alone`: the summary).
 
 import std/[algorithm, options, sequtils, sets, strformat, strutils, terminal]
 import ./[completion, introspect, registry, settings]
@@ -137,7 +137,8 @@ proc usageText*(g: Globals, room: Room): seq[Line] =
   )
 
 proc withRegistry*(g: Globals): Globals =
-  ## `g` with what the whole program has: the extensions, the access model and the names of the commands of the registry.
+  ## `g` with what the whole program has: the extensions, the access model and the names of the commands of the
+  ## registry.
   result = g
   result.extensions = registry.extensions
   result.access = allAccess
@@ -194,9 +195,9 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
     # (a child of the downloads: see zipchild.nim)
     return inflateChildMain(args[1 ..^ 1])
   if args.len > 0 and args[0] == completeFlag:
-    # (the shell asking what may be typed next.  The options before the command that are already typed say which database
-    # and user the values come from; if they are incomplete or wrong, what was read before the fault stands.  Offline and
-    # read-only, whatever was typed: completion changes nothing and uses no network.  See completion.nim)
+    # (the shell asking what may be typed next.  The options before the command that are already typed say which
+    # database and user the values come from; if they are incomplete or wrong, what was read before the fault stands.
+    # Offline and read-only, whatever was typed: completion changes nothing and uses no network.  See completion.nim)
     let line = args[1 ..^ 1]
     var before = Head(g: Globals(fragments: allFragments))
     var next = 0

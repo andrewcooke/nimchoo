@@ -1,16 +1,16 @@
 ## A page drawn over the terminal (the summary, the window: `pager`): the screen taken once, then each page drawn from
 ## its top-left, line by line, each line cleared to its end and the rows below the page cleared, so that what was there
 ## before does not show through.  The screen is never erased whole: some terminals copy it into their scrollback when it
-## is, so that every page would be kept there.  Drawn from a fixed place, not from where the cursor is, so that a resize,
-## which makes some terminals wrap the lines above again, does not move it.  The cursor is hidden meanwhile, and the
-## window's resizing is turned into a key (`SIGWINCH` interrupts the wait for a key: `core/keys`, `kkInterrupted`).  The
-## last page stays on the screen; the prompt comes below where the caller says.  As markup (`nch --no-style`), a line
-## written is longer than the line laid out, and is cut at the window's edge: to see it all, widen the terminal.
+## is, so that every page would be kept there.  Drawn from a fixed place, not from where the cursor is, so that a
+## resize, which makes some terminals wrap the lines above again, does not move it.  The cursor is hidden meanwhile, and
+## the window's resizing is turned into a key (`SIGWINCH` interrupts the wait for a key: `core/keys`, `kkInterrupted`).
+## The last page stays on the screen; the prompt comes below where the caller says.  As markup (`nch --no-style`), a
+## line written is longer than the line laid out, and is cut at the window's edge: to see it all, widen the terminal.
 ##
 ## Escape sequences used: cursor home (ESC [ H), to a row (ESC [ n ; 1 H), erase to the end of the line (ESC [ K) and of
-## the screen (ESC [ J), hide / show the cursor (ESC [ ? 25 l / h), report the mouse or not (ESC [ ?
-## 1000 h / l, in the form with numbers, ESC [ ? 1006 h / l).  The mouse is reported for its wheel: terminals do not tell of
-## that without the clicks, so that text is selected with Shift held meanwhile.
+## the screen (ESC [ J), hide / show the cursor (ESC [ ? 25 l / h), report the mouse or not (ESC [ ?  1000 h / l, in the
+## form with numbers, ESC [ ? 1006 h / l).  The mouse is reported for its wheel: terminals do not tell of that without
+## the clicks, so that text is selected with Shift held meanwhile.
 
 import std/[sequtils, strutils, terminal]
 when defined(posix):
@@ -51,7 +51,8 @@ proc windowSize*(): tuple[width, height: int] =
 
 proc startScreen*(): Resizing =
   ## Take the screen (as many new lines as it is high, so that what was on it goes up into the scrollback once, not
-  ## under the pages), hide the cursor, ask for the mouse, and make a resize of the window interrupt the wait for a key (no `SA_RESTART`).
+  ## under the pages), hide the cursor, ask for the mouse, and make a resize of the window interrupt the wait for a key
+  ## (no `SA_RESTART`).
   var act: Sigaction
   act.sa_handler = noop
   discard sigemptyset(act.sa_mask)

@@ -26,8 +26,8 @@ type Session* = object
   userName*: string
   isDefault*: bool ## the user is the default one (used when none is asked for)
   extensions*: Extensions
-    ## what the packages contributed (`Globals.extensions`), for what is made from them where only the session is at hand:
-    ## the values of the subjects (`subject/values`)
+    ## what the packages contributed (`Globals.extensions`), for what is made from them where only the session is at
+    ## hand: the values of the subjects (`subject/values`)
 
 converter toStore*(s: Session): Store =
   s.store
@@ -60,12 +60,12 @@ proc openSession*(
     named = usOption,
     extensions: Extensions,
 ): Session {.raises: [StoreError].} =
-  ## Open the database at `path` (as `openStore`) and find `user` (none: the default user, made if there are no
-  ## users).  Raises StoreError if that cannot be done or the user does not exist (saying so names `$NCH_USER` if
-  ## that is where the name came from, `named`).  With `readOnly` (as
-  ## `openReadOnly`) nothing is made or changed: a database with no users, or no default, is an error.  `extensions` are
-  ## the registry's contributions (`Globals.extensions`; a test gives the real registry's): asked for, so that no session
-  ## lacks them by accident; the functions of SQL among them (`db/functions`) are registered in its connection.
+  ## Open the database at `path` (as `openStore`) and find `user` (none: the default user, made if there are no users).
+  ## Raises StoreError if that cannot be done or the user does not exist (saying so names `$NCH_USER` if that is where
+  ## the name came from, `named`).  With `readOnly` (as `openReadOnly`) nothing is made or changed: a database with no
+  ## users, or no default, is an error.  `extensions` are the registry's contributions (`Globals.extensions`; a test
+  ## gives the real registry's): asked for, so that no session lacks them by accident; the functions of SQL among them
+  ## (`db/functions`) are registered in its connection.
   let st =
     if readOnly:
       openReadOnly(path, fragments, access)

@@ -1,6 +1,6 @@
-## The frame of the activities on a calendar (`calendar/frames`): the days of the selected activities, and the line that sums
-## them up, as `nch activities` ends its listing; the days drawn under every calendar (`calendar/days`): the days any of
-## the user's activities started on.
+## The frame of the activities on a calendar (`calendar/frames`): the days of the selected activities, and the line that
+## sums them up, as `nch activities` ends its listing; the days drawn under every calendar (`calendar/days`): the days
+## any of the user's activities started on.
 
 import std/[options, sequtils]
 import ../../../core/[errors, extension, markup]

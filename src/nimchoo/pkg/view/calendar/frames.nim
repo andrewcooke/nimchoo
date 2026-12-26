@@ -1,20 +1,20 @@
-## The frames of a calendar: what the packages that manage a subject contribute for the calendar to draw.  The calendar is a
-## view; a frame says which days to mark, made by the package that knows the subject, so the calendar needs nothing of the
-## packages above it.  This is an extension point of this package (`calendarFramePoint`).
+## The frames of a calendar: what the packages that manage a subject contribute for the calendar to draw.  The calendar
+## is a view; a frame says which days to mark, made by the package that knows the subject, so the calendar needs nothing
+## of the packages above it.  This is an extension point of this package (`calendarFramePoint`).
 ##
-## A subject has at most one calendar frame (a test checks it): a day is marked or not, so two frames would have nothing to
-## tell them apart.  A frame says which subject it is of, what it is, whether it reads the selection of the subject, which
-## tables it reads (what it depends on; a test checks that the declaration holds every table the frame reads), and how to
-## make it.  A frame that fails raises `StoreError` with what to say.
+## A subject has at most one calendar frame (a test checks it): a day is marked or not, so two frames would have nothing
+## to tell them apart.  A frame says which subject it is of, what it is, whether it reads the selection of the subject,
+## which tables it reads (what it depends on; a test checks that the declaration holds every table the frame reads), and
+## how to make it.  A frame that fails raises `StoreError` with what to say.
 ##
 ## Under every frame the calendar draws *the days* (`calendarDaysPoint`), whatever the subject: the days that had an
 ## activity, contributed by the package that has them, so that the marked days are seen among the days you rode.  The
 ## calendar does not depend on that package; the contribution is the link.
 ##
-## Behind the days, a calendar may be *shaded* (`--shade NAME`, `calendarShadePoint`): a value over time as the background
-## colour, by the theme's scale, `NAME+0` ... `NAME+1` or `0` ... `1` (`core/theme`).  A shade is given intervals of time and gives a value
-## for each: a curve's value at the end of the interval (fitness: three a day, a cell being three columns), or a total
-## over it (impulse: one a day).
+## Behind the days, a calendar may be *shaded* (`--shade NAME`, `calendarShadePoint`): a value over time as the
+## background colour, by the theme's scale, `NAME+0` ... `NAME+1` or `0` ... `1` (`core/theme`).  A shade is given
+## intervals of time and gives a value for each: a curve's value at the end of the interval (fitness: three a day, a
+## cell being three columns), or a total over it (impulse: one a day).
 
 import ../../../core/[errors, extension]
 import ../../library/time/time

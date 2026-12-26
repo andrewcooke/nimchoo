@@ -1,9 +1,10 @@
 ## The number of a climb among those that share its name (`sector.name_n`, shown as a subscript: "Farellones₃").  Given
-## when the climb gets its name and then kept: the next number after the highest one ever given to a climb with that name
-## (`sector_name_number` remembers it; retired climbs count), so **a number is never given twice**, even after the climb that had
-## it is renamed or deleted, and a climb renamed away and back gets a new one.  The numbers of a name that no climb has any more are
-## forgotten when climbs are deleted (`forgetUnheld`): deleting every climb starts them again, as in a new database.  Names are compared folded (case, accents and
-## the spaces at the ends do not matter); a sector not yet named has no number.  Pure SQL on the tables.
+## when the climb gets its name and then kept: the next number after the highest one ever given to a climb with that
+## name (`sector_name_number` remembers it; retired climbs count), so **a number is never given twice**, even after the
+## climb that had it is renamed or deleted, and a climb renamed away and back gets a new one.  The numbers of a name
+## that no climb has any more are forgotten when climbs are deleted (`forgetUnheld`): deleting every climb starts them
+## again, as in a new database.  Names are compared folded (case, accents and the spaces at the ends do not matter); a
+## sector not yet named has no number.  Pure SQL on the tables.
 
 import ../../../core/errors
 import ../../resource/db/[statement, store]

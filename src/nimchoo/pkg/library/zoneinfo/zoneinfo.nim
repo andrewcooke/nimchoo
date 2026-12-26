@@ -44,8 +44,8 @@ func be(data: string, at, size: int): int64 =
   getInt(data, at, size, bigEndian)
 
 func footerOffset(footer: string): Option[int] =
-  ## The offset of a POSIX TZ string with no summer time (`<-03>3`, `UTC0`, `EST5`); none for one with summer time, or one
-  ## that cannot be read.  (POSIX counts west: `<-03>3` is three hours behind UTC.)
+  ## The offset of a POSIX TZ string with no summer time (`<-03>3`, `UTC0`, `EST5`); none for one with summer time, or
+  ## one that cannot be read.  (POSIX counts west: `<-03>3` is three hours behind UTC.)
   var i = 0
   if i < footer.len and footer[i] == '<':
     let close = footer.find('>')

@@ -1,56 +1,60 @@
 ## The window: a text larger than the terminal shown a window at a time, the keys moving it up and down and sideways
-## (`pager`), each section sideways on its own (`h` and `l` that of the cursor), what fits in the window
-## staying still (a line of text that fits, a table all of whose lines do: a table moves as one), with a status line at the bottom: the thing's place among those paged
-## through (the summary's `n` and `p`), the section at the top of the window, which rows are shown, of how many, arrows
-## where there is more, the sections below the window, and the text's last line (`done: 40 of 1,121 activities`); `?`
-## shows the keys in a box over the page (`keyhelp`).  What stays put: a section with a picture (a ride's profile) at the top, over
-## the sections after it whose rows are about parts of the picture, unless it is too high (`laidout.Hold`), the part that
-## the cursor's row is about marked on it, and in the middle, and moved by `←` and `→` from its overview (its sparkline: `laidout.Overview`); a table's headings at the top when they have gone off it and the table's rows are still shown; and a table's first column at the left when the window is
+## (`pager`), each section sideways on its own (`h` and `l` that of the cursor), what fits in the window staying still
+## (a line of text that fits, a table all of whose lines do: a table moves as one), with a status line at the bottom:
+## the thing's place among those paged through (the summary's `n` and `p`), the section at the top of the window, which
+## rows are shown, of how many, arrows where there is more, the sections below the window, and the text's last line
+## (`done: 40 of 1,121 activities`); `?`  shows the keys in a box over the page (`keyhelp`).  What stays put: a section
+## with a picture (a ride's profile) at the top, over the sections after it whose rows are about parts of the picture,
+## unless it is too high (`laidout.Hold`), the part that the cursor's row is about marked on it, and in the middle, and
+## moved by `←` and `→` from its overview (its sparkline: `laidout.Overview`); a table's headings at the top when they
+## have gone off it and the table's rows are still shown; and a table's first column at the left when the window is
 ## scrolled sideways (the start of an activity: which row it is).  A line cut at an edge is marked there (`‹`, `›`).  A
 ## table is laid out at its natural width (nothing wrapped: the window scrolls instead), its gaps between columns a
-## spring between `tabular.minGap` (`plainMinGap` without colour) and `maxGap` spaces, fitted to the window (`laidout.tableOf`),
-## and a line of text is widened to the window where it is narrower (`line.widened`: where it says,
+## spring between `tabular.minGap` (`plainMinGap` without colour) and `maxGap` spaces, fitted to the window
+## (`laidout.tableOf`), and a line of text is widened to the window where it is narrower (`line.widened`: where it says,
 ## `line.widens`).  A line is drawn once (`line.Drawn`, with its stand-ins), then cut and its edges marked.  Printed, a
 ## text is what the window would show were it as high as the text (to a terminal, as wide as it; with no terminal, as
 ## wide as the text: `boundless`, nothing wrapped nor widened), without its status line and marks (`whole`:
 ## `pager.showText`).  Pure: what a key does, where the window may be, and what a page holds; the drawing is `screen`'s.
 ##
 ## A cursor moves over the text as over a spreadsheet (`View`, `stepped`): its places are the cells of the tables (the
-## headings' too; a row wrapped over lines has its cells on its first), the sections' headers (their mark and name, then the rest of the line), and each line of text
-## that holds any, whole, but the title (which scrolls with the text) (`laidout.placesOf`), and it is always on the screen.  The arrows move it (the mouse's wheel is `↑` and `↓`): `←` `→` a cell along the
-## row, the window first scrolling through a cell that goes on past its edge, and at the row's end on while the line
-## does (`along`), `↑` `↓` to the nearest place that way, the window scrolling a line at a time over lines with none (blank); the
-## window follows it, to show the cursor's place whole with its brackets (`extent`, in `sight`), or, if the place is
-## wider than the window, the point where the cursor came in: its start going right, its end going left, where it wants
-## to be going up and down.  The other keys scroll the window, and the cursor is pushed along by its edge.  Going up and down
-## (and pushed to another line), the cursor keeps where it wants to be across the lines, as an editor's does
-## (`View.goal`): on each line it is on the place nearest to that column, so that it goes back to the right in a table
-## after a header or a narrower table took it left; any other move of the cursor makes where it is where it wants to
-## be.  In colour (and as markup) the cursor's place is in `cursor`; without colour it is in
-## brackets, in the columns kept for them (`tabular.plainLead`, `plainMinGap`).  The cursor is drawn as a page is (`page`), on the line it is on, never kept in
-## the text: the text as shown (`Showing`: folded, its places found) is made again only when the text is laid out
-## again or its folds change, not as the cursor moves.
+## headings' too; a row wrapped over lines has its cells on its first), the sections' headers (their mark and name, then
+## the rest of the line), and each line of text that holds any, whole, but the title (which scrolls with the text)
+## (`laidout.placesOf`), and it is always on the screen.  The arrows move it (the mouse's wheel is `↑` and `↓`): `←` `→`
+## a cell along the row, the window first scrolling through a cell that goes on past its edge, and at the row's end on
+## while the line does (`along`), `↑` `↓` to the nearest place that way, the window scrolling a line at a time over
+## lines with none (blank); the window follows it, to show the cursor's place whole with its brackets (`extent`, in
+## `sight`), or, if the place is wider than the window, the point where the cursor came in: its start going right, its
+## end going left, where it wants to be going up and down.  The other keys scroll the window, and the cursor is pushed
+## along by its edge.  Going up and down (and pushed to another line), the cursor keeps where it wants to be across the
+## lines, as an editor's does (`View.goal`): on each line it is on the place nearest to that column, so that it goes
+## back to the right in a table after a header or a narrower table took it left; any other move of the cursor makes
+## where it is where it wants to be.  In colour (and as markup) the cursor's place is in `cursor`; without colour it is
+## in brackets, in the columns kept for them (`tabular.plainLead`, `plainMinGap`).  The cursor is drawn as a page is
+## (`page`), on the line it is on, never kept in the text: the text as shown (`Showing`: folded, its places found) is
+## made again only when the text is laid out again or its folds change, not as the cursor moves.
 ##
 ## A text in sections (the summary's) shows each in one of three states (`laidout.Fold`): folded, its headline only
-## (`laidout.Section.kept`), its header marked `+`; its selected rows, marked `-`; or all, marked `=` (the marks in `fold`:
-## more shown as they go).  A section with nothing to select (not `laidout.Section.selectable`: no table of things that
-## a selection holds) has two, folded and shown, `+` and `-`.  A section opens on its selected rows (all, in the text of
-## `--all`: `laidout.Choices.all`).
-## `Tab` and `Shift-Tab` move the cursor from header to header; `Enter` on a header's name steps its section on (folded, the
-## selected, all, folded), `=` shows the section the cursor is in a step more and `-` a step less, `+` and `_` every
-## section; the text is laid out again (`LaidAs`: a section showing its
-## selected has only those laid out) and the cursor stays on its row, or goes to its section's header if that is not shown now.  The states chosen are kept by the
-## sections' names from one text to the next (`Choices`); the cursor starts at the first place in sight of each text.
+## (`laidout.Section.kept`), its header marked `+`; its selected rows, marked `-`; or all, marked `=` (the marks in
+## `fold`: more shown as they go).  A section with nothing to select (not `laidout.Section.selectable`: no table of
+## things that a selection holds) has two, folded and shown, `+` and `-`.  A section opens on its selected rows (all, in
+## the text of `--all`: `laidout.Choices.all`).  `Tab` and `Shift-Tab` move the cursor from header to header; `Enter` on
+## a header's name steps its section on (folded, the selected, all, folded), `=` shows the section the cursor is in a
+## step more and `-` a step less, `+` and `_` every section; the text is laid out again (`LaidAs`: a section showing its
+## selected has only those laid out) and the cursor stays on its row, or goes to its section's header if that is not
+## shown now.  The states chosen are kept by the sections' names from one text to the next (`Choices`); the cursor
+## starts at the first place in sight of each text.
 ##
-## A table may say what its rows show (`laidout.Things`: climbs, named in its first column); the cell that names a thing is in
-## `jump`, and Enter on it opens that thing among the selection of its kind if its section shows the selected (`-`),
-## among all of them if it shows all (`=`); a headline's item may also be in `jump`, opening what it says
-## (`laidout.Jump`: a thing, among the selection or all): `opening`, which what shows the text acts on (`pager.browse`, the
-## summary).  A table may also say which of its headings sort it (`laidout.TableSorts`), in `sort`: Enter on one, or on a cell under it (the cursor following its row), sorts the table
-## by it, the better first, and again the worse (`Choices.sorted`, by the table's name, kept from text to text like the
-## sections' states; the text is laid out again in that order: `LaidAs`), and a name opened from a table sorted by a
-## key of its subject opens in that order (`Opening.sort`).  Esc and Backspace go back to the text before (`Around.path`, shown at the
-## start of the status line), and quit at the first.
+## A table may say what its rows show (`laidout.Things`: climbs, named in its first column); the cell that names a thing
+## is in `jump`, and Enter on it opens that thing among the selection of its kind if its section shows the selected
+## (`-`), among all of them if it shows all (`=`); a headline's item may also be in `jump`, opening what it says
+## (`laidout.Jump`: a thing, among the selection or all): `opening`, which what shows the text acts on (`pager.browse`,
+## the summary).  A table may also say which of its headings sort it (`laidout.TableSorts`), in `sort`: Enter on one, or
+## on a cell under it (the cursor following its row), sorts the table by it, the better first, and again the worse
+## (`Choices.sorted`, by the table's name, kept from text to text like the sections' states; the text is laid out again
+## in that order: `LaidAs`), and a name opened from a table sorted by a key of its subject opens in that order
+## (`Opening.sort`).  Esc and Backspace go back to the text before (`Around.path`, shown at the start of the status
+## line), and quit at the first.
 ##
 ## The text it moves over is laid out by `laidout` (a tree of sections, text and tables), and shown as `laidout.Folded`:
 ## this module is what the keys do to the window and the cursor, and what a page draws.
@@ -75,9 +79,9 @@ type
       ## selection (it shows the selected)
 
   Showing* = ref object
-    ## a text as the window shows it, made again only when the text or its folds change (`showingOf`) or what is shown on
-    ## its picture does (`pointed`), and shared by every view of it, never changed: the cursor and the window's position are in its lines; the cursor is drawn on a
-    ## page as it is drawn (`page`), never kept in it
+    ## a text as the window shows it, made again only when the text or its folds change (`showingOf`) or what is shown
+    ## on its picture does (`pointed`), and shared by every view of it, never changed: the cursor and the window's
+    ## position are in its lines; the cursor is drawn on a page as it is drawn (`page`), never kept in it
     laid*: LaidAs ## how it is laid out
     choices*: Choices
     folded*: Folded ## as shown, its sections folded as `choices` says
@@ -104,9 +108,9 @@ const sideways* = 8
   ## the columns a key moves the window sideways (one at a time is too slow to be of use)
 
 func heldAt(t: Folded, top: int, room: Room): seq[int] =
-  ## The lines that stay at the top of a window whose first line is `top`, over those of the text there: the section that
-  ## stays above those that point into its picture (`laidout.Hold`), pushed off by the end of the last of them; then a
-  ## table's headings, once they have gone off it, while a row of the table shows under them.
+  ## The lines that stay at the top of a window whose first line is `top`, over those of the text there: the section
+  ## that stays above those that point into its picture (`laidout.Hold`), pushed off by the end of the last of them;
+  ## then a table's headings, once they have gone off it, while a row of the table shows under them.
   if t.hold.isSome:
     let h = t.hold.get
     if top in h.lines.a + 1 .. h.last:
@@ -817,9 +821,9 @@ func refolded(v: View, m: Move, room: Room): View =
 
 func stepped*(v: View, m: Move, room: Room): View =
   ## The view after a move: the cursor moved (`↑ ↓ ← →`, `Tab`) with the window following it, the folds changed (`Enter`
-  ## on a header, `-` `=` `_` `+`) with the cursor staying on its row, or the window moved (the other keys) with the cursor
-  ## pushed along by its edge.  When the cursor comes to a row that is about another part of the text's picture, the
-  ## picture is drawn and moved to show it (`pointed`).
+  ## on a header, `-` `=` `_` `+`) with the cursor staying on its row, or the window moved (the other keys) with the
+  ## cursor pushed along by its edge.  When the cursor comes to a row that is about another part of the text's picture,
+  ## the picture is drawn and moved to show it (`pointed`).
   let after =
     case m
     of mvCellUp, mvCellDown:

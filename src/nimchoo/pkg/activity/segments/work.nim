@@ -1,9 +1,9 @@
 ## Bringing the segments up to date: the paths of cells chosen from all the rides (`detect.chosenOf`, the same whatever
 ## the order of the rides), and the stored segments made to match.  A segment whose path is no longer chosen is deleted
-## (with its efforts), but one retired, or named by hand, is kept; a chosen path with no segment is made one,
-## and one that cannot be made is remembered (`segment_unmade`) and tried again only when the number of rides along it
-## changes.  A ride added changes the choice only near where it went (and where what it changed was in the way of
-## another), so an import changes a few segments, and finding them again from all the rides takes a fraction of a second.
+## (with its efforts), but one retired, or named by hand, is kept; a chosen path with no segment is made one, and one
+## that cannot be made is remembered (`segment_unmade`) and tried again only when the number of rides along it changes.
+## A ride added changes the choice only near where it went (and where what it changed was in the way of another), so an
+## import changes a few segments, and finding them again from all the rides takes a fraction of a second.
 ##
 ## A segment's route is cut from one ride along its path (the pass of median length that has no break there: a ride with
 ## a detour is not taken), and the segment is matched
@@ -39,7 +39,8 @@ const
   marginM = 50.0
     ## the gates are this far inside where the rides come together, so that a ride that turns in there crosses them
   agreeShare = 0.9
-    ## the share of the rides along a path that must have gone through a point of an end cell for the segment to reach it
+    ## the share of the rides along a path that must have gone through a point of an end cell for the segment to reach
+    ## it
 
 type
   Unmade* = enum ## why a chosen path could not be made a segment

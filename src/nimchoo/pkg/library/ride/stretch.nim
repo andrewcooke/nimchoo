@@ -13,13 +13,12 @@
 ## joins 99.4%; the rest are manual stops, long gaps that moved, and short
 ## ones that moved too far to be explained by the rider's own speed.
 ##
-## Each gap is kept with its kind (`BreakKind`):
-## `manual` (the rider stopped the timer, or the file does not say who), `carried` (a car, a train), `pause` (the device
-## paused and the rider stayed put); a blink (the timer off for moments while the rider rode on) is the device's noise and
-## no break at all.  A fourth kind, `error`, is not a gap of the timer: the GPS jumped and never came back (clean.nim), so
-## no line of positions may cross it.  Each user of the breaks takes the kinds it needs: the stretches of riding (the
-## climbs, the impulses, the route's parts) end at `manual`, `carried` and `error` (`stretchBreaks`); a plot over time
-## breaks at `manual`, `carried` and `pause` (`timeBreaks`).
+## Each gap is kept with its kind (`BreakKind`): `manual` (the rider stopped the timer, or the file does not say who),
+## `carried` (a car, a train), `pause` (the device paused and the rider stayed put); a blink (the timer off for moments
+## while the rider rode on) is the device's noise and no break at all.  A fourth kind, `error`, is not a gap of the
+## timer: the GPS jumped and never came back (clean.nim), so no line of positions may cross it.  Each user of the breaks
+## takes the kinds it needs: the stretches of riding (the climbs, the impulses, the route's parts) end at `manual`,
+## `carried` and `error` (`stretchBreaks`); a plot over time breaks at `manual`, `carried` and `pause` (`timeBreaks`).
 ##
 ## Pure: the importer measures the gap and asks.
 
@@ -95,8 +94,8 @@ func kindOf*(g: Gap): Option[BreakKind] =
   some(bkCarried)
 
 func unmeasuredKind*(stoppedBy, restartedBy: Trigger): BreakKind =
-  ## The kind of a gap in a ride with no positions, where how far the rider went cannot be measured: a pause if the device
-  ## stopped the timer (on a trainer there is nowhere to go), else manual.
+  ## The kind of a gap in a ride with no positions, where how far the rider went cannot be measured: a pause if the
+  ## device stopped the timer (on a trainer there is nowhere to go), else manual.
   if stoppedByDevice(stoppedBy, restartedBy): bkPause else: bkManual
 
 func stretchesOf*(riding: Span, breaks: seq[Break]): seq[Span] =

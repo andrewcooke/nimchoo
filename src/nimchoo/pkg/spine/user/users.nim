@@ -1,6 +1,7 @@
 ## Writing the `user` table, which this package owns (every package's per-user table refers to it): the code that
-## manages users (`nch users`) asks for these and does not write the table itself (a user is made by `made.makeUser`).  Everything belongs to a user through
-## `on delete cascade`, so deleting the row removes it all (a test checks every table with a `user_id`).
+## manages users (`nch users`) asks for these and does not write the table itself (a user is made by `made.makeUser`).
+## Everything belongs to a user through `on delete cascade`, so deleting the row removes it all (a test checks every
+## table with a `user_id`).
 
 import std/[strformat, strutils]
 import ../../../core/errors

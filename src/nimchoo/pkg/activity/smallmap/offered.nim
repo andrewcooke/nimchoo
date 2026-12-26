@@ -13,8 +13,8 @@ type DrawMap* = proc(st: Session, id: int64, columns, rows: int): Picture {.
 .}
 
 func mapInset*(subject: string, tables: seq[string], draw: DrawMap): SummaryInset =
-  ## The small map of a thing of the subject, for its page (`summary/insets`); `tables`, what it reads besides the places
-  ## (`feature`).
+  ## The small map of a thing of the subject, for its page (`summary/insets`); `tables`, what it reads besides the
+  ## places (`feature`).
   SummaryInset(
     subject: subject,
     name: "map",

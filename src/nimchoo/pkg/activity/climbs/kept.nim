@@ -1,10 +1,11 @@
 ## What `climbs` keeps up to date (the point `upkeep/tasks`): `climbs`, the climbs of every activity not yet looked at
-## (after `terrain`, as they are found on the altitude, and `efforts`, which says the stored climbs a ride went over), and `climb-names`, the names of the climbs that have none (after
-## `climbs`).  Two tasks, as two steps of `nch climbs`: a climb that is not named cannot be asked for by name, and naming
-## needs the names of places, which may wait for a download when the climbs need not.  An import runs both, so that the
-## wait is there and not at the first `nch climbs` or `nch map` after it; what reads the climbs asks for them first (it is
-## idempotent: a second pass looks at nothing).  A landmark made or deleted forgets the names of the climbs that top out
-## in it (`climbNamesChange`, to `names/landmarks`), and `climb-names` makes them again.
+## (after `terrain`, as they are found on the altitude, and `efforts`, which says the stored climbs a ride went over),
+## and `climb-names`, the names of the climbs that have none (after `climbs`).  Two tasks, as two steps of `nch climbs`:
+## a climb that is not named cannot be asked for by name, and naming needs the names of places, which may wait for a
+## download when the climbs need not.  An import runs both, so that the wait is there and not at the first `nch climbs`
+## or `nch map` after it; what reads the climbs asks for them first (it is idempotent: a second pass looks at nothing).
+## A landmark made or deleted forgets the names of the climbs that top out in it (`climbNamesChange`, to
+## `names/landmarks`), and `climb-names` makes them again.
 
 import ../../../core/[errors, line, markup]
 import ../../library/ui/[units, vocabulary]

@@ -1,5 +1,5 @@
-## The rule about imports (dev/PACKAGES.md, "Layout and rules" 4), on made-up trees and on the real one; and the rules of
-## the pgkinds (`core/kinds.pgUses`), on every declared dependency.
+## The rule about imports (dev/PACKAGES.md, "Layout and rules" 4), on made-up trees and on the real one; and the rules
+## of the pgkinds (`core/kinds.pgUses`), on every declared dependency.
 
 import std/[options, os, sequtils, strutils, tables, unittest]
 import nimchoo/core/[kinds, ownership]

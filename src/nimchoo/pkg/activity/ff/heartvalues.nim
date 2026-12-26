@@ -1,10 +1,10 @@
-## The heart rate and the impulse of a ride, as values of the subject `activities` (`subject/values`).  The average heart
-## rate and the highest are worked out from the readings as the zones are (`impulses.heartRuns`: while the ride was active, the
-## faults of the sensor ignored), by the SQL
-## functions `heart_rate_bpm(activity_id)` and `max_heart_rate_bpm(activity_id)` (`db/functions`: remembered while the
-## connection is open, not stored).  The impulse is the first selected model's (as the plot's frame and the calendar's
-## shade), from the impulses stored (`impulses.countedSql`), which the task `impulses` works out first (it writes `impulse`, which the value reads); none if
-## no model is selected or it does not count the ride.
+## The heart rate and the impulse of a ride, as values of the subject `activities` (`subject/values`).  The average
+## heart rate and the highest are worked out from the readings as the zones are (`impulses.heartRuns`: while the ride
+## was active, the faults of the sensor ignored), by the SQL functions `heart_rate_bpm(activity_id)` and
+## `max_heart_rate_bpm(activity_id)` (`db/functions`: remembered while the connection is open, not stored).  The impulse
+## is the first selected model's (as the plot's frame and the calendar's shade), from the impulses stored
+## (`impulses.countedSql`), which the task `impulses` works out first (it writes `impulse`, which the value reads); none
+## if no model is selected or it does not count the ride.
 
 import std/options
 import ../../../core/[errors, extension, ids, markup]

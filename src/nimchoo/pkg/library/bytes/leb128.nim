@@ -1,7 +1,7 @@
-## Whole numbers in as few bytes as they need: LEB128 (as WebAssembly, DWARF and protobuf's varints have it).  Each byte holds
-## seven bits of the number, the lowest first; its top bit is set when another byte follows.  0 to 127 is one byte, up to
-## 16,383 two, up to about two million three.  A signed number is first zigzagged (0, -1, 1, -2, 2 ... become 0, 1, 2, 3,
-## 4 ...), so that a small one is small either way.  Pure.
+## Whole numbers in as few bytes as they need: LEB128 (as WebAssembly, DWARF and protobuf's varints have it).  Each byte
+## holds seven bits of the number, the lowest first; its top bit is set when another byte follows.  0 to 127 is one
+## byte, up to 16,383 two, up to about two million three.  A signed number is first zigzagged (0, -1, 1, -2, 2 ...
+## become 0, 1, 2, 3, 4 ...), so that a small one is small either way.  Pure.
 
 import std/options
 

@@ -1,16 +1,16 @@
-## A span of time as a person writes it (`nch activities --starts`, `nch plot --days`).  Pure: the times are read as they
-## are written, on a clock whose zone the caller chooses, so no zone is needed to read them.
+## A span of time as a person writes it (`nch activities --starts`, `nch plot --days`).  Pure: the times are read as
+## they are written, on a clock whose zone the caller chooses, so no zone is needed to read them.
 ##
 ## * a time written to a precision means the whole of it: `2025` the year, `2025-11` the month, `2025-11-03` the day,
 ##   `2025-11-03T09:30` (or `'2025-11-03 09:30'`) the minute, with `:45` the second; with a `Z` after it, a date and
 ##   time is in UTC, whatever the clock's zone (`utc`);
 ## * a time of day alone (`14:00`, `06:00:30`) is that minute (second) on any day;
-## * `a..b` is from the start of `a` to the end of `b`, `a..` and `..b` are open; the two ends are of one kind (dates, or
-##   times of day); a range of times of day may pass midnight (`22:00..02:00`), one of dates may not go backwards;
+## * `a..b` is from the start of `a` to the end of `b`, `a..` and `..b` are open; the two ends are of one kind (dates,
+##   or times of day); a range of times of day may pass midnight (`22:00..02:00`), one of dates may not go backwards;
 ## * `parseDays` reads only days, months and years (and ranges of them).
 ##
-## Each is a span of the clock's text, from `lo` (included) to `hi` (not), as SQLite writes a time (`2025-11-03 09:30:00`;
-## a time of day is its last eight characters), so that a comparison of texts is a comparison of times.
+## Each is a span of the clock's text, from `lo` (included) to `hi` (not), as SQLite writes a time (`2025-11-03
+## 09:30:00`; a time of day is its last eight characters), so that a comparison of texts is a comparison of times.
 
 import std/[options, strutils, times]
 import ./ranges
@@ -73,7 +73,8 @@ func readAs(s, form: string): Option[DateTime] =
   none(DateTime)
 
 func momentOf(s: string, days = false): Option[Moment] =
-  ## One end, as written; none if it is not a date, a date and time, or a time of day (`days`: a day, a month or a year).
+  ## One end, as written; none if it is not a date, a date and time, or a time of day (`days`: a day, a month or a
+  ## year).
   let utc = s.endsWith('Z')
   let clock = (if utc: s[0 ..^ 2] else: s)
   for (form, lasts) in dateForms:

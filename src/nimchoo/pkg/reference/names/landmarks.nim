@@ -1,7 +1,7 @@
-## The landmarks: places the author has named, each a position and a radius (see 001-schema.sql).  Pure database
-## code, used by the naming (a landmark comes before every other name) and by `nch landmarks`.  A landmark made or
-## deleted takes the names made from what is in its circle with it (`changes.nim`), in the same transaction, so that they
-## are made again from the landmarks as they are.
+## The landmarks: places the author has named, each a position and a radius (see 001-schema.sql).  Pure database code,
+## used by the naming (a landmark comes before every other name) and by `nch landmarks`.  A landmark made or deleted
+## takes the names made from what is in its circle with it (`changes.nim`), in the same transaction, so that they are
+## made again from the landmarks as they are.
 
 import std/[json, options, strformat, unicode]
 import ../../../core/errors

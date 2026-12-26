@@ -1,8 +1,8 @@
 ## A ride's time up a climb, as a value of the activities of one item, the climb (`subject/values`): `nch activities
 ## --climb-time farellones₂ ..1h50m` (the rides with an effort on it under 1h50m), `--sort climb-time:farellones₂` (the
-## fastest first: the ranking on the climb).  Its figures are the rides' efforts on the climb (`effort`, of `sectors`), a
-## ride that went up twice having two.  The climb is one climb, never several, so that a figure is never of another climb:
-## a name that means several is an error that lists them.
+## fastest first: the ranking on the climb).  Its figures are the rides' efforts on the climb (`effort`, of `sectors`),
+## a ride that went up twice having two.  The climb is one climb, never several, so that a figure is never of another
+## climb: a name that means several is an error that lists them.
 
 import std/[options, strformat, strutils, tables, unicode]
 import ../../../core/[errors, extension, markup, optdoc]
@@ -42,8 +42,9 @@ proc candidates(st: Store, ids: seq[int64]): seq[string] {.raises: [StoreError].
 
 proc oneClimb(st: Session, text: string): int64 {.nimcall, raises: [StoreError].} =
   ## The one climb the text means: `selected`, the climbs selection's (which must be one); else the climbs whose name
-  ## holds the text, as `--names` finds them (`sectors/byname.sectorsNamed`, retired ones too), of which a name that is the whole text is
-  ## the one ("farellones 2" is Farellones₂).  An error if it means none, or several (which, to choose from).
+  ## holds the text, as `--names` finds them (`sectors/byname.sectorsNamed`, retired ones too), of which a name that is
+  ## the whole text is the one ("farellones 2" is Farellones₂).  An error if it means none, or several (which, to choose
+  ## from).
   if text.toLowerAscii == "selected":
     let chosen = chosenOf(st, climbKind)
     if chosen.len != 1:

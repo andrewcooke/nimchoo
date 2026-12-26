@@ -1,5 +1,5 @@
-## In tests, a number of columns stands for a room that wide where literal text is not marked (as in colour): `ruled(lines,
-## 80)`; and two, a window.  A test of what is drawn without colour says so: `room(80, dwPlain)`.
+## In tests, a number of columns stands for a room that wide where literal text is not marked (as in colour):
+## `ruled(lines, 80)`; and two, a window.  A test of what is drawn without colour says so: `room(80, dwPlain)`.
 
 import nimchoo/core/line
 

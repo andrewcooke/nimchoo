@@ -1,13 +1,12 @@
 ## Keys from the terminal, one at a time, with no Enter and no echo: what `ask` waits for and what the summary and the
-## window (`ui/window`) move by.  The input is put in raw mode (`rawInput`) for as long as keys are wanted, and given back
-## as it was (`restoreInput`).  The keys that are not characters (the arrows, PgUp, Home ...) come as escape sequences,
-## each read whole (`keyOf`), in the forms terminals send (ESC [ 5 ~, ESC [ H, ESC O H, ESC [ 1 ; 2 C with a modifier:
-## of the modifiers only Shift is kept, Ctrl and Alt are dropped; ESC [ < 64 ; column ; row M for the mouse, or in old terminals
-## ESC [ M and three bytes);
-## one that is not known is a key that does nothing (`kkOther`), never characters left to be read as keys.  Ctrl-C comes
-## as a key (the signal is off while the input is
-## raw), so that it is an answer, not the end of the program with the terminal left raw.  A signal that interrupts the wait
-## (the window resized: `SIGWINCH`, when a handler is set for it) is a key of its own.
+## window (`ui/window`) move by.  The input is put in raw mode (`rawInput`) for as long as keys are wanted, and given
+## back as it was (`restoreInput`).  The keys that are not characters (the arrows, PgUp, Home ...) come as escape
+## sequences, each read whole (`keyOf`), in the forms terminals send (ESC [ 5 ~, ESC [ H, ESC O H, ESC [ 1 ; 2 C with a
+## modifier: of the modifiers only Shift is kept, Ctrl and Alt are dropped; ESC [ < 64 ; column ; row M for the mouse,
+## or in old terminals ESC [ M and three bytes); one that is not known is a key that does nothing (`kkOther`), never
+## characters left to be read as keys.  Ctrl-C comes as a key (the signal is off while the input is raw), so that it is
+## an answer, not the end of the program with the terminal left raw.  A signal that interrupts the wait (the window
+## resized: `SIGWINCH`, when a handler is set for it) is a key of its own.
 
 import std/[options, strutils]
 when defined(posix):
@@ -49,8 +48,8 @@ type
   Saved* = Termios ## the terminal as it was, to give back
 
 proc rawInput*(): Option[Saved] =
-  ## Put the input in raw mode (no line editing, no echo, no signals from keys); the terminal as it was, to give back with
-  ## `restoreInput`; none if the input is not a terminal.
+  ## Put the input in raw mode (no line editing, no echo, no signals from keys); the terminal as it was, to give back
+  ## with `restoreInput`; none if the input is not a terminal.
   var saved: Termios
   if tcGetAttr(0, addr saved) != 0:
     return none(Saved)
@@ -120,8 +119,8 @@ func finalKey(final: char, number: string): Key =
     Key(kind: kkOther)
 
 func mouseKey(button: int): Key =
-  ## The key of a mouse's button as terminals number them (4, 8 and 16 added for Shift, Alt and Ctrl, which are dropped): the
-  ## wheel's are 64 to 67.  A click is a key that does nothing.
+  ## The key of a mouse's button as terminals number them (4, 8 and 16 added for Shift, Alt and Ctrl, which are
+  ## dropped): the wheel's are 64 to 67.  A click is a key that does nothing.
   case button and not (4 or 8 or 16)
   of 64:
     Key(kind: kkWheelUp)
@@ -230,8 +229,8 @@ proc nextKey*(): Key =
   keyOf(Bytes(read: terminalByte, ready: terminalReady))
 
 proc readKey*(): Option[char] =
-  ## One key from the terminal, the input raw only while it is read: a character (an arrow or another sequence is Escape);
-  ## none if the input ended or is not a terminal.
+  ## One key from the terminal, the input raw only while it is read: a character (an arrow or another sequence is
+  ## Escape); none if the input ended or is not a terminal.
   let saved = rawInput()
   if saved.isNone:
     return none(char)

@@ -3,10 +3,10 @@
 ## command (the cache, the log and the screen); a package that needs a file asks `fetched`, and says what could not be
 ## had with `couldNot`.  So the packages that download (`names`, `altitude`) know nothing of caches or sinks.
 ##
-## A handle remembers the addresses that failed, and why, for as long as it lives (it is opened for one piece of work: an
-## upkeep task, a command, a request of the map): one asked for again
-## fails at once, without the network, so that work that goes on past a failure (naming one segment after another) does
-## not wait for the same timeout again and again.
+## A handle remembers the addresses that failed, and why, for as long as it lives (it is opened for one piece of work:
+## an upkeep task, a command, a request of the map): one asked for again fails at once, without the network, so that
+## work that goes on past a failure (naming one segment after another) does not wait for the same timeout again and
+## again.
 
 import std/[options, os, tables]
 import ../../../core/[errors, globals, line]
@@ -51,8 +51,8 @@ proc failedBefore(d: Downloads, src: Source, arg: string): bool =
 proc openDownloads*(
     g: Globals, command: string, say: proc(line: Line) {.closure, raises: [].}
 ): Option[Downloads] =
-  ## The downloads of `command` (the name the log uses), honouring `--no-network`.  None if there is no cache directory to
-  ## keep them in.  `say` is where they are told on the screen (a line each).
+  ## The downloads of `command` (the name the log uses), honouring `--no-network`.  None if there is no cache directory
+  ## to keep them in.  `say` is where they are told on the screen (a line each).
   let cache = cacheDir()
   if cache.isNone:
     return none(Downloads)
@@ -80,8 +80,8 @@ proc couldNot*(d: Downloads, what: string): ref DownloadError =
   )
 
 proc fetched*(d: Downloads, src: Source, arg = ""): Option[string] =
-  ## The source's file: in the cache already, or fetched now; with `--no-network` only the first.  None if it could not be had
-  ## (`couldNot` says it).
+  ## The source's file: in the cache already, or fetched now; with `--no-network` only the first.  None if it could not
+  ## be had (`couldNot` says it).
   if d.offline:
     return cachedPath(d.dataDir, src, arg)
   let cached = cachedPath(d.dataDir, src, arg)
@@ -92,8 +92,8 @@ proc fetched*(d: Downloads, src: Source, arg = ""): Option[string] =
   fetchSource(d.env, d.sink, d.dataDir, src, arg)
 
 proc fetchedBytes*(d: Downloads, src: Source, arg = ""): Option[string] =
-  ## What the server gives for a source that is not kept; none with `--no-network`, or if it could not be had (`couldNot`
-  ## says it).
+  ## What the server gives for a source that is not kept; none with `--no-network`, or if it could not be had
+  ## (`couldNot` says it).
   if d.offline or d.failedBefore(src, arg):
     return none(string)
   fetchBytes(d.env, d.sink, d.dataDir, src, arg)

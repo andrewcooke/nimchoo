@@ -37,12 +37,13 @@ func scriptJson*(json: string): string =
   json.replace("<", "\\u003c")
 
 proc cannotWrite*(g: Globals, command, dir: string): int =
-  ## A failure to write in the cache (or to make its directories), as the current exception says: the one message of every page
-  ## command.
+  ## A failure to write in the cache (or to make its directories), as the current exception says: the one message of
+  ## every page command.
   failure(g, command, "cannot write to " & dir & ": " & getCurrentExceptionMsg())
 
 proc templateFailure*(g: Globals, command, msg: string): int =
-  ## A page that cannot be made from its template, said the one way (the templates and the libraries are the user's to edit).
+  ## A page that cannot be made from its template, said the one way (the templates and the libraries are the user's to
+  ## edit).
   failure(
     g,
     command,

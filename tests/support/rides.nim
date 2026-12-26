@@ -1,6 +1,6 @@
 ## Reading a FIT file into activities in one call, as the import does (`fit/activity.readRecording`, then
-## `ride/finish.finish`), for the tests of the reader and of what is made of a ride; and readers with a profile already in
-## hand.
+## `ride/finish.finish`), for the tests of the reader and of what is made of a ride; and readers with a profile already
+## in hand.
 
 import std/options
 import nimchoo/core/errors

@@ -1,5 +1,5 @@
-## The line that shows a download (and the reading of its file), drawn by a thread of its own so that it turns while the program waits for the
-## network or for the file to be read:
+## The line that shows a download (and the reading of its file), drawn by a thread of its own so that it turns while the
+## program waits for the network or for the file to be read:
 ##
 ##     need locations in CL: download.geonames.org/export/dump/CL.zip ⠹
 ##
@@ -59,9 +59,9 @@ func progressLine*(
   ##     need locations in CL: download.geonames.org/export/dump/CL.zip ⠹
   ##     need locations in CL: download.geonames.org/export/dump/CL.zip (71.3MB)
   ##
-  ## The address is hidden (`hide`).  While the work goes on there is only the spinner, turning with `frame`; the size comes when it
-  ## is `finished` (nothing if it is not known: 0).
-  ## With `text` the line is that text and the spinner (a job of the command's own, like "naming 1,112 activities").
+  ## The address is hidden (`hide`).  While the work goes on there is only the spinner, turning with `frame`; the size
+  ## comes when it is `finished` (nothing if it is not known: 0).  With `text` the line is that text and the spinner (a
+  ## job of the command's own, like "naming 1,112 activities").
   result =
     if text.len > 0:
       ~"{text}"
@@ -136,8 +136,8 @@ proc startSpinner*(
     label, url: string,
     text = "",
 ): Spinner =
-  ## Start drawing the line as `paint` says; `maker` makes the `Live` (in the thread).  If the thread cannot be made nothing is
-  ## drawn.
+  ## Start drawing the line as `paint` says; `maker` makes the `Live` (in the thread).  If the thread cannot be made
+  ## nothing is drawn.
   result = Spinner()
   let s = cast[ptr Shared](allocShared0(sizeof(Shared)))
   initLock(s.lock)

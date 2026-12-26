@@ -17,8 +17,8 @@ type
 
   ArgsProc* = proc(g: Globals): ArgsDoc {.nimcall, raises: [].}
     ## The arguments a command takes, described: its options and its positionals.  It is given `g` because some options
-    ## are offered by other packages (`nch activities` takes the criteria that `g.extensions` holds), and some positionals
-    ## are names from the registry (the subjects of a view).
+    ## are offered by other packages (`nch activities` takes the criteria that `g.extensions` holds), and some
+    ## positionals are names from the registry (the subjects of a view).
 
   CommandDecl* = object ## a command that a package provides
     name*: string ## what the user types after `nch`
@@ -29,8 +29,8 @@ type
     settings*: bool
       ## the script of what was given by hand (`db/given`) is run before the command and after it
     head*: HeadOptions
-      ## which of `--db` and `--user`, before its name, it reads (`headOptions` of its command module); `nch` refuses the
-      ## others
+      ## which of `--db` and `--user`, before its name, it reads (`headOptions` of its command module); `nch` refuses
+      ## the others
 
   AloneDecl* = object
     ## what `nch` runs with no command: one package provides it (the summary), and it has no name, nor arguments
@@ -43,8 +43,8 @@ type
         lines: proc(g: Globals, room: Room): seq[Line] {.nimcall, raises: [].},
       ]
     ]
-      ## the tables of the usage of `nch` (its keys, and from the registry what it shows), each with its heading, laid out
-      ## for the room
+      ## the tables of the usage of `nch` (its keys, and from the registry what it shows), each with its heading, laid
+      ## out for the room
 
   PointDecl* = object
     ## An extension point a package defines (`core/extension.nim`), so that it can be listed even with no contributor.

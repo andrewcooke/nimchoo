@@ -1,6 +1,6 @@
-## The window's keys, each written once (`windowKeys`): what it is called, where it does something, what it does, and the move
-## it makes.  What a key does (`moveOf`), the box that `?` shows (`keyhelp`) and the table in the usage of `nch` are made
-## from it.  Pure.
+## The window's keys, each written once (`windowKeys`): what it is called, where it does something, what it does, and
+## the move it makes.  What a key does (`moveOf`), the box that `?` shows (`keyhelp`) and the table in the usage of
+## `nch` are made from it.  Pure.
 
 import std/options
 import ../../../core/keys
@@ -262,7 +262,8 @@ func pressed(k: Key, state: set[Here]): Option[Move] =
 
 func moveOf*(k: Key, paging = false, searching = false): Move =
   ## What a key does (`paging`: through texts, where space goes on to the next once the end of one is shown;
-  ## `searching`: with a search, whose matches `n` and `p` go to).  One held with Shift that means nothing so is the key.
+  ## `searching`: with a search, whose matches `n` and `p` go to).  One held with Shift that means nothing so is the
+  ## key.
   let state = (if paging: {hrPages} else: {}) + (if searching: {hrSearch}
   else: {})
   result = k.pressed(state).get(mvStay)

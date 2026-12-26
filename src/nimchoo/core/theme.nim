@@ -1,6 +1,5 @@
-## Themes: what each style of text looks like on a terminal, read from a theme file.  The
-## theme in force is in `Globals` (chosen by the `themes` package when `nch` starts); an empty one draws everything as the
-## terminal's own text.
+## Themes: what each style of text looks like on a terminal, read from a theme file.  The theme in force is in `Globals`
+## (chosen by the `themes` package when `nch` starts); an empty one draws everything as the terminal's own text.
 ##
 ## A theme is a list of **rules**, one per line: a **selector**, then any of `fg=COLOUR`, `bg=COLOUR`,
 ## `weight=bold|normal|dim`, `underline=yes|no`, `italic=yes|no` and `reverse=yes|no` (foreground and background
@@ -8,22 +7,23 @@
 ## with `#`, and the end of a line from a `#` with a space before it and a space (or nothing) after it.
 ##
 ## * A selector is names joined by `+`, in any order: `select+em` is text inside both styles.  The line with no selector
-##   (it starts with an attribute) is the **base**, which every piece of text is in.  A name is a lower-case letter, then
-##   lower-case letters, digits and hyphens (not `r g b h s v`, the components below); or a number from 0 to 1, a **stop**
-##   of a scale (`0`, `fitness+0.5`).  A selector is given once.
+##   (it starts with an attribute) is the **base**, which every piece of text is in.  A name is a lower-case letter,
+##   then lower-case letters, digits and hyphens (not `r g b h s v`, the components below); or a number from 0 to 1, a
+##   **stop** of a scale (`0`, `fitness+0.5`).  A selector is given once.
 ## * A colour is `#rrggbb`, `[h,s,v]` (each a calculation, below: `h` wraps, the others are clipped to 0 to 1), one of
 ##   `mix(A, B, K)` (the colour `K`, a calculation clipped to 0 to 1, of the way from `A` to `B`, as a scale between two
-##   stops: in HSV, the hue the shorter way round), the sixteen terminal colours (`red`, `bright-red` ...: they follow the terminal's own
-##   palette), `terminal` (the terminal's own text or background colour), or a reference.
+##   stops: in HSV, the hue the shorter way round), the sixteen terminal colours (`red`, `bright-red` ...: they follow
+##   the terminal's own palette), `terminal` (the terminal's own text or background colour), or a reference.
 ## * A **reference** is a selector and a property, `code.fg`, `.weight` (the base's), `(select+em).bg` (a compound in
 ##   parentheses): what text in those styles is drawn with, worked out when the theme is read from the rules above.
 ##   A reference whose answer needs a tie broken (below) is an error.  A reference with a number reads a scale (below)
 ##   as text in those styles is drawn, `(fitness+0.5).bg`, `(0.5).bg` (the scale with no name), in brackets; the scale
 ##   must be whole above the line.
-## * A `#rrggbb` colour has the **components** `r g b h s v`, each from 0 to 1 (`code.fg.s`), and `COLOUR{...}` is a colour
-##   worked out from another: `foo.fg{v=v^2,h=h+0.1}`.  Inside the braces the bare words are the colour's own components,
-##   assigned left to right, each seeing the ones before; the arithmetic is `^`, then `*` `/`, then `+` `-`, with
-##   parentheses and numbers; on assignment `h` wraps (modulo 1: hue is a circle) and the others are clipped to 0 to 1.
+## * A `#rrggbb` colour has the **components** `r g b h s v`, each from 0 to 1 (`code.fg.s`), and `COLOUR{...}` is a
+##   colour worked out from another: `foo.fg{v=v^2,h=h+0.1}`.  Inside the braces the bare words are the colour's own
+##   components, assigned left to right, each seeing the ones before; the arithmetic is `^`, then `*` `/`, then `+` `-`,
+##   with parentheses and numbers; on assignment `h` wraps (modulo 1: hue is a circle) and the others are clipped to 0
+##   to 1.
 ## * `fg=` or `bg=` may be a **change** on its own, `{...}` with no colour before it: the colour found for the text
 ##   without the rule, changed (`unit fg={v=v*0.6}`: a unit is a dimmer version of whatever is round it; `hrzone
 ##   bg={v=v*0.5}`: the scale's colour at the number, darker).  It is worked out as the text is drawn (below), so a
@@ -37,17 +37,17 @@
 ##   digits and underscores (so a variable is never a style, a component or a colour of the palette), given once, above
 ##   its uses.
 ##
-## **Drawing**: a piece of text is in a stack of styles, the outermost first (`line.Span`).  For each property on its own,
-## the rules that give it and whose names are all in the stack are the candidates, and the one with the most names wins.
-## If no one rule wins (a **tie**), the outermost style is dropped and the search starts again, so that the inner style
-## wins.  A change (`fg={...}`) is not a candidate: the changes whose names are all in the stack are applied after, to
-## what the winner gave, each to what the one before made, the least specific first and of two alike the outer first
-## (so that the inner has the last word, as in a tie); one less specific than the winner is overruled by it, as a rule
-## is.  Ties are reported
-## (`drawn`), and logged once each (`TieLog`).  A number in the stack is drawn from a **scale**: the stops whose other
-## names are all in the stack, a candidate with those names and one more (`fitness+0` ... before `0` ...): its colours are
-## interpolated in HSV (`between`) between the two stops either side of the number, its other properties the lower
-## one's.  A scale has stops at 0 and 1, each giving the same properties, colours `#rrggbb` (checked when read).
+## **Drawing**: a piece of text is in a stack of styles, the outermost first (`line.Span`).  For each property on its
+## own, the rules that give it and whose names are all in the stack are the candidates, and the one with the most names
+## wins.  If no one rule wins (a **tie**), the outermost style is dropped and the search starts again, so that the inner
+## style wins.  A change (`fg={...}`) is not a candidate: the changes whose names are all in the stack are applied
+## after, to what the winner gave, each to what the one before made, the least specific first and of two alike the outer
+## first (so that the inner has the last word, as in a tie); one less specific than the winner is overruled by it, as a
+## rule is.  Ties are reported (`drawn`), and logged once each (`TieLog`).  A number in the stack is drawn from a
+## **scale**: the stops whose other names are all in the stack, a candidate with those names and one more (`fitness+0`
+## ... before `0` ...): its colours are interpolated in HSV (`between`) between the two stops either side of the number,
+## its other properties the lower one's.  A scale has stops at 0 and 1, each giving the same properties, colours
+## `#rrggbb` (checked when read).
 
 import std/[algorithm, math, options, sequtils, sets, strformat, strutils]
 from std/unicode import `$`, `==`, Rune, runes
@@ -339,8 +339,8 @@ func withComponent(c: Rgb, name: string, x: float): Rgb =
     result = fromHsv(hsv.h, hsv.s, hsv.v)
 
 func between*(a, b: Colour, k: float): Colour =
-  ## The colour `k` (0 to 1) of the way from `a` to `b` (both `#rrggbb`: a bug otherwise), each of h, s and v separately;
-  ## h the shorter way round (a grey has no hue, so it takes the other's).
+  ## The colour `k` (0 to 1) of the way from `a` to `b` (both `#rrggbb`: a bug otherwise), each of h, s and v
+  ## separately; h the shorter way round (a grey has no hue, so it takes the other's).
   doAssert a.kind == ckRgb and b.kind == ckRgb
   var (x, y) = (toHsv(a.toRgb), toHsv(b.toRgb))
   if x.s == 0:
@@ -642,7 +642,8 @@ func known(r: Reader, name: string): bool =
 func reference(
     r: var Reader, names: seq[string]
 ): tuple[p: Property, look: Look] {.raises: [ThemeError].} =
-  ## After `NAMES.`: the property, and the look of text in those styles (the rules above), which must need no tie broken.
+  ## After `NAMES.`: the property, and the look of text in those styles (the rules above), which must need no tie
+  ## broken.
   let word = r.word
   var p: Property
   try:

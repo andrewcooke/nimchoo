@@ -232,8 +232,8 @@ func slotOf(v: Value): string =
 proc resolveFilter(
     st: Session, f: Filter, env: Env
 ): Resolved {.raises: [StoreError].} =
-  ## The filter with its values: what it refers to is taken from `env`.  (A criterion that needs a value the activity does not
-  ## have is an error that says so.)
+  ## The filter with its values: what it refers to is taken from `env`.  (A criterion that needs a value the activity
+  ## does not have is an error that says so.)
   case f.kind
   of ftNames:
     Resolved(
@@ -396,8 +396,8 @@ proc resolveScope(
     let prev = previousSelected(st)
     result.notes.add ~"previous: {activityText(prev.row, zone)}"
     env.anchors[rfPrevious] = some(anchorOf(st, prev.id))
-  # a place's name (the usage's steps): of the places it may mean, the first for which the steps from the filters to those
-  # that use `latest` leave an activity (names/places.nim); two names are chosen one at a time, in the order given
+  # a place's name (the usage's steps): of the places it may mean, the first for which the steps from the filters to
+  # those that use `latest` leave an activity (names/places.nim); two names are chosen one at a time, in the order given
   for f in filters:
     if f.placeToChoose(env):
       let name = f.place.name
@@ -489,8 +489,8 @@ proc listActivities*(
   var listed = sqlOf("a.id in (") & found & ")"
   if request.scope.kind == scMatching and request.scope.also:
     listed = listed & " or a.id in " & selectedSql(st.userId)
-  # --select replaces it (before the list is drawn, so that the select style shows the selection after the command); what
-  # is listed is then the selection, read as such, so that the search (which may be slow: `--near`) is made once
+  # --select replaces it (before the list is drawn, so that the select style shows the selection after the command);
+  # what is listed is then the selection, read as such, so that the search (which may be slow: `--near`) is made once
   if request.action.select:
     let ids = st.db.query(
       ActivityId,

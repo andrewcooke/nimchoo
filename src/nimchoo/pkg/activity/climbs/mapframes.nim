@@ -42,8 +42,8 @@ proc climbsOf(st: Session, sectors: seq[int64]): seq[Climb] {.raises: [StoreErro
       )
 
 proc unworked(st: Session, ids: seq[ActivityId]): seq[Line] {.raises: [StoreError].} =
-  ## A note when some of the activities have no climbs worked out: a frame only reads them, the import and `nch climbs` work
-  ## them out.
+  ## A note when some of the activities have no climbs worked out: a frame only reads them, the import and `nch climbs`
+  ## work them out.
   let n = st.db.scalar(
     int,
     """select count(*) from activity where id in (select value from json_each(:ids))

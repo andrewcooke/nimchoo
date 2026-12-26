@@ -1,12 +1,12 @@
 ## The pieces that many of a set of texts hold in common: the maximal common substrings.  Pure.
 ##
-## A piece is *maximal at k* when at least `k` of the texts hold it and every piece one symbol longer (to either side) is
-## held by fewer.  They are found with a suffix automaton of all the texts, each closed by a separator of its own, and the
-## number of texts that hold each of its states: a state is a set of pieces that end in the same places, its longest the
-## only one that may be maximal (the others are held wherever it is, so they extend to the left at no cost); extended to
-## the right it is a move to another state, and to the left a state whose suffix link leads back to it.  Building the
-## automaton and counting take time in proportion to the length of the texts (the counting in practice: each position
-## climbs the suffix links until it meets a state its text has counted already).
+## A piece is *maximal at k* when at least `k` of the texts hold it and every piece one symbol longer (to either side)
+## is held by fewer.  They are found with a suffix automaton of all the texts, each closed by a separator of its own,
+## and the number of texts that hold each of its states: a state is a set of pieces that end in the same places, its
+## longest the only one that may be maximal (the others are held wherever it is, so they extend to the left at no cost);
+## extended to the right it is a move to another state, and to the left a state whose suffix link leads back to it.
+## Building the automaton and counting take time in proportion to the length of the texts (the counting in practice:
+## each position climbs the suffix links until it meets a state its text has counted already).
 
 import std/tables
 

@@ -1,9 +1,8 @@
 ## The way into the terrain heights for a command: `ensureTerrain(g, st, ...)` stores the heights of every activity that
-## lacks them, fetching the tiles (`download/handle`: the cache, `--no-network`, the downloads told in the log and on the
-## screen).  Called by the task `terrain` (`kept.nim`, the point `upkeep/tasks`), which the import runs and whatever
+## lacks them, fetching the tiles (`download/handle`: the cache, `--no-network`, the downloads told in the log and on
+## the screen).  Called by the task `terrain` (`kept.nim`, the point `upkeep/tasks`), which the import runs and whatever
 ## works out from a ride's altitude asks for first (the climbs), so that a command needs to know nothing of tiles or
-## downloads.  What it says is made here too: the line that
-## follows the work, and the warning for rides left without.
+## downloads.  What it says is made here too: the line that follows the work, and the warning for rides left without.
 
 import std/[options, strformat, strutils]
 import ../../../core/[errors, globals, line]
@@ -38,9 +37,9 @@ proc ensureTerrain*(
     say: proc(line: Line) {.closure, raises: [].},
     progress: proc(done, total: int) {.closure, raises: [].} = nil,
 ): Ensured {.raises: [StoreError, DownloadError].} =
-  ## Store the heights of every activity that lacks them and whose tiles can be had, as `command` (the name the log uses);
-  ## `say` is where the downloads are told, `progress` is told after each activity.  With no cache directory to keep the
-  ## tiles in, every activity that lacks them waits, as offline.
+  ## Store the heights of every activity that lacks them and whose tiles can be had, as `command` (the name the log
+  ## uses); `say` is where the downloads are told, `progress` is told after each activity.  With no cache directory to
+  ## keep the tiles in, every activity that lacks them waits, as offline.
   let lack = lacking(st)
   if lack.len == 0:
     return

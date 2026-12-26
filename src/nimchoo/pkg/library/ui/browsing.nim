@@ -1,5 +1,5 @@
-## A text in the window as the keys change it (`Browsing`), without the terminal: what is on the page (`page`) and what a
-## key does (`pressed`: the text goes on, does something of its own, or is left).  `pager.browse` draws the one and
+## A text in the window as the keys change it (`Browsing`), without the terminal: what is on the page (`page`) and what
+## a key does (`pressed`: the text goes on, does something of its own, or is left).  `pager.browse` draws the one and
 ## waits for the other.  Beside where the window is (`window.View`) there may be a search, the box of keys, a picture
 ## over the page, and something said in the status line's place.  Pure, but for the picture (`drawnIn`), which is read.
 

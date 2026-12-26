@@ -4,7 +4,8 @@ import nimchoo/core/errors
 import nimchoo/pkg/resource/db/[multirow, statement]
 
 proc fill(db: DbConn, count: int) =
-  ## Insert `count` rows (n, n * 2, a text for the odd ones, NULL for the even) with as few statements as the helper allows.
+  ## Insert `count` rows (n, n * 2, a text for the odd ones, NULL for the even) with as few statements as the helper
+  ## allows.
   var m = initMultiInsert(db, "insert into t(a, b, c) values ", 3)
   var i = 0
   while i < count:

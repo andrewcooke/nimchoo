@@ -1,6 +1,6 @@
 ## What `names` keeps up to date (the point `upkeep/tasks`): `ride-names`, the name of every activity that has none (the
-## new ones, those a landmark made or deleted took the names of, and what a run left unnamed, offline or failing), so that
-## the names are decided in the run that changed them.
+## new ones, those a landmark made or deleted took the names of, and what a run left unnamed, offline or failing), so
+## that the names are decided in the run that changed them.
 
 import std/[options, strutils, times]
 import ../../../core/[errors, ids, line, markup]
@@ -48,8 +48,8 @@ proc zoneReports(z: Zoned, zones: Zones): seq[StepReport] =
 proc nameRides(
     st: Session, ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
-  ## Name the activities that have none, the line of `namingLines` following it; say what was done.  The GPS errors go to
-  ## the log.
+  ## Name the activities that have none, the line of `namingLines` following it; say what was done.  The GPS errors go
+  ## to the log.
   let todo = pending(st.store).len
   if todo == 0:
     return

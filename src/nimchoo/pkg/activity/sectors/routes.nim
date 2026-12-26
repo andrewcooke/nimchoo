@@ -13,8 +13,8 @@ func damagedRoute*(which: string): string =
   fmt"{which} has a route that cannot be read (damaged data): run `nch climbs --all --delete` and ask for the climbs again"
 
 proc tryRoute*(st: Store, id: int64): Option[Path] {.raises: [StoreError].} =
-  ## The route of the climb; none if it cannot be read (damaged data: the caller says so and leaves the work undone, never
-  ## treating it as an empty route).
+  ## The route of the climb; none if it cannot be read (damaged data: the caller says so and leaves the work undone,
+  ## never treating it as an empty route).
   parseLineString(
     st.db.scalar(
       Option[string], "select AsText(route) from sector where id = :id", id = id

@@ -1,5 +1,5 @@
-## Completing the name of a user (`--user NAME`, `nch users --edit NAME`, `--delete NAME`): the users whose names start with
-## what has been typed.  Read-only when the shell asks (`Globals.readOnly`).
+## Completing the name of a user (`--user NAME`, `nch users --edit NAME`, `--delete NAME`): the users whose names start
+## with what has been typed.  Read-only when the shell asks (`Globals.readOnly`).
 
 import ../../../core/[errors, globals]
 import ../../resource/db/[prefix, sqltext, statement, store]

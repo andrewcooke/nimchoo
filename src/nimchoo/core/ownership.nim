@@ -1,11 +1,11 @@
-## Which package owns which table.  Nobody lists it: the package that makes a table owns it, and what a
-## package makes is read from its fragments, which are plain DDL by rule (dev/DATABASE.md, "Who owns a
-## table").  A view is owned as a table is, and reads only its own package's tables: SQLite reports a read of a view's
-## columns by the view's name (what is read through it is not checked again), but a `count(*)` through it as a read of
-## the table under it, so the two must have one owner for the answer to be the same.  A scan of the text is enough for `create table`, `create view`
-## and `alter table ... rename to`; what it cannot
-## see (SpatiaLite makes `idx_activity_all_start_point` when a function is called) is found by a test that applies the
-## fragments to SQLite and compares (tests/core/test_ownership.nim).  Pure, so it can run at compile time.
+## Which package owns which table.  Nobody lists it: the package that makes a table owns it, and what a package makes is
+## read from its fragments, which are plain DDL by rule (dev/DATABASE.md, "Who owns a table").  A view is owned as a
+## table is, and reads only its own package's tables: SQLite reports a read of a view's columns by the view's name (what
+## is read through it is not checked again), but a `count(*)` through it as a read of the table under it, so the two
+## must have one owner for the answer to be the same.  A scan of the text is enough for `create table`, `create view`
+## and `alter table ... rename to`; what it cannot see (SpatiaLite makes `idx_activity_all_start_point` when a function
+## is called) is found by a test that applies the fragments to SQLite and compares (tests/core/test_ownership.nim).
+## Pure, so it can run at compile time.
 
 import std/[options, strutils, tables]
 import ./[errors, fragment]
@@ -162,8 +162,8 @@ func baseTable*(table: string, owners: Table[string, string]): Option[string] =
       return some(best)
 
 func ownerOf*(table: string, owners: Table[string, string]): Option[string] =
-  ## The package that owns `table`: the one that made it, or, for a SpatiaLite spatial index, the one that made the table
-  ## it indexes (`baseTable`).
+  ## The package that owns `table`: the one that made it, or, for a SpatiaLite spatial index, the one that made the
+  ## table it indexes (`baseTable`).
   let base = baseTable(table, owners)
   if base.isSome:
     return some(owners.getOrDefault(base.get))

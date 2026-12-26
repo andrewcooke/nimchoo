@@ -1,8 +1,9 @@
-## A check of the gates of the climbs against the efforts that are stored (a tool, run by hand).
-## For each stored effort it finds every pair of crossings of the start and finish gates that `overPaths` would also accept, and says
-## how many efforts were made from a crossing that goes against the route (cosine of the angle between the ride and the route at the
-## gate below 0.0, -0.5, -0.7, -0.9), how many sit inside a longer valid pair, and what the times would be if both crossings had to go
-## the right way.  It copies the gate code of `sectors/match.nim` (which does not export it), so keep the two in step.
+## A check of the gates of the climbs against the efforts that are stored (a tool, run by hand).  For each stored effort
+## it finds every pair of crossings of the start and finish gates that `overPaths` would also accept, and says how many
+## efforts were made from a crossing that goes against the route (cosine of the angle between the ride and the route at
+## the gate below 0.0, -0.5, -0.7, -0.9), how many sit inside a longer valid pair, and what the times would be if both
+## crossings had to go the right way.  It copies the gate code of `sectors/match.nim` (which does not export it), so
+## keep the two in step.
 ##
 ##     nim c -d:release -p:src -o:/tmp/gatecheck tools/gatecheck.nim && /tmp/gatecheck /path/to/a/copy/of/nch.db
 ##
@@ -272,8 +273,8 @@ sec.sort(Descending)
 for (v, k) in sec[0 ..< min(8, sec.len)]:
   echo "sector ", k, ": ", v, " efforts, length ", int(sectors[k].lon.len), " points"
 
-# a table of the strongly wrong-way efforts that have a right-direction pair, a sample of them (the number is the second argument, 14),
-# with what the climb normally takes (the median of all the efforts on it): which time is nearer to it?
+# a table of the strongly wrong-way efforts that have a right-direction pair, a sample of them (the number is the second
+# argument, 14), with what the climb normally takes (the median of all the efforts on it): which time is nearer to it?
 var byS: Table[int64, seq[float]]
 for r in rows:
   byS.mgetOrPut(r.sid, @[]).add float(r.f - r.s)

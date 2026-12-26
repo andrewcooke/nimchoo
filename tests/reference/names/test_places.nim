@@ -1,6 +1,6 @@
-## A place by its name (names/places.nim): the author's landmarks first, then the features loaded, populated places first and
-## the biggest first; case and accents do not matter; a whole name, then a word of a name, then a part of one; the first a
-## search finds something near.
+## A place by its name (names/places.nim): the author's landmarks first, then the features loaded, populated places
+## first and the biggest first; case and accents do not matter; a whole name, then a word of a name, then a part of one;
+## the first a search finds something near.
 
 import std/[os, sequtils, strutils, unittest]
 import nimchoo/core/errors

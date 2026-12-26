@@ -1,7 +1,7 @@
 ## An activity's active time: its riding less the breaks in which nothing was recorded (`stretch.timeBreaks`: manual,
 ## carried and pause), worked out by the database when it is asked for (37 ms for all of 1,117 activities, measured
-## 2026-11-26), so that it is never kept beside the breaks it is made from.  Ours, not the device's: the file's timer total
-## is not kept (it is wrong after a power cycle, and covers a whole file).  Pure.
+## 2026-11-26), so that it is never kept beside the breaks it is made from.  Ours, not the device's: the file's timer
+## total is not kept (it is wrong after a power cycle, and covers a whole file).  Pure.
 
 import std/[sequtils, strutils]
 import ../../library/ride/stretch

@@ -71,9 +71,9 @@ suite "listing: the lines":
     for h in ["best selected", "all", "12m", "..all", "..12m", "attempts"]:
       check table[0].find(h, at) > at
       at = table[0].find(h, at)
-    # the selected ride is the slower of the two (1970-01-12); of all time and of the twelve months up to `now`, the best
-    # is the faster (1970-02-04) and the selected is second; up to the selected one there is only it.  The number of
-    # attempts is last.
+    # the selected ride is the slower of the two (1970-01-12); of all time and of the twelve months up to `now`, the
+    # best is the faster (1970-02-04) and the selected is second; up to the selected one there is only it.  The number
+    # of attempts is last.
     check table[1].startsWith(notYetNamed)
     let cells = unlinedCells(table[1])
     check cells[^9 .. ^1] ==

@@ -1,15 +1,18 @@
-## `nch map [SUBJECT]`: a subject on a map.  The map is a view (it knows no subject): the packages that manage a
-## subject contribute the frames of it (`map/frames`: the routes of the selected activities, the climbs they went up ...), each
-## made as a GeoJSON file of its own in the cache directory (every feature says what it is, in `kind`, and nothing about how it
-## looks), and a page, drawn by Leaflet in the browser, decides the look: each frame has a style of its own, which its provider ships.
+## `nch map [SUBJECT]`: a subject on a map.  The map is a view (it knows no subject): the packages that manage a subject
+## contribute the frames of it (`map/frames`: the routes of the selected activities, the climbs they went up ...), each
+## made as a GeoJSON file of its own in the cache directory (every feature says what it is, in `kind`, and nothing about
+## how it looks), and a page, drawn by Leaflet in the browser, decides the look: each frame has a style of its own,
+## which its provider ships.
 ##
-## A map is a live view: it shows the selection of the subject as it is when a frame is made, and each is made again whenever it is
-## shown.  The page is the subject's (`/map/activities`, `map-activities.html`) and lists every frame of it; the frames ticked
-## are fetched from the same address with `?frame=NAME` (the worker with `--frame`), and the browser remembers which are ticked.
-## With `?thing=N` in the address (`--thing`) the page is of one thing of the subject, whatever is selected.
-## The files are named by the subject and the frame (`map-activities-routes.geojson`); `--file` makes those of `--frames`.
+## A map is a live view: it shows the selection of the subject as it is when a frame is made, and each is made again
+## whenever it is shown.  The page is the subject's (`/map/activities`, `map-activities.html`) and lists every frame of
+## it; the frames ticked are fetched from the same address with `?frame=NAME` (the worker with `--frame`), and the
+## browser remembers which are ticked.  With `?thing=N` in the address (`--thing`) the page is of one thing of the
+## subject, whatever is selected.  The files are named by the subject and the frame (`map-activities-routes.geojson`);
+## `--file` makes those of `--frames`.
 ##
-## This module is above `subject`: it reads the registry of subjects and of frames, and nothing of the packages that provide them.
+## This module is above `subject`: it reads the registry of subjects and of frames, and nothing of the packages that
+## provide them.
 
 import std/[options, sequtils, strformat, strutils]
 import ../../../core/[errors, extension, globals]
@@ -127,7 +130,8 @@ proc titleOf(
   thingOf(st, s, thing.get).label & " (map)"
 
 proc makePage(g: Globals, c: Chosen, thing: Option[int64], dir: string): Made =
-  ## Make the page: every frame of the subject, those shown by default ticked (it fetches the data of each frame it shows).
+  ## Make the page: every frame of the subject, those shown by default ticked (it fetches the data of each frame it
+  ## shows).
   try:
     let path = cacheFile(dir, fileStem(c.subject.name, none(string), thing), ufHtml)
     writeAtomic(path, pageHtml(c.listed, titleOf(g, c.subject, thing)))

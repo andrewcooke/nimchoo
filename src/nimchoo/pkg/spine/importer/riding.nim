@@ -1,6 +1,6 @@
-## An activity's riding and its breaks as the database holds them (`activity`, `ride_break`; see `ride/stretch.nim`): the
-## stretches of riding are the riding cut at its breaks.  Whoever analyses a ride's positions as a line (climbs, efforts)
-## reads them by stretch (`series/stored.readTrack`), and so cannot join the two sides of a break.
+## An activity's riding and its breaks as the database holds them (`activity`, `ride_break`; see `ride/stretch.nim`):
+## the stretches of riding are the riding cut at its breaks.  Whoever analyses a ride's positions as a line (climbs,
+## efforts) reads them by stretch (`series/stored.readTrack`), and so cannot join the two sides of a break.
 
 import std/[options, strutils]
 import ../../../core/[errors, ids]

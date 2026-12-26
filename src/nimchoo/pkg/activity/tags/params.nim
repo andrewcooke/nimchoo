@@ -1,9 +1,10 @@
 ## The command line of `nch tags`, parsed.  Pure.
 ##
-## It follows the steps of `nch activities`, with tags in place of activities: start with the tags of all your activities;
-## with `--within` keep those of the selected ones; with `--starts` those of the activities that started then; with `--names` keep those matching; then act on the result (`--delete`
-## removes those tags, `--rename NEW` renames the one tag found, `--add TAG...` adds tags to the activities that have the
-## tags found), and show it.  With no criteria the result is the tags of the selection; `--all` keeps everything.
+## It follows the steps of `nch activities`, with tags in place of activities: start with the tags of all your
+## activities; with `--within` keep those of the selected ones; with `--starts` those of the activities that started
+## then; with `--names` keep those matching; then act on the result (`--delete` removes those tags, `--rename NEW`
+## renames the one tag found, `--add TAG...` adds tags to the activities that have the tags found), and show it.  With
+## no criteria the result is the tags of the selection; `--all` keeps everything.
 
 import std/[options, times]
 import ../../library/args/args
@@ -18,8 +19,8 @@ type
     tsSelection ## no criteria: the tags of the selected activities
     tsAll ## --all: the tags of all the activities
     tsMatching
-      ## --names, --starts: the tags matching any pattern, of all the activities (or those that started then) or (--within)
-      ## of the selected ones
+      ## --names, --starts: the tags matching any pattern, of all the activities (or those that started then) or
+      ## (--within) of the selected ones
 
   TagScope* = object ## Which tags (and so which activities) the command is about.
     case kind*: ScopeKind

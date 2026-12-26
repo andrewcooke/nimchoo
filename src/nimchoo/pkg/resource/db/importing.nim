@@ -1,8 +1,8 @@
-## Whether an import is running on a database, so that no other `nch` starts work beside it: it would wait for the import's
-## writes, one after another, with nothing to show, and do the same work.  The import holds a lock of the system's on a
-## file beside the database (`nch.db-import`, empty, and left there), which goes when the import ends, however it ends:
-## there is nothing to clean up after one that was killed.  (Not on the database itself, whose locks are SQLite's.)  Where
-## there are no such locks (not POSIX), no import is ever seen.
+## Whether an import is running on a database, so that no other `nch` starts work beside it: it would wait for the
+## import's writes, one after another, with nothing to show, and do the same work.  The import holds a lock of the
+## system's on a file beside the database (`nch.db-import`, empty, and left there), which goes when the import ends,
+## however it ends: there is nothing to clean up after one that was killed.  (Not on the database itself, whose locks
+## are SQLite's.)  Where there are no such locks (not POSIX), no import is ever seen.
 
 when defined(posix):
   import std/posix

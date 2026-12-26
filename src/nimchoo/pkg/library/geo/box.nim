@@ -1,9 +1,9 @@
 ## The box round a circle or round some positions, in degrees: what a spatial index is asked for.  Pure.
 ##
 ## A distance in metres is turned into degrees with one figure (`geo.metresPerDegree`): a degree of latitude is the same
-## everywhere, a degree of longitude is shorter towards the poles (the box then reaches further in longitude, up to the whole
-## circle).  A box that goes past the date line (longitude 180 / -180) is **two** boxes, one on each side (`split`): a
-## search in one box alone would miss the other side.
+## everywhere, a degree of longitude is shorter towards the poles (the box then reaches further in longitude, up to the
+## whole circle).  A box that goes past the date line (longitude 180 / -180) is **two** boxes, one on each side
+## (`split`): a search in one box alone would miss the other side.
 
 import std/math
 import ./geo
@@ -19,8 +19,8 @@ const
     ## a degree of longitude is never taken as shorter than this share of one at the equator
 
 func widened*(lons, lats: openArray[float], marginM: float): Box =
-  ## The box round the positions, widened by the margin in metres.  Its longitudes may pass 180 or -180 (`split` gives the
-  ## parts); near a pole they cover more than the whole circle.  No positions: an empty box at the origin.
+  ## The box round the positions, widened by the margin in metres.  Its longitudes may pass 180 or -180 (`split` gives
+  ## the parts); near a pole they cover more than the whole circle.  No positions: an empty box at the origin.
   if lons.len == 0:
     return Box()
   result = Box(minX: Inf, minY: Inf, maxX: -Inf, maxY: -Inf)
@@ -43,8 +43,8 @@ func widened*(lons, lats: openArray[float], marginM: float): Box =
   result.maxY = min(90.0, result.maxY + dLat)
 
 func split*(b: Box): seq[Box] =
-  ## The box as boxes with longitudes from -180 to 180: one, or two where it goes past the date line (the part on the other
-  ## side); the whole range of longitudes if it is 360 degrees wide or more.
+  ## The box as boxes with longitudes from -180 to 180: one, or two where it goes past the date line (the part on the
+  ## other side); the whole range of longitudes if it is 360 degrees wide or more.
   if b.maxX - b.minX >= 360.0:
     return @[Box(minX: -180.0, maxX: 180.0, minY: b.minY, maxY: b.maxY)]
   var west = b.minX

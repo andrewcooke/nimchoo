@@ -1,8 +1,8 @@
-## What every view (`map`, `plot`, `calendar`) does with the subjects and their frames, written once: the SUBJECT and the
-## options `--frames` and `--frame` (`frameOptions`, `subjectDoc`, what they ask for: `Asked`), choosing the subject and
-## the frames (`--frames`, else those shown unless told otherwise: `chooseView`), the usage's table of the subjects and
-## their frames, and stopping, with a warning, when the selection a frame is made from is empty.  The frames are each
-## view's own type (`MapFrame`, `PlotFrame`): anything with `subject`, `name`, `summary` and `shown`.
+## What every view (`map`, `plot`, `calendar`) does with the subjects and their frames, written once: the SUBJECT and
+## the options `--frames` and `--frame` (`frameOptions`, `subjectDoc`, what they ask for: `Asked`), choosing the subject
+## and the frames (`--frames`, else those shown unless told otherwise: `chooseView`), the usage's table of the subjects
+## and their frames, and stopping, with a warning, when the selection a frame is made from is empty.  The frames are
+## each view's own type (`MapFrame`, `PlotFrame`): anything with `subject`, `name`, `summary` and `shown`.
 
 import std/[options, sequtils, strutils]
 import ../../../core/[errors, extension, globals, line, markup, tabular]
@@ -65,8 +65,8 @@ func frameNames[T](all: seq[T], typed: string): seq[string] =
       result.add f.name
 
 template frameOptions*(P: typedesc, point: untyped): seq[Opt[P]] =
-  ## `--frames` and `--frame` of a view whose frames are contributed to `point`, for the parse state `P` (which has a field
-  ## `asked: AskedArgs`).
+  ## `--frames` and `--frame` of a view whose frames are contributed to `point`, for the parse state `P` (which has a
+  ## field `asked: AskedArgs`).
   @[
     listOption[P](
       ["--frames"],
@@ -193,8 +193,8 @@ func frameTable*[T](
 proc stopIfEmpty*(
     g: Globals, st: Session, subject: Subject, reads: bool
 ): Option[int] {.raises: [StoreError].} =
-  ## Whether to stop, and with what status, before a view is made: an empty selection (if what is shown reads it) is said
-  ## as a warning and stops with success, since nothing to show is no failure; none: go on.
+  ## Whether to stop, and with what status, before a view is made: an empty selection (if what is shown reads it) is
+  ## said as a warning and stops with success, since nothing to show is no failure; none: go on.
   if reads and subject.selected(st).len == 0:
     g.warn emptyText(subject)
     return some(exitOk)

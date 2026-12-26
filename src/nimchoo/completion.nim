@@ -1,7 +1,7 @@
-## Tab completion for the shell: `nch --install-completion [SHELL]` writes the completion script where the shell finds it
-## (bash for now), and `nch __complete WORDS...` (hidden from the usage: only the shell runs it) answers it.  Like `nch packages` it is built
-## into `nch` and not a package, because it needs the whole registry.  What is offered, and why, is `core/complete.nim`;
-## this is the protocol with the shell and the functions.
+## Tab completion for the shell: `nch --install-completion [SHELL]` writes the completion script where the shell finds
+## it (bash for now), and `nch __complete WORDS...` (hidden from the usage: only the shell runs it) answers it.  Like
+## `nch packages` it is built into `nch` and not a package, because it needs the whole registry.  What is offered, and
+## why, is `core/complete.nim`; this is the protocol with the shell and the functions.
 ##
 ## **The protocol**: `__complete` is given the words after `nch`, up to and including the one being typed (empty if the
 ## cursor follows a space), and prints the candidates, one to a line, exiting 0.  If the value being typed is a file it
@@ -92,12 +92,12 @@ complete -F _nch_complete nch
 """
     ## the function, with the two facts it shares with this module written as words (`bashFunction` fills them in).  It
     ## runs the program as it was typed (`./nch` completes against that build, not whichever `nch` is on the path).
-    ## Bash gives `--tags=bike:c` as five words (`=` and `:` are word breaks), and puts a candidate in place of the last:
-    ## the function joins them again, and gives a candidate without what is before its last break.  stderr is thrown away: a
-    ## message there garbles the line being typed (the prompt is not redrawn).  The words typed are unquoted (a leading quote
-    ## goes, and backslashes) before `__complete` sees them, and each candidate is quoted (`%q`), so a name with spaces is one
-    ## word on the command line.  `nch` offers what starts with the word whatever the case and
-    ## accents; bash replaces the word typed with the candidate (`f` becomes `Farellones`).
+    ## Bash gives `--tags=bike:c` as five words (`=` and `:` are word breaks), and puts a candidate in place of the
+    ## last: the function joins them again, and gives a candidate without what is before its last break.  stderr is
+    ## thrown away: a message there garbles the line being typed (the prompt is not redrawn).  The words typed are
+    ## unquoted (a leading quote goes, and backslashes) before `__complete` sees them, and each candidate is quoted
+    ## (`%q`), so a name with spaces is one word on the command line.  `nch` offers what starts with the word whatever
+    ## the case and accents; bash replaces the word typed with the candidate (`f` becomes `Farellones`).
 
   bashFunction* = bashTemplate.replace("COMPLETE_FLAG", completeFlag).replace(
       "EXIT_FILES", $exitFiles
@@ -142,16 +142,16 @@ proc completeMain*(
 
 proc scriptPath*(s: Shell): string =
   ## Where the shell finds the script of a command called `nch`, without being told: for bash, the user's directory of
-  ## bash-completion (`$BASH_COMPLETION_USER_DIR`, else `$XDG_DATA_HOME`, else `~/.local/share`, then `bash-completion`),
-  ## where a file named for a command is read the first time tab is pressed after it.
+  ## bash-completion (`$BASH_COMPLETION_USER_DIR`, else `$XDG_DATA_HOME`, else `~/.local/share`, then
+  ## `bash-completion`), where a file named for a command is read the first time tab is pressed after it.
   case s
   of shBash:
     let base = getEnv("BASH_COMPLETION_USER_DIR", getDataDir() / "bash-completion")
     base / "completions" / "nch"
 
 proc install*(s: Shell, path: string): Option[string] =
-  ## Write the script of `s` at `path` (and the directories above it), over what is there if that is an earlier script of
-  ## ours.  Returns what went wrong, as a sentence, if anything did: a file there that is not ours is left alone.
+  ## Write the script of `s` at `path` (and the directories above it), over what is there if that is an earlier script
+  ## of ours.  Returns what went wrong, as a sentence, if anything did: a file there that is not ours is left alone.
   try:
     if fileExists(path):
       let first = readFile(path).splitLines()[0]

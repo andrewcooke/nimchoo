@@ -10,11 +10,11 @@
 ##                                       # background; `more` counts colour codes as text, and breaks lines in them)
 ##
 ## The combinations are those of the summary nch prints (`nch --no-window --no-style`: the activities of the selection,
-## about a minute), kept in build/look-summary.txt and made again only
-## when nch has been built since (the `nch` beside this directory, else the one on the path).  The window draws its marks
-## (`cursor`, `jump`, `sort`, `sorted`, `fold`) inside the styles of the cell they are on, and a row opened from (`source`)
-## outside them: they are shown so.  A TEXT is markup as in `core/markup.nim`: `<NAME text>`, nesting, `\<` `\>` `\\`; a
-## `\n` in one (two characters, typed in the shell) is a newline.
+## about a minute), kept in build/look-summary.txt and made again only when nch has been built since (the `nch` beside
+## this directory, else the one on the path).  The window draws its marks (`cursor`, `jump`, `sort`, `sorted`, `fold`)
+## inside the styles of the cell they are on, and a row opened from (`source`) outside them: they are shown so.  A TEXT
+## is markup as in `core/markup.nim`: `<NAME text>`, nesting, `\<` `\>` `\\`; a `\n` in one (two characters, typed in
+## the shell) is a newline.
 
 import
   std/[

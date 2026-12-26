@@ -72,8 +72,8 @@ func fileDoneEvent*(
     message: Line = @[],
     sameAs = "",
 ): ImportEvent =
-  ## The event of a file that is done: only what belongs to its outcome is kept (`counts` of an imported file, `sameAs` of a
-  ## duplicate, `failure` and `message` of those that failed or are known to), so that none is made that says more.
+  ## The event of a file that is done: only what belongs to its outcome is kept (`counts` of an imported file, `sameAs`
+  ## of a duplicate, `failure` and `message` of those that failed or are known to), so that none is made that says more.
   case outcome
   of oImported:
     ImportEvent(

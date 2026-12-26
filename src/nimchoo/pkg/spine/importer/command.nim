@@ -1,7 +1,7 @@
 ## `nch import`: put the activities of FIT files into the database.  When it is done what is kept is brought up to date
-## (`upkeep/tasks`), then the packages that asked (the point `afterImportPoint`) do their part with the new activities: `selection` makes them
-## the selection, `climbs` their climbs the climbs selection.  (The module is
-## not called `import` because that is a Nim keyword.)
+## (`upkeep/tasks`), then the packages that asked (the point `afterImportPoint`) do their part with the new activities:
+## `selection` makes them the selection, `climbs` their climbs the climbs selection.  (The module is not called `import`
+## because that is a Nim keyword.)
 
 import std/[cpuinfo, options]
 import ../../../core/[errors, extension, globals, logfile, markup]
@@ -101,8 +101,9 @@ proc runImport(
   except StoreError as e:
     return failure(g, "nch import", e.msg)
   let summary = importPaths(st, targets, opts, sink)
-  # what is kept up to date (the terrain), then what the packages that asked do after an import, whether or not it brought
-  # new activities (the names, the climbs, the selection); one that fails does not undo the import, but the run has failed
+  # what is kept up to date (the terrain), then what the packages that asked do after an import, whether or not it
+  # brought new activities (the names, the climbs, the selection); one that fails does not undo the import, but the run
+  # has failed
   let shown = if opts.quiet: shFailures else: shAll
   var kept = bringUpToDate(g, st, commandName, shown, allTasks(g))
   var afterFailed = not kept.ok

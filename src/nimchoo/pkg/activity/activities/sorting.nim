@@ -63,8 +63,9 @@ func activityOrderSql*(order: Sorting, backwards = false): Sql =
 proc resolvedOrder*(
     st: Session, order: Sorting, asked: seq[Asked] = @[]
 ): tuple[order: Sorting, used: seq[Asked]] {.raises: [StoreError].} =
-  ## The order ready to use (a key of a value of one item has its item found: `values.resolvedKey`, measured in the range
-  ## of `asked`, the filters, of the same value and item), and the values it sorts by, as asked (each is a column).
+  ## The order ready to use (a key of a value of one item has its item found: `values.resolvedKey`, measured in the
+  ## range of `asked`, the filters, of the same value and item), and the values it sorts by, as asked (each is a
+  ## column).
   let values = activityValues(st)
   for k, by in order:
     let r = resolvedKey(st, values, by, asked, "sort" & $k & "item")

@@ -1,5 +1,5 @@
-## Finding the segments (segments/work.nim) in made-up rides along one road on the equator (support/climbdata), and naming
-## them (segments/naming.nim) by roads from tiles made by hand (support/tilemake) on a made-up network.
+## Finding the segments (segments/work.nim) in made-up rides along one road on the equator (support/climbdata), and
+## naming them (segments/naming.nim) by roads from tiles made by hand (support/tilemake) on a made-up network.
 
 import std/[math, options, os, sequtils, strutils, tables, unittest]
 import nimchoo/core/[errors, extension, globals, ids, markup]

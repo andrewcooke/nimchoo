@@ -1,5 +1,5 @@
-## The frames and subjects of the real registry (what no one package can check about the others): every frame is of a subject
-## that exists, a frame's name is its own within the subject, and each style and drawing can go in a page.
+## The frames and subjects of the real registry (what no one package can check about the others): every frame is of a
+## subject that exists, a frame's name is its own within the subject, and each style and drawing can go in a page.
 
 import std/[json, options, sequtils, unittest]
 import nimchoo/core/extension

@@ -159,8 +159,8 @@ func splitStrings(s: string): seq[string] {.raises: [].} =
   s.split('\0')
 
 func decodeString*(data: openArray[byte]): seq[string] {.raises: [].} =
-  ## The strings in a field of text (zero-terminated; several if it holds several).  Text that is not UTF-8 is made 7-bit,
-  ## as the Garmin CSV does.
+  ## The strings in a field of text (zero-terminated; several if it holds several).  Text that is not UTF-8 is made
+  ## 7-bit, as the Garmin CSV does.
   var s = newString(data.len)
   for i, b in data:
     s[i] = char(b)

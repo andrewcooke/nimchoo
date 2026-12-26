@@ -1,18 +1,18 @@
 ## The frames of a plot: what the packages that manage a subject contribute for the plot to draw.  The plot is a view; a
-## frame is a set of series over time about a subject (a CSV file), made by the package that knows the subject, so the plot
-## needs nothing of the packages above it.  This is an extension point of this package (`plotFramePoint`).
+## frame is a set of series over time about a subject (a CSV file), made by the package that knows the subject, so the
+## plot needs nothing of the packages above it.  This is an extension point of this package (`plotFramePoint`).
 ##
-## A frame says which subject it is a frame of, its name, what it is, whether a plot of that subject shows it unless told
-## otherwise, whether it reads the selection of the subject, which tables it reads, what its values are (`unit`, the label
-## of its axis), how its series are drawn (`mark`: lines, or bars a day wide), and its **axis**, which says how it is made:
-## over **days** (`axDays`: for a period of time, as the impulse and the fitness are) or over the time of **one activity**
-## (`axActivity`: for an activity, by its id, as its heart rate is; the page overlays the activities ticked, each from
-## its start; a frame whose values grow along the activity, `along`, can be the x axis instead: the distance).  The frames
-## of a subject share an axis (a test checks it): the page draws them on one.  A frame gives its
-## series (each a name and its points; a NaN value breaks a line, and the plot breaks the lines over one
-## activity at its subject's gaps, `Subject.gaps`: a pause) and, for `--file`, lines said after the files
-## (the latest values).  A frame that fails raises `StoreError` with what to say.  The page draws each frame shown in a
-## panel of its own, one above the other, on the same axis.
+## A frame says which subject it is a frame of, its name, what it is, whether a plot of that subject shows it unless
+## told otherwise, whether it reads the selection of the subject, which tables it reads, what its values are (`unit`,
+## the label of its axis), how its series are drawn (`mark`: lines, or bars a day wide), and its **axis**, which says
+## how it is made: over **days** (`axDays`: for a period of time, as the impulse and the fitness are) or over the time
+## of **one activity** (`axActivity`: for an activity, by its id, as its heart rate is; the page overlays the activities
+## ticked, each from its start; a frame whose values grow along the activity, `along`, can be the x axis instead: the
+## distance).  The frames of a subject share an axis (a test checks it): the page draws them on one.  A frame gives its
+## series (each a name and its points; a NaN value breaks a line, and the plot breaks the lines over one activity at its
+## subject's gaps, `Subject.gaps`: a pause) and, for `--file`, lines said after the files (the latest values).  A frame
+## that fails raises `StoreError` with what to say.  The page draws each frame shown in a panel of its own, one above
+## the other, on the same axis.
 
 import std/[math, options, times]
 import ../../../core/[errors, extension, ids, line]
@@ -74,7 +74,8 @@ type
       ## drawn only when one thing is ticked (with several, whose it is could not be seen)
 
   LineStyle* = object
-    ## How one series of a frame of lines over activities is drawn, when not as the others are (in full, in the ride's colour).
+    ## How one series of a frame of lines over activities is drawn, when not as the others are (in full, in the ride's
+    ## colour).
     series*: string ## the series it is for ("device")
     opacity*: float ## of the ride's colour: 0.3 is faint
     alone*: bool
@@ -101,11 +102,11 @@ type
     of axActivity:
       makeActivity*: MakeActivityPlot
       along*: bool
-        ## its values grow along the activity (the distance), so the page offers it as the x axis instead of the time; it is
-        ## hidden while it is the x axis (against itself it would be a diagonal)
+        ## its values grow along the activity (the distance), so the page offers it as the x axis instead of the time;
+        ## it is hidden while it is the x axis (against itself it would be a diagonal)
       several*: bool
-        ## drawn only when several things are ticked (the distance against time: who was ahead, and when; with one ride a
-        ## line rising left to right)
+        ## drawn only when several things are ticked (the distance against time: who was ahead, and when; with one ride
+        ## a line rising left to right)
 
 const plotFramePoint* = extensionPoint(PlotFrame, "plot/frames")
   ## The frames the packages that manage a subject offer the plot.

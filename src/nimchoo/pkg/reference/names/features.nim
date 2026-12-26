@@ -1,9 +1,9 @@
 ## The names of places, read from GeoNames files into the `feature` table by CELLS: a cell is one degree of longitude by
 ## one of latitude (about 100 km), and a cell is read when a name is wanted in it, from its country's file (fetched by
-## download/, kept in the cache), and recorded in `coverage` so that it is read once.  Every feature of the file that falls
-## in the cell is kept, of every class and code: what counts as a name for a climb or an activity is decided by the rules
-## that use them, so changing the rules never means reading anything again.  A rider in the United States takes the cells
-## they ride in, not the whole file.
+## download/, kept in the cache), and recorded in `coverage` so that it is read once.  Every feature of the file that
+## falls in the cell is kept, of every class and code: what counts as a name for a climb or an activity is decided by
+## the rules that use them, so changing the rules never means reading anything again.  A rider in the United States
+## takes the cells they ride in, not the whole file.
 ##
 ## A GeoNames line is 19 tab-separated columns; we read the id (0), name (1), latitude (4), longitude (5), feature
 ## class (6), feature code (7), population (14) and time zone (17: `America/Santiago`).
@@ -90,8 +90,8 @@ func wrapLon(lon: int): int =
   ((lon + 180) mod 360 + 360) mod 360 - 180
 
 func cellOf*(lon, lat: float): Cell =
-  ## The cell of a position.  `floor`, not truncation, so that -70.12 is in -71 and -0.5 in -1; longitude wraps at the date
-  ## line (180 is in cell -180) and latitude 90 (the pole itself) is in the top row, 89.
+  ## The cell of a position.  `floor`, not truncation, so that -70.12 is in -71 and -0.5 in -1; longitude wraps at the
+  ## date line (180 is in cell -180) and latitude 90 (the pole itself) is in the top row, 89.
   (wrapLon(int(floor(lon))), max(-90, min(89, int(floor(lat)))))
 
 func cellsOf*(box: Box): seq[Cell] =

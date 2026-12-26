@@ -67,7 +67,8 @@ type
     conditions*: proc(st: Session, criteria: Criteria[E]): seq[Sql] {.
       nimcall, raises: [StoreError]
     .}
-      ## its own criteria as conditions on `s` and `c` (`SectorKind.source`), which may depend on the others (`--retired`)
+      ## its own criteria as conditions on `s` and `c` (`SectorKind.source`), which may depend on the others
+      ## (`--retired`)
     used*: proc(own: E): seq[string] {.nimcall, noSideEffect, raises: [].}
       ## the values its own criteria use, which the list shows
     grouped*: proc(st: Session, own: E, ids: seq[int64]): Option[seq[seq[int64]]] {.

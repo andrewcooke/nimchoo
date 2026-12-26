@@ -1,5 +1,5 @@
-## What every view does with its frames (`web/view.makeFrameFiles`): each frame's `prepare` first (it may write), then the
-## frame in a transaction that only reads, its file written, what it says collected; a failure is reported.
+## What every view does with its frames (`web/view.makeFrameFiles`): each frame's `prepare` first (it may write), then
+## the frame in a transaction that only reads, its file written, what it says collected; a failure is reported.
 
 import std/[options, os, unittest]
 import nimchoo/core/[errors, globals, line]

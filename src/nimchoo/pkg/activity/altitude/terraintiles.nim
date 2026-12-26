@@ -1,12 +1,12 @@
-## The height of the ground from AWS's Terrain Tiles (`download/sources.terrainTile`): all
-## that is the source's own is here, and the rest of the package asks only `load` and `elevation`.  Another source would be
-## another file of the same shape.
+## The height of the ground from AWS's Terrain Tiles (`download/sources.terrainTile`): all that is the source's own is
+## here, and the rest of the package asks only `load` and `elevation`.  Another source would be another file of the same
+## shape.
 ##
 ## A tile is one degree square, named by its south-west corner (`S34W071`: latitudes -34 to -33, longitudes -71 to -70)
-## and kept in a directory of its latitude (`S34/`), as on the server: 3601 × 3601 heights, big-endian 16-bit metres, row
-## 0 at the north edge and column 0 at the west, so that neighbouring tiles share their edges; -32768 is no height (a
-## void).  Over the sea a tile gives the depth of the seabed.  A height between the samples is interpolated bilinearly
-## from the four round it, and is none if any of the four is a void.
+## and kept in a directory of its latitude (`S34/`), as on the server: 3601 × 3601 heights, big-endian 16-bit metres,
+## row 0 at the north edge and column 0 at the west, so that neighbouring tiles share their edges; -32768 is no height
+## (a void).  Over the sea a tile gives the depth of the seabed.  A height between the samples is interpolated
+## bilinearly from the four round it, and is none if any of the four is a void.
 ##
 ## The tiles a run needs are fetched (`download/handle`), inflated and kept in memory (26 MB each) for as long as the
 ## `Terrain` is; one that cannot be had is not asked for again in the run.
@@ -111,8 +111,8 @@ proc readFrom(t: Terrain, path, name: string, south, west: int): Option[ref Tile
     none(ref Tile)
 
 proc load*(t: var Terrain, lat, lon: float): bool =
-  ## Whether the tile of a position is to be had: read already, or fetched and read now.  One that cannot be had (said to
-  ## the downloads' sink) is not tried again by this `Terrain`.
+  ## Whether the tile of a position is to be had: read already, or fetched and read now.  One that cannot be had (said
+  ## to the downloads' sink) is not tried again by this `Terrain`.
   let c = corner(lat, lon)
   if c notin t.tiles:
     let name = nameOf(c.south, c.west)

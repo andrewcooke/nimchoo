@@ -1,9 +1,9 @@
 ## The profile of a ride, as a section of the summary of an activity (`summary/sections`): its altitude (`blend`, the
 ## stretches of riding one after another) drawn in braille as `drawing.nim` lays it out, a picture on which the window
-## shows when the cursor's row happened (a best time, an effort on a climb, a heart-rate zone: `blocks.Piece.about`, Unix seconds).  The
-## headline is the range of heights, the distance and the range of gradients; folded, that is all it shows.  Under it is a sparkline of the whole,
-## with the cursor on which `←` and `→` move the profile (`laidout.Overview`).  Nothing for a ride without the heights
-## of the ground (yet: `fill.nim`).
+## shows when the cursor's row happened (a best time, an effort on a climb, a heart-rate zone: `blocks.Piece.about`,
+## Unix seconds).  The headline is the range of heights, the distance and the range of gradients; folded, that is all it
+## shows.  Under it is a sparkline of the whole, with the cursor on which `←` and `→` move the profile
+## (`laidout.Overview`).  Nothing for a ride without the heights of the ground (yet: `fill.nim`).
 
 import std/options
 import ../../../core/[errors, extension, ids, markup]

@@ -1,5 +1,5 @@
-## `nch fit`: read a FIT file and dump it as text or as SDK-format CSV.  The text, a message a line, is shown in the window
-## with `-w` when it does not fit (`ui/pager`); the CSV, for programs, is printed as it is.
+## `nch fit`: read a FIT file and dump it as text or as SDK-format CSV.  The text, a message a line, is shown in the
+## window with `-w` when it does not fit (`ui/pager`); the CSV, for programs, is printed as it is.
 
 import std/[options, sequtils, strutils, times]
 import ../../../core/[errors, globals]

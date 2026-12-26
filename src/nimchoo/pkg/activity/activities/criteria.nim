@@ -1,5 +1,6 @@
-## What `nch activities` is asked for: the command line parsed into a `Request` (`request.nim`), and the resolved filters
-## turned into SQL.  Pure: no database, no clock, no terminal (the time zone is a parameter), so all of it is tested directly.
+## What `nch activities` is asked for: the command line parsed into a `Request` (`request.nim`), and the resolved
+## filters turned into SQL.  Pure: no database, no clock, no terminal (the time zone is a parameter), so all of it is
+## tested directly.
 
 import std/[algorithm, math, options, strutils, times]
 import ../../../core/ids
@@ -216,8 +217,8 @@ func activityModes(): seq[Mode] =
   ]
 
 func activityPieces(offered: seq[Criterion], values: seq[Value]): seq[Piece] =
-  ## The pieces of the modes' lines: the filters, those other packages offer among them and the values' ranges (known when
-  ## the program runs).
+  ## The pieces of the modes' lines: the filters, those other packages offer among them and the values' ranges (known
+  ## when the program runs).
   var contributed = ""
   for o in offered:
     contributed.add " [" & o.doc.names[0] & o.doc.valueText & "]"
@@ -472,11 +473,11 @@ func finish(mode: ActivityMode, st: ListState): Parsed[Request] =
 proc parseArgs*(
     args: seq[string], zone: Timezone, offered: seq[Criterion] = @[], values: seq[Value]
 ): Parsed[Request] =
-  ## The command line of `nch activities`.  Options with values: `--tags A B`, `--names`, `--starts`,
-  ## `--paths`, `--climbs` (words up to the next option), `--delete`, `--from` and `--near` (LAT,LON, a place, latest, previous), `--radius DISTANCE` (`3km`, `500m`);
-  ## `--first N` (or `-n N`), `--last N`, `--invert`, `--all` (every activity), `--select`
-  ## (keep what is listed as the selection), and `-v`/`--verbose` (what to display).  With no
-  ## criterion and no `--all` it is the selection that is meant.
+  ## The command line of `nch activities`.  Options with values: `--tags A B`, `--names`, `--starts`, `--paths`,
+  ## `--climbs` (words up to the next option), `--delete`, `--from` and `--near` (LAT,LON, a place, latest, previous),
+  ## `--radius DISTANCE` (`3km`, `500m`); `--first N` (or `-n N`), `--last N`, `--invert`, `--all` (every activity),
+  ## `--select` (keep what is listed as the selection), and `-v`/`--verbose` (what to display).  With no criterion and
+  ## no `--all` it is the selection that is meant.
   parseModes(
     args,
     criteriaSpec(offered, values),
@@ -528,12 +529,12 @@ func matchSql*(
     among = amEvery,
     retired = false,
 ): Sql =
-  ## A query for the activities of the user `userId` that meet the filters, giving
-  ## `columns` (of `a`, the activity, and `f`, its file).  The one place the
-  ## criteria become SQL, used to list them, to count them and to save them.  Every value is bound by name (`sqltext.nim`).
-  ## The filters are only `Resolved` ones: nothing in them is still to be found out.  `among` is where it looks: every
-  ## activity, or only the selection (`--within`; `--invert` then means those of the selection that do not meet them).
-  ## `retired`: the retired activities are searched instead of the others (`--retired`).
+  ## A query for the activities of the user `userId` that meet the filters, giving `columns` (of `a`, the activity, and
+  ## `f`, its file).  The one place the criteria become SQL, used to list them, to count them and to save them.  Every
+  ## value is bound by name (`sqltext.nim`).  The filters are only `Resolved` ones: nothing in them is still to be found
+  ## out.  `among` is where it looks: every activity, or only the selection (`--within`; `--invert` then means those of
+  ## the selection that do not meet them).  `retired`: the retired activities are searched instead of the others
+  ## (`--retired`).
   result =
     "select " & columns & " from activity_all a join file f on f.id = a.file_id " &
     "where f.user_id = :user and a.retired = :searchRetired"

@@ -284,8 +284,8 @@ proc listed[E](
 proc runOf*[E](
     c: SectorCommand[E], g: Globals, args: seq[string], again: CommandProc
 ): int {.raises: [].} =
-  ## The kind's command with these arguments (`again`: the kind's `run`, to run again with a unit filled in); returns the
-  ## exit status.
+  ## The kind's command with these arguments (`again`: the kind's `run`, to run again with a unit filled in); returns
+  ## the exit status.
   let values = c.valuesIn(g)
   let parsed = c.parseArgs(args, values)
   let command = "nch " & c.kind.name

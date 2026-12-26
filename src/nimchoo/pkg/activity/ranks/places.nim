@@ -1,6 +1,6 @@
-## How places are written: "3/40", the medals of the first three, gold, silver and bronze (as on Strava), in the
-## theme's styles of those names (a background), and how many of each, for a headline ("1 gold·2 bronze"); and what the row
-## of a time is about.  Pure.
+## How places are written: "3/40", the medals of the first three, gold, silver and bronze (as on Strava), in the theme's
+## styles of those names (a background), and how many of each, for a headline ("1 gold·2 bronze"); and what the row of a
+## time is about.  Pure.
 
 import std/[options, sequtils]
 import ../../../core/[ids, line, markup]

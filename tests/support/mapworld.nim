@@ -1,6 +1,7 @@
-## A small world to draw maps of, with the real registry: two activities with routes and one without, all selected; a climb ridden by
-## the first; the positions of that ride; the cells two rides went through.  Shared by the tests of the frames of `activities` and of
-## `climbs` (tests/activity/activities/test_mapframes.nim, tests/activity/climbs/test_mapframes.nim).
+## A small world to draw maps of, with the real registry: two activities with routes and one without, all selected; a
+## climb ridden by the first; the positions of that ride; the cells two rides went through.  Shared by the tests of the
+## frames of `activities` and of `climbs` (tests/activity/activities/test_mapframes.nim,
+## tests/activity/climbs/test_mapframes.nim).
 
 import std/[json, os, strutils]
 import nimchoo/core/extension
@@ -74,8 +75,8 @@ let unkept = block:
   e
 
 proc map*(db: string, args: varargs[string]): int =
-  ## `nch map ARGS --file`, with the real registry but its tasks (without `--file` the command would serve the page until
-  ## stopped).
+  ## `nch map ARGS --file`, with the real registry but its tasks (without `--file` the command would serve the page
+  ## until stopped).
   mapCommand.run(testGlobals(db, extensions = unkept), @args & @["--file"])
 
 proc mapKept*(db: string, args: varargs[string]): int =

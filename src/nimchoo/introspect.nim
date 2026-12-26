@@ -1,7 +1,7 @@
-## `nch packages`: the program describing itself: its packages, their dependencies, tables, commands and extension points.
-## It is built into `nch` and not a package, because it needs the whole registry (which a package cannot import).  What
-## the views are made of is `core/inventory.nim`; here are the command line and the views, each laid out for the window
-## (`ui/window`: a table's headings stay), and printed wrapped to the terminal when it fits.
+## `nch packages`: the program describing itself: its packages, their dependencies, tables, commands and extension
+## points.  It is built into `nch` and not a package, because it needs the whole registry (which a package cannot
+## import).  What the views are made of is `core/inventory.nim`; here are the command line and the views, each laid out
+## for the window (`ui/window`: a table's headings stay), and printed wrapped to the terminal when it fits.
 
 import std/[algorithm, editdistance, options, sequtils, strformat, strutils]
 import ./registry as generated
@@ -200,7 +200,8 @@ const intro = @[
 proc usageText*(room: Room): seq[Line] =
   usageOf("packages", headOptions, packagesSpec().argsDoc, room, intro)
 
-# --- the views ---------------------------------------------------------------------------------------------------------
+# --- the views
+# ---------------------------------------------------------------------------------------------------------
 
 func listOf(items: seq[string]): string =
   if items.len == 0:
@@ -311,8 +312,9 @@ func kindsOf(packages: seq[PackageInfo], room: Room): Laid =
 
 func summaryOf*(inv: Inventory, room: Room, filter = PackageFilter()): Laid =
   ## One line for each package, those that use fewest first and, of those, the most used first (the more fundamental
-  ## first): its pgkind, how many packages it uses and is used by (`U/B`, explained under the table), and what it is for, then what it provides (commands, in `code`; the extension points it defines; those it contributes to).  Only those
-  ## the filter keeps.  Above it, the pgkinds of those packages (`kindsOf`).  Laid out for the window, the tables'
+  ## first): its pgkind, how many packages it uses and is used by (`U/B`, explained under the table), and what it is
+  ## for, then what it provides (commands, in `code`; the extension points it defines; those it contributes to).  Only
+  ## those the filter keeps.  Above it, the pgkinds of those packages (`kindsOf`).  Laid out for the window, the tables'
   ## headings staying.
   var order = inv.packages.filterIt(inv.keeps(filter, it))
   order.sort(
@@ -325,8 +327,8 @@ func summaryOf*(inv: Inventory, room: Room, filter = PackageFilter()): Laid =
   )
   var rows: seq[Row]
   for p in order:
-    # what it provides follows what it is for: "Defines users and the extension point user/has.  Contributes to web/pages.", the names of
-    # commands in the style of commands
+    # what it provides follows what it is for: "Defines users and the extension point user/has.  Contributes to
+    # web/pages.", the names of commands in the style of commands
     var state: DocState
     var what: Line = docLine(p.summary, state)
     var defines: seq[Line]
@@ -395,8 +397,8 @@ func contributionLine(c: Contributed): Line =
     ~"(" & whereMade(c) & ~")"
 
 func detailOf*(inv: Inventory, name: string, room: Room): Laid =
-  ## Everything about one package, laid out for the window: the title, the documentation, and the fields in two columns (what each
-  ## is, wrapped narrow, and what it holds).  `name` must be that of a package.
+  ## Everything about one package, laid out for the window: the title, the documentation, and the fields in two columns
+  ## (what each is, wrapped narrow, and what it holds).  `name` must be that of a package.
   let found = inv.lookup(name)
   doAssert found.isSome
   let p = found.get
@@ -471,10 +473,11 @@ func detailOf*(inv: Inventory, name: string, room: Room): Laid =
   textOf(text, room) & tableOf(ruledRows(grid(fields), room, narrow = 20), room)
 
 func pointsOf*(inv: Inventory, room: Room): Laid =
-  ## The extension points in a table for each ptkind (each laid out for the window, its headings staying), under its name and what it is, the reach-ups last; each point a row:
-  ## who defines it (and the module, if its name does not say it), who contributes to it (in the order the contributions
-  ## are used; a package that adds more than one is named once, "c ×2"), and what it is.  The type it holds is in the
-  ## detail of the package that defines it (`detailOf()`), and each contribution in that of the point (`pointDetailOf()`).
+  ## The extension points in a table for each ptkind (each laid out for the window, its headings staying), under its
+  ## name and what it is, the reach-ups last; each point a row: who defines it (and the module, if its name does not say
+  ## it), who contributes to it (in the order the contributions are used; a package that adds more than one is named
+  ## once, "c ×2"), and what it is.  The type it holds is in the detail of the package that defines it (`detailOf()`),
+  ## and each contribution in that of the point (`pointDetailOf()`).
   result = textOf(@[], room)
   for kind in PtKind:
     var rows: seq[Row]
@@ -549,7 +552,8 @@ func pointDetailOf*(inv: Inventory, name: string, room: Room): Laid =
       room,
     )
 
-# --- the command -------------------------------------------------------------------------------------------------------
+# --- the command
+# -------------------------------------------------------------------------------------------------------
 
 func unknown(what, asked: string, names: seq[string]): Line =
   ## "no package is called 'clmbs': did you mean climbs?", or with the names there are if none is close.
@@ -562,7 +566,8 @@ func unknown(what, asked: string, names: seq[string]): Line =
     ~"no {what} is called '{asked}' (they are: {all})"
 
 proc shown(g: Globals, laid: LaidOut, last = none(Line)) =
-  ## A view on stdout: wrapped to the terminal and printed, or in the window if it is asked for and it does not fit (`showText`).
+  ## A view on stdout: wrapped to the terminal and printed, or in the window if it is asked for and it does not fit
+  ## (`showText`).
   g.showText(laid(g.room(osOut)).whole, laid, last)
 
 proc packagesMain(g: Globals, args: seq[string]): int {.raises: [].} =

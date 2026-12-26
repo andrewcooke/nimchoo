@@ -1,5 +1,5 @@
-## The rides `nch landmarks` asks of the packages above it (src/nimchoo/pkg/reference/names/rides.nim): the answers of every
-## contributor joined into one.
+## The rides `nch landmarks` asks of the packages above it (src/nimchoo/pkg/reference/names/rides.nim): the answers of
+## every contributor joined into one.
 
 import std/unittest
 import nimchoo/core/line

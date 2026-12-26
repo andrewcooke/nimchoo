@@ -1,4 +1,5 @@
-## Completing the name of a landmark (`nch landmarks --delete NAME`): the landmarks whose names start with what has been typed.
+## Completing the name of a landmark (`nch landmarks --delete NAME`): the landmarks whose names start with what has been
+## typed.
 
 import ../../../core/[errors, globals]
 import ../../resource/db/[prefix, sqltext, statement, store]

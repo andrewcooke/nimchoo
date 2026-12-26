@@ -1,9 +1,9 @@
 ## Naming the climbs: for each that has no name yet, the landmark that holds its top; else the road along half of it or
-## more, if that is named after a pass ("Cuesta Barriga"); else a name from the places near its route; failing that, that
-## road whatever it is called ("Camino Al Alfalfal"), and failing that what it is in or near
+## more, if that is named after a pass ("Cuesta Barriga"); else a name from the places near its route; failing that,
+## that road whatever it is called ("Camino Al Alfalfal"), and failing that what it is in or near
 ## (`sectors/lastresort`); and keep it on the sector (as text).  Done after `ensureClimbs`, when a command wants the
-## names.  A climb whose places or roads cannot be had (`--no-network`, or a download that failed) is left without a name,
-## for a later run, and the others are named all the same.
+## names.  A climb whose places or roads cannot be had (`--no-network`, or a download that failed) is left without a
+## name, for a later run, and the others are named all the same.
 
 import std/[options, strformat]
 import ../../../core/[errors, globals, line, logfile, markup]
@@ -112,11 +112,10 @@ proc nameClimbs*(
     only = none(int64),
 ): Named {.raises: [StoreError].} =
   ## Name the climbs that have no name yet, as `command` (what the log calls it): the names for the places are opened
-  ## (`openNames`: the cache, `--no-network`, the downloads told in the log and, through `say`, on the screen) and the climbs
-  ## are named.  What could not be done (no cache directory, offline, a download that failed, a damaged route) is a
-  ## warning to `say` and the log,
-  ## and the climbs wait for a later run; what was done the caller says (a step's report, an edit's line).  Used by `nch
-  ## climbs` and by the import, and for `only` one climb by `--auto`.
+  ## (`openNames`: the cache, `--no-network`, the downloads told in the log and, through `say`, on the screen) and the
+  ## climbs are named.  What could not be done (no cache directory, offline, a download that failed, a damaged route) is
+  ## a warning to `say` and the log, and the climbs wait for a later run; what was done the caller says (a step's
+  ## report, an edit's line).  Used by `nch climbs` and by the import, and for `only` one climb by `--auto`.
   let names = openNames(g, st, command, say)
   let r = openRoads(g, st, command, say)
   var named: Named

@@ -1,5 +1,5 @@
-## The frame of the activities on a calendar (activities/calendarframe.nim): the start of each selected activity, the line
-## that sums them up, and the tables it reads, as its declaration says.
+## The frame of the activities on a calendar (activities/calendarframe.nim): the start of each selected activity, the
+## line that sums them up, and the tables it reads, as its declaration says.
 
 import std/[os, strutils, unittest]
 import nimchoo/core/[access, extension]

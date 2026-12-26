@@ -1,5 +1,6 @@
-## The frames of the activities on a map (activities/mapframes.nim): what each contains, that each is made from the data as they are
-## and from the user's own selection, that each declares the tables it reads, and the map end to end with the real registry.
+## The frames of the activities on a map (activities/mapframes.nim): what each contains, that each is made from the data
+## as they are and from the user's own selection, that each declares the tables it reads, and the map end to end with
+## the real registry.
 
 import std/[json, os, sequtils, strutils, times, unittest]
 import nimchoo/core/[access, extension, globals, line]

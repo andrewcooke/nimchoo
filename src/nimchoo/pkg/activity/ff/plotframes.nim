@@ -1,9 +1,9 @@
-## The frames of the models on a plot (`plot/frames`, subject `ff`): the fitness, the fatigue and the form of each selected
-## model, a series a model, the first two scaled by the model's scales so that form is their difference
-## (`fitness-scale * fitness - fatigue-scale * fatigue`).  Each counts the user's activities whose tags the model chooses,
-## all of them (never the activity selection).  The curves are exact, drawn at the end of each day and either side of each
-## impulse (`curve.sampleTimes`).  What is lacking is worked out first (the task `impulses`, which writes `impulse`).  With
-## `--file` each frame says its latest value for each model, and how it stands among the days before.
+## The frames of the models on a plot (`plot/frames`, subject `ff`): the fitness, the fatigue and the form of each
+## selected model, a series a model, the first two scaled by the model's scales so that form is their difference
+## (`fitness-scale * fitness - fatigue-scale * fatigue`).  Each counts the user's activities whose tags the model
+## chooses, all of them (never the activity selection).  The curves are exact, drawn at the end of each day and either
+## side of each impulse (`curve.sampleTimes`).  What is lacking is worked out first (the task `impulses`, which writes
+## `impulse`).  With `--file` each frame says its latest value for each model, and how it stands among the days before.
 
 import std/[options, times]
 import ../../../core/[errors, extension, line, markup]

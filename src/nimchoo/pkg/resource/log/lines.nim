@@ -72,8 +72,8 @@ func levelStyle*(level: Level): StyleName =
     styleName"hide"
 
 func styled*(l: LogLine): Line =
-  ## The line, with the level word in its style (bad ERROR, warning WARN, hidden INFO) and the event word in the style of
-  ## the event.
+  ## The line, with the level word in its style (bad ERROR, warning WARN, hidden INFO) and the event word in the style
+  ## of the event.
   if l.fields.isNone:
     return plain(l.raw)
   let f = l.fields.get

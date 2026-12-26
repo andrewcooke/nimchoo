@@ -1,8 +1,8 @@
 ## A rider's figures in one group, ranked (`ranks.standingsIn`: the efforts on a climb, the best times over a distance),
 ## as a table for a section of a summary: a row each, the best first, the figure, its places and the ride, which the
-## window opens; those of the selected rides in the selection's colour.  In the window each place (`all`, the best first,
-## is the table's own order) and the ride (by its start) sort the table; the figure does not, `all` giving the same order.
-## Each row says when it was ridden, for the pictures of the page (`blocks.Piece.about`).
+## window opens; those of the selected rides in the selection's colour.  In the window each place (`all`, the best
+## first, is the table's own order) and the ride (by its start) sort the table; the figure does not, `all` giving the
+## same order.  Each row says when it was ridden, for the pictures of the page (`blocks.Piece.about`).
 
 import std/[algorithm, options, sequtils, sets, tables, times]
 import ../../../core/[errors, ids, line, tabular]
@@ -62,8 +62,8 @@ proc rankedSection*[G](
     name: string,
     shown: proc(figure: float): Line {.noSideEffect, raises: [].},
 ): seq[Piece] {.raises: [StoreError].} =
-  ## The user's figures in the group, the best first: the headline, `name` ("efforts"), how many and their medals, then a
-  ## row each, the figure as `shown`.  Nothing if there are none.
+  ## The user's figures in the group, the best first: the headline, `name` ("efforts"), how many and their medals, then
+  ## a row each, the figure as `shown`.  Nothing if there are none.
   let standings = standingsIn(st, ranked, group, st.userId, getTime())
   if standings.len > 0:
     result = @[

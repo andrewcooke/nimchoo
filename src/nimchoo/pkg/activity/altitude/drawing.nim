@@ -1,13 +1,15 @@
 ## The profile of a ride, or of a part of one, drawn in braille (`ui/braille`): its altitude as a line, to a `Scale`.  A
-## ride's is fixed, so that a longer ride is wider and a hillier one higher (where the stretch chosen would be wider than
-## the window it is smaller both ways, the shape the same, on the same axis); a sector's fills the width there is, its
-## heights in proportion, so that a slope looks as steep on any (`filling`).  Either, if it would be too high for the
-## window, has more metres up a dot, as few as fit.  Each character's dots in the colour of the gradient there, from the theme's scale `gradient`
-## (−`gradientLimit` at 0, +`gradientLimit` at 1), whatever the scale; the heights of its top and its bottom at the left;
-## under it its axis, dots of braille in `hide`, plain (brighter) over the stretch chosen (a climb, a best time:
-## `about.About`), or in the colour of a band where the ride was mostly in it (a heart-rate zone), then the distance every `Scale.tick`.  Over a ride's is its
-## overview, a sparkline: the profile in one row, its length to a fixed scale of its own (`sparkAlong`), the part out of
-## sight in `hide`, in a window between arrows (`arrowed`).  Several profiles to be compared are drawn in one `Frame`, so that each is where the others are.  Pure.
+## ride's is fixed, so that a longer ride is wider and a hillier one higher (where the stretch chosen would be wider
+## than the window it is smaller both ways, the shape the same, on the same axis); a sector's fills the width there is,
+## its heights in proportion, so that a slope looks as steep on any (`filling`).  Either, if it would be too high for
+## the window, has more metres up a dot, as few as fit.  Each character's dots in the colour of the gradient there, from
+## the theme's scale `gradient` (−`gradientLimit` at 0, +`gradientLimit` at 1), whatever the scale; the heights of its
+## top and its bottom at the left; under it its axis, dots of braille in `hide`, plain (brighter) over the stretch
+## chosen (a climb, a best time: `about.About`), or in the colour of a band where the ride was mostly in it (a
+## heart-rate zone), then the distance every `Scale.tick`.  Over a ride's is its overview, a sparkline: the profile in
+## one row, its length to a fixed scale of its own (`sparkAlong`), the part out of sight in `hide`, in a window between
+## arrows (`arrowed`).  Several profiles to be compared are drawn in one `Frame`, so that each is where the others are.
+## Pure.
 
 import std/[algorithm, math, options, sequtils, strutils, tables, unicode]
 import ../../../core/line
@@ -51,8 +53,8 @@ const
     ## a sector is no narrower than this, however narrow the window (it can be scrolled)
 
 func zoomedOut(s: Scale, times: int): Scale =
-  ## The scale smaller `times` over, by √2 each, both ways; the distances twice as far apart each time it is half (so ten
-  ## characters or seven, a ride's).
+  ## The scale smaller `times` over, by √2 each, both ways; the distances twice as far apart each time it is half (so
+  ## ten characters or seven, a ride's).
   let by = pow(2.0, float(times) / 2)
   Scale(
     along: s.along * by, up: round(s.up * by), tick: s.tick * float(1 shl (times div 2))
@@ -88,8 +90,8 @@ func gradientStyles(gradient: float): seq[StyleName] =
   shaded(gradientScale, (gradient + gradientLimit) / (2 * gradientLimit))
 
 func gradientsOver*(elev: openArray[float], step, length: float): Option[Slice[float]] =
-  ## The least and the greatest gradient (per cent) of the profile's stretches of `length` metres, one after another from
-  ## its start (a shorter one at its end is left out); none if none has its heights.
+  ## The least and the greatest gradient (per cent) of the profile's stretches of `length` metres, one after another
+  ## from its start (a shorter one at its end is left out); none if none has its heights.
   let along = length / float(cellDots.across)
   let dots = elev.spread(step, along)
   let known = toSeq(0 ..< dots.high div cellDots.across)
@@ -215,8 +217,8 @@ const (before, after) = ("< ", " >") ## the arrows either side of a sparkline in
 const arrowsWidth = before.len + after.len
 
 func arrowed(spark: Line, seen: Slice[int], columns: int): Line =
-  ## The sparkline of a profile `columns` wide between arrows, saying that it moves the profile: one in `unseenStyle` when
-  ## none of the profile is out of sight that way, the columns `seen` being in the window.
+  ## The sparkline of a profile `columns` wide between arrows, saying that it moves the profile: one in `unseenStyle`
+  ## when none of the profile is out of sight that way, the columns `seen` being in the window.
   func arrow(text: string, more: bool): Span =
     Span(text: text, styles: (if more: @[] else: @[styleName unseenStyle]))
 
@@ -369,8 +371,8 @@ func sketch*(
     elev, t: seq[float], step: float, columns = unbounded, rows = unbounded
 ): Picture =
   ## The profile of altitudes `elev` (metres, NaN where there is none, but one at least) at even steps of `step` metres,
-  ## reached at the times `t`, in `rows` lines at most (four at least: its sparkline, the
-  ## profile, its axis and the distances), to `rideScale`, but the stretch chosen in `columns`; what is chosen is by the time.
+  ## reached at the times `t`, in `rows` lines at most (four at least: its sparkline, the profile, its axis and the
+  ## distances), to `rideScale`, but the stretch chosen in `columns`; what is chosen is by the time.
   doAssert elev.len == t.len
   let frame = Frame(heights: elev.heights.get, length: step * float(elev.len - 1))
   let usual = rideScale.fitted(frame.heights, rows - axisRows - sparkRows)

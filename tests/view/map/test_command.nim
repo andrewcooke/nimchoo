@@ -1,5 +1,5 @@
-## `nch map` with a subject and frames that belong to no package (tests/support/testframes.nim): the map needs nothing of the
-## packages above it.  The real frames are tested with their providers.
+## `nch map` with a subject and frames that belong to no package (tests/support/testframes.nim): the map needs nothing
+## of the packages above it.  The real frames are tested with their providers.
 
 import std/[json, os, strutils, times, unittest]
 import nimchoo/core/globals

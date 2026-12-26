@@ -1,5 +1,5 @@
-## What `nch import` does after the files (after.nim, command.nim): every contribution is called after every import, with
-## the new activities (none if there are none), and one that fails makes the run fail without undoing the import.
+## What `nch import` does after the files (after.nim, command.nim): every contribution is called after every import,
+## with the new activities (none if there are none), and one that fails makes the run fail without undoing the import.
 
 import std/[os, strutils, unittest]
 import nimchoo/core/[errors, extension, globals, ids, line, logfile]

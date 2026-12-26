@@ -1,13 +1,13 @@
-## The web page that shows the map: Leaflet (from a CDN, with the integrity hashes of the exact files, so a changed
-## file is refused by the browser) drawing the frames of a GeoJSON file each that the server gives it.  The page is made of
-## templates, each built in and kept in the cache's `system/templates/` (see cache/unpack.nim), where the author can change them:
-## `map.html` (the page and its script, which knows no frame), `map.css` (the look of the page), `map-style.json` (what is common
-## to all: the corner cutting) and, **for each frame, a style and perhaps a drawing that its provider ships**
-## (`activities-map-routes.json`: colours, widths, offsets ...; `activities-map-routes.js`: how they are drawn; see `frames.nim`).
-## The CSS and the styles (each with its own colours) are read first, then put into the page with the drawings
-## of the frames drawn, which also gets the title, the list of the frames (each with its file, its style and the name of its
-## drawing) and the libraries (serve/libraries.nim).  The page fetches each file, and if one cannot be read or drawn it says so
-## and draws the rest.
+## The web page that shows the map: Leaflet (from a CDN, with the integrity hashes of the exact files, so a changed file
+## is refused by the browser) drawing the frames of a GeoJSON file each that the server gives it.  The page is made of
+## templates, each built in and kept in the cache's `system/templates/` (see cache/unpack.nim), where the author can
+## change them: `map.html` (the page and its script, which knows no frame), `map.css` (the look of the page),
+## `map-style.json` (what is common to all: the corner cutting) and, **for each frame, a style and perhaps a drawing
+## that its provider ships** (`activities-map-routes.json`: colours, widths, offsets ...; `activities-map-routes.js`:
+## how they are drawn; see `frames.nim`).  The CSS and the styles (each with its own colours) are read first, then put
+## into the page with the drawings of the frames drawn, which also gets the title, the list of the frames (each with its
+## file, its style and the name of its drawing) and the libraries (serve/libraries.nim).  The page fetches each file,
+## and if one cannot be read or drawn it says so and draws the rest.
 
 import std/[json, options, sequtils, strformat, strutils]
 import ../../../core/line
@@ -71,8 +71,9 @@ proc frameStyle*(f: MapFrame): JsonNode {.raises: [TemplateError].} =
       raiseTemplate(fmt"{f.style.nameOf} has no {key}")
 
 proc drawerText*(b: Bundle): string {.raises: [TemplateError].} =
-  ## The drawing of a frame, as the page will hold it (from the cache's copy, which the author may have changed).  It goes into
-  ## the page's script, so a closing script tag in it would end the script there: that is a TemplateError that names the file.
+  ## The drawing of a frame, as the page will hold it (from the cache's copy, which the author may have changed).  It
+  ## goes into the page's script, so a closing script tag in it would end the script there: that is a TemplateError that
+  ## names the file.
   result = resolve(b).data
   if "</script" in result.toLowerAscii:
     raiseTemplate(fmt"{b.nameOf} has a closing script tag in it")
@@ -87,8 +88,8 @@ proc renderPage*(
     drawers: seq[(string, string)] = @[],
     scripts = "",
 ): string {.raises: [TemplateError].} =
-  ## The page from a template text, the libraries, the frames, the css, the common style and the drawings (each a name and the
-  ## text of its function; already checked).  Pure.
+  ## The page from a template text, the libraries, the frames, the css, the common style and the drawings (each a name
+  ## and the text of its function; already checked).  Pure.
   var list = newJArray()
   for f in frames:
     list.add %*{
@@ -120,9 +121,10 @@ proc renderPage*(
 proc pageHtml*(
     listed: seq[MapFrame], title: string
 ): string {.raises: [TemplateError].} =
-  ## The page of a subject (or of one of its things), called `title`: every frame of it (`listed`, those that are `shown` ticked), from the templates, the styles and drawings of
-  ## the frames and the libraries in use (the author's if they have put their own in the cache's `system/` part).  The page
-  ## fetches the data of each frame it shows from its own address.
+  ## The page of a subject (or of one of its things), called `title`: every frame of it (`listed`, those that are
+  ## `shown` ticked), from the templates, the styles and drawings of the frames and the libraries in use (the author's
+  ## if they have put their own in the cache's `system/` part).  The page fetches the data of each frame it shows from
+  ## its own address.
   var css: string
   try:
     css = render(resolve(cssBundle).data, context(libraryValues()))

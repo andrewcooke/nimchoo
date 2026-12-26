@@ -1,12 +1,13 @@
 ## Styled text: a line is a list of spans, each a piece of text in the styles it is in (the outermost first; none: plain
-## text).  A style is a name; what it looks like is the theme's to say (`theme.nim`), so the same line is drawn in whatever
-## theme is in force, and with or without colour (`ui/style.render()`).  Lines, not strings full of escape codes, so that
-## they can be measured, wrapped, cut to a width and laid out in tables (`tabular.nim`) without splitting a code.  The one kind
-## of styled text: the usages, the views and the messages are all made of it (markup, `~"..."` of `core/markup`, makes it too).
+## text).  A style is a name; what it looks like is the theme's to say (`theme.nim`), so the same line is drawn in
+## whatever theme is in force, and with or without colour (`ui/style.render()`).  Lines, not strings full of escape
+## codes, so that they can be measured, wrapped, cut to a width and laid out in tables (`tabular.nim`) without splitting
+## a code.  The one kind of styled text: the usages, the views and the messages are all made of it (markup, `~"..."` of
+## `core/markup`, makes it too).
 ##
-## The styles the program uses are one list (`programStyles`), and a name written in the code is checked against it when it
-## is compiled (`span("failed", "bad")`, `styleName"select"`): a misspelt style is a compile error.  The built-in themes
-## define them all (a test checks); a theme that lacks one draws its text as the text around it.
+## The styles the program uses are one list (`programStyles`), and a name written in the code is checked against it when
+## it is compiled (`span("failed", "bad")`, `styleName"select"`): a misspelt style is a compile error.  The built-in
+## themes define them all (a test checks); a theme that lacks one draws its text as the text around it.
 
 import std/[sequtils, strutils]
 from std/unicode import `$`, `==`, isAlpha, Rune, runes, toUTF8
@@ -37,8 +38,8 @@ const
 
 const fillStyle* = "fill"
   ## where a line may be widened (`widened`): its text (a space in markup if written empty, `<fill>`) is the least there
-  ## is, and room is added as more of its last character (a space if it has none) (`ruled` puts the gaps between columns in it); not drawn differently
-  ## (a theme may say otherwise)
+  ## is, and room is added as more of its last character (a space if it has none) (`ruled` puts the gaps between columns
+  ## in it); not drawn differently (a theme may say otherwise)
 
 const layoutStyles* = @[fillStyle]
   ## the styles that say how a line is laid out (where room is added), not what it looks like
@@ -136,9 +137,9 @@ func anyStyle*(name: string): StyleName =
   StyleName(name)
 
 func shaded*(name: string, k: float): seq[StyleName] =
-  ## The number `k` (0 to 1, clipped) inside the style `name`: drawn from a scale of the theme (`theme.nim`), `fitness`'s if
-  ## it has one: `@[fitness, 0.37]`.  Two decimals: a hundred steps, more than an eye tells apart, and names that read
-  ## well in a test.
+  ## The number `k` (0 to 1, clipped) inside the style `name`: drawn from a scale of the theme (`theme.nim`),
+  ## `fitness`'s if it has one: `@[fitness, 0.37]`.  Two decimals: a hundred steps, more than an eye tells apart, and
+  ## names that read well in a test.
   doAssert name.len > 0
   @[StyleName(name), StyleName(formatFloat(clamp(k, 0.0, 1.0), ffDecimal, 2))]
 
@@ -266,10 +267,10 @@ func ticked(s: Span, drawing: Drawing): bool =
   s.isCode and (drawing == dwPlain or s.inMessage)
 
 func markupOf*(line: Line): string =
-  ## The line written as markup, which reads back as the line (`markup.parseMarkup`): a style opened (`<name `) where the
-  ## first span in it starts and closed (`>`) after the last, a span of nothing (or of
-  ## `fill`'s one space) as `<name>`, and `markupEscaped` after a backslash.  Literal text is `<code ...>`, not between
-  ## backticks, so that every style is named.
+  ## The line written as markup, which reads back as the line (`markup.parseMarkup`): a style opened (`<name `) where
+  ## the first span in it starts and closed (`>`) after the last, a span of nothing (or of `fill`'s one space) as
+  ## `<name>`, and `markupEscaped` after a backslash.  Literal text is `<code ...>`, not between backticks, so that
+  ## every style is named.
   var open: seq[StyleName]
   for s in line:
     let styles = s.styles
@@ -299,8 +300,8 @@ func markupOf*(line: Line): string =
 
 type Drawn* = distinct Line
   ## A line as it is drawn (`asDrawn`): its stand-ins in its text, so that its text is what is drawn, column for column,
-  ## and what is left is to colour it from its styles, or name them, as markup (`theme.drawn`).  A type of its own, so that a line
-  ## is drawn once (the window cuts drawn lines, and adds its marks to them).
+  ## and what is left is to colour it from its styles, or name them, as markup (`theme.drawn`).  A type of its own, so
+  ## that a line is drawn once (the window cuts drawn lines, and adds its marks to them).
 
 func spans*(d: Drawn): Line =
   ## The drawn line's spans: its text, in the styles it is coloured in.
@@ -308,11 +309,11 @@ func spans*(d: Drawn): Line =
 
 func asDrawn*(line: Line, drawing: Drawing): Drawn =
   ## The line with the stand-ins it is drawn with in its text, so that its text is what is drawn, column for column (to
-  ## measure it, `drawnWidth`, or cut it at a column, `sliced`): literal text between backticks where it is `ticked`, and
-  ## without colour a `*` before each run of the selection (`select`), as a selected row, a day of the calendar or the
-  ## count of a list that is the selection (brackets are the window's cursor).  A span so marked no longer has the style its stand-in stands for, which
-  ## would mark it again.  Spans of the same styles side by side are one, so a phrase of code wrapped into words has its
-  ## backticks at its ends.
+  ## measure it, `drawnWidth`, or cut it at a column, `sliced`): literal text between backticks where it is `ticked`,
+  ## and without colour a `*` before each run of the selection (`select`), as a selected row, a day of the calendar or
+  ## the count of a list that is the selection (brackets are the window's cursor).  A span so marked no longer has the
+  ## style its stand-in stands for, which would mark it again.  Spans of the same styles side by side are one, so a
+  ## phrase of code wrapped into words has its backticks at its ends.
   let select = anyStyle("select")
   let spans = joined(line)
   var drawn: Line
@@ -378,8 +379,8 @@ func truncated*(line: Line, maxWidth: int): Line =
     result.add span(ellipsis)
 
 func sliced*(line: Line, first, last: int): Line =
-  ## The columns `first ..< last` of the line (`columns`; a wide character that crosses either edge is a space for each of
-  ## its columns inside), each piece in the styles it was in.
+  ## The columns `first ..< last` of the line (`columns`; a wide character that crosses either edge is a space for each
+  ## of its columns inside), each piece in the styles it was in.
   var at = 0 # the column the next character starts at
   for s in line:
     var text = ""
@@ -400,7 +401,8 @@ func sliced*(line: Line, first, last: int): Line =
       break
 
 func isBetween(text: string): bool =
-  ## Whether `text` is only what goes between the columns of a table: spaces and box-drawing characters (U+2500 to U+257F).
+  ## Whether `text` is only what goes between the columns of a table: spaces and box-drawing characters (U+2500 to
+  ## U+257F).
   for r in text.runes:
     if int32(r) != int32(' ') and int32(r) notin 0x2500'i32 .. 0x257F'i32:
       return false
@@ -411,10 +413,10 @@ func filling*(text: string, styles: seq[StyleName] = @[]): Span =
   Span(text: text, styles: @[anyStyle(fillStyle)] & styles)
 
 func widened*(lines: seq[Line], extra: int): seq[Line] =
-  ## The lines, each with `extra` more columns (fewer, if it is negative), shared among its spans in `fillStyle` by their
-  ## place in it: the k-th of every line gets as many as the others' k-th, the first ones one more when they do not
-  ## divide; a line with fewer gets less (so the columns of a table, whose row with an empty last cell has no last gap,
-  ## stay lined up).  A span keeps one character at least.  Nothing in `fillStyle`: the line as it is.
+  ## The lines, each with `extra` more columns (fewer, if it is negative), shared among its spans in `fillStyle` by
+  ## their place in it: the k-th of every line gets as many as the others' k-th, the first ones one more when they do
+  ## not divide; a line with fewer gets less (so the columns of a table, whose row with an empty last cell has no last
+  ## gap, stay lined up).  A span keeps one character at least.  Nothing in `fillStyle`: the line as it is.
   func isSpace(s: Span): bool =
     anyStyle(fillStyle) in s.styles
 
@@ -439,9 +441,9 @@ func widened*(lines: seq[Line], extra: int): seq[Line] =
 
 func merged*(line: Line): Line =
   ## The line with the spans that have the same styles side by side made one (empty ones dropped), and the plain spaces
-  ## (and lines of a table) between two spans in the selection's style in that style: so that the selection (a row of it,
-  ## the columns about it) is one band, without gaps between the columns.  (Only the selection: two names of packages side
-  ## by side stay two.)
+  ## (and lines of a table) between two spans in the selection's style in that style: so that the selection (a row of
+  ## it, the columns about it) is one band, without gaps between the columns.  (Only the selection: two names of
+  ## packages side by side stay two.)
   func between(s: Span): bool =
     s.text.isBetween and s.styles.allIt(string(it) == fillStyle)
 
@@ -468,8 +470,8 @@ func stripped*(line: Line): Line =
     result.setLen(result.len - 1)
 
 func alternated*(line: Line): Line =
-  ## The line inside `alt` (once): a row of a table told from its neighbours (`tabular.ruledRows(alternate)`), whatever the
-  ## theme makes of it.
+  ## The line inside `alt` (once): a row of a table told from its neighbours (`tabular.ruledRows(alternate)`), whatever
+  ## the theme makes of it.
   for s in line:
     if StyleName(altStyle) in s.styles:
       result.add s
@@ -477,10 +479,11 @@ func alternated*(line: Line): Line =
       result.add Span(text: s.text, styles: @[StyleName(altStyle)] & s.styles)
 
 func wrapped*(line: Line, room: Room): seq[Line] =
-  ## The line broken into lines that take at most `room.columns` as they are drawn there (`drawnWidth`) at spaces (a longer word has a line of its own, a newline
-  ## starts a new line, two spaces after a full stop stay two unless the line ends there); each word keeps its styles, and
-  ## a space between two words in the same style is in it too (a phrase in a style is not broken by plain spaces).  What
-  ## is typed (a `code` span: `--zones PCT,PCT...`) is not broken unless it is wider than the room.
+  ## The line broken into lines that take at most `room.columns` as they are drawn there (`drawnWidth`) at spaces (a
+  ## longer word has a line of its own, a newline starts a new line, two spaces after a full stop stay two unless the
+  ## line ends there); each word keeps its styles, and a space between two words in the same style is in it too (a
+  ## phrase in a style is not broken by plain spaces).  What is typed (a `code` span: `--zones PCT,PCT...`) is not
+  ## broken unless it is wider than the room.
   let columns = room.columns
   var paragraphs: seq[seq[Line]] =
     @[@[newSeq[Span]()]] # paragraphs of words, a word being spans
@@ -552,8 +555,8 @@ func figureAt*(figure, where: Line): Line =
   figure & @[span(at)] & where
 
 func dotted*(parts: varargs[Line]): Line =
-  ## Figures written as one, with no spaces: "4h55m·5h57m", "+160m·3cat", the dots in `hide`.  (Not a comma, which is in the
-  ## numbers themselves.)
+  ## Figures written as one, with no spaces: "4h55m·5h57m", "+160m·3cat", the dots in `hide`.  (Not a comma, which is in
+  ## the numbers themselves.)
   for k, p in parts:
     if k > 0:
       result.add Span(text: dot, styles: @[styleName("hide")])

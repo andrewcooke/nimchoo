@@ -53,8 +53,8 @@ proc loadSeen*(s: Session): SeenTable {.raises: [StoreError].} =
         where user_id = :userId""",
     userId = s.userId,
   ):
-    # (a row that says neither what it was imported as nor how it failed, or whose kind is not one we know, is not kept: the
-    # file is looked at again)
+    # (a row that says neither what it was imported as nor how it failed, or whose kind is not one we know, is not kept:
+    # the file is looked at again)
     if row.failure.isSome:
       let kind = kindOf(row.failure.get)
       if kind.isSome:

@@ -126,54 +126,58 @@ const packages*: seq[Registered] = inDependencyOrder(
       doc:
         """The activities: listing them, choosing the selection, retiring and deleting.
 
-`nch activities` with no arguments shows the selection; with criteria (or `--all`), what is listed is found in the steps
-the usage numbers (`nch activities -h`: written once, there).  **The selection's style (`select`) marks the activities listed that are
-in the selection after the command.**  `--all` means everything, not just the selection.  Nothing is deleted
-without an answer yes (`core/ask`: the question says what would be deleted; `-y` answers it).  Criteria belong to this command alone; the
-other views (`climbs`, `map`, `calendar`) take the selection.  A retired activity (`--retire`) is kept, so that its file is
-not imported again, but is out of sight everywhere (`importer/retired.nim`: the view `activity` leaves it out); the
-searches here read `activity_all` with `--retired` saying which, and a selection never holds one.
+`nch activities` with no arguments shows the selection; with criteria (or `--all`), what is listed is found in the
+steps the usage numbers (`nch activities -h`: written once, there).  **The selection's style (`select`) marks the
+activities listed that are in the selection after the command.**  `--all` means everything, not just the selection.
+Nothing is deleted without an answer yes (`core/ask`: the question says what would be deleted; `-y` answers it).
+Criteria belong to this command alone; the other views (`climbs`, `map`, `calendar`) take the selection.  A retired
+activity (`--retire`) is kept, so that its file is not imported again, but is out of sight everywhere
+(`importer/retired.nim`: the view `activity` leaves it out); the searches here read `activity_all` with `--retired`
+saying which, and a selection never holds one.
 
-* **A request** (`request.nim`): what the command line asks, as a value that cannot say what means nothing: an action (list,
-  delete, retire, unretire) on a scope (the selection, every activity, those that match filters, with an optional limit: the first or last N of the order).  A
-  `Filter` is a criterion as typed (it may refer to `latest` or `previous`); resolving it (`command.nim`) gives a `Resolved` one.
-* **Criteria** (`criteria.nim`): the command line parsed into a `Request`, and the `Resolved` filters turned into SQL in one place
-  (`matchSql()`, which takes no reference), used to list, count and save.  `latest` and `previous` refer to an activity (the newest of those that meet
-  the other criteria; the one that was selected before).  `--invert` negates all of them taken together.
-* **The point `activities/criteria`**: a package may offer an option that picks activities (a `Criterion`: the option's
-  description, and `resolve()`, which gives an SQL condition on the activity `a` and its file `f`).  `climbs` offers `--climbs`.
-  The offered options appear in `--help` and are parsed like the others; the SQL pieces carry the package that wrote them,
-  so this package may run a condition that reads tables it does not.
-* **A subject** (`subject.nim`): contributes the activities to `subject/subjects`, as the default, with how many the user's
-  selection holds.
-* **Map frames** (`mapframes.nim`): the routes of the selected activities and the heat (how often each place was visited), offered to
-  `map/frames` with the style of each.
-* **A calendar frame** (`calendarframe.nim`): the days of the selected activities and the line that sums them up, offered to
-  `calendar/frames`.
+* **A request** (`request.nim`): what the command line asks, as a value that cannot say what means nothing: an action
+  (list, delete, retire, unretire) on a scope (the selection, every activity, those that match filters, with an
+  optional limit: the first or last N of the order).  A `Filter` is a criterion as typed (it may refer to `latest` or
+  `previous`); resolving it (`command.nim`) gives a `Resolved` one.
+* **Criteria** (`criteria.nim`): the command line parsed into a `Request`, and the `Resolved` filters turned into SQL
+  in one place (`matchSql()`, which takes no reference), used to list, count and save.  `latest` and `previous` refer
+  to an activity (the newest of those that meet the other criteria; the one that was selected before).  `--invert`
+  negates all of them taken together.
+* **The point `activities/criteria`**: a package may offer an option that picks activities (a `Criterion`: the
+  option's description, and `resolve()`, which gives an SQL condition on the activity `a` and its file `f`).
+  `climbs` offers `--climbs`.  The offered options appear in `--help` and are parsed like the others; the SQL pieces
+  carry the package that wrote them, so this package may run a condition that reads tables it does not.
+* **A subject** (`subject.nim`): contributes the activities to `subject/subjects`, as the default, with how many the
+  user's selection holds.
+* **Map frames** (`mapframes.nim`): the routes of the selected activities and the heat (how often each place was
+  visited), offered to `map/frames` with the style of each.
+* **A calendar frame** (`calendarframe.nim`): the days of the selected activities and the line that sums them up,
+  offered to `calendar/frames`.
 * **The inside of an activity** (`activityframes.nim`): a second subject, `activity`, whose things are the selected
-  activities one by one, with where a line over its time breaks (its gaps: the breaks over time), and its frames on the axis
-  of one activity: each reading the device recorded (`series`), and the breaks.  Other packages present what they know
-  of activities themselves: `altitude` the altitude, `ff` the impulse (a frame of the plot, a shade of the calendar).
-* **A section of the summary** (`summarysection.nim`): the ride (its times, speed, the rider's totals of the values in a
-  ride, `Value.inRide`: its distance, elapsed time and ascent, up to it and their places among the rider's rides, with medals, by `ranks`, in one table,
-  and its tags, each opening its page), offered to `summary/sections`; and the rides with a tag, the section of a
-  tag's page (`tagsection.nim`, the tags being a subject of the `tags` package);
-  the subject's things one by one (`subject.activityPicking`: the selected in the selection's order, or all)
-  serve the summary and the plot.
+  activities one by one, with where a line over its time breaks (its gaps: the breaks over time), and its frames on
+  the axis of one activity: each reading the device recorded (`series`), and the breaks.  Other packages present what
+  they know of activities themselves: `altitude` the altitude, `ff` the impulse (a frame of the plot, a shade of the
+  calendar).
+* **A section of the summary** (`summarysection.nim`): the ride (its times, speed, the rider's totals of the values
+  in a ride, `Value.inRide`: its distance, elapsed time and ascent, up to it and their places among the rider's
+  rides, with medals, by `ranks`, in one table, and its tags, each opening its page), offered to `summary/sections`;
+  and the rides with a tag, the section of a tag's page (`tagsection.nim`, the tags being a subject of the `tags`
+  package); the subject's things one by one (`subject.activityPicking`: the selected in the selection's order, or
+  all) serve the summary and the plot.
 * **Its values** (`activityvalues.nim`): the distance, the active time, the elapsed time, the average speed while
-  active and the greatest speed (the best average over 10 s of the speed readings without their spikes, the SQL function
-  `max_speed_kmh`), offered to
-  `subject/values`; with those of other packages they make the range options (`--distance 40km..`), the keys of `--sort`,
-  the columns of the table (those shown unless told otherwise, and those the command line used) and its totals.
+  active and the greatest speed (the best average over 10 s of the speed readings without their spikes, the SQL
+  function `max_speed_kmh`), offered to `subject/values`; with those of other packages they make the range options
+  (`--distance 40km..`), the keys of `--sort`, the columns of the table (those shown unless told otherwise, and those
+  the command line used) and its totals.
 * The table (`table.nim`) and its rows (`rows.nim`): as a value used has a column, so has a filter by text that is
-  not the name: the tags `--tags` matched, the path `--paths` found (all the tags, and the path, with `-v`); the delete
-  (`deleterun.nim`).
+  not the name: the tags `--tags` matched, the path `--paths` found (all the tags, and the path, with `-v`); the
+  delete (`deleterun.nim`).
 * **The selection's order** is what was listed when it was chosen (`--sort KEY... --select`), kept as each activity's
   place in it (`selection`), not as the keys: nothing is worked out again when it is read.  Plain `nch activities`
   lists it in that order with the columns always shown.  Contributes to `importer/after` (`imported.nim`): after an
   import the new activities become the selection, the newest first (if there are none, it stays).
-* **The small map of a ride** (`mapinset.nim`, to `summary/insets`; drawn by `smallmap`): its route over its page, on the roads ridden there, the
-  part that the cursor's row is about bright.""",
+* **The small map of a ride** (`mapinset.nim`, to `summary/insets`; drawn by `smallmap`): its route over its page, on
+  the roads ridden there, the part that the cursor's row is about bright.""",
       path: "src/nimchoo/pkg/activity/activities/",
       kind: pgkActivity,
     ),
@@ -185,35 +189,39 @@ searches here read `activity_all` with `--retired` saying which, and a selection
       doc:
         """A ride's altitude: the device's and a terrain model's, blended.  Used by everything that needs one.
 
-A bike computer's altitude glitches (settling at switch-on, swings in mid-ride, a level that drifts between rides), and
-those made false climbs; a terrain model keeps its level but is noisy over tens of metres, and where a
-road is cut into a hillside some metres out over hundreds.  So a ride's altitude is the
-device's plus the terrain's difference from it smoothed over `sigmaM` of distance (`blend.nim`).  This is the only
-place altitude is worked out: a package that needs a ride's altitude asks `blend` (the climbs `rideProfiles`, on its own steps; the plot of an activity `rideLayers`), and never reads the
-device's: neither gets it in the type of the ride's.
+A bike computer's altitude glitches (settling at switch-on, swings in mid-ride, a level that drifts between rides),
+and those made false climbs; a terrain model keeps its level but is noisy over tens of metres, and where a road is
+cut into a hillside some metres out over hundreds.  So a ride's altitude is the device's plus the terrain's
+difference from it smoothed over `sigmaM` of distance (`blend.nim`).  This is the only place altitude is worked out:
+a package that needs a ride's altitude asks `blend` (the climbs `rideProfiles`, on its own steps; the plot of an
+activity `rideLayers`), and never reads the device's: neither gets it in the type of the ride's.
 
-* **The terrain** is AWS's Terrain Tiles (SRTM, voids filled; `terraintiles.nim`, the only file that knows the source),
-  fetched a tile (one degree square, about 13 MB) at a time when a ride needs it and kept in the cache (`data/terrain/`).
+* **The terrain** is AWS's Terrain Tiles (SRTM, voids filled; `terraintiles.nim`, the only file that knows the
+  source), fetched a tile (one degree square, about 13 MB) at a time when a ride needs it and kept in the cache
+  (`data/terrain/`).
 * **The table `terrain`** (owned here) holds the raw height of the ground under each position of a track, with the
-  positions' times (`stored.nim`), looked up once, for every ride that lacks them, by the task `terrain` (`kept.nim`, the point `upkeep/tasks`: after an
-  import, and before the climbs are worked out; `ensure.nim`, `fill.nim`).  A ride whose tile cannot be had is left without, never a failure stored.
-  The blend is done when the altitude is read, so σ can change without rewriting anything.
+  positions' times (`stored.nim`), looked up once, for every ride that lacks them, by the task `terrain` (`kept.nim`,
+  the point `upkeep/tasks`: after an import, and before the climbs are worked out; `ensure.nim`, `fill.nim`).  A ride
+  whose tile cannot be had is left without, never a failure stored.  The blend is done when the altitude is read, so
+  σ can change without rewriting anything.
 * **What is done to the heights** (the GMTED2010 terms ask that modifications be described): they are interpolated
   bilinearly to each position, put on even steps of distance, smoothed by a Gaussian of σ = 400 m and added to the
   device's altitude (a ride without one takes the heights smoothed by σ = 100 m).  NOTICE has the tiles' attribution.
-* **The plot of an activity** (`plotframe.nim`): the altitude, a frame of the subject `activity` (`plot/frames`), with
-  the device's and the terrain's faint beside it.
-* **The ascent** (`ascent.nim`): the height a ride climbed, from its altitude smoothed by 10 m more, stored in the table
-  `ride_ascent` by the task `ascent` (for every ride with terrain heights and no ascent: so a change of method, a
-  fragment that empties the table, is caught up by the next run), and offered as the SQL function `ascent_m(activity_id)`
-  (`db/functions`: the stored figure, else worked out) and the value `ascent` of the activities (`--ascent 1000m..`,
-  `--sort ascent`).
+* **The plot of an activity** (`plotframe.nim`): the altitude, a frame of the subject `activity` (`plot/frames`),
+  with the device's and the terrain's faint beside it.
+* **The ascent** (`ascent.nim`): the height a ride climbed, from its altitude smoothed by 10 m more, stored in the
+  table `ride_ascent` by the task `ascent` (for every ride with terrain heights and no ascent: so a change of method,
+  a fragment that empties the table, is caught up by the next run), and offered as the SQL function
+  `ascent_m(activity_id)` (`db/functions`: the stored figure, else worked out) and the value `ascent` of the
+  activities (`--ascent 1000m..`, `--sort ascent`).
 * **What counts as a climb** (`rules.nim`): the limits and the categories that `climbs` and `bests` share.
 * **The profile of a ride** (`profilesection.nim`, a section of the summary of an activity; `drawing.nim`): its
   altitude drawn in braille at a fixed scale (250 m along and 20 m up for each dot, or in a low window as few metres
-  up as let it fit half of it), each character's dots coloured by the gradient there from the theme's scale `gradient`
-  (−12 % to +12 %); when the cursor is on a row about a part of the ride (a best time, an effort) its axis is brighter
-  there, and it is drawn smaller, by √2 both ways as often as it takes, if that part would be wider than the window; over it is a sparkline of the whole ride, 2.5km a character (more only to fit the window), the part out of sight in `hide`; with the cursor on it, `←` and `→` move the profile.""",
+  up as let it fit half of it), each character's dots coloured by the gradient there from the theme's scale
+  `gradient` (−12 % to +12 %); when the cursor is on a row about a part of the ride (a best time, an effort) its axis
+  is brighter there, and it is drawn smaller, by √2 both ways as often as it takes, if that part would be wider than
+  the window; over it is a sparkline of the whole ride, 2.5km a character (more only to fit the window), the part out
+  of sight in `hide`; with the cursor on it, `←` and `→` move the profile.""",
       path: "src/nimchoo/pkg/activity/altitude/",
       kind: pgkActivity,
     ),
@@ -225,14 +233,15 @@ device's: neither gets it in the type of the ride's.
       doc:
         """Bests: each ride's fastest stretch over set distances and up each category of climb, ranked.
 
-**The targets** (`targets.nim`, written once): 10, 25, 50, 75, 100 and 150 km of the ride's distance, and the gains from
-which a climb is of each category (`altitude/rules`: +80, +160, +320, +640 and +800 m, for 4cat, 3cat, 2cat, 1cat and Hcat).  **A ride's
-best over a distance** is the stretch of it that covers it in the least time, stops included (`windows.nim`: two pointers
-over the running total, the end interpolated so that it covers the target exactly).  The distance is the ride's running
-distance, as the import stored it (`ride/finish.runningDistance`).  **Its best over a gain** is its fastest climb of that
-height (`gains.nim`), by the rules and in the altitude that the climbs are found by: the height from its start to its end
-(not the ascent, which adds up every rise), no descent on the way of more than a tenth of it, and no less steep than a
-climb.  It need not be a climb that is in the catalogue, nor all of one.
+**The targets** (`targets.nim`, written once): 10, 25, 50, 75, 100 and 150 km of the ride's distance, and the gains
+from which a climb is of each category (`altitude/rules`: +80, +160, +320, +640 and +800 m, for 4cat, 3cat, 2cat,
+1cat and Hcat).  **A ride's best over a distance** is the stretch of it that covers it in the least time, stops
+included (`windows.nim`: two pointers over the running total, the end interpolated so that it covers the target
+exactly).  The distance is the ride's running distance, as the import stored it (`ride/finish.runningDistance`).
+**Its best over a gain** is its fastest climb of that height (`gains.nim`), by the rules and in the altitude that the
+climbs are found by: the height from its start to its end (not the ascent, which adds up every rise), no descent on
+the way of more than a tenth of it, and no less steep than a climb.  It need not be a climb that is in the catalogue,
+nor all of one.
 
 **Kept** in `best` (a row for each target a ride reaches) and `bests_done` (the rides looked at), the tables this
 package owns, by the task `bests` (`kept.nim`, the point `upkeep/tasks`: after `terrain`; an import runs it, and the
@@ -242,13 +251,15 @@ summary asks for it).  A ride with positions and not yet the heights of the grou
 for each target the ride reached, its time, where in the ride it began (the distance and the time from the start)
 and its places among the rider's bests over the target, with their medals (`ranks`).
 
-**The targets are a subject** (`subject.nim`, to `subject/subjects`), so that the page of the subjects lists them, each with
-its best time, and each has a page, which a ride's bests open too: **the rides ranked by their best time over it**
-(`ridesection.nim`, to `summary/sections`; the table is that of the attempts on a climb, `activities/rankedrides`).  They
-have no command, as they are fixed, and no map of their own: that of the ride on the cursor's row shows where it was.
+**The targets are a subject** (`subject.nim`, to `subject/subjects`), so that the page of the subjects lists them,
+each with its best time, and each has a page, which a ride's bests open too: **the rides ranked by their best time
+over it** (`ridesection.nim`, to `summary/sections`; the table is that of the attempts on a climb,
+`activities/rankedrides`).  They have no command, as they are fixed, and no map of their own: that of the ride on the
+cursor's row shows where it was.
 
 **A value of the activities** (`besttime.nim`, to `subject/values`), of one item, the target: `nch activities
---best-time 50km ..1h40m`, `--sort best-time:+640m` or `best-time:1cat` (the fastest first), and a column of each ride's best.""",
+--best-time 50km ..1h40m`, `--sort best-time:+640m` or `best-time:1cat` (the fastest first), and a column of each
+ride's best.""",
       path: "src/nimchoo/pkg/activity/bests/",
       kind: pgkActivity,
     ),
@@ -258,39 +269,44 @@ have no command, as they are fixed, and no map of their own: that of the ride on
       summary: "Climbs: found in the rides, named, and ranked.",
       doc: """Climbs: found in the rides, named, and ranked.
 
-The climbs are found in the rides, from their altitude (`altitude`: the device's and the terrain's blended), once (after an import, which works out those of every activity not yet looked at, about a
-minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept: a climb is a sector (`sectors`, which has its route, name and efforts) with a row in `climb`, its gain and gradient (its category is that of the gain: `altitude/rules`); `climb` and `climbs_done` are the tables this package owns.
-A ride that goes over part of a climb but not all of it makes a climb of its own.  Climbs are shared by all users; a climb
-is never deleted one at a time (`--retire` hides it, and `--duplicates` finds the near copies to hide), only all
-together (`climbs --all --delete`).
+The climbs are found in the rides, from their altitude (`altitude`: the device's and the terrain's blended), once
+(after an import, which works out those of every activity not yet looked at, about a minute for two thousand rides;
+the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept: a climb is a sector
+(`sectors`, which has its route, name and efforts) with a row in `climb`, its gain and gradient (its category is that
+of the gain: `altitude/rules`); `climb` and `climbs_done` are the tables this package owns.  A ride that goes over
+part of a climb but not all of it makes a climb of its own.  Climbs are shared by all users; a climb is never deleted
+one at a time (`--retire` hides it, and `--duplicates` finds the near copies to hide), only all together (`climbs
+--all --delete`).
 
-**Describing a climb**: `Cerro San Luis₄  0.5km +89m·4cat 17.8%` (name, length, gain and category,
-gradient).  A name shared by several climbs carries a **kept number as a subscript** (`sector.name_n`, given when the climb
-gets its name, never renumbered and never given twice: `sectors/ordinal.nim`), typed as `Cerro San Luis₄`, `Cerro San Luis 4` or `Cerro San Luis4`.  In `nch climbs`
-(`command.nim`: the command of every kind of sector, `sectors/kindcommand.nim`, with what the climbs have of their
-own) the summary follows: the best of the selected rides, then in each period (`ranks`: all time and the last twelve months,
-then up to that best and the twelve months before it) the best and that one's place (`3/12`, with its medal), and the
-attempts, worked out when asked for and never stored (each attempt is in a climb's summary).  The selection
-chooses the climbs, never the attempts.  The climbs' own criteria are their categories and their near copies (`params.nim`, `copies.nim`:
-`--duplicates`, listed together, and the `ACTION` `--distinct`); `--all --delete` is theirs too.  **The climb's values** (`climbvalues.nim`, to `subject/values`): the gain, length, gradient and
-efforts, each a range option (`--gain 100m..`, with `previous~10%`: the one selected climb, and `latest~10%`: the climb
-ridden most recently of those the other criteria find) and a key of `--sort`; a value used that the description lacks
-is a column of its own, and a value with a total is summed on the last line.
+**Describing a climb**: `Cerro San Luis₄  0.5km +89m·4cat 17.8%` (name, length, gain and category, gradient).  A name
+shared by several climbs carries a **kept number as a subscript** (`sector.name_n`, given when the climb gets its
+name, never renumbered and never given twice: `sectors/ordinal.nim`), typed as `Cerro San Luis₄`, `Cerro San Luis 4`
+or `Cerro San Luis4`.  In `nch climbs` (`command.nim`: the command of every kind of sector,
+`sectors/kindcommand.nim`, with what the climbs have of their own) the summary follows: the best of the selected
+rides, then in each period (`ranks`: all time and the last twelve months, then up to that best and the twelve months
+before it) the best and that one's place (`3/12`, with its medal), and the attempts, worked out when asked for and
+never stored (each attempt is in a climb's summary).  The selection chooses the climbs, never the attempts.  The
+climbs' own criteria are their categories and their near copies (`params.nim`, `copies.nim`: `--duplicates`, listed
+together, and the `ACTION` `--distinct`); `--all --delete` is theirs too.  **The climb's values** (`climbvalues.nim`,
+to `subject/values`): the gain, length, gradient and efforts, each a range option (`--gain 100m..`, with
+`previous~10%`: the one selected climb, and `latest~10%`: the climb ridden most recently of those the other criteria
+find) and a key of `--sort`; a value used that the description lacks is a column of its own, and a value with a total
+is summed on the last line.
 
-Offers `--climbs TEXT...` to `nch activities` (the point `activities/criteria`): the activities that have an effort on a
-climb whose name holds the text.  Offers the activities the value `climb-time` (`climbtime.nim`), of one climb: `nch
-activities --climb-time farellones₂ ..1h50m`, `--sort climb-time:farellones₂` (the fastest first), and a column of the
-times of each ride's efforts on it.  Offers the frame `climbs` of the activities to the map (`mapframes.nim`; their gates and efforts are
-`sectors`' frames).
-Keeps the climbs and their names up to date (`kept.nim`, the tasks `climbs` and `climb-names` of `upkeep/tasks`: an
-import runs them, and `nch climbs` and the value `climb-time` ask for them first).  Contributes to `importer/after`
-(`imported.nim`): the climbs of the new activities are the climbs selection; and to `names/landmarks`: a landmark made or
-deleted forgets the names of the climbs that top out in it.
+Offers `--climbs TEXT...` to `nch activities` (the point `activities/criteria`): the activities that have an effort
+on a climb whose name holds the text.  Offers the activities the value `climb-time` (`climbtime.nim`), of one climb:
+`nch activities --climb-time farellones₂ ..1h50m`, `--sort climb-time:farellones₂` (the fastest first), and a column
+of the times of each ride's efforts on it.  Offers the frame `climbs` of the activities to the map (`mapframes.nim`;
+their gates and efforts are `sectors`' frames).  Keeps the climbs and their names up to date (`kept.nim`, the tasks
+`climbs` and `climb-names` of `upkeep/tasks`: an import runs them, and `nch climbs` and the value `climb-time` ask
+for them first).  Contributes to `importer/after` (`imported.nim`): the climbs of the new activities are the climbs
+selection; and to `names/landmarks`: a landmark made or deleted forgets the names of the climbs that top out in it.
 
-**The climbs are a subject** (`subject.nim`): each user has a climbs selection (their rows of
-`sectors/chosen`), which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
-`calendarframe.nim`; the summary: each climb and your efforts on it, `sectors/attemptsection.nim`).  The climbs are a kind of sector (`sectorkind.nim`, to `sectors/kinds`): the
-efforts section of the summary (`sectors`) describes them, the biggest first.""",
+**The climbs are a subject** (`subject.nim`): each user has a climbs selection (their rows of `sectors/chosen`),
+which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,
+`calendarframe.nim`; the summary: each climb and your efforts on it, `sectors/attemptsection.nim`).  The climbs are a
+kind of sector (`sectorkind.nim`, to `sectors/kinds`): the efforts section of the summary (`sectors`) describes them,
+the biggest first.""",
       path: "src/nimchoo/pkg/activity/climbs/",
       kind: pgkActivity,
     ),
@@ -302,13 +318,15 @@ efforts section of the summary (`sectors`) describes them, the biggest first."""
       doc:
         """Fitness and fatigue: the models, their impulses, the models selection and its curves.
 
-* **A model** (`calc.Model`) is a named set of the variables of the training impulse (gamma, zero, one), of the fitness and fatigue curves (their decay times and their scales in form), and of which
-  activities count (tag patterns: an activity counts if it has a tag matching each; none, all of them).  Models belong
-  to no user.  The program makes one, `default` (the original's, `calc.defaultModel`), and otherwise it is like the
-  others (edited, deleted; a rebuild makes it again).
+* **A model** (`calc.Model`) is a named set of the variables of the training impulse (gamma, zero, one), of the
+  fitness and fatigue curves (their decay times and their scales in form), and of which activities count (tag
+  patterns: an activity counts if it has a tag matching each; none, all of them).  Models belong to no user.  The
+  program makes one, `default` (the original's, `calc.defaultModel`), and otherwise it is like the others (edited,
+  deleted; a rebuild makes it again).
 * **`nch ff`** manages them as an editable type (`editable`; the declaration is `params.modelKind`): `--add NAME`
-  copies `--base NAME` and then the values given (with no `--base`, every value is given), `--edit NAME` changes values or the name, `--delete`
-  deletes what is listed.  A model's name is written and matched as a tag is (`tags`), but is not one.
+  copies `--base NAME` and then the values given (with no `--base`, every value is given), `--edit NAME` changes
+  values or the name, `--delete` deletes what is listed.  A model's name is written and matched as a tag is (`tags`),
+  but is not one.
 * **The models selection** (`model_selection`) is a subject's, called `ff` in the views (`subject.nim`; the steps of
   `subject/steps`, `--names` its criteria): `nch plot ff` draws the fitness, fatigue and form of each selected model
   (`plotframes.nim`; the curves are `curve.nim`, their latest values `stats.nim`), and `nch calendar --shade fitness`
@@ -316,23 +334,24 @@ efforts section of the summary (`sectors`) describes them, the biggest first."""
   it offers the impulse of the selected activities, by the first selected model (`selectedimpulse.nim`): a frame of
   `nch plot activities`, a bar a day, and the shade `nch calendar --shade impulse`; and a section of the summary of
   an activity, `ff` (`summarysection.nim`): the ride's impulse, and every model's curves after it; and another,
-  `zones` (`zonesection.nim`): the time its heart rate spent in each of the user's zones, worked out when shown.  Its values of the activities (`heartvalues.nim`): the average and the highest heart rate, and
-  the impulse (the first selected model's).  A new user starts with `default` selected (the point `user/made`; made
-  again then if it was deleted).
-* **The impulses**: an activity's is worked out from its heart rate with a model and the user's FTHR, one lump for each
-  stretch of riding (the importer's `readStretches`), at its centre (`calc` is the arithmetic, pure; `impulses` stores them in
-  `impulse`), with the user's FTHR and heart-rate zones (`user`).  They are worked out by the task `impulses` (`kept.nim`, the point `upkeep/tasks`): after an import, and before a
-  view whose frames need them; they are
-  deleted when the FTHR or the zones they were worked out with change (triggers of `user_profile` and `user_zone`) or an edit changes
-  what the model makes of the heart rate, so they are worked out again.  The patterns choose which impulses count
-  (`impulses.userLumps`), so changing them changes no impulse.
-  The faults of the sensor are ignored (`readings/believed`: a stretch of half an hour that does not change, a spike far from
-  the median of the readings near it; a correction of faulty
-  data, so not a setting; the heart rate stored is never changed); and so is the time the ride
-  was not active (the importer's breaks, as `stretch.timeBreaks`) and any between readings more than `calc.maxGapS`
-  apart (`calc.runsOf`).
-* **The time in each zone is counted as the device does**: the limits are whole beats, rounded down, and a heart rate at a limit is in the
-  zone above it (`zones.limits`), so that with the same FTHR and zones the time in each is a Garmin's to a minute or so.
+  `zones` (`zonesection.nim`): the time its heart rate spent in each of the user's zones, worked out when shown.  Its
+  values of the activities (`heartvalues.nim`): the average and the highest heart rate, and the impulse (the first
+  selected model's).  A new user starts with `default` selected (the point `user/made`; made again then if it was
+  deleted).
+* **The impulses**: an activity's is worked out from its heart rate with a model and the user's FTHR, one lump for
+  each stretch of riding (the importer's `readStretches`), at its centre (`calc` is the arithmetic, pure; `impulses`
+  stores them in `impulse`), with the user's FTHR and heart-rate zones (`user`).  They are worked out by the task
+  `impulses` (`kept.nim`, the point `upkeep/tasks`): after an import, and before a view whose frames need them; they
+  are deleted when the FTHR or the zones they were worked out with change (triggers of `user_profile` and
+  `user_zone`) or an edit changes what the model makes of the heart rate, so they are worked out again.  The patterns
+  choose which impulses count (`impulses.userLumps`), so changing them changes no impulse.  The faults of the sensor
+  are ignored (`readings/believed`: a stretch of half an hour that does not change, a spike far from the median of
+  the readings near it; a correction of faulty data, so not a setting; the heart rate stored is never changed); and
+  so is the time the ride was not active (the importer's breaks, as `stretch.timeBreaks`) and any between readings
+  more than `calc.maxGapS` apart (`calc.runsOf`).
+* **The time in each zone is counted as the device does**: the limits are whole beats, rounded down, and a heart rate
+  at a limit is in the zone above it (`zones.limits`), so that with the same FTHR and zones the time in each is a
+  Garmin's to a minute or so.
 
 The tables (`ff_model`, `ff_model_pattern`, `model_selection`, `impulse`) are this package's.""",
       path: "src/nimchoo/pkg/activity/ff/",
@@ -349,18 +368,19 @@ The tables (`ff_model`, `ff_model_pattern`, `model_selection`, `impulse`) are th
 Code the activity packages share, so that a ranking is written once: a package hands over its figures as a query
 (`ranks.Ranked`: a group, an activity, when and the figure, every user's, and which way is the better), and gets back
 the places of a ride's figures (`standings`) among those of its rider in the same group, or of every figure of a
-rider in one group, the best first (`standingsIn`: the efforts on one sector); or hands over a figure of the
-whole ride (`RideFigure`: one a ride, no group) and gets back its places and the rider's totals up to it (a total
-only of these: figures of different groups do not add up).  Always among rides of the same sport
-(the first part of the `sport:` tag: road and mountain are both cycling): all time and the last twelve months, looking
-back from today (`all`, `12m`) and from the figure, as it stood then (`..all`, `..12m`).  A place is one more than the
-number of better figures, so equal figures share it.  Nothing is stored: a ride imported later changes the places to what the data say.
+rider in one group, the best first (`standingsIn`: the efforts on one sector); or hands over a figure of the whole
+ride (`RideFigure`: one a ride, no group) and gets back its places and the rider's totals up to it (a total only of
+these: figures of different groups do not add up).  Always among rides of the same sport (the first part of the
+`sport:` tag: road and mountain are both cycling): all time and the last twelve months, looking back from today
+(`all`, `12m`) and from the figure, as it stood then (`..all`, `..12m`).  A place is one more than the number of
+better figures, so equal figures share it.  Nothing is stored: a ride imported later changes the places to what the
+data say.
 
 How a place is written (`places.nim`): "3/40", the first three places among at least three with their medals, gold,
 silver and bronze, in the theme's styles of those names, and a headline that counts the medals.  **Each package shows
-its own places**, in its own section of the summary (`sectors`: the efforts; `bests`: the best times; `activities`: the ride's
-distance, time and ascent), as the owner of a table presents it;
-this package has no section, no point and no tables.""",
+its own places**, in its own section of the summary (`sectors`: the efforts; `bests`: the best times; `activities`:
+the ride's distance, time and ascent), as the owner of a table presents it; this package has no section, no point and
+no tables.""",
       path: "src/nimchoo/pkg/activity/ranks/",
       kind: pgkActivity,
     ),
@@ -374,49 +394,49 @@ this package has no section, no point and no tables.""",
 
 An internal name, for what climbs and segments share: a person sees a climb or a segment, each with its own command.
 
-A sector is a stretch of road shared by every user, a copy with its own route (`sector`), and the
-efforts are a ride's passes over it, gate to gate (`effort`).  This package has what every sector has, whatever its
-kind: matching a ride to it (`match.nim`: the gates, the cells round them, `sector_gate_cell`, and the efforts;
-`efforts.nim`: every ride matched once to every sector, by the task `efforts` of `upkeep/tasks` and as a sector is
-made, `efforts_done`), its
-route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `sector_name_number`) and showing it
-by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`), how much two overlap (`overlap.nim`), making
-and deleting sectors (`make.nim`), the selections of each kind (`chosen.nim`, `sector_selection`), the last resort of their naming (`lastresort.nim`: the park they are in, the hill,
-the park or the town they are near) and the ranks of the listing (`ranks.nim`: a user's attempts, and their
-bests by period).
+A sector is a stretch of road shared by every user, a copy with its own route (`sector`), and the efforts are a
+ride's passes over it, gate to gate (`effort`).  This package has what every sector has, whatever its kind: matching
+a ride to it (`match.nim`: the gates, the cells round them, `sector_gate_cell`, and the efforts; `efforts.nim`: every
+ride matched once to every sector, by the task `efforts` of `upkeep/tasks` and as a sector is made, `efforts_done`),
+its route (`routes.nim`), its number among those that share its name (`ordinal.nim`, `sector_name_number`) and
+showing it by name (`display.nim`, `shown.nim`), renaming and retiring (`edit.nim`), how much two overlap
+(`overlap.nim`), making and deleting sectors (`make.nim`), the selections of each kind (`chosen.nim`,
+`sector_selection`), the last resort of their naming (`lastresort.nim`: the park they are in, the hill, the park or
+the town they are near) and the ranks of the listing (`ranks.nim`: a user's attempts, and their bests by period).
 
 **The command of every kind** (`nch climbs`): its command line (`params.nim`) and what it does (`kindcommand.nim`),
 made from what the kind has of its own (`params.SectorCommand`: its own criteria, actions and deleting, its values,
-how it names one; a list brings up to date first the work of what it reads), so a kind's command module only declares it.  Its pieces:
-finding the sectors of a kind by name, only among its own (`byname.nim`: one by the whole name, those whose names
-hold a text, completion), by criteria (`found.nim`: names, the selected rides, a place, the ranges of its values,
-retired; the kind's own criteria are conditions it adds), the keys of `--sort` (`sorting.nim`), its selection in an
-order (`chosen.nim`), and the listing with each sector's times and ranks (`listing.nim`).  A kind says its table and
-its own order (`kinds.nim`: `source`, written by its package, which may read its table, and `natural`).
+how it names one; a list brings up to date first the work of what it reads), so a kind's command module only declares
+it.  Its pieces: finding the sectors of a kind by name, only among its own (`byname.nim`: one by the whole name,
+those whose names hold a text, completion), by criteria (`found.nim`: names, the selected rides, a place, the ranges
+of its values, retired; the kind's own criteria are conditions it adds), the keys of `--sort` (`sorting.nim`), its
+selection in an order (`chosen.nim`), and the listing with each sector's times and ranks (`listing.nim`).  A kind
+says its table and its own order (`kinds.nim`: `source`, written by its package, which may read its table, and
+`natural`).
 
 **A sector's kind is the table of another package that holds it**, an extension table keyed by `sector_id` (deleted
-with the sector by cascade), never a column here: now two kinds, a climb (`climbs`) and a segment (`segments`).  A package that makes sectors
-calls `make.nim` (only this package writes its tables) and adds its own row in the same transaction, and contributes
-to the point `sectors/kinds` (`kinds.nim`) how its sectors are described.
+with the sector by cascade), never a column here: now two kinds, a climb (`climbs`) and a segment (`segments`).  A
+package that makes sectors calls `make.nim` (only this package writes its tables) and adds its own row in the same
+transaction, and contributes to the point `sectors/kinds` (`kinds.nim`) how its sectors are described.
 
-**The efforts of a ride are a section of the summary of an activity** (`summarysection.nim`, to `summary/sections`): a
-table for each kind, each effort with its time and its places among the rider's efforts on the sector by
-period, and their medals (`ranks`, which ranks them), and when it was ridden, which the window shows on the ride's
-profile.
+**The efforts of a ride are a section of the summary of an activity** (`summarysection.nim`, to `summary/sections`):
+a table for each kind, each effort with its time and its places among the rider's efforts on the sector by period,
+and their medals (`ranks`, which ranks them), and when it was ridden, which the window shows on the ride's profile.
 
 **The efforts on a sector are a section of the summary of its kind** (`attemptsection.nim`: offered by each kind's
 package to the summary of its subject): the selected sectors one by one, each titled as its kind
 describes it, then the user's efforts on it, the fastest first, each with the places it has in its ride's summary
 (`ranks.standingsIn`) and its ride, those of the selected rides in the selection's colour.
 
-**The profile of a sector is a section above them** (`profilesection.nim`, `effortpicture.nim`), offered likewise: there is
-none of the road itself (one calculated from the rides would be smoother than any), so it is that of the effort the
-cursor is on, every effort drawn in the same frame, as wide as the window, so that where the rides differ is seen.  Under it are two rows with
-how far ahead or behind it was at each place (`gap.nim`: matched by position, in the theme's scale `effort`), beside the
-effort of the ride the summary was opened from, or the fastest.
+**The profile of a sector is a section above them** (`profilesection.nim`, `effortpicture.nim`), offered likewise:
+there is none of the road itself (one calculated from the rides would be smoother than any), so it is that of the
+effort the cursor is on, every effort drawn in the same frame, as wide as the window, so that where the rides differ
+is seen.  Under it are two rows with how far ahead or behind it was at each place (`gap.nim`: matched by position, in
+the theme's scale `effort`), beside the effort of the ride the summary was opened from, or the fastest.
 
 **The small map of a sector** (`mapinset.nim`, offered likewise, to `summary/insets`; drawn by `smallmap`) is three
-times as large as it, over the roads that the user has ridden there, and the ride of the effort that the cursor is on.
+times as large as it, over the roads that the user has ridden there, and the ride of the effort that the cursor is
+on.
 
 **The gates of the sectors and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
 `gates`, `efforts`), each sector named as its kind says (`SectorKind.one`, `name`); the climbs subject draws its
@@ -449,16 +469,16 @@ Avenida Los Leones"; with no road, by what it is in or near (`sectors/lastresort
 sector (`sectorkind.nim`, to `sectors/kinds`): the efforts section of the summary (`sectors`) describes them, the
 longest first.
 
-**The segments are a subject** (`subject.nim`): each user has a segments selection (their rows of
-`sectors/chosen`), which an import makes the segments of the new activities (`imported.nim`, to `importer/after`), as the
-climbs selection is the climbs', and which the views show (`nch map segments`: `mapframes.nim`; the
-summary: each segment and your efforts on it, `sectors/attemptsection.nim`).
+**The segments are a subject** (`subject.nim`): each user has a segments selection (their rows of `sectors/chosen`),
+which an import makes the segments of the new activities (`imported.nim`, to `importer/after`), as the climbs
+selection is the climbs', and which the views show (`nch map segments`: `mapframes.nim`; the summary: each segment
+and your efforts on it, `sectors/attemptsection.nim`).
 
 **`nch segments`** (`command.nim`) is the command of every kind of sector (`sectors/kindcommand.nim`), with nothing
 of their own: the selection, or those criteria find, with each one's times and ranks; `--retire`, `--unretire`;
-`--rename NEW` to name the one found, `--auto` to name them again.  **The segment's values** (`segmentvalues.nim`, to `subject/values`):
-its length, efforts and rides (how many rides went along it, by everyone: the default order, the most ridden first),
-each a range option and a key of `--sort`.""",
+`--rename NEW` to name the one found, `--auto` to name them again.  **The segment's values** (`segmentvalues.nim`, to
+`subject/values`): its length, efforts and rides (how many rides went along it, by everyone: the default order, the
+most ridden first), each a range option and a key of `--sort`.""",
       path: "src/nimchoo/pkg/activity/segments/",
       kind: pgkActivity,
     ),
@@ -474,18 +494,18 @@ Code the activity packages share, so that every small map is drawn alike and by 
 manages a subject says what its map is of and offers it to the summary (`offered.mapInset`, to `summary/insets`).
 `activities`: the route of the ride; `sectors`: a climb or a segment, on a map three times its size.
 
-**The map** (`drawing.nim`) is north up, a dot as many metres each way, in as many characters as the window gives it.  It
-has the route in the theme's `em`; the names of up to seven places (`place`), the most populous, never over the route; and
-behind them the roads that the user has ridden, in `ctxt`, only just there.  **With the cursor on a row that is about a part of a ride**, the
-part is in `em` and the ride in `hide`: on the map of a ride its own part (an effort,
-a best time); on that of a sector the sector, and the ride of the effort.  **The roads are every
-ride's**, not only those over the climb, as those of some rides look like a road that ends for no reason; but where they
-would take more than 30% of the map (a city), only the most ridden, as many as take no more.  How full the map is
-decides, not how many rides there are.
+**The map** (`drawing.nim`) is north up, a dot as many metres each way, in as many characters as the window gives it.
+It has the route in the theme's `em`; the names of up to seven places (`place`), the most populous, never over the
+route; and behind them the roads that the user has ridden, in `ctxt`, only just there.  **With the cursor on a row
+that is about a part of a ride**, the part is in `em` and the ride in `hide`: on the map of a ride its own part (an
+effort, a best time); on that of a sector the sector, and the ride of the effort.  **The roads are every ride's**,
+not only those over the climb, as those of some rides look like a road that ends for no reason; but where they would
+take more than 30% of the map (a city), only the most ridden, as many as take no more.  How full the map is decides,
+not how many rides there are.
 
-**The discs** are where the route starts (`start`, green) and finishes (`finish`, red), or the part of a ride that the
-cursor's row is about; the green alone, if they are in one place.  Of a heart-rate zone, which is in many parts, they are
-the ride's, and what was mostly in it is in its colour (`about.mostIn`).
+**The discs** are where the route starts (`start`, green) and finishes (`finish`, red), or the part of a ride that
+the cursor's row is about; the green alone, if they are in one place.  Of a heart-rate zone, which is in many parts,
+they are the ride's, and what was mostly in it is in its colour (`about.mostIn`).
 
 The places are GeoNames' (`names`: those loaded to name the rides), and nothing is downloaded (`reading.nim`).""",
       path: "src/nimchoo/pkg/activity/smallmap/",
@@ -501,9 +521,10 @@ The places are GeoNames' (`names`: those loaded to name the rides), and nothing 
 
 This package holds the tables and what a tag is:
 
-* **A tag** (`Tag`) is letters, digits, `-`, `_` and `:`, and does not start with `-` (it would read as an option).  `key:value` is a convention, read only for the sport
-  (`sport:`) and the devices (`unit:`, `sensor:`, and `bike:` to compare a ride with those on the same bike).  A **pattern** (`TagPattern`) may also hold `*`,
-  which matches anything (`bike:*`).
+* **A tag** (`Tag`) is letters, digits, `-`, `_` and `:`, and does not start with `-` (it would read as an option).
+  `key:value` is a convention, read only for the sport (`sport:`) and the devices (`unit:`, `sensor:`, and `bike:` to
+  compare a ride with those on the same bike).  A **pattern** (`TagPattern`) may also hold `*`, which matches
+  anything (`bike:*`).
 * **A tag is folded** (lower case, no accents: `fold`) when it is read, as `--names` matches, so that one written in
   any case or with accents is the same tag, kept and shown folded: `Bike:Montaña` is `bike:montana`.  A pattern is
   folded as a tag is.  Several patterns are "and": an activity has a tag matching each (`tagsSql`).
@@ -522,14 +543,15 @@ This package holds the tables and what a tag is:
   every command that shows an activity's sport.  The user may change it (`sport:cycling:gravel`).
 
 * **`nch tags`** (`command.nim`, `params.nim`, `found.nim`): the tags with how many activities have each; `--add`,
-  `--delete` (asks), `--rename` (a merge is said, and asked).  It follows the steps of `nch activities`, with tags in place
-  of activities: no criteria, the selection; `--names` a criterion over all the activities, `--within` over the selected.
+  `--delete` (asks), `--rename` (a merge is said, and asked).  It follows the steps of `nch activities`, with tags in
+  place of activities: no criteria, the selection; `--names` a criterion over all the activities, `--within` over the
+  selected.
 
 * **Tags are a subject** (`subject.nim`): the tags of the selection, one by one, for the summary,
   where a ride's tag opens its page (the rides with it: the activities package's).
 
-`activities --tags` chooses activities by them, and shows them with `-v`; an import gives them from the sport and from
-a template in its path (`importer/paths.nim`).""",
+`activities --tags` chooses activities by them, and shows them with `-v`; an import gives them from the sport and
+from a template in its path (`importer/paths.nim`).""",
       path: "src/nimchoo/pkg/activity/tags/",
       kind: pgkActivity,
     ),
@@ -539,10 +561,10 @@ a template in its path (`importer/paths.nim`).""",
       summary: "FIT files: the decoder, and the profile that says what the fields mean.",
       doc: """FIT files: the decoder, and the profile that says what the fields mean.
 
-The decoder reads the records of a FIT file into messages and fields (`reader`, `decode`, `basetype`), checked against the
-SDK's own CSV output (`nimble csvreport`).  The profile, which the SDK ships as a spreadsheet (read by `xlsx`), is loaded
-into types, scales, offsets and sub-fields (`load`, `model`).  `nch fit FILE` prints a file as text or as SDK-format CSV.
-A corrupt file is a `FitError`, never a crash: the decoder is fuzzed.""",
+The decoder reads the records of a FIT file into messages and fields (`reader`, `decode`, `basetype`), checked
+against the SDK's own CSV output (`nimble csvreport`).  The profile, which the SDK ships as a spreadsheet (read by
+`xlsx`), is loaded into types, scales, offsets and sub-fields (`load`, `model`).  `nch fit FILE` prints a file as
+text or as SDK-format CSV.  A corrupt file is a `FitError`, never a crash: the decoder is fuzzed.""",
       path: "src/nimchoo/pkg/format/fit/",
       kind: pgkFormat,
     ),
@@ -554,26 +576,26 @@ A corrupt file is a `FitError`, never a crash: the decoder is fuzzed.""",
       doc:
         """One command-line parser for all the commands, and the usage text made from the same descriptions.
 
-A command describes its options as a list (`Opt`s made with `flag()`, `text()`, `number()`, `whole()`, `custom()`, `customFlag()`,
-`optionalValue()` and `listOption()`; an option of two values, `aPair`, as `--climb-time CLIMB RANGE`, is an `Opt` with
-`applyPair`).  Each option carries its description, which the compiler requires: its names, the placeholder for its
-value, its help, and what could
-complete it (`OptDoc`).  The option list of a command's usage is made from the descriptions (`usage.nim`), wrapped to the
-width of the terminal (`ui/live.helpWidth`), so it cannot differ from what the parser accepts; only the introduction and
-the notes are written by hand.  A package that offers an option to another command (the criteria of `activities`) hands
-over just the description.
+A command describes its options as a list (`Opt`s made with `flag()`, `text()`, `number()`, `whole()`, `custom()`,
+`customFlag()`, `optionalValue()` and `listOption()`; an option of two values, `aPair`, as `--climb-time CLIMB
+RANGE`, is an `Opt` with `applyPair`).  Each option carries its description, which the compiler requires: its names,
+the placeholder for its value, its help, and what could complete it (`OptDoc`).  The option list of a command's usage
+is made from the descriptions (`usage.nim`), wrapped to the width of the terminal (`ui/live.helpWidth`), so it cannot
+differ from what the parser accepts; only the introduction and the notes are written by hand.  A package that offers
+an option to another command (the criteria of `activities`) hands over just the description.
 
-A command declares its **modes**: what may be given together, as the lines of its synopsis
-(`--edit NAME (--rename NEW | --auto)`, read by `core/modes`), and the synopsis is made from them (`usage.modeSynopsis`).
-`parseModes()` reads the options into a builder, finds the mode they fit (or says, in words made from the modes, what does
-not go together), and the command's own `finish()` turns the builder into the answer, knowing the mode: a `Parsed[T]`,
-which is valid parameters (a variant on the action, so that a combination of options that means nothing cannot be
-represented), a request for help, or a problem (a sentence that does not name the option).  An option's `apply` returns
-`fine` or `refuse("...")`.  What every option is spared, as the parser does it: an option is given at most once (a list
-given twice is one list, handed to its option once, and has a value unless its arity is `aListOrNone`); an empty value
-(`--x ""`, `--x=`) is refused; and a value its check refuses (`valid`, a `Check`: `--frames` and `isWord`) is refused in
-the check's words, on the command line and in a page's address (the hidden mode's options, the worker's).  The words are
-read once, by `core/modes.readWords`, which the server's matching of an address and tab completion also use.""",
+A command declares its **modes**: what may be given together, as the lines of its synopsis (`--edit NAME (--rename
+NEW | --auto)`, read by `core/modes`), and the synopsis is made from them (`usage.modeSynopsis`).  `parseModes()`
+reads the options into a builder, finds the mode they fit (or says, in words made from the modes, what does not go
+together), and the command's own `finish()` turns the builder into the answer, knowing the mode: a `Parsed[T]`, which
+is valid parameters (a variant on the action, so that a combination of options that means nothing cannot be
+represented), a request for help, or a problem (a sentence that does not name the option).  An option's `apply`
+returns `fine` or `refuse("...")`.  What every option is spared, as the parser does it: an option is given at most
+once (a list given twice is one list, handed to its option once, and has a value unless its arity is `aListOrNone`);
+an empty value (`--x ""`, `--x=`) is refused; and a value its check refuses (`valid`, a `Check`: `--frames` and
+`isWord`) is refused in the check's words, on the command line and in a page's address (the hidden mode's options,
+the worker's).  The words are read once, by `core/modes.readWords`, which the server's matching of an address and tab
+completion also use.""",
       path: "src/nimchoo/pkg/library/args/",
       kind: pgkLibrary,
     ),
@@ -583,8 +605,8 @@ read once, by `core/modes.readWords`, which the server's matching of an address 
       summary: "Writing a file so that nobody ever sees half of it.",
       doc: """Writing a file so that nobody ever sees half of it.
 
-The one way the program writes a file that others read: the text goes to a file of its own, which is then renamed over the
-target.""",
+The one way the program writes a file that others read: the text goes to a file of its own, which is then renamed
+over the target.""",
       path: "src/nimchoo/pkg/library/atomic/",
       kind: pgkLibrary,
     ),
@@ -616,8 +638,8 @@ The one way the program does it (the web server runs its worker so).  `childasyn
       doc:
         """Running a child process from an event loop, so that other requests are served meanwhile.
 
-The same steps as `child`, with `sleepAsync` between looks at the child's pipes.  It is a package of its own because async
-code is not `raises: []`.""",
+The same steps as `child`, with `sleepAsync` between looks at the child's pipes.  It is a package of its own because
+async code is not `raises: []`.""",
       path: "src/nimchoo/pkg/library/childasync/",
       kind: pgkLibrary,
     ),
@@ -629,14 +651,14 @@ code is not `raises: []`.""",
       doc:
         """Editable objects: one shared piece for the named things made by hand (models; landmarks, users).
 
-A type declares itself once, as a `Kind`: its attributes (each with its
-option, how its value is read and shown, and its column), how its name is read and changed, and the rules beyond each
-attribute (`check`).  From that this package makes the options of the type's command (`--names PATTERN...` to list,
-`--add NAME [--base NAME]`, `--edit NAME [--rename NEW]`, `--delete`, then the attributes, whose values are given with
-`--add` and `--edit`), the modes of `--add` and `--edit` with the piece `VALUES` (`changeMode`, `valuesPiece`: the
-command puts its own modes to list and delete before them), the action of the mode found (`Action`), applying the values given (`made`, `edited`) and the
-table.  What is stored, and how, stays with the type's package (a table is written by its owner).  A type that is also
-a subject adds the steps of its selection (`subject/steps`) to the same parse, in a field whose type the command
+A type declares itself once, as a `Kind`: its attributes (each with its option, how its value is read and shown, and
+its column), how its name is read and changed, and the rules beyond each attribute (`check`).  From that this package
+makes the options of the type's command (`--names PATTERN...` to list, `--add NAME [--base NAME]`, `--edit NAME
+[--rename NEW]`, `--delete`, then the attributes, whose values are given with `--add` and `--edit`), the modes of
+`--add` and `--edit` with the piece `VALUES` (`changeMode`, `valuesPiece`: the command puts its own modes to list and
+delete before them), the action of the mode found (`Action`), applying the values given (`made`, `edited`) and the
+table.  What is stored, and how, stays with the type's package (a table is written by its owner).  A type that is
+also a subject adds the steps of its selection (`subject/steps`) to the same parse, in a field whose type the command
 chooses (`Raw[T, X]`): the selection is not this package's, and a library knows no subject.""",
       path: "src/nimchoo/pkg/library/editable/",
       kind: pgkLibrary,
@@ -647,8 +669,8 @@ chooses (`Raw[T, X]`): the selection is not this package's, and a library knows 
       summary: "Comparing text without regard to case or accents.",
       doc: """Comparing text without regard to case or accents.
 
-One function does it everywhere: `foldText()` in the program, and the SQL function `fold()` that the database registers on
-every connection, so a name compared in a query is compared as it is in code.""",
+One function does it everywhere: `foldText()` in the program, and the SQL function `fold()` that the database
+registers on every connection, so a name compared in a query is compared as it is in code.""",
       path: "src/nimchoo/pkg/library/fold/",
       kind: pgkLibrary,
     ),
@@ -658,16 +680,18 @@ every connection, so a name compared in a query is compared as it is in code."""
       summary: "Flat geometry for rides, in metres.",
       doc: """Flat geometry for rides, in metres.
 
-Positions come as longitude and latitude in degrees; for the distances and crossings here they are projected onto a flat
-plane round a reference point, which is accurate over the length of a ride.
+Positions come as longitude and latitude in degrees; for the distances and crossings here they are projected onto a
+flat plane round a reference point, which is accurate over the length of a ride.
 
 A **position** as the user writes and reads it, `LAT,LON` (`position.nim`: one reader and one writer).
 
-The **box** round a circle or some positions (`box.nim`: the spatial index is asked for boxes; one metres-a-degree, and a box over the date line is two).
+The **box** round a circle or some positions (`box.nim`: the spatial index is asked for boxes; one metres-a-degree,
+and a box over the date line is two).
 
-Also the **grid of cells** (`cells.nim`) that says where a ride went: latitude and longitude in cells of 1/1024 of a degree,
-each an integer (`(iy << 32) | ix`), with `coarsen()` for the coarser levels and `reach()` for how many cells a distance in
-metres is at a latitude.  One function for each, written here, is what SQL uses too (`db/functions.nim`).""",
+Also the **grid of cells** (`cells.nim`) that says where a ride went: latitude and longitude in cells of 1/1024 of a
+degree, each an integer (`(iy << 32) | ix`), with `coarsen()` for the coarser levels and `reach()` for how many cells
+a distance in metres is at a latitude.  One function for each, written here, is what SQL uses too
+(`db/functions.nim`).""",
       path: "src/nimchoo/pkg/library/geo/",
       kind: pgkLibrary,
     ),
@@ -710,14 +734,14 @@ A lookup that cannot fail is a bug if it does, so these assert instead of raisin
       doc:
         """`--from`, `--near` and `--radius`: where a thing is, for the commands that search by place.
 
-A position (`LAT,LON`, `geo/position`) or a place's name (the first of the places it may mean near which the search finds
-something: resolved by the command that runs, `names/places`, a step of its usage), and, for `activities`, `latest` and `previous` (an activity found
-when the command runs).  `--from` is where a thing starts and `--near` is where its route or line passes; `--radius` is a
-distance with its unit, 10km round a start and 1km round a route unless it says, and it only goes with them (for
-`activities`, on its own it means `--from latest`).  The option specs, their help, the defaults and the reading are here
-(`near.nim`: `nearOptions`), so that `activities` and `climbs` cannot differ; `landmarks` reads its own `--near` and `--at`
-with the same `parseLocus`.  What is read is a `Locus` (a point or a name), or, where `latest` and `previous` may be
-given, a `Spot`; not given is `none`.""",
+A position (`LAT,LON`, `geo/position`) or a place's name (the first of the places it may mean near which the search
+finds something: resolved by the command that runs, `names/places`, a step of its usage), and, for `activities`,
+`latest` and `previous` (an activity found when the command runs).  `--from` is where a thing starts and `--near` is
+where its route or line passes; `--radius` is a distance with its unit, 10km round a start and 1km round a route
+unless it says, and it only goes with them (for `activities`, on its own it means `--from latest`).  The option
+specs, their help, the defaults and the reading are here (`near.nim`: `nearOptions`), so that `activities` and
+`climbs` cannot differ; `landmarks` reads its own `--near` and `--at` with the same `parseLocus`.  What is read is a
+`Locus` (a point or a name), or, where `latest` and `previous` may be given, a `Spot`; not given is `none`.""",
       path: "src/nimchoo/pkg/library/near/",
       kind: pgkLibrary,
     ),
@@ -727,8 +751,8 @@ given, a `Spot`; not given is `none`.""",
       summary: "Timers for finding out where a long job spends its time.",
       doc: """Timers for finding out where a long job spends its time.
 
-Off unless the environment has `NCH_PROFILE`; then each `timed("phase")` adds its time to a table printed at the end.  It
-holds the program's only module-level mutable state, apart from the stop flag of the database's checkpointer.""",
+Off unless the environment has `NCH_PROFILE`; then each `timed("phase")` adds its time to a table printed at the end.
+It holds the program's only module-level mutable state, apart from the stop flag of the database's checkpointer.""",
       path: "src/nimchoo/pkg/library/profiling/",
       kind: pgkLibrary,
     ),
@@ -756,14 +780,14 @@ every figure and view applies (`medians.nim`: the median of the readings near ea
       doc:
         """A ride as any reader gives it, and the activities made of it: the timer, the breaks, the positions.
 
-The vocabulary between a format's reader and the importer, so that neither speaks in the other's terms.  A reader (FIT's
-is `fit/activity.nim`) decodes a file into a `Recording` (`recording.nim`): what the file says, unsorted and uncleaned:
-the sessions' times and sport, the positions as fixes, the samples of each reading, the timer's events.  `finish`
-(`finish.nim`) makes the activities of it (`ActivityData`, `activity.nim`), by rules written once for every format:
-time order and the last of a second, records to their sessions, the positions cleaned (`clean.nim`), the timer's
-segments, the breaks between them (`stretch.nim`), a session cut at a break of more than 12 hours, the ground covered.
-The sport is text in the program's words, which a reader translates where it knows them and passes through where it
-does not; `sport.nim` names those the program has rules about.  Pure: no database, no files.""",
+The vocabulary between a format's reader and the importer, so that neither speaks in the other's terms.  A reader
+(FIT's is `fit/activity.nim`) decodes a file into a `Recording` (`recording.nim`): what the file says, unsorted and
+uncleaned: the sessions' times and sport, the positions as fixes, the samples of each reading, the timer's events.
+`finish` (`finish.nim`) makes the activities of it (`ActivityData`, `activity.nim`), by rules written once for every
+format: time order and the last of a second, records to their sessions, the positions cleaned (`clean.nim`), the
+timer's segments, the breaks between them (`stretch.nim`), a session cut at a break of more than 12 hours, the ground
+covered.  The sport is text in the program's words, which a reader translates where it knows them and passes through
+where it does not; `sport.nim` names those the program has rules about.  Pure: no database, no files.""",
       path: "src/nimchoo/pkg/library/ride/",
       kind: pgkLibrary,
     ),
@@ -774,8 +798,8 @@ does not; `sport.nim` names those the program has rules about.  Pure: no databas
         "The web pages' templates: HTML with `{{name}}` tags filled in from values.",
       doc: """The web pages' templates: HTML with `{{name}}` tags filled in from values.
 
-A subset of Mustache, enough for the pages and small enough to read in one sitting.  A comment must not contain a tag (the
-engine ends a comment at the first closing braces).""",
+A subset of Mustache, enough for the pages and small enough to read in one sitting.  A comment must not contain a tag
+(the engine ends a comment at the first closing braces).""",
       path: "src/nimchoo/pkg/library/templating/",
       kind: pgkLibrary,
     ),
@@ -786,8 +810,8 @@ engine ends a comment at the first closing braces).""",
       doc: """Instants as Unix seconds (`UnixTime`), as the database holds them.
 
 A distinct type, so that the compiler keeps it apart from a plain count of seconds and from a format's own count
-(FIT's seconds since 1989, `fit/time`, which converts to this).  The packages that store or show a time use this, not a
-format's.""",
+(FIT's seconds since 1989, `fit/time`, which converts to this).  The packages that store or show a time use this, not
+a format's.""",
       path: "src/nimchoo/pkg/library/time/",
       kind: pgkLibrary,
     ),
@@ -819,11 +843,12 @@ exception).  A new command follows them by using the helpers; it does not make i
 * `file`: the path of a file or a directory.
 * `tag`: a tag (`tags`).  Reverse video and no colour of its own, so that the style around it shows through: a tag in
   a selected row is reverse video in the selection's colour (styles stack, each giving only what it changes).
-* `gold`, `silver`, `bronze`: the first three places of a figure (`ranks`: an effort, a best time, a ride's distance).
+* `gold`, `silver`, `bronze`: the first three places of a figure (`ranks`: an effort, a best time, a ride's
+  distance).
 * `match`: what the window searched for, wherever it is in sight.
 * `cursor`: the window's cursor, on a cell or a heading (not `select`, which is the selection).
-* `jump`: a cell that the window opens (a climb's name: Enter on it shows its summary); `source`: the row of the thing
-  that the page was opened from.
+* `jump`: a cell that the window opens (a climb's name: Enter on it shows its summary); `source`: the row of the
+  thing that the page was opened from.
 * `sort`: a heading that sorts its table (Enter on it); `sorted`: the one that it is sorted by.
 * `fold`: the mark of a section's state (`+ - =`).
 * `key`: a number written in the colour of a drawing's dots, which it explains.  It is more solid than they are, so a
@@ -831,18 +856,18 @@ exception).  A new command follows them by using the helpers; it does not make i
 * `place`: the name of a place on a map; `ctxt`: what is there only to say where the rest is (the roads on a map);
   `start` and `finish`: the discs on it, where the route begins and ends.
 * `alt`: every other row of a table, from its first (`line.alternated`).
-* `unit`: the units of a figure (`km` of `63.7km`, each of `4h41m`), so that the number stands out (drawn as `hide` in
-  the built-in themes).  A writer of units gives an `Amount` (`core/line`), which holds only numbers and units, and
-  is a line (`lineOf`), a value in markup, or text (`$`: a file, the log, a message in one colour).
+* `unit`: the units of a figure (`km` of `63.7km`, each of `4h41m`), so that the number stands out (drawn as `hide`
+  in the built-in themes).  A writer of units gives an `Amount` (`core/line`), which holds only numbers and units,
+  and is a line (`lineOf`), a value in markup, or text (`$`: a file, the log, a message in one colour).
 
 Plain text (what is in no style) is in the theme's base, the line with no name.
 
 What each looks like is the theme's (`dark.theme` and `light.theme` here; the author's in the cache's
 `system/themes/`): a rule gives only what it changes, for text in one style or in several (`alt+code`), and a value
-can be worked out from the rules above (`code.fg{v=v^2}`); a tie between rules is logged (`core/theme`).  Styled text in the code is `span(text,
-"bad")` or markup, `~"<good imported> {n} files"` (`core/markup`: read when compiled; the values plain text, but an
-`Amount`'s units in `unit`).  `tools/look.nim`
-shows a theme.  (The web pages' colours are their own, in their templates.)
+can be worked out from the rules above (`code.fg{v=v^2}`); a tie between rules is logged (`core/theme`).  Styled text
+in the code is `span(text, "bad")` or markup, `~"<good imported> {n} files"` (`core/markup`: read when compiled; the
+values plain text, but an `Amount`'s units in `unit`).  `tools/look.nim` shows a theme.  (The web pages' colours are
+their own, in their templates.)
 
 **Messages** (`core/globals.nim`).  Three kinds, each one line, wrapped to the window:
 
@@ -850,9 +875,9 @@ shows a theme.  (The web pages' colours are their own, in their templates.)
 * a warning, `g.warn()`: "warning: ..." all in `warn`, on stderr: something went wrong or the result is incomplete,
   and the work went on;
 * what was done, `g.done()`: "done: ..." on stdout: a verb in the past and what it acted on ("done: named 145
-  segments"), plain but for what it made, selected or dropped, in `good`, `select` or `bad`; one thing a line, so that
-  more of it (how it was done, why some was not) is in the log only (a step's `rkDetail`), and something wrong with the
-  result is a warning.
+  segments"), plain but for what it made, selected or dropped, in `good`, `select` or `bad`; one thing a line, so
+  that more of it (how it was done, why some was not) is in the log only (a step's `rkDetail`), and something wrong
+  with the result is a warning.
 
 Advisories (something noticed in the data: a sensor's fault) are in the log, and a command that gave any says how
 many, once, at its end, as a warning: "warning: 662 advisories, more: `nch log import advisory --last`"
@@ -861,9 +886,9 @@ the same while it works and, after "done: ", when it is done (`vocabulary.progre
 what it made, each count in its style above zero and `hide` at zero, joined by dots: "climbing 14/40
 activities · climbs 12 · efforts 122".  A step does not choose its own styles: it gives the counts (`Progress`).
 
-A warning or a failure is one colour: what is between backticks in it is not in `code` (`theme.messageStyles`).  There
-are no notes: what is not a problem is not said (a setting is `nch --config`'s).  A test refuses "warning: " and
-"done: " written anywhere but the helpers, and a package naming another's command in its messages.
+A warning or a failure is one colour: what is between backticks in it is not in `code` (`theme.messageStyles`).
+There are no notes: what is not a problem is not said (a setting is `nch --config`'s).  A test refuses "warning: "
+and "done: " written anywhere but the helpers, and a package naming another's command in its messages.
 
 **Counts and lists** (`units`).  A count has commas from 1,000 and says what it counts, singular for one:
 `counted(1113, "activity", "activities")` is "1,113 activities", `count(n)` the number alone (a test refuses commas
@@ -871,25 +896,26 @@ written elsewhere).  A list of names is separated by commas.  The last line of a
 the count in `select` when what is listed is the selection (`vocabulary.countSpan`).
 
 **Numbers with units** (`units`, `interval`).  The unit follows the number with no space (`36.7km`, `+89m`, `17.8%`);
-a value that is not recorded is a dash.  Intervals in `d h m s`, no leading zero unit, the first unpadded and later ones
-two digits (`45s`, `22m05s`, `4h41m`, `2d03h07m`); seconds only under an hour.  A number in a table carries its unit
-in its cell, as it does everywhere (`63.7km`, `7.4%`, `4h41m`), and the heading is the value's name: shorter than a
-heading with the unit, and the same rule for a number whose unit varies (a duration, a size).  A list or a range
-carries its unit once, after the last number (`68,83,94,105,121%`, `115..130bpm`, `164bpm..`); `ruled` refuses a
-heading with a unit after a slash (`distance/km`).  Figures written as one have a dot between them, with no spaces
-(`4h55m·5h57m`, `+160m·3cat`: `line.dotted`), as commas are in the numbers; the greatest of a kind is marked `⌈49.7kmh`
-(`line.greatest`).  What a person types is read back by `units.parseDistance` (`1.5km`, `100m`) and `parseTimeSpan` (`60s`, `2h30m`),
-which want the unit and a finite number above zero (`Distance` in metres, `TimeSpan` in seconds; `m` is metres in a
-distance and minutes in a duration: the option's kind says which).  A range (`40km..`, `42km~2km`, `latest~10%`) is
-read by `ranges`; a figure of a kind (`quantity`: a distance, a time, a height, a gradient, a count) is written (in a
-cell and as a total) and read in a range, one way for its kind.  A span of time as written (`2025-11`,
-`2025-11..2026-02`, `06:00..09:00`: `nch activities --starts`, `nch plot --days`) is read by `clockspans`.
+a value that is not recorded is a dash.  Intervals in `d h m s`, no leading zero unit, the first unpadded and later
+ones two digits (`45s`, `22m05s`, `4h41m`, `2d03h07m`); seconds only under an hour.  A number in a table carries its
+unit in its cell, as it does everywhere (`63.7km`, `7.4%`, `4h41m`), and the heading is the value's name: shorter
+than a heading with the unit, and the same rule for a number whose unit varies (a duration, a size).  A list or a
+range carries its unit once, after the last number (`68,83,94,105,121%`, `115..130bpm`, `164bpm..`); `ruled` refuses
+a heading with a unit after a slash (`distance/km`).  Figures written as one have a dot between them, with no spaces
+(`4h55m·5h57m`, `+160m·3cat`: `line.dotted`), as commas are in the numbers; the greatest of a kind is marked
+`⌈49.7kmh` (`line.greatest`).  What a person types is read back by `units.parseDistance` (`1.5km`, `100m`) and
+`parseTimeSpan` (`60s`, `2h30m`), which want the unit and a finite number above zero (`Distance` in metres,
+`TimeSpan` in seconds; `m` is metres in a distance and minutes in a duration: the option's kind says which).  A range
+(`40km..`, `42km~2km`, `latest~10%`) is read by `ranges`; a figure of a kind (`quantity`: a distance, a time, a
+height, a gradient, a count) is written (in a cell and as a total) and read in a range, one way for its kind.  A span
+of time as written (`2025-11`, `2025-11..2026-02`, `06:00..09:00`: `nch activities --starts`, `nch plot --days`) is
+read by `clockspans`.
 
 **Drawings** (`braille`).  A picture in text is drawn in braille, a character a cell of 2 dots across and 4 down, so
-that a line is finer than the characters and light (the profile of a ride: `altitude`); a cell with no dot is a space.
-Colour is by the character, so every dot of a cell is in one; a figure along a drawing is shaded from a scale of the
-theme as a foreground (`gradient`, `effort`: the built-in themes give its stops a colour and the base's background, as the
-scale with no name is a background).  A small number that marks without weighing is a subscript
+that a line is finer than the characters and light (the profile of a ride: `altitude`); a cell with no dot is a
+space.  Colour is by the character, so every dot of a cell is in one; a figure along a drawing is shaded from a scale
+of the theme as a foreground (`gradient`, `effort`: the built-in themes give its stops a colour and the base's
+background, as the scale with no name is a background).  A small number that marks without weighing is a subscript
 (`units.subscriptNumber`: a climb's among those of its name, `Farellones₃`).
 
 **Tables** (`core/tabular.nim`).  Everything a command shows as its result (`nch activities`' list, the summary's
@@ -897,8 +923,8 @@ sections, `nch packages`, `nch db`, `nch --config`): no lines, the headings in `
 The tables of the help alone: lines between the columns, a rule under the headings, the last column wrapped to the
 window.  A result is at its natural width, scrolled sideways in the window, unless its last column is prose (`nch
 packages`: what each package is for, a package's fields, the points): then that column is wrapped to the window, and
-printed, to the terminal, for sentences are not read sideways.  Every other row in the alt styles unless the table says
-otherwise (the selection's tables and those of the help).  A test refuses columns lined up any other way.
+printed, to the terminal, for sentences are not read sideways.  Every other row in the alt styles unless the table
+says otherwise (the selection's tables and those of the help).  A test refuses columns lined up any other way.
 
 **Without colour** (a pipe, `NO_COLOR`).  How a stream is drawn is one fact (`core/line.Drawing`, in its `Room` and
 its `Paint`), and what must still be seen has its stand-in when a line is drawn (`core/line.asDrawn`): a `*` before
@@ -920,15 +946,17 @@ under their headings, in `em`, lower case, with a colon ("commands:").
 The live display (`live`) redraws a block of lines in place on a terminal, and says how wide the output may be
 (`helpWidth()`, 120 when piped).
 
-**The window** (`pager`, `window`, `laidout`, `screen`).  The summary's things (`nch` alone, unless `--no-window`), and
-with `nch --window` (`-w`) a command's result that does not fit the terminal (`nch activities`' list), are shown in a window over it that the keys move up, down and sideways, its tables
-at their natural width (a table's headings and its first column stay; a title scrolls with the text), with a status line at the bottom (the
-thing's place, the section at the top, the rows shown, of how many, the sections below, the result's last line; `?`
-the keys).  The keys are written once, in `bindings`, from which come what each does, the box of `?` and the table in the
-usage of `nch`: they page through the summary's things, whose sections fold or show their selected rows alone, whose
-tables sort by a heading, and whose names open another's summary, and look for a text in all of it, what is folded
-away too (`matches.Search`).  A result that fits, a window not asked for, and output to a pipe, are printed as they are.  The work before the result prints
-as usual, before the window opens.  The screen is drawn line by line from its top-left, never erased whole.""",
+**The window** (`pager`, `window`, `laidout`, `screen`).  The summary's things (`nch` alone, unless `--no-window`),
+and with `nch --window` (`-w`) a command's result that does not fit the terminal (`nch activities`' list), are shown
+in a window over it that the keys move up, down and sideways, its tables at their natural width (a table's headings
+and its first column stay; a title scrolls with the text), with a status line at the bottom (the thing's place, the
+section at the top, the rows shown, of how many, the sections below, the result's last line; `?`  the keys).  The
+keys are written once, in `bindings`, from which come what each does, the box of `?` and the table in the usage of
+`nch`: they page through the summary's things, whose sections fold or show their selected rows alone, whose tables
+sort by a heading, and whose names open another's summary, and look for a text in all of it, what is folded away too
+(`matches.Search`).  A result that fits, a window not asked for, and output to a pipe, are printed as they are.  The
+work before the result prints as usual, before the window opens.  The screen is drawn line by line from its top-left,
+never erased whole.""",
       path: "src/nimchoo/pkg/library/ui/",
       kind: pgkLibrary,
     ),
@@ -967,8 +995,8 @@ Both are found when the program is compiled.""",
       summary: "Warnings: oddities in a file that do not stop us reading it.",
       doc: """Warnings: oddities in a file that do not stop us reading it.
 
-They are collected, never logged or printed by library code, each with a kind (`WarningKind`) so that they can be counted
-and filtered.  The importer turns them into advisories in its log.""",
+They are collected, never logged or printed by library code, each with a kind (`WarningKind`) so that they can be
+counted and filtered.  The importer turns them into advisories in its log.""",
       path: "src/nimchoo/pkg/library/warnings/",
       kind: pgkLibrary,
     ),
@@ -978,9 +1006,9 @@ and filtered.  The importer turns them into advisories in its log.""",
       summary: "A minimal xlsx reader: the cell values of worksheets, as strings.",
       doc: """A minimal xlsx reader: the cell values of worksheets, as strings.
 
-An xlsx file is a zip of XML files; this reads just enough of them (shared strings, relationships, cells) to load the FIT
-profile.  Its input is checked against what the standard library's XML parser cannot take (character references that are
-not characters: Nim issue 26681), and it is fuzzed.""",
+An xlsx file is a zip of XML files; this reads just enough of them (shared strings, relationships, cells) to load the
+FIT profile.  Its input is checked against what the standard library's XML parser cannot take (character references
+that are not characters: Nim issue 26681), and it is fuzzed.""",
       path: "src/nimchoo/pkg/library/xlsx/",
       kind: pgkLibrary,
     ),
@@ -991,10 +1019,9 @@ not characters: Nim issue 26681), and it is fuzzed.""",
         "Reading zip and gzip files from memory, and inflating in a child process.",
       doc: """Reading zip and gzip files from memory, and inflating in a child process.
 
-`zipbytes` reads the central directory and inflates an entry from bytes (zippy only opens a path); `zipchild` inflates in a
-child process that cannot use much memory, because zippy cannot stop at a size and a hostile entry could fill the memory;
-`gzipbytes` reads a gzip file (a terrain tile).
-Used for xlsx files and for downloads.""",
+`zipbytes` reads the central directory and inflates an entry from bytes (zippy only opens a path); `zipchild`
+inflates in a child process that cannot use much memory, because zippy cannot stop at a size and a hostile entry
+could fill the memory; `gzipbytes` reads a gzip file (a terrain tile).  Used for xlsx files and for downloads.""",
       path: "src/nimchoo/pkg/library/zip/",
       kind: pgkLibrary,
     ),
@@ -1010,9 +1037,10 @@ The rules are TZif files (RFC 8536).
 
 A zone is named as the IANA database names it (`America/Santiago`); its rules are read from `$TZDIR`, else
 `/usr/share/zoneinfo`, the first time they are wanted, and kept in a `Zones` that the caller holds.  What cannot be
-known is none, never a guess: a system without the files (Windows), a zone it lacks, a file that cannot be read, and an
-instant after the last change the file lists, when its rule from then on has summer time (a "slim" file: the rule is not
-followed here; the files of this system list the changes to 2037).  The caller says so and uses what it has instead.""",
+known is none, never a guess: a system without the files (Windows), a zone it lacks, a file that cannot be read, and
+an instant after the last change the file lists, when its rule from then on has summer time (a "slim" file: the rule
+is not followed here; the files of this system list the changes to 2037).  The caller says so and uses what it has
+instead.""",
       path: "src/nimchoo/pkg/library/zoneinfo/",
       kind: pgkLibrary,
     ),
@@ -1022,36 +1050,39 @@ followed here; the files of this system list the changes to 2037).  The caller s
       summary: "Names for places: GeoNames features, and the author's own landmarks.",
       doc: """Names for places: GeoNames features, and the author's own landmarks.
 
-Climbs and activities are named from places near them.  The names come from GeoNames files downloaded on demand and read by
-one-degree cells into `feature` and `coverage`; every feature is kept and the rules choose.  A file that cannot be had
-(`DownloadError`; `OfflineError` with `--no-network`, which uses what is in the table and the cache and never fetches)
-leaves what needs it unnamed (null: "not yet named"), and the rest is named all the same; the callers count the ones
-left and warn, with the reason, and the next run that names them fetches again (null is "not named yet": never a
-stored "").  No other source is tried in its place.  This package owns `country`, `country_cell`, `country_cell_done`, `coverage`, `feature` and `landmark`.
+Climbs and activities are named from places near them.  The names come from GeoNames files downloaded on demand and
+read by one-degree cells into `feature` and `coverage`; every feature is kept and the rules choose.  A file that
+cannot be had (`DownloadError`; `OfflineError` with `--no-network`, which uses what is in the table and the cache and
+never fetches) leaves what needs it unnamed (null: "not yet named"), and the rest is named all the same; the callers
+count the ones left and warn, with the reason, and the next run that names them fetches again (null is "not named
+yet": never a stored "").  No other source is tried in its place.  This package owns `country`, `country_cell`,
+`country_cell_done`, `coverage`, `feature` and `landmark`.
 
-**A road named after a pass** ("Cuesta Barriga": `passroad.nim`; the roads are `roads`', from the map) comes before the
-features of GeoNames, for a ride that turned round on it and a climb along it: GeoNames has few passes, some kilometres
-from the road.  A ride that turned round within 700 m of a pass, a peak or a hill is named after that before any town.
+**A road named after a pass** ("Cuesta Barriga": `passroad.nim`; the roads are `roads`', from the map) comes before
+the features of GeoNames, for a ride that turned round on it and a climb along it: GeoNames has few passes, some
+kilometres from the road.  A ride that turned round within 700 m of a pass, a peak or a hill is named after that
+before any town.
 
-**Landmarks** (`nch landmarks`) are the author's own names for places, shared by all users, and come before every other
-name: a ride that turns round inside a landmark's circle is "<landmark> and back", a climb that tops out in it is called by
-it.  Suggestions are found from the features and the rides.  `return`, given for a position (`--near return`, `--add
-NAME --at return`), is where the user's one selected ride turned round: it needs the activities, which are above this
-package, so it defines the point `names/rides` (`rides.nim`), which `activities` contributes.  A landmark is an editable
-type (`params.landmarkKind`, `editable`: `--edit NAME`, `--names PATTERN... --delete`).  A landmark made, changed or
-deleted takes the names made from what is in its circle (as it was and as it is) with it (every user's), and they are made again straight away: the
-point `names/landmarks` (`changes.nim`), to which this package gives the rides' and `climbs` the climbs'.
+**Landmarks** (`nch landmarks`) are the author's own names for places, shared by all users, and come before every
+other name: a ride that turns round inside a landmark's circle is "<landmark> and back", a climb that tops out in it
+is called by it.  Suggestions are found from the features and the rides.  `return`, given for a position (`--near
+return`, `--add NAME --at return`), is where the user's one selected ride turned round: it needs the activities,
+which are above this package, so it defines the point `names/rides` (`rides.nim`), which `activities` contributes.  A
+landmark is an editable type (`params.landmarkKind`, `editable`: `--edit NAME`, `--names PATTERN... --delete`).  A
+landmark made, changed or deleted takes the names made from what is in its circle (as it was and as it is) with it
+(every user's), and they are made again straight away: the point `names/landmarks` (`changes.nim`), to which this
+package gives the rides' and `climbs` the climbs'.
 
-**The names of the rides are the program's**: the task `ride-names` (`kept.nim`, the point `upkeep/tasks`) names every
-activity that has none (`naming.nim`), run by an import and by `nch landmarks` when a landmark changes; the importer
-writes the name, as `activity` is its table (`importer/named.nim`).
+**The names of the rides are the program's**: the task `ride-names` (`kept.nim`, the point `upkeep/tasks`) names
+every activity that has none (`naming.nim`), run by an import and by `nch landmarks` when a landmark changes; the
+importer writes the name, as `activity` is its table (`importer/named.nim`).
 
 **The time zone of a ride** is found when it is named: the zone GeoNames gives most of the places nearest its start
 (`activity.zoneOf`), and the offset of that zone's clock when it started, from the IANA rules the system keeps
-(`zoneinfo`).  It is what the ride's own clock read, which `nch activities --starts` compares with the computer's.  The
-zone the file gives (its device's clock less UTC) is checked against it to the quarter hour (a device can be seconds
-out, or have been set to the wrong zone: an advisory, one for the activities with the same clash), and is used where
-the other cannot be had (no zone near the start, or no rules for it: a warning).""",
+(`zoneinfo`).  It is what the ride's own clock read, which `nch activities --starts` compares with the computer's.
+The zone the file gives (its device's clock less UTC) is checked against it to the quarter hour (a device can be
+seconds out, or have been set to the wrong zone: an advisory, one for the activities with the same clash), and is
+used where the other cannot be had (no zone near the start, or no rules for it: a warning).""",
       path: "src/nimchoo/pkg/reference/names/",
       kind: pgkReference,
     ),
@@ -1066,19 +1097,20 @@ the other cannot be had (no zone near the start, or no rules for it: a warning).
 The roads come from the vector tiles of OpenFreeMap (OpenStreetMap, in the OpenMapTiles schema; credited in NOTICE),
 at zoom 14 (a tile is about 2.4 km across at the equator, 2 km at Santiago): the source is one module (`source.nim`),
 and nothing else knows it, so that another source would be another file of the same shape.  A tile is fetched when a
-place in it needs its roads (`download/sources.mapTile`, not kept as it comes, found through the map's TileJSON, whose
-address of the tiles changes with each build of the map), and only its named roads of the kinds a bike rides (the
-roads, motorways included, tracks and cycleways: not footways, cable cars or roads still being built) are kept, in a
-text file of our own in the cache (`data/roads/14/x/y.txt`, `tilefile.nim`, which says what it kept: a file that kept
-otherwise is fetched again), so that a database made again needs no network.
-The roads of a tile read are in the database (`road`, `road_tile`: the tables this package owns), and SpatiaLite
-answers what lies along a line and what meets it (`roads.nim`).  A tile kept is never fetched again (roads seldom
-change; delete `data/roads` to fetch them afresh).
+place in it needs its roads (`download/sources.mapTile`, not kept as it comes, found through the map's TileJSON,
+whose address of the tiles changes with each build of the map), and only its named roads of the kinds a bike rides
+(the roads, motorways included, tracks and cycleways: not footways, cable cars or roads still being built) are kept,
+in a text file of our own in the cache (`data/roads/14/x/y.txt`, `tilefile.nim`, which says what it kept: a file that
+kept otherwise is fetched again), so that a database made again needs no network.  The roads of a tile read are in
+the database (`road`, `road_tile`: the tables this package owns), and SpatiaLite answers what lies along a line and
+what meets it (`roads.nim`).  A tile kept is never fetched again (roads seldom change; delete `data/roads` to fetch
+them afresh).
 
 **Cycle routes** (Mapocho 42k, EuroVelo 3) are route relations of OpenStreetMap, whose ways often have no name of
-their own, and the map's tiles leave them out: they come from Waymarked Trails (`routesource.nim`, the one module that
-knows it), by its tiles of zoom 12 and the names of the routes in them, kept in the same form (`data/routes/12/x/y.txt`,
-the class being the route's network, `LOC` to `INT`) and read into `cycle_route` and `route_tile`.
+their own, and the map's tiles leave them out: they come from Waymarked Trails (`routesource.nim`, the one module
+that knows it), by its tiles of zoom 12 and the names of the routes in them, kept in the same form
+(`data/routes/12/x/y.txt`, the class being the route's network, `LOC` to `INT`) and read into `cycle_route` and
+`route_tile`.
 
 **Parks and reserves** come from the same map, from its tiles of zoom 10 (about 35 km across), so that one some way
 off is in the few tiles round a sector: their outlines, kept in the same form (`data/roads/10/x/y.txt`) and read into
@@ -1094,14 +1126,14 @@ only open-source, non-commercial use: a commercial use of the program would repl
       summary: "Subjects: what the views are views of (the activities, the climbs).",
       doc: """Subjects: what the views are views of (the activities, the climbs).
 
-Also the steps of a search that involve a subject's selection (`steps.nim`): the options `--all`, `--select`, `--also` and
-`--within`, the rules between them and the usage's numbered list of them, written once for every subject's command;
-the keys that show one thing in another view (`subject/keys`: the summary's window offers them, a view contributes its own);
-`--sort KEY...` (`sort.nim`: the keys each subject offers, the better first, and the order as SQL); the values of a
-subject's things (`values.nim`: a figure declared once by the package that knows it, from which the
-command that lists makes a range option, a key of `--sort`, a column and a total);
-and what every view does with the subjects and their frames (`views.nim`: choosing them, the usage's table, the stop
-when the selection is empty).""",
+Also the steps of a search that involve a subject's selection (`steps.nim`): the options `--all`, `--select`,
+`--also` and `--within`, the rules between them and the usage's numbered list of them, written once for every
+subject's command; the keys that show one thing in another view (`subject/keys`: the summary's window offers them, a
+view contributes its own); `--sort KEY...` (`sort.nim`: the keys each subject offers, the better first, and the order
+as SQL); the values of a subject's things (`values.nim`: a figure declared once by the package that knows it, from
+which the command that lists makes a range option, a key of `--sort`, a column and a total); and what every view does
+with the subjects and their frames (`views.nim`: choosing them, the usage's table, the stop when the selection is
+empty).""",
       path: "src/nimchoo/pkg/registry/subject/",
       kind: pgkRegistry,
     ),
@@ -1115,12 +1147,12 @@ when the selection is empty).""",
 
 * **The point** (`upkeep.nim`): a package that keeps something worked out from the activities (the terrain heights,
   the ascent, the climbs and their names, the names of the rides, the impulses) contributes a task that brings it up
-  to date, named, with the tasks it needs first and the tables it writes.  What changes the activities runs them (`nch import` all of them,
-  before `importer/after`; `nch landmarks` the names); what reads the work of a task asks for it first (`nch climbs`,
-  `nch activities` for the values and criteria it uses, a view for its frames, shades and sections: `upkept`), each
-  from the tables it reads (`tasksReading`: the tasks that write them, or what an SQL view among them reads), so that what could not
-  be done at the change (a tile that could not be had) is done when it is wanted.  A task with nothing to do finds
-  that out with a count, and does nothing.
+  to date, named, with the tasks it needs first and the tables it writes.  What changes the activities runs them
+  (`nch import` all of them, before `importer/after`; `nch landmarks` the names); what reads the work of a task asks
+  for it first (`nch climbs`, `nch activities` for the values and criteria it uses, a view for its frames, shades and
+  sections: `upkept`), each from the tables it reads (`tasksReading`: the tasks that write them, or what an SQL view
+  among them reads), so that what could not be done at the change (a tile that could not be had) is done when it is
+  wanted.  A task with nothing to do finds that out with a count, and does nothing.
 * **A step** (`step.nim`): how a piece of work that follows a command is run and seen (the lines that follow it on a
   terminal, what it says, its failure: in the log, and on the screen or back to the caller, `Shown`), for these tasks
   and for `importer/after`.
@@ -1164,24 +1196,25 @@ dev/DATABASE.md; this package keeps them.
 * **Fragments** (`store.nim`): opening a database applies the fragments it has not had and records them in
   `fragment`, and refuses one it cannot bring up to date.  New files are made with `auto_vacuum = incremental`;
   `reclaim()` gives the space back after a big delete.
-* **Statements.**  Values are bound by name (`query(db, T, "... where id = :id", id = 3)`), never put into the text; a `?`
-  is a compile error.  A query built from pieces is an `Sql` (`sqltext`), which also records the packages whose files wrote
-  its pieces.  Rows are read into typed tuples or objects.  Nothing else imports `db_connector`.
+* **Statements.**  Values are bound by name (`query(db, T, "... where id = :id", id = 3)`), never put into the text;
+  a `?`  is a compile error.  A query built from pieces is an `Sql` (`sqltext`), which also records the packages
+  whose files wrote its pieces.  Rows are read into typed tuples or objects.  Nothing else imports `db_connector`.
 * **Access** (`access.nim`): SQLite's authorizer, asking `core/access` of every statement as it is prepared; a
   breach is a `StoreError` naming the package, the table and the SQL.
-* **Functions of our own in SQL** (`functions.nim`, registered in every connection, also a read-only one): `fold(text)`, `haversine_m` and
-  the grid of cells (`cell()`, `cell_coarse`, `cell_lon`, `cell_lat`, `cell_dx`, `cell_dy`), each the same function as in `geo`,
-  so that SQL and Nim cannot compute a cell differently.  Deterministic, so they may be used in an index.  A package above
-  may add one (the point `db/functions`, registered by every session: `ascent_m`, from `altitude`).
-* **Spatial conditions** (`distance.nim`): `withinSql`, whether a geometry comes within a distance of a point, quickly
-  (the distance in degrees decides first, the exact one only near the edge), for the searches by place.
-* **An import running** (`importing.nim`) is known by a lock on a file beside the database; while there is one, any other
-  `nch` says so and ends, with status 1 (`head.nim`; not `--help`, `--version`, `--config` or completion).
-* **What was given by hand** (`given.nim`) is kept as the commands that give it again, in a script beside the database that
-  `db --delete` leaves; it is run before and after every import.
-* **Recording what is read and written**: `startRecording()`, `recordedWrites()` and `stopRecording()` (`access.nim`) note
-  the tables the authorizer sees read and written, so that a test can check what a view declares it reads (`map/frames`)
-  and a task of `upkeep/tasks` that it writes.
+* **Functions of our own in SQL** (`functions.nim`, registered in every connection, also a read-only one):
+  `fold(text)`, `haversine_m` and the grid of cells (`cell()`, `cell_coarse`, `cell_lon`, `cell_lat`, `cell_dx`,
+  `cell_dy`), each the same function as in `geo`, so that SQL and Nim cannot compute a cell differently.
+  Deterministic, so they may be used in an index.  A package above may add one (the point `db/functions`, registered
+  by every session: `ascent_m`, from `altitude`).
+* **Spatial conditions** (`distance.nim`): `withinSql`, whether a geometry comes within a distance of a point,
+  quickly (the distance in degrees decides first, the exact one only near the edge), for the searches by place.
+* **An import running** (`importing.nim`) is known by a lock on a file beside the database; while there is one, any
+  other `nch` says so and ends, with status 1 (`head.nim`; not `--help`, `--version`, `--config` or completion).
+* **What was given by hand** (`given.nim`) is kept as the commands that give it again, in a script beside the
+  database that `db --delete` leaves; it is run before and after every import.
+* **Recording what is read and written**: `startRecording()`, `recordedWrites()` and `stopRecording()` (`access.nim`)
+  note the tables the authorizer sees read and written, so that a test can check what a view declares it reads
+  (`map/frames`) and a task of `upkeep/tasks` that it writes.
 * `db` makes the table `fragment` and SpatiaLite's metadata, which no package owns.  `nch db` says where the
   database is and how big; `nch db --delete` deletes it.""",
       path: "src/nimchoo/pkg/resource/db/",
@@ -1195,9 +1228,10 @@ dev/DATABASE.md; this package keeps them.
       doc:
         """Fetching what the program needs from the network, the only place it does so.
 
-Everything it downloads is listed in `sources` (where from, what the file is, how big it may be).  Downloads are checked
-(size, free space, the zip inflated in a child) and announced as events, which go to the log and to the screen (a line
-that turns while the program waits).  Tests never use the network: every `Globals` in a test says `offline: true`.""",
+Everything it downloads is listed in `sources` (where from, what the file is, how big it may be).  Downloads are
+checked (size, free space, the zip inflated in a child) and announced as events, which go to the log and to the
+screen (a line that turns while the program waits).  Tests never use the network: every `Globals` in a test says
+`offline: true`.""",
       path: "src/nimchoo/pkg/resource/download/",
       kind: pgkResource,
     ),
@@ -1207,10 +1241,10 @@ that turns while the program waits).  Tests never use the network: every `Global
       summary: "Reading the log.",
       doc: """Reading the log.
 
-The log is a plain text file (where it goes is `NCH_LOG`, else the state directory) with a line for each thing a command
-did: the time, the level, the command, an event word (`start`, `imported`, `failed`, `advisory`, `saved`, ...) and a text.
-`nch log` shows it filtered by command and event, with the events in the colours they have on the screen; `--last` shows the
-latest run.  The words and their colours are in `ui/vocabulary`.""",
+The log is a plain text file (where it goes is `NCH_LOG`, else the state directory) with a line for each thing a
+command did: the time, the level, the command, an event word (`start`, `imported`, `failed`, `advisory`, `saved`,
+...) and a text.  `nch log` shows it filtered by command and event, with the events in the colours they have on the
+screen; `--last` shows the latest run.  The words and their colours are in `ui/vocabulary`.""",
       path: "src/nimchoo/pkg/resource/log/",
       kind: pgkResource,
     ),
@@ -1220,13 +1254,15 @@ latest run.  The words and their colours are in `ui/vocabulary`.""",
       summary: "The themes in the cache, and which theme is in force.",
       doc: """The themes in the cache, and which theme is in force.
 
-The themes are files `NAME.theme` in the cache directory's `system/themes/`: the built-in `dark` and `light` (which `ui`
-carries: the names of its styles are those the program uses) are unpacked there (an edited one is kept, a deleted one comes back), and any other file there is a theme too.  The one in force is,
-the first that is given: `--theme NAME`; `$NCH_THEME`; the symbolic link `system/themes/.current`, which the author makes
-(`ln -sf light.theme ~/.cache/nch/system/themes/.current`) and which names a theme in the same directory; `$COLORFGBG`, which
-some terminals set (a light background: `light`); else `dark`.  A theme that cannot be used is warned of, and the
-built-in `dark` is used instead (how text looks is not worth stopping a command for).  The format of the file is in
-`core/theme.nim`; `tools/look.nim` shows what a theme looks like; `nch --config` says which theme is in force and the file it was read from (as carried, edited, or your own).""",
+The themes are files `NAME.theme` in the cache directory's `system/themes/`: the built-in `dark` and `light` (which
+`ui` carries: the names of its styles are those the program uses) are unpacked there (an edited one is kept, a
+deleted one comes back), and any other file there is a theme too.  The one in force is, the first that is given:
+`--theme NAME`; `$NCH_THEME`; the symbolic link `system/themes/.current`, which the author makes (`ln -sf light.theme
+~/.cache/nch/system/themes/.current`) and which names a theme in the same directory; `$COLORFGBG`, which some
+terminals set (a light background: `light`); else `dark`.  A theme that cannot be used is warned of, and the built-in
+`dark` is used instead (how text looks is not worth stopping a command for).  The format of the file is in
+`core/theme.nim`; `tools/look.nim` shows what a theme looks like; `nch --config` says which theme is in force and the
+file it was read from (as carried, edited, or your own).""",
       path: "src/nimchoo/pkg/resource/themes/",
       kind: pgkResource,
     ),
@@ -1238,23 +1274,25 @@ built-in `dark` is used instead (how text looks is not worth stopping a command 
       doc:
         """The local web server: runs `nch` commands named in addresses and shows their pages.
 
-A lightweight server on `127.0.0.1` that interprets the address as a command (`/map/activities`, `/map/activities?frame=heat`) and shows its page, or serves
-a file of the cache (`/files/NAME`): the pages and their data are made in the cache directory's `user/` part (by default
-`~/.cache/nch/user/`; `nch --config` says where the cache is).  Any web page open in the browser can send requests to localhost, so the rules are
-strict (`request.nim`, pure, fuzzed): a GET with our own Host header (against DNS rebinding) and the token, in a cookie or
-once in the address; only the commands that packages offer (`web/pages`: the command, its options and flags, a check for each
-value, made from the options of its worker's mode) with only their options, each once, together as the command's modes
-allow; values of the kind a cache file name can hold.  The command runs as
-`nch COMMAND --worker ARGS` in a child process, which makes the files again from the data as they are (a view is live: nothing is
-pinned in an address) and says which the page is.  The commands serve their pages by default; `--file` makes the files only.
-Every page is served by one server (`launch.nim`): the first view (`nch map`, `nch plot`) serves and stays running (in a terminal of
-its own, or with `&`); a later one finds it (`/status`, which answers only to the token in an `X-Nch-Token` header, never
-to a page's cookie), opens its page there and returns; `--start` starts the server without opening the browser, `--stop`
-stops it from anywhere (`/stop`).  A program that goes on (the summary's window) opens a page with `openPage`, which starts
-a server apart from the terminal if none is running (`nch __serve PORT`), until `--stop`.  The libraries the pages
-load from a CDN, with their integrity hashes, are in `libraries.cdn` (built in, beside this file, and kept in the cache's
-`system/` part, where it can be edited).  The extension point `web/pages` is defined here; `map`
-and `plot` contribute (the views share what they do with the web options: `view.nim`).""",
+A lightweight server on `127.0.0.1` that interprets the address as a command (`/map/activities`,
+`/map/activities?frame=heat`) and shows its page, or serves a file of the cache (`/files/NAME`): the pages and their
+data are made in the cache directory's `user/` part (by default `~/.cache/nch/user/`; `nch --config` says where the
+cache is).  Any web page open in the browser can send requests to localhost, so the rules are strict (`request.nim`,
+pure, fuzzed): a GET with our own Host header (against DNS rebinding) and the token, in a cookie or once in the
+address; only the commands that packages offer (`web/pages`: the command, its options and flags, a check for each
+value, made from the options of its worker's mode) with only their options, each once, together as the command's
+modes allow; values of the kind a cache file name can hold.  The command runs as `nch COMMAND --worker ARGS` in a
+child process, which makes the files again from the data as they are (a view is live: nothing is pinned in an
+address) and says which the page is.  The commands serve their pages by default; `--file` makes the files only.
+Every page is served by one server (`launch.nim`): the first view (`nch map`, `nch plot`) serves and stays running
+(in a terminal of its own, or with `&`); a later one finds it (`/status`, which answers only to the token in an
+`X-Nch-Token` header, never to a page's cookie), opens its page there and returns; `--start` starts the server
+without opening the browser, `--stop` stops it from anywhere (`/stop`).  A program that goes on (the summary's
+window) opens a page with `openPage`, which starts a server apart from the terminal if none is running (`nch __serve
+PORT`), until `--stop`.  The libraries the pages load from a CDN, with their integrity hashes, are in `libraries.cdn`
+(built in, beside this file, and kept in the cache's `system/` part, where it can be edited).  The extension point
+`web/pages` is defined here; `map` and `plot` contribute (the views share what they do with the web options:
+`view.nim`).""",
       path: "src/nimchoo/pkg/resource/web/",
       kind: pgkResource,
     ),
@@ -1266,34 +1304,39 @@ and `plot` contribute (the views share what they do with the web options: `view.
       doc:
         """Putting the activities of files (FIT) into the database, and describing them.
 
-This package owns the tables `file`, `activity_all`, `ride_break`, `route`, `route_cell` and `seen_file`, and the view
-`activity`: the activities that are not retired, which is what every other package reads (and the only place a
+This package owns the tables `file`, `activity_all`, `ride_break`, `route`, `route_cell` and `seen_file`, and the
+view `activity`: the activities that are not retired, which is what every other package reads (and the only place a
 retired activity needs thinking of is what must see it: the importer's own work, and `nch activities --retired`).  An
-activity's riding is cut by its breaks, each of a kind (`ride/stretch.nim`: manual, carried, pause, error), and each user takes
-the kinds it needs: the stretches of riding (`riding.readStretches`, for the climbs and the impulses) end at manual,
-carried and error.  What a device measured each second (the positions after the cleaning of `ride/clean.nim`, the heart
-rate, the speed ...) is not kept here: the importer hands it to its steps (`StepInput`), and `series` stores it.
-A file is read by its format's reader (`readers.nim`: FIT's is `fit/activity.nim`) into a ride's recording, and `ride`
-makes the activities of it (`importer.decodeFile`).
+activity's riding is cut by its breaks, each of a kind (`ride/stretch.nim`: manual, carried, pause, error), and each
+user takes the kinds it needs: the stretches of riding (`riding.readStretches`, for the climbs and the impulses) end
+at manual, carried and error.  What a device measured each second (the positions after the cleaning of
+`ride/clean.nim`, the heart rate, the speed ...) is not kept here: the importer hands it to its steps (`StepInput`),
+and `series` stores it.  A file is read by its format's reader (`readers.nim`: FIT's is `fit/activity.nim`) into a
+ride's recording, and `ride` makes the activities of it (`importer.decodeFile`).
 
-* **`nch import PATH...`.**  A path is a file or a directory searched for the files it reads (`readers.nim`: a format is an extension, `*.fit`; `walk.nim`: links to files and directories are followed, a directory is entered once, so a loop ends and a file reached twice is one), or a template (`paths.nim`: `{name}`, `{}` and `*` in its parts) whose catches are given to the import steps with each file (`PathLabel`: `tags` makes tags of them).  A file whose path, size and
-  modification time are as when it was last seen is skipped unread (`--slow` reads everything); a file with content already
-  imported is a duplicate; a file that cannot be read is reported and the others carry on.  One transaction per file, files
-  decoded on several threads and written by one, in order.  What happened is written to the log in full, and shown on the
-  screen as the one line of every step (`vocabulary.progressLine`), which follows the run.  Then what is kept is brought up to date (`upkeep/tasks`: the terrain,
-  the climbs, the names, through `named.nim`: the name is a column of `activity`), and the packages that asked do their
-  part with the new activities (`importer/after`).
+* **`nch import PATH...`.**  A path is a file or a directory searched for the files it reads (`readers.nim`: a format
+  is an extension, `*.fit`; `walk.nim`: links to files and directories are followed, a directory is entered once, so
+  a loop ends and a file reached twice is one), or a template (`paths.nim`: `{name}`, `{}` and `*` in its parts)
+  whose catches are given to the import steps with each file (`PathLabel`: `tags` makes tags of them).  A file whose
+  path, size and modification time are as when it was last seen is skipped unread (`--slow` reads everything); a file
+  with content already imported is a duplicate; a file that cannot be read is reported and the others carry on.  One
+  transaction per file, files decoded on several threads and written by one, in order.  What happened is written to
+  the log in full, and shown on the screen as the one line of every step (`vocabulary.progressLine`), which follows
+  the run.  Then what is kept is brought up to date (`upkeep/tasks`: the terrain, the climbs, the names, through
+  `named.nim`: the name is a column of `activity`), and the packages that asked do their part with the new activities
+  (`importer/after`).
 * **Extension points.**  `importer/steps`: what a package adds to the reading of each file (`series` writes the
-  readings: position, altitude, heart rate, speed and the rest), without the importer knowing about it.  `importer/after`: what a package does with the activities an import has
-  just made (`selection` makes them the selection, `climbs` their climbs the climbs selection).
+  readings: position, altitude, heart rate, speed and the rest), without the importer knowing about it.
+  `importer/after`: what a package does with the activities an import has just made (`selection` makes them the
+  selection, `climbs` their climbs the climbs selection).
 * **Describing an activity**: an activity is said the same way wherever it appears, like `__str__`, by
-  `describe.nim`: `2020-08-14 06:01  cycling  36.7km 1h41m  Providencia / Lo Barnechea and back` (start, sport, distance,
-  active time, then where it started and what it is called, joined by " / "); verbose adds the sub-sport and the path of
-  the file.  In a table the parts are cells, headed `start`, `sport`, `distance`, `active`, `from` (the place and the name); not recorded
-  is `-`, and an activity with no positions says `no GPS`.
-* **Where an activity went** (`route_cell`): one row for each visit
-  to a cell of the grid in `geo/cells.nim` (a run of consecutive samples in one cell, with its first and last time), so that
-  questions about places are joins on integers; `visits.nim` is the definition, written with the samples at import.
+  `describe.nim`: `2020-08-14 06:01  cycling  36.7km 1h41m  Providencia / Lo Barnechea and back` (start, sport,
+  distance, active time, then where it started and what it is called, joined by " / "); verbose adds the sub-sport
+  and the path of the file.  In a table the parts are cells, headed `start`, `sport`, `distance`, `active`, `from`
+  (the place and the name); not recorded is `-`, and an activity with no positions says `no GPS`.
+* **Where an activity went** (`route_cell`): one row for each visit to a cell of the grid in `geo/cells.nim` (a run
+  of consecutive samples in one cell, with its first and last time), so that questions about places are joins on
+  integers; `visits.nim` is the definition, written with the samples at import.
 * Deleting activities is `remove.nim`; `activities --delete` calls it.""",
       path: "src/nimchoo/pkg/spine/importer/",
       kind: pgkSpine,
@@ -1307,12 +1350,13 @@ makes the activities of it (`importer.decodeFile`).
 
 It is what `climbs`, `map`, `calendar` and the like use.
 
-* **The selection** is a scratchpad in the database (table `activity_selection`).  It belongs to one user; it is replaced whenever
-  `activities --select` is given (by what is listed: with `--also` the selection is added to it, with `--within` only
-  the selection was searched) or an import adds activities.  A view shows the selection as it is when the view is made.
-* **Its order** is kept in it: each activity's place, as it was listed when it was chosen.  Nothing is worked out again
-  when it is read, so a change to what the order was made from (a climb renamed, a figure worked out again) cannot
-  break it; it is a snapshot, as the selection is.""",
+* **The selection** is a scratchpad in the database (table `activity_selection`).  It belongs to one user; it is
+  replaced whenever `activities --select` is given (by what is listed: with `--also` the selection is added to it,
+  with `--within` only the selection was searched) or an import adds activities.  A view shows the selection as it is
+  when the view is made.
+* **Its order** is kept in it: each activity's place, as it was listed when it was chosen.  Nothing is worked out
+  again when it is read, so a change to what the order was made from (a climb renamed, a figure worked out again)
+  cannot break it; it is a snapshot, as the selection is.""",
       path: "src/nimchoo/pkg/spine/selection/",
       kind: pgkSpine,
     ),
@@ -1324,15 +1368,14 @@ It is what `climbs`, `map`, `calendar` and the like use.
       doc:
         """The readings of an activity, stored: heart rate, speed, altitude, position and the rest.
 
-An import step (`importer/steps`): for each reading (the `readings` package, the one place a reading is described: its
-name, title, unit and the values that are readings at all), its values, one a second at most, are kept as arrays
-(`arrays.nim`: the times as gaps, the values as float64s in the reading's unit), a row of `series` for each activity and
-reading it has; the positions (latitude and longitude, a pair) are those the importer's cleaning left.  A value that is
-not a reading is dropped, with a warning.  `stored.nim` reads them back, and the positions by stretch of riding
-(`readTrack`).  The altitude is the device's, as it recorded it: `altitude` blends it with the terrain's.  The speed and
-the distance are the device's (from a wheel, or its own from GPS), not worked out from the positions.
-A reading is added in `readings` and in a format's reader (`fit/readings.nim`); no
-fragment is needed.""",
+An import step (`importer/steps`): for each reading (the `readings` package, the one place a reading is described:
+its name, title, unit and the values that are readings at all), its values, one a second at most, are kept as arrays
+(`arrays.nim`: the times as gaps, the values as float64s in the reading's unit), a row of `series` for each activity
+and reading it has; the positions (latitude and longitude, a pair) are those the importer's cleaning left.  A value
+that is not a reading is dropped, with a warning.  `stored.nim` reads them back, and the positions by stretch of
+riding (`readTrack`).  The altitude is the device's, as it recorded it: `altitude` blends it with the terrain's.  The
+speed and the distance are the device's (from a wheel, or its own from GPS), not worked out from the positions.  A
+reading is added in `readings` and in a format's reader (`fit/readings.nim`); no fragment is needed.""",
       path: "src/nimchoo/pkg/spine/series/",
       kind: pgkSpine,
     ),
@@ -1342,19 +1385,20 @@ fragment is needed.""",
       summary: "The users, and which one a command works for.",
       doc: """The users, and which one a command works for.
 
-Very lightweight: people sharing a computer.  This package owns the tables `user`, `user_profile` (the user's threshold
-heart rate, `fthr`) and `user_zone` (their heart-rate zones, three to nine: `zones.nim`), and every other package's per-user table refers to `user` and so depends on this package.  Exactly one
-user is the default, the one a command works on without `--user`; the first is made when a database is first opened, and
-if the default is deleted another becomes it.  Deleting a user deletes everything they have, by `on delete cascade`
-(a test checks that every table with a `user_id` has it as a foreign key with `on delete cascade`).
+Very lightweight: people sharing a computer.  This package owns the tables `user`, `user_profile` (the user's
+threshold heart rate, `fthr`) and `user_zone` (their heart-rate zones, three to nine: `zones.nim`), and every other
+package's per-user table refers to `user` and so depends on this package.  Exactly one user is the default, the one a
+command works on without `--user`; the first is made when a database is first opened, and if the default is deleted
+another becomes it.  Deleting a user deletes everything they have, by `on delete cascade` (a test checks that every
+table with a `user_id` has it as a foreign key with `on delete cascade`).
 
-* `openSession()` finds the user a command works for and gives a `Session` (the store, the user's id and name); a `Session`
-  converts to a `Store`, so only code that needs the user says `Session`.
-* `nch users` is a command of this package: make, rename, set the FTHR and zones of users, choose the default, delete.  A user's name
-  is the key for `--user`, and users are never made by accident (`--add`).  Changing an FTHR or the zones makes `ff`
-  work its impulses out again, by a trigger of its own.
-* The extension point `user/has`: the packages whose data hangs off a user contribute a count with its name (`importer`:
-  the activities).  `nch users` shows each as a column and says them when it asks before a delete.
+* `openSession()` finds the user a command works for and gives a `Session` (the store, the user's id and name); a
+  `Session` converts to a `Store`, so only code that needs the user says `Session`.
+* `nch users` is a command of this package: make, rename, set the FTHR and zones of users, choose the default,
+  delete.  A user's name is the key for `--user`, and users are never made by accident (`--add`).  Changing an FTHR
+  or the zones makes `ff` work its impulses out again, by a trigger of its own.
+* The extension point `user/has`: the packages whose data hangs off a user contribute a count with its name
+  (`importer`: the activities).  `nch users` shows each as a column and says them when it asks before a delete.
 * The extension point `user/made`: the packages that keep something for each user contribute what a new user starts
   with (`ff`: the program's model selected).  Every user is made by `made.makeUser`, which sets it up.""",
       path: "src/nimchoo/pkg/spine/user/",
@@ -1368,18 +1412,19 @@ if the default is deleted another becomes it.  Deleting a user deletes everythin
       doc:
         """A subject on a calendar: by default the days the selected activities started on.
 
-`nch calendar [SUBJECT]` draws a row for each month that has a marked day, the days in columns by weekday (weeks start on
-Monday).  `--detail N` says which months: those with a marked day (1), every month from the first to the last (2), or to this
-month (3); the default depends on what is shown.  `--shade NAME` colours the background by a value over time
-(`calendar/shades`: fitness, fatigue, form, impulse), by the theme's scale, `NAME+0` ... `NAME+1` or `0` ... `1` (`core/theme`).  It takes no criteria, like `climbs` and `map`: to see a
-calendar of some activities, select them first (`nch activities CRITERIA --select`).  Without colour (a pipe, `NO_COLOR`)
-the cells are wider and carry marks, so nothing is lost.
+`nch calendar [SUBJECT]` draws a row for each month that has a marked day, the days in columns by weekday (weeks
+start on Monday).  `--detail N` says which months: those with a marked day (1), every month from the first to the
+last (2), or to this month (3); the default depends on what is shown.  `--shade NAME` colours the background by a
+value over time (`calendar/shades`: fitness, fatigue, form, impulse), by the theme's scale, `NAME+0` ... `NAME+1` or
+`0` ... `1` (`core/theme`).  It takes no criteria, like `climbs` and `map`: to see a calendar of some activities,
+select them first (`nch activities CRITERIA --select`).  Without colour (a pipe, `NO_COLOR`) the cells are wider and
+carry marks, so nothing is lost.
 
-The calendar is a view and knows no subject: it defines the point `calendar/frames` (`frames.nim`), to which the package
-that manages a subject contributes the frame of it (`activities`: the days of the selected activities, and the line that
-sums them up), and reads the subjects from `subject/subjects`.  A subject has at most one calendar frame.  Under every
-frame it draws the days of `calendar/days` (`activities`: the days any activity started on), so that the marked days
-are seen among the days you rode.""",
+The calendar is a view and knows no subject: it defines the point `calendar/frames` (`frames.nim`), to which the
+package that manages a subject contributes the frame of it (`activities`: the days of the selected activities, and
+the line that sums them up), and reads the subjects from `subject/subjects`.  A subject has at most one calendar
+frame.  Under every frame it draws the days of `calendar/days` (`activities`: the days any activity started on), so
+that the marked days are seen among the days you rode.""",
       path: "src/nimchoo/pkg/view/calendar/",
       kind: pgkView,
     ),
@@ -1391,25 +1436,27 @@ are seen among the days you rode.""",
       doc:
         """The map: a view of a subject, drawn from the frames that the packages managing it contribute.
 
-`nch map [SUBJECT]` (with `--file`, `--frames FRAME...` says which files to make).  The map knows no subject and no kind of data: the point `map/frames` (`frames.nim`) takes
-the frames, each a GeoJSON file about a subject that its provider makes (`activities`: routes and heat; `climbs`: the climbs
-of the activities, their gates and efforts), with a style of its own and a drawing (a JavaScript function) that the provider
-ships, so a new subject or frame is a package that contributes, and nothing here changes, in Nim or in the page.  `subject/subjects` says which subjects there are.  A GeoJSON file for each
-frame goes in the cache (each feature says what it is, in `kind`, and nothing about how it looks: `map-activities-routes.geojson`) and
-the frame's drawing, in a page (Leaflet), decides the look.  Everything is made again on every request: a map is a live view of the selection.  The
-page (`/map/activities`) lists the subject's frames, a box each: the ones ticked are fetched (`?frame=NAME`) and drawn, and the
-browser remembers which are ticked (at first: those marked as shown).  The page is served on localhost (`web`;
-`--file` makes the files only, and prints their paths).
+`nch map [SUBJECT]` (with `--file`, `--frames FRAME...` says which files to make).  The map knows no subject and no
+kind of data: the point `map/frames` (`frames.nim`) takes the frames, each a GeoJSON file about a subject that its
+provider makes (`activities`: routes and heat; `climbs`: the climbs of the activities, their gates and efforts), with
+a style of its own and a drawing (a JavaScript function) that the provider ships, so a new subject or frame is a
+package that contributes, and nothing here changes, in Nim or in the page.  `subject/subjects` says which subjects
+there are.  A GeoJSON file for each frame goes in the cache (each feature says what it is, in `kind`, and nothing
+about how it looks: `map-activities-routes.geojson`) and the frame's drawing, in a page (Leaflet), decides the look.
+Everything is made again on every request: a map is a live view of the selection.  The page (`/map/activities`) lists
+the subject's frames, a box each: the ones ticked are fetched (`?frame=NAME`) and drawn, and the browser remembers
+which are ticked (at first: those marked as shown).  The page is served on localhost (`web`; `--file` makes the files
+only, and prints their paths).
 
-**The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them (never
-overwritten once changed; delete a file to get the system standard): `map.html` (the page and its script, which knows no
-frame: it fetches each frame's file, calls the frame's drawing, fits the view and offers the drawings generic helpers),
-`map.css` (the look of the page), `map-style.json` (the corner cutting, `smooth_rounds`) and, for each frame, a style and a
-drawing shipped by its provider (`activities-map-routes.json`, `activities-map-routes.js` ...; a frame with no drawing is
-drawn generically from its style: `frames.nim` has the contract).  The css and the styles have their own colours, and are
-put into the page.  `geojson.nim` writes a file of features, for the providers.
-Offers its page to the server (`web/pages`), and the summary's window a key (`subject/keys`): `M`, the map of the ride,
-climb or segment in it, whatever is selected (`?thing=N`).""",
+**The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them
+(never overwritten once changed; delete a file to get the system standard): `map.html` (the page and its script,
+which knows no frame: it fetches each frame's file, calls the frame's drawing, fits the view and offers the drawings
+generic helpers), `map.css` (the look of the page), `map-style.json` (the corner cutting, `smooth_rounds`) and, for
+each frame, a style and a drawing shipped by its provider (`activities-map-routes.json`, `activities-map-routes.js`
+...; a frame with no drawing is drawn generically from its style: `frames.nim` has the contract).  The css and the
+styles have their own colours, and are put into the page.  `geojson.nim` writes a file of features, for the
+providers.  Offers its page to the server (`web/pages`), and the summary's window a key (`subject/keys`): `M`, the
+map of the ride, climb or segment in it, whatever is selected (`?thing=N`).""",
       path: "src/nimchoo/pkg/view/map/",
       kind: pgkView,
     ),
@@ -1421,14 +1468,14 @@ climb or segment in it, whatever is selected (`?thing=N`).""",
       doc:
         """A subject over time: `nch plot`, the view that draws the series packages contribute (`plot/frames`).
 
-`nch plot [SUBJECT]` serves a page that draws the frames of a subject, each a set of series over time that the package
-managing the subject contributes (`frames.nim`): the fitness, fatigue and form of the selected models (`nch plot ff`),
-the impulse of the selected activities each day (`nch plot`), and the altitude and readings of a selected ride over its
-own time (`nch plot activity`: frames over the time of one activity, which the page ticks and overlays from their
-starts).  The page is live (each frame made again whenever it is shown) and draws with Observable Plot, a panel a frame;
-`--file` makes a CSV file a frame and says the latest values.  The span of time (`--days`, for frames over
-days) may be in the page's address.  Offers its page to the server (`web/pages`); the
-web options are done as every view does them (`web/view`).""",
+`nch plot [SUBJECT]` serves a page that draws the frames of a subject, each a set of series over time that the
+package managing the subject contributes (`frames.nim`): the fitness, fatigue and form of the selected models (`nch
+plot ff`), the impulse of the selected activities each day (`nch plot`), and the altitude and readings of a selected
+ride over its own time (`nch plot activity`: frames over the time of one activity, which the page ticks and overlays
+from their starts).  The page is live (each frame made again whenever it is shown) and draws with Observable Plot, a
+panel a frame; `--file` makes a CSV file a frame and says the latest values.  The span of time (`--days`, for frames
+over days) may be in the page's address.  Offers its page to the server (`web/pages`); the web options are done as
+every view does them (`web/view`).""",
       path: "src/nimchoo/pkg/view/plot/",
       kind: pgkView,
     ),
@@ -1455,12 +1502,12 @@ left (so that Enter goes back), and Esc there leaves; with nothing selected the 
 The summary is a view and knows no subject: it defines the point `summary/sections` (`sections.nim`), to which the
 packages that know a subject contribute what they show of one of its things (`activities`: the ride; `sectors`: its
 efforts; `climbs` and `segments`: the efforts on one), and reads the subjects from `subject/subjects` (a subject
-gives its things one by one: its selection, or all).  A section reads once a thing and gives its block
-(`blocks`: text, and tables, a `tabular.Grid`, a table with the things its rows show); what is shown is the section's,
-how and where the view's.  A package may also offer a picture of a thing (`summary/insets`: a small map), which a key
-shows in a box over the page and hides again, on or off for every page.  A page whose own thing has none (a tag's, the
-subjects') shows that of the thing the cursor's row names: the map of the ride; the box is empty
-with the cursor on a row that names none.""",
+gives its things one by one: its selection, or all).  A section reads once a thing and gives its block (`blocks`:
+text, and tables, a `tabular.Grid`, a table with the things its rows show); what is shown is the section's, how and
+where the view's.  A package may also offer a picture of a thing (`summary/insets`: a small map), which a key shows
+in a box over the page and hides again, on or off for every page.  A page whose own thing has none (a tag's, the
+subjects') shows that of the thing the cursor's row names: the map of the ride; the box is empty with the cursor on a
+row that names none.""",
       path: "src/nimchoo/pkg/view/summary/",
       kind: pgkView,
     ),

@@ -1,7 +1,7 @@
-## The gates of sectors and the efforts on them, as GeoJSON features for the map's frames (`mapframes.nim`).  Every feature
-## says what it is in a property `kind` ("gate", "effort"), and the kind of its sector in `sector` and `sectors` (one
-## and many: "climb", "climbs"); it carries only facts, never colours or widths: the frame's drawing decides how things
-## look.  Pure.
+## The gates of sectors and the efforts on them, as GeoJSON features for the map's frames (`mapframes.nim`).  Every
+## feature says what it is in a property `kind` ("gate", "effort"), and the kind of its sector in `sector` and `sectors`
+## (one and many: "climb", "climbs"); it carries only facts, never colours or widths: the frame's drawing decides how
+## things look.  Pure.
 
 import std/[json, math, strutils]
 import ../../../core/ids

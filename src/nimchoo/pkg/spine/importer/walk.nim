@@ -1,7 +1,8 @@
-## Finding the files under a directory that `nch import` reads (`readers.formatOf`).  Symbolic links are followed, to files and to directories (a folder of links
-## to the real files is a way to choose what to import).  A directory is entered once, however many links reach it, so a
-## link to a parent (a loop) ends, and a file reached by two routes is one file: the first path in sorted order.  A link
-## to a missing file is returned like any other path, so that the import says it cannot be read (not a silent skip).
+## Finding the files under a directory that `nch import` reads (`readers.formatOf`).  Symbolic links are followed, to
+## files and to directories (a folder of links to the real files is a way to choose what to import).  A directory is
+## entered once, however many links reach it, so a link to a parent (a loop) ends, and a file reached by two routes is
+## one file: the first path in sorted order.  A link to a missing file is returned like any other path, so that the
+## import says it cannot be read (not a silent skip).
 
 import std/[algorithm, options, os, sets]
 import ./readers
@@ -41,6 +42,7 @@ proc visit(
       visit(path, dirs, files, found)
 
 proc readableFiles*(root: string): seq[Readable] {.raises: [OSError].} =
-  ## The files under the directory that `nch import` reads, links followed, each once, in the order of a walk that sorts each directory.
+  ## The files under the directory that `nch import` reads, links followed, each once, in the order of a walk that sorts
+  ## each directory.
   var dirs, files: HashSet[string]
   visit(root, dirs, files, result)

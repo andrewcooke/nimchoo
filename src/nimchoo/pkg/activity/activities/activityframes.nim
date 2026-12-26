@@ -1,19 +1,19 @@
-## The inside of an activity, as a subject (`activity`, beside `activities`): its readings (heart rate, speed, ...) over its
-## own time, offered to `plot/frames` on the axis of one activity (other packages add theirs to the subject: `altitude`
-## the altitude).  The things to show are the selected activities, one by one (`subject.pickActivities`, in the
-## selection's order): the page ticks the first, and overlays those ticked, each from its start.  The subject's gaps
+## The inside of an activity, as a subject (`activity`, beside `activities`): its readings (heart rate, speed, ...) over
+## its own time, offered to `plot/frames` on the axis of one activity (other packages add theirs to the subject:
+## `altitude` the altitude).  The things to show are the selected activities, one by one (`subject.pickActivities`, in
+## the selection's order): the page ticks the first, and overlays those ticked, each from its start.  The subject's gaps
 ## (`timeGaps`) are the ride's breaks of the kinds over time (`timeBreaks`: manual, carried, pause, as the import stored
 ## them in `ride_break`), where the plot breaks every line, whoever drew it, so that a pause is a gap; not at a blink
-## (noise) nor at a GPS error (nothing is missing in time).  A frame is made for each reading of `Recorded` (`readings`), so a reading added there is
-## drawn here with no more code; each is drawn as believed (`readings/believed`: a heart rate stuck or a spike left out,
-## as every figure leaves it out).  The speed is drawn in kmh and the distance in km (`shownAs`); the distance is the
-## ride's running distance (`ride/finish.runningDistance`: the device's, else along the positions), and can be the x axis
-## (`along`): the distance does not advance while the timer is off, so on that axis every break is a gap of no width.  The cadence of an activity on foot
-## (a run, a walk) is drawn as steps a minute (`steps`, twice what the device records: the FIT standard counts one foot's
-## strides), with the device's doublings undone (`readings/believed`), so the cadence frame holds every other sport, in rpm,
-## and each axis has one unit.  The breaks themselves are a frame of
-## rules (`breaks`, `breakStyles`): a GPS error a red line; carried and manual bands, orange and green; a pause a grey
-## band darker the longer it is, with one ride ticked only.
+## (noise) nor at a GPS error (nothing is missing in time).  A frame is made for each reading of `Recorded`
+## (`readings`), so a reading added there is drawn here with no more code; each is drawn as believed
+## (`readings/believed`: a heart rate stuck or a spike left out, as every figure leaves it out).  The speed is drawn in
+## kmh and the distance in km (`shownAs`); the distance is the ride's running distance (`ride/finish.runningDistance`:
+## the device's, else along the positions), and can be the x axis (`along`): the distance does not advance while the
+## timer is off, so on that axis every break is a gap of no width.  The cadence of an activity on foot (a run, a walk)
+## is drawn as steps a minute (`steps`, twice what the device records: the FIT standard counts one foot's strides), with
+## the device's doublings undone (`readings/believed`), so the cadence frame holds every other sport, in rpm, and each
+## axis has one unit.  The breaks themselves are a frame of rules (`breaks`, `breakStyles`): a GPS error a red line;
+## carried and manual bands, orange and green; a pause a grey band darker the longer it is, with one ride ticked only.
 
 import std/[math, options, strutils, times]
 import ../../../core/[errors, extension, ids, markup]
@@ -162,9 +162,9 @@ proc makers(): array[Recorded, MakeActivityPlot] =
 const shownChannels = {rdHeartRate} ## drawn unless told otherwise, with the altitude
 
 const breakStyles = block:
-  ## How each kind of break is drawn: a GPS error a red line; carried orange and manual green,
-  ## bands over time; a pause grey, darker the longer it is (barely seen at 0 s, darkest at five minutes), and only with one ride
-  ## ticked: a pause may be noise, a light, or lunch, and with several rides whose it is could not be seen.
+  ## How each kind of break is drawn: a GPS error a red line; carried orange and manual green, bands over time; a pause
+  ## grey, darker the longer it is (barely seen at 0 s, darkest at five minutes), and only with one ride ticked: a pause
+  ## may be noise, a light, or lunch, and with several rides whose it is could not be seen.
   var styles: seq[RuleStyle]
   for kind in BreakKind:
     styles.add(

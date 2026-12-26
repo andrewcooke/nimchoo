@@ -107,8 +107,8 @@ func smallProfile*(scale = ""): string =
   xlsxFile(@[("Types", types), ("Messages", messages)])
 
 func smallProfileFile*(): seq[byte] =
-  ## A FIT file of the messages and fields of `smallProfile`, with values large enough that a damaged scale can make them
-  ## infinite: the profile fuzzer decodes it with each profile that loads.
+  ## A FIT file of the messages and fields of `smallProfile`, with values large enough that a damaged scale can make
+  ## them infinite: the profile fuzzer decodes it with each profile that loads.
   let record = defn(
     1,
     20,

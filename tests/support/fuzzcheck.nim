@@ -1,5 +1,6 @@
-## What each fuzzed reader is made to do with an input and what must hold afterwards (the level-1 tests in tests/*/test_fuzz.nim
-## and the libFuzzer harnesses in tests/fuzz/ share it): the expected errors are caught, anything else is a failure.
+## What each fuzzed reader is made to do with an input and what must hold afterwards (the level-1 tests in
+## tests/*/test_fuzz.nim and the libFuzzer harnesses in tests/fuzz/ share it): the expected errors are caught, anything
+## else is a failure.
 
 import std/[options, sequtils, strutils, tables]
 import nimchoo/core/errors

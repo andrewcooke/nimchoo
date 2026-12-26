@@ -5,10 +5,10 @@
 ## before them.  An import warns of a sensor still missing: for each group of rides compared with a new one, the latest
 ## lacks a kind that stopped and was last seen within the `expectedS` before it (missing for longer, it is gone).  The
 ## rides compared are those of the same user with the same `bike:` tags (or none) and the same sport (the first part of
-## its tag, `sport.topSportSql`), and only those that say what recorded them (a `unit:` tag: a file that names no devices
-## says nothing of its sensors).  Worked out when shown, from the tags as they are, so it follows a tag changed or a ride
-## added; shown as a warning under the tags in the summary of a ride (`activities`, by `missingLine`) and after an import
-## (`missingAfterImport`).
+## its tag, `sport.topSportSql`), and only those that say what recorded them (a `unit:` tag: a file that names no
+## devices says nothing of its sensors).  Worked out when shown, from the tags as they are, so it follows a tag changed
+## or a ride added; shown as a warning under the tags in the summary of a ride (`activities`, by `missingLine`) and
+## after an import (`missingAfterImport`).
 
 import std/[algorithm, options, strformat, times]
 import ../../../core/[errors, ids, line, markup]

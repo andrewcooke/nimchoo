@@ -1,5 +1,5 @@
-## The pages the server may run, as `map` and `plot` offer them (made from their own options): for the tests of the server's
-## checks that need pages without the whole registry.
+## The pages the server may run, as `map` and `plot` offer them (made from their own options): for the tests of the
+## server's checks that need pages without the whole registry.
 
 import ../../src/nimchoo/pkg/resource/web/request
 import ../../src/nimchoo/pkg/registry/subject/subjects

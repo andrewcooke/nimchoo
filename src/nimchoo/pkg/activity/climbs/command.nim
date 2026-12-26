@@ -1,9 +1,9 @@
-## `nch climbs`: the climbs, a kind of sector, whose command is every kind's (`sectors/kindcommand`) with what the climbs
-## have of their own: the criteria `--categories` and `--duplicates` (`params.nim`, and the near copies of `copies.nim`,
-## listed together), the `ACTION` `--distinct`, and `--all --delete`.  The climbs of the activities that have not been
-## looked at are worked out by an import and, for any still lacking, by this command (the tasks `climbs` and
-## `climb-names` of `upkeep/tasks`, which it asks for before it reads), and kept (see work.nim).  The climbs are shared
-## by all users.
+## `nch climbs`: the climbs, a kind of sector, whose command is every kind's (`sectors/kindcommand`) with what the
+## climbs have of their own: the criteria `--categories` and `--duplicates` (`params.nim`, and the near copies of
+## `copies.nim`, listed together), the `ACTION` `--distinct`, and `--all --delete`.  The climbs of the activities that
+## have not been looked at are worked out by an import and, for any still lacking, by this command (the tasks `climbs`
+## and `climb-names` of `upkeep/tasks`, which it asks for before it reads), and kept (see work.nim).  The climbs are
+## shared by all users.
 
 import std/[json, options, sequtils, sets, strformat]
 import ../../../core/[ask, errors, globals, line, logfile, manifest]

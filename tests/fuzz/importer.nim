@@ -1,4 +1,5 @@
-## libFuzzer target: the reader of FIT files and what is made of a ride (`readActivities`: `fit/activity`, `ride/finish`).
+## libFuzzer target: the reader of FIT files and what is made of a ride (`readActivities`: `fit/activity`,
+## `ride/finish`).
 
 import nimchoo/core/errors
 import nimchoo/pkg/library/warnings/warnings

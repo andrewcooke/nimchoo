@@ -105,16 +105,17 @@ proc summaryLines*(
     extra: seq[Value] = @[],
     groups: seq[int] = @[],
 ): Ruled =
-  ## A table of the sectors of the kind (`core/tabular.nim`), each as the kind describes it, then how the user did on it:
+  ## A table of the sectors of the kind (`core/tabular.nim`), each as the kind describes it, then how the user did on
+  ## it:
   ##
   ##     climb            cat  length  gain  gradient  best selected       all                rank  12m  rank  ...  attempts
   ##     Cerro San Luis₄  4    0.5km   +89m  17.8%     9m41s 2020-08-14    8m25s 2019-03-02   3/4   -    -     ...         4
   ##
-  ## the best of the attempts on the selected rides, with its date, then for each period (`shownPeriods`: all time and the
-  ## last twelve months, then up to the selected best and the twelve months before it) the best attempt with its date and
-  ## where the selected best ranks there (`periodsOf`, with its medal), then how many attempts there are.  A sector in
-  ## the selection of its kind is a row in the selection's colour, as everywhere (the rides' columns say they are the
-  ## selected rides' by their headings).  The values `extra` (those used that the description lacks: the
+  ## the best of the attempts on the selected rides, with its date, then for each period (`shownPeriods`: all time and
+  ## the last twelve months, then up to the selected best and the twelve months before it) the best attempt with its
+  ## date and where the selected best ranks there (`periodsOf`, with its medal), then how many attempts there are.  A
+  ## sector in the selection of its kind is a row in the selection's colour, as everywhere (the rides' columns say they
+  ## are the selected rides' by their headings).  The values `extra` (those used that the description lacks: the
   ## efforts) follow the description, a column each (the rows' `figures`).  `groups` (each row's group: near copies)
   ## shades every other group, not every other row (`tabular.ruledRows`).  The table is unlined, as a result listed is.
   var header = (k.headings & extra.mapIt(it.name)).mapIt(plain(it))

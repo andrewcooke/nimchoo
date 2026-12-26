@@ -1,9 +1,9 @@
 ## The impulse of a ride, as a section of the summary of an activity (`summary/sections`): the headline is the first
 ## selected model's (the ride's impulse, and its fitness, fatigue and form after it, with what the ride changed), then a
-## table with a row for every model, by name (the selected in the selection's colour): the impulse, and the
-## curves after the ride.  A model that does not count the ride (its tags) has no impulse, but its curves still are what
-## they were then.  Nothing for a ride with no impulse in any model (no heart rate).  What is lacking is worked out first
-## (the task `impulses`, which writes `impulse`: `upkeep/tasks`).
+## table with a row for every model, by name (the selected in the selection's colour): the impulse, and the curves after
+## the ride.  A model that does not count the ride (its tags) has no impulse, but its curves still are what they were
+## then.  Nothing for a ride with no impulse in any model (no heart rate).  What is lacking is worked out first (the
+## task `impulses`, which writes `impulse`: `upkeep/tasks`).
 
 import std/[math, options, sequtils]
 import ../../../core/[errors, extension, line, markup, tabular]

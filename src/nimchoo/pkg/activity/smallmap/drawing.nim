@@ -1,10 +1,10 @@
-## A small map drawn in braille (`ui/braille`), north up, a dot as many metres up as across, in layers: the names of places
-## (`place`) and the roads ridden, which are the same whatever the cursor is on (`Backdrop`); over the roads a ride, in
-## `hide`; and over that what the map is of, or the part of it that the cursor's row is about, in `em` (`Bright`), with a
-## disc where it starts and where it finishes.  A character shows one thing: a disc, what is bright, else a name, the ride,
-## or the roads.  The roads are in `ctxt`, only just there, and thinned (`Ridden.thinned`): the
-## least ridden left out until they take no more than `fullest` of the map, so that a city is not a tangle and nothing is
-## missing elsewhere.  Pure.
+## A small map drawn in braille (`ui/braille`), north up, a dot as many metres up as across, in layers: the names of
+## places (`place`) and the roads ridden, which are the same whatever the cursor is on (`Backdrop`); over the roads a
+## ride, in `hide`; and over that what the map is of, or the part of it that the cursor's row is about, in `em`
+## (`Bright`), with a disc where it starts and where it finishes.  A character shows one thing: a disc, what is bright,
+## else a name, the ride, or the roads.  The roads are in `ctxt`, only just there, and thinned (`Ridden.thinned`): the
+## least ridden left out until they take no more than `fullest` of the map, so that a city is not a tangle and nothing
+## is missing elsewhere.  Pure.
 
 import std/[algorithm, math, options, sequtils, tables]
 import ../../../core/[line, markup]

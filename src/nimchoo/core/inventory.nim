@@ -135,14 +135,16 @@ func inventoryOf*(
 # --- what is asked ---------------------------------------------------------------------------------------------------
 
 type PackageFilter* = object
-  ## What narrows the list of packages (`nch packages --kind PGKIND -U NAME -B NAME --table TABLE`): each given is one more test.
+  ## What narrows the list of packages (`nch packages --kind PGKIND -U NAME -B NAME --table TABLE`): each given is one
+  ## more test.
   kind*: Option[PgKind] ## of this pgkind
   uses*: Option[string] ## that use this package (it is in their `depends`)
   usedBy*: Option[string] ## that this package uses (they are in its `depends`)
   table*: Option[string] ## that own this table or may read it
 
 func keeps*(inv: Inventory, f: PackageFilter, p: PackageInfo): bool =
-  ## Whether the package passes every test of the filter.  The names are those of a package and a table (checked before).
+  ## Whether the package passes every test of the filter.  The names are those of a package and a table (checked
+  ## before).
   if f.kind.isSome and p.kind != f.kind.get:
     return false
   if f.uses.isSome and not p.depends.hasName(f.uses.get):

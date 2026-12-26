@@ -2,8 +2,8 @@
 ## exponentially, and the times they are wanted at.  Pure, but for the timezone.
 ##
 ## Both curves are the same calculation with a different decay time (42 days for fitness, 7 for fatigue in the default
-## model): the value at a time is the sum, over the lumps at or before it, of `value * exp(-(time - lump's time) / tau)`,
-## worked out exactly at the times wanted, on no grid.  The curve starts from 0 (choochoo's had a starting
+## model): the value at a time is the sum, over the lumps at or before it, of `value * exp(-(time - lump's time) /
+## tau)`, worked out exactly at the times wanted, on no grid.  The curve starts from 0 (choochoo's had a starting
 ## value).  Days are the timezone's.
 
 import std/[algorithm, math, options, times]
@@ -59,10 +59,10 @@ proc dayEnds*(first, lastCivil: int64, tz: Timezone): seq[int64] =
 proc sampleTimes*(
     lumps: openArray[Lump], first: Option[int64], last: int64, tz: Timezone
 ): seq[int64] =
-  ## The instants a curve is drawn at: the end of every day (of the timezone) from the day of the first lump (or of `first`,
-  ## if that is later) to the day `last` ends, and the second before each lump and the lump's own, so that the jump of
-  ## every effort is drawn where it is, and `first` itself; only those from `first` to `last`, in order.  None if there
-  ## are no lumps.
+  ## The instants a curve is drawn at: the end of every day (of the timezone) from the day of the first lump (or of
+  ## `first`, if that is later) to the day `last` ends, and the second before each lump and the lump's own, so that the
+  ## jump of every effort is drawn where it is, and `first` itself; only those from `first` to `last`, in order.  None
+  ## if there are no lumps.
   if lumps.len == 0:
     return
   let start =

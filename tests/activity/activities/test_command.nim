@@ -965,7 +965,8 @@ suite "list: what is shown":
       text.contains("1 activity")
 
 proc named(db: string) =
-  ## lisbon1: "São Pedro and back" from Lisboa; lisbon2 (bob): "São Pedro and back" from Almada; paris: no name, no start.
+  ## lisbon1: "São Pedro and back" from Lisboa; lisbon2 (bob): "São Pedro and back" from Almada; paris: no name, no
+  ## start.
   let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()

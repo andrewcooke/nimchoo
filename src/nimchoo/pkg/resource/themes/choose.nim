@@ -141,9 +141,9 @@ proc given(cache: Option[string], flag: Option[string]): Given =
 proc loadTheme*(
     cache: Option[string], flag: Option[string]
 ): tuple[theme: Theme, warning: Option[string], exits: bool] =
-  ## The theme in force, given the cache directory (if there is one) and `--theme` (none if not given), with the built-in themes
-  ## unpacked to the cache; if the one chosen cannot be used, the fallback and why, and whether the theme asks that this
-  ## end the program (`EXIT_ON_ERROR`).
+  ## The theme in force, given the cache directory (if there is one) and `--theme` (none if not given), with the
+  ## built-in themes unpacked to the cache; if the one chosen cannot be used, the fallback and why, and whether the
+  ## theme asks that this end the program (`EXIT_ON_ERROR`).
   for b in builtIn:
     discard
       resolve(cache, b) # (so that they are there to be seen, copied and linked to)

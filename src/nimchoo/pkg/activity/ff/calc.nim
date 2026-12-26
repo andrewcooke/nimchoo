@@ -4,16 +4,15 @@
 ## heart did: at a pause, and at a gap.  What is between two runs counts for nothing: in the impulse, the time in the
 ## zones and the average.
 ##
-## From the runs: the heart-rate zone at each
-## reading, a number from 1 to the number of zones (from the user's threshold heart rate and zone edges); the zone
-## between two readings is a straight line in time; the impulse of an instant is
-## `((zone - zero) / (one - zero)) ^ gamma`, clipped at 0; and the impulse of a stretch of riding
-## (the importer's `readStretches`) is the integral of that over the time the readings cover, kept as one
-## lump at its centre (the time weighted by the impulse).  Fitness and fatigue are then exact sums
-## of decaying lumps: measured against an impulse worked out by the minute, the largest difference
-## in a day-end's fatigue over the author's history is 0.1.  The unit is the Python original's: the impulse "per 10 seconds"
-## (an effort at the model's `one` for 10 seconds is 1: the top of six zones, by default).  The original works on a 10-second grid for the sake of
-## pandas; this integrates exactly, so an irregular recording interval has no effect.
+## From the runs: the heart-rate zone at each reading, a number from 1 to the number of zones (from the user's threshold
+## heart rate and zone edges); the zone between two readings is a straight line in time; the impulse of an instant is
+## `((zone - zero) / (one - zero)) ^ gamma`, clipped at 0; and the impulse of a stretch of riding (the importer's
+## `readStretches`) is the integral of that over the time the readings cover, kept as one lump at its centre (the time
+## weighted by the impulse).  Fitness and fatigue are then exact sums of decaying lumps: measured against an impulse
+## worked out by the minute, the largest difference in a day-end's fatigue over the author's history is 0.1.  The unit
+## is the Python original's: the impulse "per 10 seconds" (an effort at the model's `one` for 10 seconds is 1: the top
+## of six zones, by default).  The original works on a 10-second grid for the sake of pandas; this integrates exactly,
+## so an irregular recording interval has no effect.
 
 import std/[math, options]
 import ../../../core/ids
@@ -28,8 +27,8 @@ import ../tags/tag
 const unitSeconds* = 10.0 ## the impulse is "per 10 seconds"
 
 const maxGapS* = 60
-  ## two readings further apart than this are a gap in the heart rate (the strap lost contact).  Nearer than that they may
-  ## only be sparse: some devices record every few seconds
+  ## two readings further apart than this are a gap in the heart rate (the strap lost contact).  Nearer than that they
+  ## may only be sparse: some devices record every few seconds
 
 type
   Runs* = seq[seq[(UnixTime, int)]]
@@ -116,8 +115,8 @@ func zoneOf*(bpm: float, h: Heart): float =
   float(h.zones.count)
 
 func bandOf*(bpm: float, h: Heart): int =
-  ## The heart-rate zone a reading is in, a whole number from 1 to the number of zones: 1 below the first limit, the last
-  ## from the last.
+  ## The heart-rate zone a reading is in, a whole number from 1 to the number of zones: 1 below the first limit, the
+  ## last from the last.
   for i, limit in h.limits:
     if bpm < float(limit):
       return i + 1
@@ -139,8 +138,8 @@ func seconds(a, b: (UnixTime, int)): float =
   float(int64(b[0]) - int64(a[0]))
 
 func heartFigures*(runs: Runs): Option[tuple[average: float, highest: int]] =
-  ## The average heart rate over the pieces (each at its first reading), and the highest of their readings; none if there
-  ## are none.
+  ## The average heart rate over the pieces (each at its first reading), and the highest of their readings; none if
+  ## there are none.
   var total, weighted = 0.0
   var highest = 0
   for (a, b) in runs.pieces:
@@ -193,9 +192,9 @@ func stretchImpulse*(
     runs: Runs, stretches: openArray[Stretch], h: Heart, m: Model
 ): seq[Lump] =
   ## The impulse of each stretch (in time order), at its centre: one lump a stretch, in the same order.  The heart rate
-  ## between two stretches goes to the nearer, the cut being half way through the gap; before the first and
-  ## after the last, to those.  Each piece between two readings counts at its middle (readings are a second or so apart).
-  ## A stretch with no impulse has a lump of 0 at its middle, so that every stretch has one.  Nothing if there are no
+  ## between two stretches goes to the nearer, the cut being half way through the gap; before the first and after the
+  ## last, to those.  Each piece between two readings counts at its middle (readings are a second or so apart).  A
+  ## stretch with no impulse has a lump of 0 at its middle, so that every stretch has one.  Nothing if there are no
   ## stretches.
   if stretches.len == 0:
     return

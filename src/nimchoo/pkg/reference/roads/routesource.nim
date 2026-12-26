@@ -1,13 +1,13 @@
-## Where the cycle routes come from: Waymarked Trails (`download/sources.routeTile`, `routeNames`), which draws the route
-## relations of OpenStreetMap, the named routes (Mapocho 42k, EuroVelo 3) that the map's tiles leave out: a way of a
-## route often has no name of its own.  All that is the source's own is here; the rest of the package asks only
+## Where the cycle routes come from: Waymarked Trails (`download/sources.routeTile`, `routeNames`), which draws the
+## route relations of OpenStreetMap, the named routes (Mapocho 42k, EuroVelo 3) that the map's tiles leave out: a way of
+## a route often has no name of its own.  All that is the source's own is here; the rest of the package asks only
 ## `routesOf` for the routes of a tile, as `Road`s whose class is the route's network (`LOC`, `REG`, `NAT`, `INT`: local
 ## to international).
 ##
-## A tile (zoom 12, in web mercator) gives the pieces of the routes in it, each with the ids of the routes it is part of;
-## a second request gives the names of those routes.  A route with no name (only a number) is left out.  The service's
-## policy allows open-source, non-commercial use at a moderate rate, with the tiles cached (as they are: `roads.nim`)
-## and a correct referrer (`download/fetch`): a commercial use of the program would need another source.
+## A tile (zoom 12, in web mercator) gives the pieces of the routes in it, each with the ids of the routes it is part
+## of; a second request gives the names of those routes.  A route with no name (only a number) is left out.  The
+## service's policy allows open-source, non-commercial use at a moderate rate, with the tiles cached (as they are:
+## `roads.nim`) and a correct referrer (`download/fetch`): a commercial use of the program would need another source.
 
 import std/[json, math, options, sequtils, strutils, tables]
 import ../../../core/errors

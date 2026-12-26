@@ -63,9 +63,9 @@ proc putHeart*(db: DbConn, activityId: int64, rows: seq[(UnixTime, int)]) =
   putSeries(db, activityId, rdHeartRate, values)
 
 proc materialise*(db: DbConn) =
-  ## Temporary tables `coords` (each position, with the device's altitude at its second), `heartrate` and `readings` (every
-  ## reading that is one number) with the rows the arrays hold, so that a test can ask SQL about them (the program never
-  ## does: it reads the arrays).
+  ## Temporary tables `coords` (each position, with the device's altitude at its second), `heartrate` and `readings`
+  ## (every reading that is one number) with the rows the arrays hold, so that a test can ask SQL about them (the
+  ## program never does: it reads the arrays).
   db.execute("drop table if exists temp.coords")
   db.execute("drop table if exists temp.heartrate")
   db.execute("drop table if exists temp.readings")

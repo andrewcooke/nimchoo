@@ -9,14 +9,14 @@
 ## only one of the background does (any activity started on it), and hidden if neither does.  Days are the days of
 ## the time zone given (the user's, for display).  Pure: the marks, the zone and the screen are parameters.
 ##
-## Which months are shown is the `Detail`: those with a mark, every month from the first to the last, or every month from
-## the first to this one; `skippedMonths` says how many the first leaves out, and the names of the months either side of
-## a gap are in the warning style (with a `*` after them when there is no colour).
+## Which months are shown is the `Detail`: those with a mark, every month from the first to the last, or every month
+## from the first to this one; `skippedMonths` says how many the first leaves out, and the names of the months either
+## side of a gap are in the warning style (with a `*` after them when there is no colour).
 ##
-## With colour, a calendar may be *shaded* (`Shading`): each day's three columns (its two digits and the space after them)
-## have the background of a third of the day, a number inside the style `NAME` (`<fitness <0.37 ...>>`) that the theme
-## draws from a scale, its stops `NAME+0` ... `NAME+1` or `0` ... `1` (`core/theme`); the day's own style (marked, plain,
-## hidden) is inside it.
+## With colour, a calendar may be *shaded* (`Shading`): each day's three columns (its two digits and the space after
+## them) have the background of a third of the day, a number inside the style `NAME` (`<fitness <0.37 ...>>`) that the
+## theme draws from a scale, its stops `NAME+0` ... `NAME+1` or `0` ... `1` (`core/theme`); the day's own style (marked,
+## plain, hidden) is inside it.
 ##
 ## Without colour (a pipe, NO_COLOR) the cells are wider and carry marks, so nothing is lost: a day
 ## with a mark `" [34]"`, a day of the background `"  34 "`, a day with neither `"  -- "`.
@@ -178,8 +178,8 @@ proc calendarLines*(
     shading = none(Shading),
 ): seq[Line] =
   ## The calendar of the marks, over the days of the `background`: a header of weekday names, then a row for each month
-  ## the `detail` asks for, shaded if `shading` is given (and there is colour).  If the lines are wider than the screen, a
-  ## warning comes first and each line is cut to the screen.
+  ## the `detail` asks for, shaded if `shading` is given (and there is colour).  If the lines are wider than the screen,
+  ## a warning comes first and each line is cut to the screen.
   if marks.len == 0:
     return
   let shading = (if screen.coloured: shading else: none(Shading))
@@ -208,8 +208,8 @@ proc calendarLines*(
     let gap =
       months.find(m) > 0 and m - months[months.find(m) - 1] > 1 or
       months.find(m) < months.high and months[months.find(m) + 1] - m > 1
-    # the label, `labelWidth` columns, never shaded: the name, then (without colour) a * if the month is beside a gap, then
-    # spaces (two spans, the name and the rest, like every cell: its two columns and the space)
+    # the label, `labelWidth` columns, never shaded: the name, then (without colour) a * if the month is beside a gap,
+    # then spaces (two spans, the name and the rest, like every cell: its two columns and the space)
     let name = monthNames[m mod 12]
     let mark = (if not screen.coloured and gap: "*" else: "")
     var line: Line =

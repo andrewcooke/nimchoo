@@ -1,5 +1,5 @@
-## The series of an import: for each reading (the `readings` package), its values, one a second at most, kept as a row of
-## `series` when there is any; the positions are those left by the cleaning.  A value that is not a reading at all
+## The series of an import: for each reading (the `readings` package), its values, one a second at most, kept as a row
+## of `series` when there is any; the positions are those left by the cleaning.  A value that is not a reading at all
 ## (`readings.validValues`, or no number) is dropped, with a warning.  (The importer calls `write` for each activity,
 ## inside the transaction that imports it.)
 

@@ -1,6 +1,6 @@
-## What was given by hand, kept as the `nch` commands that give it again: a script beside the database (`nch.db.sh`), which
-## `db --delete` leaves, and which `nch` runs before and after every import (`head.nim`): before, as an import uses some
-## (the FTHR, the landmarks), and after, as others are about what it brings (a climb renamed, a ride retired).
+## What was given by hand, kept as the `nch` commands that give it again: a script beside the database (`nch.db.sh`),
+## which `db --delete` leaves, and which `nch` runs before and after every import (`head.nim`): before, as an import
+## uses some (the FTHR, the landmarks), and after, as others are about what it brings (a climb renamed, a ride retired).
 ##
 ## * The script is not made from the database, which may lack what a line is about: each command that changes a setting
 ##   changes its line (`keep`, `forget`).  **A line is known by its first words** (its key: `nch users --edit default

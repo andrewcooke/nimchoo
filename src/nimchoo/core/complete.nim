@@ -1,17 +1,18 @@
 ## Tab completion: what a shell may offer for the word being typed, given the words before it.  Everything here is made
-## from the options' descriptions (`OptDoc`: names, whether a value follows, what completes it), so the shell offers what
-## the parser accepts and no list is kept twice.  The command line is `nch [HEAD OPTIONS] COMMAND [OPTIONS]`: the head
-## options (`--db`, `--user`) come first, then a command, whose arguments are those it declares (`CommandDecl.args`).
+## from the options' descriptions (`OptDoc`: names, whether a value follows, what completes it), so the shell offers
+## what the parser accepts and no list is kept twice.  The command line is `nch [HEAD OPTIONS] COMMAND [OPTIONS]`: the
+## head options (`--db`, `--user`) come first, then a command, whose arguments are those it declares
+## (`CommandDecl.args`).
 ##
 ## What is offered: the commands, the options (names; the long ones unless the word starts with a single `-`), the words
 ## of an option whose values are a fixed list, file names for an option that takes a file (said to the shell, which
 ## knows files better than we do), and for a word that is not an option what the command's positional says (the subjects
 ## of a view, files for `nch import`), with the options too when nothing is typed yet, until it has as many as it may.
 ## A command with modes (`ArgsDoc.modes`, `core/modes`) is offered only what can still fit one that is shown, and not an
-## option given already (but a list).  Nothing is offered where nothing is known (an unknown option, an unknown command): the shell then has nothing to say,
-## and that is not an error.  The values that come from the
-## database are the option's own (`Completion.provide`): it is asked, with the `Globals` the caller made (read-only), and
-## an error from it is no offer.
+## option given already (but a list).  Nothing is offered where nothing is known (an unknown option, an unknown
+## command): the shell then has nothing to say, and that is not an error.  The values that come from the database are
+## the option's own (`Completion.provide`): it is asked, with the `Globals` the caller made (read-only), and an error
+## from it is no offer.
 ##
 ## No printing and no files of its own (`completion.nim` is the command); the providers read the database.
 
@@ -40,8 +41,8 @@ func withPrefix(words: openArray[string], prefix: string): Offer =
   Offer(kind: okWords, words: words.filterIt(it.startsWith(prefix)).deduplicate)
 
 proc offerOf*(c: Completion, g: Globals, typed: string): Offer =
-  ## What a completion offers for the word typed.  A provider that cannot say (no database, a database of another version,
-  ## a lock) offers nothing: that is the one place the tab key turns an error into silence.
+  ## What a completion offers for the word typed.  A provider that cannot say (no database, a database of another
+  ## version, a lock) offers nothing: that is the one place the tab key turns an error into silence.
   case c.kind
   of ckNone:
     nothing()

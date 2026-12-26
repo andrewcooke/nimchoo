@@ -39,8 +39,8 @@ func recalculated(): Line =
 proc userLines*(
     st: Store, has: seq[UserHas], room: Room
 ): Ruled {.raises: [StoreError].} =
-  ## The users as a table (`core/tabular.nim`), one to a row: name, FTHR ("-" if not set), zones, what the other packages
-  ## say they have (`has`: how many activities, say), and "yes" for the default user.
+  ## The users as a table (`core/tabular.nim`), one to a row: name, FTHR ("-" if not set), zones, what the other
+  ## packages say they have (`has`: how many activities, say), and "yes" for the default user.
   var header = @["user", "fthr", "zones"]
   for h in has:
     header.add h.heading

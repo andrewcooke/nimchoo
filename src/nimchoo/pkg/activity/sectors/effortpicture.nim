@@ -1,8 +1,9 @@
-## The profile of an effort on a sector, as a picture over the efforts on it: of the effort whose row the cursor is on, and
-## with none of the one the others are compared with (that of the ride the summary was opened from, else the fastest).
-## Every effort is drawn in the same frame, to the same scale (`drawing.filling`: as wide as the window), so that where one differs is seen
-## as the cursor goes from row to row: the road is the same, so it is the ride's heights or its way that do.  Under it, if
-## there is another to compare, how far ahead of that one it was, or behind, at each place (`gap.nim`).  Pure.
+## The profile of an effort on a sector, as a picture over the efforts on it: of the effort whose row the cursor is on,
+## and with none of the one the others are compared with (that of the ride the summary was opened from, else the
+## fastest).  Every effort is drawn in the same frame, to the same scale (`drawing.filling`: as wide as the window), so
+## that where one differs is seen as the cursor goes from row to row: the road is the same, so it is the ride's heights
+## or its way that do.  Under it, if there is another to compare, how far ahead of that one it was, or behind, at each
+## place (`gap.nim`).  Pure.
 
 import std/[options, sequtils]
 import ../../../core/line
@@ -44,8 +45,8 @@ func frameOf*(passes: seq[Pass]): Frame =
   )
 
 func effortPicture*(passes: seq[Pass], reference, columns, rows: int): Picture =
-  ## The efforts (one at least) across `columns`, in `rows` lines at most, the one chosen by the ride and the time of its row, `reference` with none.  An
-  ## effort chosen that is not among them (its ride has no heights) is blank lines.
+  ## The efforts (one at least) across `columns`, in `rows` lines at most, the one chosen by the ride and the time of
+  ## its row, `reference` with none.  An effort chosen that is not among them (its ride has no heights) is blank lines.
   let frame = passes.frameOf
   let under = (if passes.len > 1: gapRows else: 0)
   let scale = frame.filling(

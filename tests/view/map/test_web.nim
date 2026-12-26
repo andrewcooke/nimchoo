@@ -102,14 +102,15 @@ proc client(cookie = "", host = ""): HttpClient =
     result.headers = newHttpHeaders({"Host": host, "Cookie": "nch=" & cookie})
 
 template requireBuilt() =
-  ## The real program is needed: `nimble test` builds it (as `build/nch-test`); a run without it fails, and says so, rather
-  ## than passing these tests by skipping them.
+  ## The real program is needed: `nimble test` builds it (as `build/nch-test`); a run without it fails, and says so,
+  ## rather than passing these tests by skipping them.
   checkpoint exe & " is missing: `nimble test` builds it"
   require fileExists(exe)
 
 when defined(posix):
   proc resetAfterSending(w: Web, path: string) =
-    ## Ask for `path` and, before the reply, drop the connection with a reset (SO_LINGER 0): the browser that closed its tab.
+    ## Ask for `path` and, before the reply, drop the connection with a reset (SO_LINGER 0): the browser that closed its
+    ## tab.
     let port = parseInt(w.base.split(':')[^1])
     let s = newSocket()
     s.connect("localhost", Port(port))

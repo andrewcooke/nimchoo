@@ -1,9 +1,9 @@
 ## Fuzzing of the server's request checks (`parseTarget`, `route`, `withoutParam`, `hostAllowed`, `cookieValue`,
-## `sameToken`), which decide what a web page in the browser can make the server do: addresses and headers that are valid
-## are damaged, and random ones made.  Nothing may raise; and what comes out must be safe to use where the server uses it:
-## the address of a redirect (it goes into the `Location` header and the log) has no control characters and reads back
-## as the same path and query, and a route holds only the arguments of the command's own rules.  Fixed seed; a
-## failing address is saved.
+## `sameToken`), which decide what a web page in the browser can make the server do: addresses and headers that are
+## valid are damaged, and random ones made.  Nothing may raise; and what comes out must be safe to use where the server
+## uses it: the address of a redirect (it goes into the `Location` header and the log) has no control characters and
+## reads back as the same path and query, and a route holds only the arguments of the command's own rules.  Fixed seed;
+## a failing address is saved.
 ##
 ## NCH_FUZZ_ROUNDS (default 60) scales the length: 400 addresses per round.
 

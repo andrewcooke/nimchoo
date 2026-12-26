@@ -1,10 +1,9 @@
-## A section's block: what a section gives, in pieces that the view lays out (`layout`): headlines (`NAME: VALUES`,
-## what the section shows folded, the first its header; how one is written is here alone: `headline`), lines of text, drawings (which the cursor
-## passes over), and tables
-## (`tabular.Grid`: a selected row in `select`), a table with the things its rows show if it says
-## (`laidout.Things`: a climb, that the window can open; each row's id its thing's), and the headings that sort it
-## (by a key of the things' subject, which the summary ranks them by, `ranked`; or by its own ranking, as a place).
-## Pure.
+## A section's block: what a section gives, in pieces that the view lays out (`layout`): headlines (`NAME: VALUES`, what
+## the section shows folded, the first its header; how one is written is here alone: `headline`), lines of text,
+## drawings (which the cursor passes over), and tables (`tabular.Grid`: a selected row in `select`), a table with the
+## things its rows show if it says (`laidout.Things`: a climb, that the window can open; each row's id its thing's), and
+## the headings that sort it (by a key of the things' subject, which the summary ranks them by, `ranked`; or by its own
+## ranking, as a place).  Pure.
 
 import std/[options, sequtils, strutils]
 import ../../../core/[line, markup, tabular]
@@ -27,8 +26,9 @@ type
   Draw* = proc(columns, rows: int, source: Option[Thing]): Picture {.
     closure, noSideEffect, raises: []
   .}
-    ## a picture (a profile) for a window of `columns`, in `rows` lines at most (either as many as it likes if `unbounded`): no place of the cursor, and
-    ## moved sideways as one, as a table is; `source` the thing the summary was opened from; the window shows on it what the cursor's row is about (`about`)
+    ## a picture (a profile) for a window of `columns`, in `rows` lines at most (either as many as it likes if
+    ## `unbounded`): no place of the cursor, and moved sideways as one, as a table is; `source` the thing the summary
+    ## was opened from; the window shows on it what the cursor's row is about (`about`)
 
   Piece* = object ## what a section shows, in the order it was written
     case kind*: PieceKind
@@ -74,9 +74,9 @@ func headline*(name: string, items: seq[Item]): Piece =
 func headline*(name: string, values: varargs[Line]): Piece =
   ## A headline, "zones: 122bpm·⌈154bpm (missing 45m34s)": every one is written so.  The name and its colon are a place
   ## of the cursor, which stays at the left when the window is scrolled sideways; what follows is another: the values
-  ## that say something, a space between them.  Figures that are read as one are `line.dotted`, and what is only a remark
-  ## on the value before it is a `note`.  Values are given apart, never joined with a comma first (a list in words is a
-  ## `note`).
+  ## that say something, a space between them.  Figures that are read as one are `line.dotted`, and what is only a
+  ## remark on the value before it is a `note`.  Values are given apart, never joined with a comma first (a list in
+  ## words is a `note`).
   var all: Line
   for v in values:
     doAssert ", " notin v.text or v.text.startsWith("("),

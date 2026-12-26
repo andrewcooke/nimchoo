@@ -14,8 +14,8 @@ const
 func boxed*(
     page: seq[Drawn], heading: Drawn, lines: seq[Drawn], room: Room
 ): seq[Drawn] =
-  ## The page with the lines in a box as wide as they are (or as the window allows), the heading in its top edge, over all
-  ## but its last line (the status line).
+  ## The page with the lines in a box as wide as they are (or as the window allows), the heading in its top edge, over
+  ## all but its last line (the status line).
   let most = max(1, room.columns - 2 * padding)
   let heading = heading.truncated(most)
   let inside =

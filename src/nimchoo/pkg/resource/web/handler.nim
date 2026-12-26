@@ -6,17 +6,16 @@
 ## after the other with a runner it is given, so that tests need neither a socket nor a
 ## subprocess.
 ##
-## A request must (1) be a GET, (2) have our own address in its Host header, (3) carry the
-## token, in the cookie, or once in the URL (then the cookie is set and the browser is sent
-## on to the same address without it).  Then it is a page (`/map/activities`: the worker
-## makes the page and it is sent; `?frame=NAME` instead makes that frame's data, which the page fetches: every request makes
-## them again, so a page shows the data as they are) or a file of the cache directory
-## (`/files/NAME`).  Anything else is "not found".
+## A request must (1) be a GET, (2) have our own address in its Host header, (3) carry the token, in the cookie, or once
+## in the URL (then the cookie is set and the browser is sent on to the same address without it).  Then it is a page
+## (`/map/activities`: the worker makes the page and it is sent; `?frame=NAME` instead makes that frame's data, which
+## the page fetches: every request makes them again, so a page shows the data as they are) or a file of the cache
+## directory (`/files/NAME`).  Anything else is "not found".
 ##
-## Two addresses are for `nch` itself, never for a page: `/status` (what the server is: `ServerConfig.identity`, so that a
-## later `nch map` can open its page here instead of starting another server) and `/stop`.  They need the token in a header
-## of their own (`X-Nch-Token`), which a browser never sends, so a web page that has the cookie cannot stop the server or read
-## what it is.
+## Two addresses are for `nch` itself, never for a page: `/status` (what the server is: `ServerConfig.identity`, so that
+## a later `nch map` can open its page here instead of starting another server) and `/stop`.  They need the token in a
+## header of their own (`X-Nch-Token`), which a browser never sends, so a web page that has the cookie cannot stop the
+## server or read what it is.
 
 import std/[json, options, os, sequtils, strformat, strutils, uri]
 import ../../../core/logfile
@@ -74,8 +73,8 @@ const
   maxWarnings = 20 ## the most lines of what the worker said that go to the page
 
 func withSecurity(r: Reply, policy: string): Reply =
-  ## Headers for every reply: what the page may load (`policy`, made from the libraries file: `libraries.contentPolicy`), and
-  ## no guessing of content types.
+  ## Headers for every reply: what the page may load (`policy`, made from the libraries file:
+  ## `libraries.contentPolicy`), and no guessing of content types.
   result = r
   result.headers.add ("Content-Security-Policy", policy)
   result.headers.add ("X-Content-Type-Options", "nosniff")
@@ -101,7 +100,8 @@ converter toStep(r: Reply): Step =
   Step(needsWorker: false, reply: r)
 
 proc page(cfg: ServerConfig, route: Route, r: WorkerResult): Reply =
-  ## What the worker made and named first: a page, or the data a page asked for (a map's frame: GeoJSON), from the cache.
+  ## What the worker made and named first: a page, or the data a page asked for (a map's frame: GeoJSON), from the
+  ## cache.
   if r.code != 0:
     let said = r.stderr.strip
     let why = (if said.len > 0: said else: "nch " & route.command & " failed")

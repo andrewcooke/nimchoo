@@ -9,8 +9,8 @@
 ## may go over a sector more than once (laps): each pass is an effort, and of crossings that
 ## overlap the shortest is taken.
 ##
-## Whether a climb found on a ride is a stored one again, and which stored climbs are near copies of each other, is asked
-## of SpatiaLite (`overlap.nim`).  Pure.
+## Whether a climb found on a ride is a stored one again, and which stored climbs are near copies of each other, is
+## asked of SpatiaLite (`overlap.nim`).  Pure.
 
 import std/[algorithm, math, options, strformat, strutils]
 import ../../library/geo/geo
@@ -36,9 +36,9 @@ type
       ## metres along the path given, at the start gate (`overRide` makes it the ride's)
 
 func elapsed*(e: Effort): float =
-  ## Seconds from the start of the effort to its finish, to the millisecond: the positions are a second apart and the gates
-  ## are crossed between them, so a millisecond is far finer than what is measured, and it keeps two passes at the same speed
-  ## equal (a Unix time of 4,000,000 s has a float error of about 1e-9 s that would otherwise break the tie).
+  ## Seconds from the start of the effort to its finish, to the millisecond: the positions are a second apart and the
+  ## gates are crossed between them, so a millisecond is far finer than what is measured, and it keeps two passes at the
+  ## same speed equal (a Unix time of 4,000,000 s has a float error of about 1e-9 s that would otherwise break the tie).
   round((e.finishT - e.startT) * 1000.0) / 1000.0
 
 func len*(p: Path): int =
@@ -144,8 +144,8 @@ func gates(route: openArray[XY]): Option[tuple[start, finish: Gate]] =
 func gateLines*(
     sector: Path
 ): Option[tuple[start, finish: array[2, tuple[lon, lat: float]]]] =
-  ## The two gates of a sector as the ends of two lines, in longitude and latitude, for drawing them: the same gates `overPaths`
-  ## uses (`gates`).  None if the sector has no length.
+  ## The two gates of a sector as the ends of two lines, in longitude and latitude, for drawing them: the same gates
+  ## `overPaths` uses (`gates`).  None if the sector has no length.
   if sector.len < 2:
     return
   let pr = projection(sector.lon[0], sector.lat[0])
@@ -164,8 +164,8 @@ type Crossing = tuple[pos, dist: float]
   ## the fraction of the way to the next), and the distance along the ride.
 
 const onGateM = 0.001
-  ## a position this near a gate is on it: a sector's gates are at positions of the ride it was cut from, where a rounding
-  ## puts the crossing just after the end of one step and just before the start of the next
+  ## a position this near a gate is on it: a sector's gates are at positions of the ride it was cut from, where a
+  ## rounding puts the crossing just after the end of one step and just before the start of the next
 
 func crossings(ride: openArray[XY], cum: openArray[float], g: Gate): seq[Crossing] =
   ## Where the ride crosses the gate, in order.  A crossing at a position is in the steps either side of it, and is one.

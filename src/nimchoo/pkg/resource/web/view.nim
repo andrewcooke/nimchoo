@@ -1,7 +1,7 @@
-## What every view (`map`, `plot`) does with its web options, written once: `--stop` stops the
-## server; serving checks that there is something to show and serves the page's address; the worker makes the page, or the
-## data of one frame (which the page fetches); `--file` makes the files of the frames.  A view says how to make each, and
-## makes the files of its frames with `makeFrameFiles`.
+## What every view (`map`, `plot`) does with its web options, written once: `--stop` stops the server; serving checks
+## that there is something to show and serves the page's address; the worker makes the page, or the data of one frame
+## (which the page fetches); `--file` makes the files of the frames.  A view says how to make each, and makes the files
+## of its frames with `makeFrameFiles`.
 
 import std/options
 import ../../../core/[errors, globals, line, markup]
@@ -15,13 +15,13 @@ import ./[launch, pages, webopts]
 
 type
   Made* = object
-    ## What a view made: the files (in the order they are printed) and what is said after them; or the status of a failure
-    ## (already reported).
+    ## What a view made: the files (in the order they are printed) and what is said after them; or the status of a
+    ## failure (already reported).
     paths*: seq[string]
     notes*: seq[Line]
     warnings*: seq[Line]
-      ## what the frames said of their data ("none of the 3 activities has a route"): on stderr with `--file`, and after the
-      ## path for the worker, which the server passes to the page (`pages.warningsHeader`)
+      ## what the frames said of their data ("none of the 3 activities has a route"): on stderr with `--file`, and after
+      ## the path for the worker, which the server passes to the page (`pages.warningsHeader`)
     status*: int
 
   View* = object ## How a view makes what is asked of it.
@@ -52,10 +52,11 @@ proc makeFrameFiles*[T](
     prepare: proc(st: Session, f: T): seq[Line] {.closure, raises: [StoreError].},
     make: proc(st: Session, f: T): Written {.closure, raises: [StoreError].},
 ): Made =
-  ## Make the file of each frame in `dir`, whatever was there, from the data as they are now: first what it needs written
-  ## (`prepare`: for a view, the work of the tables it reads, `upkeep/tasks`, and what to say of it), then the frame, in a transaction that only reads.  One transaction a frame:
-  ## each is made from one state of the database, but the frames of a view need not be from the same one (they are made
-  ## one after another, and nothing else is expected to write meanwhile).  Reports problems.
+  ## Make the file of each frame in `dir`, whatever was there, from the data as they are now: first what it needs
+  ## written (`prepare`: for a view, the work of the tables it reads, `upkeep/tasks`, and what to say of it), then the
+  ## frame, in a transaction that only reads.  One transaction a frame: each is made from one state of the database, but
+  ## the frames of a view need not be from the same one (they are made one after another, and nothing else is expected
+  ## to write meanwhile).  Reports problems.
   let name = "nch " & command
   var st: Session
   try:

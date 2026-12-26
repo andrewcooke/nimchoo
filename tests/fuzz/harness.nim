@@ -1,7 +1,7 @@
-## What every libFuzzer harness (tests/fuzz/TARGET.nim) shares.  A harness is built by `nimble fuzz TARGET` with clang, as
-## a program whose `main` is libFuzzer's (`--noMain`); libFuzzer calls `LLVMFuzzerTestOneInput` with each input it makes.
-## A Defect aborts the program (`--panics:on`), which libFuzzer records as a crash; the errors a reader is allowed to
-## raise are caught by the target.  Not part of nimble test: the level-1 tests (tests/*/test_fuzz.nim) are.
+## What every libFuzzer harness (tests/fuzz/TARGET.nim) shares.  A harness is built by `nimble fuzz TARGET` with clang,
+## as a program whose `main` is libFuzzer's (`--noMain`); libFuzzer calls `LLVMFuzzerTestOneInput` with each input it
+## makes.  A Defect aborts the program (`--panics:on`), which libFuzzer records as a crash; the errors a reader is
+## allowed to raise are caught by the target.  Not part of nimble test: the level-1 tests (tests/*/test_fuzz.nim) are.
 
 proc NimMain() {.importc.}
 

@@ -1,8 +1,8 @@
 ## The best times of a ride, as a section of the summary of an activity (`summary/sections`): a row for each target it
 ## reached (`targets`), the time, where in the ride it began (the distance and the time from the start: "12.3km@20m10s")
 ## and its places among the rider's best times over the target (`ranks`, which says the periods); a place among the
-## first three carries its medal.  The name of a target opens its page (`ridesection.nim`).  The headline says the medals.  Each row says when it was ridden, which the
-## window shows on the profile of the ride (`blocks.Piece.about`).
+## first three carries its medal.  The name of a target opens its page (`ridesection.nim`).  The headline says the
+## medals.  Each row says when it was ridden, which the window shows on the profile of the ride (`blocks.Piece.about`).
 
 import std/[options, sequtils, tables, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]

@@ -5,8 +5,8 @@
 ##
 ## The compiler warns of a symbol that is neither exported nor used, but never of an exported one: it checks one module
 ## at a time, and an exported symbol might be used by another.  This asks nimsuggest, which sees the whole program
-## (`src/nch.nim`, every main file under `tests/` and the other tools, imported by one root under `build/unused-work/`), for
-## the uses of each exported proc, func, iterator, converter, template, macro, const and type of `src/` (not fields,
+## (`src/nch.nim`, every main file under `tests/` and the other tools, imported by one root under `build/unused-work/`),
+## for the uses of each exported proc, func, iterator, converter, template, macro, const and type of `src/` (not fields,
 ## enum values, or the generated registry), and sorts them:
 ##
 ## * **unused**: used nowhere: delete it.

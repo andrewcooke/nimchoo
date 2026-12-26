@@ -1,5 +1,5 @@
-## What was given by hand comes back when the database is made again: the script of settings (`db/given`), run before and
-## after an import (`nimchoo/head.nim`), through every command that keeps something in it.
+## What was given by hand comes back when the database is made again: the script of settings (`db/given`), run before
+## and after an import (`nimchoo/head.nim`), through every command that keeps something in it.
 
 import std/[os, sequtils, strutils, unittest]
 import nimchoo/core/globals

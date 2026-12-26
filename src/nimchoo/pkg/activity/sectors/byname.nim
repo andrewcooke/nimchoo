@@ -43,9 +43,9 @@ type NamedSectors* = tuple[text: string, ids: seq[int64]]
 proc sectorsNamed*(
     st: Store, k: SectorKind, texts: seq[string], retiredToo: bool
 ): seq[NamedSectors] {.raises: [StoreError].} =
-  ## Match typed texts to the sectors of the kind: the one rule for `--names` and `activities --climbs`.  A sector's name
-  ## as shown holds the text, a number the text ends in being a whole number (`holdsTyped`).  Retired sectors only with
-  ## `retiredToo`.  The ids of each text are in the kind's own order.
+  ## Match typed texts to the sectors of the kind: the one rule for `--names` and `activities --climbs`.  A sector's
+  ## name as shown holds the text, a number the text ends in being a whole number (`holdsTyped`).  Retired sectors only
+  ## with `retiredToo`.  The ids of each text are in the kind's own order.
   let names = shownNames(st)
   let ids = st.db.query(
     int64,

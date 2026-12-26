@@ -1,7 +1,7 @@
-## The frames of the segments subject on a map (`map/frames`): the segments, drawn as bands
-## beside the road as the climbs are (`sectors.sectorsScript`, in the segments' colours), their gates (drawn as `sectors`
-## draws gates), and the routes of your rides over them (`sectors.routesOver`).  The frames only read.  The style is
-## shipped here, next to the frame.
+## The frames of the segments subject on a map (`map/frames`): the segments, drawn as bands beside the road as the
+## climbs are (`sectors.sectorsScript`, in the segments' colours), their gates (drawn as `sectors` draws gates), and the
+## routes of your rides over them (`sectors.routesOver`).  The frames only read.  The style is shipped here, next to the
+## frame.
 
 import std/[options, sequtils, tables]
 import ../../../core/[errors, extension, markup]
@@ -50,8 +50,8 @@ proc makeRoutes(st: Session, things: seq[int64]): FrameData {.raises: [StoreErro
 
 const
   subjectTables = @["segment", "sector", "sector_selection"]
-    ## what the segments subject's segments and gates read (the last by the kind's description of them, which says which are
-    ## selected)
+    ## what the segments subject's segments and gates read (the last by the kind's description of them, which says which
+    ## are selected)
   segmentsStyle = Bundle(
     name: "templates/activities-map-segments.json",
     data: staticRead("map-segments.json"),

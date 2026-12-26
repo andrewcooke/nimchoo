@@ -1,4 +1,5 @@
-## The selection: the activities that commands work on unless they are told otherwise, kept in the database for the user.
+## The selection: the activities that commands work on unless they are told otherwise, kept in the database for the
+## user.
 
 import ../../../core/[errors, ids]
 import ../../resource/db/[sqltext, statement, store]
@@ -8,8 +9,8 @@ import ../user/session
 
 func selectedSql*(user: UserId): Sql =
   ## The user's selection, as a piece of a query: "(select activity_id from activity_selection where user_id =
-  ## :selectionUser)", to follow `a.id in` (the one way any package reads the table; a piece may be used more than once in
-  ## a query).
+  ## :selectionUser)", to follow `a.id in` (the one way any package reads the table; a piece may be used more than once
+  ## in a query).
   sqlOf("(select activity_id from activity_selection where user_id = :selectionUser)")
     .with("selectionUser", user)
 
@@ -32,8 +33,8 @@ proc replaceSelection*(st: Session, ids: seq[ActivityId]) {.raises: [StoreError]
     )
 
 func selectionPlaceSql*(user: UserId): Sql =
-  ## The place in the user's selection of the activity `a`, as a piece of a query to follow `order by` (null if it is not
-  ## selected).
+  ## The place in the user's selection of the activity `a`, as a piece of a query to follow `order by` (null if it is
+  ## not selected).
   sqlOf(
     "(select n from activity_selection where user_id = :placeUser and activity_id = a.id)"
   )

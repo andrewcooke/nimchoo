@@ -1,7 +1,8 @@
-## What a landmark made or deleted changes: the names made from the landmarks (a ride that turns round in one, a climb that
-## tops out in one).  An extension point of this package (`landmarkChangePoint`): each package that names things from the
-## landmarks forgets the names in the circle, and says the task of `upkeep/tasks` that makes them again.  `names` gives
-## the rides' (`kept.nim`), `climbs` the climbs'; `nch landmarks` runs the tasks once the landmark is changed.
+## What a landmark made or deleted changes: the names made from the landmarks (a ride that turns round in one, a climb
+## that tops out in one).  An extension point of this package (`landmarkChangePoint`): each package that names things
+## from the landmarks forgets the names in the circle, and says the task of `upkeep/tasks` that makes them again.
+## `names` gives the rides' (`kept.nim`), `climbs` the climbs'; `nch landmarks` runs the tasks once the landmark is
+## changed.
 
 import std/sequtils
 import ../../../core/[errors, extension]

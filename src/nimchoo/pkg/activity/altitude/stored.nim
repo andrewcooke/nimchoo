@@ -1,5 +1,5 @@
-## The terrain heights of an activity as the database holds them, a row of `terrain` each: the times of the positions that
-## have a height, as gaps (`bytes/leb128.putGaps`), and the heights in decimetres, each as the change from the one
+## The terrain heights of an activity as the database holds them, a row of `terrain` each: the times of the positions
+## that have a height, as gaps (`bytes/leb128.putGaps`), and the heights in decimetres, each as the change from the one
 ## before (the first from 0), zigzagged into LEB128: about a byte a height, since the ground changes slowly, and with no
 ## lower limit (over the sea a tile gives the seabed).  Written once, and never changed.
 
@@ -24,7 +24,8 @@ type
 const step = 0.1 ## metres a stored unit
 
 func pack*(start: UnixTime, heights: openArray[Height]): Packed =
-  ## The heights, in time order, of an activity whose first position is at `start` (it is the start when none has a height).
+  ## The heights, in time order, of an activity whose first position is at `start` (it is the start when none has a
+  ## height).
   result.count = heights.len
   result.start =
     if heights.len > 0:

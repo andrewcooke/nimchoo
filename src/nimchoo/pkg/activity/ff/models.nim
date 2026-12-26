@@ -58,8 +58,8 @@ proc insertModel*(db: DbConn, m: Model): ModelId {.raises: [StoreError].} =
   writePatterns(db, result, m.patterns)
 
 proc updateModel*(db: DbConn, old, m: Model) {.raises: [StoreError].} =
-  ## Change the model `old` (by its id) to `m`.  If the impulses it gives change, those worked out with it are deleted, to
-  ## be worked out again when they are wanted.
+  ## Change the model `old` (by its id) to `m`.  If the impulses it gives change, those worked out with it are deleted,
+  ## to be worked out again when they are wanted.
   doAssert old.id == m.id
   db.execute(
     """update ff_model set name = :name, folded = :folded, gamma = :gamma, zero = :zero, one = :one,

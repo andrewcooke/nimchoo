@@ -2,13 +2,13 @@
 ## third-party libraries; then `core`; then the packages, by pgkind (the lowest first, `core/kinds.nim`) and name; then
 ## the rest of the project (the registry, the tools); then the module's own package (`./`); then the tests' support.
 ## One line for each directory, its names in a bracket and sorted; `from` lines after the plain import of their
-## directory; `export` lines last.  `nimble fmt` runs this before nph, which then wraps what is long; a test checks every
-## file (`tests/tools/test_importorder.nim`).
+## directory; `export` lines last.  `nimble fmt` runs this before nph, which then wraps what is long; a test checks
+## every file (`tests/tools/test_importorder.nim`).
 ##
 ## nph does not do it, by design: it changes only the layout, never the code, and the order of imports is the order in
 ## which modules are initialised.  So a statement with a comment stays where it is, with those before it (an order
-## arranged on purpose, said so: `tests/all.nim` imports `./support/env` first), and the rest are arranged after it.  Only
-## the block at the top is arranged: the imports up to the first line that is not one (an import inside `when`, or
+## arranged on purpose, said so: `tests/all.nim` imports `./support/env` first), and the rest are arranged after it.
+## Only the block at the top is arranged: the imports up to the first line that is not one (an import inside `when`, or
 ## further down, stays where it is).
 
 import std/[algorithm, options, os, sequtils, strutils, tables]

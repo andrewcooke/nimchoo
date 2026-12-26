@@ -141,7 +141,8 @@ suite "import: a real ride":
     check s.count("route") == 1
     check s.db.scalar(int, "select NumGeometries(geom) from route") == 1
     check s.db.scalar(int, "select ST_NPoints(geom) from route") == 2099
-    # every point is within the route's bounding box (to the rounding of 7 decimals), and the route is about as long as the ride
+    # every point is within the route's bounding box (to the rounding of 7 decimals), and the route is about as long as
+    # the ride
     s.db.materialise()
     check s.db.scalar(
       int,

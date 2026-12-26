@@ -1,19 +1,19 @@
-## Functions of our own in SQL, registered in every connection (store.nim does it on opening).  These are deterministic, so
-## SQLite may use them in an index or evaluate them once, and each gives null for a null argument.
+## Functions of our own in SQL, registered in every connection (store.nim does it on opening).  These are deterministic,
+## so SQLite may use them in an index or evaluate them once, and each gives null for a null argument.
 ##
 ## * `fold(text)` is `foldText` (fold.nim): lower case without accents.
-## * The grid of cells (geo/cells.nim), so that SQL and Nim cannot compute a cell differently: `cell(lon, lat)`, null for a
-##   position that is not on the Earth; `cell_coarse(cell, bits)`, the cell `2^bits` finer ones across that holds it (0 to
-##   16); `cell_lon(cell, bits)` and `cell_lat(cell, bits)`, the middle of a cell of that level in degrees; and
-##   `cell_dx(cell, bits, radius_m)` and `cell_dy(cell, bits, radius_m)`, how many cells of the level to step east-west and
-##   north-south to cover that many metres (`reach`); and `cell_shift(cell, dx, dy)`, the cell that many steps east and north
-##   (null if that is off the grid), so that SQL does not need to know how a cell is made of its two numbers.
-## * `haversine_m(lon1, lat1, lon2, lat2)` is `geo.haversine`: the distance over the ground in metres.  A level outside 0 to 16, or a negative radius, is an error of the
-##   statement, not a null.
+## * The grid of cells (geo/cells.nim), so that SQL and Nim cannot compute a cell differently: `cell(lon, lat)`, null
+##   for a position that is not on the Earth; `cell_coarse(cell, bits)`, the cell `2^bits` finer ones across that holds
+##   it (0 to 16); `cell_lon(cell, bits)` and `cell_lat(cell, bits)`, the middle of a cell of that level in degrees; and
+##   `cell_dx(cell, bits, radius_m)` and `cell_dy(cell, bits, radius_m)`, how many cells of the level to step east-west
+##   and north-south to cover that many metres (`reach`); and `cell_shift(cell, dx, dy)`, the cell that many steps east
+##   and north (null if that is off the grid), so that SQL does not need to know how a cell is made of its two numbers.
+## * `haversine_m(lon1, lat1, lon2, lat2)` is `geo.haversine`: the distance over the ground in metres.  A level outside
+##   0 to 16, or a negative radius, is an error of the statement, not a null.
 ##
-## A package above `db` may add a function of its own (`sqlFunctionPoint`: an activity's ascent, worked out from its arrays
-## when asked), which every session registers when it opens (`store.register`).  Such a function reads the database,
-## so it is not deterministic, and it is slow, so what it gives is remembered for the connection's life.
+## A package above `db` may add a function of its own (`sqlFunctionPoint`: an activity's ascent, worked out from its
+## arrays when asked), which every session registers when it opens (`store.register`).  Such a function reads the
+## database, so it is not deterministic, and it is slow, so what it gives is remembered for the connection's life.
 
 import std/[options, tables]
 import db_connector/db_sqlite

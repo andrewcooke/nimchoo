@@ -1,5 +1,5 @@
-## The calendar frames of the real registry (what no one package can check about the others): every frame is of a subject that
-## exists, and a subject has at most one.
+## The calendar frames of the real registry (what no one package can check about the others): every frame is of a
+## subject that exists, and a subject has at most one.
 
 import std/[sequtils, unittest]
 import nimchoo/core/extension

@@ -1,5 +1,5 @@
-## Fuzzing of the vector tile reader (`readTile`), which reads tiles from a map server: damaged tiles must end in success
-## or a `VectorTileError`, never in a Defect or in a long wait.  Fixed seed; a failing input is saved.
+## Fuzzing of the vector tile reader (`readTile`), which reads tiles from a map server: damaged tiles must end in
+## success or a `VectorTileError`, never in a Defect or in a long wait.  Fixed seed; a failing input is saved.
 ##
 ## NCH_FUZZ_ROUNDS (default 60) scales the length: 40 tiles per round.
 

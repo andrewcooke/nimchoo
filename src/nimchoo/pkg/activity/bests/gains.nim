@@ -1,8 +1,8 @@
-## The fastest stretch of a ride that gains a height, from its start to its end, by the rules of a climb (`altitude/rules`):
-## no descent on the way of more than `maxReversal` of the gain, a gradient of `minGradient` to `maxGradient`, and within
-## one stretch of riding.  From each step of the profile, the first later place so much higher: found in one pass from the
-## end, over the steps that are higher than all between, and refused if it is over too big a descent.  The end is
-## interpolated between two steps, so that every stretch gains the height exactly.  Pure.
+## The fastest stretch of a ride that gains a height, from its start to its end, by the rules of a climb
+## (`altitude/rules`): no descent on the way of more than `maxReversal` of the gain, a gradient of `minGradient` to
+## `maxGradient`, and within one stretch of riding.  From each step of the profile, the first later place so much
+## higher: found in one pass from the end, over the steps that are higher than all between, and refused if it is over
+## too big a descent.  The end is interpolated between two steps, so that every stretch gains the height exactly.  Pure.
 
 import std/[algorithm, options]
 import ../altitude/[profile, rules]
@@ -51,8 +51,8 @@ func fastestIn(elev, t: openArray[float], step, gainM: float): Option[Window] =
     higher.add(elev[i], i)
 
 func fastestGain*(profiles: openArray[Profile], gainM: float): Option[Window] =
-  ## The stretch of the ride (its stretches of riding) that gains `gainM` (more than zero) in the least time, the first of
-  ## those equal; none if no part of it does, as a climb.
+  ## The stretch of the ride (its stretches of riding) that gains `gainM` (more than zero) in the least time, the first
+  ## of those equal; none if no part of it does, as a climb.
   doAssert gainM > 0.0
   for p in profiles:
     for run in validRuns(p.elev):

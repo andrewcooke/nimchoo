@@ -18,7 +18,8 @@ type
       ## says one thing a line
     rkWarning ## what it could not do, and why: a warning on the screen, and in the log
     rkAdvisory
-      ## something noticed in what it did (a sensor's fault): in the log, and on the screen only counted, with how to see it
+      ## something noticed in what it did (a sensor's fault): in the log, and on the screen only counted, with how to
+      ## see it
 
   StepReport* = object
     ## What a step says, as its kind says: on the screen a line of markup (what it did, the same `progressLine` that
@@ -35,8 +36,8 @@ type
     ## A line for the screen (the downloads a step makes say theirs through it).
 
   StepContext* = object
-    ## What a step is given besides the database: the settings of the run (the cache, `--no-network`, the log), the command
-    ## it is run for, and the two ways to be seen.
+    ## What a step is given besides the database: the settings of the run (the cache, `--no-network`, the log), the
+    ## command it is run for, and the two ways to be seen.
     g*: Globals
     command*: string ## what the log calls the command it is run for: "import"
     show*: Show

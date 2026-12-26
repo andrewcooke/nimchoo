@@ -1,6 +1,6 @@
 ## Tables, as the program shows them.  What a command shows as its result (`nch activities`' list, the summary's
-## sections, `nch packages`, `nch db`) is an *unlined* table: its headings in `em`, two spaces between its columns, and no
-## lines and no rule, the alternating rows telling them apart:
+## sections, `nch packages`, `nch db`) is an *unlined* table: its headings in `em`, two spaces between its columns, and
+## no lines and no rule, the alternating rows telling them apart:
 ##
 ##     start             sport    distance  active  from
 ##     2026-12-08 07:37  cycling      63.7km   3h07m  Providencia / loop via Piedra Roja
@@ -17,9 +17,9 @@
 ## A table is given as a `Grid`: its headings and its rows, the styles round a row its own (the selection), a row in the
 ## group of the row above if it says (shaded as one), and the thing it shows if it has one (`Row.id`, which goes with
 ## the row wherever it is sorted to); the columns whose cells are all numbers are aligned to the right without being
-## asked (`numberColumns`).  What is not the table's but the place's (lines or not, an indent, a narrow first column)
-## is said where it is laid out.
-## Pure: the room to lay out in is given (`line.Room`: how wide, and whether literal text is drawn with backticks there).
+## asked (`numberColumns`).  What is not the table's but the place's (lines or not, an indent, a narrow first column) is
+## said where it is laid out.  Pure: the room to lay out in is given (`line.Room`: how wide, and whether literal text is
+## drawn with backticks there).
 
 import std/[math, options, sequtils, strutils]
 import ./line
@@ -107,9 +107,10 @@ func grid*(rows: seq[Row]): Grid =
   grid(newSeq[Line](rows[0].cells.len), rows)
 
 func isNumber*(text: string): bool =
-  ## Whether a cell is a number as the program writes one (`ui/units`): a sign (or `<`, `>`: a share, `<1%`, `ui/share`), digits with commas, a decimal part, and
-  ## its unit if it has one (`+1,211.5m`, `7.4%`, `63.7km`), its commas between thousands; a duration (`4h41m`, `22m00s`, `1:02:03`); a count of a
-  ## count (`2 of 31`, `2/107`); several of them, between spaces (`1m00s 2m00s`).
+  ## Whether a cell is a number as the program writes one (`ui/units`): a sign (or `<`, `>`: a share, `<1%`,
+  ## `ui/share`), digits with commas, a decimal part, and its unit if it has one (`+1,211.5m`, `7.4%`, `63.7km`), its
+  ## commas between thousands; a duration (`4h41m`, `22m00s`, `1:02:03`); a count of a count (`2 of 31`, `2/107`);
+  ## several of them, between spaces (`1m00s 2m00s`).
   let t = text.strip
   if t.len == 0:
     return false
@@ -317,20 +318,20 @@ func laidAgain(r: Ruled, gaps: seq[int]): Ruled =
 func ruledRows*(
     g: Grid, room: Room, indent = 0, narrow = 0, alternate = true, lined = false
 ): Ruled =
-  ## The table, `indent` spaces in, as styled lines, each with the row it shows: every
-  ## column but the last as wide as its widest cell (and its heading), or wrapped to `narrow` if that is not 0; the columns
-  ## of numbers aligned to the right (`numberColumns`, the last too); the last wrapped to what is left of the room (but
-  ## never narrower than `minLastWidth`), every cell measured as it is drawn there (`line.drawnWidth`: without colour
-  ## literal text has its backticks), a newline in it starting a paragraph of its own.  Every row has as many cells as
-  ## the headings (the headings are styled lines: a column about the selection in its style).  A row in styles
-  ## (`Row.styles`: the selection) is in them all through, the lines between its columns too, outside the styles of its cells: a
-  ## row of the selection is one band (without colour a `*` before it, its stand-in, and every other line a column further
-  ## in, so that the columns line up; the `*` in the indent, if there is one).  A table without headings shows none (a list of labels and values: `nch packages
-  ## NAME`).  With `alternate` (as every table is unless it says otherwise), every other row of a band is inside `alt`
-  ## (`line.alternated`): rows told apart.  A band is a run of rows side by side in the same styles (the selected rows,
-  ## the others), and each alternates from its own first row, which is in `alt` (so the first row of a table is told
-  ## from the headings above it), so a selected row is always in the selection's colour (`alt+select` on every other
-  ## one) and the selection still stands out.  Rows in one group (`Row.same`) are shaded as
+  ## The table, `indent` spaces in, as styled lines, each with the row it shows: every column but the last as wide as
+  ## its widest cell (and its heading), or wrapped to `narrow` if that is not 0; the columns of numbers aligned to the
+  ## right (`numberColumns`, the last too); the last wrapped to what is left of the room (but never narrower than
+  ## `minLastWidth`), every cell measured as it is drawn there (`line.drawnWidth`: without colour literal text has its
+  ## backticks), a newline in it starting a paragraph of its own.  Every row has as many cells as the headings (the
+  ## headings are styled lines: a column about the selection in its style).  A row in styles (`Row.styles`: the
+  ## selection) is in them all through, the lines between its columns too, outside the styles of its cells: a row of the
+  ## selection is one band (without colour a `*` before it, its stand-in, and every other line a column further in, so
+  ## that the columns line up; the `*` in the indent, if there is one).  A table without headings shows none (a list of
+  ## labels and values: `nch packages NAME`).  With `alternate` (as every table is unless it says otherwise), every
+  ## other row of a band is inside `alt` (`line.alternated`): rows told apart.  A band is a run of rows side by side in
+  ## the same styles (the selected rows, the others), and each alternates from its own first row, which is in `alt` (so
+  ## the first row of a table is told from the headings above it), so a selected row is always in the selection's colour
+  ## (`alt+select` on every other one) and the selection still stands out.  Rows in one group (`Row.same`) are shaded as
   ## one, and it is every other group that is in `alt` (the near copies of a climb).  Not `lined`, the headings are in
   ## `em`, two spaces are between the columns, and there are no lines and no rule (a result listed: the module's
   ## documentation).  Each gap between columns, and the rule under the headings, has its spaces (its `─`) in `fill`

@@ -94,8 +94,8 @@ func writtenRange*(q: Quantity, lo, hi: Option[float]): Amount =
   )
 
 func endParser*(q: Quantity): EndParser =
-  ## How an end of a range of the figure is read: with its unit (`40km`, `2h30m`, `500m`), which may be left out where it
-  ## can have no other (`140bpm`, `140`).
+  ## How an end of a range of the figure is read: with its unit (`40km`, `2h30m`, `500m`), which may be left out where
+  ## it can have no other (`140bpm`, `140`).
   case q
   of quDistance:
     metresEnd

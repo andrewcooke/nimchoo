@@ -1,19 +1,19 @@
-## A ride's ascent: the height it climbed, worked out from its altitude (`blend`).  The altitude keeps the device's detail
-## below `sigmaM`, its noise too, so it is smoothed once more, by a Gaussian of `ascentSigmaM` over the steps, before its
-## rises are added up (within each stretch of riding, never across a break).
+## A ride's ascent: the height it climbed, worked out from its altitude (`blend`).  The altitude keeps the device's
+## detail below `sigmaM`, its noise too, so it is smoothed once more, by a Gaussian of `ascentSigmaM` over the steps,
+## before its rises are added up (within each stretch of riding, never across a break).
 ##
-## There is no right amount: the ascent falls steadily as the smoothing grows (a road climbs at every scale), and a terrain
-## model alone, unsmoothed, gives about three times the device's.  10 m is where, on short rides, the steep fall from the
-## noise gives way to the slower one from the road (measured 2026-12-06 on six rides: Farellones and back, 1391 m unsmoothed,
-## 1330 m at 10 m, 1194 m at 80 m).
+## There is no right amount: the ascent falls steadily as the smoothing grows (a road climbs at every scale), and a
+## terrain model alone, unsmoothed, gives about three times the device's.  10 m is where, on short rides, the steep fall
+## from the noise gives way to the slower one from the road (measured 2026-12-06 on six rides: Farellones and back, 1391
+## m unsmoothed, 1330 m at 10 m, 1194 m at 80 m).
 ##
-## Stored (`ride_ascent`), because working it out takes about 3.4 ms a ride and a search by it looks at every ride (3.9 s
-## for 1,121: too slow to wait for at every `--ascent 2000m..`): `fillAscents`, after an import, works out every ride that
-## has terrain heights and no ascent.  It is worked out once, so after changing how, the database is rebuilt.
+## Stored (`ride_ascent`), because working it out takes about 3.4 ms a ride and a search by it looks at every ride (3.9
+## s for 1,121: too slow to wait for at every `--ascent 2000m..`): `fillAscents`, after an import, works out every ride
+## that has terrain heights and no ascent.  It is worked out once, so after changing how, the database is rebuilt.
 ##
-## Offered as the SQL function `ascent_m(activity_id)` (`db/functions`): the stored figure, else worked out (a ride whose
-## terrain heights came after the last import's step), null for a ride whose heights of the ground have not been stored;
-## and as the value `ascent` of the activities (`subject/values`), the SQL over the activity `a`.
+## Offered as the SQL function `ascent_m(activity_id)` (`db/functions`): the stored figure, else worked out (a ride
+## whose terrain heights came after the last import's step), null for a ride whose heights of the ground have not been
+## stored; and as the value `ascent` of the activities (`subject/values`), the SQL over the activity `a`.
 
 import std/[math, options, sequtils]
 import ../../../core/[errors, extension, ids, markup]

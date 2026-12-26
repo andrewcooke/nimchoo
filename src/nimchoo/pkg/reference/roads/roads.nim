@@ -189,8 +189,8 @@ const pieceM = 500.0
 
 func piecesOf(line: openArray[LonLat], marginM: float): string =
   ## The boxes round the pieces of the line, each `pieceM` long or a step more (the last point of one the first of the
-  ## next), widened by `marginM`: the JSON list `inBoxes` asks for.  (A line from end to end of a city, across it, has in
-  ## its one box the roads of half the city; in its pieces' boxes, those beside it.)
+  ## next), widened by `marginM`: the JSON list `inBoxes` asks for.  (A line from end to end of a city, across it, has
+  ## in its one box the roads of half the city; in its pieces' boxes, those beside it.)
   var boxes: seq[string]
   var (start, run) = (0, 0.0)
   for i in 1 .. line.high:

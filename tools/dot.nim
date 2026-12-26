@@ -30,8 +30,8 @@ func reducedDepends(inv: Inventory): Table[string, seq[string]] =
     result[p.name.normalised] = kept
 
 func dotText*(inv: Inventory): string =
-  ## The dependencies as a Graphviz graph: an arrow from a package to each it depends on directly and not through another
-  ## (the implied ones are left out: the picture would be a tangle), the packages of a layer on one rank.
+  ## The dependencies as a Graphviz graph: an arrow from a package to each it depends on directly and not through
+  ## another (the implied ones are left out: the picture would be a tangle), the packages of a layer on one rank.
   let reduced = reducedDepends(inv)
   result =
     "digraph packages {\n  rankdir=BT;\n  node [shape=box, fontname=\"monospace\"];\n"

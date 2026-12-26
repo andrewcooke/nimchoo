@@ -1,5 +1,5 @@
-## What the window's search (`matches.Search`) needs of text and keys: the text being typed after `/` (`edited`), and where it
-## is on a line as drawn (`matchesIn`).  Case and accents do not count (`fold.foldText`).  Pure.
+## What the window's search (`matches.Search`) needs of text and keys: the text being typed after `/` (`edited`), and
+## where it is on a line as drawn (`matchesIn`).  Case and accents do not count (`fold.foldText`).  Pure.
 
 import std/[sequtils, strutils, unicode]
 import ../../../core/[columns, keys, line]

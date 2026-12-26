@@ -1,8 +1,8 @@
-## Naming a climb: from its route (positions in order, the last being the top) it finds
-## the country of the top, makes sure the names of that country are in the table (names/lookup.nim), looks at the features
-## near the route and picks a name by the rules of climbpick.nim.  A name, or none; or a DownloadError if the names
-## were needed and could not be had.  `nearestTerrain` and `nearestTown` are last resorts of a sector's naming (climbs
-## and segments), when nothing nearer names it.
+## Naming a climb: from its route (positions in order, the last being the top) it finds the country of the top, makes
+## sure the names of that country are in the table (names/lookup.nim), looks at the features near the route and picks a
+## name by the rules of climbpick.nim.  A name, or none; or a DownloadError if the names were needed and could not be
+## had.  `nearestTerrain` and `nearestTown` are last resorts of a sector's naming (climbs and segments), when nothing
+## nearer names it.
 
 import std/options
 import ../../../core/errors

@@ -1,14 +1,14 @@
 ## What `nch activities` is asked to do, as a value that cannot say what makes no sense.
 ##
-## An **action** (show them, delete them, name them again) on a **scope** (the selection, every activity, or those that match
-## **filters**).  The command line is parsed into one (`criteria.parseArgs`); the combinations the options could be given in that
-## mean nothing (`--delete -v`, `--delete --select`, `--all` with a criterion, `--first` with `--last`) are refused there and
-## are not representable here.
+## An **action** (show them, delete them, name them again) on a **scope** (the selection, every activity, or those that
+## match **filters**).  The command line is parsed into one (`criteria.parseArgs`); the combinations the options could
+## be given in that mean nothing (`--delete -v`, `--delete --select`, `--all` with a criterion, `--first` with `--last`)
+## are refused there and are not representable here.
 ##
-## Two stages of filters, two types.  A `Filter` is a criterion as it was typed: a value that may refer to `latest` or `previous`
-## (an activity found when the command runs), the words another package resolves.  A
-## `Resolved` filter has its values (`criteria.matchSql` takes only these, so no reference can reach the SQL).  `refersTo` and
-## `withoutLatest` are each one `case` over the kind of filter with no `else`: a new criterion does not compile until every place
+## Two stages of filters, two types.  A `Filter` is a criterion as it was typed: a value that may refer to `latest` or
+## `previous` (an activity found when the command runs), the words another package resolves.  A `Resolved` filter has
+## its values (`criteria.matchSql` takes only these, so no reference can reach the SQL).  `refersTo` and `withoutLatest`
+## are each one `case` over the kind of filter with no `else`: a new criterion does not compile until every place
 ## handles it.  Pure.
 
 import std/options
@@ -253,8 +253,8 @@ func usesPrevious*(filters: seq[Filter]): bool =
       return true
 
 func withoutLatest*(f: Filter): Option[Filter] =
-  ## The criterion without what refers to `latest` (none if that was all of it): the activities that meet what is left are
-  ## those among which "latest" is found.
+  ## The criterion without what refers to `latest` (none if that was all of it): the activities that meet what is left
+  ## are those among which "latest" is found.
   case f.kind
   of ftNames:
     if f.listed.refers == some(rfLatest):

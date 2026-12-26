@@ -58,8 +58,9 @@ proc candidate(
   )
 
 proc collect(args: seq[string]): Found =
-  ## The files to import: files as given, those `nch import` reads found in directories, those a template means (`paths.nim`), with what
-  ## it caught; each once (the first path that reaches it, with what that caught), sorted by path.
+  ## The files to import: files as given, those `nch import` reads found in directories, those a template means
+  ## (`paths.nim`), with what it caught; each once (the first path that reaches it, with what that caught), sorted by
+  ## path.
   var known: seq[string]
   for arg in args:
     var here: seq[Matched]

@@ -37,8 +37,8 @@ const readingSpecs*: array[Reading, ReadingSpec] = [
 const validValues*: array[ScalarReading, Slice[float]] = [
   # (what a reader gives outside these is no reading, and is dropped with a warning)
   rdHeartRate: 1.0 .. 254.0,
-    # zero is not a heart rate: nothing known gives it a meaning, and none of the author's readings is zero (255 is FIT's
-    # "invalid", which the decoder drops: a strap that has lost contact writes it)
+    # zero is not a heart rate: nothing known gives it a meaning, and none of the author's readings is zero (255 is
+    # FIT's "invalid", which the decoder drops: a strap that has lost contact writes it)
   rdCadence: 0.0 .. 254.0, # (zero is a reading: not pedalling)
   rdTemperature: -100.0 .. 100.0,
   rdPower: 0.0 .. 65534.0,

@@ -1,12 +1,13 @@
-## `nch COMMAND`: serve a command's pages on localhost (127.0.0.1) and open the browser at one.  From here on the server runs
-## `nch COMMAND --worker` for each page request, which makes them from the data as they are then (see handler.nim).  Shared by
-## the commands that have pages.
+## `nch COMMAND`: serve a command's pages on localhost (127.0.0.1) and open the browser at one.  From here on the server
+## runs `nch COMMAND --worker` for each page request, which makes them from the data as they are then (see handler.nim).
+## Shared by the commands that have pages.
 ##
-## **One server for every page.**  If a server of ours is already answering on the port (its `/status` says so, to the token
-## in our header), the command opens its page there and returns, instead of starting another: so the first view (`nch map`,
-## `nch plot`) stays running, in a terminal of its own or with `&`, and every later one returns at once.  A server from another
-## build of nch (after `nimble prod`) is stopped, and the command serves in its place (the old one would serve
-## the old pages); one for another database or user, or offline where this is not (or the other way), is refused.  `--stop` stops the server, from anywhere (`/stop`).
+## **One server for every page.**  If a server of ours is already answering on the port (its `/status` says so, to the
+## token in our header), the command opens its page there and returns, instead of starting another: so the first view
+## (`nch map`, `nch plot`) stays running, in a terminal of its own or with `&`, and every later one returns at once.  A
+## server from another build of nch (after `nimble prod`) is stopped, and the command serves in its place (the old one
+## would serve the old pages); one for another database or user, or offline where this is not (or the other way), is
+## refused.  `--stop` stops the server, from anywhere (`/stop`).
 ##
 ## **From the window** (`openPage`: a key of the summary's), which cannot serve as it goes on: a server is started apart
 ## from the terminal (`nch __serve PORT`, `serveAlone`), which stays for the later pages until `--stop`.
@@ -42,7 +43,8 @@ proc workerOptions(g: Globals): seq[string] =
     result.add "--no-network"
 
 func serverIdentity(args: seq[string]): string =
-  ## What a server says it is (`/status`): the build of nch on the first line, the options its workers get on the second.
+  ## What a server says it is (`/status`): the build of nch on the first line, the options its workers get on the
+  ## second.
   versionString & "\n" & args.join(" ")
 
 when declared(SslError):
@@ -214,10 +216,10 @@ proc configOf(g: Globals, token, cacheDir, command: string): ServerConfig =
 proc serveWeb*(
     g: Globals, command: string, o: WebOptions, cacheDir, path, query: string
 ): int =
-  ## `cacheDir` is the cache directory: the token is kept there, and what is served is in its `user/` part.  If a server of
-  ## ours answers on the port, open the page there and return; else serve until stopped (`--stop`, or Ctrl-C, which ends
-  ## the process with status 130).  `path` is the address without its first slash ("map/climbs") and `query` what it says
-  ## about the look of the page, e.g. "hourly=1" (empty: the defaults).
+  ## `cacheDir` is the cache directory: the token is kept there, and what is served is in its `user/` part.  If a server
+  ## of ours answers on the port, open the page there and return; else serve until stopped (`--stop`, or Ctrl-C, which
+  ## ends the process with status 130).  `path` is the address without its first slash ("map/climbs") and `query` what
+  ## it says about the look of the page, e.g. "hourly=1" (empty: the defaults).
   let name = "nch " & command
   if o.port != 0:
     let known = loadToken(cacheDir, false)
@@ -320,8 +322,8 @@ proc serveAlone*(g: Globals, args: seq[string]): int =
 proc openPage*(
     g: Globals, command, path, query: string, port = defaultPort, exe = getAppFilename()
 ): Option[Line] =
-  ## Open the browser at a page of `nch command`, from a program that goes on (the window): nothing is printed, and if no
-  ## server of ours is on the port one is started (`exe`, this program: `serveAlone`), which stays when this program
+  ## Open the browser at a page of `nch command`, from a program that goes on (the window): nothing is printed, and if
+  ## no server of ours is on the port one is started (`exe`, this program: `serveAlone`), which stays when this program
   ## ends, until `--stop`.  Why not, if it cannot be.
   let name = "nch " & command
   let dir = cacheDir()

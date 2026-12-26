@@ -46,7 +46,8 @@ suite "the blend":
       check abs(v.get - 620.0) < 1e-6
 
   test "a swing of the device in mid-ride is gone, and short detail is kept":
-    # the ground climbs steadily; the device has a 3 m hump over 20 m (a bridge) and a swing of -87 m, much longer than σ
+    # the ground climbs steadily; the device has a 3 m hump over 20 m (a bridge) and a swing of -87 m, much longer than
+    # σ
     let (first, last) = (3000.0, 3000.0 + 8.0 * sigmaM)
     let ground = proc(x: float): Option[float] =
       some(600.0 + 0.01 * x)
@@ -151,8 +152,8 @@ suite "the blend":
     let a = blendStretch(cs, cs.groundAt(slope))
     for i, c in cs:
       check abs(a[i].get - slope(c.xOf).get) < 0.51
-        # (not the 8 m of a window cut off on one side; the last position may lie up to a step past the last step, and is
-        # read there: 5 m at 10 %)
+        # (not the 8 m of a window cut off on one side; the last position may lie up to a step past the last step, and
+        # is read there: 5 m at 10 %)
 
   test "a position with no height of the ground takes its neighbours' difference":
     let ground = proc(x: float): Option[float] =

@@ -1,7 +1,7 @@
-## The bests as a subject (`subject/subjects`): the targets that the user's rides reached, for the summary to show one by
-## one, each with the rides ranked by their best time over it (`ridesection.nim`).  They are fixed (`targets`), so there is
-## no command to manage them; those selected are those that the selected activities reached, as the tags are.  A target has
-## no keys to sort by.
+## The bests as a subject (`subject/subjects`): the targets that the user's rides reached, for the summary to show one
+## by one, each with the rides ranked by their best time over it (`ridesection.nim`).  They are fixed (`targets`), so
+## there is no command to manage them; those selected are those that the selected activities reached, as the tags are.
+## A target has no keys to sort by.
 
 import std/[options, sequtils]
 import ../../../core/[errors, extension, line, markup]

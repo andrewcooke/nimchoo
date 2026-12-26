@@ -189,7 +189,8 @@ proc close*(s: Store) {.raises: [].} =
   closeConn(s.conn)
 
 proc register*(s: Store, fns: seq[SqlFunction]) {.raises: [StoreError].} =
-  ## Make the contributed functions of SQL (`functions.sqlFunctionPoint`) known to the connection, for as long as it is open.
+  ## Make the contributed functions of SQL (`functions.sqlFunctionPoint`) known to the connection, for as long as it is
+  ## open.
   for f in fns:
     s.conn.remembered.add remember(s.db, f)
 
@@ -273,9 +274,9 @@ proc rollback*(s: Store) {.raises: [].} =
     discard
 
 template reading*(s: Store, body: untyped) =
-  ## Do `body` in one transaction that only reads (`beginRead`): what it reads is one moment of the database, and a write
-  ## in it is a `StoreError` (`query_only`: a frame of a view writes nothing, its `prepare` does).  (A template for the
-  ## same reason as `writing`.)
+  ## Do `body` in one transaction that only reads (`beginRead`): what it reads is one moment of the database, and a
+  ## write in it is a `StoreError` (`query_only`: a frame of a view writes nothing, its `prepare` does).  (A template
+  ## for the same reason as `writing`.)
   s.beginRead()
   try:
     s.db.execScript("pragma query_only = 1")
@@ -289,9 +290,9 @@ template reading*(s: Store, body: untyped) =
     s.rollback()
 
 template writing*(s: Store, body: untyped) =
-  ## Do `body` in one write transaction (`beginWrite`): all of it is kept, or, if it raises or returns, none of it.  The one
-  ## way a write transaction is written (a guard test refuses `beginWrite` anywhere else).  A template, not a proc taking a
-  ## closure: the work fills `result` and `var` parameters, which a closure cannot capture.
+  ## Do `body` in one write transaction (`beginWrite`): all of it is kept, or, if it raises or returns, none of it.  The
+  ## one way a write transaction is written (a guard test refuses `beginWrite` anywhere else).  A template, not a proc
+  ## taking a closure: the work fills `result` and `var` parameters, which a closure cannot capture.
   s.beginWrite()
   var done = false
   try:
@@ -319,11 +320,11 @@ proc sqliteOpenV2(
 proc openReadOnly*(
     path: string, fragments: seq[Fragment], access: Access = nil
 ): Store {.raises: [StoreError].} =
-  ## Open the database at `path` and change nothing, for the reading that must have no effect (tab completion): a missing
-  ## file is an error and is not created; no pragma is set; the schema is not brought up to date (a database that lacks
-  ## a fragment, or has one of another version, is a `StoreError`, as a read-write open would refuse or change it); and
-  ## nothing can be written.  SpatiaLite is not loaded, so what is read must not need it.  SQLite may still make the
-  ## `-shm` and `-wal` files beside a database in write-ahead mode (it needs them to read one).
+  ## Open the database at `path` and change nothing, for the reading that must have no effect (tab completion): a
+  ## missing file is an error and is not created; no pragma is set; the schema is not brought up to date (a database
+  ## that lacks a fragment, or has one of another version, is a `StoreError`, as a read-write open would refuse or
+  ## change it); and nothing can be written.  SpatiaLite is not loaded, so what is read must not need it.  SQLite may
+  ## still make the `-shm` and `-wal` files beside a database in write-ahead mode (it needs them to read one).
   if path == ":memory:" or not fileExists(path):
     raiseStore(fmt"there is no database at {path}")
   var handle: PSqlite3

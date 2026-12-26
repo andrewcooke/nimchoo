@@ -1,6 +1,7 @@
 ## What `nch landmarks` needs of the activities, which are above this package (they are named from it): the point of
-## return of the selected ride (`return`, a word for a position).  This is an extension point of this package (`landmarkRidesPoint`), contributed by `activities`; every
-## package that knows of rides may contribute, and their answers are joined (`combined`).
+## return of the selected ride (`return`, a word for a position).  This is an extension point of this package
+## (`landmarkRidesPoint`), contributed by `activities`; every package that knows of rides may contribute, and their
+## answers are joined (`combined`).
 
 import ../../../core/[errors, extension, globals, line, markup]
 import ../../library/geo/position

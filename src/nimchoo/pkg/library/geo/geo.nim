@@ -101,8 +101,8 @@ func cellOf(g: RouteGrid, v: float): int =
   int(floor(v / g.cellM))
 
 func newRouteGrid*(line: openArray[XY], cellM: float): RouteGrid =
-  ## The grid of the polyline, in cells `cellM` metres square (the radius to be asked about should be about the size of a
-  ## cell or less: a bigger radius still gives the right answers, but looks in more cells).
+  ## The grid of the polyline, in cells `cellM` metres square (the radius to be asked about should be about the size of
+  ## a cell or less: a bigger radius still gives the right answers, but looks in more cells).
   result =
     RouteGrid(cellM: cellM, line: @line, cells: initTable[(int, int), seq[int]]())
   if line.len == 0:
@@ -138,9 +138,9 @@ func length*(line: openArray[XY]): float =
     result += dist(line[i], line[i + 1])
 
 func meet*(a1, a2, b1, b2: XY): Option[tuple[ta, tb: float]] =
-  ## Where the lines through `a1 a2` and `b1 b2` meet: the fraction of the way along each (0 at the first point, 1 at the
-  ## second, and beyond them outside 0 to 1: how near an end is near enough is the caller's to say).  None if they are
-  ## parallel.
+  ## Where the lines through `a1 a2` and `b1 b2` meet: the fraction of the way along each (0 at the first point, 1 at
+  ## the second, and beyond them outside 0 to 1: how near an end is near enough is the caller's to say).  None if they
+  ## are parallel.
   let rx = a2.x - a1.x
   let ry = a2.y - a1.y
   let sx = b2.x - b1.x

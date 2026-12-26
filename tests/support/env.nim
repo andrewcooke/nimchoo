@@ -1,7 +1,7 @@
-## Imported first by tests/all.nim (and by shims.nim): the tests use a cache directory, a database and a log of their own, never the
-## author's, and a test program answers `--inflate` as `nch` does.
-## A test that points NCH_CACHE somewhere else puts it back with `useTestCache()` (never unsets it,
-## which would send later tests to the author's cache).
+## Imported first by tests/all.nim (and by shims.nim): the tests use a cache directory, a database and a log of their
+## own, never the author's, and a test program answers `--inflate` as `nch` does.  A test that points NCH_CACHE
+## somewhere else puts it back with `useTestCache()` (never unsets it, which would send later tests to the author's
+## cache).
 {.used.} # (imported for what it does when loaded)
 
 import std/os
