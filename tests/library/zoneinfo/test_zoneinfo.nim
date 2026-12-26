@@ -1,10 +1,10 @@
-## The offsets of a zone's clock, from TZif files: copies of the system's (in `test_zoneinfo/`) and files made by hand.
+## The offsets of a zone's clock, from TZif files: copies of the system's (in `zones/`) and files made by hand.
 
 import std/[options, os, strutils, times, unittest]
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/zoneinfo/zoneinfo
 
-let dir = currentSourcePath.parentDir / "test_zoneinfo"
+let dir = currentSourcePath.parentDir / "zones"
 
 func at(s: string): UnixTime =
   {.cast(noSideEffect).}:
@@ -49,7 +49,7 @@ suite "zoneinfo: the offset of a zone's clock at an instant":
   test "a zone that cannot be had is none: missing, a name that leaves the directory, no directory":
     var z = openZones(dir)
     check z.offsetAt("America/Nowhere", at("2020-01-01T00:00:00")).isNone
-    check z.offsetAt("../test_zoneinfo/America/Lima", at("2020-01-01T00:00:00")).isNone
+    check z.offsetAt("../zones/America/Lima", at("2020-01-01T00:00:00")).isNone
     check z.offsetAt("/etc/passwd", at("2020-01-01T00:00:00")).isNone
     check z.offsetAt("", at("2020-01-01T00:00:00")).isNone
     var none = openZones(dir / "nothing here")

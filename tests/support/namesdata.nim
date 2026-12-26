@@ -30,8 +30,7 @@ proc gn*(
   c[17] = zone
   c.join("\t")
 
-const testZones* =
-  currentSourcePath.parentDir.parentDir / "library/zoneinfo/test_zoneinfo"
+const testZones* = currentSourcePath.parentDir.parentDir / "library/zoneinfo/zones"
   ## copies of some of the IANA rules, so that no test reads the system's
 
 let santiago* = gn(3871336, "Santiago", -33.45694, -70.64827, "P", "PPLC", 4837295)

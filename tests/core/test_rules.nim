@@ -28,6 +28,10 @@ suite "the rules every module keeps":
       if s.path notin generated:
         checkpoint s.path
         check s.text.startsWith("##")
+  test "the source has no program among it: every file has an extension (a module compiled where it stands has none)":
+    for path in walkDirRec(repository / "src", relative = true):
+      checkpoint path
+      check path.splitFile.ext.len > 0
   test "it pushes `raises: []`, so a proc raises only what it says (but the documented exceptions)":
     for s in sources("src"):
       if s.path notin generated and s.path notin withoutPush and
