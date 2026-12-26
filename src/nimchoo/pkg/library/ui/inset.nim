@@ -72,7 +72,7 @@ func insetOver*(
   if picture.isSome:
     let drawn = picture.get()(at.about)
     lines = drawn.lines.mapIt(it.asDrawn(room.drawing))
-    if i.page.isNone or drawn.chosen.isSome:
+    if i.page.isNone or drawn.marked:
       heading = at.name
   else:
     let empty = Drawn(newSeq[Span]()).padded(size.get.columns)

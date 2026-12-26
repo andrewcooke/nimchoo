@@ -138,7 +138,7 @@ suite "summary: a thing's text":
           result.lines.add plain(
             "on " & $int(e.extent.start) & ".." & $int(e.extent.finish)
           )
-          result.chosen = chosen.map(columnsOf)
+          result.inSight = chosen.map(columnsOf)
 
     func about(prefix: string, n: int): Piece =
       piece(
@@ -224,7 +224,7 @@ suite "summary: a thing's text":
           )
           if chosen.isSome:
             let c = columnsOf(chosen.get)
-            result.chosen = some(
+            result.inSight = some(
               if half:
                 c.a div 2 .. c.b div 2
               else:

@@ -70,11 +70,14 @@ func effortPicture*(passes: seq[Pass], reference, columns, rows: int): Picture =
       else: (passes[reference].ride, passes[reference].at)
     )
     var (elev, gap) = (@[NaN], newSeq[float]())
+    var marked = false
     for k, p in passes:
       if p.ride == ride and p.at == at:
         elev = p.elev
+        marked = chosen.isSome
         if gaps.len > 0:
           gap = gaps[k]
     result = drawnIn(elev, stepM, frame, scale, profileRows, within = across)
+    result.marked = marked
     if gaps.len > 0:
       result.lines.add gapLines(gap, seconds, across, gutter)

@@ -397,7 +397,8 @@ func sketch*(
           marks = bandMarks(t, step, scale.along, chosen.get)
       if inSight.isNone or inSight.get.len <= max(1, columns - edges):
         result = drawnIn(elev, step, frame, scale, profileRows, marks)
-        result.chosen = inSight.map(
+        result.marked = marks.len > 0
+        result.inSight = inSight.map(
           func (c: Slice[int]): Slice[int] =
             c.a + gutter .. c.b + gutter
         )

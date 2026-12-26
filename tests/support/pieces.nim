@@ -28,7 +28,7 @@ func picturing*(lines: seq[Line]): Picture =
   ## A picture of the lines, whatever is chosen, a stretch its columns.
   result =
     func (chosen: Option[About]): Pictured =
-      Pictured(lines: lines, chosen: chosen.map(columnsOf))
+      Pictured(lines: lines, marked: chosen.isSome, inSight: chosen.map(columnsOf))
 
 func drawing*(lines: seq[Line]): Piece =
   ## The picture as a piece, however many rows it may have.

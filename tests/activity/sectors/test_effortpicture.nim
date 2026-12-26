@@ -38,7 +38,7 @@ suite "sectors: the profile of the effort the cursor is on":
     check one.lines.len == other.lines.len
     check one.lines[^4 .. ^3] == other.lines[^4 .. ^3]
     check one.texts[0][0 ..< 4] == other.texts[0][0 ..< 4]
-    check one.chosen.isNone and other.chosen.isNone
+    check one.marked and one.inSight.isNone and other.inSight.isNone
 
   test "under it, how far ahead or behind of the one compared with; not if there is no other":
     let alone = effortPicture(@[b], 0, 80, unbounded)

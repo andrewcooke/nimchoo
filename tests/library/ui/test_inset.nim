@@ -4,13 +4,7 @@ import nimchoo/pkg/library/ui/[inset, laidout, window]
 import ../../support/[laid, rooms]
 
 func picture(chosen: Option[About]): Pictured =
-  Pictured(
-    lines: newSeqWith(6, plain("#".repeat(24))),
-    chosen: chosen.map(
-      func (a: About): Slice[int] =
-        0 .. 3
-    ),
-  )
+  Pictured(lines: newSeqWith(6, plain("#".repeat(24))), marked: chosen.isSome)
 
 func text(n: int, room: Room): Laid =
   ## A title over a table of `n` rows, the odd ones about something, each naming it in its second column.

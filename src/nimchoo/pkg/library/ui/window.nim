@@ -885,8 +885,8 @@ func pointed(v: View, room: Room): View =
     if l.picture.isSome and l.still: # (not its overview, which does not move)
       let slide = t.slideOf(k)
       let left =
-        if l.chosen.isSome:
-          (l.chosen.get.a + l.chosen.get.b + 1 - room.columns) div 2
+        if l.inSight.isSome:
+          (l.inSight.get.a + l.inSight.get.b + 1 - room.columns) div 2
         elif t.widths[k] == was.widths[k]:
           v.at.leftOf(slide)
         else:

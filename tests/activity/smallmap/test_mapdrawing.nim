@@ -66,14 +66,14 @@ suite "smallmap: the drawing":
       let p = areaRound(@[way], 1.1, columns, rows).drawn(@[way], @[])
       check p.styled("start").used == 1 and p.styled("em").used == 0 # (under the disc)
 
-  test "with a part, that is bright and the rest is not, and its columns are said; off the map or with none, all is bright":
+  test "with a part, that is bright and the rest is not, and the map says so; off the map or with none, all is bright":
     let part =
       area.drawn(@[across], @[], bright = area.partOf(@[@[at(0, 0), at(5, 0)]]))
     let (bright, dim) = (part.styled("em").used, part.styled("hide").used)
     check abs(bright - dim) <= 1
-    check part.chosen.get.len == bright + 2 # (a disc at each end)
+    check part.marked and part.inSight.isNone # (a map does not move)
     let whole = area.drawn(@[across], @[])
-    check whole.chosen.isNone and whole.styled("hide").used == 0
+    check not whole.marked and whole.styled("hide").used == 0
     check area.partOf(@[@[at(500, 0)]]).isNone
 
   test "in a band: what was mostly in it, in its colour, the rest dim; the discs the ride's; nowhere, all dim":
@@ -105,7 +105,7 @@ suite "smallmap: the drawing":
     check half.styled("start").used == 1 # (out and back: the green over the red)
     let none = shown(@[band(0, 200, 1), band(200, 201, 2)])
     check none.styled("code").used == 0 and none.styled("em").used == 0
-    check none.styled("hide").used > 0 and none.chosen.isSome
+    check none.styled("hide").used > 0 and none.marked
 
   test "in a band: no holes where the positions are sparse":
     let ride: seq[Timed] = @[@[(at: at(0, 0), t: 0.0), (at: at(10, 0), t: 60.0)]]
@@ -185,8 +185,8 @@ suite "smallmap: the roads behind":
     let back = area.backdrop(@[], @[across], @[roads])
     let (alone, under) =
       (back.mapOf(area.brightOf(@[across])), back.mapOf(area.brightOf(@[across]), ride))
-    check alone.styled("hide").used == 0 and alone.chosen.isNone
-    check under.chosen.isSome
+    check alone.styled("hide").used == 0 and not alone.marked
+    check under.marked
     check under.styled("em") == alone.styled("em")
     check under.styled("hide").countIt(it.strip.len > 0) == 1 # (the ride, a line across)
     let covered = under.styled("hide").join

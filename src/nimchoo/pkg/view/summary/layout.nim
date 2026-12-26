@@ -152,7 +152,8 @@ func pictureIn(
       let p = picture(chosen)
       Pictured(
         lines: p.lines.mapIt(indent & it),
-        chosen: p.chosen.map(
+        marked: p.marked,
+        inSight: p.inSight.map(
           func (c: Slice[int]): Slice[int] =
             c.a + by .. c.b + by
         ),

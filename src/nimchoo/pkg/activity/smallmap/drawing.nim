@@ -198,11 +198,13 @@ func written(a: Area, names: seq[Name], route: Braille): seq[Written] =
             result.add Written(name: n.name, row: r, column: first)
             break placed
 
-func drawnColumns(b: Braille): Option[Slice[int]] =
-  ## The columns, from the first to the last, with a dot.
-  for c in 0 ..< b.columns:
-    if toSeq(0 ..< b.rows).anyIt(not b.isEmpty(it, c)):
-      result = some(result.get(c .. c).a .. c)
+func isBlank(b: Braille): bool =
+  ## Whether there is no dot on it.
+  for r in 0 ..< b.rows:
+    for c in 0 ..< b.columns:
+      if not b.isEmpty(r, c):
+        return false
+  true
 
 func brightOf*(a: Area, ways: seq[Way]): Bright =
   ## The ways in `em`, with the discs at their ends.
@@ -211,7 +213,7 @@ func brightOf*(a: Area, ways: seq[Way]): Bright =
 func partOf*(a: Area, part: seq[Way]): Option[Bright] =
   ## A part of a ride, bright; none: it is not on the map.
   let b = a.brightOf(part)
-  if b.dots.drawnColumns.isSome:
+  if not b.dots.isBlank:
     result = some(b)
 
 func bandOf*(a: Area, ride: seq[Timed], chosen: About): Bright =
@@ -251,8 +253,7 @@ func mapOf*(b: Backdrop, shown: Bright, ride: seq[Way] = @[]): Pictured =
   ## The map, each line as wide as it: over the backdrop what is `shown`, and between them the `ride` it is of, if it is
   ## the cursor's row that chose it.  Where the start and the finish are in one place, the start is on top.
   let a = b.area
-  if ride.len > 0:
-    result.chosen = some(shown.dots.drawnColumns.get(0 .. a.columns - 1))
+  result.marked = ride.len > 0
   let whole = a.drawn(ride)
   var discs: Table[tuple[row, column: int], Line]
   func mark(p: Point, l: Line) =

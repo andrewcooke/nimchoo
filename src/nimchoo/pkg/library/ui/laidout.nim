@@ -43,8 +43,9 @@ type
 
   Pictured* = object ## a picture, drawn
     lines*: seq[Line]
-    chosen*: Option[Slice[int]]
-      ## the columns to have in sight: of the stretch chosen, if one is (a band is all over it)
+    marked*: bool ## what the cursor's row is about is shown on it
+    inSight*: Option[Slice[int]]
+      ## the columns to have in sight, where that is in one place (a stretch of a ride; a band is all over it)
     overview*: Option[Overview]
       ## its first line is an overview of the whole (a sparkline), which stays as the rest moves sideways and is a place
       ## of the cursor, from which `←` and `→` move the rest; none: every line is of the picture, and none a place
@@ -165,7 +166,7 @@ type
       ## is known however the text is folded; none: blank, or of a table or a drawing
     picture*: Option[tuple[at, line: int]]
       ## the picture it is of (`Folded.pictures`), and which of its lines
-    chosen*: Option[Slice[int]] ## the columns of what is chosen on its picture
+    inSight*: Option[Slice[int]] ## the columns of its picture to have in sight
 
   ShownTable* = object ## a table as shown
     at*: TableAt
@@ -523,7 +524,7 @@ func choosing*(t: Folded, chosen: Option[About], room: Room): Folded =
     if l.picture.isSome:
       let (at, line) = l.picture.get
       l.line = result.pictures[at].drawn.lines[line]
-      l.chosen = result.pictures[at].drawn.chosen
+      l.inSight = result.pictures[at].drawn.inSight
       result.widths[k] =
         if result.pictures[at].drawn.isOverview(line):
           l.line.drawnWidth(room)

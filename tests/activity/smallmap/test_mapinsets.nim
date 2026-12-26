@@ -62,7 +62,7 @@ suite "smallmap: over the pages":
     check whole.inStyle("place") == "Town"
     check whole.inStyle("start") == "●" and whole.inStyle("finish") == "●"
     let part = picture(some(stretch(1, 1_000_000, 1_000_250)))
-    check part.chosen.isSome
+    check part.marked
     check part.inStyle("em").len < whole.inStyle("em").len
     check part.inStyle("hide").len > 0 and part.inStyle("ctxt").len > 0
     check picture(some(stretch(1, 5, 6))).lines == whole.lines # (nowhere on the ride)
@@ -103,7 +103,7 @@ suite "smallmap: over the pages":
 
     let both = drawn()
     check both.inStyle("em").len > 0 and both.inStyle("place") == "Town"
-    check both.chosen.isNone
+    check not both.marked
     check both.inStyle("start") == "●" and both.inStyle("finish") == "●"
     s.db.execute(
       """insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
@@ -112,7 +112,7 @@ suite "smallmap: over the pages":
     let picture = inset("climbs").draw(s, 1, columns, rows)
     check picture(some(stretch(1, 5, 6))) == both # (no effort then)
     let effort = picture(some(stretch(1, 1_000_100, 1_000_400)))
-    check effort.chosen.isSome # (named in the box's edge)
+    check effort.marked # (named in the box's edge)
     for style in ["em", "place", "start", "finish"]:
       check effort.inStyle(style) == both.inStyle(style)
     let (ride, others) = (effort.inStyle("hide").len, effort.inStyle("ctxt").len)

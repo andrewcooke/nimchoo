@@ -86,7 +86,7 @@ suite "altitude: the profile of a ride, drawn":
     check chosen[6].filterIt("⠤" in it.text).mapIt(
       (it.text.runeLen, it.styles == @[styleName"hide"])
     ) == @[(5, true), (10, false), (6, true)]
-    check drawn.chosen == some(12 .. 21)
+    check drawn.inSight == some(12 .. 21)
     for k in [0, 1, 2, 3, 4, 5, 7]:
       check chosen[k] == plain[k]
 
@@ -113,7 +113,7 @@ suite "altitude: the profile of a ride, drawn":
     )
     check p.runs.filterIt(it[1]) == @[(3, true), (2, true)]
     check p.runs.mapIt(it[0]).sum == 21
-    check p.chosen.isNone and p.lines[1 .. 6] == plain[0 .. 5]
+    check p.marked and p.inSight.isNone and p.lines[1 .. 6] == plain[0 .. 5]
     check drawnWith(@[(Extent(start: 0, finish: 40), 1)]).lines[1 .. ^1] == plain
 
   test "the shortest extent is a character; one past the end stops at it":
@@ -140,7 +140,7 @@ suite "altitude: the profile of a ride, drawn":
     for (columns, dots, km) in [(90, 164, "40km"), (80, 116, "40km"), (50, 82, "40km")]:
       let d = p(stretch(1, 0, 163), columns)
       check d.lines.len == whole.len + 1
-      check d.chosen.get.len <= columns - 2
+      check d.inSight.get.len <= columns - 2
       check d.lines[^2].text.strip.runeLen == dots div 2
       check d.lines[^1].text.strip.endsWith(km)
       check abs(d.lines[1 .. ^1].peak - whole.peak * dots div 164) <= 1
@@ -149,7 +149,7 @@ suite "altitude: the profile of a ride, drawn":
         (if columns == 50: 5 else: 9)
     check p(stretch(1, 0, 20), 50).lines[1 ..^ 3] == whole[0 ..^ 3]
       # (what fits is to the usual scale)
-    check p(stretch(1, 0, 163), 1).chosen.get.len == 1
+    check p(stretch(1, 0, 163), 1).inSight.get.len == 1
       # (however narrow the window, it ends)
 
   test "a profile of a row or two, however small it is drawn, takes no more lines":
