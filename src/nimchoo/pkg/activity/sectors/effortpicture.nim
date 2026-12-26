@@ -15,7 +15,7 @@ import ./gap
 const printed = 80 ## the columns it fills where there is no window
 
 type Pass* = object ## an effort, as it was ridden
-  at*: float ## when it began (Unix seconds), as its row says (`laidout.Extent`)
+  at*: float ## when it began (Unix seconds), as its row says (`about.About`)
   elev*: seq[float]
     ## the altitude at each step of `profile.stepM` from its start, NaN where there is none
   way*: Way ## where it was at each of them, and when
@@ -61,8 +61,11 @@ func effortPicture*(passes: seq[Pass], reference, columns, rows: int): Picture =
       )
     )
     seconds = gapScale(toSeq(0 .. gaps.high).filterIt(it != reference).mapIt(gaps[it]))
-  result = proc(chosen: Option[Extent]): Pictured =
-    let at = (if chosen.isSome: chosen.get.start else: passes[reference].at)
+  result = proc(chosen: Option[About]): Pictured =
+    let at = (
+      if chosen.isSome and chosen.get.kind == abStretch: chosen.get.extent.start
+      else: passes[reference].at
+    )
     var (elev, gap) = (@[NaN], newSeq[float]())
     for k, p in passes:
       if p.at == at:

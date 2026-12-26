@@ -1,15 +1,15 @@
 ## The profile of a ride, or of a part of one, drawn in braille (`ui/braille`): its altitude as a line, to a `Scale`.  A
-## ride's is fixed, so that a longer ride is wider and a hillier one higher (where the extent chosen would be wider than
+## ride's is fixed, so that a longer ride is wider and a hillier one higher (where the stretch chosen would be wider than
 ## the window it is smaller both ways, the shape the same, on the same axis); a sector's fills the width there is, its
 ## heights in proportion, so that a slope looks as steep on any (`filling`).  Either, if it would be too high for the
 ## window, has more metres up a dot, as few as fit.  Each character's dots in the colour of the gradient there, from the theme's scale `gradient`
 ## (−`gradientLimit` at 0, +`gradientLimit` at 1), whatever the scale; the heights of its top and its bottom at the left;
-## under it its axis, dots of braille in `hide`, plain (brighter) over the extent chosen (a climb, a best time:
-## `laidout.Picture`), then the distance every `Scale.tick`.  Over a ride's is its
+## under it its axis, dots of braille in `hide`, plain (brighter) over the stretch chosen (a climb, a best time:
+## `about.About`), or in the colour of a band where the ride was mostly in it (a heart-rate zone), then the distance every `Scale.tick`.  Over a ride's is its
 ## overview, a sparkline: the profile in one row, its length to a fixed scale of its own (`sparkAlong`), the part out of
 ## sight in `hide`, in a window between arrows (`arrowed`).  Several profiles to be compared are drawn in one `Frame`, so that each is where the others are.  Pure.
 
-import std/[algorithm, math, options, sequtils, strutils, unicode]
+import std/[algorithm, math, options, sequtils, strutils, tables, unicode]
 import ../../../core/line
 import ../../library/ui/[braille, laidout, quantity, units]
 
@@ -25,7 +25,7 @@ const
   axisRows* = 2 ## the rows under the profile: its axis and the distances
   edges = 2 ## the columns that the window's marks may cover, one at each edge
   axis = "⠤"
-    ## the axis: dots in the columns of the profile's, in `axisStyle` but over the extent chosen
+    ## the axis: dots in the columns of the profile's, in `axisStyle` but where it is marked
   axisStyle = "hide"
   unseenStyle = "hide" ## the part of the sparkline that is not in sight
 
@@ -42,7 +42,7 @@ type
 
 const
   rideScale* = Scale(along: 250.0, up: 20.0, tick: 5000.0)
-    ## a ride's: 500m a character, 5km (between the distances) in ten; smaller if the extent chosen would not fit
+    ## a ride's: 500m a character, 5km (between the distances) in ten; smaller if the stretch chosen would not fit
     ## (`zoomedOut`), and lower if the ride would not (`fitted`)
   steepened = 5.0
     ## how much higher a sector is drawn than it is long: a steady 7% over a window of 100 columns is some 16 rows
@@ -116,10 +116,29 @@ func profileFigures*(
     result.add span("..")
     result.add coloured(gradients.get.b)
 
+type Mark = tuple[cells: Slice[int], styles: seq[StyleName]]
+  ## characters of the axis that stand out, and how
+
 func dotAt(t: openArray[float], step, along, epoch: float): int =
   ## The dot across at the time `epoch`: the first step reached then (the last if it is later).
   let k = t.lowerBound(epoch)
   int(floor(float(min(k, t.high)) * step / along))
+
+func bandMarks(t: openArray[float], step, along: float, a: About): seq[Mark] =
+  ## Where the profile is mostly in the band, in its colour (`about.mostIn`).
+  let pieces = toSeq(0 ..< t.high).mapIt(
+      (
+        cell: int(float(it) * step / along) div cellDots.across,
+        extent: Extent(start: t[it], finish: t[it + 1]),
+      )
+    )
+  let most = a.bands.mostIn(pieces)
+  for c in toSeq(most.keys).sorted:
+    if most.getOrDefault(c) == a.band:
+      if result.len > 0 and result[^1].cells.b == c - 1:
+        result[^1].cells.b = c
+      else:
+        result.add (c .. c, a.styles)
 
 func cellsOf(t: openArray[float], step, along: float, e: Extent): Slice[int] =
   ## The characters across that the extent takes (one at least).
@@ -256,15 +275,20 @@ func distances(length: float, scale: Scale, gutter, columns: int): Line =
     at = c + label.text.runeLen
   result = result.stripped
 
-func axisLine(columns, gutter: int, chosen: Option[Slice[int]]): Line =
-  ## The axis under the profile, plain over the characters `chosen`.
-  let on = chosen.get(columns .. columns - 1)
-  let last = min(on.b, columns - 1)
-  func unchosen(n: int): Span =
-    Span(text: axis.repeat(n), styles: @[styleName axisStyle])
+func axisLine(columns, gutter: int, marks: seq[Mark]): Line =
+  ## The axis under the profile, with its marks.
+  result = margin(gutter)
+  var next = 0
+  func axisTo(last: int, styles: seq[StyleName]): Span =
+    result = Span(text: axis.repeat(max(0, last - next + 1)), styles: styles)
 
-  margin(gutter) &
-    @[unchosen(on.a), span(axis.repeat(last - on.a + 1)), unchosen(columns - 1 - last)]
+  for (cells, styles) in marks:
+    let last = min(cells.b, columns - 1)
+    result.add axisTo(cells.a - 1, @[styleName axisStyle])
+    next = cells.a
+    result.add axisTo(last, styles)
+    next = last + 1
+  result.add axisTo(columns - 1, @[styleName axisStyle])
 
 func topOf(heights: Slice[float], up: float): int =
   ## The highest dot of the top row.
@@ -312,11 +336,11 @@ func drawnIn*(
     frame: Frame,
     scale: Scale,
     rows: int,
-    chosen = none(Slice[int]),
+    marks: seq[Mark] = @[],
     within = unbounded,
 ): Pictured =
   ## The profile (`sketch`) in a frame, which it is in, at a scale that fits in `rows` rows, standing on its axis (blank
-  ## rows above it if it is lower), the axis plain over the characters `chosen`, the distances `within` so
+  ## rows above it if it is lower), the axis with its `marks`, the distances `within` so
   ## many.
   let dots = elev.spread(step, scale.along)
   let levels = dots.mapIt(
@@ -341,9 +365,7 @@ func drawnIn*(
         @[]
     let lead = margin(gutter, label)
     result.lines.add profileRow(canvas, r, dots, scale.along, lead)
-  if chosen.isSome:
-    result.chosen = some(chosen.get.a + gutter .. chosen.get.b + gutter)
-  result.lines.add axisLine(columns, gutter, chosen)
+  result.lines.add axisLine(columns, gutter, marks)
   result.lines.add distances(frame.length, scale, gutter, within)
 
 func sketch*(
@@ -351,7 +373,7 @@ func sketch*(
 ): Picture =
   ## The profile of altitudes `elev` (metres, NaN where there is none, but one at least) at even steps of `step` metres,
   ## reached at the times `t`, in `rows` lines at most (four at least: its sparkline, the
-  ## profile, its axis and the distances), to `rideScale`, but the extent chosen in `columns`; an extent of it is from a time to a time.
+  ## profile, its axis and the distances), to `rideScale`, but the stretch chosen in `columns`; what is chosen is by the time.
   doAssert elev.len == t.len
   let frame = Frame(heights: elev.heights.get, length: step * float(elev.len - 1))
   let usual = rideScale.fitted(frame.heights, rows - axisRows - sparkRows)
@@ -359,18 +381,28 @@ func sketch*(
   let sparkScale = sparkAlongFor(frame.length, columns - edges - arrowsWidth)
   let inWindow = columns < unbounded
   let spark = sparkline(elev, step, sparkScale)
-  result = proc(chosen: Option[Extent]): Pictured =
+  result = proc(chosen: Option[About]): Pictured =
     var times = 0
     while true:
       let scale = usual.zoomedOut(times).fitted(frame.heights, profileRows)
         # (a low profile can lie across one row more when it is smaller)
-      let cells = chosen.map(
-        func (e: Extent): Slice[int] =
-          cellsOf(t, step, scale.along, e)
-      )
-      if cells.isNone or cells.get.len <= max(1, columns - edges):
-        result = drawnIn(elev, step, frame, scale, profileRows, cells)
-        let (gutter, across) = (frame.gutter(scale), frame.columns(scale))
+      let (gutter, across) = (frame.gutter(scale), frame.columns(scale))
+      var marks: seq[Mark]
+      var inSight = none(Slice[int]) # (a stretch, which is to be whole in the window)
+      if chosen.isSome:
+        case chosen.get.kind
+        of abStretch:
+          let cells = cellsOf(t, step, scale.along, chosen.get.extent)
+          marks = @[(cells, newSeq[StyleName]())]
+          inSight = some(cells)
+        of abBand:
+          marks = bandMarks(t, step, scale.along, chosen.get)
+      if inSight.isNone or inSight.get.len <= max(1, columns - edges):
+        result = drawnIn(elev, step, frame, scale, profileRows, marks)
+        result.chosen = inSight.map(
+          func (c: Slice[int]): Slice[int] =
+            c.a + gutter .. c.b + gutter
+        )
         result.lines.insert(
           if inWindow:
             spark.arrowed(0 ..< across, across)

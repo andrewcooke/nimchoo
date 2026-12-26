@@ -848,12 +848,12 @@ func pushed(v: View, room: Room): View =
     else:
       none(int) # (pushed along its line, or put on a text that changed: where it is)
 
-func about(v: View): Option[Extent] =
+func about(v: View): Option[About] =
   ## What the cursor's row is about on the text's picture, if it says.
   if v.cursor.isSome:
-    v.showing.folded.extentOf(v.cursor.get.line)
+    v.showing.folded.aboutOf(v.cursor.get.line)
   else:
-    none(Extent)
+    none(About)
 
 func pointing*(v: View, room: Room): Pointed =
   ## What the cursor's row says to a picture of the text's thing (`inset`).

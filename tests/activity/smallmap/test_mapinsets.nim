@@ -55,17 +55,28 @@ suite "smallmap: over the pages":
       s.close()
     let id = s.db.scalar(int64, "select min(id) from activity")
     let picture = inset("activities").draw(s, id, columns, rows)
-    let whole = picture(none(Extent))
+    let whole = picture(none(About))
     check whole.lines.len == rows and whole.lines.allIt(it.width == columns)
     check whole.inStyle("em").len > 0 and whole.inStyle("hide").len == 0
     check whole.inStyle("place") == "Town"
     check whole.inStyle("start") == "●" and whole.inStyle("finish") == "●"
-    let part = picture(some(Extent(start: 1_000_000, finish: 1_000_250)))
+    let part = picture(some(stretch(1_000_000, 1_000_250)))
     check part.chosen.isSome
     check part.inStyle("em").len < whole.inStyle("em").len
     check part.inStyle("hide").len > 0
-    check picture(some(Extent(start: 5, finish: 6))).lines == whole.lines
-      # (nowhere on the ride)
+    check picture(some(stretch(5, 6))).lines == whole.lines # (nowhere on the ride)
+    let zone = picture(
+      some(
+        About(
+          kind: abBand,
+          bands: @[(Extent(start: 1_000_000, finish: 1_000_250), 3)],
+          band: 3,
+          styles: @[styleName"code"],
+        )
+      )
+    )
+    check zone.inStyle("code").len > 0 and zone.inStyle("hide").len > 0
+    check zone.inStyle("em").len == 0
 
   test "a ride with no positions says so":
     let s = world("inset-none")
@@ -73,7 +84,7 @@ suite "smallmap: over the pages":
       s.close()
     let id = s.db.scalar(int64, "select min(id) from activity")
     s.db.execute("delete from series where activity_id = :id", id = id)
-    let p = inset("activities").draw(s, id, columns, rows)(none(Extent))
+    let p = inset("activities").draw(s, id, columns, rows)(none(About))
     check p.lines.mapIt(it.text) == @["no positions in the file"]
 
   test "a climb: itself, whatever the cursor's row, over every ride of the user there, not another's":
@@ -87,15 +98,14 @@ suite "smallmap: over the pages":
     )
     s.db.climbOfLast(120.0, 4.0)
     proc drawn(): Pictured =
-      inset("climbs").draw(s, 1, columns, rows)(none(Extent))
+      inset("climbs").draw(s, 1, columns, rows)(none(About))
 
     let both = drawn()
     check both.inStyle("em").len > 0 and both.inStyle("place") == "Town"
     check both.chosen.isNone
     check both.inStyle("start") == "●" and both.inStyle("finish") == "●"
-    check inset("climbs").draw(s, 1, columns, rows)(
-      some(Extent(start: 1_000_000, finish: 1_000_250))
-    ) == both
+    check inset("climbs").draw(s, 1, columns, rows)(some(stretch(1_000_000, 1_000_250))) ==
+      both
     s.db.execute("insert into user(name, is_default) values ('other', 0)")
     s.db.execute(
       "update file set user_id = (select id from user where name = 'other') where name = 'north'"

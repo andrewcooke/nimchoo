@@ -102,6 +102,14 @@ place   fg=#78a0c8
 start   fg=#28dc5a
 finish  fg=#ff463c
 
+# where a ride was in a heart-rate zone, the first (0) to the last (1), on its map and the axis of its profile: the hues of
+# the zones' bars, brighter as dots are thin
+inzone+0    fg=#a566d9  bg=.bg
+inzone+0.25 fg=#6f93f5  bg=.bg
+inzone+0.5  fg=#2fc4bb  bg=.bg
+inzone+0.75 fg=#72e07c  bg=.bg
+inzone+1    fg=#fde725  bg=.bg
+
 # an effort beside another on the same climb: behind it (0), level (0.5), ahead (1)
 effort+0    fg=#ff463c  bg=.bg
 effort+0.25 fg=#eb9646  bg=.bg

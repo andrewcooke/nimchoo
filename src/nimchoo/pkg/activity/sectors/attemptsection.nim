@@ -114,7 +114,7 @@ proc readAttempts(
     heading: SortColumn(column: attemptHeadings.high, key: some("start"))
   )
   let t = tally(standings)
-  let ridden = standings.mapIt(some(byEffort.must((it.ride, it.at)).extent))
+  let ridden = standings.mapIt(some(byEffort.must((it.ride, it.at)).extent.stretch))
   @[
     headline("efforts", t.figure, t.details),
     piece(attempts, some(rides), sorts, ridden),

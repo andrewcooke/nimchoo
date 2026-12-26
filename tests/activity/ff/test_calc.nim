@@ -1,4 +1,4 @@
-import std/[math, options, unittest]
+import std/[math, options, sequtils, unittest]
 import nimchoo/pkg/library/ride/stretch
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/spine/user/zones
@@ -222,6 +222,10 @@ suite "model: the time in each zone":
     ]
     let z = inZones(rs.runsOf([]), h)
     check z.seconds == @[10.0, 5, 20, 0, 0, 10] # (40 to 200 is a gap)
+    check z.stretches.mapIt((it.extent.start, it.extent.finish, it.band)) ==
+      @[(0.0, 10.0, 1), (10.0, 30.0, 3), (30.0, 40.0, 6), (200.0, 205.0, 2)]
+    let steady = inZones(@[@[rs[2], rs[3], (UnixTime(50), 130)]], h)
+    check steady.stretches.len == 1 # (one, not one for each reading)
     check near(z.average, (60.0 * 10 + 90 * 20 + 130 * 10 + 70 * 5) / 45)
     check z.highest == 130 # (of the readings of the pieces counted)
     check inZones(@[@[(UnixTime(0), 100)]], h).seconds.sum == 0

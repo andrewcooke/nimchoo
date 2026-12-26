@@ -28,7 +28,7 @@ type
     closure, noSideEffect, raises: []
   .}
     ## a picture (a profile) for a window of `columns`, in `rows` lines at most (either as many as it likes if `unbounded`): no place of the cursor, and
-    ## moved sideways as one, as a table is; `source` the thing the summary was opened from; the window shows on it what the cursor's row is about (`extents`)
+    ## moved sideways as one, as a table is; `source` the thing the summary was opened from; the window shows on it what the cursor's row is about (`about`)
 
   Piece* = object ## what a section shows, in the order it was written
     case kind*: PieceKind
@@ -47,7 +47,7 @@ type
       things*: Option[Things]
         ## what its rows show, if they are things the window can open (each row's id its thing's)
       sorts*: seq[ColumnSort] ## the headings that sort it
-      extents*: seq[Option[Extent]]
+      about*: seq[Option[About]]
         ## what each row is about on the picture of the thing (when an effort was ridden), in the table's own order,
         ## whichever rows the grid still has; empty: nothing
 
@@ -101,9 +101,9 @@ func piece*(
     g: Grid,
     things = none(Things),
     sorts: seq[ColumnSort] = @[],
-    extents: seq[Option[Extent]] = @[],
+    about: seq[Option[About]] = @[],
 ): Piece =
   ## A table, the things its rows show (each row with its id), the headings that sort it, and what its rows are about on
   ## the picture of the thing.
   doAssert things.isNone or g.rows.allIt(it.id.isSome), "a thing for each row"
-  Piece(kind: bkTable, grid: g, things: things, sorts: sorts, extents: extents)
+  Piece(kind: bkTable, grid: g, things: things, sorts: sorts, about: about)

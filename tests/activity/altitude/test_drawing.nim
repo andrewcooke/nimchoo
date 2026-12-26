@@ -18,7 +18,7 @@ func times(n: int): seq[float] =
 
 func bare(p: Picture): seq[Line] =
   ## The profile with no extent chosen, under its sparkline.
-  p(none(Extent)).lines[1 .. ^1]
+  p(none(About)).lines[1 .. ^1]
 
 let elev = climb()
 let picture = sketch(elev, times(elev.len), rideScale.along)
@@ -77,8 +77,7 @@ suite "altitude: the profile of a ride, drawn":
   test "the axis, dots in `hide`, is plain over the extent chosen, nothing else moving; its columns are where it is":
     check plain[6].text == " ".repeat(7) & "⠤".repeat(21)
     check plain[6].filterIt("⠤" in it.text).allIt(it.styles == @[styleName"hide"])
-    let climbing = Extent(start: 10, finish: 30)
-      # (from the 10th dot, the 5th character, to the 30th)
+    let climbing = stretch(10, 30) # (from the 10th dot, the 5th character, to the 30th)
     let drawn = picture(some(climbing))
     let chosen = drawn.lines[1 .. ^1]
     check chosen[6].text == plain[6].text
@@ -89,21 +88,47 @@ suite "altitude: the profile of a ride, drawn":
     for k in [0, 1, 2, 3, 4, 5, 7]:
       check chosen[k] == plain[k]
 
+  test "the axis is in the colour of a band where the ride was mostly in it; the profile stays where and as large as it is":
+    # 41 dots, one a second: a character is two seconds
+    let styles = @[styleName"em"]
+    proc drawnWith(bands: Bands): Pictured =
+      picture(some(About(kind: abBand, bands: bands, band: 2, styles: styles)))
+
+    proc runs(p: Pictured): seq[(int, bool)] =
+      p.lines[7].filterIt("⠤" in it.text).mapIt(
+        (it.text.runeLen, it.styles == styles)
+      )
+
+    let p = drawnWith(
+      @[
+        (Extent(start: 0, finish: 4), 1),
+        (Extent(start: 4, finish: 10), 2),
+        (Extent(start: 10, finish: 13.5), 1), # (three quarters of the 7th character)
+        (Extent(start: 13.5, finish: 14.4), 2),
+        (Extent(start: 14.4, finish: 14.6), 1), # (too short to be seen)
+        (Extent(start: 14.6, finish: 18), 2),
+      ]
+    )
+    check p.runs.filterIt(it[1]) == @[(3, true), (2, true)]
+    check p.runs.mapIt(it[0]).sum == 21
+    check p.chosen.isNone and p.lines[1 .. 6] == plain[0 .. 5]
+    check drawnWith(@[(Extent(start: 0, finish: 40), 1)]).lines[1 .. ^1] == plain
+
   test "the shortest extent is a character; one past the end stops at it":
-    func bright(e: Extent): int =
+    func bright(a: About): int =
       let p = sketch(climb(), times(41), rideScale.along)
-      p(some(e)).lines[7]
+      p(some(a)).lines[7]
         .filterIt("⠤" in it.text and it.styles.len == 0)
         .mapIt(it.text.runeLen).sum
 
-    check bright(Extent(start: 10, finish: 10)) == 1
-    check bright(Extent(start: 40, finish: 99)) == 1
-    check bright(Extent(start: 30, finish: 99)) == 5
+    check bright(stretch(10, 10)) == 1
+    check bright(stretch(40, 99)) == 1
+    check bright(stretch(30, 99)) == 5
 
   test "an extent wider than the window: smaller by the square root of 2 both ways, until it fits; as many lines":
     let ride = climb().mapIt(@[it, it, it, it]).concat # (164 dots: 41km)
-    proc p(e: Extent, columns: int): Pictured =
-      sketch(ride, times(ride.len), rideScale.along, columns)(some(e))
+    proc p(a: About, columns: int): Pictured =
+      sketch(ride, times(ride.len), rideScale.along, columns)(some(a))
 
     func peak(ls: seq[Line]): int =
       ## The rows of the profile that are drawn on.
@@ -111,7 +136,7 @@ suite "altitude: the profile of a ride, drawn":
 
     let whole = sketch(ride, times(ride.len), rideScale.along).bare
     for (columns, dots, km) in [(90, 164, "40km"), (80, 116, "40km"), (50, 82, "40km")]:
-      let d = p(Extent(start: 0, finish: 163), columns)
+      let d = p(stretch(0, 163), columns)
       check d.lines.len == whole.len + 1
       check d.chosen.get.len <= columns - 2
       check d.lines[^2].text.strip.runeLen == dots div 2
@@ -120,9 +145,9 @@ suite "altitude: the profile of a ride, drawn":
       # (every tick a character of its own, with a space after it)
       check d.lines[^1].text.strip.split(" ").countIt(it.len > 0) ==
         (if columns == 50: 5 else: 9)
-    check p(Extent(start: 0, finish: 20), 50).lines[1 ..^ 3] == whole[0 ..^ 3]
+    check p(stretch(0, 20), 50).lines[1 ..^ 3] == whole[0 ..^ 3]
       # (what fits is to the usual scale)
-    check p(Extent(start: 0, finish: 163), 1).chosen.get.len == 1
+    check p(stretch(0, 163), 1).chosen.get.len == 1
       # (however narrow the window, it ends)
 
   test "a profile of a row or two, however small it is drawn, takes no more lines":
@@ -131,7 +156,7 @@ suite "altitude: the profile of a ride, drawn":
       let p = sketch(low, times(low.len), rideScale.along)
       for columns in [10, 20, 40, 80, 160]:
         let fit = sketch(low, times(low.len), rideScale.along, columns)
-        check fit(some(Extent(start: 0, finish: 400))).lines.len == p.bare.len + 1
+        check fit(some(stretch(0, 400))).lines.len == p.bare.len + 1
 
   test "too high for its rows, it is drawn with the fewest metres a dot that fit; the colours do not change":
     for rows in 4 .. 13:
@@ -189,7 +214,7 @@ suite "altitude: the profile of a ride, drawn":
     for (times, characters) in [(1, 5), (2, 9), (10, 41)]:
       let ride = elev.cycle(times) # (41 steps of 250m each)
       let line = sketch(ride, toSeq(0 ..< ride.len).mapIt(float(it)), rideScale.along)(
-        none(Extent)
+        none(About)
       ).lines[0]
       check line.text.runeLen == characters
       check line == sparkline(ride, rideScale.along)
@@ -200,18 +225,18 @@ suite "altitude: the profile of a ride, drawn":
   test "a sparkline too long for the window is shrunk to fit it":
     let ride = elev.cycle(20) # (205km: 82 characters)
     for columns in [10, 40, 80, 84, 200]:
-      let p = sketch(ride, times(ride.len), rideScale.along, columns)(none(Extent))
+      let p = sketch(ride, times(ride.len), rideScale.along, columns)(none(About))
       check p.lines[0].text.runeLen in min(86, columns - 2) - 1 .. min(86, columns - 2)
         # (4 of them its arrows)
       check p.overview.get()(0 .. columns - 1).text == p.lines[0].text
     for columns in [-1, 0, 1, 3]: # (however narrow, there is one)
-      check sketch(ride, times(ride.len), rideScale.along, columns)(none(Extent)).lines[
+      check sketch(ride, times(ride.len), rideScale.along, columns)(none(About)).lines[
         0
       ].text.runeLen >= 1
 
   test "the part of the sparkline out of sight is in `hide`":
     let ride = elev.cycle(10) # (7 columns of heights, 205 of profile; 41 of sparkline)
-    let p = sketch(ride, times(ride.len), rideScale.along)(none(Extent))
+    let p = sketch(ride, times(ride.len), rideScale.along)(none(About))
     proc hidden(seen: Slice[int]): seq[int] =
       ## The characters hidden at the left, those shown, those hidden at the right.
       let line = p.overview.get()(seen)
@@ -229,7 +254,7 @@ suite "altitude: the profile of a ride, drawn":
 
   test "in a window the sparkline is between arrows, in `hide` where there is no more; printed, it has none":
     let ride = elev.cycle(10) # (7 columns of heights, 205 of profile)
-    let p = sketch(ride, times(ride.len), rideScale.along, 80)(none(Extent))
+    let p = sketch(ride, times(ride.len), rideScale.along, 80)(none(About))
     proc arrows(left: int): (bool, bool) =
       ## Whether each arrow says that there is more.
       let line = p.overview.get()(left ..< left + 80)
@@ -240,7 +265,7 @@ suite "altitude: the profile of a ride, drawn":
     check arrows(0) == (false, true)
     check arrows(50) == (true, true)
     check arrows(212 - 80) == (true, false)
-    let printed = sketch(ride, times(ride.len), rideScale.along)(none(Extent))
+    let printed = sketch(ride, times(ride.len), rideScale.along)(none(About))
     check p.lines[0].text == "< " & printed.lines[0].text & " >"
 
   test "nothing without an altitude; a gap where there is none":

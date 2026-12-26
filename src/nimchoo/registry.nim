@@ -476,7 +476,8 @@ would take more than 30% of the map (a city), only the most ridden, as many as t
 decides, not how many rides there are.
 
 **The discs** are where the route starts (`start`, green) and finishes (`finish`, red), or the part of a ride that the
-cursor's row is about; the green alone, if they are in one place.
+cursor's row is about; the green alone, if they are in one place.  Of a heart-rate zone, which is in many parts, they are
+the ride's, and what was mostly in it is in its colour (`about.mostIn`).
 
 The places are GeoNames' (`names`: those loaded to name the rides), and nothing is downloaded (`reading.nim`).""",
       path: "src/nimchoo/pkg/activity/smallmap/",

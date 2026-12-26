@@ -67,6 +67,10 @@ place   fg=#2f6496
 # the discs on it: where the route starts and finishes
 start   fg=#0f8a35
 finish  fg=#c81e1e
+# where a ride was in a heart-rate zone, the first (0) to the last (1), on its map and the axis of its profile
+inzone+0    fg=#2f5fc4  bg=#ffffff
+inzone+0.5  fg=#8a4fb0  bg=#ffffff
+inzone+1    fg=#c0392b  bg=#ffffff
 # an effort beside another on the same climb: behind it (0), level (0.5), ahead (1)
 effort+0    fg=#c81e1e  bg=#ffffff
 effort+0.25 fg=#b45309  bg=#ffffff

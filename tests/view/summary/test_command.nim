@@ -91,7 +91,7 @@ suite "nch: the subjects and their things":
       # (a table sorted by a key, in the window, in the order of the summary it opens)
   test "the sections are in the order the packages are built: the ride before its efforts":
     check choose(g, defaultSubject).sections.mapIt(it.name) ==
-      @["ride", "profile", "bests", "efforts", "impulse", "zones"]
+      @["ride", "profile", "bests", "efforts", "zones", "impulse"]
   test "the page of the subjects: each with a summary, how many it has and how many are selected, then all its things, the selected in the selection's colour":
     let s = world("home")
     defer:

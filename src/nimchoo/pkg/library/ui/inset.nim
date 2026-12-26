@@ -1,7 +1,7 @@
 ## A picture of the thing in the window that a key shows in a box over the page, and hides again (`m` in the summary: a small
 ## map of the ride): on or off for every text the window shows until the key is pressed again (`pager`).  The text's
 ## title stays in sight over it, and the keys move the text as without it; what the cursor's row is about is shown on the
-## picture (`laidout.Extent`), the row named in the box's edge, as the row itself may be under the box.  Pure.
+## picture (`about.About`), the row named in the box's edge, as the row itself may be under the box.  Pure.
 
 import std/options
 import ../../../core/[line, markup]
@@ -23,7 +23,7 @@ type
       ## the picture, in so many columns and rows, or what to say in its place (`saying`)
 
   Pointed* = object ## what the cursor's row says to a picture
-    about*: Option[Extent]
+    about*: Option[About]
     name*: Drawn ## the row, by the name of its thing, or its first cell
 
 func insetSize*(room: Room): Option[tuple[columns, rows: int]] =
@@ -35,7 +35,7 @@ func insetSize*(room: Room): Option[tuple[columns, rows: int]] =
 
 func saying*(line: Line): Picture =
   ## In place of a picture that cannot be drawn: why.
-  result = proc(chosen: Option[Extent]): Pictured =
+  result = proc(chosen: Option[About]): Pictured =
     Pictured(lines: @[line])
 
 func insetOver*(

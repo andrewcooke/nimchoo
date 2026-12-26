@@ -67,7 +67,7 @@ func tableIn(k: Keyed, room: Room, section: string): Laid =
     p.things,
     sorts,
     some(k.keys),
-    p.extents,
+    p.about,
     some(k.number),
   )
 
@@ -109,7 +109,7 @@ func selectedOnly(k: Keyed): seq[Keyed] =
     var g = k.piece.grid
     g.rows = kept.mapIt(g.rows[it])
     result.add Keyed(
-      piece: piece(g, k.piece.things, k.piece.sorts, k.piece.extents),
+      piece: piece(g, k.piece.things, k.piece.sorts, k.piece.about),
         # (the headings that sort it; it is in its order already)
       number: k.number,
       keys: kept.mapIt(k.keys[it]),
@@ -127,7 +127,7 @@ func fromSource(p: Piece, source: Option[Thing]): Piece =
 
 func points(s: Shown): bool =
   ## Whether its rows are about parts of the thing's picture (which stays above them: `laidout.Hold`).
-  s.pieces.anyIt(it.kind == bkTable and it.extents.len > 0)
+  s.pieces.anyIt(it.kind == bkTable and it.about.len > 0)
 
 func pictureIn(
     p: Piece, s: Shown, room: Room, indent: Line, source: Option[Thing]
@@ -147,7 +147,7 @@ func pictureIn(
     source,
   )
   pictureOf(
-    proc(chosen: Option[Extent]): Pictured =
+    proc(chosen: Option[About]): Pictured =
       let p = picture(chosen)
       Pictured(
         lines: p.lines.mapIt(indent & it),

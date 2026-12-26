@@ -2,7 +2,7 @@
 ## reached (`targets`), the time, where in the ride it began (the distance and the time from the start: "12.3km@20m10s")
 ## and its places among the rider's best times over the target (`ranks`, which says the periods); a place among the
 ## first three carries its medal.  The headline says how many, and the medals.  Each row says when it was ridden, which the
-## window shows on the profile of the ride (`blocks.Piece.extents`).
+## window shows on the profile of the ride (`blocks.Piece.about`).
 
 import std/[options, sequtils, tables, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
@@ -46,8 +46,8 @@ func pieces(standings: seq[Standing[Target]], rows: Table[Target, Row]): seq[Pie
       ] & s.places.mapIt(placeCell(it))
     )
   let t = tally(standings)
-  let ridden = standings.mapIt(some(Extent(start: it.at, finish: it.at + it.figure)))
-  @[headline("bests", t.figure, t.details), piece(bests, extents = ridden)]
+  let ridden = standings.mapIt(some(stretch(it.at, it.at + it.figure)))
+  @[headline("bests", t.figure, t.details), piece(bests, about = ridden)]
 
 proc read(
     st: Session, ext: Extensions, id: int64

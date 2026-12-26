@@ -50,8 +50,11 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     contribute(userMadePoint, UserMade(setUp: selectForNewUser)),
   ] & plotframes.contributions() & calendarshades.contributions() &
     selectedimpulse.contributions() &
-    @[summarysection.contribution(), zonesection.contribution()] &
-    heartvalues.contributions()
+    @[
+      # (the zones first, next to the other sections whose rows are about parts of the ride)
+      zonesection.contribution(),
+      summarysection.contribution(),
+    ] & heartvalues.contributions()
 
 const package* = Package(
   depends: @[

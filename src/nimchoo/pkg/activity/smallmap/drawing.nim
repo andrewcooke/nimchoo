@@ -38,6 +38,14 @@ type
     name*: string
     at*: Point
 
+  Timed* = seq[tuple[at: Point, t: float]]
+    ## a stretch of a ride: where it was, and when (Unix seconds), in order
+
+  Bright* = object ## what stands out of the route
+    dots: Braille
+    styles: seq[StyleName]
+    ends: seq[Way] ## what the discs are at the two ends of
+
   Written = object ## a name on the map
     name: string
     row, column: int ## where it starts
@@ -189,22 +197,52 @@ func drawnColumns(b: Braille): Option[Slice[int]] =
     if toSeq(0 ..< b.rows).anyIt(not b.isEmpty(it, c)):
       result = some(result.get(c .. c).a .. c)
 
+func partOf*(a: Area, part: seq[Way]): Option[Bright] =
+  ## A part of the route, in `em`, with the discs at its ends; none: it is not on the map.
+  let dots = a.drawn(part)
+  if dots.drawnColumns.isSome:
+    result = some(Bright(dots: dots, styles: @[styleName"em"], ends: part))
+
+func bandOf*(a: Area, ride: seq[Timed], chosen: About): Bright =
+  ## The characters of the route in which the ride was mostly in the band chosen (`about.mostIn`; there may be none), in
+  ## its colour, with the discs at the ends of the ride, as it is in many pieces.
+  type Cell = tuple[row, column: int]
+  func cellAt(d: tuple[x, y: int]): Cell =
+    (d.y div cellDots.down, d.x div cellDots.across)
+
+  var pieces: seq[tuple[cell: Cell, extent: Extent]]
+  for s in ride:
+    for i in 1 ..< s.len:
+      # (the time between two positions shared by the dots between them)
+      let dots = toSeq(a.dots(@[s[i - 1].at, s[i].at]))
+      let each = (s[i].t - s[i - 1].t) / float(dots.len)
+      for k, d in dots:
+        let start = s[i - 1].t + float(k) * each
+        pieces.add (d.cellAt, Extent(start: start, finish: start + each))
+  let most = chosen.bands.mostIn(pieces)
+  result =
+    Bright(dots: a.canvas, styles: chosen.styles, ends: ride.mapIt(it.mapIt(it.at)))
+  for w in result.ends:
+    for d in a.dots(w):
+      if most.getOrDefault(d.cellAt, -1) == chosen.band:
+        result.dots.dot(d.x, d.y)
+
 func mapOf*(
     a: Area,
     route: seq[Way],
     names: seq[Name],
     behind = none(Ridden),
-    part: seq[Way] = @[],
+    bright = none(Bright),
 ): Pictured =
-  ## The map, each line as wide as it: the route over the roads `behind` it, and the names; with a `part` of the route (on
-  ## the map), that is what is in `em`, and the rest is as what is behind.  Over them are discs, the start
-  ## and the finish of the part, or of the route if there is none (the start on top, if they are in one place).
+  ## The map, each line as wide as it: the route over the roads `behind` it, and the names; with something of the route
+  ## `bright`, only that stands out, and the rest is as what is behind.  Over them are discs, the start
+  ## and the finish of the route, or of the part of it (the start on top, if they are in one place).
   let whole = a.drawn(route)
-  let chosen = a.drawn(part)
-  result.chosen = chosen.drawnColumns
-  let bright = (if result.chosen.isSome: chosen else: whole)
+  let shown = bright.get(Bright(dots: whole, styles: @[styleName"em"], ends: route))
+  if bright.isSome:
+    result.chosen = some(shown.dots.drawnColumns.get(0 .. a.columns - 1))
   let dim =
-    if result.chosen.isSome:
+    if bright.isSome:
       whole
     elif behind.isSome:
       behind.get.thinned
@@ -217,9 +255,8 @@ func mapOf*(
     if cell.isSome:
       discs[cell.get] = l
 
-  let marked = (if result.chosen.isSome: part else: route)
-  mark(marked[^1][^1], ~"<finish {disc}>")
-  mark(marked[0][0], ~"<start {disc}>")
+  mark(shown.ends[^1][^1], ~"<finish {disc}>")
+  mark(shown.ends[0][0], ~"<start {disc}>")
   for r in 0 ..< a.rows:
     var line: Line
     var c = 0
@@ -232,8 +269,8 @@ func mapOf*(
       line.add(
         if (r, c) in discs:
           discs.getOrDefault((r, c))
-        elif not bright.isEmpty(r, c):
-          ~"<em {bright.cell(r, c)}>"
+        elif not shown.dots.isEmpty(r, c):
+          @[Span(text: shown.dots.cell(r, c), styles: shown.styles)]
         elif not dim.isEmpty(r, c):
           ~"<hide {dim.cell(r, c)}>"
         else:

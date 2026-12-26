@@ -53,13 +53,56 @@ suite "smallmap: the drawing":
       check p.styled("start").used == 1 and p.styled("em").used == 0 # (under the disc)
 
   test "with a part, that is bright and the rest is not, and its columns are said; off the map or with none, all is bright":
-    let part = area.mapOf(@[across], @[], part = @[@[at(0, 0), at(5, 0)]])
+    let part =
+      area.mapOf(@[across], @[], bright = area.partOf(@[@[at(0, 0), at(5, 0)]]))
     let (bright, dim) = (part.styled("em").used, part.styled("hide").used)
     check abs(bright - dim) <= 1
     check part.chosen.get.len == bright + 2 # (a disc at each end)
     let whole = area.mapOf(@[across], @[])
     check whole.chosen.isNone and whole.styled("hide").used == 0
-    check area.mapOf(@[across], @[], part = @[@[at(500, 0)]]).chosen.isNone
+    check area.partOf(@[@[at(500, 0)]]).isNone
+
+  test "in a band: what was mostly in it, in its colour, the rest dim; the discs the ride's; nowhere, all dim":
+    # (east for 100s and back for 100s: on the first half of the road a half of the time in each)
+    let ride: seq[Timed] = @[
+      toSeq(0 .. 200).mapIt(
+        (
+          at: across[
+            if it <= 100:
+              it
+            else:
+              200 - it
+          ],
+          t: float(it),
+        )
+      )
+    ]
+    proc shown(bands: Bands): Pictured =
+      let chosen =
+        About(kind: abBand, bands: bands, band: 2, styles: @[styleName"code"])
+      area.mapOf(@[across], @[], bright = some(area.bandOf(ride, chosen)))
+
+    func band(start, finish: float, n: int): tuple[extent: Extent, band: int] =
+      (Extent(start: start, finish: finish), n)
+
+    let half = shown(@[band(0, 50, 1), band(50, 145, 2), band(145, 200, 1)])
+    let (lit, dim) = (half.styled("code").used, half.styled("hide").used)
+    check lit > 0 and abs(lit - dim) <= 2 and half.styled("em").used == 0
+    check half.styled("start").used == 1 # (out and back: the green over the red)
+    let none = shown(@[band(0, 200, 1), band(200, 201, 2)])
+    check none.styled("code").used == 0 and none.styled("em").used == 0
+    check none.styled("hide").used > 0 and none.chosen.isSome
+
+  test "in a band: no holes where the positions are sparse":
+    let ride: seq[Timed] = @[@[(at: at(0, 0), t: 0.0), (at: at(10, 0), t: 60.0)]]
+    let chosen = About(
+      kind: abBand,
+      bands: @[(Extent(start: 0, finish: 60), 1)],
+      band: 1,
+      styles: @[styleName"code"],
+    )
+    let p = area.mapOf(@[across], @[], bright = some(area.bandOf(ride, chosen)))
+    check p.styled("code").used > 0 and p.styled("hide").used == 0
 
 suite "smallmap: the names":
   func names(p: Pictured): string =
@@ -140,7 +183,7 @@ suite "smallmap: the discs":
     let back = area.mapOf(@[@[at(10, 0), at(0, 0)]], @[])
     check back.ends == @[climb.ends[1], climb.ends[0]]
     let ways = @[@[at(2, 0), at(3, 0)], @[at(4, 0), at(6, 0)]] # (a break between)
-    let part = area.mapOf(@[across], @[], part = ways).ends
+    let part = area.mapOf(@[across], @[], bright = area.partOf(ways)).ends
     check part.len == 2
     check part[0] > climb.ends[0] and part[1] < climb.ends[1]
     check part[1] - part[0] in 7 .. 9

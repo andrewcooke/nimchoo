@@ -3,14 +3,15 @@
 ## zone and a bar as long as its share of the time (the longest the full width), shaded from the theme's scale `hrzone`
 ## (or its default scale), the first zone at 0 and the last at 1, evenly between (`line.shaded`: a background, so the
 ## bar is spaces, and without colour it is not seen); the last zone, above the last edge, only if the ride was there, then the time, the share and its
-## range in bpm.  Worked
+## range in bpm.  Each row is about where the ride was in the zone (`about.About`), which the window shows on the profile
+## and the map.  Worked
 ## out when shown, from the heart rate as `ff` reads it for the impulse (`impulses.heartRuns`): while the ride was active, the
 ## faults of the sensor ignored (an aside says how many).  Nothing for a ride with
 ## no heart rate, or a user with no FTHR.
 
 import std/[algorithm, math, options, strutils]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
-import ../../library/ui/[interval, quantity, style, units]
+import ../../library/ui/[about, interval, quantity, style, units]
 import ../../spine/user/[profile, session, zones]
 import ../../view/summary/[blocks, sections]
 import ./[calc, impulses]
@@ -20,6 +21,8 @@ import ./[calc, impulses]
 const
   barWidth* = 30 ## the longest bar, in characters
   scale = "hrzone" ## the theme's scale the bars are shaded from
+  dotScale = "inzone"
+    ## and that of the pictures' dots (what was ridden in the zone), which are thinner
 
 func rangeText(zone: int, h: Heart): Amount =
   ## The zone's range, written as a range is typed: `..115bpm` for the first, `164bpm..` for the last, `115..130bpm`
@@ -50,6 +53,27 @@ func headline(z: InZones, total: float): Piece =
 
 const headings = @["zone", "", "time", "share", "range"]
 
+func shade(z: InZones, zone: int): float =
+  ## Where the zone is on a scale.
+  float(zone - 1) / float(z.seconds.len - 1)
+
+func ridden(z: InZones): seq[Option[About]] =
+  ## What each row of the table is about: when the ride was in its zone; nothing if it never was.
+  for zone in z.shown.reversed:
+    result.add(
+      if z.seconds[zone - 1] > 0:
+        some(
+          About(
+            kind: abBand,
+            bands: z.stretches,
+            band: zone,
+            styles: shaded(dotScale, z.shade(zone)),
+          )
+        )
+      else:
+        none(About)
+    )
+
 func bars(z: InZones, h: Heart, total, longest: float): Grid =
   ## The table of the zones, a row each, the hardest at the top.
   result = grid(headings)
@@ -58,12 +82,13 @@ func bars(z: InZones, h: Heart, total, longest: float): Grid =
     let n = int(round(float(barWidth) * s / longest))
     let share = share(100 * s / total)
     let range = rangeText(zone, h)
-    let shade = float(zone - 1) / float(z.seconds.len - 1)
     result.rows.add row(
       @[
         ~"Z{zone}",
-        (if n > 0: @[Span(text: " ".repeat(n), styles: shaded(scale, shade))]
-        else: @[]),
+        (
+          if n > 0: @[Span(text: " ".repeat(n), styles: shaded(scale, z.shade(zone)))]
+          else: @[]
+        ),
         lineOf(interval(s)),
         lineOf(share),
         ~"<hide {range}>",
@@ -84,7 +109,8 @@ proc read(
     longest = max(longest, s)
   if total == 0:
     return @[]
-  result = @[headline(z, total), piece(bars(z, h.get, total, longest))]
+  result =
+    @[headline(z, total), piece(bars(z, h.get, total, longest), about = z.ridden)]
   if heart.flat + heart.spikes > 0:
     result.add piece(faultsLine(heart.flat, heart.spikes).within(styleName"hide"))
 

@@ -19,6 +19,7 @@ import std/[math, options]
 import ../../../core/ids
 import ../../library/ride/stretch
 import ../../library/time/time
+import ../../library/ui/about
 import ../../spine/user/zones
 import ../tags/tag
 
@@ -124,6 +125,7 @@ func bandOf*(bpm: float, h: Heart): int =
 
 type InZones* = object ## the time a ride's heart rate spent in each zone
   seconds*: seq[float] ## of each zone, zone 1 first
+  stretches*: Bands ## when it was in which (from 1)
   average*: float ## the heart rate, over that time
   highest*: int
 
@@ -154,7 +156,14 @@ func inZones*(runs: Runs, h: Heart): InZones =
   ## The seconds spent in each zone: each piece in the zone of its first reading.
   result.seconds = newSeq[float](h.zones.count)
   for (a, b) in runs.pieces:
-    result.seconds[bandOf(float(a[1]), h) - 1] += seconds(a, b)
+    let zone = bandOf(float(a[1]), h)
+    result.seconds[zone - 1] += seconds(a, b)
+    let (start, finish) = (float(int64(a[0])), float(int64(b[0])))
+    if result.stretches.len > 0 and result.stretches[^1].band == zone and
+        result.stretches[^1].extent.finish == start:
+      result.stretches[^1].extent.finish = finish
+    else:
+      result.stretches.add (Extent(start: start, finish: finish), zone)
   let figures = heartFigures(runs)
   if figures.isSome:
     (result.average, result.highest) = figures.get

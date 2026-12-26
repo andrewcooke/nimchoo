@@ -4,7 +4,7 @@
 ## among the rider's efforts on the sector (`ranks`, which says the periods); a
 ## place among the first three carries its medal.  In the window the kind's headings that sort (`SectorKind.sortedBy`)
 ## sort the table (its own order is one of them: a climb's gain).  The headline says how many, and the medals.  Each row
-## says when it was ridden, which the window shows on the profile of the ride (`blocks.Piece.extents`).
+## says when it was ridden, which the window shows on the profile of the ride (`blocks.Piece.about`).
 
 import std/[options, sequtils, sets, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
@@ -53,8 +53,7 @@ func pieces(tables: seq[Table]): seq[Piece] =
         selectedIf(d.selected),
         id = some(d.id),
       )
-    let ridden =
-      t.rows.mapIt(some(Extent(start: it[1].at, finish: it[1].at + it[1].figure)))
+    let ridden = t.rows.mapIt(some(stretch(it[1].at, it[1].at + it[1].figure)))
     result.add piece(g, some(Things(subject: t.kind, column: 0)), t.sorts, ridden)
 
 proc tablesOf(

@@ -98,8 +98,7 @@ suite "sectors: the efforts of a ride in the summary":
     let table = section.read(s, extensions, int64(ride))[1]
     check table.grid.rows.mapIt(it.cells[3].text) ==
       @["+30m", "+20m", "+10m"] # (the biggest climb first)
-    check table.extents ==
-      @[3000.0, 2000.0, 1000.0].mapIt(some(Extent(start: it, finish: it + 100)))
+    check table.about == @[3000.0, 2000.0, 1000.0].mapIt(some(stretch(it, it + 100)))
 
   test "a retired sector is not shown; a ride with no efforts has no section":
     let s = fresh("retired")

@@ -1,5 +1,6 @@
 ## The small map of a ride, over its page (`summary/insets`): all of its route and the names of places, the part that the
-## cursor's row is about (an effort on a climb, a best time: `laidout.Extent`, Unix seconds) bright and the rest not.
+## cursor's row is about (an effort on a climb, a best time, a heart-rate zone: `about.About`, Unix seconds) bright and the
+## rest not.
 
 import std/[options, sequtils]
 import ../../../core/[errors, extension, ids, markup]
@@ -17,6 +18,9 @@ const times = 1.1 ## the map is so many times as large as the route
 func wayOf(coords: seq[Coord]): Way =
   coords.mapIt((lon: it.lon, lat: it.lat))
 
+func timed(coords: seq[Coord]): Timed =
+  coords.mapIt((at: (lon: it.lon, lat: it.lat), t: float(int64(it.t))))
+
 func within(track: Track, e: Extent): seq[Way] =
   ## The parts of the ride in the extent, one for each stretch that has any.
   for stretch in track:
@@ -33,13 +37,17 @@ proc draw(
   let route = track.mapIt(it.wayOf)
   let area = areaRound(route, times, columns, rows)
   let names = st.namesIn(area)
-  result = proc(chosen: Option[Extent]): Pictured =
-    let part =
-      if chosen.isSome:
-        track.within(chosen.get)
+  result = proc(chosen: Option[About]): Pictured =
+    let bright =
+      if chosen.isNone:
+        none(Bright)
       else:
-        @[]
-    area.mapOf(route, names, part = part)
+        case chosen.get.kind
+        of abStretch:
+          area.partOf(track.within(chosen.get.extent))
+        of abBand:
+          some(area.bandOf(track.mapIt(it.timed), chosen.get))
+    area.mapOf(route, names, bright = bright)
 
 proc contribution*(): Contribution =
   ## The small map of an activity, offered to its summary.

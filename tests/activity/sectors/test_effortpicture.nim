@@ -15,8 +15,8 @@ func pass(at: float, up: float, metres = 1000): Pass =
       Way(lon: newSeq[float](n + 1), lat: steps.mapIt(it * stepM / 111_195), t: steps),
   )
 
-func on(p: Pass): Option[Extent] =
-  some(Extent(start: p.at, finish: p.at + 100))
+func on(p: Pass): Option[About] =
+  some(stretch(p.at, p.at + 100))
 
 func texts(p: Pictured): seq[string] =
   p.lines.mapIt(it.text)
@@ -27,9 +27,9 @@ suite "sectors: the profile of the effort the cursor is on":
 
   test "the effort of the row; with none, the one the others are compared with":
     check picture(a.on).texts != picture(b.on).texts
-    check picture(none(Extent)).texts == picture(a.on).texts
+    check picture(none(About)).texts == picture(a.on).texts
     # (the profile, above the gap, which is beside another)
-    check effortPicture(@[a, b], 1, 80, unbounded)(none(Extent)).texts[0 .. ^3] ==
+    check effortPicture(@[a, b], 1, 80, unbounded)(none(About)).texts[0 .. ^3] ==
       picture(b.on).texts[0 .. ^3]
 
   test "every effort is in one frame, at one scale: the same lines, heights, axis and distances, none moved sideways":
@@ -68,10 +68,10 @@ suite "sectors: the profile of the effort the cursor is on":
 
   test "in the rows there are":
     for rows in 5 .. 12:
-      check effortPicture(@[a, b], 0, 80, rows)(none(Extent)).lines.len <= rows
+      check effortPicture(@[a, b], 0, 80, rows)(none(About)).lines.len <= rows
 
   test "an effort whose ride has no heights is blank, in as many lines":
-    let missing = picture(some(Extent(start: 5, finish: 6)))
+    let missing = picture(some(stretch(5, 6)))
     check missing.lines.len == picture(a.on).lines.len
     check missing.overview.isNone # (it is all in sight)
     check missing.texts[1 ..^ 6].allIt(it.strip == "")

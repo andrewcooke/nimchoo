@@ -131,19 +131,19 @@ suite "summary: a thing's text":
     ## it, and one that has nothing to do with it.
     func draw(columns, rows: int, source: Option[Thing]): Picture =
       result =
-        func (chosen: Option[Extent]): Pictured =
+        func (chosen: Option[About]): Pictured =
           for k in 1 .. min(rows, rowsUp) - 1:
             result.lines.add plain("up " & $k & " " & "x".repeat(75))
-          let e = chosen.get(Extent(start: 0, finish: -1))
-          result.lines.add plain("on " & $int(e.start) & ".." & $int(e.finish))
+          let e = chosen.get(stretch(0, -1))
+          result.lines.add plain(
+            "on " & $int(e.extent.start) & ".." & $int(e.extent.finish)
+          )
           result.chosen = chosen.map(columnsOf)
 
     func about(prefix: string, n: int): Piece =
       piece(
         choosing(n, 0, prefix),
-        extents = toSeq(1 .. n).mapIt(
-            some(Extent(start: float(5 * it), finish: float(5 * it + 4)))
-          ),
+        about = toSeq(1 .. n).mapIt(some(stretch(float(5 * it), float(5 * it + 4)))),
       )
     @[
       shown("ride", @[head("ride")] & lines(@[plain("a ride")])),
@@ -212,8 +212,8 @@ suite "summary: a thing's text":
     ## 200 wide, and half that for the second row's extent.
     func draw(columns, rows: int, source: Option[Thing]): Picture =
       result =
-        func (chosen: Option[Extent]): Pictured =
-          let half = chosen.isSome and chosen.get.start == 100
+        func (chosen: Option[About]): Pictured =
+          let half = chosen.isSome and chosen.get.extent.start == 100
           result.lines =
             @[plain("all of it"), plain("x".repeat(if half: 100 else: 200))]
           result.overview = some(
@@ -232,11 +232,10 @@ suite "summary: a thing's text":
             )
 
     let room = room(40, rows = 21)
-    let extents =
-      @[some(Extent(start: 100, finish: 109)), some(Extent(start: 100.5, finish: 109))]
+    let parts = @[some(stretch(100, 109)), some(stretch(100.5, 109))]
     let ss = @[
       shown("profile", @[head("profile"), blocks.drawing(draw)]),
-      shown("bests", @[head("bests"), piece(choosing(2, 0, "b"), extents = extents)]),
+      shown("bests", @[head("bests"), piece(choosing(2, 0, "b"), about = parts)]),
     ]
     var v = opened(laidAs(ss), Choices(), room)
     func widest(v: View): int =
@@ -251,14 +250,15 @@ suite "summary: a thing's text":
     check abs(header.at.leftOf(0) + 20 - 2 * (v.at.leftOf(0) + 20)) <= 1
       # (its middle, column 52 of 100, now 104 of 200)
     v = v.stepped(mvHeaderNext, room)
-    while v.showing.folded.chosen.isNone or v.showing.folded.chosen.get.start == 100:
+    while v.showing.folded.chosen.isNone or
+        v.showing.folded.chosen.get.extent.start == 100:
       v = v.stepped(mvCellDown, room)
     check v.widest == 200 and v.at.leftOf(0) == (100 + 109 + 1 - 40) div 2
 
   test "an overview is a place of the cursor, from which left and right move the picture under it, to its ends":
     func draw(columns, rows: int, source: Option[Thing]): Picture =
       result =
-        func (chosen: Option[Extent]): Pictured =
+        func (chosen: Option[About]): Pictured =
           Pictured(
             lines: @[plain("all of it"), plain("x".repeat(100)), plain("y")],
             overview: some(

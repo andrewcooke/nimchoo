@@ -65,9 +65,9 @@ suite "sectors: the profile of a sector, above the efforts on it":
     proc shown(source: Option[Thing], at: float): seq[Line] =
       let chosen =
         if at > 0:
-          some(Extent(start: at, finish: at + 1))
+          some(stretch(at, at + 1))
         else:
-          none(Extent)
+          none(About)
       ps[1].draw(80, unbounded, source)(chosen).lines
 
     proc ride(k: int): Option[Thing] =

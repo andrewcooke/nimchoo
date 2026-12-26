@@ -3,11 +3,11 @@ import nimchoo/core/[line, markup, tabular]
 import nimchoo/pkg/library/ui/[inset, laidout, window]
 import ../../support/[laid, rooms]
 
-func picture(chosen: Option[Extent]): Pictured =
+func picture(chosen: Option[About]): Pictured =
   Pictured(
     lines: newSeqWith(6, plain("#".repeat(24))),
     chosen: chosen.map(
-      func (e: Extent): Slice[int] =
+      func (a: About): Slice[int] =
         0 .. 3
     ),
   )
@@ -15,21 +15,21 @@ func picture(chosen: Option[Extent]): Pictured =
 func text(n: int, room: Room): Laid =
   ## A title over a table of `n` rows, the odd ones about something, each naming it in its second column.
   var g = grid(@["when", "what"])
-  var extents: seq[Option[Extent]]
+  var about: seq[Option[About]]
   for k in 1 .. n:
     g.rows.add row(@[plain("day"), plain("climb " & $k)], id = some(int64(k)))
-    extents.add(
+    about.add(
       if k mod 2 == 1:
-        some(Extent(start: float(k), finish: float(k + 1)))
+        some(stretch(float(k), float(k + 1)))
       else:
-        none(Extent)
+        none(About)
     )
   textOf(@[], room).titled(plain("The Title"), room) &
     tableOf(
       ruledRows(g, room.boundless),
       room,
       some(Things(subject: "climbs", column: 1)),
-      extents = extents,
+      about = about,
     )
 
 suite "inset: a picture over the page":
