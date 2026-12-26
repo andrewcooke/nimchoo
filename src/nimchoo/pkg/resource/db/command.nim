@@ -7,7 +7,7 @@ import db_connector/db_sqlite
 import ../../../core/[access, ask, errors, globals, logfile, tabular]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, style, units]
-import ./[holding, params, statement, store]
+import ./[given, holding, params, statement, store]
 
 {.push raises: [].}
 
@@ -108,6 +108,9 @@ proc tablesListed(g: Globals, path: string): Tabled {.raises: [StoreError].} =
       g.room(osOut).boundless,
     ),
   )
+  if fileExists(scriptPath(path)):
+    result.after.add ~""
+    result.after.add ~"what was given by hand is also kept in <file {scriptPath(path)}>, as the commands that give it again"
   if h.others > 0:
     result.after.add ~""
     result.after.add ~"and {h.others} tables of SQLite and SpatiaLite and the record of the fragments, {humanBytes(h.othersBytes)}"
@@ -148,4 +151,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     return failure(g, "nch db", ~"cannot delete {path}: {e.msg}")
   g.log.log(lvInfo, commandName, leDeleted, fmt"deleted {what}")
   sayDeleted(g, ~"deleted {what}")
+  let script = scriptPath(path)
+  if fileExists(script):
+    g.show(
+      osOut,
+      ~"what was given by hand (FTHR, landmarks, names ...) is kept in <file {script}>: the next import gives it again",
+    )
   exitOk

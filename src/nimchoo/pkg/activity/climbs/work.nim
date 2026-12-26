@@ -150,15 +150,15 @@ type Counts* = object
   manual*: int ## of the sectors, those with a name given by hand
 
 func describe*(c: Counts): string =
-  ## "43 climbs and 220 efforts (of every user)", and what would be lost that cannot be made again:
-  ## "43 climbs and 220 efforts (of every user); 2 names given by hand are lost".
+  ## "43 climbs and 220 efforts (of every user)", and what is not worked out again:
+  ## "43 climbs and 220 efforts (of every user); 2 names given by hand go with them".
   result =
     counted(c.sectors, "climb", "climbs") & " and " &
     counted(c.efforts, "effort", "efforts") & " (of every user)"
   if c.manual > 0:
     result.add "; " & $c.manual & (
-      if c.manual == 1: " name given by hand is lost"
-      else: " names given by hand are lost"
+      if c.manual == 1: " name given by hand goes with them"
+      else: " names given by hand go with them"
     )
 
 proc countClimbs*(st: Store): Counts {.raises: [StoreError].} =

@@ -53,6 +53,7 @@ const package* = Package(
       summary: "put the activities of files (FIT) into the database",
       run: command.run,
       args: command.args,
+      settings: true,
       head: command.headOptions,
     )
   ],

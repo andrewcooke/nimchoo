@@ -26,6 +26,8 @@ type
     run*: CommandProc
     args*: ArgsProc
       ## its arguments, for tab completion (`nch __complete`); they come from the same specification that parses them
+    settings*: bool
+      ## the script of what was given by hand (`db/given`) is run before the command and after it
     head*: HeadOptions
       ## which of `--db` and `--user`, before its name, it reads (`headOptions` of its command module); `nch` refuses the
       ## others

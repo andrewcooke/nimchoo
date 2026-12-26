@@ -58,8 +58,9 @@ fragments, as the rules above say.
 
 * Before deleting the old fragments, compare the schema they make with the squashed one (every table, column, index and
   foreign key, from a fresh database each way).
-* What a rebuild loses that cannot be made again from the FIT files: the users and their FTHR, the models, the saved
-  selections, the landmarks and the names given by hand.
+* What was given by hand (the users and their FTHR, the models, the landmarks, tags, names, what is retired) is not in the
+  FIT files: it is kept beside the database as the commands that give it (`resource/db/given.nim`), and an import runs them.
+  **A command that changes such a thing changes its line there.**  A rebuild loses only the saved selections.
 
 ## Who owns a table
 

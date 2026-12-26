@@ -10,7 +10,7 @@ import ../../../core/[ask, errors, extension, globals, logfile, tabular]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, quantity, units, vocabulary]
 import ../../resource/db/[statement, store]
-import ./[has, made, params, profile, session, users, zones]
+import ./[has, keep, made, params, profile, session, users, zones]
 
 {.push raises: [].}
 
@@ -73,6 +73,22 @@ proc userLines*(
 proc userCount(st: Store): int {.raises: [StoreError].} =
   st.db.scalar(int, "select count(*) from user")
 
+proc isAs(
+    g: Globals, st: Store, id: UserId, n: NewUser
+): bool {.raises: [StoreError].} =
+  ## Whether the user there is, `id`, is as the one to be made (and says so): what `--add` gives is so already.
+  result =
+    (n.fthr.isNone or fthrOf(st.db, id) == n.fthr) and
+    (n.zones.isNone or zonesOf(st.db, id) == n.zones.get) and not n.makeDefault
+  if result:
+    g.done(~"nothing to do: there is a user {n.name} already")
+
+proc isDone(e: EditUser, st: Store): bool {.raises: [StoreError].} =
+  ## Whether all that is asked is a new name, and it was given before: no user has the old one, and one has the new.
+  e.rename.isSome and e.fthr.kind == ckKeep and e.zones.kind == ckKeep and
+    not e.makeDefault and st.db.lookupUser(e.name).isNone and
+    st.db.lookupUser(e.rename.get).isSome
+
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch users ARGS`; returns the exit status.
   let parsed = parseArgs(args)
@@ -112,12 +128,16 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       if refused.isSome:
         return refused.get
       deleteUser(st, id)
+      g.forgetUser(st.path, p.delete.name)
       g.log.log(lvInfo, commandName, leDeleted, fmt"{what} from {st.path}")
       sayDeleted(g, fmt"deleted {what}")
       return exitOk
     of uaAdd:
       let n = p.add
-      if st.db.lookupUser(n.name).isSome:
+      let there = st.db.lookupUser(n.name)
+      if there.isSome:
+        if g.isAs(st, there.get, n):
+          return exitOk
         return failure(g, "nch users", ~"there is a user called '{n.name}' already")
       var said = ~"made the user {n.name}"
       st.writing:
@@ -131,11 +151,21 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         if n.zones.isSome:
           said.add ~", with zones {showZones(n.zones.get)}"
           setZones(st, id, n.zones.get)
+      g.keepMade(st.path, n.name)
+      if n.fthr.isSome:
+        g.keepFthr(st.path, n.name, n.fthr)
+      if n.zones.isSome:
+        g.keepZones(st.path, n.name, n.zones)
+      if n.makeDefault:
+        g.keepDefault(st.path, n.name)
       g.log.log(lvInfo, commandName, leSaved, said.text)
       g.done(said)
       return exitOk
     of uaEdit:
       let e = p.edit
+      if e.isDone(st):
+        g.done(~"nothing to do: {e.name} is called {e.rename.get} already")
+        return exitOk
       let id = findUser(st, e.name)
       # everything that can refuse is asked first, and the changes are made together: all or none
       if e.rename.isSome and st.db.lookupUser(e.rename.get).isSome:
@@ -177,6 +207,24 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         if e.rename.isSome:
           renameUser(st, id, e.rename.get)
           said.add ~"renamed {e.name} to {e.rename.get}"
+      case e.fthr.kind
+      of ckSet:
+        g.keepFthr(st.path, e.name, some(e.fthr.value))
+      of ckClear:
+        g.keepFthr(st.path, e.name, none(int))
+      of ckKeep:
+        discard
+      case e.zones.kind
+      of ckSet:
+        g.keepZones(st.path, e.name, some(e.zones.value))
+      of ckClear:
+        g.keepZones(st.path, e.name, none(Zones))
+      of ckKeep:
+        discard
+      if e.makeDefault:
+        g.keepDefault(st.path, e.name)
+      if e.rename.isSome:
+        g.keepRenamed(st.path, e.name, e.rename.get)
       for line in said:
         g.log.log(lvInfo, commandName, leSaved, line.text)
         g.done(line)

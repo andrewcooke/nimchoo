@@ -346,7 +346,7 @@ proc criteriaSpec*(offered: seq[Criterion] = @[], values: seq[Value]): Spec[List
         customFlag(
           ListState,
           ["--distinct"],
-          ~"mark those of the activities that overlap each other in time as not duplicates (a ride and a run at once, two people's rides): `--duplicates` no longer finds them.  Lost when the database is made again",
+          ~"mark those of the activities that overlap each other in time as not duplicates (a ride and a run at once, two people's rides): `--duplicates` no longer finds them",
           body = (p.acting = akDistinct; fine),
         ),
         customFlag(

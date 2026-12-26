@@ -5,6 +5,27 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## What was given by hand is kept as commands (2026-12-26)
+
+The author's idea: `nch` keeps a script of the `nch` commands that repeat the configuration, run before and after every
+import (`db/given`, `head.repeatSettings`), in place of the lines in `reboot.sh`.  Decided on the way:
+
+* **Not written from the database.**  After `db --delete` the first command would write an empty script, and a line about a
+  ride not yet imported would be lost.  Each command changes its own line, known by its first words.
+* **What a line is about may not be there, without errors being let pass.**  Most of what is typed does not need it: the
+  position is kept, not `return`.  The rest finds a thing and acts on it, and finding none was "nothing to do" already; to
+  rename a climb was the exception, and became the same.  So an error is still an error, and is told of; `notThere`
+  counts what waits.
+* **A ride is named by when it started, in UTC**, and by its file's path too when another started at the same second: the
+  same ride imported twice is the usual reason to retire one, and "the ride that started then" would hide both.
+* **Tags are kept as a difference from what an import gives**: whom each is given to and whom it is taken from, by hand.
+  A renamed tag is both.  A rule ("every `bike:uk` is `bike:hybrid`") is not kept: rides imported later keep the tag of
+  their path, as before.
+* A command that makes something (`--add`) says "nothing to do" when it is there already, the same.
+* Not kept: selections.  A ride's file that is moved loses the line that needs its path.
+
+Tried on a database with one of each: deleted, and imported again in two parts, it was the same.  Rebuild: yes.
+
 ## A climb is renamed by finding it, and can be found by its ends (2026-12-26)
 
 `--edit NAME --rename NEW` was a second way to say which climb, beside the criteria.  Now `--rename NEW` and `--auto` are

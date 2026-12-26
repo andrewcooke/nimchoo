@@ -22,6 +22,11 @@ type WindowChoice* = enum
   wcWindow ## `--window`, `-w`
   wcNoWindow ## `--no-window`
 
+type Repeating* = ref object
+  ## A command of the script of settings being run (`db/given`): nobody sees what it says, unless it failed.
+  said*: seq[Line]
+  notThere*: int ## how many of the things it is about are not in the database (yet)
+
 type Globals* = object ## Options given before the command name, for every command.
   dbPath*: Option[string]
     ## the database file (`--db`); none: the default (`store.dbPathAndSource`)
@@ -49,6 +54,8 @@ type Globals* = object ## Options given before the command name, for every comma
   ties*: TieLog
     ## the ties of the theme met while drawing (`theme.Tie`), kept once each for `nch` to log when the command ends; nil:
     ## not kept.  Shared, and written by what draws (`show`, the live views): the one mutable thing in `Globals`
+  repeating*: Repeating
+    ## what a command of the script of settings says is kept here, not written; nil: this is no such command
   width*: array[OutStream, Option[int]]
     ## how wide text may be on each stream (`nch` fills it: `ui/live.helpWidth()`); none: not measured (a test), as a pipe
     ## (`textWidth`)
@@ -94,8 +101,17 @@ func paintOf*(g: Globals, o: OutStream): Paint =
 
 proc show*(g: Globals, o: OutStream, line: Line) =
   ## Write a styled line to `o`, drawn as `o` is, the rest of its row in the theme's background (`toEdge`).
+  if not g.repeating.isNil:
+    g.repeating.said.add line
+    return
   let paint = paintOf(g, o)
   file(o).say paint.shown(line) & paint.toEdge & "\n"
+
+proc notThere*(g: Globals, n: int) =
+  ## Say that `n` of the things the command is about are not in the database, for the script of settings, which tells it
+  ## apart from having nothing left to do.  (A person is told by what the command says.)
+  if not g.repeating.isNil:
+    g.repeating.notThere += n
 
 proc prompt*(g: Globals, o: OutStream, line: Line) =
   ## Write a styled line to `o` with no end of line, for a question whose answer is typed after it.

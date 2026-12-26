@@ -12,8 +12,8 @@ import ../../library/groups/groups
 import ../../library/lookup/lookup
 import ../../library/near/near
 import ../../library/ui/[pager, style, vocabulary]
-import ../../resource/db/[statement, store]
-import ../../spine/importer/retired
+import ../../resource/db/[given, statement, store]
+import ../../spine/importer/[keep, retired]
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../reference/names/places
@@ -543,6 +543,37 @@ func retiredText(n: int): Line =
       count(n) & " activities are retired"
   ~"{what} (hidden; `nch activities --retired` shows them)"
 
+proc keepRetired(
+    g: Globals, st: Session, ids: seq[ActivityId], retired: bool
+) {.raises: [StoreError].} =
+  ## The lines of the script of settings (`db/given`) for the activities retired, or shown again: one for them all, but
+  ## for each that starts with another, which its file's path tells apart.
+  let twins = twinsOf(st, ids)
+  for t in twins:
+    let key = st.ofUser(
+      @[commandName, "--retire", "--starts"] & startsOf(st, @[t.id]) &
+        @["--paths", t.path]
+    )
+    if retired:
+      g.keep(st.path, key)
+    else:
+      g.forget(st.path, key)
+  let alone = startsOf(st, ids.filterIt(it notin twins.mapIt(it.id)))
+  let key = st.ofUser(@[commandName, "--retire", "--starts"])
+  if retired:
+    g.keepAmong(st.path, key, add = alone, drop = @[])
+  else:
+    g.keepAmong(st.path, key, add = @[], drop = alone)
+
+proc tellUnfound(g: Globals, st: Session, scope: Scope) {.raises: [StoreError].} =
+  ## Say what a line of the script of settings is about that is not there (`globals.notThere`).
+  if g.repeating.isNil:
+    return
+  let filters = scope.filtersOf
+  for f in filters:
+    if f.kind == ftStarts:
+      g.tellMissing(st, f.spans, f.clock)
+
 proc actOn(
     g: Globals, st: Session, act: ActionKind, scope: Scope, zone: Timezone
 ): int {.raises: [StoreError].} =
@@ -553,6 +584,8 @@ proc actOn(
     g.show(osOut, l)
   let retiring = act == akRetire
   let changed = setRetired(st, m.ids, retiring)
+  g.keepRetired(st, m.ids, retiring)
+  g.tellUnfound(st, scope)
   let n = counted(changed.len, "activity", "activities")
   let said =
     if changed.len == 0:
@@ -627,7 +660,13 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       let m = matchingIds(st, request.scope, zone)
       for l in m.notes:
         g.show(osOut, l)
+      for (a, b) in overlapPairs(st, m.ids):
+        g.keep(
+          st.path,
+          st.ofUser(@[commandName, "--distinct", "--starts"] & startsOf(st, @[a, b])),
+        )
       let n = markDistinct(st, m.ids)
+      g.tellUnfound(st, request.scope)
       let said =
         if n == 0:
           ~"nothing to do: no two of {counted(m.ids.len, \"activity\", \"activities\")} overlap"

@@ -14,7 +14,7 @@ import ../../resource/db/[sqltext, statement, store]
 import ../../spine/user/session
 import ../../registry/subject/[sort, steps, values]
 import ../../registry/upkeep/[step, upkeep]
-import ./[byname, chosen, display, edit, found, kinds, listing, params, shown]
+import ./[byname, chosen, display, edit, found, keep, kinds, listing, params, shown]
 
 {.push raises: [].}
 
@@ -93,6 +93,7 @@ proc renameOne(
   ## `--rename NEW`, of the one found.
   let was = shownName(st, id)
   rename(st, id, name)
+  g.keepSector(st, k, id, "--rename", @[name])
   let said = ~"{was} is now called {shownName(st, id)}"
   g.log.log(lvInfo, k.name, leSaved, said.plainText)
   g.done(said)
@@ -105,6 +106,7 @@ proc nameAgain(
   for id in ids:
     let was = shownName(st, id)
     setAuto(st, id)
+    g.forgetSector(st, k, id, "--rename")
     # (what it could not do, the naming has said: the next list names it)
     let said =
       if nameOne(g, st, id):
@@ -128,6 +130,11 @@ proc retire(
   st.writing:
     for id in changing:
       setRetired(st, id, retiring)
+  for id in ids:
+    if retiring:
+      g.keepSector(st, k, id, "--retire")
+    else:
+      g.forgetSector(st, k, id, "--retire")
   let n = counted(changing.len, k.one, k.name)
   let said =
     if changing.len == 0:
@@ -150,7 +157,9 @@ proc actOn[E](
     of seSelection:
       chosenOf(st, c.kind)
     of seAll, seFound:
-      foundIn(st, c, scope.criteria, scope.search.searchedAmong).ids
+      let found = foundIn(st, c, scope.criteria, scope.search.searchedAmong)
+      g.notThere found.missing
+      found.ids
   case act.kind
   of akOwn:
     act.own.run(g, st, ids)

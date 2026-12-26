@@ -79,6 +79,24 @@ proc activityCount*(st: Session, scope: TagScope): int {.raises: [StoreError].} 
   ## How many activities the scope means.
   st.db.scalar(int, sqlOf("select count(*) from (") & st.activitiesSql(scope) & ")")
 
+type Tagged* = tuple[id: ActivityId, tag: string] ## a tag that an activity has
+
+proc taggedIn*(st: Session, scope: TagScope): seq[Tagged] {.raises: [StoreError].} =
+  ## The tags the scope means, each with an activity that has it.
+  st.db.query(Tagged, sqlOf("select t.activity_id, t.tag") & st.rowsSql(scope))
+
+proc without*(
+    st: Session, scope: TagScope, tag: Tag
+): seq[ActivityId] {.raises: [StoreError].} =
+  ## The activities the scope means that do not have the tag.
+  st.db.query(
+    ActivityId,
+    st.activitiesSql(scope) &
+      sqlOf(" except select activity_id from tagged where tag = :without").with(
+        "without", $tag
+      ),
+  )
+
 proc addTo*(
     st: Session, scope: TagScope, tags: seq[Tag]
 ): tuple[activities, added: int] {.raises: [StoreError].} =

@@ -3,7 +3,11 @@
 ## what they share.
 {.push warning[UnusedImport]: off.}
 import ./support/env # (first: the tests use a cache and a log of their own)
-import ./[test_completion, test_head, test_introspect, test_settings, test_structure]
+import
+  ./[
+    test_completion, test_giving, test_head, test_introspect, test_settings,
+    test_structure,
+  ]
 import
   ./activity/activities/[
     test_activityframes, test_activityvalues, test_calendarframe, test_command,
@@ -137,8 +141,8 @@ import ./resource/cache/[test_cache, test_command, test_files, test_unpack]
 import
   ./resource/db/[
     test_access, test_checkpointer, test_command, test_distance, test_functions,
-    test_holding, test_importing, test_invariants, test_multirow, test_orders,
-    test_plans, test_schema, test_statement, test_store,
+    test_given, test_holding, test_importing, test_invariants, test_multirow,
+    test_orders, test_plans, test_schema, test_statement, test_store,
   ]
 import ./resource/download/[test_fetch, test_handle]
 import ./resource/log/[test_command, test_lines]
@@ -162,7 +166,9 @@ import ./spine/importer/test_fuzz as importerFuzz
 import ./spine/selection/test_selection
 import ./spine/series/test_arrays
 import ./spine/series/test_step as seriesStep
-import ./spine/user/[test_command, test_params, test_session, test_users, test_zones]
+import
+  ./spine/user/
+    [test_command, test_keep, test_params, test_session, test_users, test_zones]
 import ./spine/user/test_completion as userCompletion
 import ./support/timing
 import ./tools/[test_dot, test_importorder, test_testrun, test_unused]

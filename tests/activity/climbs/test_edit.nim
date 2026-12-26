@@ -1,7 +1,7 @@
 import std/[options, os, tables, unittest]
 import db_connector/db_sqlite
 import nimchoo/core/globals
-import nimchoo/pkg/resource/db/[statement, store]
+import nimchoo/pkg/resource/db/[given, statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/climbs/[command, kept, sectorkind, work]
 import nimchoo/pkg/activity/sectors/[byname, edit, listing, ordinal, shown]
@@ -121,6 +121,23 @@ suite "nch climbs: names, and the list of all":
     check climbs(db, "--ends", "-33.001,-70", finish, "--rename", "Far") == exitOk
     check q(db, "select name from sector", string) == "Again"
     check climbs(db, "--ends", start, "--retire") == exitUsage # (one position)
+  test "what is given is kept, by where the climb starts and finishes, and goes when it is taken back":
+    let db = fresh("kept", [("Cuesta", 100.0)])
+    let ends = @["climbs", "--ends", "-33.000000,-70.000000", "-33.000000,-70.010000"]
+    check climbs(db, "--names", "Cuesta", "--rename", "Mine") == exitOk
+    check climbs(db, "--names", "Mine", "--retire") == exitOk
+    check commandsOf(db) == @[ends & @["--rename", "Mine"], ends & @["--retire"]]
+    # (worked out another way, it finishes 9 m further on: the lines are still its own)
+    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
+    s.db.execute(
+      "update sector set route = GeomFromText('LINESTRING Z(-70 -33 100, -70.0101 -33 200)', 4326)"
+    )
+    s.close()
+    check climbs(db, "--retired", "--rename", "Yours") == exitOk
+    check commandsOf(db).len == 2
+    check climbs(db, "--retired", "--unretire") == exitOk
+    check climbs(db, "--names", "Yours", "--auto") == exitOk
+    check commandsOf(db).len == 0
   test "a segment of the name is not a climb: --names does not find it":
     let db = fresh("segment-named", [("Cuesta", 100.0)])
     let s = openSession(db, allFragments, access = allAccess, extensions = extensions)

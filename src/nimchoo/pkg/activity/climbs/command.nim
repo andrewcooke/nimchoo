@@ -9,11 +9,11 @@ import std/[json, options, sequtils, sets, strformat]
 import ../../../core/[ask, errors, globals, line, logfile, manifest]
 import ../../library/args/args
 import ../../library/ui/[units, vocabulary]
-import ../../resource/db/[sqltext, statement, store]
+import ../../resource/db/[given, sqltext, statement, store]
 import ../../spine/user/session
 import ../../registry/subject/values
 import ../altitude/rules
-import ../sectors/kindcommand
+import ../sectors/[keep, kindcommand]
 import ../sectors/params as sectorParams
 import ./[climbvalues, completion, copies, naming, params, sectorkind, work]
 
@@ -75,6 +75,10 @@ proc markDistinct(
     if a in among and b in among:
       pairs.add a
       pairs.add b
+      g.keep(
+        st.path,
+        @[commandName, "--distinct", "--ends"] & endsWords(st, a) & endsWords(st, b),
+      )
   st.writing:
     var k = 0
     while k < pairs.len:
@@ -125,13 +129,13 @@ let climbCommand* = SectorCommand[ClimbOwn](
   actions: @[
     OwnAction(
       name: "--distinct",
-      help: ~"mark the near copies among the climbs as not duplicates (two roads close together): `--duplicates` no longer finds them.  Lost when the climbs are worked out again",
+      help: ~"mark the near copies among the climbs as not duplicates (two roads close together): `--duplicates` no longer finds them",
       run: markDistinct,
     )
   ],
   deleteAll: some(
     DeleteAll(
-      help: ~"(with `--all`) delete every climb found, with the efforts on them (of every user), and start again: the next `nch climbs` works them out again from the rides.  Names given by hand are lost (the message says how many).  It asks first (`-y` answers yes).  The climbs are never deleted one at a time: `--retire` hides them",
+      help: ~"(with `--all`) delete every climb found, with the efforts on them (of every user), and start again: the next `nch climbs` works them out again from the rides.  Names given by hand go too (the message says how many), until the next import gives them again (see `nch db`).  It asks first (`-y` answers yes).  The climbs are never deleted one at a time: `--retire` hides them",
       run: deleteClimbs,
     )
   ),

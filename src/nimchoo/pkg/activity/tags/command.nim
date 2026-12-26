@@ -2,9 +2,11 @@
 ## usage (`params.nim`); the work is in `found.nim`.
 
 import std/[options, sequtils, strformat, strutils, times]
-import ../../../core/[ask, errors, globals, line, logfile, tabular, unitfix]
+import ../../../core/[ask, errors, globals, ids, line, logfile, tabular, unitfix]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, units, vocabulary]
+import ../../resource/db/given
+import ../../spine/importer/keep
 import ../../spine/user/session
 import ../../registry/subject/steps
 import ./[found, params, tag]
@@ -77,6 +79,28 @@ func listed(rows: seq[tuple[tag: string, n: int]], total: int, room: Room): Tabl
     last: some(doneLine(listDone(rows.len, some(total), "tag", "tags"))),
   )
 
+proc keepTagged(
+    g: Globals, st: Session, tag: string, given, taken: seq[ActivityId]
+) {.raises: [StoreError].} =
+  ## The lines of the script of settings (`db/given`) for a tag given to some activities or taken from some.  An import gives
+  ## tags too, so there are two: whom it is given to and whom it is taken from, by hand; what undoes the one is
+  ## not written in the other.
+  proc move(ids: seq[ActivityId], into, outOf: Setting) {.raises: [StoreError].} =
+    let starts = startsOf(st, ids)
+    var undone: seq[string]
+    for s in starts:
+      if g.keeps(st.path, outOf, s):
+        undone.add s
+    g.keepAmong(st.path, outOf, add = @[], drop = undone)
+    g.keepAmong(st.path, into, add = starts.filterIt(it notin undone), drop = @[])
+
+  let add = st.ofUser(@[commandName, "--add", tag, "--starts"])
+  let delete = st.ofUser(@[commandName, "--names", tag, "--delete", "-y", "--starts"])
+  if given.len > 0:
+    move(given, into = add, outOf = delete)
+  if taken.len > 0:
+    move(taken, into = delete, outOf = add)
+
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch tags ARGS`; returns the exit status.
   let parsed = parseArgs(args, local())
@@ -95,6 +119,8 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     let st = openSession(g)
     defer:
       st.close()
+    if p.scope.kind == tsMatching:
+      g.tellMissing(st, p.scope.starts, p.scope.clock)
     if p.scope.kind == tsSelection and st.activityCount(p.scope) == 0:
       g.warn ~"nothing is selected: `nch activities CRITERIA --select` chooses activities, or give `--names`, `--starts` or `--all`"
       return exitOk
@@ -102,7 +128,12 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     of taList:
       discard
     of taAdd:
+      var new: seq[(string, seq[ActivityId])]
+      for t in p.action.tags:
+        new.add ($t, st.without(p.scope, t))
       let r = st.addTo(p.scope, p.action.tags)
+      for (tag, ids) in new:
+        g.keepTagged(st, tag, given = ids, taken = @[])
       let tags = p.action.tags.mapIt($it).join(" ")
       let n = counted(r.activities, "activity", "activities")
       let said = fmt"added {tags} to {n} ({count(r.added)} new)"
@@ -122,7 +153,12 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       let refused = askDelete(g, what, parsed.yOrN)
       if refused.isSome:
         return refused.get
+      let had = st.taggedIn(p.scope)
       let n = st.remove(p.scope)
+      for f in found:
+        g.keepTagged(
+          st, f.tag, given = @[], taken = had.filterIt(it.tag == f.tag).mapIt(it.id)
+        )
       g.log.log(lvInfo, commandName, leDeleted, fmt"{n} tags ({names})")
       sayDeleted(g, fmt"deleted {what}")
       return exitOk
@@ -142,6 +178,11 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           parsed.yOrN,
         ):
           return refused(g, ~"nothing renamed")
+      if new != old:
+        let had = st.taggedIn(p.scope).mapIt(it.id)
+        let lacked = st.without(p.scope, p.action.new)
+        g.keepTagged(st, old, given = @[], taken = had)
+        g.keepTagged(st, new, given = lacked, taken = @[])
       let n = st.rename(p.scope, p.action.new)
       let said =
         fmt"renamed {old} to {new} on {counted(n, ""activity"", ""activities"")}"

@@ -66,7 +66,7 @@ suite "nch users":
   test "a user is never made twice, or by accident":
     let db = fresh("twice")
     check user(db, "--add", "bob") == exitOk
-    check user(db, "--add", "bob") == exitFailure
+    check user(db, "--add", "bob", "--fthr", "150") == exitFailure
     check user(db, "bob", "--fthr", "150") == exitUsage # a name without --add or --edit
     check edit(db, "nobody", "--fthr", "150") == exitFailure # no such user: nothing made
     check q(db, "select count(*) from user", int) == 2

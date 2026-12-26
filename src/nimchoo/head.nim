@@ -9,11 +9,11 @@ import ./[completion, introspect, registry, settings]
 import ./core/[globals, logfile, manifest, theme]
 import ./core/registry as packageRegistry
 import ./pkg/library/args/[args, usage]
-import ./pkg/library/ui/[laidout, live, pager]
+import ./pkg/library/ui/[laidout, live, pager, units]
 import ./pkg/library/version/version
 import ./pkg/library/zip/zipchild
 import ./pkg/resource/cache/cache
-import ./pkg/resource/db/[importing, store]
+import ./pkg/resource/db/[given, importing, store]
 import ./pkg/resource/themes/choose
 import ./pkg/resource/web/launch
 import ./pkg/spine/user/completion as userCompletion
@@ -144,6 +144,51 @@ proc withRegistry*(g: Globals): Globals =
   result.access = allAccess
   result.commandNames = allCommands.mapIt(it.name)
 
+proc repeatSettings(g: Globals, name: string, telling: bool) =
+  ## Run the script of what was given by hand (`db/given`), its commands one by one, each whether or not another failed.
+  ## `telling`: say what could not be done, and how much is about what is not in the database.
+  let path = resolveDbPath(g.dbPath)
+  var waiting = 0
+  var commands: seq[Setting]
+  try:
+    commands = commandsOf(path)
+  except IOError as e:
+    if telling:
+      g.warn ~"what was given by hand could not be read from <file {scriptPath(path)}>: {e.msg}"
+    return
+  for words in commands:
+    var head = Head(g: g)
+    head.g.repeating = Repeating()
+    head.g.log = nil # (nothing is given now: it is only given again)
+    head.g.terminal = [false, false]
+    head.g.width = [some(unbounded), some(unbounded)] # (what it says is one line)
+    var i = 0
+    let why = parseLeading(words, headSpec(), head, i)
+    let provided = allCommands.filterIt(i < words.len and it.name == words[i])
+    var problem: Line
+    if why.isSome:
+      problem = why.get
+    elif provided.len == 0:
+      problem = ~"there is no such command"
+    elif provided[0].run(head.g, words[i + 1 .. ^1]) != exitOk:
+      let said = head.g.repeating.said.filterIt(it.anyIt(styleName"bad" in it.styles))
+      problem = (if said.len > 0: plain(said[0].plainText) else: ~"it failed")
+    if head.g.repeating.notThere > 0:
+      inc waiting
+    if telling and problem.len > 0:
+      g.warn ~"a setting could not be given again, `nch {words.join(\" \")}`: " & problem &
+        ~" (see <file {scriptPath(path)}>)"
+  g.log.log(
+    lvInfo, name, leNote, fmt"{commands.len} settings given again, {waiting} waiting"
+  )
+  if telling and waiting > 0:
+    let settings =
+      counted(waiting, "setting given by hand waits", "settings given by hand wait")
+    g.tell(
+      osOut,
+      ~"{settings} for rides or climbs that are not imported (kept in <file {scriptPath(path)}>)",
+    )
+
 proc runNch*(args: seq[string]): int {.raises: [].} =
   ## `nch ARGS`: the exit status.
   if args.len > 0 and args[0] == inflateFlag:
@@ -237,6 +282,12 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
       alone.run(g)
     elif serves:
       serveAlone(g, rest)
+    elif provided[0].settings and not rest.anyIt(it in ["-h", "--help"]):
+      repeatSettings(g, name, telling = false)
+      let status = provided[0].run(g, rest)
+      if status != exitUsage:
+        repeatSettings(g, name, telling = true)
+      status
     else:
       provided[0].run(g, rest)
   for tie in g.ties.found:

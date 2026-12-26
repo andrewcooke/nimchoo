@@ -215,9 +215,9 @@ suite "climbs: working them out":
     s.db.execute("update sector set name = 'Mine', manual = 1")
     check countClimbs(s) == Counts(sectors: 1, efforts: 1, manual: 1)
     check describe(countClimbs(s)) ==
-      "1 climb and 1 effort (of every user); 1 name given by hand is lost"
+      "1 climb and 1 effort (of every user); 1 name given by hand goes with them"
     check describe(Counts(sectors: 9, efforts: 20, manual: 3)).endsWith(
-      "; 3 names given by hand are lost"
+      "; 3 names given by hand go with them"
     )
   test "clearing starts again":
     let s = fresh("clear")

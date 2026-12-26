@@ -25,15 +25,7 @@ confirmed first.  Paths are under `src/nimchoo/`, or `src/nimchoo/pkg/` for thos
 
 ## 3. What is given by hand, and a rebuild
 
-To design (the author's idea): `nch` keeps a script of `nch` commands that makes again what was given by hand, and the
-commands can be repeated without harm.  The script is always run, before and after every import: nothing detects a first
-load.  Now `users --edit` can be repeated; `landmarks --add` fails the second time.  Open:
-
-* one script or two.  With one, a command about a climb or a ride that is not imported yet must not fail.  Leaving out all
-  errors would hide a name mistyped, so perhaps only "not there yet" is let pass, and is told of after the import;
-* written from what the database holds (each package gives the commands for its own), or a log of what was typed;
-* what names a climb or a segment in it: `--edit OLD --rename NEW` cannot be repeated, as OLD is gone, and the names the
-  program gives change as rides are added.  By where it starts and finishes?
+Done (`dev/HISTORY.md`, "What was given by hand is kept as commands").
 
 ## 4. Design
 

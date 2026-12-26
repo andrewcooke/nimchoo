@@ -9,7 +9,7 @@ import ../../library/editable/editable
 import ../../library/geo/position
 import ../../library/near/near
 import ../../library/ui/[pager, units, vocabulary]
-import ../../resource/db/store
+import ../../resource/db/[given, store]
 import ../../spine/user/session
 import ../../registry/upkeep/[step, upkeep]
 import ./[changes, landmarks, lookup, open, params, places, rides, suggest]
@@ -101,7 +101,29 @@ func usesUser(p: Params): bool =
     p.change.kind != akList
 
 func landmarkOf(m: Mark): Landmark =
-  Landmark(id: m.id, name: m.name, lon: m.lon, lat: m.lat, radiusM: m.radiusM)
+  Landmark(id: m.id, name: m.name.strip, lon: m.lon, lat: m.lat, radiusM: m.radiusM)
+
+proc keepLandmark(g: Globals, st: Store, l: Landmark) =
+  ## The landmark's line in the script of settings (`db/given`).
+  g.keep(
+    st.path,
+    @["landmarks", "--add", l.name],
+    @["--at", $l.lat & "," & $l.lon, "--size", radiusText(l.radiusM / 1000.0)],
+  )
+
+proc isThere(g: Globals, st: Store, new: Landmark): bool {.raises: [StoreError].} =
+  ## Whether the landmark is there already, the same (and says so): a script may make it again.
+  const (sameDegrees, sameM) = (1e-6, 1.0)
+  let old = findLandmark(st, new.name)
+  if old.isNone:
+    return false
+  let l = old.get
+  result =
+    abs(l.lon - new.lon) < sameDegrees and abs(l.lat - new.lat) < sameDegrees and
+    abs(l.radiusM - new.radiusM) < sameM
+  if result:
+    g.done(~"nothing to do: there is a landmark {l.name} there already")
+    g.keepLandmark(st, l)
 
 proc list(g: Globals, st: Store, a: Action[Mark]): int {.raises: [StoreError].} =
   let shown = landmarksNamed(st, a.names).mapIt(markOf(it))
@@ -170,7 +192,13 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         if not at.found:
           return failure(g, "nch landmarks", at.why)
         let m = made(landmarkKind(), a, Mark(radiusM: defaultRadiusM))
-        addLandmark(st, changes, m.name, at.pos.lon, at.pos.lat, m.radiusM)
+        let new = Landmark(
+          name: m.name.strip, lon: at.pos.lon, lat: at.pos.lat, radiusM: m.radiusM
+        )
+        if g.isThere(st, new):
+          return exitOk
+        addLandmark(st, changes, new.name, new.lon, new.lat, new.radiusM)
+        g.keepLandmark(st, new)
         let said = ~"made the landmark <good {m.name.strip}> at {whereText(at)} ({radiusText(m.radiusM / 1000.0)})"
         g.log.log(lvInfo, commandName, leSaved, said.text)
         g.done(said)
@@ -192,6 +220,8 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           (m.lon, m.lat) = (at.pos.lon, at.pos.lat)
           where = whereText(at)
         updateLandmark(st, changes, old.get, landmarkOf(m))
+        g.forget(st.path, @["landmarks", "--add", old.get.name])
+        g.keepLandmark(st, landmarkOf(m))
         let said = ~"changed the landmark <good {m.name.strip}>: at {where} ({radiusText(m.radiusM / 1000.0)})"
         g.log.log(lvInfo, commandName, leSaved, said.text)
         g.done(said)
@@ -212,6 +242,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
           return refused.get
         for l in doomed:
           deleteLandmark(st, changes, l)
+          g.forget(st.path, @["landmarks", "--add", l.name])
         let said = fmt"deleted {what}"
         g.log.log(lvInfo, commandName, leDeleted, said)
         sayDeleted(g, plain(said))
@@ -251,7 +282,12 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
             g, "nch landmarks", ~"there is no suggestion {p.pick} ({found.len} found)"
           )
         let s = found[p.pick - 1]
-        addLandmark(st, changes, p.name, s.lon, s.lat, p.radiusM)
+        let new =
+          Landmark(name: p.name.strip, lon: s.lon, lat: s.lat, radiusM: p.radiusM)
+        if g.isThere(st, new):
+          return exitOk
+        addLandmark(st, changes, new.name, new.lon, new.lat, new.radiusM)
+        g.keepLandmark(st, new)
         let said = ~"made the landmark <good {p.name.strip}> at {s.name}, {positionText((lon: s.lon, lat: s.lat))} ({radiusText(p.radiusM / 1000.0)})"
         g.log.log(lvInfo, commandName, leSaved, said.text)
         g.done(said)
