@@ -33,7 +33,7 @@ suite "bests: the value best-time of the activities":
     check item.find(s, "+640m") == int64(ord(tgCat1))
     check item.find(s, "3cat") == int64(ord(tgCat3))
     check item.find(s, "HC") == int64(ord(tgCatHC))
-    for shown in ["+160m,3cat", "+160m,3", "3"]:
+    for shown in ["+160m·3cat", "+160m,3cat", "3"]:
       expect StoreError:
         discard item.find(s, shown)
     try:

@@ -56,17 +56,14 @@ suite "sectors: the efforts of a ride in the summary":
     check fastest[0].text == "efforts 1: 1 gold"
     let ps = section.read(s, extensions, int64(rides[2]))
     check ps[1].grid.headings.mapIt(it.text) ==
-      @[
-        "climb", "category", "length", "gain", "gradient", "time", "..all", "..12m",
-        "all", "12m",
-      ]
+      @["climb", "length", "gain", "gradient", "time", "..all", "..12m", "all", "12m"]
     let row = ps[1].grid.rows[0].cells
     check row.mapIt(it.text) ==
-      @["Cuesta", "4cat", "1.5km", "+120m", "8.0%", "1m20s", "1/3", "1/3", "1/3", "1/3"]
-    check row[6].styles == @["gold"] and row[9].styles == @["gold"]
+      @["Cuesta", "1.5km", "+120m·4cat", "8.0%", "1m20s", "1/3", "1/3", "1/3", "1/3"]
+    check row[5].styles == @["gold"] and row[8].styles == @["gold"]
     let slowest = section.read(s, extensions, int64(rides[0]))[1].grid.rows[0].cells
-    check slowest.mapIt(it.text)[6 .. 9] == @["1/1", "1/1", "3/3", "3/3"]
-    check slowest[8].styles == @["bronze"] and slowest[6].styles.len == 0
+    check slowest.mapIt(it.text)[5 .. 8] == @["1/1", "1/1", "3/3", "3/3"]
+    check slowest[7].styles == @["bronze"] and slowest[5].styles.len == 0
       # (alone then: no medal)
     check s.drawn(rides[0]).get[0].text == "efforts 1: 1 bronze"
     check ps[1].things == some(Things(subject: "climbs", column: 0))
@@ -74,8 +71,8 @@ suite "sectors: the efforts of a ride in the summary":
       @[some(1'i64)] # (the window opens the climb from its name)
     let sorts = section.read(s, extensions, int64(rides[2]))[1].sorts
     check sorts.mapIt(it.heading.column) ==
-      @[0, 2, 3, 4]
-        # (the name, length, gain and gradient, by the kind's keys; not `category`, nor the time and the places, which
+      @[0, 1, 2, 3]
+        # (the name, length, gain and gradient, by the kind's keys; not the time nor the places, which
         # compare efforts on different climbs)
     check sorts.mapIt(it.heading.key) ==
       @[some("name"), some("length"), some("gain"), some("gradient")]
@@ -96,7 +93,7 @@ suite "sectors: the efforts of a ride in the summary":
         start = start,
       )
     let table = section.read(s, extensions, int64(ride))[1]
-    check table.grid.rows.mapIt(it.cells[3].text) ==
+    check table.grid.rows.mapIt(it.cells[2].text) ==
       @["+30m", "+20m", "+10m"] # (the biggest climb first)
     check table.about == @[3000.0, 2000.0, 1000.0].mapIt(some(stretch(it, it + 100)))
 

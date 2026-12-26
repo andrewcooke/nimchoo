@@ -4,6 +4,7 @@
 
 import std/[options, strutils]
 import ../../../core/[line, markup]
+import ../../library/ui/units
 
 {.push raises: [].}
 
@@ -40,6 +41,14 @@ func categoryFor*(gain: float): Option[Category] =
   for c, least in leastGains:
     if gain >= least:
       result = some(c)
+
+func climbedAs*(gain: float): Line =
+  ## "+160m·3cat": the gain of a climb (metres) and its category, if it is of one.
+  let category = categoryFor(gain)
+  if category.isSome:
+    dotted(lineOf(climbed(gain)), lineOf(category.get))
+  else:
+    lineOf(climbed(gain))
 
 func categoryNamed*(text: string): Option[Category] =
   ## The category the text names, case ignored: as it is written ("3cat", "Hcat"), or "HC".

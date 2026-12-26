@@ -173,3 +173,12 @@ suite "line: rooms":
             checkpoint s.path & " builds a room field by field"
             fail()
           at = s.text.find("Room(", at + 1)
+
+suite "lines: figures written as one":
+  test "a faint dot between them, and none beside one alone":
+    check dotted(lineOf(Amount("4h55m")), lineOf(Amount("5h57m"))).plainText ==
+      "4h55m·5h57m"
+    check dotted(plain("a"), plain("b")).markupOf == "a<hide ·>b"
+    check dotted(plain("a")).markupOf == "a"
+  test "the greatest is marked before its number":
+    check greatest(Amount("49.7kmh")).markupOf == "<hide ⌈>49.7<unit kmh>"

@@ -2,7 +2,8 @@
 ## feature says what it is in a property `kind` ("climb") and carries only facts, never colours or widths: the frame's
 ## drawing decides how things look.  Pure.
 
-import std/[json, options, strutils]
+import std/[json, strutils]
+import ../../../core/line
 import ../../library/ui/[quantity, units]
 import ../altitude/rules
 
@@ -15,10 +16,9 @@ type Climb* = object
   geometry*: string ## GeoJSON text of the climb's line (with heights)
 
 func facts(c: Climb): string =
-  ## What the popup says under the name: "2cat, 3.2km, +250m, 7.1%".
-  let category = categoryFor(c.gainM)
-  (if category.isSome: $category.get & ", " else: "") & $km(c.lengthM) & ", " &
-    $climbed(c.gainM) & ", " & $written(quGradient, c.gradient)
+  ## What the popup says under the name: "3.2km, +350m·2cat, 7.1%".
+  $km(c.lengthM) & ", " & climbedAs(c.gainM).plainText & ", " &
+    $written(quGradient, c.gradient)
 
 proc climbFeature*(c: Climb): string =
   ## One feature, on one line.  Properties: kind ("climb"), id, name, length_m, gain_m, gradient

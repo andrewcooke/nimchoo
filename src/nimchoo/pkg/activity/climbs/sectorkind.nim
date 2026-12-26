@@ -39,7 +39,6 @@ const climbKind* = SectorKind(
   sortedBy: @[
     ("climb", "name"), ("length", "length"), ("gain", "gain"), ("gradient", "gradient")
   ],
-    # (not `category`: made from the gain, which sorts those of one category no further)
   describe: describeClimbs,
 ) ## the climbs, a kind of sector
 

@@ -182,7 +182,7 @@ suite "nch climbs: the values":
       climbKind, summaries(st, climbKind, ids, extra), utc(), 200, getTime(), extra
     ).linesOf
     check lines[0].plainText.contains("gradient  efforts  ")
-    check unlinedCells(lines[1].plainText)[5] == "2" # (after the description)
+    check unlinedCells(lines[1].plainText)[4] == "2" # (after the description)
     check totalsText(st, climbKind, columnsOf(values, @["efforts"]), ids).plainText ==
       "; efforts 2"
     check totalsText(st, climbKind, columnsOf(values, newSeq[string]()), ids).len == 0

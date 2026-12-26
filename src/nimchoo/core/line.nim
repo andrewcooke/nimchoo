@@ -96,6 +96,11 @@ func lineOf*(f: Amount): Line =
   ## The figure as shown, its units in `unit`.
   spansOf(f, @[])
 
+func greatest*(f: Amount): Line =
+  ## "⌈49.7kmh": the greatest of what the figures beside it are of (as in APL, where `⌈` is the greater), the sign in
+  ## `hide`.
+  Span(text: "⌈", styles: @[StyleName("hide")]) & lineOf(f)
+
 func heldSpans*[T](x: T, styles: seq[StyleName]): seq[Span] =
   ## A value in markup, in `styles`: its text (`$`, as `fmt` writes it) (a `Amount` has its units in `unit`: `spansOf`).
   when T is Amount:
@@ -122,7 +127,9 @@ func joinedSpans*(parts: openArray[seq[Span]], styles: seq[StyleName]): seq[Span
   if result.len == 0:
     result.add Span(text: "", styles: styles)
 
-const ellipsis = "…"
+const
+  ellipsis = "…"
+  dot* = "·" ## between figures written as one (`dotted`)
 
 template styleName*(name: static string): StyleName =
   ## The style `name`, which must be one the program uses (`programStyles`, checked when compiled).
@@ -546,3 +553,11 @@ func truncated*(d: Drawn, maxWidth: int): Drawn =
 func text*(d: Drawn): string =
   ## The drawn line's text: what is drawn.
   d.spans.text
+
+func dotted*(parts: varargs[Line]): Line =
+  ## Figures written as one, with no spaces: "4h55m·5h57m", "+160m·3cat", the dots in `hide`.  (Not a comma, which is in the
+  ## numbers themselves.)
+  for k, p in parts:
+    if k > 0:
+      result.add Span(text: dot, styles: @[styleName("hide")])
+    result.add p

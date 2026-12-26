@@ -29,14 +29,13 @@ type
     tgCat1
     tgCatHC
 
-  Reach = tuple[measure: Measure, amountM: float, category: Option[Category]]
-    ## the category: of a climb of the gain
+  Reach = tuple[measure: Measure, amountM: float]
 
 func distance(km: float): Reach =
-  (msDistance, km * 1000, none(Category))
+  (msDistance, km * 1000)
 
 func gain(c: Category): Reach =
-  (msGain, leastGains[c], some(c))
+  (msGain, leastGains[c])
 
 const targets: array[Target, Reach] = [
   tg10km: distance(10),
@@ -68,24 +67,32 @@ func label*(t: Target): string =
     "+" & $int(t.amountM) & "m"
 
 func shown*(t: Target): Line =
-  ## As shown: the label, and for a gain the category of a climb of that height, "+160m,3cat".
-  result = lineOf(Amount(t.label))
-  let category = targets[t].category
-  if category.isSome:
-    result.add plain(",") & lineOf(category.get)
+  ## As shown: "10km" for a distance, and a gain with the category of a climb of that height, "+160m·3cat".
+  case t.measure
+  of msDistance:
+    lineOf(Amount(t.label))
+  of msGain:
+    climbedAs(t.amountM)
+
+func category(t: Target): Option[Category] =
+  ## Of a climb of the gain; none of a distance.
+  case t.measure
+  of msDistance:
+    none(Category)
+  of msGain:
+    categoryFor(t.amountM)
 
 func targetNames*(): seq[string] =
   ## What a target may be typed as, each of them: the labels, then the categories of the gains ("3cat" is "+160m").
   for t in Target:
     result.add t.label
   for t in Target:
-    if targets[t].category.isSome:
-      result.add $targets[t].category.get
+    if t.category.isSome:
+      result.add $t.category.get
 
 func targetNamed*(text: string): Option[Target] =
   ## The target the text names, case ignored: by its label, or its category ("3cat", "HC"); none if it names none.
   let category = categoryNamed(text)
   for t in Target:
-    if cmpIgnoreCase(t.label, text) == 0 or
-        category.isSome and category == targets[t].category:
+    if cmpIgnoreCase(t.label, text) == 0 or category.isSome and category == t.category:
       return some(t)

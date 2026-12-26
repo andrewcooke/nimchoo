@@ -19,10 +19,10 @@ suite "bests: the targets":
         check t.shown.plainText == t.label
       of msGain:
         let category = categoryFor(t.amountM).get
-        check t.shown.plainText == t.label & "," & $category
+        check t.shown.plainText == t.label & "·" & $category
         seen.add category
     check seen == Category.toSeq
-    check tgCatHC.shown.markupOf == "+800<unit m>,H<unit cat>"
+    check tgCatHC.shown.markupOf == "+800<unit m><hide ·>H<unit cat>"
 
   test "every name a target may be typed as names one, and each target has one":
     check targetNames().mapIt(targetNamed(it).get).deduplicate.len == Target.toSeq.len

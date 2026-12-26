@@ -125,7 +125,7 @@ suite "nch: what is shown":
       # (the title says which ride: when, not how far; its place is the window's)
     check lines[1] == "" # (each section after a blank line, the first too)
     checkpoint "line 2: " & lines[2]
-    check lines[2] == "ride 20.0km@1h00m,1h00m: 20.0kmh,20.0kmh"
+    check lines[2] == "ride 20.0km@1h00m·1h00m: 20.0kmh·20.0kmh"
     check lines[3 .. 5].mapIt(it.splitWhitespace) ==
       @[
         @["..all", "..12m", "all", "12m", "..all", "..12m"],
@@ -179,6 +179,6 @@ suite "nch: what is shown":
     s.reading:
       picks = c.picking.selection(s, none(Sorting))
     let lines = printedLines(s, c, picks, room(120)).mapIt(it.text)
-    check lines[0] == "Cuesta (4cat, 1.5km, +120m, 8.0%)"
+    check lines[0] == "Cuesta (1.5km, +120m·4cat, 8.0%)"
     check lines[2] == "efforts 1: no medals"
     check lines[4].splitWhitespace[0 .. 4] == @["1m40s", "1/1", "1/1", "1/1", "-"]

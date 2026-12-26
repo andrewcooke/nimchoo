@@ -4699,3 +4699,9 @@ which is `--best-time +160m` (never both with a comma).  A bare `3` is asked abo
 question was made to work for the options that take a list.  The category was a column of `climb`; it is only what the gain
 says, so it is worked out where it is wanted (`altitude/rules`) and stored nowhere.  The heading is `category`, not `cat`,
 which the cells now say.
+
+Figures written as one are joined by a dot, not a comma (2026-12-26, the author, of `+1,047m,Hcat`, where the comma is in the
+number too): `+160m·3cat`, `101.5km@4h55m·5h57m`, faint and without spaces.  A climb's category follows its gain, which it is
+made from, and its column is gone.  The greatest speed is `⌈49.7kmh`: ` max` stood out as a word among figures.  Tried on
+paper: a subscript (there are not letters for most words, and `ₘₐₓ` was unevenly spaced), `..49.7kmh`, an arrow.  In
+APL `⌈` is the greater of two numbers.

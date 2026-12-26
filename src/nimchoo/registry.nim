@@ -259,7 +259,7 @@ A ride that goes over part of a climb but not all of it makes a climb of its own
 is never deleted one at a time (`--retire` hides it, and `--duplicates` finds the near copies to hide), only all
 together (`climbs --all --delete`).
 
-**Describing a climb**: `Cerro San Luis₄  4cat 0.5km +89m 17.8%` (name, category, length, gain,
+**Describing a climb**: `Cerro San Luis₄  0.5km +89m·4cat 17.8%` (name, length, gain and category,
 gradient).  A name shared by several climbs carries a **kept number as a subscript** (`sector.name_n`, given when the climb
 gets its name, never renumbered and never given twice: `sectors/ordinal.nim`), typed as `Cerro San Luis₄`, `Cerro San Luis 4` or `Cerro San Luis4`.  In `nch climbs`
 (`command.nim`: the command of every kind of sector, `sectors/kindcommand.nim`, with what the climbs have of their
@@ -859,7 +859,9 @@ two digits (`45s`, `22m05s`, `4h41m`, `2d03h07m`); seconds only under an hour.  
 in its cell, as it does everywhere (`63.7km`, `7.4%`, `4h41m`), and the heading is the value's name: shorter than a
 heading with the unit, and the same rule for a number whose unit varies (a duration, a size).  A list or a range
 carries its unit once, after the last number (`68,83,94,105,121%`, `115..130bpm`, `164bpm..`); `ruled` refuses a
-heading with a unit after a slash (`distance/km`).  What a person types is read back by `units.parseDistance` (`1.5km`, `100m`) and `parseTimeSpan` (`60s`, `2h30m`),
+heading with a unit after a slash (`distance/km`).  Figures written as one have a dot between them, with no spaces
+(`4h55m·5h57m`, `+160m·3cat`: `line.dotted`), as commas are in the numbers; the greatest of a kind is marked `⌈49.7kmh`
+(`line.greatest`).  What a person types is read back by `units.parseDistance` (`1.5km`, `100m`) and `parseTimeSpan` (`60s`, `2h30m`),
 which want the unit and a finite number above zero (`Distance` in metres, `TimeSpan` in seconds; `m` is metres in a
 distance and minutes in a duration: the option's kind says which).  A range (`40km..`, `42km~2km`, `latest~10%`) is
 read by `ranges`; a figure of a kind (`quantity`: a distance, a time, a height, a gradient, a count) is written (in a

@@ -6,7 +6,7 @@
 ## is never deleted one at a time (`--retire` hides it, and `--duplicates` finds the near copies to hide), only all
 ## together (`climbs --all --delete`).
 ##
-## **Describing a climb**: `Cerro San Luis₄  4cat 0.5km +89m 17.8%` (name, category, length, gain,
+## **Describing a climb**: `Cerro San Luis₄  0.5km +89m·4cat 17.8%` (name, length, gain and category,
 ## gradient).  A name shared by several climbs carries a **kept number as a subscript** (`sector.name_n`, given when the climb
 ## gets its name, never renumbered and never given twice: `sectors/ordinal.nim`), typed as `Cerro San Luis₄`, `Cerro San Luis 4` or `Cerro San Luis4`.  In `nch climbs`
 ## (`command.nim`: the command of every kind of sector, `sectors/kindcommand.nim`, with what the climbs have of their
