@@ -87,6 +87,16 @@
   wrong.  The slider of progress (above) would be the same thing moved
   by hand.
 
+* **Detect laps**: a route laps where it comes back to a place heading
+  the same way (heading the other way, it is out and back).  Tried
+  with a script on the segments, a point every 50m, matched within 30m
+  and at least 500m further on: 48% of "Autopista Vespucio Oriente₁"
+  is ridden again the same way, a lap of 25.1km; the next has 7%, and
+  the rest under 5%.  Not tried on whole rides, whose GPS is messier.
+  For: "2 laps of 25km" beside a segment or a ride; the laps of a ride
+  compared; perhaps a segment that laps cut to one lap, so that each
+  lap is an effort.
+
 * **The map: a box for each ride, as on the plot**, only the ticked
   rides drawn.  First tidy the plot's page (the author: it is ugly;
   its controls should float over the plot and hide or expand), so the
