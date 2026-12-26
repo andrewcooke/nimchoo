@@ -900,10 +900,14 @@ func opened*(laid: LaidAs, folds: Choices, room: Room): View =
   View(showing: showingOf(laid, folds, room)).pushed(room).pointed(room)
 
 func resized*(v: View, room: Room): View =
-  ## The view on its text laid out again for a window resized: the window and the cursor where they were if they can
-  ## be.
+  ## The view on its text laid out again for a window resized: the cursor stays where it was, and the window moves, as
+  ## little as it can, to keep it in sight.
   var w = v
   w.showing = showingOf(v.showing.laid, v.showing.choices, room)
+  if v.cursor.isSome:
+    let (line, column) = v.cursor.get
+    if line < w.showing.places.len and column < w.showing.places[line].len:
+      w = w.followed(room)
   w.pushed(room).pointed(room)
 
 func opening*(v: View): Option[Opening] =

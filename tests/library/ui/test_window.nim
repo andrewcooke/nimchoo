@@ -478,6 +478,17 @@ suite "window: the cursor in a table":
     let up = t.viewOf(Position(top: 9), (13, 0)).stepped(mvLineUp, (40, 6))
     check up.cursor == some((12, 0)) # (the last row in sight)
 
+  test "a window resized keeps the cursor on its place, moving no more than it must":
+    let t = listed(30, 40)
+    var v = t.viewOf(cursor = (15, 1))
+    v = v.resized((40, 24))
+    check v.cursor == some((15, 1)) and v.at.top == 0
+    let low = v.resized((40, 8))
+    check low.cursor == some((15, 1)) and low.at.top == 15 - 7 + 1
+      # (the last row in sight)
+    check low.resized((40, 24)).cursor == some((15, 1))
+    check v.resized((40, 1)).resized((40, 24)).cursor == some((15, 1))
+
   test "over lines with no place on them (blank), the arrows scroll a line at a time":
     let t = listed(1, 40) & textOf(blanks(10), 40) & listed(1, 40)
     var v = t.viewOf(cursor = (1, 0))
