@@ -380,6 +380,9 @@ suite "list: the box and the sql":
       .hasKind(ftGps).not
     check parseArgs(@["--gps", "--gps"], utcZone, values = values).problem ==
       "`--gps` is given twice"
+    check parseArgs(
+      @["--distance", "1km..", "--distance", "9km.."], utcZone, values = values
+    ).problem == "`--distance` is given twice"
     check parseArgs(@["--gps", "--no-gps"], utcZone, values = values).problem.contains(
       "cannot be used together"
     )

@@ -163,17 +163,12 @@ func contributedOption(o: Criterion): Opt[ListState] =
   )
 
 proc takeRange(p: var ListState, name, item, text: string): Problem =
-  ## A value's range option (`--distance 40km..`, `--climb-time farellones₂ ..1h50m`): given again, the last counts.
+  ## A value's range option (`--distance 40km..`, `--climb-time farellones₂ ..1h50m`; twice is refused by the parser).
   p.criteriaGiven = true
   let v = p.values.named(name)
   var spread: Option[Spread]
   let why = takeSpread(v, text, spread)
   if spread.isSome:
-    for r in p.c.ranges.mitems:
-      if r.value.name == v.name:
-        r.item = item
-        r.spread = spread.get
-        return why
     p.c.ranges.add ValueRange(value: v, item: item, spread: spread.get)
   why
 

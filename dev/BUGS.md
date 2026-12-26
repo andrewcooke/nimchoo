@@ -24,9 +24,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   climbs the same shown name (rare).  Unnamed climbs take a number at
   creation, wasted once they are named, so their subscripts grow.
   
-* **P2. Small**: a second `--climb-time` silently replaces the first
-  (`activities/criteria.nim`, `takeRange`; the help does not say so).
-  
 * **P3. `ItemOf`** (values of one item: `subject/values.nim:35-46,
   207-293`, `sort.nim:23-32`) is a large mechanism with two users,
   `climb-time` and `best-time`: a two-value option arity,
@@ -418,8 +415,7 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 * **P3. Small**: docs point at `ui/style.render()`, which does not
   exist (`core/line.nim:3`, `core/theme.nim:928`; it is
   `core/theme.nim:983` `render`); `core/modes.nim:510` `discard
-  least`; `core/keys.nim:61-86` leaves the tail of longer escape
-  sequences (Delete, PgUp, Ctrl-arrows) as stray keys;
+  least`;
   `core/complete.nim:146`, the `grammar.isNone` branch, is reached only
   by tests.
 
