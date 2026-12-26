@@ -25,25 +25,27 @@ type
   About* = object
     case kind*: AboutKind
     of abStretch:
+      ride*: int64
+        ## the ride it is of: two may have been ridden at once (one recorded by two devices)
       extent*: Extent
     of abBand:
       bands*: Bands ## every band's, as a character is of the one that has the most of it
       band*: int
       styles*: seq[StyleName] ## its colour
 
-func stretch*(start, finish: float): About =
-  ## One stretch.
-  About(kind: abStretch, extent: Extent(start: start, finish: finish))
+func stretch*(ride: int64, e: Extent): About =
+  ## One stretch of a ride.
+  About(kind: abStretch, ride: ride, extent: e)
 
-func stretch*(e: Extent): About =
-  stretch(e.start, e.finish)
+func stretch*(ride: int64, start, finish: float): About =
+  stretch(ride, Extent(start: start, finish: finish))
 
 func `==`*(a, b: About): bool =
   if a.kind != b.kind:
     return false
   case a.kind
   of abStretch:
-    a.extent == b.extent
+    a.ride == b.ride and a.extent == b.extent
   of abBand:
     a.band == b.band and a.styles == b.styles and a.bands == b.bands
 

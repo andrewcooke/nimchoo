@@ -78,7 +78,8 @@ suite "altitude: the profile of a ride, drawn":
   test "the axis, dots in `hide`, is plain over the extent chosen, nothing else moving; its columns are where it is":
     check plain[6].text == " ".repeat(7) & "⠤".repeat(21)
     check plain[6].filterIt("⠤" in it.text).allIt(it.styles == @[styleName"hide"])
-    let climbing = stretch(10, 30) # (from the 10th dot, the 5th character, to the 30th)
+    let climbing = stretch(1, 10, 30)
+      # (from the 10th dot, the 5th character, to the 30th)
     let drawn = picture(some(climbing))
     let chosen = drawn.lines[1 .. ^1]
     check chosen[6].text == plain[6].text
@@ -122,9 +123,9 @@ suite "altitude: the profile of a ride, drawn":
         .filterIt("⠤" in it.text and it.styles.len == 0)
         .mapIt(it.text.runeLen).sum
 
-    check bright(stretch(10, 10)) == 1
-    check bright(stretch(40, 99)) == 1
-    check bright(stretch(30, 99)) == 5
+    check bright(stretch(1, 10, 10)) == 1
+    check bright(stretch(1, 40, 99)) == 1
+    check bright(stretch(1, 30, 99)) == 5
 
   test "an extent wider than the window: smaller by the square root of 2 both ways, until it fits; as many lines":
     let ride = climb().mapIt(@[it, it, it, it]).concat # (164 dots: 41km)
@@ -137,7 +138,7 @@ suite "altitude: the profile of a ride, drawn":
 
     let whole = sketch(ride, times(ride.len), rideScale.along).bare
     for (columns, dots, km) in [(90, 164, "40km"), (80, 116, "40km"), (50, 82, "40km")]:
-      let d = p(stretch(0, 163), columns)
+      let d = p(stretch(1, 0, 163), columns)
       check d.lines.len == whole.len + 1
       check d.chosen.get.len <= columns - 2
       check d.lines[^2].text.strip.runeLen == dots div 2
@@ -146,9 +147,9 @@ suite "altitude: the profile of a ride, drawn":
       # (every tick a character of its own, with a space after it)
       check d.lines[^1].text.strip.split(" ").countIt(it.len > 0) ==
         (if columns == 50: 5 else: 9)
-    check p(stretch(0, 20), 50).lines[1 ..^ 3] == whole[0 ..^ 3]
+    check p(stretch(1, 0, 20), 50).lines[1 ..^ 3] == whole[0 ..^ 3]
       # (what fits is to the usual scale)
-    check p(stretch(0, 163), 1).chosen.get.len == 1
+    check p(stretch(1, 0, 163), 1).chosen.get.len == 1
       # (however narrow the window, it ends)
 
   test "a profile of a row or two, however small it is drawn, takes no more lines":
@@ -157,7 +158,7 @@ suite "altitude: the profile of a ride, drawn":
       let p = sketch(low, times(low.len), rideScale.along)
       for columns in [10, 20, 40, 80, 160]:
         let fit = sketch(low, times(low.len), rideScale.along, columns)
-        check fit(some(stretch(0, 400))).lines.len == p.bare.len + 1
+        check fit(some(stretch(1, 0, 400))).lines.len == p.bare.len + 1
 
   test "too high for its rows, it is drawn with the fewest metres a dot that fit; the colours do not change":
     for rows in 4 .. 13:

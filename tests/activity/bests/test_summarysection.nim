@@ -53,7 +53,7 @@ suite "bests: the summary":
     let table = section.read(s, extensions, int64(r))[1]
     let rows = table.grid.rows.mapIt(it.cells)
     check table.about ==
-      @[1500.0, 4000.0, 3000.0].mapIt(some(stretch(1_000_000, 1_000_000 + it)))
+      @[1500.0, 4000.0, 3000.0].mapIt(some(stretch(1, 1_000_000, 1_000_000 + it)))
       # (when each was ridden, for the profile)
     check rows.mapIt(it[0].plainText) == @["10km", "25km", "+160m·3cat"]
     check rows[0][2].text == "-@0s" # (no distance where it began)

@@ -134,7 +134,7 @@ suite "summary: a thing's text":
         func (chosen: Option[About]): Pictured =
           for k in 1 .. min(rows, rowsUp) - 1:
             result.lines.add plain("up " & $k & " " & "x".repeat(75))
-          let e = chosen.get(stretch(0, -1))
+          let e = chosen.get(stretch(1, 0, -1))
           result.lines.add plain(
             "on " & $int(e.extent.start) & ".." & $int(e.extent.finish)
           )
@@ -143,7 +143,7 @@ suite "summary: a thing's text":
     func about(prefix: string, n: int): Piece =
       piece(
         choosing(n, 0, prefix),
-        about = toSeq(1 .. n).mapIt(some(stretch(float(5 * it), float(5 * it + 4)))),
+        about = toSeq(1 .. n).mapIt(some(stretch(1, float(5 * it), float(5 * it + 4)))),
       )
     @[
       shown("ride", @[head("ride")] & lines(@[plain("a ride")])),
@@ -232,7 +232,7 @@ suite "summary: a thing's text":
             )
 
     let room = room(40, rows = 21)
-    let parts = @[some(stretch(100, 109)), some(stretch(100.5, 109))]
+    let parts = @[some(stretch(1, 100, 109)), some(stretch(1, 100.5, 109))]
     let ss = @[
       shown("profile", @[head("profile"), blocks.drawing(draw)]),
       shown("bests", @[head("bests"), piece(choosing(2, 0, "b"), about = parts)]),

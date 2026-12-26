@@ -26,7 +26,10 @@ proc draw(
   let back = area.backdrop(st.namesIn(area), route, rides.values.toSeq)
   let sector = area.brightOf(route)
   let efforts = attemptsOn(st, @[id]).getOrDefault(id).mapIt(
-      (row: it.extent.stretch, ride: rides.getOrDefault(it.activityId))
+      (
+        row: stretch(int64(it.activityId), it.extent),
+        ride: rides.getOrDefault(it.activityId),
+      )
     )
   result = proc(chosen: Option[About]): Pictured =
     let on = efforts.filterIt(chosen == some(it.row))

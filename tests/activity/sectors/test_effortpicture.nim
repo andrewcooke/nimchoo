@@ -9,6 +9,7 @@ func pass(at: float, up: float, metres = 1000): Pass =
   let n = metres div int(stepM)
   let steps = toSeq(0 .. n).mapIt(float(it))
   Pass(
+    ride: 1,
     at: at,
     elev: steps.mapIt(500.0 + up * it / float(n)),
     way:
@@ -16,7 +17,7 @@ func pass(at: float, up: float, metres = 1000): Pass =
   )
 
 func on(p: Pass): Option[About] =
-  some(stretch(p.at, p.at + 100))
+  some(stretch(p.ride, p.at, p.at + 100))
 
 func texts(p: Pictured): seq[string] =
   p.lines.mapIt(it.text)
@@ -58,6 +59,13 @@ suite "sectors: the profile of the effort the cursor is on":
     check effortPicture(@[a, b], 0, unbounded, unbounded)(b.on).texts ==
       picture(b.on).texts
 
+  test "of two that began at once (one ride recorded by two devices), the one of the row's ride":
+    var other = pass(1000, 80, 1200)
+    other.ride = 2
+    let both = effortPicture(@[a, other], 0, 80, unbounded)
+    check both(a.on).texts != both(other.on).texts
+    check both(none(About)).texts == both(a.on).texts
+
   test "the gap goes as far as the profile, closer than the steps it is matched at too":
     for metres in [300, 1200, 20_000]:
       let (one, two) = (pass(1000, 50, metres), pass(2000, 50, metres))
@@ -71,7 +79,7 @@ suite "sectors: the profile of the effort the cursor is on":
       check effortPicture(@[a, b], 0, 80, rows)(none(About)).lines.len <= rows
 
   test "an effort whose ride has no heights is blank, in as many lines":
-    let missing = picture(some(stretch(5, 6)))
+    let missing = picture(some(stretch(1, 5, 6)))
     check missing.lines.len == picture(a.on).lines.len
     check missing.overview.isNone # (it is all in sight)
     check missing.texts[1 ..^ 6].allIt(it.strip == "")
@@ -87,7 +95,7 @@ suite "sectors: the profile of the effort the cursor is on":
       )
 
     let ride = @[profile(0, 100, 10.0), profile(500, 100, 20.0)]
-    let got = ride.passIn(Extent(start: 90, finish: 504)).get
+    let got = ride.passIn(1, Extent(start: 90, finish: 504)).get
     check got.elev == newSeqWith(10, 10.0) & newSeqWith(5, 20.0)
-    check ride.passIn(Extent(start: 200, finish: 300)).isNone
-    check @[profile(0, 100, NaN)].passIn(Extent(start: 0, finish: 50)).isNone
+    check ride.passIn(1, Extent(start: 200, finish: 300)).isNone
+    check @[profile(0, 100, NaN)].passIn(1, Extent(start: 0, finish: 50)).isNone

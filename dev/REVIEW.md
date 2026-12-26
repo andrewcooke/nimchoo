@@ -8,9 +8,7 @@ confirmed first.  Paths are under `src/nimchoo/`, or `src/nimchoo/pkg/` for thos
 ## 1. Wrong numbers and lost data
 
 1. Done: active time.
-2. **Two rides whose figure starts at the same second are one row, with the wrong places** [checked, by reading].
-   `standingsWhere`, `activity/ranks/ranks.nim`: compare the ride too, and order by it before the period.  Then the
-   pictures must choose an effort by its ride as well as its time (`sectors/mapinset.nim`, `sectors/effortpicture.nim`).
+2. Done: two rides at the same second.
 3. **An import deletes a renamed segment whose path is no longer chosen** [checked, by reading].  `ensureSegments`,
    `activity/segments/work.nim` (`retired` is respected, `manual` is not).
 4. **A sector can miss the ride it was cut from**: segment 191 lacks an effort of 1h00m23s.  `crossings`,

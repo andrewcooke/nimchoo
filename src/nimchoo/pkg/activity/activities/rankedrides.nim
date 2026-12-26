@@ -52,5 +52,5 @@ proc rankedRides*[G](
     g,
     some(Things(subject: "activities", column: headings.high)),
     sorts,
-    standings.mapIt(some(stretch(it.at, it.at + it.figure))),
+    standings.mapIt(some(it.ridden)),
   )

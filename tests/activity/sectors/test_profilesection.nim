@@ -62,26 +62,23 @@ suite "sectors: the profile of a sector, above the efforts on it":
     let ps = section.read(s, extensions, 1)
     check ps.mapIt(it.kind) == @[bkHeadline, bkDrawing]
     check ps[0].lineOf.text == "profile: 100..220m@3.0km 4.0%..4.0%"
-    proc shown(source: Option[Thing], at: float): seq[Line] =
-      let chosen =
-        if at > 0:
-          some(stretch(at, at + 1))
-        else:
-          none(About)
+    proc shown(source: Option[Thing], chosen = none(About)): seq[Line] =
       ps[1].draw(80, unbounded, source)(chosen).lines
 
     proc ride(k: int): Option[Thing] =
       some(Thing(subject: "activities", id: int64(rides[k])))
 
-    let (slow, fast) = (shown(none(Thing), 1_000_150), shown(none(Thing), 2_000_100))
+    let onSlow = some(stretch(int64(rides[0]), 1_000_150, 1_000_800))
+    let onFast = some(stretch(int64(rides[1]), 2_000_100, 2_000_400))
+    let (slow, fast) = (shown(none(Thing), onSlow), shown(none(Thing), onFast))
     check slow != fast
-    check shown(none(Thing), 0) == fast
-    check shown(ride(1), 0) == fast
+    check shown(none(Thing)) == fast
+    check shown(ride(1)) == fast
     # (the profile of the ride it was opened from; the gap is then beside it, so it is level)
-    check shown(ride(0), 0)[0 .. ^3] == slow[0 .. ^3] and shown(ride(0), 0) != slow
-    check shown(ride(0), 0) == shown(ride(0), 1_000_150)
-    check shown(ride(2), 0) == fast # (without heights: as with none)
-    check shown(some(Thing(subject: "tags", id: int64(rides[0]))), 0) == fast
+    check shown(ride(0))[0 .. ^3] == slow[0 .. ^3] and shown(ride(0)) != slow
+    check shown(ride(0)) == shown(ride(0), onSlow)
+    check shown(ride(2)) == fast # (without heights: as with none)
+    check shown(some(Thing(subject: "tags", id: int64(rides[0])))) == fast
 
   test "nothing with no heights of the ground for any of its rides":
     let (s, rides) = world("sector-no-profile")

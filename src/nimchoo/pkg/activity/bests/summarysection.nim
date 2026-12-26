@@ -40,7 +40,7 @@ func pieces(standings: seq[Standing[Target]], rows: Table[Target, Row]): seq[Pie
       id = some(s.group.thingId),
     )
   let targets = Things(subject: bestsName, column: 0, all: true)
-  let ridden = standings.mapIt(some(stretch(it.at, it.at + it.figure)))
+  let ridden = standings.mapIt(some(it.ridden))
   @[headline("bests", medals(standings)), piece(bests, some(targets), about = ridden)]
 
 proc read(

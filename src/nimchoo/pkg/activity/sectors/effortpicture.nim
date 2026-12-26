@@ -15,14 +15,16 @@ import ./gap
 const printed = 80 ## the columns it fills where there is no window
 
 type Pass* = object ## an effort, as it was ridden
-  at*: float ## when it began (Unix seconds), as its row says (`about.About`)
+  ride*: int64
+    ## the ride it was on, and when it began (Unix seconds), as its row says (`about.About`)
+  at*: float
   elev*: seq[float]
     ## the altitude at each step of `profile.stepM` from its start, NaN where there is none
   way*: Way ## where it was at each of them, and when
 
-func passIn*(profiles: seq[Profile], e: Extent): Option[Pass] =
+func passIn*(profiles: seq[Profile], ride: int64, e: Extent): Option[Pass] =
   ## The part of a ride ridden in the extent; none without a height, or shorter than two steps.
-  var pass = Pass(at: e.start)
+  var pass = Pass(ride: ride, at: e.start)
   for p in profiles:
     for i, t in p.t:
       if t >= e.start and t <= e.finish:
@@ -42,7 +44,7 @@ func frameOf*(passes: seq[Pass]): Frame =
   )
 
 func effortPicture*(passes: seq[Pass], reference, columns, rows: int): Picture =
-  ## The efforts (one at least) across `columns`, in `rows` lines at most, the one chosen by the time of its row, `reference` with none.  An
+  ## The efforts (one at least) across `columns`, in `rows` lines at most, the one chosen by the ride and the time of its row, `reference` with none.  An
   ## effort chosen that is not among them (its ride has no heights) is blank lines.
   let frame = passes.frameOf
   let under = (if passes.len > 1: gapRows else: 0)
@@ -62,13 +64,14 @@ func effortPicture*(passes: seq[Pass], reference, columns, rows: int): Picture =
     )
     seconds = gapScale(toSeq(0 .. gaps.high).filterIt(it != reference).mapIt(gaps[it]))
   result = proc(chosen: Option[About]): Pictured =
-    let at = (
-      if chosen.isSome and chosen.get.kind == abStretch: chosen.get.extent.start
-      else: passes[reference].at
+    let (ride, at) = (
+      if chosen.isSome and chosen.get.kind == abStretch:
+        (chosen.get.ride, chosen.get.extent.start)
+      else: (passes[reference].ride, passes[reference].at)
     )
     var (elev, gap) = (@[NaN], newSeq[float]())
     for k, p in passes:
-      if p.at == at:
+      if p.ride == ride and p.at == at:
         elev = p.elev
         if gaps.len > 0:
           gap = gaps[k]

@@ -20,7 +20,7 @@ func text(n: int, room: Room): Laid =
     g.rows.add row(@[plain("day"), plain("climb " & $k)], id = some(int64(k)))
     about.add(
       if k mod 2 == 1:
-        some(stretch(float(k), float(k + 1)))
+        some(stretch(1, float(k), float(k + 1)))
       else:
         none(About)
     )

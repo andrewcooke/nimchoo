@@ -57,8 +57,7 @@ func pieces(tables: seq[Table]): seq[Piece] =
         selectedIf(d.selected),
         id = some(d.id),
       )
-    let ridden =
-      t.rows.mapIt(some(stretch(it.standing.at, it.standing.at + it.standing.figure)))
+    let ridden = t.rows.mapIt(some(it.standing.ridden))
     result.add piece(g, some(Things(subject: t.kind, column: 0)), t.sorts, ridden)
 
 proc tablesOf(

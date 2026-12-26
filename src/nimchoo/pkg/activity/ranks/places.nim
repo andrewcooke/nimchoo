@@ -1,9 +1,10 @@
 ## How places are written: "3/40", the medals of the first three, gold, silver and bronze (as on Strava), in the
-## theme's styles of those names (a background), and how many of each, for a headline ("1 gold·2 bronze").  Pure.
+## theme's styles of those names (a background), and how many of each, for a headline ("1 gold·2 bronze"); and what the row
+## of a time is about.  Pure.
 
 import std/[options, sequtils]
-import ../../../core/[line, markup]
-import ../../library/ui/units
+import ../../../core/[ids, line, markup]
+import ../../library/ui/[about, units]
 import ./ranks
 
 {.push raises: [].}
@@ -40,6 +41,10 @@ func placeCell*(p: Option[Place]): Line =
     ~"<{m.get} {placeText(p.get)}>"
   else:
     plain(placeText(p.get))
+
+func ridden*[G](s: Standing[G]): About =
+  ## When a figure that is a time was ridden, for the pictures of its page (`blocks.Piece.about`).
+  stretch(int64(s.ride), s.at, s.at + s.figure)
 
 func best*[G](s: Standing[G]): Option[Medal] =
   ## The best medal of the figure, of any of its places.

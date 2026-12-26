@@ -99,6 +99,22 @@ suite "ranks: the places of a figure by period":
           check g.filterIt(it.ride == r and it.at == one.at)[0].places == one.places
     check standingsIn(s, ranked(btHigher), 1'i64, s.userId, now)[0].figure == 120
     check standingsIn(s, ranked(), 3'i64, s.userId, now).len == 0
+  test "two rides with a figure that began at once are two, each with its own places":
+    for later in [60.0, 63.0]:
+      # (one ride recorded by two devices: the same time, or nearly)
+      let (s, rides) = fresh("atonce", 3)
+      defer:
+        s.close()
+      s.figure(rides[0], at(2026, mJan, 1), 60)
+      s.figure(rides[1], at(2026, mJan, 1), later)
+      s.figure(rides[2], at(2026, mFeb, 1), 90)
+      let g = standingsIn(s, ranked(), 1'i64, s.userId, now)
+      check g.mapIt(it.ride) == rides and g.mapIt(it.figure) == @[60.0, later, 90]
+      check g[0].places[pdAllTime] == place(1, 3)
+      check g[1].places[pdAllTime] == place((if later == 60: 1 else: 2), 3)
+      for k, r in rides:
+        check standings(s, ranked(), r, now)[0].places == g[k].places
+
   test "equal figures share a place":
     let (s, rides) = fresh("ties", 2)
     defer:

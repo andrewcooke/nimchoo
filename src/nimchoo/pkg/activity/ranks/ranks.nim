@@ -162,10 +162,13 @@ proc standingsWhere[G](
         which & """ group by e.grp, e.activity_id, e.at_epoch)
         select e.grp, e.activity_id, e.at_epoch, e.figure, p.n, """ &
         byPeriod(within) & ", " & byPeriod(better) & ", " & byPeriod(total) &
-        " from placed e join (" & periods() & ") p order by " & order & ", p.n"
+        " from placed e join (" & periods() & ") p order by " & order &
+        ", e.activity_id, p.n"
     ) & bound
   for r in st.db.query(StandingRow[G], q.with("now", now.toUnixFloat)):
-    if result.len == 0 or result[^1].group != r.group or result[^1].at != r.at:
+    # (two rides may have a figure that began at once: one recorded by two devices)
+    if result.len == 0 or result[^1].group != r.group or result[^1].at != r.at or
+        result[^1].ride != ActivityId(r.ride):
       result.add Standing[G](
         group: r.group, ride: ActivityId(r.ride), at: r.at, figure: r.figure
       )

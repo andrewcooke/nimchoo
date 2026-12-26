@@ -61,11 +61,11 @@ suite "smallmap: over the pages":
     check whole.inStyle("ctxt").len > 0
     check whole.inStyle("place") == "Town"
     check whole.inStyle("start") == "●" and whole.inStyle("finish") == "●"
-    let part = picture(some(stretch(1_000_000, 1_000_250)))
+    let part = picture(some(stretch(1, 1_000_000, 1_000_250)))
     check part.chosen.isSome
     check part.inStyle("em").len < whole.inStyle("em").len
     check part.inStyle("hide").len > 0 and part.inStyle("ctxt").len > 0
-    check picture(some(stretch(5, 6))).lines == whole.lines # (nowhere on the ride)
+    check picture(some(stretch(1, 5, 6))).lines == whole.lines # (nowhere on the ride)
     let zone = picture(
       some(
         About(
@@ -110,8 +110,8 @@ suite "smallmap: over the pages":
          select 1, min(id), 1000100, 1000400, 300, 1000 from activity"""
     )
     let picture = inset("climbs").draw(s, 1, columns, rows)
-    check picture(some(stretch(5, 6))) == both # (no effort then)
-    let effort = picture(some(stretch(1_000_100, 1_000_400)))
+    check picture(some(stretch(1, 5, 6))) == both # (no effort then)
+    let effort = picture(some(stretch(1, 1_000_100, 1_000_400)))
     check effort.chosen.isSome # (named in the box's edge)
     for style in ["em", "place", "start", "finish"]:
       check effort.inStyle(style) == both.inStyle(style)

@@ -19,36 +19,31 @@ const gradientLengthM = 100.0
   ## the stretches the gradients in the heading are of (over shorter ones, an error of a few metres in the heights is many
   ## per cent)
 
-type Ridden = object ## an effort, and the ride it was on
-  ride: ActivityId
-  pass: Pass
-
-proc passesOn(st: Session, id: int64): seq[Ridden] {.raises: [StoreError].} =
+proc passesOn(st: Session, id: int64): seq[Pass] {.raises: [StoreError].} =
   ## The user's efforts on the sector whose rides have heights, the fastest first (of equal ones, the earlier).
   var profiles: Table[ActivityId, seq[Profile]] # (a ride may have several)
   for a in attemptsOn(st, @[id]).getOrDefault(id).sortedByIt((it.elapsed, it.at)):
     if a.activityId notin profiles:
       profiles[a.activityId] =
         rideProfiles(st.db, a.activityId, readTrack(st.db, a.activityId)).get(@[])
-    let pass = profiles.getOrDefault(a.activityId).passIn(a.extent)
+    let pass = profiles.getOrDefault(a.activityId).passIn(int64(a.activityId), a.extent)
     if pass.isSome:
-      result.add Ridden(ride: a.activityId, pass: pass.get)
+      result.add pass.get
 
 proc read(
     st: Session, ext: Extensions, id: int64
 ): seq[Piece] {.nimcall, raises: [StoreError].} =
-  let ridden = passesOn(st, id)
-  if ridden.len == 0:
+  let passes = passesOn(st, id)
+  if passes.len == 0:
     return @[]
-  let passes = ridden.mapIt(it.pass)
-  let rides = ridden.mapIt(int64(it.ride))
   let heights = passes.frameOf.heights
   let length =
     st.db.scalar(float, "select length_m from sector where id = :id", id = id)
   let draw = proc(columns, rows: int, source: Option[Thing]): Picture =
     var reference = 0
     if source.isSome and source.get.subject == "activities":
-      reference = max(0, rides.find(source.get.id)) # (the fastest of that ride)
+      reference = max(0, passes.mapIt(it.ride).find(source.get.id))
+        # (the fastest of that ride)
     effortPicture(passes, reference, columns, rows)
   @[
     headline(

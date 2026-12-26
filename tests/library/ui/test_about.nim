@@ -30,8 +30,9 @@ suite "about: comparing":
     let zone = About(kind: abBand, bands: @[(e(0, 1), 1)], band: 1)
     var other = zone
     other.band = 2
-    check stretch(0, 1) == stretch(e(0, 1)) and stretch(0, 1) != stretch(0, 2)
-    check zone == zone and zone != other and zone != stretch(0, 1)
+    check stretch(1, 0, 1) == stretch(1, e(0, 1)) and
+      stretch(1, 0, 1) != stretch(1, 0, 2) and stretch(1, 0, 1) != stretch(2, 0, 1)
+    check zone == zone and zone != other and zone != stretch(1, 0, 1)
     other = zone
     other.styles = @[styleName"em"]
     check zone != other
