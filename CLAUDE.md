@@ -41,7 +41,7 @@ functional programming), more tests, and ai for development.
 
 * `src/` (the program), `tests/`, `tools/` (developer tools), `dev/`
   (the notes), `README.md`, `NOTICE`, `CLAUDE.md` (and `AGENTS.md`, a
-  link to it), `nimchoo.nimble`, `config.nims`, `.github/`,
+  link to it), `nimchoo.nimble`, `config.nims`,
   `.githooks/`.
   
 * the built-in FIT profile is
