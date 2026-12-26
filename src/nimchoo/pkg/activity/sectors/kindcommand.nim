@@ -242,6 +242,8 @@ proc listed[E](
         ids = grouped.get.concat
         groups = groupNumbers(ids, grouped.get)
     if list.search.select:
+      if ids.len == 0:
+        return failure(g, "nch " & k.name, nothingToSelect(c.words))
       st.replaceSelection(k, ids)
       g.log.log(lvInfo, k.name, leSaved, counted(ids.len, k.one, k.name))
     if list.search.kind == seAll:
@@ -250,12 +252,7 @@ proc listed[E](
       if hidden > 0:
         g.warn retiredText(k, hidden)
     if ids.len == 0:
-      let what =
-        if list.search.select:
-          &" (the {k.name} selection is now empty)"
-        else:
-          ""
-      g.show(osOut, ~"no {k.one} meets the criteria{what}")
+      g.show(osOut, ~"no {k.one} meets the criteria")
       return exitOk
   let columns = columnsOf(values, used)
   let extra = columns.filterIt(not it.shown) # (the description has the others)

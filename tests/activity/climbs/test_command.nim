@@ -53,10 +53,10 @@ suite "nch climbs":
     # --within finds within the climbs selection (and --select then keeps what it found); --also adds
     check climbsCommand.run(
       testGlobals(path), @["--categories", "hc", "--within", "--select"]
-    ) == exitOk
+    ) == exitFailure
     let narrowed =
       openSession(path, allFragments, access = allAccess, extensions = extensions)
-    check narrowed.count("sector_selection") == 0 # (the climb is no HC)
+    check narrowed.count("sector_selection") == 1 # (the climb is no HC: it is kept)
     narrowed.close()
     check climbsCommand.run(testGlobals(path), @["--ridden", "--also", "--select"]) ==
       exitOk

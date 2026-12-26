@@ -86,11 +86,16 @@ func isSelection*(s: Search): bool =
   ## Whether what is listed is the selection afterwards: the selection itself, or what `--select` made it.
   s.kind == seSelection or s.select
 
+func nothingToSelect*(w: Words): Line =
+  ## The failure of a search with `--select` that finds nothing: what was selected is worth more than an empty
+  ## selection.
+  ~"no {w.things} are found, so the {w.selection} stays as it was"
+
 func allHelp(w: Words): Line =
   ~"{w.every}, not just the {w.selection}"
 
 func selectHelp(w: Words): Line =
-  ~"what is listed becomes the {w.selection}, in place of the one there was, in its order (the last of the steps above; needs criteria, `--all` or `--sort`: with `--sort` alone the {w.selection} is kept in that order)"
+  ~"what is listed becomes the {w.selection}, in place of the one there was, in its order (the last of the steps above; needs criteria, `--all` or `--sort`: with `--sort` alone the {w.selection} is kept in that order).  If nothing is found the {w.selection} stays as it was, and the command fails"
 
 func alsoHelp(w: Words): Line =
   ~"add the {w.selection} to what the criteria find (after the filters and any limits): with `--select`, they are added to it"
@@ -169,7 +174,9 @@ func alsoStep*(w: Words): Step =
 
 func selectStep*(w: Words): Step =
   ## The step of `--select`.
-  Step(line: ~"if `--select`, replace the current {w.selection} with the result.")
+  Step(
+    line: ~"if `--select`, replace the current {w.selection} with the result (if there is one)."
+  )
 
 func displayStep*(w: Words): Step =
   ## The last step.

@@ -23,10 +23,6 @@
   summary has (`<tc ...>`: no headings, a space between columns), for
   a narrow window.
 
-* **`--select` with nothing found empties the selection**: (a) refuse,
-  keep the selection, say so and exit 1 (recommended), or (b) keep it
-  and say the selection is now empty.
-
 * **The screen and the log, and "done"**: what a command shows and
   what it logs are separate calls kept in step by hand (`nch import`:
   `g.log.log`, then `g.done`); which commands end with a "done:" line

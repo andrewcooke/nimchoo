@@ -115,6 +115,8 @@ proc list(
 ): int {.raises: [StoreError].} =
   let shown = found(st, a, s)
   if s.select:
+    if shown.len == 0:
+      return failure(g, "nch ff", nothingToSelect(words))
     st.writing:
       replaceModelSelection(st.db, st.userId, shown.mapIt(it.id))
   let chosen = selectedModels(st.db, st.userId).mapIt(it.id)

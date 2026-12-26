@@ -30,6 +30,14 @@ Refused:
 The review itself (five independent ones, of the code and of the rules) was `dev/REVIEW.md`, deleted when it was worked
 through: git has it.
 
+## What cannot be done leaves the rest alone (2026-12-26)
+
+* **A ride with no terrain holds up its own climbs only.**  Those after it waited too, so that the climbs would be what they
+  would have been with every tile; but a tile that never came then left every later ride without.  The price: a climb first
+  ridden by the ride that waits is cut from the next ride over it.  A rebuild with the tile gives the first one's again.
+* **`--select` that finds nothing fails and keeps the selection** (`subject/steps.nothingToSelect`, for every command with a
+  selection), where it left an empty one: the selection is a choice, and a mistyped name should not lose it.
+
 ## The dark theme is the author's (2026-12-26)
 
 The built-in `dark` has the values of the theme the author had been adjusting in the cache (`dark-ac`): the scales of the

@@ -183,8 +183,8 @@ suite "list: the command":
     check chosen(db) == @["lisbon1"]
     discard save(db, "--no-gps")
     check chosen(db) == @["paris"]
-    discard save(db, "--no-gps", "--tags", "sport:cycling*") # (with the other criteria)
-    check chosen(db).len == 0
+    check save(db, "--no-gps", "--tags", "sport:cycling*") == exitFailure
+      # (with the other criteria)
     check list(db, "--gps", "--no-gps") == exitUsage
     check list(db, "--no-gps", "--gps") == exitUsage
 
@@ -195,12 +195,6 @@ suite "list: the command":
     check list(db, "--all", "--tags", "sport:cycling*") == exitUsage
     check list(db, "--all", "--first", "1") == exitOk
     check chosen(db) == @["lisbon1", "paris"]
-
-  test "saving a list with nothing in it empties the selection":
-    let db = world("saveempty")
-    discard save(db, "--all")
-    check save(db, "--starts", "2030-01-01..") == exitOk
-    check chosen(db).len == 0
 
   test "only the current user's activities: --user says whose":
     let db = world("users")
@@ -226,6 +220,13 @@ suite "list: the command":
     check chosen(db) == @["paris"]
     discard save(db, "--starts", "..2018-07-31")
     check chosen(db) == @["lisbon1"]
+
+  test "--select that finds nothing fails, and the selection stays as it was":
+    let db = world("nothing")
+    discard save(db, "--first", "1")
+    check save(db, "--starts", "1999") == exitFailure
+    check save(db, "--within", "--starts", "1999") == exitFailure
+    check chosen(db) == @["paris"]
 
   test "--also adds the selection to what is found; with --select it is added to the selection":
     let db = world("also", true)
@@ -286,9 +287,8 @@ suite "list: the command":
     check chosen(db) == @["paris"]
     discard save(db, "--tags", "sport:*")
     check chosen(db) == @["lisbon1", "lisbon2", "paris"]
-    discard
-      save(db, "--tags", "sport:running*", "sport:cycling*") # ("and": none has both)
-    check chosen(db).len == 0
+    check save(db, "--tags", "sport:running*", "sport:cycling*") == exitFailure
+      # ("and": none has both)
 
   test "--tags has a column of the tags that matched any pattern, and no others":
     let db = world("tagcolumn", true)
@@ -359,8 +359,7 @@ suite "list: the command":
     check chosen(db) == @["lisbon1"] # (10 km counts; the unrecorded does not)
     discard save(db, "--distance", "10km..30km")
     check chosen(db) == @["lisbon1", "paris"]
-    discard save(db, "--distance", "10.001km..29.999km")
-    check chosen(db).len == 0
+    check save(db, "--distance", "10.001km..29.999km") == exitFailure
     discard save(db, "--distance", "1m..")
     check chosen(db) == @["lisbon1", "paris"] # (bob's has no distance at all)
 
@@ -553,8 +552,7 @@ suite "list: the command":
     check chosen(db) == @["lisbon2", "paris"]
     discard save(db, "--starts", "2018-08-01..2018-08-20")
     check chosen(db) == @["lisbon2"]
-    discard save(db, "--starts", "2030-01-01..")
-    check chosen(db).len == 0
+    check save(db, "--starts", "2030-01-01..") == exitFailure
 
   test "--from a place by its name: a landmark, or a place the names were loaded for; one that is not there is an error":
     let db = world("nearplace", true)
@@ -595,16 +593,16 @@ suite "list: the command":
     discard save(db, "--from", "alfama", "--radius", "5km")
     check chosen(db) ==
       @["lisbon1"] # (the whole name finds nothing; a word of a name does)
-    discard save(db, "--from", "alfama", "--radius", "5km", "--starts", "2030-01-01..")
-    check chosen(db).len == 0 # (nothing anywhere: the first, and nothing found)
+    check save(db, "--from", "alfama", "--radius", "5km", "--starts", "2030-01-01..") ==
+      exitFailure # (nothing anywhere: the first, and nothing found)
 
   test "--near: the route passes within 1 km unless told, wherever the ride started":
     let db = world("passing", true)
     # (lisbon1 goes from 38.72,-9.14 to 38.75,-9.10, about 5 km; lisbon2's route is 4 km from that end)
     discard save(db, "--near", "38.75,-9.10")
     check chosen(db) == @["lisbon1"]
-    check save(db, "--from", "38.75,-9.10", "--radius", "1km") == exitOk
-    check chosen(db).len == 0 # (it did not start there)
+    check save(db, "--from", "38.75,-9.10", "--radius", "1km") == exitFailure
+      # (it did not start there)
     discard save(db, "--near", "38.75,-9.10", "--radius", "5km")
     check chosen(db) == @["lisbon1", "lisbon2"]
     discard
@@ -619,8 +617,8 @@ suite "list: the command":
     check chosen(db) == @["lisbon1", "lisbon2"]
     discard save(db, "--from", "38.73,-9.13", "--radius", "5km")
     check chosen(db) == @["lisbon1"] # (it started 1.4 km away; the other 6.9 km)
-    discard save(db, "--from", "38.73,-9.13", "--radius", "0.3km")
-    check chosen(db).len == 0 # (nothing started within 300 m)
+    check save(db, "--from", "38.73,-9.13", "--radius", "0.3km") == exitFailure
+      # (nothing started within 300 m)
     discard save(db, "--from", "38.73,-9.13", "--radius", "5000km")
     check chosen(db) == @["lisbon1", "lisbon2", "paris"]
 
@@ -658,8 +656,8 @@ suite "list: the command":
     check chosen(db) == @["fiji"]
     discard save(db, "--from", "-13.8,-172.0", "--radius", "5km")
     check chosen(db) == @["samoa"]
-    discard save(db, "--from", "-17.0,179.9", "--radius", "1km") # not near enough
-    check chosen(db).len == 0
+    check save(db, "--from", "-17.0,179.9", "--radius", "1km") == exitFailure
+      # (not near enough)
 
   test "a radius on its own is around the latest activity":
     let db = world("radius", true)
@@ -989,8 +987,7 @@ suite "list: --names":
     check chosen(db) == @["lisbon1", "lisbon2"]
     discard save(db, "--names", "são pedro")
     check chosen(db) == @["lisbon1", "lisbon2"]
-    discard save(db, "--names", "vuelta")
-    check chosen(db).len == 0
+    check save(db, "--names", "vuelta") == exitFailure
     discard save(db, "--names", "and back")
     check chosen(db) == @["lisbon1", "lisbon2"]
   test "what is searched is what is shown, \"Place / Name\": the place, the name, or both":
@@ -1004,8 +1001,7 @@ suite "list: --names":
     check chosen(db) == @["lisbon2"]
     discard save(db, "--names", "/ são pedro")
     check chosen(db) == @["lisbon1", "lisbon2"]
-    discard save(db, "--names", "lisboa", "--tags", "nothing")
-    check chosen(db).len == 0
+    check save(db, "--names", "lisboa", "--tags", "nothing") == exitFailure
   test "a number is text: no activity is known by its number":
     let db = world("names-number", true)
     named(db)
@@ -1015,8 +1011,7 @@ suite "list: --names":
       "select a.id from activity a join file f on f.id = a.file_id where f.name = 'paris'",
     )
     s.close()
-    discard save(db, "--names", $paris)
-    check chosen(db).len == 0
+    check save(db, "--names", $paris) == exitFailure
   test "none: no name (null or empty)":
     let db = world("none")
     named(db)
@@ -1057,8 +1052,7 @@ suite "list: --names":
     discard save(db, "--tags", "sport:cycling*", "--last", "1")
     discard save(db, "--names", "previous") # the whole name, quote and all
     check chosen(db) == @["lisbon1"]
-    discard save(db, "--names", "x'; drop table activity; --")
-    check chosen(db).len == 0
+    check save(db, "--names", "x'; drop table activity; --") == exitFailure
     let after =
       openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
@@ -1105,8 +1099,7 @@ suite "list: --paths":
     check chosen(db) == @["paris"]
     discard save(db, "--paths", "bowman", "fit/run")
     check chosen(db) == @["lisbon1", "paris"]
-    discard save(db, "--paths", "nothing")
-    check chosen(db).len == 0
+    check save(db, "--paths", "nothing") == exitFailure
   test "a file with no path seen is found by its name; --paths combines with the others by 'and'":
     let db = world("pathname")
     discard save(db, "--paths", "PARIS")
@@ -1226,8 +1219,7 @@ suite "list: --climbs":
     s.close()
     discard save(db, "--climbs", "sintra₁")
     check chosen(db) == @["lisbon1"]
-    discard save(db, "--climbs", "sintra", "--tags", "sport:running*")
-    check chosen(db).len == 0
+    check save(db, "--climbs", "sintra", "--tags", "sport:running*") == exitFailure
     discard save(db, "--climbs", "sintra", "--invert")
     check chosen(db) == @["paris"]
   test "text that is in no climb's name is an error, and nothing is changed":
@@ -1297,8 +1289,7 @@ suite "list: --climb-time":
     check chosen(db) == @["lisbon1"] # (its second effort)
     discard save(db, "--climb-time", "sintra₁", "70s..100s")
     check chosen(db) == @["lisbon2"]
-    discard save(db, "--climb-time", "cabo", "..1h")
-    check chosen(db).len == 0
+    check save(db, "--climb-time", "cabo", "..1h") == exitFailure
 
   test "its column shows the efforts in the range, oldest first; it sorts by the fastest of them":
     let db = world("climbtimecolumn", true)

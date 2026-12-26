@@ -222,6 +222,14 @@ suite "nch climbs: retiring":
     check climbs(db, "--retired") == exitOk
     check climbs(db, "--retired", "--names", "cuesta", "--unretire") == exitOk
     check shown(db) == @["Farellones", "Cuesta₃", "Cuesta₂", "Cuesta₁"]
+  test "--select that finds nothing fails, and the selection stays as it was":
+    let db = fresh("selnothing", [("Cuesta", 100.0), ("Farellones", 400.0)])
+    check climbs(db, "--names", "farellones", "--select") == exitOk
+    check climbs(db, "--gain", "9000m..", "--select") == exitFailure
+    check climbs(db, "--gain", "9000m..") == exitOk
+      # (only listed: nothing meets the criteria)
+    check q(db, "select count(*) from sector_selection", int) == 1
+
   test "retiring with no criteria retires the selection, which may hold retired climbs; acting again changes nothing":
     let db = fresh("retiresel", [("Cuesta", 100.0), ("Farellones", 400.0)])
     check climbs(db, "--names", "farellones", "--select") == exitOk

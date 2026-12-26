@@ -497,6 +497,8 @@ proc listActivities*(
       sqlOf("select a.id from activity a join file f on f.id = a.file_id where ") &
         listed & " order by " & activityOrderSql(order),
     )
+    if ids.len == 0:
+      raiseStore(nothingToSelect(words).plainText)
     st.replaceSelection(ids)
     saved = some(ids.len)
     listed = "a.id in " & selectedSql(st.userId)

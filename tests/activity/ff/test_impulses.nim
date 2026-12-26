@@ -365,6 +365,11 @@ suite "nch ff":
     check command.run(g, @["--add", "bad", "--base", "default", "--zero", "9"]) ==
       exitFailure # (zero is not below one)
     check command.run(g, @["--add", "x", "--base", "nope"]) == exitFailure
+    # a search that finds none keeps the selection
+    let chosen = selectedModels(t.db, t.userId).mapIt(it.name)
+    check chosen.len > 0
+    check command.run(g, @["--names", "nowhere", "--select"]) == exitFailure
+    check selectedModels(t.db, t.userId).mapIt(it.name) == chosen
     check command.run(g, @["--add", "a b"]) == exitUsage # (not a name)
     check command.run(g, @["--gamma", "9"]) == exitUsage
       # (a value with no --add or --edit)
