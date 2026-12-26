@@ -30,6 +30,29 @@ proc plainCellOf(l: Line, k: int): Span =
   let text = l.plainText
   span(text[4 + 5 * k ..< 4 + 5 * (k + 1)])
 
+suite "calendar: a day":
+  test "from its start to the next's, also where the clocks go forward at midnight":
+    # (as in Santiago: on 6 September 2026 it is 01:00 after 23:59:59)
+    let change = at(2026, mSep, 6, 4)
+    let zone = newTimezone(
+      "spring",
+      proc(t: Time): ZonedTime =
+        let hours = (if t.toUnix >= change: 3 else: 4)
+        ZonedTime(time: t, utcOffset: hours * 3600, isDst: hours == 3),
+      proc(adj: Time): ZonedTime =
+        # (a time that is not there is as long after the change as it is after midnight)
+        let hours = (if adj.toUnix >= change - 3 * 3600: 3 else: 4)
+        ZonedTime(
+          time: adj + initDuration(hours = hours),
+          utcOffset: hours * 3600,
+          isDst: hours == 3,
+        ),
+    )
+    check dayOf(2026, mSep, 5, zone) == at(2026, mSep, 5, 4) .. change
+    check dayOf(2026, mSep, 6, zone) == change .. at(2026, mSep, 7, 3) # (23 hours)
+    check dayOf(2026, mSep, 7, zone) == at(2026, mSep, 7, 3) .. at(2026, mSep, 8, 3)
+    check dayOf(2026, mDec, 31, zone).b == dayOf(2027, mJan, 1, zone).a
+
 suite "calendar: the layout":
   test "a header of weekday names (Monday first), then a row for each month with an activity":
     let ls = calendarLines(

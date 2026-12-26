@@ -109,8 +109,8 @@ proc intervalsOf(
   for m in months:
     let (year, month) = (m div 12, Month(m mod 12 + 1))
     for day in 1 .. getDaysInMonth(month, year):
-      let midnight = dateTime(year, month, day, 0, 0, 0, 0, zone)
-      let (start, next) = (midnight.toTime.toUnix, (midnight + 1.days).toTime.toUnix)
+      let whole = dayOf(year, month, day, zone)
+      let (start, next) = (whole.a, whole.b)
       let key = dayKey(year, month, day)
       case shade.kind
       of skCurve:

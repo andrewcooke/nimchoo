@@ -40,6 +40,15 @@ type
     style*: string ## the shade's style: "fitness"
     fractions*: Table[int, float] ## by `thirdKey`; a third that has none is not shaded
 
+proc dayOf*(year: int, month: Month, day: int, zone: Timezone): Slice[int64] =
+  ## A day on the zone's clock (Unix seconds), from its start to the start of the next: where the clocks go forward at
+  ## midnight there is none, and the day starts at the first time there is.
+  proc startOf(year: int, month: Month, day: int): int64 =
+    dateTime(year, month, day, 0, 0, 0, 0, zone).toTime.toUnix
+
+  let next = dateTime(year, month, day, 0, 0, 0, 0, utc()) + 1.days
+  startOf(year, month, day) .. startOf(next.year, next.month, next.monthday)
+
 func dayKey*(year: int, month: Month, day: int): int =
   ## A day, as a number: year * 10000 + month * 100 + day.
   year * 10000 + ord(month) * 100 + day
