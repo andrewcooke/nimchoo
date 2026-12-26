@@ -71,6 +71,15 @@ suite "nch tags: adding, removing, renaming":
       (activities: 2, added: 1) # (a has it already)
     check s.counts(named(false, "hard")) == @[("hard", 3)]
 
+  test "--add with no activity in the scope makes no tag":
+    let s = world("add-none")
+    defer:
+      s.close()
+    let before = s.db.scalar(int, "select count(*) from tag")
+    check s.addTo(named(false, "sport:chess"), @[parseTag("new").tag.get]) ==
+      (activities: 0, added: 0)
+    check s.db.scalar(int, "select count(*) from tag") == before
+
   test "--delete removes the tags of the scope, and only those":
     let s = world("delete")
     defer:

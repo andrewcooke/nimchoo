@@ -68,9 +68,11 @@ proc addTo*(
     st: Session, scope: TagScope, tags: seq[Tag]
 ): tuple[activities, added: int] {.raises: [StoreError].} =
   ## Give the activities of the scope these tags (one that has a tag already keeps it): how many activities, and how many
-  ## tags were new, all in one transaction.
+  ## tags were new, all in one transaction.  With no activity nothing is written: a tag is one that an activity has.
   let ids = st.db.query(int64, st.activitiesSql(scope))
   result.activities = ids.len
+  if ids.len == 0:
+    return
   var added = 0
   st.writing:
     for t in tags:
