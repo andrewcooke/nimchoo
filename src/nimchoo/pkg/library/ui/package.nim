@@ -3,7 +3,7 @@
 ## The look is a few rules, each kept in one place (a helper, and where it can be checked, a test that refuses the next
 ## exception).  A new command follows them by using the helpers; it does not make its own.
 ##
-## **Styles** (`style`, `core/line.nim`, `core/theme.nim`).  Each for one thing, named in `core/line.baseStyles`
+## **Styles** (`style`, `core/line.nim`, `core/theme.nim`).  Each for one thing, named in `core/line.programStyles`
 ## (a name in the code is checked when it is compiled; a test checks that the built-in themes define them all):
 ##
 ## * `em`: what to read first: a title, a heading.
@@ -22,6 +22,15 @@
 ##   a selected row is reverse video in the selection's colour (styles stack, each giving only what it changes).
 ## * `gold`, `silver`, `bronze`: the first three places of a figure (`ranks`: an effort, a best time, a ride's distance).
 ## * `match`: what the window searched for, wherever it is in sight.
+## * `cursor`: the window's cursor, on a cell or a heading (not `select`, which is the selection).
+## * `jump`: a cell that the window opens (a climb's name: Enter on it shows its summary); `source`: the row of the thing
+##   that the page was opened from.
+## * `sort`: a heading that sorts its table (Enter on it); `sorted`: the one that it is sorted by.
+## * `fold`: the mark of a section's state (`+ - =`).
+## * `key`: a number written in the colour of a drawing's dots, which it explains.  It is more solid than they are, so a
+##   theme may make it fainter to look the same (`gradient+key`).
+## * `place`: the name of a place on a map; `ctxt`: what is there only to say where the rest is (the roads on a map);
+##   `start` and `finish`: the discs on it, where the route begins and ends.
 ## * `alt`: every other row of a table, from its first (`line.alternated`).
 ## * `unit`: the units of a figure (`km` of `63.7km`, each of `4h41m`), so that the number stands out (drawn as `hide` in
 ##   the built-in themes).  A writer of units gives an `Amount` (`core/line`), which holds only numbers and units, and

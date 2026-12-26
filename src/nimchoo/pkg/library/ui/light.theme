@@ -1,5 +1,5 @@
 # The theme for a terminal with a light background.  Copy it to make another (NAME.theme in this directory: `nch --theme NAME`).
-# The styles here are those nch uses (`core/line.baseStyles`: a test checks that they are all here).
+# The styles here are those nch uses (`core/line.programStyles`: a test checks that they are all here).
 # One rule per line: a selector, then any of fg=, bg=, weight=bold|normal|dim, underline=yes|no, italic=yes|no,
 # reverse=yes|no (foreground and background swapped).  What a rule leaves out it does not touch.
 # A selector is style names joined by +, in any order: select+em is text inside both.  The line with no name is the base,

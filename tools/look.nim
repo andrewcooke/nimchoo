@@ -189,7 +189,7 @@ proc sample(printed: seq[Summary]): seq[Line] =
   )
   let met = found.mapIt(it.styles).concat
   let shown = marks.mapIt(it[2]).concat.concat & @["cursor", "source"]
-  let others = baseStyles.filterIt(it notin met and it notin shown)
+  let others = programStyles.filterIt(it notin met and it notin shown)
   if others.len > 0:
     result.add plain("")
     result.add plain(

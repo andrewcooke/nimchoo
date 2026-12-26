@@ -1,6 +1,7 @@
-import std/[options, sequtils, strutils, unittest]
+import std/[options, os, sequtils, strutils, unittest]
 import nimchoo/core/[line, markup, theme]
 import nimchoo/pkg/library/ui/style
+import ../../support/sources
 
 suite "ui style: rendering":
   let paint = Paint(
@@ -35,6 +36,15 @@ suite "ui style: rendering":
       for n in programStyles:
         checkpoint t.name & ": " & n
         check theme.rules.anyIt(it.names == @[n] and it.at.isNone)
+
+  test "the documentation of the package says what each style is for":
+    let doc = readFile(repository / "src/nimchoo/pkg/library/ui/package.nim")
+    let entries = doc.splitLines
+      .filterIt(it.startsWith("## * `") or it.startsWith("##   `"))
+      .join(" ")
+    for n in programStyles:
+      checkpoint n
+      check "`" & n & "`" in entries
 
   test "in the built-in themes a rule with alt differs from the same without it, as drawn":
     for t in builtInThemes:

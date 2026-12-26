@@ -15,18 +15,13 @@ import ./columns
 {.push raises: [].}
 
 const
-  baseStyles* = [
+  programStyles* = [
     "em", "hide", "select", "good", "bad", "warn", "code", "file", "tag", "gold",
     "silver", "bronze", "alt", "cursor", "jump", "sort", "sorted", "fold", "source",
     "unit", "title", "match", "key", "place", "ctxt", "start", "finish",
   ]
-    ## the styles the program uses, each for one thing (plain text is in none: the theme's base): `em` what to read first (titles,
-    ## headings); `title` the top line of a page of the summary (a band across the window); `hide` the bookkeeping, what was not recorded, the lines of tables; `select` the selection and nothing
-    ## else; `good` done; `bad` failed, deleted; `warn` advisory; `code` literal text (a command, an option, a name in
-    ## the program: what is between backticks); `file` the path of a file or a directory; `tag` a tag (reverse video and
-    ## no colour of its own, so that a tag in a selected row is in the selection's colour: styles stack); `gold`,
-    ## `silver` and `bronze` the first three places of a figure (`ranks`; backgrounds, as on Strava's medals); `alt` every other
-    ## row of a table that asks for it (`alternated`); `cursor` the window's cursor, a cell or a header (`ui/window`: not `select`, which is the selection); `jump` a cell the window opens (a climb's name: Enter on it shows its summary); `sort` a heading that sorts its table (Enter on it); `sorted` the one it is sorted by; `fold` the mark of a section's state (`+ - =`); `source` the row of the thing a summary was opened from; `unit` the unit of a number (`km` of `63.7km`: `Amount`); `match` what the window searched for, where it is; `key` a number written in the colour of a drawing's dots, which it explains (it is more solid than they are, so a theme may make it fainter to look the same: `gradient+key`); `place` the name of a place on a map; `ctxt` what is only there to say where the rest is (the roads on a map); `start` and `finish` the discs on it, where the route begins and ends
+    ## the styles the program uses, against which the names in the code are checked; what each is for is in the
+    ## documentation of the package `ui`
   lineStyle* = "hide"
     ## the style of the lines of a table or a tree (the box-drawing characters, `│ ─ ┼ └`), which what draws them puts
     ## them in (`ruled`, the tree of packages)
@@ -55,9 +50,6 @@ func emptyText*(name: string): string =
   ## What a style written with nothing in it holds (`<em>`): a space for `fill`, so that `a<fill>b` is `a b` until
   ## widened; nothing for any other.
   (if name == fillStyle: " " else: "")
-
-const programStyles* = baseStyles
-  ## the styles the program uses: the names in the code are checked against these
 
 type
   StyleName* = distinct string ## the name of a style
