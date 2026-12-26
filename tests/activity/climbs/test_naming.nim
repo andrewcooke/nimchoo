@@ -143,11 +143,17 @@ suite "climbs: naming the sectors":
     w.st.db.execute("insert into sector(length_m) values (1000)")
     w.st.db.climbOfLast(100.0, 5.0) # (no route)
     check tryRoute(w.st, 1).isNone
-    try:
-      discard readRoute(w.st, 1)
-      check false
-    except StoreError as e:
-      check e.msg == damagedRoute("a climb")
+    proc said(): string =
+      try:
+        discard readRoute(w.st, 1)
+      except StoreError as e:
+        result = e.msg
+
+    const cure =
+      " has a route that cannot be read (damaged data): run `nch db --delete` and import again"
+    check said() == "a climb or segment not yet named" & cure
+    w.st.db.execute("update sector set name = 'Cuesta' where id = 1")
+    check said() == "Cuesta" & cure # (its name, never its id)
     sectorAt(w.st, [-70.14, -70.135, -70.13], -32.83)
     check readRoute(w.st, 2).len == 3
 

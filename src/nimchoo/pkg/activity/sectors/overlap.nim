@@ -108,7 +108,7 @@ proc sameWayNear*(st: Store, route: Path): seq[int64] {.raises: [StoreError].} =
   ):
     let path = parseLineString(r)
     if path.isNone:
-      raiseStore(damagedRoute("sector " & $id))
+      raiseStore(damagedRoute(st, id))
     if sameWay(route, path.get):
       result.add id
 
@@ -135,12 +135,12 @@ proc alongShare*(
 proc nearCopies*(st: Store): seq[tuple[a, b: int64]] {.raises: [StoreError].} =
   ## The pairs of stored climbs (retired ones too) that are near copies of each other, the lower id first.  A climb
   ## whose route cannot be read is damaged data and an error: it must not be taken for one that overlaps nothing.
-  let damaged = st.db.scalar(
-    int,
-    "select count(*) from sector where route is null or ST_NumPoints(route) is null",
+  let damaged = st.db.query(
+    int64,
+    "select id from sector where route is null or ST_NumPoints(route) is null order by id limit 1",
   )
-  if damaged > 0:
-    raiseStore(damagedRoute("a climb"))
+  if damaged.len > 0:
+    raiseStore(damagedRoute(st, damaged[0]))
   for r in st.db.query(
     tuple[a, b: int64],
     nearCopiesSql,
