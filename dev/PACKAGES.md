@@ -1,9 +1,13 @@
 # Packages
 
-nimchoo is a set of packages, so that it can be extended by adding a package without editing the others.  This file is
-the design and its rules in full; CLAUDE.md points here.  The rules of the database schema (fragments, ownership,
-access) are in `dev/DATABASE.md`.  The program describes its own packages: `nch packages` (`--points`, `--point POINT`,
-`PACKAGE --graph`).
+nimchoo is a set of packages, to keep it modular: each part has its own code, tables and tests, says what it needs, and
+can be understood and changed without the rest, which makes the whole more reliable and easier to maintain.  The example
+that the rules are worked out with is an addition from outside, as it is easy to understand and to check: a package can
+be added without editing the others.
+
+This file is the design and its rules in full; CLAUDE.md points here.  The rules of the database schema (fragments,
+ownership, access) are in `dev/DATABASE.md`.  The program describes its own packages: `nch packages`
+(`--points`, `--point POINT`, `PACKAGE --graph`).
 
 ## What a package is, and what it is not
 
@@ -17,7 +21,7 @@ other, and the only visibility is the `*` on a name.  So a *package* here is our
    when the rules below are broken.
 
 The aim: packages declare their dependencies; the build enforces a DAG; a package sees a database that already has the
-tables of everything it depends on and calls its dependencies' code directly; a third party adds a package by dropping a
+tables of everything it depends on and calls its dependencies' code directly; a package is added by dropping a
 directory in and rebuilding (a source drop-in).
 
 Rejected: loading shared libraries at run time (Nim has no stable ABI, and a rebuild is needed anyway); packages as
@@ -60,8 +64,8 @@ src/nimchoo/
    tests.  `core` imports no package.
 5. **`depends` also names the packages whose tables it reads in SQL**: the import checker cannot see SQL, but the
    authorizer refuses the read (`dev/DATABASE.md`).
-6. **Table names are unique across all packages**; a package writes only its own tables.  **Never edit a fragment that
-   any database has had**: add a numbered file.
+6. **Table names are unique across all packages**; a package writes only its own tables.  When a fragment may be
+   edited is in `dev/DATABASE.md` ("The rules of a fragment").
 7. **Commands are in their packages**: a package may provide a command, in its `command.nim`, declared in `commands:` of
    its `package.nim` with a `commandName` constant; one package (the summary) declares in `alone:` what `nch` runs
    with no command.  Only a `package.nim` imports a package's `command.nim`.  **No

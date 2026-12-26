@@ -27,9 +27,15 @@ functional programming), more tests, and ai for development.
   something else.  occasionally we will have critical reviews which
   may extend the pool of bugs.
 
+* the pool of bugs should shrink: when we work in a file that has
+  bugs, propose fixing one or two of them as well (a commit each).
+  a P3 that neither of us would ever do is deleted, once i have seen
+  which.
+
 * bugs are in dev/BUGS.md; ideas are in dev/IDEAS.md.  ask me before
-  editing these files.  TODO.md is a short term stack for pushing
-  pending tasks when working on complex problems.
+  editing these files, but for removing an entry that is finished.
+  TODO.md is a short term stack for pushing pending tasks when working
+  on complex problems.
 
 ## where things are
 
@@ -76,7 +82,8 @@ functional programming), more tests, and ai for development.
   together, the old choochoo, a measurement).
 
 * one logical step per commit, tests passing in each; the message has
-  a summary line and a short paragraph on why.
+  a summary line and a short paragraph on why.  push after each
+  commit, no need to ask; ask before a forced push.
 
 * when you finish changing the code (especially after a long stint),
   run `~/reboot.sh` in the background: it rebuilds the executable i
@@ -102,7 +109,9 @@ functional programming), more tests, and ai for development.
 
 there are no users, no deployments and no permanent data: the database
 is rebuilt from the FIT files at will, and the cache can be deleted.
-so:
+the exception is what is given by hand (a name, a landmark, an FTHR):
+it is kept as the commands that give it, and given again at every
+import (`db/given`).  so:
 
 * "it keeps the results the same" is not a reason, for or against.
   decide by which option is *better*: more correct, simpler, faster,
@@ -117,7 +126,8 @@ so:
 
 ## the packages
 
-nimchoo is a set of **packages**, so that it can be extended by adding a package without editing the others.  the
+nimchoo is a set of **packages**, to keep it modular, which makes it more reliable and easier to maintain.  the example
+to think with is an addition from outside: a package can be added without editing the others.  the
 design, and the rules in full, are in `dev/PACKAGES.md`; **what a package is for, what it owns and its rules are in the
 `##` comment at the top of its `package.nim`**: read it before working on a package (`nch packages NAME`).  the program
 describes itself: `nch packages` (`--points`, `--point POINT`, `--graph`), `nch db` (the tables), `nch --config`.
@@ -187,7 +197,11 @@ every command follows:
 * **let the database do database work**: filtering, joining, ranking
   and spatial search are sql.  values are bound by name, never put
   into sql text (`db.scalar(int, "... where gain_m > :gain", gain =
-  100.0)`); a query built from pieces is an `Sql`.
+  100.0)`); a query built from pieces is an `Sql`.  but measure:
+  comparing geometry pair by pair was faster in nim.
+
+* **time a new query, or a new loop over the rides, on (a copy of) the
+  real database**, and tell me if it takes more than 0.5 s.
 
 * **a failure is never stored as a result**: raise, or warn and leave
     the work undone.
@@ -199,9 +213,9 @@ every command follows:
   by name: `hash`, `$`) that complete a type; anything else it lists
   is deleted, or loses its `*`.  a symbol exported only for tests is
   kept only where its module's `##` comment says so (`parseOptions`).
-  it takes minutes, so run it in the background once a piece of work
-  (an idea or a bug) is finished, and fix what it finds in a commit of
-  its own.
+  it takes minutes, so run it in the background before a review, not
+  after each piece of work, and fix what it finds in a commit of its
+  own.
 
 ### errors
 
@@ -295,6 +309,11 @@ every command follows:
 * `nimble test` is the one to run often (optimised, with run-time
   checks, in parallel shards); `nimble testdebug` for tracking down a
   failure.
+
+* **keeping the tests quick is a priority**, as it decides how fast we
+  can iterate: a new test uses the smallest world that shows the
+  thing, and one that is slow is made faster, or split so that the
+  shards share it, never skipped.
   
 * behaviour that must match the FIT SDK uses real files from
   `../choochoo/data/test`; without them the tests stop.  a test that

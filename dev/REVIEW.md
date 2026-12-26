@@ -35,18 +35,12 @@ Done, or refused (`dev/HISTORY.md`, "The design points of the review").
 
 Done.
 
-## 6. The rules, for the author to decide
+## 6. The rules
 
-1. **"No permanent data"**: true of what comes from the FIT files, not of what is given by hand.  3 is done, so this can be said.
-2. **PACKAGES.md rule 6** ("never edit a fragment") contradicts DATABASE.md and what we do: point to DATABASE.md.  And
-   should the checksum leave out comments?
-3. **"Let the database do database work"**: say that comparing geometry pair by pair was faster in Nim, and to measure.
-4. **New: time a new query or a loop over rides on the real database**, and say so if it is over 0.5 s.
-5. **The reasons for packages**: there is no third party, and 7 of 21 extension points have one contributor.
-6. **The package documentation is copied into the registry** (894 of 1,481 lines): read it when compiling instead?
-7. **`nimble unused`** before a review, not after each piece of work?
-8. **BUGS** held 67 on 10 December and holds 67 now: how should it drain?
-9. CLAUDE.md does not say that done entries may be removed and commits pushed without asking.
+Decided by the author on 2026-12-26 and written in CLAUDE.md and PACKAGES.md, but for one, to do:
+
+1. **The package documentation is copied into the registry** (over half of its lines): try reading it when compiling
+   instead, and show the author before committing.
 
 Refused: "settle a look before committing it".  Iterating on the interface, in commits, is how we work: the interface is the
 most valuable part of the program, and there are no other users of the repository.
