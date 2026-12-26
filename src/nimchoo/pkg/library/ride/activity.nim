@@ -23,8 +23,8 @@ type ActivityData* = object
   coords*: seq[Coord] ## in time order, one per second at most, cleaned (`clean.nim`)
   samples*: Samples ## the readings
   riding*: Span
-    ## from the first start of the timer to its last stop (without the timer's empty bits at either end: those
-    ## that hold no position, in an activity that has some), covering all coords
+    ## from the first start of the timer to its last stop (without the bits at either end in which
+    ## nothing was ridden: no position and no increase of the distance), covering all coords
   breaks*: seq[Break] ## inside the riding, in time order (see stretch.nim)
 
 func stretches*(a: ActivityData): seq[Span] =

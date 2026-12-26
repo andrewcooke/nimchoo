@@ -5,6 +5,16 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## Active time: riding with no position (2026-12-26, the review)
+
+The bits of the timer at either end of a ride with no position were all taken for empty and dropped (2026-11-25, below).
+Most are, but in some the device had no fix and the rider was riding: the ground was in the distance and the time was not in
+the active time, so the speed was too high.  Now such a bit is dropped only if the device's distance does not increase in
+it (`isEmpty`, ride/finish.nim).  Against the devices' own totals of the timer, over 1,124 rides: 164 changed, on average
+113 s from the device before and 3 s after, 159 of them closer; those over 1% from it, 113 before, 11 after.  The speed
+changed by over 1% on 101 rides, the most from 21.0 to 19.2kmh.  The distances, climbs, segments, efforts and best times
+are the same.  Rebuild: yes.
+
 ## The mouse's wheel is the up and down arrows (2026-12-25)
 
 The wheel first scrolled the window, three lines a notch, the cursor staying until the edge pushed it.  The author expected
@@ -513,7 +523,7 @@ the riding cut at `manual`, `carried` and `error` (`stretchesOf`, read by `track
 the route's parts); a plot over time breaks at `manual`, `carried` and `pause`, and the 15 s stopgap went.  The rule
 (`joinable`) became `kindOf`; `joinStretches` and `splitAt` became `breaksOf`, which also drops the timer's empty bits at
 either end of a ride (pieces with no position: 414 stretches under 10 s in the author's data, most the first, the timer
-started before a fix).  A table of pauses beside `segment` was proposed and rejected by the author as a bodge (it keeps one
+started before a fix; since 2026-12-26 only those in which nothing was ridden).  A table of pauses beside `segment` was proposed and rejected by the author as a bodge (it keeps one
 kind and leaves the others implicit).  Compared on the author's 1,117 rides, a build before against one after: the same
 184 climbs and the same 4,534 efforts (by ride, start, finish, climb); the impulses' total the same (172,476.435) in 1,295
 rows where there were 1,731 (the empty bits held none); stretches 2,216 to 1,456 (742 activities the same, 370 only lost

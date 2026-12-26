@@ -14,8 +14,8 @@
 ##   place of the device's, so that its last value (the activity's distance) and every reader of it agree;
 ## * the stretches during which the timer ran (between a timer start and the next stop; the reader gives a stop by the
 ##   device, as when it is switched off, as a stop: a crash logs no stop of its own) are the activity's timer segments;
-##   the riding is from the first to the last (without the empty bits at the ends), and what lies between two is a break
-##   of a kind (stretch.nim: manual, carried, pause) or none (a blink), with a GPS jump that did not return as a break of
+##   the riding is from the first to the last (without those at the ends in which nothing was ridden), and what lies
+##   between two is a break of a kind (stretch.nim: manual, carried, pause) or none (a blink), with a GPS jump that did not return as a break of
 ##   its own (error).  Every position lies in the riding.
 ## * a session is cut at each break longer than `splitS` (the device off for a day and more): each part is an activity
 ##   (`parts`), with the session's number and its own.
@@ -124,20 +124,45 @@ proc cover(segs: var seq[TimerSegment], coords: seq[Coord], ws: var seq[Warning]
       fmt"a coordinate at {c.t} is outside the timer segments; the nearest segment is extended"
   segs = merged(segs)
 
+func believable(distance: seq[Sample]): seq[Sample] =
+  ## The device's distance without the values that are not readings (`validValues`).
+  distance.filterIt(
+    it.v.classify notin {fcNan, fcInf, fcNegInf} and it.v in validValues[rdDistance]
+  )
+
+func isEmpty(g: TimerSegment, coords: seq[Coord], distance: seq[Sample]): bool =
+  ## Whether nothing was ridden in the segment, as far as the file says: it holds no position, and the device's distance
+  ## (`believable`) does not increase in it.
+  func inside(t: UnixTime): bool =
+    g.startT <= t and t <= g.endT
+  if coords.anyIt(inside(it.t)):
+    return false
+  let during = distance.filterIt(inside(it.t))
+  for i in 1 .. during.high:
+    if during[i].v > during[i - 1].v:
+      return false
+  true
+
 func breaksOf*(
-    segs: seq[TimerSegment], coords: seq[Coord], splits: seq[UnixTime], session: Span
+    segs: seq[TimerSegment],
+    coords: seq[Coord],
+    distance: seq[Sample],
+    splits: seq[UnixTime],
+    session: Span,
 ): tuple[riding: Span, breaks: seq[Break]] =
   ## The riding and its breaks, from the timer's segments (in time order and disjoint, each coordinate in one, as `cover`
   ## leaves them), the coordinates (in time order) and the times where a GPS jump that did not return split the line
-  ## (clean.nim: a coordinate at `t` is the first after it).  The segments at either end that hold no position are the
-  ## timer's empty bits (the device started it before it had a fix, or stopped it after) and are dropped, when the
-  ## activity has positions.  A gap is measured from the last position before it to the first after it; with no position
-  ## at all, it cannot be (`unmeasuredKind`).  No segment at all: the session is the riding.
+  ## (clean.nim: a coordinate at `t` is the first after it).  The segments at either end in which nothing was ridden
+  ## (`isEmpty`: the device started the timer before it had a fix, or stopped it after) are dropped, when the activity has
+  ## positions; one with no position in which the device's distance increases is riding, as its ground is in the
+  ## activity's distance.  A gap is measured from the last position before it to the first after it; without one on each
+  ## side, it cannot be (`unmeasuredKind`).  No segment at all: the session is the riding.
   var segs = segs
   if coords.len > 0:
-    while segs.len > 1 and coords[0].t > segs[0].endT:
+    let ground = believable(distance)
+    while segs.len > 1 and segs[0].isEmpty(coords, ground):
       segs.delete(0)
-    while segs.len > 1 and coords[^1].t < segs[^1].startT:
+    while segs.len > 1 and segs[^1].isEmpty(coords, ground):
       segs.setLen(segs.len - 1)
   if segs.len == 0:
     return (session, @[])
@@ -149,12 +174,9 @@ func breaksOf*(
     while p < coords.len and coords[p].t <= before.endT:
       inc p
     let kind =
-      if coords.len == 0:
+      if p == 0 or p == coords.len:
         some(unmeasuredKind(before.endedBy, g.startedBy))
       else:
-        # (positions on both sides: the first segment and the last hold one)
-        doAssert p > 0 and p < coords.len,
-          "a gap inside the riding has a position on each side"
         kindOf(
           Gap(
             seconds: g.startT - before.endT,
@@ -267,10 +289,7 @@ func runningDistance*(
   ## (within the stretch of riding the jump is in: not into a break); a jump with no such time before it stays.  A file without the
   ## device's distance: the length of the positions along each stretch (not across a break: a car is not riding), at each
   ## position.  Neither: none.
-  var device: seq[Sample]
-  for x in distance:
-    if x.v.classify notin {fcNan, fcInf, fcNegInf} and x.v in validValues[rdDistance]:
-      device.add x
+  let device = believable(distance)
   if device.len > 0:
     let tune = tuning()
     var total = 0.0
@@ -481,8 +500,13 @@ proc finish*(
   for i, s in sessions.mpairs:
     var segs = timerSegmentsOf(s.startT, s.endT, perSession[i])
     cover(segs, s.coords, ws)
-    (s.riding, s.breaks) =
-      breaksOf(segs, s.coords, splits[i], Span(startT: s.startT, endT: s.endT))
+    (s.riding, s.breaks) = breaksOf(
+      segs,
+      s.coords,
+      s.samples[rdDistance],
+      splits[i],
+      Span(startT: s.startT, endT: s.endT),
+    )
   for s in sessions:
     for p in s.parts:
       var p = p

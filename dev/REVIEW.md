@@ -7,9 +7,7 @@ confirmed first.  Paths are under `src/nimchoo/`, or `src/nimchoo/pkg/` for thos
 
 ## 1. Wrong numbers and lost data
 
-1. **Active time leaves out riding with no position at either end; the distance keeps it** [checked].  `breaksOf`,
-   `library/ride/finish.nim`.  Speed too high by over 1% on 58 of 1,126 rides, over 2% on 34, over 5% on 2 (22.9 for
-   21.7kmh).  HISTORY calls these "empty bits": not so where the distance advances.
+1. Done: active time.
 2. **Two rides whose figure starts at the same second are one row, with the wrong places** [checked, by reading].
    `standingsWhere`, `activity/ranks/ranks.nim`: compare the ride too, and order by it before the period.  Then the
    pictures must choose an effort by its ride as well as its time (`sectors/mapinset.nim`, `sectors/effortpicture.nim`).
@@ -43,7 +41,14 @@ confirmed first.  Paths are under `src/nimchoo/`, or `src/nimchoo/pkg/` for thos
 ## 3. What is given by hand, and a rebuild
 
 To design (the author's idea): `nch` keeps a script of `nch` commands that makes again what was given by hand, and the
-commands can be repeated without harm.  Now `users --edit` can be; `landmarks --add` fails the second time.
+commands can be repeated without harm.  The script is always run, before and after every import: nothing detects a first
+load.  Now `users --edit` can be repeated; `landmarks --add` fails the second time.  Open:
+
+* one script or two.  With one, a command about a climb or a ride that is not imported yet must not fail.  Leaving out all
+  errors would hide a name mistyped, so perhaps only "not there yet" is let pass, and is told of after the import;
+* written from what the database holds (each package gives the commands for its own), or a log of what was typed;
+* what names a climb or a segment in it: `--edit OLD --rename NEW` cannot be repeated, as OLD is gone, and the names the
+  program gives change as rides are added.  By where it starts and finishes?
 
 ## 4. Design
 

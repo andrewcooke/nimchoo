@@ -31,8 +31,8 @@ create table activity_all (
   start_place text,
   name text,
   start_point blob,          -- see below
-  -- The riding: from the first start of the timer to its last stop, without the empty bits at either end (importer/
-  -- extract.nim).  The stretches of riding are the riding cut at its breaks (`ride_break`).
+  -- The riding: from the first start of the timer to its last stop, without the bits at either end in which
+  -- nothing was ridden (ride/finish.nim).  The stretches of riding are the riding cut at its breaks (`ride_break`).
   riding_start_epoch integer not null,
   riding_end_epoch integer not null,
   -- The zone the file gives (its device's clock less UTC, in seconds: format/fit/activity.nim), used where `zone` is not

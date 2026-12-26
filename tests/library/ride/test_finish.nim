@@ -247,7 +247,7 @@ suite "breaks: what each gap of the timer was":
       coord(90, 21),
       coord(100, 30),
     ]
-    let r = breaksOf(segs, coords, @[], whole)
+    let r = breaksOf(segs, coords, @[], @[], whole)
     check r.riding == sp(0, 100)
     check r.kinds == @[bkPause, bkPause] and
       r.times == @[(10'i64, 40'i64), (50'i64, 90'i64)]
@@ -263,7 +263,7 @@ suite "breaks: what each gap of the timer was":
       coord(90, 5000),
       coord(100, 5010),
     ]
-    let r = breaksOf(segs, coords, @[], whole)
+    let r = breaksOf(segs, coords, @[], @[], whole)
     check r.kinds == @[bkPause, bkCarried]
     check stretchesOf(r.riding, r.breaks) == @[sp(0, 50), sp(90, 100)]
 
@@ -271,49 +271,76 @@ suite "breaks: what each gap of the timer was":
     var segs = @[auto(0, 10), auto(40, 50)]
     segs[0].endedBy = trManual
     let coords = @[coord(0, 0), coord(10, 0), coord(40, 0), coord(50, 0)]
-    check breaksOf(segs, coords, @[], whole).kinds == @[bkManual]
+    check breaksOf(segs, coords, @[], @[], whole).kinds == @[bkManual]
 
   test "a blink (on at riding speed, for moments) is no break":
     let segs = @[auto(0, 10), auto(20, 30)]
     let coords = @[coord(0, 0), coord(10, 0), coord(20, 100), coord(30, 110)] # 10 m/s
-    check breaksOf(segs, coords, @[], whole).breaks.len == 0
+    check breaksOf(segs, coords, @[], @[], whole).breaks.len == 0
 
-  test "the timer's empty bits at either end are dropped: no break, no stretch":
+  test "bits at either end in which nothing was ridden are dropped: no break, no stretch":
     let segs = @[auto(0, 5), auto(10, 12), auto(40, 50), auto(60, 70)]
-    let r = breaksOf(segs, @[coord(40, 0), coord(50, 0)], @[], whole)
+    let r = breaksOf(segs, @[coord(40, 0), coord(50, 0)], @[], @[], whole)
     check r.riding == sp(40, 50) and r.breaks.len == 0
+
+  test "a bit at either end with no position is riding if the distance increases in it":
+    func at(t: int64, v: float): Sample =
+      Sample(t: UnixTime(t), v: v)
+    let segs = @[auto(0, 5), auto(10, 20), auto(40, 50), auto(60, 70), auto(80, 85)]
+    let coords = @[coord(40, 0), coord(50, 0)]
+    let still = @[at(0, 0), at(5, 0), at(10, 0), at(20, 0), at(60, 0), at(70, 0)]
+    check breaksOf(segs, coords, still, @[], whole).riding == sp(40, 50)
+    let ridden = @[
+      at(0, 0),
+      at(5, 0),
+      at(10, 0),
+      at(20, 80),
+      at(40, 80),
+      at(50, 160),
+      at(60, 160),
+      at(70, 240),
+      at(80, 240),
+      at(85, 240),
+    ]
+    let r = breaksOf(segs, coords, ridden, @[], whole)
+    check r.riding == sp(10, 70)
+    # (there is no position on one side of each gap, to say how far the rider went)
+    check r.kinds == @[bkPause, bkPause]
+    # ground that is no reading is no riding; nor is ground added while the timer was stopped
+    let damaged = @[at(10, 0), at(20, NaN), at(40, 500), at(50, 560)]
+    check breaksOf(segs, coords, damaged, @[], whole).riding == sp(40, 50)
 
   test "with no positions at all nothing is dropped: an auto-stop is a pause, a stop by hand manual":
     var segs = @[auto(0, 10), auto(40, 50)]
-    let r = breaksOf(segs, @[], @[], whole)
+    let r = breaksOf(segs, @[], @[], @[], whole)
     check r.riding == sp(0, 50) and r.kinds == @[bkPause]
     segs[0].endedBy = trManual
-    check breaksOf(segs, @[], @[], whole).kinds == @[bkManual]
+    check breaksOf(segs, @[], @[], @[], whole).kinds == @[bkManual]
 
   test "a segment without positions inside the ride is looked through":
     # a short segment with no fix: the positions either side are what show where the rider was
     let segs = @[auto(0, 10), auto(20, 30), auto(40, 50)]
     let coords = @[coord(0, 0), coord(10, 1), coord(40, 2), coord(50, 3)]
-    let r = breaksOf(segs, coords, @[], whole)
+    let r = breaksOf(segs, coords, @[], @[], whole)
     check r.kinds == @[bkPause, bkPause]
     check stretchesOf(r.riding, r.breaks) == @[sp(0, 50)]
 
   test "a jump that did not return is an error, cutting the stretch it falls inside":
     let segs = @[auto(10, 50)]
     let coords = @[coord(10, 0), coord(50, 0)]
-    let r = breaksOf(segs, coords, @[UnixTime(30)], whole)
+    let r = breaksOf(segs, coords, @[], @[UnixTime(30)], whole)
     check r.kinds == @[bkError] and r.times == @[(29'i64, 30'i64)]
     check stretchesOf(r.riding, r.breaks) == @[sp(10, 29), sp(30, 50)]
-    check breaksOf(segs, coords, @[UnixTime(10)], whole).breaks.len == 0
+    check breaksOf(segs, coords, @[], @[UnixTime(10)], whole).breaks.len == 0
       # (the first second is no cut)
-    let two = breaksOf(segs, coords, @[UnixTime(20), UnixTime(40)], whole)
+    let two = breaksOf(segs, coords, @[], @[UnixTime(20), UnixTime(40)], whole)
     check stretchesOf(two.riding, two.breaks) == @[sp(10, 19), sp(20, 39), sp(40, 50)]
 
   test "a jump where a stretch already starts is no error":
     var segs = @[auto(0, 10), auto(40, 50)]
     segs[0].endedBy = trManual
     let coords = @[coord(0, 0), coord(10, 0), coord(40, 0), coord(50, 0)]
-    check breaksOf(segs, coords, @[UnixTime(40)], whole).kinds == @[bkManual]
+    check breaksOf(segs, coords, @[], @[UnixTime(40)], whole).kinds == @[bkManual]
 
   test "no segment at all: the session is the riding":
-    check breaksOf(@[], @[], @[], whole) == (whole, newSeq[Break]())
+    check breaksOf(@[], @[], @[], @[], whole) == (whole, newSeq[Break]())
