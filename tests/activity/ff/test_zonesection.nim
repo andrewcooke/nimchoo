@@ -43,11 +43,9 @@ suite "ff: the heart-rate zones of a ride in the summary":
           @["hrzone", formatFloat((zone - 1) / 5, ffDecimal, 2)]
     check piece.about.len == rows.len
     for k, r in rows:
-      # (each row about its zone, in the colour of its bar's place on the scale; none if it was never there)
-      let a = piece.about[k]
-      check a.isSome == (r[2].text != "0s")
-      if a.isSome:
-        check "Z" & $a.get.band == r[0].text and $a.get.styles[0] == "inzone"
+      # (each row about its zone, in the colour of its bar's place on the scale, if it was never there too)
+      let a = piece.about[k].get
+      check "Z" & $a.band == r[0].text and $a.styles[0] == "inzone"
     check numberColumns(rows) == @[2, 3] # (the time and the share to the right)
   test "a row a zone, however many the user has":
     let w = world("zone-section-three")

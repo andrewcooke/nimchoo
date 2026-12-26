@@ -58,20 +58,15 @@ func shade(z: InZones, zone: int): float =
   float(zone - 1) / float(z.seconds.len - 1)
 
 func ridden(z: InZones): seq[Option[About]] =
-  ## What each row of the table is about: when the ride was in its zone; nothing if it never was.
+  ## What each row of the table is about: when the ride was in its zone (if it never was, no part of a picture is lit).
   for zone in z.shown.reversed:
-    result.add(
-      if z.seconds[zone - 1] > 0:
-        some(
-          About(
-            kind: abBand,
-            bands: z.stretches,
-            band: zone,
-            styles: shaded(dotScale, z.shade(zone)),
-          )
-        )
-      else:
-        none(About)
+    result.add some(
+      About(
+        kind: abBand,
+        bands: z.stretches,
+        band: zone,
+        styles: shaded(dotScale, z.shade(zone)),
+      )
     )
 
 func bars(z: InZones, h: Heart, total, longest: float): Grid =
