@@ -33,15 +33,11 @@ Done, or refused (`dev/HISTORY.md`, "The design points of the review").
 
 ## 5. Documents and the repository
 
-1. **Three compiled programs are in git** [checked]: `activity/tags/found`, `activity/tags/params`,
-   `spine/importer/paths`.  A fresh clone fails seven tests (in BUGS).
-2. HISTORY's entries of 25 and 26 December are under "Names refactor"; comments no longer wrapped; `nch --help` says a
-   ride's section shows when it began and ended; dead code (`Ride.startT`, `endT`; `tables` in `sectors/summarysection`);
-   the styles listed in two places; stale entries in BUGS, and TODO.md.
+Done.
 
 ## 6. The rules, for the author to decide
 
-1. **"No permanent data"**: true of what comes from the FIT files, not of what is given by hand.  Waits for 3.
+1. **"No permanent data"**: true of what comes from the FIT files, not of what is given by hand.  3 is done, so this can be said.
 2. **PACKAGES.md rule 6** ("never edit a fragment") contradicts DATABASE.md and what we do: point to DATABASE.md.  And
    should the checksum leave out comments?
 3. **"Let the database do database work"**: say that comparing geometry pair by pair was faster in Nim, and to measure.

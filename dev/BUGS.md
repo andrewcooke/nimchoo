@@ -28,8 +28,9 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   (`activities/criteria.nim`, `takeRange`; the help does not say so).
   
 * **P3. `ItemOf`** (values of one item: `subject/values.nim:35-46,
-  207-293`, `sort.nim:23-32`) is a large mechanism with one user,
-  `climb-time`: a two-value option arity, `resolvedKey`, a placeholder
+  207-293`, `sort.nim:23-32`) is a large mechanism with two users,
+  `climb-time` and `best-time`: a two-value option arity,
+  `resolvedKey`, a placeholder
   that asserts (`unresolvedItem`, :86), SQL that builds a
   `group_concat` string parsed back into floats (:240-243); two paths
   for a prefixed sort key (`valueOf`, `resolved`).  The root of the
@@ -146,8 +147,8 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 * **P2. One terrain tile that never comes stops climbs and efforts for
   that ride and every later one, for good**
-  (`climbs/work.nim:236-266`, the stop at :252-257;
-  `altitude/fill.nim:40-42`), efforts on known climbs too, though
+  (`climbs/work.nim`, the `break` of `ensureClimbs`;
+  `altitude/fill.nim`), efforts on known climbs too, though
   `work.nim:10-11` says those still come.  A warning says the climbs
   wait (`climbs/kept.nim:33-37`).  Needs a tile that is never readable:
   rare, but nothing recovers.
@@ -218,10 +219,10 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 * **P2. Triggers are not checked, and should probably not be
   allowed** (the authorizer skips statements inside a trigger,
-  `db/access.nim:66-67`).  There are nine today: four in `ff` on
-  `user`'s tables (`ff/001-schema.sql:60-77`), two in `climbs`
-  (`climbs/001-schema.sql:29,36`), two in `sectors`
-  (`sectors/001-schema.sql:58,76`) and one in `selection`
+  `db/access.nim:66-67`).  There are eleven today: four in `ff` on
+  `user`'s tables (`ff/001-schema.sql:60-77`), one in `climbs`,
+  two in `tags` on their own table, three in `sectors` and one in
+  `selection`
   (`selection/001-schema.sql:16`).  Six fire on another package's
   table (`user_profile`, `user_zone`, `activity_all`, `sector`), so
   the work a change causes is hidden in the schema of a package above
@@ -266,21 +267,14 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   strips from a `#` inside a string.  One tokeniser in
   `support/sources`.
   
-* **P2. The zone files the tests read are not in git**: `.gitignore`'s
-  `/tests/**/test_*` (for the test programs) also matches the
-  directory `tests/library/zoneinfo/test_zoneinfo/`, so a fresh clone
-  fails seven tests (`test_zoneinfo.nim`, and `names/test_naming.nim`
-  through `support/namesdata`).  Ignore only files, or rename the
-  directory (and commit it).
-
 * **P2. `test_unused` passes or fails by where the tree is**: run in
   a copy under the scratch directory, "each symbol is judged as its
   name says" failed on `inTemplate` (`tests/tools/test_unused.nim:102`)
   with the same tools and fixture.  Not yet looked into (the path's
   length, or characters such as `-`, are guesses).
 
-* **P2. `web/launch.nim` (260 lines) is untested**: nothing calls
-  `serveWeb` or `stopWeb`, which every `map` and `plot` uses.
+* **P2. `web/launch.nim` is tested only in part**: no test calls
+  `serveWeb`, which every `map` and `plot` uses.
   
 * **P3. `nimble unused --jobs N` only prints the tool's usage**
   (`nimchoo.nimble`, task `unused`), though the task's description
@@ -298,10 +292,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   
 * **P3. No CI runs the tests** (`.github/workflows/` has only
   `docs.yml`), and they need `../choochoo/data`.
-  
-* **P3. Three compiled binaries are committed**:
-  `importer/paths`, `tags/found`, `tags/params` (about 100 KB each,
-  from commit 10f2b39c).
   
 * **P3. Stale**: comments in schema fragments, frozen until the next
   squash: `importer/001-schema.sql` (names `importer/extract.nim` and
@@ -321,14 +311,14 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 * **P3. Small**: `settings.nim:171` (`"yes (`--offline`)"`, plain) in
   `nch --config` offline; `introspect.nim:203-211` (`unknown`) puts
   joined lists of names into `~"..."` for a mistyped package or point;
-  `editable.sayList` (`editable.nim:381`) returns a plain string, so
+  `editable.sayList` (`editable.nim`) returns a plain string, so
   model and landmark names in the delete prompts are not shown as
   typed names.
 
 ## Climbs, segments and sectors
 
 * **P2. A damaged route is reported with an id, as a climb**:
-  `sectors/overlap.nim:109` raises `damagedRoute("sector " & $id)`,
+  `sectors/overlap.nim:110` raises `damagedRoute("sector " & $id)`,
   which shows an internal id (no ids are ever shown).  The message
   (`sectors/routes.nim:11-13`) also calls every sector a climb and
   says to run `nch climbs --all --delete`, which does not touch a
@@ -361,18 +351,18 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   `naturalSql` of its kind.
 
 * **P3. The split of `sectors` from `climbs` is mostly in name**:
-  `sectors/kinds` had one contributor (`climbs/sectorkind.nim`; now `segments` too);
+  now that there are two kinds (`climbs`, `segments`),
   sectors' docs talk about climbs (`sectors/display.nim:1`,
   `ordinal.nim:1`); `nch climbs` drives the sector features;
   `sectors/mapframes.nim:20-26` (`kinded`) calls each kind's whole
   `describe` (every sector's name, the selection, every cell) to keep
-  one cell as the name.  Fold back until a second kind, or move name,
-  number, retiring and the resolver fully into sectors.
+  one cell as the name.  Move name, number, retiring and the resolver
+  fully into sectors.
   
 * **P3. Small**: `names/rides` (`names/rides.nim:32-54`) is built to
   combine several contributors and has one
   (`activities/landmarkrides.nim`); `shownName`
-  (`climbs/byname.nim:39-41`) loads every sector; the fragment
+  (`sectors/byname.nim`) loads every sector; the fragment
   comments in `sectors/package.nim:37-39` are on the wrong file.
 
 ## The views

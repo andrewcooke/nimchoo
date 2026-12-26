@@ -87,6 +87,313 @@ step and before the start of the next: one ride of 5,697 efforts was missing, th
 Farellones" was cut.  A position within a millimetre of a gate is on it (`onGateM`).  Over the author's rides that effort is
 the only change.
 
+## What is seen in the window, and how rides are named, by date (2026-12-21 to 2026-12-26)
+
+An array's unused slots (2026-12-21): a FIT array has a fixed number of slots and fills the unused ones with its type's
+"bad value" marker (hrv.time has five, a beat or two in each).  The decoder kept an isolated marker as a number,
+unscaled, so that our CSV matched FitCSVTool's (`0.977|65535|65535|65535|65535`); but then the decoded record could not
+tell the marker from a measurement, `nch fit` showed `time=0.977|65535.0|... s`, and a reading taken from a field's
+first element would have stored 65535.  Now each element is an `Option` (`ints: seq[Option[int64]]`, `floats:
+seq[Option[float]]`): the marker, a NaN or an infinity (from the file or a profile's scale) is `none`, a field with
+no element left is left out (one rule in place of "all bad leaves the field out, isolated stays raw", and of a float
+array losing every element for one bad one).  The CSV still writes the type's marker for a `none`, as the SDK does
+(`FieldValue.base` keeps the type the file gave); the text shows `-`, and leaves out those at the end
+(`time=0.977 s`).  Decoding 1010 files (6.6 million fields) went from 1.11 s to 1.13 s (median of 7).
+
+One line per step (2026-12-21): the steps that follow an import (and the import and a delete themselves) showed two live
+lines, a plain progress line and a tally, then left the last frame and printed a "done:" line in words of their own;
+each step wrote its own markup, so the colours differed from step to step (the import's number alone green, the climbs'
+number and noun, six steps nothing).  Now a step gives its counts (`vocabulary.Progress`: the verbs as it works and
+once done, n of max and the noun, then `Tally`s, each with a style and an optional note), and `progressLine` writes the
+one line, live and after "done:" alike: "finding climbs in 14/40 activities · climbs 12 · efforts 122", each count in
+its style above zero and `hide` at zero, every count shown so the line keeps its shape.  The live line is removed at the
+end, as the done line replaces it.  The import's first count is the files imported, so the counts add up to the files
+("imported 0/1,125 files · … · unchanged 1,125"); its current file name is no longer shown; the hints to the log stay
+lines of text.  Tried as an experiment, to be reverted if it does not read well.
+
+Sensors still missing (2026-12-22): an import warned of every ride on which a sensor stopped, so a rebuild listed nine
+years of gaps (a flat battery in 2016), most long since fixed.  Now an import warns only of a sensor still missing: for
+each bike and sport with a new ride, the latest ride lacks a kind that stopped (by the same rule as before, on the first
+ride without it) and was last seen within the 30 days before it; missing for longer, it is taken to be gone (taken off
+on purpose), and is not said again.  The month is between rides, not to today, so an old bike's last ride may still
+be warned of after a rebuild.  The warning names the day it stopped ("no heart_rate sensor on the cycling rides on
+bike:bowman since 2026-10-15").  The summary of a ride still says what that ride lacked.
+
+A title style (2026-12-22): the top line of a page of the summary (the thing shown, or the subjects) was in `em`, as
+every heading is, so it did not stand out.  It is now in `title`, a style of its own, and in a window runs to the edge in
+it (padding added after it), so that a background makes it a band.  The built-in themes leave `title` plain: the look
+is for a theme to choose.
+The title then stopped staying put at the top of the window: it is the text's first line (`laidout.titled`), scrolling
+with the rest, and holds no place of the cursor (the author: it should scroll; it need not be selectable).  The window
+lost its title row, and `Laid` and `Folded` their `title`.
+
+The profile of a ride (2026-12-22): the summary of a ride listed its climbs and segments but showed nothing of its shape.
+Now it draws the altitude in braille (`ui/braille`, a cell 2 dots across and 4 down, light and finer than the
+characters; tried beside block characters and box lines, which looked heavy), at a fixed scale, 200m along and 20m up a
+dot, so rides compare by eye: a longer one scrolls wider, a hillier one takes more rows.  Each character is in the
+colour of its gradient, −12% to +12% across the theme's scale `gradient` (colour is by character, so one gradient each
+400m); a numeric scale (hex digits of the gradient) was tried and dropped, the colour read well alone.  The climbs are
+marked above as a thin line (`⠒`) over their length with a superscript number at its end, as low as each goes (the
+shortest first, so a climb within a climb, the many Farellones, stacks under it); the segments below the distances,
+with a subscript number, each on the first row it fits (in the order they start: as few rows as the most that overlap,
+which is the least possible).  The efforts tables number their rows the same way, so a mark is found in the table.
+The headline is the profile in one row of braille and the range of heights.  What is marked comes from an extension
+point of `altitude` (`altitude/marks`), to which `sectors` gives its efforts, so the profile knows nothing of climbs;
+the numbers are written by `ui/units`, where the names' subscripts moved.  A drawing is a piece of its own in the
+summary (`blocks.drawing`): its lines hold no place of the cursor and scroll sideways as one.  Writing the placement,
+`for p in xs.sortedByIt(...).mitems` gave invalid C (Nim 2.4.2, a duplicate gensym `result`), reported upstream; the
+code that met it was also wrong (it changed a copy), and is written without it.
+Then narrowed to 250m a dot (5km, between the distances, in ten characters), and the marks put in `hide`, behind the
+profile (the author: the plot was too long, the marks too heavy).
+
+The profile stays, and shows what the cursor is on (2026-12-23): the numbers joining the profile's marks to the efforts'
+rows had to be looked for, all the climbs of a hilly ride at once took more rows than the ride, and the bests were not
+marked at all.  Now the profile stays at the top of the window over the bests and the efforts, and shows only the row
+the cursor is on: its axis is a thin line, thicker over that stretch (tried on paper as a line of its own: under the
+sparkline it seemed to belong to that, over the distances to the profile; and it left an empty row).  The profile moves
+sideways to have the stretch in the middle, so each section now has its own sideways position.  It takes at most half
+the window (`laidout.heldShare`), by more metres a dot if it must: comparing hills between rides is lost then, but the
+gradient's colours and the heights at the left stay true, and it is rare (of 1,121 rides, 18% in a window of 24 rows,
+7% in one of 30, under 2% in one of 40).
+In the code, a table's rows say what stretch they are about (`blocks.Piece.extents`, in the ride's own time) and a
+drawing is a function of the stretch chosen (`laidout.Picture`); the window joins the two, knowing nothing of rides.
+State goes down from the window to what is drawn, as in Elm or React.  An HTML engine (Chawan) was considered: it would
+give layout, which we have, not this.  Gone: the extension point `altitude/marks`, the numbers in the efforts, the
+placing of the marks.  What stays at the top now covers the text under it (as `position: sticky` does), so that a key
+always shows the next line, whatever the height of what stays.
+
+The profile is drawn smaller for a long stretch (2026-12-23): a best of 50km or more was wider than a window of 100
+columns, so its row showed an axis thick from edge to edge.  Now the scale goes down by √2, as often as it takes, until
+the stretch is all in sight, and back when the cursor leaves.  Along the ground only (tried in a mock-up), the ride
+changed its shape from row to row, and the hills steepened; so it is both ways, the ride only further off, and it stands
+on its axis with blank rows above, so that nothing under it moves.  A picture is now one function, of what is chosen and
+the width there is, giving its lines and where the chosen is; the text shown keeps it drawn (`laidout.choosing`), made
+again only when the cursor comes to a row about something else.
+
+The sparkline shows what is in sight (2026-12-23): the part of the ride outside the window is in `hide`, so nothing
+is marked when all of it is seen, or it is printed, or folded, or without colour.  The profile's picture gives its
+section's headline for the columns in the window (`laidout.Pictured.headline`), so the window says where it is and the
+picture draws it: what was set aside the day before (the window restyling the sparkline, a line under it, copies along
+the drawing) had the window know of sparklines, or was ugly.
+
+A climb and a segment have a profile (2026-12-24): there is none of the road itself, and one worked out from the rides
+over it would be smoother than any of them and mean nothing, so it is that of the effort the cursor is on (the author's
+idea: it shows where the data differ; measured on four climbs, the efforts' heights at a point are 1 to 4m apart, 10m at
+most).  With the cursor on none, it is that of the ride the climb was opened from, or the fastest.  All are drawn in one
+frame, at a scale of their own (50m a character: a ride's 500m would make a climb of 2km four characters), scrolled and
+never rescaled, so that climbs too can be compared.  To the window an effort is a stretch of time, as on a ride's
+profile; the picture finds the effort by it.  They are all read when the page opens: 5ms an effort, 0.65s for the most
+ridden climb (157 efforts).
+
+Under the profile of a climb's effort is how far ahead or behind it was (2026-12-24), beside the effort of the ride the
+climb was opened from, or the fastest.  Time against distance, one over the other, is one line at this resolution: the
+efforts differ by a few parts in a hundred.  So the difference alone is drawn, in two rows of braille, coloured by its
+size (the theme's `effort`).  Tried on the way: bars of eighths (heavy beside the profile), four rows (too high), a
+square root (someone a little slower everywhere should be a straight line).  A dot is as many seconds for every effort,
+so that they can be compared as the cursor moves; the line of no gap moves instead, to where the effort fits.  The scale
+fits four efforts in five, or one ride with a long stop would flatten the rest.  The places are matched by position:
+by the part of the length ridden, the gap was wrong by up to 60s on a climb where a dot is 44s.
+
+A climb's or a segment's profile fills the width (2026-12-24, the author's idea, after a day of the fixed scale above):
+the gap is seen from end to end, and there is nothing to scroll.  The heights are in proportion (five times the ground),
+so a slope looks as steep on any climb; what is lost is comparing lengths by eye.  Filling the height as well was not
+taken: a drag would look like a wall.  The width is told to a drawing when the page is laid out, which is when the
+window is resized, and no longer to the picture each time the cursor moves.
+
+Passes and summits name rides (2026-12-24).  The author had to make landmarks of three of the four climbs most ridden, and
+asked for something more general.  "Cuesta Barriga" was missed three times over: no rule let a pass name a ride, GeoNames
+has it under a code we did not know (`CUET`, now a pass), and 2.6 km from the road's top.  The map we already read has the
+road itself by that name.  So a road named after a pass names a ride that turned round on it, and a climb along it; and a
+pass, peak or hill within 700 m of the turning point comes before a town.  Of 494 rides with a destination 16 changed
+("Lo Barnechea and back" to "Cerro Los Pirques and back", 5; "Peñaflor and back" to "Cuesta Barriga and back", 3), and
+6 climbs of 168.  This is not what was dropped on 2026-11-17 (any summit passed within 250 m): only the turning point
+counts, and none of the English rides changed.  Tried and not taken: summits and passes from further off (at 3 km, 355 of
+the 494 changed, "Corral Quemado and back" to "Alto El Olivillo and back"); the map's own summits (5 of the rides to San
+Cristóbal, where GeoNames has 38); the reserve a ride turned round in (Yerba Loca's also holds Corral Quemado and
+Farellones); the words paso, puerto, portezuelo and alto (streets, in Santiago: 75 roads begin with "Puerto").  Still
+landmarks: Yerba Loca (its gate, not a summit or a pass), and Cerro San Cristóbal for the 92 loops over it, which are
+named from what is along them.
+Looked at by the author (2026-12-25): "Cerro Los Pirques" and "Morro La Cabra" stay, though neither is a name they use.
+The first is hardly a climb, with no name but where it is ("the climb along Las Condes": which part?), and the second might
+be called the climb to Colina, for a sign at its top, which is not where Colina is: so no other name is better.
+
+The blend follows the device up to 400 m, and climbs reach their tops (2026-12-24).  Cuesta Barriga was found 600 m short
+of its top on all three rides.  First put down to the score's 0.7 and a gentle last stretch (3%), which was wrong: the
+author remembered 4%, and the device has 4.5% there on each ride.  The terrain, some metres out over hundreds of metres
+where a road is cut into a hillside, made it 3%, and σ = 100 m followed it.  The detector is unchanged (0.7, and no step
+that extends a climb: the author does not want one).
+
+σ had been chosen by how well a climb's gain agrees between rides, which cannot see an error the terrain repeats on every
+ride.  Measured now on the climbs with five efforts or more, against the median of the *other* rides' device altitudes
+(the error of the slope over 300 m), and on every climb found: "false" if the terrain has under 60% of its gain, "short" if
+by the device the road goes on up for 300 m or more at over 0.8 of its gradient.  This leans to the device, and "false" to
+the terrain.
+
+| filter, clip | slope error | found | false | short |
+|---|---|---|---|---|
+| Gaussian σ 100 m, 15 m (before) | 1.22% | 1258 | 0 | 330 |
+| Gaussian 300 m, 20 m | 0.77% | 1237 | 0 | 103 |
+| Gaussian 400 m, 15 m | 0.79% | 1203 | 0 | 99 |
+| **Gaussian 400 m, 20 m** | 0.79% | 1241 | 0 | 90 |
+| Gaussian 400 m, 30 m | 0.79% | 1263 | 3 | 90 |
+| top hat 350 m, 15 m | 1.17% | 1253 | 0 | 289 |
+| two-sided exponential 280 m, 20 m | 0.78% | 1237 | 0 | 102 |
+| median of 1 km, no clip | 0.86% | 1285 | 3 | 120 |
+| median of 2 km, no clip | 0.80% | 1308 | 17 | 80 |
+| the device alone | 0.83% | 1231 | 39 | 48 |
+
+So the width matters and the filter's shape hardly does (the author's question).  The costs: a gain agrees a little less
+between rides (1.1 m, was 0.8; the worst climb 3.6, was 2.4), and a glitch some hundred metres long is only clipped, where
+it was removed.  The ascent falls by 3% (median), to 1% over the device's from 4%.  The 139 rides with no device's altitude
+keep σ = 100 m (`bareSigmaM`): 400 m would round their tops off by up to 17 m, and lose 17 climbs.
+
+Search in the window (2026-12-25): `/` and a text, in the summary and in any list shown with `-w`.  The author asked for it
+(typing "/Pirq" for Cerro Los Pirques before it existed).  The cursor jumps to the first match as the text is typed;
+chosen over showing only the rows that match, which would be a fourth state of a section beside folded, selected and all.
+A match in a section folded, or in a row not selected, opens the section as far as it takes; what is opened while typing
+is put back as the text changes, what is opened by `n` and `p` stays.  `n` and `p` are the matches' while there is a
+search, and the rides' again after Esc (Shift with the arrows pages throughout).  The search ends when another page is
+opened, but `/` and Enter looks for the last text again, so that the next match is two keys away on coming back.  On 1,126
+rides a key takes 80 ms at most.
+
+A line of the text is now known however the text is laid out: a line of text by its number, a row by its table's number in
+the section and its place in it.  A table was known by what its rows show, so two of a section that show nothing were one.
+
+The keys in a box (2026-12-25): `?` put them all in the status line, one line longer than any window and not scrolled.  They
+are now a table of those that work where the window is, in a box over the page (`ui/keyhelp`), closed by any key.  Chosen
+over a page of its own (as mutt's), which would scroll and be searched with no new code, but hides what was being looked
+at.  The keys themselves were reviewed and stay as they are: the author likes them.
+
+`M` in the window of `nch` (2026-12-25): the map of the ride, climb or segment on the screen, in the browser, whatever is
+selected.  A map was always of the selection, which each of its frames looked up; now the map finds what it is of and
+hands it to them, so one thing is as easy as many.  **The command line is as it was** (the author: the "current thing"
+exists only inside `nch`): `--names` and `--starts` for `nch map` were offered and not wanted.  The page's address says
+which by its number (`?thing=N`, as the plot's page asks for an activity), which is internal: never typed, and after a
+rebuild it may be another's, which the page's title shows.  Selecting the ride and opening the ordinary map was turned
+down, as the window never changes the selection.
+
+The window cannot serve, as it goes on; so `M` starts a server apart from the terminal (`nch __serve`), which stays when
+`nch` ends, until `nch map --stop` (it could have ended with `nch`, but then an open page could load no other frame).  The
+key is contributed by the map (`subject/keys`), so the summary knows nothing of maps, and another view may add its own.
+
+The profile's sparkline has a line of its own (2026-12-25), under a heading of the heights and the distance, and the arrows
+move the profile from it (the author: moving the cursor to scroll the profile was confusing).  It was 40 characters for
+every ride; now it is 2.5km a character, so that a longer ride has a longer one (101.5km: 41 characters; 176km, the
+longest: 70), and shrunk only where the window is narrower.  A climb or a segment has none, as its profile fills the
+width.  The distance in the heading is the ride's own, not the profile's length along the ground, so that the page does not
+give two (they are within 1% on most rides, 6% at most of 182 looked at).
+In the code, a picture may have an overview (`laidout.Overview`): its first line, which stays as the rest moves and is the
+one place of the cursor on it.  It took the place of `Pictured.headline`, by which a picture wrote its section's header:
+the header is a line like any other again.
+In a window the sparkline is between arrows, `< ⠒⠒⠤⠤ >` (the author: nothing said that it could be moved), part of its one
+place of the cursor, each in `hide` when there is no more of the profile that way.
+The heading then gives the least and the greatest gradient, in their colours (the author).  A ride's are over 500m, a
+character of its drawing, so that they are what its colours show; those of a climb or a segment over 100m, in the fastest
+effort: over 50m they reached up to 8 points more on the climbs looked at (28% for 20%), where a few metres of error in the
+heights is many per cent, and over 500m a short climb has only one.
+
+While an import runs, any other `nch` says "an import is running" and ends (2026-12-25).  The author started `nch` during a
+rebuild and it seemed to hang: before it shows a page it works out what is lacking (climbs, bests, efforts), and there it
+waited for the import's writes, one after another, up to 10 s each, silently, and would have done the same work beside it.
+Showing the page without that work, or showing the wait, were the alternatives; the author chose to refuse, for every
+command, also those that do not read the database.  Known by a lock of the system's on a file beside the database
+(`db/importing`), which goes with the import however it ends, so that one killed blocks nothing.
+
+The profile's axis is dots of braille, `⠤⠤⠤⠤`, where it was a line (2026-12-25, the author): in `hide`, and plain over the
+stretch the cursor is on, as the sparkline is over what is in sight (it was a thick line there; now, as there, nothing is
+marked without colour).  They are in the columns of the profile's own; one a character (`····`) looked like divisions that
+meant something.
+
+The gradients in the profile's heading are in a style of their own, `key` (2026-12-25, the author): in the dots' very
+colours they looked brighter, as text covers more of its cell than a dot.  A theme says how much fainter (`gradient+key
+fg={v=v*0.7}`): one change of whatever colour the scale gives, not a second scale; the 0.7 is by eye.
+
+A small map over a page (2026-12-25): `m` shows the ride, climb or segment in braille in a box over its page, and hides it;
+it stays on or off from page to page.  It was first to be five rows beside the figures at the top of a ride, but nothing on
+a page can be beside anything else.  The author proposed a pop-up like that of `?`, shown while the cursor was on the
+title; a key was preferred, as the map would have covered the figures each time a page was opened, and been gone when the
+cursor was on a climb.  The box is large and in the middle (the author), under the title, which stays; as it covers the row
+the cursor is on, its edge names it.
+
+A climb alone is only a squiggle (the author), so its map is three times its size (rather than the climb and 3km, or 10km:
+one rule from 1km to 48km), with the names of the places, without which even a long segment by Santiago could not be
+recognised, and the roads ridden.  Those of the rides over the climb alone were confusing, as the roads end where those
+rides did; those of every ride hid the climb in the city (60% of the map for San Cristóbal).  So every ride's, the least
+ridden left out until they take 30% of the map: how full it is, not the number of rides, decides (the author).  Of 25
+climbs and segments tried, 15 keep every road.  A road near the limit may be in pieces.  Nothing is kept between maps: one
+takes 87ms on average and 255ms at most over the 299 climbs and segments, 1,122 rides.  Without colour the climb is not
+told from the roads.
+
+The discs on it (2026-12-25, the author's): green where the route starts and red where it finishes, so that its direction
+is seen: of the part of a ride that the cursor is on, or all of the ride; the green alone if they are in one place.
+
+Tried and taken out the same day: blue discs where the user lives, worked out from where rides start (which finds strays,
+as a device may record a start late) and then from where they end too.  It worked, but it was looking into the user's life
+a little for no real gain (the author): the ends of the ride say as much, and only 9 of 299 climbs and segments pass a
+home.  Do not infer where the user lives.
+
+The best times over a height climbed are the fastest climbs (2026-12-25).  They were the fastest +500, +750 ... +1500 m of
+*ascent*, every rise added up and the descents left out: on the map the author saw climbs and descents (2h for +500 m on
+repeats of Cuesta Barriga, ending 25 m above where it began; of 600 rides with a +500 m, 235 lost over half of what they
+climbed).  Now each is the fastest stretch that would be a climb of a category (+80, +160, +320, +640, +800 m, for 4 to HC),
+by the rules the climbs are found by, shared (`altitude/rules`): the *gain*, end less start, with no drop over a tenth of
+it, 3% at least, within one stretch of riding.  It need not be a climb that is found, as it may be a part of one (the author).
+Of 1,122 rides 635, 456, 186, 78 and 69 have one; working them all out takes 3.4 s, one pass a ride, and gives what trying
+every start does (187 rides).  The rules are in `altitude`, not `climbs`: were `bests` to depend on `climbs`, its section
+would come after the efforts.
+
+A category has a unit, `cat` (2026-12-26, the author): `4cat`, `3cat`, `2cat`, `1cat` and `Hcat` (hors catégorie; `HC` is
+read as it).  It is written so everywhere (`+160m,3cat` in the bests), and typed so: `--categories 3cat`, `--best-time 3cat`,
+which is `--best-time +160m` (never both with a comma).  A bare `3` is asked about, as any number with no unit; for that the
+question was made to work for the options that take a list.  The category was a column of `climb`; it is only what the gain
+says, so it is worked out where it is wanted (`altitude/rules`) and stored nowhere.  The heading is `category`, not `cat`,
+which the cells now say.
+
+Figures written as one are joined by a dot, not a comma (2026-12-26, the author, of `+1,047m,Hcat`, where the comma is in the
+number too): `+160m·3cat`, `101.5km@4h55m·5h57m`, faint and without spaces.  A climb's category follows its gain, which it is
+made from, and its column is gone.  The greatest speed is `⌈49.7kmh`: ` max` stood out as a word among figures.  Tried on
+paper: a subscript (there are not letters for most words, and `ₘₐₓ` was unevenly spaced), `..49.7kmh`, an arrow.  In
+APL `⌈` is the greater of two numbers.
+
+A headline is `name: values` (2026-12-26, the author): the name and its colon stay at the left and are a place of the
+cursor, what follows is another, which scrolls.  It was `name figure: details`, two rules for one line.  How one is written
+is in one function (`blocks.headline`, with `note` for a remark in faint brackets and `line.dotted` for figures read as
+one), so a section gives only its values.  The bests and the tags no longer say how many (the lines do); the ride says its
+ascent; the zones say `missing 45m34s` in place of the time with a heart rate, when a minute or more of the active time has
+none (of 501 rides, about 1 in 20).  The section `impulse` is `ff`, as the command is.
+
+The profile and `ff` still had commas, as each joined its values before giving them to `headline`, which could not see
+that they were several.  They now give them apart, and `headline` refuses a value with a comma and a space, unless it is a
+remark.  A type for a value was the other choice: more in every section, and text joined by hand could still be put in it.
+
+An effort's time says its speed, `29m53s@25.0kmh` (2026-12-26, the author), on the page of a ride and of a climb or segment.
+The distance is the length of the sector, not what the ride measured, so that on one sector the faster time always has the
+greater speed.
+
+Every small map is drawn in the same three layers (2026-12-26, the author): with the cursor on an effort, what the row is
+about in `em`, the ride in `hide`, and the roads ridden in a new style, `ctxt` (15% of white; the background is 5%).  On
+the page of a climb or segment that is the sector and the ride of the effort, which before could not be seen; a ride's map
+has the roads too, which it did not.  The two differ only in what they show: all of the ride, or the sector and round it.
+Tried in the theme's colours: the ride in place of the roads (clear, but no context), and the ride in the plain style over
+roads in `hide` (too close to `em`, and lost in the city).  With no such row the roads were first in `hide`, as there is no ride
+for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
+0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
+
+The bests are a subject (2026-12-26): the page of the subjects lists the targets, each with its best time and how many
+rides, and each has a page, the rides ranked, which a ride's bests open.  Before, a best was seen only on its ride: that it
+was 278th, not what was first.  The other choices were a table of records on the page of the subjects (all time and the last
+twelve months together, but a row there is one name, so every subject would need columns; it may follow) and one page for
+all the bests, the only one that would be of no thing.  Those selected are what the selected rides reached, as the tags
+are; it is the first subject on that page with no command, as the targets are fixed (the author agreed to both).  On the
+page of a ride its targets are not coloured as selected (`Things.all`): the ride being selected, all of them would be.
+
+Its map is that of the ride on the cursor's row.  That is a rule of the window, not of the bests: a page whose own thing has
+no map shows the row's, so the pages of the tags and the subjects have it too.  (With
+the cursor on a row that names nothing with a map the box went, which was confusing, the author said: it could not be seen
+whether the map was on.  Now it stays, empty.)  Each takes some 0.3 s to draw, as nearly
+every ride is read for the roads.  The ranking took 5.7 s for the 1,047 rides over 10km, as the sport of both rides was
+worked out for each pair; once for each ride, 0.76 s.
+
 ## The mouse's wheel is the up and down arrows (2026-12-25)
 
 The wheel first scrolled the window, three lines a notch, the cursor staying until the edge pushed it.  The author expected
@@ -3801,6 +4108,8 @@ Decided: the flag stays `--import` (not `--ingest`).
 
 - tried 2026-11-06 and dropped: auto-retire of duplicates (`--duplicates --retire/--unretire`): the rule retired long climbs into shorter near copies (Farellones into El Medio); would need 'only into one at least as big'. The report keeps the unique counts (against direct near copies).
 
+## From the first review to the segments, by date (2026-11-08 to 2026-12-16)
+
 ### Stretches of riding (2026-11-08, REVIEW.md class A)
 
 **Problem.** `climbs/work.nim` read all of an activity's positions as one line, though `overPaths` wants one stretch with
@@ -4491,6 +4800,11 @@ source is tried in its place, and the next run that would fetch it tries again. 
 whose places come a country file at a time, it changes little; for the segments, a tile at a time, it is the
 difference.  `nch climbs --edit NAME --auto` lost its own handling of the error.  Rebuild: no.
 
+Where the names of roads come from (2026-12-15).  Segments are named by their roads.  OpenStreetMap's Overpass server turned
+away automated use (two tries: 504, then 502 at capacity), and an extract is 354 MB for Chile alone, and another for every
+new country; the vector tiles of OpenFreeMap were 13.6 MB for the 223 tiles of the trial, in 21 s, and what is kept of them
+6.3 MB.
+
 Detected segments (2026-12-15 and 16): the stretches many rides share, as Strava's, beside the climbs.  What climbs and
 segments share became the internal `sectors` package (route, gates, efforts, ranks, naming's last resort, selection,
 map drawing), each kind a table of its own package keyed by `sector_id`; "segment" is what a person sees.  **The first
@@ -4521,308 +4835,3 @@ m cells; hysteresis at the cells' edges (fewer overcounted segments, the climbs 
 rides give 147 segments, 2,388 efforts (the first version: 468 segments, about 14,000 efforts), half of them
 on routes over 4 km; segments come and go as rides are added (about 11 a month, most living on in a longer one).  Still
 to come: `nch segments`.  Rebuild: `~/reboot.sh`.
-
-An array's unused slots (2026-12-21): a FIT array has a fixed number of slots and fills the unused ones with its type's
-"bad value" marker (hrv.time has five, a beat or two in each).  The decoder kept an isolated marker as a number,
-unscaled, so that our CSV matched FitCSVTool's (`0.977|65535|65535|65535|65535`); but then the decoded record could not
-tell the marker from a measurement, `nch fit` showed `time=0.977|65535.0|... s`, and a reading taken from a field's
-first element would have stored 65535.  Now each element is an `Option` (`ints: seq[Option[int64]]`, `floats:
-seq[Option[float]]`): the marker, a NaN or an infinity (from the file or a profile's scale) is `none`, a field with
-no element left is left out (one rule in place of "all bad leaves the field out, isolated stays raw", and of a float
-array losing every element for one bad one).  The CSV still writes the type's marker for a `none`, as the SDK does
-(`FieldValue.base` keeps the type the file gave); the text shows `-`, and leaves out those at the end
-(`time=0.977 s`).  Decoding 1010 files (6.6 million fields) went from 1.11 s to 1.13 s (median of 7).
-
-One line per step (2026-12-21): the steps that follow an import (and the import and a delete themselves) showed two live
-lines, a plain progress line and a tally, then left the last frame and printed a "done:" line in words of their own;
-each step wrote its own markup, so the colours differed from step to step (the import's number alone green, the climbs'
-number and noun, six steps nothing).  Now a step gives its counts (`vocabulary.Progress`: the verbs as it works and
-once done, n of max and the noun, then `Tally`s, each with a style and an optional note), and `progressLine` writes the
-one line, live and after "done:" alike: "finding climbs in 14/40 activities · climbs 12 · efforts 122", each count in
-its style above zero and `hide` at zero, every count shown so the line keeps its shape.  The live line is removed at the
-end, as the done line replaces it.  The import's first count is the files imported, so the counts add up to the files
-("imported 0/1,125 files · … · unchanged 1,125"); its current file name is no longer shown; the hints to the log stay
-lines of text.  Tried as an experiment, to be reverted if it does not read well.
-
-Sensors still missing (2026-12-22): an import warned of every ride on which a sensor stopped, so a rebuild listed nine
-years of gaps (a flat battery in 2016), most long since fixed.  Now an import warns only of a sensor still missing: for
-each bike and sport with a new ride, the latest ride lacks a kind that stopped (by the same rule as before, on the first
-ride without it) and was last seen within the 30 days before it; missing for longer, it is taken to be gone (taken off
-on purpose), and is not said again.  The month is between rides, not to today, so an old bike's last ride may still
-be warned of after a rebuild.  The warning names the day it stopped ("no heart_rate sensor on the cycling rides on
-bike:bowman since 2026-10-15").  The summary of a ride still says what that ride lacked.
-
-A title style (2026-12-22): the top line of a page of the summary (the thing shown, or the subjects) was in `em`, as
-every heading is, so it did not stand out.  It is now in `title`, a style of its own, and in a window runs to the edge in
-it (padding added after it), so that a background makes it a band.  The built-in themes leave `title` plain: the look
-is for a theme to choose.
-The title then stopped staying put at the top of the window: it is the text's first line (`laidout.titled`), scrolling
-with the rest, and holds no place of the cursor (the author: it should scroll; it need not be selectable).  The window
-lost its title row, and `Laid` and `Folded` their `title`.
-
-The profile of a ride (2026-12-22): the summary of a ride listed its climbs and segments but showed nothing of its shape.
-Now it draws the altitude in braille (`ui/braille`, a cell 2 dots across and 4 down, light and finer than the
-characters; tried beside block characters and box lines, which looked heavy), at a fixed scale, 200m along and 20m up a
-dot, so rides compare by eye: a longer one scrolls wider, a hillier one takes more rows.  Each character is in the
-colour of its gradient, −12% to +12% across the theme's scale `gradient` (colour is by character, so one gradient each
-400m); a numeric scale (hex digits of the gradient) was tried and dropped, the colour read well alone.  The climbs are
-marked above as a thin line (`⠒`) over their length with a superscript number at its end, as low as each goes (the
-shortest first, so a climb within a climb, the many Farellones, stacks under it); the segments below the distances,
-with a subscript number, each on the first row it fits (in the order they start: as few rows as the most that overlap,
-which is the least possible).  The efforts tables number their rows the same way, so a mark is found in the table.
-The headline is the profile in one row of braille and the range of heights.  What is marked comes from an extension
-point of `altitude` (`altitude/marks`), to which `sectors` gives its efforts, so the profile knows nothing of climbs;
-the numbers are written by `ui/units`, where the names' subscripts moved.  A drawing is a piece of its own in the
-summary (`blocks.drawing`): its lines hold no place of the cursor and scroll sideways as one.  Writing the placement,
-`for p in xs.sortedByIt(...).mitems` gave invalid C (Nim 2.4.2, a duplicate gensym `result`), reported upstream; the
-code that met it was also wrong (it changed a copy), and is written without it.
-Then narrowed to 250m a dot (5km, between the distances, in ten characters), and the marks put in `hide`, behind the
-profile (the author: the plot was too long, the marks too heavy).
-
-The profile stays, and shows what the cursor is on (2026-12-23): the numbers joining the profile's marks to the efforts'
-rows had to be looked for, all the climbs of a hilly ride at once took more rows than the ride, and the bests were not
-marked at all.  Now the profile stays at the top of the window over the bests and the efforts, and shows only the row
-the cursor is on: its axis is a thin line, thicker over that stretch (tried on paper as a line of its own: under the
-sparkline it seemed to belong to that, over the distances to the profile; and it left an empty row).  The profile moves
-sideways to have the stretch in the middle, so each section now has its own sideways position.  It takes at most half
-the window (`laidout.heldShare`), by more metres a dot if it must: comparing hills between rides is lost then, but the
-gradient's colours and the heights at the left stay true, and it is rare (of 1,121 rides, 18% in a window of 24 rows,
-7% in one of 30, under 2% in one of 40).
-In the code, a table's rows say what stretch they are about (`blocks.Piece.extents`, in the ride's own time) and a
-drawing is a function of the stretch chosen (`laidout.Picture`); the window joins the two, knowing nothing of rides.
-State goes down from the window to what is drawn, as in Elm or React.  An HTML engine (Chawan) was considered: it would
-give layout, which we have, not this.  Gone: the extension point `altitude/marks`, the numbers in the efforts, the
-placing of the marks.  What stays at the top now covers the text under it (as `position: sticky` does), so that a key
-always shows the next line, whatever the height of what stays.
-
-The profile is drawn smaller for a long stretch (2026-12-23): a best of 50km or more was wider than a window of 100
-columns, so its row showed an axis thick from edge to edge.  Now the scale goes down by √2, as often as it takes, until
-the stretch is all in sight, and back when the cursor leaves.  Along the ground only (tried in a mock-up), the ride
-changed its shape from row to row, and the hills steepened; so it is both ways, the ride only further off, and it stands
-on its axis with blank rows above, so that nothing under it moves.  A picture is now one function, of what is chosen and
-the width there is, giving its lines and where the chosen is; the text shown keeps it drawn (`laidout.choosing`), made
-again only when the cursor comes to a row about something else.
-
-The sparkline shows what is in sight (2026-12-23): the part of the ride outside the window is in `hide`, so nothing
-is marked when all of it is seen, or it is printed, or folded, or without colour.  The profile's picture gives its
-section's headline for the columns in the window (`laidout.Pictured.headline`), so the window says where it is and the
-picture draws it: what was set aside the day before (the window restyling the sparkline, a line under it, copies along
-the drawing) had the window know of sparklines, or was ugly.
-
-A climb and a segment have a profile (2026-12-24): there is none of the road itself, and one worked out from the rides
-over it would be smoother than any of them and mean nothing, so it is that of the effort the cursor is on (the author's
-idea: it shows where the data differ; measured on four climbs, the efforts' heights at a point are 1 to 4m apart, 10m at
-most).  With the cursor on none, it is that of the ride the climb was opened from, or the fastest.  All are drawn in one
-frame, at a scale of their own (50m a character: a ride's 500m would make a climb of 2km four characters), scrolled and
-never rescaled, so that climbs too can be compared.  To the window an effort is a stretch of time, as on a ride's
-profile; the picture finds the effort by it.  They are all read when the page opens: 5ms an effort, 0.65s for the most
-ridden climb (157 efforts).
-
-Under the profile of a climb's effort is how far ahead or behind it was (2026-12-24), beside the effort of the ride the
-climb was opened from, or the fastest.  Time against distance, one over the other, is one line at this resolution: the
-efforts differ by a few parts in a hundred.  So the difference alone is drawn, in two rows of braille, coloured by its
-size (the theme's `effort`).  Tried on the way: bars of eighths (heavy beside the profile), four rows (too high), a
-square root (someone a little slower everywhere should be a straight line).  A dot is as many seconds for every effort,
-so that they can be compared as the cursor moves; the line of no gap moves instead, to where the effort fits.  The scale
-fits four efforts in five, or one ride with a long stop would flatten the rest.  The places are matched by position:
-by the part of the length ridden, the gap was wrong by up to 60s on a climb where a dot is 44s.
-
-A climb's or a segment's profile fills the width (2026-12-24, the author's idea, after a day of the fixed scale above):
-the gap is seen from end to end, and there is nothing to scroll.  The heights are in proportion (five times the ground),
-so a slope looks as steep on any climb; what is lost is comparing lengths by eye.  Filling the height as well was not
-taken: a drag would look like a wall.  The width is told to a drawing when the page is laid out, which is when the
-window is resized, and no longer to the picture each time the cursor moves.
-
-Passes and summits name rides (2026-12-24).  The author had to make landmarks of three of the four climbs most ridden, and
-asked for something more general.  "Cuesta Barriga" was missed three times over: no rule let a pass name a ride, GeoNames
-has it under a code we did not know (`CUET`, now a pass), and 2.6 km from the road's top.  The map we already read has the
-road itself by that name.  So a road named after a pass names a ride that turned round on it, and a climb along it; and a
-pass, peak or hill within 700 m of the turning point comes before a town.  Of 494 rides with a destination 16 changed
-("Lo Barnechea and back" to "Cerro Los Pirques and back", 5; "Peñaflor and back" to "Cuesta Barriga and back", 3), and
-6 climbs of 168.  This is not what was dropped on 2026-11-17 (any summit passed within 250 m): only the turning point
-counts, and none of the English rides changed.  Tried and not taken: summits and passes from further off (at 3 km, 355 of
-the 494 changed, "Corral Quemado and back" to "Alto El Olivillo and back"); the map's own summits (5 of the rides to San
-Cristóbal, where GeoNames has 38); the reserve a ride turned round in (Yerba Loca's also holds Corral Quemado and
-Farellones); the words paso, puerto, portezuelo and alto (streets, in Santiago: 75 roads begin with "Puerto").  Still
-landmarks: Yerba Loca (its gate, not a summit or a pass), and Cerro San Cristóbal for the 92 loops over it, which are
-named from what is along them.
-Looked at by the author (2026-12-25): "Cerro Los Pirques" and "Morro La Cabra" stay, though neither is a name they use.
-The first is hardly a climb, with no name but where it is ("the climb along Las Condes": which part?), and the second might
-be called the climb to Colina, for a sign at its top, which is not where Colina is: so no other name is better.
-
-The blend follows the device up to 400 m, and climbs reach their tops (2026-12-24).  Cuesta Barriga was found 600 m short
-of its top on all three rides.  First put down to the score's 0.7 and a gentle last stretch (3%), which was wrong: the
-author remembered 4%, and the device has 4.5% there on each ride.  The terrain, some metres out over hundreds of metres
-where a road is cut into a hillside, made it 3%, and σ = 100 m followed it.  The detector is unchanged (0.7, and no step
-that extends a climb: the author does not want one).
-
-σ had been chosen by how well a climb's gain agrees between rides, which cannot see an error the terrain repeats on every
-ride.  Measured now on the climbs with five efforts or more, against the median of the *other* rides' device altitudes
-(the error of the slope over 300 m), and on every climb found: "false" if the terrain has under 60% of its gain, "short" if
-by the device the road goes on up for 300 m or more at over 0.8 of its gradient.  This leans to the device, and "false" to
-the terrain.
-
-| filter, clip | slope error | found | false | short |
-|---|---|---|---|---|
-| Gaussian σ 100 m, 15 m (before) | 1.22% | 1258 | 0 | 330 |
-| Gaussian 300 m, 20 m | 0.77% | 1237 | 0 | 103 |
-| Gaussian 400 m, 15 m | 0.79% | 1203 | 0 | 99 |
-| **Gaussian 400 m, 20 m** | 0.79% | 1241 | 0 | 90 |
-| Gaussian 400 m, 30 m | 0.79% | 1263 | 3 | 90 |
-| top hat 350 m, 15 m | 1.17% | 1253 | 0 | 289 |
-| two-sided exponential 280 m, 20 m | 0.78% | 1237 | 0 | 102 |
-| median of 1 km, no clip | 0.86% | 1285 | 3 | 120 |
-| median of 2 km, no clip | 0.80% | 1308 | 17 | 80 |
-| the device alone | 0.83% | 1231 | 39 | 48 |
-
-So the width matters and the filter's shape hardly does (the author's question).  The costs: a gain agrees a little less
-between rides (1.1 m, was 0.8; the worst climb 3.6, was 2.4), and a glitch some hundred metres long is only clipped, where
-it was removed.  The ascent falls by 3% (median), to 1% over the device's from 4%.  The 139 rides with no device's altitude
-keep σ = 100 m (`bareSigmaM`): 400 m would round their tops off by up to 17 m, and lose 17 climbs.
-
-Search in the window (2026-12-25): `/` and a text, in the summary and in any list shown with `-w`.  The author asked for it
-(typing "/Pirq" for Cerro Los Pirques before it existed).  The cursor jumps to the first match as the text is typed;
-chosen over showing only the rows that match, which would be a fourth state of a section beside folded, selected and all.
-A match in a section folded, or in a row not selected, opens the section as far as it takes; what is opened while typing
-is put back as the text changes, what is opened by `n` and `p` stays.  `n` and `p` are the matches' while there is a
-search, and the rides' again after Esc (Shift with the arrows pages throughout).  The search ends when another page is
-opened, but `/` and Enter looks for the last text again, so that the next match is two keys away on coming back.  On 1,126
-rides a key takes 80 ms at most.
-
-A line of the text is now known however the text is laid out: a line of text by its number, a row by its table's number in
-the section and its place in it.  A table was known by what its rows show, so two of a section that show nothing were one.
-
-The keys in a box (2026-12-25): `?` put them all in the status line, one line longer than any window and not scrolled.  They
-are now a table of those that work where the window is, in a box over the page (`ui/keyhelp`), closed by any key.  Chosen
-over a page of its own (as mutt's), which would scroll and be searched with no new code, but hides what was being looked
-at.  The keys themselves were reviewed and stay as they are: the author likes them.
-
-`M` in the window of `nch` (2026-12-25): the map of the ride, climb or segment on the screen, in the browser, whatever is
-selected.  A map was always of the selection, which each of its frames looked up; now the map finds what it is of and
-hands it to them, so one thing is as easy as many.  **The command line is as it was** (the author: the "current thing"
-exists only inside `nch`): `--names` and `--starts` for `nch map` were offered and not wanted.  The page's address says
-which by its number (`?thing=N`, as the plot's page asks for an activity), which is internal: never typed, and after a
-rebuild it may be another's, which the page's title shows.  Selecting the ride and opening the ordinary map was turned
-down, as the window never changes the selection.
-
-The window cannot serve, as it goes on; so `M` starts a server apart from the terminal (`nch __serve`), which stays when
-`nch` ends, until `nch map --stop` (it could have ended with `nch`, but then an open page could load no other frame).  The
-key is contributed by the map (`subject/keys`), so the summary knows nothing of maps, and another view may add its own.
-
-The profile's sparkline has a line of its own (2026-12-25), under a heading of the heights and the distance, and the arrows
-move the profile from it (the author: moving the cursor to scroll the profile was confusing).  It was 40 characters for
-every ride; now it is 2.5km a character, so that a longer ride has a longer one (101.5km: 41 characters; 176km, the
-longest: 70), and shrunk only where the window is narrower.  A climb or a segment has none, as its profile fills the
-width.  The distance in the heading is the ride's own, not the profile's length along the ground, so that the page does not
-give two (they are within 1% on most rides, 6% at most of 182 looked at).
-In the code, a picture may have an overview (`laidout.Overview`): its first line, which stays as the rest moves and is the
-one place of the cursor on it.  It took the place of `Pictured.headline`, by which a picture wrote its section's header:
-the header is a line like any other again.
-In a window the sparkline is between arrows, `< ⠒⠒⠤⠤ >` (the author: nothing said that it could be moved), part of its one
-place of the cursor, each in `hide` when there is no more of the profile that way.
-The heading then gives the least and the greatest gradient, in their colours (the author).  A ride's are over 500m, a
-character of its drawing, so that they are what its colours show; those of a climb or a segment over 100m, in the fastest
-effort: over 50m they reached up to 8 points more on the climbs looked at (28% for 20%), where a few metres of error in the
-heights is many per cent, and over 500m a short climb has only one.
-
-While an import runs, any other `nch` says "an import is running" and ends (2026-12-25).  The author started `nch` during a
-rebuild and it seemed to hang: before it shows a page it works out what is lacking (climbs, bests, efforts), and there it
-waited for the import's writes, one after another, up to 10 s each, silently, and would have done the same work beside it.
-Showing the page without that work, or showing the wait, were the alternatives; the author chose to refuse, for every
-command, also those that do not read the database.  Known by a lock of the system's on a file beside the database
-(`db/importing`), which goes with the import however it ends, so that one killed blocks nothing.
-
-The profile's axis is dots of braille, `⠤⠤⠤⠤`, where it was a line (2026-12-25, the author): in `hide`, and plain over the
-stretch the cursor is on, as the sparkline is over what is in sight (it was a thick line there; now, as there, nothing is
-marked without colour).  They are in the columns of the profile's own; one a character (`····`) looked like divisions that
-meant something.
-
-The gradients in the profile's heading are in a style of their own, `key` (2026-12-25, the author): in the dots' very
-colours they looked brighter, as text covers more of its cell than a dot.  A theme says how much fainter (`gradient+key
-fg={v=v*0.7}`): one change of whatever colour the scale gives, not a second scale; the 0.7 is by eye.
-
-A small map over a page (2026-12-25): `m` shows the ride, climb or segment in braille in a box over its page, and hides it;
-it stays on or off from page to page.  It was first to be five rows beside the figures at the top of a ride, but nothing on
-a page can be beside anything else.  The author proposed a pop-up like that of `?`, shown while the cursor was on the
-title; a key was preferred, as the map would have covered the figures each time a page was opened, and been gone when the
-cursor was on a climb.  The box is large and in the middle (the author), under the title, which stays; as it covers the row
-the cursor is on, its edge names it.
-
-A climb alone is only a squiggle (the author), so its map is three times its size (rather than the climb and 3km, or 10km:
-one rule from 1km to 48km), with the names of the places, without which even a long segment by Santiago could not be
-recognised, and the roads ridden.  Those of the rides over the climb alone were confusing, as the roads end where those
-rides did; those of every ride hid the climb in the city (60% of the map for San Cristóbal).  So every ride's, the least
-ridden left out until they take 30% of the map: how full it is, not the number of rides, decides (the author).  Of 25
-climbs and segments tried, 15 keep every road.  A road near the limit may be in pieces.  Nothing is kept between maps: one
-takes 87ms on average and 255ms at most over the 299 climbs and segments, 1,122 rides.  Without colour the climb is not
-told from the roads.
-
-The discs on it (2026-12-25, the author's): green where the route starts and red where it finishes, so that its direction
-is seen: of the part of a ride that the cursor is on, or all of the ride; the green alone if they are in one place.
-
-Tried and taken out the same day: blue discs where the user lives, worked out from where rides start (which finds strays,
-as a device may record a start late) and then from where they end too.  It worked, but it was looking into the user's life
-a little for no real gain (the author): the ends of the ride say as much, and only 9 of 299 climbs and segments pass a
-home.  Do not infer where the user lives.
-
-The best times over a height climbed are the fastest climbs (2026-12-25).  They were the fastest +500, +750 ... +1500 m of
-*ascent*, every rise added up and the descents left out: on the map the author saw climbs and descents (2h for +500 m on
-repeats of Cuesta Barriga, ending 25 m above where it began; of 600 rides with a +500 m, 235 lost over half of what they
-climbed).  Now each is the fastest stretch that would be a climb of a category (+80, +160, +320, +640, +800 m, for 4 to HC),
-by the rules the climbs are found by, shared (`altitude/rules`): the *gain*, end less start, with no drop over a tenth of
-it, 3% at least, within one stretch of riding.  It need not be a climb that is found, as it may be a part of one (the author).
-Of 1,122 rides 635, 456, 186, 78 and 69 have one; working them all out takes 3.4 s, one pass a ride, and gives what trying
-every start does (187 rides).  The rules are in `altitude`, not `climbs`: were `bests` to depend on `climbs`, its section
-would come after the efforts.
-
-A category has a unit, `cat` (2026-12-26, the author): `4cat`, `3cat`, `2cat`, `1cat` and `Hcat` (hors catégorie; `HC` is
-read as it).  It is written so everywhere (`+160m,3cat` in the bests), and typed so: `--categories 3cat`, `--best-time 3cat`,
-which is `--best-time +160m` (never both with a comma).  A bare `3` is asked about, as any number with no unit; for that the
-question was made to work for the options that take a list.  The category was a column of `climb`; it is only what the gain
-says, so it is worked out where it is wanted (`altitude/rules`) and stored nowhere.  The heading is `category`, not `cat`,
-which the cells now say.
-
-Figures written as one are joined by a dot, not a comma (2026-12-26, the author, of `+1,047m,Hcat`, where the comma is in the
-number too): `+160m·3cat`, `101.5km@4h55m·5h57m`, faint and without spaces.  A climb's category follows its gain, which it is
-made from, and its column is gone.  The greatest speed is `⌈49.7kmh`: ` max` stood out as a word among figures.  Tried on
-paper: a subscript (there are not letters for most words, and `ₘₐₓ` was unevenly spaced), `..49.7kmh`, an arrow.  In
-APL `⌈` is the greater of two numbers.
-
-A headline is `name: values` (2026-12-26, the author): the name and its colon stay at the left and are a place of the
-cursor, what follows is another, which scrolls.  It was `name figure: details`, two rules for one line.  How one is written
-is in one function (`blocks.headline`, with `note` for a remark in faint brackets and `line.dotted` for figures read as
-one), so a section gives only its values.  The bests and the tags no longer say how many (the lines do); the ride says its
-ascent; the zones say `missing 45m34s` in place of the time with a heart rate, when a minute or more of the active time has
-none (of 501 rides, about 1 in 20).  The section `impulse` is `ff`, as the command is.
-
-The profile and `ff` still had commas, as each joined its values before giving them to `headline`, which could not see
-that they were several.  They now give them apart, and `headline` refuses a value with a comma and a space, unless it is a
-remark.  A type for a value was the other choice: more in every section, and text joined by hand could still be put in it.
-
-An effort's time says its speed, `29m53s@25.0kmh` (2026-12-26, the author), on the page of a ride and of a climb or segment.
-The distance is the length of the sector, not what the ride measured, so that on one sector the faster time always has the
-greater speed.
-
-Every small map is drawn in the same three layers (2026-12-26, the author): with the cursor on an effort, what the row is
-about in `em`, the ride in `hide`, and the roads ridden in a new style, `ctxt` (15% of white; the background is 5%).  On
-the page of a climb or segment that is the sector and the ride of the effort, which before could not be seen; a ride's map
-has the roads too, which it did not.  The two differ only in what they show: all of the ride, or the sector and round it.
-Tried in the theme's colours: the ride in place of the roads (clear, but no context), and the ride in the plain style over
-roads in `hide` (too close to `em`, and lost in the city).  With no such row the roads were first in `hide`, as there is no ride
-for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
-0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
-
-The bests are a subject (2026-12-26): the page of the subjects lists the targets, each with its best time and how many
-rides, and each has a page, the rides ranked, which a ride's bests open.  Before, a best was seen only on its ride: that it
-was 278th, not what was first.  The other choices were a table of records on the page of the subjects (all time and the last
-twelve months together, but a row there is one name, so every subject would need columns; it may follow) and one page for
-all the bests, the only one that would be of no thing.  Those selected are what the selected rides reached, as the tags
-are; it is the first subject on that page with no command, as the targets are fixed (the author agreed to both).  On the
-page of a ride its targets are not coloured as selected (`Things.all`): the ride being selected, all of them would be.
-
-Its map is that of the ride on the cursor's row.  That is a rule of the window, not of the bests: a page whose own thing has
-no map shows the row's, so the pages of the tags and the subjects have it too.  (With
-the cursor on a row that names nothing with a map the box went, which was confusing, the author said: it could not be seen
-whether the map was on.  Now it stays, empty.)  Each takes some 0.3 s to draw, as nearly
-every ride is read for the roads.  The ranking took 5.7 s for the 1,047 rides over 10km, as the sport of both rides was
-worked out for each pair; once for each ride, 0.76 s.
