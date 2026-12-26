@@ -125,29 +125,44 @@ func beats(b: Better): string =
   of btLower: "o.figure < e.figure"
   of btHigher: "o.figure > e.figure"
 
+func better(p: Period): string =
+  ## The column of `placed` that counts the better figures of the period.
+  "better" & $ord(p)
+
+func total(p: Period): string =
+  ## The column of `placed` that counts the figures of the period.
+  "total" & $ord(p)
+
 proc standingsWhere[G](
-    st: Store, ranked: Ranked[G], which: string, order: string, bound: Sql, now: Time
+    st: Store, ranked: Ranked[G], groups, which, order: string, bound: Sql, now: Time
 ): seq[Standing[G]] {.raises: [StoreError].} =
   ## The figures `e` that `which` (SQL) picks, in the `order` (SQL, before the period), each with its places (`Period`)
   ## among the figures of its rider in its group, of rides of the same sport (the same first part of the `sport:` tag:
   ## road and mountain are both cycling).  One query for them all; a place is one more than the number of better
-  ## figures.  `bound` carries the values `which` names.
-  let among = byPeriod(among)
+  ## figures.  `groups` (SQL) says which figures `r` are in the groups wanted.  Each figure is compared with all of its
+  ## group, so the group is gathered first (`g`), the rider and the sport of each worked out once, not for each pair; and
+  ## the comparisons are made once for all the periods (`placed`).  `bound` carries the values that `which` and `groups`
+  ## name.
+  var counted: string
+  for p in Period:
+    counted.add ", sum((" & among(p) & ") and " & beats(ranked.better) & ") as " &
+      p.better & ", sum(" & among(p) & ") as " & p.total
   let q =
     sqlOf("with r as (") & ranked.rows &
     sqlOf(
-      ")\nselect e.grp, e.activity_id, e.at_epoch, e.figure, p.n, " & byPeriod(within) &
-        ", sum((" & among & ") and " & beats(ranked.better) & "), sum(" & among & ")\n" &
-        """from r e
-         join activity ea on ea.id = e.activity_id join file ef on ef.id = ea.file_id
-         join r o on o.grp = e.grp
-         join activity oa on oa.id = o.activity_id join file f on f.id = oa.file_id
-         join (""" &
-        periods() & ") p\n" & "where " & which & " and f.user_id = ef.user_id and " &
-        topSportSql("oa.id") & " = " & topSportSql("ea.id") & """
-        group by e.grp, e.activity_id, e.at_epoch, p.n
-        order by """ &
-        order & ", p.n"
+      "), g as materialized (select r.grp, r.activity_id, r.at_epoch, r.figure, f.user_id, " &
+        topSportSql() & """ as sport
+         from r join activity a on a.id = r.activity_id join file f on f.id = a.file_id
+         where """ &
+        groups &
+        "), placed as materialized (select e.grp, e.activity_id, e.at_epoch, e.figure" &
+        counted & """
+         from g e join g o on o.grp = e.grp and o.user_id = e.user_id and o.sport = e.sport
+         where """ &
+        which & """ group by e.grp, e.activity_id, e.at_epoch)
+        select e.grp, e.activity_id, e.at_epoch, e.figure, p.n, """ &
+        byPeriod(within) & ", " & byPeriod(better) & ", " & byPeriod(total) &
+        " from placed e join (" & periods() & ") p order by " & order & ", p.n"
     ) & bound
   for r in st.db.query(StandingRow[G], q.with("now", now.toUnixFloat)):
     if result.len == 0 or result[^1].group != r.group or result[^1].at != r.at:
@@ -166,6 +181,7 @@ proc standings*[G](
   standingsWhere(
     st,
     ranked,
+    "r.grp in (select grp from r where activity_id = :ride)",
     "e.activity_id = :ride",
     "e.grp, e.at_epoch",
     sqlOf("").with("ride", ride),
@@ -184,7 +200,8 @@ proc standingsIn*[G](
   standingsWhere(
     st,
     ranked,
-    "e.grp = :group and ef.user_id = :user",
+    "r.grp = :group and f.user_id = :user",
+    "1",
     best & ", e.at_epoch",
     sqlOf("").with("group", group).with("user", user),
     now,
