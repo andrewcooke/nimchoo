@@ -116,7 +116,7 @@ func lineWords*(text: string): seq[string] =
           w
       )
 
-func isOptionWord*(w: string): bool =
+func isOptionWord(w: string): bool =
   ## Whether the word is an option, not a value: it starts with `-`, and is not a negative number (a position in the
   ## south, `-33.42,-70.63`), as no option starts with a digit.
   w.len > 1 and w[0] == '-' and w[1] notin {'0' .. '9', '.'}
