@@ -31,11 +31,12 @@ type
     read*: ReadSection
 
 type SummaryInset* = object
-  ## a picture of a thing (a small map), shown over its page while its key says so (`ui/inset`)
+  ## a picture of a thing (a small map), shown over its page while its key says so (`ui/inset`), and over a page whose own
+  ## thing has none, with the cursor on a row that names it
   subject*: string ## the subject it is of ("activities")
   name*: string ## "map": the heading of its box
   key*: char ## none of the window's own keys
-  does*: string ## what it is, for the list of keys: "a small map of it"
+  does*: string ## what it is, for the list of keys: "a small map"
   tables*: seq[string] ## the tables it reads (as a section's)
   draw*: proc(st: Session, id: int64, columns, rows: int): Picture {.
     nimcall, raises: [StoreError]

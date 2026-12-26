@@ -83,7 +83,8 @@ type
       ## the text's place (from 0) among those the window pages through (the summary's things)
     last*: Option[Line] ## the text's last line (`done: 40 of 1,121 activities`)
     own*: seq[OwnKey] ## the keys of the text's own
-    insets*: seq[Inset] ## the pictures of its thing, each shown and hidden by its key
+    insets*: seq[Inset]
+      ## the pictures of its thing, or of its rows', each shown and hidden by its key
 
   Cursor* = tuple[line, column: int]
     ## where the cursor is, in the text as shown (folded): the line of a place (a header's, or a row's first) and which
@@ -845,9 +846,11 @@ func about(v: View): Option[About] =
     none(About)
 
 func pointing*(v: View, room: Room): Pointed =
-  ## What the cursor's row says to a picture of the text's thing (`inset`).
+  ## What the cursor's row says to a picture (`inset`).
   result.about = v.about
-  if result.about.isSome:
+  if v.cursor.isSome:
+    result.thing = v.showing.folded.thingOf(v.cursor.get.line)
+  if result.about.isSome or result.thing.isSome:
     let t {.cursor.} = v.showing.folded
     let line = v.cursor.get.line
     let things {.cursor.} = t.tables[t.lines[line].table.get].at.things

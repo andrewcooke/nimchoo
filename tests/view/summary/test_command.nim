@@ -1,7 +1,7 @@
 import std/[algorithm, options, os, sequtils, strutils, unittest]
 import nimchoo/core/[globals, line]
 import nimchoo/pkg/library/args/args
-import nimchoo/pkg/library/ui/vocabulary
+import nimchoo/pkg/library/ui/[inset, laidout, vocabulary]
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/[sort, subjects]
@@ -113,6 +113,26 @@ suite "nch: the subjects and their things":
         # (the newest first, its own order: "short", then "long", no longer selected)
     check home[2].pieces[0].lineOf.text == "climbs: 0 (0 selected)"
     check home[2].pieces[1].grid.rows.len == 0
+
+  test "a small map: of the page's thing if it has one, whatever the row; otherwise of what the row names":
+    let s = world("insets")
+    defer:
+      s.close()
+    let ride = s.db.scalar(int64, "select min(id) from activity")
+    let (page, row) =
+      (Thing(subject: "climbs", id: 7), Thing(subject: "activities", id: ride))
+    let own = insetsOf(g, s, some(page))
+    check own.len == 1 and own[0].does == "a small map of it"
+    check own[0].shows(some(row)) == some(page) and
+      own[0].shows(none(Thing)) == some(page)
+    for p in [none(Thing), some(Thing(subject: "tags", id: 1))]:
+      # (the subjects', a tag's)
+      let rows = insetsOf(g, s, p)
+      check rows.len == 1 and rows[0].does == "a small map of what the row names"
+      check rows[0].shows(some(row)) == some(row)
+      check rows[0].shows(some(Thing(subject: "tags", id: 1))).isNone
+      check rows[0].shows(none(Thing)).isNone
+      check rows[0].draw(row, 60, 12)(none(About)).lines.len > 0
 
 suite "nch: what is shown":
   test "each selected activity (the newest first), its title, then its sections in full":

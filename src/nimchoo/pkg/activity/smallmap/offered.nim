@@ -19,7 +19,7 @@ func mapInset*(subject: string, tables: seq[string], draw: DrawMap): SummaryInse
     subject: subject,
     name: "map",
     key: 'm',
-    does: "a small map of it",
+    does: "a small map",
     tables: tables & "feature",
     draw: draw,
   )

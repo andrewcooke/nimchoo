@@ -94,7 +94,8 @@ proc browse*(
   var keys = none(int) # (the first line of the keys shown, over the page: `keyhelp`)
   var said = none(Line)
     # (what a key of the text's own did, in the status line's place until the next key)
-  var picture = none(Picture) # (the inset shown, drawn for `laidFor`)
+  var picture = none((Thing, Picture))
+    # (the inset shown, drawn for `laidFor`, and what it is of)
   var laidFor = room(-1)
   var wheeled = false # (the last key was the mouse's wheel)
   while true:
@@ -112,23 +113,31 @@ proc browse*(
       )
       folds = view.get.showing.choices
       laidFor = room
-      picture = none(Picture)
+      picture = none((Thing, Picture))
       if search.isSome:
         search = some(search.get.fitted(view.get, room))
     var now = view.get.stepped(mvStay, room)
       # (after a resize the window may be past the end, the cursor off its place)
     let help = now.showing.helpOf(around, search.isSome)
-    if not (wheeled and keyWaiting()):
-      # (a wheel turned fast sends notches faster than pages are drawn: only where it comes to is)
+    let shownInset = around.insets.filterIt(w.inset == some(it.key))
+    let at = now.pointing(room)
+    let pictured =
+      (if shownInset.len > 0: shownInset[0].shows(at.thing)
+      else: none(Thing))
+    let slow = pictured.isSome and (picture.isNone or picture.get[0] != pictured.get)
+    if not ((wheeled or slow) and keyWaiting()):
+      # (a wheel turned fast sends notches faster than pages are drawn, as does a key held down where each row has a
+      # picture to be drawn: only where it comes to is)
       var shown = page(now.showing, now.at, around, room, now.cursor, search)
-      for i in around.insets.filterIt(w.inset == some(it.key)):
-        let size = room.insetSize
-        if size.isSome:
-          if picture.isNone:
-            picture = some(i.draw(size.get.columns, size.get.rows))
-          shown = shown.insetOver(
-            now.titleOf(room), picture.get, now.pointing(room), i.name, room
-          )
+      let box = room.insetSize
+      if pictured.isSome and box.isSome:
+        let i = shownInset[0]
+        if slow:
+          picture =
+            some((pictured.get, i.draw(pictured.get, box.get.columns, box.get.rows)))
+        let name = (if at.thing == pictured: none(string)
+        else: some(i.name))
+        shown = shown.insetOver(now.titleOf(room), picture.get[1], at, name, room)
       if said.isSome:
         shown[^1] = said.get.asDrawn(room.drawing).truncated(room.columns)
       drawPage(
@@ -161,13 +170,18 @@ proc browse*(
     if own.len > 0:
       said = some(own[0].act())
       continue
-    if key.kind == kkChar and around.insets.anyIt(it.key == key.c):
+    let pressed = around.insets.filterIt(key.kind == kkChar and it.key == key.c)
+    if pressed.len > 0:
       if room.insetSize.isNone:
         said = some(~"<warn the window is too small for it>")
       else:
         w.inset = (if w.inset == some(key.c): none(char)
         else: some(key.c))
-        picture = none(Picture)
+        picture = none((Thing, Picture))
+        if w.inset.isSome and pressed[0].shows(at.thing).isNone:
+          said = some(
+            ~"<warn no {pressed[0].name} here>: it is of what the cursor's row names"
+          )
       continue
     let m = settled(
       moveOf(key, around.place.isSome, search.isSome), now.at, now.showing.folded, room

@@ -34,9 +34,9 @@ func text(n: int, room: Room): Laid =
 
 suite "inset: a picture over the page":
   let room: Room = (80, 24)
-  func shown(v: View, room: Room): seq[string] =
+  func shown(v: View, room: Room, name = some("map")): seq[string] =
     page(v.showing, v.at, Around(), room, v.cursor)
-      .insetOver(v.titleOf(room), picture, v.pointing(room), "map", room)
+      .insetOver(v.titleOf(room), picture, v.pointing(room), name, room)
       .mapIt(it.text)
 
   test "it leaves the title, the status line and the page round it in sight":
@@ -65,6 +65,14 @@ suite "inset: a picture over the page":
     check "┌ map ─" in headed(3) # (about nothing)
     check "┌ map ─" in headed(1) # (the headings)
 
+  test "of the row's own thing, its heading is the row, whatever it is about; the window says which thing that is":
+    var v = opened(text(4, room).fixed, Choices(), room)
+    v.cursor = some((3, 0))
+    check v.pointing(room).thing == some(Thing(subject: "climbs", id: 2))
+    check v.shown(room, none(string)).anyIt("┌ climb 2 ─" in it)
+    v.cursor = some((1, 0)) # (the headings)
+    check v.pointing(room).thing.isNone
+
   test "the size is most of the window, no wider than twice as wide as high; none in a small one":
     for (columns, rows) in [(80, 24), (110, 34), (200, 50), (40, 60)]:
       let size = insetSize((columns, rows)).get
@@ -81,7 +89,7 @@ suite "inset: a picture over the page":
   test "what cannot be drawn is said in the box":
     let v = opened(text(4, room).fixed, Choices(), room)
     let p = page(v.showing, v.at, Around(), room).insetOver(
-        v.titleOf(room), saying(~"no positions"), v.pointing(room), "map", room
+        v.titleOf(room), saying(~"no positions"), v.pointing(room), some("map"), room
       )
     check p.anyIt("│ no positions │" in it.text)
 
