@@ -6,7 +6,7 @@ import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/warnings/warnings
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/format/fit/load
-import nimchoo/pkg/spine/importer/importer
+import nimchoo/pkg/spine/importer/[importer, retired]
 import nimchoo/pkg/spine/series/step
 import nimchoo/pkg/spine/user/[made, session]
 import nimchoo/pkg/spine/user/command as userCommand
@@ -215,6 +215,27 @@ suite "model: impulses, worked out when wanted":
       userId = b.userId,
     )
     check b.q("select count(*) from impulse", int) == 1
+  test "a retired activity's impulses are deleted by a changed FTHR or zones too, as it may come back":
+    let s = open(fresh("retired"))
+    defer:
+      s.close()
+    s.setFthr(154)
+    discard s.importRide()
+    let ride = s.db.query(ActivityId, "select id from activity")
+    for change in [0, 1]:
+      discard calculateMissing(s.db, s.userId, s.defaultM)
+      check s.q("select count(*) from impulse", int) == 1
+      check s.setRetired(ride, true).len == 1
+      if change == 0:
+        s.setFthr(170)
+      else:
+        s.db.execute(
+          "insert into user_zone(user_id, n, upper_pct) values (:user, 1, 60)",
+          user = s.userId,
+        )
+      check s.q("select count(*) from impulse", int) == 0
+      check s.setRetired(ride, false).len == 1
+
   test "a higher FTHR means less impulse":
     let s = open(fresh("higher"))
     defer:

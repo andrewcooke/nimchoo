@@ -53,7 +53,8 @@ create table impulse (
   primary key (activity_id, model_id, n)) strict, without rowid;
 
 -- Every impulse depends on the user's threshold heart rate and zones, so if they change (a very
--- rare event) the user's impulses go and are calculated again from scratch.  (A profile inserted
+-- rare event) the user's impulses go (those of retired
+-- activities too: they may come back) and are calculated again from scratch.  (A profile inserted
 -- has no impulses to delete: without a threshold heart rate there are none.  Zones are only
 -- written when they change: `profile.setZones`.)
 create trigger impulse_heart_changed
@@ -61,22 +62,22 @@ after update of fthr_bpm on user_profile
 when old.fthr_bpm is not new.fthr_bpm
 begin
   delete from impulse where activity_id in (
-    select a.id from activity a join file f on f.id = a.file_id where f.user_id = new.user_id);
+    select a.id from activity_all a join file f on f.id = a.file_id where f.user_id = new.user_id);
 end;
 create trigger impulse_zone_added after insert on user_zone
 begin
   delete from impulse where activity_id in (
-    select a.id from activity a join file f on f.id = a.file_id where f.user_id = new.user_id);
+    select a.id from activity_all a join file f on f.id = a.file_id where f.user_id = new.user_id);
 end;
 create trigger impulse_zone_changed after update on user_zone
 begin
   delete from impulse where activity_id in (
-    select a.id from activity a join file f on f.id = a.file_id where f.user_id = new.user_id);
+    select a.id from activity_all a join file f on f.id = a.file_id where f.user_id = new.user_id);
 end;
 create trigger impulse_zone_removed after delete on user_zone
 begin
   delete from impulse where activity_id in (
-    select a.id from activity a join file f on f.id = a.file_id where f.user_id = old.user_id);
+    select a.id from activity_all a join file f on f.id = a.file_id where f.user_id = old.user_id);
 end;
 
 -- A foreign key needs an index of its own (the primary key starts with the activity): deleting a model scanned the table.
