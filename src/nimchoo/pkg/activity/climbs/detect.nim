@@ -12,14 +12,14 @@
 ## than 10 % of its gain) is cut at the descent and the parts are searched again.  Climbs steeper
 ## than 40 % are errors in the data and are dropped.  (These limits are `altitude/rules`.)  Pure.
 
-import std/[math, options]
+import std/math
 import ../altitude/[profile, rules]
 
 {.push raises: [].}
 
 const
   phi = 0.7 ## between pure gain (0) and pure gradient (1)
-  minGain = categories[0][0] ## metres: the least of any category
+  minGain = leastGains[Category.low] ## metres: the least of any category
   grid = 10 ## the coarse search looks at every 10th sample
   coarseAbove = 100 * grid ## ... for a stretch of more than this many samples
 
@@ -28,8 +28,6 @@ type Climb* = object
   gain*: float ## metres
   length*: float ## metres
   gradient*: float ## percent
-  category*: Option[string]
-    ## "4" (the smallest), "3", "2", "1" or "HC"; none if too small
 
 type Found = tuple[score: float, lo, hi: int] # lo = -1 if nothing
 
@@ -140,7 +138,6 @@ func makeClimb(e: openArray[float], first, last: int, d: float): Climb =
         100.0 * gain / length
       else:
         0.0,
-    category: categoryFor(gain),
   )
 
 func findClimbs*(elev: openArray[float], step: float): seq[Climb] =

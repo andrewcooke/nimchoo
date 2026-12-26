@@ -16,7 +16,6 @@ suite "climbs: working them out":
     check w == Worked(activities: 1, sectors: 1, efforts: 1)
     check s.count("sector") == 1 and s.count("effort") == 1 and
       s.count("climbs_done") == 1
-    check s.db.scalar(string, "select category from climb") == "4"
     check abs(s.db.scalar(float, "select gain_m from climb") - 118.0) < 3.0
     check abs(s.db.scalar(float, "select gradient_pct from climb") - 4.0) < 0.2
     check s.db.scalar(int, "select found_epoch from sector") == 1000000

@@ -4,6 +4,7 @@ import nimchoo/pkg/library/near/near
 import nimchoo/pkg/library/ui/units
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/activity/altitude/rules
 import ../../support/climbdata
 
 proc world(name: string): Session =
@@ -90,11 +91,21 @@ suite "climbs: the climbs that criteria find":
     let s = world("found-other")
     defer:
       s.close()
-    let category = s.db.scalar(string, "select coalesce(category, '') from climb")
-    check category.len > 0
-    check foundClimbs(s, climbCriteria(categories = @[category])).ids.len == 1
-    check foundClimbs(s, climbCriteria(categories = @["HC"])).ids.len ==
-      (if category == "HC": 1 else: 0)
+    for (gain, category) in [
+      (79.9, none(Category)),
+      (80.0, some(cat4)),
+      (159.9, some(cat4)),
+      (160.0, some(cat3)),
+      (799.9, some(cat1)),
+      (800.0, some(catHC)),
+      (2000.0, some(catHC)),
+    ]:
+      s.db.execute("update climb set gain_m = :gain", gain = gain)
+      check categoryFor(gain) == category
+      for c in Category:
+        check foundClimbs(s, climbCriteria(categories = @[c])).ids.len ==
+          (if some(c) == category: 1 else: 0)
+    check foundClimbs(s, climbCriteria(categories = @[cat4, catHC])).ids.len == 1
     check foundClimbs(s, climbCriteria(names = @["not yet named"])).ids.len == 1
     expect StoreError:
       discard foundClimbs(s, climbCriteria(names = @["nonesuch"]))
@@ -103,6 +114,6 @@ suite "climbs: the climbs that criteria find":
     check foundClimbs(
       s,
       climbCriteria(
-        names = @["not yet named"], categories = @["HC", category], invert = true
+        names = @["not yet named"], categories = @[catHC, cat4], invert = true
       ),
     ).ids.len == 0

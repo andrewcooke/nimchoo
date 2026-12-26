@@ -1,4 +1,4 @@
-import std/[options, strutils, unittest]
+import std/[options, sequtils, strutils, unittest]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/ui/units
 
@@ -310,6 +310,42 @@ suite "args: a number given without its unit":
     check parseModes(@["--far", "0"], dspec, D(), finishD).kind == pkProblem
     check parseModes(@["--far", "nan"], dspec, D(), finishD).kind == pkProblem
     check parseModes(@["--far", "3mi"], dspec, D(), finishD).kind == pkProblem
+
+type L = object
+  help: bool
+  fars: seq[string]
+
+func takeFars(p: var L, name: string, values: seq[string]): Problem {.nimcall.} =
+  p.fars = values
+  fine
+
+let lspec = Spec[L](
+  modes: @[mode("[--fars DISTANCE...]", ~"")],
+  opts: @[
+    listOption[L](["--fars"], takeFars, "DISTANCE...", ~"distances").withUnit("km"),
+    helpFlag(L),
+  ],
+)
+
+func finishL(mode: DMode, raw: L): Parsed[L] =
+  parsedOk(raw)
+
+suite "args: a list with numbers given without their unit":
+  test "each is corrected where it is, in every form and every time the option is given":
+    let u = parseModes(
+      @["--fars", "3", "4km", "5", "--fars=6", "--fars", "7km", "8"],
+      lspec,
+      L(),
+      finishL,
+    )
+    check u.kind == pkUnit
+    check u.fix.args ==
+      @["--fars", "3km", "4km", "5km", "--fars=6km", "--fars", "7km", "8km"]
+    check u.fix.missing.mapIt(it.value) == @["3", "5", "6", "8"]
+    let r = parseModes(u.fix.args, lspec, L(), finishL)
+    check r.kind == pkOk and r.params.fars == @[
+      "3km", "4km", "5km", "6km", "7km", "8km"
+    ]
 
 type T = object
   help: bool

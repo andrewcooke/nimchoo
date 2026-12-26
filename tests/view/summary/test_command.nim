@@ -165,7 +165,7 @@ suite "nch: what is shown":
     defer:
       s.close()
     s.db.execute("insert into sector(length_m, name) values (1500, 'Cuesta')")
-    s.db.climbOfLast(120.0, 8.0, some("3"))
+    s.db.climbOfLast(120.0, 8.0)
     s.db.execute(
       """insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
          select 1, id, start_epoch, start_epoch + 100, 100, 0 from activity where name = 'long'"""
@@ -179,6 +179,6 @@ suite "nch: what is shown":
     s.reading:
       picks = c.picking.selection(s, none(Sorting))
     let lines = printedLines(s, c, picks, room(120)).mapIt(it.text)
-    check lines[0] == "Cuesta (3, 1.5km, +120m, 8.0%)"
+    check lines[0] == "Cuesta (4cat, 1.5km, +120m, 8.0%)"
     check lines[2] == "efforts 1: no medals"
     check lines[4].splitWhitespace[0 .. 4] == @["1m40s", "1/1", "1/1", "1/1", "-"]

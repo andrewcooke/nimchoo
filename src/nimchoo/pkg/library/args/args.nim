@@ -70,7 +70,7 @@ type
     arity*: Arity
       ## no value, one, one that may be left out (the next word is it unless that is an option: `apply` is then given "", as
       ## `nch --install-completion [SHELL]`), two (`applyPair` is used: `--climb-time CLIMB RANGE`, a bare number in the
-      ## second given its unit after asking), or a list (`applyList` is used, not `apply`): the one fact, which `doc` hands on
+      ## second given its unit after asking), or a list (`applyList` is used, not `apply`; each bare number given its unit likewise): the one fact, which `doc` hands on
     apply*: Apply[P]
     applyList*: ApplyList[P]
     applyPair*: ApplyPair[P]
@@ -220,11 +220,23 @@ proc walk[P](
         let why = o.refused(name, g.values)
         if why.isSome:
           return why
+        var values = g.values
+        if o.unit.isSome:
+          for i, v in g.values:
+            let fixed = o.unit.get.add(v, o.unit.get.unit)
+            if fixed.isSome:
+              seen.bare.add Bare(
+                at: g.at - g.values.high + i,
+                inName: g.inline,
+                fixed: fixed.get,
+                item: Unitless(option: name, value: v, unit: o.unit.get.unit),
+              )
+              values[i] = fixed.get
         let k = lists.mapIt(it[0]).find(g.option)
         if k < 0:
-          lists.add (g.option, name, g.values)
+          lists.add (g.option, name, values)
         else:
-          lists[k][2].add g.values
+          lists[k][2].add values
         continue
       if g.option in once:
         return refuse(~"`{name}` is given twice")

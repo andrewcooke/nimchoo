@@ -5,8 +5,7 @@
 create table climb (
   sector_id integer primary key references sector(id) on delete cascade,
   gain_m real not null,
-  gradient_pct real not null,
-  category text) strict;              -- 4, 3, 2, 1 or HC; null if too small to have one
+  gradient_pct real not null) strict;
 
 -- The activities looked at for climbs (one with no positions too), so that each is looked at once.
 create table climbs_done (

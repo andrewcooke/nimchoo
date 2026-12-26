@@ -27,15 +27,14 @@ proc climbsOf(st: Session, sectors: seq[int64]): seq[Climb] {.raises: [StoreErro
   let names = shownNames(st)
   for id in sectors:
     for r in st.db.query(
-      tuple[lengthM, gainM, gradient: float, category: Option[string], geometry: string],
-      """select s.length_m, c.gain_m, c.gradient_pct, c.category, AsGeoJSON(s.route, 5)
+      tuple[lengthM, gainM, gradient: float, geometry: string],
+      """select s.length_m, c.gain_m, c.gradient_pct, AsGeoJSON(s.route, 5)
           from sector s join climb c on c.sector_id = s.id where s.id = :id""",
       id = id,
     ):
       result.add Climb(
         id: id,
         name: names.getOrDefault(id, notYetNamed),
-        category: r.category,
         lengthM: r.lengthM,
         gainM: r.gainM,
         gradient: r.gradient,

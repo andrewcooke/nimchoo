@@ -1,5 +1,5 @@
 import std/[math, options, unittest]
-import nimchoo/pkg/activity/altitude/profile
+import nimchoo/pkg/activity/altitude/[profile, rules]
 import nimchoo/pkg/activity/climbs/detect
 
 const step = 10.0
@@ -39,7 +39,7 @@ suite "climbs: finding them":
     check abs(cs[0].gain - 99.0) < 2.0 # (brought in by a sample at each end)
     check abs(cs[0].length - 1980.0) < 30.0
     check abs(cs[0].gradient - 5.0) < 0.2
-    check cs[0].category == some("4")
+    check categoryFor(cs[0].gain) == some(cat4)
 
   test "two hills apart are two climbs, in order":
     let e = shape(
@@ -89,7 +89,7 @@ suite "climbs: finding them":
     let cs = findClimbs(e, step)
     check cs.len == 1
     check abs(cs[0].gain - 480.0) < 6.0
-    check cs[0].category == some("2")
+    check categoryFor(cs[0].gain) == some(cat2)
     check abs(cs[0].first - 50) <= 12 and abs(cs[0].last - 1250) <= 12
 
   test "a little noise does not change what is found":

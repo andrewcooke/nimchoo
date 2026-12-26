@@ -5,13 +5,14 @@
 ## `climb-names` of `upkeep/tasks`, which it asks for before it reads), and kept (see work.nim).  The climbs are shared
 ## by all users.
 
-import std/[json, options, sets, strformat]
+import std/[json, options, sequtils, sets, strformat]
 import ../../../core/[ask, errors, globals, line, logfile, manifest]
 import ../../library/args/args
 import ../../library/ui/[units, vocabulary]
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/user/session
 import ../../registry/subject/values
+import ../altitude/rules
 import ../sectors/kindcommand
 import ../sectors/params as sectorParams
 import ./[climbvalues, completion, copies, naming, params, sectorkind, work]
@@ -33,9 +34,13 @@ proc conditions(
       "duplicates", jsonList(duplicateClimbs(st, criteria.sector.retired))
     )
   if own.categories.len > 0:
-    result.add sqlOf("c.category in (select value from json_each(:categories))").with(
-      "categories", $(%own.categories)
+    # (a category is known by the gain it starts at: a climb's is the greatest that its own gain reaches)
+    result.add sqlOf(
+      """(select max(value) from json_each(:every_least) where value <= c.gain_m)
+          in (select value from json_each(:least))"""
     )
+      .with("every_least", $(%leastGains))
+      .with("least", $(%own.categories.mapIt(leastGains[it])))
 
 proc grouped(
     st: Session, own: ClimbOwn, ids: seq[int64]

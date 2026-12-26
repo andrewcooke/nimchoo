@@ -226,7 +226,7 @@ device's: neither gets it in the type of the ride's.
         """Bests: each ride's fastest stretch over set distances and up each category of climb, ranked.
 
 **The targets** (`targets.nim`, written once): 10, 25, 50, 75, 100 and 150 km of the ride's distance, and the gains from
-which a climb is of each category (`altitude/rules`: +80, +160, +320, +640 and +800 m, for 4, 3, 2, 1 and HC).  **A ride's
+which a climb is of each category (`altitude/rules`: +80, +160, +320, +640 and +800 m, for 4cat, 3cat, 2cat, 1cat and Hcat).  **A ride's
 best over a distance** is the stretch of it that covers it in the least time, stops included (`windows.nim`: two pointers
 over the running total, the end interpolated so that it covers the target exactly).  The distance is the ride's running
 distance, as the import stored it (`ride/finish.runningDistance`).  **Its best over a gain** is its fastest climb of that
@@ -243,7 +243,7 @@ for each target the ride reached, its time, where in the ride it began (the dist
 and its places among the rider's bests over the target, with their medals (`ranks`).
 
 **A value of the activities** (`besttime.nim`, to `subject/values`), of one item, the target: `nch activities
---best-time 50km ..1h40m`, `--sort best-time:+640m` (the fastest first), and a column of each ride's best.""",
+--best-time 50km ..1h40m`, `--sort best-time:+640m` or `best-time:1cat` (the fastest first), and a column of each ride's best.""",
       path: "src/nimchoo/pkg/activity/bests/",
       kind: pgkActivity,
     ),
@@ -254,12 +254,12 @@ and its places among the rider's bests over the target, with their medals (`rank
       doc: """Climbs: found in the rides, named, and ranked.
 
 The climbs are found in the rides, from their altitude (`altitude`: the device's and the terrain's blended), once (after an import, which works out those of every activity not yet looked at, about a
-minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept: a climb is a sector (`sectors`, which has its route, name and efforts) with a row in `climb`, its gain, gradient and category; `climb` and `climbs_done` are the tables this package owns.
+minute for two thousand rides; the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept: a climb is a sector (`sectors`, which has its route, name and efforts) with a row in `climb`, its gain and gradient (its category is that of the gain: `altitude/rules`); `climb` and `climbs_done` are the tables this package owns.
 A ride that goes over part of a climb but not all of it makes a climb of its own.  Climbs are shared by all users; a climb
 is never deleted one at a time (`--retire` hides it, and `--duplicates` finds the near copies to hide), only all
 together (`climbs --all --delete`).
 
-**Describing a climb**: `Cerro San Luis₄  4 0.5km +89m 17.8%` (name, category, length, gain,
+**Describing a climb**: `Cerro San Luis₄  4cat 0.5km +89m 17.8%` (name, category, length, gain,
 gradient).  A name shared by several climbs carries a **kept number as a subscript** (`sector.name_n`, given when the climb
 gets its name, never renumbered and never given twice: `sectors/ordinal.nim`), typed as `Cerro San Luis₄`, `Cerro San Luis 4` or `Cerro San Luis4`.  In `nch climbs`
 (`command.nim`: the command of every kind of sector, `sectors/kindcommand.nim`, with what the climbs have of their

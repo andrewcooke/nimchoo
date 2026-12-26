@@ -49,8 +49,7 @@ proc workOn(
   ## One activity (inside a transaction made by the caller).
   let make = maker(st)
   let insertClimb = prepareStmt(
-    st.db,
-    "insert into climb(sector_id, gain_m, gradient_pct, category) values (?, ?, ?, ?)",
+    st.db, "insert into climb(sector_id, gain_m, gradient_pct) values (?, ?, ?)"
   )
   var profiles: seq[Profile]
   timed "climbs: read the ride":
@@ -88,10 +87,6 @@ proc workOn(
       insertClimb.bindInt(1, made.sector)
       insertClimb.bindReal(2, climb.gain)
       insertClimb.bindReal(3, climb.gradient)
-      if climb.category.isSome:
-        insertClimb.bindText(4, climb.category.get)
-      else:
-        insertClimb.bindNull(4)
       insertClimb.run()
       inc result.sectors
       result.efforts += made.efforts

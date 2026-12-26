@@ -2,7 +2,7 @@
 ## the first; the positions of that ride; the cells two rides went through.  Shared by the tests of the frames of `activities` and of
 ## `climbs` (tests/activity/activities/test_mapframes.nim, tests/activity/climbs/test_mapframes.nim).
 
-import std/[json, options, os, strutils]
+import std/[json, os, strutils]
 import nimchoo/core/extension
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
@@ -108,7 +108,7 @@ proc withClimb*(db: string) =
     """insert into sector(length_m, name, route)
     values (1000, 'Cerro', GeomFromText('LINESTRING Z(-9.14 38.72 10, -9.13 38.72 100)', 4326))"""
   )
-  s.db.climbOfLast(90.0, 9.0, some("4"))
+  s.db.climbOfLast(90.0, 9.0)
   s.db.execute(
     """insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
     values (1, 1, 1, 61, 60, 0)"""

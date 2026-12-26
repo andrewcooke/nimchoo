@@ -4692,3 +4692,10 @@ it, 3% at least, within one stretch of riding.  It need not be a climb that is f
 Of 1,122 rides 635, 456, 186, 78 and 69 have one; working them all out takes 3.4 s, one pass a ride, and gives what trying
 every start does (187 rides).  The rules are in `altitude`, not `climbs`: were `bests` to depend on `climbs`, its section
 would come after the efforts.
+
+A category has a unit, `cat` (2026-12-26, the author): `4cat`, `3cat`, `2cat`, `1cat` and `Hcat` (hors catégorie; `HC` is
+read as it).  It is written so everywhere (`+160m,3cat` in the bests), and typed so: `--categories 3cat`, `--best-time 3cat`,
+which is `--best-time +160m` (never both with a comma).  A bare `3` is asked about, as any number with no unit; for that the
+question was made to work for the options that take a list.  The category was a column of `climb`; it is only what the gain
+says, so it is worked out where it is wanted (`altitude/rules`) and stored nowhere.  The heading is `category`, not `cat`,
+which the cells now say.

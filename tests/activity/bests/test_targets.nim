@@ -1,4 +1,5 @@
-import std/[options, unittest]
+import std/[options, sequtils, unittest]
+import nimchoo/core/line
 import nimchoo/pkg/activity/altitude/rules
 import nimchoo/pkg/activity/bests/targets
 
@@ -11,14 +12,17 @@ suite "bests: the targets":
       seen.add t.label
 
   test "the gains are those of the categories of climb, every one, and shown with them":
-    var k = 0
+    var seen: seq[Category]
     for t in Target:
       case t.measure
       of msDistance:
-        check t.shown == t.label
+        check t.shown.plainText == t.label
       of msGain:
-        check categoryFor(t.amountM) == some(categories[k][1])
-        check t.shown == t.label & "," & categories[k][1]
-        inc k
-    check k == categories.len
-    check tgCatHC.shown == "+800m,HC"
+        let category = categoryFor(t.amountM).get
+        check t.shown.plainText == t.label & "," & $category
+        seen.add category
+    check seen == Category.toSeq
+    check tgCatHC.shown.markupOf == "+800<unit m>,H<unit cat>"
+
+  test "every name a target may be typed as names one, and each target has one":
+    check targetNames().mapIt(targetNamed(it).get).deduplicate.len == Target.toSeq.len

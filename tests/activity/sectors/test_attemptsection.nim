@@ -40,7 +40,7 @@ proc world(name: string): (Session, seq[ActivityId]) =
     "delete from activity_selection where activity_id = :ride", ride = rides[0]
   )
   s.db.execute("insert into sector(length_m, name) values (1500, 'Cuesta')")
-  s.db.climbOfLast(120.0, 8.0, some("3"))
+  s.db.climbOfLast(120.0, 8.0)
   s.db.execute("insert into sector(length_m, name) values (900, 'Alto')")
   s.db.climbOfLast(60.0, 6.7)
   let recent = getTime().toUnixFloat - 30 * 86400.0
@@ -61,7 +61,7 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
     let picks = pickSectors(s, climbKind)
     check picks.mapIt(it.id) == @[2'i64, 1]
     check picks.mapIt(it.label) ==
-      @["Alto (-, 0.9km, +60m, 6.7%)", "Cuesta (3, 1.5km, +120m, 8.0%)"]
+      @["Alto (-, 0.9km, +60m, 6.7%)", "Cuesta (4cat, 1.5km, +120m, 8.0%)"]
     check picks.allIt(it.start.isNone) # (a climb has no time of its own)
   test "all of them, but the retired, in the kind's own order (the biggest climb first), whatever is selected":
     let (s, _) = world("all")
@@ -87,7 +87,7 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
       for (heading, key) in k.sortedBy:
         check heading in k.headings
         check sortingOf(subject.pick.get.keys(values), @[key]).isSome
-      check "cat" notin k.sortedBy.mapIt(it.heading)
+      check "category" notin k.sortedBy.mapIt(it.heading)
     let activities = subjects.filterIt(it.name == "activities")[0]
     check sortingOf(activities.pick.get.keys(values), @["start"]).isSome
   test "each kind offers the section to the summary of its subject":

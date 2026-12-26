@@ -4,6 +4,7 @@ import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/near/near
 import nimchoo/pkg/library/ui/units
 import nimchoo/pkg/registry/subject/[steps, values]
+import nimchoo/pkg/activity/altitude/rules
 import nimchoo/pkg/activity/climbs/[climbvalues, command, params]
 import nimchoo/pkg/activity/sectors/[found, params]
 from nimchoo/registry import extensions
@@ -112,7 +113,7 @@ suite "climbs params: criteria":
     let p = parseArgs(
       @[
         "--names", "Farellones", "62", "--ridden", "--from", "-33.42,-70.63",
-        "--radius", "5km", "--categories", "hc", "1", "--select",
+        "--radius", "5km", "--categories", "hc", "1CAT", "--select",
       ]
     )
     check p.problem == ""
@@ -120,7 +121,7 @@ suite "climbs params: criteria":
     check l.search.kind == seFound and l.search.select
     let c = l.criteria.sector
     check c.names == @["Farellones", "62"] and c.ridden and
-      l.criteria.own.categories == @["HC", "1"]
+      l.criteria.own.categories == @[catHC, cat1]
     check c.start == some(Locus(kind: loPoint, at: (lon: -70.63, lat: -33.42))) and
       c.startKm == 5.0 and c.passes.isNone
 
@@ -139,6 +140,15 @@ suite "climbs params: criteria":
     for bad in ["-1km", "nan", "3mi", "infkm"]:
       check parseArgs(@["--near", "0,0", "--radius", bad]).problem.contains("radius")
 
+  test "a category is typed as it is written, or HC; with no unit it is the question, cat added":
+    let q = parseArgs(@["--categories", "3", "Hcat", "1", "--ridden"])
+    check q.kind == pkUnit and
+      q.fix.args == @["--categories", "3cat", "Hcat", "1cat", "--ridden"]
+    for bad in ["5", "5cat", "+160m", "cat", "3cats"]:
+      check parseArgs(@["--categories", bad]).problem.contains(
+        "is not a category (they are Hcat 1cat 2cat 3cat 4cat)"
+      )
+
   test "--all --radius is refused, and --radius alone":
     check parseArgs(@["--all", "--radius", "3km"]).problem ==
       "`--radius` does not go with `--all`"
@@ -151,7 +161,7 @@ suite "climbs params: criteria":
   test "--also adds the climbs selection to what is found, --within searches only it":
     let a = parseArgs(@["--ridden", "--also"]).params.list
     check a.search == Search(kind: seFound, among: amEvery, also: true)
-    let w = parseArgs(@["--categories", "1", "--within", "--select"]).params.list
+    let w = parseArgs(@["--categories", "1cat", "--within", "--select"]).params.list
     check w.search == Search(kind: seFound, select: true, among: amSelection)
     check parseArgs(@["--ridden", "--also", "--select"]).problem == ""
     check parseArgs(@["--also"]).problem == "`--also` goes with criteria"
@@ -174,7 +184,6 @@ suite "climbs params: criteria":
     )
     check parseArgs(@["--near", "0,0", "--radius", "0"]).problem.contains("radius")
       # (a bare 0 is read as 0km, and refused: there is no use asking)
-    check parseArgs(@["--categories", "5"]).problem.contains("not a category")
     check parseArgs(@["--ridden", "--retired"]).problem == "" # (criteria together)
     check parseArgs(@["--ridden", "--edit", "X", "--auto"]).problem ==
       "`--ridden` does not go with `--edit`"

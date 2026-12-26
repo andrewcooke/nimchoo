@@ -40,7 +40,7 @@ func pieces(standings: seq[Standing[Target]], rows: Table[Target, Row]): seq[Pie
   for s in standings:
     bests.rows.add row(
       @[
-        plain(s.group.shown),
+        s.group.shown,
         lineOf(exactInterval(s.figure)),
         lineOf(offsetText(rows.must(s.group))),
       ] & s.places.mapIt(placeCell(it))

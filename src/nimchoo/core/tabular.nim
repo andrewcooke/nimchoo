@@ -51,7 +51,7 @@ func rowIndent*(drawing: Drawing): Line =
   else:
     @[]
 
-const units = ["kmh", "km", "m", "%", "bpm", "W", "s", "d", "h"]
+const units = ["kmh", "km", "m", "%", "bpm", "W", "s", "d", "h", "cat"]
   ## the units a number may carry: in its cell ("63.7km"), never in its heading ("distance/km")
 
 func unitInHeading*(heading: string): bool =

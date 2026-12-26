@@ -41,7 +41,7 @@ suite "sectors: the efforts of a ride in the summary":
       fill(s, tag)
     let rides = s.db.query(ActivityId, "select id from activity order by id")
     s.db.execute("insert into sector(length_m, name) values (1500, 'Cuesta')")
-    s.db.climbOfLast(120.0, 8.0, some("3"))
+    s.db.climbOfLast(120.0, 8.0)
     let recent = getTime().toUnixFloat - 30 * 86400.0
     for k, elapsed in [100.0, 90.0, 80.0]:
       s.db.execute(
@@ -57,12 +57,12 @@ suite "sectors: the efforts of a ride in the summary":
     let ps = section.read(s, extensions, int64(rides[2]))
     check ps[1].grid.headings.mapIt(it.text) ==
       @[
-        "climb", "cat", "length", "gain", "gradient", "time", "..all", "..12m", "all",
-        "12m",
+        "climb", "category", "length", "gain", "gradient", "time", "..all", "..12m",
+        "all", "12m",
       ]
     let row = ps[1].grid.rows[0].cells
     check row.mapIt(it.text) ==
-      @["Cuesta", "3", "1.5km", "+120m", "8.0%", "1m20s", "1/3", "1/3", "1/3", "1/3"]
+      @["Cuesta", "4cat", "1.5km", "+120m", "8.0%", "1m20s", "1/3", "1/3", "1/3", "1/3"]
     check row[6].styles == @["gold"] and row[9].styles == @["gold"]
     let slowest = section.read(s, extensions, int64(rides[0]))[1].grid.rows[0].cells
     check slowest.mapIt(it.text)[6 .. 9] == @["1/1", "1/1", "3/3", "3/3"]
@@ -75,7 +75,7 @@ suite "sectors: the efforts of a ride in the summary":
     let sorts = section.read(s, extensions, int64(rides[2]))[1].sorts
     check sorts.mapIt(it.heading.column) ==
       @[0, 2, 3, 4]
-        # (the name, length, gain and gradient, by the kind's keys; not `cat`, nor the time and the places, which
+        # (the name, length, gain and gradient, by the kind's keys; not `category`, nor the time and the places, which
         # compare efforts on different climbs)
     check sorts.mapIt(it.heading.key) ==
       @[some("name"), some("length"), some("gain"), some("gradient")]

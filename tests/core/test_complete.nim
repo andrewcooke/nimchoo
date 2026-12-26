@@ -248,12 +248,13 @@ suite "tab completion: the real commands":
     check complete(headSpec().docs, commands, g, @["--install-completion", ""]).words ==
       @["bash"]
 
-  test "every distance and duration in input carries its unit, and only those ask for one":
+  test "every distance, duration and category in input carries its unit, and only those ask for one":
     for c in commands:
       for d in c.args(Globals()).options:
         checkpoint c.name & " " & d.names.join(", ")
         let wantsUnit =
-          d.metavar.isSome and d.metavar.get in ["DISTANCE", "DURATION", "RANGE"]
+          d.metavar.isSome and
+          d.metavar.get in ["DISTANCE", "DURATION", "RANGE", "CAT..."]
         check d.unit.isSome == wantsUnit
 
   test "the commands offered are those of the registry":

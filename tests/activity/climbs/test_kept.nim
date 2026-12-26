@@ -1,6 +1,6 @@
 ## The climbs and their names kept up to date (climbs/kept.nim): the tasks `climbs` and `climb-names`.
 
-import std/[options, os, sequtils, unittest]
+import std/[os, sequtils, unittest]
 import nimchoo/core/[extension, globals, line]
 import nimchoo/pkg/library/ui/vocabulary
 import nimchoo/pkg/resource/db/statement
@@ -106,7 +106,7 @@ suite "climbs: kept up to date":
       """insert into sector(length_m, route)
       values (1000, GeomFromText('LINESTRING Z(-70.60 -33.40 10, -70.59 -33.40 100)', 4326))"""
     )
-    s.db.climbOfLast(90.0, 9.0, some("4"))
+    s.db.climbOfLast(90.0, 9.0)
     check s.db.scalar(int, "select count(*) from sector where name is null") == 1
     check climbNamesTask.run(s, ctx).len == 0
     # (offline, with nothing in the test cache: not named, and not marked as having no name near; the names are tested in

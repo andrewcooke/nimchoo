@@ -10,8 +10,7 @@ import ./[describe, report]
 
 {.push raises: [].}
 
-type ClimbRow =
-  tuple[id: int64, lengthM, gainM, gradient: float, category: Option[string]]
+type ClimbRow = tuple[id: int64, lengthM, gainM, gradient: float]
 
 proc describeClimbs(
     st: Session, ids: seq[int64]
@@ -20,14 +19,13 @@ proc describeClimbs(
   let picked = selectedIn(st, sqlOf("select sector_id from climb")).toHashSet
   for r in st.db.query(
     ClimbRow,
-    """select s.id, s.length_m, c.gain_m, c.gradient_pct, c.category
+    """select s.id, s.length_m, c.gain_m, c.gradient_pct
          from sector s join climb c on c.sector_id = s.id
         where s.id in (select value from json_each(:ids)) order by c.gain_m desc, s.id""",
     ids = jsonList(ids),
   ):
-    let climb = climbOf(
-      names.getOrDefault(r.id, notYetNamed), r.category, r.lengthM, r.gainM, r.gradient
-    )
+    let climb =
+      climbOf(names.getOrDefault(r.id, notYetNamed), r.lengthM, r.gainM, r.gradient)
     result.add Described(id: r.id, cells: climbCells(climb), selected: r.id in picked)
 
 const climbKind* = SectorKind(
@@ -41,7 +39,7 @@ const climbKind* = SectorKind(
   sortedBy: @[
     ("climb", "name"), ("length", "length"), ("gain", "gain"), ("gradient", "gradient")
   ],
-    # (not `cat`: the category of a gain, which sorts climbs of one category no further)
+    # (not `category`: made from the gain, which sorts those of one category no further)
   describe: describeClimbs,
 ) ## the climbs, a kind of sector
 

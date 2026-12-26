@@ -1,7 +1,7 @@
 ## What the command line of `nch climbs` has of its own (the rest is every kind's: `sectors/params`): the criteria of
 ## categories and of near copies.  Pure.
 
-import std/[math, strutils]
+import std/[math, options, strutils]
 import ../../library/args/args
 import ../altitude/rules
 import ../sectors/[match, overlap, params]
@@ -10,7 +10,7 @@ import ../sectors/[match, overlap, params]
 
 type
   ClimbOwn* = object ## the criteria that are the climbs' own
-    categories*: seq[string] ## of these categories (`categoryNames`)
+    categories*: seq[Category] ## of these categories
     duplicates*: bool ## that are near copies of another (`overlap.nearCopies`)
 
   ClimbCriteria* = Criteria[ClimbOwn]
@@ -19,11 +19,18 @@ proc takeCategories(
     p: var Raw[ClimbOwn], name: string, values: seq[string]
 ): Problem {.nimcall.} =
   for v in values:
-    let c = v.strip.toUpperAscii
-    if c notin categoryNames:
-      return refuse(~"'{v}' is not a category (they are {categoryNames.join(\" \")})")
-    p.own.categories.add c
+    let c = categoryNamed(v)
+    if c.isNone:
+      return refuse(~"'{v}' is not a category (they are {categoryNames().join(\" \")})")
+    p.own.categories.add c.get
   fine
+
+func addCategoryUnit(value, unit: string): Option[string] =
+  ## "3cat" for "3": the unit after the number of a category; none for anything else.
+  if categoryNamed(value & unit).isSome:
+    some(value & unit)
+  else:
+    none(string)
 
 func climbOptions*(): seq[Opt[Raw[ClimbOwn]]] =
   ## The options of the climbs' own criteria.
@@ -42,8 +49,10 @@ func climbOptions*(): seq[Opt[Raw[ClimbOwn]]] =
       ["--categories"],
       takeCategories,
       "CAT...",
-      ~"the climbs of these categories ({categoryNames.join(\" \")}, by the height gained)",
-    ),
+      ~"the climbs of these categories ({categoryNames().join(\" \")}, by the height gained); a unit left out is filled in, after asking",
+      Completion(kind: ckWords, words: categoryNames()),
+    )
+      .withUnit(categoryUnit, addCategoryUnit),
   ]
 
 func ownGiven*(own: ClimbOwn): bool =

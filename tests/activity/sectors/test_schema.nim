@@ -1,4 +1,4 @@
-import std/[options, os, unittest]
+import std/[os, unittest]
 import nimchoo/core/errors
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
@@ -22,7 +22,7 @@ suite "sectors: the tables":
       """insert into sector(length_m, found_epoch, route)
                     values (2960, 1000000, GeomFromText('LINESTRING Z(10 20 100, 10.01 20 105, 10.02 20 110)', 4326))"""
     )
-    s.db.climbOfLast(118.4, 4.0, some("4"))
+    s.db.climbOfLast(118.4, 4.0)
     check s.db.scalar(int, "select NumPoints(route) from sector") == 3
     check s.db.scalar(float, "select ST_Z(PointN(route, 3)) from sector") == 110.0
     check s.db.scalar(

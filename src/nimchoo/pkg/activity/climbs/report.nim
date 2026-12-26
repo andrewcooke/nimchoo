@@ -1,7 +1,7 @@
 ## How a climb is put into words: its description from its columns (the name cut to fit), and the lines that follow
 ## the work while the climbs are worked out.  Pure.
 
-import std/[options, strformat]
+import std/strformat
 import ../../../core/columns
 import ../../library/ui/vocabulary
 import ../sectors/display
@@ -29,17 +29,9 @@ func cut*(name: string, width = nameWidth): string =
   else:
     fmt"{base.firstColumns(room - 3)}...{suffix}"
 
-func climbOf*(
-    name: string, category: Option[string], lengthM, gainM, gradient: float
-): ClimbInfo =
+func climbOf*(name: string, lengthM, gainM, gradient: float): ClimbInfo =
   ## The description of a climb (see ClimbInfo) from its columns.
-  ClimbInfo(
-    name: cut(name),
-    category: category,
-    lengthM: lengthM,
-    gainM: gainM,
-    gradient: gradient,
-  )
+  ClimbInfo(name: cut(name), lengthM: lengthM, gainM: gainM, gradient: gradient)
 
 # --- the display while the climbs are worked out
 

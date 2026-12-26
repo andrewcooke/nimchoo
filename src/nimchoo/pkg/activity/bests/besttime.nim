@@ -3,7 +3,7 @@
 ## fastest first: the ranking over the target), and a column of each ride's best.  A ride that does not reach the target
 ## has none.
 
-import std/[options, sequtils, strformat, strutils]
+import std/[options, strformat, strutils]
 import ../../../core/[errors, extension, markup, optdoc]
 import ../../resource/db/sqltext
 import ../../spine/user/session
@@ -12,14 +12,13 @@ import ./targets
 
 {.push raises: [].}
 
-func labels(): seq[string] =
-  Target.toSeq.mapIt(it.label)
-
 proc oneTarget(st: Session, text: string): int64 {.nimcall, raises: [StoreError].} =
-  ## The target the text names (as shown, case ignored: "10km", "+160m"); an error that lists them if it names none.
+  ## The target the text names (case ignored: "10km", "+160m", "3cat"); an error that lists them if it names none.
   let target = targetNamed(text)
   if target.isNone:
-    raiseStore(fmt"'{text}' is not a target; the targets are " & labels().join(", "))
+    raiseStore(
+      fmt"'{text}' is not a target; the targets are " & targetNames().join(", ")
+    )
   int64(ord(target.get))
 
 func bestOf(target: int64, slot: string): Sql =
@@ -40,8 +39,8 @@ func bestTimeValue(): Value =
     item: some(
       ItemOf(
         metavar: "TARGET",
-        help: ~"one target: a distance ({labels()[0]}, ...) or the gain of a category of climb (+80m, ...: `nch` shows which)",
-        completion: Completion(kind: ckWords, words: labels()),
+        help: ~"one target: a distance ({targetNames()[0]}, ...) a height gained (+80m, ...) or the category of climb of that height (4cat, ...: `nch` shows which)",
+        completion: Completion(kind: ckWords, words: targetNames()),
         find: oneTarget,
         rows: bestOf,
         at: sqlOf("b.start_epoch"),

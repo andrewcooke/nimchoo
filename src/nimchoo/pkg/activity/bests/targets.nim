@@ -4,6 +4,7 @@
 ## rebuilt.  Pure.
 
 import std/[options, strutils]
+import ../../../core/line
 import ../altitude/rules
 
 {.push raises: [].}
@@ -28,27 +29,27 @@ type
     tgCat1
     tgCatHC
 
-  Amount = tuple[measure: Measure, amountM: float, category: Option[string]]
+  Reach = tuple[measure: Measure, amountM: float, category: Option[Category]]
     ## the category: of a climb of the gain
 
-func distance(km: float): Amount =
-  (msDistance, km * 1000, none(string))
+func distance(km: float): Reach =
+  (msDistance, km * 1000, none(Category))
 
-func gain(k: int): Amount =
-  (msGain, categories[k][0], some(categories[k][1]))
+func gain(c: Category): Reach =
+  (msGain, leastGains[c], some(c))
 
-const targets: array[Target, Amount] = [
+const targets: array[Target, Reach] = [
   tg10km: distance(10),
   tg25km: distance(25),
   tg50km: distance(50),
   tg75km: distance(75),
   tg100km: distance(100),
   tg150km: distance(150),
-  tgCat4: gain(0),
-  tgCat3: gain(1),
-  tgCat2: gain(2),
-  tgCat1: gain(3),
-  tgCatHC: gain(4),
+  tgCat4: gain(cat4),
+  tgCat3: gain(cat3),
+  tgCat2: gain(cat2),
+  tgCat1: gain(cat1),
+  tgCatHC: gain(catHC),
 ]
 
 func measure*(t: Target): Measure =
@@ -66,16 +67,25 @@ func label*(t: Target): string =
   of msGain:
     "+" & $int(t.amountM) & "m"
 
-func shown*(t: Target): string =
-  ## As shown: the label, and for a gain the category of a climb of that height, "+160m,3".
+func shown*(t: Target): Line =
+  ## As shown: the label, and for a gain the category of a climb of that height, "+160m,3cat".
+  result = lineOf(Amount(t.label))
   let category = targets[t].category
   if category.isSome:
-    t.label & "," & category.get
-  else:
-    t.label
+    result.add plain(",") & lineOf(category.get)
+
+func targetNames*(): seq[string] =
+  ## What a target may be typed as, each of them: the labels, then the categories of the gains ("3cat" is "+160m").
+  for t in Target:
+    result.add t.label
+  for t in Target:
+    if targets[t].category.isSome:
+      result.add $targets[t].category.get
 
 func targetNamed*(text: string): Option[Target] =
-  ## The target the text names by its label, case ignored; none if it names none.
+  ## The target the text names, case ignored: by its label, or its category ("3cat", "HC"); none if it names none.
+  let category = categoryNamed(text)
   for t in Target:
-    if cmpIgnoreCase(t.label, text) == 0:
+    if cmpIgnoreCase(t.label, text) == 0 or
+        category.isSome and category == targets[t].category:
       return some(t)

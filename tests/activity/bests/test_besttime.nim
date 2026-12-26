@@ -20,23 +20,28 @@ proc fresh(name: string): Session =
   )
 
 suite "bests: the value best-time of the activities":
-  test "of one item, a target, completed from the targets' labels; the faster first; what it reads is kept by the task bests":
+  test "of one item, a target, completed from what it may be typed as; the faster first; what it reads is kept by the task bests":
     check item.metavar == "TARGET" and not value.descending
-    check item.completion.kind == ckWords and
-      item.completion.words == Target.toSeq.mapIt(it.label)
+    check item.completion.kind == ckWords and item.completion.words == targetNames()
     check "bests" in tasksReading(testGlobals("x.db"), value.tables)
 
-  test "a target is found by its label, case ignored; any other text is an error that lists them":
+  test "a target is found by its label or its category, case ignored; any other text is an error that lists them":
     let s = fresh("find")
     defer:
       s.close()
     check item.find(s, "10KM") == int64(ord(tg10km))
     check item.find(s, "+640m") == int64(ord(tgCat1))
+    check item.find(s, "3cat") == int64(ord(tgCat3))
+    check item.find(s, "HC") == int64(ord(tgCatHC))
+    for shown in ["+160m,3cat", "+160m,3", "3"]:
+      expect StoreError:
+        discard item.find(s, shown)
     try:
       discard item.find(s, "12km")
       check false
     except StoreError as e:
-      check "'12km' is not a target" in e.msg and "10km, 25km" in e.msg
+      check "'12km' is not a target" in e.msg and "10km, 25km" in e.msg and
+        "+800m, 4cat" in e.msg
 
   test "the figure is the ride's best over the target, and only that target's":
     let s = fresh("rows")
