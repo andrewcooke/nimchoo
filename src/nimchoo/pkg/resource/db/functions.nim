@@ -36,7 +36,7 @@ type
     ## A function of SQL written in Nim by a package above `db`: of one whole number, a row's id, giving a number or
     ## null.  Its figures are remembered for as long as the connection is open, so each row's is worked out once
     ## however often a statement asks (to filter, sort, show and total): for a figure that nothing the same
-    ## connection writes can change.
+    ## connection writes can change.  A null is not remembered: what the figure is worked out from may come later.
     name*: string ## as SQL calls it (`ascent_m`)
     figure*: Figure
 
@@ -44,7 +44,7 @@ type
     ## A contributed function and the figures it has given, kept alive with the connection (`store.nim`).
     db: DbConn
     figure: Figure
-    known: Table[int64, Option[float]]
+    known: Table[int64, float]
 
 const sqlFunctionPoint* = extensionPoint(SqlFunction, "db/functions")
   ## The functions of SQL that packages above `db` add, registered in every session's connection.
@@ -57,14 +57,15 @@ proc rememberedFunction(ctx: Pcontext, n: int32, args: PValueArg) {.cdecl.} =
   let id = value_int64(args[0])
   var x: Option[float]
   if id in r.known:
-    x = r.known.must(id)
+    x = some(r.known.must(id))
   else:
     try:
       x = r.figure(r.db, id)
     except StoreError as e:
       sqlError(ctx, e.msg)
       return
-    r.known[id] = x
+    if x.isSome:
+      r.known[id] = x.get
   if x.isSome:
     result_double(ctx, x.get)
   else:

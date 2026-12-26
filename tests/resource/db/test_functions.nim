@@ -122,6 +122,8 @@ suite "sql functions: contributed":
     check asked == @[4'i64, 6]
     check s.db.scalar(bool, "select halved(0) is null and halved(null) is null")
     check asked == @[4'i64, 6, 0]
+    # (none is asked for again: there may be a figure by then)
+    check s.db.scalar(bool, "select halved(0) is null") and asked == @[4'i64, 6, 0, 0]
 
   test "a contributed function's failure is the statement's":
     let s = readOnlyDb("contributed-failure")

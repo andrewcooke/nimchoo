@@ -13,9 +13,8 @@ confirmed first.  Paths are under `src/nimchoo/`, or `src/nimchoo/pkg/` for thos
 4. Done: the ride a sector was cut from.
 5. Done: the impulses of retired rides.
 6. Done: the same segment made by two processes.  Not looked into: `database is locked`, when several work for over 10 s.
-7. To look into: roads of a tile stored twice by two processes (`reference/roads/roads.nim`); an orphan tag from an empty
-   scope (`activity/tags/found.nim`); "none" remembered for an ascent asked for before its terrain
-   (`resource/db/functions.nim`); a developer field taken by its name, whatever its unit (`format/fit/records.nim`).
+7. Done: roads stored twice, a tag with no activity, a figure asked for too early.  Refused: a developer field is taken by
+   its name (no file of the author's has one of those names).
 
 ## 2. Commands and views
 
