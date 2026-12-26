@@ -30,13 +30,18 @@ type
     tgCat1
     tgCatHC
 
-  Reach = tuple[measure: Measure, amountM: float]
+  Reach = object
+    case measure: Measure
+    of msDistance:
+      km: int
+    of msGain:
+      category: Category ## of climb, whose height it is
 
-func distance(km: float): Reach =
-  (msDistance, km * 1000)
+func distance(km: int): Reach =
+  Reach(measure: msDistance, km: km)
 
 func gain(c: Category): Reach =
-  (msGain, leastGains[c])
+  Reach(measure: msGain, category: c)
 
 const targets: array[Target, Reach] = [
   tg10km: distance(10),
@@ -57,13 +62,19 @@ func measure*(t: Target): Measure =
 
 func amountM*(t: Target): float =
   ## The amount, in metres.
-  targets[t].amountM
+  let r = targets[t]
+  case r.measure
+  of msDistance:
+    float(r.km) * 1000
+  of msGain:
+    leastGains[r.category]
 
 func label*(t: Target): string =
   ## As typed: "10km" for a distance, "+160m" for a gain.
-  case t.measure
+  let r = targets[t]
+  case r.measure
   of msDistance:
-    $int(t.amountM / 1000) & "km"
+    $r.km & "km"
   of msGain:
     "+" & $int(t.amountM) & "m"
 
@@ -85,12 +96,13 @@ func timeShown*(t: Target, elapsed: float): Line =
     lineOf(exactInterval(elapsed))
 
 func category(t: Target): Option[Category] =
-  ## Of a climb of the gain; none of a distance.
-  case t.measure
+  ## Of a gain; none of a distance.
+  let r = targets[t]
+  case r.measure
   of msDistance:
     none(Category)
   of msGain:
-    categoryFor(t.amountM)
+    some(r.category)
 
 func targetNames*(): seq[string] =
   ## What a target may be typed as, each of them: the labels, then the categories of the gains ("3cat" is "+160m").
