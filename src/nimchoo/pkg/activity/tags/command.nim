@@ -1,7 +1,7 @@
 ## `nch tags`: the tags of the activities, and adding, removing and renaming them.  What it works on follows the steps in its
 ## usage (`params.nim`); the work is in `found.nim`.
 
-import std/[options, sequtils, strformat, strutils]
+import std/[options, sequtils, strformat, strutils, times]
 import ../../../core/[ask, errors, globals, line, logfile, tabular, unitfix]
 import ../../library/args/[args, usage]
 import ../../library/ui/[pager, units, vocabulary]
@@ -32,6 +32,10 @@ func intro(): seq[Line] =
           key: "within",
           line: ~"if `--within`, keep only those of the selected activities.",
         ),
+        Step(
+          key: "starts",
+          line: ~"if `--starts`, keep only those of the activities that started then.",
+        ),
         Step(key: "names", line: ~"if `--names`, keep only the tags matching."),
         Step(
           line: ~"if `--delete`, remove those tags; if `--rename NEW`, rename the one tag found; if `--add TAG...`, add the tags to the activities that have the tags found."
@@ -39,7 +43,7 @@ func intro(): seq[Line] =
         Step(line: ~"display the result: each tag with how many activities have it."),
       ],
       @[
-        ~"if no criteria are given, steps #within# and #names# are skipped and the tags of the current selection are used (with `--add`, the selected activities).  `--all` is the criterion that keeps everything.",
+        ~"if no criteria are given, steps #within# to #names# are skipped and the tags of the current selection are used (with `--add`, the selected activities).  `--all` is the criterion that keeps everything.",
         ~"a tag is kept in lower case, without accents, however it is written: `--add Bike:Montaña` adds `bike:montana`.",
         ~"to work on chosen activities, choose them with `nch activities` first: `nch activities --names toyo --select`, then `nch tags --add hard`.  an import gives each activity its sport as a tag (`sport:cycling:road`), and the tags of a template in its path (`nch import -h`).",
       ],
@@ -75,7 +79,7 @@ func listed(rows: seq[tuple[tag: string, n: int]], total: int, room: Room): Tabl
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch tags ARGS`; returns the exit status.
-  let parsed = parseArgs(args)
+  let parsed = parseArgs(args, local())
   case parsed.kind
   of pkHelp:
     g.showAll osOut, usageText(g.room(osOut))
@@ -92,7 +96,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     defer:
       st.close()
     if p.scope.kind == tsSelection and st.activityCount(p.scope) == 0:
-      g.warn ~"nothing is selected: `nch activities CRITERIA --select` chooses activities, or give `--names` or `--all`"
+      g.warn ~"nothing is selected: `nch activities CRITERIA --select` chooses activities, or give `--names`, `--starts` or `--all`"
       return exitOk
     case p.action.kind
     of taList:
@@ -150,7 +154,9 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         TagScope(
           kind: tsMatching,
           patterns: @[parsePattern($p.action.new).pattern.get],
-          within: p.scope.kind == tsMatching and p.scope.within,
+          starts: p.scope.starts,
+          clock: p.scope.clock,
+          within: p.scope.within,
         )
       of taList, taAdd, taDelete:
         p.scope

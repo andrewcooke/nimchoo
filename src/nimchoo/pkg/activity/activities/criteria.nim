@@ -16,15 +16,6 @@ export criterion, near, request, values
 
 {.push raises: [].}
 
-func clockOf(zone: Timezone): Clock =
-  ## How SQLite reads a time in `zone`, the computer's (`local()`) or UTC (the tests'); no other is given.
-  {.cast(noSideEffect).}:
-    if zone == utc():
-      ckUtc
-    else:
-      doAssert zone == local(), "a time zone that is neither the computer's nor UTC"
-      ckLocal
-
 type
   Collected = object
     ## The criteria as the options give them, one field to each (`finish` makes the `Filter`s of them).
@@ -111,28 +102,9 @@ proc takeNames(
 proc takeStarts(
     p: var ListState, name: string, values: seq[string]
 ): Problem {.nimcall.} =
-  ## --starts TIME...: when the activities started (`starts.nim`).
+  ## --starts TIME...: when the activities started.
   p.criteriaGiven = true
-  for v in values:
-    let t = v.strip
-    if t.len == 0:
-      continue
-    let span = parseClockSpan(t)
-    if span.isNone:
-      if isMixed(t):
-        return refuse(
-          ~"`{name}` '{t}' has a date at one end and a time of day at the other: a range is of dates, or of times of day"
-        )
-      if isBackwards(t):
-        return refuse(~"`{name}` '{t}' is backwards: its first date is after its last")
-      return refuse(
-        ~"`{name}` takes a date or a time, as 2025, 2025-11, 2025-11-03, 2025-11-03T09:30 or 14:00, or a range of them, 2025-11-01..2025-11-15 (not '{t}')"
-      )
-    if span.get notin p.c.starts:
-      p.c.starts.add span.get
-  if p.c.starts.len == 0:
-    return refuse(~"`{name}` needs a date or a time, like 2025-11-03")
-  fine
+  readStarts(name, values, p.c.starts)
 
 proc takePaths(
     p: var ListState, name: string, values: seq[string]
@@ -310,7 +282,7 @@ proc criteriaSpec*(offered: seq[Criterion] = @[], values: seq[Value]): Spec[List
           ["--starts"],
           takeStarts,
           "TIME...",
-          ~"activities that started at a TIME, in this computer's time zone: a year (`2025`), a month (`2025-11`), a day (`2025-11-03`), a minute (`2025-11-03T09:30`, or `'2025-11-03 09:30'`) or a second, each the whole of it; a time of day alone (`14:00`) is that minute on any day; `a..b` is from the start of `a` to the end of `b` (`2025-11..2026-02`, `06:00..09:00`; `22:00..02:00` passes midnight), and `a..` and `..b` are open.  The dates are joined with \"or\", and so are the times of day, and the two with \"and\": `--starts 2025 2026-01 06:00..09:00` is the mornings of 2025 and of January 2026.  A warning says when the zones the activities were in would find others",
+          ~"activities that started at a TIME, in this computer's time zone: a year (`2025`), a month (`2025-11`), a day (`2025-11-03`), a minute (`2025-11-03T09:30`, or `'2025-11-03 09:30'`) or a second, each the whole of it (a date and time with a `Z` after it is in UTC); a time of day alone (`14:00`) is that minute on any day; `a..b` is from the start of `a` to the end of `b` (`2025-11..2026-02`, `06:00..09:00`; `22:00..02:00` passes midnight), and `a..` and `..b` are open.  The dates are joined with \"or\", and so are the times of day, and the two with \"and\": `--starts 2025 2026-01 06:00..09:00` is the mornings of 2025 and of January 2026.  A warning says when the zones the activities were in would find others",
         ),
         customFlag(
           ListState,
@@ -531,48 +503,6 @@ func namesSql(typed: seq[string], exact: seq[string], noName: bool): Sql =
     parts.add shown & " = :" & n
     result.args.add (n, arg(e))
   result.text = " and (" & parts.join(" or ") & ")"
-
-func clockSql(clock: Clock, own: bool): string =
-  ## When the activity started, as the clock's text (`starts.nim`): on the computer's clock, or on the one of the zone it
-  ## was ridden in where that is known (`own`).
-  let computer =
-    case clock
-    of ckUtc: "datetime(a.start_epoch, 'unixepoch')"
-    of ckLocal: "datetime(a.start_epoch, 'unixepoch', 'localtime')"
-  if own:
-    "coalesce(datetime(a.start_epoch + coalesce(a.zone_offset_s, a.file_offset_s), 'unixepoch'), " &
-      computer & ")"
-  else:
-    computer
-
-func ofTimeOfDay(clock: string): string =
-  ## The time of day of a clock's text, in SQL (`clock` is an SQL expression).
-  "substr(" & clock & ", " & $(timeOfDayAt + 1) & ")"
-
-func startsSql(spans: seq[ClockSpan], clock: Clock, own: bool): Sql =
-  ## " and ((<clock> >= :startL0 and <clock> < :startH0) or ...) and (...)": the activity started in one of the spans of
-  ## dates, and in one of those of times of day.
-  var kinds: array[SpanKind, seq[string]]
-  for i, s in spans:
-    let at =
-      case s.kind
-      of skDate:
-        clockSql(clock, own)
-      of skTimeOfDay:
-        ofTimeOfDay(clockSql(clock, own))
-    var ends: seq[string]
-    if s.lo.isSome:
-      let n = "startL" & $i
-      ends.add at & " >= :" & n
-      result.args.add (n, arg(s.lo.get))
-    if s.hi.isSome:
-      let n = "startH" & $i
-      ends.add at & " < :" & n
-      result.args.add (n, arg(s.hi.get))
-    kinds[s.kind].add "(" & ends.join(if s.passesMidnight: " or " else: " and ") & ")"
-  for k in SpanKind:
-    if kinds[k].len > 0:
-      result.text.add " and (" & kinds[k].join(" or ") & ")"
 
 func pathSql(paths: seq[string]): Sql =
   ## " and (instr(fold(f.name), :path0) > 0 or exists (select 1 from seen_file ...))": the text found in any path the

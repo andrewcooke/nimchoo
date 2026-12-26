@@ -15,10 +15,11 @@ import std/options
 import ../../../core/ids
 import ../../library/ui/[clockspans, units]
 import ../../resource/db/sqltext
+import ../../spine/importer/starts
 import ../../registry/subject/[sort, steps, values]
 import ../tags/tag
 import ./criterion
-export Among, clockspans
+export Among, clockspans, starts
 
 {.push raises: [].}
 
@@ -43,11 +44,6 @@ type
         ## the place it means, chosen when the search is made (the first that it finds something near: names/places.nim)
     of plReferent:
       refers*: Referent ## where that activity started
-
-  Clock* = enum
-    ## The zone `--starts` reads times in: the computer's, as SQLite reads it (`'localtime'`, the same as `times.local()`).
-    ckUtc ## the computer's zone is UTC (as the tests say)
-    ckLocal
 
   Gps* = enum
     gpsWith ## --gps: only activities with at least one position

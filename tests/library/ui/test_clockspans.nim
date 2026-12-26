@@ -25,6 +25,13 @@ suite "clock spans: a time is the whole of what it says":
     check parseClockSpan("2025-11-03 09:30") == parseClockSpan("2025-11-03T09:30")
     check parseClockSpan("2025-11-03T23:59:59") ==
       span(skDate, "2025-11-03 23:59:59", "2025-11-04 00:00:00")
+  test "a date and time with a Z is in UTC; nothing else can be, nor half a range":
+    let s = parseClockSpan("2025-11-03T09:30:05Z").get
+    check s.utc and s.lo == some("2025-11-03 09:30:05") and
+      s.hi == some("2025-11-03 09:30:06")
+    check parseClockSpan("2025-11-03T09:30Z..2025-11-03T10:30Z").get.utc
+    for wrong in ["2025-11-03Z", "2025Z", "14:00Z", "Z", "2025-11-03T09:30Z..2025-12"]:
+      check parseClockSpan(wrong).isNone
   test "a time of day alone is that minute or second on any day; the last minute ends the day":
     check parseClockSpan("14:00") == span(skTimeOfDay, "14:00:00", "14:01:00")
     check parseClockSpan("06:00:30") == span(skTimeOfDay, "06:00:30", "06:00:31")

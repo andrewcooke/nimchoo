@@ -4,6 +4,7 @@
 import std/[options, strformat]
 import ../../../core/errors
 import ../../resource/db/[sqltext, statement, store]
+import ../../spine/importer/starts
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ./[params, tag]
@@ -11,7 +12,9 @@ import ./[params, tag]
 {.push raises: [].}
 
 func patternsSql(patterns: seq[TagPattern]): Sql =
-  ## " and (t.tag glob :p0 or ...)": the tag matches any of the patterns.
+  ## " and (t.tag glob :p0 or ...)": the tag matches any of the patterns (nothing, if there are none).
+  if patterns.len == 0:
+    return
   var parts: seq[Sql]
   for k, p in patterns:
     parts.add matchSql(p, fmt"namePattern{k}")
@@ -35,7 +38,7 @@ proc rowsSql(st: Session, scope: TagScope): Sql =
   of tsMatching:
     if scope.within:
       result = result & selected
-    result = result & patternsSql(scope.patterns)
+    result = result & patternsSql(scope.patterns) & startsSql(scope.starts, scope.clock)
 
 proc counts*(
     st: Session, scope: TagScope
@@ -48,7 +51,8 @@ proc counts*(
   )
 
 proc activitiesSql(st: Session, scope: TagScope): Sql =
-  ## The activities the scope means: the selected ones, all of the user's, or those that have a tag it finds.
+  ## The activities the scope means: the selected ones, all of the user's, or those that have a tag it finds (with
+  ## `--starts` alone, that started then).
   case scope.kind
   of tsSelection:
     sqlOf("select * from ") & selectedSql(st.userId)
@@ -58,7 +62,18 @@ proc activitiesSql(st: Session, scope: TagScope): Sql =
     )
       .with("owner", st.userId)
   of tsMatching:
-    sqlOf("select distinct t.activity_id") & st.rowsSql(scope)
+    if scope.patterns.len > 0:
+      sqlOf("select distinct t.activity_id") & st.rowsSql(scope)
+    else: # (those with no tag too)
+      let started =
+        sqlOf(
+          "select a.id from activity a join file f on f.id = a.file_id where f.user_id = :owner"
+        )
+        .with("owner", st.userId) & startsSql(scope.starts, scope.clock)
+      if scope.within:
+        started & " and a.id in " & selectedSql(st.userId)
+      else:
+        started
 
 proc activityCount*(st: Session, scope: TagScope): int {.raises: [StoreError].} =
   ## How many activities the scope means.

@@ -2,7 +2,8 @@
 ## are written, on a clock whose zone the caller chooses, so no zone is needed to read them.
 ##
 ## * a time written to a precision means the whole of it: `2025` the year, `2025-11` the month, `2025-11-03` the day,
-##   `2025-11-03T09:30` (or `'2025-11-03 09:30'`) the minute, with `:45` the second;
+##   `2025-11-03T09:30` (or `'2025-11-03 09:30'`) the minute, with `:45` the second; with a `Z` after it, a date and
+##   time is in UTC, whatever the clock's zone (`utc`);
 ## * a time of day alone (`14:00`, `06:00:30`) is that minute (second) on any day;
 ## * `a..b` is from the start of `a` to the end of `b`, `a..` and `..b` are open; the two ends are of one kind (dates, or
 ##   times of day); a range of times of day may pass midnight (`22:00..02:00`), one of dates may not go backwards;
@@ -11,7 +12,7 @@
 ## Each is a span of the clock's text, from `lo` (included) to `hi` (not), as SQLite writes a time (`2025-11-03 09:30:00`;
 ## a time of day is its last eight characters), so that a comparison of texts is a comparison of times.
 
-import std/[options, times]
+import std/[options, strutils, times]
 import ./ranges
 
 {.push raises: [].}
@@ -24,10 +25,13 @@ type
   ClockSpan* = object
     ## When an activity may start: from `lo` (included) to `hi` (not), as the clock's text (none: open at that end).
     kind*: SpanKind
+    utc*: bool
+      ## the times are in UTC, not on the caller's clock (a date and time with a `Z`)
     lo*, hi*: Option[string]
 
   Moment = object ## one end as written: when it starts, and when the next one would
     kind: SpanKind
+    utc: bool
     first, next: string
 
 const
@@ -70,14 +74,21 @@ func readAs(s, form: string): Option[DateTime] =
 
 func momentOf(s: string, days = false): Option[Moment] =
   ## One end, as written; none if it is not a date, a date and time, or a time of day (`days`: a day, a month or a year).
+  let utc = s.endsWith('Z')
+  let clock = (if utc: s[0 ..^ 2] else: s)
   for (form, lasts) in dateForms:
-    if days and 'H' in form:
+    if (days and 'H' in form) or (utc and 'H' notin form):
       continue
-    let t = readAs(s, form)
+    let t = readAs(clock, form)
     if t.isSome:
       {.cast(noSideEffect).}:
         return some(
-          Moment(kind: skDate, first: clockText(t.get), next: clockText(t.get + lasts))
+          Moment(
+            kind: skDate,
+            utc: utc,
+            first: clockText(t.get),
+            next: clockText(t.get + lasts),
+          )
         )
   if days:
     return none(Moment)
@@ -105,8 +116,11 @@ func spanOf(s: string, days: bool): Option[ClockSpan] =
     let m = momentOf(s, days)
     if m.isNone:
       return none(ClockSpan)
-    return
-      some(ClockSpan(kind: m.get.kind, lo: some(m.get.first), hi: some(m.get.next)))
+    return some(
+      ClockSpan(
+        kind: m.get.kind, utc: m.get.utc, lo: some(m.get.first), hi: some(m.get.next)
+      )
+    )
   let (a, b) = e.get
   if a.len == 0 and b.len == 0:
     return none(ClockSpan)
@@ -123,14 +137,15 @@ func spanOf(s: string, days: bool): Option[ClockSpan] =
   if (a.len > 0 and lo.isNone) or (b.len > 0 and hi.isNone):
     return none(ClockSpan)
   if lo.isSome and hi.isSome:
-    if lo.get.kind != hi.get.kind:
+    if lo.get.kind != hi.get.kind or lo.get.utc != hi.get.utc:
       return none(ClockSpan)
     if lo.get.kind == skDate and lo.get.first >= hi.get.next:
       return none(ClockSpan)
-  let kind = if lo.isSome: lo.get.kind else: hi.get.kind
+  let known = if lo.isSome: lo.get else: hi.get
   some(
     ClockSpan(
-      kind: kind,
+      kind: known.kind,
+      utc: known.utc,
       lo: (if lo.isSome: some(lo.get.first) else: none(string)),
       hi: (if hi.isSome: some(hi.get.next) else: none(string)),
     )

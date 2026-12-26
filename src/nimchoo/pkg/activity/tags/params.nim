@@ -1,12 +1,14 @@
 ## The command line of `nch tags`, parsed.  Pure.
 ##
 ## It follows the steps of `nch activities`, with tags in place of activities: start with the tags of all your activities;
-## with `--within` keep those of the selected ones; with `--names` keep those matching; then act on the result (`--delete`
+## with `--within` keep those of the selected ones; with `--starts` those of the activities that started then; with `--names` keep those matching; then act on the result (`--delete`
 ## removes those tags, `--rename NEW` renames the one tag found, `--add TAG...` adds tags to the activities that have the
 ## tags found), and show it.  With no criteria the result is the tags of the selection; `--all` keeps everything.
 
-import std/options
+import std/[options, times]
 import ../../library/args/args
+import ../../library/ui/clockspans
+import ../../spine/importer/starts
 import ./tag
 
 {.push raises: [].}
@@ -16,14 +18,17 @@ type
     tsSelection ## no criteria: the tags of the selected activities
     tsAll ## --all: the tags of all the activities
     tsMatching
-      ## --names: the tags matching any pattern, of all the activities or (--within) of the selected ones
+      ## --names, --starts: the tags matching any pattern, of all the activities (or those that started then) or (--within)
+      ## of the selected ones
 
   TagScope* = object ## Which tags (and so which activities) the command is about.
     case kind*: ScopeKind
     of tsSelection, tsAll:
       discard
     of tsMatching:
-      patterns*: seq[TagPattern]
+      patterns*: seq[TagPattern] ## none: whatever the tag (`starts` is given)
+      starts*: seq[ClockSpan] ## `--starts`: of the activities that started then
+      clock*: Clock
       within*: bool
 
   ActionKind* = enum
@@ -55,6 +60,8 @@ type
   Raw = object ## what the options fill in
     help, all, within, delete: bool
     names: seq[TagPattern]
+    starts: seq[ClockSpan]
+    clock: Clock
     add: seq[Tag]
     rename: Option[Tag]
 
@@ -65,6 +72,9 @@ proc takeNames(p: var Raw, name: string, values: seq[string]): Problem {.nimcall
       return refuse(~"`{name}`: {r.problem.get}")
     p.names.add r.pattern.get
   fine
+
+proc takeStarts(p: var Raw, name: string, values: seq[string]): Problem {.nimcall.} =
+  readStarts(name, values, p.starts)
 
 proc takeAdd(p: var Raw, name: string, values: seq[string]): Problem {.nimcall.} =
   for v in values:
@@ -80,8 +90,10 @@ func tagModes(): seq[Mode] =
     tmList: mode("[SCOPE]", ~"the tags found (with no SCOPE, those of the selection)"),
     tmAdd: mode("[SCOPE] --add TAG...", ~"add tags to the activities that have them"),
     tmDelete: mode("[SCOPE] --delete", ~"remove the tags found"),
-    tmRename:
-      mode("--names PATTERN... [--within] --rename NEW", ~"rename the one tag found"),
+    tmRename: mode(
+      "--names PATTERN... [--starts TIME...] [--within] --rename NEW",
+      ~"rename the one tag found",
+    ),
   ]
 
 func tagSpec*(): Spec[Raw] =
@@ -89,7 +101,11 @@ func tagSpec*(): Spec[Raw] =
   Spec[Raw](
     modes: tagModes(),
     pieces: @[
-      piece("SCOPE", "--all | --names PATTERN... [--within]", ~"`--all` or `--names`")
+      piece(
+        "SCOPE",
+        "--all | --names PATTERN... [--starts TIME...] [--within] | --starts TIME... [--within]",
+        ~"`--all`, `--names` or `--starts`",
+      )
     ],
     opts: @[
       flag(
@@ -101,11 +117,17 @@ func tagSpec*(): Spec[Raw] =
         "PATTERN...",
         ~"only the tags matching any of the patterns, whatever the case or accents; `*` is anything: `--names 'bike:*'` (quoted, or the shell reads the `*`).  A criterion: it looks at all your activities",
       ),
+      listOption[Raw](
+        ["--starts"],
+        takeStarts,
+        "TIME...",
+        ~"only the tags of the activities that started at a TIME, as `nch activities --starts` reads it (`2025-11-03`)",
+      ),
       flag(
         Raw,
         ["--within"],
         within,
-        ~"`--names` looks only at the tags of the selected activities",
+        ~"`--names` and `--starts` look only at the tags of the selected activities",
       ),
       listOption[Raw](
         ["--add"],
@@ -142,8 +164,14 @@ func finish(mode: TagMode, raw: Raw): Parsed[Params] =
   let scope =
     if raw.all:
       TagScope(kind: tsAll)
-    elif raw.names.len > 0:
-      TagScope(kind: tsMatching, patterns: raw.names, within: raw.within)
+    elif raw.names.len > 0 or raw.starts.len > 0:
+      TagScope(
+        kind: tsMatching,
+        patterns: raw.names,
+        starts: raw.starts,
+        clock: raw.clock,
+        within: raw.within,
+      )
     else:
       TagScope(kind: tsSelection)
   let action =
@@ -164,6 +192,6 @@ func finish(mode: TagMode, raw: Raw): Parsed[Params] =
       )
   parsedOk(Params(scope: scope, action: action))
 
-proc parseArgs*(args: seq[string]): Parsed[Params] =
-  ## The command line, in one of the modes (`tagModes`).
-  parseModes(args, tagSpec(), Raw(), finish)
+proc parseArgs*(args: seq[string], zone: Timezone): Parsed[Params] =
+  ## The command line, in one of the modes (`tagModes`); times are read in the zone.
+  parseModes(args, tagSpec(), Raw(clock: clockOf(zone)), finish)

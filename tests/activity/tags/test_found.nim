@@ -2,7 +2,9 @@
 
 import std/[options, os, sequtils, unittest]
 import nimchoo/core/ids
+import nimchoo/pkg/library/ui/clockspans
 import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/spine/importer/starts
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/tags/[found, params, tag]
 from nimchoo/registry import allAccess, allFragments, extensions
@@ -79,6 +81,29 @@ suite "nch tags: adding, removing, renaming":
     check s.addTo(named(false, "sport:chess"), @[parseTag("new").tag.get]) ==
       (activities: 0, added: 0)
     check s.db.scalar(int, "select count(*) from tag") == before
+
+  test "--starts means the activities that started then, whatever tags they have, or (with --names) those tags of theirs":
+    let s = world("starts")
+    defer:
+      s.close()
+    s.db.execute(
+      "update activity_all set start_epoch = 86400, end_epoch = 86410 where id = 2"
+    )
+    proc started(text: string, ps: varargs[string]): TagScope =
+      TagScope(
+        kind: tsMatching,
+        patterns: ps.mapIt(pattern(it)),
+        starts: @[parseClockSpan(text).get],
+        clock: ckUtc,
+      )
+
+    check s.addTo(started("1970-01-02T00:00:00Z"), @[parseTag("hard").tag.get]) ==
+      (activities: 1, added: 1)
+    check s.counts(started("1970-01-02")) ==
+      @[("bike:uk", 1), ("hard", 1), ("sport:cycling", 1)]
+    check s.remove(started("1970-01-02", "sport:*")) == 1
+    check s.counts(named(false, "sport:cycling")) == @[("sport:cycling", 1)]
+    check startless(s, started("1970-01-02").starts & started("1971").starts, ckUtc) == 1
 
   test "--delete removes the tags of the scope, and only those":
     let s = world("delete")
