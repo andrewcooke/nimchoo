@@ -22,6 +22,13 @@ Refused:
   table, and no table was found wrong.
 * **One ranking rule, in SQL**, for the list of climbs too: ranking every effort takes 0.13 s where the whole list takes
   0.26 s, and does not give the best times that the list shows.  A test holds the two together (`ranks/test_ranks`).
+* **Settling a look before committing it** (a reviewer's rule): iterating on the interface, in commits, is how we work.  The
+  interface is the most valuable part of the program, and no one else uses the repository.
+* **Developer fields matched by more than their name**: no file of the author's has one with those names.
+* **A calendar's day of one width with and without colour**: it is wider without, for the `*`, but every day alike.
+
+The review itself (five independent ones, of the code and of the rules) was `dev/REVIEW.md`, deleted when it was worked
+through: git has it.
 
 ## The dark theme is the author's (2026-12-26)
 

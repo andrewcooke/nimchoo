@@ -454,11 +454,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   `merged`), so every stripped line goes through the joining of spans
   that was there for a table's gaps.  Laid out from grids, tables may
   no longer need it at all: see what still does before keeping it.
-* **P3. The calendar's day is wider without colour** (3 columns, 5
-  without: `calendar/calendar.nim`, `cellWidth`), a layout decided by
-  how it will be drawn: the pattern that hid `<fill>` from
-  `--no-style`, smaller.  Without colour the marks need the room; is
-  one width with room for them better?
 * **P3. `line.markupOf` writes a newline in a span's text as it is**,
   and markup reads a newline as the start of the next line: such a line
   does not read back as itself (a line from `~"..."` never holds one;
