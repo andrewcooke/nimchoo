@@ -4,10 +4,10 @@
 ## is the table's own order) and the ride (by its start) sort the table; the figure does not, `all` giving the same order.
 ## Each row says when it was ridden, for the pictures of the page (`blocks.Piece.about`).
 
-import std/[algorithm, options, sequtils, sets, tables]
+import std/[algorithm, options, sequtils, sets, tables, times]
 import ../../../core/[errors, ids, line, tabular]
 import ../../library/lookup/lookup
-import ../../library/ui/[laidout, vocabulary]
+import ../../library/ui/[laidout, units, vocabulary]
 import ../../resource/db/sqltext
 import ../../spine/selection/selection
 import ../../spine/user/session
@@ -17,7 +17,7 @@ import ./subject
 
 {.push raises: [].}
 
-proc rankedRides*[G](
+proc rankedRides[G](
     st: Session,
     standings: seq[Standing[G]],
     shown: proc(figure: float): Line {.noSideEffect, raises: [].},
@@ -54,3 +54,19 @@ proc rankedRides*[G](
     sorts,
     standings.mapIt(some(it.ridden)),
   )
+
+proc rankedSection*[G](
+    st: Session,
+    ranked: Ranked[G],
+    group: G,
+    name: string,
+    shown: proc(figure: float): Line {.noSideEffect, raises: [].},
+): seq[Piece] {.raises: [StoreError].} =
+  ## The user's figures in the group, the best first: the headline, `name` ("efforts"), how many and their medals, then a
+  ## row each, the figure as `shown`.  Nothing if there are none.
+  let standings = standingsIn(st, ranked, group, st.userId, getTime())
+  if standings.len > 0:
+    result = @[
+      headline(name, plain(count(standings.len)), note(medals(standings))),
+      rankedRides(st, standings, shown),
+    ]

@@ -36,6 +36,18 @@ proc opened(name: string): Session =
   let g = testGlobals(w.db)
   discard bringUpToDate(g, result, "test", shNothing, allTasks(g))
 
+proc climbed(name: string): Session =
+  ## Three rides (selected) up one road, their work done: there is a climb and a segment, with efforts on them.
+  result = fresh(name)
+  for k in 0 ..< 3:
+    result.addRide("default", "r" & $k, 1000 + k * 100_000, 5.0, eastbound(5.0))
+  result.db.execute(
+    "insert into activity_selection(user_id, activity_id, n) select :user, id, id from activity",
+    user = result.userId,
+  )
+  let g = testGlobals(result.path)
+  discard bringUpToDate(g, result, "test", shNothing, allTasks(g))
+
 proc sourceOf(subject: string): Sql =
   ## The rows of a subject as its values see them, written after `from`.
   if subject == "activities":
@@ -91,22 +103,30 @@ suite "what reads the work of the tasks says what it reads":
     let st = opened("declared-sections")
     defer:
       st.close()
+    let up = climbed("declared-sections-climb")
+    defer:
+      up.close()
     let inRide = extensions.get(valuePoint).filterIt(it.inRide)
-    proc idOf(subject: string): int64 =
-      case subject
-      of "activities":
-        st.db.scalar(int64, "select id from activity")
-      of "tags":
-        st.db.scalar(int64, "select id from tag")
-      else:
-        st.db.scalar(int64, "select coalesce(max(id), 1) from sector")
-
     for s in extensions.get(summarySectionPoint):
-      let id = idOf(s.subject)
+      let (world, id) =
+        case s.subject
+        of "activities":
+          (st, st.db.scalar(int64, "select id from activity"))
+        of "tags":
+          (st, st.db.scalar(int64, "select id from tag"))
+        of "climbs":
+          (up, up.db.scalar(int64, "select min(sector_id) from climb"))
+        of "segments":
+          (up, up.db.scalar(int64, "select min(sector_id) from segment"))
+        else:
+          (st, 1'i64)
       startRecording()
-      st.reading:
-        discard s.read(st, extensions, id)
+      var pieces = 0
+      world.reading:
+        pieces = s.read(world, extensions, id).len
       let read = stopRecording()
+      if s.subject in ["climbs", "segments"]:
+        check pieces > 0 # (what it reads to show nothing is not all that it reads)
       var declared = s.tables
       if s.subject == "activities":
         for v in inRide:

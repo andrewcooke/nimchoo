@@ -71,18 +71,12 @@ proc readAttempts(
 ): seq[Piece] {.nimcall, raises: [StoreError].} =
   ## The user's attempts on the sector `id`, the fastest first: the headline (how many, and their medals), then a row
   ## each.  None: the user has not ridden it.
-  let standings = standingsIn(st, effortTimes, id, st.userId, getTime())
-  if standings.len == 0:
-    return @[]
   let length =
     st.db.scalar(float, "select length_m from sector where id = :id", id = id)
   func shown(elapsed: float): Line =
     timeOver(length, elapsed)
 
-  @[
-    headline("efforts", plain(count(standings.len)), note(medals(standings))),
-    rankedRides(st, standings, shown),
-  ]
+  rankedSection(st, effortTimes, id, "efforts", shown)
 
 func attemptSection*(k: SectorKind): SummarySection =
   ## The attempts on a sector of the kind, offered to the summary of the kind's subject (named as the kind is).

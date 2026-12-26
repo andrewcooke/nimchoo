@@ -18,16 +18,10 @@ proc readRides(
 ): seq[Piece] {.nimcall, raises: [StoreError].} =
   ## The user's rides that reached the target `id`, the fastest first.  None: no ride did.
   let target = Target(id)
-  let standings = standingsIn(st, bestTimes, target, st.userId, getTime())
-  if standings.len == 0:
-    return @[]
   func shown(elapsed: float): Line =
     target.timeShown(elapsed)
 
-  @[
-    headline("rides", plain(count(standings.len)), note(medals(standings))),
-    rankedRides(st, standings, shown),
-  ]
+  rankedSection(st, bestTimes, target, "rides", shown)
 
 proc contribution*(): Contribution =
   ## The rides that reached a target, offered to the summary of the bests.
