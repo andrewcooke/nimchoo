@@ -16,16 +16,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## Turning typed text into a climb
 
-* **P2. Three rules answer "which climb does this text mean"**:
-  `findShown` (exact, `climbs/byname.nim:11`), `climbsNamed`
-  (substring, `climbs/report.nim:30`), `oneClimb` (substring, then
-  whole name, `climbtime.nim:44`), each with its own errors (also
-  `attempts.nim:47`, `criterion.nim:22`); `typedForm`
-  (`climbtime.nim:19`) inverts `ordinalForms` (`sectors/display.nim`)
-  by hand.  Where a number typed matched the start of a longer one,
-  one rule was fixed (`holdsTyped`) and `oneClimb`'s fallback is
-  still its own.  One resolver.
-  
 * **P2. A climb's name number is handled in five places**
   (`sectors/ordinal.nim`, the fold/trim SQL four times;
   `sectors/edit.nim`: `rename`, `setAuto`, `setFoundName`,

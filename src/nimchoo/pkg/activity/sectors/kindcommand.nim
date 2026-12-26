@@ -1,10 +1,10 @@
 ## What every kind's command does (`nch climbs`), made from what the kind has of its own (`params.SectorCommand`).
 ## With no arguments the kind's selection, with the time of each and where it ranks; criteria (`found.nim`) or `--all`
 ## search every one, and `--select` keeps what they find as the selection (as `nch activities` does); an `ACTION`
-## (`--retire`, `--unretire`, the kind's own) acts on what the search finds; `--edit NAME` changes one's name.  The
+## (`--retire`, `--rename`, the kind's own) acts on what the search finds.  The
 ## kind's tasks (`upkeep/tasks`) are asked for before a list reads.  The sectors are shared by all users.
 
-import std/[options, sequtils, strformat, times]
+import std/[options, sequtils, strformat, strutils, tables, times]
 import ../../../core/[errors, extension, globals, line, logfile, manifest, unitfix]
 import ../../library/args/[args, usage]
 import ../../library/groups/groups
@@ -14,7 +14,7 @@ import ../../resource/db/[sqltext, statement, store]
 import ../../spine/user/session
 import ../../registry/subject/[sort, steps, values]
 import ../../registry/upkeep/[step, upkeep]
-import ./[byname, chosen, edit, found, kinds, listing, params]
+import ./[byname, chosen, display, edit, found, kinds, listing, params, shown]
 
 {.push raises: [].}
 
@@ -87,27 +87,32 @@ proc foundIn*[E](
   ## Those of the kind that the criteria find, in the order (`found.foundOf`, with the kind's own conditions).
   foundOf(st, c.kind, criteria.sector, order, c.conditions(st, criteria), among, also)
 
-proc editOne(
-    g: Globals, st: Session, k: SectorKind, nameOne: NameOne, e: Edit
+proc renameOne(
+    g: Globals, st: Session, k: SectorKind, id: int64, name: string
 ): int {.raises: [StoreError].} =
-  ## `--edit NAME` with one thing to change.
-  let id = findShown(st, k, e.sector)
+  ## `--rename NEW`, of the one found.
   let was = shownName(st, id)
-  var said: Line
-  case e.change.kind
-  of ckAuto:
+  rename(st, id, name)
+  let said = ~"{was} is now called {shownName(st, id)}"
+  g.log.log(lvInfo, k.name, leSaved, said.plainText)
+  g.done(said)
+  exitOk
+
+proc nameAgain(
+    g: Globals, st: Session, k: SectorKind, nameOne: NameOne, ids: seq[int64]
+): int {.raises: [StoreError].} =
+  ## `--auto`: forget the names of the sectors `ids`, and name each again.
+  for id in ids:
+    let was = shownName(st, id)
     setAuto(st, id)
     # (what it could not do, the naming has said: the next list names it)
-    said =
+    let said =
       if nameOne(g, st, id):
         ~"{was} is now called {shownName(st, id)}"
       else:
         ~"{was}: the name is forgotten"
-  of ckRename:
-    rename(st, id, e.change.newName)
-    said = ~"{was} is now called {shownName(st, id)}"
-  g.log.log(lvInfo, k.name, leSaved, said.plainText)
-  g.show(osOut, said)
+    g.log.log(lvInfo, k.name, leSaved, said.plainText)
+    g.done(said)
   exitOk
 
 proc retire(
@@ -139,7 +144,7 @@ proc retire(
 proc actOn[E](
     g: Globals, st: Session, c: SectorCommand[E], act: Act, scope: Listing[E]
 ): int {.raises: [StoreError].} =
-  ## `ACTION`: retire those the search finds (the selection, with no criteria), show them again, or do the kind's own.
+  ## `ACTION`: what is done to those the search finds (the selection, with no criteria).
   let ids =
     case scope.search.kind
     of seSelection:
@@ -149,6 +154,31 @@ proc actOn[E](
   case act.kind
   of akOwn:
     act.own.run(g, st, ids)
+  of akRename:
+    if ids.len == 0:
+      g.done(~"nothing to do: no {c.kind.one} is found")
+      return exitOk
+    let texts = scope.criteria.sector.names
+    let one = theOne(
+      st,
+      ids,
+      if texts.len == 1:
+        texts[0]
+      else:
+        "",
+    )
+    if one.isNone:
+      let names = shownNames(st)
+      raiseStore(
+        fmt"`--rename` names one {c.kind.one}, and {ids.len} are found: " &
+          ids.mapIt(names.getOrDefault(it, notYetNamed)).join(", ")
+      )
+    renameOne(g, st, c.kind, one.get, act.newName)
+  of akAuto:
+    if ids.len == 0:
+      g.done(~"nothing to do: no {c.kind.one} is found")
+      return exitOk
+    nameAgain(g, st, c.kind, c.nameOne, ids)
   of akRetire:
     retire(g, st, c.kind, ids, retiring = true)
   of akUnretire:
@@ -270,8 +300,6 @@ proc runOf*[E](
     case p.action
     of saAct:
       actOn(g, st, c, p.act, p.scope)
-    of saEdit:
-      editOne(g, st, c.kind, c.nameOne, p.edit)
     of saDeleteAll:
       c.deleteAll.get.run(g, st, parsed.yOrN)
     of saList:

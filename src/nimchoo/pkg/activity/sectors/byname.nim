@@ -1,10 +1,10 @@
 ## Sectors of a kind found by name, as they are shown ("Farellones₂", the kept number included, which `displayNames`
-## makes in code, so the names are matched here and not in SQL): one by the whole name (`nch climbs --edit NAME`), those
+## makes in code, so the names are matched here and not in SQL): those
 ## whose name holds a text (`--names`, `nch activities --climbs`), and the names and words offered to complete them.
 ## Case and accents do not matter, and "farellones 2" and "farellones2" mean "farellones₂" (`ordinalForms`).  Only the
 ## sectors of the kind are looked at: a climb's command never finds a segment.
 
-import std/[algorithm, sequtils, sets, strformat, strutils, tables]
+import std/[algorithm, options, sequtils, sets, strformat, strutils, tables]
 import ../../../core/[errors, globals]
 import ../../library/fold/fold
 import ../../resource/db/[sqltext, statement, store]
@@ -13,39 +13,25 @@ import ./[display, kinds, shown]
 {.push raises: [].}
 
 proc namesOf(st: Store, k: SectorKind): Table[int64, string] {.raises: [StoreError].} =
-  ## The shown names of the sectors of the kind.
+  ## The shown names of the sectors of the kind that have one.
   let all = shownNames(st)
   for id in st.db.query(int64, k.members):
-    result[id] = all.getOrDefault(id, notYetNamed)
+    let name = all.getOrDefault(id, notYetNamed)
+    if name != notYetNamed:
+      result[id] = name
 
-proc findShown*(
-    st: Store, k: SectorKind, shown: string
-): int64 {.raises: [StoreError].} =
-  ## The sector of the kind with that name as shown (without regard to case); "Farellones₃", "Farellones 3" and
-  ## "Farellones3" all mean the third climb called Farellones.  An error that says what to type if the name is shared
-  ## and was given without its number, or if there is no such sector.
-  let wants = ordinalForms(shown).mapIt(foldText(it))
-  var found: seq[int64]
-  var sharing: seq[string]
-  for id, text in namesOf(st, k):
-    let t = foldText(text)
-    if t in wants:
-      found.add id
-    elif endsWithSubscript(text) and withoutSubscript(t) == wants[0]:
-      sharing.add text
+proc theOne*(
+    st: Store, found: seq[int64], text: string
+): Option[int64] {.raises: [StoreError].} =
+  ## The one sector meant by a text, of those found for it: the only one, or the one whose whole name it is
+  ## ("cometierra 2" is Cometierra₂, not "near Cometierra₂").  None if it could be several, or none is found.
   if found.len == 1:
-    return found[0]
-  if found.len > 1:
-    raiseStore(fmt"more than one {k.one} is called '{shown}'")
-  if sharing.len > 0:
-    sharing.sort()
-    raiseStore(
-      fmt"'{shown}' is shared by {sharing.len} {k.name}: say which one: " &
-        sharing.join(", ")
-    )
-  raiseStore(
-    fmt"no {k.one} is called '{shown}' (see `nch {k.name} --all` for the names)"
-  )
+    return some(found[0])
+  let wanted = ordinalForms(text).mapIt(foldText(it))
+  let names = shownNames(st)
+  let whole = found.filterIt(foldText(names.getOrDefault(it, "")) in wanted)
+  if whole.len == 1:
+    result = some(whole[0])
 
 proc shownName*(st: Store, id: int64): string {.raises: [StoreError].} =
   ## The name of the sector as shown (with its number), or "not yet named".

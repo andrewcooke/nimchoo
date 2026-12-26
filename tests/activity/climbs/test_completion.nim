@@ -43,13 +43,13 @@ suite "completing climbs":
     check completeClimbWords(g, "l") == @["Luis"]
     check completeClimbWords(g, "x") == newSeq[string]()
 
-  test "a climb with no name yet is offered as it is shown":
+  test "a climb with no name yet is not offered":
     let s = freshDb("climbs-unnamed")
     s.db.execute("insert into sector(length_m) values (1000)")
     s.db.climbOfLast(100.0, 5.0)
     let g = s.completing()
     s.close()
-    check completeClimbNames(g, "") == @["not yet named"]
+    check completeClimbNames(g, "") == newSeq[string]() # (nothing to type)
 
   test "a segment's name is not a climb's: neither its name nor its words are offered":
     let s = freshDb("climbs-not-segments")

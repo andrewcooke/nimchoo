@@ -7,13 +7,14 @@
 import std/[options, strformat, strutils, unicode]
 import ../../../core/[ask, errors, globals, line, optdoc]
 import ../../library/args/args
+import ../../library/geo/position
 import ../../library/near/near
 import ../../library/ui/units
 import ../../resource/db/sqltext
 import ../../spine/user/session
 import ../../reference/names/landmarks
 import ../../registry/subject/[sort, steps, values]
-import ./[display, found, kinds, sorting]
+import ./[display, found, kinds, match, sorting]
 
 {.push raises: [].}
 
@@ -22,9 +23,10 @@ type
     help, auto, retire, unretire, retired, delete: bool
     ridden, invert: bool
     steps: Steps ## --all, --select, --also, --within
-    name, rename: string
+    rename: string
     ownAct: string ## the kind's own `ACTION` given, by its name
     names: seq[string]
+    ends: seq[Ends]
     where: Where[Locus] ## `--from`, `--near`, `--radius`
     sortWords: seq[string] ## `--sort KEY...`, as typed
     values: seq[Value]
@@ -58,7 +60,7 @@ type
     defaultOrder*: Sorting ## the order of a search with no `--sort`
     riddenHelp*: Line ## of `--ridden`: what the selected rides did on them
     about*: Line ## the end of the usage's introduction: where they come from
-    completeNames*: Completion ## the names of `--edit`
+    completeNames*: Completion ## the names of `--names`
     ownOptions*: seq[Opt[Raw[E]]] ## its own criteria, after the place's
     ownGiven*: proc(own: E): bool {.nimcall, noSideEffect, raises: [].}
       ## whether any of its own criteria is given
@@ -79,19 +81,22 @@ type
   SectorAction* = enum
     saList ## list them: the selection, or those the criteria find
     saAct ## do something to those the search finds (`ACTION`)
-    saEdit ## change one
     saDeleteAll ## delete every one and start again
 
   ActKind* = enum ## what `ACTION` does to those found
     akRetire ## hide them from the searches
     akUnretire ## show them again
+    akAuto ## forget their names, and name them again
+    akRename ## give the one found a name
     akOwn ## one of the kind's own actions
 
   Act* = object
     case kind*: ActKind
     of akOwn:
       own*: OwnAction ## one of the kind's `actions`
-    of akRetire, akUnretire:
+    of akRename:
+      newName*: string
+    of akRetire, akUnretire, akAuto:
       discard
 
   Criteria*[E] = object
@@ -106,21 +111,6 @@ type
     order*: Option[Sorting]
       ## `--sort`; none: the selection's own order when it is listed, else the default
 
-  ChangeKind* = enum
-    ckRename
-    ckAuto
-
-  Change* = object ## the one thing to do to a sector
-    case kind*: ChangeKind
-    of ckRename:
-      newName*: string
-    of ckAuto:
-      discard
-
-  Edit* = object
-    sector*: string ## as `--all` shows it ("Morro La Cabra₁")
-    change*: Change
-
   Params*[E] = object
     case action*: SectorAction
     of saList:
@@ -129,8 +119,6 @@ type
       act*: Act
       scope*: Listing[E]
         ## those to act on: the selection, those the criteria find, or every one
-    of saEdit:
-      edit*: Edit
     of saDeleteAll:
       discard
 
@@ -140,8 +128,8 @@ type
     smFound
     smAll
     smAct
+    smRename
     smDelete
-    smEdit
 
 type NoOwn* = object ## the criteria of a kind that has none of its own
 
@@ -201,12 +189,21 @@ proc takeValue[E](p: var Raw[E], name, text: string): Problem {.nimcall.} =
     p.ranges.add ValueRange(value: v, spread: spread.get)
   why
 
-proc takeEdit[E](p: var Raw[E], name, value: string): Problem {.nimcall.} =
-  if value.strip.len == 0:
+proc takeEnds[E](
+    p: var Raw[E], name: string, values: seq[string]
+): Problem {.nimcall.} =
+  var at: seq[Position]
+  for v in values:
+    let position = parsePosition(v)
+    if position.isNone:
+      return refuse(~"cannot read the position '{v}' (use -33.42,-70.63)")
+    at.add position.get
+  if at.len == 0 or at.len mod 2 != 0:
     return refuse(
-      ~"`{name}` needs the name of a {p.command.kind.one}, as `nch {p.command.kind.name} --all` shows it"
+      ~"`{name}` takes two positions for each {p.command.kind.one}: its start, then its finish"
     )
-  p.name = value
+  for k in countup(0, at.high, 2):
+    p.ends.add (start: at[k], finish: at[k + 1])
   fine
 
 proc takeRename[E](p: var Raw[E], name, value: string): Problem {.nimcall.} =
@@ -251,10 +248,10 @@ func sectorModes[E](c: SectorCommand[E]): seq[Mode] =
         mode("--all [--sort KEY...] [--select]", ~"every {one}")
       of smAct:
         mode("[CRITERIA [--invert] [--within] | --all] ACTION", ~"act on them")
+      of smRename:
+        mode("CRITERIA [--invert] [--within] --rename NEW", ~"name the one found")
       of smDelete:
         mode("--all --delete", ~"delete every {one}")
-      of smEdit:
-        mode("--edit NAME (--rename NEW | --auto)", ~"change one {one}")
     )
 
 func optional(o: OptDoc): string =
@@ -263,12 +260,13 @@ func optional(o: OptDoc): string =
 
 func sectorPieces[E](c: SectorCommand[E], values: seq[Value]): seq[Piece] =
   ## The named parts of the modes: `CRITERIA` with the kind's own and its values' ranges, `ACTION` with its own.
-  var criteria = "[--retired] [--names TEXT...] [--ridden] [PLACE [--radius DISTANCE]]"
+  var criteria =
+    "[--retired] [--names TEXT...] [--ends LAT,LON...] [--ridden] [PLACE [--radius DISTANCE]]"
   for o in c.ownOptions:
     criteria.add " " & o.doc.optional
   for v in values:
     criteria.add " " & v.synopsis
-  var actions = "--retire | --unretire"
+  var actions = "--retire | --unretire | --auto"
   for a in c.actions:
     actions.add " | " & a.name
   @[
@@ -277,8 +275,13 @@ func sectorPieces[E](c: SectorCommand[E], values: seq[Value]): seq[Piece] =
     piece("ACTION", actions, ~"what to do to them"),
   ]
 
+func endsHelp(things, one: string): Line =
+  ## The help of `--ends`.  Not in the generic `sectorSpec`: the markup there would be expanded where it is
+  ## instantiated, which need not see `gateRadius`.
+  ~"the {things} that start and finish at these positions, two for each {one}: its start, then its finish (the nearest within {int(gateRadius)}m of both).  It says which {one} whatever it is called, retired or not"
+
 func sectorSpec*[E](c: SectorCommand[E], values: seq[Value]): Spec[Raw[E]] =
-  ## The options of the kind's command, and its modes: the options that change a sector go under `--edit`; the kind's
+  ## The options of the kind's command, and its modes; the kind's
   ## own criteria follow the place's, and the range option of each value follows them.
   let (things, one) = (c.kind.name, c.kind.one)
   var actions: seq[Opt[Raw[E]]]
@@ -311,7 +314,9 @@ func sectorSpec*[E](c: SectorCommand[E], values: seq[Value]): Spec[Raw[E]] =
           takeNames[E],
           "TEXT...",
           ~"the {things} whose name holds any of the texts (case and accents do not matter; the number counts: `--names farellones₂`, which `--names \"farellones 2\"` also means).  It is an error if no {one} has a text",
+          c.completeNames,
         ),
+        listOption[Raw[E]](["--ends"], takeEnds[E], "LAT,LON...", endsHelp(things, one)),
         flag(Raw[E], ["--ridden"], ridden, c.riddenHelp),
       ] & nearOptions(Raw[E], where, "the " & things) & c.ownOptions & ranges &
       @[
@@ -334,16 +339,9 @@ func sectorSpec*[E](c: SectorCommand[E], values: seq[Value]): Spec[Raw[E]] =
     result.opts.add flag(Raw[E], ["--delete"], delete, c.deleteAll.get.help)
   result.opts.add @[
     described(
-      Opt[Raw[E]](names: @["--edit"], arity: aOne, apply: takeEdit[E]),
-      some("NAME"),
-      ~"change that {one}, with one of the following.  NAME is a {one}'s name as `--all` shows it, its number included where several share a name: \"Morro La Cabra₁\" (\"Morro La Cabra 1\" and \"Morro La Cabra1\" do as well).  The number is kept: it never changes",
-      c.completeNames,
-      Check(),
-    ),
-    described(
       Opt[Raw[E]](names: @["--rename"], arity: aOne, apply: takeRename[E]),
       some("NEW"),
-      ~"give it the name NEW (any words; at most 60 characters; not ending in a subscript number, which the program adds when {things} share a name).  The name is kept: the program never changes it.  Several {things} may have the same name",
+      ~"give the one {one} found the name NEW (any words; at most 60 characters; not ending in a subscript number, which the program adds when {things} share a name).  The name is kept: the program never changes it.  Several {things} may have the same name",
       Completion(),
       Check(),
     ),
@@ -351,7 +349,7 @@ func sectorSpec*[E](c: SectorCommand[E], values: seq[Value]): Spec[Raw[E]] =
       Raw[E],
       ["--auto"],
       auto,
-      ~"forget the name; it is named again at once from the places near it (or by the next `nch {things}` if the names cannot be had)",
+      ~"forget the names of the {things}; each is named again at once from the places near it (or by the next `nch {things}` if the names cannot be had)",
     ),
     flag(
       Raw[E],
@@ -374,6 +372,7 @@ func criteriaOf[E](raw: Raw[E]): Criteria[E] =
   Criteria[E](
     sector: SectorCriteria(
       names: raw.names,
+      ends: raw.ends,
       ridden: raw.ridden,
       start: raw.where.start,
       passes: raw.where.passes,
@@ -395,6 +394,10 @@ func actOf[E](c: SectorCommand[E], raw: Raw[E]): Act =
     return Act(kind: akRetire)
   if raw.unretire:
     return Act(kind: akUnretire)
+  if raw.auto:
+    return Act(kind: akAuto)
+  if raw.rename.len > 0:
+    return Act(kind: akRename, newName: raw.rename)
   for a in c.actions:
     if a.name == raw.ownAct:
       return Act(kind: akOwn, own: a)
@@ -404,7 +407,7 @@ func finish[E](mode: SectorMode, raw: Raw[E]): Parsed[Params[E]] =
   ## The parameters of the mode found (the modes say what goes together).
   let c = raw.command
   case mode
-  of smAct:
+  of smAct, smRename:
     let criteria = criteriaOf(raw)
     parsedOk(
       Params[E](
@@ -438,13 +441,6 @@ func finish[E](mode: SectorMode, raw: Raw[E]): Parsed[Params[E]] =
     )
   of smDelete:
     parsedOk(Params[E](action: saDeleteAll))
-  of smEdit:
-    let change =
-      if raw.rename.len > 0:
-        Change(kind: ckRename, newName: raw.rename)
-      else:
-        Change(kind: ckAuto)
-    parsedOk(Params[E](action: saEdit, edit: Edit(sector: raw.name, change: change)))
 
 proc parseArgs*[E](
     c: SectorCommand[E], args: seq[string], values: seq[Value]

@@ -1,6 +1,6 @@
 import std/[options, os, tables, unittest]
 import db_connector/db_sqlite
-import nimchoo/core/[errors, globals]
+import nimchoo/core/globals
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/climbs/[command, kept, sectorkind, work]
@@ -58,7 +58,7 @@ suite "nch climbs: names, and the list of all":
     let db =
       fresh("rename", [("Cuesta", 100.0), ("Cuesta", 200.0), ("Farellones", 300.0)])
     check shown(db) == @["Farellones", "Cuesta₂", "Cuesta₁"]
-    check climbs(db, "--edit", "cuesta₁", "--rename", "Old road") == exitOk
+    check climbs(db, "--names", "cuesta₁", "--rename", "Old road") == exitOk
       # (case does not matter)
     check q(db, "select name from sector where id = 1", string) == "Old road"
     check q(db, "select manual from sector where id = 1", int) == 1
@@ -90,46 +90,56 @@ suite "nch climbs: names, and the list of all":
     let db =
       fresh("accents", [("Ñuñoa", 100.0), ("ñuñoa", 200.0), ("Nunoa", 300.0)])
     check shown(db) == @["Nunoa₃", "ñuñoa₂", "Ñuñoa₁"]
-    check climbs(db, "--edit", "ÑUÑOA₂", "--rename", "Other") == exitOk
+    check climbs(db, "--names", "ÑUÑOA₂", "--rename", "Other") == exitOk
     check q(db, "select name from sector where id = 2", string) == "Other"
   test "a shared name needs its number; a name that is not there is an error; nothing changes":
     let db = fresh("errors", [("Cuesta", 100.0), ("Cuesta", 200.0)])
-    check climbs(db, "--edit", "Cuesta", "--rename", "X") == exitFailure
-    check climbs(db, "--edit", "Nowhere", "--rename", "X") == exitFailure
+    check climbs(db, "--names", "Cuesta", "--rename", "X") == exitFailure
+    check climbs(db, "--names", "Nowhere", "--rename", "X") == exitFailure
     check q(db, "select count(*) from sector where manual = 1", int) == 0
     let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     defer:
       s.close()
-    expect StoreError:
-      discard findShown(s, climbKind, "Cuesta")
-    check findShown(s, climbKind, "Cuesta₁") == 1 and
-      findShown(s, climbKind, "cuesta 2") == 2 and
-      findShown(s, climbKind, "CUESTA1") == 1 # (typed any way)
-  test "a segment of the name is not a climb: --edit does not find it":
+    let both = @[1'i64, 2]
+    check theOne(s, both, "Cuesta").isNone # (it could be either)
+    check theOne(s, both, "Cuesta₁") == some(1'i64) and
+      theOne(s, both, "cuesta 2") == some(2'i64) and
+      theOne(s, both, "CUESTA1") == some(1'i64) # (typed any way)
+  test "a name that is the whole of what is typed is the one, though others hold it":
+    let db = fresh("whole", [("near Cuesta", 100.0), ("Cuesta", 200.0)])
+    check climbs(db, "--names", "cuesta", "--rename", "X") == exitOk
+    check shown(db) == @["X", "near Cuesta"]
+  test "a climb is known by its ends, whatever its name or state; the nearest, and none too far":
+    let db = fresh("ends", [("Cuesta", 100.0)])
+    const (start, finish) = ("-33.0001,-70", "-33,-70.0101") # (11 m and 9 m off)
+    check climbs(db, "--ends", start, finish, "--rename", "Mine") == exitOk
+    check climbs(db, "--ends", start, finish, "--retire") == exitOk
+    check climbs(db, "--ends", start, finish, "--rename", "Again") == exitOk
+    check q(db, "select name || retired from sector", string) == "Again1"
+    check climbs(db, "--ends", finish, start, "--rename", "Down") == exitOk
+      # (the other way: none is found, which is no error)
+    check climbs(db, "--ends", "-33.001,-70", finish, "--rename", "Far") == exitOk
+    check q(db, "select name from sector", string) == "Again"
+    check climbs(db, "--ends", start, "--retire") == exitUsage # (one position)
+  test "a segment of the name is not a climb: --names does not find it":
     let db = fresh("segment-named", [("Cuesta", 100.0)])
     let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("insert into sector(length_m, name) values (1000, 'Mirador')")
     s.db.execute(
       "insert into segment(sector_id, path) values (last_insert_rowid(), '1')"
     )
-    try:
-      discard findShown(s, climbKind, "Mirador")
-      check false
-    except StoreError as e:
-      check e.msg ==
-        "no climb is called 'Mirador' (see `nch climbs --all` for the names)"
     s.close()
-    check climbs(db, "--edit", "Mirador", "--rename", "X") == exitFailure
+    check climbs(db, "--names", "Mirador", "--rename", "X") == exitFailure
     check q(db, "select name from sector where name = 'Mirador'", string) == "Mirador"
   test "a name that looks numbered is refused":
     let db = fresh("numbered", [("Cuesta", 100.0)])
-    check climbs(db, "--edit", "Cuesta", "--rename", "Cuesta₂") == exitUsage
+    check climbs(db, "--names", "Cuesta", "--rename", "Cuesta₂") == exitUsage
     check q(db, "select name from sector", string) == "Cuesta"
   test "--auto hands the climb back to the program":
     let db = fresh("auto", [("Cuesta", 100.0)])
-    check climbs(db, "--edit", "Cuesta", "--rename", "Mine") == exitOk
+    check climbs(db, "--names", "Cuesta", "--rename", "Mine") == exitOk
     check q(db, "select manual from sector", int) == 1
-    check climbs(db, "--edit", "Mine", "--auto") == exitOk
+    check climbs(db, "--names", "Mine", "--auto") == exitOk
     check q(db, "select coalesce(name, '-') from sector", string) == "-"
       # (to be named again: null, and offline it is not done now)
     check q(db, "select manual from sector", int) == 0
@@ -137,11 +147,11 @@ suite "nch climbs: names, and the list of all":
     let db = fresh("user", [("Cuesta", 100.0)])
     check command.run(testGlobals(db, user = "default"), @["--all"]) == exitOk
     check command.run(
-      testGlobals(db, user = "default"), @["--edit", "Cuesta", "--rename", "Mine"]
+      testGlobals(db, user = "default"), @["--names", "Cuesta", "--rename", "Mine"]
     ) == exitOk
   test "a manual name survives the program's naming":
     let db = fresh("survive", [("", 100.0)])
-    check climbs(db, "--edit", "not yet named", "--rename", "Mine") == exitOk
+    check climbs(db, "--ends", "-33,-70", "-33,-70.01", "--rename", "Mine") == exitOk
     check q(db, "select count(*) from sector where name is null", int) == 0
       # (nothing left for the program)
 
@@ -190,7 +200,8 @@ suite "nch climbs: retiring":
       s.close()
     check foundClimbs(s, climbCriteria(retired = true)).ids == @[2'i64]
     check countRetired(s, climbKind) == 1
-    check findShown(s, climbKind, "Cuesta₂") == 2 # (it can still be found by its name)
+    check theOne(s, @[1'i64, 2], "Cuesta₂") == some(2'i64)
+      # (it can still be found by its name)
     check climbs(db, "--retired") == exitOk
     check climbs(db, "--retired", "--names", "cuesta", "--unretire") == exitOk
     check shown(db) == @["Farellones", "Cuesta₃", "Cuesta₂", "Cuesta₁"]

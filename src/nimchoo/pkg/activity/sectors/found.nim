@@ -9,6 +9,7 @@
 
 import std/[options, sequtils, strformat, strutils, tables]
 import ../../../core/errors
+import ../../library/geo/position
 import ../../library/near/near
 import ../../library/ui/units
 import ../../resource/db/[distance, sqltext, statement]
@@ -16,14 +17,17 @@ import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../reference/names/places
 import ../../registry/subject/[sort, steps, values]
-import ./[byname, chosen, display, kinds, shown, sorting]
+import ./[byname, chosen, display, kinds, match, shown, sorting]
 
 {.push raises: [].}
 
 type
+  Ends* = tuple[start, finish: Position] ## where a sector starts and finishes
+
   SectorCriteria* = object
     ## which sectors: each criterion given narrows them (all of them, with `--invert`, widen)
     names*: seq[string] ## whose name holds any of these texts
+    ends*: seq[Ends] ## that start and finish there, retired or not
     ridden*: bool ## that the selected activities rode
     start*: Option[Locus] ## that start near a point (`--from`)
     passes*: Option[Locus] ## whose line passes near a point (`--near`)
@@ -34,13 +38,14 @@ type
 
   Found* = object
     ids*: seq[int64] ## in the order asked for
+    missing*: int ## how many of `ends` no sector has
     notes*: seq[string]
       ## what was taken for what was asked ("near -33.4200,-70.6100 (Providencia, ...), within 10km")
 
 func given*(c: SectorCriteria): bool =
   ## Whether any criterion is given (none: every sector, `--all`).
-  c.retired or c.names.len > 0 or c.ridden or c.start.isSome or c.passes.isSome or
-    c.ranges.len > 0
+  c.retired or c.names.len > 0 or c.ends.len > 0 or c.ridden or c.start.isSome or
+    c.passes.isSome or c.ranges.len > 0
 
 func startKm*(c: SectorCriteria): float =
   ## The radius of `--from`.
@@ -112,18 +117,49 @@ proc rangesOf(
         raiseStore(fmt"the {nameOf(r)} {k.one} has no {v.value.name}")
       result.add rangeCondition(v, x)
 
+func stateOf(c: SectorCriteria): Option[bool] =
+  ## Whether those searched are retired, or not; none: either, as what `--ends` names is one sector whatever its state.
+  if c.retired or c.ends.len == 0:
+    some(c.retired)
+  else:
+    none(bool)
+
+proc withEnds*(
+    st: Session, k: SectorKind, ends: Ends
+): Option[int64] {.raises: [StoreError].} =
+  ## The sector of the kind that starts and finishes there: the nearest, at the end that is further off, within
+  ## `gateRadius` (there may be another a little longer beside it).
+  st.db.queryOne(
+    int64,
+    sqlOf(
+      """select id from (select s.id, max(
+          haversine_m(ST_X(StartPoint(s.route)), ST_Y(StartPoint(s.route)), :startLon, :startLat),
+          haversine_m(ST_X(EndPoint(s.route)), ST_Y(EndPoint(s.route)), :finishLon, :finishLat)) as off from """
+    )
+      .with("startLon", ends.start.lon)
+      .with("startLat", ends.start.lat)
+      .with("finishLon", ends.finish.lon)
+      .with("finishLat", ends.finish.lat) & k.source &
+      sqlOf(") where off <= :within order by off, id limit 1").with(
+        "within", gateRadius
+      ),
+  )
+
 func searchOf(
     st: Session,
     k: SectorKind,
     conditions: seq[Sql],
     among: Among,
-    retired, invert: bool,
+    retired: Option[bool],
+    invert: bool,
 ): Sql =
-  ## The sectors of the kind (retired, or not) among those `among` says that meet every condition (or, `invert`, do
+  ## The sectors of the kind (retired, or not; none: either) among those `among` says that meet every condition (or, `invert`, do
   ## not).
-  result =
-    sqlOf("select s.id from ") & k.source &
-    sqlOf(" where s.retired = :searchRetired").with("searchRetired", ord(retired))
+  result = sqlOf("select s.id from ") & k.source & sqlOf(" where 1")
+  if retired.isSome:
+    result =
+      result &
+      sqlOf(" and s.retired = :searchRetired").with("searchRetired", ord(retired.get))
   case among
   of amEvery:
     discard
@@ -173,6 +209,17 @@ proc foundOf*(
     conditions.add sqlOf("s.id in (select value from json_each(:named))").with(
       "named", jsonList(named(st, k, c.names, c.retired))
     )
+  if c.ends.len > 0:
+    var there: seq[int64]
+    for e in c.ends:
+      let id = withEnds(st, k, e)
+      if id.isSome:
+        there.add id.get
+      else:
+        inc result.missing
+    conditions.add sqlOf("s.id in (select value from json_each(:ended))").with(
+      "ended", jsonList(there)
+    )
   if c.ridden:
     conditions.add sqlOf(
       "exists (select 1 from effort e where e.sector_id = s.id and e.activity_id in "
@@ -203,7 +250,7 @@ proc foundOf*(
               k,
               before & @[placeCondition(passing, lat, lon, km)],
               among,
-              c.retired,
+              c.stateOf,
               false,
             ) & ")",
         ) == 1
@@ -217,7 +264,7 @@ proc foundOf*(
     let latest = st.db.queryOne(
       int64,
       sqlOf("select s.id from ") & k.source & sqlOf(" where s.id in (") &
-        searchOf(st, k, conditions, among, c.retired, false) &
+        searchOf(st, k, conditions, among, c.stateOf, false) &
         ") order by (select max(a.start_epoch) from effort e join activity a on a.id = e.activity_id where e.sector_id = s.id) desc nulls last, s.id limit 1",
     )
     if latest.isNone:
@@ -227,7 +274,7 @@ proc foundOf*(
     referred[rfLatest] = latest
     result.notes.add "latest: " & names.getOrDefault(latest.get, notYetNamed)
     conditions.add rangesOf(st, k, c, rfLatest, referred)
-  var query = searchOf(st, k, conditions, among, c.retired, c.invert)
+  var query = searchOf(st, k, conditions, among, c.stateOf, c.invert)
   if also:
     # (--also: the selection is added, after the criteria)
     query =

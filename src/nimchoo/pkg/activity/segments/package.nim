@@ -24,7 +24,7 @@
 ##
 ## **`nch segments`** (`command.nim`) is the command of every kind of sector (`sectors/kindcommand.nim`), with nothing
 ## of their own: the selection, or those criteria find, with each one's times and ranks; `--retire`, `--unretire`;
-## `--edit NAME` to rename one or name it again.  **The segment's values** (`segmentvalues.nim`, to `subject/values`):
+## `--rename NEW` to name the one found, `--auto` to name them again.  **The segment's values** (`segmentvalues.nim`, to `subject/values`):
 ## its length, efforts and rides (how many rides went along it, by everyone: the default order, the most ridden first),
 ## each a range option and a key of `--sort`.
 

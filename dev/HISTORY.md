@@ -5,6 +5,16 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## A climb is renamed by finding it, and can be found by its ends (2026-12-26)
+
+`--edit NAME --rename NEW` was a second way to say which climb, beside the criteria.  Now `--rename NEW` and `--auto` are
+done to what is found (`--names NAME --rename NEW`), as `--retire` is, and as `nch tags` renames.  Where several names hold
+the text, the climb called just that is the one: the rule of `--climb-time`, now the only one (it closed the bug of three
+rules).  `--ends START FINISH` finds a climb or a segment by where it starts and finishes, for the script of settings:
+names change as rides and landmarks are added (a landmark at Yerba Loca renamed one climb, and so the number of another),
+while the ends of all 159 climbs and 140 segments were the same in two databases made from the same files.  The nearest
+within 25 m is taken, as the closest two climbs are 23 m apart at both ends.  Rebuild: yes (a comment in the schema).
+
 ## A unit may be typed where there is only one (2026-12-26)
 
 `140bpm`, `25kmh`, `5%`, `18°C` were printed and refused when typed ("in bpm, no unit").  Now a figure is read as it is

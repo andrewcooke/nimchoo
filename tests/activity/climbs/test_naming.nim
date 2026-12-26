@@ -51,7 +51,7 @@ suite "climbs: naming the sectors":
     check ensureSectorNames(w.st, w.names, w.roads) == Named() # nothing left to look at
     check w.net.gets.len == gets
 
-  test "one sector can be named alone (`--edit NAME --auto`): the others wait":
+  test "one sector can be named alone (`--auto`): the others wait":
     let w = world("only")
     defer:
       w.st.close()

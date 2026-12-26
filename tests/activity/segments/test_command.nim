@@ -61,7 +61,7 @@ suite "segments: the command line":
     check ranges.len == 1 and ranges[0].value.name == "rides"
     let usage =
       segmentCommand.usageText(room(120, dwPlain), segmentsValues).mapIt(it.plainText)
-    check usage.anyIt("`ACTION`   is `--retire | --unretire`" in it)
+    check usage.anyIt("`ACTION`   is `--retire | --unretire | --auto`" in it)
     check not usage.anyIt("--delete" in it or "--duplicates" in it)
     check usage.anyIt("The default is `rides`" in it)
 
@@ -82,13 +82,13 @@ suite "segments: found":
     ).plainText == "; efforts 6"
 
 suite "segments: the command":
-  test "--edit renames a segment and never finds a climb; --retire hides only segments; nothing deletes them":
+  test "--rename names a segment and never finds a climb; --retire hides only segments; nothing deletes them":
     let (s, twice, _) = world("segments-run")
     let path = s.path
     s.close()
     let g = testGlobals(path)
-    check command.run(g, @["--edit", "Cuesta", "--rename", "X"]) == exitFailure
-    check command.run(g, @["--edit", "Mirador", "--rename", "Mirador Alto"]) == exitOk
+    check command.run(g, @["--names", "Cuesta", "--rename", "X"]) == exitFailure
+    check command.run(g, @["--names", "Mirador", "--rename", "Mirador Alto"]) == exitOk
     check command.run(g, @["--names", "alto", "--retire"]) == exitOk
     check command.run(g, @["--all", "--delete", "-y", "-y"]) == exitUsage
     let st =
@@ -99,11 +99,11 @@ suite "segments: the command":
       "Mirador Alto"
     check countRetired(st, segmentKind) == 1 and countRetired(st, climbKind) == 0
 
-  test "--edit NAME --auto forgets the name and names that one again (offline: it waits for the network)":
+  test "--auto forgets the name and names that one again (offline: it waits for the network)":
     let (s, twice, everyone) = world("segments-auto")
     let path = s.path
     s.close()
-    check command.run(testGlobals(path), @["--edit", "Mirador", "--auto"]) == exitOk
+    check command.run(testGlobals(path), @["--names", "Mirador", "--auto"]) == exitOk
     let st =
       openSession(path, allFragments, access = allAccess, extensions = extensions)
     defer:

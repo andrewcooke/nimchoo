@@ -24,25 +24,31 @@ suite "climbs: the command line":
       a.params.list.search == Search(kind: seAll) and
       not climbCommand.given(a.params.list.criteria)
   test "rename and auto":
-    let r = parseArgs(@["--edit", "Morro La Cabra₁", "--rename", "  La Cabra  "])
-    check r.problem.len == 0 and r.params.action == saEdit and
-      r.params.edit.sector == "Morro La Cabra₁"
-    check r.params.edit.change.kind == ckRename and
-      r.params.edit.change.newName == "La Cabra"
-    let a = parseArgs(@["--edit", "X", "--auto"])
-    check a.problem.len == 0 and a.params.edit.change.kind == ckAuto
+    let r = parseArgs(@["--names", "Morro La Cabra₁", "--rename", "  La Cabra  "])
+    check r.problem.len == 0 and r.params.action == saAct and
+      r.params.scope.criteria.sector.names == @["Morro La Cabra₁"]
+    check r.params.act.kind == akRename and r.params.act.newName == "La Cabra"
+    let a = parseArgs(@["--names", "X", "--auto"])
+    check a.problem.len == 0 and a.params.act.kind == akAuto
   test "mistakes":
-    check parseArgs(@["--edit", "X"]).problem ==
-      "`--edit` needs `--rename NEW` or `--auto`"
-    check parseArgs(@["--edit", "X", "--rename", "Y", "--auto"]).problem.contains(
+    check parseArgs(@["--names", "X", "--rename", "Y", "--auto"]).problem.contains(
       "cannot be used together"
     )
-    check parseArgs(@["--rename", "Y"]).problem == "`--rename` goes with `--edit NAME`"
-    check parseArgs(@["--auto"]).problem == "`--auto` goes with `--edit NAME`"
-    check parseArgs(@["--edit", "X", "--rename", "  "]).problem ==
+    check parseArgs(@["--rename", "Y"]).problem == "`--rename` needs criteria"
+    check parseArgs(@["--all", "--rename", "Y"]).problem.len > 0
+    check parseArgs(@["--names", "X", "--rename", "  "]).problem ==
       "a name cannot be empty" # (not taken for `--auto`)
-    check parseArgs(@["--edit", " ", "--auto"]).problem.contains("needs the name")
     check parseArgs(@["Cerro"]).problem == "unexpected argument Cerro"
+  test "--ends takes two positions for each climb":
+    let c = parseArgs(@["--ends", "1,2", "3,4", "5,6", "7,8"])
+    check c.problem.len == 0
+    check c.params.list.criteria.sector.ends ==
+      @[
+        (start: (lon: 2.0, lat: 1.0), finish: (lon: 4.0, lat: 3.0)),
+        (start: (lon: 6.0, lat: 5.0), finish: (lon: 8.0, lat: 7.0)),
+      ]
+    check parseArgs(@["--ends", "1,2"]).problem.contains("two positions")
+    check parseArgs(@["--ends", "1,2", "here"]).problem.contains("cannot read")
   test "names that are refused":
     check nameProblem("Cerro Calán", "climbs").isNone
     check nameProblem("  ", "climbs").get.contains("empty")
@@ -50,7 +56,7 @@ suite "climbs: the command line":
     check nameProblem("a\nb", "climbs").get.contains("control")
     check nameProblem("Cuesta₂", "climbs").get.contains("subscript")
     check nameProblem("Cuesta (the 2/3 one)", "climbs").isNone
-    check parseArgs(@["--edit", "X", "--rename", "Cuesta₂"]).problem.contains(
+    check parseArgs(@["--names", "X", "--rename", "Cuesta₂"]).problem.contains(
       "subscript"
     )
   test "an old-style (n/m) at the end is just text now":
@@ -74,8 +80,9 @@ suite "climbs: retiring":
     check parseArgs(@["--retire", "--unretire"]).problem.contains(
       "cannot be used together"
     )
-    check parseArgs(@["--edit", "X", "--retire"]).problem ==
-      "`--retire` and `--edit` cannot be used together"
+    check parseArgs(@["--names", "X", "--rename", "Y", "--retire"]).problem.contains(
+      "cannot be used together"
+    )
     check parseArgs(@["--retire", "--select"]).problem ==
       "`--select` does not go with `--retire`"
     check parseArgs(@["--retired", "--select"]).problem ==
@@ -90,7 +97,7 @@ suite "climbs params: --delete":
       # (twice: no pause)
     check parseArgs(@["--delete"]).problem == "`--delete` goes with `--all`"
     check parseArgs(@["--all", "--delete", "--retired"]).problem.len > 0
-    check parseArgs(@["--all", "--delete", "--edit", "X", "--retire"]).problem.len > 0
+    check parseArgs(@["--all", "--delete", "--retire"]).problem.len > 0
 
 suite "climbs params: --names":
   test "names":
@@ -98,11 +105,12 @@ suite "climbs params: --names":
     check c.problem == "" and c.params.action == saList and
       c.params.list.search.kind == seFound
     check c.params.list.criteria.sector.names == @["farellones", "cuesta"]
-  test "--names needs text and goes with the other criteria, not with a change of one climb or the delete":
+  test "--names needs text and goes with the other criteria, not with the delete":
     check parseArgs(@["--names"]).problem.len > 0
-    for o in [@["--delete", "--all"], @["--edit", "X", "--auto"]]:
-      check parseArgs(@["--names", "x"] & o).problem.len > 0
-    for o in [@["--retired"], @["--duplicates"], @["--retire"]]:
+    check parseArgs(@["--names", "x", "--delete", "--all"]).problem.len > 0
+    for o in [
+      @["--retired"], @["--duplicates"], @["--retire"], @["--auto"], @["--rename", "Y"]
+    ]:
       check parseArgs(@["--names", "x"] & o).problem.len == 0
   test "-v and --everyone are gone (each attempt is in a climb's summary)":
     check parseArgs(@["-v"]).problem.len > 0
@@ -185,7 +193,5 @@ suite "climbs params: criteria":
     check parseArgs(@["--near", "0,0", "--radius", "0"]).problem.contains("radius")
       # (a bare 0 is read as 0km, and refused: there is no use asking)
     check parseArgs(@["--ridden", "--retired"]).problem == "" # (criteria together)
-    check parseArgs(@["--ridden", "--edit", "X", "--auto"]).problem ==
-      "`--ridden` does not go with `--edit`"
     check parseArgs(@["--all", "--names", "x"]).problem ==
       "`--names` does not go with `--all`"

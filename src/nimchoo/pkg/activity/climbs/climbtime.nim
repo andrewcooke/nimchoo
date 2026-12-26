@@ -4,9 +4,8 @@
 ## ride that went up twice having two.  The climb is one climb, never several, so that a figure is never of another climb:
 ## a name that means several is an error that lists them.
 
-import std/[options, sequtils, strformat, strutils, tables, unicode]
+import std/[options, strformat, strutils, tables, unicode]
 import ../../../core/[errors, extension, markup, optdoc]
-import ../../library/fold/fold
 import ../../library/ui/units
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/user/session
@@ -55,13 +54,9 @@ proc oneClimb(st: Session, text: string): int64 {.nimcall, raises: [StoreError].
   let ids = sectorsNamed(st, climbKind, @[text], retiredToo = true)[0].ids
   if ids.len == 0:
     raiseStore(noneNamed(climbKind, text, retiredToo = true))
-  if ids.len == 1:
-    return ids[0]
-  let wanted = ordinalForms(text).mapIt(foldText(it))
-  let names = shownNames(st)
-  let whole = ids.filterIt(foldText(names.getOrDefault(it, "")) in wanted)
-  if whole.len == 1:
-    return whole[0]
+  let one = theOne(st, ids, text)
+  if one.isSome:
+    return one.get
   let c = candidates(st, ids)
   let example = c[0]
   raiseStore(

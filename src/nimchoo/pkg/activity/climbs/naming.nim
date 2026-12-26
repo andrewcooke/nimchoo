@@ -79,7 +79,7 @@ proc nameOne(
 proc ensureSectorNames*(
     st: Store, names: Names, r: Roads, only = none(int64)
 ): Named {.raises: [StoreError].} =
-  ## Name the sectors that have no name yet (a null name): all of them, or `only` that one (`--edit NAME --auto`, which
+  ## Name the sectors that have no name yet (a null name): all of them, or `only` that one (`--auto`, which
   ## touches no other).  Those whose places or roads cannot be had stay null (`left`, `unreached`).
   for id in nameless(st, only):
     let route = tryRoute(st, id)
@@ -116,7 +116,7 @@ proc nameClimbs*(
   ## are named.  What could not be done (no cache directory, offline, a download that failed, a damaged route) is a
   ## warning to `say` and the log,
   ## and the climbs wait for a later run; what was done the caller says (a step's report, an edit's line).  Used by `nch
-  ## climbs` and by the import, and for `only` one climb by `--edit NAME --auto`.
+  ## climbs` and by the import, and for `only` one climb by `--auto`.
   let names = openNames(g, st, command, say)
   let r = openRoads(g, st, command, say)
   var named: Named

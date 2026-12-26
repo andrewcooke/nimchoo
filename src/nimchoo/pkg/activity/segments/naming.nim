@@ -124,7 +124,7 @@ proc nameSegments*(
     only = none(int64),
     progress: proc(done, total: int, soFar: Named) {.closure, raises: [].} = nil,
 ): Named {.raises: [StoreError].} =
-  ## Name the segments that have no name yet (`only`: that one, for `nch segments --edit NAME --auto`), by the roads,
+  ## Name the segments that have no name yet (`only`: that one, for `nch segments --auto`), by the roads,
   ## else by what they are in or near (`sectors/lastresort`) (fetched if they are not kept; `--no-network` leaves the
   ## segments whose roads are not kept unnamed, `left`, and ways that cannot be had leave those that need them,
   ## `unreached`).  `progress` is told before each segment how many are done, from 0 (a long wait shows at once).

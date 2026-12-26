@@ -1,4 +1,4 @@
-## Completing segments by name (`sectors/byname`, for the segments): `nch segments --edit NAME` takes a whole name, as
+## Completing segments by name (`sectors/byname`, for the segments): `nch segments --names` takes a whole name, as
 ## `--all` shows it.
 
 import ../../../core/[errors, globals]

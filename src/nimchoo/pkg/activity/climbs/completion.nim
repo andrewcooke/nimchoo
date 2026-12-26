@@ -1,4 +1,4 @@
-## Completing climbs by name (`sectors/byname`, for the climbs): `nch climbs --edit NAME` takes a whole name, as `--all`
+## Completing climbs by name (`sectors/byname`, for the climbs): `nch climbs --names` takes a whole name, as `--all`
 ## shows it, and `nch activities --climbs TEXT...` a word at a time.
 
 import ../../../core/[errors, globals]

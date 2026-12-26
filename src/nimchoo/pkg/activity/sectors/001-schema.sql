@@ -7,7 +7,7 @@
 -- The name is text made from what is near the sector (`climbs/naming`, `segments/naming`), a copy and not a link: null
 -- until it is made (it always can be, at the last its position: `sectors/lastresort`; but not with `--no-network`, or
 -- no network, or a damaged route), never blank.
--- manual is 1 for a name the author gave (`nch climbs --edit NAME --rename NEW`): the system never changes it.
+-- manual is 1 for a name the author gave (`nch climbs --names NAME --rename NEW`): the system never changes it.
 create table sector (
   id integer primary key,
   length_m real not null,
