@@ -139,6 +139,31 @@ suite "what reads the work of the tasks says what it reads":
       if undeclared.len > 0:
         echo s.subject, " ", s.name, ": ", undeclared
 
+  test "each picture shown over a summary (a small map) reads only the tables it declares":
+    let st = climbed("declared-insets")
+    defer:
+      st.close()
+    let insets = extensions.get(summaryInsetPoint)
+    check insets.len > 0
+    for i in insets:
+      let ids =
+        if i.subject == "activities":
+          st.db.query(int64, "select id from activity")
+        elif i.subject == "climbs":
+          st.db.query(int64, "select sector_id from climb")
+        else:
+          st.db.query(int64, "select sector_id from segment")
+      check ids.len > 0 # (there is one to draw)
+      startRecording()
+      st.reading:
+        discard i.draw(st, ids[0], 60, 12)
+      let undeclared = undeclared(stopRecording(), i.tables).filterIt(
+          it notin ["SpatialIndex", "geometry_columns"]
+        ) # (SpatiaLite's own, by which it looks up a place)
+      check undeclared.len == 0
+      if undeclared.len > 0:
+        echo i.subject, " ", i.name, ": ", undeclared
+
   test "each criterion of another package reads only the tables it declares":
     let st = opened("declared-criteria")
     defer:
