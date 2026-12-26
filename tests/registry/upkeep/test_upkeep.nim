@@ -68,7 +68,6 @@ proc logOf(
       asked,
   ).ok
   st.close()
-  g.log.close()
   (ok, readFile(d / "nch.log"))
 
 suite "upkeep: the tasks":

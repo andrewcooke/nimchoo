@@ -100,7 +100,6 @@ suite "import log: the command":
     let path = d / "nch.log"
     let g = testGlobals(d / "x.db", log = openLog(path))
     check importCmd(g, @["-q", d / "src"]) == exitFailure
-    g.log.close()
     let text = readFile(path)
     check "start      2 files" in text
     check "imported   " in text and "a.fit  1 activity" in text
@@ -129,7 +128,6 @@ suite "import log: the command":
     discard importCmd(g, @["-q", d / "src"])
     g.log = openLog(path)
     check importCmd(g, @["-q", d / "src"]) == exitOk
-    g.log.close()
     let ls = readFile(path).splitLines.filterIt(it.len > 0)
     check ls.allIt("a.fit" notin it) # (no file lines)
     check ls[1].endsWith("done       1 file, 0 imported, 1 unchanged, 0 failed")

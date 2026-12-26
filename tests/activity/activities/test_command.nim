@@ -960,7 +960,6 @@ suite "list: what is shown":
     let path = dir / "shownlog" / "nch.log"
     let g = testGlobals(db, log = openLog(path))
     check listCommand.run(g, @["--first", "1", "--select"]) == exitOk
-    g.log.close()
     let text = readFile(path)
     check text.contains("activities") and text.contains("saved") and
       text.contains("1 activity")
@@ -1278,7 +1277,6 @@ suite "list: --climb-time":
       var g = testGlobals(db)
       g.log = openLog(path)
       discard listCommand.run(g, @args)
-      g.log.close()
       readFile(path)
 
     let db = world("climbtimeupkeep", true)

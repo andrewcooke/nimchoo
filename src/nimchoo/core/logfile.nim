@@ -11,6 +11,9 @@
 ## Logging must never break the work: a log that cannot be opened is disabled
 ## (`problem` says why, for the caller to mention once), and a write that
 ## fails is ignored.  A nil `Log` is a disabled log.
+##
+## Several processes write to it at once (a server, its workers, a command), so nothing is held: each line is one write at
+## the end of the file that has the log's name then (another process may have rotated it).
 
 import std/[options, os, strutils, times]
 
@@ -45,7 +48,6 @@ type
   Clock* = proc(): Time {.closure, raises: [].}
 
   Log* = ref object
-    f: File
     now: Clock
     path*: string ## where it is
     problem*: Option[string] ## why the log is disabled (none if it is not)
@@ -163,43 +165,37 @@ proc rotate*(path: string, maxBytes = defaultMaxBytes, keep = defaultKeep) =
 proc realClock(): Time {.raises: [].} =
   getTime()
 
+proc append(path, text: string) {.raises: [IOError].} =
+  ## The text at the end of the file, in one write (its buffer holds it all), so that no other process's is inside it.
+  var f: File
+  if not open(f, path, fmAppend, bufSize = text.len + 1):
+    raise newException(IOError, "cannot open " & path)
+  defer:
+    f.close()
+  f.write text
+
 proc openLog*(
     path: string, maxBytes = defaultMaxBytes, keep = defaultKeep, now: Clock = realClock
 ): Log =
-  ## Open (creating it and its directory if need be) the log at `path`,
-  ## rotating first.  If it cannot be opened the result is a disabled log
-  ## whose `problem` says why.
+  ## The log at `path` (made, and its directory, if need be), rotated first.  If it cannot be written to the result is a
+  ## disabled log whose `problem` says why.
   result = Log(now: now, path: path)
   try:
     createDir parentDir(path)
     rotate path, maxBytes, keep
-    if not open(result.f, path, fmAppend):
-      result.problem = some("cannot open " & path)
+    append path, ""
   except OSError, IOError:
     result.problem = some("cannot open " & path & ": " & getCurrentExceptionMsg())
 
 func enabled*(l: Log): bool =
   ## Whether there is a log file to write to.
-  not l.isNil and not l.f.isNil
+  not l.isNil and l.problem.isNone
 
 proc log*(l: Log, level: Level, command: string, event: LogEvent, text: string) =
-  ## Append a line.  Warnings and errors are flushed at once, the rest when
-  ## the buffer fills or the log is closed.
+  ## Append a line: it is in the file when this returns.
   if not l.enabled:
     return
   try:
-    l.f.write logLine(l.now(), level, command, event, text) & "\n"
-    if level != lvInfo:
-      l.f.flushFile()
+    append l.path, logLine(l.now(), level, command, event, text) & "\n"
   except IOError:
     discard
-
-proc close*(l: Log) =
-  ## Close the log file.
-  if not l.enabled:
-    return
-  try:
-    l.f.close()
-  except IOError:
-    discard
-  l.f = nil

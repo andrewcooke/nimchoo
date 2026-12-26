@@ -223,7 +223,6 @@ suite "nch users":
     check userCommand.run(g, @["--add", "bob", "--fthr", "150"]) == exitOk
     check userCommand.run(g, @[]) == exitOk
     check userCommand.run(g, @["--edit", "default", "--fthr", "151"]) == exitOk
-    g.log.close()
     let text = readFile(path)
     check text.contains("users     saved      made the user bob, with an FTHR of 150")
     check text.contains("users     saved      set the FTHR of default to 151bpm")

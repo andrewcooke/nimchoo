@@ -53,7 +53,6 @@ suite "import: after the files":
     g.log = openLog(path)
     check importCommand.run(g, @["-q", d / "src"]) == exitOk
     check importCommand.run(g, @["-q", d / "src"]) == exitOk # (nothing new)
-    g.log.close()
     let text = readFile(path)
     check "called with 1 new" in text and "called with 0 new" in text
 
@@ -72,7 +71,6 @@ suite "import: after the files":
     )
     g.log = openLog(path)
     check importCommand.run(g, @["-q", d / "src"]) == exitFailure
-    g.log.close()
     let text = readFile(path)
     check "called with 1 new" in text # (a failure is not logged)
     let s = openSession(g)

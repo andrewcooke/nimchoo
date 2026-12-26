@@ -119,7 +119,6 @@ suite "nch landmarks":
     let path = dir / "delete-named" / "nch.log"
     let g = testGlobals(db, log = openLog(path))
     check landmarkCommand.run(g, @["--names", "CASA", "--delete", "-y"]) == exitOk
-    g.log.close()
     check "deleted the landmark Casa" in readFile(path)
   test "bad arguments are a usage error":
     let db = fresh("usage")

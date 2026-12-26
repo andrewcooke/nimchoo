@@ -242,4 +242,3 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
   for tie in g.ties.found:
     g.log.log(lvWarn, name, leTheme, tie)
   g.log.log(lvInfo, name, leExit, $result)
-  g.log.close()

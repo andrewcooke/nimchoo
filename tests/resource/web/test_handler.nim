@@ -277,7 +277,6 @@ suite "serve handler: the log":
     discard handle(s, port, get("/map?frame=heat"))
     discard handle(s, port, get("/map", cookie = ""))
     discard handle(s, port, get("/nope"))
-    s.cfg.log.close()
     let text = readFile(s.cache.parentDir / "nch.log")
     check text.contains("map       served     GET /map?frame=heat 302") # the token step
     check text.contains("served     GET /map?frame=heat 200")
@@ -289,7 +288,6 @@ suite "serve handler: the log":
     s.fake.result = WorkerResult(code: 1, stderr: "nch map: database is locked\nmore\n")
     discard handle(s, port, get("/map?frame=heat"))
     let r = failed(s.cfg, get("/map?frame=routes"), "cannot start the worker")
-    s.cfg.log.close()
     let text = readFile(s.cache.parentDir / "nch.log")
     check text.contains(
       "ERROR map       failed     GET /map?frame=heat 500: nch map: database is locked"

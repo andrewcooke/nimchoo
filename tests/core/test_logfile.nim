@@ -46,32 +46,43 @@ suite "log: files":
     let a = openLog(path, now = fixed)
     check a.problem.isNone
     a.log(lvInfo, "map", leNote, "one")
-    a.close()
     let b = openLog(path, now = fixed)
     b.log(lvInfo, "map", leNote, "two")
-    b.close()
     check lines(path).len == 2
     check lines(path)[1].endsWith("two")
 
-  test "warnings and errors are on disk before the log is closed":
-    let d = fresh("flush")
-    let l = openLog(d / "nch.log", now = fixed)
-    defer:
-      l.close()
-    l.log(lvWarn, "map", leNote, "careful")
-    check lines(d / "nch.log").len == 1
-    l.log(lvError, "map", leNote, "bad")
-    check lines(d / "nch.log").len == 2
+  test "a line is on disk when it is logged, whatever its length":
+    let path = fresh("whole") / "nch.log"
+    let l = openLog(path, now = fixed)
+    for n in [1, 5000, 100_000]:
+      l.log(lvInfo, "map", leNote, "x".repeat(n))
+      check lines(path)[^1].endsWith(" " & "x".repeat(n))
+    check lines(path).len == 3
 
-  test "a nil or closed log ignores everything":
+  test "several processes write whole lines, none lost":
+    let path = fresh("several") / "nch.log"
+    var logs: seq[Log]
+    for _ in 1 .. 3: # (each as a process has it: nothing shared but the file)
+      logs.add openLog(path, now = fixed)
+    for n in 1 .. 200:
+      for k, l in logs:
+        l.log(lvInfo, "map", leServed, $k & "-" & $n & " " & "y".repeat(90))
+    let got = lines(path)
+    check got.len == 600 and got.allIt(parseLogLine(it).isSome and it.endsWith("y"))
+
+  test "a log rotated by another process goes on in the new file":
+    let path = fresh("moved") / "nch.log"
+    let server = openLog(path, now = fixed)
+    server.log(lvInfo, "map", leServed, "before")
+    rotate(path, maxBytes = 1)
+    server.log(lvInfo, "map", leServed, "after")
+    check lines(path).len == 1 and lines(path)[0].endsWith("after")
+    check lines(path & ".1")[0].endsWith("before")
+
+  test "a nil log ignores everything":
     var none: Log
     none.log(lvInfo, "map", leNote, "x")
-    none.close()
     check not none.enabled
-    let l = openLog(fresh("closed") / "nch.log")
-    l.close()
-    l.log(lvInfo, "map", leNote, "x")
-    check not l.enabled
 
   test "a log that cannot be opened is disabled, with the reason":
     let d = fresh("blocked")
@@ -80,7 +91,6 @@ suite "log: files":
     check not l.enabled
     check l.problem.get.startsWith("cannot open")
     l.log(lvInfo, "map", leNote, "x") # and nothing happens
-    l.close()
 
 suite "log: rotation":
   test "over the limit: .1, .2, .3, and the oldest goes":
@@ -109,7 +119,6 @@ suite "log: rotation":
     writeFile(path, "x".repeat(300))
     let l = openLog(path, maxBytes = 100, now = fixed)
     l.log(lvInfo, "map", leNote, "fresh")
-    l.close()
     check lines(path).len == 1
     check readFile(path & ".1").len == 300
 

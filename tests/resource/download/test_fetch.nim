@@ -268,7 +268,6 @@ suite "download: the same events in the log and on the screen":
     sink(
       DownloadEvent(kind: deFailed, source: "geonames", url: chile, why: "cannot reach")
     )
-    l.close()
     let text = readFile(path)
     check "INFO  climbs    note       need names of places in CL" in text
     check "INFO  climbs    downloaded" in text and chile in text and "1.4MB" in text
