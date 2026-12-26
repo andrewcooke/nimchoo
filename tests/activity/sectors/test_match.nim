@@ -37,6 +37,20 @@ suite "sectors: a ride over a sector":
     check abs(es[0].elapsed - 400.0) < 0.01
     check abs(es[0].startDist - 500.0) < 0.1
 
+  test "a ride goes over any part cut from it: the gates are at its own positions":
+    # (a road that winds, so that the gates are at every angle)
+    let ride = noisy(
+      pathOf([(0.0, 0.0), (900.0, 700.0), (2100.0, 300.0)], 5.0, speed = 5.0), 15.0
+    )
+    for first in countup(0, 200, 3):
+      let last = ride.len - 1 - (first mod 40)
+      let part = Path(lon: ride.lon[first .. last], lat: ride.lat[first .. last])
+      let es = overPaths(part, ride)
+      check es.len == 1
+      if es.len == 1:
+        check abs(es[0].startT - ride.t[first]) < 0.01
+        check abs(es[0].finishT - ride.t[last]) < 0.01
+
   test "the ride need not be on the exact route, but within the gates":
     for off in [-20.0, 0.0, 15.0, 24.0]:
       let ride = pathOf([(-500.0, off), (2500.0, off)], 5.0, speed = 5.0, t0 = 1000.0)

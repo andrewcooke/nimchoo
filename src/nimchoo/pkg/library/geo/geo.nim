@@ -137,9 +137,10 @@ func length*(line: openArray[XY]): float =
   for i in 0 ..< line.high:
     result += dist(line[i], line[i + 1])
 
-func intersect*(a1, a2, b1, b2: XY): Option[tuple[ta, tb: float]] =
-  ## Where the segments `a1 a2` and `b1 b2` cross: the fraction of the way along each
-  ## (0 at the first point, 1 at the second).  None if they are parallel or do not meet.
+func meet*(a1, a2, b1, b2: XY): Option[tuple[ta, tb: float]] =
+  ## Where the lines through `a1 a2` and `b1 b2` meet: the fraction of the way along each (0 at the first point, 1 at the
+  ## second, and beyond them outside 0 to 1: how near an end is near enough is the caller's to say).  None if they are
+  ## parallel.
   let rx = a2.x - a1.x
   let ry = a2.y - a1.y
   let sx = b2.x - b1.x
@@ -149,11 +150,7 @@ func intersect*(a1, a2, b1, b2: XY): Option[tuple[ta, tb: float]] =
     return none((float, float))
   let qx = b1.x - a1.x
   let qy = b1.y - a1.y
-  let ta = (qx * sy - qy * sx) / denom
-  let tb = (qx * ry - qy * rx) / denom
-  if ta < 0 or ta > 1 or tb < 0 or tb > 1:
-    return none((float, float))
-  some((ta, tb))
+  some(((qx * sy - qy * sx) / denom, (qx * ry - qy * rx) / denom))
 
 func along*(line: openArray[XY], step: float): seq[XY] =
   ## Points every `step` metres along the polyline, from its start, and its last point.

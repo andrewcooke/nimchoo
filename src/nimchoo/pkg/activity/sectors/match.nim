@@ -163,12 +163,24 @@ type Crossing = tuple[pos, dist: float]
   ## Where a ride crosses a gate: the position in the ride (the index of the point before it, plus
   ## the fraction of the way to the next), and the distance along the ride.
 
+const onGateM = 0.001
+  ## a position this near a gate is on it: a sector's gates are at positions of the ride it was cut from, where a rounding
+  ## puts the crossing just after the end of one step and just before the start of the next
+
 func crossings(ride: openArray[XY], cum: openArray[float], g: Gate): seq[Crossing] =
+  ## Where the ride crosses the gate, in order.  A crossing at a position is in the steps either side of it, and is one.
   for i in 0 ..< ride.high:
-    let hit = intersect(ride[i], ride[i + 1], g.a, g.b)
-    if hit.isSome and hit.get.ta < 1.0:
-      let u = hit.get.ta
-      result.add (float(i) + u, cum[i] + u * (cum[i + 1] - cum[i]))
+    let hit = meet(ride[i], ride[i + 1], g.a, g.b)
+    if hit.isNone or hit.get.tb notin 0.0 .. 1.0:
+      continue
+    let step = cum[i + 1] - cum[i]
+    let along = hit.get.ta * step
+    if along < -onGateM or along > step + onGateM:
+      continue
+    let u = hit.get.ta.clamp(0.0, 1.0)
+    let at = cum[i] + u * step
+    if result.len == 0 or at - result[^1].dist > 2 * onGateM:
+      result.add (float(i) + u, at)
 
 func at(values: openArray[float], pos: float): float =
   ## A list of values (one to a point of the ride) at a position between the points.
