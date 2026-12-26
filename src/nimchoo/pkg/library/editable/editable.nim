@@ -11,8 +11,6 @@ import ../ui/vocabulary
 {.push raises: [].}
 
 type
-  NoSteps* = object ## `X` for a type that is not a subject: nothing to add to the parse
-
   Raw*[T, X] = object
     ## What the options fill in.  `steps` is the command's own (`X`): a type that is also a subject has the steps of its
     ## selection there (its command adds `subject/stepOptions`, which fill a field of that name); another, an empty

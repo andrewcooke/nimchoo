@@ -27,6 +27,8 @@ func showLabels(x: seq[string]): Line =
 func nameOf(t: Thing): string =
   t.name
 
+type NoSteps = object ## a command with no steps of its own
+
 func renamed(t: var Thing, name: string) =
   t.name = name
 

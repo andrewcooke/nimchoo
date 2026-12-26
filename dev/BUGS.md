@@ -107,8 +107,7 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   `series/stored.nim` `readArrays` (:27-50) reads one row with two
   queries.  Not measured.
   
-* **P3. Small**: `importer/remove.nim` adds up `files` in its loop
-  (:84-90) and then overwrites it (:108); `Session` copies `db` and
+* **P3. Small**: `Session` copies `db` and
   `path` beside `store` (`user/session.nim:21-23`); `nch import`'s help
   (`importer/command.nim:18`) describes what its contributors do.
 
@@ -255,20 +254,11 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 * **P2. `web/launch.nim` is tested only in part**: no test calls
   `serveWeb`, which every `map` and `plot` uses.
   
-* **P3. `nimble unused --jobs N` only prints the tool's usage**
-  (`nimchoo.nimble`, task `unused`), though the task's description
-  offers it: nimble hands an option on after the plain arguments, so
-  the tool gets `N --jobs` (seen 2026-12-25 with `--jobs 2`).
-  `build/unused --jobs 2` works.  A plain number (`nimble unused 2`)
-  would not be reordered.  The tasks `fuzz` and `invariants` read
-  their arguments by the same loop, but take no options.
 * **P3. Stale**: comments in schema fragments, frozen until the next
   squash: `importer/001-schema.sql` (names `importer/extract.nim` and
   `importer/stretch.nim`), `series/001-schema.sql:5`,
   `ff/001-schema.sql:49`, and `dev/segments.md` (deleted) in
   `climbs/001-schema.sql` and `sectors/001-schema.sql`;
-  `profiling/package.nim:4` says profiling holds the only module-level
-  state but the checkpointer's (`test_rules.nim` lists four);
   `user.Zones` and `zoneinfo.Zones`, two types with one name.
   
 * **P3. FTHR and the heart-rate zones are `ff`'s, but stored and
@@ -277,10 +267,7 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## Text that shows its backticks
 
-* **P3. Small**: `settings.nim:171` (`"yes (`--offline`)"`, plain) in
-  `nch --config` offline; `introspect.nim:203-211` (`unknown`) puts
-  joined lists of names into `~"..."` for a mistyped package or point;
-  `editable.sayList` (`editable.nim`) returns a plain string, so
+* **P3. Small**: `editable.sayList` (`editable.nim`) returns a plain string, so
   model and landmark names in the delete prompts are not shown as
   typed names.
 
@@ -378,26 +365,18 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   `newAccess` instead of `accessOf`; `isOption`
   (`core/complete.nim:42`) and `isOptionWord` (`core/modes.nim:115`);
   line-drawing detection twice (`core/line.nim:224`,
-  `core/theme.nim:922-924`); `programStyles = baseStyles`
-  (`core/line.nim:53`).
+  `core/theme.nim:922-924`).
   
 * **P3. Number reading written four times** (`ui/units.nim:31`
   `unitNumber`, :69 `parseTimeSpan`, `ui/ranges.nim:71` `numberEnd`,
   :217 `parseTol`); the last two lack `unitNumber`'s finite check.
   
-* **P3. `editable`'s `NoSteps`** (`editable.nim:14`) is used by tests
-  only, and its doc names `users`, which does not use it.
-
 * **P3. Names checked as strings, then parsed again with `.get`**:
   `editable.Action.names` (`editable.nim:63`) should hold parsed
   values; `ff/command.nim:55`, `tags/params.nim:163`,
   `tags/command.nim:147` (each `.get` is guarded today).
   
-* **P3. Small**: docs point at `ui/style.render()`, which does not
-  exist (`core/line.nim:3`, `core/theme.nim:928`; it is
-  `core/theme.nim:983` `render`); `core/modes.nim:510` `discard
-  least`;
-  `core/complete.nim:146`, the `grammar.isNone` branch, is reached only
+* **P3. Small**: `core/complete.nim:146`, the `grammar.isNone` branch, is reached only
   by tests.
 
 ## Themes

@@ -94,17 +94,5 @@ proc deleteActivities*(
       if progress != nil:
         progress(at, p.ids.len, result.files)
     result.activities = p.ids.len
-    # the files that are still there are those with activities that were not selected
-    var remaining = 0
-    var k = 0
-    while k < p.fileIds.len:
-      let stop = min(k + 500, p.fileIds.len)
-      remaining +=
-        st.db.scalar(
-          int,
-          "select count(*) from file where id in (select value from json_each(:ids))",
-          ids = jsonList(p.fileIds[k ..< stop]),
-        )
-      k = stop
-    result.kept = remaining
-    result.files = p.fileIds.len - remaining
+    # (the files still there have activities that were not selected)
+    result.kept = p.fileIds.len - result.files

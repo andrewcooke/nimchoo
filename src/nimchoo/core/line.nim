@@ -1,6 +1,6 @@
 ## Styled text: a line is a list of spans, each a piece of text in the styles it is in (the outermost first; none: plain
 ## text).  A style is a name; what it looks like is the theme's to say (`theme.nim`), so the same line is drawn in
-## whatever theme is in force, and with or without colour (`ui/style.render()`).  Lines, not strings full of escape
+## whatever theme is in force, and with or without colour (`theme.render`).  Lines, not strings full of escape
 ## codes, so that they can be measured, wrapped, cut to a width and laid out in tables (`tabular.nim`) without splitting
 ## a code.  The one kind of styled text: the usages, the views and the messages are all made of it (markup, `~"..."` of
 ## `core/markup`, makes it too).

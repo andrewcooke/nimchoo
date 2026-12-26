@@ -538,7 +538,6 @@ func positionalProblem(g: Grammar, m: CompiledMode, who: string, n: int): Option
   if m.forms.anyIt(it.positionalsFit(n)):
     return none(Line)
   let most = m.forms.mapIt(it.most).max
-  let least = m.forms.mapIt(it.least).min
   let name = g.positional
   if n > most:
     if who.len == 0:
@@ -551,7 +550,6 @@ func positionalProblem(g: Grammar, m: CompiledMode, who: string, n: int): Option
     else:
       some(~"`{who}` takes at most one {name}")
   else:
-    discard least
     if who.len == 0:
       some(~"{article(name)}{name} is needed")
     else:

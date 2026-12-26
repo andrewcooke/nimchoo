@@ -1,8 +1,8 @@
-## How a climb is shown by name.  Names need not be unique: climbs that share a name (without regard to case) are shown
-## with their number as a subscript, "Farellones₃", and only when the name is shared.  The number is kept with the climb
-## (`sector.name_n`, given when the climb gets its name: the next one among those with that name) and never changes, so
-## "Farellones₃" is always the same climb.  A climb not yet named (offline, say) is "not yet named", with no number.
-## What a person types is "Farellones₃" or "Farellones 3" or "Farellones3" (`ordinalForms`).
+## How a sector is shown by name.  Names need not be unique: sectors that share a name (without regard to case) are
+## shown with their number as a subscript, "Farellones₃", and only when the name is shared.  The number is kept with the
+## sector (`sector.name_n`, given when the sector gets its name: the next one among those with that name) and never
+## changes, so "Farellones₃" is always the same sector.  A sector not yet named (offline, say) is "not yet named", with
+## no number.  What a person types is "Farellones₃" or "Farellones 3" or "Farellones3" (`ordinalForms`).
 
 import std/[options, strutils, tables, unicode]
 import ../../library/fold/fold
@@ -15,10 +15,10 @@ const notYetNamed* = "not yet named" ## (a run that may use the network names it
 type Shown* = object
   id*: int64
   name*: Option[string] ## none if it is not yet named
-  n*: int ## its number among the climbs with that name (if it has one)
+  n*: int ## its number among the sectors with that name (if it has one)
 
 func groupKey(name: string): string =
-  ## What climbs of one name share (case and accents folded): the key of their numbering.
+  ## What sectors of one name share (case and accents folded): the key of their numbering.
   foldText(name.strip)
 
 func endsWithSubscript*(s: string): bool =
@@ -40,14 +40,14 @@ func withoutSubscript*(s: string): string =
     dec k
   $rs[0 ..< k]
 
-func displayNames*(climbs: openArray[Shown]): seq[string] =
-  ## One text per climb, in the order given.
+func displayNames*(sectors: openArray[Shown]): seq[string] =
+  ## One text per sector, in the order given.
   var sizes = initCountTable[string]()
-  for c in climbs:
+  for c in sectors:
     if c.name.isSome:
       sizes.inc groupKey(c.name.get)
-  result = newSeq[string](climbs.len)
-  for i, c in climbs:
+  result = newSeq[string](sectors.len)
+  for i, c in sectors:
     result[i] =
       if c.name.isNone:
         notYetNamed
@@ -58,7 +58,7 @@ func displayNames*(climbs: openArray[Shown]): seq[string] =
 
 func digitKind(r: Rune): int =
   ## 1 for a digit, 2 for a subscript digit, 0 for neither: a subscript after a digit starts another number (the number
-  ## of a climb whose name ends in one: `Curva 14₅`).
+  ## of a sector whose name ends in one: `Curva 14₅`).
   if int(r) in ord('0') .. ord('9'):
     1
   elif int(r) in 0x2080 .. 0x2089:

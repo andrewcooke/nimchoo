@@ -559,11 +559,9 @@ func unknown(what, asked: string, names: seq[string]): Line =
   ## "no package is called 'clmbs': did you mean climbs?", or with the names there are if none is close.
   let close = closeNames(asked, names)
   if close.len > 0:
-    let maybe = close.join(" or ")
-    ~"no {what} is called '{asked}': did you mean {maybe}?"
+    ~"no {what} is called '{asked}': did you mean " & codeList(close, " or ") & ~"?"
   else:
-    let all = names.sorted.join(" ")
-    ~"no {what} is called '{asked}' (they are: {all})"
+    ~"no {what} is called '{asked}' (they are: " & codeList(names.sorted, " ") & ~")"
 
 proc shown(g: Globals, laid: LaidOut, last = none(Line)) =
   ## A view on stdout: wrapped to the terminal and printed, or in the window if it is asked for and it does not fit

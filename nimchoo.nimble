@@ -126,7 +126,7 @@ task csvreport, "Compare our CSV output with the SDK CSVs (differences by group)
   exec "nim c -r -d:release --hints:off -o:tests/csvreport tests/csvreport.nim"
 
 task unused,
-  "List the exported symbols nothing outside their module uses (tools/unused.nim, about 3 minutes): nimble unused [--jobs N]; not part of nimble test":
+  "List the exported symbols nothing outside their module uses (tools/unused.nim, about 3 minutes): nimble unused [JOBS]; not part of nimble test":
   var args: seq[string]
   var seen = false
   for i in 1 .. paramCount():
@@ -135,7 +135,8 @@ task unused,
     elif paramStr(i) == "unused":
       seen = true
   exec "nim c -d:release --hints:off -o:build/unused tools/unused.nim"
-  exec "build/unused " & args.join(" ")
+  # (nimble puts an option after the plain arguments, so the number of jobs is given alone)
+  exec "build/unused " & (if args.len > 0: "--jobs " & args[0] else: "")
 
 task invariants, "Check the invariants over the author's database (or the path given), read only":
   var args: seq[string]
