@@ -26,16 +26,9 @@ type Table = object ## the efforts on the sectors of one kind
   one: string ## one of its sectors ("climb")
   headings: seq[string]
   sortedBy: seq[tuple[heading, key: string]]
+    ## the kind's (not the time, nor the places: they compare efforts on different sectors)
   rows: seq[tuple[sector: Described, lengthM: float, standing: Standing[int64]]]
     ## in the kind's own order
-
-func sorts(t: Table): seq[ColumnSort] =
-  ## The headings that sort the table: the kind's, by their keys (not the time, nor the places: they compare efforts
-  ## on different sectors).
-  for (heading, key) in t.sortedBy:
-    let column = t.headings.find(heading)
-    doAssert column >= 0, "a heading that sorts is the kind's"
-    result.add ColumnSort(heading: SortColumn(column: column, key: some(key)))
 
 func pieces(tables: seq[Table]): seq[Piece] =
   ## The headline (how many, of each kind if there are two), then each table, its rows the sectors, named in its first
@@ -58,7 +51,9 @@ func pieces(tables: seq[Table]): seq[Piece] =
         id = some(d.id),
       )
     let ridden = t.rows.mapIt(some(it.standing.ridden))
-    result.add piece(g, some(Things(subject: t.kind, column: 0)), t.sorts, ridden)
+    result.add piece(
+      g, some(Things(subject: t.kind, column: 0)), g.sortsOf(t.sortedBy), ridden
+    )
 
 proc tablesOf(
     st: Session, ext: Extensions, id: int64

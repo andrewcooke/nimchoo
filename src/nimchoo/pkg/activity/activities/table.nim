@@ -75,6 +75,46 @@ proc activityText*(r: ListRow, zone: Timezone): string =
   ## One activity in a sentence, the standard way: "2019-05-21 14:04-14:05 (running)".
   activityLine(info(r), zone)
 
+const firstFigure* = 2 ## the first column of the figures (after the start and the sport)
+
+func around*(r: ListRow): seq[StyleName] =
+  ## The styles of the whole row: a transition, or in the selection.
+  if r.isTransition:
+    @[styleName"hide"]
+  else:
+    selectedIf(r.selected)
+
+proc cells*(
+    r: ListRow, info: ActivityInfo, columns: seq[Value], zone: Timezone, verbose: bool
+): seq[Line] =
+  ## The cells of the activity (`info`, of the row): the start, the sport, the figure of each value of `columns`, "from"
+  ## (and the path if `verbose`); what is not recorded in `hide`, a stray figure in `warn` (but in a row in a style of
+  ## its own).
+  doAssert r.figures.len == columns.len
+  result = activityCells(info, zone, verbose).mapIt(plain(it))
+  var warned: seq[int] # the columns of the figures that are stray
+  for k, v in columns:
+    let xs = r.figures[k]
+    var cell = (if xs.len == 0: plain(notRecorded) else: newSeq[Span]())
+    for i, x in xs:
+      cell.add (
+        if i == 0: lineOf(written(v.quantity, x))
+        else: ~" {written(v.quantity, x)}"
+      )
+    result.insert(cell, firstFigure + k)
+    if r.stray(v, xs):
+      warned.add firstFigure + k
+  for c, cell in result.mpairs:
+    let text = cell.plainText
+    var style = none(StyleName) # (plain; a row in a style of its own has no others)
+    if not (r.isTransition or r.selected):
+      if text == notRecorded or text == noGps:
+        style = some(styleName"hide")
+      elif c in warned:
+        style = some(styleName"warn")
+    if style.isSome:
+      cell = cell.mapIt(Span(text: it.text, styles: @[style.get] & it.styles))
+
 proc table*(
     rows: seq[ListRow],
     columns: seq[Value],
@@ -96,9 +136,8 @@ proc table*(
   ## (`tabular.ruledRows`).
   if rows.len == 0:
     return
-  const first = 2 # the first column of the figures (after the start and the sport)
   var header = activityHeadings
-  header.insert(columns.mapIt(it.name), first)
+  header.insert(columns.mapIt(it.name), firstFigure)
   let (withTags, withPath) = (verbose or shown.tags, verbose or shown.paths)
   if withTags:
     header.add "tags"
@@ -106,30 +145,7 @@ proc table*(
     header.add "path"
   var table = grid(header)
   for k, r in rows:
-    doAssert r.figures.len == columns.len
-    var line = activityCells(info(r, verbose), zone, verbose).mapIt(plain(it))
-    var warned: seq[int] # the columns of the figures that are stray
-    for k, v in columns:
-      let xs = r.figures[k]
-      var cell = (if xs.len == 0: plain(notRecorded) else: newSeq[Span]())
-      for i, x in xs:
-        cell.add (
-          if i == 0: lineOf(written(v.quantity, x))
-          else: ~" {written(v.quantity, x)}"
-        )
-      line.insert(cell, first + k)
-      if r.stray(v, xs):
-        warned.add first + k
-    for c, cell in line.mpairs:
-      let text = cell.plainText
-      var style = none(StyleName) # (plain; a row in a style of its own has no others)
-      if not (r.isTransition or r.selected):
-        if text == notRecorded or text == noGps:
-          style = some(styleName"hide")
-        elif c in warned:
-          style = some(styleName"warn")
-      if style.isSome:
-        cell = cell.mapIt(Span(text: it.text, styles: @[style.get] & it.styles))
+    var line = r.cells(info(r, verbose), columns, zone, verbose)
     if withPath and not verbose: # (`activityCells` gives the path for `verbose`)
       line.add plain(r.path)
     if withTags:
@@ -146,15 +162,8 @@ proc table*(
         else:
           line.len,
       ) # (before the path)
-    let around =
-      if r.isTransition:
-        @[styleName"hide"]
-      elif r.selected:
-        @[selectedStyle]
-      else:
-        @[]
     table.rows.add row(
-      line, around, same = k > 0 and groups.len > 0 and groups[k] == groups[k - 1]
+      line, r.around, same = k > 0 and groups.len > 0 and groups[k] == groups[k - 1]
     )
   ruledRows(table, room)
 

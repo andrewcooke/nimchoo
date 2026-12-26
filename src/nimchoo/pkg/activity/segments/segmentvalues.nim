@@ -37,7 +37,7 @@ func effortsValue(): Value =
     sql: sqlOf("(select count(*) from effort e where e.sector_id = s.id)"),
   )
 
-func ridesValue(): Value =
+func ridesValue*(): Value =
   ## How many rides went along it, which is what makes a segment: its default order.
   Value(
     subject: "segments",

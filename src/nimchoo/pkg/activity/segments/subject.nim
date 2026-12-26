@@ -17,6 +17,9 @@ proc pick(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
 proc all(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
   allSectors(st, segmentKind)
 
+proc table(st: Session): Listed {.nimcall, raises: [StoreError].} =
+  sectorTable(st, segmentKind, @[ridesValue()])
+
 proc rank(
     st: Session, ids: seq[int64], order: Sorting
 ): seq[int64] {.nimcall, raises: [StoreError].} =
@@ -32,8 +35,11 @@ const segmentsSubject = Subject(
   name: "segments",
   summary: ~"the segments of the segments selection (an import selects those of the new activities)",
   selected: selected,
-  pick:
-    some(Picking(selection: pick, all: all, sorts: some(Sorts(keys: keys, rank: rank)))),
+  pick: some(
+    Picking(
+      selection: pick, all: all, table: table, sorts: Sorts(keys: keys, rank: rank)
+    )
+  ),
   emptyHint: ~"an import selects the segments of the new activities",
 )
 

@@ -5,16 +5,16 @@
 ## the length of the sector, so that the faster always has the greater.
 
 import std/[options, sequtils, strutils, tables, times]
-import ../../../core/[errors, extension, line, markup]
+import ../../../core/[errors, extension, line, markup, tabular]
 import ../../library/lookup/lookup
-import ../../library/ui/[quantity, units]
+import ../../library/ui/[quantity, units, vocabulary]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
-import ../../registry/subject/[sort, subjects]
+import ../../registry/subject/[sort, subjects, values]
 import ../activities/rankedrides
 import ../ranks/[places, ranks]
 import ../../view/summary/[blocks, sections]
-import ./[chosen, kinds, ranks, sorting]
+import ./[chosen, kinds, listing, ranks, sorting]
 
 {.push raises: [].}
 
@@ -42,17 +42,38 @@ proc pickSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].
   ## The sectors of the kind in the user's selection, in its order.
   sectorPicks(st, k, chosenOf(st, k))
 
-proc allSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].} =
-  ## The sectors of the kind (but the retired), in the kind's own order (`kinds.naturalSql`), as its command lists them.
-  sectorPicks(
-    st,
-    k,
-    st.db.query(
-      int64,
-      sqlOf("select s.id from ") & k.source &
-        sqlOf(" where s.retired = 0 order by " & k.naturalSql),
-    ),
+proc liveOf(st: Session, k: SectorKind): seq[int64] {.raises: [StoreError].} =
+  ## The sectors of the kind (but the retired), in the kind's own order (`kinds.naturalSql`).
+  st.db.query(
+    int64,
+    sqlOf("select s.id from ") & k.source &
+      sqlOf(" where s.retired = 0 order by " & k.naturalSql),
   )
+
+proc allSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].} =
+  ## The sectors of the kind (but the retired), in the kind's own order, as its command lists them.
+  sectorPicks(st, k, liveOf(st, k))
+
+proc sectorTable*(
+    st: Session, k: SectorKind, extra: seq[Value] = @[]
+): Listed {.raises: [StoreError].} =
+  ## Those of `allSectors` as a table: each as its kind describes it (as in a ride's efforts), then its figure of each
+  ## of the values `extra` (as the kind's command lists them).
+  let ids = liveOf(st, k)
+  let figures = figuresOf(st, k, extra, ids)
+  result.grid = grid(k.headings & extra.mapIt(it.name))
+  result.sortedBy = k.sortedBy & extra.mapIt((it.name, it.name))
+  for d in k.describe(st, ids):
+    var cells = d.cells
+    for n, v in extra:
+      cells.add figureCell(
+        v,
+        if d.id in figures[n]:
+          some(figures[n].must(d.id))
+        else:
+          none(float),
+      )
+    result.grid.rows.add row(cells, selectedIf(d.selected), id = some(d.id))
 
 proc rankSectors*(
     st: Session, k: SectorKind, ids: seq[int64], order: Sorting

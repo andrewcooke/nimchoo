@@ -44,6 +44,16 @@ The page of the subjects said "7 selected" of the bests, which nobody selects: t
 reached, as the tags are.  It says "7 via activity selection" of both (`Subject.via`; the words are the author's).  Bests
 that were only open or closed were considered, and would have made them unlike the tags for no gain.
 
+## The page of the subjects is made of tables (2026-12-26)
+
+Each row there was one text, the figures in brackets after the name.  Now each subject gives a table (`Picking.table`), the
+name first, as a link, and the figures in columns that sort, as on the other pages (the author).  The figures are written by
+what writes them elsewhere: an activity by the cells of `nch activities`, a climb or a segment by those of a ride's efforts,
+a tag by those of `nch tags`.  A heading sorts by a key of the subject, so that `n` and `p` follow the order shown: so the tags
+and the bests have keys now, which they lacked, and the activities have one more, `name` (also of `nch activities --sort`).
+The bests' time does not sort: over another target it is no better or worse.  Many rides share a name (73 are "Corral Quemado
+and back"), so when each started is the column after it.
+
 ## The dark theme is the author's (2026-12-26)
 
 The built-in `dark` has the values of the theme the author had been adjusting in the cache (`dark-ac`): the scales of the

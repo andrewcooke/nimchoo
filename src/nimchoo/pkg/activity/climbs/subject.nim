@@ -17,6 +17,9 @@ proc pick(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
 proc all(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
   allSectors(st, climbKind)
 
+proc table(st: Session): Listed {.nimcall, raises: [StoreError].} =
+  sectorTable(st, climbKind)
+
 proc rank(
     st: Session, ids: seq[int64], order: Sorting
 ): seq[int64] {.nimcall, raises: [StoreError].} =
@@ -32,8 +35,11 @@ const climbsSubject = Subject(
   name: "climbs",
   summary: ~"the climbs of the climbs selection (see `nch climbs --select`)",
   selected: selected,
-  pick:
-    some(Picking(selection: pick, all: all, sorts: some(Sorts(keys: keys, rank: rank)))),
+  pick: some(
+    Picking(
+      selection: pick, all: all, table: table, sorts: Sorts(keys: keys, rank: rank)
+    )
+  ),
   emptyHint: ~"see `nch climbs CRITERIA --select`",
 )
 

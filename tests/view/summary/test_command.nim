@@ -85,8 +85,8 @@ suite "nch: the subjects and their things":
     var ranked, worse: seq[int64]
     let order = c.order.get
     s.reading:
-      ranked = c.picking.sorts.get.rank(s, selection.mapIt(it.id), order)
-      worse = c.picking.sorts.get.rank(s, selection.mapIt(it.id), order.reversed)
+      ranked = c.picking.sorts.rank(s, selection.mapIt(it.id), order)
+      worse = c.picking.sorts.rank(s, selection.mapIt(it.id), order.reversed)
     check ranked == byDistance.mapIt(it.id) and worse == ranked.reversed
       # (a table sorted by a key, in the window, in the order of the summary it opens)
   test "the sections are in the order the packages are built: the ride before its efforts":
@@ -107,7 +107,9 @@ suite "nch: the subjects and their things":
     let table = home[0].pieces[1]
     check table.things.get.subject == "activities"
     check table.grid.rows.len == 2
-    check table.grid.headings.allIt(it.text.len == 0) # (the headline names it)
+    check table.grid.headings.mapIt(it.text) ==
+      @["activity", "start", "sport", "distance", "active"]
+    check table.grid.rows[0].cells[0].text.len > 0
     check table.grid.rows.mapIt(selectedStyle in it.styles) ==
       @[true, false]
         # (the newest first, its own order: "short", then "long", no longer selected)
@@ -117,6 +119,38 @@ suite "nch: the subjects and their things":
       check home[k].pieces[0].lineOf.text ==
         home[k].name & ": 0 (0 via activity selection)"
     check home[3].pieces[1].grid.rows.len == 0
+
+  test "the page of the subjects: each subject's table has all its things, in their order, and each heading sorts it by its key":
+    let s = world("hometables")
+    defer:
+      s.close()
+    s.db.execute("insert into sector(length_m, name) values (1500, 'Cuesta')")
+    s.db.climbOfLast(120.0, 8.0)
+    s.db.execute("insert into tag(name) values ('bike:a'), ('bike:b')")
+    s.db.execute(
+      "insert into activity_tag(activity_id, tag_id) select a.id, t.id from activity a, tag t where t.name = 'bike:b' or a.name = 'long'"
+    )
+    s.db.execute(
+      "insert into best(activity_id, target, start_epoch, elapsed_s) select a.id, t.value, a.start_epoch, 900 from activity a, json_each('[0, 6]') t where t.value = 6 or a.name = 'long'"
+    )
+    let home = homeSections(g, s)
+    for section in home:
+      checkpoint section.name
+      let picking = choose(g, section.name).picking
+      let listed = picking.table(s)
+      let ids = picking.all(s).mapIt(it.id)
+      check listed.grid.rows.mapIt(it.id.get) == ids
+      check section.pieces[1].sorts.len == listed.sortedBy.len
+      for sort in section.pieces[1].sorts:
+        let orders = sort.orders.get
+        check orders.better.sorted == toSeq(0 .. ids.high)
+        check orders.worse.sorted == orders.better.sorted
+    check home[1].pieces[1].grid.rows.mapIt(it.cells.mapIt(it.text)) ==
+      @[@["bike:a", "1"], @["bike:b", "2"]]
+    check home[1].pieces[1].sorts[1].orders.get.better == @[1, 0] # (the most activities)
+    check home[2].pieces[1].grid.rows.mapIt(it.cells[2].text) == @["1", "2"]
+    check home[2].pieces[1].sorts[1].orders.get.better == @[1, 0] # (the most rides)
+    check home[0].pieces[1].sorts[0].orders.get.better == @[1, 0] # (long, short)
 
   test "a small map: of the page's thing if it has one, whatever the row; otherwise of what the row names":
     let s = world("insets")

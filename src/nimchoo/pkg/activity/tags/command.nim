@@ -9,7 +9,7 @@ import ../../resource/db/given
 import ../../spine/importer/keep
 import ../../spine/user/session
 import ../../registry/subject/steps
-import ./[found, params, tag]
+import ./[found, listing, params, tag]
 
 {.push raises: [].}
 
@@ -67,9 +67,9 @@ func whatOf(scope: TagScope): string =
 
 func listed(rows: seq[tuple[tag: string, n: int]], total: int, room: Room): Tabled =
   ## The tags as a table (each in `tag`; none if there are none), with the last line.
-  var table = grid(@["tag", "activities"])
+  var table = grid(tagListHeadings)
   for r in rows:
-    table.rows.add row(@[~"<tag {r.tag}>", plain(count(r.n))])
+    table.rows.add row(tagCells(r.tag, r.n))
   Tabled(
     table:
       if rows.len == 0:

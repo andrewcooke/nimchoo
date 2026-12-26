@@ -6,7 +6,7 @@
 ## of the activities).
 
 import std/[options, sequtils, strutils]
-import ../../../core/[errors, extension, globals, line, markup]
+import ../../../core/[errors, extension, globals, line, markup, tabular]
 import ../../library/args/args
 import ../../library/ui/units
 import ../../spine/user/session
@@ -39,11 +39,20 @@ type
     keys*: SortKeys
     rank*: Ranking
 
+  Listed* = object
+    ## a subject's things as a table, written as the other displays of them write each figure
+    grid*: Grid
+      ## a row each (its id the thing's, the selected in `select`), the thing's name in the first column
+    sortedBy*: seq[tuple[heading, key: string]]
+      ## the headings that sort it, each by the key of the subject (`sorts`) that orders its things so
+
   Picking* = object ## a subject's things one by one, for a view that shows them so
     selection*: PickList ## the user's selection (in its own order)
     all*: PickList
       ## every one but the retired (in the subject's own order, as its command lists them)
-    sorts*: Option[Sorts] ## none: they have no keys to sort by (the tags)
+    table*: proc(st: Session): Listed {.nimcall, raises: [StoreError].}
+      ## those of `all`, in its order, for the page of the subjects
+    sorts*: Sorts
 
   TimeGap* = tuple[t0, t1: int64]
     ## A stretch of a thing's own time (Unix seconds) in which nothing was recorded: a ride's pause.

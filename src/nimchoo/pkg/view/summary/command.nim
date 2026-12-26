@@ -12,13 +12,11 @@
 ## would show it were it as large as the thing.  The sections are in the order the packages are built, the more
 ## fundamental first (the ride, then its efforts).
 
-import std/[algorithm, options, sequtils, sets, strutils, tables]
+import std/[algorithm, options, sequtils, strutils, tables]
 import ../../../core/[errors, extension, globals, line, markup, tabular]
 import ../../library/args/usage
 import ../../library/lookup/lookup
-import
-  ../../library/ui/
-    [bindings, inset, keyhelp, laidout, pager, pages, units, vocabulary, window]
+import ../../library/ui/[bindings, inset, keyhelp, laidout, pager, pages, units, window]
 import ../../resource/db/store
 import ../../spine/user/session
 import ../../registry/subject/[sort, subjects, values]
@@ -82,11 +80,8 @@ proc choose*(
   let s = subject[0]
   var order = none(Sorting)
   if sort.isSome:
-    doAssert s.pick.get.sorts.isSome,
-      "a table is sorted by a key of its things' subject"
-    order = sortingOf(
-      s.pick.get.sorts.get.keys(g.extensions.get(valuePoint)), @[sort.get.key]
-    )
+    order =
+      sortingOf(s.pick.get.sorts.keys(g.extensions.get(valuePoint)), @[sort.get.key])
     doAssert order.isSome, "a table is sorted by a key of its things' subject"
     if sort.get.reversed:
       order = some(order.get.reversed)
@@ -103,7 +98,7 @@ proc pagesOf*(st: Session, c: Chosen, all: bool): seq[Pick] {.raises: [StoreErro
   let picks = (if all: c.picking.all(st) else: c.picking.selection(st))
   if c.order.isNone:
     return picks
-  let place = c.picking.sorts.get
+  let place = c.picking.sorts
     .rank(st, picks.mapIt(it.id), c.order.get).pairs.toSeq
     .mapIt((it[1], it[0])).toTable
   picks.sortedByIt(place.must(it.id))
@@ -128,18 +123,17 @@ proc ranked(
     let subject = ext.get(subjectPoint).filterIt(it.name == things.subject)
     doAssert subject.len == 1 and subject[0].pick.isSome,
       "a table's things are of a subject with a summary"
-    doAssert subject[0].pick.get.sorts.isSome,
-      "a heading sorts by a key of its things' subject"
-    let sorts = subject[0].pick.get.sorts.get
+    let sorts = subject[0].pick.get.sorts
     let order = sortingOf(sorts.keys(ext.get(valuePoint)), @[c.heading.key.get])
     doAssert order.isSome, "a heading sorts by a key of its things' subject"
     let shows = p.grid.rows.mapIt(it.id.get)
     let ids = shows.deduplicate
+    var rowsOf: Table[int64, seq[int]] # (a thing may have several: a climb ridden twice)
+    for r, thing in shows:
+      rowsOf.mgetOrPut(thing, @[]).add r
     func rows(ordered: seq[int64]): seq[int] =
       for id in ordered:
-        for r, thing in shows:
-          if thing == id:
-            result.add r
+        result.add rowsOf.must(id)
 
     c.orders = some(
       Orders(
@@ -164,23 +158,21 @@ proc readSections(
 
 proc homeSections*(g: Globals, st: Session): seq[Shown] {.raises: [StoreError].} =
   ## The page of the subjects: of each that has a summary, a section named for it, its headline how many things it has
-  ## and how many are selected (`subjects.selectedText`), then a table of them all (with no heading: the headline says
-  ## it) in its own order, the selected in `select`, each row the thing, which the window opens.  Read in one
-  ## transaction.
+  ## and how many are selected (`subjects.selectedText`), then a table of them all as the subject lists them
+  ## (`Picking.table`), which the window opens from their names and sorts by its headings.  Read in one transaction.
   st.reading:
     for s in g.summarised:
-      let all = s.pick.get.all(st)
-      let selected = s.pick.get.selection(st).mapIt(it.id).toHashSet
-      var table = grid(@[""])
-      for p in all:
-        table.rows.add row(
-          @[plain(p.label)], selectedIf(p.id in selected), id = some(p.id)
-        )
+      let listed = s.pick.get.table(st)
+      let selected = s.pick.get.selection(st).len
+      let things = Things(subject: s.name, column: 0)
+      let table = piece(listed.grid, some(things), listed.grid.sortsOf(listed.sortedBy))
       result.add Shown(
         name: s.name,
         pieces: @[
-          headline(s.name, plain(count(all.len)), note(s.selectedText(selected.len))),
-          piece(table, some(Things(subject: s.name, column: 0))),
+          headline(
+            s.name, plain(count(listed.grid.rows.len)), note(s.selectedText(selected))
+          ),
+          ranked(st, g.extensions, table),
         ],
       )
 

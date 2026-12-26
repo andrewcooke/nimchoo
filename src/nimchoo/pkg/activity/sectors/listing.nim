@@ -40,6 +40,32 @@ proc countLive*(st: Store, k: SectorKind): int {.raises: [StoreError].} =
 
 # --- the rows
 
+proc figuresOf*(
+    st: Store, k: SectorKind, values: seq[Value], ids: seq[int64]
+): seq[Table[int64, float]] {.raises: [StoreError].} =
+  ## For each value, its figure of each of the sectors `ids` that has one.
+  for v in values:
+    var byId: Table[int64, float]
+    for (id, x) in st.db.query(
+      tuple[id: int64, x: Option[float]],
+      sqlOf("select s.id, (") & v.sql & sqlOf(") from ") & k.source &
+        sqlOf(" where s.id in (select value from json_each(:ids))").with(
+          "ids", jsonList(ids)
+        ),
+    ):
+      if x.isSome:
+        byId[id] = x.get
+    result.add byId
+
+func figureCell*(v: Value, x: Option[float]): Line =
+  ## A figure of the value, as a table of sectors writes it.
+  lineOf(
+    if x.isSome:
+      written(v.quantity, x.get)
+    else:
+      noAmount
+  )
+
 proc summaries*(
     st: Session, k: SectorKind, ids: seq[int64], extra: seq[Value] = @[]
 ): seq[Summary] {.raises: [StoreError].} =
@@ -61,17 +87,7 @@ proc summaries*(
   ):
     sums.mustMut(id).manual = manual
   let attempts = attemptsOn(st, ids)
-  var figures: seq[Table[int64, float]]
-  for v in extra:
-    var byId: Table[int64, float]
-    for (id, x) in st.db.query(
-      tuple[id: int64, x: Option[float]],
-      sqlOf("select s.id, (") & v.sql & sqlOf(") from ") & k.source &
-        sqlOf(" where s.id in (select value from json_each(:ids))").with("ids", wanted),
-    ):
-      if x.isSome:
-        byId[id] = x.get
-    figures.add byId
+  let figures = figuresOf(st, k, extra, ids)
   for id in ids:
     var s = sums.must(id)
     s.attempts = attempts.getOrDefault(id)
@@ -145,14 +161,7 @@ proc summaryLines*(
     tail.add plain($s.attempts.len)
     var figures: seq[Line]
     for k, v in extra:
-      figures.add lineOf(
-        s.figures[k]
-          .map(
-            proc(x: float): Amount =
-              written(v.quantity, x)
-          )
-          .get(noAmount)
-      )
+      figures.add figureCell(v, s.figures[k])
     cells.add s.cells & figures & tail &
       @[plain(if s.manual: "manual" else: "")] # (a name given by a person)
 

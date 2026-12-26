@@ -57,6 +57,15 @@ type
     better*, worse*: seq[int]
       ## the better first and the worse first; a row in neither (with no value) last either way
 
+func sortsOf*(
+    g: Grid, sortedBy: openArray[tuple[heading, key: string]]
+): seq[ColumnSort] =
+  ## The headings of the table that sort it, each by its key of the things' subject.
+  for (heading, key) in sortedBy:
+    let column = g.headings.mapIt(it.text).find(heading)
+    doAssert column >= 0, "a heading that sorts is the table's"
+    result.add ColumnSort(heading: SortColumn(column: column, key: some(key)))
+
 func piece*(line: Line): Piece =
   ## A line of text (the layout spaces the pieces: a section writes no blank line).
   doAssert line.text.len > 0, "a line says something"

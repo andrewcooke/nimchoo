@@ -3,15 +3,16 @@
 ## (`activity` of the plot is the same list).
 
 import std/[options, sequtils, times]
-import ../../../core/[errors, extension, markup]
+import ../../../core/[errors, extension, line, markup, tabular]
 import ../../library/time/time
+import ../../library/ui/units
 import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/describe
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../registry/subject/[sort, subjects, values]
 import ../tags/sport
-import ./sorting
+import ./[rows, sorting, table]
 
 {.push raises: [].}
 
@@ -69,13 +70,38 @@ proc rank(
       .with("ids", jsonList(ids)) & orderedBy(st, order),
   )
 
+proc table(st: Session): Listed {.nimcall, raises: [StoreError].} =
+  ## The activities of `allActivities`, each as `nch activities` lists it, but the name first: many share one, so when
+  ## it started is next to it.
+  let zone = local()
+  let columns = columnsOf(activityValues(st), newSeq[Asked]())
+  let values = columns.mapIt(it.value)
+  result.grid =
+    grid(@["activity"] & activityHeadings[0 ..< firstFigure] & values.mapIt(it.name))
+  result.sortedBy =
+    @[("activity", "name"), ("start", "start"), ("sport", "tag:sport")] &
+    values.mapIt((it.name, it.name))
+  let every = sqlOf("a.retired = 0 and f.user_id = :allUser").with("allUser", st.userId)
+  # (read in full, to tell those with no positions)
+  for r in readRows(
+    st,
+    orderedRows(true, st.userId, every, activityOrderSql(defaultActivityOrder)),
+    columns,
+  ):
+    var cells = r.cells(r.info(verbose = true), values, zone, verbose = false)
+    var name = cells.pop
+    if name.text.len == 0:
+      name = plain(notRecorded) # (not yet named)
+    result.grid.rows.add row(name & cells, r.around, id = some(int64(r.id)))
+
 func keys(all: seq[Value]): seq[SortKey] =
   activityKeys(activityValues(all))
 
 const activityPicking* = Picking(
   selection: pickActivities,
   all: allActivities,
-  sorts: some(Sorts(keys: keys, rank: rank)),
+  table: table,
+  sorts: Sorts(keys: keys, rank: rank),
 ) ## the activities one by one: the selected, or all
 
 proc selectedThings*(st: Session): seq[int64] {.nimcall, raises: [StoreError].} =

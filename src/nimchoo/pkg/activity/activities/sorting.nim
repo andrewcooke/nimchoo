@@ -6,6 +6,7 @@ import std/[options, sequtils, strformat]
 import ../../../core/[errors, extension, globals, line, markup, optdoc]
 import ../../library/fold/fold
 import ../../resource/db/sqltext
+import ../../spine/importer/describe
 import ../../spine/user/session
 import ../../registry/subject/[sort, values]
 import ./completion
@@ -28,6 +29,12 @@ const
     prefixed: false,
     sql: sqlOf("a.start_epoch"),
   )
+  nameKey = SortKey(
+    name: "name",
+    help: ~"alphabetically, as it is shown: the place, then the name",
+    prefixed: false,
+    sql: sqlOf("nullif(" & whereSql("a.start_place", "a.name") & ", '') collate nocase"),
+  )
   tagKey = SortKey(
     name: "tag",
     help: ~"what follows `PREFIX:` in its tag, alphabetically, as `tag:bike`",
@@ -47,8 +54,8 @@ proc activityValues*(st: Session): seq[Value] =
   activityValues(st.extensions.get(valuePoint))
 
 func activityKeys*(values: seq[Value]): seq[SortKey] =
-  ## The keys of `--sort`: the start, each value, the tags.
-  @[startKey] & values.mapIt(it.key) & @[tagKey]
+  ## The keys of `--sort`: the start, each value, the name, the tags.
+  @[startKey] & values.mapIt(it.key) & @[nameKey, tagKey]
 
 proc completeSortKeys*(
     g: Globals, typed: string

@@ -8,8 +8,9 @@
 ## selection of its kind if its section shows the selected (`-`), among all if it shows all (`=`), the selection
 ## unchanged; a headline's item may open one too (a ride's tag opens the tag's page, among all the tags, its rides); and
 ## Esc goes back.  Under the first summary is the page of the subjects: of each with a summary, a section of its things,
-## folded, the selected in the selection's colour.  Esc on the first summary goes to it, opened on the row of the thing
-## left (so that Enter goes back), and Esc there leaves; with nothing selected the window opens on it.  `nch
+## folded: a table, the name first (which opens it), then the figures its other displays give, sorted by its headings
+## (`Picking.table`), the selected in the selection's colour.  Esc on the first summary goes to it, opened on the row of
+## the thing left (so that Enter goes back), and Esc there leaves; with nothing selected the window opens on it.  `nch
 ## --no-window`, and output that is not a terminal, print every selected activity whole.
 ##
 ## The summary is a view and knows no subject: it defines the point `summary/sections` (`sections.nim`), to which the
