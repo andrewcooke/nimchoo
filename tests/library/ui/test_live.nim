@@ -1,4 +1,4 @@
-import std/[strutils, unittest]
+import std/[strutils, unicode, unittest]
 import nimchoo/core/[markup, theme]
 import nimchoo/pkg/library/ui/[live, style]
 
@@ -16,7 +16,7 @@ type Fake = ref object
 proc newFake(w = 80, h = 24): Fake =
   Fake(w: w, h: h)
 
-proc live(f: Fake, colour = false): Live =
+proc live(f: Fake, painting: Painting): Live =
   newLive(
     write = proc(s: string) {.closure, raises: [].} =
       f.written.add(s),
@@ -24,10 +24,11 @@ proc live(f: Fake, colour = false): Live =
       f.now,
     size = proc(): tuple[w, h: int] {.closure, raises: [].} =
       (f.w, f.h),
-    paint = Paint(
-      theme: parseTheme("bad fg=red"), painting: (if colour: pnColour else: pnPlain)
-    ),
+    paint = Paint(theme: parseTheme("bad fg=red"), painting: painting),
   )
+
+proc live(f: Fake, colour = false): Live =
+  f.live(if colour: pnColour else: pnPlain)
 
 func lines(xs: varargs[string]): seq[Line] =
   for x in xs:
@@ -101,6 +102,17 @@ suite "live region: what is drawn":
     let drawn = f.written[0].split("\n")
     check drawn.len == 5 # four lines (h - 1) and the rest
     check drawn[0].endsWith("a rather…") # 9 columns: width - 1
+
+  test "a line is cut to the width as it is drawn: with its stand-ins without colour, or as markup":
+    for painting in Painting:
+      checkpoint $painting
+      let f = newFake(w = 20)
+      f.live(painting).show @[~"<select one> <code two> <select three> <code four>"]
+      var line = f.written[0].split("\n")[0].replace(hide).replace(erase)
+      while "\e[" in line: # (the codes of the colours take no columns)
+        let at = line.find("\e[")
+        line = line[0 ..< at] & line[line.find('m', at) + 1 .. ^1]
+      check line.runeLen in 15 .. 19
 
   test "permanent lines are not cut":
     let f = newFake(w = 10)

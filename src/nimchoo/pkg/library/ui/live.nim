@@ -80,6 +80,15 @@ proc permanent(l: Live, f: var string) =
     f.add eraseLine & l.paint.shown(q) & l.paint.toEdge & "\n"
   l.queued.setLen(0)
 
+proc cut(l: Live, line: Line, columns: int): string =
+  ## The line as text, at most `columns` wide as the terminal shows it: with its stand-ins, or as its markup, which take
+  ## columns too.
+  case l.paint.painting
+  of pnColour:
+    l.paint.shown(line.asDrawn(l.paint.painting.drawing).truncated(columns))
+  of pnPlain, pnMarkup:
+    plain(l.paint.shown(line)).truncated(columns).text # (no codes in it)
+
 proc frame(l: Live, lines: seq[Line]): string =
   ## The text that draws `lines` as the region now: queued permanent lines
   ## first.  The region is cut to the terminal's height and each of its lines
@@ -94,7 +103,7 @@ proc frame(l: Live, lines: seq[Line]): string =
     f.add up(l.drawn)
   l.permanent(f)
   for ln in shownLines:
-    f.add eraseLine & l.paint.shown(ln.truncated(w - 1)) & l.paint.toEdge & "\n"
+    f.add eraseLine & l.cut(ln, w - 1) & l.paint.toEdge & "\n"
   f.add eraseBelow
   l.drawn = shownLines.len
   l.lastDraw = l.now()

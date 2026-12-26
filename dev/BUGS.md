@@ -415,14 +415,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## Drawing a line
 
-* **P2. The live display cuts a line before it is drawn**
-  (`library/ui/live.nim:97`, `ln.truncated(w - 1)` then
-  `paint.shown`): it measures the line's characters, not what is drawn
-  (`line.drawnWidth`).  Without colour (`NO_COLOR` on a terminal) the
-  selection's brackets and literal text's backticks, and with
-  `--no-style` the markup, make the line wider than the terminal: it
-  wraps, and the block redrawn in place no longer covers it.  Cut the
-  `Drawn` line instead, as the window does.
 * **P3. `line.stripped` merges the line first** (`core/line.nim`,
   `merged`), so every stripped line goes through the joining of spans
   that was there for a table's gaps.  Laid out from grids, tables may
