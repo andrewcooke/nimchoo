@@ -8,8 +8,8 @@
 ## is that sector again).
 ##
 ## A ride's altitude is `altitude`'s (the device's and the terrain's blended): a ride whose heights of the ground are
-## not stored yet waits, and so do the rides after it (see `ensureClimbs`).  The climbs are found in each stretch of
-## riding (importer/riding.nim), never across a break, so a climb cannot include road the rider did not ride.
+## not stored yet waits, and the others do not wait for it (see `ensureClimbs`).  The climbs are found in each stretch
+## of riding (importer/riding.nim), never across a break, so a climb cannot include road the rider did not ride.
 ##
 ## Each activity is one transaction, and is then recorded in `climbs_done` (also when nothing was found), so that it is
 ## not looked at again; the transaction first looks there, as another `nch` may have done the activity since the list of
@@ -31,10 +31,10 @@ import ./detect
 type Worked* = object
   activities*, sectors*, efforts*: int ## the efforts on the new sectors
   waiting*: int
-    ## activities not looked at because one (the first of them) has positions but no heights of the ground yet
+    ## activities not looked at because they have positions but no heights of the ground yet
   unmatched*: int
-    ## activities not looked at because one (the first of them) is not matched to the sectors yet (the task `efforts`
-    ## failed, or the activity came after it)
+    ## activities not looked at because they are not matched to the sectors yet (the task `efforts` failed, or the
+    ## activity came after it)
 
 func climbPath(p: Profile, c: Climb): Path =
   ## The route of a climb: the samples of the profile from its start to its end.
@@ -104,10 +104,11 @@ proc ensureClimbs*(
     st: Store,
     progress: proc(done, total: int, soFar: Worked) {.closure, raises: [].} = nil,
 ): Worked {.raises: [StoreError].} =
-  ## Look at the activities that have not been looked at, and bring the climbs up to date.  It stops at the first (in
-  ## time) that has positions but not the heights of the ground under them (`altitude`), or is not matched to the
-  ## sectors yet (`efforts`): it and those after it wait (`waiting`, `unmatched`), so that the catalogue is what it
-  ## would have been had every tile been there.
+  ## Look at the activities that have not been looked at, and bring the climbs up to date.  One that has positions but
+  ## not the heights of the ground under them (`altitude`), or is not matched to the sectors yet (`efforts`), waits
+  ## (`waiting`, `unmatched`); those after it do not, as a tile may never come.  A climb it shares with a later ride is
+  ## then cut from the later one, and is that climb again when it is looked at itself (it is matched to it:
+  ## `addMatched`).
   let todo = st.db.query(
     tuple[id: ActivityId, matched, heights: bool],
     "select a.id, m.activity_id is not null, t.activity_id is null or h.activity_id is not null " &
@@ -117,19 +118,16 @@ proc ensureClimbs*(
       "left join terrain h on h.activity_id = a.id " &
       "where d.activity_id is null order by a.start_epoch, a.id",
   )
-  var upTo = todo.len # those before the first that waits
-  for k, row in todo:
+  var ready: seq[ActivityId]
+  for row in todo:
     if not row.matched:
-      result.unmatched = todo.len - k
+      inc result.unmatched
     elif not row.heights:
-      result.waiting = todo.len - k
+      inc result.waiting
     else:
-      continue
-    upTo = k
-    break
+      ready.add row.id
   var rides: Rides
-  for k in 0 ..< upTo:
-    let id = todo[k].id
+  for k, id in ready:
     var worked = false
     st.writing:
       let done = st.db.scalar(
@@ -144,7 +142,7 @@ proc ensureClimbs*(
     if worked:
       inc result.activities
     if progress != nil:
-      progress(k + 1, upTo, result)
+      progress(k + 1, ready.len, result)
 
 type Counts* = object
   sectors*, efforts*: int

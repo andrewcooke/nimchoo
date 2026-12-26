@@ -84,22 +84,36 @@ suite "climbs: working them out":
       # (its effort is the matching's, before)
     check s.db.scalar(int, "select count(distinct activity_id) from effort") == 3
 
-  test "a ride without the heights of the ground waits, and so do those after it, until they are stored":
+  test "a ride without the heights of the ground waits until they are stored, and those after it do not":
     let s = fresh("waits")
     defer:
       s.close()
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
     addRide(s, "default", "two", 2_000_000, 5.0, eastbound(5.0), withTerrain = false)
     addRide(s, "default", "three", 3_000_000, 5.0, eastbound(5.0))
-    check workOut(s) == Worked(activities: 1, sectors: 1, efforts: 3, waiting: 2)
-      # (the new climb is matched against every ride, those that wait for their climbs too)
-    check workOut(s) == Worked(waiting: 2)
+    check workOut(s) == Worked(activities: 2, sectors: 1, efforts: 3, waiting: 1)
+      # (the new climb is matched against every ride, one that waits for its climbs too)
+    check workOut(s) == Worked(waiting: 1)
     var heights: seq[Height]
     for i, x in eastbound(5.0):
       heights.add (UnixTime(2_000_000 + i), altitude(x))
     writeHeights(s.db, ActivityId(2), UnixTime(2_000_000), heights)
-    check workOut(s) == Worked(activities: 2, sectors: 0, efforts: 0)
+    check workOut(s) == Worked(activities: 1, sectors: 0, efforts: 0)
     check s.count("sector") == 1 and s.count("effort") == 3
+
+  test "the first ride on a climb waits: the climb is cut from the next, and is not made again when the first is done":
+    let s = fresh("waitsfirst")
+    defer:
+      s.close()
+    addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0), withTerrain = false)
+    addRide(s, "default", "two", 2_000_000, 5.0, eastbound(5.0))
+    check workOut(s) == Worked(activities: 1, sectors: 1, efforts: 2, waiting: 1)
+    var heights: seq[Height]
+    for i, x in eastbound(5.0):
+      heights.add (UnixTime(1_000_000 + i), altitude(x))
+    writeHeights(s.db, ActivityId(1), UnixTime(1_000_000), heights)
+    check workOut(s) == Worked(activities: 1, sectors: 0, efforts: 0)
+    check s.count("sector") == 1 and s.count("effort") == 2
 
   test "a climb along a sector of another kind is a climb of its own, not that sector again":
     let s = fresh("otherkind")

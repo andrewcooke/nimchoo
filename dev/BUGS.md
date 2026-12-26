@@ -138,21 +138,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## Upkeep: what reads stored work asks for it
 
-* **P2. Retiring an activity runs no upkeep**: `nch activities
-  --retire` (`activities/command.nim:566`) runs the tasks only when
-  showing activities again, so a retired ride still counts in the
-  segments (chosen from all the rides that are not retired) until the
-  next import or `--unretire`.  Retiring should run the tasks as
-  showing again does.
-
-* **P2. One terrain tile that never comes stops climbs and efforts for
-  that ride and every later one, for good**
-  (`climbs/work.nim`, the `break` of `ensureClimbs`;
-  `altitude/fill.nim`), efforts on known climbs too, though
-  `work.nim:10-11` says those still come.  A warning says the climbs
-  wait (`climbs/kept.nim:33-37`).  Needs a tile that is never readable:
-  rare, but nothing recovers.
-  
 * **P2. Downloads fail if `nch` is rebuilt while it runs**
   (`download/fetch.nim:206`, `inflateInChild(getAppFilename())`):
   inflating runs the program's own file as a child, and a file
