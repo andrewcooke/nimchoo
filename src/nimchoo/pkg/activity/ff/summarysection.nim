@@ -39,10 +39,7 @@ func headline(r: Row): Piece =
     let after = number(r.after[which])
     let changed = change(r.after[which] - r.before[which])
     figures.add ~"{which} {after} " & note(plain(changed))
-  var all = figures[0]
-  for f in figures[1 ..^ 1]:
-    all.add plain(", ") & f
-  headline("ff", all)
+  headline("ff", figures)
 
 func pieces(rows: seq[Row], first: int): seq[Piece] =
   ## The headline, the row `first`'s (the first selected model's), then the table.

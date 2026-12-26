@@ -6,7 +6,7 @@
 ## (by a key of the things' subject, which the summary ranks them by, `ranked`; or by its own ranking, as a place).
 ## Pure.
 
-import std/[options, sequtils]
+import std/[options, sequtils, strutils]
 import ../../../core/[line, markup, tabular]
 import ../../library/ui/laidout
 
@@ -75,9 +75,12 @@ func headline*(name: string, values: varargs[Line]): Piece =
   ## A headline, "zones: 122bpm·⌈154bpm (missing 45m34s)": every one is written so.  The name and its colon are a place
   ## of the cursor, which stays at the left when the window is scrolled sideways; what follows is another: the values
   ## that say something, a space between them.  Figures that are read as one are `line.dotted`, and what is only a remark
-  ## on the value before it is a `note`.
+  ## on the value before it is a `note`.  Values are given apart, never joined with a comma first (a list in words is a
+  ## `note`).
   var all: Line
   for v in values:
+    doAssert ", " notin v.text or v.text.startsWith("("),
+      "values are given apart: " & v.text
     if v.text.len > 0:
       if all.len > 0:
         all.add span(" ")

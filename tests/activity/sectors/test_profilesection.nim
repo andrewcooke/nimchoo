@@ -61,7 +61,7 @@ suite "sectors: the profile of a sector, above the efforts on it":
       s.close()
     let ps = section.read(s, extensions, 1)
     check ps.mapIt(it.kind) == @[bkHeadline, bkDrawing]
-    check ps[0].lineOf.text == "profile: 100..220m@3.0km, 4.0%..4.0%"
+    check ps[0].lineOf.text == "profile: 100..220m@3.0km 4.0%..4.0%"
     proc shown(source: Option[Thing], at: float): seq[Line] =
       let chosen =
         if at > 0:

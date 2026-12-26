@@ -4712,3 +4712,7 @@ is in one function (`blocks.headline`, with `note` for a remark in faint bracket
 one), so a section gives only its values.  The bests and the tags no longer say how many (the lines do); the ride says its
 ascent; the zones say `missing 45m34s` in place of the time with a heart rate, when a minute or more of the active time has
 none (of 501 rides, about 1 in 20).  The section `impulse` is `ff`, as the command is.
+
+The profile and `ff` still had commas, as each joined its values before giving them to `headline`, which could not see
+that they were several.  They now give them apart, and `headline` refuses a value with a comma and a space, unless it is a
+remark.  A type for a value was the other choice: more in every section, and text joined by hand could still be put in it.

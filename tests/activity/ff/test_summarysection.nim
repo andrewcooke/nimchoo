@@ -30,8 +30,8 @@ suite "ff: the impulse of a ride in the summary":
     )
     let ride = s.db.scalar(int64, "select min(activity_id) from impulse")
     let lines = section.read(s, extensions, ride).linesIn.mapIt(it.plainText)
-    check lines[0].startsWith("ff: impulse ") and ", fitness " in lines[0] and
-      ", fatigue " in lines[0] and ", form " in lines[0] and "(+" in lines[0]
+    check lines[0].startsWith("ff: impulse ") and " fitness " in lines[0] and
+      " fatigue " in lines[0] and " form " in lines[0] and "(+" in lines[0]
     check lines[1].startsWith("model") and lines.len == 4
     check not lines[0].startsWith("ff: impulse -")
       # (default's, not another's, first by name)
