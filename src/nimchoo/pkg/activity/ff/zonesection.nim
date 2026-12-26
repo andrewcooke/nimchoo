@@ -1,5 +1,5 @@
 ## The heart-rate zones of a ride, as a section of the summary of an activity (`summary/sections`): the headline is the
-## time with a heart rate, its average and its highest; then a table, a row a zone, the hardest at the top (the user's zones, `user/zones`): the
+## average and the highest heart rate, and how much of the active time has none, if that is long; then a table, a row a zone, the hardest at the top (the user's zones, `user/zones`): the
 ## zone and a bar as long as its share of the time (the longest the full width), shaded from the theme's scale `hrzone`
 ## (or its default scale), the first zone at 0 and the last at 1, evenly between (`line.shaded`: a background, so the
 ## bar is spaces, and without colour it is not seen); the last zone, above the last edge, only if the ride was there, then the time, the share and its
@@ -12,6 +12,8 @@
 import std/[algorithm, math, options, strutils]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/ui/[about, interval, quantity, style, units]
+import ../../resource/db/statement
+import ../../spine/importer/active
 import ../../spine/user/[profile, session, zones]
 import ../../view/summary/[blocks, sections]
 import ./[calc, impulses]
@@ -20,6 +22,8 @@ import ./[calc, impulses]
 
 const
   barWidth* = 30 ## the longest bar, in characters
+  leastMissing = 60.0
+    ## seconds: a shorter time with no heart rate is not said (the first reading of most rides is a little late)
   scale = "hrzone" ## the theme's scale the bars are shaded from
   dotScale = "inzone"
     ## and that of the pictures' dots (what was ridden in the zone), which are thinner
@@ -44,11 +48,16 @@ func shown(z: InZones): seq[int] =
   if z.seconds[^1] > 0:
     result.add z.seconds.len
 
-func headline(z: InZones, total: float): Piece =
+func headline(z: InZones, missing: float): Piece =
+  ## The average and the highest, and if the ride was `missing` (seconds) of a heart rate for long, how long.
   headline(
     "zones",
-    ~"{interval(total)}",
-    ~"average {written(quHeartRate, z.average)}, highest {written(quHeartRate, float(z.highest))}",
+    dotted(
+      lineOf(written(quHeartRate, z.average)),
+      greatest(written(quHeartRate, float(z.highest))),
+    ),
+    (if missing >= leastMissing: note(~"missing {interval(missing)}")
+    else: @[]),
   )
 
 const headings = @["zone", "", "time", "share", "range"]
@@ -104,8 +113,12 @@ proc read(
     longest = max(longest, s)
   if total == 0:
     return @[]
-  result =
-    @[headline(z, total), piece(bars(z, h.get, total, longest), about = z.ridden)]
+  let active = st.db.scalar(
+    float, "select " & activeSql() & " from activity a where a.id = :id", id = id
+  )
+  result = @[
+    headline(z, active - total), piece(bars(z, h.get, total, longest), about = z.ridden)
+  ]
   if heart.flat + heart.spikes > 0:
     result.add piece(faultsLine(heart.flat, heart.spikes).within(styleName"hide"))
 

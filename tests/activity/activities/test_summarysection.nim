@@ -49,7 +49,7 @@ suite "activities: the ride in the summary":
         it.kind == bkHeadline and it.name == "tags"
       )
     check tags.len == 1
-    let items = tags[0].details
+    let items = tags[0].items
     check items.mapIt(it.line.text) == @["bike:cotic", "wet"]
     let cotic = items[0].jump.get
     check cotic ==
@@ -80,7 +80,7 @@ suite "activities: the rides with a tag in its summary":
     let tag = s.db.scalar(int64, "select id from tag")
     let pieces = tagSection.read(s, extensions, tag)
     check pieces.len == 2
-    check pieces[0].lineOf.text.startsWith("rides 2: 8.0km, ")
+    check pieces[0].lineOf.text.startsWith("rides: 2 8.0km@")
     let table = pieces[1]
     check table.grid.headings.mapIt(it.text) == @["ride", "distance", "active"]
     check table.grid.rows.mapIt(it.id.get) == @[2'i64, 1] # (the newest first; not c)

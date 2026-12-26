@@ -1,7 +1,7 @@
 ## How places are written: "3/40", the medals of the first three, gold, silver and bronze (as on Strava), in the
-## theme's styles of those names (a background), and a tally of them, for a headline ("3: 1 gold, 2 bronze").  Pure.
+## theme's styles of those names (a background), and how many of each, for a headline ("1 gold·2 bronze").  Pure.
 
-import std/[options, strutils]
+import std/[options, sequtils]
 import ../../../core/[line, markup]
 import ../../library/ui/units
 import ./ranks
@@ -49,23 +49,15 @@ func best*[G](s: Standing[G]): Option[Medal] =
       if m.isSome and (result.isNone or m.get < result.get):
         result = m
 
-func tally*[G](
-    standings: openArray[Standing[G]], parts: seq[string] = @[]
-): tuple[figure, details: Line] =
-  ## How many figures, "3", and their best medals, "1 gold, 2 bronze" (a headline's figure and details); with
-  ## `parts`, what they are, "3 (1 climb, 2 segments)".
+func medals*[G](standings: openArray[Standing[G]]): Line =
+  ## The figures' best medals, "1 gold·2 bronze" (for a headline).
   var counts: array[Medal, int]
   for s in standings:
     let m = s.best
     if m.isSome:
       inc counts[m.get]
-  result.figure = plain($standings.len)
-  if parts.len > 0:
-    result.figure.add plain(" (" & parts.join(", ") & ")")
-  for m in Medal:
-    if counts[m] > 0:
-      if result.details.len > 0:
-        result.details.add ~", "
-      result.details.add ~"<{m} {counts[m]} {m}>"
-  if result.details.len == 0:
-    result.details = ~"<hide no medals>"
+  let won = Medal.toSeq.filterIt(counts[it] > 0)
+  if won.len > 0:
+    dotted(won.mapIt(~"<{it} {counts[it]} {it}>"))
+  else:
+    ~"<hide no medals>"

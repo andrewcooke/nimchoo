@@ -222,12 +222,12 @@ func grouped(f: RideFigure): Ranked[int64] =
     better: f.better,
   )
 
-proc places*(
+proc standing*(
     st: Store, f: RideFigure, ride: ActivityId, now: Time
-): Option[array[Period, Option[Place]]] {.raises: [StoreError].} =
-  ## The places of the ride's figure (as `standings`), none if it has none.
+): Option[Standing[int64]] {.raises: [StoreError].} =
+  ## The ride's figure and its places (as `standings`), none if it has none.
   let s = standings(st, grouped(f), ride, now)
   if s.len > 0:
-    some(s[0].places)
+    some(s[0])
   else:
-    none(array[Period, Option[Place]])
+    none(Standing[int64])

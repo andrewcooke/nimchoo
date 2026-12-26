@@ -12,3 +12,11 @@ suite "summary: a section's block":
       discard piece(grid(@["climb"], @[row(@["El Toyo"])]), climbs)
     check piece(grid(@["climb"], @[row(@["El Toyo"])])).things.isNone
       # (a table of no things needs no ids)
+  test "a headline is written one way: its name and a colon, then the values that say something, a space between":
+    let zones =
+      headline("zones", plain("122bpm"), newSeq[Span](), note(plain("missing 5m00s")))
+    check zones.lineOf.markupOf == "<em zones>: 122bpm <hide (>missing 5m00s<hide )>"
+    check zones.items.len == 1 # (one place of the cursor)
+    let tags = headline("tags", @[Item(line: plain("a")), Item(line: plain("b"))])
+    check tags.lineOf.text == "tags: a b" and tags.items.len == 2
+    check headline("zones", newSeq[Span]()).lineOf.text == "zones:"

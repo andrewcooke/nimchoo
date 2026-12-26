@@ -13,7 +13,7 @@
 ##   (or fatigue, form) shades the days by the first selected model's (`calendarshades.nim`).  For the activities' views
 ##   it offers the impulse of the selected activities, by the first selected model (`selectedimpulse.nim`): a frame of
 ##   `nch plot activities`, a bar a day, and the shade `nch calendar --shade impulse`; and a section of the summary of
-##   an activity, `impulse` (`summarysection.nim`): the ride's impulse, and every model's curves after it; and another,
+##   an activity, `ff` (`summarysection.nim`): the ride's impulse, and every model's curves after it; and another,
 ##   `zones` (`zonesection.nim`): the time its heart rate spent in each of the user's zones, worked out when shown.  Its values of the activities (`heartvalues.nim`): the average and the highest heart rate, and
 ##   the impulse (the first selected model's).  A new user starts with `default` selected (the point `user/made`; made
 ##   again then if it was deleted).

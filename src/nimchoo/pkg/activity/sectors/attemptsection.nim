@@ -9,7 +9,7 @@
 import std/[algorithm, options, sequtils, strutils, tables, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/lookup/lookup
-import ../../library/ui/[interval, laidout, vocabulary]
+import ../../library/ui/[interval, laidout, units, vocabulary]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/describe
 import ../../spine/user/session
@@ -113,10 +113,9 @@ proc readAttempts(
   sorts.add ColumnSort(
     heading: SortColumn(column: attemptHeadings.high, key: some("start"))
   )
-  let t = tally(standings)
   let ridden = standings.mapIt(some(byEffort.must((it.ride, it.at)).extent.stretch))
   @[
-    headline("efforts", t.figure, t.details),
+    headline("efforts", plain(count(standings.len)), note(medals(standings))),
     piece(attempts, some(rides), sorts, ridden),
   ]
 

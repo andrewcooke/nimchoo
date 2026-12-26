@@ -91,7 +91,7 @@ suite "nch: the subjects and their things":
       # (a table sorted by a key, in the window, in the order of the summary it opens)
   test "the sections are in the order the packages are built: the ride before its efforts":
     check choose(g, defaultSubject).sections.mapIt(it.name) ==
-      @["ride", "profile", "bests", "efforts", "zones", "impulse"]
+      @["ride", "profile", "bests", "efforts", "zones", "ff"]
   test "the page of the subjects: each with a summary, how many it has and how many are selected, then all its things, the selected in the selection's colour":
     let s = world("home")
     defer:
@@ -103,7 +103,7 @@ suite "nch: the subjects and their things":
     check home.mapIt(it.name) ==
       @["activities", "tags", "climbs", "segments"]
         # (the one `nch` opens on first, then as they are contributed; not ff: it has no summary)
-    check home[0].pieces[0].lineOf.text == "activities 2: 1 selected"
+    check home[0].pieces[0].lineOf.text == "activities: 2 (1 selected)"
     let table = home[0].pieces[1]
     check table.things.get.subject == "activities"
     check table.grid.rows.len == 2
@@ -111,7 +111,7 @@ suite "nch: the subjects and their things":
     check table.grid.rows.mapIt(selectedStyle in it.styles) ==
       @[true, false]
         # (the newest first, its own order: "short", then "long", no longer selected)
-    check home[2].pieces[0].lineOf.text == "climbs 0: 0 selected"
+    check home[2].pieces[0].lineOf.text == "climbs: 0 (0 selected)"
     check home[2].pieces[1].grid.rows.len == 0
 
 suite "nch: what is shown":
@@ -125,7 +125,7 @@ suite "nch: what is shown":
       # (the title says which ride: when, not how far; its place is the window's)
     check lines[1] == "" # (each section after a blank line, the first too)
     checkpoint "line 2: " & lines[2]
-    check lines[2] == "ride 20.0km@1h00m·1h00m: 20.0kmh·20.0kmh"
+    check lines[2] == "ride: 20.0km@1h00m·1h00m 20.0kmh·20.0kmh"
     check lines[3 .. 5].mapIt(it.splitWhitespace) ==
       @[
         @["..all", "..12m", "all", "12m", "..all", "..12m"],
@@ -145,7 +145,7 @@ suite "nch: what is shown":
     for a in s.db.query(int64, "select id from activity"):
       s.db.addTag(a, "bike:cotic")
     let lines = s.shown
-    check lines[6] == "tags 1: bike:cotic" # (straight after the ride's table, as folded)
+    check lines[6] == "tags: bike:cotic" # (straight after the ride's table, as folded)
   test "the order kept with the selection is the order of the pages":
     let s = world("order")
     defer:
@@ -180,5 +180,5 @@ suite "nch: what is shown":
       picks = c.picking.selection(s, none(Sorting))
     let lines = printedLines(s, c, picks, room(120)).mapIt(it.text)
     check lines[0] == "Cuesta (1.5km, +120m·4cat, 8.0%)"
-    check lines[2] == "efforts 1: no medals"
+    check lines[2] == "efforts: 1 (no medals)"
     check lines[4].splitWhitespace[0 .. 4] == @["1m40s", "1/1", "1/1", "1/1", "-"]

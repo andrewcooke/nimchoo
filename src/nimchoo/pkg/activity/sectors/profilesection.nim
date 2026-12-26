@@ -53,7 +53,6 @@ proc read(
   @[
     headline(
       "profile",
-      @[],
       profileFigures(
         heights, length, passes[0].elev.gradientsOver(stepM, gradientLengthM)
       ),

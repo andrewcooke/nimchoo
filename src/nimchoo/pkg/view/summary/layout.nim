@@ -4,8 +4,8 @@
 ## section is spaced alike: a blank line before each section, and before each table (but none between a headline and
 ## the table under it, which it is about, nor between two tables side by side, which are read as one); none after a
 ## table, so that what follows it in its section goes on from it, as it does folded (the ride's tags); a section writes
-## none of its own.  A headline is its name in `em`, then what
-## follows it.  Folded in the window, a section shows its headlines, the first its header, marked before its name (or
+## none of its own.  A headline is its name in `em` and a colon, then what
+## follows (`blocks.headline`).  Folded in the window, a section shows its headlines, the first its header, marked before its name (or
 ## its first line, if it has none).  A section whose
 ## rows can be selected (a table of things, or one with a row selected: `window.Section.selectable`) can show its
 ## selected rows alone, even when that is all of them or none, as it says what Enter opens: its tables laid out with
@@ -211,7 +211,7 @@ func document*(
           part = part & blankLine
         var headed = Headed(title: indent.len ..< indent.len + p.titleOf.len)
         var at = headed.title.b + 1
-        for item in p.details:
+        for item in p.items:
           inc at # (the space before it)
           headed.items.add HeadItem(spans: at ..< at + item.line.len, jump: item.jump)
           at += item.line.len

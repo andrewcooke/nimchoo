@@ -21,14 +21,14 @@ suite "bests: the summary":
       rides.add s.ride($k, recent + k * 86400, mps)
     discard ensureBests(s)
     let ps = section.read(s, extensions, int64(rides[1]))
-    check ps.linesIn[0].text == "bests 1: 1 gold"
+    check ps.linesIn[0].text == "bests: 1 gold"
     let cells = ps[1].grid
     check cells.headings.mapIt(it.text) ==
       @["target", "time", "offset", "..all", "..12m", "all", "12m"]
     check cells.rows[0].cells.mapIt(it.text) ==
       @["10km", "13m53s", "0.0km@0s", "1/2", "1/2", "1/3", "1/3"]
     check section.read(s, extensions, int64(rides[2])).linesIn[0].text ==
-      "bests 1: 1 bronze"
+      "bests: 1 bronze"
 
   test "a ride that reached no target has no section":
     let s = fresh("none")

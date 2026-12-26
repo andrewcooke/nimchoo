@@ -6,7 +6,7 @@
 ## sort the table (its own order is one of them: a climb's gain).  The headline says how many, and the medals.  Each row
 ## says when it was ridden, which the window shows on the profile of the ride (`blocks.Piece.about`).
 
-import std/[options, sequtils, sets, times]
+import std/[options, sequtils, sets, strutils, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
 import ../../library/ui/[interval, laidout, units, vocabulary]
 import ../../resource/db/[sqltext, statement]
@@ -38,13 +38,15 @@ func sorts(t: Table): seq[ColumnSort] =
 func pieces(tables: seq[Table]): seq[Piece] =
   ## The headline (how many, of each kind if there are two), then each table, its rows the sectors, named in its first
   ## column.
-  let parts =
+  let standings = tables.mapIt(it.rows.mapIt(it[1])).concat
+  let (n, won) = (plain(count(standings.len)), medals(standings))
+  let kinds = tables.mapIt(counted(it.rows.len, it.one, it.kind)).join(", ")
+  result = @[
     if tables.len > 1:
-      tables.mapIt(counted(it.rows.len, it.one, it.kind))
+      headline("efforts", n, note(plain(kinds)), won)
     else:
-      @[]
-  let t = tally(tables.mapIt(it.rows.mapIt(it[1])).concat, parts)
-  result = @[headline("efforts", t.figure, t.details)]
+      headline("efforts", n, note(won))
+  ]
   for t in tables:
     var g = grid(t.headings & placeHeadings)
     for (d, s) in t.rows:

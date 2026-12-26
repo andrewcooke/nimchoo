@@ -26,6 +26,7 @@ type Figure = object ## a value ranked, as the ride's table shows it
   value: Value
   sums: array[Period, Option[float]]
     ## the rider's totals (`ranks.totals`); none of a value that does not add up
+  own: Option[float] ## the ride's
   places: array[Period, Option[Place]] ## the ride's places; none when it has no figure
 
 type Tagged = object ## a tag of the ride
@@ -58,6 +59,7 @@ func pieces(r: Ride): seq[Piece] =
   var speeds = @[lineOf(speedText(r, r.activeS)), lineOf(speedText(r, r.totalS))]
   if r.maxKmh.isSome:
     speeds.add greatest(written(quSpeed, r.maxKmh.get))
+  let climbed = r.figures.filterIt(it.value.quantity == quHeight and it.own.isSome)
   result.add headline(
     "ride",
     dotted(
@@ -65,6 +67,7 @@ func pieces(r: Ride): seq[Piece] =
       lineOf(interval(r.totalS)),
     ),
     dotted(speeds),
+    dotted(climbed.mapIt(lineOf(it.value.quantity.written(it.own.get)))),
   )
   if r.figures.len > 0:
     var figures = grid(@[""] & (Period.toSeq & totalPeriods.toSeq).mapIt($it))
@@ -95,7 +98,7 @@ func pieces(r: Ride): seq[Piece] =
         jump: some(Jump(thing: Thing(subject: "tags", id: it.id), all: true)),
       )
     )
-    result.add headline("tags", plain(count(r.tags.len)), tags)
+    result.add headline("tags", tags)
   for m in r.missing:
     result.add piece(missingLine(m))
 
@@ -118,16 +121,17 @@ proc figuresOf(
   ## (no ride has an ascent when the program cannot work one out); a total only of a value that adds up.
   let now = getTime()
   for v in valuesOf(ext.get(valuePoint), "activities").filterIt(it.inRide):
-    let placed = places(st, rideFigure(v), ActivityId(id), now)
+    let own = standing(st, rideFigure(v), ActivityId(id), now)
     var f = Figure(value: v)
     case v.total
     of toSum:
       f.sums = totals(st, rideFigure(v), ActivityId(id), now)
     of toMax, toNone:
       discard
-    if placed.isSome:
-      f.places = placed.get
-    if placed.isSome or totalPeriods.anyIt(f.sums[it].isSome):
+    if own.isSome:
+      f.own = some(own.get.figure)
+      f.places = own.get.places
+    if own.isSome or totalPeriods.anyIt(f.sums[it].isSome):
       result.add f
 
 proc taggedOf(st: Session, id: int64): seq[Tagged] {.raises: [StoreError].} =

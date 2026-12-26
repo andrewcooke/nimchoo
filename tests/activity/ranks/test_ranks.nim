@@ -170,9 +170,9 @@ suite "ranks: a figure of the whole ride":
     s.figure(rides[0], at(2026, mJan, 1), 10)
     s.figure(rides[1], at(2026, mJan, 2), 20)
     s.figure(rides[1], at(2026, mJan, 2), 99, group = 2) # (not the ride's figure)
-    check places(s, rideFigure(), rides[0], now).get[pdAllTime] == place(2, 2)
-    check places(s, rideFigure(), rides[1], now).get[pdThen] == place(1, 2)
-    check places(s, rideFigure(), rides[2], now).isNone
+    check standing(s, rideFigure(), rides[0], now).get.places[pdAllTime] == place(2, 2)
+    check standing(s, rideFigure(), rides[1], now).get.places[pdThen] == place(1, 2)
+    check standing(s, rideFigure(), rides[2], now).isNone
 
 suite "ranks: the totals up to a figure":
   test "added up, in each period as the places count it, the ride's own included, of its rider and sport":

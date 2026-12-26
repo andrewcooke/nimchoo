@@ -34,14 +34,15 @@ func change(x: float): string =
   (if n < 0: "-" else: "+") & count(abs(n))
 
 func headline(r: Row): Piece =
-  var details: Line
+  var figures = @[~"impulse {r.impulse.map(number).get(notRecorded)}"]
   for which in Which:
     let after = number(r.after[which])
     let changed = change(r.after[which] - r.before[which])
-    if details.len > 0:
-      details.add ~", "
-    details.add ~"{which} {after} <hide ({changed})>"
-  headline("impulse", plain(r.impulse.map(number).get(notRecorded)), details)
+    figures.add ~"{which} {after} " & note(plain(changed))
+  var all = figures[0]
+  for f in figures[1 ..^ 1]:
+    all.add plain(", ") & f
+  headline("ff", all)
 
 func pieces(rows: seq[Row], first: int): seq[Piece] =
   ## The headline, the row `first`'s (the first selected model's), then the table.
@@ -89,7 +90,7 @@ proc contribution*(): Contribution =
     summarySectionPoint,
     SummarySection(
       subject: "activities",
-      name: "impulse",
+      name: "ff",
       tables: @[
         "activity", "file", "tagged", "impulse", "ff_model", "ff_model_pattern",
         "model_selection",

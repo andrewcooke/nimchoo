@@ -98,7 +98,7 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
     defer:
       s.close()
     let ps = section.read(s, extensions, 1)
-    check ps.linesIn[0].text == "efforts 4: 1 gold, 2 silver"
+    check ps.linesIn[0].text == "efforts: 4 (1 gold·2 silver)"
     let table = ps[1].grid
     check table.headings.mapIt(it.text) ==
       @["time", "..all", "..12m", "all", "12m", "ride"]

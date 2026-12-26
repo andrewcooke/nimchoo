@@ -152,7 +152,9 @@ proc homeSections*(g: Globals, st: Session): seq[Shown] {.raises: [StoreError].}
       result.add Shown(
         name: s.name,
         pieces: @[
-          headline(s.name, plain(count(all.len)), ~"{count(selected.len)} selected"),
+          headline(
+            s.name, plain(count(all.len)), note(~"{count(selected.len)} selected")
+          ),
           piece(table, some(Things(subject: s.name, column: 0))),
         ],
       )

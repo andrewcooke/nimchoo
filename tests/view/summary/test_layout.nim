@@ -11,7 +11,7 @@ func lines(ls: seq[Line]): seq[Piece] =
   ls.mapIt(piece(it))
 
 func head(name: string, figure = "", details = ""): Piece =
-  ## A headline (drawn `<em name> figure: details`).
+  ## A headline (drawn `<em name>: figure details`).
   headline(name, plain(figure), plain(details))
 
 func texts(ls: seq[Line]): seq[string] =
@@ -62,7 +62,7 @@ suite "summary: printed or in the window, in colour, plain or as markup":
         painted(page(d.showing(room), Position(), Around(), room.high(20)), paint, 1000)
       let row = printed.filterIt("r1" in it)
       check row.len == 1 and row[0] in windowed
-      check printed.anyIt(it.strip == "<em a> text") == (painting == pnMarkup)
+      check printed.anyIt(it.strip == "<em a>: text") == (painting == pnMarkup)
       check row[0].contains("<fill ") == (painting == pnMarkup)
         # (as markup, laid out as in colour: its gaps named)
       check windowed[^1].contains("<hide ") == (painting == pnMarkup)
@@ -81,7 +81,7 @@ suite "summary: a thing's text":
     check titled.text == "title" & " ".repeat(35)
     check titled[^1].styles.mapIt(string(it)) == @["fill", "title"]
     check document(~"<title title>", @[], unbounded).linesOf[0].text == "title"
-    check d.linesOf.texts[1 ..^ 1] == @["", "a", "a text", "", "b"]
+    check d.linesOf.texts[1 ..^ 1] == @["", "a:", "a text", "", "b:"]
     check d.unfolded.sections.mapIt((it.name, it.first, it.kept)) ==
       @[("a", 1, @[2]), ("b", 4, @[5])]
 
@@ -97,7 +97,7 @@ suite "summary: a thing's text":
     )
     check d.linesOf.texts ==
       @[
-        "title", "", "a", "", "name  n", "r1    1", "after", "", "b", "b2", "",
+        "title", "", "a", "", "name  n", "r1    1", "after", "", "b:", "b2", "",
         "name  n", "s1    1", "name  n", "t1    1",
       ] # (two tables side by side are one; none after a table)
 
@@ -106,7 +106,7 @@ suite "summary: a thing's text":
       title, @[shown("a", @[head("a")] & table("r", 1) & table("s", 1))], unbounded
     )
     check d.linesOf.texts ==
-      @["title", "", "a", "name  n", "r1    1", "name  n", "s1    1"]
+      @["title", "", "a:", "name  n", "r1    1", "name  n", "s1    1"]
 
   test "the lines of a drawing hold no place of the cursor":
     let d = document(
@@ -114,7 +114,7 @@ suite "summary: a thing's text":
       @[shown("a", @[head("a")] & @[drawing(@[plain("⠒⠒"), plain("⠉⠉")])])],
       40,
     )
-    check d.linesOf.texts[1 ..^ 1] == @["", "a", "⠒⠒", "⠉⠉"]
+    check d.linesOf.texts[1 ..^ 1] == @["", "a:", "⠒⠒", "⠉⠉"]
     let shown = d.folded(Choices(), room(40)) # (as the window shows it)
     check shown.linesOf.texts[3 .. 4] == @["⠒⠒", "⠉⠉"]
     check shown.placesOf(room(40)).mapIt(it.len)[3 .. 4] == @[0, 0]
@@ -160,18 +160,18 @@ suite "summary: a thing's text":
     let room = room(40, rows = 21)
     var v = opened(laidAs(profiled(4)), Choices(), room)
     let all = v.showing.folded.linesOf.texts
-    let (header, next) = (all.find("- profile"), all.find("- zones"))
+    let (header, next) = (all.find("- profile:"), all.find("- zones:"))
     for top in 0 .. all.len - 21:
       v.at.top = top
       let rows = v.seen(room)
       let under = rows[1 .. ^1].filterIt(it.startsWith("- "))
       if top in header .. next - 6:
-        check rows[0] == "- profile" and rows[1].startsWith("up 1") and
+        check rows[0] == "- profile:" and rows[1].startsWith("up 1") and
           rows[4].startsWith("on ")
       elif top < header:
-        check rows[header - top] == "- profile"
+        check rows[header - top] == "- profile:"
       elif top >= next:
-        check "- profile" notin rows
+        check "- profile:" notin rows
       check under.deduplicate == under
       check rows[^1].len == 0 or all[top + 19].startsWith(
         rows[^1].split("›")[0].strip
@@ -192,7 +192,7 @@ suite "summary: a thing's text":
     check v.seen(room).anyIt(it == "on 0..-1") and v.slid == 0
     while v.cursor.get.line != on("b10 "):
       v = v.stepped(mvCellDown, room)
-    check "- profile" in v.seen(room)
+    check "- profile:" in v.seen(room)
     check v.slid == (50 + 54 + 1 - 40) div 2 # (32: columns 50 to 54 in the middle)
     v = v.stepped(mvCellUp, room)
     check v.slid == (45 + 49 + 1 - 40) div 2
@@ -201,7 +201,7 @@ suite "summary: a thing's text":
     let header = v.stepped(mvHeaderPrevious, room)
     check header.slid == was # (on a header: nothing chosen, and nothing moved)
     let onProfile = header.stepped(mvHeaderPrevious, room)
-    check onProfile.cursor.get.line == on("- profile")
+    check onProfile.cursor.get.line == on("- profile:")
     check onProfile.stepped(mvRight, room).slid == was + sideways
       # (and its own section is moved by hand)
     while v.cursor.get.line != on("b1 "):
@@ -275,7 +275,7 @@ suite "summary: a thing's text":
       shown("bests", @[head("bests"), piece(choosing(2, 0, "b"))]),
     ]
     var v = opened(laidAs(ss), Choices(), room)
-    while v.header != "- profile":
+    while v.header != "- profile:":
       v = v.stepped(mvHeaderNext, room)
     let header = v.cursor.get.line
     v = v.stepped(mvCellDown, room)
@@ -306,18 +306,18 @@ suite "summary: a thing's text":
   test "folding the profile while it stays leaves the rows under it where they are":
     let room = room(40, rows = 21)
     var v = opened(laidAs(profiled(4)), Choices(), room)
-    while v.header != "- profile":
+    while v.header != "- profile:":
       v = v.stepped(mvHeaderNext, room)
     for _ in 1 .. 12:
       v = v.stepped(mvLineDown, room) # (the cursor stays on it, as it does)
-    check v.header == "- profile"
+    check v.header == "- profile:"
     let last = v.seen(room)[^1]
-    check v.seen(room)[0] == "- profile" and last.len > 0
+    check v.seen(room)[0] == "- profile:" and last.len > 0
     let folded = v.stepped(mvEnter, room)
-    check folded.header == "+ profile" and folded.seen(room)[0] == "+ profile"
+    check folded.header == "+ profile:" and folded.seen(room)[0] == "+ profile:"
     check folded.seen(room)[^1] == last
     let again = folded.stepped(mvEnter, room)
-    check again.header == "- profile" and again.seen(room)[^1] == last
+    check again.header == "- profile:" and again.seen(room)[^1] == last
 
   test "a step more or less, the cursor stays on its row, where it was in the window; one no longer shown, to the header":
     let rides = some(Things(subject: "rides", column: 0))
@@ -353,8 +353,8 @@ suite "summary: a thing's text":
     check v.stepped(mvShowMore, room).name == "r20" # (every section)
     let other = more.stepped(mvCellDown, room)
     check other.name == "r21"
-    check other.stepped(mvSectionLess, room).header == "- a" # (not selected)
-    check v.stepped(mvSectionLess, room).header == "+ a" # (folded)
+    check other.stepped(mvSectionLess, room).header == "- a:" # (not selected)
+    check v.stepped(mvSectionLess, room).header == "+ a:" # (folded)
 
   test "a section writes no blank line":
     expect AssertionDefect:
@@ -364,11 +364,11 @@ suite "summary: a thing's text":
     let ss = @[shown("a", @[head("a", "12")] & lines(@[plain("text")]) & table("r", 1))]
     let d = document(title, ss, room(60, dwPlain))
     check d.linesOf[1 ..^ 1].mapIt(it.plainText) ==
-      @["", "  a 12", "  text", "", "  name    n", "  r1      1"]
+      @["", "  a: 12", "  text", "", "  name    n", "  r1      1"]
     check d.folded(Choices(folds: {"a": fdFolded}.toTable), room(unbounded)).linesOf[
       1 ..^ 1
-    ].mapIt(it.plainText) == @["", "  + a 12"]
-    check document(title, ss, 60).linesOf[2].text == "a 12" # (in colour, as it is)
+    ].mapIt(it.plainText) == @["", "  + a: 12"]
+    check document(title, ss, 60).linesOf[2].text == "a: 12" # (in colour, as it is)
 
   test "a section says its headlines: folded, they are what it shows, marked before its name, whatever is in em":
     let ss = @[
@@ -380,7 +380,7 @@ suite "summary: a thing's text":
     ]
     check document(title, ss, 40)
       .folded(Choices(folds: {"a": fdFolded}.toTable), room(40)).linesOf.texts[1 ..^ 1] ==
-      @["", "+ a 12 km", "b 2"]
+      @["", "+ a: 12 km", "b: 2"]
 
   test "a section with nothing to show is left out":
     check document(title, @[shown("a", @[])], 40).len == 1 # (the title alone)
@@ -419,13 +419,13 @@ suite "summary: a section's three states, in the window":
   test "some of its rows selected, a section opens on them (-); Enter shows all (=), folds it (+), and so on":
     let laid = laidAs(@[shown("a", @[head("a", "3")] & piece(choosing(3, 1)))])
     var v = opened(laid, Choices(), (60, 20))
-    check v.header == "- a 3" and v.shownRows == @["r1"]
+    check v.header == "- a: 3" and v.shownRows == @["r1"]
     v = v.stepped(mvEnter, (60, 20))
-    check v.header == "= a 3" and v.shownRows == @["r1", "r2", "r3"]
+    check v.header == "= a: 3" and v.shownRows == @["r1", "r2", "r3"]
     v = v.stepped(mvEnter, (60, 20))
-    check v.header == "+ a 3" and v.shownRows.len == 0
+    check v.header == "+ a: 3" and v.shownRows.len == 0
     v = v.stepped(mvEnter, (60, 20))
-    check v.header == "- a 3" and v.shownRows == @["r1"]
+    check v.header == "- a: 3" and v.shownRows == @["r1"]
 
   test "opened from a thing, the cursor is at the start of its row, its section shown a step more if the row was not shown":
     let rides = piece(choosing(30, 2), some(Things(subject: "rides", column: 1)))
@@ -451,9 +451,9 @@ suite "summary: a section's three states, in the window":
   test "all its rows selected, a section still has `-`: it says what Enter on a name there opens":
     let laid = laidAs(@[shown("a", @[head("a", "2")] & piece(choosing(2, 2)))])
     var v = opened(laid, Choices(), (60, 20))
-    check v.header == "- a 2" and v.shownRows == @["r1", "r2"]
+    check v.header == "- a: 2" and v.shownRows == @["r1", "r2"]
     v = v.stepped(mvEnter, (60, 20))
-    check v.header == "= a 2" and v.shownRows == @["r1", "r2"]
+    check v.header == "= a: 2" and v.shownRows == @["r1", "r2"]
 
   test "none of its rows selected, a table of things shows none (-); a table of no things cannot be selected: `+` and `-`, no `=`":
     let things = shown(
@@ -462,27 +462,26 @@ suite "summary: a section's three states, in the window":
         piece(choosing(2, 0), some(Things(subject: "climbs", column: 0))),
     )
     let v = opened(laidAs(@[things]), Choices(), (60, 20))
-    check v.header == "- a 2" and v.shownRows.len == 0
+    check v.header == "- a: 2" and v.shownRows.len == 0
     check v.stepped(mvEnter, (60, 20)).shownRows == @["r1", "r2"]
     let plainRows = laidAs(@[shown("a", @[head("a", "2")] & piece(choosing(2, 0)))])
     var w = opened(plainRows, Choices(), (60, 20))
-    check w.header == "- a 2" and w.shownRows == @["r1", "r2"] # (shown: all of it)
+    check w.header == "- a: 2" and w.shownRows == @["r1", "r2"] # (shown: all of it)
     w = w.stepped(mvEnter, (60, 20))
-    check w.header == "+ a 2"
-    check w.stepped(mvEnter, (60, 20)).header == "- a 2"
+    check w.header == "+ a: 2"
+    check w.stepped(mvEnter, (60, 20)).header == "- a: 2"
     let all = opened(plainRows, Choices(all: true), (60, 20))
-    check all.header == "- a 2" and
-      all.stepped(mvSectionMore, (60, 20)).header == "- a 2"
+    check all.header == "- a: 2" and
+      all.stepped(mvSectionMore, (60, 20)).header == "- a: 2"
       # (in the text of `--all` too; and no step past it)
 
-  test "the rest of a header's line is a place of the cursor, after its mark, name, figure and colon; Enter there folds nothing":
+  test "the rest of a header's line is a place of the cursor, after its mark, name and colon; Enter there folds nothing":
     let zones = shown("zones", @[head("zones", "1h15m", "highest 158bpm")])
     let v = opened(laidAs(@[zones]), Choices(), (60, 20))
-    check v.header == "- zones 1h15m: highest 158bpm"
+    check v.header == "- zones: 1h15m highest 158bpm"
     let places = v.showing.folded.placesOf(room(60))[v.cursor.get.line]
-    check places.len == 2 and places[0].first == 0 and
-      places[1].first == "- zones 1h15m: ".len
-      # (the name, its figure and the colon one place; the details the other)
+    check places.len == 2 and places[0].first == 0 and places[1].first == "- zones: ".len
+      # (the name and the colon one place; what follows the other)
     let along = v.stepped(mvCellRight, (60, 20))
     check along.cursor.get.column == 1
     check along.stepped(mvEnter, (60, 20)).showing.choices.folds.len == 0
@@ -490,16 +489,31 @@ suite "summary: a section's three states, in the window":
     check v.stepped(mvEnter, (60, 20)).header.startsWith("+ zones")
       # (on its name: folded)
 
-  test "every headline of a section has its title and its details as two places, not only the header":
+  test "scrolled sideways, each headline's title stays and what follows it moves":
+    let long = "x".repeat(50) & "end"
+    let ride = shown("ride", @[head("ride", "20.0km"), head("tags", "", long)])
+    var v = opened(laidAs(@[ride]), Choices(), (30, 20))
+    let t {.cursor.} = v.showing.folded
+    let k = t.linesOf.texts.find("tags: " & long)
+    check t.frozen(k) == "tags: ".len and t.frozen(k - 1) == "- ride: ".len
+    for _ in 1 .. 10:
+      v = v.stepped(mvRight, (30, 20))
+    let seen = window
+      .page(v.showing, v.at, Around(), (30, 20))
+      .mapIt(it.spans.text)
+      .filterIt(it.startsWith("tags: "))
+    check seen.len == 1 and "end" in seen[0]
+
+  test "every headline of a section has its title and what follows as two places, not only the header":
     let ride =
       shown("ride", @[head("ride", "20.0km", "20.0kmh"), head("tags", "2", "a b")])
     let v = opened(laidAs(@[ride]), Choices(), (60, 20))
     let t {.cursor.} = v.showing.folded
-    let tags = t.linesOf.texts.find("tags 2: a b")
+    let tags = t.linesOf.texts.find("tags: 2 a b")
     check tags > 0
     let places = t.placesOf(room(60))[tags]
-    check places.len == 2 and places[0].first == 0 and places[0].last == "tags 2:".len and
-      places[1].first == "tags 2: ".len
+    check places.len == 2 and places[0].first == 0 and places[0].last == "tags:".len and
+      places[1].first == "tags: ".len
 
   test "a headline's items are places of their own, and one that jumps is what Enter opens":
     let jump = Jump(thing: Thing(subject: "activities", id: 7), all: true)
@@ -508,17 +522,14 @@ suite "summary: a section's three states, in the window":
       @[
         head("ride", "20.0km"),
         headline(
-          "tags",
-          plain("2"),
-          @[Item(line: plain("x"), jump: some(jump)), Item(line: plain("y"))],
+          "tags", @[Item(line: plain("x"), jump: some(jump)), Item(line: plain("y"))]
         ),
       ],
     )
     var v = opened(laidAs(@[ride]), Choices(), (60, 20))
     let t {.cursor.} = v.showing.folded
-    let k = t.linesOf.texts.find("tags 2: x y")
-    check t.placesOf(room(60))[k].mapIt(it.first) ==
-      @[0, "tags 2: ".len, "tags 2: x ".len]
+    let k = t.linesOf.texts.find("tags: x y")
+    check t.placesOf(room(60))[k].mapIt(it.first) == @[0, "tags: ".len, "tags: x ".len]
     v.cursor = some((k, 1))
     check v.opening.get.thing == jump.thing and v.opening.get.all
     v.cursor = some((k, 2))
@@ -537,8 +548,8 @@ suite "summary: a section's three states, in the window":
   test "in the summary of `--all`, a section opens on all its rows":
     let laid = laidAs(@[shown("a", @[head("a", "3")] & piece(choosing(3, 1)))])
     let v = opened(laid, Choices(all: true), (60, 20))
-    check v.header == "= a 3" and v.shownRows == @["r1", "r2", "r3"]
-    check v.stepped(mvEnter, (60, 20)).stepped(mvEnter, (60, 20)).header == "- a 3"
+    check v.header == "= a: 3" and v.shownRows == @["r1", "r2", "r3"]
+    check v.stepped(mvEnter, (60, 20)).stepped(mvEnter, (60, 20)).header == "- a: 3"
 
   test "showing the selected, a table with none of them is left out, headings and all":
     let laid = laidAs(
@@ -566,9 +577,8 @@ suite "summary: a section's three states, in the window":
     check v.shownRows == @["r1", "r1"]
     v = v.stepped(mvShowLess, (60, 30)) # (folded)
     check v.shownRows.len == 0 and
-      v.showing.folded.linesOf.texts[1 ..^ 1].filterIt(it.len > 0) == @[
-        "+ a 3", "+ b 1"
-      ]
+      v.showing.folded.linesOf.texts[1 ..^ 1].filterIt(it.len > 0) ==
+      @["+ a: 3", "+ b: 1"]
     check v.stepped(mvShowMore, (60, 30)).shownRows == @["r1", "r1"] # (a step at a time)
 
   test "a table's rows know their things, the selected alone too":

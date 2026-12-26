@@ -24,14 +24,13 @@ type
     thing*: Thing
     all*: bool ## among all the things of its kind; otherwise among the selection
 
-  HeadItem* = object ## a part of a headline's details, a place of the cursor
+  HeadItem* = object ## a part of what follows a headline's title, a place of the cursor
     spans*: Slice[int]
     jump*: Option[Jump] ## what Enter on it opens (in `jump`); none: nothing
 
   Headed* = object
     ## a line a section shows folded, as a headline: where its title and its items are
-    title*: Slice[int]
-      ## the spans of its title, `NAME FIGURE:` (none: it is not a headline)
+    title*: Slice[int] ## the spans of its title, `NAME:` (none: it is not a headline)
     items*: seq[HeadItem]
       ## the places of the cursor after the title, in order; none: the rest of the line is one
 
@@ -156,6 +155,9 @@ type
     first*: bool ## the first line of its row (or of its headings)
     section*: Option[int] ## the section it is in (`Folded.sections`)
     still*: bool ## it holds no place of the cursor (a title, a drawing)
+    stays: int
+      ## of a line of text, the columns at its left that stay when the window is scrolled sideways: a headline's title
+      ## and the space after it
     said*: Option[int]
       ## which of the text's lines of text (or overviews of a picture) it is, those folded away counted too, so that it
       ## is known however the text is folded; none: blank, or of a table or a drawing
@@ -451,6 +453,7 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
         if fold == some(fdFolded) and at > p.head.get.kept[0] and
             at notin p.head.get.kept:
           continue
+        var title = notHeadline.title
         if owner.isSome and at in p.head.get.kept:
           let h {.cursor.} = p.head.get
           var headed = h.heads[h.kept.find(at)]
@@ -461,6 +464,7 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
               item.spans = item.spans.a + 2 .. item.spans.b + 2
           result.sections[owner.get].kept.add result.lines.len
           result.sections[owner.get].heads.add headed
+          title = headed.title
         var shown = ShownLine(table: table, section: owner, row: -1, said: text)
         case b.kind
         of lkText:
@@ -491,6 +495,8 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
         if fold.isSome and at == p.head.get.kept[0]:
           shown.line =
             shown.line.withMark(p.head.get.heads[0].title, fold.get, room.drawing)
+        if title.len > 0 and b.kind == lkText:
+          shown.stays = shown.line[0 .. title.b].drawnWidth(room) + 1
         result.lines.add shown
         result.widths.add max(
           [
@@ -560,12 +566,12 @@ func heading*(t: Folded, k: int): Option[int] =
 
 func frozen*(t: Folded, k: int): int =
   ## The columns at the left of the line `k` that stay when the window is scrolled sideways (a table's first column
-  ## and the gap after it); none for a line of text.
+  ## and the gap after it, a headline's title and the space); none for any other line of text.
   let i = t.lines[k].table
   if i.isSome:
     t.tables[i.get].at.frozen
   else:
-    0
+    t.lines[k].stays
 
 func thingOf*(t: Folded, k: int): Option[Thing] =
   ## The thing the line `k` shows, if its table says (a row's lines, not the headings).

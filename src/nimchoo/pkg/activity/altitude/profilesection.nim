@@ -38,7 +38,7 @@ proc read(
   let picture = proc(columns, rows: int, source: Option[Thing]): Picture =
     sketch(elev, t, stepM, columns, rows)
   @[
-    headline("profile", @[], profileFigures(heights.get, length, gradients)),
+    headline("profile", profileFigures(heights.get, length, gradients)),
     blocks.drawing(picture),
   ]
 

@@ -4705,3 +4705,10 @@ number too): `+160m·3cat`, `101.5km@4h55m·5h57m`, faint and without spaces.  A
 made from, and its column is gone.  The greatest speed is `⌈49.7kmh`: ` max` stood out as a word among figures.  Tried on
 paper: a subscript (there are not letters for most words, and `ₘₐₓ` was unevenly spaced), `..49.7kmh`, an arrow.  In
 APL `⌈` is the greater of two numbers.
+
+A headline is `name: values` (2026-12-26, the author): the name and its colon stay at the left and are a place of the
+cursor, what follows is another, which scrolls.  It was `name figure: details`, two rules for one line.  How one is written
+is in one function (`blocks.headline`, with `note` for a remark in faint brackets and `line.dotted` for figures read as
+one), so a section gives only its values.  The bests and the tags no longer say how many (the lines do); the ride says its
+ascent; the zones say `missing 45m34s` in place of the time with a heart rate, when a minute or more of the active time has
+none (of 501 rides, about 1 in 20).  The section `impulse` is `ff`, as the command is.

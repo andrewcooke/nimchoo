@@ -53,7 +53,7 @@ suite "sectors: the efforts of a ride in the summary":
         elapsed = elapsed,
       )
     let fastest = s.drawn(rides[2]).get
-    check fastest[0].text == "efforts 1: 1 gold"
+    check fastest[0].text == "efforts: 1 (1 gold)"
     let ps = section.read(s, extensions, int64(rides[2]))
     check ps[1].grid.headings.mapIt(it.text) ==
       @["climb", "length", "gain", "gradient", "time", "..all", "..12m", "all", "12m"]
@@ -65,7 +65,7 @@ suite "sectors: the efforts of a ride in the summary":
     check slowest.mapIt(it.text)[5 .. 8] == @["1/1", "1/1", "3/3", "3/3"]
     check slowest[7].styles == @["bronze"] and slowest[5].styles.len == 0
       # (alone then: no medal)
-    check s.drawn(rides[0]).get[0].text == "efforts 1: 1 bronze"
+    check s.drawn(rides[0]).get[0].text == "efforts: 1 (1 bronze)"
     check ps[1].things == some(Things(subject: "climbs", column: 0))
     check ps[1].grid.rows.mapIt(it.id) ==
       @[some(1'i64)] # (the window opens the climb from its name)

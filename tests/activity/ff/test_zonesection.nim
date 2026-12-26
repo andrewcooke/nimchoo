@@ -24,8 +24,7 @@ suite "ff: the heart-rate zones of a ride in the summary":
     )
     let ps = section.read(s, extensions, ride)
     let lines = ps.linesIn
-    check lines[0].plainText.startsWith("zones ") and ": average " in lines[0].plainText and
-      "bpm, highest " in lines[0].plainText
+    check lines[0].plainText.startsWith("zones: ") and "bpm·⌈" in lines[0].plainText
     let piece = ps[1]
     check piece.kind == bkTable
     let table = piece.grid

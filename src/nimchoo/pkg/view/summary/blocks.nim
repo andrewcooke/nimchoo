@@ -1,5 +1,5 @@
-## A section's block: what a section gives, in pieces that the view lays out (`layout`): headlines (`NAME FIGURE:
-## DETAILS`, what the section shows folded, the first its header), lines of text, drawings (which the cursor
+## A section's block: what a section gives, in pieces that the view lays out (`layout`): headlines (`NAME: VALUES`,
+## what the section shows folded, the first its header; how one is written is here alone: `headline`), lines of text, drawings (which the cursor
 ## passes over), and tables
 ## (`tabular.Grid`: a selected row in `select`), a table with the things its rows show if it says
 ## (`laidout.Things`: a climb, that the window can open; each row's id its thing's), and the headings that sort it
@@ -14,7 +14,7 @@ import ../../library/ui/laidout
 
 type
   Item* = object
-    ## a part of a headline's details: a place of the cursor, which may open something
+    ## a part of what follows a headline's name: a place of the cursor, which may open something
     line*: Line
     jump*: Option[Jump] ## what Enter on it opens (`window.opening`); none: nothing
 
@@ -34,10 +34,7 @@ type
     case kind*: PieceKind
     of bkHeadline:
       name*: string ## what it is about ("efforts"), its name in the window
-      figure*: Line
-        ## its figure, what the name is read with ("3", "343", "108.7km@4h51m,5h57m"); none: the name alone
-      details*: seq[Item]
-        ## what follows, after a colon ("1 gold"), each item a place of the cursor; none: nothing
+      items*: seq[Item] ## what follows, each item a place of the cursor; none: nothing
     of bkLine:
       line*: Line
     of bkDrawing:
@@ -69,31 +66,36 @@ func drawing*(draw: Draw): Piece =
   ## A picture (a profile): lines that the cursor passes over, as it does a blank line, moved sideways as one.
   Piece(kind: bkDrawing, draw: draw)
 
-func headline*(name: string, figure: Line, details: seq[Item]): Piece =
-  ## A headline: what it is about, its figure, and what follows, item by item (every headline has this shape, so that
-  ## it reads alike and its name and figure are one place for the cursor).
-  doAssert details.allIt(it.line.text.len > 0), "an item says something"
-  Piece(kind: bkHeadline, name: name, figure: figure, details: details)
+func headline*(name: string, items: seq[Item]): Piece =
+  ## A headline of items that are each a place of the cursor (tags, which open their pages): "tags: a b".
+  doAssert items.allIt(it.line.text.len > 0), "an item says something"
+  Piece(kind: bkHeadline, name: name, items: items)
 
-func headline*(name: string, figure: Line, details: Line = @[]): Piece =
-  ## A headline whose details are one item (none if they say nothing).
-  headline(name, figure, (if details.text.len > 0: @[Item(line: details)]
-    else: @[]))
+func headline*(name: string, values: varargs[Line]): Piece =
+  ## A headline, "zones: 122bpm·⌈154bpm (missing 45m34s)": every one is written so.  The name and its colon are a place
+  ## of the cursor, which stays at the left when the window is scrolled sideways; what follows is another: the values
+  ## that say something, a space between them.  Figures that are read as one are `line.dotted`, and what is only a remark
+  ## on the value before it is a `note`.
+  var all: Line
+  for v in values:
+    if v.text.len > 0:
+      if all.len > 0:
+        all.add span(" ")
+      all.add v
+  headline(name, (if all.len > 0: @[Item(line: all)] else: @[]))
+
+func note*(remark: Line): Line =
+  ## A remark on the value before it in a headline: "(1 climb, 5 segments)", its brackets in `hide`.
+  ~"<hide (>" & remark & ~"<hide )>"
 
 func titleOf*(p: Piece): Line =
-  ## A headline's name and figure, as they are drawn, with the colon that ends them if details follow: the name in
-  ## `em`, then a space and the figure ("efforts 3:").
-  result = ~"<em {p.name}>"
-  if p.figure.text.len > 0:
-    result.add span(" ")
-    result.add p.figure
-  if p.details.len > 0:
-    result.add span(":")
+  ## A headline's name and its colon, as they are drawn: the name in `em`.
+  ~"<em {p.name}>:"
 
 func lineOf*(p: Piece): Line =
   ## A headline, as it is drawn: its title (`titleOf`), then its items, each after a space.
   result = p.titleOf
-  for item in p.details:
+  for item in p.items:
     result.add span(" ")
     result.add item.line
 
