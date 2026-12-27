@@ -1,17 +1,19 @@
 ## Finding the stretches of road ridden often, from the cells the rides went through (`route_cell`).  Pure.
 ##
-## The cells are coarsened to `bits` (400 m across), and each ride becomes the list of coarse cells it went through, one
-## visit each (consecutive visits to one cell made one): a path.  The candidates are the paths that many rides went
-## along whole: maximal at a limit of the `ladder` (`automaton`: that many rides hold it, and no path one cell longer is
-## held by as many), 500 m or more.  They are chosen best first (rides × length), whole, each unless it is about the
-## same as one chosen before (`chosenOf`: much of the shorter in common, and lengths not far apart), so that a part of a
-## long route is one as well as the whole: the same rides give the same choice, whatever their order.
+## The cells are coarsened to `bits` (400 m across), and each ride becomes the list of coarse cells it went through,
+## one visit each (consecutive visits to one cell made one): a path.  The candidates are the paths that many rides went
+## along whole: maximal at a limit of the `ladder` (`automaton`: that many rides hold it, and no path one cell longer
+## is held by as many), and one lap of any that goes round again (`lapOf`: a ride counts once however often it went
+## round, so a lap that every ride did twice is in no path of its own), 500 m or more.  They are chosen best first
+## (rides × length), whole, each unless it is about the same as one chosen before (`chosenOf`: much of the shorter in
+## common, and lengths not far apart), so that a part of a long route is one as well as the whole: the same rides give
+## the same choice, whatever their order.
 ##
 ## A pass is one ride's run along a whole path, cell after cell: it gives the ride through the path's end cells, where
 ## the segment's route is cut (`work.nim`: where the rides come together and part) and its leads, the ride beyond the
 ## gates, where the roads met at the ends are looked for.
 
-import std/[algorithm, sequtils, sets, strutils, tables]
+import std/[algorithm, options, sequtils, sets, strutils, tables]
 import ../../../core/ids
 import ../../library/geo/[cells, geo]
 import ./automaton
@@ -26,6 +28,7 @@ const
   minLengthM* = 500.0 ## a segment shorter than this is not made
   commonLimit = 0.2
     ## two paths may be about the same if more than this share of the steps of the shorter are the other's too
+  lapsLimit = 1.5 ## a path goes round again if it is so many laps or more
   longerLimit = 1.5
     ## two paths are not about the same if one is more than so many times as long as the other
 
@@ -137,9 +140,32 @@ type Candidate* = object ## a path of cells ridden whole by many rides
   rides*: int ## how many rides went along the whole of it
   lengthM*: float
 
+func lapOf*(c: CellPath): Option[int] =
+  ## How many steps a lap has, of a path that goes round the same way again (`lapsLimit`); none: it does not.
+  for steps in 1 .. int(float(c.high) / lapsLimit):
+    if toSeq(0 .. c.high - steps).allIt(c[it] == c[it + steps]):
+      return some(steps)
+
+func lapsIn(candidates: seq[Candidate], rides: Ridden): seq[Candidate] =
+  ## One lap of each of the candidates that goes round again, from where it was ridden most often (then its first).
+  let starts = startsOf(rides)
+  for c in candidates:
+    let steps = lapOf(c.cells)
+    if steps.isNone:
+      continue
+    var (cells, most) = (newSeq[Cell](), 0)
+    var ridden = 0
+    for first in 0 .. c.cells.high - steps.get:
+      let lap = c.cells[first .. first + steps.get]
+      let passes = passesOf(lap, rides, starts)
+      if passes.len > most:
+        (cells, most) = (lap, passes.len)
+        ridden = passes.mapIt(int64(it.activity)).deduplicate.len
+    result.add Candidate(cells: cells, rides: ridden, lengthM: lengthM(cells))
+
 func candidatesOf(rides: Ridden): seq[Candidate] =
   ## The paths of 500 m or more that are maximal at a limit of the `ladder`: ridden whole by at least that many rides,
-  ## and no path one cell longer is.
+  ## and no path one cell longer is; and a lap of each that goes round again.
   var ids = toSeq(rides.keys)
   ids.sort(
     proc(a, b: ActivityId): int =
@@ -161,6 +187,7 @@ func candidatesOf(rides: Ridden): seq[Candidate] =
     let m = lengthM(cells)
     if m >= minLengthM:
       result.add Candidate(cells: cells, rides: c.count, lengthM: m)
+  result.add lapsIn(result, rides).filterIt(it.lengthM >= minLengthM)
 
 func areNearInLength*(a, b: float): bool =
   ## Whether two lengths are near enough for the paths to be about the same.

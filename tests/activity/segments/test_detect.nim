@@ -1,6 +1,6 @@
 ## Finding the paths ridden often (segments/detect.nim): made-up visits to the cells of the grid.
 
-import std/[algorithm, sequtils, strutils, tables, unittest]
+import std/[algorithm, options, sequtils, strutils, tables, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/library/geo/cells
 import nimchoo/pkg/activity/segments/detect
@@ -120,7 +120,7 @@ suite "segments: choosing the paths":
       @[coarse(east(0, 119)), coarse(east(108, 227)), coarse(east(108, 119))]
         # (two with a tenth in common, and that, ridden by all)
 
-  test "one lap of a loop ridden twice round is a segment too, if enough rides did only that":
+  test "one lap of a loop ridden twice round is a segment too, whether or not a ride did only that":
     func round(id, laps: int): seq[Visit] =
       ## A block round and round, from its corner.
       let lap =
@@ -132,11 +132,20 @@ suite "segments: choosing the paths":
         result.add (ActivityId(id), cell(x, iy0 + y), t, t + 9)
 
     let twice = toSeq(1 .. 5).mapIt(it.round(2))
-    check chosenOf(rides(twice)).len == 1
-    let both =
-      chosenOf(rides(twice & toSeq(6 .. 10).mapIt(it.round(1)))).mapIt(it.cells.len)
-    check both.len == 2 and both[0] == 2 * both[1] - 1
-      # (a lap ends in the cell it starts in)
+    for all in [twice, twice & toSeq(6 .. 10).mapIt(it.round(1))]:
+      let chosen = chosenOf(rides(all))
+      let lap = chosen.filterIt(it.cells.lapOf.isNone)
+      check chosen.len == 2 and lap.len == 1 and lap[0].rides == all.len
+      check lap[0].cells[0] == lap[0].cells[^1] # (it ends in the cell it starts in)
+      check chosen.mapIt(it.cells.high).max == 2 * lap[0].cells.high
+
+  test "a path that is not round again has no lap: there and back, or a loop and a little more":
+    func path(xs: seq[int]): CellPath =
+      xs.mapIt(cell(it, iy0))
+    check path(east(0, 9) & west(0, 8)).lapOf.isNone
+    check path(east(0, 9) & east(0, 3)).lapOf.isNone
+    check path(east(0, 9) & east(0, 5)).lapOf == some(10)
+    check path(east(0, 9) & east(0, 9) & east(0, 9)).lapOf == some(10)
 
   test "a road ridden both ways is chosen each way":
     var visits: seq[seq[Visit]]

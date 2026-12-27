@@ -417,6 +417,12 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+One lap of a path that goes round again is a candidate too (2026-12-27, the author's wish: the two laps of the Vespucio loop
+kept, and one beside them).  A ride counts once however many laps it did, so a lap that nearly every ride did twice was in
+no path of its own.  Counting every pass in place of every ride was tried: it found the lap, but lost the two laps, or
+(ranked by rides) added a dozen "segments" of a kilometre that go into the next cell and back, where a road runs along a
+cell's edge.  The loop is the only path that goes round again: its lap is 24.9 km, 34 efforts of 19 rides.
+
 Two segments exclude each other only if they are about the same (2026-12-27, the author: "a fifth already covered" was
 far too strong a rule).  A path is left out if it shares more than a fifth of the shorter with one chosen before, and the
 longer is no more than half as long again; so a part of a long route is a segment beside it, as in neither the first rule
