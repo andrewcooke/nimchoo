@@ -38,7 +38,10 @@ type SummaryInset* = object
   key*: char ## none of the window's own keys
   does*: string ## what it is, for the list of keys: "a small map"
   tables*: seq[string] ## the tables it reads (as a section's)
-  draw*: proc(st: Session, id: int64, columns, rows: int): Picture {.
+  context*: string
+    ## the subject of what it has behind the thing ("activities"), of which a page that lists some says which
+    ## (`laidout.Behind`)
+  draw*: proc(st: Session, id: int64, behind: Behind, columns, rows: int): Picture {.
     nimcall, raises: [StoreError]
   .}
     ## read what it shows of the thing `id`, and draw it in so many columns and rows, or say why it cannot be

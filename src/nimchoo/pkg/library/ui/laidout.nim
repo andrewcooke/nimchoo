@@ -7,7 +7,7 @@
 ## sections folded as chosen, each header marked, its lines one after another), made from the tree when it is shown, and
 ## the places of the cursor on each of its lines (`placesOf`).  Pure.
 
-import std/[options, sequtils, strutils, tables]
+import std/[algorithm, options, sequtils, strutils, tables]
 import ../../../core/[line, tabular]
 import ./about
 
@@ -20,6 +20,10 @@ type
     ## a thing of a subject, that the window can open (a climb): its subject's name and its id (internal: never shown)
     subject*: string
     id*: int64
+
+  Behind* = Option[seq[int64]]
+    ## the things shown behind that of a picture (the rides behind a climb on its map), by their ids, in order: those
+    ## the text lists, as its reader chose to see them (`listed`); none: whatever there is
 
   Jump* = object ## what Enter on a place opens: a thing, among others
     thing*: Thing
@@ -134,6 +138,7 @@ type
       ## from the rest of its line; the header's mark goes before its title (none: at the header's start)
     selectable: bool
     points: bool ## its rows are about parts of the text's picture
+    lists: seq[string] ## the subjects of the things its tables show
 
   Part = object ## a section of a text, or text outside any
     head: Option[Head]
@@ -186,6 +191,7 @@ type
     selectable*: bool
       ## its rows can be selected: it can show the selected alone (`fdSelected`), and what it opens is then the
       ## selection (`window.opening`)
+    lists: seq[string] ## the subjects of the things its tables show, folded or not
 
   Hold* = object
     ## a section that stays at the top of the window while the sections after it that point into its picture are in
@@ -331,11 +337,12 @@ func section*(
     heads: seq[Headed] = @[],
     selectable = false,
     points = false,
+    lists: seq[string] = @[],
 ): Laid =
   ## The text as a section of its own, showing the lines `kept` (counted from its first) when folded (one at least: its
   ## header first), each a headline as `heads` says, in turn (none, or fewer: those after are not), its header marked
   ## before its title (at its start if it has none); `selectable`, its rows can be selected; `points`, its rows are
-  ## about parts of the text's picture, which stays above them (`Hold`).
+  ## about parts of the text's picture, which stays above them (`Hold`); `lists`, the subjects of the things they show.
   doAssert kept.len > 0, "a section shows its header when folded"
   doAssert heads.len <= kept.len, "a headline is a line kept"
   var heads = heads
@@ -345,7 +352,12 @@ func section*(
     Part(
       head: some(
         Head(
-          name: name, kept: kept, heads: heads, selectable: selectable, points: points
+          name: name,
+          kept: kept,
+          heads: heads,
+          selectable: selectable,
+          points: points,
+          lists: lists,
         )
       ),
       blocks: t.parts.mapIt(it.blocks).concat,
@@ -430,7 +442,10 @@ func shownAs(t: Laid, f: Option[Choices], room: Room): Folded =
       if p.head.isSome:
         let h = p.head.get
         result.sections.add Section(
-          name: h.name, first: result.lines.len, selectable: h.selectable
+          name: h.name,
+          first: result.lines.len,
+          selectable: h.selectable,
+          lists: h.lists,
         )
         some(result.sections.high)
       else:
@@ -584,6 +599,21 @@ func thingOf*(t: Folded, k: int): Option[Thing] =
     return none(Thing)
   let tb {.cursor.} = t.tables[i.get].at
   some(Thing(subject: tb.things.get.subject, id: tb.ids[t.lines[k].row]))
+
+func listed*(t: Folded, f: Choices, subject: string): Behind =
+  ## The things of the subject that the text lists, as `f` shows the section that does: none of them folded, the
+  ## selected alone; whatever there is, if it shows all, or no section lists any.
+  for n, s in t.sections:
+    if subject in s.lists:
+      if f.foldOf(s) == fdAll:
+        return
+      var ids: seq[int64]
+      for k, l in t.lines:
+        if l.section == some(n) and l.first:
+          let thing = t.thingOf(k)
+          if thing.isSome and thing.get.subject == subject:
+            ids.add thing.get.id
+      return some(ids.sorted.deduplicate(isSorted = true))
 
 func keyOf*(t: Folded, k: int): Option[int] =
   ## What the row the line `k` shows is: its place in its table's own order (none: not a row).

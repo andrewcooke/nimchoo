@@ -46,8 +46,8 @@ type
     of nxLeave:
       left*: Left
 
-  Wanted* = tuple[inset: Inset, thing: Option[Thing]]
-    ## the picture asked for over the page, and what of (none: the cursor's row names nothing it can draw)
+  Wanted* = tuple[inset: Inset, thing: Option[Thing], behind: Behind]
+    ## the picture asked for over the page, what of (none: the cursor's row names nothing it can draw), and what behind
 
   Shown* = object ## a picture, drawn
     wanted*: Wanted
@@ -90,18 +90,18 @@ func pictured*(b: Browsing, room: Room): Option[Wanted] =
   if room.insetSize.isSome:
     for i in b.around.insets:
       if b.kept.inset == some(i.key):
-        return some((i, i.thingOf(b.view.pointing(room))))
+        return some((i, i.thingOf(b.view.pointing(room)), b.view.listed(i.context)))
 
 func isSame*(a, b: Wanted): bool =
-  ## Whether they are of the same thing, by the same key.
-  a.inset.key == b.inset.key and a.thing == b.thing
+  ## Whether they are of the same thing, by the same key, over the same.
+  a.inset.key == b.inset.key and a.thing == b.thing and a.behind == b.behind
 
 proc drawnIn*(w: Wanted, room: Room): Shown =
   ## The picture drawn, for the room (one that `pictured` wanted it in).
   let box = room.insetSize.get
   result = Shown(wanted: w)
   if w.thing.isSome:
-    result.picture = some(w.inset.draw(w.thing.get, box.columns, box.rows))
+    result.picture = some(w.inset.draw(w.thing.get, w.behind, box.columns, box.rows))
 
 func help(b: Browsing): Help =
   b.view.showing.helpOf(b.around, b.search.isSome)

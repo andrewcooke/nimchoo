@@ -3,7 +3,9 @@
 ## the key is pressed again (`pager`).  While it is on the box is there, empty with the cursor on a row that names
 ## nothing it can draw, so that what is seen says whether it is on.  The text's title stays in sight over it, and the
 ## keys move the text as without it; what the cursor's row is about is shown on the picture (`about.About`), the row
-## named in the box's edge, as the row itself may be under the box.  Pure.
+## named in the box's edge, as the row itself may be under the box.  Where the text lists things that the picture has
+## behind (the rides round a climb), only those it shows are there: none with their section folded, the selected (`-`),
+## or whatever there is (`=`).  Pure.
 
 import std/[options, sequtils]
 import ../../../core/[line, markup]
@@ -24,7 +26,11 @@ type
     page*: Option[Thing]
       ## the thing it is of, whatever the row; none: it is of what the cursor's row names
     subjects*: seq[string] ## those whose things it can draw
-    draw*: proc(t: Thing, columns, rows: int): Picture {.closure, raises: [].}
+    context*: string
+      ## the subject of what is behind the thing ("activities"): those of it the text lists, if it does (`Behind`)
+    draw*: proc(t: Thing, behind: Behind, columns, rows: int): Picture {.
+      closure, raises: []
+    .}
       ## the picture of the thing, in so many columns and rows, or what to say in its place (`saying`)
 
   Pointed* = object ## what the cursor's row says to a picture

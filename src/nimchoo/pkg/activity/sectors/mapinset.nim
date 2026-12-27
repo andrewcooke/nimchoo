@@ -1,6 +1,7 @@
 ## The small map of a climb or a segment, over its page (`summary/insets`): its route, with room round it to say where
 ## it is, over the roads that you have ridden there, and the names of places; and with the cursor on an effort, between
-## them, the ride it was on: how it came there and where it went.
+## them, the ride it was on: how it came there and where it went.  The roads are those of the rides that the page shows
+## (`laidout.Behind`).
 
 import std/[options, sequtils, tables]
 import ../../../core/errors
@@ -16,13 +17,13 @@ const times = 3.0
   ## the map is so many times as large as the sector: one alone could be anywhere
 
 proc draw(
-    st: Session, id: int64, columns, rows: int
+    st: Session, id: int64, behind: Behind, columns, rows: int
 ): Picture {.nimcall, raises: [StoreError].} =
   let path = readRoute(st, id)
   let route: seq[Way] =
     @[toSeq(0 ..< path.len).mapIt((lon: path.lon[it], lat: path.lat[it]))]
   let area = areaRound(route, times, columns, rows)
-  let rides = st.ridesIn(area)
+  let rides = st.ridesIn(area, behind)
   let back = area.backdrop(st.namesIn(area), route, rides.values.toSeq)
   let sector = area.brightOf(route)
   let efforts = attemptsOn(st, @[id]).getOrDefault(id).mapIt(

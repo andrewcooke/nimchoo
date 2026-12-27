@@ -494,6 +494,20 @@ suite "summary: a section's three states, in the window":
       all.stepped(mvSectionMore, (60, 20)).header == "- a: 2"
       # (in the text of `--all` too; and no step past it)
 
+  test "what a picture has behind it is what the section that lists such things shows: none (+), the selected (-), any (=)":
+    let rides = shown(
+      "rides",
+      @[head("rides", "3")] &
+        piece(choosing(3, 2), some(Things(subject: "activities", column: 0))),
+    )
+    var v = opened(laidAs(@[rides]), Choices(), (60, 20))
+    check v.header == "- rides: 3" and v.listed("activities") == some(@[10'i64, 20'i64])
+    check v.listed("climbs").isNone # (it lists none)
+    v = v.stepped(mvEnter, (60, 20))
+    check v.header == "= rides: 3" and v.listed("activities").isNone
+    v = v.stepped(mvEnter, (60, 20))
+    check v.header == "+ rides: 3" and v.listed("activities") == some(newSeq[int64]())
+
   test "the rest of a header's line is a place of the cursor, after its mark, name and colon; Enter there folds nothing":
     let zones = shown("zones", @[head("zones", "1h15m", "highest 158bpm")])
     let v = opened(laidAs(@[zones]), Choices(), (60, 20))

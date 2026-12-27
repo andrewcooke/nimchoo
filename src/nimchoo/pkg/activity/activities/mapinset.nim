@@ -29,14 +29,15 @@ func within(track: Track, e: Extent): seq[Way] =
       result.add part.wayOf
 
 proc draw(
-    st: Session, id: int64, columns, rows: int
+    st: Session, id: int64, behind: Behind, columns, rows: int
 ): Picture {.nimcall, raises: [StoreError].} =
   let track = readTrack(st.db, ActivityId(id))
   if track.len == 0:
     return saying(~"no positions in the file")
   let route = track.mapIt(it.wayOf)
   let area = areaRound(route, times, columns, rows)
-  let back = area.backdrop(st.namesIn(area), route, st.ridesIn(area).values.toSeq)
+  let back =
+    area.backdrop(st.namesIn(area), route, st.ridesIn(area, behind).values.toSeq)
   let whole = area.brightOf(route)
   result = proc(chosen: Option[About]): Pictured =
     let bright =

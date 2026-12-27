@@ -106,7 +106,7 @@ suite "browsing: over the page":
       key: 'm',
       does: "a small map",
       page: some(Thing(subject: "activities", id: 9)),
-      draw: proc(t: Thing, columns, rows: int): Picture =
+      draw: proc(t: Thing, behind: Behind, columns, rows: int): Picture =
         inc drawn
         saying(~"here"),
     )

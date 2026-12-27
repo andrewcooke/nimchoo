@@ -124,6 +124,12 @@ func fromSource(p: Piece, source: Option[Thing]): Piece =
     if r.id == some(source.get.id):
       r.styles = @[sourceStyle] & r.styles
 
+func lists(s: Shown): seq[string] =
+  ## The subjects of the things its tables show.
+  for p in s.pieces:
+    if p.kind == bkTable and p.things.isSome:
+      result.add p.things.get.subject
+
 func points(s: Shown): bool =
   ## Whether its rows are about parts of the thing's picture (which stays above them: `laidout.Hold`).
   s.pieces.anyIt(it.kind == bkTable and it.about.len > 0)
@@ -242,4 +248,4 @@ func document*(
     if part.len > 0:
       if kept.len == 0:
         kept.add 1 # (the line after the blank before the section)
-      result = result & part.section(s.name, kept, heads, selectable, s.points)
+      result = result & part.section(s.name, kept, heads, selectable, s.points, s.lists)

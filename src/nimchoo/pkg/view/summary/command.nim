@@ -33,7 +33,7 @@ const intro* = @[
   ~"With no command, the activities of the selection (see `nch activities --select`), one at a time, in the selection's order: the thing on its first line, then its sections.  On a terminal they are in a window with a cursor, whose keys are below; elsewhere (`nch --no-window`, a pipe), every one is printed whole, one after another.",
   ~"A section's mark says what it shows: `+` its headline only, `-` its selected rows, `=` all its rows.  It stays as you left it from thing to thing.",
   ~"A heading in the theme's `sort` sorts its table, the better first, and again the other way.  A name in `jump` opens the page of that thing over this one, in the order of its table: among the selection of its kind from a section that shows the selected (`-`), among all of them from one that shows all (`=`).  The selection is not changed.  Under the first page is that of the subjects, with all there is to open; with nothing selected, the window starts there.",
-  ~"The small map shows a whole ride, the part that the cursor's row is about bright; or a climb or a segment, with the roads you have ridden round it.  A green disc is the start, a red one the finish.  It stays, from page to page, until its key hides it.  The map in the browser needs a server, started if there is none, which runs until `nch map --stop`.",
+  ~"The small map shows a whole ride, the part that the cursor's row is about bright; or a climb or a segment, with the roads you have ridden round it.  On a page that lists rides, the roads are those of the rides it shows: none with the list folded (`+`), the selected (`-`), or every ride's (`=`).  A green disc is the start, a red one the finish.  It stays, from page to page, until its key hides it.  The map in the browser needs a server, started if there is none, which runs until `nch map --stop`.",
   ~"To select text with the mouse, hold Shift.",
 ] ## what the usage of `nch` says of it
 
@@ -255,11 +255,13 @@ proc insetsOf*(g: Globals, st: Session, page: Option[Thing]): seq[Inset] =
       does: does,
       page: (if own.len > 0: page else: none(Thing)),
       subjects: kinds.mapIt(it.subject),
-      draw: proc(t: Thing, columns, rows: int): Picture =
+      context: kinds[0].context,
+      draw: proc(t: Thing, behind: Behind, columns, rows: int): Picture =
         try:
           st.reading:
-            result =
-              kinds.filterIt(it.subject == t.subject)[0].draw(st, t.id, columns, rows)
+            result = kinds.filterIt(it.subject == t.subject)[0].draw(
+              st, t.id, behind, columns, rows
+            )
         except StoreError as e:
           result = saying(~"<bad could not draw {does}>: {e.msg}"),
     )

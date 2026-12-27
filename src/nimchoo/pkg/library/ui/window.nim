@@ -436,6 +436,10 @@ func pointing*(v: View, room: Room): Pointed =
       .asDrawn(room.drawing)
       .sliced(place.first, place.last).spans.stripped.Drawn
 
+func listed*(v: View, subject: string): Behind =
+  ## The things of the subject that the text lists, as its sections are shown (`laidout.listed`).
+  v.showing.folded.listed(v.showing.choices, subject)
+
 func titleOf*(v: View, room: Room): Drawn =
   ## The text's first line, which is its title if it has one.
   v.showing.folded.lines[0].line.asDrawn(room.drawing)

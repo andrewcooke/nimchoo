@@ -8,9 +8,9 @@ import ../../view/summary/sections
 
 {.push raises: [].}
 
-type DrawMap* = proc(st: Session, id: int64, columns, rows: int): Picture {.
-  nimcall, raises: [StoreError]
-.}
+type DrawMap* = proc(
+  st: Session, id: int64, behind: Behind, columns, rows: int
+): Picture {.nimcall, raises: [StoreError].}
 
 func mapInset*(subject: string, tables: seq[string], draw: DrawMap): SummaryInset =
   ## The small map of a thing of the subject, for its page (`summary/insets`); `tables`, what it reads besides the
@@ -21,5 +21,6 @@ func mapInset*(subject: string, tables: seq[string], draw: DrawMap): SummaryInse
     key: 'm',
     does: "a small map",
     tables: tables & "feature",
+    context: "activities",
     draw: draw,
   )
