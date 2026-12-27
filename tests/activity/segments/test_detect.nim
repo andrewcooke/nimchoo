@@ -87,12 +87,12 @@ suite "segments: choosing the paths":
       visits.add ride(i, east(0, 3)) # (two coarse cells, one step)
     check chosenOf(rides(visits)).len == 0
 
-  test "a busy road inside rarer routes is a segment of its own":
+  test "a busy road inside rarer routes that are little longer is a segment, and they are not":
     # twelve rides along a road, three from each pair of the ways in (from the north or south) and out
     var visits: seq[seq[Visit]]
     var id = 0
-    for into in [column(0, iy0 + 10, iy0 + 1), column(0, iy0 - 10, iy0 - 1)]:
-      for onto in [column(41, iy0 + 1, iy0 + 10), column(41, iy0 - 1, iy0 - 10)]:
+    for into in [column(0, iy0 + 6, iy0 + 1), column(0, iy0 - 6, iy0 - 1)]:
+      for onto in [column(41, iy0 + 1, iy0 + 6), column(41, iy0 - 1, iy0 - 6)]:
         for i in 1 .. 3:
           inc id
           visits.add along(id, into & row(0, 41) & onto)
@@ -100,18 +100,25 @@ suite "segments: choosing the paths":
     check chosen.len == 1
     check chosen[0].cells == coarse(east(0, 41)) and chosen[0].rides == 12
 
-  test "a part of a path chosen is a segment too, if twice as many rides went along it":
-    func parts(whole, more: int): seq[seq[Cell]] =
-      ## What is chosen of a long road that `whole` rides took, and `more` a part of.
+  test "a part of a path chosen is a segment too, unless it is nearly as long; so are two that only overlap a little":
+    func chosen(parts: varargs[tuple[rides, first, last: int]]): seq[seq[Cell]] =
+      ## What is chosen of a road of which so many rides took each part.
       var visits: seq[seq[Visit]]
-      for i in 1 .. whole:
-        visits.add ride(i, east(0, 199), t0 = 1000 * i)
-      for i in 1 .. more:
-        visits.add ride(100 + i, east(80, 119), t0 = 100000 + 1000 * i)
+      var id = 0
+      for p in parts:
+        for i in 1 .. p.rides:
+          inc id
+          visits.add ride(id, east(p.first, p.last), t0 = 1000 * id)
       chosenOf(rides(visits)).mapIt(it.cells)
 
-    check parts(5, 5) == @[coarse(east(0, 199)), coarse(east(80, 119))]
-    check parts(6, 5) == @[coarse(east(0, 199))]
+    let whole = coarse(east(0, 199))
+    let (part, most) = (coarse(east(80, 199)), coarse(east(40, 199)))
+    # (the rides along the whole are along its part too: the part is the more ridden)
+    check chosen((5, 0, 199), (5, 80, 199)) == @[part, whole]
+    check chosen((5, 0, 199), (5, 40, 199)) == @[most] # (the whole a quarter longer)
+    check chosen((5, 0, 119), (5, 108, 227)) ==
+      @[coarse(east(0, 119)), coarse(east(108, 227)), coarse(east(108, 119))]
+        # (two with a tenth in common, and that, ridden by all)
 
   test "one lap of a loop ridden twice round is a segment too, if enough rides did only that":
     func round(id, laps: int): seq[Visit] =

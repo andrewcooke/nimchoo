@@ -417,6 +417,16 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+Two segments exclude each other only if they are about the same (2026-12-27, the author: "a fifth already covered" was
+far too strong a rule).  A path is left out if it shares more than a fifth of the shorter with one chosen before, and the
+longer is no more than half as long again; so a part of a long route is a segment beside it, as in neither the first rule
+nor "ridden twice as often", which this replaces.  Choochoo was stricter than either: it cut the densest areas out of the
+rides one after another, so that a stretch was in one.  Paths chosen, of the author's rides: 231 before, 545 now (479 if
+any overlap counts, 711 for half of the shorter, 420 if the longer may be twice as long); 414 become segments, up to 18
+on one stretch, and up to 34 on a ride.  A segment named by hand gives way to others in the same way.  Making the
+segments compared each with every sector near it and then dropped all but the climbs: with so many that took 2m40s; now
+only those that matter are compared, by a grid, in 32 s, with the same result.
+
 On a page that lists rides, the roads behind its small map follow the list (2026-12-27, the author, to be tried): none
 with it folded (`+`), the selected rides' (`-`), and with `=` every ride's in the area, as before.  With `=` not only the
 listed rides', as the roads of the rides over a climb alone end for no reason (tried on 2026-12-25).  A ride's page lists

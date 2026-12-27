@@ -3,13 +3,13 @@
 ## **Found** (`detect.nim`, `automaton.nim`, `work.nim`; the task `segments` of `upkeep/tasks`, after an import): each
 ## ride is the path of 400 m cells it went through (`route_cell`, coarsened); the candidates are the paths that many
 ## rides went along whole (maximal at 20, 10, 5 or 3 rides: no path one cell longer is ridden by as many), and they are
-## chosen best first (rides × length), whole, each unless much of it was chosen already in one ridden about as often: a
-## part ridden twice as often as the whole is a segment too.  The choice is made again from
-## all the rides at each import, and the same rides give the same choice, whatever their order; the stored segments
-## are made to match it (those of paths no longer chosen deleted, unless retired or named by hand; those newly chosen
-## made, their routes cut from the ride along them of median length, unless half of it lies along a climb or a segment
-## kept for its name).  The rides of every user find them together,
-## as the climbs.  A segment is a sector (`sectors`, which has its route, name and efforts) with a row in `segment`;
+## chosen best first (rides × length), whole, each unless it is about the same as one chosen before (more than a fifth
+## of the shorter in common, and the longer no more than half as long again): a part of a long route is a segment too.
+## The choice is made again from all the rides at each import, and the same rides give the same choice, whatever their
+## order; the stored segments are made to match it (those of paths no longer chosen deleted, unless retired or named by
+## hand; those newly chosen made, their routes cut from the ride along them of median length, unless half of it lies
+## along a climb or a segment about as long that is kept for its name).  The rides of every user find them together, as
+## the climbs.  A segment is a sector (`sectors`, which has its route, name and efforts) with a row in `segment`;
 ## `segment` and `segment_unmade` are the tables this package owns.
 ##
 ## **Named** (`naming.nim`, the task `segment-names`) by the road along most of it and the roads met at its ends

@@ -15,7 +15,7 @@
 ## no flat ones): the ground just beyond an end counts, which made no difference on the same climbs.  Measured and
 ## compared with the code these replace.
 
-import std/[math, options]
+import std/[options, sequtils]
 import ../../../core/errors
 import ../../library/geo/geo
 import ../../resource/db/[sqltext, statement, store]
@@ -67,7 +67,8 @@ const
       "route",
       "MbrMinX(GeomFromText(:route, 4326)) - :pad, MbrMinY(GeomFromText(:route, 4326)) - :pad, " &
         "MbrMaxX(GeomFromText(:route, 4326)) + :pad, MbrMaxY(GeomFromText(:route, 4326)) + :pad",
-    ) & " order by s.id" ## the stored sectors near a route
+    ) & " and s.id in (select value from json_each(:among)) order by s.id"
+    ## those of the stored sectors that are near a route
 
   alongSql =
     "select coalesce(ST_Length(ST_Intersection(q.pa, ST_Union(ST_Buffer(" &
@@ -86,17 +87,21 @@ func sameWay*(route, sector: Path): bool =
   var line: seq[XY]
   for i in 0 ..< sector.len:
     line.add pr.project(sector.lon[i], sector.lat[i])
-  var first, last = NaN
-  for i in 0 ..< route.len:
-    let at = locate(pr.project(route.lon[i], route.lat[i]), line)
-    if at.distance <= gateRadius:
-      if first.isNaN:
-        first = at.along
-      last = at.along
-  not first.isNaN and last > first
+  let grid = newRouteGrid(line, 4 * gateRadius)
+  proc reached(points: seq[int]): Option[float] =
+    ## How far along the sector the first of the points that is by it is.
+    for i in points:
+      let p = pr.project(route.lon[i], route.lat[i])
+      if grid.distanceWithin(p, gateRadius).isSome:
+        return some(locate(p, line).along)
 
-proc sameWayNear*(st: Store, route: Path): seq[int64] {.raises: [StoreError].} =
-  ## The stored sectors (retired ones too) near `route` that go its way, by id.  (A road ridden both ways has a sector
+  let first = reached(toSeq(0 ..< route.len))
+  first.isSome and reached(toSeq(countdown(route.len - 1, 0))).get > first.get
+
+proc sameWayNear*(
+    st: Store, route: Path, among: seq[int64]
+): seq[int64] {.raises: [StoreError].} =
+  ## Those of the stored sectors `among` near `route` that go its way, by id.  (A road ridden both ways has a sector
   ## each way: the other way is not along it.)
   if route.len < 2:
     return
@@ -105,6 +110,7 @@ proc sameWayNear*(st: Store, route: Path): seq[int64] {.raises: [StoreError].} =
     nearSql,
     route = lineStringText(route),
     pad = padDegrees,
+    among = jsonList(among),
   ):
     let path = parseLineString(r)
     if path.isNone:

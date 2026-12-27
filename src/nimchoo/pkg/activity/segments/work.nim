@@ -33,7 +33,8 @@ import ./detect
 
 const
   alongLimit = 0.5
-    ## a path is not made a segment if this share of it, or more, lies along climbs and segments kept for their names
+    ## a path is not made a segment if this share of it, or more, lies along climbs, or segments about as long that are
+    ## kept for their names
   triedPasses = 5 ## the passes tried for one that can be cut (no break between its ends)
   agreeM = 25.0 ## a ride went through a point if it passed this near
   marginM = 50.0
@@ -203,16 +204,18 @@ proc makeSegment(
       return some(unShort)
     var share: float
     timed "segments: along stored sectors":
-      let near = st.sameWayNear(route)
-      let others = st.db.query(
-        int64,
-        """select s.id from sector s left join segment g on g.sector_id = s.id
-            where s.id in (select value from json_each(:near)) and (g.path is null
-              or s.manual and g.path not in (select value from json_each(:keys)))""",
-        near = jsonList(near),
+      var others: seq[int64]
+        # (the climbs, and the segments kept for their names; the choice has dealt with the rest)
+      for (id, named, lengthM) in st.db.query(
+        (int64, bool, float),
+        """select s.id, g.path is not null, s.length_m from sector s left join segment g on g.sector_id = s.id
+            where g.path is null or s.manual and g.path not in (select value from json_each(:keys))""",
         keys = keys,
-      )
-      share = st.alongShare(route, others)
+      ):
+        # (a part of a segment named, or a route that has it as a part, is another segment: `detect`)
+        if not named or areNearInLength(length, lengthM):
+          others.add id
+      share = st.alongShare(route, st.sameWayNear(route, others))
     if share >= alongLimit:
       return some(unAlong)
     let foundAt = st.db.scalar(

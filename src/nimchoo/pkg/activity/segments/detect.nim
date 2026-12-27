@@ -3,15 +3,15 @@
 ## The cells are coarsened to `bits` (400 m across), and each ride becomes the list of coarse cells it went through, one
 ## visit each (consecutive visits to one cell made one): a path.  The candidates are the paths that many rides went
 ## along whole: maximal at a limit of the `ladder` (`automaton`: that many rides hold it, and no path one cell longer is
-## held by as many), 500 m or more.  They are chosen best first (rides × length), whole, each unless much of it was
-## chosen already in one ridden about as often (a piece ridden twice as often, `moreOften`, is one as well: a climb of a
-## long route, one lap of a loop ridden twice round): the same rides give the same choice, whatever their order.
+## held by as many), 500 m or more.  They are chosen best first (rides × length), whole, each unless it is about the
+## same as one chosen before (`chosenOf`: much of the shorter in common, and lengths not far apart), so that a part of a
+## long route is one as well as the whole: the same rides give the same choice, whatever their order.
 ##
 ## A pass is one ride's run along a whole path, cell after cell: it gives the ride through the path's end cells, where
 ## the segment's route is cut (`work.nim`: where the rides come together and part) and its leads, the ride beyond the
 ## gates, where the roads met at the ends are looked for.
 
-import std/[algorithm, sequtils, strutils, tables]
+import std/[algorithm, sequtils, sets, strutils, tables]
 import ../../../core/ids
 import ../../library/geo/[cells, geo]
 import ./automaton
@@ -24,10 +24,10 @@ const
     ## the numbers of rides the candidates are maximal at: a road ridden often is a candidate whole, apart from the
     ## longer routes that a few rides took along it; the least is the fewest rides a segment is found with
   minLengthM* = 500.0 ## a segment shorter than this is not made
-  takenLimit = 0.2
-    ## a candidate is not chosen if more than this share of its steps are taken by those chosen before
-  moreOften = 2
-    ## a step is not taken from a candidate that at least so many times as many rides went along as those chosen with it
+  commonLimit = 0.2
+    ## two paths may be about the same if more than this share of the steps of the shorter are the other's too
+  longerLimit = 1.5
+    ## two paths are not about the same if one is more than so many times as long as the other
 
 type
   Visit* = tuple[activity: ActivityId, cell: Cell, tIn, tOut: int64]
@@ -62,6 +62,11 @@ func blocksOf*(visits: openArray[Visit]): Ridden =
     result[v.activity] = blocks
 
 type Step = tuple[a, b: Cell]
+
+func stepsOf(c: CellPath): HashSet[Step] =
+  ## The steps of the path, each once.
+  for i in 1 ..< c.len:
+    result.incl (c[i - 1], c[i])
 
 func keyOf*(c: CellPath): string =
   ## The path as text, to know it again.
@@ -157,11 +162,14 @@ func candidatesOf(rides: Ridden): seq[Candidate] =
     if m >= minLengthM:
       result.add Candidate(cells: cells, rides: c.count, lengthM: m)
 
+func areNearInLength*(a, b: float): bool =
+  ## Whether two lengths are near enough for the paths to be about the same.
+  max(a, b) <= longerLimit * min(a, b)
+
 func chosenOf*(rides: Ridden): seq[Candidate] =
   ## The candidates chosen to be segments, the best first: taken in order of rides × length (then by their cells, so
-  ## that the choice is the same whatever the order of the rides), each unless more than `takenLimit` of its steps are
-  ## steps of one chosen before that was ridden about as often (`moreOften`).  A candidate is chosen whole or not at
-  ## all.
+  ## that the choice is the same whatever the order of the rides), each unless it is about the same as one chosen
+  ## before.  A candidate is chosen whole or not at all.
   var order = candidatesOf(rides)
   order.sort(
     proc(x, y: Candidate): int =
@@ -169,13 +177,23 @@ func chosenOf*(rides: Ridden): seq[Candidate] =
       if result == 0:
         result = cmp(keyOf(x.cells), keyOf(y.cells))
   )
-  var ridden: Table[Step, int] # (the most rides of those chosen with the step)
+  var chosen: seq[Candidate]
+  var sizes: seq[int] # (of each chosen, how many steps it has, each counted once)
+  var having: Table[Step, seq[int]] # (those chosen with the step, by their place)
   for c in order:
-    var steps: seq[Step]
-    for i in 1 ..< c.cells.len:
-      steps.add (c.cells[i - 1], c.cells[i])
-    let taken = steps.countIt(c.rides < moreOften * ridden.getOrDefault(it))
-    if float(taken) <= takenLimit * float(steps.len):
+    let steps = c.cells.stepsOf
+    var common: CountTable[int]
+    for s in steps:
+      for k in having.getOrDefault(s):
+        common.inc k
+    var same = false # (about the same as one chosen before)
+    for k, n in common:
+      if float(n) > commonLimit * float(min(steps.len, sizes[k])) and
+          areNearInLength(c.lengthM, chosen[k].lengthM):
+        same = true
+    if not same:
       for s in steps:
-        ridden[s] = max(ridden.getOrDefault(s), c.rides)
-      result.add c
+        having.mgetOrPut(s, @[]).add chosen.len
+      sizes.add steps.len
+      chosen.add c
+  chosen

@@ -83,12 +83,14 @@ suite "sectors: the share of a route along the stored sectors":
   )
   proc along(st: Session, route: Path): float =
     ## The share of `route` along the stored sectors near it that go its way.
-    st.alongShare(route, st.sameWayNear(route))
+    let stored = st.db.query(int64, "select id from sector")
+    st.alongShare(route, st.sameWayNear(route, stored))
 
   test "a route along a stored sector, a little off, is all along it; one further off, none":
     check s.along(pathOf([(0.0, 10.0), (2000.0, 10.0)], 10.0)) > 0.99
     check s.alongShare(pathOf([(0.0, 10.0), (2000.0, 10.0)], 10.0), @[]) == 0.0
       # (none of the stored sectors asked about)
+    check s.sameWayNear(pathOf([(0.0, 10.0), (2000.0, 10.0)], 10.0), @[]).len == 0
     check s.along(pathOf([(0.0, 40.0), (2000.0, 40.0)], 10.0)) == 0.0
   test "the sectors count together, and only where the route is along them":
     let share = s.along(pathOf([(1000.0, 0.0), (5000.0, 0.0)], 10.0))
