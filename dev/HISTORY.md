@@ -417,6 +417,13 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+An effort goes the way of its sector (2026-12-27).  Crossing both gates with a length within 5% was enough, so 7 of the 24
+"efforts" on the two laps of the Vespucio loop were rides from the same start to the same finish by quite another road.
+Now a ride must pass within 100 m of three quarters of the route, each point at about its distance from the start, so in
+its order and direction.  Of 5,697 efforts, all 3,344 on climbs scored 1.00; on segments the wrong ones 0.72 or less and
+the right ones 0.76 or more (some take the next street for a part, always the same: a stricter share would lose them).
+14 were wrong; 5,685 efforts are left, as some rides have another pair of crossings that is right.
+
 The bests are a subject (2026-12-26): the page of the subjects lists the targets, each with its best time and how many
 rides, and each has a page, the rides ranked, which a ride's bests open.  Before, a best was seen only on its ride: that it
 was 278th, not what was first.  The other choices were a table of records on the page of the subjects (all time and the last

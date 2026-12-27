@@ -4,10 +4,11 @@
 ## A sector has a route.  Across the route at its start and at its finish is a gate: a line 25 m
 ## each side of the route, at right angles to it.  A ride goes over the sector when it crosses
 ## the start gate and then the finish gate, and the ground it covers between them is within 5 %
-## of the sector's length (so a shortcut, a detour or a ride the other way does not count).  The
-## times are where the ride crosses the gates, interpolated between its recorded points.  A ride
-## may go over a sector more than once (laps): each pass is an effort, and of crossings that
-## overlap the shortest is taken.
+## of the sector's length (so a shortcut, a detour or a ride the other way does not count), and it
+## goes the sector's way between them (`followed`: another road may join the same two gates, as long
+## as it).  The times are where the ride crosses the gates, interpolated between its recorded points.
+## A ride may go over a sector more than once (laps): each pass is an effort, and of crossings that
+## overlap the one nearest the sector's length is taken.
 ##
 ## Whether a climb found on a ride is a stored one again, and which stored climbs are near copies of each other, is
 ## asked of SpatiaLite (`overlap.nim`).  Pure.
@@ -22,6 +23,12 @@ const
     ## metres each side of the route, for the gates and for "the same place"
   lengthTolerance = 0.05
     ## the ground covered may differ from the sector's length by this
+  followedM = 100.0
+    ## a ride goes the sector's way at a point of it if it passes this near (a street or a cycle path beside it does)
+  followedShare = 0.75
+    ## the share of a sector that a ride over it goes the way of, at least (of the author's 5,697 efforts, those by
+    ## another road went the way of 0.72 or less; the others, some by the next street for a part, of 0.76 or more)
+  followedStepM = 50.0 ## how far apart the points of the sector looked at are
 
 type
   Path* = object
@@ -192,6 +199,30 @@ func at(values: openArray[float], pos: float): float =
   let u = pos - float(i)
   values[i] + u * (values[i + 1] - values[i])
 
+func followed(
+    route: openArray[XY],
+    length: float,
+    ride: openArray[XY],
+    cum: openArray[float],
+    startM: float,
+): bool =
+  ## Whether the ride, from `startM` along it, goes the way of the route: near `followedShare` of its points, each at
+  ## about as far from the start (so the same road the other way, or in another order, is not the way).
+  let points = route.along(followedStepM)
+  let slack = lengthTolerance * length + 2 * followedM
+  var (first, near) = (0, 0)
+  for k, p in points:
+    let at = startM + min(float(k) * followedStepM, length)
+    while first + 1 < ride.high and cum[first + 1] < at - slack:
+      inc first
+    var i = first
+    while i < ride.high and cum[i] <= at + slack:
+      if pointSegmentDistance(p, ride[i], ride[i + 1]) <= followedM:
+        inc near
+        break
+      inc i
+  float(near) >= followedShare * float(points.len)
+
 func overPaths*(sector, ride: Path): seq[Effort] =
   ## The passes of `ride` (one stretch of a ride, so that the time is continuous) over `sector`, in
   ## order.  Empty if it does not go over it.
@@ -238,7 +269,7 @@ func overPaths*(sector, ride: Path): seq[Effort] =
       if p.s.pos < q.f.pos and q.s.pos < p.f.pos:
         overlaps = true
         break
-    if not overlaps:
+    if not overlaps and followed(route, length, rideXY, cum, p.s.dist):
       taken.add p
   taken.sort(
     proc(a, b: tuple[s, f: Crossing]): int =

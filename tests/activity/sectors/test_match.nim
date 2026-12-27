@@ -1,4 +1,4 @@
-import std/[math, options, unittest]
+import std/[algorithm, math, options, unittest]
 import nimchoo/pkg/library/geo/geo
 import nimchoo/pkg/activity/sectors/match
 import ../../support/paths
@@ -78,17 +78,47 @@ suite "sectors: a ride over a sector":
     ).len == 0 # elsewhere
 
   test "the ground covered must be within 5 % of the sector's length":
-    # from the start gate to the finish gate by way of a point y metres to the side
+    # from the start gate to the finish gate, but for a detour y metres to the side and back
     proc via(y: float): Path =
       pathOf(
-        [(-500.0, 0.0), (0.0, 0.0), (1000.0, y), (2000.0, 0.0), (2500.0, 0.0)],
+        [(-500.0, 0.0), (1000.0, 0.0), (1000.0, y), (1000.0, 0.0), (2500.0, 0.0)],
         5.0,
         speed = 5.0,
       )
 
-    check overPaths(sector, via(150.0)).len == 1 # 2022 m: 1 % too long
-    check overPaths(sector, via(300.0)).len == 1 # 2088 m: 4.4 %
-    check overPaths(sector, via(500.0)).len == 0 # 2236 m: 12 %
+    check overPaths(sector, via(10.0)).len == 1 # 1 % too long
+    check overPaths(sector, via(45.0)).len == 1 # 4.5 %
+    check overPaths(sector, via(120.0)).len == 0 # 12 %
+
+  test "a ride by another road between the same gates, as long, is not a pass":
+    # the sector out and round by the north; the ride crosses both gates, but round by the south
+    func round(y: float): seq[(float, float)] =
+      @[(0.0, 0.0), (500.0, 0.0), (500.0, y), (1500.0, y), (1500.0, 0.0), (2000.0, 0.0)]
+
+    let north = pathOf(round(800.0), 10.0)
+    proc by(y: float): Path =
+      pathOf(@[(-500.0, 0.0)] & round(y) & @[(2500.0, 0.0)], 5.0, speed = 5.0)
+
+    check overPaths(north, by(800.0)).len == 1
+    check overPaths(north, by(740.0)).len == 1 # (the next street, for a part)
+    check overPaths(north, by(-800.0)).len == 0
+
+  test "a loop the other way round, or once and then another loop, is not a pass":
+    func loop(y: float): seq[(float, float)] =
+      @[(500.0, 0.0), (500.0, y), (1000.0, y), (1000.0, 0.0), (500.0, 0.0)]
+
+    let (start, finish) = (@[(0.0, 0.0)], @[(500.0, -400.0)])
+    let twice = pathOf(start & loop(500.0) & loop(500.0) & finish, 10.0)
+    proc riding(loops: seq[(float, float)]): Path =
+      pathOf(
+        @[(-300.0, 0.0)] & start & loops & finish & @[(500.0, -700.0)], 5.0, speed = 5.0
+      )
+
+    check overPaths(twice, riding(loop(500.0) & loop(500.0))).len == 1
+    check overPaths(twice, riding(loop(500.0) & loop(-500.0))).len == 0
+    var back = loop(500.0)
+    back.reverse
+    check overPaths(twice, riding(back & back)).len == 0
 
   test "laps are separate passes; the way back is not one":
     # out, back, out again: the first and the last are passes
