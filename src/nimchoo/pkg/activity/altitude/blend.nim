@@ -47,6 +47,8 @@ const
     ## Δg gives about 0.4 σ Δg (16 m for 10 %), so a smaller cap cuts the tops off real climbs; a larger one lets a
     ## glitch (tens to hundreds of metres) make a climb
 
+  always = -Inf .. Inf ## the times of a whole ride
+
 func isNaN(x: float): bool =
   x != x
 
@@ -77,30 +79,35 @@ func onSteps(d: openArray[float], v: openArray[Option[float]], n: int): seq[floa
         let u = max(0.0, min(1.0, (x - d[i]) / (d[i + 1] - d[i])))
         v[i].get + u * (v[i + 1].get - v[i].get)
 
-func smoothed*(x: openArray[float], sigma: float): seq[float] =
-  ## The Gaussian of σ = `sigma` metres over the steps, leaving out the NaNs (the weights of those used make the sum);
-  ## NaN where there is nothing within reach.  Near an end of the stretch the window shrinks to stay even about the step
-  ## (the last step is not averaged at all): a window cut off on one side would average only the higher (or lower) side
-  ## of a slope, and lose about 0.8 σ × the gradient where a climb starts or ends at a break (reflecting the ends or
-  ## fitting a line found nearly the same climbs).
+func smoothed*(x: openArray[float], sigma: float, wanted: Slice[int]): seq[float] =
+  ## At each of the steps `wanted`, the Gaussian of σ = `sigma` metres over all the steps, leaving out the NaNs (the
+  ## weights of those used make the sum); NaN where there is nothing within reach.  Near an end of the stretch the
+  ## window shrinks to stay even about the step (the last step is not averaged at all): a window cut off on one side
+  ## would average only the higher (or lower) side of a slope, and lose about 0.8 σ × the gradient where a climb starts
+  ## or ends at a break (reflecting the ends or fitting a line found nearly the same climbs).
   let s = sigma / stepM
   let r = int(ceil(reach * s))
   var w = newSeq[float](r + 1)
   for j in 0 .. r:
     w[j] = exp(-0.5 * (float(j) / s) ^ 2)
-  result = newSeq[float](x.len)
-  for k in 0 ..< x.len:
+  result = newSeqOfCap[float](wanted.len)
+  for k in wanted:
     var (sum, weight) = (0.0, 0.0)
     let half = min(r, min(k, x.high - k))
     for j in k - half .. k + half:
       if not x[j].isNaN:
         sum += w[abs(j - k)] * x[j]
         weight += w[abs(j - k)]
-    result[k] =
+    result.add(
       if weight > 0:
         sum / weight
       else:
         NaN
+    )
+
+func smoothed*(x: openArray[float], sigma: float): seq[float] =
+  ## The same at every step.
+  smoothed(x, sigma, 0 .. x.high)
 
 func at(x: openArray[float], d: float): float =
   ## The smoothed values read at a distance, between the two steps round it (the nearer one where the other is NaN).
@@ -116,12 +123,19 @@ func at(x: openArray[float], d: float): float =
   else:
     x[k] + u * (x[k + 1] - x[k])
 
+func stepsIn(d: seq[float]): int =
+  ## How many steps a stretch has (`d`: the distance to each position).
+  int(floor(d[^1] / stepM)) + 1
+
 func smoothedSteps(
-    device, ground: openArray[Option[float]], d: seq[float], sigma: float
+    device, ground: openArray[Option[float]],
+    d: seq[float],
+    sigma: float,
+    wanted: Slice[int],
 ): tuple[terrain, level, device: seq[float]] =
-  ## On the steps of a stretch (`d`: the distance to each position): the terrain smoothed, the device smoothed (its
-  ## level), and the device as it is.  Where the device has none the terrain is smoothed less (`bareSigmaM`).
-  let n = int(floor(d[^1] / stepM)) + 1
+  ## On the steps `wanted` of a stretch (`d`: the distance to each position): the terrain smoothed, the device smoothed
+  ## (its level), and the device as it is.  Where the device has none the terrain is smoothed less (`bareSigmaM`).
+  let n = stepsIn(d)
   let bare = device.allIt(it.isNone)
   let device = onSteps(d, device, n)
   let sigma =
@@ -129,7 +143,11 @@ func smoothedSteps(
       min(sigma, bareSigmaM)
     else:
       sigma
-  (smoothed(onSteps(d, ground, n), sigma), smoothed(device, sigma), device)
+  (
+    smoothed(onSteps(d, ground, n), sigma, wanted),
+    smoothed(device, sigma, wanted),
+    device[wanted],
+  )
 
 func blendStretch*(
     coords: openArray[Coord],
@@ -145,7 +163,7 @@ func blendStretch*(
   if coords.len == 0:
     return
   let d = distances(coords)
-  let (terrain, level, _) = smoothedSteps(device, ground, d, sigma)
+  let (terrain, level, _) = smoothedSteps(device, ground, d, sigma, 0 ..< stepsIn(d))
   result = newSeq[Option[float]](coords.len)
   for i in 0 ..< coords.len:
     let t = terrain.at(d[i])
@@ -170,11 +188,12 @@ func profileOf*(
     device, ground: openArray[Option[float]],
     cap = detailCapM,
     sigma = sigmaM,
+    during = always,
 ): Profile =
   ## The stretch on the blend's own steps, as the climbs want it: at each, the position and the time (straight lines
   ## between the positions) and the altitude, the terrain smoothed and the device's detail there clipped to ±`cap` (the
-  ## device's as it is in a void of the terrain); NaN where neither has one.  Empty if the stretch is shorter than a
-  ## step.
+  ## device's as it is in a void of the terrain); NaN where neither has one.  Only the steps `during` those times
+  ## (Unix seconds), as they are in the whole.  Empty if the stretch is shorter than a step.
   doAssert coords.len == device.len and coords.len == ground.len,
     "an altitude of the device and a height of the ground (or none) for each position"
   result.step = stepM
@@ -183,18 +202,26 @@ func profileOf*(
   let d = distances(coords)
   if d[^1] < stepM:
     return
-  let (terrain, level, device) = smoothedSteps(device, ground, d, sigma)
-  let n = terrain.len
+  let n = stepsIn(d)
   var lon, lat, t: seq[Option[float]]
   for c in coords:
     lon.add some(c.lon)
     lat.add some(c.lat)
     t.add some(float(int64(c.t)))
-  result.lon = onSteps(d, lon, n)
-  result.lat = onSteps(d, lat, n)
-  result.t = onSteps(d, t, n)
-  result.elev = newSeq[float](n)
-  for k in 0 ..< n:
+  let times = onSteps(d, t, n)
+  var wanted = 0 ..< n
+  while wanted.len > 0 and times[wanted.a] < during.a:
+    inc wanted.a
+  while wanted.len > 0 and times[wanted.b] > during.b:
+    dec wanted.b
+  if wanted.len == 0:
+    return
+  let (terrain, level, device) = smoothedSteps(device, ground, d, sigma, wanted)
+  result.lon = onSteps(d, lon, n)[wanted]
+  result.lat = onSteps(d, lat, n)[wanted]
+  result.t = times[wanted]
+  result.elev = newSeq[float](wanted.len)
+  for k in 0 ..< wanted.len:
     result.elev[k] =
       if device[k].isNaN:
         terrain[k]
@@ -257,10 +284,11 @@ proc rideLayers*(
   some(layers)
 
 proc rideProfiles*(
-    db: DbConn, id: ActivityId, track: Track
+    db: DbConn, id: ActivityId, track: Track, during = always
 ): Option[seq[Profile]] {.raises: [StoreError].} =
-  ## The profile of each stretch of the activity (`profileOf`), whose `track` (`readTrack`) the caller has read already;
-  ## none if the heights of the ground have not been stored for it (yet: `fill.nim`).
+  ## The profile of each stretch of the activity (`profileOf`), whose `track` (`readTrack`) the caller has read already,
+  ## in the part ridden `during` those times; none if the heights of the ground have not been stored for it (yet:
+  ## `fill.nim`).
   let heights = readHeights(db, id)
   if heights.isNone:
     return none(seq[Profile])
@@ -268,6 +296,9 @@ proc rideProfiles*(
   var profiles: seq[Profile]
   for stretch in track:
     profiles.add profileOf(
-      stretch, heightsAt(stretch, recorded), heightsAt(stretch, heights.get)
+      stretch,
+      heightsAt(stretch, recorded),
+      heightsAt(stretch, heights.get),
+      during = during,
     )
   some(profiles)

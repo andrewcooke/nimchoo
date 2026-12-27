@@ -417,6 +417,12 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The page of a climb or a segment smooths only the part of each ride that is on it (2026-12-27): it smoothed the heights
+of the whole of every ride there, for a few kilometres of each.  1.8 s to open the most ridden is now 0.4 s, and the
+pages are the same (a height depends on the 1.2 km either side, which are still read).  Set aside: the same sum done
+better for whole rides (half the time, and nothing gained where there are gaps); and reading only the effort the cursor
+is on, as the scale of how far ahead or behind is fitted to all of them.
+
 One lap of a path that goes round again is a candidate too (2026-12-27, the author's wish: the two laps of the Vespucio loop
 kept, and one beside them).  A ride counts once however many laps it did, so a lap that nearly every ride did twice was in
 no path of its own.  Counting every pass in place of every ride was tried: it found the lap, but lost the two laps, or

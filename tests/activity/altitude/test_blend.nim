@@ -231,3 +231,27 @@ suite "the blend":
       check p.len > 400
       for k in 0 ..< p.len:
         check abs(p.elev[k] - (altitude(p.lon[k] / metre) - 50.0)) < 0.25
+
+  test "a part of a stretch is as it is in the whole: smoothed with what is outside it, and near an end too":
+    let cs = stretch(
+      6000,
+      7,
+      proc(x: float): Option[float] =
+        if x > 2000 and x < 2100:
+          none(float)
+        else:
+          some(900 + 30 * sin(x / 90)),
+    )
+    let ground = cs.groundAt(
+      proc(x: float): Option[float] =
+        some(600 + 50 * sin(x / 400))
+    )
+    let whole = profileOf(cs.coords, cs.device, ground)
+    for during in [1100.0 .. 1500.0, 0.0 .. 1090.0, 1800.0 .. 9000.0]:
+      let part = profileOf(cs.coords, cs.device, ground, during = during)
+      let steps = toSeq(0 ..< whole.len).filterIt(whole.t[it] in during)
+      check steps.len > 10
+      check part.t == steps.mapIt(whole.t[it])
+      check part.elev == steps.mapIt(whole.elev[it])
+      check part.lon == steps.mapIt(whole.lon[it])
+    check profileOf(cs.coords, cs.device, ground, during = 0.0 .. 900.0).len == 0

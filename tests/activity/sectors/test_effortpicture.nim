@@ -84,7 +84,7 @@ suite "sectors: the profile of the effort the cursor is on":
     check missing.overview.isNone # (it is all in sight)
     check missing.texts[1 ..^ 6].allIt(it.strip == "")
 
-  test "what a ride has of an effort: from its start to its finish, over a break too; none without a height":
+  test "an effort is every stretch of it, over a break too; none without a height":
     func profile(t0: float, n: int, elev: float): Profile =
       Profile(
         step: stepM,
@@ -94,8 +94,8 @@ suite "sectors: the profile of the effort the cursor is on":
         lat: newSeq[float](n),
       )
 
-    let ride = @[profile(0, 100, 10.0), profile(500, 100, 20.0)]
-    let got = ride.passIn(1, Extent(start: 90, finish: 504)).get
+    let got = @[profile(90, 10, 10.0), profile(500, 5, 20.0)].passOf(1, 90).get
     check got.elev == newSeqWith(10, 10.0) & newSeqWith(5, 20.0)
-    check ride.passIn(1, Extent(start: 200, finish: 300)).isNone
-    check @[profile(0, 100, NaN)].passIn(1, Extent(start: 0, finish: 50)).isNone
+    check got.trace.t[0] == 0.0 and got.trace.t[^1] == 414.0
+    check newSeq[Profile]().passOf(1, 90).isNone
+    check @[profile(0, 100, NaN)].passOf(1, 0).isNone

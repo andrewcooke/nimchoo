@@ -23,16 +23,15 @@ type Pass* = object ## an effort, as it was ridden
     ## the altitude at each step of `profile.stepM` from its start, NaN where there is none
   trace*: Trace ## where it was at each of them, and when
 
-func passIn*(profiles: seq[Profile], ride: int64, e: Extent): Option[Pass] =
-  ## The part of a ride ridden in the extent; none without a height, or shorter than two steps.
-  var pass = Pass(ride: ride, at: e.start)
+func passOf*(profiles: seq[Profile], ride: int64, at: float): Option[Pass] =
+  ## The effort on the ride that began then, of the profile of each stretch of it; none without a height, or shorter
+  ## than two steps.
+  var pass = Pass(ride: ride, at: at)
   for p in profiles:
-    for i, t in p.t:
-      if t >= e.start and t <= e.finish:
-        pass.elev.add p.elev[i]
-        pass.trace.lon.add p.lon[i]
-        pass.trace.lat.add p.lat[i]
-        pass.trace.t.add t - e.start
+    pass.elev.add p.elev
+    pass.trace.lon.add p.lon
+    pass.trace.lat.add p.lat
+    pass.trace.t.add p.t.mapIt(it - at)
   if pass.elev.len >= 2 and pass.elev.heights.isSome:
     result = some(pass)
 

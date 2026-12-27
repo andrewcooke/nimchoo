@@ -4,7 +4,7 @@
 ## (yet: `altitude/fill`) for any ride.
 
 import std/[algorithm, options, sequtils, tables]
-import ../../../core/[errors, extension, ids, line, markup]
+import ../../../core/[errors, extension, line, markup]
 import ../../library/ui/laidout
 import ../../resource/db/statement
 import ../../spine/series/stored
@@ -21,12 +21,14 @@ const gradientLengthM = 100.0
 
 proc passesOn(st: Session, id: int64): seq[Pass] {.raises: [StoreError].} =
   ## The user's efforts on the sector whose rides have heights, the fastest first (of equal ones, the earlier).
-  var profiles: Table[ActivityId, seq[Profile]] # (a ride may have several)
   for a in attemptsOn(st, @[id]).getOrDefault(id).sortedByIt((it.elapsed, it.at)):
-    if a.activityId notin profiles:
-      profiles[a.activityId] =
-        rideProfiles(st.db, a.activityId, readTrack(st.db, a.activityId)).get(@[])
-    let pass = profiles.getOrDefault(a.activityId).passIn(int64(a.activityId), a.extent)
+    let ridden = rideProfiles(
+      st.db,
+      a.activityId,
+      readTrack(st.db, a.activityId),
+      during = a.extent.start .. a.extent.finish,
+    )
+    let pass = ridden.get(@[]).passOf(int64(a.activityId), a.extent.start)
     if pass.isSome:
       result.add pass.get
 
