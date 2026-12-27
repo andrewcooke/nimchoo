@@ -417,6 +417,15 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+A part of a segment is one too if twice as many rides went along it (2026-12-27).  The author asked whether one lap of the
+Vespucio loop was a segment, as the one found is two.  It was not: a path was left out if more than a fifth of it was in
+one chosen before, however much more it was ridden, so a long route that 10 rides took hid every part of it that 20 did.
+Now a step is taken only by a path ridden about as often.  Of the author's rides the paths chosen go from 192 to 202 if
+three times as many rides are asked for, 231 at twice and 263 at one and a half: twice, by eye.  Of those 32 more become
+segments (140 to 172); on the loop, 15.8 km of the lap, with 43 efforts of 24 rides.  A segment that repeats itself is
+kept as it is, never cut to a lap (the author).  The whole lap alone, 25 km, is still none: one ride did just that, and
+four nearly; the others went round twice, and a ride counts once.
+
 An effort goes the way of its sector (2026-12-27).  Crossing both gates with a length within 5% was enough, so 7 of the 24
 "efforts" on the two laps of the Vespucio loop were rides from the same start to the same finish by quite another road.
 Now a ride must pass within 100 m of three quarters of the route, each point at about its distance from the start, so in

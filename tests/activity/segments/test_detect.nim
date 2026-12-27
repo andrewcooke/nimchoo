@@ -100,6 +100,37 @@ suite "segments: choosing the paths":
     check chosen.len == 1
     check chosen[0].cells == coarse(east(0, 41)) and chosen[0].rides == 12
 
+  test "a part of a path chosen is a segment too, if twice as many rides went along it":
+    func parts(whole, more: int): seq[seq[Cell]] =
+      ## What is chosen of a long road that `whole` rides took, and `more` a part of.
+      var visits: seq[seq[Visit]]
+      for i in 1 .. whole:
+        visits.add ride(i, east(0, 199), t0 = 1000 * i)
+      for i in 1 .. more:
+        visits.add ride(100 + i, east(80, 119), t0 = 100000 + 1000 * i)
+      chosenOf(rides(visits)).mapIt(it.cells)
+
+    check parts(5, 5) == @[coarse(east(0, 199)), coarse(east(80, 119))]
+    check parts(6, 5) == @[coarse(east(0, 199))]
+
+  test "one lap of a loop ridden twice round is a segment too, if enough rides did only that":
+    func round(id, laps: int): seq[Visit] =
+      ## A block round and round, from its corner.
+      let lap =
+        toSeq(0 .. 39).mapIt((it, 0)) & toSeq(1 .. 39).mapIt((39, it)) &
+        toSeq(countdown(38, 0)).mapIt((it, 39)) & toSeq(countdown(38, 1)).mapIt((0, it))
+      for n in 0 ..< laps * lap.len:
+        let (x, y) = lap[n mod lap.len]
+        let t = int64(10000 * id + 10 * n)
+        result.add (ActivityId(id), cell(x, iy0 + y), t, t + 9)
+
+    let twice = toSeq(1 .. 5).mapIt(it.round(2))
+    check chosenOf(rides(twice)).len == 1
+    let both =
+      chosenOf(rides(twice & toSeq(6 .. 10).mapIt(it.round(1)))).mapIt(it.cells.len)
+    check both.len == 2 and both[0] == 2 * both[1] - 1
+      # (a lap ends in the cell it starts in)
+
   test "a road ridden both ways is chosen each way":
     var visits: seq[seq[Visit]]
     for i in 1 .. 3:
