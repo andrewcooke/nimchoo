@@ -83,22 +83,6 @@ suite "browsing: over the page":
     check b.left(Key(kind: kkEnded)) == some(mvQuit)
     check b.left(key('\x03')) == some(mvQuit)
 
-  test "a key of the text's own is done, what it says shown until the next key":
-    var done = false
-    let own = OwnKey(
-      key: 'M',
-      does: "a map",
-      act: proc(): Line =
-        done = true
-        plain("the map is open"),
-    )
-    let next = opened(Around(own: @[own])).pressed(key('M'), r)
-    check next.kind == nxAct and not done
-    let b = next.state.saying(next.act())
-    check done and b.shows("the map is open")
-    check b.pressed(Key(kind: kkInterrupted), r).state.shows("the map is open")
-    check not b.after("j").shows("the map is open")
-
   test "a picture is shown by its key and hidden by it, on the next text too; not in a window too small":
     var drawn = 0
     let map = Inset(

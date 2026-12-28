@@ -28,7 +28,7 @@ type
     search: Option[Search]
     keys: Option[int] ## the first line of the keys shown, over the page (`keyhelp`)
     said: Option[Line]
-      ## what a key of the text's own did, in the status line's place until the next key
+      ## why a key did nothing, in the status line's place until the next key
 
   Left* = object ## why the window left a text, and where it was on it
     move*: Move
@@ -39,7 +39,6 @@ type
 
   NextKind* = enum
     nxStay ## it goes on
-    nxAct ## a key of the text's own (`OwnKey.act`): it goes on, `saying` what that said
     nxLeave
 
   Next* = object ## what a key did
@@ -47,8 +46,6 @@ type
     case kind*: NextKind
     of nxStay:
       discard
-    of nxAct:
-      act*: proc(): Line {.closure, raises: [].}
     of nxLeave:
       left*: Left
 
@@ -86,7 +83,7 @@ func resized*(b: Browsing, room: Room): Browsing =
   if b.search.isSome:
     result.search = some(b.search.get.fitted(result.view, room))
 
-func saying*(b: Browsing, said: Line): Browsing =
+func saying(b: Browsing, said: Line): Browsing =
   ## With this in the status line's place, until the next key.
   result = b
   result.said = some(said)
@@ -181,9 +178,6 @@ func answered(was: Browsing, key: Key, room: Room): Next =
     if after.done:
       return Next(kind: nxStay, state: b)
   if key.kind == kkChar:
-    for o in b.around.own:
-      if o.key == key.c:
-        return Next(kind: nxAct, state: b, act: o.act)
     for i in b.around.insets:
       if i.key == key.c:
         return Next(kind: nxStay, state: b.toggled(key.c, room))

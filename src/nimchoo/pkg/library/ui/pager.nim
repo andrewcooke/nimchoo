@@ -111,8 +111,6 @@ proc browse*(
     case next.kind
     of nxStay:
       discard
-    of nxAct:
-      b = b.saying(next.act())
     of nxLeave:
       w.kept = b.kept
       folds = b.view.showing.choices

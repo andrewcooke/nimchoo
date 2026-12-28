@@ -417,6 +417,14 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+`M` is gone (2026-12-28, the author: the small map, `m`, is good enough), and all there was only for it: `?thing=N`
+(`--thing`), a map of one thing; `subject/keys`; a key of a text's own in the window; and the server started apart from
+the terminal (`nch __serve`).  What bothered the author was "a ride" in `nch map`, as the selection is there to generalise
+that.  So **a view shows the selection**, and the "current thing" exists only inside `nch`; one ride of several is for
+ticking on the page, as on the plot's.  Making the map follow the selection from inside `nch` was turned down: what is
+drawn and what is on the page would be two selections.  What is lost: a street map of the ride on the screen, for which it
+is selected first.
+
 The small map can be wider (2026-12-28, the author, to see what is round it): `Z`, by √2 a step, up to 16 times, and `z`
 back; its own size again when it is hidden, or of another thing.  Not closer than its own: about the middle, four steps in
 would show nothing of 20% of the rides, and six of 64% (a loop is empty in the middle), so that would want keys to move it, or

@@ -33,7 +33,7 @@ const intro* = @[
   ~"With no command, the activities of the selection (see `nch activities --select`), one at a time, in the selection's order: the thing on its first line, then its sections.  On a terminal they are in a window with a cursor, whose keys are below; elsewhere (`nch --no-window`, a pipe), every one is printed whole, one after another.",
   ~"A section's mark says what it shows: `+` its headline only, `-` its selected rows, `=` all its rows.  It stays as you left it from thing to thing.",
   ~"A heading in the theme's `sort` sorts its table, the better first, and again the other way.  A name in `jump` opens the page of that thing over this one, in the order of its table: among the selection of its kind from a section that shows the selected (`-`), among all of them from one that shows all (`=`).  The selection is not changed.  Under the first page is that of the subjects, with all there is to open; with nothing selected, the window starts there.",
-  ~"The small map shows a whole ride, the part that the cursor's row is about bright; or a climb or a segment, with the roads you have ridden round it.  On a page that lists rides, the roads are those of the rides it shows: none with the list folded (`+`), the selected (`-`), or every ride's (`=`).  A green disc is the start, a red one the finish.  It stays, from page to page, until its key, or `q`, hides it; `Z` shows more round it, a step at a time, and `z` less again.  The map in the browser needs a server, started if there is none, which runs until `nch map --stop`.",
+  ~"The small map shows a whole ride, the part that the cursor's row is about bright; or a climb or a segment, with the roads you have ridden round it.  On a page that lists rides, the roads are those of the rides it shows: none with the list folded (`+`), the selected (`-`), or every ride's (`=`).  A green disc is the start, a red one the finish.  It stays, from page to page, until its key, or `q`, hides it; `Z` shows more round it, a step at a time, and `z` less again.",
   ~"To select text with the mouse, hold Shift.",
 ] ## what the usage of `nch` says of it
 
@@ -42,8 +42,6 @@ proc keyTable*(g: Globals, room: Room): seq[Line] {.nimcall, raises: [].} =
   var help = Help(here: {Here.low .. Here.high} - {hrSearch})
   for i in g.extensions.get(summaryInsetPoint):
     help.own.add (i.key, i.does & ": show it, hide it")
-  for k in g.extensions.get(thingKeyPoint):
-    help.own.add (k.key, k.does)
   help.own = help.own.deduplicate
   ruledRows(help.helpTable, room, indent = 2, alternate = false).lines.mapIt(it.line)
 
@@ -223,24 +221,6 @@ func thingOf(s: Stacked): Thing =
   ## The thing a summary shows.
   Thing(subject: s.chosen.subject.name, id: s.picks[s.at].id)
 
-proc ownKeys(g: Globals, thing: Thing): seq[OwnKey] =
-  ## The keys that show the thing in another view (`subject/keys`).
-  proc own(k: ThingKey): OwnKey =
-    OwnKey(
-      key: k.key,
-      does: k.does,
-      act: proc(): Line =
-        let why = k.open(g, thing.subject, thing.id)
-        if why.isSome:
-          ~"<bad could not open {k.does}>: " & why.get
-        else:
-          ~"<good opened> {k.does}",
-    )
-
-  for k in g.extensions.get(thingKeyPoint):
-    if thing.subject in k.subjects(g.extensions):
-      result.add own(k)
-
 proc insetsOf*(g: Globals, st: Session, page: Option[Thing]): seq[Inset] =
   ## The pictures to show over a page (`summary/insets`): of its own thing, or if it has none (a tag's, the subjects'),
   ## of the thing that the cursor's row names, where that has one (a ride).
@@ -297,7 +277,6 @@ proc browse(
           pages.Around(
             path: stack.mapIt(it.named),
             place: some((shown.at, shown.picks.len)),
-            own: ownKeys(g, shown.thingOf),
             insets: insetsOf(g, st, some(shown.thingOf)),
           ),
         )

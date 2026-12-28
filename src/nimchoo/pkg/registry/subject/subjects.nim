@@ -5,8 +5,8 @@
 ## above it.  Each view names the subject it shows when it is not told (a plot is of one activity, a map and a calendar
 ## of the activities).
 
-import std/[options, sequtils, strutils]
-import ../../../core/[errors, extension, globals, line, markup, tabular]
+import std/[options, sequtils]
+import ../../../core/[errors, extension, line, markup, tabular]
 import ../../library/args/args
 import ../../library/ui/units
 import ../../spine/user/session
@@ -91,37 +91,12 @@ func selectedText*(s: Subject, n: int): Line =
 const subjectPoint* = extensionPoint(Subject, "subject/subjects")
   ## The subjects: contributed by the package that manages the selection of each.
 
-type ThingKey* = object
-  ## A key that shows one thing of a subject in another view, from the window that shows it (the summary's): `M`, a map
-  ## of the ride.  Contributed by the view.
-  key*: char ## none of the window's own keys
-  does*: string ## what it does, for the list of keys: "a map of it, in the browser"
-  subjects*: proc(ext: Extensions): seq[string] {.nimcall, raises: [].}
-    ## those whose things it shows
-  open*:
-    proc(g: Globals, subject: string, id: int64): Option[Line] {.nimcall, raises: [].}
-    ## show the thing (printing nothing: the window is open); why not, if it cannot be
-
-const thingKeyPoint* = extensionPoint(ThingKey, "subject/keys")
-  ## The keys that show a thing in another view.
-
 func isWord*(value: string): bool =
   ## A name of a subject or of a frame: lower case letters and digits.
   value.len > 0 and value.allIt(it in {'a' .. 'z', '0' .. '9'})
 
 const frameName* = check(isWord, "the name of a frame")
   ## the values of `--frames` and `--frame` of a view
-
-func isNumber*(value: string): bool =
-  ## A whole number, as the number of a thing is written in a page's address.
-  value.len in 1 .. 18 and value.allCharsInSet(Digits)
-
-func takeNumber*(value: string): Option[int64] =
-  ## The number of a thing, of a text that `isNumber`.
-  try:
-    some(int64(parseBiggestInt(value)))
-  except ValueError:
-    raiseAssert "`isNumber` has a value of 18 digits at most: " & value
 
 func takeSubject*(subjects: var seq[string], arg: string): Problem =
   ## The positional `SUBJECT` of a view: a name (`isWord`); the modes allow one.

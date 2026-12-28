@@ -40,8 +40,8 @@ type
 
   MakeFrame* =
     proc(st: Session, things: seq[int64]): FrameData {.nimcall, raises: [StoreError].}
-    ## Make the frame of these things of the subject (their numbers: those the map is of, the user's selection or one
-    ## alone, which the map finds) from the data as they are now, in a transaction that only reads.
+    ## Make the frame of these things of the subject (their numbers: the user's selection, which the map finds) from the
+    ## data as they are now, in a transaction that only reads.
 
   MapFrame* = object
     subject*: string ## the subject it is a frame of ("activities")

@@ -11,7 +11,7 @@ import ./[bindings, laidout, overlay]
 type Help* = object ## what the window shows, which says what its keys do
   here*: set[Here]
   own*: seq[tuple[key: char, does: string]]
-    ## the keys of the text's own (the summary's: `M`, a map of the thing)
+    ## the keys of the text's own (the summary's: `m`, a small map of the thing)
 
 func helpTable*(h: Help): Grid =
   ## The keys and what each does, in groups with a blank row between.

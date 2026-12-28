@@ -158,28 +158,3 @@ suite "climbs frames: the climbs subject":
     s.close()
     check map(w.db, "climbs", "--frames", "climbs") == exitOk
     check kinds(parseFile(frameFile(w.cache, "climbs", "climbs"))) == @["climb"]
-
-suite "map: of one thing":
-  test "one ride, or one climb, whatever is selected, in files of its own; the page is called by it":
-    let w = world(dir, "one")
-    withClimb(w.db)
-    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
-    s.db.execute("delete from activity_selection")
-    let climb = s.db.scalar(int64, "select id from sector")
-    s.close()
-    check mapRaw(w.db, "activities", "--worker", "--thing", "2") == exitOk
-    check mapRaw(w.db, "activities", "--worker", "--frame", "routes", "--thing", "2") ==
-      exitOk
-    check mapRaw(w.db, "climbs", "--worker", "--frame", "climbs", "--thing", $climb) ==
-      exitOk
-    check " (map)</title>" in readFile(w.cache / "map-activities-2.html")
-    let routes = parseFile(w.cache / "map-activities-routes-2.geojson")
-    check routes["features"].len == 1
-    check routes["features"][0]["properties"]["start"].getStr == "1970-01-01T00:33:20Z"
-    check parseFile(w.cache / ("map-climbs-climbs-" & $climb & ".geojson"))["features"].len ==
-      1
-  test "a thing that is not there (a page from before a rebuild) is said":
-    let w = world(dir, "gone")
-    check mapRaw(w.db, "activities", "--worker", "--thing", "99") == exitFailure
-    check mapRaw(w.db, "activities", "--worker", "--frame", "routes", "--thing", "99") ==
-      exitFailure

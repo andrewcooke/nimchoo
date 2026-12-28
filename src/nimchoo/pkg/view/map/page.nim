@@ -121,10 +121,9 @@ proc renderPage*(
 proc pageHtml*(
     listed: seq[MapFrame], title: string
 ): string {.raises: [TemplateError].} =
-  ## The page of a subject (or of one of its things), called `title`: every frame of it (`listed`, those that are
-  ## `shown` ticked), from the templates, the styles and drawings of the frames and the libraries in use (the author's
-  ## if they have put their own in the cache's `system/` part).  The page fetches the data of each frame it shows from
-  ## its own address.
+  ## The page of a subject, called `title`: every frame of it (`listed`, those that are `shown` ticked), from the
+  ## templates, the styles and drawings of the frames and the libraries in use (the author's if they have put their own
+  ## in the cache's `system/` part).  The page fetches the data of each frame it shows from its own address.
   var css: string
   try:
     css = render(resolve(cssBundle).data, context(libraryValues()))

@@ -8,25 +8,16 @@
 ## server from another build of nch (after `nimble prod`) is stopped, and the command serves in its place (the old one
 ## would serve the old pages); one for another database or user, or offline where this is not (or the other way), is
 ## refused.  `--stop` stops the server, from anywhere (`/stop`).
-##
-## **From the window** (`openPage`: a key of the summary's), which cannot serve as it goes on: a server is started apart
-## from the terminal (`nch __serve PORT`, `serveAlone`), which stays for the later pages until `--stop`.
 
 import std/[net, options, os, osproc, strformat, strutils]
 import ../../../core/[extension, globals, line, logfile, markup]
-import ../../library/args/args
 import ../../library/ui/[interrupt, vocabulary]
 import ../../library/version/version
 import ../cache/cache
 import ../db/store
-import ./[handler, libraries, pages, request, server, token]
-when defined(posix):
-  import std/posix
+import ./[handler, libraries, request, server, token]
 
 {.push raises: [].}
-
-const serveFlag* = "__serve"
-  ## the word after `nch` that serves apart from the terminal (`serveAlone`)
 
 type WebOptions* = object
   port*: int ## the port (0: any free one)
@@ -95,13 +86,13 @@ proc ask(
     except OSError, IOError, TimeoutError, ValueError:
       none(tuple[code: int, body: string])
 
-proc runApart(command: seq[string]): bool =
-  ## Start a program without waiting for it, and with nothing of ours: no input, its output dropped.  (The words are
-  ## handed to the shell as arguments, not made part of a command line.)
+proc openBrowser(url: string): bool =
+  ## Ask the desktop to open `url`, without waiting for it and without its chatter.  (The address is handed to the shell
+  ## as an argument, not made part of a command line.)
   try:
     let p = startProcess(
       "/bin/sh",
-      args = @["-c", "\"$@\" </dev/null >/dev/null 2>&1 &", "sh"] & command,
+      args = @["-c", "xdg-open \"$1\" </dev/null >/dev/null 2>&1 &", "sh", url],
       options = {poParentStreams},
     )
     discard p.waitForExit # (the shell's, at once: what it started goes on)
@@ -109,10 +100,6 @@ proc runApart(command: seq[string]): bool =
     true
   except OSError, IOError, ValueError:
     false
-
-proc openBrowser(url: string): bool =
-  ## Ask the desktop to open `url`, without waiting for it and without its chatter.
-  runApart(@["xdg-open", url])
 
 func pageUrl(port: int, path, query, token: string): string =
   ## The address that opens a page (with the token once, which the server turns into a cookie).
@@ -283,88 +270,6 @@ proc serveWeb*(
     )
   of seFailed:
     failure(g, name, ~"the server stopped: {ended.why}")
-
-proc serveAlone*(g: Globals, args: seq[string]): int =
-  ## Entry point for `nch __serve PORT` (`serveFlag`: run by `openPage`, never typed): serve every page until asked to
-  ## stop, in a session of its own, so that neither Ctrl-C nor the end of the terminal it was started from stops it.
-  ## What goes wrong is in the log: nobody reads what it says.
-  proc problem(why: string): int =
-    g.log.log(lvError, serveFlag, leFailed, why)
-    exitFailure
-
-  var port = 0
-  if args.len != 1 or not parseIntIn(args[0], 1, 65535, port):
-    return problem("a port is needed")
-  let dir = cacheDir()
-  if dir.isNone:
-    return problem(noCacheDir)
-  let t = loadToken(dir.get, false)
-  if not t.ok:
-    return problem(t.problem)
-  when defined(posix):
-    discard setsid()
-  let ended = serveForever(
-    configOf(g, t.token, dir.get, serveFlag),
-    getAppFilename(),
-    port,
-    proc(port: int) {.closure, raises: [].} =
-      g.log.log(lvInfo, serveFlag, leServed, fmt"listening on 127.0.0.1:{port}"),
-  )
-  case ended.kind
-  of seAsked:
-    g.log.log(lvInfo, serveFlag, leServed, "stopped (asked to)")
-    exitOk
-  of seCannotListen:
-    problem(fmt"cannot listen on 127.0.0.1:{port}: {ended.why}")
-  of seFailed:
-    problem("the server stopped: " & ended.why)
-
-proc openPage*(
-    g: Globals, command, path, query: string, port = defaultPort, exe = getAppFilename()
-): Option[Line] =
-  ## Open the browser at a page of `nch command`, from a program that goes on (the window): nothing is printed, and if
-  ## no server of ours is on the port one is started (`exe`, this program: `serveAlone`), which stays when this program
-  ## ends, until `--stop`.  Why not, if it cannot be.
-  let name = "nch " & command
-  let dir = cacheDir()
-  if dir.isNone:
-    return some(plain(noCacheDir))
-  try:
-    makeCacheDirs(dir.get)
-  except IOError, OSError:
-    return some(~"cannot write to {dir.get}")
-  let t = loadToken(dir.get, false)
-  if not t.ok:
-    return some(plain(t.problem))
-  let options = workerOptions(g)
-  let identity = serverIdentity(options)
-  var found = findServer(port, t.token, identity, name)
-  if found.kind == fkOlder:
-    let stopped = stopAndWait(port, t.token)
-    if stopped.isSome:
-      return stopped
-    found = Found(kind: fkNone)
-  if found.kind == fkNone:
-    if not fileExists(exe):
-      return
-        some(~"`nch` was built again since this one started: quit, and start it again")
-    if not runApart(@[exe] & options & @[serveFlag, $port]):
-      return some(~"the server could not be started")
-    for _ in 0 ..< 100:
-      found = findServer(port, t.token, identity, name)
-      if found.kind != fkNone:
-        break
-      sleep(50)
-  case found.kind
-  of fkOurs:
-    if openBrowser(pageUrl(port, path, query, t.token)):
-      none(Line)
-    else:
-      some(~"could not open a browser")
-  of fkOther:
-    some(found.why)
-  of fkNone, fkOlder:
-    some(~"the server did not start (see `nch log`)")
 
 proc stopWeb*(g: Globals, command: string, port: int, cacheDir: string): int =
   ## `--stop`: ask the server of ours on the port to stop.

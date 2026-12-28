@@ -146,15 +146,9 @@
   const state = new Map();                                        // the name of a frame -> what became of it
   let order = 0;
   const ofFrame = (f) => { if (!state.has(f.name)) state.set(f.name, {}); return state.get(f.name); };
-  // (the page's own query stays: which one thing the map is of, `?thing=N`)
-  const addressOf = (f) => {
-    const q = new URLSearchParams(location.search);
-    q.set('frame', f.name);
-    return location.pathname + '?' + q.toString();
-  };
   function load(f) {
     const s = ofFrame(f);
-    if (!s.data) s.data = fetchFrame(addressOf(f), f.name)
+    if (!s.data) s.data = fetchFrame(location.pathname + '?frame=' + encodeURIComponent(f.name), f.name)
       .then((got) => { s.warnings = got.warnings; return got.response.json(); });
     return s.data;
   }

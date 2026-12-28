@@ -72,18 +72,10 @@ suite "map: the command line":
     check parseArgs(@["--bogus"]).problem.contains("unexpected")
     check parseArgs(@["-h"]).help
 
-  test "--thing, for the page: one thing in place of the selection, with --worker only":
-    check parseArgs(@["--worker", "--thing", "12"]).params.thing == some(12'i64)
-    check parseArgs(@["--worker", "--frame", "heat", "--thing", "12"]).params.thing ==
-      some(12'i64)
-    check parseArgs(@["--thing", "12"]).problem ==
-      "`--thing` is for programs (with `--worker`)"
-    check parseArgs(@["--file", "--thing", "12"]).problem.len > 0
-
 suite "map: the page the server may run":
   test "it is made from the options marked as allowed in an address, and takes the subject":
     check mapPage.command == "map"
-    check mapPage.options.mapIt(it.name) == @["frame", "thing"]
+    check mapPage.options.mapIt(it.name) == @["frame"]
     check mapPage.flags.len == 0
     check mapPage.word != nil
   test "what it accepts in an address is what the options accept":

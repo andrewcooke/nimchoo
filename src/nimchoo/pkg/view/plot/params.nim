@@ -50,6 +50,17 @@ const someDays =
   check(isDays, "a day, a month or a year, or a range of them, like 2025-11..2026-02")
   ## the values of `--days`
 
+func isNumber(value: string): bool =
+  ## A whole number, as the number of a thing is written in a page's address.
+  value.len in 1 .. 18 and value.allCharsInSet(Digits)
+
+func takeNumber(value: string): Option[int64] =
+  ## The number of a thing, of a text that `isNumber`.
+  try:
+    some(int64(parseBiggestInt(value)))
+  except ValueError:
+    raiseAssert "`isNumber` has a value of 18 digits at most: " & value
+
 func plotSpec*(): Spec[Raw] =
   ## The options of `nch plot`, with the web options, and its modes (those of every view).
   Spec[Raw](

@@ -43,8 +43,8 @@ suite "keyhelp: the keys that ? shows":
 
   test "the keys of the text's own are there too":
     var h = every
-    h.own = @[('M', "a map of it")]
-    check h.textOf.splitLines.anyIt("M " in it and "a map of it" in it)
+    h.own = @[('m', "a map of it")]
+    check h.textOf.splitLines.anyIt("m " in it and "a map of it" in it)
 
   test "how to move a picture from its overview is there only with one":
     var h = every

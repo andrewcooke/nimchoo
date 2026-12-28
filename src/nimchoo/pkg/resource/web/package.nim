@@ -13,12 +13,10 @@
 ## Every page is served by one server (`launch.nim`): the first view (`nch map`, `nch plot`) serves and stays running
 ## (in a terminal of its own, or with `&`); a later one finds it (`/status`, which answers only to the token in an
 ## `X-Nch-Token` header, never to a page's cookie), opens its page there and returns; `--start` starts the server
-## without opening the browser, `--stop` stops it from anywhere (`/stop`).  A program that goes on (the summary's
-## window) opens a page with `openPage`, which starts a server apart from the terminal if none is running (`nch __serve
-## PORT`), until `--stop`.  The libraries the pages load from a CDN, with their integrity hashes, are in `libraries.cdn`
-## (built in, beside this file, and kept in the cache's `system/` part, where it can be edited).  The extension point
-## `web/pages` is defined here; `map` and `plot` contribute (the views share what they do with the web options:
-## `view.nim`).
+## without opening the browser, `--stop` stops it from anywhere (`/stop`).  The libraries the pages load from a CDN,
+## with their integrity hashes, are in `libraries.cdn` (built in, beside this file, and kept in the cache's `system/`
+## part, where it can be edited).  The extension point `web/pages` is defined here; `map` and `plot` contribute (the
+## views share what they do with the web options: `view.nim`).
 
 import ../../../core/manifest
 import ./request
