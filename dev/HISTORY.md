@@ -417,6 +417,13 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The map has a box for each thing of the selection too (2026-12-28), in the same panel, all ticked at first.  With some
+ticked the page asks for its frames again, of those (`&things=12.15`), rather than hide what is not ticked: the heat and
+the climbs do not say which ride they are of, so hiding would leave them of all.  What was drawn stays until the new is
+there, and the view stays unless nothing of the new is in sight.  Each set of things ticked leaves files of its own in the
+cache.  Measured, a frame of 1, 100 and 1,125 rides: routes 28, 141 and 720 ms; climbs about 400 ms whatever is ticked;
+heat 30, 132 and 838 ms; efforts 0.4, 1.5 and 6.2 s (they are for looking at a few rides).
+
 The plot has the whole window (2026-12-28, the author: the page was ugly): its boxes, the frames, the x axis and the rides,
 are in a panel over it at the top right, which folds to a line (`3 of 12 activities`); the browser remembers if it is
 folded.  Beside a box for each ride there are `all` and `none`, and a click on a ride's name shows only that one.  There

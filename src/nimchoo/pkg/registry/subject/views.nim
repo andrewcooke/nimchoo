@@ -4,7 +4,7 @@
 ## and their frames, and stopping, with a warning, when the selection a frame is made from is empty.  The frames are
 ## each view's own type (`MapFrame`, `PlotFrame`): anything with `subject`, `name`, `summary` and `shown`.
 
-import std/[options, sequtils, strutils]
+import std/[json, options, sequtils, strutils]
 import ../../../core/[errors, extension, globals, line, markup, tabular]
 import ../../library/args/[args, usage]
 import ../../spine/user/session
@@ -92,6 +92,22 @@ template frameOptions*(P: typedesc, point: untyped): seq[Opt[P]] =
       body = (p.asked.frame = value; fine),
     ),
   ]
+
+proc selectedPicks*(g: Globals, s: Subject): seq[Pick] {.raises: [StoreError].} =
+  ## The things of the user's selection of the subject, for a page to tick; none if it is not shown one by one.
+  if s.pick.isNone:
+    return
+  let st = openSession(g)
+  defer:
+    st.close()
+  s.pick.get.selection(st)
+
+func picksJson*(picks: seq[Pick]): string =
+  ## The things a page is to tick, as its script reads them.
+  var things = newJArray()
+  for p in picks:
+    things.add %*{"id": p.id, "start": p.start, "label": p.label}
+  $things
 
 proc chooseSubject*(
     all: seq[Subject], asked: Option[string], view, default: string

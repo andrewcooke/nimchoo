@@ -110,6 +110,20 @@ suite "map: the command, with frames of its own":
     check run(w.db, "things", "--worker", "--frame", "gamma") == exitUsage
     check run(w.db, "things", "--worker", "--frame", "broken") == exitFailure
       # (it says what it said)
+  test "--things makes it of those only, of the selection, in a file of its own; with none of them selected it says so":
+    let w = world("ticked")
+    check run(w.db, "things", "--worker", "--frame", "alpha", "--things", "2.99") ==
+      exitOk
+    check files(w.cache).len == 1
+    let name = files(w.cache)[0]
+    check name.startsWith("map-things-alpha-") and isCacheFileName(name)
+    let made = parseFile(w.cache / name)["features"]
+    check made.len == 1 and made[0]["properties"]["n"].getInt == 2
+    check run(w.db, "things", "--worker", "--frame", "alpha", "--things", "1.2") ==
+      exitOk
+    check files(w.cache).len == 2
+    check run(w.db, "things", "--worker", "--frame", "alpha", "--things", "99") ==
+      exitFailure
   test "the options go together as they should; the old ones are gone":
     let w = world("usage")
     check run(w.db, "things", "--file", "--worker") == exitUsage

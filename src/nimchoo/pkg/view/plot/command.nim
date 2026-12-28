@@ -229,20 +229,9 @@ proc makeFrames(
 proc makePage(g: Globals, c: Chosen, p: Params, dir: string): Made =
   ## Make the page: every frame of the subject, those shown by default ticked (it fetches the data of each frame it
   ## shows), and, when the frames are of one activity, the subject's things to tick.
-  var picks: seq[Pick]
-  if c.axis == axActivity:
-    var st: Session
-    try:
-      st = openSession(g)
-    except StoreError as e:
-      return Made(status: failure(g, "nch plot", e.msg))
-    try:
-      picks = c.subject.pick.get.selection(st)
-    except StoreError as e:
-      return Made(status: failure(g, "nch plot", e.msg))
-    finally:
-      st.close()
   try:
+    let picks = (if c.axis == axActivity: g.selectedPicks(c.subject)
+    else: @[])
     let path = cacheFile(dir, fileStem(c.subject.name, none(string), p), ufHtml)
     writeAtomic(path, pageHtml(c.listed, c.axis, picks, fmt"Plot of {c.subject.name}"))
     Made(paths: @[path])
@@ -250,6 +239,8 @@ proc makePage(g: Globals, c: Chosen, p: Params, dir: string): Made =
     Made(status: cannotWrite(g, "nch plot", dir))
   except TemplateError as e:
     Made(status: templateFailure(g, "nch plot", e.msg))
+  except StoreError as e:
+    Made(status: failure(g, "nch plot", e.msg))
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch plot ARGS`; returns the exit status.

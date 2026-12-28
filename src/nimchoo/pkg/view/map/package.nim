@@ -9,8 +9,9 @@
 ## about how it looks: `map-activities-routes.geojson`) and the frame's drawing, in a page (Leaflet), decides the look.
 ## Everything is made again on every request: a map is a live view of the selection.  The page (`/map/activities`) lists
 ## the subject's frames, a box each: the ones ticked are fetched (`?frame=NAME`) and drawn, and the browser remembers
-## which are ticked (at first: those marked as shown).  The page is served on localhost (`web`; `--file` makes the files
-## only, and prints their paths).
+## which are ticked (at first: those marked as shown).  Beside them is a box for each thing of the selection, all ticked
+## at first: with some ticked every frame is made again of those (`&things=12.15`).  The page is served on localhost
+## (`web`; `--file` makes the files only, and prints their paths).
 ##
 ## **The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them
 ## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page and its script,
@@ -31,8 +32,8 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 
 const package* = Package(
   depends: @[
-    "args", "atomic", "cache", "db", "subject", "templating", "ui", "upkeep", "user",
-    "web",
+    "args", "atomic", "cache", "db", "hashing", "subject", "templating", "ui", "upkeep",
+    "user", "web",
   ],
   commands: @[
     CommandDecl(

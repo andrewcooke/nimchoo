@@ -72,10 +72,19 @@ suite "map: the command line":
     check parseArgs(@["--bogus"]).problem.contains("unexpected")
     check parseArgs(@["-h"]).help
 
+  test "--things, for a frame of the page: those ticked":
+    check parseArgs(@["--worker", "--frame", "heat", "--things", "12.15"]).params.things ==
+      some(@[12'i64, 15])
+    check parseArgs(@["--worker", "--frame", "heat"]).params.things.isNone
+    for bad in ["", "x", "1,2", "1..2", ".1", "1.", "-1", "1234567890123456789"]:
+      check parseArgs(@["--worker", "--frame", "heat", "--things", bad]).problem.len > 0
+    check parseArgs(@["--worker", "--things", "12"]).problem.len > 0
+    check parseArgs(@["--things", "12"]).problem.len > 0
+
 suite "map: the page the server may run":
   test "it is made from the options marked as allowed in an address, and takes the subject":
     check mapPage.command == "map"
-    check mapPage.options.mapIt(it.name) == @["frame"]
+    check mapPage.options.mapIt(it.name) == @["frame", "things"]
     check mapPage.flags.len == 0
     check mapPage.word != nil
   test "what it accepts in an address is what the options accept":

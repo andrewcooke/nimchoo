@@ -12,7 +12,7 @@ import ../../../core/line
 import ../../library/templating/templating
 import ../../resource/cache/unpack
 import ../../resource/web/[libraries, pages]
-import ../../registry/subject/subjects
+import ../../registry/subject/[subjects, views]
 import ./frames
 
 {.push raises: [].}
@@ -69,9 +69,6 @@ proc renderPage*(
       "styles": stylesJson(f.styles),
       "lines": linesJson(f.lines),
     }
-  var things = newJArray()
-  for p in picks:
-    things.add %*{"id": p.id, "start": p.start, "label": p.label}
   render(
     source,
     context(
@@ -80,7 +77,7 @@ proc renderPage*(
           ("title", text(title)),
           ("frames", text(scriptJson($list))),
           ("axis", text(axisName(axis))),
-          ("picks", text(scriptJson($things))),
+          ("picks", text(scriptJson(picksJson(picks)))),
           ("fetch-frame", text(fetchFrameJs)),
           ("controls", text(controlsJs)),
           ("controls-css", text(controlsCss)),

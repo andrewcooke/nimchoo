@@ -97,11 +97,6 @@
   compared; perhaps a segment that laps cut to one lap, so that each
   lap is an effort.
 
-* **The map: a box for each ride, as on the plot**, only the ticked
-  rides drawn.  First tidy the plot's page (the author: it is ugly;
-  its controls should float over the plot and hide or expand), so the
-  list of rides is one piece both share.
-  
 * **A FIT file cut off at its end is imported up to where it stops**:
   when the damage is only at the end (a message cut short, nothing
   after it), drop it with a warning and import the rest; damage inside

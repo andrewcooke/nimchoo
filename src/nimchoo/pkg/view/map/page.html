@@ -6,7 +6,8 @@
 <title>{{title}}</title>
 <link rel="stylesheet" href="{{leaflet-css}}" integrity="{{leaflet-css-hash}}" crossorigin="">
 <style>
-{{{css}}}</style>
+{{{css}}}
+{{{controls-css}}}</style>
 </head>
 <body>
 <div id="map"></div>
@@ -16,6 +17,7 @@
 {{{scripts}}}
 <script>
 {{{fetch-frame}}}
+{{{controls}}}
   const caption = document.getElementById('caption');
   const cursor = document.getElementById('cursor');
   const map = L.map('map', { preferCanvas: true });
@@ -120,6 +122,8 @@
   // --- the frames: what is common to them (map-style.json), and each with its file, its own style and the name of its drawing
   const common = {{{style}}};
   const frames = {{{frames}}};
+  const subject = {{{subject}}};
+  const things = {{{picks}}};                                     // what is selected ({ id, start, label }), a box each
   const drawers = {};
 {{{drawers}}}
   // the drawing of a frame that ships none: lines, polygons and points from its style alone, every property in a popup
@@ -139,52 +143,73 @@
   }
 
   // --- the frames: each fetched from this page's own address (?frame=NAME, which makes its data from the data as they are) the
-  // first time it is shown, drawn by its drawing once, and then shown or hidden by its box in the list.  What is on the map is
-  // the layers of the ticked frames, put there in order of their `z` (so what is underneath does not depend on the order the
-  // frames were shown in); the browser remembers which are ticked.
+  // first time it is shown, drawn by its drawing once, and then shown or hidden by its box in the panel.  With some of the
+  // things ticked every frame is of those (&things=12.15), so ticking others fetches the frames shown again; what is drawn
+  // stays until they are all there.  What is on the map is the layers of the ticked frames, put there in order of their `z`
+  // (so what is underneath does not depend on the order the frames were shown in).
   const shared = {};
-  const state = new Map();                                        // the name of a frame -> what became of it
+  for (const t of things) t.shown = true;
+  let drawn = new Map();                                          // the name of a frame -> what became of it: those on the map
+  let asked = drawn;                                              // those of the things now ticked (another, until they are drawn)
   let order = 0;
-  const ofFrame = (f) => { if (!state.has(f.name)) state.set(f.name, {}); return state.get(f.name); };
+  const of = (which, f) => { if (!which.has(f.name)) which.set(f.name, {}); return which.get(f.name); };
   function load(f) {
-    const s = ofFrame(f);
-    if (!s.data) s.data = fetchFrame(location.pathname + '?frame=' + encodeURIComponent(f.name), f.name)
-      .then((got) => { s.warnings = got.warnings; return got.response.json(); });
-    return s.data;
+    const s = of(asked, f);
+    if (s.loaded) return s.loaded;
+    const ticked = things.filter((t) => t.shown);
+    if (things.length && !ticked.length) return s.loaded = Promise.resolve(); // (of nothing: no data, and nothing drawn)
+    const q = new URLSearchParams({ frame: f.name });
+    if (ticked.length < things.length) q.set('things', ticked.map((t) => t.id).join('.'));
+    return s.loaded = fetchFrame(location.pathname + '?' + q.toString(), f.name)
+      .then((got) => { s.warnings = got.warnings; return got.response.json(); })
+      .then((data) => { s.data = data; }, (e) => { s.failed = String(e); });
   }
-  function draw(f, data) {
-    const s = ofFrame(f);
-    if (s.drawn) return;
+  function draw(f) {
+    const s = of(drawn, f);
+    if (s.drawn || !s.data) return;
     s.layers = [];
     const ctx = { map, L, name: f.name, style: f.style, common, shared, helpers,
                   add: (layer, z) => s.layers.push({ layer, z: z ?? 50, k: order++ }) };
-    try { Object.assign(s, (f.drawer ? drawers[f.drawer] : generic)(data.features || [], ctx) || {}); s.drawn = true; }
+    try { Object.assign(s, (f.drawer ? drawers[f.drawer] : generic)(s.data.features || [], ctx) || {}); s.drawn = true; }
     catch (e) { s.failed = f.name + ': ' + e; }
   }
-  const updateShown = () => {
-    for (const f of frames) { const s = ofFrame(f); if (f.shown && s.drawn && s.update) s.update(); }
-  };
+  const shownNow = () => frames.filter((f) => f.shown).map((f) => of(drawn, f));
+  const updateShown = () => { for (const s of shownNow()) if (s.drawn && s.update) s.update(); };
+  const clear = () => { for (const s of drawn.values()) for (const l of s.layers || []) map.removeLayer(l.layer); };
   function arrange() {
-    const on = [];
-    for (const f of frames) {
-      const s = ofFrame(f);
-      for (const l of s.layers || []) { map.removeLayer(l.layer); if (f.shown && s.drawn) on.push(l); }
-    }
-    on.sort((a, b) => a.z - b.z || a.k - b.k).forEach((l) => l.layer.addTo(map));
+    clear();
+    const now = shownNow();
+    now.filter((s) => s.drawn).flatMap((s) => s.layers).sort((a, b) => a.z - b.z || a.k - b.k).forEach((l) => l.layer.addTo(map));
     updateShown();
-    const said = frames.filter((f) => f.shown).map((f) => ofFrame(f)).filter((s) => s.caption).map((s) => s.caption);
-    const failed = frames.filter((f) => f.shown && ofFrame(f).failed).map((f) => ofFrame(f).failed);
-    caption.textContent = said.join(', ') + (failed.length ? ' (could not load: ' + failed.join('; ') + ')' : '');
+    const failed = now.filter((s) => s.failed).map((s) => s.failed);
+    const nothing = things.length && !things.some((t) => t.shown) ? ['tick one of the ' + subject + ' to draw it'] : [];
+    caption.textContent = nothing.concat(now.filter((s) => s.caption).map((s) => s.caption)).join(', ') +
+      (failed.length ? ' (could not load: ' + failed.join('; ') + ')' : '');
     // what the shown frames said of their data, each on a line of its own under the caption
-    const warned = [...new Set(frames.filter((f) => f.shown).flatMap((f) => ofFrame(f).warnings || []))];
+    const warned = [...new Set(now.flatMap((s) => s.warnings || []))];
     caption.append(...warned.map((w) => Object.assign(document.createElement('div'), { className: 'warning', textContent: w })));
-    try { localStorage.setItem(remembered, JSON.stringify(frames.filter((f) => f.shown).map((f) => f.name))); }
-    catch (e) { /* (no storage: the page works, it just does not remember) */ }
   }
-  function toggle(f, on) {
-    f.shown = on;
-    if (!on) { arrange(); return; }
-    load(f).then((data) => draw(f, data), (e) => { ofFrame(f).failed = String(e); }).then(arrange);
+  // where the frames shown are: the bounds of those of the lowest rank that have any
+  function extent() {
+    const placed = shownNow().filter((s) => s.drawn && s.bounds && s.bounds.isValid());
+    const rank = Math.min(...placed.map((s) => s.rank ?? 2));
+    const bounds = L.latLngBounds([]);
+    for (const s of placed) if ((s.rank ?? 2) === rank) bounds.extend(s.bounds);
+    return bounds;
+  }
+  // draw what is ticked once all of it is there, in the order of the list (so that what a drawing shares, as the routes' spread,
+  // is there for the ones after it), unless something else has been ticked by then
+  let round = 0;
+  function show() {
+    const mine = ++round;
+    const on = frames.filter((f) => f.shown);
+    return Promise.all(on.map(load)).then(() => {
+      if (mine !== round) return false;
+      if (drawn !== asked) { clear(); drawn = asked; }
+      on.forEach(draw);
+      arrange();
+      return true;
+    }).catch((e) => { caption.textContent = 'could not draw the map: ' + e; return false; });
   }
   map.on('zoomend', updateShown);
 
@@ -195,45 +220,28 @@
     const names = JSON.parse(localStorage.getItem(remembered) || 'null');
     if (Array.isArray(names)) for (const f of frames) f.shown = names.includes(f.name);
   } catch (e) { /* (no storage, or what is there is not ours: the defaults) */ }
+  const boxes = controls();
+  boxes.title('frames');
+  boxes.frames(frames, () => {
+    try { localStorage.setItem(remembered, JSON.stringify(frames.filter((f) => f.shown).map((f) => f.name))); }
+    catch (e) { /* (no storage: the page works, it just does not remember) */ }
+    show();
+  });
+  // (a moment after the last box, as several are often ticked one after another; the view stays if any of it is in sight)
+  let waiting = null;
+  if (things.length) boxes.things(subject, things, () => {
+    round++;
+    asked = new Map();
+    clearTimeout(waiting);
+    waiting = setTimeout(() => show().then((done) => {
+      const bounds = extent();
+      if (done && bounds.isValid() && !map.getBounds().intersects(bounds)) map.fitBounds(bounds);
+    }), 200);
+  });
 
-  // the list of frames, a box each (its summary when the pointer is on it)
-  const list = L.control({ position: 'topright' });
-  list.onAdd = () => {
-    const div = L.DomUtil.create('div', 'frames');
-    L.DomEvent.disableClickPropagation(div);
-    for (const f of frames) {
-      const label = L.DomUtil.create('label', '', div);
-      label.title = f.summary;
-      const box = L.DomUtil.create('input', '', label);
-      box.type = 'checkbox';
-      box.checked = f.shown;
-      box.addEventListener('change', () => toggle(f, box.checked));
-      label.appendChild(document.createTextNode(' ' + f.name));
-    }
-    return div;
-  };
-  list.addTo(map);
-
-  // the frames ticked at first: fetched together, drawn in the order of the list (so that what a drawing shares, as the routes'
-  // spread, is there for the ones after it), then the view is fitted to the frames of the lowest rank that have any
-  const first = frames.filter((f) => f.shown);
-  Promise.allSettled(first.map(load))
-    .then((results) => {
-      results.forEach((r, i) => {
-        if (r.status === 'fulfilled') draw(first[i], r.value); else ofFrame(first[i]).failed = String(r.reason);
-      });
-      let bounds = null, rank = Infinity;
-      for (const f of first) {
-        const d = ofFrame(f);
-        if (!d.drawn || !d.bounds || !d.bounds.isValid()) continue;
-        const r = d.rank ?? 2;
-        if (r < rank) { rank = r; bounds = L.latLngBounds(d.bounds.getSouthWest(), d.bounds.getNorthEast()); }
-        else if (r === rank) bounds.extend(d.bounds);
-      }
-      if (bounds) map.fitBounds(bounds); else map.setView([0, 0], 2);
-      arrange();
-    })
-    .catch((e) => { caption.textContent = 'could not draw the map: ' + e; });
+  // (the view first: a drawing may ask the map where it is)
+  map.setView([0, 0], 2);
+  show().then(() => { const bounds = extent(); if (bounds.isValid()) map.fitBounds(bounds); });
 </script>
 </body>
 </html>

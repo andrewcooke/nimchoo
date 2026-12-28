@@ -7,16 +7,19 @@
 ## A map is a live view: it shows the selection of the subject as it is when a frame is made, and each is made again
 ## whenever it is shown.  The page is the subject's (`/map/activities`, `map-activities.html`) and lists every frame of
 ## it; the frames ticked are fetched from the same address with `?frame=NAME` (the worker with `--frame`), and the
-## browser remembers which are ticked.  The files are named by the subject and the frame
+## browser remembers which are ticked.  It lists the
+## things of the selection too, all ticked at first: with some of them, every frame is made of those (`?things=12.15`).
+## The files are named by the subject and the frame
 ## (`map-activities-routes.geojson`); `--file` makes those of `--frames`.
 ##
 ## This module is above `subject`: it reads the registry of subjects and of frames, and nothing of the packages that
 ## provide them.
 
-import std/[options, sequtils, strutils]
+import std/[options, sequtils, sets, strutils]
 import ../../../core/[errors, extension, globals]
 import ../../library/args/[args, usage]
 import ../../library/atomic/atomic
+import ../../library/hashing/hashing
 import ../../library/ui/style
 import ../../resource/cache/cache
 import ../../resource/db/store
@@ -70,14 +73,37 @@ proc usageText*(g: Globals, room: Room): seq[Line] =
 
 type Chosen = ViewChoice[MapFrame] ## the subject, and the frames drawn
 
-func fileStem(subject: string, frame: Option[string]): string =
-  ## What a file is named: `map-activities` (the page), `map-activities-routes` (a frame).
+proc thingsOf(
+    st: Session, s: Subject, ticked: Option[seq[int64]]
+): seq[int64] {.raises: [StoreError].} =
+  ## What a frame is made of: the user's selection of the subject, or those of it that are ticked.
+  result = s.selected(st)
+  if ticked.isSome:
+    let wanted = ticked.get.toHashSet
+    result.keepItIf(it in wanted)
+    if result.len == 0:
+      raiseStore("the selection has changed: load the page again")
+
+func fileStem(
+    subject: string, frame: Option[string], ticked = none(seq[int64])
+): string =
+  ## What a file is named: `map-activities` (the page), `map-activities-routes` (a frame),
+  ## `map-activities-routes-5f2a...` (a frame of those ticked, by the hash of which they are: two asked for at once are
+  ## two files).
   var parts = @[commandName, subject]
   if frame.isSome:
     parts.add frame.get
+  if ticked.isSome:
+    parts.add sha256Hex(ticked.get.join(" "))[0 ..< 16]
   parts.join("-")
 
-proc makeFrames(g: Globals, c: Chosen, frames: seq[MapFrame], dir: string): Made =
+proc makeFrames(
+    g: Globals,
+    c: Chosen,
+    frames: seq[MapFrame],
+    ticked: Option[seq[int64]],
+    dir: string,
+): Made =
   ## Make the file of each frame (`makeFrameFiles`).
   makeFrameFiles(
     g,
@@ -87,9 +113,9 @@ proc makeFrames(g: Globals, c: Chosen, frames: seq[MapFrame], dir: string): Made
     proc(st: Session, f: MapFrame): seq[Line] {.raises: [StoreError].} =
       upkept(g, st, commandName, f.tables),
     proc(st: Session, f: MapFrame): Written {.raises: [StoreError].} =
-      let made = f.make(st, c.subject.selected(st))
+      let made = f.make(st, thingsOf(st, c.subject, ticked))
       Written(
-        stem: fileStem(c.subject.name, some(f.name)),
+        stem: fileStem(c.subject.name, some(f.name), ticked),
         kind: ufGeojson,
         text: made.geojson,
         warnings: made.warnings,
@@ -101,12 +127,14 @@ proc makePage(g: Globals, c: Chosen, dir: string): Made =
   ## shows).
   try:
     let path = cacheFile(dir, fileStem(c.subject.name, none(string)), ufHtml)
-    writeAtomic(path, pageHtml(c.listed, "Map of " & c.subject.name))
+    writeAtomic(path, pageHtml(c.listed, g.selectedPicks(c.subject), c.subject.name))
     result = Made(paths: @[path])
   except IOError, OSError:
     result = Made(status: cannotWrite(g, "nch map", dir))
   except TemplateError as e:
     result = Made(status: templateFailure(g, "nch map", e.msg))
+  except StoreError as e:
+    result = Made(status: failure(g, "nch map", e.msg))
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch map ARGS`; returns the exit status.
@@ -143,9 +171,9 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         if one.kind != pkOk:
           return
             Made(status: usageError(g, "nch map", usageText(g, g.room(osErr)), one.why))
-        makeFrames(g, c, one.params, dir),
+        makeFrames(g, c, one.params, p.things, dir),
       files: proc(dir: string): Made =
-        makeFrames(g, c, c.frames, dir),
+        makeFrames(g, c, c.frames, none(seq[int64]), dir),
       frameAsked: p.asked.frame,
     ),
   )

@@ -14,6 +14,7 @@ import ../../../core/line
 import ../../library/templating/templating
 import ../../resource/cache/unpack
 import ../../resource/web/[libraries, pages]
+import ../../registry/subject/[subjects, views]
 import ./frames
 
 {.push raises: [].}
@@ -82,14 +83,15 @@ proc renderPage*(
     source: string,
     libs: seq[(string, Value)],
     frames: seq[PageFrame],
-    title: string,
+    name: string,
     css = "",
     common = "{}",
     drawers: seq[(string, string)] = @[],
     scripts = "",
+    picks: seq[Pick] = @[],
 ): string {.raises: [TemplateError].} =
-  ## The page from a template text, the libraries, the frames, the css, the common style and the drawings (each a name
-  ## and the text of its function; already checked).  Pure.
+  ## The page of the subject `name` from a template text, the libraries, the frames, the css, the common style and the
+  ## drawings (each a name and the text of its function; already checked).  Pure.
   var list = newJArray()
   for f in frames:
     list.add %*{
@@ -107,23 +109,28 @@ proc renderPage*(
     context(
       libs &
         @[
-          ("title", text(title)),
+          ("title", text("Map of " & name)),
           ("frames", text(scriptJson($list))),
           ("css", text(css)),
           ("style", text(scriptJson(common))),
           ("drawers", text(code)),
           ("scripts", text(scripts)),
           ("fetch-frame", text(fetchFrameJs)),
+          ("controls", text(controlsJs)),
+          ("controls-css", text(controlsCss)),
+          ("subject", text(scriptJson($(%name)))),
+          ("picks", text(scriptJson(picksJson(picks)))),
         ]
     ),
   )
 
 proc pageHtml*(
-    listed: seq[MapFrame], title: string
+    listed: seq[MapFrame], picks: seq[Pick], name: string
 ): string {.raises: [TemplateError].} =
-  ## The page of a subject, called `title`: every frame of it (`listed`, those that are `shown` ticked), from the
-  ## templates, the styles and drawings of the frames and the libraries in use (the author's if they have put their own
-  ## in the cache's `system/` part).  The page fetches the data of each frame it shows from its own address.
+  ## The page of the subject called `name`: every frame of it (`listed`, those that are `shown` ticked), and the things
+  ## of its selection to tick (`picks`; none, no list of them), from the templates, the styles and drawings of the
+  ## frames and the libraries in use (the author's if they have put their own in the cache's `system/` part).  The page
+  ## fetches the data of each frame it shows from its own address.
   var css: string
   try:
     css = render(resolve(cssBundle).data, context(libraryValues()))
@@ -164,9 +171,10 @@ proc pageHtml*(
     resolve(templateBundle).data,
     libraryValues(),
     frames,
-    title,
+    name,
     css,
     $commonStyle(),
     drawers,
     scripts,
+    picks,
   )
