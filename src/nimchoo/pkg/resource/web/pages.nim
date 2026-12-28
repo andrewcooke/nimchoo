@@ -31,6 +31,11 @@ const
 """
     ## the script both pages fetch their frames with (`{{{fetch-frame}}}` in their templates)
 
+const
+  controlsJs* = staticRead("controls.js")
+    ## the panel over a page that its frames and things are ticked in (`{{{controls}}}` in the script of a template)
+  controlsCss* = staticRead("controls.css") ## its look (`{{{controls-css}}}`)
+
 func scriptJson*(json: string): string =
   ## JSON text to put in a page's script: every `<` written `\u003c`, so nothing in it can end the script or open a
   ## comment (`</script`, `<!--`).  In JSON a `<` is only ever inside a string, where the escape means the same.

@@ -3,8 +3,9 @@
 ## in a panel of its own.  The page is a template (`page.html`, built in and kept in the cache's `system/templates/` as
 ## `plot.html`, see cache/unpack.nim, where the author can change it) filled in with the title, the list of the frames
 ## (each with what it is, its unit, how it is drawn and whether it is ticked at first), the axis they share and, for
-## frames of one activity, the things to tick (each with its number, start and label), and the libraries.  The page
-## knows no frame: it draws lines or bars, by what each frame says.
+## frames of one activity, the things to tick (each with its number, start and label), and the libraries.  The plot has
+## the whole window; what is ticked is in a panel over it, which folds (`web/controls.js`).  The page knows no frame: it
+## draws lines or bars, by what each frame says.
 
 import std/[json, options]
 import ../../../core/line
@@ -81,6 +82,8 @@ proc renderPage*(
           ("axis", text(axisName(axis))),
           ("picks", text(scriptJson($things))),
           ("fetch-frame", text(fetchFrameJs)),
+          ("controls", text(controlsJs)),
+          ("controls-css", text(controlsCss)),
         ]
     ),
   )

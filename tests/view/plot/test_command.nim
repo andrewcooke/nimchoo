@@ -56,6 +56,8 @@ suite "nch plot":
     let page = readFile(w.cache / "plot-ff.html")
     check "\"name\":\"fitness\"" in page and "\"name\":\"form\"" in page and
       "plot.umd.min.js" in page
+    check "function controls()" in page and ".controls {" in page and "{{" notin page
+      # (the panel the frames are ticked in, and its look; the template all filled in)
     check run(w.db, "ff", "--worker", "--frame", "form") == exitOk
     check fileExists(w.cache / "plot-ff-form.csv")
     check run(w.db, "ff", "--worker", "--frame", "nope") == exitUsage

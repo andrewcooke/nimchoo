@@ -417,6 +417,12 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The plot has the whole window (2026-12-28, the author: the page was ugly): its boxes, the frames, the x axis and the rides,
+are in a panel over it at the top right, which folds to a line (`3 of 12 activities`); the browser remembers if it is
+folded.  Beside a box for each ride there are `all` and `none`, and a click on a ride's name shows only that one.  There
+is no `all` of more than 50, as each ride is fetched for itself, a frame at a time.  One legend serves every panel, and a
+frame's description shows when the pointer is on its name.  The panel is `web/controls.js`, made for the map too.
+
 `M` is gone (2026-12-28, the author: the small map, `m`, is good enough), and all there was only for it: `?thing=N`
 (`--thing`), a map of one thing; `subject/keys`; a key of a text's own in the window; and the server started apart from
 the terminal (`nch __serve`).  What bothered the author was "a ride" in `nch map`, as the selection is there to generalise
