@@ -57,23 +57,14 @@ proc allSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].}
 proc sectorTable*(st: Session, k: SectorKind): Listed {.raises: [StoreError].} =
   ## Those of `allSectors` as a table: each as its kind describes it (as in a ride's efforts), then its figure of each
   ## of the values always shown beside that (as the kind's command lists them).
-  let values = valuesOf(st.extensions.get(valuePoint), k.name)
-  let extra = k.besideOf(values.filterIt(it.shown))
   let ids = liveOf(st, k)
-  let figures = figuresOf(st, k, extra, ids)
-  result.grid = grid(k.headings & extra.mapIt(it.name))
-  result.sortedBy = k.sortedBy & extra.mapIt((it.name, it.name))
+  let beside = besideShown(st, k, ids)
+  result.grid = grid(k.headings & beside.headings)
+  result.sortedBy = k.sortedBy & beside.sortedBy
   for d in k.describe(st, ids):
-    var cells = d.cells
-    for n, v in extra:
-      cells.add figureCell(
-        v,
-        if d.id in figures[n]:
-          some(figures[n].must(d.id))
-        else:
-          none(float),
-      )
-    result.grid.rows.add row(cells, selectedIf(d.selected), id = some(d.id))
+    result.grid.rows.add row(
+      d.cells & beside.cells.must(d.id), selectedIf(d.selected), id = some(d.id)
+    )
 
 proc rankSectors*(
     st: Session, k: SectorKind, ids: seq[int64], order: Sorting

@@ -417,6 +417,9 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The efforts are a column of the climbs and segments on a ride's page too (2026-12-28), though its places say them (`14/59`):
+the author wants to sort by them.  The three tables take what is beside a description from one place (`besideShown`).
+
 `q` hides the small map if there is one over the page, and only then quits (2026-12-28, the author), as it closes the box of
 keys.  Ctrl-C quits at once, and Esc goes back with the map left as it is, on from page to page.
 

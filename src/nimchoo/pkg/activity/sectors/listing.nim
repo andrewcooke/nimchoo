@@ -5,7 +5,7 @@
 ## rides and the others.  (Each attempt, with its places, is in the summary of the kind: `attemptsection.nim`.)
 
 import std/[options, sequtils, tables, times]
-import ../../../core/[errors, line, markup, tabular]
+import ../../../core/[errors, extension, line, markup, tabular]
 import ../../library/lookup/lookup
 import ../../library/time/time
 import ../../library/ui/[interval, style, units, vocabulary]
@@ -70,6 +70,33 @@ func figureCell*(v: Value, x: Option[float]): Line =
     else:
       noAmount
   )
+
+type Beside* = object
+  ## the columns that are always beside the description of a sector (`besideOf` the values `shown`)
+  headings*: seq[string]
+  sortedBy*: seq[tuple[heading, key: string]] ## as `SectorKind.sortedBy`: every one
+  cells*: Table[int64, seq[Line]] ## of each sector, by its id
+
+proc besideShown*(
+    st: Session, k: SectorKind, ids: seq[int64]
+): Beside {.raises: [StoreError].} =
+  ## The columns beside the description of the sectors `ids` of the kind, in the tables of the window.
+  let values =
+    k.besideOf(valuesOf(st.extensions.get(valuePoint), k.name).filterIt(it.shown))
+  let figures = figuresOf(st, k, values, ids)
+  result.headings = values.mapIt(it.name)
+  result.sortedBy = values.mapIt((it.name, it.name))
+  for id in ids:
+    var cells: seq[Line]
+    for n, v in values:
+      cells.add figureCell(
+        v,
+        if id in figures[n]:
+          some(figures[n].must(id))
+        else:
+          none(float),
+      )
+    result.cells[id] = cells
 
 proc summaries*(
     st: Session, k: SectorKind, ids: seq[int64], extra: seq[Value] = @[]

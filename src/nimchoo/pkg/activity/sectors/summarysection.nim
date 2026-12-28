@@ -1,10 +1,12 @@
-## The efforts of a ride, as a section of the summary of an activity (`summary/sections`): every pass over a sector that
-## is not retired, a table for each kind (`sectors/kinds`: the climbs ...), each row the sector as its kind describes
-## it, its name first (which opens it in the window; the selected in the selection's colour), then the time, with the
-## speed over its length, and its places among the rider's efforts on the sector (`ranks`, which says the periods); a
-## place among the first three carries its medal.  In the window the kind's headings that sort (`SectorKind.sortedBy`)
-## sort the table (its own order is one of them: a climb's gain).  The headline says how many, and the medals.  Each row
-## says when it was ridden, which the window shows on the profile of the ride (`blocks.Piece.about`).
+## The efforts of a ride, as a section of the summary of an activity (`summary/sections`): every pass over a sector
+## that is not retired, a table for each kind (`sectors/kinds`: the climbs ...), each row the sector as its kind
+## describes it, its name first (which opens it in the window; the selected in the selection's colour), then how many
+## efforts there are on it (`listing.besideShown`: the last of its places are out of as many, but it is sorted by),
+## then the time, with the speed over its length, and its places among the rider's efforts on the sector (`ranks`,
+## which says the periods); a place among the first three carries its medal.  In the window the kind's headings that
+## sort (`SectorKind.sortedBy`) sort the table (its own order is one of them: a climb's gain).  The headline says how
+## many, and the medals.  Each row says when it was ridden, which the window shows on the profile of the ride
+## (`blocks.Piece.about`).
 
 import std/[options, sequtils, strutils, tables, times]
 import ../../../core/[errors, extension, ids, line, markup, tabular]
@@ -14,7 +16,7 @@ import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
 import ../ranks/[places, ranks]
 import ../../view/summary/[blocks, sections]
-import ./[kinds, ranks]
+import ./[kinds, listing, ranks]
 
 {.push raises: [].}
 
@@ -27,6 +29,7 @@ type Table = object ## the efforts on the sectors of one kind
   headings: seq[string]
   sortedBy: seq[tuple[heading, key: string]]
     ## the kind's (not the time, nor the places: they compare efforts on different sectors)
+  beside: Beside
   rows: seq[tuple[sector: Described, lengthM: float, standing: Standing[int64]]]
     ## in the kind's own order
 
@@ -43,16 +46,20 @@ func pieces(tables: seq[Table]): seq[Piece] =
       headline("efforts", n, note(won))
   ]
   for t in tables:
-    var g = grid(t.headings & placeHeadings)
+    var g = grid(t.headings & t.beside.headings & placeHeadings)
     for (d, length, s) in t.rows:
       g.rows.add row(
-        d.cells & @[timeOver(length, s.figure)] & s.places.mapIt(placeCell(it)),
+        d.cells & t.beside.cells.must(d.id) & @[timeOver(length, s.figure)] &
+          s.places.mapIt(placeCell(it)),
         selectedIf(d.selected),
         id = some(d.id),
       )
     let ridden = t.rows.mapIt(some(it.standing.ridden))
     result.add piece(
-      g, some(Things(subject: t.kind, column: 0)), g.sortsOf(t.sortedBy), ridden
+      g,
+      some(Things(subject: t.kind, column: 0)),
+      g.sortsOf(t.sortedBy & t.beside.sortedBy),
+      ridden,
     )
 
 proc tablesOf(
@@ -76,6 +83,7 @@ proc tablesOf(
         if s.group == d.id:
           t.rows.add (d, lengths.must(d.id), s)
     if t.rows.len > 0:
+      t.beside = besideShown(st, kind, t.rows.mapIt(it.sector.id).deduplicate)
       result.add t
 
 proc read(
